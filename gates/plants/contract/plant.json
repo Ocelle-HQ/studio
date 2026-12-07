@@ -1,0 +1,141 @@
+[
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "violates contract",
+    "overlays": [
+      {
+        "target": "packages/mission-ui/src/contract/fixtures.generated.ts",
+        "edits": [
+          {
+            "find": "export const detailBothInProgress = {",
+            "replace": "export const detailBothInProgress = { plantExtraProperty: true,"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "hash mismatch",
+    "overlays": [
+      {
+        "target": "contracts/spec-kitty/mission-status/schemas/StatusLane.yaml",
+        "edits": [
+          {
+            "find": "  - canceled",
+            "replace": "  - cancelled"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "incoherent-planted",
+    "overlays": [
+      {
+        "target": "scripts/contract/check.mjs",
+        "edits": [
+          {
+            "find": "  incoherent: 'incoherent',",
+            "replace": "  incoherent: 'incoherent-planted',"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "pin provenance",
+    "overlays": [
+      {
+        "target": "contracts/spec-kitty/PIN.json",
+        "edits": [
+          {
+            "find": "\"provenance\": \"main\"",
+            "replace": "\"provenance\": \"branch\""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "unknown relaxation drift-vocabulary-open",
+    "overlays": [
+      {
+        "target": "scripts/contract/registry.mjs",
+        "edits": [
+          {
+            "find": "  'drift-vocabulary-open': {",
+            "replace": "  'drift-vocabulary-open-planted': {"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "stale generated file: contracts/fixtures/mission-status.examples.json differs",
+    "overlays": [
+      {
+        "target": "contracts/fixtures/mission-status.examples.json",
+        "edits": [
+          {
+            "find": "\"code\": \"negative\"",
+            "replace": "\"code\": \"negative-planted\""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "change sequence: changes.json log-truncated item carries scopedId",
+    "overlays": [
+      {
+        "target": "contracts/fixtures/mission-status.changes.json",
+        "edits": [
+          {
+            "find": "\"event\": \"log-truncated\",",
+            "replace": "\"event\": \"log-truncated\",\n      \"scopedId\": \"0:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\","
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "uses the provisional event-stream identifier StatusTransitionEvent",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/PlantC7.svelte",
+        "source": "PlantC7.svelte.plant"
+      }
+    ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "stale generated file: contracts/fixtures/mission-status.openapi.json differs",
+    "overlays": [
+      {
+        "target": "contracts/fixtures/mission-status.openapi.json",
+        "edits": [
+          {
+            "find": "\"version\": \"1.0.0-SNAPSHOT\"",
+            "replace": "\"version\": \"1.0.0-PLANTED\""
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "gate": "visual",
+  "ciCommand": "bash scripts/visual.sh -- --repeat-each=5",
+  "prepare": "pnpm storybook:build-only",
+  "expectFailPattern": "shell-connection-banners--reconnecting-1280-diff.png",
+  "overlays": [
+    {
+      "target": "packages/mission-shell/src/ui/ConnectionBanner.svelte",
+      "edits": [
+        {
+          "find": "reconnecting: { tone: 'attention', announce: 'polite' },",
+          "replace": "reconnecting: { tone: 'danger', announce: 'polite' },"
+        }
+      ]
+    }
+  ]
+}

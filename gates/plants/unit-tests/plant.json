@@ -1,0 +1,175 @@
+[
+  {
+    "gate": "unit-tests",
+    "ciCommand": "pnpm test",
+    "expectFailPattern": "plant-unit-slug",
+    "overlays": [
+      {
+        "target": "packages/mission-ui/src/elements/sk-mission-sample/sk-mission-sample.ts",
+        "edits": [
+          {
+            "find": "missionId: '', slug }",
+            "replace": "missionId: '', 'plant-unit-slug': slug }"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "unit-tests",
+    "ciCommand": "pnpm test",
+    "expectFailPattern": "Error: corpus escape: ",
+    "overlays": [
+      {
+        "target": "packages/mission-ui/src/logic/markdown/render.ts",
+        "edits": [
+          {
+            "find": "return control(label, target.title, LINK_SUFFIX.external, () => handlers.openExternal(href));",
+            "replace": "return html`<a role=\"link\" tabindex=\"0\" href=${href}>${label}</a>`;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "unit-tests",
+    "ciCommand": "pnpm test",
+    "expectFailPattern": "Error: corpus escape: ",
+    "overlays": [
+      {
+        "target": "packages/mission-ui/src/logic/markdown/render.ts",
+        "edits": [
+          {
+            "find": "return image(node.alt, node.target, insideLink, handlers);",
+            "replace": "return html`<img src=${node.destination}>`;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "unit-tests",
+    "ciCommand": "pnpm test",
+    "expectFailPattern": "Error: corpus escape: ",
+    "overlays": [
+      {
+        "target": "packages/mission-ui/src/logic/markdown/render.ts",
+        "edits": [
+          {
+            "find": "return html`<p>${renderInline(block.inline, false, handlers)}</p>`;",
+            "replace": "return html`<p .innerHTML=${block.inline.map((part) => (part.kind === 'text' ? part.text : '')).join('')}></p>`;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "unit-tests",
+    "ciCommand": "pnpm test",
+    "expectFailPattern": "binding: loadingMore not set as property",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/harness/BindingHarness.svelte",
+        "edits": [
+          {
+            "find": "  import '@moes-media/mission-ui';\n",
+            "replace": "  import { onMount } from 'svelte';\n  // Plant (registration order): the side-effect import runs only after the element is in the DOM.\n  onMount(() => {\n    void import('@moes-media/mission-ui');\n  });\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "unit-tests",
+    "ciCommand": "pnpm test",
+    "expectFailPattern": "binding: intent sk-search not delivered",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/harness/BindingHarness.svelte",
+        "edits": [
+          {
+            "find": "  onsk-search={onSearch}\n",
+            "replace": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "unit-tests",
+    "ciCommand": "pnpm test",
+    "expectFailPattern": "coverage: missing operation getDriftReport",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/client/port.ts",
+        "edits": [
+          {
+            "find": "  getDriftReport: 'getDriftReport',\n",
+            "replace": ""
+          },
+          {
+            "find": "  getDriftReport(params: Params<'getDriftReport'>): Promise<Result<'getDriftReport'>>;\n",
+            "replace": ""
+          }
+        ]
+      },
+      {
+        "target": "packages/mission-shell/src/client/fixture.ts",
+        "edits": [
+          {
+            "find": "    getDriftReport: () => read('getDriftReport'),\n",
+            "replace": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "unit-tests",
+    "ciCommand": "pnpm test",
+    "expectFailPattern": "coverage: missing operation getNewThing",
+    "overlays": [
+      {
+        "target": "contracts/fixtures/mission-status.routes.json",
+        "edits": [
+          {
+            "find": "  {\n    \"operationId\": \"getArtifactContent\",\n",
+            "replace": "  {\n    \"operationId\": \"getNewThing\",\n    \"method\": \"GET\",\n    \"path\": \"/new-thing\",\n    \"kind\": \"read\",\n    \"responseSchema\": \"Project\",\n    \"defaultExample\": \"Project.example\",\n    \"refusals\": {}\n  },\n  {\n    \"operationId\": \"getArtifactContent\",\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "unit-tests",
+    "ciCommand": "pnpm test",
+    "expectFailPattern": "refresh-policy mismatch on missions",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/core/refresh-policy.ts",
+        "edits": [
+          {
+            "find": "  'mission-lifecycle': ['missions', 'mission'],\n",
+            "replace": "  'mission-lifecycle': ['mission'],\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "unit-tests",
+    "ciCommand": "pnpm test",
+    "expectFailPattern": "mounted screen mismatch on drift",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/ui/MissionShell.svelte",
+        "edits": [
+          {
+            "find": "drift: DriftScreen,",
+            "replace": "drift: OpsScreen,"
+          }
+        ]
+      }
+    ]
+  }
+]

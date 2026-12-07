@@ -1,0 +1,2689 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-artifact-screen/document-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-artifact-screen/inspector-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-artifact-screen/prose-styles.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-artifact-screen/refusal-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-artifact-screen/sk-artifact-screen.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The Artifact Viewer. Read-only (C-003): it only asks the host to read again, to open another artifact or Work Package, or to open a link.",
+          "name": "SkArtifactScreen",
+          "members": [
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "ArtifactStatus"
+              },
+              "default": "'loading'",
+              "description": "The state of the listing and the screen; an unknown value collapses to `empty`.",
+              "attribute": "status",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "contentStatus",
+              "type": {
+                "text": "ArtifactContentStatus"
+              },
+              "default": "'ready'",
+              "description": "The state of the open document only; an unknown value collapses to `ready`.",
+              "attribute": "content-status"
+            },
+            {
+              "kind": "field",
+              "name": "listing",
+              "type": {
+                "text": "ArtifactListingView | null"
+              },
+              "default": "null",
+              "description": "The listing: tree data, sizes, kinds, link targets and `truncated`."
+            },
+            {
+              "kind": "field",
+              "name": "content",
+              "type": {
+                "text": "ArtifactContentView | null"
+              },
+              "default": "null",
+              "description": "The open document."
+            },
+            {
+              "kind": "field",
+              "name": "refusalCode",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "The `code` of a refused content read (any string; an unknown code shows raw)."
+            },
+            {
+              "kind": "field",
+              "name": "selectedPath",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The open path.",
+              "attribute": "selected-path"
+            },
+            {
+              "kind": "field",
+              "name": "mission",
+              "type": {
+                "text": "ArtifactScreenMission | null"
+              },
+              "default": "null",
+              "description": "The Mission: host data. Controls that need its id are drawn inert while this is null."
+            },
+            {
+              "kind": "field",
+              "name": "workPackages",
+              "type": {
+                "text": "ArtifactScreenWorkPackage[]"
+              },
+              "default": "[]",
+              "description": "The host's Work Package ids, for matching and for the linked Work Packages."
+            },
+            {
+              "kind": "field",
+              "name": "view",
+              "type": {
+                "text": "ArtifactTab"
+              },
+              "default": "'rendered'",
+              "description": "Seeds the selected tab; a tab change is internal and emits nothing. An unknown value collapses to `rendered`.",
+              "attribute": "view"
+            },
+            {
+              "kind": "field",
+              "name": "now",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "RFC 3339 instant for \"modified\"; null shows the ISO text as given.",
+              "attribute": "now"
+            },
+            {
+              "kind": "field",
+              "name": "labels",
+              "type": {
+                "text": "ArtifactLabelHooks | null"
+              },
+              "default": "null",
+              "description": "Label hooks: the shared `time` hook plus `kind`, `refusal`, `mediaType` and `size`."
+            },
+            {
+              "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the default error text of `status: error` and `contentStatus: error`.",
+              "attribute": "error-message"
+            },
+            {
+              "kind": "field",
+              "name": "vocabulary",
+              "type": {
+                "text": "ArtifactVocabulary | null"
+              },
+              "default": "null",
+              "description": "The one optional structural input; null means the `defaults/` values."
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-select-artifact",
+              "type": {
+                "text": "CustomEvent<SkSelectArtifactDetail>"
+              },
+              "description": "an internal link of the rendered document was activated; `path` and `kind` are the target entry's"
+            },
+            {
+              "name": "sk-open-link",
+              "type": {
+                "text": "CustomEvent<SkOpenLinkDetail>"
+              },
+              "description": "an external link of the rendered document was activated. The `href` is untrusted document content, already limited to http, https and mailto: the host MUST re-validate the scheme (case-insensitively) before acting, MUST NOT navigate the host window or webview to it, and SHOULD show the destination to the user before opening it"
+            },
+            {
+              "name": "sk-select-work-package",
+              "type": {
+                "text": "CustomEvent<SkSelectWorkPackageDetail>"
+              },
+              "description": "a linked Work Package control or \"Open Work Package\" was activated"
+            },
+            {
+              "name": "sk-open-mission",
+              "type": {
+                "text": "CustomEvent<SkOpenMissionDetail>"
+              },
+              "description": "\"Return to Pipeline\" was activated"
+            },
+            {
+              "name": "sk-retry-load",
+              "type": {
+                "text": "CustomEvent<SkArtifactRetryLoadDetail>"
+              },
+              "description": "Retry was activated on the listing error (`listing`) or on a failed or refused content (`content`)"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "status",
+              "type": {
+                "text": "ArtifactStatus"
+              },
+              "default": "'loading'",
+              "description": "The state of the listing and the screen; an unknown value collapses to `empty`.",
+              "fieldName": "status"
+            },
+            {
+              "name": "content-status",
+              "type": {
+                "text": "ArtifactContentStatus"
+              },
+              "default": "'ready'",
+              "description": "The state of the open document only; an unknown value collapses to `ready`.",
+              "fieldName": "contentStatus"
+            },
+            {
+              "name": "selected-path",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The open path.",
+              "fieldName": "selectedPath"
+            },
+            {
+              "name": "view",
+              "type": {
+                "text": "ArtifactTab"
+              },
+              "default": "'rendered'",
+              "description": "Seeds the selected tab; a tab change is internal and emits nothing. An unknown value collapses to `rendered`.",
+              "fieldName": "view"
+            },
+            {
+              "name": "now",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "RFC 3339 instant for \"modified\"; null shows the ISO text as given.",
+              "fieldName": "now"
+            },
+            {
+              "name": "error-message",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the default error text of `status: error` and `contentStatus: error`.",
+              "fieldName": "errorMessage"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-artifact-screen",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkArtifactScreen",
+          "declaration": {
+            "name": "SkArtifactScreen",
+            "module": "src/elements/sk-artifact-screen/sk-artifact-screen.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-artifact-screen/source-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-artifact-screen/state-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-artifact-screen/tab-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-artifact-screen/toolbar-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-drift-screen/detail-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-drift-screen/header-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-drift-screen/list-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-drift-screen/panel-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-drift-screen/resolution-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-drift-screen/sk-drift-screen.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The Drift screen. Read-only (C-003): it only asks the host to scan again, to retry, to open a Mission, or to copy a command.",
+          "name": "SkDriftScreen",
+          "members": [
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "DriftScreenStatus"
+              },
+              "default": "'loading'",
+              "description": "The view state; unknown values collapse to `empty`, except `not-found`.",
+              "attribute": "status",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "report",
+              "type": {
+                "text": "DriftReportView | null"
+              },
+              "default": "null",
+              "description": "The drift report (contract `DriftReport`, widened by the vocabulary-open relaxation); null while none was loaded."
+            },
+            {
+              "kind": "field",
+              "name": "selectedFinding",
+              "type": {
+                "text": "DriftFindingKey | null"
+              },
+              "default": "null",
+              "description": "The selected finding's key. Host-owned: an incoming change is never re-emitted."
+            },
+            {
+              "kind": "field",
+              "name": "missionId",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The scope: non-empty means a scoped scan of that Mission.",
+              "attribute": "mission-id"
+            },
+            {
+              "kind": "field",
+              "name": "missions",
+              "type": {
+                "text": "Readonly<Record<string, DriftMissionName>> | null"
+              },
+              "default": "null",
+              "description": "Host data: the names of the Missions the findings belong to, by `missionId`."
+            },
+            {
+              "kind": "field",
+              "name": "rescanning",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while a rescan is in flight: the report stays visible and the button is busy.",
+              "attribute": "rescanning"
+            },
+            {
+              "kind": "field",
+              "name": "copyResult",
+              "type": {
+                "text": "DriftCopyResult | null"
+              },
+              "default": "null",
+              "description": "The host's answer to the last `sk-copy-command`; the host resets it to null on the event, then answers.",
+              "attribute": "copy-result"
+            },
+            {
+              "kind": "field",
+              "name": "refusalCode",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "The refusal code of a refused scan, read only when `status` is `error`; unknown or null gives the generic words.",
+              "attribute": "refusal-code"
+            },
+            {
+              "kind": "field",
+              "name": "now",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "RFC 3339 instant for relative times; null shows the ISO text as given.",
+              "attribute": "now"
+            },
+            {
+              "kind": "field",
+              "name": "labels",
+              "type": {
+                "text": "LabelHooks | null"
+              },
+              "default": "null",
+              "description": "Label hooks for the drift words (kind, severity, authority, derived side, refusal) and the shared lane and time hooks."
+            },
+            {
+              "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the refusal words of the error state.",
+              "attribute": "error-message"
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-select-finding",
+              "type": {
+                "text": "CustomEvent<SkSelectFindingDetail>"
+              },
+              "description": "a finding was chosen by click, Enter, Space or a navigation key; never for an incoming `selectedFinding`"
+            },
+            {
+              "name": "sk-rescan-drift",
+              "type": {
+                "text": "CustomEvent<SkRescanDriftDetail>"
+              },
+              "description": "Rescan was activated (nothing while `rescanning`)"
+            },
+            {
+              "name": "sk-copy-command",
+              "type": {
+                "text": "CustomEvent<SkCopyCommandDetail>"
+              },
+              "description": "Copy was activated on the suggested resolution; the host writes the clipboard"
+            },
+            {
+              "name": "sk-open-mission",
+              "type": {
+                "text": "CustomEvent<SkOpenMissionDetail>"
+              },
+              "description": "the Mission link in the detail was activated"
+            },
+            {
+              "name": "sk-open-missions",
+              "type": {
+                "text": "CustomEvent<SkOpenMissionsDetail>"
+              },
+              "description": "\"Return to Missions\" was activated"
+            },
+            {
+              "name": "sk-retry-load",
+              "type": {
+                "text": "CustomEvent<SkDriftRetryLoadDetail>"
+              },
+              "description": "Retry was activated (`drift-report`)"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "status",
+              "type": {
+                "text": "DriftScreenStatus"
+              },
+              "default": "'loading'",
+              "description": "The view state; unknown values collapse to `empty`, except `not-found`.",
+              "fieldName": "status"
+            },
+            {
+              "name": "mission-id",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The scope: non-empty means a scoped scan of that Mission.",
+              "fieldName": "missionId"
+            },
+            {
+              "name": "rescanning",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "True while a rescan is in flight: the report stays visible and the button is busy.",
+              "fieldName": "rescanning"
+            },
+            {
+              "name": "copy-result",
+              "type": {
+                "text": "DriftCopyResult | null"
+              },
+              "default": "null",
+              "description": "The host's answer to the last `sk-copy-command`; the host resets it to null on the event, then answers.",
+              "fieldName": "copyResult"
+            },
+            {
+              "name": "refusal-code",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "The refusal code of a refused scan, read only when `status` is `error`; unknown or null gives the generic words.",
+              "fieldName": "refusalCode"
+            },
+            {
+              "name": "now",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "RFC 3339 instant for relative times; null shows the ISO text as given.",
+              "fieldName": "now"
+            },
+            {
+              "name": "error-message",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the refusal words of the error state.",
+              "fieldName": "errorMessage"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-drift-screen",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkDriftScreen",
+          "declaration": {
+            "name": "SkDriftScreen",
+            "module": "src/elements/sk-drift-screen/sk-drift-screen.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-drift-screen/state-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-drift-screen/table-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-filter-toggle-group/sk-filter-toggle-group.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A generic single-choice toggle group: knows no vocabulary, receives options and a value. Pattern element (no screen\ncontract). Not self-registering: `src/index.ts` defines the tag once.",
+          "name": "SkFilterToggleGroup",
+          "members": [
+            {
+              "kind": "field",
+              "name": "options",
+              "type": {
+                "text": "FilterOption[]"
+              },
+              "default": "[]",
+              "description": "The options in render order."
+            },
+            {
+              "kind": "field",
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The id of the pressed option; reflected. An id that matches no option leaves none pressed.",
+              "attribute": "value",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The accessible name of the group.",
+              "attribute": "label"
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-filter-change",
+              "type": {
+                "text": "CustomEvent<SkFilterChangeDetail>"
+              },
+              "description": "a button that is not the pressed one was activated"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "value",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The id of the pressed option; reflected. An id that matches no option leaves none pressed.",
+              "fieldName": "value"
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The accessible name of the group.",
+              "fieldName": "label"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-filter-toggle-group",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkFilterToggleGroup",
+          "declaration": {
+            "name": "SkFilterToggleGroup",
+            "module": "src/elements/sk-filter-toggle-group/sk-filter-toggle-group.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-mission-sample/sk-mission-sample.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Template element encoding the charter screen contract: data in as properties,\na `status` view state, events out, no I/O.\n\nNot self-registering: `src/index.ts` defines the tag once (guarded), so importing this module alone never\nthrows on a duplicate definition.",
+          "name": "SkMissionSample",
+          "members": [
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'loading'",
+              "attribute": "status",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "mission",
+              "type": {
+                "text": "MissionSummary | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "attribute": "error-message"
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-open-mission",
+              "type": {
+                "text": "CustomEvent<SkOpenMissionDetail>"
+              },
+              "description": "the ready-state open button was activated (the same event and detail type as the Missions screen's; the sample has no Mission id, so `missionId` is empty)"
+            },
+            {
+              "name": "sk-mission-retry",
+              "type": {
+                "text": "CustomEvent<SkMissionRetryDetail>"
+              },
+              "description": "the error-state retry button was activated"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'loading'",
+              "fieldName": "status"
+            },
+            {
+              "name": "error-message",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "fieldName": "errorMessage"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-mission-sample",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkMissionSample",
+          "declaration": {
+            "name": "SkMissionSample",
+            "module": "src/elements/sk-mission-sample/sk-mission-sample.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-mission-shell/shell-overlays.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-mission-shell/shell-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-mission-shell/sk-mission-shell.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Application shell screen: top bar, optional rail, sidebar (project or mission) and the content column. The host owns\nrouting, data and persistence; the shell owns layout, the responsive tier and its own status. Render it full-bleed:\nthe tier follows the window width.\n\nNot self-registering: `src/index.ts` defines the tag once.",
+          "name": "SkMissionShell",
+          "slots": [
+            {
+              "description": "the page content, inside the main landmark",
+              "name": ""
+            },
+            {
+              "description": "the product name beside the mark (falls back to \"kitty desktop\")",
+              "name": "brand"
+            },
+            {
+              "description": "host actions on the right of the top bar",
+              "name": "top-bar-actions"
+            },
+            {
+              "description": "per-screen skip link text (falls back to \"Skip to content\")",
+              "name": "skip-link"
+            },
+            {
+              "description": "sk-shell-tree sections shown in the sidebar, drawer and flyout",
+              "name": "sidebar-section"
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "flush",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The content runs to the edges of the content column: `main` drops its padding (a screen pads its inset parts itself).",
+              "attribute": "flush",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "layout",
+              "type": {
+                "text": "ShellLayout"
+              },
+              "default": "'project'",
+              "description": "Which regions render: `project`, `mission`, or `picker` (top bar and one content column, no navigation at any tier). Unknown values fall back to `project`.",
+              "attribute": "layout",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "current",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Sidebar item id.",
+              "attribute": "current"
+            },
+            {
+              "kind": "field",
+              "name": "railCurrent",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Rail item id (mission layout).",
+              "attribute": "rail-current"
+            },
+            {
+              "kind": "field",
+              "name": "railItems",
+              "type": {
+                "text": "ShellNavItem[]"
+              },
+              "default": "[]",
+              "description": "Rail items (mission layout only)."
+            },
+            {
+              "kind": "field",
+              "name": "navItems",
+              "type": {
+                "text": "ShellNavItem[]"
+              },
+              "default": "[]",
+              "description": "Sidebar navigation."
+            },
+            {
+              "kind": "field",
+              "name": "footerItem",
+              "type": {
+                "text": "ShellNavItem | null"
+              },
+              "default": "null",
+              "description": "Project sidebar footer."
+            },
+            {
+              "kind": "field",
+              "name": "project",
+              "type": {
+                "text": "ShellProject | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "mission",
+              "type": {
+                "text": "ShellMission | null"
+              },
+              "default": "null"
+            },
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'loading'",
+              "description": "The shell's own data state.",
+              "attribute": "status",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "attribute": "error-message"
+            },
+            {
+              "kind": "field",
+              "name": "drawerOpen",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Mobile only; forced false elsewhere. Semi-controlled.",
+              "attribute": "drawer-open"
+            },
+            {
+              "kind": "field",
+              "name": "flyoutOpen",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Collapsed tier only; forced false elsewhere. Semi-controlled.",
+              "attribute": "flyout-open"
+            },
+            {
+              "kind": "field",
+              "name": "tier",
+              "type": {
+                "text": "ShellTier"
+              },
+              "default": "'expanded'",
+              "description": "Read-only: derived from the window width, re-asserted on every update. The current tier (`expanded`, `collapsed` or\n`mobile`) is reflected on the host as the `tier` attribute and is public: a slotted screen may read it and observe its\nchanges, through `ShellTierController` (the Work Package screen shows one column in the mobile tier, where the content\ncell is the whole viewport).",
+              "attribute": "tier",
+              "reflects": true
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-navigate",
+              "type": {
+                "text": "CustomEvent<ShellNavigateDetail>"
+              },
+              "description": "a navigation item or tree leaf was activated"
+            },
+            {
+              "name": "sk-tree-toggle",
+              "type": {
+                "text": "CustomEvent<TreeToggleDetail>"
+              },
+              "description": "a tree folder was toggled"
+            },
+            {
+              "name": "sk-toggle-drawer",
+              "type": {
+                "text": "CustomEvent<ToggleDrawerDetail>"
+              },
+              "description": "the mobile drawer asks to open or close (cancelable)"
+            },
+            {
+              "name": "sk-toggle-flyout",
+              "type": {
+                "text": "CustomEvent<ToggleFlyoutDetail>"
+              },
+              "description": "the collapsed-tier flyout asks to open or close (cancelable)"
+            },
+            {
+              "name": "sk-shell-retry",
+              "type": {
+                "text": "CustomEvent<ShellRetryDetail>"
+              },
+              "description": "the error-state retry button was activated The content slot is a flex column (the slotted screen may `flex-grow` to fill it; inline children are blockified). `main` pads the content by `--sk-mission-shell-content-padding` (24px, 16px at the mobile tier); that property is public: a slotted screen that sets the `flush` attribute on the shell pads its own inset parts with it. `flush` removes the padding, so a screen can run to the edges of the content column (the Pipeline screen's inspector and phase band)."
+            }
+          ],
+          "attributes": [
+            {
+              "name": "flush",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The content runs to the edges of the content column: `main` drops its padding (a screen pads its inset parts itself).",
+              "fieldName": "flush"
+            },
+            {
+              "name": "layout",
+              "type": {
+                "text": "ShellLayout"
+              },
+              "default": "'project'",
+              "description": "Which regions render: `project`, `mission`, or `picker` (top bar and one content column, no navigation at any tier). Unknown values fall back to `project`.",
+              "fieldName": "layout"
+            },
+            {
+              "name": "current",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Sidebar item id.",
+              "fieldName": "current"
+            },
+            {
+              "name": "rail-current",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Rail item id (mission layout).",
+              "fieldName": "railCurrent"
+            },
+            {
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'loading'",
+              "description": "The shell's own data state.",
+              "fieldName": "status"
+            },
+            {
+              "name": "error-message",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "fieldName": "errorMessage"
+            },
+            {
+              "name": "drawer-open",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Mobile only; forced false elsewhere. Semi-controlled.",
+              "fieldName": "drawerOpen"
+            },
+            {
+              "name": "flyout-open",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Collapsed tier only; forced false elsewhere. Semi-controlled.",
+              "fieldName": "flyoutOpen"
+            },
+            {
+              "name": "tier",
+              "type": {
+                "text": "ShellTier"
+              },
+              "default": "'expanded'",
+              "description": "Read-only: derived from the window width, re-asserted on every update. The current tier (`expanded`, `collapsed` or\n`mobile`) is reflected on the host as the `tier` attribute and is public: a slotted screen may read it and observe its\nchanges, through `ShellTierController` (the Work Package screen shows one column in the mobile tier, where the content\ncell is the whole viewport).",
+              "fieldName": "tier"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-mission-shell",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkMissionShell",
+          "declaration": {
+            "name": "SkMissionShell",
+            "module": "src/elements/sk-mission-shell/sk-mission-shell.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-missions-screen/mission-row-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-missions-screen/sk-missions-screen.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The Missions screen: header, toolbar, list. No I/O, nothing stored; the host owns loading, paging, routing and the\nclock. Renders inside the `sk-mission-shell` content slot. Not self-registering: `src/index.ts` defines the tag once.",
+          "name": "SkMissionsScreen",
+          "members": [
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'loading'",
+              "description": "The view state; unknown values collapse to `empty`.",
+              "attribute": "status",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "project",
+              "type": {
+                "text": "Project | null"
+              },
+              "default": "null",
+              "description": "The project (header name and Mission count)."
+            },
+            {
+              "kind": "field",
+              "name": "branch",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Host value shown in the header; empty omits it.",
+              "attribute": "branch"
+            },
+            {
+              "kind": "field",
+              "name": "missions",
+              "type": {
+                "text": "MissionOverviewView[]"
+              },
+              "default": "[]",
+              "description": "The loaded Missions in service order."
+            },
+            {
+              "kind": "field",
+              "name": "pageInfo",
+              "type": {
+                "text": "PageInfo | null"
+              },
+              "default": "null",
+              "description": "Pagination state of the last loaded page."
+            },
+            {
+              "kind": "field",
+              "name": "now",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "ISO instant for relative times; null shows the ISO timestamp as given.",
+              "attribute": "now"
+            },
+            {
+              "kind": "field",
+              "name": "filter",
+              "type": {
+                "text": "string"
+              },
+              "default": "'all'",
+              "description": "The pressed status filter id; semi-controlled. An unknown id behaves as All.",
+              "attribute": "filter",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "query",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The search text; semi-controlled. Read from the attribute, never written back to it (typed text stays out of the DOM).",
+              "attribute": "query"
+            },
+            {
+              "kind": "field",
+              "name": "loadingMore",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The Load more row is busy and inert while true; host-owned.",
+              "attribute": "loading-more"
+            },
+            {
+              "kind": "field",
+              "name": "laneGroups",
+              "type": {
+                "text": "LaneGroup[]"
+              },
+              "default": "[...DEFAULT_LANE_GROUPS]",
+              "description": "The columns whose lanes drive the lane summary."
+            },
+            {
+              "kind": "field",
+              "name": "labels",
+              "type": {
+                "text": "LabelHooks | null"
+              },
+              "default": "null",
+              "description": "Label and time hooks."
+            },
+            {
+              "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the default error body.",
+              "attribute": "error-message"
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-open-mission",
+              "type": {
+                "text": "CustomEvent<SkOpenMissionDetail>"
+              },
+              "description": "a row was activated; the screen never navigates"
+            },
+            {
+              "name": "sk-search",
+              "type": {
+                "text": "CustomEvent<SkSearchDetail>"
+              },
+              "description": "the trimmed query changed through user input"
+            },
+            {
+              "name": "sk-load-more",
+              "type": {
+                "text": "CustomEvent<SkLoadMoreDetail>"
+              },
+              "description": "Load more was activated while a next page exists and `loadingMore` is false; once per cursor until `loadingMore`, `missions` or `pageInfo` changes"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<SkFilterChangeDetail>"
+              },
+              "description": "a different filter was pressed (dispatched by the filter group, crosses the screen)",
+              "name": "sk-filter-change"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'loading'",
+              "description": "The view state; unknown values collapse to `empty`.",
+              "fieldName": "status"
+            },
+            {
+              "name": "branch",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Host value shown in the header; empty omits it.",
+              "fieldName": "branch"
+            },
+            {
+              "name": "now",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "ISO instant for relative times; null shows the ISO timestamp as given.",
+              "fieldName": "now"
+            },
+            {
+              "name": "filter",
+              "type": {
+                "text": "string"
+              },
+              "default": "'all'",
+              "description": "The pressed status filter id; semi-controlled. An unknown id behaves as All.",
+              "fieldName": "filter"
+            },
+            {
+              "name": "query",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The search text; semi-controlled. Read from the attribute, never written back to it (typed text stays out of the DOM).",
+              "fieldName": "query"
+            },
+            {
+              "name": "loading-more",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The Load more row is busy and inert while true; host-owned.",
+              "fieldName": "loadingMore"
+            },
+            {
+              "name": "error-message",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the default error body.",
+              "fieldName": "errorMessage"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-missions-screen",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkMissionsScreen",
+          "declaration": {
+            "name": "SkMissionsScreen",
+            "module": "src/elements/sk-missions-screen/sk-missions-screen.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-open-project-dialog/folder-list-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-open-project-dialog/sk-open-project-dialog.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The open-project dialog. Semi-controlled: Cancel, Escape and a backdrop click set `open` false themselves and emit nothing.\nIt is a widget, not a screen: it has a `status` property (the folder listing) and carries no screen marker.",
+          "name": "SkOpenProjectDialog",
+          "members": [
+            {
+              "kind": "field",
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether the dialog is open; semi-controlled: Cancel, Escape and a backdrop click set it false.",
+              "attribute": "open",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "location",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The location shown in the read-only folder field; opaque host text.",
+              "attribute": "location"
+            },
+            {
+              "kind": "field",
+              "name": "folders",
+              "type": {
+                "text": "FolderEntry[]"
+              },
+              "default": "[]",
+              "description": "The folders of the listing in host order."
+            },
+            {
+              "kind": "field",
+              "name": "selected",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "The `location` of the selected folder, or null; controlled by the host."
+            },
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'ready'",
+              "description": "The view state of the folder listing; unknown values collapse to `empty`.",
+              "attribute": "status",
+              "reflects": true
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-browse-folder",
+              "type": {
+                "text": "CustomEvent<SkBrowseFolderDetail>"
+              },
+              "description": "a folder option was selected"
+            },
+            {
+              "name": "sk-confirm-open-project",
+              "type": {
+                "text": "CustomEvent<SkConfirmOpenProjectDetail>"
+              },
+              "description": "Open was activated while the selected folder is a valid project"
+            },
+            {
+              "name": "sk-retry-load",
+              "type": {
+                "text": "CustomEvent<RetryLoadDetail>"
+              },
+              "description": "Retry was activated on a failed folder listing (`folders`)"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "open",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Whether the dialog is open; semi-controlled: Cancel, Escape and a backdrop click set it false.",
+              "fieldName": "open"
+            },
+            {
+              "name": "location",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The location shown in the read-only folder field; opaque host text.",
+              "fieldName": "location"
+            },
+            {
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'ready'",
+              "description": "The view state of the folder listing; unknown values collapse to `empty`.",
+              "fieldName": "status"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-open-project-dialog",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkOpenProjectDialog",
+          "declaration": {
+            "name": "SkOpenProjectDialog",
+            "module": "src/elements/sk-open-project-dialog/sk-open-project-dialog.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-ops-screen/ops-page-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-ops-screen/ops-row-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-ops-screen/ops-state-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-ops-screen/sk-ops-screen.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The Ops screen: a read-only list of invocation records, newest first, one page at a time. No I/O, nothing stored; the host\nowns loading, paging and the filter by profile. The screen sorts nothing and counts nothing (`items.length` aside).\nRenders inside the `sk-mission-shell` content slot. Not self-registering: `src/index.ts` defines the tag once.",
+          "name": "SkOpsScreen",
+          "members": [
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "OpsScreenStatus"
+              },
+              "default": "'loading'",
+              "description": "The view state; unknown values collapse to `empty`.",
+              "attribute": "status",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "project",
+              "type": {
+                "text": "Project | null"
+              },
+              "default": "null",
+              "description": "The project (its name is the header's supporting line); null draws no line."
+            },
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "OpsInvocationView[]"
+              },
+              "default": "[]",
+              "description": "The accumulated records in service order; never re-sorted."
+            },
+            {
+              "kind": "field",
+              "name": "pageInfo",
+              "type": {
+                "text": "PageInfo | null"
+              },
+              "default": "null",
+              "description": "Pagination state of the last loaded page."
+            },
+            {
+              "kind": "field",
+              "name": "totalCount",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "The total the service reports, shown as given.",
+              "attribute": "total-count"
+            },
+            {
+              "kind": "field",
+              "name": "skippedCount",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "The records the service could not read, shown as given.",
+              "attribute": "skipped-count"
+            },
+            {
+              "kind": "field",
+              "name": "profile",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "The profile filter the host applied; null when none.",
+              "attribute": "profile"
+            },
+            {
+              "kind": "field",
+              "name": "loadingMore",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The Load more control is busy and inert while true; host-owned.",
+              "attribute": "loading-more"
+            },
+            {
+              "kind": "field",
+              "name": "loadMoreError",
+              "type": {
+                "text": "OpsLoadMoreError | null"
+              },
+              "default": "null",
+              "description": "The failure of the last load-more request; read only in the ready look."
+            },
+            {
+              "kind": "field",
+              "name": "refusalCode",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "The refusal code of the first-page failure; read only in the error look.",
+              "attribute": "refusal-code"
+            },
+            {
+              "kind": "field",
+              "name": "labels",
+              "type": {
+                "text": "OpsLabelHooks | null"
+              },
+              "default": "null",
+              "description": "Word, time and copy hooks."
+            },
+            {
+              "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the error sentence.",
+              "attribute": "error-message"
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-load-more",
+              "type": {
+                "text": "CustomEvent<SkLoadMoreDetail>"
+              },
+              "description": "Load more was activated while a next page exists and `loadingMore` is false; once per cursor until `loadingMore`, `items` or `pageInfo` changes"
+            },
+            {
+              "name": "sk-retry-load",
+              "type": {
+                "text": "CustomEvent<SkOpsRetryLoadDetail>"
+              },
+              "description": "Retry was activated: `{ target: 'ops-page' }` for the first page or a refresh from the newest, with `cursor` to retry the page after it"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "status",
+              "type": {
+                "text": "OpsScreenStatus"
+              },
+              "default": "'loading'",
+              "description": "The view state; unknown values collapse to `empty`.",
+              "fieldName": "status"
+            },
+            {
+              "name": "total-count",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "The total the service reports, shown as given.",
+              "fieldName": "totalCount"
+            },
+            {
+              "name": "skipped-count",
+              "type": {
+                "text": "number"
+              },
+              "default": "0",
+              "description": "The records the service could not read, shown as given.",
+              "fieldName": "skippedCount"
+            },
+            {
+              "name": "profile",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "The profile filter the host applied; null when none.",
+              "fieldName": "profile"
+            },
+            {
+              "name": "loading-more",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "The Load more control is busy and inert while true; host-owned.",
+              "fieldName": "loadingMore"
+            },
+            {
+              "name": "refusal-code",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "The refusal code of the first-page failure; read only in the error look.",
+              "fieldName": "refusalCode"
+            },
+            {
+              "name": "error-message",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the error sentence.",
+              "fieldName": "errorMessage"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-ops-screen",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkOpsScreen",
+          "declaration": {
+            "name": "SkOpsScreen",
+            "module": "src/elements/sk-ops-screen/sk-ops-screen.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-phase-bar/sk-phase-bar.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Renders the phases it receives, in array order and in whatever number. Pattern element (no screen contract). Not\nself-registering: `src/index.ts` defines the tag once.",
+          "name": "SkPhaseBar",
+          "members": [
+            {
+              "kind": "field",
+              "name": "phases",
+              "type": {
+                "text": "PhaseView[]"
+              },
+              "default": "[]",
+              "description": "The phases in display order; names are strings, not the contract enum."
+            },
+            {
+              "kind": "field",
+              "name": "labels",
+              "type": {
+                "text": "LabelHooks | null"
+              },
+              "default": "null",
+              "description": "Label hooks; only `phase` is read."
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "PHASES_LABEL",
+              "description": "The accessible name of the list.",
+              "attribute": "label"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "PHASES_LABEL",
+              "description": "The accessible name of the list.",
+              "fieldName": "label"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-phase-bar",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkPhaseBar",
+          "declaration": {
+            "name": "SkPhaseBar",
+            "module": "src/elements/sk-phase-bar/sk-phase-bar.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-pipeline-screen/pipeline-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-pipeline-screen/sk-pipeline-screen.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The Pipeline screen: header, phase bar, work package board and inspector for one Mission. No I/O, nothing stored.\nRenders inside the `sk-mission-shell` content slot. Not self-registering: `src/index.ts` defines the tag once.",
+          "name": "SkPipelineScreen",
+          "members": [
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'loading'",
+              "description": "The view state; unknown values collapse to `empty`.",
+              "attribute": "status",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "mission",
+              "type": {
+                "text": "MissionDetailView | null"
+              },
+              "default": "null",
+              "description": "The Mission shown; null renders as `empty`."
+            },
+            {
+              "kind": "field",
+              "name": "laneGroups",
+              "type": {
+                "text": "LaneGroup[]"
+              },
+              "default": "[...DEFAULT_LANE_GROUPS]",
+              "description": "The board columns."
+            },
+            {
+              "kind": "field",
+              "name": "labels",
+              "type": {
+                "text": "LabelHooks | null"
+              },
+              "default": "null",
+              "description": "Phase, lane and state label hooks."
+            },
+            {
+              "kind": "field",
+              "name": "missionsHref",
+              "type": {
+                "text": "string"
+              },
+              "default": "'#/missions'",
+              "description": "The anchor target of the Missions crumb. Hosts set it to their own Missions route: the default is a guess at one host's\nhash scheme and only matters for a modified click (an unmodified click is turned into `sk-open-missions`).",
+              "attribute": "missions-href"
+            },
+            {
+              "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the default error body.",
+              "attribute": "error-message"
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-open-missions",
+              "type": {
+                "text": "CustomEvent<SkOpenMissionsDetail>"
+              },
+              "description": "the Missions crumb was activated by an unmodified primary click or Enter"
+            },
+            {
+              "name": "sk-view-artifacts",
+              "type": {
+                "text": "CustomEvent<SkViewArtifactsDetail>"
+              },
+              "description": "View artifacts was activated"
+            },
+            {
+              "type": {
+                "text": "CustomEvent<SkSelectWorkPackageDetail>"
+              },
+              "description": "a card was activated (dispatched by the board, crosses the screen)",
+              "name": "sk-select-work-package"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'loading'",
+              "description": "The view state; unknown values collapse to `empty`.",
+              "fieldName": "status"
+            },
+            {
+              "name": "missions-href",
+              "type": {
+                "text": "string"
+              },
+              "default": "'#/missions'",
+              "description": "The anchor target of the Missions crumb. Hosts set it to their own Missions route: the default is a guess at one host's\nhash scheme and only matters for a modified click (an unmodified click is turned into `sk-open-missions`).",
+              "fieldName": "missionsHref"
+            },
+            {
+              "name": "error-message",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the default error body.",
+              "fieldName": "errorMessage"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-pipeline-screen",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkPipelineScreen",
+          "declaration": {
+            "name": "SkPipelineScreen",
+            "module": "src/elements/sk-pipeline-screen/sk-pipeline-screen.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-projects-screen/header-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-projects-screen/row-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-projects-screen/sk-projects-screen.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The Projects screen. Read-only: it only asks the host to open a project, to open the folder dialog or to read again.",
+          "name": "SkProjectsScreen",
+          "members": [
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'loading'",
+              "description": "The view state of the whole list; unknown values collapse to `empty`. It wins over every entry state.",
+              "attribute": "status",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "entries",
+              "type": {
+                "text": "ProjectEntry[]"
+              },
+              "default": "[]",
+              "description": "The recent projects in host order: never sorted, filtered or grouped."
+            },
+            {
+              "kind": "field",
+              "name": "now",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "ISO instant for relative times; null shows the ISO timestamp as given.",
+              "attribute": "now"
+            },
+            {
+              "kind": "field",
+              "name": "labels",
+              "type": {
+                "text": "ProjectLabelHooks | null"
+              },
+              "default": "null",
+              "description": "Optional label hooks: `time` and `health`."
+            },
+            {
+              "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the default body of the whole-list error.",
+              "attribute": "error-message"
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-open-project",
+              "type": {
+                "text": "CustomEvent<SkOpenProjectDetail>"
+              },
+              "description": "an openable row was activated; the screen never navigates"
+            },
+            {
+              "name": "sk-request-open-project",
+              "type": {
+                "text": "CustomEvent<null>"
+              },
+              "description": "the \"Open project\" button was activated"
+            },
+            {
+              "name": "sk-retry-load",
+              "type": {
+                "text": "CustomEvent<RetryLoadDetail>"
+              },
+              "description": "Retry was activated on a failed row (`project`) or on the failed list (`projects`)"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "status",
+              "type": {
+                "text": "ViewState"
+              },
+              "default": "'loading'",
+              "description": "The view state of the whole list; unknown values collapse to `empty`. It wins over every entry state.",
+              "fieldName": "status"
+            },
+            {
+              "name": "now",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "ISO instant for relative times; null shows the ISO timestamp as given.",
+              "fieldName": "now"
+            },
+            {
+              "name": "error-message",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the default body of the whole-list error.",
+              "fieldName": "errorMessage"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-projects-screen",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkProjectsScreen",
+          "declaration": {
+            "name": "SkProjectsScreen",
+            "module": "src/elements/sk-projects-screen/sk-projects-screen.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-projects-screen/state-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-shell-nav-item/sk-shell-nav-item.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "One shell navigation entry: a route row with an icon marker and a label. Pattern element (no screen contract).\n\nNot self-registering: `src/index.ts` defines the tag once.",
+          "name": "SkShellNavItem",
+          "members": [
+            {
+              "kind": "field",
+              "name": "itemId",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Id echoed in `sk-navigate`.",
+              "attribute": "item-id"
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Visible text and accessible name."
+            },
+            {
+              "kind": "field",
+              "name": "href",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "attribute": "href"
+            },
+            {
+              "kind": "field",
+              "name": "icon",
+              "type": {
+                "text": "ShellIcon"
+              },
+              "default": "'file'",
+              "attribute": "icon"
+            },
+            {
+              "kind": "field",
+              "name": "current",
+              "type": {
+                "text": "CurrentMark"
+              },
+              "default": "''",
+              "description": "`'page'` marks the item selected and sets `aria-current=\"page\"` on its link. `'true'` (an ancestor) carries no library current state yet (G-16).",
+              "attribute": "current"
+            },
+            {
+              "kind": "field",
+              "name": "compact",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Icon-only: the label stays the accessible name.",
+              "attribute": "compact"
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-navigate",
+              "type": {
+                "text": "CustomEvent<ShellNavigateDetail>"
+              },
+              "description": "an unmodified primary click or Enter on the item"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "item-id",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Id echoed in `sk-navigate`.",
+              "fieldName": "itemId"
+            },
+            {
+              "name": "href",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "fieldName": "href"
+            },
+            {
+              "name": "icon",
+              "type": {
+                "text": "ShellIcon"
+              },
+              "default": "'file'",
+              "fieldName": "icon"
+            },
+            {
+              "name": "current",
+              "type": {
+                "text": "CurrentMark"
+              },
+              "default": "''",
+              "description": "`'page'` marks the item selected and sets `aria-current=\"page\"` on its link. `'true'` (an ancestor) carries no library current state yet (G-16).",
+              "fieldName": "current"
+            },
+            {
+              "name": "compact",
+              "type": {
+                "text": "boolean"
+              },
+              "default": "false",
+              "description": "Icon-only: the label stays the accessible name.",
+              "fieldName": "compact"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-shell-nav-item",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkShellNavItem",
+          "declaration": {
+            "name": "SkShellNavItem",
+            "module": "src/elements/sk-shell-nav-item/sk-shell-nav-item.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-shell-tree/sk-shell-tree.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "A sidebar section of leaves and folders, slotted into the shell as `slot=\"sidebar-section\"`. Pattern element\n(no screen contract).\n\nNot self-registering: `src/index.ts` defines the tag once.",
+          "name": "SkShellTree",
+          "members": [
+            {
+              "kind": "field",
+              "name": "heading",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Section title."
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Accessible name of the group.",
+              "attribute": "label"
+            },
+            {
+              "kind": "field",
+              "name": "items",
+              "type": {
+                "text": "TreeNode[]"
+              },
+              "default": "[]",
+              "description": "Replacing the array resets folder state."
+            },
+            {
+              "kind": "field",
+              "name": "current",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Selected leaf id; empty marks none.",
+              "attribute": "current",
+              "reflects": true
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-navigate",
+              "type": {
+                "text": "CustomEvent<ShellNavigateDetail>"
+              },
+              "description": "a leaf was activated"
+            },
+            {
+              "name": "sk-tree-toggle",
+              "type": {
+                "text": "CustomEvent<TreeToggleDetail>"
+              },
+              "description": "a folder was toggled; detail carries the requested state"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Accessible name of the group.",
+              "fieldName": "label"
+            },
+            {
+              "name": "current",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Selected leaf id; empty marks none.",
+              "fieldName": "current"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-shell-tree",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkShellTree",
+          "declaration": {
+            "name": "SkShellTree",
+            "module": "src/elements/sk-shell-tree/sk-shell-tree.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-board/card-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-board/sk-work-package-board.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "Places work packages into the columns it is given and emits the selection intent. Pattern element (no screen\ncontract). Not self-registering: `src/index.ts` defines the tag once.",
+          "name": "SkWorkPackageBoard",
+          "members": [
+            {
+              "kind": "field",
+              "name": "workPackages",
+              "type": {
+                "text": "WorkPackageView[]"
+              },
+              "default": "[]",
+              "description": "The work packages in service order; the board never sorts."
+            },
+            {
+              "kind": "field",
+              "name": "laneGroups",
+              "type": {
+                "text": "LaneGroup[]"
+              },
+              "default": "[...DEFAULT_LANE_GROUPS]",
+              "description": "The columns. An empty array makes one synthetic column titled by `label`."
+            },
+            {
+              "kind": "field",
+              "name": "missionId",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Echoed in the event payload.",
+              "attribute": "mission-id"
+            },
+            {
+              "kind": "field",
+              "name": "labels",
+              "type": {
+                "text": "LabelHooks | null"
+              },
+              "default": "null",
+              "description": "Label hooks; only `state` is read."
+            },
+            {
+              "kind": "field",
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "BOARD_LABEL",
+              "description": "The board heading and the name of the scroll region.",
+              "attribute": "label"
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-select-work-package",
+              "type": {
+                "text": "CustomEvent<SkSelectWorkPackageDetail>"
+              },
+              "description": "a card was activated; the library's own `sk-action-row-activate` is stopped here"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "mission-id",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Echoed in the event payload.",
+              "fieldName": "missionId"
+            },
+            {
+              "name": "label",
+              "type": {
+                "text": "string"
+              },
+              "default": "BOARD_LABEL",
+              "description": "The board heading and the name of the scroll region.",
+              "fieldName": "label"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-work-package-board",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkWorkPackageBoard",
+          "declaration": {
+            "name": "SkWorkPackageBoard",
+            "module": "src/elements/sk-work-package-board/sk-work-package-board.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-screen/chain-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-screen/facts-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-screen/files-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-screen/header-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-screen/history-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-screen/panel-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-screen/review-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-screen/shared-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-screen/sk-work-package-screen.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The Work Package screen. Read-only (C-003): it only asks the host to read again.",
+          "name": "SkWorkPackageScreen",
+          "members": [
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "WpScreenStatus"
+              },
+              "default": "'loading'",
+              "description": "The view state; unknown values collapse to `empty`.",
+              "attribute": "status",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "detailStatus",
+              "type": {
+                "text": "DetailStatus"
+              },
+              "default": "'ready'",
+              "description": "The state of the detail regions only; unknown values collapse to `error`.",
+              "attribute": "detail-status"
+            },
+            {
+              "kind": "field",
+              "name": "detailRefusalCode",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "The refusal code of a refused detail, read only when `detailStatus` is `error` or `not-found`; null gives one generic wording."
+            },
+            {
+              "kind": "field",
+              "name": "workPackage",
+              "type": {
+                "text": "WorkPackageRecordView | null"
+              },
+              "default": "null",
+              "description": "The Work Package (contract 1.0 with open lanes); null renders as `empty`."
+            },
+            {
+              "kind": "field",
+              "name": "detail",
+              "type": {
+                "text": "WorkPackageDetailView | null"
+              },
+              "default": "null",
+              "description": "The detail (contract 1.1); null means the host gave none."
+            },
+            {
+              "kind": "field",
+              "name": "mission",
+              "type": {
+                "text": "WpScreenMission | null"
+              },
+              "default": "null",
+              "description": "The Mission: host data. Controls that need its id are drawn inert while this is null."
+            },
+            {
+              "kind": "field",
+              "name": "wpId",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The selected Work Package id: the not-found header and the retry payloads use it first.",
+              "attribute": "wp-id"
+            },
+            {
+              "kind": "field",
+              "name": "now",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "RFC 3339 instant for relative times; null shows the ISO text as given.",
+              "attribute": "now"
+            },
+            {
+              "kind": "field",
+              "name": "labels",
+              "type": {
+                "text": "LabelHooks | null"
+              },
+              "default": "null",
+              "description": "Lane and state label hooks. A lane has two kinds of word and a host sets both to change a lane everywhere: the `state`\nhook (a word and a tone) draws the state badge, the dependency-chain and subtask lane words and the cancellation badge;\nthe `lane` hook (a word) draws the lane history's \"from\" and \"to\" words. Setting one hook leaves the other kind on its\ndefaults. The `time` hook draws every relative time."
+            },
+            {
+              "kind": "field",
+              "name": "errorMessage",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the default error body.",
+              "attribute": "error-message"
+            }
+          ],
+          "events": [
+            {
+              "name": "sk-select-work-package",
+              "type": {
+                "text": "CustomEvent<SkSelectWorkPackageDetail>"
+              },
+              "description": "a dependency-chain node was activated; `wpId` is the dependency's"
+            },
+            {
+              "name": "sk-open-mission",
+              "type": {
+                "text": "CustomEvent<SkOpenMissionDetail>"
+              },
+              "description": "the Mission crumb or \"Return to Pipeline\" was activated"
+            },
+            {
+              "name": "sk-open-artifact",
+              "type": {
+                "text": "CustomEvent<SkOpenArtifactDetail>"
+              },
+              "description": "\"Open spec.md\", \"Open prompt\" or \"Open review\" was activated"
+            },
+            {
+              "name": "sk-retry-load",
+              "type": {
+                "text": "CustomEvent<SkRetryLoadDetail>"
+              },
+              "description": "Retry was activated on the whole screen (`work-package`) or on a refused detail (`detail`)"
+            }
+          ],
+          "attributes": [
+            {
+              "name": "status",
+              "type": {
+                "text": "WpScreenStatus"
+              },
+              "default": "'loading'",
+              "description": "The view state; unknown values collapse to `empty`.",
+              "fieldName": "status"
+            },
+            {
+              "name": "detail-status",
+              "type": {
+                "text": "DetailStatus"
+              },
+              "default": "'ready'",
+              "description": "The state of the detail regions only; unknown values collapse to `error`.",
+              "fieldName": "detailStatus"
+            },
+            {
+              "name": "wp-id",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "The selected Work Package id: the not-found header and the retry payloads use it first.",
+              "fieldName": "wpId"
+            },
+            {
+              "name": "now",
+              "type": {
+                "text": "string | null"
+              },
+              "default": "null",
+              "description": "RFC 3339 instant for relative times; null shows the ISO text as given.",
+              "fieldName": "now"
+            },
+            {
+              "name": "error-message",
+              "type": {
+                "text": "string"
+              },
+              "default": "''",
+              "description": "Overrides the default error body.",
+              "fieldName": "errorMessage"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "sk-work-package-screen",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "SkWorkPackageScreen",
+          "declaration": {
+            "name": "SkWorkPackageScreen",
+            "module": "src/elements/sk-work-package-screen/sk-work-package-screen.ts"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-screen/state-parts.ts",
+      "declarations": [],
+      "exports": []
+    },
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/sk-work-package-screen/work-parts.ts",
+      "declarations": [],
+      "exports": []
+    }
+  ]
+}

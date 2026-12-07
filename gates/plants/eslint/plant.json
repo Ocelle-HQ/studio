@@ -1,0 +1,144 @@
+[
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "plantEslintUnused",
+    "overlays": [
+      {
+        "target": "packages/mission-ui/src/plant-eslint.ts",
+        "source": "plant-eslint.ts.plant"
+      }
+    ]
+  },
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "markdown-renderer: R3",
+    "overlays": [
+      {
+        "target": "packages/mission-ui/src/logic/markdown/render.ts",
+        "edits": [
+          {
+            "find": "const DIGITS = /^[0-9]{1,9}$/;",
+            "replace": "const DIGITS = /^[0-9]{1,9}$/;\nexport const plantParser = new DOMParser();"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "markdown-renderer: R4",
+    "overlays": [
+      {
+        "target": "packages/mission-ui/src/logic/markdown/render.ts",
+        "edits": [
+          {
+            "find": "return html`<hr>`;",
+            "replace": "return html`<hr .innerHTML=${String(block.kind)}>`;"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "plant-eslint-drift-option",
+    "overlays": [
+      {
+        "target": "packages/mission-ui/src/elements/sk-drift-screen/plant-eslint-drift-option.ts",
+        "source": "plant-eslint-drift-option.ts.plant"
+      }
+    ]
+  },
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "plant-ops-r1-parts",
+    "overlays": [
+      {
+        "target": "packages/mission-ui/src/elements/sk-ops-screen/plant-ops-r1-parts.ts",
+        "source": "plant-ops-r1-parts.ts.plant"
+      }
+    ]
+  },
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "plant-css-alias",
+    "overlays": [
+      {
+        "target": "packages/mission-ui/src/plant-css-alias.ts",
+        "source": "plant-css-alias.ts.plant"
+      }
+    ]
+  },
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "plantEslintSvelte",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/PlantEslint.svelte",
+        "source": "PlantEslint.svelte.plant"
+      }
+    ]
+  },
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "@typescript-eslint/no-explicit-any",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/PlantSvelteAny.svelte",
+        "source": "PlantSvelteAny.svelte.plant"
+      }
+    ]
+  },
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "Shell sources must not import the fixture adapter",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/plant-shell-boundary.ts",
+        "source": "plant-shell-boundary.ts.plant"
+      }
+    ]
+  },
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "shell-markup: raw controls",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/PlantRawControl.svelte",
+        "source": "PlantRawControl.svelte.plant"
+      }
+    ]
+  },
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "shell-io: navigator is forbidden",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/plant-shell-navigator.ts",
+        "source": "plant-shell-navigator.ts.plant"
+      }
+    ]
+  },
+  {
+    "gate": "eslint",
+    "ciCommand": "pnpm lint",
+    "expectFailPattern": "shell-layering:",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/core/plant-core-svelte.ts",
+        "source": "plant-core-svelte.ts.plant"
+      }
+    ]
+  }
+]
