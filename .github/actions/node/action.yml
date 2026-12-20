@@ -1,0 +1,26 @@
+# Pinned Node for every job, and for the jobs that run without the private registry (class A in docs/ci.md) an
+# optional locked fetch of a few public root devDependencies: exact lockfile versions, lockfile integrity and the
+# pnpm-workspace.yaml minimumReleaseAge checked (.github/scripts/locked-fetch.mjs). No credential, no pnpm.
+name: Set up Node
+description: Pinned Node 22.22.2, asserted; optionally a locked, integrity- and age-checked fetch of public packages.
+inputs:
+  fetch:
+    description: Space-separated root devDependencies to fetch from the public registry (empty for none).
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      with:
+        node-version: 22.22.2
+    - name: Assert Node version
+      shell: bash
+      run: test "$(node -v)" = "v22.22.2"
+    - name: Locked fetch of public packages
+      if: inputs.fetch != ''
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.fetch }}
+      # Word splitting is intended: PACKAGES is a space-separated list.
+      run: node .github/scripts/locked-fetch.mjs $PACKAGES
