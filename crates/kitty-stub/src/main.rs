@@ -1,7 +1,7 @@
 //! `kitty-stub [--fixtures <dir>] [--port <n> | --mission-status.port=<n>] [--mission-status.project-root=<dir>]
 //! [--heartbeat-ms <ms>] [--time-scale <f>] [--header-timeout-ms <ms>] [--openapi <file>]
 //! [--select <operationId>=<Schema.name>]... [--select-fixture <operationId>=<fixture>]...`
-//! (contracts/stub-http.md of #17, extended by this mission's contracts/stub-http-delta.md).
+//! (contracts/stub-http.md of the Phase 0 bootstrap mission, extended by this mission's contracts/stub-http-delta.md).
 //!
 //! Binds `127.0.0.1` only (no flag changes the address), prints `listening <addr>` from the bound listener as the
 //! first stdout line, and exits on SIGINT or SIGTERM.

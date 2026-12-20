@@ -1,5 +1,5 @@
 // The whole-list states and the read-only notice of the Projects screen. A part never dispatches an event.
-// Exception E-33 (b) (CP-1 addendum; mirrors #4's panel, no library sunset of its own) covers this file: the state panel look mirrors #4's panels (card fill, dashed or solid border,
+// Exception E-33 (b) (CP-1 addendum; mirrors the Missions and Pipeline screens mission's panel, no library sunset of its own) covers this file: the state panel look mirrors the Missions and Pipeline screens mission's panels (card fill, dashed or solid border,
 // large radius, display face, bold heading), token values only. No library class is written here (class= is forbidden in this mission).
 import { css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
@@ -22,7 +22,7 @@ export interface ListStateContext {
 }
 
 export const stateStyles = css`
-  /* The panel look of #4 (E-33 b): card fill, solid (loading) or dashed (empty) border, large radius, token spacing. */
+  /* The panel look of the Missions and Pipeline screens mission (E-33 b): card fill, solid (loading) or dashed (empty) border, large radius, token spacing. */
   [data-state-panel] {
     display: grid;
     justify-items: center;

@@ -9,20 +9,20 @@
 
 The mission screens in `@moes-media/mission-ui` exist, but nothing hosts them. Phase 0 builds two hosts, Kitty Desktop and Kitty Dashboard, on a shared Svelte 5 shell and a shared Rust core that read spec-kitty's Mission Status service. That service is not released yet, so the hosts are built against a local stand-in first.
 
-This mission removes the three unknowns that every later Phase 0 mission (#18 to #21) depends on:
+This mission removes the three unknowns that every later Phase 0 mission (legacy#18 to legacy#21) depends on:
 
 1. **Binding.** The shell can drive the Lit screens safely: data arrives as real values, and every user intent reaches the shell. A permanent check keeps it that way.
 2. **Workspace.** Rust and Svelte code can live in this repository, inside its existing offline quality gates.
 3. **Data.** The hosts have one contract-shaped client interface, and a local stub that serves the contract's examples and plays a scripted sequence of live changes.
 
-- **Primary actors:** the developers and agents implementing #18 to #21, and the CI gates that judge their pull requests.
+- **Primary actors:** the developers and agents implementing legacy#18 to legacy#21, and the CI gates that judge their pull requests.
 - **Trigger:** a later mission starts host work and needs a working shell binding, a workspace that builds and checks, and data to render.
 - **Outcome:** a later mission can start without first solving binding, tooling or data-source problems.
 - **Rules that always hold:**
   - nothing under `packages/*` performs I/O;
   - no mission-ui screen changes to suit a host;
   - merge gates stay offline.
-- **Out of scope:** real host behaviour (#18 to #21) and the real service.
+- **Out of scope:** real host behaviour (legacy#18 to legacy#21) and the real service.
 
 ## Clarifications
 
@@ -55,7 +55,7 @@ A developer starting the shared shell mounts a mission-ui screen inside it, hand
 
 A developer opens a pull request that changes the Rust core or the shell. The same gate structure that judges screen work judges it, offline, within the usual time limits.
 
-**Why this priority**: without it, missions #18 to #21 cannot merge under the charter.
+**Why this priority**: without it, missions legacy#18 to legacy#21 cannot merge under the charter.
 
 **Independent Test**: a PR containing a deliberately broken Rust file, an unformatted file, a Svelte type error or I/O inside the shell is refused by the matching gate. Each gate's planted defect is proven by the existing gate-proof mechanism.
 
@@ -68,9 +68,9 @@ A developer opens a pull request that changes the Rust core or the shell. The sa
 
 ### User Story 3 - Hosts get contract-shaped data before the service exists (Priority: P1)
 
-A developer building the Rust core or a host (#20, #21) needs data for every screen, and a stream of live changes. The real service doesn't exist yet. The developer points the client interface at the local stub and gets every contract example plus a scripted, repeatable change sequence.
+A developer building the Rust core or a host (legacy#20, legacy#21) needs data for every screen, and a stream of live changes. The real service doesn't exist yet. The developer points the client interface at the local stub and gets every contract example plus a scripted, repeatable change sequence.
 
-**Why this priority**: it unblocks #18 to #21 before spec-kitty ships its service.
+**Why this priority**: it unblocks legacy#18 to legacy#21 before spec-kitty ships its service.
 
 **Independent Test**: start the stub, request every contract read, subscribe to changes, and compare the result with the vendored examples and the script.
 
@@ -85,7 +85,7 @@ A developer building the Rust core or a host (#20, #21) needs data for every scr
 
 The operator wants to know when spec-kitty's upstream contract moves away from the pinned copy, without merges depending on the network.
 
-**Why this priority**: the SNAPSHOT contract will change while #957 and #5533 land. Noticing early limits rework, but it must not make the gates flaky.
+**Why this priority**: the SNAPSHOT contract will change while spec-kitty#957 and spec-kitty#5533 land. Noticing early limits rework, but it must not make the gates flaky.
 
 **Independent Test**: run the scheduled workflow against a deliberately modified pin and see a report. Confirm it is not part of the merge-required set.
 
@@ -115,7 +115,7 @@ The operator wants to know when spec-kitty's upstream contract moves away from t
 | FR-002 | Intents reach the shell | As a shell developer, I want every `sk-*` intent a hosted screen emits to reach the shell's handler with its typed detail, so that user actions drive the host. | High | Open | [build] | no — the check triggers a real intent and asserts the handler saw its detail |
 | FR-003 | Permanent binding check | As the operator, I want FR-001 and FR-002 verified by a permanent automated check on a real mission-ui screen, run on every pull request, so that a screen or framework change cannot silently break the binding. | High | Open | [build] | no — a planted binding break must make the check fail (gate proof) |
 | FR-004 | Typed shell usage | As a shell developer, I want shell code type-checked against every screen's declared properties and events, generated from the screens' published declaration, so that a renamed property or event fails before merge. | High | Open | [build] | no — a planted use of a non-existent property must fail the type check |
-| FR-005 | Workspace builds | As a host developer, I want the repository to hold a Rust workspace (the shared core plus placeholder desktop and dashboard members) and the `mission-shell` package, all building from a clean checkout, so that #18 to #21 start from a working tree. | High | Open | [build] | no — the build must produce each member, and fails if any member is removed |
+| FR-005 | Workspace builds | As a host developer, I want the repository to hold a Rust workspace (the shared core plus placeholder desktop and dashboard members) and the `mission-shell` package, all building from a clean checkout, so that legacy#18 to legacy#21 start from a working tree. | High | Open | [build] | no — the build must produce each member, and fails if any member is removed |
 | FR-006 | New gates in the gate structure | As the operator, I want every new check (Rust format, lint and tests; Svelte type check; declaration typings; the existing lint, token-only style and data-driven rules extended to Svelte files) to run on every pull request inside the existing gate structure, each with a planted-defect proof, so that host code is judged like screen code. | High | Open | [build] | no — each new gate's planted defect must turn its proof red |
 | FR-007 | No-io covers the shell | As the operator, I want the no-io gate to cover `mission-shell`, and mission-ui to keep passing its no-io and data-driven gates unchanged, so that the charter's rule holds for every package. | High | Open | [build] | no — I/O planted in the shell must fail the gate; mission-ui must still pass |
 | FR-008 | Client interface | As a host developer, I want one client interface covering every read in the pinned contract, a change subscription, and a connection state with exactly the values `connecting`, `connected`, `reconnecting`, `degraded: service-missing` and `degraded: contract-mismatch` (amended 2026-10-15, see Amendments), so that hosts and the shell never depend on a transport. | High | Open | [build] | no — the coverage test (FR-009) and a state-enumeration test must pass against the real interface |
@@ -143,7 +143,7 @@ The operator wants to know when spec-kitty's upstream contract moves away from t
 | C-003 | Pinned contract only | The contract is read only from the vendored, pinned copy. The existing contract scripts (update, check, verify-remote) are reused, not duplicated. | Technical | High | Open |
 | C-004 | Hygiene | No local paths, OS usernames, secrets or tokens in tracked files (hygiene gate). | Security | High | Open |
 | C-005 | Fork PRs | Fork pull requests still cannot build, because of the private design-library registry. No workaround is in scope. | Business | Medium | Open |
-| C-006 | Scope boundary | Real shell routing, the full Rust core, the host apps and the real service are out of scope (#18 to #22). Placeholder desktop and dashboard members only need to build. | Business | High | Open |
+| C-006 | Scope boundary | Real shell routing, the full Rust core, the host apps and the real service are out of scope (legacy#18 to legacy#22). Placeholder desktop and dashboard members only need to build. | Business | High | Open |
 
 ### Key Entities *(include if the mission involves data)*
 
@@ -171,16 +171,16 @@ The operator wants to know when spec-kitty's upstream contract moves away from t
 - **SC-001**: A real mission-ui screen hosted in the shell renders host-supplied data, and delivers 100% of its declared intents to the shell, in the permanent check. — [build] · no-op passable: no
 - **SC-002**: Each of the new gates (Rust format, Rust lint, Rust tests, Svelte check, declaration typings, no-io over the shell) rejects its planted defect: 6 of 6 proofs red-on-plant. — [build] · no-op passable: no
 - **SC-003**: 100% of the reads in the pinned contract are covered by the client interface and answered by the stub with their vendored example. — [build] · no-op passable: no
-- **SC-004**: A later mission (#18 or #19) can begin implementation with 0 changes to the workspace, gates or client interface delivered here. This is checked when that mission's plan is reviewed. — [build] · no-op passable: no
+- **SC-004**: A later mission (legacy#18 or legacy#19) can begin implementation with 0 changes to the workspace, gates or client interface delivered here. This is checked when that mission's plan is reviewed. — [build] · no-op passable: no
 - **SC-005**: The mission's pull request passes every existing gate with 0 findings, and mission-ui's screens are byte-unchanged. — [ratchet] · no-op passable: yes — paired with SC-002 on the same pull request, so a do-nothing change cannot satisfy both
 
 ## Assumptions
 
 - Rust stable and the Svelte 5 toolchain can be pinned to exact versions that support the repository's Node and pnpm pins. The plan picks the versions.
 - The vendored `examples/` cover every read the screens need. Where an example is missing, the stub answers "no example". This mission does not author new examples.
-- Placeholder desktop and dashboard members only need to compile. Their real content arrives in #20 and #21.
+- Placeholder desktop and dashboard members only need to compile. Their real content arrives in legacy#20 and legacy#21.
 - The existing gate-proof mechanism can be extended to the new gates without changing how existing proofs work.
-- CI runs the new Rust jobs on Linux only. The multi-OS matrix arrives with installers in #20.
+- CI runs the new Rust jobs on Linux only. The multi-OS matrix arrives with installers in legacy#20.
 
 ## Open Questions
 
@@ -190,9 +190,9 @@ None. The binding-check permanence question was ruled on 2026-10-13. Tool and ve
 
 ### 2026-10-15: port settled at landing ( second-opinion squad, operator decisions)
 
-SC-004 promises that #18 and #19 start without changing the client interface. The landing squad found three gaps that would each have forced such a change later. The operator chose to close all three in #17:
+SC-004 promises that legacy#18 and legacy#19 start without changing the client interface. The landing squad found three gaps that would each have forced such a change later. The operator chose to close all three in legacy#17:
 
 - **SO-DES-003: initial state.** `ConnectionState` gains `connecting`, the state before first contact. FR-008 now lists five values. Without it, an adapter had to report `reconnecting` at every start-up (a flashing banner) or a false `connected`.
 - **SO-DES-002: reconnect ordering.** `Change` gains an in-band `resync` kind, delivered after each reconnect and before any later event. It is the consumer's signal to refetch everything, and it is totally ordered with the events after it. `client-port.md` gains a "Subscription lifecycle" section.
-- **SO-DES-008: stub resume.** The stub resumes a scoped stream deterministically: after the item whose id equals the cursor, and after the last `log-truncated` item for any other cursor. Consumers that follow upstream's truncation recovery therefore no longer loop against it, and #19 and #21 can test resume.
+- **SO-DES-008: stub resume.** The stub resumes a scoped stream deterministically: after the item whose id equals the cursor, and after the last `log-truncated` item for any other cursor. Consumers that follow upstream's truncation recovery therefore no longer loop against it, and legacy#19 and legacy#21 can test resume.
 

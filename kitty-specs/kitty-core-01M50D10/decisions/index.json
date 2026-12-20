@@ -159,12 +159,12 @@
       "opened_by": "architect-alphonso",
       "options": [
         "A: YAML now with yaml_serde =0.10.7 (adds yaml_serde, libyaml-rs, ryu; no build scripts, no proc macros) (recommended)",
-        "B: JSON only now (0 crates); a YAML document from the real service is contract-mismatch until #22",
+        "B: JSON only now (0 crates); a YAML document from the real service is contract-mismatch until legacy#22",
         "Other"
       ],
       "origin_flow": "plan",
       "other_answer": false,
-      "question": "Does kitty-core parse the served /api/v1/openapi.yaml as YAML now, or JSON only until #22?",
+      "question": "Does kitty-core parse the served /api/v1/openapi.yaml as YAML now, or JSON only until legacy#22?",
       "rationale": "Operator ruling 2026-10-15, relayed by the coordinator",
       "resolved_at": "2026-10-15T20:00:33.253062Z",
       "resolved_by": "cli",
@@ -272,19 +272,19 @@
     {
       "created_at": "2026-10-15T20:30:12.085676Z",
       "decision_id": "01M50M453N70QGMXHK8AJX1E1H",
-      "final_answer": "Amend NFR-001 and SC-006: the rust proof leg follows the #17 formula; the 8-minute Gate: rust job budget stays hard",
+      "final_answer": "Amend NFR-001 and SC-006: the rust proof leg follows the legacy#17 formula; the 8-minute Gate: rust job budget stays hard",
       "input_key": "rust_budget",
       "mission_id": "01M50D10J2DWR9J76F7APJQJDP",
       "mission_slug": "kitty-core-01M50D10",
       "opened_by": "claude",
       "options": [
-        "Amend NFR-001 and SC-006 so the rust proof leg follows the #17 formula; the 8-minute gate-job budget stays hard",
+        "Amend NFR-001 and SC-006 so the rust proof leg follows the legacy#17 formula; the 8-minute gate-job budget stays hard",
         "Keep 5 minutes and constrain kitty-core tests",
         "Other"
       ],
       "origin_flow": "plan",
       "other_answer": false,
-      "question": "R6-02 / R1-05: NFR-001 and SC-006 fix the rust proof leg at 5 minutes, but the #17 formula may exceed it. Which rule wins?",
+      "question": "R6-02 / R1-05: NFR-001 and SC-006 fix the rust proof leg at 5 minutes, but the legacy#17 formula may exceed it. Which rule wins?",
       "rationale": "Operator ruling 2026-10-15, relayed by the coordinator",
       "resolved_at": "2026-10-15T20:30:13.365548Z",
       "resolved_by": "cli",
@@ -296,14 +296,14 @@
     {
       "created_at": "2026-10-15T20:30:14.625200Z",
       "decision_id": "01M50M47K1PNKP9KHCGGDBQZ0A",
-      "final_answer": "kitty-stub accepts --mission-status.port=<n> and --mission-status.project-root=<dir> (--name=value form); fixtures default to <project-root>/fixtures when present, else contracts/fixtures; a test supervises the real stub through Core and reads and streams through it; kitty-core-api.md documents how #20 and #21 get a supervised stand-in",
+      "final_answer": "kitty-stub accepts --mission-status.port=<n> and --mission-status.project-root=<dir> (--name=value form); fixtures default to <project-root>/fixtures when present, else contracts/fixtures; a test supervises the real stub through Core and reads and streams through it; kitty-core-api.md documents how legacy#20 and legacy#21 get a supervised stand-in",
       "input_key": "supervised_stand_in",
       "mission_id": "01M50D10J2DWR9J76F7APJQJDP",
       "mission_slug": "kitty-core-01M50D10",
       "opened_by": "claude",
       "options": [
-        "kitty-stub accepts --mission-status.port=<n> and --mission-status.project-root=<dir>; fixtures default to <project-root>/fixtures else contracts/fixtures; a test supervises the real stub through Core and reads and streams through it; kitty-core-api.md documents the route for #20 and #21",
-        "No supervised stand-in in #19",
+        "kitty-stub accepts --mission-status.port=<n> and --mission-status.project-root=<dir>; fixtures default to <project-root>/fixtures else contracts/fixtures; a test supervises the real stub through Core and reads and streams through it; kitty-core-api.md documents the route for legacy#20 and legacy#21",
+        "No supervised stand-in in legacy#19",
         "Other"
       ],
       "origin_flow": "plan",
@@ -344,13 +344,13 @@
     {
       "created_at": "2026-10-16T10:59:57.322674Z",
       "decision_id": "01M525WQ8AFYF4PZAF4ACKSBXJ",
-      "final_answer": "Deterministic squatter test: the squatter holds its answer until the fake exits or for 200 ms. On Linux, before Ready, check the listening socket inode (/proc/net/tcp) against the fds of the child process group (/proc/<pid>/fd), std only; a mismatch is a start failure. Other platforms: document the cross-project limit; #22 note: the service identifies its project root and pid",
+      "final_answer": "Deterministic squatter test: the squatter holds its answer until the fake exits or for 200 ms. On Linux, before Ready, check the listening socket inode (/proc/net/tcp) against the fds of the child process group (/proc/<pid>/fd), std only; a mismatch is a start failure. Other platforms: document the cross-project limit; legacy#22 note: the service identifies its project root and pid",
       "input_key": "socket_ownership",
       "mission_id": "01M50D10J2DWR9J76F7APJQJDP",
       "mission_slug": "kitty-core-01M50D10",
       "opened_by": "claude",
       "options": [
-        "Deterministic squatter test (holds its answer until the fake exits or 200 ms); on Linux check the listening socket inode against the child process group fds before Ready (std only, mismatch = start failure); elsewhere document the limit and add a #22 note",
+        "Deterministic squatter test (holds its answer until the fake exits or 200 ms); on Linux check the listening socket inode against the child process group fds before Ready (std only, mismatch = start failure); elsewhere document the limit and add a legacy#22 note",
         "Rely on the biased select only",
         "Other"
       ],

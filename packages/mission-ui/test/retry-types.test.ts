@@ -50,7 +50,7 @@ describe('retry-types', () => {
     expect(ops.target).toBe('ops-page');
   });
 
-  it('keeps #5 names as re-exports of the same types', () => {
+  it('keeps the Work Package screen mission names as re-exports of the same types', () => {
     expectTypeOf<ReExported>().toEqualTypeOf<RetryLoadDetail>();
     expectTypeOf<SkRetryLoadDetail>().toEqualTypeOf<RetryLoadDetail>();
     expectTypeOf<RetryLoadDetail>().toEqualTypeOf<WorkPackageRetryDetail | DetailRetryDetail | ProjectRetryDetail | ProjectsRetryDetail | FoldersRetryDetail>();

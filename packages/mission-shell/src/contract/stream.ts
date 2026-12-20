@@ -23,7 +23,7 @@ export type StreamPosition = Schemas['StreamCursor'];
 /**
  * The text form of a cursor (the contract's `StreamCursorString`): the offset, a colon and the invariant. It is the same
  * string as the SSE `id:` line, the `streamCursor` query parameter and the `Last-Event-ID` header, and so the value of
- * `Change.cursor` and of `SubscriptionScope.cursor`. The contract marks the form provisional (#5528); this function is the
+ * `Change.cursor` and of `SubscriptionScope.cursor`. The contract marks the form provisional (spec-kitty#5528); this function is the
  * one place the shell knows it, so adapters convert the `streamCursor` object of an event's data through it and nothing else.
  */
 export function toStreamCursorString(cursor: StreamPosition): string {

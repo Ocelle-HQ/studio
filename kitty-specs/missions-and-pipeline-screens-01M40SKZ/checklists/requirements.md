@@ -35,7 +35,7 @@
 
 ## Notes
 
-- Source: issue #4, the operator's two decision comments (they supersede the body), the Mission Status contract
+- Source: issue legacy#4, the operator's two decision comments (they supersede the body), the Mission Status contract
   pinned at spec-kitty `main` commit 9f41e48fe0e8b00cd040690598e90c37d82ea4a2, and the V2 prototype screens.
 - Not ticked as settled, but not blocking: several event names and payload shapes, and a few behaviours (unknown
   lane value, several in-progress phases, stale-badge treatment, per-card progress bar, a Pipeline `empty` row PL-10)

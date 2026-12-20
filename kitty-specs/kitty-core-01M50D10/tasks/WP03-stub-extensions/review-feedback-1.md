@@ -1,6 +1,6 @@
 # WP03 review feedback, round 1
 
-**Verdict: changes requested.** The test harness needs fixing; the production code does not. The route, the selection, the upstream options, the fixtures default, the load order, the unchanged signatures and the byte-identical #17 test files all check out. The Rust gate and `pnpm hygiene` exit 0.
+**Verdict: changes requested.** The test harness needs fixing; the production code does not. The route, the selection, the upstream options, the fixtures default, the load order, the unchanged signatures and the byte-identical legacy#17 test files all check out. The Rust gate and `pnpm hygiene` exit 0.
 
 Both findings below are in the new test files only (`tests/openapi.rs`, `tests/select.rs`, `tests/upstream_flags.rs`). Do not change `src/`.
 

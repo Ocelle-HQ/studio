@@ -93,13 +93,13 @@ Implementation command (orchestrator-run): `spec-kitty agent action implement WP
 ### Subtask T037: The rules
 
 **Steps**:
-1. **`usable(path)`.** The path must be absolute. `std::fs::metadata` follows symlinks and must report a regular file. On Unix, `mode & 0o111 != 0`; on other platforms, being a file is enough (document PATHEXT for #20).
+1. **`usable(path)`.** The path must be absolute. `std::fs::metadata` follows symlinks and must report a regular file. On Unix, `mode & 0o111 != 0`; on other platforms, being a file is enough (document PATHEXT for legacy#20).
 2. **Rule 1.** When `configured` is `Some(p)`: if `p` is usable, use it; otherwise `NotFound` with the detail "configured path …: not absolute, missing, not a regular file or not executable". There is never a fallback.
 3. **Rule 2.** When `service_var` is set and non-empty, the same rule applies, with no fallback.
 4. **Rule 3.** `std::env::split_paths(path_var)`: skip non-absolute (and empty) entries; the first `entry/binary_name` that is usable wins.
 5. **Rule 4.** Otherwise `NotFound` with the detail "not found on PATH".
 6. **Details never echo** the full value of a variable other than the candidate path.
-7. **Module docs.** On macOS, a GUI app launched by launchd gets a minimal PATH, so #20 should prefer the configured path. Windows `PATHEXT` is not handled in #19.
+7. **Module docs.** On macOS, a GUI app launched by launchd gets a minimal PATH, so legacy#20 should prefer the configured path. Windows `PATHEXT` is not handled in legacy#19.
 
 ### Subtask T038: `tests/discovery.rs`
 
@@ -164,7 +164,7 @@ Shared-file owners (`plan.md`, "Shared-file ownership"):
 | `crates/kitty-core/src/supervisor/**`, `crates/kitty-core/src/bin/**` (WP09 adds the `host` arm as a recorded out-of-map edit), `crates/kitty-core/tests/supervision.rs` | WP08 |
 | `crates/kitty-core/src/{facade,status}.rs`, `crates/kitty-core/tests/{status_mapping,panic_probe,host_exit}.rs`, `crates/kitty-stub/tests/supervised.rs` | WP09 |
 | `README.md`, `CHANGELOG.md`, `.github/workflows/ci.yml` | WP10 |
-| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four #17 files in `contracts/fixtures/` | nobody: never touched by this mission |
+| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four legacy#17 files in `contracts/fixtures/` | nobody: never touched by this mission |
 
 **Gates this work package must pass before hand-off.** Each must exit 0. Run them from the lane worktree root, after confirming that `git rev-parse --show-toplevel` is that worktree.
 
@@ -209,7 +209,7 @@ For each test file, make one deliberate revert of the behaviour: a temporary loc
 - **Charter boundaries.**
   - No change under `packages/*` (C-001).
   - `127.0.0.1` only (C-004).
-  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four #17 fixture files (C-002, SC-004 as amended by A-01).
+  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four legacy#17 fixture files (C-002, SC-004 as amended by A-01).
 - **Exact pins.** Every Cargo dependency is `=x.y.z` in `[workspace.dependencies]`, with a `# published YYYY-MM-DD` comment. Members use `workspace = true`. There are no new crates beyond the 14 in `research.md` R-07.
 - **Orchestrator-owned files.** Everything under `kitty-specs/` belongs to the orchestrator. Report decisions and friction in the hand-off, and write nothing there.
 - **No mission-state mutation.** Do not run `spec-kitty` commands that change mission state; the orchestrator moves tasks.

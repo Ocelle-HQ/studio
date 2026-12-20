@@ -1,6 +1,6 @@
 {
   "rows": {
-    "#16": {
+    "legacy#16": {
       "evidence_ref": "Phase 0 epic; tracks the missions, not changed by this mission.",
       "fr": null,
       "nfr": null,
@@ -12,7 +12,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#17": {
+    "legacy#17": {
       "evidence_ref": "Predecessor mission (M1 Bootstrap), merged as ; cited for the port, stub and SC-004 freeze only.",
       "fr": null,
       "nfr": null,
@@ -24,7 +24,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#18": {
+    "legacy#18": {
       "evidence_ref": "Sibling Phase 0 mission, cited for design context and hand-off notes only; not changed by this mission. Landed as .",
       "fr": null,
       "nfr": null,
@@ -36,8 +36,8 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#19": {
-      "evidence_ref": "This mission implements issue #19 (M3 kitty-core); landed as  (squash, 2348f7e), which closed the issue.",
+    "legacy#19": {
+      "evidence_ref": "This mission implements issue legacy#19 (M3 kitty-core); landed as  (squash, 2348f7e), which closed the issue.",
       "fr": null,
       "nfr": null,
       "repo": null,
@@ -48,7 +48,7 @@
       "verdict": "fixed",
       "wp": "WP10"
     },
-    "#20": {
+    "legacy#20": {
       "evidence_ref": "Sibling Phase 0 mission, cited for design context and hand-off notes only; not changed by this mission.",
       "fr": null,
       "nfr": null,
@@ -60,7 +60,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#21": {
+    "legacy#21": {
       "evidence_ref": "Sibling Phase 0 mission, cited for design context and hand-off notes only; not changed by this mission.",
       "fr": null,
       "nfr": null,
@@ -72,7 +72,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#22": {
+    "legacy#22": {
       "evidence_ref": "Sibling Phase 0 mission, cited for design context and hand-off notes only; not changed by this mission.",
       "fr": null,
       "nfr": null,
@@ -84,7 +84,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#32": {
+    "legacy#32": {
       "evidence_ref": "<auto-classified: no action required>",
       "fr": null,
       "nfr": null,
@@ -96,19 +96,19 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#38": {
-      "evidence_ref": "Follow-up: #38 (post-#19 follow-ups: pin-unavailable digest, stream generation, panic status, parse deadline, test hygiene) collects the pre-merge squad follow-ups ARCH-007, ARCH-010, ARCH-011, ARCH-013, SEC-003, SEC-005, CON-002 and CON-004; open and deferred.",
+    "legacy#38": {
+      "evidence_ref": "Follow-up: legacy#38 (post-legacy#19 follow-ups: pin-unavailable digest, stream generation, panic status, parse deadline, test hygiene) collects the pre-merge squad follow-ups ARCH-007, ARCH-010, ARCH-011, ARCH-013, SEC-003, SEC-005, CON-002 and CON-004; open and deferred.",
       "fr": null,
       "nfr": null,
       "repo": null,
       "sc": null,
       "scope": null,
       "source_file": null,
-      "title": "kitty-core: post-#19 follow-ups (pin-unavailable digest, stream generation, panic status, parse deadline, test hygiene)",
+      "title": "kitty-core: post-legacy#19 follow-ups (pin-unavailable digest, stream generation, panic status, parse deadline, test hygiene)",
       "verdict": "deferred-with-followup",
       "wp": null
     },
-    "#957": {
+    "spec-kitty#957": {
       "evidence_ref": "Upstream spec-kitty issue; cited for the read-service background only.",
       "fr": null,
       "nfr": null,
@@ -120,7 +120,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#5533": {
+    "spec-kitty#5533": {
       "evidence_ref": "Upstream spec-kitty issue (mission-status-api); cited for the real service's contract only.",
       "fr": null,
       "nfr": null,

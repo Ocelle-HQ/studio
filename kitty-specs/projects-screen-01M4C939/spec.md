@@ -50,17 +50,17 @@ The operator ruled on 2026-10-08 on the ten questions of `operator-questions.md`
 ### Orchestrator decisions (mechanical, across the three screens, 2026-10-08)
 
 - Exception ranges never collide: this mission owns E-31..E-34 (an unused number stays unused); Drift owns E-35..E-39, Ops E-40..E-43.
-- `sk-retry-load` `target` values are unique across screens. Taken: `work-package`, `detail` and #7's artifact targets. This mission keeps `project`, `projects`, `folders`; Drift uses `drift-report`, Ops `ops-page`. The union lives in `src/retry-types.ts`, which arrives on `main` with #7; where `main` still holds it elsewhere (today `logic/wp-retry.ts`) this mission extends it there, and the plan records which.
+- `sk-retry-load` `target` values are unique across screens. Taken: `work-package`, `detail` and legacy#7's artifact targets. This mission keeps `project`, `projects`, `folders`; Drift uses `drift-report`, Ops `ops-page`. The union lives in `src/retry-types.ts`, which arrives on `main` with legacy#7; where `main` still holds it elsewhere (today `logic/wp-retry.ts`) this mission extends it there, and the plan records which.
 - `sk-open-mission` carries `{ missionId, slug }`, as shipped.
 
-### Precedents that bind (from #4, #5 and #7)
+### Precedents that bind (from legacy#4, legacy#5 and legacy#7)
 
 Screens do no I/O: props in, verb-noun `sk-*` events out. Inputs are contract-shaped. `sk-retry-load` is one union keyed on
-`target`, and this screen adds its own members (the union lives in `logic/wp-retry.ts` on `main` today and moves with #7; this
+`target`, and this screen adds its own members (the union lives in `logic/wp-retry.ts` on `main` today and moves with legacy#7; this
 mission extends whichever file holds it when it builds). `ShellTierController` with `:state(shell-mobile)` handles shell-tier
 needs. One shared pill ellipsis rule (full text in `title` and in the accessible name). The data-driven gate: nothing about
 the pipeline is hard-coded. Numbered style exceptions, each with scope, rationale, a proof case and a spec-kitty-design
-sunset (E-01 to E-30 exist across #4, #5 and #7; this mission proposes E-31 onward, which may be renumbered at CP-1 because
+sunset (E-01 to E-30 exist across legacy#4, legacy#5 and legacy#7; this mission proposes E-31 onward, which may be renumbered at CP-1 because
 the Drift and Ops missions are specified in parallel and pick from the same range). Visual baselines are committed only in the
 final work package. Drift from the prototype is a REJECT unless it is in the register confirmed at CP-1. Announcements follow
 what is actually shown; focus is captured on every update; mismatched or late data counts as not loaded. Flat or library
@@ -168,7 +168,7 @@ no project, branch or version literal exists in a component.
 - 0, 1 and a very large `missionCount`: the plural comes from `defaults/`; the count is shown as given.
 - `lastActivityAt` with an offset, in the future relative to `now`, or unparseable: relative text from `now`; the future
   case reads "just now" (the shared relative-time helper); unparseable input falls back to the ISO string as given.
-- `now` omitted: the ISO string is shown as given (as on #4 and #5); the screen has no clock.
+- `now` omitted: the ISO string is shown as given (as on legacy#4 and legacy#5); the screen has no clock.
 - A 64-character version, a 255-character branch, a very long name or location: words-only wrapping, the shared pill ellipsis
   rule on pills, full text in `title` and the accessible name; no horizontal page overflow.
 - A branch name that looks like a handle (for example `topic/example`) is shown as served; the screen does not parse it.
@@ -212,7 +212,7 @@ confirmation at CP-1.
 | PR-21 | Dialog folder rows: parent row, selected valid project with a "valid project" badge, ordinary folder | `folder-row` list | Then a real listbox; `aria-selected` follows the selection; the badge carries its word | selecting a row emits `sk-browse-folder` or `sk-select-folder` (Q3) |
 | PR-22 | Dialog Open and Cancel | `data-confirm-project`, Cancel | Then Open emits the location of the selected valid folder; Cancel, Escape and a backdrop click close without confirming | `sk-confirm-open-project` `{ location }` |
 | PR-23 | Dialog: folder list loading, empty folder, listing error, no valid selection (Open disabled) | None; nearest PR-16/17 | Then each is stated in words and Open is disabled with a reason | retry emits `sk-retry-load` `{ target: 'folders' }` (Q3) |
-| PR-24 | Long texts: name, location, branch, 64-character version, large count | None; words-only and shared pill ellipsis (#4, #5) | Then no mid-word wrap, no page overflow, full text in `title` | none |
+| PR-24 | Long texts: name, location, branch, 64-character version, large count | None; words-only and shared pill ellipsis (legacy#4, legacy#5) | Then no mid-word wrap, no page overflow, full text in `title` | none |
 | PR-25 | Fifty rows | None | Then plain DOM, scrolls in the content region, tab order intact | none |
 | PR-26 | Keyboard: header button, rows, retry controls, dialog | `showModal`, close on backdrop | Then documented tab order tagged like `tab-12`; Enter and Space activate; visible focus ring; the dialog traps focus and focus returns to the opener on close | none |
 | PR-27 | Collapsed tier, about 1100 px | breakpoint 1100 px | Then the rows keep two columns; no sidebar to collapse (Q1) | none |
@@ -261,7 +261,7 @@ The existing `sk-retry-load` union is extended, not redeclared. An incoming even
 | FR-009 | Opening a row | An openable row is the screen's one link-like control and emits `sk-open-project` `{ key }` on pointer, Enter and Space; a not-openable, loading or unavailable row is plain (ruled Q2). | High | Open |
 | FR-010 | Open action | The header "Open project" button emits `sk-request-open-project`; it is also the empty state's call to action. | High | Open |
 | FR-011 | Entry states | Loading, error and unavailable entries keep name and location when the host gives them; error offers a retry emitting `sk-retry-load` `{ target: 'project', key }`; unavailable has no retry; wording is generic from `defaults/` (Q6). | High | Open |
-| FR-012 | Whole-list states | `loading`, `error` and `empty` render in the frame under the header band, with the #4 panel look and host-neutral copy; `error` offers a retry emitting `sk-retry-load` `{ target: 'projects' }`. | High | Open |
+| FR-012 | Whole-list states | `loading`, `error` and `empty` render in the frame under the header band, with the legacy#4 panel look and host-neutral copy; `error` offers a retry emitting `sk-retry-load` `{ target: 'projects' }`. | High | Open |
 | FR-013 | Header and toolbar | The header shows the eyebrow, title, muted copy and "Open project"; the toolbar shows "Recent projects" and the entry count ("N projects", plural from `defaults/`); the count is hidden while the whole list loads. | High | Open |
 | FR-014 | Read-only notice | The foot of the list carries the `sk-notice` "This release is a read-only view. Kitty Desktop never changes the selected project." from `defaults/`; no write control exists anywhere. | High | Open |
 | FR-015 | Shell placement | The screen sits in the shell with the new top-bar-only layout value (ruled Q1): a layout with no project navigation (top bar only), no hamburger and no sidebar, adding no property a later dynamic pipeline would have to change. | High | Open |
@@ -269,7 +269,7 @@ The existing `sk-retry-load` union is extended, not redeclared. An incoming even
 | FR-017 | Dialog events | Selecting a folder emits `sk-browse-folder` `{ location }`; Open emits `sk-confirm-open-project` `{ location }` and is disabled unless the selected folder is valid; Cancel emits nothing from the confirm path. | Medium | Open |
 | FR-018 | Dialog focus | The dialog moves focus in on open, traps it while open, and returns it to the element that was active when it opened. The listbox follows the listbox pattern (roving focus, `aria-selected`). | High | Open |
 | FR-019 | Data-driven vocabulary | Every health word and tone, the "no version", "no branch" and "no activity" texts, the plural words, the prefix word and the read-only copy come from `src/defaults/` or the `labels` property with a raw-value fallback. No per-project literal (`main`, `spec-kitty`) exists in a component. | High | Open |
-| FR-020 | Responsive layout | The prototype's behaviour at 1100, 800 and 620 px: row single column at the 620 px effect, header stacks at the 800 px effect, the narrow content column (a 900 px maximum) centred. Container thresholds are derived from the shell's real content widths, not copied from viewport queries (#5 precedent). | High | Open |
+| FR-020 | Responsive layout | The prototype's behaviour at 1100, 800 and 620 px: row single column at the 620 px effect, header stacks at the 800 px effect, the narrow content column (a 900 px maximum) centred. Container thresholds are derived from the shell's real content widths, not copied from viewport queries (legacy#5 precedent). | High | Open |
 | FR-021 | Keyboard and focus | Every control is reachable by Tab and operable by Enter and Space, with a visible focus ring and no trap outside the dialog; a documented focus order tagged like `tab-12`; focus is captured on every update that changes the shown content. | High | Open |
 | FR-022 | Accessible semantics | A real list for the rows; a polite live region announcing loading, ready, empty and error changes as actually shown (never a false "ready"), and the same for the dialog's folder-listing states inside the dialog; the folder list is a real listbox; no status is colour-only. | High | Open |
 | FR-023 | Skip link and landmarks | The skip link text "Skip to Projects" goes through the shell's `skip-link` slot; the screen is the shell's main landmark content. | Medium | Open |
@@ -348,14 +348,14 @@ difference from the prototype that is in neither this register nor a CP-1 ruling
 | DP-15 | Open button always enabled | Disabled unless the selected folder is valid, with the reason in text | confirm (Q3) |
 | DP-16 | Cancel via a `form method="dialog"` submit | Same keyboard behaviour; the dialog closes itself | keep |
 | DP-17 | Dialog close button (X icon) | A ghost icon `sk-button` with an accessible name | keep |
-| DP-18 | Loading, empty, error views | #4's panel look, host-neutral copy | confirm (no prototype source) |
+| DP-18 | Loading, empty, error views | legacy#4's panel look, host-neutral copy | confirm (no prototype source) |
 | DP-19 | Per-row loading, error, unavailable | New row forms, in the row's own box; no prototype source | confirm (no prototype source) |
 | DP-20 | Top bar with brand, Settings and Help buttons | The shell's top bar; Settings and Help are the host's `top-bar-actions` slot | confirm (G-11) |
 | DP-21 | Skip link "Skip to Projects" | Through the shell's `skip-link` slot | keep |
 | DP-22 | Page padding and a 900 px narrow content column | Same measures with tokens; container thresholds derived from the shell | keep |
 | DP-23 | Muted sentence "Navigation appears after a project is selected." | Kept as `defaults/` copy | keep |
 | DP-24 | Toast live region used by the prototype's static buttons | Not built (prototype tooling) | confirm (G-11) |
-| DP-25 | Breakpoint rules at 1100, 800, 620 px as viewport queries | The same effects, with container thresholds where the shell's content cell differs from the viewport | confirm per #5 precedent |
+| DP-25 | Breakpoint rules at 1100, 800, 620 px as viewport queries | The same effects, with container thresholds where the shell's content cell differs from the viewport | confirm per legacy#5 precedent |
 | DP-26 | Openable row is an `<a href>` link | A button-semantics control (no `href` exists: the host routes on `sk-open-project`), same look and arrow; the accessible role is button, not link | confirm (semantics drift; no look drift) |
 | DP-27 | (none) The issue's PR-25 says the header button is full width at 620 px | The prototype's CSS has no such rule (only the header stacks at 800 px, `.page-header` column); the screen follows the prototype and the button keeps its size | confirm (issue and prototype disagree; prototype wins) |
 
@@ -365,10 +365,10 @@ Each needs the operator's approval, a stylelint or ESLint proof case and a spec-
 
 | Id | Item | Files (only) | Allowed | Sunset |
 |---|---|---|---|---|
-| E-31 | `collection-row` chrome (border, radius, card background, hover, `min-height: 82px`), token values only | `project-row-parts.ts` | `border`, `border-radius`, `background`, `min-height`, `:hover` rule | a design-library collection row element (spec-kitty-design#525, #526) |
+| E-31 | `collection-row` chrome (border, radius, card background, hover, `min-height: 82px`), token values only | `project-row-parts.ts` | `border`, `border-radius`, `background`, `min-height`, `:hover` rule | a design-library collection row element (spec-kitty-design#525, spec-kitty-design#526) |
 | E-32 | Dialog chrome: `width: min(680px, ...)`, `max-height`, border, radius, backdrop colour and blur | `open-project-dialog-parts.ts` | listed properties; token colours only | a design-library modal dialog (spec-kitty-design#503) |
 | E-33 | Folder option paint keyed on `aria-selected`, and the raw `role="option"` button allowance | `folder-list-parts.ts` | `background`, `color`; the forced-colours border | spec-kitty-design#527 (a listbox and option), for E-33 and E-33(c) |
-| E-34 | Class-only allowance for any styles-only library family used by the row or the notice (as #5 E-17) | per file | class prefixes per file | n/a (library gap) |
+| E-34 | Class-only allowance for any styles-only library family used by the row or the notice (as legacy#5 E-17) | per file | class prefixes per file | n/a (library gap) |
 
 ## The dynamic-pipeline constraint
 
@@ -405,8 +405,8 @@ prototype's static tooling (G-11); a project switcher inside a project (not in t
 
 ## Assumptions
 
-- The app shell, `defaults/`, the vendored contract tooling, the gates and the exception approach come from #4, #5 (merged into
-  `main` at `ad94164`) and #7 (Artifact Viewer, specified; not yet in `main`). Any file #7 creates that this mission extends
+- The app shell, `defaults/`, the vendored contract tooling, the gates and the exception approach come from legacy#4, legacy#5 (merged into
+  `main` at `ad94164`) and legacy#7 (Artifact Viewer, specified; not yet in `main`). Any file legacy#7 creates that this mission extends
   (the retry union, the exception table) is rebased on when it lands.
 - The issue says the contract slice is spec-kitty#5776; the contract tree used here is the final one in . They are the
   same slice; the re-vendor names whichever is on `main`.
@@ -418,7 +418,7 @@ prototype's static tooling (G-11); a project switcher inside a project (not in t
 - The drift register DP-1 to DP-27 is proposed here and not yet seen by the operator.
 - Entry counts "N projects" count entries, including loading, error and unavailable ones.
 - No Decision Moments were recorded for this specify phase; the binding inputs are the issue, the contract as read, the
-  prototype and the precedents of #4, #5 and #7.
+  prototype and the precedents of legacy#4, legacy#5 and legacy#7.
 
 ## Open Questions
 

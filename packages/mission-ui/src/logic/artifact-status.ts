@@ -1,5 +1,5 @@
 // The screen's own normalisers: one closed list per property, an unknown value falls to the documented default and never
-// throws. `normaliseViewState` of #4 is not used and `view-state.ts` is not edited.
+// throws. `normaliseViewState` of the Missions and Pipeline screens mission is not used and `view-state.ts` is not edited.
 import { VIEW_STATES } from '../view-state.js';
 import type { ArtifactContentStatus, ArtifactStatus, ArtifactTab } from './artifact-types.js';
 

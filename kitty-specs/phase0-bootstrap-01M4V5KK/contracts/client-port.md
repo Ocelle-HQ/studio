@@ -99,7 +99,7 @@ subscription's listener, and nothing after it. The choice of a `Change` kind ove
 - One listener sees everything the stream can say. An optional callback can be left out silently; a `Change` kind cannot,
   because a `switch` over `kind` with an exhaustive `never` default fails to type-check when `refused` is not handled
   (a type test asserts this).
-- `subscribe`'s signature does not change, so the Tauri and HTTP adapters, and the shell in #18 and #19,
+- `subscribe`'s signature does not change, so the Tauri and HTTP adapters, and the shell in legacy#18 and legacy#19,
   implement or consume the refusal with no port change (SC-004).
 
 `cursor` is always `null` on a refusal: no event was sent, so there is nothing to resume from.
@@ -120,7 +120,7 @@ with the stub must not rely on this case.
 
 `connecting` is the state of an adapter before first contact with its service. Without it a start-up would be reported as
 `reconnecting`, which claims a connection that never existed, or as `connected`, which is not yet true. A real adapter
-(#20, #21) starts in `connecting` and leaves it for `connected` or a `degraded` state; it never returns to `connecting`
+(legacy#20, legacy#21) starts in `connecting` and leaves it for `connected` or a `degraded` state; it never returns to `connecting`
 (a lost connection is `reconnecting`). The fixture adapter defaults to `connected` instead, a documented test convenience
 (most tests want a live connection); `initialState: 'connecting'` tests the start-up.
 
@@ -138,7 +138,7 @@ The nine reads share one error contract, so a shell handles every failure throug
   the adapter's statements about the service (they also drive the `degraded` connection states), never a catch-all.
 - **Cancellation is reserved.** A later change adds an optional second parameter to every read, `{ signal?: AbortSignal }`.
   Aborting it rejects the promise with an `AbortError`, the one rejection the port allows, and only for a caller that
-  passed a signal. Adding an optional parameter changes no adapter or caller of #18 to #21.
+  passed a signal. Adding an optional parameter changes no adapter or caller of legacy#18 to legacy#21.
 
 The fixture adapter conforms: its only run-time failure path, copying the example it serves, is caught and resolves as
 `transport` (test: an example that cannot be cloned).
@@ -186,7 +186,7 @@ and delivers the `resync` synchronously from `setConnectionState`. It replays no
 The shell owns the refresh policy: what to refetch and when, including its reaction to `resync` and `log-truncated`.
 Adapters own the transport, reconnect, backoff, cursor bookkeeping and the mapping of transport events to
 `ConnectionState`. `kitty-core` owns supervision, discovery, the digest check and the raw `Change` relay. The port is
-the line between the first two; none of #18 to #21 changes it.
+the line between the first two; none of legacy#18 to legacy#21 changes it.
 
 ## Rules
 

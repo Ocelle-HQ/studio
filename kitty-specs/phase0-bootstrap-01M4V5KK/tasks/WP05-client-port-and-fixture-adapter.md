@@ -101,7 +101,7 @@ Implementation command (orchestrator-run): `spec-kitty agent action implement WP
      | { ok: false; refusal: Refusal<Op> }            // refusal.status is the example's own status (R3-02)
      | { ok: false; unavailable: 'service-missing' | 'contract-mismatch' | 'transport' }
      ```
-     The `unavailable` variant is not produced by the fixture adapter, but #19 to #21 need it, so it is part of the port now (SC-004, A1);
+     The `unavailable` variant is not produced by the fixture adapter, but legacy#19 to legacy#21 need it, so it is part of the port now (SC-004, A1);
    - `ConnectionState` (the exact four strings);
    - `Change`, discriminated by `kind`, with `data` typed per kind from `components['schemas']` and `cursor: string | null`;
    - `SubscriptionScope = { missionId?: string; cursor?: string }` (the contract's name; A22);
@@ -150,7 +150,7 @@ In `test/port-coverage.test.ts`:
 
 ### T029 Fixture-client behaviour tests, and the package entry (A9)
 
-**Package entry (recorded out-of-map edit, A9).** `packages/mission-shell/src/index.ts` is owned by WP02, which leaves it as `export {};`. This WP replaces that with the public exports #18 to #21 consume:
+**Package entry (recorded out-of-map edit, A9).** `packages/mission-shell/src/index.ts` is owned by WP02, which leaves it as `export {};`. This WP replaces that with the public exports legacy#18 to legacy#21 consume:
 ```ts
 export * from './client/port';
 export { createFixtureClient } from './client/fixture';
@@ -174,7 +174,7 @@ Browser-mode Vitest in the shell, plus type tests. `pnpm test` does not reach th
 
 ## Definition of Done
 
-- **Port:** `MissionStatusClient`, `Params`, `Ok`, `Result` (with the `unavailable` variant), `Refusal` (`{ status, body }`, problem+json), `ConnectionState` (the exact spec strings), `SubscriptionScope`, `Change` (the correct cursor rule) and `CONNECTION_STATES` match `contracts/client-port.md` name for name, with type tests (A1, A22). This is the surface SC-004 holds #18 to #21 to.
+- **Port:** `MissionStatusClient`, `Params`, `Ok`, `Result` (with the `unavailable` variant), `Refusal` (`{ status, body }`, problem+json), `ConnectionState` (the exact spec strings), `SubscriptionScope`, `Change` (the correct cursor rule) and `CONNECTION_STATES` match `contracts/client-port.md` name for name, with type tests (A1, A22). This is the surface SC-004 holds legacy#18 to legacy#21 to.
 - **Package entry:** `src/index.ts` exports the port and `createFixtureClient` (recorded out-of-map edit, A9).
 - **Operation table:** `CLIENT_OPERATIONS` is tied to the interface by `satisfies`, with a type test.
 - **Fixture adapter:** deterministic, with an injectable scheduler; it serves default and selected examples and refusals with their own status.

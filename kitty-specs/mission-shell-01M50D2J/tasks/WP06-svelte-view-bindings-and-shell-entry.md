@@ -101,7 +101,7 @@ including plant P-7.
     protocol's flush reaches the controller as the injected `afterRender` (FS-03).
   - One home per part of the banner (FS-06): `ConnectionBanner.svelte` owns the tone and announce table only; the
     condition and the copy come from the snapshot (WP03's `connection.ts`).
-- **Consumers**: WP08 (stories rely on the single root), WP09 (CP-1 amendments; re-proves P-7), #20 and #21 (SC-005).
+- **Consumers**: WP08 (stories rely on the single root), WP09 (CP-1 amendments; re-proves P-7), legacy#20 and legacy#21 (SC-005).
 
 ## Ownership
 

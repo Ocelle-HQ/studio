@@ -22,7 +22,7 @@ does not (spec Gaps 3, 8, 12, 16, 17).
 | `CORRUPT_JSON_NOTE` | string | "The snapshot is not a valid JSON object, so there are no lanes to compare." (keyed by `sourceCode`, see `LANE_NOTES`) |
 | `UNKNOWN_MISSION_COMMAND_NOTE` | string | "This Mission was not found in the Missions list, so no command is shown." |
 | `COPY_LABEL`, `COPY_ACCESSIBLE_LABEL`, `COPY_RESULT_TEXT` | string / record | "Copy"; "Copy command" (the accessible name, starting with the visible word); `copied` -> "Copied"; `manual` -> "Copy it with your keyboard: the command is selected." |
-| `DRIFT_AUTHORITY_TITLE`, `DRIFT_FACTS_TITLE`, `DRIFT_RESOLUTION_TITLE` (prefixed: `FACTS_TITLE` exists in #5's `wp-copy.ts`) | string | "Authoritative side"; "Facts"; "Suggested resolution" (the eyebrows of the detail panels and region, CP-1 F-6) |
+| `DRIFT_AUTHORITY_TITLE`, `DRIFT_FACTS_TITLE`, `DRIFT_RESOLUTION_TITLE` (prefixed: `FACTS_TITLE` exists in legacy#5's `wp-copy.ts`) | string | "Authoritative side"; "Facts"; "Suggested resolution" (the eyebrows of the detail panels and region, CP-1 F-6) |
 | `DRIFT_FACT_MISSION`, `DRIFT_FACT_FILE`, `DRIFT_FACT_DERIVED_SIDE` | string | "Mission"; "File"; "Derived side" (the Facts rows) |
 | `LANE_TABLE_LABEL`, `LANE_TABLE_SCROLLER_LABEL` | string | "Status lane comparison"; "Status lane comparison, scrollable" (the table's name, and the name of its scroller while it overflows; C-009) |
 | `COPY_MANUAL_FALLBACK` | string | "Select the command and copy it with your keyboard." Shown instead of the `manual` words when the read-back of the selection differs from the command (S5, A-7); it never says the command is selected |
@@ -31,7 +31,7 @@ does not (spec Gaps 3, 8, 12, 16, 17).
 | `CHOOSE_HEADING`, `STALE_SELECTION_NOTE` | string | "Choose a finding"; "The selected finding is not in this scan." |
 | `FINDINGS_LIST_LABEL` | string | "Drift findings" (the accessible name of the finding listbox) |
 | `REFUSAL_WORDS`, `DRIFT_REFUSAL_GENERIC`, `DRIFT_RETRY_LABEL` | record / string | `drift_scan_unreadable` -> "The scan could not read a Mission, so no report is shown."; generic "The drift scan could not be loaded."; "Try again" |
-| `DRIFT_NOT_FOUND_HEADING/BODY` (prefixed: the unprefixed names already exist in #5's `wp-copy.ts`), `RETURN_TO_MISSIONS_LABEL` | string | "Mission not found"; "No Mission has this identity."; "Return to Missions" |
+| `DRIFT_NOT_FOUND_HEADING/BODY` (prefixed: the unprefixed names already exist in legacy#5's `wp-copy.ts`), `RETURN_TO_MISSIONS_LABEL` | string | "Mission not found"; "No Mission has this identity."; "Return to Missions" |
 | `DRIFT_LOADING_LABEL` (prefixed: `LOADING_LABEL` already exists in `lifecycle.ts`), `RESCANNED_TEXT` | string / fn | "Loading drift scan"; announcement strings (live region) |
 | `RESCAN_UNCHANGED_ANNOUNCEMENT` | string | "Rescan complete: no changes" (the one polite line that ends a rescan whose report, state and words are what they were when it started; every state; said in the update where `rescanning` falls) |
 

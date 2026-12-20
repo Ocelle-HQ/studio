@@ -16,7 +16,7 @@
 //! change the process environment.
 //!
 //! Known limits, for #20: a GUI app launched by launchd on macOS receives a minimal `PATH`, so the host should
-//! prefer the configured path there. Windows `PATHEXT` is not handled in #19; on non-Unix platforms being a regular
+//! prefer the configured path there. Windows `PATHEXT` is not handled in the kitty-core mission; on non-Unix platforms being a regular
 //! file is enough. `CannotExecute` and `Crashing` arise at spawn time (supervisor), not here.
 
 use std::ffi::{OsStr, OsString};

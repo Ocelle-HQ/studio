@@ -3,11 +3,11 @@
 **Mission Branch**: `feat/mission-shell-18`
 **Created**: 2026-10-15
 **Status**: Specified (operator ruled on the three open questions on 2026-10-15; see Clarifications)
-**Input**: the original mission issue ("M2 mission-shell: shared Svelte 5 shell over the MissionStatusClient port"), mission 2 of 6 under the Phase 0 the epic. It builds on mission `phase0-bootstrap-01M4V5KK`, which delivered the workspace, the `mission-shell` package, the `MissionStatusClient` port, the fixture adapter and the stub. It also takes in the carry-over comment on #18 and the landing-review design notes on #19, #20 and #21.
+**Input**: the original mission issue ("M2 mission-shell: shared Svelte 5 shell over the MissionStatusClient port"), mission 2 of 6 under the Phase 0 the epic. It builds on mission `phase0-bootstrap-01M4V5KK`, which delivered the workspace, the `mission-shell` package, the `MissionStatusClient` port, the fixture adapter and the stub. It also takes in the carry-over comment on legacy#18 and the landing-review design notes on legacy#19, legacy#20 and legacy#21.
 
 ## Intent Summary
 
-The mission screens in `@moes-media/mission-ui` exist, and #17 proved that a Svelte component can host them. But nothing yet lets a user move between them, keeps them current, or explains what is wrong when the Mission Status service is not there. This mission builds the **shell**, the shared Svelte layer that Kitty Desktop and Kitty Dashboard both mount. The shell:
+The mission screens in `@moes-media/mission-ui` exist, and legacy#17 proved that a Svelte component can host them. But nothing yet lets a user move between them, keeps them current, or explains what is wrong when the Mission Status service is not there. This mission builds the **shell**, the shared Svelte layer that Kitty Desktop and Kitty Dashboard both mount. The shell:
 
 - routes between the screens inside the project, mission and picker layouts of the `sk-mission-shell` element;
 - reads each screen's data through the `MissionStatusClient` port and turns each result into the screen's properties and view state;
@@ -16,7 +16,7 @@ The mission screens in `@moes-media/mission-ui` exist, and #17 proved that a Sve
 - shows a banner for every connection state other than `connected`;
 - defines what the dashboard does with the intents that only make sense on the desktop.
 
-- **Primary actors:** the end user of Kitty Desktop or Kitty Dashboard; the developers of #20 and #21, who mount the shell with their adapter; and the CI gates.
+- **Primary actors:** the end user of Kitty Desktop or Kitty Dashboard; the developers of legacy#20 and legacy#21, who mount the shell with their adapter; and the CI gates.
 - **Trigger:** a host mounts the shell with a `MissionStatusClient` and a host interface, or the user acts on a screen, or the client reports a change or a new connection state.
 - **Outcome:** the user can reach every screen, sees current data without reloading, and always knows when the data may be out of date or unavailable. Each host only has to supply transport and native actions.
 - **Rules that always hold:**
@@ -24,7 +24,7 @@ The mission screens in `@moes-media/mission-ui` exist, and #17 proved that a Sve
   - neither the port nor any mission-ui screen changes;
   - the shell decides *what* to re-read, and the adapters decide *how* data travels.
 - **Out of scope:**
-  - adapters and transport (#20, #21);
+  - adapters and transport (legacy#20, legacy#21);
   - supervision, discovery and the digest check;
   - the real service;
   - any write path.
@@ -39,17 +39,17 @@ The operator chose the recommended option for each question; the decision moment
 - **Explicit refresh triggers** (decision `01M50D491TSVP2DCY0HF9F940W`, option A). Artifact and Ops are re-read on navigation, when the host signals that the window became visible or focused again, and from a shell-owned Refresh button in the `top-bar-actions` slot of the `sk-mission-shell` element. The button is flagged for design review.
 - **Visual verification** (decision `01M50D4B5MVFZEQNG9XV20BK6K`, option A). Storybook stories cover every connection-banner state and each layout composition, with approved baselines in the existing visual gate. The new UI is flagged for design review, because the banners and the Refresh button are not in the prototype.
 
-### Binding decisions (from the operator and the #17 landing review)
+### Binding decisions (from the operator and the legacy#17 landing review)
 
 - **Ownership (SO-DES-001).**
   - The shell owns the refresh policy: which changes trigger which re-reads.
   - Adapters own transport: reconnect, backoff, cursor bookkeeping and the mapping to `ConnectionState`.
   - `kitty-core` relays raw changes and does not map them to re-reads. On the desktop, raw changes and the connection state reach the webview over the Tauri Channel.
-- **Port additions landing in #17 before this mission starts.**
+- **Port additions landing in legacy#17 before this mission starts.**
   - `ConnectionState` gains `connecting`, the initial state before first contact. That makes five states: `connecting`, `connected`, `reconnecting`, `degraded: service-missing` and `degraded: contract-mismatch`.
   - `Change` gains an in-band kind, `{ kind: 'resync'; cursor: null; reason: 'reconnected' }`. An adapter emits it after each reconnect, before any later event. It means "re-read everything".
   - `refused` is already a `Change` kind: a refused subscription delivers exactly one `refused` change and nothing after it.
-- **SC-004 of #17 applies to this mission (carry-over comment on #18).** The mission starts and ends with 0 changes to:
+- **SC-004 of legacy#17 applies to this mission (carry-over comment on legacy#18).** The mission starts and ends with 0 changes to:
   - the port types: `MissionStatusClient`, `Result`, `Refusal`, `ConnectionState`, `Change`, `SubscriptionScope`, `CLIENT_OPERATIONS` and `CONNECTION_STATES`;
   - the workspace members;
   - the gate wiring;
@@ -247,7 +247,7 @@ A user reads an artifact or the Ops list while files change on disk. The change 
 
 | ID | Title | Requirement | Category | Priority | Status |
 |----|-------|-------------|----------|----------|--------|
-| NFR-001 | Change to read latency | With the fixture adapter and an injected scheduler, the shell issues the re-read of an affected displayed resource within 100 ms of the change being delivered, and the screen property holds the new value within 150 ms of it. This is the shell's share of the epic's 250 ms p95 change-to-render target, which #22 measures end to end. | Performance | High | Open |
+| NFR-001 | Change to read latency | With the fixture adapter and an injected scheduler, the shell issues the re-read of an affected displayed resource within 100 ms of the change being delivered, and the screen property holds the new value within 150 ms of it. This is the shell's share of the epic's 250 ms p95 change-to-render target, which legacy#22 measures end to end. | Performance | High | Open |
 | NFR-002 | Coalescing | For any burst of changes that affect the same resource and arrive within a 100 ms window, the shell issues at most 2 reads of that resource: one in flight and one trailing. Verified with a burst of 5 changes. | Performance | High | Open |
 | NFR-003 | No needless reads | 0 reads are issued for resources not displayed, across the full scripted sequence replayed on each destination. The same recording must show at least one read of each affected displayed resource (the positive control of SC-002), so a shell that reads nothing cannot pass. | Performance | High | Open |
 | NFR-004 | Banner timing | A degraded banner appears within 100 ms of the state change. A `reconnecting` banner appears only when the state has lasted at least 1 s, so a shorter drop shows no banner. The banner disappears within 100 ms of `connected`. | Usability | Medium | Open |
@@ -261,12 +261,12 @@ A user reads an artifact or the Ops list while files change on disk. The change 
 |----|-------|------------|----------|----------|--------|
 | C-001 | No I/O in packages | The shell performs no I/O. That includes `location`, history and bare `window`, the clipboard, storage and network APIs. Everything that needs I/O goes through the host interface or the port, and the no-io gate keeps covering `packages/mission-shell` unchanged (charter, "Hosts"). | Technical | High | Open |
 | C-002 | Screens unchanged | No mission-ui screen, element, story, manifest entry or event is changed to suit the shell. A gap is solved in the shell or filed as an issue against the screens. | Technical | High | Open |
-| C-003 | Frozen port and bootstrap surface (SC-004 of #17) | 0 changes to the port types (`MissionStatusClient`, `Result`, `Refusal`, `ConnectionState`, `Change`, `SubscriptionScope`, `CLIENT_OPERATIONS`, `CONNECTION_STATES`), the workspace members, the gate wiring and the shapes in `contracts/fixtures/*`, as merged by #17 including `connecting`, `resync` and `refused`. Additive options of the fixture adapter are allowed. A needed port change stops the mission and goes back to the operator. | Technical | High | Open |
+| C-003 | Frozen port and bootstrap surface (SC-004 of legacy#17) | 0 changes to the port types (`MissionStatusClient`, `Result`, `Refusal`, `ConnectionState`, `Change`, `SubscriptionScope`, `CLIENT_OPERATIONS`, `CONNECTION_STATES`), the workspace members, the gate wiring and the shapes in `contracts/fixtures/*`, as merged by legacy#17 including `connecting`, `resync` and `refused`. Additive options of the fixture adapter are allowed. A needed port change stops the mission and goes back to the operator. | Technical | High | Open |
 | C-004 | Ownership boundary | The shell decides which re-reads a change triggers. It does no reconnecting, backoff or cursor bookkeeping, and it never maps transport errors to connection states (SO-DES-001). | Technical | High | Open |
 | C-005 | Elements over CSS | Banners, notices and the Refresh button use `@spec-kitty/elements` (`sk-*`) primitives. Shell CSS is layout only, with `--sk-*` tokens (charter, "Elements over CSS"). | Technical | High | Open |
 | C-006 | Hygiene | No local paths, OS usernames, secrets or tokens in any tracked file (hygiene gate). | Security | High | Open |
 | C-007 | Gates offline, plants required | Merge gates stay offline. Every gate the mission extends or adds has a planted-defect proof (FR-017). | Technical | High | Open |
-| C-008 | Scope boundary | Adapters and transport (#20, #21), supervision, discovery and the digest check, the real service, any write path and new screen work are out of scope. | Business | High | Open |
+| C-008 | Scope boundary | Adapters and transport (legacy#20, legacy#21), supervision, discovery and the digest check, the real service, any write path and new screen work are out of scope. | Business | High | Open |
 
 ### Key Entities *(include if the mission involves data)*
 
@@ -302,14 +302,14 @@ A user reads an artifact or the Ops list while files change on disk. The change 
 - **SC-001**: 100% of the intents declared by the hosted elements have a mapping, and the coverage check shows 0 unmapped. — [build] · no-op passable: no
 - **SC-002**: Replaying the scripted change sequence plus a `resync` on each destination re-reads every affected displayed resource at least once and issues 0 other reads. This is the epic item "the shell refetches only the affected resources". — [build] · no-op passable: no
 - **SC-003**: Each of the 5 connection states produces its defined presentation, and 0 of them throws (5 of 5). — [build] · no-op passable: no
-- **SC-004**: The mission's pull request changes 0 lines of the frozen port and bootstrap surface of C-003, checked by a diff against the #17 merge on the pull request. — [ratchet] · no-op passable: yes — paired with SC-001 to SC-003 on the same pull request, so a do-nothing change cannot satisfy all of them
-- **SC-005**: #20 and #21 can mount the shell with only their adapter and host interface, with 0 changes to the shell's public surface. This is checked when those missions' plans are reviewed. — [build] · no-op passable: no
+- **SC-004**: The mission's pull request changes 0 lines of the frozen port and bootstrap surface of C-003, checked by a diff against the legacy#17 merge on the pull request. — [ratchet] · no-op passable: yes — paired with SC-001 to SC-003 on the same pull request, so a do-nothing change cannot satisfy all of them
+- **SC-005**: legacy#20 and legacy#21 can mount the shell with only their adapter and host interface, with 0 changes to the shell's public surface. This is checked when those missions' plans are reviewed. — [build] · no-op passable: no
 - **SC-006**: The pull request passes every existing gate with 0 findings, and mission-ui's sources, stories and manifest are byte-unchanged. — [ratchet] · no-op passable: yes — paired with SC-001 on the same pull request
 - **SC-007**: Every connection-banner state and every layout composition has a story with an approved baseline in the visual gate, and the design-review flag is recorded on the pull request. — [build] · no-op passable: no
 
 ## Assumptions
 
-- The port additions (`connecting`, `resync`) are in #17's merge before this mission's plan is reviewed. The orchestrator rebases this branch onto `main` after #17 merges. If they are missing, the mission waits and does not add them itself (C-003).
+- The port additions (`connecting`, `resync`) are in legacy#17's merge before this mission's plan is reviewed. The orchestrator rebases this branch onto `main` after legacy#17 merges. If they are missing, the mission waits and does not add them itself (C-003).
 - The shell holds one **unscoped** subscription. Re-reads after a reconnect come from `resync`, and resuming a scoped stream belongs to the adapters. The shell never passes a cursor.
 - The Missions screen's optional `stale` flag has no contract source, so the shell omits it, and no Mission shows as stale. A source for it is a later decision.
 - The shell's clock (the screens' `now` property) is injectable for tests and defaults to the system clock. Reading the clock is not I/O.

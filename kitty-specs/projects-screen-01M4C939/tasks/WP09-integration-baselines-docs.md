@@ -70,7 +70,7 @@ Do not spawn sub-agents or forks; do this work package yourself.
 
 ## Objective
 
-Integrate and close: regenerate the manifest once, commit all new visual baselines (the ONLY WP that commits PNGs) inside the pinned container, prove the existing baselines are byte-identical, re-derive the `ci.yml` timeouts by #4's rule, update README and CHANGELOG, run `gate-proof` and `contract:verify-remote`, and assemble the wrap-up inputs.
+Integrate and close: regenerate the manifest once, commit all new visual baselines (the ONLY WP that commits PNGs) inside the pinned container, prove the existing baselines are byte-identical, re-derive the `ci.yml` timeouts by legacy#4's rule, update README and CHANGELOG, run `gate-proof` and `contract:verify-remote`, and assemble the wrap-up inputs.
 
 ## Context
 
@@ -108,12 +108,12 @@ PRECONDITION: WP08 tip (which carries both chains) is an ancestor of HEAD. If S2
 **Files**: apps/storybook/tests/visual/__snapshots__/**
 **Validation**: Five green runs recorded.
 
-### Subtask T058: Re-derive `ci.yml` timeouts by #4's rule
+### Subtask T058: Re-derive `ci.yml` timeouts by legacy#4's rule
 
 **Purpose**: More stories take longer.
 
 **Steps**:
-1. Apply the rule documented where #4 derived the visual job timeouts; edit timeouts only. State the measured run time and the rule's arithmetic in the hand-off.
+1. Apply the rule documented where legacy#4 derived the visual job timeouts; edit timeouts only. State the measured run time and the rule's arithmetic in the hand-off.
 
 **Files**: .github/workflows/ci.yml
 **Validation**: Only timeout lines differ.
@@ -181,7 +181,7 @@ The reviewer is a separate agent. It checks the self-check list of `contracts/ga
 
 **Red-first.** For every behaviour, plant or gate case: write the failing test first, see it fail for the right reason, record the failing line in the hand-off, then implement. Per test file, one deliberate revert (temporary local edit, never committed) that produces a named failing test, then the restore, is listed in the hand-off; the reviewer re-runs two.
 
-**Test-quality rules** (binding, from missions #4 and #5): every no-event test carries a positive control in the same test; every emit test asserts exactly one event, `bubbles` true, `composed` true, `cancelable` false and the detail with `toEqual`; counts are asserted by equality and every loop asserts it ran N times; not-drawn regions have a DOM-absence assertion paired with a present case; foreign values render their raw text, never `undefined`; vitest browser-mode tests call `page.viewport` first; the word "feature" never appears (the term is "Mission").
+**Test-quality rules** (binding, from missions legacy#4 and legacy#5): every no-event test carries a positive control in the same test; every emit test asserts exactly one event, `bubbles` true, `composed` true, `cancelable` false and the detail with `toEqual`; counts are asserted by equality and every loop asserts it ran N times; not-drawn regions have a DOM-absence assertion paired with a present case; foreign values render their raw text, never `undefined`; vitest browser-mode tests call `page.viewport` first; the word "feature" never appears (the term is "Mission").
 
 **Data-driven rules** (FR-019, NFR-009): `healthy` and `schema_drift` appear only in `defaults/` and `src/contract/`; no `=== 'healthy'`; no per-project literal (`main`, `spec-kitty`) in a component; no `Date`, `setTimeout`, `fetch`, `localStorage`, `location` or `history`; no `Math.` on contract values; every `dispatchEvent` has a literal `sk-*` name, sits in the element file and is declared by `@fires` (part files never dispatch); the screen never parses a location, branch or name and never derives health from `schemaVersion`; every `class=` has an approved prefix in that file's E-34 row or the file has none; no absolute home path or username in any committed file.
 

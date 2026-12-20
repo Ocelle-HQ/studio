@@ -33,7 +33,7 @@ Deliberately absent: a `findings` filter, a sort, a page cursor, a clipboard han
 | `sk-retry-load` | `SkDriftRetryLoadDetail` (the alias of `DriftRetryDetail`, a member of the event union `RetryLoadEventDetail` in `src/retry-types.ts` only; `RetryLoadDetail` stays exact) | `{ missionId: string \| null, target: 'drift-report' }`, built by the new `driftRetryDetail(missionId)` (IC-02), not by `retryDetail()` | IC-03b |
 
 `sk-open-mission`, `sk-open-missions` and `sk-retry-load` are NOT redeclared in `HTMLElementEventMap`: this element adds the
-`DriftRetryDetail` member to the union where `main` holds it (today `logic/wp-retry.ts`; `src/retry-types.ts` once #7 lands) and
+`DriftRetryDetail` member to the union where `main` holds it (today `logic/wp-retry.ts`; `src/retry-types.ts` once legacy#7 lands) and
 imports the two navigation detail types. The three new event names are declared in this element's `HTMLElementEventMap` block.
 
 ## Part signatures (stubs created by IC-03b with these final exports; owners replace bodies only)
@@ -60,7 +60,7 @@ the defaults tables. Rules: `command` only when `remedy` is a key of `REMEDY_COM
 only for a known remedy with an unknown slug (DR-13); `explanation` is null for an unknown pair; every word falls back to the raw
 value; lane words go through `resolveLaneLabel`, a null lane reads `NOT_PRESENT_WORD`.
 
-## Focus order (documented; stops tagged `tab-N` as #4 and #5)
+## Focus order (documented; stops tagged `tab-N` as legacy#4 and legacy#5)
 
 1. the skip target `#content` (shell-owned); then the shell's own stops; `tab-7` Rescan; `tab-8` the listbox (one stop; arrows move inside
 it); `tab-9` the Mission link in Facts; the lane table region (only while it overflows; between the Mission link and Copy); `tab-10`

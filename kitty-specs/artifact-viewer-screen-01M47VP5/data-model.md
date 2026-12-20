@@ -29,13 +29,13 @@ FR-001 names twelve; the thirteenth, the optional `vocabulary`, is amendment A-9
 | `workPackages` | `ArtifactScreenWorkPackage[]` | `[]` | host Work Package ids, for matching and for non-WP kinds |
 | `view` | `'rendered' \| 'raw'` | `rendered` | seeds the selected tab; a tab change is internal state (no event); an unknown value collapses to `rendered` |
 | `now` | `string \| null` | `null` | host clock for "modified" |
-| `labels` | `ArtifactLabelHooks \| null` | `null` | `ArtifactLabelHooks extends LabelHooks` (`logic/artifact-types.ts`) with the optional hooks `kind(kind)`, `refusal(code)`, `mediaType(type)`, `size(bytes)`; the shared `LabelHooks` of #4 is not edited |
+| `labels` | `ArtifactLabelHooks \| null` | `null` | `ArtifactLabelHooks extends LabelHooks` (`logic/artifact-types.ts`) with the optional hooks `kind(kind)`, `refusal(code)`, `mediaType(type)`, `size(bytes)`; the shared `LabelHooks` of legacy#4 is not edited |
 | `errorMessage` | `string` | `''` | host-neutral message for `status: 'error'` and `contentStatus: 'error'` |
 | `vocabulary` | `ArtifactVocabulary \| null` | `null` | the one optional STRUCTURAL input (A-9): the kind table (label and icon), the kinds that link a Work Package, the container segment and token separator, the markdown media type and the budget. `null` means the `defaults/` values; a partly filled value is completed PER GROUP against `defaults/` (five groups: the kind table, the Work Package link kinds, the container segment with the token separator, the markdown media type and the budget; a group that is present is used as given, whole and not merged key by key; an absent group takes the `defaults/` value; `{}` equals `null`; the copy of `artifact-copy.ts` is NOT a member (PLAN-FRESH4-007 (b)): its strings are read from `defaults/` directly and a string-level override goes through the `labels` hooks). The functions that read a member take the resolved vocabulary as an argument (`labels` stays the string-level override; the refusal table, the media-type words, the link schemes, the bidirectional code points and the size units are NOT members, so a foreign refusal code goes through `labels.refusal`, which replaces the eyebrow). The type lives in `logic/artifact-types.ts` (IC-02). |
 
-`ARTIFACT_STATUSES` is `VIEW_STATES` of `view-state.ts` spread into a list typed `readonly ArtifactStatus[]` in `logic/artifact-status.ts`; `view-state.ts` is not edited (it is #4's file).
+`ARTIFACT_STATUSES` is `VIEW_STATES` of `view-state.ts` spread into a list typed `readonly ArtifactStatus[]` in `logic/artifact-status.ts`; `view-state.ts` is not edited (it is legacy#4's file).
 
-No property is named like a kind, lane, phase or code. `view` has two structural values. The three enumerated properties are normalised by the screen's own functions (`logic/artifact-status.ts`), one closed list each; `normaliseViewState` of #4 is not used.
+No property is named like a kind, lane, phase or code. `view` has two structural values. The three enumerated properties are normalised by the screen's own functions (`logic/artifact-status.ts`), one closed list each; `normaliseViewState` of legacy#4 is not used.
 
 ## Derived read models (pure, in `logic/`)
 
@@ -87,7 +87,7 @@ See `contracts/defaults.md`. `ARTIFACT_KIND_WORDS` (twelve keys, one structure `
 | `sk-open-link` | `{ href }` | external markdown link (EV-2); the `href` is untrusted document content and the host MUST re-validate the scheme (`contracts/sk-artifact-screen.md`, Events) |
 | `sk-select-work-package` | `{ missionId, wpId }` | a linked Work Package pill or "Open Work Package" (EV-4) |
 | `sk-open-mission` | `{ missionId, slug }` | "Return to Pipeline" (EV-5, N-Q10) |
-| `sk-retry-load` | `{ missionId, target: 'content', path }` or `{ missionId, target: 'listing' }` | Retry (EV-6, EV-7); typed as the union of #5's `RetryLoadDetail` and `SkArtifactRetryDetail`, declared once in the neutral `src/retry-types.ts` (A-3) |
+| `sk-retry-load` | `{ missionId, target: 'content', path }` or `{ missionId, target: 'listing' }` | Retry (EV-6, EV-7); typed as the union of legacy#5's `RetryLoadDetail` and `SkArtifactRetryDetail`, declared once in the neutral `src/retry-types.ts` (A-3) |
 
 The screen emits neither `sk-navigate` nor `sk-tree-toggle` (the shell's, EV-9), and re-emits no `sk-open-artifact` (EV-8). `missionId` comes from one builder: `mission.missionId`, else `listing.missionId`, else the control is inert. Payload rule for the `path` of a content retry: `selectedPath`, else `content.path`.
 

@@ -79,15 +79,15 @@ A discriminated union (`packages/mission-shell/src/client/port.ts`): `{ missionI
 
 ## Ownership (SO-DES-001)
 
-Who owns what behind the port, so #18 to #21 build against it without changing it (SC-004):
+Who owns what behind the port, so legacy#18 to legacy#21 build against it without changing it (SC-004):
 
 | Owner | Owns |
 |---|---|
-| The shell (`mission-shell`, #18 and #19) | refresh policy: what to refetch and when, including its reaction to `resync` and `log-truncated`, and how it shows each `ConnectionState` |
-| An adapter (fixture, Tauri #20, HTTP #21) | transport, reconnect, backoff, cursor bookkeeping (the last cursor delivered, dropped after `log-truncated`) and the mapping of transport events to `ConnectionState` |
+| The shell (`mission-shell`, legacy#18 and legacy#19) | refresh policy: what to refetch and when, including its reaction to `resync` and `log-truncated`, and how it shows each `ConnectionState` |
+| An adapter (fixture, Tauri legacy#20, HTTP legacy#21) | transport, reconnect, backoff, cursor bookkeeping (the last cursor delivered, dropped after `log-truncated`) and the mapping of transport events to `ConnectionState` |
 | `kitty-core` | supervision of the service, discovery, the digest check and the raw `Change` relay |
 
-This replaces the earlier statement that resume belongs to #19. Resume is the adapters' (the stored cursor), the decision
+This replaces the earlier statement that resume belongs to legacy#19. Resume is the adapters' (the stored cursor), the decision
 to refetch is the shell's, and `kitty-core` relays raw changes without interpreting them.
 
 ## MissionStatusClient (TypeScript port)

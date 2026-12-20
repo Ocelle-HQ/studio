@@ -1,4 +1,4 @@
-# Contract delta: `kitty-stub` (extends #17's `contracts/stub-http.md`)
+# Contract delta: `kitty-stub` (extends legacy#17's `contracts/stub-http.md`)
 
 Everything in `kitty-specs/phase0-bootstrap-01M4V5KK/contracts/stub-http.md` still holds. This file adds one route and five options. The stub keeps `publish = false` and binds `127.0.0.1` only (C-008). The crate's module documentation links both files.
 
@@ -62,4 +62,4 @@ The stub is a test stand-in run from this workspace, so a path relative to the w
   2. `X-Kitty-Stub-Example`;
   3. the start-up selection;
   4. the route's `defaultExample` (or the stream, on `streamEvents`).
-- **Library form.** `Fixtures::with_selections(..) -> Result` applies the same validation. `Options`, `app`, `Fixtures::load` and `Fixtures::from_values` are unchanged, so every #17 stub test runs unchanged (NFR-008).
+- **Library form.** `Fixtures::with_selections(..) -> Result` applies the same validation. `Options`, `app`, `Fixtures::load` and `Fixtures::from_values` are unchanged, so every legacy#17 stub test runs unchanged (NFR-008).

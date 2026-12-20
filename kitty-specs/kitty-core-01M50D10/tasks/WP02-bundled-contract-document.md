@@ -75,7 +75,7 @@ Facts:
 - **The bundler.** `@apidevtools/json-schema-ref-parser 16.0.3` and `jsonText` are already used.
 - **Plan-time trial.** Dereferencing `openapi.yaml` with `circular: false` succeeds and leaves no `$ref`. The result is 634,219 bytes as two-space JSON, and `"version": "1.0.0-SNAPSHOT"` occurs once.
 - **The schemas `$ref` their example files** (for example `schemas/StreamRefusal.yaml` → `examples/StreamRefusal.negative.yaml`). Editing or deleting a vendored example, schema or path therefore also makes the bundle stale. That changes two exact-list tests in `check.test.mjs` (T009).
-- **The four #17 files stay byte-identical** (SC-004, A-01).
+- **The four legacy#17 files stay byte-identical** (SC-004, A-01).
 - **The hygiene test is left alone.** `scripts/hygiene/gitattributes.test.mjs` is deliberately **not** changed, because extending it would extend `Gate: hygiene` (R5-14).
 
 ## Branch Strategy
@@ -98,7 +98,7 @@ Implementation command (orchestrator-run): `spec-kitty agent action implement WP
 2. Add `export async function generateBundleSource(root = ROOT)`:
    - `new $RefParser().dereference(join(root, LAYOUT.openapi), { dereference: { circular: false } })`;
    - return `jsonText(doc)`.
-3. Do **not** add the bundle to `generateJsonSources`. It stays a separate function, so a dereference failure cannot throw away the three #17 files' results (FS-02).
+3. Do **not** add the bundle to `generateJsonSources`. It stays a separate function, so a dereference failure cannot throw away the three legacy#17 files' results (FS-02).
 4. `generateAll` writes the bundle too, and the CLI's `contract:generate: wrote …` line names it.
 
 **Files**: `scripts/contract/generate.mjs` (+~20 lines).
@@ -125,7 +125,7 @@ Implementation command (orchestrator-run): `spec-kitty agent action implement WP
 
 **Steps**:
 1. Run `pnpm contract:generate`, and commit `contracts/fixtures/mission-status.openapi.json`.
-2. Run `git diff --exit-code` on the four #17 files (`routes`, `examples`, `fixtures`, `changes`): no change.
+2. Run `git diff --exit-code` on the four legacy#17 files (`routes`, `examples`, `fixtures`, `changes`): no change.
 3. Add to `.gitattributes`, after the routes line: `contracts/fixtures/mission-status.openapi.json text eol=lf linguist-generated=true`.
 4. Run `git check-attr text eol linguist-generated -- contracts/fixtures/mission-status.openapi.json` and record the output. This check is manual, not a test (R5-14).
 
@@ -212,7 +212,7 @@ Per-subtask completion is recorded with `spec-kitty agent tasks mark-status <Txx
 ## Reviewer Guidance
 
 - Run `heavy node scripts/gate-proof.mjs local --only contract` yourself (A11).
-- Confirm the four #17 files are byte-identical.
+- Confirm the four legacy#17 files are byte-identical.
 - Read `checkBundleFresh`, and confirm that a thrown dereference error yields exactly one problem while the other files are still checked.
 
 ## Owned files, out-of-map edits, gates, red-first, commit rule
@@ -238,7 +238,7 @@ Shared-file owners (`plan.md`, "Shared-file ownership"):
 | `crates/kitty-core/src/supervisor/**`, `crates/kitty-core/src/bin/**` (WP09 adds the `host` arm as a recorded out-of-map edit), `crates/kitty-core/tests/supervision.rs` | WP08 |
 | `crates/kitty-core/src/{facade,status}.rs`, `crates/kitty-core/tests/{status_mapping,panic_probe,host_exit}.rs`, `crates/kitty-stub/tests/supervised.rs` | WP09 |
 | `README.md`, `CHANGELOG.md`, `.github/workflows/ci.yml` | WP10 |
-| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four #17 files in `contracts/fixtures/` | nobody: never touched by this mission |
+| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four legacy#17 files in `contracts/fixtures/` | nobody: never touched by this mission |
 
 **Gates this work package must pass before hand-off.** Each must exit 0. Run them from the lane worktree root, after confirming that `git rev-parse --show-toplevel` is that worktree.
 
@@ -283,7 +283,7 @@ For each test file, make one deliberate revert of the behaviour: a temporary loc
 - **Charter boundaries.**
   - No change under `packages/*` (C-001).
   - `127.0.0.1` only (C-004).
-  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four #17 fixture files (C-002, SC-004 as amended by A-01).
+  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four legacy#17 fixture files (C-002, SC-004 as amended by A-01).
 - **Exact pins.** Every Cargo dependency is `=x.y.z` in `[workspace.dependencies]`, with a `# published YYYY-MM-DD` comment. Members use `workspace = true`. There are no new crates beyond the 14 in `research.md` R-07.
 - **Orchestrator-owned files.** Everything under `kitty-specs/` belongs to the orchestrator. Report decisions and friction in the hand-off, and write nothing there.
 - **No mission-state mutation.** Do not run `spec-kitty` commands that change mission state; the orchestrator moves tasks.

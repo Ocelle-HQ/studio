@@ -1,6 +1,6 @@
 # Contract: gates, exceptions and plants for this mission
 
-#4's `contracts/gates.md` and #5's are the reference for gate commands, plant mechanism and timeouts. Exceptions E-04..E-30 stand. This mission owns **E-40..E-43** (Projects E-31..E-34, Drift E-35..E-39); an unused number stays unused. CP-1 confirmed (2026-10-11): E-40, E-42 and E-43 are APPROVED with the scopes below; E-41 is DELETED (number unused). Values are in `research/cp1-evidence.md`.
+legacy#4's `contracts/gates.md` and legacy#5's are the reference for gate commands, plant mechanism and timeouts. Exceptions E-04..E-30 stand. This mission owns **E-40..E-43** (Projects E-31..E-34, Drift E-35..E-39); an unused number stays unused. CP-1 confirmed (2026-10-11): E-40, E-42 and E-43 are APPROVED with the scopes below; E-41 is DELETED (number unused). Values are in `research/cp1-evidence.md`.
 
 ## How each gate applies
 
@@ -10,7 +10,7 @@
 | `unit-tests` | `surface-freeze.test.ts` gains `sk-ops-screen` (11 properties, attributes, defaults, 2 events) |
 | `data-driven` | extended (plan D-12): Ops enums read from the vendored schemas; self-test cases for each word class and for a bare-word property that must stay clean; no plants for the cases |
 | `contract` | fixtures and overlays registered in IC-01; `--require-main` green before merge; relaxation `ops-vocab-open` |
-| `visual` | 36 new stories and baselines, committed only in IC-08; timeouts re-derived by #4's rule |
+| `visual` | 36 new stories and baselines, committed only in IC-08; timeouts re-derived by legacy#4's rule |
 | `gate-proof` | one plant for the new ESLint rule R-ops-1 (an `href` bound to an item value in `ops-row-parts.ts` is refused) and one for the data-driven extension (`'doctor_sweep'` literal outside `defaults/`) |
 
 ## ESLint rule R-ops-1 (new, scoped to `elements/sk-ops-screen/*-parts.ts`)
@@ -20,7 +20,7 @@ Refuses `unsafeHTML`, `unsafeSVG`, `.innerHTML`, `innerHTML` assignment, and an 
 
 | Id | Item | Files (only) | Allowed | Sunset | Condition |
 |---|---|---|---|---|---|
-| E-40 | APPROVED (widened). The row frame and row typography of a plain `li` with the project grid (S-O1 option d); `sk-card` and the library facts element are not used. Second clause: the Ops status badge keeps `sk-pill-tag`; a data-attribute-scoped grant adds the outline border and the mono font (as #10 G-4), leak-tested against the sibling parts | `ops-row-parts.ts` selectors only | `border` (token width plus `solid`), `border-radius`, `padding`, `background`, `font-size`, `font-family`, `font-weight`, `font-variant-numeric`, `color`: token values only, plus one pinned literal `line-height: 1.5` (no line-height token exists) | spec-kitty-design record-row element and a leading token | none (approved) |
+| E-40 | APPROVED (widened). The row frame and row typography of a plain `li` with the project grid (S-O1 option d); `sk-card` and the library facts element are not used. Second clause: the Ops status badge keeps `sk-pill-tag`; a data-attribute-scoped grant adds the outline border and the mono font (as legacy#10 G-4), leak-tested against the sibling parts | `ops-row-parts.ts` selectors only | `border` (token width plus `solid`), `border-radius`, `padding`, `background`, `font-size`, `font-family`, `font-weight`, `font-variant-numeric`, `color`: token values only, plus one pinned literal `line-height: 1.5` (no line-height token exists) | spec-kitty-design record-row element and a leading token | none (approved) |
 | E-41 | DELETED (number unused). The term minimum is `minmax(calc(var(--sk-space-10) + var(--sk-space-4)), .55fr)` = 80 px, which passes the unmodified config | n/a | n/a | n/a | n/a |
 | E-42 | APPROVED (narrowed). Extension of E-21 (words-only wrapping; keyword values, file-scoped) to `ops-row-parts.ts` and `ops-page-parts.ts` | those two | `text-overflow` and `white-space` keywords, plus `overflow-wrap` as E-21; `overflow` needs no grant | E-21's sunset | none (approved) |
 | E-43 | APPROVED. `overflow-wrap: anywhere` on the id and the evidence value; a fact wraps at any text size (operator ruling A11Y-001) and only a pill ellipsizes. At 390 the stacked head uses `align-items: stretch` | `ops-row-parts.ts` | that one declaration on two selectors | spec-kitty-design long-token text treatment | none (approved) |
