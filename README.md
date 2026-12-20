@@ -554,7 +554,8 @@ node scripts/gate-proof.mjs local --only hygiene # one gate
 ```
 
 For each gate the harness checks coverage (the `Gate: <id>` job ids in `ci.yml`, the proof matrix and the plant
-directories must agree; `Gate: all` must need every gate, `proof-leg` and `proof`; each plant's `ciCommand` must equal
+directories must agree; `Gate: all` must need every gate, both proof-leg jobs and `proof`; a gate and its proof leg must
+agree on needing `preflight` (gate classes: `docs/ci.md`); each plant's `ciCommand` must equal
 the `run:` of the `id: gate` step of that job, which has no `if:`; the proof runs that same command), runs the gate clean (must pass, token absent), applies the plant, runs it again (must fail,
 token present), restores and checks the tree is clean. The result is a `proof-record.json` and `PROOF.md` in
 `proof-output/` (git-ignored).
