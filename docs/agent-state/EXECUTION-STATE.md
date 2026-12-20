@@ -216,3 +216,9 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - Conflict: the hygiene `changed-files-gate` rule flags governance evidence scripts using `git diff` (12 findings).
   M3 scopes the rule to gate scripts with an explicit documented exclusion, merges main (lean CI), wires sync-check
   into the hygiene gate with a plant. Independent review follows.
+- M7 result: PR https://github.com/Ocelle-HQ/studio/pull/48 (head `7f7449a`, 8 checks green). The contract moved to
+  open-kitty/spec-kitty-events (same paths; removed from core in a212ccdf per upstream ADR 2026-10-29-1). No stable
+  release: tags service-v0.1.0-rc.1..rc.5; contract 1.0.0-SNAPSHOT; upstream pins rc.5 = c4ae9879. drift.mjs exits 4
+  for a removed/relocated tree. Re-pin proposal (operator decision): REPO → open-kitty/spec-kitty-events,
+  `pnpm contract:update --sha c4ae9879fb032518153be8c32b33fa591d7a1772`; dry run 12 files +157/−19, 196/200 identical.
+  Independent review running.
