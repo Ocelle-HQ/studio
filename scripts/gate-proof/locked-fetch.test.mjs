@@ -1,10 +1,12 @@
 // Unit tests for the locked fetch (no network: the registry answers are fixtures).
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { Refusal, bareVersion, checkPackument, closure, minimumReleaseAge, parseLockfile, sri } from '../../.github/scripts/locked-fetch.mjs';
+import { Refusal, UsageError, bareVersion, parseArgs, checkPackument, closure, minimumReleaseAge, parseLockfile, sri } from '../../.github/scripts/locked-fetch.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DAY = 24 * 60;
@@ -130,4 +132,31 @@ test('checkPackument enforces integrity, age and the public tarball host', () =>
 
 test('sri is the npm sha512 integrity form', () => {
   assert.equal(sri(Buffer.from('')), 'sha512-z4PhNX7vuL3xVChQ1m2AB9Yg5AULVxXcg/SpIdNs6c5H0NE8XYXysP+DGNKHfuwvY7kxvUdBeoGlODJ6+SfaPg==');
+});
+
+// Fail closed on the command line (review N2, N3): no input may turn a check off.
+const SCRIPT = join(ROOT, '.github/scripts/locked-fetch.mjs');
+const runFetch = (args, cwd = ROOT) => spawnSync(process.execPath, [SCRIPT, ...args], { cwd, encoding: 'utf8' });
+
+test('parseArgs rejects an unparseable --now, a missing value and an unknown option', () => {
+  assert.equal(parseArgs(['yaml', '--now', '2026-12-20T00:00:00Z']).now, Date.parse('2026-12-20T00:00:00Z'));
+  for (const bad of [['yaml', '--now', 'not-a-date'], ['yaml', '--now'], ['yaml', '--root'], ['yaml', '--fast']]) {
+    assert.throws(() => parseArgs(bad), UsageError, bad.join(' '));
+  }
+  const r = runFetch(['yaml', '--now', 'not-a-date']);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /--now/);
+});
+
+test('an existing pnpm-written node_modules is refused, never taken as verified', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'lf-modules-'));
+  try {
+    mkdirSync(join(dir, 'node_modules'), { recursive: true });
+    writeFileSync(join(dir, 'node_modules', '.modules.yaml'), 'layoutVersion: 5\n');
+    const r = runFetch(['yaml', '--root', dir]);
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /refuses to write into a node_modules made by pnpm install/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -15,7 +15,7 @@
 // Nothing is resolved: what runs is exactly what the lockfile pins, with the same integrity and age checks pnpm makes.
 // It never runs lifecycle scripts. It is not a substitute for `pnpm install`: jobs that install never call it.
 //
-// Exit codes: 0 installed, 1 refused (policy or integrity), 2 usage or network error.
+// Exit codes: 0 installed, 1 refused (policy or integrity), 2 usage, an existing pnpm node_modules, or a network error.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
@@ -25,6 +25,7 @@ const REGISTRY = 'https://registry.npmjs.org';
 const DAY_MINUTES = 24 * 60;
 
 export class Refusal extends Error {}
+export class UsageError extends Error {}
 
 /** Strip the peer suffix pnpm appends to a resolved version: `16.0.3(@types/x@1.0.0)` -> `16.0.3`. */
 export const bareVersion = (v) => String(v).replace(/\(.*$/, '').trim();
@@ -162,22 +163,41 @@ async function install(root, name, version, integrity, minMinutes, now) {
   if (r.status !== 0) throw new Error(`${name}@${version}: tar exited ${r.status}: ${String(r.stderr).trim()}`);
 }
 
-async function main(argv) {
-  const names = [];
-  let root = process.cwd();
-  let now = Date.now();
+/** Command line. Fails closed: an unknown option, a missing value or an unparseable --now is a UsageError. */
+export function parseArgs(argv) {
+  const opts = { names: [], root: process.cwd(), now: Date.now() };
   for (let i = 0; i < argv.length; i += 1) {
-    if (argv[i] === '--root') root = resolve(argv[(i += 1)]);
-    else if (argv[i] === '--now') now = Date.parse(argv[(i += 1)]);
-    else names.push(argv[i]);
+    const a = argv[i];
+    const value = () => {
+      const v = argv[(i += 1)];
+      if (v === undefined || v.startsWith('--')) throw new UsageError(`${a} needs a value`);
+      return v;
+    };
+    if (a === '--root') opts.root = resolve(value());
+    else if (a === '--now') {
+      const raw = value();
+      opts.now = Date.parse(raw);
+      if (!Number.isFinite(opts.now)) throw new UsageError(`--now ${JSON.stringify(raw)} is not a date`);
+    } else if (a.startsWith('--')) throw new UsageError(`unknown option ${a}`);
+    else opts.names.push(a);
   }
-  if (names.length === 0) {
-    process.stderr.write('usage: locked-fetch.mjs <name>... [--root <dir>]\n');
+  if (opts.names.length === 0) throw new UsageError('no package named');
+  return opts;
+}
+
+async function main(argv) {
+  let opts;
+  try {
+    opts = parseArgs(argv);
+  } catch (err) {
+    process.stderr.write(`locked-fetch: ${err.message}\nusage: locked-fetch.mjs <name>... [--root <dir>] [--now <iso date>]\n`);
     return 2;
   }
+  const { names, root, now } = opts;
+  // A pnpm-installed tree is never taken as verified and never mixed with fetched packages: refuse.
   if (existsSync(join(root, 'node_modules', '.modules.yaml'))) {
-    process.stderr.write('locked-fetch: node_modules was written by pnpm install; nothing to do\n');
-    return 0;
+    process.stderr.write('locked-fetch: refuses to write into a node_modules made by pnpm install; remove it, or use that install instead of this script\n');
+    return 2;
   }
   try {
     const lock = parseLockfile(readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'));
