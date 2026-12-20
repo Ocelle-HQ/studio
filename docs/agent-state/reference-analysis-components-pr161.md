@@ -46,7 +46,7 @@ The `specify` CLI is **not installed** in this sandbox. `uv`/`uvx` are present *
 | `bin/guard-commit.sh` | 37 | PreToolUse hook: blocks `--no-verify` and code commits unless the feature links to an `approved` triage record. Governance paths are exempt | no |
 | `bin/fold-history.sh` | 192 | Evidence-preserving history fold (keeps base, scaffold and red commits plus parents), remaps evidence SHAs, signing-aware, refuses ranges that include main | no (needs `plants.md` line handling) |
 | `bin/worktree-return-check.sh` | 105 | Verifies parallel-worker returns: pin, clean, signed, disjoint paths | no |
-| `bin/redact-sandbox-paths.sh` | 87 | Redacts `/root`, `/home/*` and pnpm store paths in logs. `--verify` proves a commit is redaction only. It depends on `gates/lib/sandbox-paths.ts` | mostly generic |
+| `bin/redact-sandbox-paths.sh` | 87 | Redacts `/root`, `/home/<user>` and pnpm store paths in logs. `--verify` proves a commit is redaction only. It depends on `gates/lib/sandbox-paths.ts` | mostly generic |
 | `bin/component-preflight.ts` | 234 | CEM manifest Plant overlays and Storybook host mutation routing | **yes** |
 | `bin/pixel-text.ts` | 241 | Pixel-text profile observer (CI) | **yes** |
 | `bin/record-visual-runtime.ts` | 199 | Visual runtime tool identity recorder (CI) | **yes** |
