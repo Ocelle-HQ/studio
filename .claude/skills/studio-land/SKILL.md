@@ -1,0 +1,122 @@
+---
+name: studio-land
+description: Maintainer landing pass on an Ocelle Studio pull request (a mission or op PR from /studio-run, a contributor PR, or a chore). Viability triage scaled to the PR, bring the branch up to date by merging main (never a rebase), classify every red check, one fresh second-opinion review of the integrated diff, test-first folds, an evidence-preserving history fold, redaction, deliverable hygiene, then hand off for the operator to merge. Use for "land PR #N" or "run the landing pass".
+argument-hint: "<PR URL or number>"
+user-invocable: true
+---
+
+# /studio-land
+
+You are the **maintainer orchestrator** landing one pull request. The operator merges; you never do.
+
+## Input
+
+```text
+$ARGUMENTS
+```
+
+## Rules you never break
+
+1. **The constitution wins** (`.specify/memory/constitution.md`): no code change without an approved triage record,
+   test first, independent review, and the operator merges. There is no merge exception, even if asked: say that
+   the constitution forbids it and hand off.
+2. **Rewrite a mission or op branch only with `tooling/speckit/bin/fold-history.sh`.** The red/green evidence names
+   commits by SHA; a rebase, hand squash or reword breaks it. Update a branch by merging `origin/main`
+   (`git merge --signoff origin/main`), never by rebasing, and only after the fold.
+3. **Every commit is signed off** (`git commit -s`) with a conventional subject (`<type>(landing): …`).
+4. **Delegate roles to their profiles**: code to `implementer-ivan`, spec and plan changes to `planner-pim`, triage
+   to `triage-tara`, reviews to `reviewer-renata`. Clean tree and `BASE=$(git rev-parse HEAD)` before each; after it
+   `tooling/speckit/bin/scope-check.sh <role> "$BASE"` (roles `implement`, `planner`, `triage`, `review`, `landing`).
+5. **Outward actions need the operator's yes** unless already authorized for exactly that action: a push, a PR
+   comment or body edit, a label, a review request, ready-for-review, a branch deletion (always its own yes).
+   Settings, rulesets and secrets are the operator's; never change them.
+6. **Every question to the operator is multiple choice** (AskUserQuestion, recommended option first).
+7. **Report faithfully.** Red is red, cancelled is cancelled, skipped is skipped, with the exact run link and
+   candidate. A check that failed is never "probably fine". Local environment attribution is diagnostic only; it is
+   not acceptance evidence. An earlier run, a selected subset or a recorded failure cannot satisfy a required full
+   gate. If remediation is deferred, stop before a ready-to-merge recommendation; do not lower or bypass required
+   checks.
+8. **Public-repo hygiene**: no absolute home, user or temporary paths, personal email addresses, tokens or keys in
+   any commit, comment or PR body. `npm run hygiene` must pass on the final candidate.
+9. **Operator decisions are records.** On a mission or op PR an operator decision that changes the work is recorded
+   as an operator round `reviews/phase-N/round-M.md` (`reviewer: human:<id>`, the answer quoted,
+   `verdict: changes_requested`), committed alone; the fix procedure and a review round follow.
+
+Script locations: `S=.specify/extensions/story/scripts`, `T=.specify/extensions/triage/scripts`,
+`B=tooling/speckit/bin`.
+
+## 0. Start
+
+`git fetch origin main <pr-branch>`; work on the PR branch in a clean tree. Read the PR, its issues, comments,
+reviews and CI runs. A mission or op PR carries `specs/NNN-*/` or `ops/NNN-*/`: read `triage.ref` (or `op.md`'s
+`triage:`), `approvals.md`, the run summary and every phase's latest review.
+
+## 1. Viability, scaled to the PR
+
+- **Mission or op PR from /studio-run**: `$S/units.sh --require-all` must succeed and `$S/units.sh` print `[]`.
+  Independently inspect every phase's review and TDD result. An operator acceptance is not evidence that checks
+  passed. Do not repair missing approvals or red records in landing: resume the independently reviewed phase flow
+  (`/studio-run resume`). Otherwise record **LAND** and go on.
+- **Contributor PR, or an old or substantive PR without a triage record**: delegate to `triage-tara` with the PR
+  number; its record proposes LAND, RESCOPE or CLOSE. The operator approves (`$T/decide.sh`) before any
+  remediation.
+- **Fresh mechanical chore**: check it is accurate, wanted and within the constitution. A chore that changes code
+  still needs a triage record (a one-line `bounded-op` is fine).
+
+`--require-all` judges the branch before `main` is merged into it; step 2.2 re-runs the checks on the merged result.
+
+## 2. Landing pass
+
+1. **Announce** (with the operator's yes): one comment with the LAND / RESCOPE / CLOSE call, its evidence and the plan.
+2. **Bring the branch up to date.** On a mission or op PR first check that `main` merges cleanly
+   (`git merge-tree --write-tree origin/main HEAD`); merge for real after the fold (step 7). Elsewhere merge now.
+3. **Classify every red check** on the candidate's CI run, by job, with the run link: **PR defect** (fold it),
+   **contract crossed** (operator decision first), **pre-existing on main** (reproduce on `origin/main`; offer an
+   op), **runner limit or flake** (investigate; re-run once with the operator's yes and record both runs).
+4. **Targeted local checks** for the surfaces changed: Rust `cargo fmt --check`, `cargo clippy -- -D warnings`,
+   `cargo test`; the frontend gates in `package.json`; `npm run hygiene`; for governance changes
+   `node tooling/speckit/bin/sync-check.mjs` and `node --test tooling/speckit/test/*.test.mjs`.
+5. **Folds, test first.** Mission or op PR: a finding becomes an operator round (rule 9), then `implementer-ivan`
+   follows the story fix procedure, `$S/tdd-check.sh N`, a `reviewer-renata` round and `$S/verdict.sh N`.
+   Contributor or chore PR: one fold commit per remediation, red first for a bug fix.
+6. **Second opinion, fresh**, when the class has `landing_review` (`review-plan.mjs current`) or the PR is
+   substantive without a class: one `reviewer-renata` pass over `origin/main...HEAD` with a landing brief
+   (correctness and fail-closed behaviour, contract compatibility, the class's lenses, test quality). It writes
+   `<feature>/reviews/landing/round-1.md` (scope role `landing`). Pass it the CI results and nothing of your view.
+   **Stop rule:** one full landing round (`landing_rounds` in `bounds.json`). A later round only checks that
+   earlier blocking findings are resolved; a new finding is a follow-up issue unless it breaks a requirement with
+   a reproduction.
+7. **Fold the history** (mission and op PRs, optional when few commits remain):
+   `$B/fold-history.sh <latest remap commit or PR base> <feature-dir> landing`. It keeps each `base.sha`, scaffold
+   and red commit with its parent, verifies every tree and remaps the evidence; the old head stays as
+   `refs/studio/prefold/landing/<branch>`. Prove it: `$S/tdd-check.sh N` for every phase. Before the push ask the
+   operator: force-push with lease, and keep `archive/<branch>-prefold` on the remote (recommended). Then
+   `git merge --signoff origin/main`.
+8. **Redact** after the last merge of `main`: if `npm run hygiene` flags sandbox paths in evidence, run
+   `$B/redact-sandbox-paths.sh --in-place <files>`, commit them alone (`chore(landing): redact sandbox paths`), and
+   prove it with `$B/redact-sandbox-paths.sh --verify HEAD` and `npm run hygiene`. This commit is the one sanctioned
+   change to review files; it changes no verdict, test or SHA record.
+
+## 3. Deliverable hygiene
+
+Each item its own `docs(landing):` commit, signed off. **PR body** (with the operator's yes): impact first, then
+the change, the tests and evidence (red commits, review rounds, CI run), operator decisions and follow-ups,
+`Closes #N`. **Run summary**: `$S/summary.sh --commit`. **Docs**: update `docs/development-workflow.md` when the
+flow changed and the README when a command or gate changed.
+
+## 4. Hand off
+
+1. Wait for CI on the final candidate. Record the PR head, base and tested merge SHAs and match the CI run to that
+   candidate. Verify each required check by its exact name on that run. Every required check must succeed, or every
+   red must be classified (step 2.3) and accepted by the operator. A missing or skipped check does not establish a
+   green result.
+2. **Retrospective** (mission and op PRs): entries for `knowledge/speckit-flows/log.md` under today's date, one fact
+   each with its evidence and a `Candidate:` when there is a fix to make; ask the operator (write / edit / skip) and
+   commit as `docs(retro): <feature> retrospective`.
+3. With the operator's yes, post a remediation summary on the PR.
+4. Ask the operator: mark ready for review, request a reviewer, or leave it. **Stop there. The operator merges.**
+
+## 5. After the operator merges
+
+Verify the squash holds the PR's final tree and CI on `main` is green. Keep the folded branch and its archive on the
+remote: they hold the commits the evidence names. Ask before deleting any other branch.

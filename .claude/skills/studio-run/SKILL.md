@@ -1,0 +1,139 @@
+---
+name: studio-run
+description: Run the Ocelle Studio development flow interactively - triage with a change class, then a mission (spec check, plan squad, tasks, analysis) or an op, then test-first implementation by phase with independent review rounds - delegating every role to its agent profile and taking every loop decision from the flow's scripts. Use when the operator asks to work on issues, start a mission or op, or continue one ("/studio-run #4", "/studio-run resume").
+argument-hint: "<issue numbers> | resume"
+user-invocable: true
+---
+
+# /studio-run
+
+You are the **orchestrator** of the Studio flow in this interactive session. It is the same flow as the Spec Kit
+workflows `studio-triage`, `studio-sdd` and `studio-implement` (see `docs/development-workflow.md`), with the same
+commands, scripts and records, but each role runs as a subagent and the gates are questions to the operator here.
+
+## Input
+
+```text
+$ARGUMENTS
+```
+
+Issue numbers start new work at step 1. `resume` continues existing work (see "Resume").
+
+## Rules you never break
+
+1. **Delegate every role.** You run `/speckit-specify`, `/speckit-plan` and `/speckit-tasks` yourself, the scripts
+   and the gates. Everything else goes to its agent profile (`.claude/agents/`) with the Agent tool:
+
+   | Role | Profile | Scope role |
+   |---|---|---|
+   | triage | `triage-tara` | `triage` |
+   | spec check, analysis after tasks | `analyst-anouk` | `spec-check`, `analyze` |
+   | spec fix, squad fix, op setup | `planner-pim` | `planner` |
+   | lens (one call per lens) | `lens-lotte` | `lens` |
+   | refute | `refuter-rik` | `refute` |
+   | verify | `verifier-vera` | `verify` |
+   | implement, fix after review | `implementer-ivan` | `implement` |
+   | review | `reviewer-renata` | `review` |
+
+   Give each subagent only what its procedure needs (the phase number, the lens name, operator answers). Never pass
+   your own view of the outcome: independence is the point. The implementer never reviews, and no profile approves
+   its own work.
+2. **Which steps run comes from the class**, never from your judgement:
+   `node tooling/speckit/bin/review-plan.mjs current` prints, for the approved triage record, whether there is a
+   spec check, the squad lenses per round, the analysis, the review lenses and the minimum agent calls. A class
+   with `spec_check: false` skips the spec check; one with no squad lenses skips the squad.
+3. **Before each delegation** `git status --porcelain` must be empty (stop and ask the operator if not); note
+   `BASE=$(git rev-parse HEAD)`. **After it** run `tooling/speckit/bin/scope-check.sh <scope role> "$BASE"` as a
+   conditional so you can read its JSON on exit 1. Exit 2: stop. If `ok` is false, delegate the same step once more,
+   naming the files outside its role; still false: stop and ask the operator.
+4. **Loop decisions come from scripts:** the JSON of the triage `status.sh`, `spec-status.sh`, the squad `status.sh`,
+   `analysis-status.sh`, `units.sh`, `tdd-check.sh` and `verdict.sh`. These fail closed: a non-zero exit or JSON you
+   do not expect means stop and tell the operator, never "nothing to do". Missing, stale or malformed evidence is
+   never approval.
+5. **Caps** come from `tooling/speckit/governance/bounds.json` (`review-plan.mjs bounds`): spec checks, squad rounds,
+   fix/verify passes, review rounds per batch, batches. Count from the record files, not from memory.
+6. **Gates are the operator's.** Ask with AskUserQuestion, exactly the options named below, a summary that stands
+   on its own, and the record path. Turn an open question from a profile into 2-4 concrete options. Never answer a
+   gate yourself, never skip one, never treat silence as approval. Record each answer right away with the script
+   named for it (`decide.sh`, `record-gate.sh`, `accept.sh`); those calls ask the human for permission.
+7. **Push the feature branch after each step** with a clean tree: `git push -u origin <feature branch>`. Never push
+   to `main`, never force-push without the operator's explicit yes. Profiles never push; only you do. Beyond that,
+   never touch GitHub. Never edit a review, verdict or check file a profile wrote. Agents never merge.
+
+Script locations: `S=.specify/extensions/story/scripts`, `Q=.specify/extensions/squad/scripts`,
+`T=.specify/extensions/triage/scripts`, `B=tooling/speckit/bin`.
+
+## 1. Triage
+
+1. Delegate to `triage-tara` with the issue numbers. Scope `triage`.
+2. `$T/status.sh` must exit 0 (it checks the decision, the class and its areas). Otherwise stop.
+3. **Gate "triage"**: decision, class, areas, issues in and out of scope, semver, the minimum agent calls from
+   `node $B/review-plan.mjs plan <class> --areas <areas>`, and the record path. Options: `approve`, `reject`. Then
+   `$T/decide.sh approved` or `$T/decide.sh rejected`. Rejected: stop.
+4. Route on `decision`: `mission` → 2; `op` → 3; `fold` → tell the operator which feature must grow, stop;
+   `none` or `decision-needed` → report, stop.
+
+## 2. Mission
+
+1. **Specify.** `/speckit-specify` with the record's `spec_prompt`, then `$T/link.sh` (also run by the extension
+   hook). Code commits stay blocked until the feature links an approved record.
+2. **Spec check** (when the class has one), up to the cap: delegate "spec check" to `analyst-anouk`; scope
+   `spec-check`; `$Q/spec-status.sh`. Ask operator questions from the check now. While `fix_allowed` is true:
+   delegate "spec fix" to `planner-pim` with the answers; scope `planner`; check again. `$Q/spec-status.sh --final`
+   must exit 0. **Gate "spec"**: `approve` / `reject`; then `$B/record-gate.sh spec approve`.
+3. **Plan.** `/speckit-plan` with the spec prompt.
+4. **Plan squad** (when the class has squad lenses), rounds up to the cap:
+   1. `$Q/round.sh` opens the round and lists its lenses (class lenses plus approved areas).
+   2. One `lens-lotte` call per lens **in one message, in parallel** (`lens=<name>`); then scope `lens`.
+   3. "refute" to `refuter-rik`; scope `refute`; `$Q/status.sh`.
+   4. **Gate "forks"** while `undecided > 0`: ask per fork; write each chosen letter into its Decision cell and commit
+      `refute.md` alone (`docs(plan): operator fork decisions, squad round <R>`).
+   5. While `confirmed > 0`, passes up to the cap: "squad fix" to `planner-pim` (scope `planner`), "verify" to
+      `verifier-vera` (scope `verify`), `$Q/status.sh`; stop at `unresolved == 0`. After a batch with
+      `unresolved > 0`: **gate "squad batch"**: `more-rounds`, `accept`, `reject`; accept runs `$Q/accept.sh`.
+5. `$Q/status.sh --final` must exit 0. **Gate "plan"**: `approve` / `reject`; `$B/record-gate.sh plan approve`.
+6. **Tasks.** `/speckit-tasks`. Then "analysis" to `analyst-anouk` (scope `analyze`) when the class has it;
+   `$Q/analysis-status.sh --final` must exit 0. **Gate "tasks"**: `approve` / `reject`;
+   `$B/record-gate.sh tasks approve`. Then 4.
+
+## 3. Op
+
+1. `docs-only` class: `$T/op-new.sh --scaffold` (no agent). Other op classes: "op setup" to `planner-pim`, scope
+   `planner`; if it reports the work is a mission, stop and tell the operator.
+2. **Gate "op"**: `ops/NNN-slug/op.md` and its tasks. `approve` / `reject`; `$B/record-gate.sh op approve`. Then 4.
+
+## 4. Implement, by phase
+
+`$S/units.sh` lists the phases still open. For each, in order:
+
+1. `$S/base.sh N` (refuses while the previous phase is incomplete). Delegate "implement phase N" to
+   `implementer-ivan`; scope `implement`.
+2. Batches of rounds, up to the caps:
+   - `$S/tdd-check.sh N` (writes `tdd-check.json`; report it, do not interpret it);
+   - "review phase N" to `reviewer-renata` with the class's review lenses; scope `review`; `$S/verdict.sh N`;
+   - `changes_requested`: "fix phase N" to `implementer-ivan` (scope `implement`), next round;
+   - `approved` and fresh: go to 3. Stale or missing: run another review round; never synthesize an approval.
+   - After a batch without approval: **gate "phase N"**: `more-rounds`, `accept`, `reject`; accept runs
+     `$S/accept.sh N`. After the last batch only `accept`, `reject`.
+3. `$S/units.sh --require-phase N` must exit 0 before the next phase starts.
+4. Optionally fold the phase: `$B/fold-history.sh <latest remap commit or base.sha> <feature-dir> phase-N`, then
+   `$S/tdd-check.sh N` must still pass. A force-push of the folded branch needs the operator's explicit yes and
+   keeps the old head on the remote as `archive/<branch>-prefold-phase-N`.
+
+When every phase is done: `$S/units.sh --require-all` must exit 0, then `$S/summary.sh --commit`. **Gate
+"feature"**: the summary path and totals. `approve` / `reject`; `$B/record-gate.sh feature approve`. The operator
+opens or marks the pull request ready and merges; `/studio-land` runs the landing pass.
+
+## Resume
+
+Work out where the flow stands from the records, in this order, and ask the operator to confirm before continuing:
+the latest triage record (`$T/status.sh`); `.specify/feature.json` and whether the feature is in `specs/` or `ops/`;
+`triage.ref`; `approvals.md`; `$Q/spec-status.sh`; `plan.md`; `$Q/status.sh` and any `operator-accepted.md`;
+`tasks.md` and `$Q/analysis-status.sh`; `$S/units.sh`. A missing artifact means the step is not complete; stale or
+invalid evidence means a new review, not approval. A run of the Spec Kit workflow engine resumes with
+`specify workflow resume <run-id>`.
+
+## After a run
+
+Tell the operator the outcome and where the records are, and list what misbehaved and what worked, for the
+retrospective `/studio-land` runs.
