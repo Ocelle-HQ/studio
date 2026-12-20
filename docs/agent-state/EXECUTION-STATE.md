@@ -168,3 +168,16 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   positives in records.
 - PR 42's CI is red only because it still runs main's old ci.yml (preflight exit 10, everything else skipped). Landing
   order: PR 43 (lean CI) first, then PR 42 merges main in and must show a green `all` before the operator merges it.
+
+## 2026-12-20 M2 lean CI result
+
+- PR https://github.com/Ocelle-HQ/studio/pull/43, head `d3f73a99`. CI run 50682262168 green: wall 125 s, about 3.9
+  job-minutes, 6 jobs (hygiene, rust, proof-leg[hygiene, rust], proof, all). First feedback 18 s. Critical path:
+  proof(rust) → proof → all. Budget targets met (first feedback < 2 min, PR < 8 min).
+- Baseline for comparison: main's run 47899221546 ran nothing (preflight failed in 14 s). ocelle-components PR 161
+  run 50666618766: 148 jobs, 2,868 job-minutes, 48.3 min wall clock.
+- gates/dormant.json lists 11 dormant gates with reasons. `yaml`/`ajv` are fetched by .github/scripts/locked-fetch.mjs
+  (lockfile version, sha512, 14-day age). The schema's gates.minItems changed 10→1.
+- Flagged flake: kitty-core `supervisor::tests::a_child_that_has_exited_beats_a_ready_future` (2/5 local failures under
+  load, 0/3 in CI). Candidate first governed fix.
+- Independent review running: separate reviewer session (tag review).
