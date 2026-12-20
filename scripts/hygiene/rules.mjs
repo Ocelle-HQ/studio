@@ -481,6 +481,9 @@ export function checkWorkflowSecurity(file, doc) {
   return out;
 }
 
+/** A dormant gate's reason: at least a sentence (20 characters) that names the issue blocking it (#N). */
+export const dormantReasonOk = (why) => typeof why === 'string' && why.trim().length >= 20 && /#\d+/.test(why);
+
 /**
  * gates/dormant.json: gates whose plants are kept as reference but which have no job (docs/ci.md, "Dormant gates").
  * Returns the dormant ids and findings for a malformed list or an id without a plant directory. The caller removes the
@@ -494,7 +497,7 @@ export function readDormant(file, json, plantDirs) {
     return { dormant: [], findings: [finding('dormant-gates', file, 0, '"gates" must be an object keyed by gate id')] };
   }
   for (const [id, why] of Object.entries(gates)) {
-    if (typeof why !== 'string' || why.trim() === '') out.push(finding('dormant-gates', file, 0, `dormant gate ${id} needs a reason`));
+    if (!dormantReasonOk(why)) out.push(finding('dormant-gates', file, 0, `dormant gate ${id} needs a reason of at least a sentence (20 characters) that names an issue (#N)`));
     if (!plantDirs.includes(id)) out.push(finding('dormant-gates', file, 0, `dormant gate ${id} has no gates/plants directory`));
   }
   return { dormant: Object.keys(gates), findings: out };
@@ -553,6 +556,15 @@ export function checkGateStructure(file, doc, plantDirs) {
   if (new Set(plantDirs).size !== plantDirs.length) add('gate-coverage', 'plant directory names are not distinct');
   if (sorted(gateIds) !== sorted(matrixIds)) add('gate-coverage', 'gate job ids differ from the proof matrix gate list');
   if (sorted(matrixIds) !== sorted(plantDirs)) add('gate-coverage', 'proof matrix gate list differs from gates/plants directories');
+  // `all` is the one required check: it must need exactly every gate job, every proof-leg job and proof.
+  if (jobs.all) {
+    const needs = [jobs.all.needs ?? []].flat().map(String);
+    const want = [...gateIds, ...legs, 'proof'];
+    const lacks = want.filter((id) => !needs.includes(id)).sort();
+    const extra = needs.filter((id) => !want.includes(id)).sort();
+    if (lacks.length) add('gate-coverage', `all.needs lacks ${lacks.join(', ')}`);
+    if (extra.length) add('gate-coverage', `all.needs has extra ${extra.join(', ')}`);
+  }
   return out;
 }
 

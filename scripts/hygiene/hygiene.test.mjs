@@ -322,7 +322,7 @@ const goodWorkflow = () => ({
       steps: [{ uses: `actions/upload-artifact@${sha}`, with: { 'retention-days': 1 } }],
     },
     proof: { permissions: { contents: 'read' }, steps: [] },
-    all: { permissions: { contents: 'read' }, steps: [] },
+    all: { permissions: { contents: 'read' }, needs: ['hygiene', 'preflight', 'proof-leg', 'proof'], steps: [] },
   },
 });
 const wf = (doc, plants = ['hygiene', 'preflight']) => checkWorkflow('ci.yml', doc, plants);
@@ -415,6 +415,7 @@ test('gate structure: proof-leg jobs split by dependency class are read as one m
   d.jobs['proof-leg-a'] = { ...d.jobs['proof-leg'], strategy: { matrix: { gate: ['preflight'] } } };
   d.jobs['proof-leg-c'] = { ...d.jobs['proof-leg'], strategy: { matrix: { gate: ['hygiene'] } } };
   delete d.jobs['proof-leg'];
+  d.jobs.all.needs = ['hygiene', 'preflight', 'proof-leg-a', 'proof-leg-c', 'proof'];
   assert.deepEqual(wf(d), []);
   d.jobs['proof-leg-c'].strategy.matrix.gate = [];
   assert.ok(wf(d).some((f) => f.rule === 'gate-coverage'));
@@ -425,11 +426,14 @@ test('gate structure: proof-leg jobs split by dependency class are read as one m
 
 test('dormant list: malformed lists, missing reasons and ids without a plant directory are findings', () => {
   const rules = (json, dirs = ['visual']) => readDormant('gates/dormant.json', json, dirs).findings.map((f) => f.message);
-  assert.deepEqual(readDormant('d', { gates: { visual: 'no library' } }, ['visual']), { dormant: ['visual'], findings: [] });
+  const why = 'Needs the workspace install, which the removed design library blocks (#8).';
+  assert.deepEqual(readDormant('d', { gates: { visual: why } }, ['visual']), { dormant: ['visual'], findings: [] });
+  assert.deepEqual(rules({ gates: { visual: 'no library' } }), ['dormant gate visual needs a reason of at least a sentence (20 characters) that names an issue (#N)']);
+  assert.deepEqual(rules({ gates: { visual: 'Needs the workspace install, which is gone.' } }), ['dormant gate visual needs a reason of at least a sentence (20 characters) that names an issue (#N)']);
   assert.deepEqual(rules({ gates: ['visual'] }), ['"gates" must be an object keyed by gate id']);
   assert.deepEqual(rules(null), ['"gates" must be an object keyed by gate id']);
-  assert.deepEqual(rules({ gates: { visual: ' ' } }), ['dormant gate visual needs a reason']);
-  assert.deepEqual(rules({ gates: { ghost: 'x' } }), ['dormant gate ghost has no gates/plants directory']);
+  assert.deepEqual(rules({ gates: { visual: ' ' } }), ['dormant gate visual needs a reason of at least a sentence (20 characters) that names an issue (#N)']);
+  assert.deepEqual(rules({ gates: { ghost: why } }), ['dormant gate ghost has no gates/plants directory']);
 });
 
 test('the hygiene script leaves dormant plants out of the gate set and still reports a dormant gate with a job', () => {
@@ -443,6 +447,20 @@ test('the hygiene script leaves dormant plants out of the gate set and still rep
   assert.ok(checkGateStructure('ci.yml', doc, all).some((f) => f.rule === 'gate-coverage'));
   doc.jobs.visual = { permissions: { contents: 'read' }, steps: [] };
   assert.ok(checkGateStructure('ci.yml', doc, active).some((f) => f.rule === 'gate-coverage'));
+});
+
+test('gate structure: all.needs must be exactly the gate jobs, the proof-leg jobs and proof', () => {
+  const needsFindings = (d) => wf(d).filter((f) => f.rule === 'gate-coverage' && f.message.includes('all.needs'));
+  assert.deepEqual(needsFindings(goodWorkflow()), []);
+  const dropped = goodWorkflow();
+  dropped.jobs.all.needs = ['preflight', 'proof-leg', 'proof'];
+  assert.deepEqual(needsFindings(dropped).map((f) => f.message), ['all.needs lacks hygiene']);
+  const extra = goodWorkflow();
+  extra.jobs.all.needs.push('ghost');
+  assert.deepEqual(needsFindings(extra).map((f) => f.message), ['all.needs has extra ghost']);
+  const missing = goodWorkflow();
+  delete missing.jobs.all.needs;
+  assert.deepEqual(needsFindings(missing).map((f) => f.message), ['all.needs lacks hygiene, preflight, proof, proof-leg']);
 });
 
 test('composite actions: every uses is SHA-pinned, local actions pass, other action kinds are not judged', () => {

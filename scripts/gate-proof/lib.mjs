@@ -311,6 +311,8 @@ export function dormantGates(root) {
   if (!gates || typeof gates !== 'object' || Array.isArray(gates)) throw new Error(`${DORMANT_FILE}: "gates" must be an object keyed by gate id`);
   for (const [id, why] of Object.entries(gates)) {
     if (typeof why !== 'string' || why.trim() === '') throw new Error(`${DORMANT_FILE}: gate '${id}' needs a reason`);
+    if (!/#\d+/.test(why)) throw new Error(`${DORMANT_FILE}: gate '${id}': the reason must name an issue (#N) that blocks it`);
+    if (why.trim().length < 20) throw new Error(`${DORMANT_FILE}: gate '${id}': the reason must be at least a sentence (20 characters)`);
   }
   return Object.keys(gates).sort();
 }

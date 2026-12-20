@@ -253,6 +253,10 @@ test('dormant: the real list is read, every entry has a reason and a plant, and 
     mkdirSync(join(dir, 'gates'), { recursive: true });
     writeFileSync(join(dir, 'gates/dormant.json'), JSON.stringify({ gates: { visual: '' } }));
     assert.throws(() => dormantGates(dir), /needs a reason/);
+    writeFileSync(join(dir, 'gates/dormant.json'), JSON.stringify({ gates: { visual: 'needs the install, gone now' } }));
+    assert.throws(() => dormantGates(dir), /must name an issue/);
+    writeFileSync(join(dir, 'gates/dormant.json'), JSON.stringify({ gates: { visual: 'Blocked (#8).' } }));
+    assert.throws(() => dormantGates(dir), /at least a sentence/);
     writeFileSync(join(dir, 'gates/dormant.json'), JSON.stringify({ gates: ['visual'] }));
     assert.throws(() => dormantGates(dir), /must be an object/);
   } finally {
