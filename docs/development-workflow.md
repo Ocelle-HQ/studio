@@ -1,0 +1,180 @@
+# Development workflow
+
+How changes to Ocelle Studio are triaged, specified, implemented and reviewed. The rules come from the constitution
+([`.specify/memory/constitution.md`](../.specify/memory/constitution.md)). The tooling is
+[Spec Kit](https://github.com/github/spec-kit) **1.4.8**, extended with three Studio extensions and six workflows
+whose canonical sources live in [`tooling/speckit/`](../tooling/speckit). This flow replaces the Spec Kitty flow
+(`.kittify/`, `kitty-specs/`). Existing `kitty-specs/` missions are history and are not migrated.
+
+## Lifecycle
+
+```
+issue ─▶ triage (class + areas) ─▶ operator gate ─┬─▶ mission: specify ─▶ spec check ─▶ plan ─▶ plan squad ─▶ tasks ─▶ analysis
+                                                  │                    (gates: spec, plan, tasks)
+                                                  └─▶ op: scaffold (docs-only) or op setup ─▶ gate: op
+                         ─▶ per phase: base ─▶ red commit ─▶ green ─▶ tdd-check ─▶ independent review ─▶ fix … (bounded)
+                         ─▶ units.sh --require-all ─▶ summary ─▶ gate: feature ─▶ pull request ─▶ /studio-land ─▶ operator merges
+```
+
+1. **Triage.** `triage-tara` writes `triage/NNN-slug.md` with a decision (`mission`, `op`, `fold`, `none`,
+   `decision-needed`), a **change class** and the affected **areas**. `status.sh` fails closed on a missing or
+   malformed record, an unknown class, or a class that does not fit the decision. The operator approves or rejects
+   (`decide.sh`).
+2. **Design** (missions). `/speckit-specify`, then `link.sh` (also an `after_specify` hook) ties the feature to its
+   approved record. Code commits stay blocked until that link exists (`guard-commit.sh`). Then the spec check, the
+   plan, the adversarial plan squad, tasks and the analysis, as the class requires. Each operator gate is recorded in
+   `<feature>/approvals.md` by `record-gate.sh`.
+3. **Ops.** A `docs-only` op is scaffolded by a script (`op-new.sh --scaffold`, no agent). Other ops are set up by
+   `planner-pim`.
+4. **Implementation**, one `tasks.md` phase at a time. `base.sh N` refuses to start a phase while the previous one is
+   incomplete. The implementer commits the failing tests alone and proves them red (`red.sh`), then implements.
+   `tdd-check.sh` re-checks red and green in clean worktrees. `reviewer-renata` reviews in a fresh session.
+   `verdict.sh` validates the verdict against the evidence. Fixes run test-first and go back to review.
+5. **Completion.** `units.sh --require-phase N` must pass before the next phase, and `units.sh --require-all` before
+   the summary. Completion needs every task ticked, intact review history, and either a fresh approval with a
+   passing (or justified exempt) red/green check on the same code, or an operator acceptance of the latest round.
+6. **Landing.** `/studio-land` runs the landing pass. The operator merges. Agents never merge.
+
+## Change classes
+
+The class decides which steps run and how many independent agents look at the work. It is data
+([`tooling/speckit/governance/classes.json`](../tooling/speckit/governance/classes.json)), read by
+`review-plan.mjs`, `round.sh`, `tdd-check.sh` and the review command, not prose. Areas add specialist lenses: a lens
+runs only when the class or the approved areas select it.
+
+| Class | Route | Spec check | Squad lenses (round 1) | Analysis | Phase review lenses | Landing review | TDD | Min. agent calls, one phase |
+|---|---|---|---|---|---|---|---|---|
+| `docs-only` | op | – | – | – | docs-hygiene | – | exempt (docs-only, verified mechanically) | 3 |
+| `bounded-op` | op | – | – | – | + areas | – | required | 4 |
+| `bug-fix` | op | – | – | – | + areas | – | required (red test reproduces the defect) | 4 |
+| `feature` | mission | yes | correctness, testability + areas | yes | + areas | – | required | 8 |
+| `architectural` | mission | yes | correctness, testability, fresh + areas | yes | + areas | yes | required | 10 |
+| `cross-runtime-contract` | mission | yes | correctness, testability, contract, rust-host, frontend | yes | contract, rust-host, frontend | yes | required | 12 |
+| `governance-security` | mission | yes | correctness, security, fresh | yes | security | yes | required | 10 |
+
+`cross-runtime-contract` requires the areas `contract`, `rust-host` and `frontend`, and `governance-security`
+requires `security`. Missing required areas are an error.
+
+The counts come from `node tooling/speckit/bin/review-plan.mjs plan <class> [--areas a,b]`. A count is the minimum
+for one phase with a clean first review (triage, design agents, one lens call per lens, implementer and reviewer).
+Each extra phase adds 2 calls (implementer and reviewer), each review/fix round adds 2, each squad fix/verify pass
+adds 2, and each later squad round adds 2 (refuter plus the `fresh` lens). The measured counts in the fixture
+validation are in [`governance-validation.md`](governance-validation.md).
+
+**Specialist lenses** (`frontend`, `rust-host`, `contract`, `a11y`, `visual`, `security`, `ci-perf`,
+`docs-hygiene`) are not always-on agents. A squad lens is one `lens-lotte` call with that lens. A phase-review lens is
+a checklist that the one `reviewer-renata` call applies. `review-plan.mjs areas <base-sha>` suggests areas from the
+changed paths.
+
+## Roles
+
+| Profile | Does | Writes | Never |
+|---|---|---|---|
+| `triage-tara` | decision, class, areas, scope | `triage/NNN-*.md` | code, specs, GitHub state |
+| `analyst-anouk` | spec check, analysis after tasks | `reviews/spec/check-K.md`, `analysis-report.md` | fixes |
+| `planner-pim` | spec fix, squad fix, op setup | spec, plan, tasks | code, tests, review files |
+| `lens-lotte` | one squad lens | `reviews/plan/round-R/lens-<name>.json` | commits |
+| `refuter-rik` | refutes lens findings | `refute.md` | artifacts |
+| `verifier-vera` | verifies squad fixes | `verify-K.md` | artifacts |
+| `implementer-ivan` | test-first implementation and fixes | code, tests, task ticks | verdicts, `tdd-check.json` |
+| `reviewer-renata` | independent phase review | `reviews/phase-N/round-K.md` | code (no Edit tool) |
+
+The implementer never approves its own work. `scope-check.sh <role> <base>` checks after each delegation that a
+profile touched only what its role may. Operator decisions (`decide.sh`, `accept.sh`, `record-gate.sh`) take the
+operator id from `git config studio.operator` (or `STUDIO_OPERATOR`), never from git's `user.name`.
+`.claude/settings.json` makes each of those calls ask the human, and denies setting `studio.operator` from a session.
+
+### Loop bounds
+
+[`tooling/speckit/governance/bounds.json`](../tooling/speckit/governance/bounds.json) holds the bounds: spec checks 3,
+squad rounds 3, fork prompts 5, fix/verify passes 3, squad batches 5, review rounds per batch 3, review batches 5,
+landing rounds 1. The workflow YAML repeats them as `max_iterations` literals because the engine needs literals.
+`sync-check.mjs` fails when the two disagree. When a batch ends without approval, the operator chooses: more rounds,
+accept (recorded), or stop.
+
+### Rust: red tests and inline test modules
+
+An inline `#[cfg(test)]` module lives in the source file it tests, so a commit that adds it is not a tests-only red
+commit. **Red tests go in the crate's `tests/` directory, or the phase records `reviews/phase-N/tdd-exempt.md` with
+`kind: rust-inline` and the reason.** `red.sh` prints this hint when a red commit touches Rust source. `tdd-check.sh`
+accepts the `rust-inline` exemption for `bug-fix` and the mission classes, and the reviewer judges the reason.
+
+## Commands
+
+| Purpose | Command |
+|---|---|
+| Interactive flow (subagents, gates as questions) | `/studio-run #<issue>`, `/studio-run resume` |
+| Landing pass | `/studio-land <PR>` |
+| Draft agent-ready issues | `/studio-issue-writing <request>` |
+| Workflow engine (same flow, unattended between gates) | `specify workflow run studio-triage -i issues="#N"`, `specify workflow resume <run-id>` |
+| Review plan for a class | `node tooling/speckit/bin/review-plan.mjs plan <class> [--areas a,b]` / `current` |
+| Phase status | `.specify/extensions/story/scripts/units.sh [--require-phase N \| --require-all]` |
+| Install or upgrade Spec Kit | `bash tooling/speckit/install.sh` (needs `uv`; version in `tooling/speckit/VERSION`) |
+| Drift check | `node tooling/speckit/bin/sync-check.mjs` |
+| Governance tests | `node --test tooling/speckit/test/*.test.mjs` |
+
+`specify` is not needed to use the flow: the generated copies under `.specify/` and `.claude/skills/` are committed.
+To run the workflow engine, use `uvx --from git+https://github.com/github/spec-kit@v1.4.8 specify …`.
+
+### Changing the flow
+
+Edit the canonical source under `tooling/speckit/` (extensions, workflows, governance), run
+`bash tooling/speckit/install.sh`, and commit both. Never edit `.specify/extensions/`, `.specify/workflows/` or
+`.claude/skills/speckit-*` by hand: `sync-check.mjs` reports any drift. It checks byte-identical copies, executable
+bits, renders and symlinks, the registry (timestamps ignored), the core files against their manifest hashes, and the
+loop bounds. Spec Kit rewrites bare `scripts/`, `templates/` and `memory/` paths in command bodies while rendering.
+Write repository paths in commands so they are not rewritten (for example `npm run hygiene`), and the sync check
+catches any that are.
+
+### Hygiene gate integration (after M2)
+
+`sync-check.mjs` is a standalone zero-dependency script with tests. This change does not edit `.github/workflows/`.
+Once the CI rework (#4) lands, add it to the hygiene job's command:
+`pnpm hygiene && pnpm test:scripts && pnpm test:terminology && node tooling/speckit/bin/sync-check.mjs && node --test tooling/speckit/test/*.test.mjs`.
+
+## Recovery
+
+- **Interrupted agent step:** the records say where the flow stands. `/studio-run resume` reads them in order.
+  `base.sh` is idempotent, a red commit that was not proven red is not recorded, and a phase whose latest review is
+  stale shows up in `units.sh` again.
+- **Failed workflow run:** fix the cause, then `specify workflow resume <run-id>`. It re-runs the failed step. Run
+  state lives in `.specify/workflows/runs/` (ignored by git).
+- **A gate waits for the operator:** gates declare no `verdict_input`, so a non-interactive `resume` leaves them
+  paused. The operator answers in a terminal, or through `/studio-run`.
+- **Scope violation:** the step is redone once with the files named, then escalated.
+- **Stale evidence:** any change to the inputs a report was bound to (`input_digest`) or to code after a review makes
+  the status scripts report stale. With `--final`, they fail. The fix is a new check or review, never an edit of the
+  old one.
+- **History folds:** `fold-history.sh` keeps every commit the evidence names. Freshness is checked by tree, so it
+  survives folds. The old head is kept as `refs/studio/prefold/<label>/<branch>`.
+
+## Known limitations
+
+- **No local-model harness was exercised.** The profiles are written to be small enough for local inference, but no
+  Qwen or other local harness was run against them. Only hosted Claude subagents were tested.
+- **The workflow engine was exercised only on its shell steps, gates and resume.** A full unattended engine run with
+  agent command steps (which start the `claude` CLI) was not run. The interactive path was tested: subagents with
+  scripts and gates.
+- **Tests that need npm packages are skipped** by `story-test.sh` (logged as skipped) until the dependency work lands.
+  The red/green check therefore covers the Node test files that run without installed packages, plus `cargo test`.
+- **The hygiene rule `changed-files-gate` flags every `.sh` file that runs `git diff`**, including the evidence
+  scripts here, which compare commit ranges and do not run gates on changed files. The rule needs scoping to gate
+  scripts (owned by #2/#5). Until then the hygiene gate reports 12 findings on this tooling.
+- **The commit guard is a guard, not a sandbox.** It reads command text and stops mistakes and shortcuts, not a
+  determined adversary. The triage-link rule applies once the constitution is on `origin/main`, which bootstraps
+  the PR that introduces this flow.
+- **Reinstalling rewrites timestamps.** `install.sh` restores the committed registry and manifests when only
+  timestamps changed. `summary.sh --commit` records a new summary commit whenever it runs.
+
+## Deferred
+
+- **Execution contract and independent execution review** (ocelle-components PR #161). Deferred because:
+  - the mechanism has not been validated natively on Spec Kit 1.4.8;
+  - it adds two agent calls per pass to every mission;
+  - it overloads the squad fix and verify roles with modes.
+
+  Revisit after a few missions have run on this flow, with evidence that task-level design gaps escape the
+  analysis and the phase reviews.
+- **Parallel `[P]` tasks in worktrees**, and the related worktree return check, were not ported.
+- **Component-library tooling**, which does not apply to Studio and was omitted: component preflight, pixel text,
+  visual runtime recording, evidence reuse, mutation tooling and the story-evidence runner.
