@@ -76,6 +76,8 @@ Rules, enforced by coverage and by the hygiene scan:
 
 - A dormant plant never counts as coverage. A dormant id that still has a job or a matrix entry fails.
 - A dormant id without a plant directory fails, and so does an active gate job without a plant.
+- Each reason must be at least a sentence (20 characters) and name the issue that blocks the gate (`#N`).
+  Whether a reviewer must approve changes to `gates/dormant.json` is the CODEOWNERS decision below.
 - **Re-activating a gate is one pull request** that does all of this:
   - removes the gate from `gates/dormant.json`;
   - adds its gate job (job id = gate id, one `id: gate` step running the plant's `ciCommand`);
@@ -192,3 +194,6 @@ Rulesets:
 5. **Create the optional secrets** `HYGIENE_FORBIDDEN_NAMES` and `HYGIENE_PRIVATE_REPOS` (comma-separated). The
    hygiene gate works without them.
 6. **Remove the `NPM_TOKEN` repository secret.** Nothing uses it any more.
+7. **Decide on CODEOWNERS** for `.github/`, `gates/` (the plants and `gates/dormant.json`) and `scripts/gate-proof*`,
+   combined with "require review from code owners" in the ruleset. Without it, one PR could make a gate dormant and
+   lower its own coverage; the checks only demand a reason and an issue reference.
