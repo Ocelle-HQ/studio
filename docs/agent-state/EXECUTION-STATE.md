@@ -181,3 +181,9 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - Flagged flake: kitty-core `supervisor::tests::a_child_that_has_exited_beats_a_ready_future` (2/5 local failures under
   load, 0/3 in CI). Candidate first governed fix.
 - Independent review running: separate reviewer session (tag review).
+- PR 43 review at `d3f73a9`: APPROVE-RECOMMENDED, 0 blocking (12 ci.yml/dormant.json mutations all caught; locked-fetch
+  verifies integrity before extraction; traversal and symlink escape blocked). Non-blocking N2 (invalid --now passes
+  the age check) and N3 (.modules.yaml presence short-circuits verification) are fail-open paths: sent back to M2 with
+  N4 (structural all.needs check) and N5 (dormant reason quality).
+- kitty-core flake measured by the reviewer: 11/18 local failures with default threads, 0/10 with --test-threads=1,
+  0/6 in CI. It must be fixed before `Gate: all` becomes a required check: first governed change (M6), ahead of #26.
