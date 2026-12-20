@@ -6,8 +6,11 @@ Storybook is the workbench and the visual source of truth. The package is `@moes
 ## Setup
 
 > **Note:** the private Spec Kitty design library (`@spec-kitty/*`) is no longer available, so `pnpm install` cannot
-> succeed for anyone. Installs wait for studio#8 (the move to `@ocelle/*`); until then only the Rust crates and the
-> Node-only checks (`node scripts/check-hygiene.mjs`, `node --test scripts/hygiene`) run.
+> succeed for anyone. Installs wait for studio#8 (the move to `@ocelle/*`). Until then the Rust crates build and test
+> with `cargo`, and the hygiene gate (`node scripts/check-hygiene.mjs`, `node --test scripts/hygiene`) runs with one
+> extra package, `yaml`, installed next to the checkout rather than into it:
+> `npm install --no-save --no-package-lock --prefix .. yaml@2.9.1` (from the repository root; it writes only
+> `../node_modules`, which Node finds from here). Nothing else in the JavaScript workspace runs without the install.
 
 Prerequisites (one-time):
 
