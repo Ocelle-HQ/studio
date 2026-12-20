@@ -83,7 +83,7 @@ Other confirmed findings:
 |---|---|---|---|
 | M1 import remediation + hygiene | #2, #5 | session_01PdRUzH17jcPBSopgfMhyJ2, branch `claude/m1-import-hygiene` | running |
 | M2 CI restructuring + supply chain | #4 | session_01PdRUzJuBrHJVBEVGrg9wwW, branch `claude/m2-ci-restructure` | running |
-| M3 Spec Kit governance | #41 | (sub-session) | waits for reference analysis |
+| M3 Spec Kit governance | #41 | (sub-session) | launching 2026-12-20 |
 | M4 agent profiles | #41 follow-on | — | not started |
 | M5 CI performance reporting | #4 | — | not started |
 | M6 first governed change (candidate #26) | #26 | — | not started |
@@ -118,3 +118,17 @@ discrepancy rather than rewriting history.
   alert (upstream removed the pinned tree) is consistent with this and needs a new contract source decision.
 - Operator: "the old code is more like a reference to start working from". The import is a starting reference, not a
   product to keep green as-is. Scope consequences pending operator confirmation (see open question below).
+
+## Decision 2026-12-20 (operator): reference code base, lean CI
+
+The imported code is reference material to build from (rebuild on Ocelle components, #7/#8), not a product to keep green.
+- CI: required now are only the gates that can run honestly today: rust, hygiene (with workflow-security and
+  gate-structure rules), and node-built-in script suites. The legacy UI gates (typecheck, eslint, stylelint, no-io,
+  manifest, data-driven, storybook-build, unit-tests, visual, contract if it needs npm) and their proof legs come back
+  one by one as Ocelle-based code arrives, each with its plant. `all` aggregates exactly the gates that exist; a skipped
+  or missing required gate never counts as success. The preflight/credential machinery is removed with the dead
+  design library (#8 removes the remaining `@spec-kitty` pins).
+- The "full gate set on every PR" in #4 now means the full set of gates defined at that time.
+- Mission records under `kitty-specs/` stay as reference history, marked as describing the previous code base.
+- #2 still needs its three criteria; criterion 1 ("every gate that doesn't need the private design library passes")
+  is read against the lean gate set.
