@@ -1,8 +1,9 @@
 # Scheduled contract drift alert (FR-012, IC-07). Not a gate: it never runs on pull requests and is not a required
-# check. Once a day it fetches upstream spec-kitty `main` with Node built-ins (scripts/contract/drift.mjs reuses the
-# contract tooling's git fetch path) and compares the files below contracts/mission-status and contracts/_shared with
-# the sha256 hashes in contracts/spec-kitty/PIN.json. Drift (exit 1) or an unreachable upstream (exit 2) fails the
-# job red, so GitHub notifies. No install, no secrets, read-only token. The summary goes to the step summary file.
+# check. Once a day it fetches upstream open-kitty/spec-kitty `main` with Node built-ins (scripts/contract/drift.mjs
+# reuses the contract tooling's git fetch path) and compares the files below contracts/mission-status and
+# contracts/_shared with the sha256 hashes in contracts/spec-kitty/PIN.json. Drift (exit 1), an unreachable upstream
+# (exit 2) or the whole pinned tree removed or relocated upstream (exit 4) fails the job red, so GitHub notifies. No
+# install, no secrets, read-only token. The summary goes to the step summary file.
 #
 # GitHub disables scheduled workflows after 60 days without repository activity (F-39); re-enable it from the
 # Actions tab, or run it by hand with workflow_dispatch.
@@ -37,20 +38,13 @@ jobs:
         # operator decision; the PR gates keep checking against the pinned copy, so pull requests are unaffected.
         run: |
           set +e
-          out="$(mktemp)"
-          node scripts/contract/drift.mjs | tee "$out"
-          code="${PIPESTATUS[0]}"
-          drifted="$(sed -n 's/^Drift: \([0-9]*\) files\{0,1\} differ.*/\1/p' "$out")"
-          removed="$(sed -n 's/^### Removed (\([0-9]*\))$/\1/p' "$out")"
+          node scripts/contract/drift.mjs
+          code="$?"
           case "$code" in
             0) exit 0 ;;
-            1)
-              if [ -n "$drifted" ] && [ "$drifted" = "${removed:-0}" ]; then
-                msg="Every one of the $drifted drifted files was removed upstream: upstream deleted or moved the pinned contract tree (contracts/mission-status, contracts/_shared). Operator decision: re-pin to the new upstream location, or keep the pin and accept the alert until then. PR gates are unaffected."
-              else
-                msg="Upstream contract files differ from contracts/spec-kitty/PIN.json ($drifted files; see the job summary). Review with pnpm contract:update and re-pin. PR gates are unaffected."
-              fi ;;
-            2) msg="Upstream spec-kitty/spec-kitty was unreachable, so nothing was compared. Re-run the workflow; if it persists, check the upstream repository's availability." ;;
+            1) msg="Upstream contract files differ from contracts/spec-kitty/PIN.json (see the job summary). Review with pnpm contract:update and re-pin. PR gates are unaffected." ;;
+            2) msg="Upstream open-kitty/spec-kitty was unreachable, so nothing was compared. Re-run the workflow; if it persists, check the upstream repository's availability." ;;
+            4) msg="Every pinned file was removed upstream: upstream deleted or moved the pinned contract tree (contracts/mission-status, contracts/_shared). The job summary names the new location when upstream records one. Operator decision: re-pin to it, or keep the pin and accept the alert until then. PR gates are unaffected." ;;
             *) msg="The drift check itself failed (exit $code) before a comparison; see the log." ;;
           esac
           echo "::error title=Contract drift (exit $code)::$msg"
