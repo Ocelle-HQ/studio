@@ -83,7 +83,7 @@ Other confirmed findings:
 |---|---|---|---|
 | M1 import remediation + hygiene | #2, #5 | session_01PdRUzH17jcPBSopgfMhyJ2, branch `claude/m1-import-hygiene` | running |
 | M2 CI restructuring + supply chain | #4 | session_01PdRUzJuBrHJVBEVGrg9wwW, branch `claude/m2-ci-restructure` | running |
-| M3 Spec Kit governance | #41 | (sub-session) | launching 2026-12-20 |
+| M3 Spec Kit governance | #41 | session_01PdRUzGkTviAzsUEX2mb1je, branch `claude/m3-speckit-governance` | running |
 | M4 agent profiles | #41 follow-on | — | not started |
 | M5 CI performance reporting | #4 | — | not started |
 | M6 first governed change (candidate #26) | #26 | — | not started |
