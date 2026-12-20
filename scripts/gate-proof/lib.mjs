@@ -9,14 +9,13 @@ import { dirname, join, resolve } from 'node:path';
 
 /**
  * Jobs in ci.yml that are not gates (research R8, contracts/ci-gates.md): `proof`, `all` and the proof-leg matrix jobs.
- * There is one proof-leg job per dependency class (docs/ci.md): `proof-leg-a` proves the gates that need no private
- * registry credential, `proof-leg-c` the gates that do. A proof-leg job id is `proof-leg` or `proof-leg-<class>`.
+ * A proof-leg job id is `proof-leg`, or `proof-leg-<name>` when the matrix is split (for example by runner image); the
+ * union of their `matrix.gate` lists is the proven gate set.
  */
 export const NON_GATE_JOBS = Object.freeze(['proof', 'all']);
 export const PROOF_LEG_JOB = /^proof-leg(?:-[a-z0-9]+)?$/;
 export const isNonGateJob = (id) => NON_GATE_JOBS.includes(id) || PROOF_LEG_JOB.test(id);
-/** The job every credential-dependent (class C) gate needs. */
-export const CREDENTIAL_GATE = 'preflight';
+
 export const EXCERPT_MAX = 2000;
 const OFFLINE_INSTALL = 'pnpm install --offline --frozen-lockfile';
 const SCHEMA_PATH = 'kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json';
@@ -298,17 +297,55 @@ const ALL_STEP_KEYS = new Set(['name', 'env', 'run']);
 /** The one aggregation command of the `all` job: prints each need's result, fails unless every one is success. */
 export const ALL_RUN = [
   `echo "$NEEDS" | jq -r 'to_entries[] | "\\(.key): \\(.value.result)"'`,
-  `echo "$NEEDS" | jq -r 'if .preflight.result != "success" then "::error title=Gate: preflight::preflight did not succeed (registry credential missing or rejected; see its log). Every gate that needs the private install was skipped, and a skipped gate counts as a failure." else empty end'`,
-  `echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null`,
+  `echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null`,
 ].join('\n');
 export const ALL_NEEDS_ENV = '${{ toJSON(needs) }}';
+
+export const DORMANT_FILE = 'gates/dormant.json';
+
+/** Dormant gate ids from gates/dormant.json (an object keyed by gate id under `gates`); [] when the file is absent. */
+export function dormantGates(root) {
+  const file = join(root, DORMANT_FILE);
+  if (!existsSync(file)) return [];
+  const gates = JSON.parse(readFileSync(file, 'utf8')).gates;
+  if (!gates || typeof gates !== 'object' || Array.isArray(gates)) throw new Error(`${DORMANT_FILE}: "gates" must be an object keyed by gate id`);
+  for (const [id, why] of Object.entries(gates)) {
+    if (typeof why !== 'string' || why.trim() === '') throw new Error(`${DORMANT_FILE}: gate '${id}' needs a reason`);
+  }
+  return Object.keys(gates).sort();
+}
+
+/** Plant directories that count as coverage: every directory under gates/plants that is not dormant. */
+export const activePlantDirs = (root) => {
+  const dormant = new Set(dormantGates(root));
+  return plantDirs(root).filter((d) => !dormant.has(d));
+};
+
+/**
+ * A dormant gate keeps its plant directory (reference for re-activation) but has no job and no proof leg, so it can
+ * never count as coverage. Problems: a dormant id without a plant directory (a stale list), and a dormant id that is
+ * still a job or a matrix entry (re-activate it by removing it from the list, never by leaving it in both).
+ */
+export function dormantProblems({ doc, allPlantDirs, dormant }) {
+  const problems = [];
+  const jobs = doc?.jobs ?? {};
+  const matrixIds = Object.keys(jobs).filter((id) => PROOF_LEG_JOB.test(id))
+    .flatMap((id) => (Array.isArray(jobs[id]?.strategy?.matrix?.gate) ? jobs[id].strategy.matrix.gate.map(String) : []));
+  for (const id of dormant) {
+    if (!allPlantDirs.includes(id)) problems.push(`dormant gate '${id}' has no gates/plants/${id} directory; remove it from ${DORMANT_FILE}`);
+    if (id in jobs) problems.push(`dormant gate '${id}' still has a job; to re-activate it remove it from ${DORMANT_FILE}`);
+    if (matrixIds.includes(id)) problems.push(`dormant gate '${id}' is still in a proof-leg matrix`);
+  }
+  return problems;
+}
 
 const asList = (v) => (Array.isArray(v) ? v.map(String) : v === undefined || v === null ? [] : [String(v)]);
 
 /**
  * Pure coverage check. Gate ids come from JOB IDS (minus NON_GATE_JOBS) and the proof-leg `matrix.gate` list; display
- * names are never read. Also checked: `all.needs` is exactly the gate jobs plus the proof-leg jobs and proof, each gate
- * and its proof leg agree on needing the credential gate, and every gate's
+ * names are never read. The plant set is the ACTIVE one: gates/plants directories minus the dormant list
+ * (gates/dormant.json, see `dormantProblems`). Also checked: `all.needs` is exactly the gate jobs plus the proof-leg jobs
+ * and proof, and every gate's
  * `ciCommand` (from its plants) equals the `run:` of the one step with `id: gate` in that gate job, which must carry
  * no `if:`. Returns the list of problems, empty when coverage holds.
  * @param {{doc: object, plantDirs: string[], fragmentIds?: string[]|null, ciCommands?: Record<string, string[]>|null}} o
@@ -331,15 +368,6 @@ export function coverageProblems({ doc, plantDirs: plants, fragmentIds = null, c
     for (const g of matrix.map(String)) {
       matrixIds.push(g);
       legOf.set(g, leg);
-    }
-  }
-  // A gate and its proof leg sit in the same dependency class: a leg needs the credential gate exactly when its gate
-  // does, so a gate that runs without the credential is also proven without it, and a credential-dependent leg is
-  // skipped (never run red) when the credential is missing.
-  const needsCredential = (id) => asList(jobs[id]?.needs).includes(CREDENTIAL_GATE);
-  for (const [g, leg] of legOf) {
-    if (g in jobs && !isNonGateJob(g) && needsCredential(g) !== needsCredential(leg)) {
-      problems.push(`gate '${g}' ${needsCredential(g) ? 'needs' : 'does not need'} '${CREDENTIAL_GATE}' but its proof leg '${leg}' ${needsCredential(leg) ? 'does' : 'does not'}; move it to the proof-leg job of its class`);
     }
   }
   const sets = [['gate job ids', jobIds], ['matrix.gate', matrixIds], ['gates/plants dirs', plants]];
@@ -420,7 +448,15 @@ export function fragmentIdsIn(dir) {
 export async function coverageCheck(root, fragmentsDir) {
   const { parse } = await import('yaml');
   const doc = parse(readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8'));
-  const dirs = plantDirs(root);
+  let dormant;
+  try {
+    dormant = dormantGates(root);
+  } catch (err) {
+    return [err.message];
+  }
+  const dormantSet = new Set(dormant);
+  const dirs = plantDirs(root).filter((d) => !dormantSet.has(d));
+  const dormantFound = dormantProblems({ doc, allPlantDirs: plantDirs(root), dormant });
   const ciCommands = {};
   for (const gate of dirs) {
     try {
@@ -429,7 +465,7 @@ export async function coverageCheck(root, fragmentsDir) {
       return [`gates/plants/${gate}: ${err.message}`];
     }
   }
-  return coverageProblems({ doc, plantDirs: dirs, fragmentIds: fragmentIdsIn(fragmentsDir), ciCommands });
+  return [...dormantFound, ...coverageProblems({ doc, plantDirs: dirs, fragmentIds: fragmentIdsIn(fragmentsDir), ciCommands })];
 }
 
 // ---------------------------------------------------------------------------------------------------------------

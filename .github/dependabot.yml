@@ -6,22 +6,13 @@
 #   follow (and pnpm's minimumReleaseAge would refuse it anyway). Security updates are not delayed by the cooldown.
 # - Grouped and weekly, so a normal week costs at most three update pull requests (one per ecosystem; majors come
 #   separately), each one full CI run. ocelle-components' report counted 1,697 runs in one week (#4).
-# - npm needs the private @spec-kitty registry to update pnpm-lock.yaml. Dependabot reads its OWN secrets, not the
-#   Actions secrets: the operator adds a Dependabot secret NPM_TOKEN (read:packages) for the npm ecosystem to work and
-#   for the class C gates to run on Dependabot pull requests. Remove the registry once #8 drops the private library.
+# - npm: the lockfile still pins @spec-kitty/* from a registry that no longer exists, so npm updates fail until #8
+#   removes those pins (no registry credential is configured on purpose). cargo and github-actions work today.
 version: 2
-
-registries:
-  spec-kitty:
-    type: npm-registry
-    url: https://npm.pkg.github.com
-    token: ${{ secrets.NPM_TOKEN }}
 
 updates:
   - package-ecosystem: npm
     directory: /
-    registries:
-      - spec-kitty
     schedule:
       interval: weekly
       day: monday

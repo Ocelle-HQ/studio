@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
-import { ALL_NEEDS_ENV, ALL_RUN, NON_GATE_JOBS, assemble, coverageProblems, invariantOk, isNonGateJob, restorePlant, sanitise } from './lib.mjs';
+import { ALL_NEEDS_ENV, ALL_RUN, NON_GATE_JOBS, activePlantDirs, assemble, coverageCheck, coverageProblems, dormantGates, dormantProblems, invariantOk, isNonGateJob, restorePlant, sanitise } from './lib.mjs';
 
 // Every path-, token- and credential-shaped string is assembled at run time from fragments.
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -52,11 +52,11 @@ test('a quoted token value in a fragment excerpt never reaches the record (fail 
   const dir = mkdtempSync(join(tmpdir(), 'gp-test-'));
   try {
     // Unsanitised fragment: assemble must refuse it.
-    writeFragments(join(dir, 'raw'), (g) => (g === 'eslint' ? { excerpt: `"${AUTH}": "${secret}"` } : {}));
+    writeFragments(join(dir, 'raw'), (g) => (g === 'hygiene' ? { excerpt: `"${AUTH}": "${secret}"` } : {}));
     const raw = await assemble({ root: ROOT, fragmentsDir: join(dir, 'raw'), outDir: join(dir, 'o1'), snapshotOf: 'head' });
     assert.equal(raw.ok, false);
     // Sanitised fragment: assemble accepts it and the secret is absent from the output.
-    writeFragments(join(dir, 'ok'), (g) => (g === 'eslint' ? { excerpt: sanitise(`"${AUTH}": "${secret}"`, ctx) } : {}));
+    writeFragments(join(dir, 'ok'), (g) => (g === 'hygiene' ? { excerpt: sanitise(`"${AUTH}": "${secret}"`, ctx) } : {}));
     const ok = await assemble({ root: ROOT, fragmentsDir: join(dir, 'ok'), outDir: join(dir, 'o2'), snapshotOf: 'head' });
     assert.equal(ok.ok, true, ok.problems.join('|'));
     assert.ok(!readFileSync(join(dir, 'o2', 'proof-record.json'), 'utf8').includes(secret));
@@ -76,9 +76,10 @@ const fragmentFor = (gate, extra = {}) => ({
   excerpt: 'ok', ...extra,
 });
 
+// assemble checks coverage against the real repository, so the fragment set is the real ACTIVE gate set.
 function writeFragments(dir, mutate) {
   mkdirSync(dir, { recursive: true });
-  for (const g of GATES) writeFileSync(join(dir, `${g}.json`), JSON.stringify(fragmentFor(g, mutate?.(g) ?? {})));
+  for (const g of activePlantDirs(ROOT)) writeFileSync(join(dir, `${g}.json`), JSON.stringify(fragmentFor(g, mutate?.(g) ?? {})));
 }
 
 test('assemble merges fragments into a schema-valid, hygiene-clean record', async () => {
@@ -89,7 +90,7 @@ test('assemble merges fragments into a schema-valid, hygiene-clean record', asyn
     assert.deepEqual(res.problems, []);
     const rec = JSON.parse(readFileSync(join(dir, 'out', 'proof-record.json'), 'utf8'));
     assert.equal(rec.verdict, 'pass');
-    assert.equal(rec.gates.length, 13);
+    assert.equal(rec.gates.length, activePlantDirs(ROOT).length);
     assert.match(readFileSync(join(dir, 'out', 'PROOF.md'), 'utf8'), /Verdict: \*\*pass\*\*/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -107,7 +108,7 @@ test('a registered gate id without a real proof entry still fails: no fragment, 
     writeFragments(join(dir, 'real'));
     const real = await assembleFrom('real');
     assert.deepEqual(real.problems, []);
-    for (const id of ['contract', 'data-driven']) {
+    for (const id of activePlantDirs(ROOT)) {
       assert.equal(real.record.gates.some((g) => g.gate === id), true, id);
       // no entry for the newly registered id
       writeFragments(join(dir, `none-${id}`));
@@ -136,7 +137,7 @@ test('a registered gate id without a real proof entry still fails: no fragment, 
 test('assemble fails closed on a home path planted in a fragment and writes nothing', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'gp-test-'));
   try {
-    writeFragments(join(dir, 'frag'), (g) => (g === 'eslint' ? { excerpt: `see ${HOME_DIR}someone/x.ts` } : {}));
+    writeFragments(join(dir, 'frag'), (g) => (g === 'hygiene' ? { excerpt: `see ${HOME_DIR}someone/x.ts` } : {}));
     const res = await assemble({ root: ROOT, fragmentsDir: join(dir, 'frag'), outDir: join(dir, 'out'), snapshotOf: 'head' });
     assert.equal(res.ok, false);
     const rec = spawnSync('test', ['-e', join(dir, 'out', 'proof-record.json')]);
@@ -153,7 +154,7 @@ test('assemble fails closed on a failing invariant and on a missing gate', async
     const bad = await assemble({ root: ROOT, fragmentsDir: join(dir, 'bad'), outDir: join(dir, 'o1'), snapshotOf: 'head' });
     assert.equal(bad.ok, false);
     writeFragments(join(dir, 'few'));
-    rmSync(join(dir, 'few', 'visual.json'));
+    rmSync(join(dir, 'few', 'rust.json'));
     const few = await assemble({ root: ROOT, fragmentsDir: join(dir, 'few'), outDir: join(dir, 'o2'), snapshotOf: 'head' });
     assert.equal(few.ok, false);
     assert.ok(few.problems.some((p) => p.includes('coverage')));
@@ -191,78 +192,89 @@ test('coverage holds for matching job ids, matrix, plant dirs and fragments', ()
   for (const id of ['proof-legs', 'proof-leg-', 'proof-leg-A', 'rust']) assert.equal(isNonGateJob(id), false, id);
 });
 
-// The ci.yml shape since the dependency-class split (docs/ci.md): class A gates have no `needs`, class C gates need
-// `preflight`, and each class has its own proof-leg job.
-const CLASS_A = ['preflight', 'rust'];
+// A split proof matrix (`proof-leg-<name>` jobs) reads as one: the union of their gate lists is the proven set.
 const splitWorkflow = () => {
   const doc = workflow();
   const legs = doc.jobs['proof-leg'];
   delete doc.jobs['proof-leg'];
-  doc.jobs['proof-leg-a'] = { ...legs, strategy: { matrix: { gate: [...CLASS_A] } } };
-  doc.jobs['proof-leg-c'] = { ...legs, needs: 'preflight', strategy: { matrix: { gate: GATES.filter((g) => !CLASS_A.includes(g)) } } };
-  for (const g of GATES) if (!CLASS_A.includes(g)) doc.jobs[g].needs = g === 'visual' ? ['preflight', 'storybook-build'] : 'preflight';
-  doc.jobs.all.needs = [...GATES, 'proof-leg-a', 'proof-leg-c', 'proof'];
+  doc.jobs['proof-leg-runner'] = { ...legs, strategy: { matrix: { gate: GATES.slice(0, 5) } } };
+  doc.jobs['proof-leg-image'] = { ...legs, strategy: { matrix: { gate: GATES.slice(5) } } };
+  doc.jobs.all.needs = [...GATES, 'proof-leg-runner', 'proof-leg-image', 'proof'];
   return doc;
 };
 
-test('coverage holds for the class split: the union of the proof-leg matrices covers every gate once', () => {
+test('coverage holds for a split proof matrix and fails on a gap or a duplicate across the split', () => {
   assert.deepEqual(cov(splitWorkflow(), GATES, [...GATES]), []);
   const dup = splitWorkflow();
-  dup.jobs['proof-leg-a'].strategy.matrix.gate.push('eslint');
-  assert.ok(cov(dup).some((m) => m.includes('matrix.gate are not pairwise distinct: eslint')));
-  const lost = splitWorkflow();
-  lost.jobs['proof-leg-a'].strategy.matrix.gate = ['preflight'];
-  assert.ok(cov(lost).some((m) => m.includes('matrix.gate lacks: rust')));
+  dup.jobs['proof-leg-runner'].strategy.matrix.gate.push('rust');
+  assert.ok(cov(dup).some((m) => m.includes('matrix.gate are not pairwise distinct: rust')));
   const noMatrix = splitWorkflow();
-  delete noMatrix.jobs['proof-leg-c'].strategy;
-  assert.ok(cov(noMatrix).some((m) => m.includes("job 'proof-leg-c' has no matrix.gate list")));
+  delete noMatrix.jobs['proof-leg-image'].strategy;
+  assert.ok(cov(noMatrix).some((m) => m.includes("job 'proof-leg-image' has no matrix.gate list")));
+  const lostNeed = splitWorkflow();
+  lostNeed.jobs.all.needs = lostNeed.jobs.all.needs.filter((n) => n !== 'proof-leg-image');
+  assert.ok(cov(lostNeed).some((m) => m.includes("'all' needs lacks: proof-leg-image")));
   const none = workflow();
   delete none.jobs['proof-leg'];
   assert.ok(cov(none).some((m) => m.includes('no proof-leg job')));
 });
 
-test('coverage: all.needs must list every proof-leg job of the split', () => {
-  const doc = splitWorkflow();
-  doc.jobs.all.needs = doc.jobs.all.needs.filter((n) => n !== 'proof-leg-a');
-  assert.ok(cov(doc).some((m) => m.includes("'all' needs lacks: proof-leg-a")));
+// Dormant gates (gates/dormant.json): plant kept, no job, never coverage.
+test('dormant: a dormant plant does not count as coverage, and an active gate without a plant still fails', () => {
+  const active = ['hygiene', 'rust'];
+  const lean = workflow();
+  for (const g of GATES) if (!active.includes(g)) delete lean.jobs[g];
+  lean.jobs['proof-leg'].strategy.matrix.gate = [...active];
+  lean.jobs.all.needs = [...active, 'proof-leg', 'proof'];
+  const leanCmds = { hygiene: ['cmd hygiene'], rust: ['cmd rust'] };
+  assert.deepEqual(coverageProblems({ doc: lean, plantDirs: active, ciCommands: leanCmds }), []);
+  // counting a dormant plant as active is a coverage failure (it has no job)
+  assert.ok(coverageProblems({ doc: lean, plantDirs: [...active, 'visual'], ciCommands: leanCmds }).some((m) => m.includes('gates/plants dirs has extra: visual')));
+  // an active gate whose plant directory is missing (or listed dormant) fails
+  assert.ok(coverageProblems({ doc: lean, plantDirs: ['rust'], ciCommands: leanCmds }).some((m) => m.includes('gates/plants dirs lacks: hygiene')));
 });
 
-test('coverage: a gate and its proof leg must agree on needing preflight', () => {
-  const credentialRust = splitWorkflow();
-  credentialRust.jobs.rust.needs = 'preflight';
-  assert.ok(cov(credentialRust).some((m) => m.includes("gate 'rust' needs 'preflight' but its proof leg 'proof-leg-a' does not")));
-  const freeEslint = splitWorkflow();
-  delete freeEslint.jobs.eslint.needs;
-  assert.ok(cov(freeEslint).some((m) => m.includes("gate 'eslint' does not need 'preflight' but its proof leg 'proof-leg-c' does")));
-  const legA = splitWorkflow();
-  legA.jobs['proof-leg-a'].needs = ['preflight'];
-  assert.ok(cov(legA).some((m) => m.includes("gate 'rust' does not need 'preflight' but its proof leg 'proof-leg-a' does")));
+test('dormant: a listed id without a plant directory, or still with a job or matrix entry, is a problem', () => {
+  const doc = workflow();
+  assert.deepEqual(dormantProblems({ doc: { jobs: {} }, allPlantDirs: ['visual'], dormant: ['visual'] }), []);
+  assert.ok(dormantProblems({ doc: { jobs: {} }, allPlantDirs: [], dormant: ['visual'] }).some((m) => m.includes("dormant gate 'visual' has no gates/plants/visual directory")));
+  const p = dormantProblems({ doc, allPlantDirs: GATES, dormant: ['visual'] });
+  assert.ok(p.some((m) => m.includes("dormant gate 'visual' still has a job")));
+  assert.ok(p.some((m) => m.includes("dormant gate 'visual' is still in a proof-leg matrix")));
 });
 
-// The `all` job's run script, executed: a skipped or cancelled mandatory need is never a success, and a failed preflight
-// is named as the reason. jq is on every GitHub runner; its absence here is a failure, not a skip.
+test('dormant: the real list is read, every entry has a reason and a plant, and the active set is hygiene and rust', async () => {
+  const dormant = dormantGates(ROOT);
+  assert.ok(dormant.includes('visual') && dormant.includes('preflight'));
+  assert.deepEqual(activePlantDirs(ROOT), ['hygiene', 'rust']);
+  assert.deepEqual(await coverageCheck(ROOT, null), []);
+  const dir = mkdtempSync(join(tmpdir(), 'gp-dormant-'));
+  try {
+    mkdirSync(join(dir, 'gates'), { recursive: true });
+    writeFileSync(join(dir, 'gates/dormant.json'), JSON.stringify({ gates: { visual: '' } }));
+    assert.throws(() => dormantGates(dir), /needs a reason/);
+    writeFileSync(join(dir, 'gates/dormant.json'), JSON.stringify({ gates: ['visual'] }));
+    assert.throws(() => dormantGates(dir), /must be an object/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// The `all` job's run script, executed: a skipped, failed or cancelled need is never a success. jq is on every GitHub
+// runner; its absence here is a failure, not a skip.
 const runAll = (needs) => spawnSync('sh', ['-c', ALL_RUN], { env: { PATH: process.env.PATH, NEEDS: JSON.stringify(needs) }, encoding: 'utf8' });
-const needsOf = (result, over = {}) => Object.fromEntries([...GATES, 'proof-leg-a', 'proof-leg-c', 'proof'].map((id) => [id, { result: over[id] ?? result }]));
+const needsOf = (result, over = {}) => Object.fromEntries(['hygiene', 'rust', 'proof-leg', 'proof'].map((id) => [id, { result: over[id] ?? result }]));
 
 test("the 'all' script passes only when every need succeeded", () => {
   assert.equal(spawnSync('jq', ['--version']).status, 0, 'jq is required to run the all-job check');
   const ok = runAll(needsOf('success'));
   assert.equal(ok.status, 0, ok.stderr);
-  assert.doesNotMatch(ok.stdout, /::error/);
   for (const bad of ['skipped', 'failure', 'cancelled']) {
-    const r = runAll(needsOf('success', { visual: bad }));
+    const r = runAll(needsOf('success', { rust: bad }));
     assert.notEqual(r.status, 0, bad);
-    assert.match(r.stdout, new RegExp(`visual: ${bad}`));
+    assert.match(r.stdout, new RegExp(`rust: ${bad}`));
   }
-});
-
-test("the 'all' script fails and names the credential when preflight fails and class C is skipped", () => {
-  const over = Object.fromEntries(GATES.filter((g) => !CLASS_A.includes(g)).map((g) => [g, 'skipped']));
-  const r = runAll(needsOf('success', { ...over, preflight: 'failure', 'proof-leg-c': 'skipped', proof: 'skipped' }));
-  assert.notEqual(r.status, 0);
-  assert.match(r.stdout, /::error title=Gate: preflight::preflight did not succeed \(registry credential missing or rejected/);
-  assert.match(r.stdout, /rust: success/);
-  assert.match(r.stdout, /typecheck: skipped/);
+  assert.notEqual(runAll({}).status, 0, 'an empty needs object must not pass');
 });
 
 test('coverage fails on a missing plant directory', () => {
@@ -412,12 +424,13 @@ test('non-preflight plants cannot override the command the proof runs', async ()
   }
 });
 
-test('the visual plant runs the exact command the visual gate job runs, after a build', () => {
+test('the dormant visual plant keeps the gate command and its build, and has no job', () => {
   const doc = parse(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
-  const step = doc.jobs.visual.steps.find((st) => st.id === 'gate');
+  assert.equal(doc.jobs.visual, undefined);
+  assert.ok(dormantGates(ROOT).includes('visual'));
   const plant = JSON.parse(readFileSync(join(ROOT, 'gates/plants/visual/plant.json'), 'utf8'));
   assert.equal(plant.command, undefined);
-  assert.equal(plant.ciCommand, step.run.trim());
+  assert.equal(plant.ciCommand, 'bash scripts/visual.sh -- --repeat-each=5');
   assert.equal(plant.prepare, 'pnpm storybook:build-only');
 });
 

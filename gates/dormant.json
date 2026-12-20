@@ -1,0 +1,16 @@
+{
+  "why": "Decision 2026-12-20 (operator, #4): the imported code base is reference material and the private @spec-kitty design library it builds against no longer exists (#8), so these gates cannot run honestly. Their scripts, configs and plants stay as reference. A dormant gate has no job in ci.yml and never counts as coverage. To re-activate one, in ONE pull request: remove it from this list, add its gate job (job id = gate id, one `id: gate` step running the plant's ciCommand), add it to the proof-leg matrix, and let `all` need it. docs/ci.md, 'Dormant gates'.",
+  "gates": {
+    "preflight": "credential check for the private @spec-kitty registry, which no longer exists",
+    "typecheck": "needs the workspace install (@spec-kitty/*)",
+    "eslint": "needs the workspace install (@spec-kitty/*)",
+    "stylelint": "needs the workspace install (@spec-kitty/*)",
+    "no-io": "needs the workspace install (@spec-kitty/*)",
+    "manifest": "needs the workspace install (@spec-kitty/*)",
+    "contract": "needs a real pnpm install (two js-yaml versions side by side); no private package, but no install can run while the lockfile pins @spec-kitty/*",
+    "data-driven": "needs the workspace install (@spec-kitty/*)",
+    "storybook-build": "needs the workspace install (@spec-kitty/*)",
+    "unit-tests": "needs the workspace install (@spec-kitty/*)",
+    "visual": "needs the workspace install (@spec-kitty/*) and a Storybook build"
+  }
+}

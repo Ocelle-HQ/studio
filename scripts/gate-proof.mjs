@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  assemble, cleanupWorktrees, coverageCheck, localGateRun, plantDirs, runLeg, sanitise,
+  activePlantDirs, assemble, cleanupWorktrees, coverageCheck, localGateRun, runLeg, sanitise,
 } from './gate-proof/lib.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -76,7 +76,7 @@ async function assembleCmd(o, snapshotOf) {
 async function local(o) {
   const cov = await coverage({});
   if (cov !== 0) return cov;
-  const gates = o.gate ? [o.gate] : plantDirs(ROOT);
+  const gates = o.gate ? [o.gate] : activePlantDirs(ROOT);
   const frag = join(tmpdir(), `gp-fragments-${process.pid}`);
   let bad = false;
   for (const gate of gates) {

@@ -98,5 +98,21 @@
         "generator": "node -e \"require('fs').writeFileSync('rust-toolchain','1.98.1\\n')\""
       }
     ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[gate-coverage] .github/workflows/ci.yml",
+    "overlays": [
+      {
+        "target": ".github/workflows/ci.yml",
+        "edits": [
+          {
+            "find": "        gate: [hygiene, rust]\n",
+            "replace": "        gate: [hygiene]\n"
+          }
+        ]
+      }
+    ]
   }
 ]
