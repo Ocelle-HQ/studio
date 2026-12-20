@@ -149,3 +149,13 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   `485ba73`; the snapshot's findings (1,086 legacy-issue-ref, 3 private-repo-ref lines) are recorded here and in the
   #2 closing comment, and criterion 2 is verified as "the extended hygiene scan passes on the current `main` tree".
   No history rewrite.
+
+## 2026-12-20 M2 first result (pre re-scope)
+
+- Draft PR https://github.com/Ocelle-HQ/studio/pull/43, head `387874b0`. CI run 50680717799: wall clock 112 s; class A
+  green (rust 60 s, proof(rust) 89 s); preflight still exit 10, so class C skipped and `all` red as designed.
+- First measured improvement: rust now runs and finishes in about 1 minute, where before it was skipped behind preflight.
+- Re-scope to lean CI sent again (remove preflight, hygiene to class A via a pinned `yaml` route, dormant UI gates).
+  M2 may edit the single proof-record schema file under kitty-specs/ needed for that.
+- PR 42 review: CHANGES-REQUESTED (B1: README claims hygiene runs without install; it needs `yaml`), plus N1–N7
+  non-blocking; sent to M1.
