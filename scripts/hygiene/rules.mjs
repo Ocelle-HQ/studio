@@ -385,8 +385,11 @@ export function checkPlantFiles(paths) {
     .map((p) => finding('plant-lintable', p, 0, 'lintable extension under gates/plants'));
 }
 
-// `proof-leg` is the matrix job, `proof` the coverage/assemble job, `all` the aggregate (contracts/ci-gates.md).
-const GATE_EXCLUDED = new Set(['proof', 'proof-leg', 'all']);
+// `proof` is the coverage/assemble job, `all` the aggregate, and `proof-leg` / `proof-leg-<class>` the proof matrix jobs,
+// one per dependency class (contracts/ci-gates.md, docs/ci.md).
+const GATE_EXCLUDED = new Set(['proof', 'all']);
+const PROOF_LEG = /^proof-leg(?:-[a-z0-9]+)?$/;
+const notGate = (id) => GATE_EXCLUDED.has(id) || PROOF_LEG.test(id);
 
 function walk(node, visit) {
   if (Array.isArray(node)) node.forEach((v) => walk(v, visit));
@@ -479,8 +482,25 @@ export function checkWorkflowSecurity(file, doc) {
 }
 
 /**
+ * Local composite actions (.github/actions/<name>/action.yml) run inside the workflows, so every `uses:` in them gets
+ * the same 40-hex SHA pin rule, and a composite action may not hand out a secret through a VITE_/STORYBOOK_ env.
+ */
+export function checkCompositeAction(file, doc) {
+  const out = [];
+  if (doc?.runs?.using !== 'composite') return out;
+  walk(doc.runs.steps ?? [], (node) => {
+    if (typeof node.uses === 'string' && !node.uses.startsWith('./') && !/@[0-9a-f]{40}(\s|$)/.test(node.uses)) {
+      out.push(finding('action-pin', file, 0, `${node.uses.split('@')[0]} is not pinned to a 40-hex SHA`));
+    }
+    if ('continue-on-error' in node) out.push(finding('continue-on-error', file, 0, 'continue-on-error is forbidden'));
+  });
+  return out;
+}
+
+/**
  * ci.yml gate structure only (A10): the main-only trigger rule (only `pull_request` and `push` to `main`), job ids,
- * the proof matrix, the plant directories and the excluded `proof`/`proof-leg`/`all` jobs. Gate ids come from job ids
+ * the proof matrices (the union over every `proof-leg` / `proof-leg-<class>` job), the plant directories and the
+ * excluded `proof`/`all`/proof-leg jobs. Gate ids come from job ids
  * and matrix.gate values, never display names. Another workflow (for example the scheduled drift alert) is never
  * judged by it.
  */
@@ -499,11 +519,16 @@ export function checkGateStructure(file, doc, plantDirs) {
   }
   const jobs = doc?.jobs ?? {};
   const ids = Object.keys(jobs);
-  const gateIds = ids.filter((id) => !GATE_EXCLUDED.has(id)).sort();
+  const gateIds = ids.filter((id) => !notGate(id)).sort();
   for (const ex of GATE_EXCLUDED) if (!ids.includes(ex)) add('gate-coverage', `job ${ex} is missing`);
-  const matrix = jobs['proof-leg']?.strategy?.matrix?.gate;
-  const matrixIds = Array.isArray(matrix) ? [...matrix] : [];
-  if (!Array.isArray(matrix)) add('gate-coverage', 'proof-leg job has no matrix gate list');
+  const legs = ids.filter((id) => PROOF_LEG.test(id));
+  if (legs.length === 0) add('gate-coverage', 'job proof-leg is missing');
+  const matrixIds = [];
+  for (const leg of legs) {
+    const matrix = jobs[leg]?.strategy?.matrix?.gate;
+    if (Array.isArray(matrix)) matrixIds.push(...matrix);
+    else add('gate-coverage', `${leg} job has no matrix gate list`);
+  }
   const sorted = (a) => [...a].sort().join(',');
   if (new Set(matrixIds).size !== matrixIds.length) add('gate-coverage', 'proof matrix gate ids are not distinct');
   if (new Set(plantDirs).size !== plantDirs.length) add('gate-coverage', 'plant directory names are not distinct');
