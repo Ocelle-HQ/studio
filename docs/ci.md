@@ -166,19 +166,52 @@ node scripts/gate-proof.mjs coverage
 
 ## Contract drift
 
-`Contract drift` runs daily. It never runs on pull requests and is not a required check. It has failed every day since
-2026-12-08 because upstream `spec-kitty/spec-kitty` no longer has `contracts/mission-status` or `contracts/_shared`: all
-200 pinned files are reported removed.
+`Contract drift` runs daily. It never runs on pull requests and is not a required check. Its upstream is
+`open-kitty/spec-kitty`, its maintainer's project; the repository moved there from `spec-kitty/spec-kitty`, which
+redirects, and the pinned commit `805e122d` is fetchable from both. It has failed every day since 2026-12-08 because
+upstream no longer has `contracts/mission-status` or `contracts/_shared`: all 200 pinned files are reported removed.
+`drift.mjs` reports that case separately, with exit 4 ("removed or relocated"), not as ordinary drift (exit 1). It
+still lists every removed file and still fails the run.
 
-- At upstream HEAD `eacde182` (2026-12-20), no copy of the contract files exists anywhere outside upstream's own
-  `kitty-specs/`.
-- Upstream's ADR "a mission status read API replaces the CLI-bundled dashboard (extract and replace)" says the producer
-  contract is kept in-repo "and extracted when its contract freezes", into another package or repository.
+**Where the contract lives now** (checked 2026-12-20, upstream HEAD `eacde182`):
 
-The pin is unchanged. The workflow now adds one annotation that says what the failure means.
+- Upstream commit `a212ccdf550813eedd2517636db88cecc0a22e6a` (2026-11-01, "refactor!: remove core's copies of the events
+  service and contracts") deleted the tree. Only `contracts/fixtures/` stays in core.
+- Upstream ADR `docs/adr/4.x/2026-10-29-1-the-events-domain-and-its-java-services-live-in-spec-kitty-events.md` (D-1
+  to D-3) and the amendment of 2026-10-29 to `docs/adr/4.x/2026-10-01-2-mission-status-read-api-and-dashboard-extraction.md`
+  move `contracts/mission-status` and `contracts/_shared`, with their history, to
+  [open-kitty/spec-kitty-events](https://github.com/open-kitty/spec-kitty-events). The contract is canonical there,
+  under the same paths. It is released as `contract-bundles-<ver>.tar.gz` on the `service-v*` line, and core's
+  `contract-<module>-v*` tag line is retired. ADR `2026-11-06-2-one-status-read-contract.md` is about the CLI's
+  internal status reads, not this contract.
+- Upstream pins that release in `pins/read-service.source.yaml`: tag `service-v0.1.0-rc.5`, commit
+  `c4ae9879fb032518153be8c32b33fa591d7a1772` (2026-12-17). The drift summary reads this file and names it.
+- **No stable release exists yet.** Every `service-v*` tag is a release candidate (`rc.1` to `rc.5`), and the
+  contract is still `info.version: 1.0.0-SNAPSHOT`. `spec-kitty-events` `main` (`174aec19`, 2026-12-20) has the
+  same contract bytes as `rc.5`.
 
-**Operator decision, open:** where the contract lives now, and whether to re-pin `contracts/spec-kitty/PIN.json` to it
-or pause the schedule.
+**Compared with the pin:** at `rc.5`, 196 of the 200 pinned files are byte-identical and none is removed. Four files
+changed: `_shared/schemas/_index.yaml`, `mission-status/CHANGELOG.md` and the two artifact path files. Four were added:
+the `WpWindow*` schemas below `_shared/schemas/`.
+
+**Re-pin proposal (operator decision, not done).** The pin is unchanged. To re-pin to the release candidate:
+
+1. Change `REPO` in `scripts/contract/common.mjs` to `open-kitty/spec-kitty-events`, with the drift test that asserts
+   it. The vendored paths are the same, so `UPSTREAM_PATHS` stays. `drift.mjs` would then compare against
+   `spec-kitty-events` `main`.
+2. Run `pnpm contract:update --sha c4ae9879fb032518153be8c32b33fa591d7a1772`. The commit is on `spec-kitty-events`
+   `main`, so it records `provenance: "main"`.
+
+A dry run of the update (from a local fetch, 2026-12-20) changed 12 files, +157/−19:
+
+- the 8 vendored files above;
+- `PIN.json`;
+- `contracts/fixtures/mission-status.openapi.json`, 2 lines;
+- `types.generated.ts`: the header SHA and one artifact description;
+- `fixtures.generated.ts`: the header SHA only.
+
+No type shape a screen uses changed. The alternative is to keep the pin until a non-RC `service-v*` release, and
+accept the red alert until then.
 
 ## `main` ruleset (operator actions)
 
