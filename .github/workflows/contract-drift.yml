@@ -32,4 +32,27 @@ jobs:
         with:
           node-version: 22.22.2
       - name: Compare upstream contract files with PIN.json
-        run: node scripts/contract/drift.mjs
+        # drift.mjs writes the file list to stdout and the step summary. This wrapper adds one annotation that says
+        # what the exit code means and what to do, so the red run is actionable from the run page. Re-pinning is an
+        # operator decision; the PR gates keep checking against the pinned copy, so pull requests are unaffected.
+        run: |
+          set +e
+          out="$(mktemp)"
+          node scripts/contract/drift.mjs | tee "$out"
+          code="${PIPESTATUS[0]}"
+          drifted="$(sed -n 's/^Drift: \([0-9]*\) files\{0,1\} differ.*/\1/p' "$out")"
+          removed="$(sed -n 's/^### Removed (\([0-9]*\))$/\1/p' "$out")"
+          case "$code" in
+            0) exit 0 ;;
+            1)
+              if [ -n "$drifted" ] && [ "$drifted" = "${removed:-0}" ]; then
+                msg="Every one of the $drifted drifted files was removed upstream: upstream deleted or moved the pinned contract tree (contracts/mission-status, contracts/_shared). Operator decision: re-pin to the new upstream location, or keep the pin and accept the alert until then. PR gates are unaffected."
+              else
+                msg="Upstream contract files differ from contracts/spec-kitty/PIN.json ($drifted files; see the job summary). Review with pnpm contract:update and re-pin. PR gates are unaffected."
+              fi ;;
+            2) msg="Upstream spec-kitty/spec-kitty was unreachable, so nothing was compared. Re-run the workflow; if it persists, check the upstream repository's availability." ;;
+            *) msg="The drift check itself failed (exit $code) before a comparison; see the log." ;;
+          esac
+          echo "::error title=Contract drift (exit $code)::$msg"
+          printf '\n**%s**\n' "$msg" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+          exit "$code"

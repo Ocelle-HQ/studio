@@ -9,7 +9,7 @@ import { deflateSync } from 'node:zlib';
 import { parse } from 'yaml';
 import {
   ALLOW_LIST, checkBaselines, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
-  checkGateStructure, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow,
+  checkCompositeAction, checkGateStructure, readDormant, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow,
   checkWorkflowSecurity, checkWorkflowTriggers, forbiddenNames, scanText,
 } from './rules.mjs';
 
@@ -322,7 +322,7 @@ const goodWorkflow = () => ({
       steps: [{ uses: `actions/upload-artifact@${sha}`, with: { 'retention-days': 1 } }],
     },
     proof: { permissions: { contents: 'read' }, steps: [] },
-    all: { permissions: { contents: 'read' }, steps: [] },
+    all: { permissions: { contents: 'read' }, needs: ['hygiene', 'preflight', 'proof-leg', 'proof'], steps: [] },
   },
 });
 const wf = (doc, plants = ['hygiene', 'preflight']) => checkWorkflow('ci.yml', doc, plants);
@@ -408,6 +408,70 @@ test('gate ids derive from job ids, matrix and plant directories must agree', ()
   const noProof = goodWorkflow();
   delete noProof.jobs.all;
   assert.ok(wf(noProof).some((f) => f.rule === 'gate-coverage'));
+});
+
+test('gate structure: proof-leg jobs split by dependency class are read as one matrix', () => {
+  const d = goodWorkflow();
+  d.jobs['proof-leg-a'] = { ...d.jobs['proof-leg'], strategy: { matrix: { gate: ['preflight'] } } };
+  d.jobs['proof-leg-c'] = { ...d.jobs['proof-leg'], strategy: { matrix: { gate: ['hygiene'] } } };
+  delete d.jobs['proof-leg'];
+  d.jobs.all.needs = ['hygiene', 'preflight', 'proof-leg-a', 'proof-leg-c', 'proof'];
+  assert.deepEqual(wf(d), []);
+  d.jobs['proof-leg-c'].strategy.matrix.gate = [];
+  assert.ok(wf(d).some((f) => f.rule === 'gate-coverage'));
+  const none = goodWorkflow();
+  delete none.jobs['proof-leg'];
+  assert.ok(wf(none).some((f) => f.rule === 'gate-coverage'));
+});
+
+test('dormant list: malformed lists, missing reasons and ids without a plant directory are findings', () => {
+  const rules = (json, dirs = ['visual']) => readDormant('gates/dormant.json', json, dirs).findings.map((f) => f.message);
+  const why = 'Needs the workspace install, which the removed design library blocks (#8).';
+  assert.deepEqual(readDormant('d', { gates: { visual: why } }, ['visual']), { dormant: ['visual'], findings: [] });
+  assert.deepEqual(rules({ gates: { visual: 'no library' } }), ['dormant gate visual needs a reason of at least a sentence (20 characters) that names an issue (#N)']);
+  assert.deepEqual(rules({ gates: { visual: 'Needs the workspace install, which is gone.' } }), ['dormant gate visual needs a reason of at least a sentence (20 characters) that names an issue (#N)']);
+  assert.deepEqual(rules({ gates: ['visual'] }), ['"gates" must be an object keyed by gate id']);
+  assert.deepEqual(rules(null), ['"gates" must be an object keyed by gate id']);
+  assert.deepEqual(rules({ gates: { visual: ' ' } }), ['dormant gate visual needs a reason of at least a sentence (20 characters) that names an issue (#N)']);
+  assert.deepEqual(rules({ gates: { ghost: why } }), ['dormant gate ghost has no gates/plants directory']);
+});
+
+test('the hygiene script leaves dormant plants out of the gate set and still reports a dormant gate with a job', () => {
+  const ci = readFileSync(resolve(dirname(SCRIPT), '..', '.github/workflows/ci.yml'), 'utf8');
+  const dormant = readFileSync(resolve(dirname(SCRIPT), '..', 'gates/dormant.json'), 'utf8');
+  const doc = parse(ci);
+  const all = [...Object.keys(JSON.parse(dormant).gates), 'hygiene', 'rust'];
+  const { dormant: ids } = readDormant('gates/dormant.json', JSON.parse(dormant), all);
+  const active = all.filter((d) => !ids.includes(d));
+  assert.deepEqual(checkGateStructure('ci.yml', doc, active), []);
+  assert.ok(checkGateStructure('ci.yml', doc, all).some((f) => f.rule === 'gate-coverage'));
+  doc.jobs.visual = { permissions: { contents: 'read' }, steps: [] };
+  assert.ok(checkGateStructure('ci.yml', doc, active).some((f) => f.rule === 'gate-coverage'));
+});
+
+test('gate structure: all.needs must be exactly the gate jobs, the proof-leg jobs and proof', () => {
+  const needsFindings = (d) => wf(d).filter((f) => f.rule === 'gate-coverage' && f.message.includes('all.needs'));
+  assert.deepEqual(needsFindings(goodWorkflow()), []);
+  const dropped = goodWorkflow();
+  dropped.jobs.all.needs = ['preflight', 'proof-leg', 'proof'];
+  assert.deepEqual(needsFindings(dropped).map((f) => f.message), ['all.needs lacks hygiene']);
+  const extra = goodWorkflow();
+  extra.jobs.all.needs.push('ghost');
+  assert.deepEqual(needsFindings(extra).map((f) => f.message), ['all.needs has extra ghost']);
+  const missing = goodWorkflow();
+  delete missing.jobs.all.needs;
+  assert.deepEqual(needsFindings(missing).map((f) => f.message), ['all.needs lacks hygiene, preflight, proof, proof-leg']);
+});
+
+test('composite actions: every uses is SHA-pinned, local actions pass, other action kinds are not judged', () => {
+  const action = (uses) => ({ runs: { using: 'composite', steps: [{ uses }, { run: 'true', shell: 'bash' }] } });
+  assert.deepEqual(checkCompositeAction('a.yml', action(`actions/setup-node@${sha}`)), []);
+  assert.deepEqual(checkCompositeAction('a.yml', action('./.github/actions/node')), []);
+  assert.deepEqual(checkCompositeAction('a.yml', action('actions/setup-node@v7')).map((f) => f.rule), ['action-pin']);
+  const soft = action(`actions/setup-node@${sha}`);
+  soft.runs.steps[1]['continue-on-error'] = true;
+  assert.deepEqual(checkCompositeAction('a.yml', soft).map((f) => f.rule), ['continue-on-error']);
+  assert.deepEqual(checkCompositeAction('a.yml', { runs: { using: 'node24', main: 'x.js' } }), []);
 });
 
 // Every workflow file gets the security rules (F-27, B12); the gate structure, including the main-only trigger rule,
