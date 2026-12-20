@@ -77,6 +77,9 @@ export const CODE_FILES = Object.freeze([
   'stylelint.config.mjs',
 ]);
 
+/** Prefixes by which the records named the former tracker (`Mission-ui#4`, `ui#9`); they become `legacy`. */
+export const LEGACY_PREFIXES = Object.freeze(['mission-ui', 'ui']);
+
 const RECORD_ROOTS = ['kitty-specs/', '.kittify/'];
 const SKIP_RECORD = new Set(['kitty-specs/LEGACY-REFERENCES.md']);
 const SK = new Set(SPEC_KITTY);
@@ -87,6 +90,15 @@ function namespaceFor(n) {
   if (SK.has(n)) return 'spec-kitty';
   if (SKD.has(n)) return 'spec-kitty-design';
   return null;
+}
+
+const DESIGN_LIBRARY = 'design-library ';
+
+/** A description that reads in its sentence: no doubled article, a capital at a sentence or comment start. */
+function describe(code, before) {
+  let text = /\bthe $/i.test(before) && code.startsWith('the ') ? code.slice(4) : code;
+  if (/(?:^\s*(?:\/\/!?|\/\*\*?|\*|#)?\s*$)|(?:[.!?]\s+$)/.test(before)) text = text[0].toUpperCase() + text.slice(1);
+  return text;
 }
 
 function splice(line, edits) {
@@ -102,7 +114,12 @@ export function rewriteRecordText(text) {
     const edits = [];
     for (const r of bareIssueRefs(line)) {
       const ns = namespaceFor(r.number);
-      if (ns === null) unknown.push({ line: i + 1, number: r.number });
+      if (r.prefix !== null) {
+        // a prefixed reference is rewritten only when the prefix is a known name of the former tracker
+        if (ns === 'legacy' && LEGACY_PREFIXES.includes(r.prefix.toLowerCase())) {
+          edits.push({ index: r.prefixStart, length: r.prefix.length, text: 'legacy' });
+        } else unknown.push({ line: i + 1, number: r.number });
+      } else if (ns === null) unknown.push({ line: i + 1, number: r.number });
       else edits.push({ index: r.index, length: 0, text: ns });
     }
     return splice(line, edits);
@@ -115,15 +132,20 @@ export function rewriteCodeText(text) {
   return text.split('\n').map((line) => {
     const edits = [];
     for (const r of bareIssueRefs(line)) {
-      const before = line[r.index - 1];
-      if (before === "'" || before === '"') continue;
+      const before = line.slice(0, r.index);
+      if (before.endsWith("'") || before.endsWith('"')) continue;
       // `Studio #N` is already a current reference (it is what the descriptions below produce): idempotence.
-      if (/\bStudio $/.test(line.slice(0, r.index))) continue;
+      if (/\bStudio $/.test(before)) continue;
+      if (r.prefix !== null) continue;
       const ns = namespaceFor(r.number);
       if (ns === 'spec-kitty' || ns === 'spec-kitty-design') {
         edits.push({ index: r.index, length: 0, text: ns });
+        // `design-library #501` would read `design-library spec-kitty-design#501`: the namespace says it already
+        if (ns === 'spec-kitty-design' && before.endsWith(DESIGN_LIBRARY)) {
+          edits.push({ index: r.index - DESIGN_LIBRARY.length, length: DESIGN_LIBRARY.length, text: '' });
+        }
       } else if (ns === 'legacy' && LEGACY[r.number].code) {
-        edits.push({ index: r.index, length: r.length, text: LEGACY[r.number].code });
+        edits.push({ index: r.index, length: r.length, text: describe(LEGACY[r.number].code, before) });
       }
     }
     return splice(line, edits);

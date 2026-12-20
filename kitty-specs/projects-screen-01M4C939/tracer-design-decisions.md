@@ -182,7 +182,7 @@ Named out-of-map config edits by WP06 (`stylelint.config.mjs`, `eslint.config.mj
   - the E-31 (b) comment in `stylelint.config.mjs` names the row title (U5).
 - Not folded: the byte-identical story pairs `header`/`health-healthy` and `notice`/`not-openable` are accepted as harmless.
 
-## Design-library follow-ups filed (2026-10-10, operator: file the ui#9 issues at wrap-up)
+## Design-library follow-ups filed (2026-10-10, operator: file the legacy#9 issues at wrap-up)
 
 In spec-kitty/spec-kitty-design:
 - action-row hover (E-31(a)) → #525;

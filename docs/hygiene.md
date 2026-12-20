@@ -15,7 +15,9 @@ node --test scripts/hygiene                         # the rule tests
 node scripts/hygiene/legacy-refs.mjs                # check that no bare legacy issue reference is left to rewrite
 ```
 
-The core scan needs only Node; `yaml` is loaded only when a workflow file exists. A finding prints the rule, the file
+The gate needs Node and one package, `yaml` (loaded when a workflow file exists, which is always the case here, and
+imported by the rule tests). Without `pnpm install`, get it with
+`npm install --no-save --no-package-lock --prefix .. yaml@2.9.1` from the repository root (see the README's Setup note). A finding prints the rule, the file
 and the line, never the matched value: open the file at that line to see it. Exit codes: 0 clean, 1 findings, 2 the gate
 could not run (fail closed).
 
@@ -27,14 +29,14 @@ Content rules (`scripts/hygiene/rules.mjs`, `scanText`), applied to every scanne
 |---|---|---|
 | `plant-hygiene-token` | GitHub and npm token shapes with a body | |
 | `auth-token-assignment`, `auth-token-key`, `npmrc-auth`, `bearer-literal` | registry credentials and literal `Authorization: Bearer` values | `<placeholder>` values pass |
-| `credential-shape` | private key blocks, AWS access key ids, Slack tokens and webhooks, Anthropic, OpenAI project, Google, Stripe live and GitLab keys | the kind is printed, the value never |
+| `credential-shape` | private key blocks, AWS access key ids, Slack tokens and webhooks, Anthropic, OpenAI (project, service-account, admin, legacy), Google, Stripe live and GitLab keys | the kind is printed, the value never; the AWS documentation example key passes |
 | `user-path`, `ci-path` | `/home/<user>/…`, `/Users/<user>/…`, `C:\Users\<user>\…`; CI runner roots in built output | `<user>`, `<name>`, `${…}` placeholders pass |
 | `scratchpad-path` | an agent scratchpad (`/tmp/claude-<uid>/…`) | |
-| `sandbox-path` | an agent's state directory under `/root`, its project transcripts and worktrees, the un-numbered agent temp root under `/tmp`, the macOS per-user temp directory under `/var/folders` | the `.claude/` ignore entry passes |
-| `private-host` | a URL whose host ends in `.internal`, `.corp`, `.lan`, `.intranet`, `.private` or `.home.arpa`, or is an RFC 1918 address | loopback (`localhost`, `127.*`, `[::1]`) passes |
-| `private-repo-ref` | a former private repository, as `owner/name` (also inside a URL) or by its old name | the `@scope/` npm names are naming (studio#6), not repositories |
-| `legacy-issue-ref` | a bare `#N` in `kitty-specs/` or `.kittify/` | write `legacy#N`, `spec-kitty#N`, `spec-kitty-design#N` or `studio#N`; see `kitty-specs/LEGACY-REFERENCES.md` |
-| `email-address` | an address in the contract, fixtures, stories and snapshots anywhere (only `example.com/.org/.net` and `.invalid` pass), and a non-noreply address in `kitty-specs/` and `.kittify/` | |
+| `sandbox-path` | an agent's state directory under `/root`, a concrete project transcript or worktree below the agent folder under any home prefix (`~`, `$HOME`, an absolute path), the un-numbered agent temp root under `/tmp`, the macOS per-user temp directory under `/var/folders` | the `.claude/` ignore entry passes |
+| `private-host` | a host ending in `.internal`, `.corp`, `.lan`, `.local`, `.intranet` or `.home.arpa`, an RFC 1918 address or an IPv6 unique-local address, in a URL, as `host:port` or as an `user@host:` remote | loopback (`localhost`, `127.*`, `[::1]`) passes; a dotted number without a port (a version) is not matched |
+| `private-repo-ref` | a former private repository or its organisation (`org/name`, an organisation URL, the bare organisation name) or the repository's old name | the `@scope/` npm names are naming (studio#6), not repositories |
+| `legacy-issue-ref` | a `#N` in `kitty-specs/` or `.kittify/` that is bare or behind any prefix but the namespaces (`PR#17`) | write `legacy#N`, `spec-kitty#N`, `spec-kitty-design#N` or `studio#N`; see `kitty-specs/LEGACY-REFERENCES.md`; file and URL fragments (`spec.md#4-x`) pass |
+| `email-address` | an address in the contract, fixtures, stories (`*.stories.*`, `*.story.*`), mocks, test data and snapshots anywhere (only `example.com/.org/.net` and `.invalid` pass; an scp-style `git@host:` remote is not an address), and a non-noreply address in `kitty-specs/` and `.kittify/` | |
 | `cli-identity`, `cli-absolute-path` | a person's name in a CLI actor field, an absolute `record_path`/`feedback_path` in mission status files | |
 | `ledger-id` | a private tooling-ledger id (`SK-` and three or more digits) | two-digit finding codes pass |
 | `os-username` | the username of the account running the gate, and every name in `HYGIENE_FORBIDDEN_NAMES` | names under 4 characters and shared accounts are skipped |

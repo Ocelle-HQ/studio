@@ -28,7 +28,7 @@ test('bare issue references are found with their position and number', () => {
 test('namespaced references, entities, anchors, escapes and CSS colours are not bare references', () => {
   for (const text of [
     `legacy${H}4`, `spec-kitty${H}957`, `spec-kitty-design${H}505`, `studio${H}20`, `&${H}74;`, `[x](${H}4-overview)`,
-    `\\${H}4`, `color: ${H}999`, `background-color:${H}123456`, `border: 1px solid; fill: ${H}888;`, `a${H}4`, `${H}abc`,
+    `\\${H}4`, `color: ${H}999`, `background-color:${H}123456`, `border: 1px solid; fill: ${H}888;`, `${H}abc`,
   ]) assert.deepEqual(bareIssueRefs(text), [], text);
   // a colour-length number outside a declaration is still a reference
   assert.equal(bareIssueRefs(`see ${H}957 upstream`).length, 1);
@@ -132,7 +132,7 @@ const CREDS = {
   'Slack token': ['xo', 'xb-', '1234567890-abcdefghij'].join(''),
   'Slack webhook': ['https://hooks.', 'slack.com/services/', 'T0AAAA/B0BBBB/', 'abcdef123456'].join(''),
   'Anthropic API key': ['sk-', 'ant-', 'api03-', 'A1b2C3d4E5f6G7h8I9j0K1l2'].join(''),
-  'OpenAI project key': ['sk-', 'proj-', 'A1b2C3d4E5f6G7h8I9j0K1l2'].join(''),
+  'OpenAI API key': ['sk-', 'proj-', 'A1b2C3d4E5f6G7h8I9j0K1l2'].join(''),
   'Google API key': ['AI', 'za', 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r'].join(''),
   'Stripe secret key': ['sk_', 'live_', 'A1b2C3d4E5f6G7h8I9j0K1l2'].join(''),
   'GitLab token': ['gl', 'pat-', 'A1b2C3d4E5f6G7h8I9j0'].join(''),
@@ -216,4 +216,61 @@ test('the script reads extra private repository names from the environment', () 
     assert.notEqual(r.status, 0);
     assert.ok(r.stdout.includes('[private-repo-ref]') && !r.stdout.includes(extra));
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// ---- review fixes (PR 42 review N1-N7); every value assembled at run time as above
+
+test('a reference behind an unknown prefix is reported in records; the explicit namespaces and path fragments pass', () => {
+  for (const text of [`see PR${H}17`, `foo${H}17`, `Mission-ui${H}4`, `ui${H}9`]) {
+    assert.ok(has('kitty-specs/m/spec.md', text, 'legacy-issue-ref'), text);
+  }
+  for (const text of [`post-legacy${H}19`, `spec-kitty-design${H}492`, `studio${H}20`, `(spec.md${H}4-x)`, `a/b${H}4`, `x.html${H}5`]) {
+    assert.ok(!has('kitty-specs/m/spec.md', text, 'legacy-issue-ref'), text);
+  }
+  const [r] = bareIssueRefs(`see Mission-ui${H}4`);
+  assert.deepEqual({ prefix: r.prefix, prefixStart: r.prefixStart, number: r.number }, { prefix: 'Mission-ui', prefixStart: 4, number: 4 });
+  assert.equal(bareIssueRefs(`see ${H}4`)[0].prefix, null);
+});
+
+test('the bare organisation of a former private repository is reported, also as an organisation URL', () => {
+  for (const text of [`https://github.com/${ORG}`, `https://github.com/${ORG.toLowerCase()}/`, `the ${ORG} org`]) {
+    assert.ok(has('docs/x.md', text, 'private-repo-ref'), text);
+  }
+  assert.ok(!has('docs/x.md', `import '@${ORG.toLowerCase()}/mission-ui';`, 'private-repo-ref'));
+});
+
+test('an agent project path under any home prefix is reported; prose naming the folder pattern passes', () => {
+  const dot = ['.', 'claude'].join('');
+  assert.ok(has('notes.md', `$HOME/${dot}/projects/p/a.jsonl`, 'sandbox-path'));
+  assert.ok(has('notes.md', `\${HOME}/${dot}/worktrees/w1`, 'sandbox-path'));
+  assert.ok(!has('notes.md', `transcripts live in ~/${dot}/projects/ by default`, 'sandbox-path'));
+});
+
+test('scheme-less private hosts are reported: host:port, an RFC 1918 address with a port, an scp-style remote', () => {
+  const internal = ['db', 'internal'].join('.');
+  for (const text of [
+    `connect ${['10', '0', '0', '5'].join('.')}:5432`, `git clone git@${['git', 'internal'].join('.')}:org/r.git`, `dsn ${internal}:5432`,
+    url(['printer', 'local'].join('.')), url(`[${['fd12', '3456', '', '1'].join(':')}]`),
+  ]) assert.ok(has('README.md', text, 'private-host'), text);
+  for (const text of [
+    `version ${['10', '1', '2', '3'].join('.')}`, `${['127', '0', '0', '1'].join('.')}:8080`, url(['example', 'private'].join('.')),
+    'window.local', ['this', 'internal'].join('.') + ' = 1',
+  ]) assert.ok(!has('README.md', text, 'private-host'), text);
+});
+
+test('OpenAI service-account, admin and legacy keys are reported; the AWS documentation example key passes', () => {
+  const body = 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8S9t0U1v2W3x4';
+  for (const value of [['sk-', 'svcacct-', body].join(''), ['sk-', 'admin-', body].join(''), ['sk-', body].join('')]) {
+    assert.ok(has('notes.md', `k=${value}`, 'credential-shape'), value.slice(0, 10));
+  }
+  assert.ok(!has('notes.md', ['AK', 'IA', 'IOSFODNN7', 'EXAMPLE'].join(''), 'credential-shape'));
+  assert.ok(!has('notes.md', 'sk-work-package-screen-element-name-with-many-parts-x', 'credential-shape'));
+});
+
+test('the e-mail scope covers .story files, test data and mocks, and leaves an scp-style git remote alone', () => {
+  for (const file of ['apps/x/src/a.story.ts', 'apps/x/test/data/a.json', 'packages/x/src/mocks/a.ts', 'packages/x/__mocks__/a.ts']) {
+    assert.deepEqual(rules(file, mail('jdoe', 'corp.test')), ['email-address'], file);
+  }
+  assert.deepEqual(rules('apps/storybook/src/a.stories.svelte', `${mail('git', 'github.com')}:org/repo.git`), []);
+  assert.deepEqual(rules('apps/storybook/src/a.stories.svelte', `${mail('git', 'corp.test')} wrote`), ['email-address']);
 });

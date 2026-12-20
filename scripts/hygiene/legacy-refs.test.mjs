@@ -70,3 +70,18 @@ test('the committed tree is already rewritten: the tool in check mode changes no
   assert.equal(r.status, 0, r.stdout);
   assert.match(r.stdout, /0 file\(s\) to rewrite, 0 unknown/);
 });
+
+test('records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone', () => {
+  assert.deepEqual(rewriteRecordText(`Mission-ui${H}4 and ui${H}9`), { text: `legacy${H}4 and legacy${H}9`, unknown: [] });
+  assert.deepEqual(rewriteRecordText(`see PR${H}17`), { text: `see PR${H}17`, unknown: [{ line: 1, number: 17 }] });
+  assert.deepEqual(rewriteRecordText(`post-legacy${H}19`), { text: `post-legacy${H}19`, unknown: [] });
+});
+
+test('code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start', () => {
+  assert.equal(rewriteCodeText(`/** (the ${H}5 precedent). */`), '/** (the Work Package screen mission precedent). */');
+  assert.equal(rewriteCodeText(`// still scan it. ${H}9's code is not changed.`), "// still scan it. The Projects screen mission's code is not changed.");
+  assert.equal(rewriteCodeText(`// ${H}4 proved it`), '// The Missions and Pipeline screens mission proved it');
+  assert.equal(rewriteCodeText(`// as ${H}4 did`), '// as the Missions and Pipeline screens mission did');
+  assert.equal(rewriteCodeText(`// sunset, design-library ${H}501):`), `// sunset, spec-kitty-design${H}501):`);
+  assert.equal(rewriteCodeText(`// see PR${H}17`), `// see PR${H}17`);
+});

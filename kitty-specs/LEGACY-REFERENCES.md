@@ -14,7 +14,8 @@ rewritten to a namespaced form, so a reader can tell which tracker a number belo
 
 The rewrite is mechanical and repeatable: `node scripts/hygiene/legacy-refs.mjs` (check) and
 `node scripts/hygiene/legacy-refs.mjs --write` (apply). Its tables are the source of this document; a number in no table
-is an error, never a guess. The hygiene gate (`node scripts/check-hygiene.mjs`, rule `legacy-issue-ref`) rejects any new
+is an error, never a guess. Two records named the former tracker by prefix (`Mission-ui#N`, `ui#N`); the tool rewrites
+those two prefixes to `legacy` and reports any other prefix (`PR#N`) instead of guessing. The hygiene gate (`node scripts/check-hygiene.mjs`, rule `legacy-issue-ref`) rejects any new
 bare `#N` in these directories. See [docs/hygiene.md](../docs/hygiene.md).
 
 Outside the records (code comments, tests, lint configs, READMEs), a legacy number was replaced by a description of the
