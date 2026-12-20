@@ -1,0 +1,97 @@
+# Studio stabilisation and governance: execution state
+
+Orchestrator record. Each mission runs in its own session; this file is the hand-off. Update it when a
+mission lands or a decision is made. Everything here was verified on 2026-12-20 unless marked otherwise.
+
+## Baseline
+
+| Item | Value |
+|---|---|
+| Import commit (`main` HEAD, only commit) | `485ba73b34498e73e75267f8af1f7afbaf262a93` "Import the existing code base", author noreply address |
+| First CI run | https://github.com/Ocelle-HQ/studio/actions/runs/47899221546 — `Gate: preflight` exit 10 (`token rejected or expired`, HTTP 401 on npm.pkg.github.com); every other gate skipped because all jobs `needs: preflight` |
+| Contract drift (scheduled) | fails daily since 2026-12-08 (e.g. run 50585344817): upstream spec-kitty HEAD `80e1c3d4` vs pin `805e122d`, **200 files removed** below `contracts/mission-status` + `contracts/_shared`. Real upstream drift (upstream moved/removed the contract), not a CI bug. Needs a decision: re-pin or point at the new upstream location. |
+| Repo settings | public; **no branch protection, no rulesets**; secret scanning, push protection, Dependabot security updates **disabled**; private vulnerability reporting **disabled**; merge/squash/rebase all allowed. Actions settings and secrets are not readable through this session's proxy. |
+
+## Local reproduction facts
+
+- Toolchain available: Node 22.23.5 (repo pins 22.22.2), pnpm 11.18.0, Rust 1.98.1 via rust-toolchain.toml.
+- `pnpm install --frozen-lockfile` cannot succeed without a valid `@spec-kitty` registry token, **even filtered to the root
+  project** (`--filter .`, all root devDeps are public): pnpm 11's lockfile supply-chain policy check requests metadata
+  for every lockfile entry, including `@spec-kitty/*`, and gets HTTP 401. Relaxing that check (release-age 0 or an
+  exclude) is a supply-chain weakening: operator decision, do not do it unilaterally.
+- Gates that run with no pnpm install: `rust` (cargo, offline after `cargo fetch --locked`), `hygiene` core scan
+  (`node scripts/check-hygiene.mjs` only needs `yaml` when workflows exist), contract drift. `node scripts/check-hygiene.mjs`
+  on `485ba73` reports 0 findings (it does not yet cover the reference rules below).
+
+## Dependency classes for CI (#4)
+
+- A. No private access, no npm install: rust; hygiene scan; gate-structure / workflow-security checks; node --test suites
+  that import only node built-ins (verify per file).
+- B. Public npm deps only: everything in the root `devDependencies` — currently blocked by the lockfile policy check above
+  while `@spec-kitty/*` is in the lockfile. Options to present: (1) vendor nothing, accept B == C until #8; (2) a
+  separate minimal lockfile/workspace for tooling; (3) operator-approved policy exclusion for `@spec-kitty/*`.
+- C. Private design library: typecheck, eslint, stylelint, no-io, manifest, data-driven, storybook-build, unit-tests,
+  visual, contract (verify), proof legs of those.
+
+## Reference audit (#2, #5)
+
+Legacy (former private tracker) issue numbers in imported text. Source: `kitty-specs/*/issue-matrix.json` and mission
+branch names. Mapping:
+
+| Legacy | Meaning | Current |
+|---|---|---|
+| #2 | app shell mission | record `kitty-specs/app-shell-01M3V82X` |
+| #4 | Missions and Pipeline screens | `kitty-specs/missions-and-pipeline-screens-01M40SKZ` |
+| #5 | Work Package screen | `kitty-specs/work-package-screen-01M44DSJ` |
+| #7 | Artifact Viewer screen | `kitty-specs/artifact-viewer-screen-01M47VP5` |
+| #9 | Projects screen | `kitty-specs/projects-screen-01M4C939` |
+| #10 | Drift screen | `kitty-specs/drift-screen-01M4C93T` |
+| #11 | Ops screen | `kitty-specs/ops-screen-01M4C92P` |
+| #16 | Phase 0 epic | Studio #18 |
+| #17 | M1 Phase 0 bootstrap | `kitty-specs/phase0-bootstrap-01M4V5KK` |
+| #18 | M2 mission-shell | `kitty-specs/mission-shell-01M50D2J` |
+| #19 | M3 kitty-core | `kitty-specs/kitty-core-01M50D10` |
+| #20 / #21 / #22 | Desktop host / Dashboard host / Real-service integration | Studio #20 / #21 / #22 (same titles) |
+| #27 | docs(charter): admit the host applications | none (done in charter) |
+| #28 | pnpm minimumReleaseAge age-gate | Studio #4 (supply chain) |
+| #29 | remote.mjs fetchRef temp-dir leak | Studio #26 |
+| #30 | workspace checks / Cargo default-members | Studio #27 |
+| #31 | mission-shell tests follow-ups | Studio #28 |
+| #32 | M1 bootstrap pull request | none |
+| #36 / #37 / #38 | mission-ui / mission-shell / kitty-core follow-ups | Studio #29 / #30 / #31 |
+
+Legitimate upstream references (keep, but namespace when bare): `spec-kitty/spec-kitty` #957, #5528, #5529, #5531,
+#5533, #5558, #5625, #5776, #5881; `spec-kitty/spec-kitty-design` #450, #492–#529. Not references: CSS colours (#888,
+#999), HTML entities (&#74;), markdown anchors, and data inside `contracts/` and generated fixtures.
+
+Approximate volume: ~1,700 bare `#N` occurrences, overwhelmingly in `kitty-specs/`; ~80 in code comments, tests,
+lint configs, README and `packages/mission-shell/README.md`. Also: README "run 38750632963" (a private-repo CI run id).
+
+Other confirmed findings:
+- README §Licence still says AGPL-3.0-or-later and names `kitty-mission-ui`; `.kittify/charter/charter.md` §Distribution
+  says "Public repository in the MOES-Media org, licensed AGPL-3.0-or-later … AGPL source offer". All package.json and
+  Cargo `license` fields are already Apache-2.0.
+- `kitty-specs/ops-screen-01M4C92P/tracer-design-decisions.md:34` names the former repository (`MOES-Media/…`).
+- "Private repository" constraints: `kitty-specs/ops-screen-01M4C92P/spec.md` C-014, `kitty-specs/storybook-scaffold-01M3SYDA/spec.md`
+  C-004 and `plan.md:29`. Preserve as history with an explicit historical note; do not pretend they never existed.
+- Naming (`kitty-*`, `@moes-media/*`, `sk-*`) is #6 scope: leave it unless an #2 criterion requires it.
+- `HYGIENE_FORBIDDEN_NAMES` is not set in CI.
+
+## Missions
+
+| Mission | Issues | Branch / PR | Status |
+|---|---|---|---|
+| M1 import remediation + hygiene | #2, #5 | (sub-session) | started 2026-12-20 |
+| M2 CI restructuring + supply chain | #4 | (sub-session) | started 2026-12-20 |
+| M3 Spec Kit governance | #41 | (sub-session) | waits for reference analysis |
+| M4 agent profiles | #41 follow-on | — | not started |
+| M5 CI performance reporting | #4 | — | not started |
+| M6 first governed change (candidate #26) | #26 | — | not started |
+
+## Operator decisions pending
+
+1. Enable secret scanning + push protection + private vulnerability reporting (repository settings; admin only).
+2. Rotate/replace the `NPM_TOKEN` repository secret (rejected with HTTP 401), or accept C-class gates red until #8.
+3. Main ruleset: require `all`, linear history, no force pushes; decide required review and signed commits (#4).
+4. Contract drift: upstream removed the pinned contract tree; decide re-pin target.
+5. Whether to allow any pnpm policy exclusion for `@spec-kitty/*` (default: no).
