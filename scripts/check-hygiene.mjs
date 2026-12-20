@@ -8,7 +8,7 @@ import { userInfo } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ALLOW_LIST, checkBaselines, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
+  ALLOW_LIST, checkBaselines, checkCompositeAction, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
   checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow, checkWorkflowSecurity,
   checkWorkflowTriggers, forbiddenNames, scanText,
 } from './hygiene/rules.mjs';
@@ -96,8 +96,10 @@ async function workflowFindings(root, files) {
   const wfFiles = files.filter((f) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f));
   const ci = '.github/workflows/ci.yml';
   if (!wfFiles.includes(ci)) findings.push({ rule: 'workflow-missing', file: ci, line: 0, message: 'ci.yml missing' });
-  if (wfFiles.length === 0) return findings;
+  const actionFiles = files.filter((f) => /^\.github\/actions\/[^/]+\/action\.ya?ml$/.test(f));
+  if (wfFiles.length === 0 && actionFiles.length === 0) return findings;
   const { parse } = await import('yaml');
+  for (const f of actionFiles) findings.push(...checkCompositeAction(f, parse(readFileSync(join(root, f), 'utf8'))));
   for (const f of wfFiles) {
     const doc = parse(readFileSync(join(root, f), 'utf8'));
     findings.push(...checkWorkflowTriggers(f, doc));

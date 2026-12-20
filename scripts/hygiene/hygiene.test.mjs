@@ -9,7 +9,7 @@ import { deflateSync } from 'node:zlib';
 import { parse } from 'yaml';
 import {
   ALLOW_LIST, checkBaselines, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
-  checkGateStructure, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow,
+  checkCompositeAction, checkGateStructure, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow,
   checkWorkflowSecurity, checkWorkflowTriggers, forbiddenNames, scanText,
 } from './rules.mjs';
 
@@ -408,6 +408,30 @@ test('gate ids derive from job ids, matrix and plant directories must agree', ()
   const noProof = goodWorkflow();
   delete noProof.jobs.all;
   assert.ok(wf(noProof).some((f) => f.rule === 'gate-coverage'));
+});
+
+test('gate structure: proof-leg jobs split by dependency class are read as one matrix', () => {
+  const d = goodWorkflow();
+  d.jobs['proof-leg-a'] = { ...d.jobs['proof-leg'], strategy: { matrix: { gate: ['preflight'] } } };
+  d.jobs['proof-leg-c'] = { ...d.jobs['proof-leg'], strategy: { matrix: { gate: ['hygiene'] } } };
+  delete d.jobs['proof-leg'];
+  assert.deepEqual(wf(d), []);
+  d.jobs['proof-leg-c'].strategy.matrix.gate = [];
+  assert.ok(wf(d).some((f) => f.rule === 'gate-coverage'));
+  const none = goodWorkflow();
+  delete none.jobs['proof-leg'];
+  assert.ok(wf(none).some((f) => f.rule === 'gate-coverage'));
+});
+
+test('composite actions: every uses is SHA-pinned, local actions pass, other action kinds are not judged', () => {
+  const action = (uses) => ({ runs: { using: 'composite', steps: [{ uses }, { run: 'true', shell: 'bash' }] } });
+  assert.deepEqual(checkCompositeAction('a.yml', action(`actions/setup-node@${sha}`)), []);
+  assert.deepEqual(checkCompositeAction('a.yml', action('./.github/actions/node')), []);
+  assert.deepEqual(checkCompositeAction('a.yml', action('actions/setup-node@v7')).map((f) => f.rule), ['action-pin']);
+  const soft = action(`actions/setup-node@${sha}`);
+  soft.runs.steps[1]['continue-on-error'] = true;
+  assert.deepEqual(checkCompositeAction('a.yml', soft).map((f) => f.rule), ['continue-on-error']);
+  assert.deepEqual(checkCompositeAction('a.yml', { runs: { using: 'node24', main: 'x.js' } }), []);
 });
 
 // Every workflow file gets the security rules (F-27, B12); the gate structure, including the main-only trigger rule,
