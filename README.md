@@ -474,7 +474,7 @@ packages, never only the changed files.
 | `Gate: stylelint` | `pnpm lint:styles` | layout-only CSS, `--sk-*` tokens, no colour, font or size literals; the operator-approved exceptions E-04 and E-08 to E-16 are scoped to named element files in `stylelint.config.mjs`, token values only (each sunsets on a spec-kitty-design issue) |
 | `Gate: no-io` | `pnpm lint:no-io` and `pnpm test:no-io` | no network, desktop-bridge or browser-storage I/O in `packages/*/src`; the self-test asserts one fixture per rule |
 | `Gate: manifest` | `pnpm manifest:check` | `custom-elements.json` equals a fresh regeneration and declares every property and event |
-| `Gate: hygiene` | `pnpm hygiene` and `pnpm test:scripts` | no token, no absolute user path (CLI state files included), no agent scratchpad path, no tooling-ledger id, no username of the running account, no e-mail address in the contract and fixture paths, pinned dependencies and actions, an exact `x.y.z` Rust toolchain channel, safe workflow triggers, baseline PNG checks; then the `node:test` suites of the gate scripts (hygiene, gate-proof, preflight, manifest-screen, settle, the stylelint exception scope proofs, the story-catalogue and visual-tag tests and the terminology scan: the word "feature" never appears in `packages/*/src` or the mission quickstart, the canonical term is "mission") |
+| `Gate: hygiene` | `pnpm hygiene` and `pnpm test:scripts` | no token, no absolute user path (CLI state files included), no agent scratchpad path, no tooling-ledger id, no username of the running account, no e-mail address in the contract, fixture, story, snapshot or record paths, no agent sandbox path, private hostname, further credential shape, former private repository name or bare legacy issue reference ([docs/hygiene.md](docs/hygiene.md)), pinned dependencies and actions, an exact `x.y.z` Rust toolchain channel, safe workflow triggers, baseline PNG checks; then the `node:test` suites of the gate scripts (hygiene, gate-proof, preflight, manifest-screen, settle, the stylelint exception scope proofs, the story-catalogue and visual-tag tests and the terminology scan: the word "feature" never appears in `packages/*/src` or the mission quickstart, the canonical term is "mission") |
 | `Gate: contract` | `pnpm contract:check` and `pnpm test:contract` | the vendored Mission Status contract equals its pin, the generated types and fixtures are fresh, every fixture is a valid and coherent contract document (closed shapes), no event-stream identifier in `packages/*/src` |
 | `Gate: data-driven` | `pnpm lint:data-driven` and `pnpm test:data-driven` | no phase name, status lane or other contract status word (`pending`, `complete`, `draft`, `discarded`) hard-coded in `packages/*/src` outside `src/defaults/`, `src/contract/`, stories, fixtures and `src/story-support/`; the selector list is `SELECTOR_ENTRIES` in `eslint.data-driven.config.mjs` (it reads the phase, lane, review, change-state, staleness, project health, artifact, Drift and Ops vocabularies from the vendored schemas), with a self-test over positive fixtures in `gates/fixtures/data-driven/` and inline `eslint-disable` comments ignored |
 | `Gate: storybook-build` | `pnpm build-storybook` | the static Storybook builds (341 stories, 11 of them the shell's), then the output is scanned for tokens |
@@ -617,9 +617,11 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
 - **`hygiene`** (`scripts/hygiene/rules.mjs`): the token and path rules work line by line, so a token split across
   lines is not matched, and a quoted value containing an escaped quote is only read up to the quote. Token-shaped
   values are matched by prefix and length, so a differently shaped credential is not recognised.
-- **`hygiene` e-mail rule** (`scripts/hygiene/rules.mjs`): path scoped to `contracts/`, `packages/*/src/contract/`, and
-  `fixtures.ts`, `*.fixtures.ts` and `*.stories.ts` under `packages/*/src`; an address anywhere else is not reported.
-  `example.com`, `example.org`, `example.net` (and subdomains) and the `.invalid` top-level domain are allowed.
+- **`hygiene` e-mail rule** (`scripts/hygiene/rules.mjs`): path scoped to `contracts/`, `packages/*/src/contract/`,
+  `fixtures.ts`, `*.fixtures.ts` and `*.stories.ts` under `packages/*/src`, and any story (`*.stories.*`), fixture
+  (`*.fixture(s).*`, `fixtures/`, `__fixtures__/`) or snapshot (`__snapshots__/`, `*.snap`) elsewhere; there only
+  `example.com`, `example.org`, `example.net` (and subdomains) and the `.invalid` top-level domain are allowed. In
+  `kitty-specs/` and `.kittify/` a noreply address is allowed too. An address anywhere else is not reported.
 - **`contract`** (`scripts/contract/check.mjs`): the username leg of C6 detects only the username of the account that
   runs the gate (read at run time, skipped under 4 characters), not another person's login; the vendored YAML is not
   scanned for it. C1 compares `PIN.json` with the files, so editing both together passes C1; the comparison with
@@ -635,6 +637,13 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
   reported in every tracked and untracked file. In CI the runner's own account name is not the one that leaks, so set
   `HYGIENE_FORBIDDEN_NAMES` (comma separated) to cover other names; without it CI checks only paths, scratchpads and
   ledger ids. A username glued to other letters (`<name>dev`) is not matched.
+- **`hygiene` public-repository rules** (Studio #5): agent sandbox and per-user temp paths, URLs on private hostnames or
+  RFC 1918 addresses, further credential shapes (private keys, cloud and chat API keys), former private repository
+  names (extend with `HYGIENE_PRIVATE_REPOS`) and bare `#N` issue references in `kitty-specs/` and `.kittify/`, which
+  point at the former private tracker (`kitty-specs/LEGACY-REFERENCES.md`; `node scripts/hygiene/legacy-refs.mjs`
+  rewrites them). They match line by line and by shape, so a value split across lines or shaped differently is not
+  recognised. Before committing an agent-written record or log, redact it as
+  [docs/hygiene.md](docs/hygiene.md#redacting-an-agent-generated-record-before-committing-it) describes.
 
 ## Licence
 
