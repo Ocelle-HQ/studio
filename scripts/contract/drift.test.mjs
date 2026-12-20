@@ -10,8 +10,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { comparePinnedFiles, LAYOUT, ROOT } from './common.mjs';
-import { exitCodeFor } from './drift.mjs';
+import { comparePinnedFiles, LAYOUT, REPO, ROOT } from './common.mjs';
+import { classify, exitCodeFor, relocationFrom } from './drift.mjs';
+import { repoUrl } from './remote.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const dirs = [];
@@ -35,13 +36,16 @@ const UPSTREAM = {
   '_shared/parameters/PageSize.yaml': 'name: page_size\n',
 };
 
-/** A local upstream repository with `files` (contracts/-relative) committed on main; returns its path and HEAD. */
-function upstream(files) {
+/**
+ * A local upstream repository with `files` (contracts/-relative) and `other` (repository-relative) committed on main;
+ * returns its path and HEAD.
+ */
+function upstream(files, other = {}) {
   const dir = temp('drift-upstream-');
   git(dir, 'init', '-q');
-  for (const [rel, text] of Object.entries(files)) {
-    mkdirSync(dirname(join(dir, 'contracts', rel)), { recursive: true });
-    writeFileSync(join(dir, 'contracts', rel), text);
+  for (const [rel, text] of [...Object.entries(files).map(([k, v]) => [`contracts/${k}`, v]), ...Object.entries(other)]) {
+    mkdirSync(dirname(join(dir, rel)), { recursive: true });
+    writeFileSync(join(dir, rel), text);
   }
   writeFileSync(join(dir, 'README.md'), 'not a contract file\n');
   git(dir, 'add', '-A');
@@ -96,7 +100,7 @@ test('drift: the upstream files equal the pin, exit 0', () => {
   assert.equal(r.code, 0);
   const expected = [
     '## Contract drift', '',
-    `Upstream \`spec-kitty/spec-kitty\` HEAD \`${up.head}\` compared with the pinned \`${PIN_SHA}\`.`, '',
+    `Upstream \`open-kitty/spec-kitty\` HEAD \`${up.head}\` compared with the pinned \`${PIN_SHA}\`.`, '',
     'In sync: 3 files match PIN.json.', '',
   ].join('\n');
   assert.equal(r.stdout, expected);
@@ -114,7 +118,7 @@ test('drift: one changed file and one added file are listed per category, exit 1
   assert.equal(r.code, 1);
   assert.equal(r.stdout, [
     '## Contract drift', '',
-    `Upstream \`spec-kitty/spec-kitty\` HEAD \`${up.head}\` compared with the pinned \`${PIN_SHA}\`.`, '',
+    `Upstream \`open-kitty/spec-kitty\` HEAD \`${up.head}\` compared with the pinned \`${PIN_SHA}\`.`, '',
     'Drift: 2 files differ from PIN.json. Review with `pnpm contract:update` and re-pin.', '',
     '### Added (1)', '', '- `mission-status/schemas/Wp.json`', '',
     '### Removed (0)', '',
@@ -129,7 +133,7 @@ test('drift: an upstream that cannot be fetched (a local path that does not exis
   assert.equal(r.code, 2);
   assert.equal(r.stdout, [
     '## Contract drift', '',
-    'Upstream unreachable: the git fetch of `spec-kitty/spec-kitty` failed, so nothing was compared.', '',
+    'Upstream unreachable: the git fetch of `open-kitty/spec-kitty` failed, so nothing was compared.', '',
   ].join('\n'));
 });
 
@@ -151,8 +155,115 @@ test('drift: a malformed PIN.json is an error, exit 3, before any fetch', () => 
   assert.equal(ran, 2);
 });
 
+// Upstream's own pin of the extracted read service (open-kitty/spec-kitty pins/read-service.source.yaml), trimmed.
+const READ_SERVICE_PIN = [
+  '# Pin lockfile: which released build of this service core runs.',
+  'service: read-service',
+  'repository: https://github.com/open-kitty/spec-kitty-events',
+  'tag: service-v0.1.0-rc.5',
+  'commit: c4ae9879fb032518153be8c32b33fa591d7a1772',
+  'assets:',
+  '  jvm:',
+  '    name: mission-status-api-0.1.0-rc.5.jar',
+  '',
+].join('\n');
+const removedHeader = (head, n) => [
+  '## Contract drift', '',
+  `Upstream \`open-kitty/spec-kitty\` HEAD \`${head}\` compared with the pinned \`${PIN_SHA}\`.`, '',
+  `Removed or relocated: every pinned file (${n}) is gone from upstream \`contracts/mission-status\` and \`contracts/_shared\`. `
+    + 'This is not ordinary drift: upstream removed or moved the pinned contract tree. Re-pinning to a new source is an operator decision (docs/ci.md, "Contract drift").', '',
+];
+const removedList = (extra = []) => [
+  '### Added (0)', '',
+  `### Removed (${3 + extra.length})`, '', ...['_shared/parameters/PageSize.yaml', 'mission-status/openapi.yaml', 'mission-status/schemas/Mission.json'].map((p) => `- \`${p}\``), '',
+  '### Changed (0)', '',
+];
+
+test('drift: the whole pinned tree removed upstream, with a new location named by upstream, exit 4', () => {
+  const up = upstream({}, { 'contracts/fixtures/other.json': '{}\n', 'pins/read-service.source.yaml': READ_SERVICE_PIN });
+  const r = run(project(pinFor(UPSTREAM)), up.url);
+  outputs.push(r);
+  assert.equal(r.code, 4);
+  assert.equal(r.stdout, [
+    ...removedHeader(up.head, 3),
+    'New location named by upstream (`pins/read-service.source.yaml`): `open-kitty/spec-kitty-events` tag `service-v0.1.0-rc.5` '
+      + '(commit `c4ae9879fb032518153be8c32b33fa591d7a1772`), the same `contracts/mission-status` and `contracts/_shared` layout.', '',
+    ...removedList(),
+  ].join('\n'));
+});
+
+test('drift: the whole pinned tree removed upstream and no new location named, exit 4', () => {
+  const up = upstream({}, { 'contracts/fixtures/other.json': '{}\n' });
+  const r = run(project(pinFor(UPSTREAM)), up.url);
+  outputs.push(r);
+  assert.equal(r.code, 4);
+  assert.equal(r.stdout, [
+    ...removedHeader(up.head, 3),
+    'New location: upstream names none (no `pins/read-service.source.yaml` with a GitHub repository, a tag and a commit).', '',
+    ...removedList(),
+  ].join('\n'));
+});
+
+test('drift: an upstream pin file with values that are not a plain repository, tag and commit names no location', () => {
+  const bad = READ_SERVICE_PIN.replace('https://github.com/open-kitty/spec-kitty-events', 'https://github.com/x/y`](javascript:alert(1))');
+  const up = upstream({}, { 'contracts/fixtures/other.json': '{}\n', 'pins/read-service.source.yaml': bad });
+  const r = run(project(pinFor(UPSTREAM)), up.url);
+  outputs.push(r);
+  assert.equal(r.code, 4);
+  assert.equal(r.stdout.includes('javascript'), false);
+  assert.equal(r.stdout.includes('New location: upstream names none'), true);
+});
+
+test('drift: some pinned files removed but not all is ordinary drift, exit 1', () => {
+  const { 'mission-status/schemas/Mission.json': _gone, ...rest } = UPSTREAM;
+  const up = upstream(rest, { 'pins/read-service.source.yaml': READ_SERVICE_PIN });
+  const r = run(project(pinFor(UPSTREAM)), up.url);
+  outputs.push(r);
+  assert.equal(r.code, 1);
+  assert.equal(r.stdout, [
+    '## Contract drift', '',
+    `Upstream \`open-kitty/spec-kitty\` HEAD \`${up.head}\` compared with the pinned \`${PIN_SHA}\`.`, '',
+    'Drift: 1 file differs from PIN.json. Review with `pnpm contract:update` and re-pin.', '',
+    '### Added (0)', '', '### Removed (1)', '', '- `mission-status/schemas/Mission.json`', '', '### Changed (0)', '',
+  ].join('\n'));
+});
+
+test('classify: in sync, drift, or the whole pinned tree removed (never "in sync" when anything was removed)', () => {
+  const none = { added: [], removed: [], changed: [] };
+  assert.equal(classify(none, 2), 'in-sync');
+  assert.equal(classify({ ...none, changed: ['a'] }, 2), 'drift');
+  assert.equal(classify({ ...none, removed: ['a'] }, 2), 'drift');
+  assert.equal(classify({ ...none, removed: ['a', 'b'] }, 2), 'removed');
+  assert.equal(classify({ added: ['c'], removed: ['a', 'b'], changed: [] }, 2), 'removed');
+  assert.equal(classify(none, 0), 'in-sync');
+});
+
+test('relocationFrom: reads repository, tag and commit from a pin lockfile; anything unexpected is null', () => {
+  assert.deepEqual(relocationFrom(READ_SERVICE_PIN), {
+    repo: 'open-kitty/spec-kitty-events', tag: 'service-v0.1.0-rc.5', commit: 'c4ae9879fb032518153be8c32b33fa591d7a1772',
+  });
+  assert.deepEqual(relocationFrom(READ_SERVICE_PIN.replace('spec-kitty-events\n', 'spec-kitty-events.git\n')).repo, 'open-kitty/spec-kitty-events');
+  assert.equal(relocationFrom(null), null);
+  assert.equal(relocationFrom(''), null);
+  assert.equal(relocationFrom(READ_SERVICE_PIN.replace(/^tag: .*$/m, '')), null);
+  assert.equal(relocationFrom(READ_SERVICE_PIN.replace(/^commit: .*$/m, 'commit: c4ae98')), null);
+  assert.equal(relocationFrom(READ_SERVICE_PIN.replace('https://github.com/', 'https://example.com/')), null);
+  assert.equal(relocationFrom(READ_SERVICE_PIN.replace('tag: service-v0.1.0-rc.5', 'tag: a b')), null);
+});
+
+test('the upstream is open-kitty/spec-kitty (moved from spec-kitty/spec-kitty, which redirects there)', () => {
+  assert.equal(REPO, 'open-kitty/spec-kitty');
+  const saved = process.env.CONTRACT_REMOTE_URL;
+  delete process.env.CONTRACT_REMOTE_URL;
+  try {
+    assert.equal(repoUrl(), 'https://github.com/open-kitty/spec-kitty.git');
+  } finally {
+    if (saved !== undefined) process.env.CONTRACT_REMOTE_URL = saved;
+  }
+});
+
 test('drift: no run printed a contract plant token', () => {
-  assert.equal(outputs.length, 5);
+  assert.equal(outputs.length, 9);
   for (const r of outputs) assertNoPlantToken(r);
   assert.equal(PLANT_TOKENS.length > 1, true);
 });
