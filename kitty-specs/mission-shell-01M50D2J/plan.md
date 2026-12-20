@@ -553,7 +553,7 @@ Each plant has a single token that appears only when it fails.
 - **Provisional**: values come from local measurements in IC-09, and a `(landing)` fold re-derives them from the PR's
   first CI run (ruling `01M50K4S90BX5W0M322WYH8SA1`).
 
-| Leg | Plants after | Measured gate step today (CI 38756980500) | Projected | Formula | Timeout |
+| Leg | Plants after | Measured gate step today (CI <private run D>) | Projected | Formula | Timeout |
 |---|---|---|---|---|---|
 | unit-tests | 10 | 2.15 min | about 2.7 | 31.7 | **30 → 32** (provisional) |
 | typecheck | 5 | 0.27 | about 0.35 | 4.1 | 6, unchanged |

@@ -642,7 +642,7 @@ No gate, job or matrix entry is added or removed.
 
 **Proof-leg timeouts.** The formula is (1 + plants) × the measured gate time + 2 minutes (decision `01M50HVPJ9CDBB7405T9K0645R`; A-04).
 
-| Leg | Measured today (run 38794142800) | Plants | Planned timeout |
+| Leg | Measured today (run <private run C>) | Plants | Planned timeout |
 |---|---|---|---|
 | `contract` | gate step 113 s | 8 → 9 | 19 → `max(21, 10 × T + 2)` from the PR's first CI run |
 | `rust` | gate step 34 s (proof leg 35 s) | 3 → 3 | `4 × T + 2` from the PR's first CI run. It stays 5 while T ≤ 45 s, and is about 6 if T is about 60 s |

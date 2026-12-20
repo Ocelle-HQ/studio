@@ -31,7 +31,7 @@
   - legacy#9's re-vendor commit is cherry-picked onto `feat/ops-screen-11` as 0a1e4bd (`-x`, from legacy#9's 521573e). It vendors spec-kitty `805e122df79e862571839715d023920904891851` with `provenance: main`, and holds every Ops path, schema and example.
   - legacy#11 does not re-vendor.
   - WP01's stop-check reads "the re-vendor commit on `main`" as this commit until legacy#9 lands.
-- **Landing:** legacy#11's PR lands after legacy#9's. The project moved to the public repo MOES-Media/kitty-mission-ui, and legacy#11 is ported there with the scrubbed-history rules before its PR opens.
+- **Landing:** legacy#11's PR lands after legacy#9's. The project moved to a public repository, and legacy#11 is ported there with the scrubbed-history rules before its PR opens. (Imported record: the repository it moved to was later imported into Ocelle-HQ/studio; see kitty-specs/LEGACY-REFERENCES.md.)
   - The retry union and the contract registry/overlays are append-only.
   - The second mission to land merges `main` in and takes legacy#9's shapes. The legacy#10 tracer records the exact retry-union resolution.
   - CI timeouts take the larger value per job.

@@ -46,7 +46,7 @@ Re-check after design: unchanged. No unjustified violation.
 
 ## Gates
 
-The enforced gates of this repo (it is `spec-kitty-mission-ui`, not the spec-kitty tooling repo, so the CLI repo's commitlint, doctrine-schema, Contextive, coverage-floor and SonarCloud gates do not apply; they belong to a repo this mission does not touch).
+The enforced gates of this repo (it is the mission screens repository, not the spec-kitty tooling repo, so the CLI repo's commitlint, doctrine-schema, Contextive, coverage-floor and SonarCloud gates do not apply; they belong to a repo this mission does not touch).
 
 | Gate | Command | Applies | Note |
 |---|---|---|---|

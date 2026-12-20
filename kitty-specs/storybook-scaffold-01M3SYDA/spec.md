@@ -3,7 +3,7 @@
 **Mission Branch**: `feat/storybook-scaffold`
 **Created**: 2026-09-30
 **Status**: Draft
-**Input**: User description: "Storybook scaffold for spec-kitty-mission-ui: pnpm workspace, @spec-kitty/mission-ui package (Lit), Storybook wired to @spec-kitty/tokens|styles|elements 1.1.0-rc from GitHub Packages, and the charter's CI quality gates. No real screens yet."
+**Input**: User description: "Storybook scaffold for the mission screens repository: pnpm workspace, @spec-kitty/mission-ui package (Lit), Storybook wired to @spec-kitty/tokens|styles|elements 1.1.0-rc from GitHub Packages, and the charter's CI quality gates. No real screens yet."
 
 ## Intent Summary (confirmed 2026-09-30)
 
@@ -130,7 +130,7 @@ charter's screen contract.
 | C-001 | Charter stack | TypeScript (strict), Lit 3, Storybook, Vite and pnpm workspaces, as the charter declares. | Technical | High | Open |
 | C-002 | Registry credential | CI reads the design packages with the repository secret `NPM_TOKEN` (a `read:packages` token); the committed registry configuration carries only the scope mapping, never a token. | Security | High | Open |
 | C-003 | Runners | CI runs on GitHub-hosted Ubuntu 24.04 runners; no dependency on exe.dev or Blacksmith infrastructure. | Technical | High | Open |
-| C-004 | Private source | The repository stays private; nothing in this mission publishes a package. | Business | High | Open |
+| C-004 | Private source | The repository stays private; nothing in this mission publishes a package. **Historical, superseded:** the code is now public under Apache-2.0 in Ocelle-HQ/studio; the no-publishing part still holds until publishing is decided (studio#6). | Business | High | Superseded |
 | C-005 | Elements over CSS | The sample element renders design-system primitives with `sk-*` elements; project styles are layout-only and token-only. | Technical | High | Open |
 | C-006 | No real screens | This mission builds no V2 screen, host container or read-contract types. | Scope | High | Open |
 

@@ -65,7 +65,8 @@ These are public and stay as they are, with their namespace:
 
 ## Other imported-record notes
 
-- CI run ids of the former private repository were removed from the records and the README; the measurements they
-  supported are kept and marked as measured there.
+- CI run ids of the former private repository were removed: in the records each is replaced by a placeholder
+  (`<private run A>` to `<private run D>`, one letter per run), in the README by a description. The measurements they
+  supported are kept as they were recorded.
 - Constraints that required a private repository (Ops screen C-014, Storybook scaffold C-004) are kept as history and
   marked superseded: the repository is public now.

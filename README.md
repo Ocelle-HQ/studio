@@ -219,9 +219,11 @@ matrix and pins which baselines may be byte-identical.
 
 ## Host workspace
 
-The repository also holds the ground for the two hosts, Kitty Desktop and Kitty Dashboard (Phase 0, issue `#17`): a
+The repository also holds the ground for the two hosts, Kitty Desktop and Kitty Dashboard (Phase 0, laid by the bootstrap mission in
+`kitty-specs/phase0-bootstrap-01M4V5KK`): a
 Svelte 5 shell over the screens, a Rust workspace, a local stub of the Mission Status service, one shared set of contract
-data, and a scheduled upstream drift alert. Real host behaviour arrives in `#18` to `#21`; the real service in `#22`.
+data, and a scheduled upstream drift alert. The shell and the Rust core came with the mission-shell and kitty-core missions; real host behaviour arrives in #20
+and #21, the real service in #22.
 
 ### Prerequisites
 
@@ -244,7 +246,7 @@ cargo build --workspace --locked
 | Path | What it is |
 |---|---|
 | `packages/mission-shell` | `@moes-media/mission-shell`, the Svelte 5 shell: the `MissionStatusClient` port, its fixture adapter, the generated element typings, the permanent binding check and, on the `./shell` entry, the mountable shell (`mountShell`, `MissionShell`) that hosts use for routing, layout, refresh and connection banners. No I/O ([its README](packages/mission-shell/README.md)). |
-| `crates/kitty-core` | the shared Rust core (`#19`): it finds, starts, supervises and talks to the Mission Status service for both hosts ([Kitty core](#kitty-core)). Its `tests/workspace.rs` asserts the exact set of workspace members. |
+| `crates/kitty-core` | the shared Rust core (the kitty-core mission, `kitty-specs/kitty-core-01M50D10`): it finds, starts, supervises and talks to the Mission Status service for both hosts ([Kitty core](#kitty-core)). Its `tests/workspace.rs` asserts the exact set of workspace members. |
 | `crates/kitty-stub` | `kitty-stub`, the loopback HTTP and SSE stand-in for the Mission Status service. `publish = false`. |
 | `apps/desktop/src-tauri` | the Kitty Desktop placeholder: a compile-only binary crate in Tauri's layout, so `#20` adds Tauri without moving files. |
 | `apps/dashboard/server` | the Kitty Dashboard placeholder: a compile-only binary crate (`#21`), below the app root so the dashboard's web frontend can live at `apps/dashboard/`. |
@@ -287,7 +289,7 @@ curl -s http://127.0.0.1:<port>/__stub/last-request
 - **Header-read timeout.** A connection that has not sent a complete request header within `--header-timeout-ms` is
   closed, so a half-sent header cannot hold a connection forever. It covers the header only; an open event stream is
   not cut. There is no connection cap.
-- **Options added by `#19`.** `--openapi <file>` serves a different contract document at `GET /api/v1/openapi.yaml`
+- **Options added by the kitty-core mission.** `--openapi <file>` serves a different contract document at `GET /api/v1/openapi.yaml`
   (the default is `<fixtures>/mission-status.openapi.json`); `--select <operationId>=<Schema.name>` and
   `--select-fixture <operationId>=<fixture>` (both repeatable) pick the example or fixture a route serves without any
   `X-Kitty-Stub-*` header; `--mission-status.port=<n>` and `--mission-status.project-root=<dir>` are the two launch
@@ -493,26 +495,26 @@ digest-pinned Playwright image. `pnpm visual` builds Storybook then runs `script
 skips) if podman or docker cannot start the container. After an intentional visual change run `pnpm visual:update`
 and review the PNG diff in the PR. CI repeats each screenshot 5 times to catch flakiness.
 
-CI timeouts for the visual gate are derived from measured runs. The run on `main` at 293 stories (run 38148343620) took
+CI timeouts for the visual gate are derived from measured runs. A run on `main` at 293 stories (in the former private repository) took
 973 s for the `visual` job and 2102 s for `proof (visual)`. Scaled to the 330 stories of the merged set (x 330/293) that is
 about 1096 s for the job (973 x 330/293) and about 2367 s for the proof leg (2102 x 330/293). The 28-minute job timeout
 leaves the job estimate at about 65% of the limit (1096 s of 1680 s), and the 60-minute proof leg timeout leaves its
-estimate at about 66% (2367 s of 3600 s). `unit-tests` (150 s, 396 s in the same run) keeps its job timeout of 8 minutes. Its proof leg rises from 10 to 11 minutes for the merged suite: the pull request run 38151797285 took 435 s, which is 72.5% of the old 600 s limit and 66% of the new 660 s (435 / 660).
+estimate at about 66% (2367 s of 3600 s). `unit-tests` (150 s, 396 s in the same run) keeps its job timeout of 8 minutes. Its proof leg rises from 10 to 11 minutes for the merged suite: a pull-request run took 435 s, which is 72.5% of the old 600 s limit and 66% of the new 660 s (435 / 660).
 
-Proof-leg timeouts of the gates that issue `#17` extended follow the formula (1 + the plants in the leg) x the
-measured gate time + 2 minutes, rounded up, and never drop below their value before that issue. The gate times are the
-job times of the #17 pull request's first CI run (run 38750632963): `eslint` 34 s (9 plants) gives 8 minutes,
+Proof-leg timeouts of the gates that the Phase 0 bootstrap mission extended follow the formula (1 + the plants in the leg) x the
+measured gate time + 2 minutes, rounded up, and never drop below their value before that mission. The gate times are the
+job times of the first CI run of that mission's pull request (in the former private repository; the run is not public): `eslint` 34 s (9 plants) gives 8 minutes,
 `stylelint` 29 s (14) 10, `hygiene` 58 s (7) 10, `contract` 113 s (8) 19, `unit-tests` 185 s (8) 30 and the new `rust`
 leg 43 s (3) 5. `typecheck`, `no-io`, `manifest` and `data-driven` compute at or below their earlier 6 minutes and keep
 it. On that run the slowest legs used under half their new limit: `unit-tests` 802 s of 1800 s (45%) and `eslint` 213 s
 of 480 s (44%). Every gate job stayed within 8 minutes (NFR-002); the slowest was `unit-tests` at 185 s.
 
-Issue `#18` adds shell plants to five legs: two to `unit-tests` (10 in all), one to `typecheck` (5), three to `eslint` (12)
-and one to `storybook-build` (2); the `visual` plant moves to a shell banner story (1). The `#18` timeouts are
-**provisional**: no CI run of the `#18` pull request exists yet, so they are projections, not measurements. Only the
-`unit-tests` proof leg rises, from 30 to 32 minutes (the formula gives 31.7 from the plan's CI projection: the `#17` run's
+The mission-shell mission adds shell plants to five legs: two to `unit-tests` (10 in all), one to `typecheck` (5), three to `eslint` (12)
+and one to `storybook-build` (2); the `visual` plant moves to a shell banner story (1). Its timeouts are
+**provisional**: they were set before that mission's pull request had a CI run, so they are projections, not measurements. Only the
+`unit-tests` proof leg rises, from 30 to 32 minutes (the formula gives 31.7 from the plan's CI projection: the bootstrap run's
 2.15 minute gate step, projected to about 2.7 for the new plants).
-The `eslint` proof leg rises from 8 to 10 minutes: 13 legs (12 plants and the clean run) x the `#17` run's 34 s
+The `eslint` proof leg rises from 8 to 10 minutes: 13 legs (12 plants and the clean run) x the bootstrap run's 34 s
 `eslint` gate time + 2 minutes is 9.4, rounded up to 10. `typecheck`, `storybook-build` and `visual` keep their values,
 and `visual` stays at 60 because a timeout never drops. A `(landing)` change re-derives all of them from the pull request's first CI run.
 
@@ -636,10 +638,9 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
 
 ## Licence
 
-`kitty-mission-ui`, including `@moes-media/mission-ui` and `@moes-media/storybook-app`, is free
-software: you can redistribute it and modify it under the terms of the GNU Affero General Public License as published
-by the Free Software Foundation, either version 3 of the License, or (at your option) any later version
-(SPDX: `AGPL-3.0-or-later`). The full text is in [`LICENSE`](LICENSE).
+This repository, including every package, app and crate in it, is licensed under the Apache License, Version 2.0
+(SPDX: `Apache-2.0`); the code was relicensed from AGPL-3.0-or-later when it was imported here. The full text is in
+[`LICENSE`](LICENSE). Every `package.json` and `Cargo.toml` declares the same licence.
 
 The Spec Kitty design library (`@spec-kitty/elements`, `@spec-kitty/styles`, `@spec-kitty/tokens`) is a separate,
 MIT-licensed dependency installed from spec-kitty's GitHub Packages registry; it is not part of this repository.
