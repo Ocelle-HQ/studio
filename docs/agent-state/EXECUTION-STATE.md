@@ -159,3 +159,12 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   M2 may edit the single proof-record schema file under kitty-specs/ needed for that.
 - PR 42 review: CHANGES-REQUESTED (B1: README claims hygiene runs without install; it needs `yaml`), plus N1–N7
   non-blocking; sent to M1.
+
+## 2026-12-20 PR 42 approved by independent review
+
+- Re-review at `a3110f2`: APPROVE-RECOMMENDED (https://github.com/Ocelle-HQ/studio/pull/42#issuecomment-7894806449).
+  Gate 0 findings, 133/133 tests, 7 plants OK, commits signed off.
+- Follow-up nits, not blocking: `-studio`/`-legacy` suffix loophole (`my-studio#4` passes); `C#7`/`README#4` false
+  positives in records.
+- PR 42's CI is red only because it still runs main's old ci.yml (preflight exit 10, everything else skipped). Landing
+  order: PR 43 (lean CI) first, then PR 42 merges main in and must show a green `all` before the operator merges it.
