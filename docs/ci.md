@@ -104,8 +104,12 @@ change a run had 28 jobs, 24 of them doing a credentialed full install, and 26 w
 
 | Budget | Target | Measured |
 |---|---|---|
-| First useful PR feedback | < 2 min | see the PR's CI run (recorded in the pull request for #4) |
-| Normal PR completion (`all`) | < 8 min | see the PR's CI run |
+| First useful PR feedback | < 2 min | 24 s (`hygiene`, run 50682034395) |
+| Normal PR completion (`all`) | < 8 min | 102 s wall clock; about 3.9 job-minutes |
+
+Run 50682034395 (ubuntu-24.04, no caches): `hygiene` 24 s (setup and locked fetch 12 s, gate 6 s), `proof (hygiene)`
+33 s, `rust` 82 s, `proof (rust)` 77 s, `proof` 16 s, `all` 3 s. The critical path is `proof (rust)` → `proof` → `all`,
+about 98 s.
 
 Local measurements (4 vCPU): the hygiene gate command takes about 4 s, its proof leg 17 s (7 plants), and the rust proof
 leg 29 s with a warm target. In CI the cold `rust` gate step took 55 s (run 50680717799). The timeouts are budgets: the
