@@ -63,7 +63,7 @@
       ],
       "origin_flow": "plan",
       "other_answer": false,
-      "question": "Should the Rust stub live in its own crate (crates/kitty-stub) or inside kitty-core as issue #17 and the epic worded it?",
+      "question": "Should the Rust stub live in its own crate (crates/kitty-stub) or inside kitty-core as issue legacy#17 and the epic worded it?",
       "rationale": null,
       "resolved_at": "2026-10-13T18:10:13.553809Z",
       "resolved_by": null,

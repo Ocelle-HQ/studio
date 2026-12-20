@@ -61,7 +61,7 @@ Finish the mission with five things:
 1. Document kitty-core and the stub's new options in the README and the CHANGELOG.
 2. Prove the frozen surface (SC-004, as amended by A-01).
 3. Consolidate the measured budgets: kitty-core's test total (≤ 60 s), the NFR-003 latency, and the local gate-proof legs.
-4. Set the proof-leg timeouts by the #17 formula.
+4. Set the proof-leg timeouts by the legacy#17 formula.
 5. Only the `timeout` values change in `ci.yml`.
 
 ## Context
@@ -77,7 +77,7 @@ Facts:
 - **The local `main` ref is stale.** Use `origin/main` after `git fetch origin main` (R6-01, FS-16).
 - **Timeouts today** (`ci.yml` proof matrix): `contract` 19 and `rust` 5. The `Gate: rust` job budget is 8 minutes (hard), and `Gate: contract`'s job cap is 5 minutes.
 - **The formula** is (1 + plants) × the measured gate time + 2 minutes: contract `max(21, 10 × T + 2)` and rust `4 × T + 2`. The final values come from the PR's first CI run. This WP sets the local-proxy values, and the orchestrator re-measures on CI.
-- **Merge order with #18 (R6-07).** Whichever is green first merges first. If #18 lands first, merge `main`, re-run this WP's probe and the timeout derivation, and resolve `CHANGELOG.md` and `README.md`.
+- **Merge order with legacy#18 (R6-07).** Whichever is green first merges first. If legacy#18 lands first, merge `main`, re-run this WP's probe and the timeout derivation, and resolve `CHANGELOG.md` and `README.md`.
 
 ## Branch Strategy
 
@@ -100,11 +100,11 @@ Implementation command (orchestrator-run): `spec-kitty agent action implement WP
 
    Write no absolute paths: use `<repo>`.
 2. **CHANGELOG:**
-   - an `Unreleased` entry for #19: kitty-core (discovery, supervision, the digest check, relay), the stub extensions, the generated bundle, the one new contract plant and the timeout changes;
-   - its `Notes for #20 / #21 / #22` subsection:
-     - #20: Job Objects, launchd PATH, quarantine as `crashing`, PATHEXT;
-     - #21: `forward()` and a refusal with a huge body becoming `Unavailable`;
-     - #22: liveness, exit on parent death, the service identifying its project and pid, `setsid`, `JAVA_HOME` passthrough, a bundled or unbundled document.
+   - an `Unreleased` entry for legacy#19: kitty-core (discovery, supervision, the digest check, relay), the stub extensions, the generated bundle, the one new contract plant and the timeout changes;
+   - its `Notes for legacy#20 / legacy#21 / legacy#22` subsection:
+     - legacy#20: Job Objects, launchd PATH, quarantine as `crashing`, PATHEXT;
+     - legacy#21: `forward()` and a refusal with a huge body becoming `Unavailable`;
+     - legacy#22: liveness, exit on parent death, the service identifying its project and pid, `setsid`, `JAVA_HOME` passthrough, a bundled or unbundled document.
 3. Run `pnpm hygiene && pnpm test:terminology`.
 
 ### Subtask T055: The SC-004 probe
@@ -162,7 +162,7 @@ None.
 
 ## Definition of Done
 
-- README and CHANGELOG are updated, including the notes for #20, #21 and #22.
+- README and CHANGELOG are updated, including the notes for legacy#20, legacy#21 and legacy#22.
 - The SC-004 probe is recorded.
 - The budgets are measured and recorded.
 - The timeouts are set by the formula from the local proxy, with the CI re-derivation handed to the orchestrator.
@@ -172,7 +172,7 @@ Per-subtask completion is recorded with `spec-kitty agent tasks mark-status <Txx
 
 ## Risks
 
-- **Merging #18 first** changes `ci.yml`. Re-run T055 and T057 after merging `main`.
+- **Merging legacy#18 first** changes `ci.yml`. Re-run T055 and T057 after merging `main`.
 - **A local proxy far from CI.** CI values win; the orchestrator updates them.
 
 ## Reviewer Guidance
@@ -204,7 +204,7 @@ Shared-file owners (`plan.md`, "Shared-file ownership"):
 | `crates/kitty-core/src/supervisor/**`, `crates/kitty-core/src/bin/**` (WP09 adds the `host` arm as a recorded out-of-map edit), `crates/kitty-core/tests/supervision.rs` | WP08 |
 | `crates/kitty-core/src/{facade,status}.rs`, `crates/kitty-core/tests/{status_mapping,panic_probe,host_exit}.rs`, `crates/kitty-stub/tests/supervised.rs` | WP09 |
 | `README.md`, `CHANGELOG.md`, `.github/workflows/ci.yml` | WP10 |
-| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four #17 files in `contracts/fixtures/` | nobody: never touched by this mission |
+| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four legacy#17 files in `contracts/fixtures/` | nobody: never touched by this mission |
 
 **Gates this work package must pass before hand-off.** Each must exit 0. Run them from the lane worktree root, after confirming that `git rev-parse --show-toplevel` is that worktree.
 
@@ -249,7 +249,7 @@ For each test file, make one deliberate revert of the behaviour: a temporary loc
 - **Charter boundaries.**
   - No change under `packages/*` (C-001).
   - `127.0.0.1` only (C-004).
-  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four #17 fixture files (C-002, SC-004 as amended by A-01).
+  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four legacy#17 fixture files (C-002, SC-004 as amended by A-01).
 - **Exact pins.** Every Cargo dependency is `=x.y.z` in `[workspace.dependencies]`, with a `# published YYYY-MM-DD` comment. Members use `workspace = true`. There are no new crates beyond the 14 in `research.md` R-07.
 - **Orchestrator-owned files.** Everything under `kitty-specs/` belongs to the orchestrator. Report decisions and friction in the hand-off, and write nothing there.
 - **No mission-state mutation.** Do not run `spec-kitty` commands that change mission state; the orchestrator moves tasks.

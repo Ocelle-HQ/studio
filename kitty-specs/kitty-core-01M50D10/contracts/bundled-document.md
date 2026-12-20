@@ -59,4 +59,4 @@ There is no whitespace anywhere.
 
 ## Known limit
 
-If the real service serves its root file with unresolved relative `$ref`s, or another bundling, the result is contract-mismatch until #22 adapts the check (spec Assumptions).
+If the real service serves its root file with unresolved relative `$ref`s, or another bundling, the result is contract-mismatch until legacy#22 adapts the check (spec Assumptions).

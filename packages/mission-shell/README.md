@@ -7,8 +7,8 @@ that do I/O live under `apps/*` and `crates/*`. The no-io gate covers `src/**/*.
 
 Not to be confused with the `sk-mission-shell` element of mission-ui, which is the screens' layout chrome.
 
-Phase 0 (issue `#17`) delivers the port, an in-memory fixture adapter, the generated element typings and the permanent
-binding check. Issue `#18` delivers the shell itself, on the `./shell` entry: routing, layout, the refresh policy and the
+Phase 0 (the bootstrap mission, `kitty-specs/phase0-bootstrap-01M4V5KK`) delivers the port, an in-memory fixture adapter, the generated element typings and the permanent
+binding check. The mission-shell mission (`kitty-specs/mission-shell-01M50D2J`) delivers the shell itself, on the `./shell` entry: routing, layout, the refresh policy and the
 connection banners.
 
 ```bash
@@ -181,7 +181,7 @@ The dashboard never shows desktop-only actions. A picker or dialog intent does n
 - After a refused stream, the shell does not subscribe again before a client change. Each later reconnect is a
   shell-side resync.
 - The shell never throws because of a host member.
-- Adapters (`#20`, `#21`), `kitty-core` (`#19`) and any write path are out of scope.
+- Adapters (#20, #21), `kitty-core` (the kitty-core mission) and any write path are out of scope.
 
 ## The port: `MissionStatusClient`
 

@@ -23,7 +23,7 @@ Companion to the generated `tasks.md` (which `finalize-tasks` regenerates from `
 ## Dependency graph
 
 ```
-#5 merged to main (Base A: the ENTRY CONDITION of WP01, not a tool dependency)
+legacy#5 merged to main (Base A: the ENTRY CONDITION of WP01, not a tool dependency)
    -> WP01 -> WP02 -> WP03 -> WP04 -> WP05 -> WP06
    -> [CP-1: orchestrator step, operator confirmed the values on 2026-10-07; NOT a work package]
    -> WP07 -> WP08
@@ -32,11 +32,11 @@ WP08 -> WP11 (chain Y)
 WP12 -> WP13
 ```
 
-The tool records WP12's dependency as WP10 only; WP11 is merged into WP12's lane by the orchestrator (`plan.md` "Lane mechanics" item 3) and WP12's first subtask stops if chain Y is absent. This is the plan's own shape and the precedent of #4 (its WP10 on WP09 with chain B merged in).
+The tool records WP12's dependency as WP10 only; WP11 is merged into WP12's lane by the orchestrator (`plan.md` "Lane mechanics" item 3) and WP12's first subtask stops if chain Y is absent. This is the plan's own shape and the precedent of legacy#4 (its WP10 on WP09 with chain B merged in).
 
 **CP-1 (checkpoint, not a work package).** After WP06 is approved the orchestrator puts the prototype beside the spike renders in front of the operator and records `CP-1 confirmed` in `tracer-design-decisions.md` and `spec.md` Clarifications. The tool cannot express CP-1 as a dependency, so WP07 and WP08 each open with a FILE PRECONDITION (the entry exists and `git merge-base --is-ancestor <CP-1 commit> HEAD` holds; absent means stop and report; the reviewer rejects otherwise). WP09 to WP12 repeat the ancestor check as a first step. The CP-1 write-back list items (1) to (10) of `plan.md` and every formerly PENDING value were CP-1 work, NOT resolved by this task breakdown, and are DONE in the CP-1 commit of 2026-10-07 (the WP07 to WP13 prompts carry the ruled values); NFR-014 and NFR-015 (amendment A-7, accepted) were not in `spec.md` when the prompts were generated, so they are cited in the WP prompts and not in `requirement_refs` (the tool would have reported an unknown spec id); they are in `spec.md` now, and `requirement_refs` is not re-generated (no mutating `finalize-tasks`).
 
-**Base A.** WP01 is blocked until the mission has merged to `main` (operator ruling PLAN-DESIGN-017). The orchestrator re-verifies the merge upstream at dispatch (`gh pr list`, `git ls-tree` of the merged `main`; local refs are never evidence). WP08 also edits two files that exist only after #5 merges (`logic/wp-retry.ts`, `sk-work-package-screen.ts`), declared as `.*` globs for that reason.
+**Base A.** WP01 is blocked until the mission has merged to `main` (operator ruling PLAN-DESIGN-017). The orchestrator re-verifies the merge upstream at dispatch (`gh pr list`, `git ls-tree` of the merged `main`; local refs are never evidence). WP08 also edits two files that exist only after legacy#5 merges (`logic/wp-retry.ts`, `sk-work-package-screen.ts`), declared as `.*` globs for that reason.
 
 **Dispatch rule for WP12.** The tool does not order WP12 after WP11 (the plan's shape records only WP10). The orchestrator does not run `implement WP12` until WP10 AND WP11 are both approved, the approved WP11 tip is merged into WP12's lane, `custom-elements.json` conflicts (if any) are resolved by `pnpm manifest:generate` only, and the owned-files disjointness check of WP11's changed files against WP09 and WP10's owned files has passed (any overlap is a stop).
 
@@ -46,7 +46,7 @@ The tool records WP12's dependency as WP10 only; WP11 is merged into WP12's lane
 
 ## Chokepoints (shared gates, shared contracts, shared configuration)
 
-These work packages own a surface every later work package depends on, so they serialise the mission whether or not the plan admits it, and a change request against any of them is raised before chains X and Y start: WP03 (the `data-driven` gate and `ShellIcon` set), WP05 (the ESLint rule set R1 to R5 and `noInlineConfig`, the `test:no-io` and `test:scripts` scripts, the five plants, the `unit-tests` proof-leg timeout), WP07 (the Stylelint `ch` grant and the numbered exceptions), WP08 (the `sk-retry-load` event typing shared with #5, the one named edit of #5's merged files, the `OverflowRegion` edit, the frozen public surface and the single manifest regeneration) and WP13 (`ci.yml` timeouts and the root `package.json`). No open pull request exists on the repository at the time of writing (checked with `gh pr list`), so no write scope collides with another PR; the orchestrator re-checks at dispatch.
+These work packages own a surface every later work package depends on, so they serialise the mission whether or not the plan admits it, and a change request against any of them is raised before chains X and Y start: WP03 (the `data-driven` gate and `ShellIcon` set), WP05 (the ESLint rule set R1 to R5 and `noInlineConfig`, the `test:no-io` and `test:scripts` scripts, the five plants, the `unit-tests` proof-leg timeout), WP07 (the Stylelint `ch` grant and the numbered exceptions), WP08 (the `sk-retry-load` event typing shared with legacy#5, the one named edit of legacy#5's merged files, the `OverflowRegion` edit, the frozen public surface and the single manifest regeneration) and WP13 (`ci.yml` timeouts and the root `package.json`). No open pull request exists on the repository at the time of writing (checked with `gh pr list`), so no write scope collides with another PR; the orchestrator re-checks at dispatch.
 
 ## RULED: fork found by analyze (A1), operator ruled option (A) on 2026-10-06; applied in plan.md, contracts/defaults.md, WP03 and WP04
 

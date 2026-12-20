@@ -1,6 +1,6 @@
 # Contract: gates, fixtures, exceptions and plants for this mission
 
-#4's `contracts/gates.md` and #5's are the reference for every gate command, plant mechanism and timeout rule. This file records only what this mission changes.
+legacy#4's `contracts/gates.md` and legacy#5's are the reference for every gate command, plant mechanism and timeout rule. This file records only what this mission changes.
 
 ## How each gate applies
 
@@ -15,16 +15,16 @@
 
 ## Fixtures
 
-Generated from `Project.example`, `Project.schema-drift` and `Project.all-null`; host overlays (relaxations on the contract's closed shapes, each with a reverted-must-fail proof as #5's relaxations): `project-unknown-health` (health outside the enum), `project-long` (255-char branch matching the pattern, 64-char version matching the pattern, long name). Host-only fixtures (not contract payloads, defined in the element `fixtures.ts`): entry builders for `loading`, `error`, `unavailable`, `fifty`; folder listings. No path, username or e-mail: locations `~/work/<synthetic>`; `hygiene` checks them.
+Generated from `Project.example`, `Project.schema-drift` and `Project.all-null`; host overlays (relaxations on the contract's closed shapes, each with a reverted-must-fail proof as legacy#5's relaxations): `project-unknown-health` (health outside the enum), `project-long` (255-char branch matching the pattern, 64-char version matching the pattern, long name). Host-only fixtures (not contract payloads, defined in the element `fixtures.ts`): entry builders for `loading`, `error`, `unavailable`, `fifty`; folder listings. No path, username or e-mail: locations `~/work/<synthetic>`; `hygiene` checks them.
 
 ## Proposed exceptions (E-31..E-34; each conditional on the spike named; need the operator's approval at CP-1)
 
 | Id | Item | Files (only) | Allowed | Sunset | Decided by |
 |---|---|---|---|---|---|
-| E-31 | Row chrome: border, radius, card background, hover, `min-height: 82px`, the raw `button` as the row control (`type="button"`) | `row-parts.ts` | listed properties with tokens; `button` allowance | spec-kitty-design#525 (action-row hover) for E-31(a); #526 (pill density, outlined mono) for E-31(c) and E-31(d) | S1, S5 |
+| E-31 | Row chrome: border, radius, card background, hover, `min-height: 82px`, the raw `button` as the row control (`type="button"`) | `row-parts.ts` | listed properties with tokens; `button` allowance | spec-kitty-design#525 (action-row hover) for E-31(a); spec-kitty-design#526 (pill density, outlined mono) for E-31(c) and E-31(d) | S1, S5 |
 | E-32 | Dialog chrome: `width: min(680px, ...)`, `max-height`, border, radius, backdrop paint | `sk-open-project-dialog.ts` styles | listed properties, token colours | spec-kitty-design#503 (a modal dialog with slots) | S2, S5 |
 | E-33 | Folder option paint on `aria-selected` and the raw `role="option"` button | `folder-list-parts.ts` | `background`, `color`, forced-colours border | spec-kitty-design#527 (a listbox and option) for E-33 and E-33(c) | S7 |
-| E-34 | `classOnly([...])` for styles-only library families used (as #5's E-17) | per file | class prefixes per file, each with a leak plant | spec-kitty-design#529 (page-header compact scale) for E-34 and E-34(b) to (d), and DP-22 | S1 |
+| E-34 | `classOnly([...])` for styles-only library families used (as legacy#5's E-17) | per file | class prefixes per file, each with a leak plant | spec-kitty-design#529 (page-header compact scale) for E-34 and E-34(b) to (d), and DP-22 | S1 |
 
 A spike that proves a library element carries the look deletes its exception; the number stays unused.
 

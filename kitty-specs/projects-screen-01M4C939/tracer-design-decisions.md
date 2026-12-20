@@ -1,6 +1,6 @@
 # Projects screen: design decisions
 
-Running log of design decisions and their outcomes for mission `projects-screen-01M4C939` (the mission). Newest last. Full reasoning and rejected alternatives live in `research.md`; this file records what changed and when. Same style as the files of missions #4 and #5.
+Running log of design decisions and their outcomes for mission `projects-screen-01M4C939` (the mission). Newest last. Full reasoning and rejected alternatives live in `research.md`; this file records what changed and when. Same style as the files of missions legacy#4 and legacy#5.
 
 ## Operator rulings on the open questions Q1 to Q10 (2026-10-08)
 
@@ -16,7 +16,7 @@ Given by the operator on 2026-10-08 and recorded here by the phase agent from th
 ## Orchestrator decisions (mechanical, across the three screens, 2026-10-08)
 
 - Exception ranges: Projects E-31..E-34, Drift E-35..E-39, Ops E-40..E-43. An unused number stays unused.
-- `sk-retry-load` targets unique across screens: Projects `project`, `projects`, `folders`; Drift `drift-report`; Ops `ops-page`. The union lives in `src/retry-types.ts` (arrives on `main` with #7); a screen whose branch starts earlier extends it wherever `main` holds it, and the plan records this.
+- `sk-retry-load` targets unique across screens: Projects `project`, `projects`, `folders`; Drift `drift-report`; Ops `ops-page`. The union lives in `src/retry-types.ts` (arrives on `main` with legacy#7); a screen whose branch starts earlier extends it wherever `main` holds it, and the plan records this.
 - `sk-open-mission` carries `{ missionId, slug }`, as shipped.
 
 ## Plan phase (2026-10-08), decided in `research.md`
@@ -29,13 +29,13 @@ Decisions D-01 to D-26 are in `research.md`. Plan squad (2026-10-08, in-session,
 
 ## WP01 baseline and re-vendor (2026-10-08)
 
-- **Re-vendor:** spec-kitty `805e122df79e862571839715d023920904891851` ( merged 2026-10-08), `provenance: main`; 200 vendored files, 72 fixtures. `Project` carries the seven members the plan read; `Project.yaml`, `ProjectHealth.yaml` and the three examples are byte-identical upstream. The tree also carries the Drift and Ops paths and schemas that #10 and #11 need.
+- **Re-vendor:** spec-kitty `805e122df79e862571839715d023920904891851` ( merged 2026-10-08), `provenance: main`; 200 vendored files, 72 fixtures. `Project` carries the seven members the plan read; `Project.yaml`, `ProjectHealth.yaml` and the three examples are byte-identical upstream. The tree also carries the Drift and Ops paths and schemas that legacy#10 and legacy#11 need.
 - **Build-base gate baseline (all green, nothing pre-existing red):** typecheck, lint, lint:styles, lint:no-io, lint:data-driven, manifest:check, hygiene, contract:check, build-storybook exit 0; test:no-io 69; test:data-driven 92; test 1058 (65 files); test:scripts 337; test:contract 97 (99 after the two overlays); test:terminology 12; visual 175 passed over 174 baseline PNGs.
 - **Overlays:** `projectUnknownHealth` through the `health-open` relaxation (`ProjectView`, registry-only), and `projectLong` (255-character branch, 64-character version), each with a revert proof.
 
 ## WP02 and WP03 approvals (2026-10-08)
 
-- **Retry union location (plan Build base item 2):** `main` has no `src/retry-types.ts`, so the three Projects members are in `logic/wp-retry.ts` (`RetryLoadDetail`). #7 creates `src/retry-types.ts`; whichever of #7 and #9 lands second moves the three members there during its merge of `main`. The `retryDetail` narrowing in `sk-work-package-screen.ts` is internal (`logic` is not exported) and changes no #5 behaviour.
+- **Retry union location (plan Build base item 2):** `main` has no `src/retry-types.ts`, so the three Projects members are in `logic/wp-retry.ts` (`RetryLoadDetail`). legacy#7 creates `src/retry-types.ts`; whichever of legacy#7 and legacy#9 lands second moves the three members there during its merge of `main`. The `retryDetail` narrowing in `sk-work-package-screen.ts` is internal (`logic` is not exported) and changes no legacy#5 behaviour.
 - **Orchestrator (contract wording, single remedy):** `contracts/defaults.md` amended so `resolveEntry` returns `ResolvedEntry` (a non-row stub, or the row kind carrying the raw project) and `buildRow` returns the `EntryView` for every entry. Screens call `buildRow`.
 - **Provisional copy for CP-1 (no contract text):** `CANCEL_LABEL`, `OPEN_DISABLED_REASON`, `LIST_LOADING_TEXT`, `LIST_EMPTY_TITLE`, `LIST_EMPTY_BODY`, `LIST_ERROR_BODY`, `FOLDERS_LOADING_TEXT`, `FOLDERS_EMPTY_TEXT`, `FOLDERS_ERROR_BODY`, `schemaVersionText` ("schema version N", assistive technology only; data-model Q4).
 - **Wrap-up fold:** `project-retry.test.ts` "carries a repeated key as given" compares a call with itself and proves nothing; fix it in the test cleanup.
@@ -87,7 +87,7 @@ Operator rulings on the WP04 evidence packet (spikes S1 to S8). Every grant belo
   - N-1 is closed by E-31(c). N-3 and N-8 are closed by E-34.
   - N-4's font half is closed by E-32(b); its glyph half is confirmed drift.
   - N-5 is closed by the E-32 literal.
-  - Confirmed drift: N-6 (`sk-notice` keeps the library look, the #7 precedent) and N-7 (the brand mark stays the shell's cat; operator: keep, known drift).
+  - Confirmed drift: N-6 (`sk-notice` keeps the library look, the legacy#7 precedent) and N-7 (the brand mark stays the shell's cat; operator: keep, known drift).
   - N-2 and N-9 do not arise (flush).
   - N-10 is a spike omission: the screen supplies the "Local filesystem" eyebrow.
 
@@ -109,14 +109,14 @@ Orchestrator, applying the operator's standing prototype-fidelity preference (na
   - the hint and the disabled reason in the muted or subtle foreground token the prototype renders;
   - `.kittify/` and `kitty-specs/` in the hint are drawn as `code` in the mono family token. The copy stays in `defaults/`; how the markup is split is the WP's choice, data-driven.
 - **E-34(b), screen header band, `header-parts.ts` only:** the prototype's 1 px bottom border (width token, `solid`, border token) and its minimum block size (76 px, as a token or a rem calc; a px literal is refused).
-- **E-35 is not used here** (it belongs to #10). The state panel look (DP-18, "#4's panel look") is drawn in `state-parts.ts` under a grant that mirrors #4's panel values (the #7 precedent E-45): dashed card border, fill, radius and padding tokens only. It is pinned to that file and added as **E-33(b)** so that #9 stays inside E-31..E-34.
+- **E-35 is not used here** (it belongs to legacy#10). The state panel look (DP-18, "legacy#4's panel look") is drawn in `state-parts.ts` under a grant that mirrors legacy#4's panel values (the legacy#7 precedent E-45): dashed card border, fill, radius and padding tokens only. It is pinned to that file and added as **E-33(b)** so that legacy#9 stays inside E-31..E-34.
 - **Eyebrow colour (E-34 and E-32(c)):** "muted" in CP-1 means the token the prototype renders, `--sk-fg-subtle`.
 - **E-33 reset words:** `transparent` and `inherit` in `folder-list-parts.ts` are accepted (a raw button needs them).
 - **Copy gaps (WP05 decisions 5 and 6) accepted:** the folder-count announcement "Folders, N" is built from existing strings; per-entry announcements use the row's accessible name. The toolbar is drawn in every state, with the count only when ready; the notice only when ready or empty.
 - **E-32(d), dialog type scale (orchestrator, at the second WP05 review, standing prototype-fidelity preference):** the dialog sets a base `font-size: var(--sk-text-sm)`, so the hint renders 14 px as in the prototype rather than 16 px. The title `h2` gets the display family token and the size token rendering 18 px, against the 24 px browser default, which brings the header band to the prototype's 78 px. The `sk-form-input::part(label)` weight takes the token rendering the prototype's 600. All three are pinned to the dialog file.
 - **Dialog spacing (defect, tokens only, no grant):** body `padding: var(--sk-space-5)` and `gap: var(--sk-space-3)`, and actions `gap: var(--sk-space-4)`, as the prototype measures.
 - **Dialog header line-height (orchestrator, at the WP05 approval):** the dialog header band measures 77 px against the prototype's 78.4 px. The prototype page sets `line-height` 1.5 (1.3 on the `h2`); the dialog keeps `normal`. This sub-2 px difference is accepted as drift rather than adding a line-height grant.
-- **WP05 approved after two review cycles.** Note that the E-32 value pins are per property within the dialog file, not per selector (the #7 precedent).
+- **WP05 approved after two review cycles.** Note that the E-32 value pins are per property within the dialog file, not per selector (the legacy#7 precedent).
 
 ## Rulings at WP07: folder list fidelity (2026-10-08)
 
@@ -151,10 +151,10 @@ Named out-of-map config edits by WP06 (`stylelint.config.mjs`, `eslint.config.mj
   - the toolbar count at `var(--sk-text-sm)`.
 
   Values are measured against `01-projects.html` at 1280, token-only. The pill padding is closed with token padding on `::part(tag)` (layout, no grant).
-- **Operator: adopt #4's progress sheet (U4).** A `class=` prefix grant for `sk-progress` only, in `state-parts.ts` and `row-parts.ts` (ESLint, with leak tests in every other file), plus the sheet adopted in the screen file, as #4 does. The native browser-blue `<progress>` goes.
+- **Operator: adopt legacy#4's progress sheet (U4).** A `class=` prefix grant for `sk-progress` only, in `state-parts.ts` and `row-parts.ts` (ESLint, with leak tests in every other file), plus the sheet adopted in the screen file, as legacy#4 does. The native browser-blue `<progress>` goes.
 - **Orchestrator (U3):** the "Open project" button's folder icon and its library box are a library gap (the design library has no button icons). Confirmed drift, with a design-library sunset note.
 - **Orchestrator (U5, narrow, single remedy):** long project names ellipsize on one line instead of breaking mid-word. E-31(b) (`white-space: nowrap`, `text-overflow: ellipsis`) is widened to the row title in `row-parts.ts`, and the full name stays available as the title text.
-- **Orchestrator (panel heading):** the empty, loading and error panels mirror #4's panel (E-33(b)). That includes #4's heading size, so the 16 px against 18 px gap is a defect, closed with the token #4 uses.
+- **Orchestrator (panel heading):** the empty, loading and error panels mirror legacy#4's panel (E-33(b)). That includes legacy#4's heading size, so the 16 px against 18 px gap is a defect, closed with the token legacy#4 uses.
 - **Accepted design choices from WP06:**
   - the "Open project" button sits beside `sk-page-header`, not in its `actions` slot (needed for the 800 px flip), with the header's `::part(meta)` hidden;
   - the toolbar is `sk-section-header`;
@@ -169,12 +169,12 @@ Named out-of-map config edits by WP06 (`stylelint.config.mjs`, `eslint.config.mj
 ## Operator Storybook review (2026-10-09)
 
 - **Operator: the Storybook is approved as built.**
-- **Operator: the stories move under `Screens/Projects/…`** (the screen, its tiers and the open-project dialog), matching #5's `Screens/Work Package/…` and #7's `Screens/Artifact/…`. Baselines are renamed, not regenerated, and must stay byte-identical.
+- **Operator: the stories move under `Screens/Projects/…`** (the screen, its tiers and the open-project dialog), matching legacy#5's `Screens/Work Package/…` and legacy#7's `Screens/Artifact/…`. Baselines are renamed, not regenerated, and must stay byte-identical.
 
 ## Wrap-up (2026-10-09)
 
 - Accepted with `spec-kitty accept --mode local --lenient` (the `src/`, `tests/` and `docs/` path conventions do not apply to this repository) (a recorded spec-kitty tooling issue). The 33 acceptance criteria carry `pass` verdicts with evidence.
-- Issue matrix: `#5528`, `#5776`, `#5881` and `#496` are `not-applicable` (cited only); `#9` stays `in-mission` until the orchestrator sets its terminal verdict after the merge.
+- Issue matrix: `spec-kitty#5528`, `spec-kitty#5776`, `spec-kitty#5881` and `spec-kitty-design#496` are `not-applicable` (cited only); `legacy#9` stays `in-mission` until the orchestrator sets its terminal verdict after the merge.
 - Dev-assist folds on lane-i, each its own commit:
   - the open-project dialog's listing-error "Try again" sits the screen error's 12 px (`--sk-space-3`) under the notice; one baseline regenerated (`screens-projects-open-project-dialog--error-1280`);
   - the stories moved to `Screens/Projects/Screen`, `Screens/Projects/Tiers` and `Screens/Projects/Open project dialog`; the 36 baselines renamed byte-identical (R100, no regeneration);
@@ -182,7 +182,7 @@ Named out-of-map config edits by WP06 (`stylelint.config.mjs`, `eslint.config.mj
   - the E-31 (b) comment in `stylelint.config.mjs` names the row title (U5).
 - Not folded: the byte-identical story pairs `header`/`health-healthy` and `notice`/`not-openable` are accepted as harmless.
 
-## Design-library follow-ups filed (2026-10-10, operator: file the ui#9 issues at wrap-up)
+## Design-library follow-ups filed (2026-10-10, operator: file the legacy#9 issues at wrap-up)
 
 In spec-kitty/spec-kitty-design:
 - action-row hover (E-31(a)) → #525;
@@ -191,7 +191,7 @@ In spec-kitty/spec-kitty-design:
 - action-row accessible-name passthrough (the FR-003 ruling) → #528;
 - page-header compact scale (E-34) → #529;
 - modal dialog with slots (E-32): comment on the existing #503;
-- button icons (U3): comment on the existing #496.
+- button icons (U3): comment on the existing spec-kitty-design#496.
 
 ## Operator rulings on the pre-merge squad forks (2026-10-10)
 
@@ -199,4 +199,4 @@ In spec-kitty/spec-kitty-design:
 - **Open's reason (A11Y-005):** the dead `aria-describedby` is dropped. The visible reason follows the button in reading order. Forwarding was asked upstream on spec-kitty-design#496.
 - **PR-31 (CONTRACT-001):** waived as a story or baseline. PR-31 is proven by the interaction test, which uses real forced-colours emulation and the light theme. FR-031 and SC-001 are amended, and the acceptance evidence is corrected.
 - **Schema version for assistive technology (CONTRACT-002, Q4):** blocked on the library. `sk-action-row` cannot carry a description to its inner control. Asked on spec-kitty-design#528. `ProjectRowView.description` stays, ready to wire.
-- **Orchestrator:** TESTS-005 (the pre-existing loose `classOnly` prefix) is folded into #9 per the no-follow-up rule.
+- **Orchestrator:** TESTS-005 (the pre-existing loose `classOnly` prefix) is folded into legacy#9 per the no-follow-up rule.

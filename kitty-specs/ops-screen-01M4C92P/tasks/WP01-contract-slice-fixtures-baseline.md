@@ -87,7 +87,7 @@ WP01 starts only after spec-kitty has merged AND the Projects mission has re-ven
 **Steps** (run all; any failure is STOP and report, nothing is vendored here):
 1. spec-kitty is merged: `gh pr view 5881 --repo spec-kitty/spec-kitty --json state,mergedAt` reports `MERGED` (if `gh` is denied, stop and report: do not guess).
 2. `contracts/spec-kitty/PIN.json` has `"provenance": "main"` and its `files` map lists an `OpsInvocationPage.yaml` schema and the Ops examples (`OpsInvocationPage.first`, `.last`, `.empty`, the nine `OpsInvocation` examples, `OpsRefusal.ops-unreadable`, `PageCursorRefusal.invalid`); the files exist on disk with the pinned hashes (`pnpm contract:check --require-main` is the authority).
-3. The #9 Projects re-vendor commit is on `main` and is an ancestor of `HEAD` (`git merge-base --is-ancestor <re-vendor commit> HEAD`; the dispatch names the commit).
+3. The legacy#9 Projects re-vendor commit is on `main` and is an ancestor of `HEAD` (`git merge-base --is-ancestor <re-vendor commit> HEAD`; the dispatch names the commit).
 4. Record the retry-union location for WP02: `ls packages/mission-ui/src/retry-types.ts`; if absent, the union is in `packages/mission-ui/src/logic/wp-retry.ts`. Say which in the hand-off (plan, Build base item 2).
 
 **Files**: none. **Validation**: the hand-off quotes the four results verbatim.

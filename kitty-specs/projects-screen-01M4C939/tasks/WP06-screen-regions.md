@@ -146,7 +146,7 @@ FILE PRECONDITION (first step, first exit check). Confirm that `tracer-design-de
 
 ### Subtask T037: `state-parts.ts`: whole-list states and notice
 
-**Purpose**: FR-012, FR-014, D-19 look from #4's panels.
+**Purpose**: FR-012, FR-014, D-19 look from legacy#4's panels.
 
 **Steps**:
 1. `loading` (busy indicator under the header, no rows, no count), `error` (alert notice, host-neutral copy, retry emitting the `projects` payload), `empty` (neutral form and the call to action: the header button); the read-only `sk-notice` at the foot in every state that shows rows or the empty state.
@@ -159,7 +159,7 @@ FILE PRECONDITION (first step, first exit check). Confirm that `tracer-design-de
 **Purpose**: FR-031 (stories; baselines are WP09's).
 
 **Steps**:
-1. One story per matrix row inside `shellFrame({ layout: 'picker' })`, dark theme at 1280 px, with the visual harness tags (`vw-<n>`) of #4. Fifty-row story for PR-25. Every story passes the "Skip to Projects" text from `defaults/` through the shell's `skip-link` slot (FR-023). Do not edit the shell stories file. No baseline PNG is committed and `pnpm visual:update` is never run.
+1. One story per matrix row inside `shellFrame({ layout: 'picker' })`, dark theme at 1280 px, with the visual harness tags (`vw-<n>`) of legacy#4. Fifty-row story for PR-25. Every story passes the "Skip to Projects" text from `defaults/` through the shell's `skip-link` slot (FR-023). Do not edit the shell stories file. No baseline PNG is committed and `pnpm visual:update` is never run.
 
 **Files**: sk-projects-screen.stories.ts
 **Validation**: `pnpm build-storybook` lists every story; the catalogue test counts them.
@@ -218,7 +218,7 @@ Requests to change element classes, `index.ts`, lint configs or `defaults/`/`log
 
 **Red-first.** For every behaviour, plant or gate case: write the failing test first, see it fail for the right reason, record the failing line in the hand-off, then implement. Per test file, one deliberate revert (temporary local edit, never committed) that produces a named failing test, then the restore, is listed in the hand-off; the reviewer re-runs two.
 
-**Test-quality rules** (binding, from missions #4 and #5): every no-event test carries a positive control in the same test; every emit test asserts exactly one event, `bubbles` true, `composed` true, `cancelable` false and the detail with `toEqual`; counts are asserted by equality and every loop asserts it ran N times; not-drawn regions have a DOM-absence assertion paired with a present case; foreign values render their raw text, never `undefined`; vitest browser-mode tests call `page.viewport` first; the word "feature" never appears (the term is "Mission").
+**Test-quality rules** (binding, from missions legacy#4 and legacy#5): every no-event test carries a positive control in the same test; every emit test asserts exactly one event, `bubbles` true, `composed` true, `cancelable` false and the detail with `toEqual`; counts are asserted by equality and every loop asserts it ran N times; not-drawn regions have a DOM-absence assertion paired with a present case; foreign values render their raw text, never `undefined`; vitest browser-mode tests call `page.viewport` first; the word "feature" never appears (the term is "Mission").
 
 **Data-driven rules** (FR-019, NFR-009): `healthy` and `schema_drift` appear only in `defaults/` and `src/contract/`; no `=== 'healthy'`; no per-project literal (`main`, `spec-kitty`) in a component; no `Date`, `setTimeout`, `fetch`, `localStorage`, `location` or `history`; no `Math.` on contract values; every `dispatchEvent` has a literal `sk-*` name, sits in the element file and is declared by `@fires` (part files never dispatch); the screen never parses a location, branch or name and never derives health from `schemaVersion`; every `class=` has an approved prefix in that file's E-34 row or the file has none; no absolute home path or username in any committed file.
 

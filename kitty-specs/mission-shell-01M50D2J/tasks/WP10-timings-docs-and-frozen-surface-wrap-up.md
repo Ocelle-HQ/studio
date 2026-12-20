@@ -62,7 +62,7 @@ Close the mission:
   `01M50K4S90BX5W0M322WYH8SA1`). Values only rise, and only matrix values change.
 - **Frozen surface:** run research R-17's frozen-surface check in full, and hand its output over for the PR body
   (SC-004, SC-006).
-- **Docs and evidence:** document the `./shell` entry for #20 and #21, add the CHANGELOG entry, and collect the PR-body
+- **Docs and evidence:** document the `./shell` entry for legacy#20 and legacy#21, add the CHANGELOG entry, and collect the PR-body
   inputs (design review, supply chain, timings, rulings, issue acceptance) for the orchestrator.
 
 ## Context
@@ -70,7 +70,7 @@ Close the mission:
 - **Plan**:
   - IC-09 ("Provisional timing, documentation and wrap-up");
   - "Gates", with the "Plants" table and "Proof-leg timeouts";
-  - "Issue #18 acceptance → requirements (R1-03)", "Design review", "Decisions" and "PR shape".
+  - "Issue legacy#18 acceptance → requirements (R1-03)", "Design review", "Decisions" and "PR shape".
 - **Research**:
   - R-15: proof-leg cost and timeouts, the projection table, and R6-09 (visual is never set from the formula alone);
   - R-16: supply chain, with no new package and no new version in the lockfile;
@@ -96,7 +96,7 @@ Close the mission:
   and two runs (P-1, P-7). Its timeout rises 30 → 32 by the formula. Every other leg's projection stays at or below its
   current value. C-003 freezes everything else in the workflow, including every job `timeout-minutes` (R-17).
 - **Provisional, by ruling.** WPs never push, so no CI run exists yet. The values here come from local `heavy`
-  measurements. A post-PR `(landing)` fold re-derives them from the PR's first CI run (as in #17). Record that in the
+  measurements. A post-PR `(landing)` fold re-derives them from the PR's first CI run (as in legacy#17). Record that in the
   CHANGELOG and README text, and in the hand-off.
 
 ## Ownership
@@ -114,7 +114,7 @@ Close the mission:
 - **Do not touch** (the frozen surface, research R-17; T049 checks it):
   - the port: `packages/mission-shell/src/client/**` (including `port.ts`), `src/contract/stream.ts`, `src/testing.ts`
     and `src/index.ts`;
-  - the #17 shell internals: `src/harness/**` and `src/Shell.svelte`;
+  - the legacy#17 shell internals: `src/harness/**` and `src/Shell.svelte`;
   - `contracts/fixtures/*`, `pnpm-workspace.yaml`, `Cargo.toml` and `packages/mission-ui/**`;
   - the gate wiring: `scripts/gate-proof.mjs`, `scripts/gate-proof/**`, every `gates/plants/**` file, `scripts/visual.sh`,
     `apps/storybook/playwright.config.ts` and `apps/storybook/tests/visual/**` (baselines included);
@@ -171,7 +171,7 @@ local measurements standing in for the CI run that does not exist yet.
    Over budget is a **BLOCKED** report to the orchestrator. Never raise a job `timeout-minutes`, which is frozen.
 7. Edit only the `timeout:` lines under `jobs.proof-leg.strategy.matrix.include` in `.github/workflows/ci.yml`. Today
    that is one line, unit-tests `timeout: 30` → `timeout: 32`.
-8. Update the timeout paragraph of root `README.md` ("Visual baselines" section; T051). Give the #18 values as
+8. Update the timeout paragraph of root `README.md` ("Visual baselines" section; T051). Give the legacy#18 values as
    **provisional**, from local measurements, re-derived by the `(landing)` fold from the PR's first CI run.
 
 **Files**: `.github/workflows/ci.yml` (matrix `timeout` values), `README.md` (the timeout paragraph, in T051).
@@ -193,10 +193,10 @@ script: that would add a gate (C-003). Run everything from the lane worktree roo
 `git rev-parse --show-toplevel` confirms it.
 
 **Steps**:
-1. **The base and the #17 guard** (R-17, R1-06, R6-06):
+1. **The base and the legacy#17 guard** (R-17, R1-06, R6-06):
    ```bash
    base="$(git merge-base HEAD main)"; export base; echo "base=$base"
-   git merge-base --is-ancestor 39a51a6 "$base" && echo "base contains #17 (39a51a6)"
+   git merge-base --is-ancestor 39a51a6 "$base" && echo "base contains legacy#17 (39a51a6)"
    ```
 2. **The file diffs**: the quickstart list verbatim, plus `Cargo.toml`. C-008 puts Rust work out of scope, so
    byte-identity is the strict form of the `[workspace]` table comparison, and needs no TOML parser:
@@ -304,12 +304,12 @@ the mission's changes and is not vacuous. The negative control is in "Reviewer G
 
 ### Subtask T050: `packages/mission-shell/README.md`, the shell
 
-**Purpose**: the package README is what #20 and #21 read to mount the shell (SC-005). It documents the `./shell` entry
+**Purpose**: the package README is what legacy#20 and legacy#21 read to mount the shell (SC-005). It documents the `./shell` entry
 from `contracts/shell-api.md`, without restating rules that live in the contracts.
 
 **Steps**:
-1. Leave the #17 sections **as written**: "The port: `MissionStatusClient`", "The fixture adapter" and "Binding the
-   screens". Update only the intro paragraph. "Real routing and layout arrive in `#18`" becomes a sentence saying #18
+1. Leave the legacy#17 sections **as written**: "The port: `MissionStatusClient`", "The fixture adapter" and "Binding the
+   screens". Update only the intro paragraph. "Real routing and layout arrive in `legacy#18`" becomes a sentence saying legacy#18
    delivers the shell on `./shell`. Also give the test commands: `logic` (Node, browser disabled) and `unit` (Chromium)
    (quickstart "Commands").
 2. Add a section **"The shell: `@moes-media/mission-shell/shell`"**, after the intro and before the port section, with
@@ -351,14 +351,14 @@ from `contracts/shell-api.md`, without restating rules that live in the contract
 **Files**: `packages/mission-shell/README.md`.
 
 **Validation**:
-- `git diff "$base" -- packages/mission-shell/README.md` shows the #17 port, fixture and binding sections unchanged.
+- `git diff "$base" -- packages/mission-shell/README.md` shows the legacy#17 port, fixture and binding sections unchanged.
 - Every API name in the new section exists in `src/shell.ts` (check each with `grep`). A name that is documented but
   not exported is a defect.
 - `pnpm hygiene` and `pnpm test:terminology` are green.
 
 ### Subtask T051: Root `README.md` and `CHANGELOG.md`
 
-**Purpose**: the repository-level record of #18: where the shell sits, what the gates now cover, and the provisional
+**Purpose**: the repository-level record of legacy#18: where the shell sits, what the gates now cover, and the provisional
 timeouts.
 
 **Steps**:
@@ -372,9 +372,9 @@ timeouts.
    - `Gate: eslint`: the shell I/O-globals, markup and layering blocks (IC-07);
    - `Gate: storybook-build` and `Gate: visual`: the story and baseline counts. Count them from the built
      `index.json` or the tree; do not copy a number. Expect 330 + 11 = 341.
-3. **`README.md`, "Visual baselines"**: add the #18 sentence on the timeouts (T048, step 8). Leave the #17 numbers as
+3. **`README.md`, "Visual baselines"**: add the legacy#18 sentence on the timeouts (T048, step 8). Leave the legacy#17 numbers as
    history.
-4. **`CHANGELOG.md`, "Unreleased" → "Added"**: one entry for `#18`, written like #17's. It says what was missing
+4. **`CHANGELOG.md`, "Unreleased" → "Added"**: one entry for `legacy#18`, written like legacy#17's. It says what was missing
    before and what a host can now do, then lists:
    - the `./shell` entry, `mountShell` and `MissionShell`, with `.` port-only;
    - the routes and destinations;
@@ -416,11 +416,11 @@ every input into the final report, ready to paste. Write nothing under `kitty-sp
    fold re-derives them from the PR's first CI run (ruling `01M50K4S90BX5W0M322WYH8SA1`). Include the NFR-005
    budget lines.
 5. **Rulings**: the seven rows of plan "Decisions", by decision id, topic and ruling.
-6. **Issue acceptance**: plan's "Issue #18 acceptance → requirements" table. Add a "shown by" column naming the test
+6. **Issue acceptance**: plan's "Issue legacy#18 acceptance → requirements" table. Add a "shown by" column naming the test
    file, plant (P-n) or story that proves each row. A row that nothing shows is a finding.
 7. **Exceptions**: none. **No stories boundary exemption exists** (R4-07, plan "Charter Check"). The ESLint boundary
    block is unchanged.
-8. **SC-005**: deferred, not failed. It is checked at the #20 and #21 plan reviews: those hosts mount the shell with
+8. **SC-005**: deferred, not failed. It is checked at the legacy#20 and legacy#21 plan reviews: those hosts mount the shell with
    only their adapter and host interface, and make 0 changes to `contracts/shell-api.md`'s surface.
 9. **Out-of-map edits across the mission**: the tasks-notes table, confirmed against `git diff --name-only "$base"`.
    List any changed file that no WP owns and no row covers, as a finding.
@@ -445,7 +445,7 @@ recorded leg times.
       current values, and visual is held at 60.
 - [ ] The `ci.yml` diff against `$base` is only `timeout:` lines at the matrix indentation (T048 validation).
 - [ ] T049 runs green end to end:
-  - [ ] the #17 ancestor guard;
+  - [ ] the legacy#17 ancestor guard;
   - [ ] the frozen file diff, including `Cargo.toml`;
   - [ ] the baseline `--diff-filter=MDR` diff, and the added-files check;
   - [ ] the `CP-1 confirmed` entry, `sha256sum -c` and set equality (11 files);
@@ -470,12 +470,12 @@ recorded leg times.
   - Everything is labelled provisional, pending the `(landing)` fold.
   - No job `timeout-minutes`, job id, `needs`, `id: gate` command, matrix gate, image or `all.needs` changed.
 - **Frozen surface**: T049's sequence is green, and its output is in the hand-off. It covers SC-004 (0 changes to the
-  C-003 surface against the #17 merge) and SC-006 (mission-ui byte-unchanged; the gates and plants retained).
+  C-003 surface against the legacy#17 merge) and SC-006 (mission-ui byte-unchanged; the gates and plants retained).
 - **Docs**:
   - The package README documents `./shell` (entries, prerequisites, mounting, routes, refresh summary, connection
-    presentation, host obligations with the MUST and SHOULD wording) and keeps the #17 sections as written.
+    presentation, host obligations with the MUST and SHOULD wording) and keeps the legacy#17 sections as written.
   - The root README's layout, gates rows and timeout paragraph are updated.
-  - The CHANGELOG has the #18 entry.
+  - The CHANGELOG has the legacy#18 entry.
 - **Evidence**: the hand-off carries every PR-body input of T052. That includes the verbatim design-review section
   (SC-007), the supply-chain evidence (NFR-006), the rulings, the acceptance table with proofs, the no-exemption note
   and the SC-005 deferral.
@@ -516,7 +516,7 @@ recorded leg times.
 - **Docs**:
   - Spot-check five API names in the package README against `src/shell.ts`.
   - Confirm the `openExternalLink` MUST, MUST NOT and SHOULD wording matches `contracts/shell-api.md`.
-  - Confirm the #17 sections are byte-unchanged.
+  - Confirm the legacy#17 sections are byte-unchanged.
   - Confirm the banner copy matches the CP-1 outcome.
 - **Evidence**:
   - The acceptance table's "shown by" entries name real tests or plants.

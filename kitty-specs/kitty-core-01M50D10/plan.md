@@ -4,7 +4,7 @@
 **Input**: Mission specification from `kitty-specs/kitty-core-01M50D10/spec.md`; mission-ui issue 19 under epic 16, with the design notes on issues 19, 20 and 21 from the landing review.
 **Branch contract**:
 - Planning starts on `feat/kitty-core-19`, which is the planning base and the merge target of every work package.
-- `feat/kitty-core-19` contains `origin/main` with #17 merged (squash `39a51a6`). Every probe uses `origin/main`, because the local `main` ref is stale (R6-01).
+- `feat/kitty-core-19` contains `origin/main` with legacy#17 merged (squash `39a51a6`). Every probe uses `origin/main`, because the local `main` ref is stale (R6-01).
 - The mission PR goes from `feat/kitty-core-19` into `main`.
 - The coordination branch `kitty/mission-kitty-core-01M50D10` carries status and event logs only. It is never merged into `feat/kitty-core-19`, and lanes are based on `feat/kitty-core-19` (see "Branches and merge order").
 
@@ -32,7 +32,7 @@
 4. **Relay.**
    - **Reads.** They use a route table built from `routes.json` over a hyper `conn::http1` connection, and return status, content type and raw body bytes.
    - **The change stream.** kitty-core's own SSE frame reader turns it into raw changes, with one terminal outcome (refused or unavailable).
-   - **`forward()`.** A pass-through, so that #21's proxy enforces the same loopback and header rules.
+   - **`forward()`.** A pass-through, so that legacy#21's proxy enforces the same loopback and header rules.
 5. **Degraded signal.** One `CoreStatus` carries the state, the degraded reason, a launch `generation`, and whether the initial start is over. A total mapping to the port's five `ConnectionState` strings is tested against `port.ts`.
 
 **The stub** gains:
@@ -41,7 +41,7 @@
 - `--select` and `--select-fixture`;
 - the two upstream launch options. With these the real stub can be **supervised** by `Core`, which a test proves end to end.
 
-The port, the workspace members, the CI jobs and the four #17 fixture files do not change (SC-004, amended by A-01).
+The port, the workspace members, the CI jobs and the four legacy#17 fixture files do not change (SC-004, amended by A-01).
 
 ## Technical Context
 
@@ -71,7 +71,7 @@ The port, the workspace members, the CI jobs and the four #17 fixture files do n
 - **`crates/kitty-stub/tests/supervised.rs`.** It supervises the real `kitty-stub` binary through `Core`.
 - **`node --test` under `Gate: contract`.** This covers the bundle generator.
 
-**Target Platform**: CI is ubuntu-24.04, Linux only. Development is on macOS and Linux. Every libc use is behind `cfg(unix)`, and every `prctl` use behind `cfg(target_os = "linux")`. Windows and macOS behaviour is the business of #20's multi-OS matrix (Job Objects and launchd notes in research R-06 and R-11).
+**Target Platform**: CI is ubuntu-24.04, Linux only. Development is on macOS and Linux. Every libc use is behind `cfg(unix)`, and every `prctl` use behind `cfg(target_os = "linux")`. Windows and macOS behaviour is the business of legacy#20's multi-OS matrix (Job Objects and launchd notes in research R-06 and R-11).
 
 **Project Type**: a pnpm and Cargo monorepo. The work lives in `crates/kitty-core` and `crates/kitty-stub`, plus one generator change under `scripts/contract/`.
 
@@ -81,7 +81,7 @@ The port, the workspace members, the CI jobs and the four #17 fixture files do n
   - kitty-core's tests take 60 s or less in total;
   - no single real-time wait in a test exceeds 1 s;
   - the `Gate: rust` job stays at 8 minutes or less (a hard limit);
-  - the rust proof leg follows the #17 formula.
+  - the rust proof leg follows the legacy#17 formula.
 
 **Constraints**:
 - **Frozen.** SC-004 and C-002 (as amended by A-01).
@@ -117,7 +117,7 @@ The port, the workspace members, the CI jobs and the four #17 fixture files do n
 | Screens: no I/O; data via properties | PASS | No change under `packages/*` (C-001). The IC-10 probe diffs `packages/`. |
 | Hosts: I/O only in `apps/*` and `crates/*` | PASS | All I/O is in `crates/kitty-core` and `crates/kitty-stub`. The Node generator runs at development time and in a gate, like the existing contract scripts. |
 | Hosts read spec-kitty only through published contracts | PASS | The route table and the pinned digest come from the vendored pin (C-005). |
-| Host servers bind 127.0.0.1; own Host and Origin checks | PASS | kitty-core addresses only `127.0.0.1:<port>`. It sends `Host: 127.0.0.1:<port>` and no `Origin` or forwarding headers, and `forward()` enforces the same for #21. The stub and the fake bind `127.0.0.1` only. |
+| Host servers bind 127.0.0.1; own Host and Origin checks | PASS | kitty-core addresses only `127.0.0.1:<port>`. It sends `Host: 127.0.0.1:<port>` and no `Origin` or forwarding headers, and `forward()` enforces the same for legacy#21. The stub and the fake bind `127.0.0.1` only. |
 | Never ask the service to loosen its protections | PASS | Only the two upstream launch arguments are passed (FR-017, as amended by A-06). |
 | Least privilege for the launched service (R3-02, R3-03) | PASS | `env_clear()` plus an allowlist of `PATH`, `HOME`, `LANG`, `LC_*` and `TMPDIR`. `stdin` is null, and the working directory is the canonical project root. A test reads the environment the fake recorded. |
 | Quality gates: `cargo fmt --check`, clippy `-D warnings`, `cargo test` | PASS | The `Gate: rust` command is unchanged. |
@@ -240,7 +240,7 @@ kitty-specs/kitty-core-01M50D10/
 ├── data-model.md
 ├── quickstart.md
 ├── contracts/
-│ ├── kitty-core-api.md # public Rust surface (SC-005), supervised stand-in route for #20/#21
+│ ├── kitty-core-api.md # public Rust surface (SC-005), supervised stand-in route for legacy#20/#21
 │ ├── bundled-document.md # the generated bundle and the canonical digest form
 │ └── stub-http-delta.md # the stub's new route and options
 ├── decisions/ # 16 decisions: 5 specify rulings, 4 plan forks, 4 round-1 operator rulings, 3 round-2 coordinator decisions (all resolved)
@@ -340,13 +340,13 @@ README.md, CHANGELOG.md # IC-10
   - `gates/plants/contract/plant.json`.
 - **Sequencing/depends-on**: none.
 - **Risks**:
-  - The four #17 files stay byte-identical.
-  - **The bundle has its own try/catch (FS-02).** `generateJsonSources` builds the three #17 files exactly as today. `checkBundleFresh` calls `generateBundleSource` in a separate try/catch, so a dereference failure (a missing or circular file) gives exactly **one** bundle-specific problem, `the bundled contract document could not be regenerated: <reason>` with token `stale generated file`, and never masks the other three files' checks.
+  - The four legacy#17 files stay byte-identical.
+  - **The bundle has its own try/catch (FS-02).** `generateJsonSources` builds the three legacy#17 files exactly as today. `checkBundleFresh` calls `generateBundleSource` in a separate try/catch, so a dereference failure (a missing or circular file) gives exactly **one** bundle-specific problem, `the bundled contract document could not be regenerated: <reason>` with token `stale generated file`, and never masks the other three files' checks.
   - **Contract tests that change (FS-02).** The schemas `$ref` their example files (for example `schemas/StreamRefusal.yaml` → `examples/StreamRefusal.negative.yaml`), so the bundle inlines examples, and any edit to a vendored schema, path or example now also makes the bundle stale.
     - `check.test.mjs` "C1: a deleted vendored file gives file set" (deletes `StreamRefusal.negative.yaml`) gains the bundle problem in its exact token list.
     - "JSON staleness: a changed vendored example leaves examples.json stale" (edits the same file) gains the bundle-stale problem; its `messagesOf(r)[1]` index is re-pointed.
     - The filter-based tests (the shrinking-floor guard, the anchor-file guard and the three-case JSON staleness loop, which edits only the generated JSON) keep their assertions. The WP confirms this by running `pnpm test:contract` and lists every changed expectation in the WP.
-    - NFR-008 ("every #17 test passes unchanged") covers the **stub** tests only; contract-script tests may change, each one listed.
+    - NFR-008 ("every legacy#17 test passes unchanged") covers the **stub** tests only; contract-script tests may change, each one listed.
   - `scripts/hygiene/gitattributes.test.mjs` is **not** changed (R5-14, R6-06), so the bundle's LF and `linguist-generated` attribute is untested. Extending that test would extend `Gate: hygiene`, which would need a hygiene plant and a hygiene leg timeout change for a one-line attribute. A diff of the `.gitattributes` line is a reviewer check instead.
   - `Gate: contract`'s job cap is 5 minutes (`ci.yml`). The gate step is 113 s today, and the bundle adds about 1 s of dereferencing.
 
@@ -374,7 +374,7 @@ README.md, CHANGELOG.md # IC-10
 
 ### IC-04 — Contract client, read relay and `forward()`
 
-- **Purpose**: relay the nine reads byte for byte, and give #21 a pass-through that enforces the same rules.
+- **Purpose**: relay the nine reads byte for byte, and give legacy#21 a pass-through that enforces the same rules.
 - **Relevant requirements**: FR-001 to FR-006, NFR-004, NFR-005, NFR-007, SC-001.
 - **Affected surfaces**:
   - `src/{routes,endpoint,client,forward}.rs`;
@@ -393,7 +393,7 @@ README.md, CHANGELOG.md # IC-10
   - **Limits.**
     - `read_timeout` is a **total** deadline (connect, headers and body) (R3-08).
     - A body of 16 MiB + 1 byte is `BodyTooLarge`, with nothing partial.
-    - **`forward()` (FS-08).** Its deadline (`read_timeout`) covers connecting and the response headers only. The body belongs to the caller, with no cap and no deadline from kitty-core, because #21 streams it through. Test: a forwarded event stream outlives `read_timeout` (1 s in tests) by at least 500 ms and still delivers its frames.
+    - **`forward()` (FS-08).** Its deadline (`read_timeout`) covers connecting and the response headers only. The body belongs to the caller, with no cap and no deadline from kitty-core, because legacy#21 streams it through. Test: a forwarded event stream outlives `read_timeout` (1 s in tests) by at least 500 ms and still delivers its frames.
   - **Plant anchors.** The rust plants' anchors in `lib.rs` must survive. The reviewer checks both with `grep -c`.
   - **Terminology.** The terminology gate scans every `.rs` file in `crates/*/src` and `crates/*/tests` for the banned whole word.
 
@@ -421,7 +421,7 @@ README.md, CHANGELOG.md # IC-10
     - Over the cap, it is `Unavailable(BodyTooLarge { limit })` with no body.
     - Past the deadline, it is `Unavailable(Timeout)`.
     - Tests: a 409 whose body never ends, and a 409 whose body is 16 MiB + 1.
-    - **Note for #20 and #21.** A declared refusal with a huge or endless body arrives as `Unavailable`, not `Refused`.
+    - **Note for legacy#20 and legacy#21.** A declared refusal with a huge or endless body arrives as `Unavailable`, not `Refused`.
   - **The 404 refusal (R1-01, A-08).** The in-process stub is built with `from_values(...)` with one in-memory `Problem` example (status 404) added to the examples value, plus `with_selections(streamEvents → that example)`. The raw-TCP 404 is a second case. The five `StreamRefusal` examples are selected with `with_selections`.
   - **Idle (R5-09).** A heartbeat every 100 ms keeps a stream with a 300 ms idle limit alive for 600 ms. A stall then ends it as `Idle`.
   - **NFR-003 method (R5-15).**
@@ -459,7 +459,7 @@ README.md, CHANGELOG.md # IC-10
   - PATH entries that are not absolute (including empty ones) are skipped.
   - Symlinks are followed (documented). The resolved target must be a regular file with an execute bit (Unix).
   - Each rule, and each skip, has a test built on an `EnvSnapshot` and temp directories.
-  - A macOS GUI app launched from launchd gets a minimal PATH. That note is for #20, which should prefer the configured path.
+  - A macOS GUI app launched from launchd gets a minimal PATH. That note is for legacy#20, which should prefer the configured path.
 
 ### IC-08 — Supervision
 
@@ -496,12 +496,12 @@ README.md, CHANGELOG.md # IC-10
     - **Linux check.** Before `Ready`, the supervisor checks that the inode of the socket listening on `127.0.0.1:<port>` (from `/proc/net/tcp`) is among the socket fds of a member of the child's process group (`/proc/<pid>/fd/*` → `socket:[inode]`, for each pid whose `/proc/<pid>/stat` names the group). It uses `std` only.
     - **A mismatch is treated as a busy-port attempt (FS2-02).** The group is stopped, and the start retries with attempt + 1 on an untried port. It takes no crash-window slot and no backoff. Three attempts used up are a start failure, as for a busy port.
     - **Test.** In the `alive-no-bind` fake mode, the fake stays alive and never binds. The `PortPicker` is scripted with 3 ports and a squatter answers at once on each with the pinned document, with the 2 s start budget. The test asserts 3 distinct ports, the cause "listening socket not owned by the service" and no `Ready` during the first start; the second start reaches `Ready` at generation 4 (see WP08 T045.5). It is gated on `cfg(target_os = "linux")` (FS2-01, A4, B2).
-    - **Note for #22.** A service that calls `setsid` or `setpgid` itself leaves the group, so it would always fail this check.
-    - **Elsewhere.** No check exists, which is a documented limit: another local process, even another project's service, could answer on the chosen port. "The service identifies its project root and pid" goes on #22's notes.
+    - **Note for legacy#22.** A service that calls `setsid` or `setpgid` itself leaves the group, so it would always fail this check.
+    - **Elsewhere.** No check exists, which is a documented limit: another local process, even another project's service, could answer on the chosen port. "The service identifies its project root and pid" goes on legacy#22's notes.
   - **Ports (R2-17).** The picker never returns a port already tried in the same start.
   - **Launch (A-06, R3-01, R3-02, R3-03).**
     - The argv is exactly the two `=` strings. The project root is canonicalised (`std::fs::canonicalize`), or the start is refused as `cannot-execute`.
-    - `env_clear()` plus the allowlist `PATH`, `HOME`, `LANG`, `LC_*` and `TMPDIR`, plus the platform defaults behind `cfg` (`SystemRoot` on Windows), plus `CoreConfig.env_passthrough: Vec<OsString>`, which is empty by default (FS-11). A note for #22: the real service may need, for example, `JAVA_HOME`, which a host would add there.
+    - `env_clear()` plus the allowlist `PATH`, `HOME`, `LANG`, `LC_*` and `TMPDIR`, plus the platform defaults behind `cfg` (`SystemRoot` on Windows), plus `CoreConfig.env_passthrough: Vec<OsString>`, which is empty by default (FS-11). A note for legacy#22: the real service may need, for example, `JAVA_HOME`, which a host would add there.
     - `stdin(Stdio::null())`, and `current_dir(<canonical root>)`.
     - The fake records its argv and environment, and the test asserts both.
   - **Process group (decision `01M50M42PBSJ806A432AP7M13S`).**
@@ -516,7 +516,7 @@ README.md, CHANGELOG.md # IC-10
     - **Residual risk.** If the group is empty and the pid has been reused in the microseconds between the reap and the call by a new process that is itself a group leader, the signal would hit it. That needs pid wrap-around inside that window. It is recorded, not mitigated.
     - **Probing.** `stop()` can probe with `kill(-pgid, 0)`: `ESRCH` means the group is gone.
     - **Test.** The leader exits while its grandchild lives on; after the post-reap SIGKILL, the grandchild is gone within 1 s.
-  - **PDEATHSIG is SIGKILL (R4-05).** A dying host cannot run a grace period. It reaches only the direct child; a grandchild relies on the service handling its own group, which goes on #22's asks ("exit on parent death"). Windows Job Objects are named for #20.
+  - **PDEATHSIG is SIGKILL (R4-05).** A dying host cannot run a grace period. It reaches only the direct child; a grandchild relies on the service handling its own group, which goes on legacy#22's asks ("exit on parent death"). Windows Job Objects are named for legacy#20.
   - **Host exit (R5-05, R4-06; moved to IC-09 by analyze finding A1).** The `host` mode needs `kitty_core::Core`, which IC-09 builds, so the mode and its test (`tests/host_exit.rs`) belong to IC-09. IC-08's binary has **no** `host` arm, so it compiles at every IC-08 commit. IC-09 adds the arm as a recorded out-of-map edit.
     - In `host` mode the fake runs `kitty_core::Core` on its own runtime, with its own project root (a sub-directory of the test's temp dir), supervising a fake in `ready` mode. That supervised service (the host's direct child) writes its own pid to a file (FS-15). The host exits through `std::process::exit` without `stop()`.
     - The test asserts that the supervised service, by the pid it wrote, is gone within 1 s.
@@ -526,7 +526,7 @@ README.md, CHANGELOG.md # IC-10
     - Pipes are drained continuously.
     - The **most recent child's** output is kept after it exits.
     - The `Crashing` detail carries the cause of the last start failure: "start budget spent on 503s", "listening socket not owned by the service", or the exit status or signal (FS2-03).
-    - A macOS-quarantined binary killed by the OS shows as a signal exit, so 5 of them give `crashing`. That note goes to #20.
+    - A macOS-quarantined binary killed by the OS shows as a signal exit, so 5 of them give `crashing`. That note goes to legacy#20.
   - **Fake behaviour per launch (R5-04, R2-15).**
     - The scenario file has `launches: [mode, ...]`. The fake picks the entry at its launch index, kept in `<root>/kitty-fake-service.count`. Read, increment and write is safe because the supervisor never runs two children at once.
     - `crashAfterMs` counts from the first `openapi.yaml` GET served.
@@ -534,7 +534,7 @@ README.md, CHANGELOG.md # IC-10
   - **Unit tests (R5-09, R5-10, fix round 2).**
     - Default values: `Timings::default()` equals the production column of the table below, and `RestartPolicy::default()` equals 0.5, 1, 2, 4 s, give-up at the 5th crash in 300 s, and a reset after 60 s.
     - The output ring: after 100 KiB written in uneven chunks, it holds exactly the newest 64 KiB.
-  - **No liveness probe (R4-09).** A service that hangs while its process stays alive stays `Ready` in #19. A liveness probe goes on #22's notes.
+  - **No liveness probe (R4-09).** A service that hangs while its process stays alive stays `Ready` in legacy#19. A liveness probe goes on legacy#22's notes.
   - **Test `Timings` (R1-08, R2-11, R2-15).**
 
     | Field | Production | Tests |
@@ -565,7 +565,7 @@ README.md, CHANGELOG.md # IC-10
     - The `Subscription` is pre-subscribed. `Core::subscribe()` returns the current status and a receiver atomically, under the lock that publishes.
     - The initial status is `Starting`, generation 1, degraded `None`, `left_initial_start = false` (generation 0 is reserved for `loopback()`, FS-12).
     - A `SendError` (no receivers) is ignored.
-  - **Generation (R3-07).** `generation` increments on every launch. A `ServiceEndpoint` carries it and is valid only until the next transition. `ready_endpoint()` returns it, and #21's proxy re-reads it on every transition.
+  - **Generation (R3-07).** `generation` increments on every launch. A `ServiceEndpoint` carries it and is valid only until the next transition. `ready_endpoint()` returns it, and legacy#21's proxy re-reads it on every transition.
   - **Drop (A-05).** As in "Architecture". The test drops the last handle and asserts the process group is gone within 1 s.
   - **Panic check (R5-03).**
     - `tests/common` installs a panic hook that counts panics (chained to the default hook). Every scenario asserts the count is 0.
@@ -586,11 +586,11 @@ README.md, CHANGELOG.md # IC-10
 - **Risks**:
   - **SC-004 probe (R1-07).**
     - `git diff --exit-code "$base" -- packages/`;
-    - the four #17 fixture files;
+    - the four legacy#17 fixture files;
     - `Cargo.toml` `members`;
     - the job list and `matrix.gate` list in `ci.yml`.
 
-    Here `base="$(git merge-base HEAD origin/main)"`, after `git fetch origin main` (FS-16), which contains #17 (`39a51a6`). It must not be the local `main`: in this checkout local `main` is stale at `9c9d83c`, where the merge-base predates #17 (R6-01). The reviewer repeats the probe.
+    Here `base="$(git merge-base HEAD origin/main)"`, after `git fetch origin main` (FS-16), which contains legacy#17 (`39a51a6`). It must not be the local `main`: in this checkout local `main` is stale at `9c9d83c`, where the merge-base predates legacy#17 (R6-01). The reviewer repeats the probe.
   - **Timings (R5-07).** The WP sums kitty-core's `finished in` lines from the CI log of `Gate: rust` and records the total, which must be 60 s or less.
   - **Determinism (R5-08).** The process-level supervision scenarios are run 10 times locally, with the state sequences and sleeper logs recorded. The reviewer repeats one run.
   - **Timeouts (R5-11, R6-05).** Both are re-derived from the PR's first CI run:
@@ -642,7 +642,7 @@ No gate, job or matrix entry is added or removed.
 
 **Proof-leg timeouts.** The formula is (1 + plants) × the measured gate time + 2 minutes (decision `01M50HVPJ9CDBB7405T9K0645R`; A-04).
 
-| Leg | Measured today (run 38794142800) | Plants | Planned timeout |
+| Leg | Measured today (run <private run C>) | Plants | Planned timeout |
 |---|---|---|---|
 | `contract` | gate step 113 s | 8 → 9 | 19 → `max(21, 10 × T + 2)` from the PR's first CI run |
 | `rust` | gate step 34 s (proof leg 35 s) | 3 → 3 | `4 × T + 2` from the PR's first CI run. It stays 5 while T ≤ 45 s, and is about 6 if T is about 60 s |
@@ -663,9 +663,9 @@ All are resolved, and `decision verify` is clean.
 | `01M50M42PBSJ806A432AP7M13S` | process group (R2-08) | `setpgid(0,0)`, signals to `-pgid`, a forking-fake test |
 | `01M50M453N70QGMXHK8AJX1E1H` | rust budget (R6-02, R1-05) | NFR-001 and SC-006 amended: the formula for the proof leg, and the 8-minute job stays hard |
 | `01M525WMWERXEBRY05X78Q6P3F` | 503 while starting (FS-05; coordinator) | not yet ready; a budget spent on 503s is a start failure (A-10) |
-| `01M525WQ8AFYF4PZAF4ACKSBXJ` | socket ownership (FS-06; coordinator) | deterministic squatter; Linux inode check before `Ready`; a documented limit elsewhere; a #22 note |
+| `01M525WQ8AFYF4PZAF4ACKSBXJ` | socket ownership (FS-06; coordinator) | deterministic squatter; Linux inode check before `Ready`; a documented limit elsewhere; a legacy#22 note |
 | `01M525WSMXB8VDB63XNDMTG80A` | stub fixtures default (FS-10; coordinator) | `<project-root>/.kitty-stub/fixtures`, else the compiled-in `contracts/fixtures` |
-| `01M50M47K1PNKP9KHCGGDBQZ0A` | supervised stand-in (R4-01) | upstream options on the stub, a fixtures default, a supervised test through `Core`, documented for #20 and #21 |
+| `01M50M47K1PNKP9KHCGGDBQZ0A` | supervised stand-in (R4-01) | upstream options on the stub, a fixtures default, a supervised test through `Core`, documented for legacy#20 and legacy#21 |
 
 ## Supply chain (DIRECTIVE_051)
 
@@ -701,7 +701,7 @@ The 14 new lock entries are unchanged by this round. There are no others. Detail
 - **The decision ledger.** `decisions/index.json` and the `DM-*.md` files are written by the CLI to the **primary** checkout (`feat/kitty-core-19`), by design (spec-kitty `decisions/service.py`, `_ledger_dir` → `PRIMARY_METADATA`). The coordination branch still holds a stale copy of the five specify decisions from mission creation, which no tool reads.
 - **Divergence check.** `spec-kitty doctor decisions --mission kitty-core-01M50D10` reports `clean`: 16 decision ids appear in both the event log and the primary index. Nobody hand-edits either side.
 - **Uncommitted events.** The coordination worktree's `status.events.jsonl` has uncommitted event lines appended by the CLI. Committing them is left to the spec-kitty tooling and the orchestrator, not to plan edits (R6-08).
-- **Merge order with #18 (R6-07).** Whichever of #18 and #19 is green first merges first. The other then:
+- **Merge order with legacy#18 (R6-07).** Whichever of legacy#18 and legacy#19 is green first merges first. The other then:
   - merges `main`;
   - re-runs its SC-004 probe and its timeout derivation;
   - resolves `CHANGELOG.md` and `README.md`.

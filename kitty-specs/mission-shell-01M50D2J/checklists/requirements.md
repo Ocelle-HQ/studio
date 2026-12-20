@@ -25,7 +25,7 @@
 - [x] All acceptance scenarios are defined
 - [x] Edge cases are identified
 - [x] Scope is clearly bounded (C-008, Intent Summary)
-- [x] Dependencies and assumptions identified (#17 port additions, Assumptions)
+- [x] Dependencies and assumptions identified (legacy#17 port additions, Assumptions)
 
 ## Mission Readiness
 
@@ -37,4 +37,4 @@
 ## Notes
 
 - The operator rulings were applied to User Story 5, User Story 6, FR-012, FR-015, FR-016, the new FR-018, NFR-005, C-005 and the new SC-007.
-- Plan review applies the SC-004 check carried from #17 (C-003). It also requires the #17 port additions (`connecting`, `resync`) to be merged.
+- Plan review applies the SC-004 check carried from legacy#17 (C-003). It also requires the legacy#17 port additions (`connecting`, `resync`) to be merged.

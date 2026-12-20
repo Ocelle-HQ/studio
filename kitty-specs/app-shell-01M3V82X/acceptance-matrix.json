@@ -148,7 +148,7 @@
       "criterion_id": "FR-015",
       "description": "Verify FR-015 is satisfied",
       "proof_type": "manual_review",
-      "evidence": "kitty-specs/app-shell-01M3V82X/research.md D-08 gap-to-issue table (spec-kitty/spec-kitty-design#450, #492-#504); stylelint shell override header cites #492-#497",
+      "evidence": "kitty-specs/app-shell-01M3V82X/research.md D-08 gap-to-issue table (spec-kitty/spec-kitty-design#450, spec-kitty-design#492-spec-kitty-design#504); stylelint shell override header cites spec-kitty-design#492-spec-kitty-design#497",
       "pass_fail": "pass",
       "verified_by": "claude",
       "verified_at": "2026-10-01T14:57:47.679174+00:00",

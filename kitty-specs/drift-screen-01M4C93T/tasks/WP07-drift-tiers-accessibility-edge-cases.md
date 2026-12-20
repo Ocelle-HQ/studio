@@ -91,7 +91,7 @@ Tests and stories for DR-27, DR-28, DR-29: side by side, list above detail with 
 
 **Steps and details**:
 
-DR-26: skip target, header Rescan, list, detail Mission link, Copy; stops tagged per #4 rules. Focus-loss rule tests: selected finding removed by a new report, rescan, error and return. Each with a negative control.
+DR-26: skip target, header Rescan, list, detail Mission link, Copy; stops tagged per legacy#4 rules. Focus-loss rule tests: selected finding removed by a new report, rescan, error and return. Each with a negative control.
 
 **Validation**: the exit checks below that cover this subtask, with the red-first evidence in the hand-off.
 

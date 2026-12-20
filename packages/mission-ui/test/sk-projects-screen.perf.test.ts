@@ -12,7 +12,7 @@ import { shellFrame } from '../src/story-support/shell-frame.js';
 
 const BUDGET_MS = 200;
 const SAMPLES = 5;
-/** The median of the samples, so one scheduling hiccup on a loaded machine is not the verdict (the #5 precedent). */
+/** The median of the samples, so one scheduling hiccup on a loaded machine is not the verdict (the Work Package screen mission precedent). */
 const median = (values: number[]): number => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] as number;
 
 afterEach(() => {

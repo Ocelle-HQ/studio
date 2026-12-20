@@ -6,37 +6,37 @@ Running log for mission `drift-screen-01M4C93T` (the mission). Newest last.
 
 - Q1 to Q10 and the five confirmations: all as recommended (see `operator-questions.md`, `spec.md` Clarifications).
 - The V2 prototype pages are current.
-- The contract is re-vendored once, first, by #9 Projects after merges; no stacked branches; #10 starts implementation from `main` after the re-vendor.
+- The contract is re-vendored once, first, by legacy#9 Projects after merges; no stacked branches; legacy#10 starts implementation from `main` after the re-vendor.
 - Exceptions E-35..E-39 for this mission. Retry target `drift-report`. `sk-open-mission` carries `{ missionId, slug }`.
 
 ## Plan phase (2026-10-08)
 
 Decisions D-01 to D-16 are in `research.md`; spikes S1 to S6 precede CP-1. The adversarial squad ran in-session (the dispatch forbade sub-agents), so the three lens groups were applied one after another by one agent: independence is weaker than the protocol assumes. 15 findings, 14 confirmed, 1 refuted (PLAN-GOV-002: `check-prerequisites` is valid without `setup-plan`); fix round 1 applied all 14; a fresh sweep found 2 more (PLAN-FRESH-001 sev 3, -002 sev 1), fixed in round 2; verification resolved all 16. No fork reached HALT. Pending for CP-1: E-35..E-39 (E-36..E-38 may be dropped by S1), the E-18 scope extension to this element's `panel-parts.ts`, DD-1..DD-21.
 
-## Operator: start now, stacked on #9's re-vendor (2026-10-09)
+## Operator: start now, stacked on legacy#9's re-vendor (2026-10-09)
 
-- **Operator ruling: start #10 now, stacked on #9's contract re-vendor**, instead of waiting for #9 to land on `main` (plan Build base 2).
-  - #9's re-vendor commit (spec-kitty `805e122df79e862571839715d023920904891851`, `provenance: main`, which already holds every Drift path, schema and example) is cherry-picked onto `feat/drift-screen-10` as d961b4d (`-x`, from #9's 521573e).
-  - #10 still does not re-vendor.
-  - WP01's stop-check reads "the re-vendor commit from `main`" as this commit until #9 lands.
-- **Landing order:** #10's PR lands after #9's. When #9 has merged, `main` is merged into #10. The vendored files are identical, and the registry/overlay entries are append-only, so whoever lands second re-reads them and resolves.
+- **Operator ruling: start legacy#10 now, stacked on legacy#9's contract re-vendor**, instead of waiting for legacy#9 to land on `main` (plan Build base 2).
+  - legacy#9's re-vendor commit (spec-kitty `805e122df79e862571839715d023920904891851`, `provenance: main`, which already holds every Drift path, schema and example) is cherry-picked onto `feat/drift-screen-10` as d961b4d (`-x`, from legacy#9's 521573e).
+  - legacy#10 still does not re-vendor.
+  - WP01's stop-check reads "the re-vendor commit from `main`" as this commit until legacy#9 lands.
+- **Landing order:** legacy#10's PR lands after legacy#9's. When legacy#9 has merged, `main` is merged into legacy#10. The vendored files are identical, and the registry/overlay entries are append-only, so whoever lands second re-reads them and resolves.
 
 ## WP01 approved (2026-10-10)
 
-- **Contract wiring:** stacked on d961b4d with no re-vendor. 17 registry fixtures were appended after #9's entries (89 in all: valid 73, host 4, relaxed 12). The relaxation `drift-vocabulary-open` leaves `sourceCode` closed.
+- **Contract wiring:** stacked on d961b4d with no re-vendor. 17 registry fixtures were appended after legacy#9's entries (89 in all: valid 73, host 4, relaxed 12). The relaxation `drift-vocabulary-open` leaves `sourceCode` closed.
 - **Scoped, foreign and unlisted overlays:** they are kind `valid`, which is correct. They carry no host-only fields and validate against the strict schema.
 - **The 1000-finding bulk report:** it stays out of the registry because of its size, following the 500-Mission bulk page precedent. IC-02's `fixtures.ts` exposes it through `makeDriftReport`.
 - **Gate baseline under load:** `pnpm test` and gate-proof's visual leg failed only on stability and focus timeouts at load averages of 19 to 48 from other missions. Everything else was green. The confirmation runs are serialized on a quiet machine.
 
 ## WP02 review (2026-10-10)
 
-- **Orchestrator (contract wording, single remedy):** `contracts/defaults.md` now names `DRIFT_NOT_FOUND_HEADING`, `DRIFT_NOT_FOUND_BODY` and `DRIFT_LOADING_LABEL`. The unprefixed names already exist (#5's `wp-copy.ts`, `lifecycle.ts`), so `export *` would be ambiguous. IC-03b and IC-04 import the prefixed names.
+- **Orchestrator (contract wording, single remedy):** `contracts/defaults.md` now names `DRIFT_NOT_FOUND_HEADING`, `DRIFT_NOT_FOUND_BODY` and `DRIFT_LOADING_LABEL`. The unprefixed names already exist (legacy#5's `wp-copy.ts`, `lifecycle.ts`), so `export *` would be ambiguous. IC-03b and IC-04 import the prefixed names.
 - **The finding title is `summary`** (FR-010, DR-10). The WP text "explanation fallback to summary" is stale.
 - **For CP-1:** the head badge reads the severity word ("error") where the prototype reads "disagreement".
-- **Landing conflict with #9:** both edit the retry union. Affected files: `logic/wp-retry.ts` (the union line and the `retryDetail` signature), `sk-work-package-screen.ts` (the `retryLoad`/`retryPayload` signatures), `wp-retry-union.test.ts` (the case arms), and the `logic`/`defaults` index files (appends). There is no semantic clash. #10 lands after #9 (stacked), so on its merge of `main` it adopts #9's shape:
+- **Landing conflict with legacy#9:** both edit the retry union. Affected files: `logic/wp-retry.ts` (the union line and the `retryDetail` signature), `sk-work-package-screen.ts` (the `retryLoad`/`retryPayload` signatures), `wp-retry-union.test.ts` (the case arms), and the `logic`/`defaults` index files (appends). There is no semantic clash. legacy#10 lands after legacy#9 (stacked), so on its merge of `main` it adopts legacy#9's shape:
   - union `WorkPackageRetryMember | ProjectRetryDetail | ProjectsRetryDetail | FoldersRetryDetail | DriftRetryDetail`;
-  - `WorkPackageScreenRetryDetail` is dropped in favour of #9's `WorkPackageRetryMember`;
-  - the screen keeps #9's `WorkPackageRetryTarget`;
+  - `WorkPackageScreenRetryDetail` is dropped in favour of legacy#9's `WorkPackageRetryMember`;
+  - the screen keeps legacy#9's `WorkPackageRetryTarget`;
   - both sets of case arms stay;
   - then re-run typecheck, the union test and `manifest:check`.
 
@@ -64,7 +64,7 @@ Operator rulings on the WP03 evidence packet (spikes S1 to S6). The exact values
 - **E-37 reused** for the grants above.
 - **E-38 re-scoped (F-1 option a):** the host owns the copy (Q5 stands). The field is our own `code` plus `sk-button`, and the command wraps (`overflow-wrap: anywhere`). The Copy button stays a library pill. The library gap (no request-only copy field) is filed at wrap-up.
 - **E-39, F-4 recommended:** the slug in rows and the header takes `overflow-wrap: anywhere`, not an ellipsis.
-- **E-18 extended** to `panel-parts.ts` (same sunset, #516).
+- **E-18 extended** to `panel-parts.ts` (same sunset, spec-kitty-design#516).
 
 **Thresholds (S2):** two panes from 800 px up (DR-27 keeps two panes at 1100); one column below a container width of 800. The first table scroller appears at a cell width of 744.
 
@@ -75,7 +75,7 @@ Operator rulings on the WP03 evidence packet (spikes S1 to S6). The exact values
 - **F-8:** the head badge reads the severity word (`error`), not "disagreement".
 - **Register:** DD-1 to DD-21 confirmed, plus DD-22 and DD-23. N-1 to N-9 are closed by the grants and rulings above. N-11 needs no action. N-12 is pre-existing shell drift.
 - **Spec amendments:** A-2, A-3, A-4, A-6 and A-7 as written in the packet. A-5 does not arise (F-1 option a).
-- **Not measured:** WebKit and the Desktop webview (S5 untested there, an accepted risk as on #7); G-6's height after the 1.3 line-height; the prototype Facts geometry.
+- **Not measured:** WebKit and the Desktop webview (S5 untested there, an accepted risk as on legacy#7); G-6's height after the 1.3 line-height; the prototype Facts geometry.
 
 ## CP-1 addendum at the WP04 review (2026-10-10)
 
@@ -84,7 +84,7 @@ Orchestrator, applying the operator's standing prototype-fidelity preference (na
 - **E-37 additions in `resolution-parts.ts`:** the copy result `color: var(--sk-fg-muted)`; the command text `color: var(--sk-fg-body)`; `min-block-size: 1.5em`, pinned, so the copy result does not shift the layout.
 - **E-37 addition in `header-parts.ts`:** the Rescan text `color: var(--sk-fg-body)`. The prototype is 214; the library secondary is 255. Its background and border are measured in WP05 and reported, not widened.
 - **The four ESLint `class=` rows** (`sk-data-table` in table-parts, `sk-facts` in detail-parts, `sk-empty-state` and `sk-progress` in state-parts) are recorded under F-2 and the E-17 precedent. They are needed by the library families CP-1 adopted.
-- **`::part` selectors are pinned per file**, following #5's `wp-part-selectors.test.ts`, so the later `sk-button::part(button)` and `sk-pill-tag::part(tag)` rules stay guarded.
+- **`::part` selectors are pinned per file**, following legacy#5's `wp-part-selectors.test.ts`, so the later `sk-button::part(button)` and `sk-pill-tag::part(tag)` rules stay guarded.
 - **Not granted:** `text-wrap` (optional; refused everywhere today).
 
 ## Rulings at WP06: scoped button rules and part-file copy (2026-10-10)
@@ -139,7 +139,7 @@ Each item is a named out-of-map edit WP07 may make; each is red-first.
   - the 200% test passes the unbreakable slug;
   - the forced-colours scroll-box check asserts the box, with a ring control;
   - the perf control proves the 200 ms assertion can trip.
-- **Lesson from #9's public CI (2026-10-10):** pixel literals that depend on a monospace glyph width fail on runners with a different fallback font (the prototype never loads JetBrains Mono). WP08 and the final review make every measured literal font-independent: heights from the computed line height and padding, and widths only where the font is bundled (Inter, Falling Sky), or as relations.
+- **Lesson from legacy#9's public CI (2026-10-10):** pixel literals that depend on a monospace glyph width fail on runners with a different fallback font (the prototype never loads JetBrains Mono). WP08 and the final review make every measured literal font-independent: heights from the computed line height and padding, and widths only where the font is bundled (Inter, Falling Sky), or as relations.
 
 ## G-9 ruling at WP08 (2026-10-10)
 
@@ -158,11 +158,11 @@ The operator reviewed the 38 Drift stories: "the rest looks good". There is one 
 
 - **CONTRACT-002, scoped scan: stay silent.** When the screen is scoped to one Mission and a report arrives that holds another Mission's finding, nothing is announced, as FR-009 and FR-026 say. This needs a paired test.
 - **A11Y-004, the busy state.** The root is `aria-busy` only during the first load. During a rescan, the busy state sits on the Rescan control, and "Rescanning" is announced once in the polite region (the copy lives in `defaults/`). This also covers A11Y-003, because the busy state is now perceivable.
-- **BOUNDARY-002, retry types: follow #7.**
+- **BOUNDARY-002, retry types: follow legacy#7.**
   - `RetryLoadDetail` stays exact, so the Work Package screen's public `SkRetryLoadDetail` is not widened.
-  - Drift's retry detail joins the separate `RetryLoadEventDetail` union only, mirroring #7's `SkArtifactRetryLoadDetail`.
+  - Drift's retry detail joins the separate `RetryLoadEventDetail` union only, mirroring legacy#7's `SkArtifactRetryLoadDetail`.
   - The surface-freeze test pins both unions.
-- **BOUNDARY-005, grant sunsets: file the issues and cite them.** The orchestrator files the design-library gaps on spec-kitty/spec-kitty-design, as on #7 and #9. Each grant comment then cites its issue.
+- **BOUNDARY-005, grant sunsets: file the issues and cite them.** The orchestrator files the design-library gaps on spec-kitty/spec-kitty-design, as on legacy#7 and legacy#9. Each grant comment then cites its issue.
 
 ## Pre-merge fix round 2 notes (2026-10-11)
 

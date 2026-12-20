@@ -26,7 +26,7 @@ rationale: `research.md` (R0 holds the fold-in verification log). Structures: `d
 **Target Platform**: Modern evergreen browsers and Tauri webview (elements only); CI on GitHub-hosted `ubuntu-24.04`; visual checks in container `mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e` (digest resolved 2026-09-30; image Node is 24.18.1, repo tooling runs on 22.22.2 installed in the container)
 **Project Type**: pnpm monorepo (library package plus tooling app)
 **Performance Goals**: NFR-001 clean clone to running workbench in at most 2 commands and under 5 minutes; NFR-002 all PR checks under 15 minutes (per-job `timeout-minutes` and estimates: research R9, `contracts/ci-gates.md`)
-**Constraints**: private repo, nothing published (C-004); committed `.npmrc` scope-only (C-002); no exe.dev/Blacksmith (C-003); project CSS layout-only with `--sk-*` tokens (C-005); no real screens (C-006)
+**Constraints**: private repo, nothing published (C-004; historical, superseded: the repository is public now, see spec.md C-004); committed `.npmrc` scope-only (C-002); no exe.dev/Blacksmith (C-003); project CSS layout-only with `--sk-*` tokens (C-005); no real screens (C-006)
 **Scale/Scope**: 1 library package, 1 tooling app, 1 sample element, 4 stories + autodocs, 11 gate checks + `Gate: all`
 
 ## Charter Check

@@ -1,6 +1,6 @@
 {
   "rows": {
-    "#496": {
+    "spec-kitty-design#496": {
       "evidence_ref": "Cited in tracer-design-decisions.md (Design-library follow-ups filed): spec-kitty-design#496 (icon set) received a comment for gap G-17; a design-library issue, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -12,7 +12,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#498": {
+    "spec-kitty-design#498": {
       "evidence_ref": "Cited in tracer-design-decisions.md: spec-kitty-design#498 is the existing progress-element issue named for G-20; design-library issue, no work owed here.",
       "fr": null,
       "nfr": null,
@@ -24,7 +24,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#501": {
+    "spec-kitty-design#501": {
       "evidence_ref": "Cited in research.md (tablist candidates) as context only: spec-kitty-design#501, sk-button does not forward aria attributes to its inner control; a design-library gap weighed in spike S-A5, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -36,7 +36,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#505": {
+    "spec-kitty-design#505": {
       "evidence_ref": "Cited in spec and tracer-design-decisions.md: spec-kitty-design#505 (inspector width) received a comment for gap G-19 (E-28 sunset); design-library issue, no work owed here.",
       "fr": null,
       "nfr": null,
@@ -48,7 +48,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#509": {
+    "spec-kitty-design#509": {
       "evidence_ref": "Cited in contracts/gates.md as the spec-kitty-design sunset for an exception (eyebrow typography and metric rows): a design-library issue, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -60,7 +60,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#516": {
+    "spec-kitty-design#516": {
       "evidence_ref": "Cited in the tasks notes with gaps G-09 to G-13: spec-kitty-design#516 is a design-library issue, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -72,7 +72,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#517": {
+    "spec-kitty-design#517": {
       "evidence_ref": "Cited in the tasks notes with gaps G-09 to G-13: spec-kitty-design#517 is a design-library issue, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -84,7 +84,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#519": {
+    "spec-kitty-design#519": {
       "evidence_ref": "Filed 2026-10-08 as spec-kitty-design#519, G-14 prose family and reading measure (sunset of E-23): the sunset issue of this mission's gap; a design-library issue, cited as context, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -96,7 +96,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#520": {
+    "spec-kitty-design#520": {
       "evidence_ref": "Filed 2026-10-08 as spec-kitty-design#520, G-15 code-block element (E-25): the sunset issue of this mission's gap; a design-library issue, cited as context, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -108,7 +108,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#521": {
+    "spec-kitty-design#521": {
       "evidence_ref": "Filed 2026-10-08 as spec-kitty-design#521, G-16 tabs element (E-26): the sunset issue of this mission's gap; a design-library issue, cited as context, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -120,7 +120,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#522": {
+    "spec-kitty-design#522": {
       "evidence_ref": "Filed 2026-10-08 as spec-kitty-design#522, G-18 inline event-emitting link: the sunset issue of this mission's gap; a design-library issue, cited as context, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -132,7 +132,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#523": {
+    "spec-kitty-design#523": {
       "evidence_ref": "Filed 2026-10-08 as spec-kitty-design#523, G-20 facts and empty-state elements (E-27): the sunset issue of this mission's gap; a design-library issue, cited as context, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -144,7 +144,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#524": {
+    "spec-kitty-design#524": {
       "evidence_ref": "Filed 2026-10-08 as spec-kitty-design#524, G-21 interactive pill (E-29): the sunset issue of this mission's gap; a design-library issue, cited as context, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -156,7 +156,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#5528": {
+    "spec-kitty#5528": {
       "evidence_ref": "Cited in spec.md: spec-kitty#5528 receives the artifact-read gaps; upstream tooling issue, no work owed in this repository.",
       "fr": null,
       "nfr": null,
@@ -168,7 +168,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#5533": {
+    "spec-kitty#5533": {
       "evidence_ref": "Cited in spec.md Scope as context only: spec-kitty#5533 (rehoming the removed dashboard's artifact and governance read routes) owns the search, tree filtering, artifact diff, dossier overview and snapshot export that this mission does not build; no work owed here.",
       "fr": null,
       "nfr": null,
@@ -180,7 +180,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#5625": {
+    "spec-kitty#5625": {
       "evidence_ref": "Cited in spec.md: spec-kitty#5625 landed the two artifact reads of the Mission Status contract; context only.",
       "fr": null,
       "nfr": null,
@@ -192,7 +192,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#5776": {
+    "spec-kitty#5776": {
       "evidence_ref": "Cited in spec.md: spec-kitty#5776 is the named re-vendor trigger of the contract pin; context only, no work owed here.",
       "fr": null,
       "nfr": null,
@@ -204,7 +204,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#7": {
+    "legacy#7": {
       "evidence_ref": "kitty-specs/artifact-viewer-screen-01M47VP5/reviews/premerge-r3-verify.md",
       "fr": null,
       "nfr": null,

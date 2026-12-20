@@ -31,7 +31,7 @@ implementation followed it, so this is a spec gap; the fix still belongs here.
 **Issue 2 (blocking): `./shell` exports a name that is not in the contract.**
 
 `src/shell.ts` re-exports `type MountedShell`. `contracts/shell-api.md` declares `mountShell`'s return type inline
-and names no `MountedShell`. The DoD and T031 step 2 require exactly the contract surface (SC-005: #20 and #21 lock
+and names no `MountedShell`. The DoD and T031 step 2 require exactly the contract surface (SC-005: legacy#20 and legacy#21 lock
 against it). Adding the name later is additive, but removing it once published is breaking. Fix: drop the
 `MountedShell` re-export from `src/shell.ts` (keep the interface in `ui/mount.ts` for internal use). In
 `test/shell/entry.test.ts`, assert `ReturnType<typeof shell.mountShell>` structurally instead of against

@@ -76,7 +76,7 @@ Inspect the library manifest and styles families; render a candidate in a throwa
 
 **Steps and details**:
 
-Render the two-pane layout in `shellFrame` with `layout` project and `flush` at 1280, 1100, 800 and 620; derive the container thresholds from the project layout's real content widths, not #5's numbers. Check `grid-template-columns: minmax(0, 1fr)` on every stack (the #5 S9 lesson).
+Render the two-pane layout in `shellFrame` with `layout` project and `flush` at 1280, 1100, 800 and 620; derive the container thresholds from the project layout's real content widths, not legacy#5's numbers. Check `grid-template-columns: minmax(0, 1fr)` on every stack (the legacy#5 S9 lesson).
 
 **Validation**: the exit checks below that cover this subtask, with the red-first evidence in the hand-off.
 

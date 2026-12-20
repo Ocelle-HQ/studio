@@ -86,4 +86,4 @@ WP08's cargo-pins test lives in `scripts/hygiene/`, which `test:scripts` already
 
 | Change | Finding | Why |
 |---|---|---|
-| The dashboard crate moved from `apps/dashboard/{Cargo.toml,src/**}` (as planned in plan.md, tasks.md, WP01, wps.yaml and lanes.json) to `apps/dashboard/server/` | CODE-BOUNDARY-007 | Leaves `apps/dashboard/` free for the #21 web frontend. The package name `kitty-dashboard` is unchanged; `crates/kitty-core/tests/workspace.rs` pins the new path. The historical WP artifacts keep the planned path. |
+| The dashboard crate moved from `apps/dashboard/{Cargo.toml,src/**}` (as planned in plan.md, tasks.md, WP01, wps.yaml and lanes.json) to `apps/dashboard/server/` | CODE-BOUNDARY-007 | Leaves `apps/dashboard/` free for the legacy#21 web frontend. The package name `kitty-dashboard` is unchanged; `crates/kitty-core/tests/workspace.rs` pins the new path. The historical WP artifacts keep the planned path. |

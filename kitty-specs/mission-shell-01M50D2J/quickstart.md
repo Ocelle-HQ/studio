@@ -1,6 +1,6 @@
 # Quickstart: mission-shell
 
-## Mount the shell in a host (#20, #21)
+## Mount the shell in a host (legacy#20, legacy#21)
 
 First meet the host prerequisites in `contracts/shell-api.md`: tokens CSS and fonts, `data-theme`, and a Svelte-capable
 bundler.
@@ -44,7 +44,7 @@ gate-proof legs always go through it.
 
 ```bash
 base="$(git merge-base HEAD main)"
-git merge-base --is-ancestor 39a51a6 "$base" # the base contains #17 ('s squash commit)
+git merge-base --is-ancestor 39a51a6 "$base" # the base contains legacy#17 ('s squash commit)
 git diff --exit-code "$base" -- \
   packages/mission-shell/src/index.ts packages/mission-shell/src/testing.ts packages/mission-shell/src/client \
   packages/mission-shell/src/contract/stream.ts packages/mission-shell/src/harness packages/mission-shell/src/Shell.svelte \

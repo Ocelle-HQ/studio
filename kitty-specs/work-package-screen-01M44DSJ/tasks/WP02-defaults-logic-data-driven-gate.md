@@ -92,9 +92,9 @@ Write the five new vocabulary modules (`review`, `files`, `refusals`, `staleness
 
 ## Context
 
-Read `plan.md` (IC-02, "Shared files", "Gates"), `contracts/defaults.md` (authoritative: every export, every function signature, every behaviour), `contracts/gates.md` (the `data-driven` row and the self-check list), `data-model.md` ("ResolvedLists", "ResolvedFile and FilesView", "ActorText", "Vocabulary tables"), `research.md` D-02, D-06, D-07, D-08, D-17, R-04, and #4's `contracts/defaults.md` (the reused symbols, imported never redeclared). Requirements: FR-004 (one source per list: `resolveLists`), FR-011 and FR-012 (`historyView`), FR-019 (staleness display rules), FR-023 (data-driven vocabulary), FR-034 (the extended gate), C-004 (no arithmetic), C-007, NFR-009, NFR-011 (text for every status).
+Read `plan.md` (IC-02, "Shared files", "Gates"), `contracts/defaults.md` (authoritative: every export, every function signature, every behaviour), `contracts/gates.md` (the `data-driven` row and the self-check list), `data-model.md` ("ResolvedLists", "ResolvedFile and FilesView", "ActorText", "Vocabulary tables"), `research.md` D-02, D-06, D-07, D-08, D-17, R-04, and legacy#4's `contracts/defaults.md` (the reused symbols, imported never redeclared). Requirements: FR-004 (one source per list: `resolveLists`), FR-011 and FR-012 (`historyView`), FR-019 (staleness display rules), FR-023 (data-driven vocabulary), FR-034 (the extended gate), C-004 (no arithmetic), C-007, NFR-009, NFR-011 (text for every status).
 
-Reused from #4 by import (no second home): `lookup`, `LANE_LABELS`, `STATE_BADGES`, `NOT_STARTED_BADGE`, `STALE_BADGE` (`defaults/lifecycle.ts`), `LANE_COUNT_TEXT`, `SUBTASK_PROGRESS_TEXT` (`defaults/lanes.ts`), the `StateBadge` and `BadgeTone` types (`logic/types.ts`), `resolveStateBadge`, `resolveLaneLabel`, `relativeTime`, `resolveActivity`, `formatWholePercent`. Nothing of those is redeclared: the word "stale" and its tone, the "N Work Packages" text and the subtask label each keep one home.
+Reused from legacy#4 by import (no second home): `lookup`, `LANE_LABELS`, `STATE_BADGES`, `NOT_STARTED_BADGE`, `STALE_BADGE` (`defaults/lifecycle.ts`), `LANE_COUNT_TEXT`, `SUBTASK_PROGRESS_TEXT` (`defaults/lanes.ts`), the `StateBadge` and `BadgeTone` types (`logic/types.ts`), `resolveStateBadge`, `resolveLaneLabel`, `relativeTime`, `resolveActivity`, `formatWholePercent`. Nothing of those is redeclared: the word "stale" and its tone, the "N Work Packages" text and the subtask label each keep one home.
 
 The widened view types (`WorkPackageRecordView`, `WorkPackageDetailView`, `HistoryEntryView`, ...) were added by WP01 in `src/contract/types.ts`; import them, do not edit that file.
 
@@ -104,7 +104,7 @@ Planning branch and final merge target: `feat/work-package-screen-5`. Execution 
 
 ## Subtasks
 
-**First step (before T009; FR-022 label-hook arm).** Read #4's `logic/labels.ts` (`LabelHooks`, `resolveActivity`) in the build base and record in the hand-off, in one line, whether `LabelHooks` declares a TIME hook. Consequence either way, so the FR-022 "label hook" arm never vanishes: (a) it exists: `historyView` and the Facts "Last transition" row call it first (hook, then relative text when `now`, else the ISO string) and WP09 T054 step 5(c) asserts the hook text wins; (b) it does not exist: the screen's hook surface adds none (the `labels` property keeps the lane and state hooks only, the contract's reserved row stays reserved), the FR-022 label-hook arm is realised through the `labels.state` and `labels.lane` hooks only, and WP09 T054 step 5(c) asserts that arm (a `labels` carrying an extra time function cast in is never called, while the lane hook is). The hand-off line is the evidence WP09 reads.
+**First step (before T009; FR-022 label-hook arm).** Read legacy#4's `logic/labels.ts` (`LabelHooks`, `resolveActivity`) in the build base and record in the hand-off, in one line, whether `LabelHooks` declares a TIME hook. Consequence either way, so the FR-022 "label hook" arm never vanishes: (a) it exists: `historyView` and the Facts "Last transition" row call it first (hook, then relative text when `now`, else the ISO string) and WP09 T054 step 5(c) asserts the hook text wins; (b) it does not exist: the screen's hook surface adds none (the `labels` property keeps the lane and state hooks only, the contract's reserved row stays reserved), the FR-022 label-hook arm is realised through the `labels.state` and `labels.lane` hooks only, and WP09 T054 step 5(c) asserts that arm (a `labels` carrying an extra time function cast in is never called, while the lane hook is). The hand-off line is the evidence WP09 reads.
 
 ### T009 Default modules and the one `index.ts` edit
 
@@ -114,8 +114,8 @@ Planning branch and final merge target: `feat/work-package-screen-5`. Execution 
 - `review.ts`: `VERDICT_BADGES` (`Readonly<Record<string, StateBadge>>`, `approved` `Approved` tone success, `changes_requested` `Changes requested` tone danger), `NO_VERDICT_TEXT`, `NO_REVIEW_TEXT`, `NO_CYCLES_TEXT`, the override copy (`OVERRIDE_HEADING`, `OVERRIDE_PARTIAL_NOTE`, `OVERRIDE_BY`, `OVERRIDE_AT`, `OVERRIDE_REASON`), `OPEN_REVIEW_LABEL(cycleNumber)` ("Open review, cycle N" with N printed as given), `CYCLE_LABEL`, `REVIEW_CYCLE_ARTIFACT_KIND` (typed from the generated `ArtifactKind` union, value `review_cycle`; the one export where that literal lives).
 - `files.ts`: `CHANGE_STATE_BADGES` (changed info, unchanged neutral, unknown neutral), `UNKNOWN_CHANGE_STATE` (the table key the all-unknown check reads; the one name of that constant everywhere), `GLOB_MARKER` ("set of files"), `CHANGE_STATE_UNAVAILABLE_NOTE`, `NO_FILES_TEXT`.
 - `refusals.ts`: `DETAIL_REFUSAL_WORDS`, `DETAIL_REFUSAL_GENERIC`, `DETAIL_REFUSAL_HEADING`, `DETAIL_RETRY_LABEL`, `DETAIL_LOADING_LABEL`.
-- `staleness.ts`: `STALENESS_STATUS_ROLE` (status to `'badge' | 'row' | 'none'`), `STALENESS_REASON_WORDS`, `STALENESS_MINUTES_TEXT(minutes)`, `FRESH_TEXT`, `STALENESS_NOT_APPLICABLE_TEXT(reason)` ("Staleness: not applicable, <reason>"; a null reason drops the clause; reason through `STALENESS_REASON_WORDS` with raw fallback). `STALE_BADGE` is imported from #4, not redeclared.
-- `wp-copy.ts`: every panel title, row label (including the Frontmatter, Staleness, review-summary, override, cycle and evidence-chain stage labels enumerated in `contracts/defaults.md`), marker, absent form, state copy, accessible-name builder (`BREADCRUMB_LABEL`, `dependencyNodeLabel(wpId, title, laneWord)`) and announcement builder (`announceLoading`, `announceLoaded`, `announceNotFound`, `ANNOUNCE_DETAIL_LOADING`, `ANNOUNCE_DETAIL_LOADED`, `ANNOUNCE_DETAIL_UNAVAILABLE`) listed in `contracts/defaults.md`. The count text and subtask label are imported from #4. The copy is the CP-1 copy list: PROVISIONAL until the operator confirms it; keep every string in this one file so a CP-1 amendment is a one-file change.
+- `staleness.ts`: `STALENESS_STATUS_ROLE` (status to `'badge' | 'row' | 'none'`), `STALENESS_REASON_WORDS`, `STALENESS_MINUTES_TEXT(minutes)`, `FRESH_TEXT`, `STALENESS_NOT_APPLICABLE_TEXT(reason)` ("Staleness: not applicable, <reason>"; a null reason drops the clause; reason through `STALENESS_REASON_WORDS` with raw fallback). `STALE_BADGE` is imported from legacy#4, not redeclared.
+- `wp-copy.ts`: every panel title, row label (including the Frontmatter, Staleness, review-summary, override, cycle and evidence-chain stage labels enumerated in `contracts/defaults.md`), marker, absent form, state copy, accessible-name builder (`BREADCRUMB_LABEL`, `dependencyNodeLabel(wpId, title, laneWord)`) and announcement builder (`announceLoading`, `announceLoaded`, `announceNotFound`, `ANNOUNCE_DETAIL_LOADING`, `ANNOUNCE_DETAIL_LOADED`, `ANNOUNCE_DETAIL_UNAVAILABLE`) listed in `contracts/defaults.md`. The count text and subtask label are imported from legacy#4. The copy is the CP-1 copy list: PROVISIONAL until the operator confirms it; keep every string in this one file so a CP-1 amendment is a one-file change.
 
 **Files**: `src/defaults/{review,files,refusals,staleness,wp-copy,index}.ts`. **Edge cases**: HAZARD (research D-07): the verdict key `approved` equals a lane word; it may appear as a string ONLY as the key of `VERDICT_BADGES` in `review.ts`. Every table is read through `lookup` with a raw-value fallback; none is read by comparison. No export is a lane or phase.
 
@@ -182,7 +182,7 @@ Exit evidence (all runnable): `pnpm lint:data-driven && pnpm test:data-driven` g
 
 ## Definition of Done
 
-- Every export of `contracts/defaults.md` exists in its named file, re-exported from `defaults/index.ts`; no export duplicates a #4 symbol.
+- Every export of `contracts/defaults.md` exists in its named file, re-exported from `defaults/index.ts`; no export duplicates a legacy#4 symbol.
 - Nine functions with tests, each with positive control, foreign input and a listed revert check.
 - Gate extended; `EXPECTED_WORDS`, counts and guards updated in the same commit; the new self-test cases were red before.
 - Hand-off lists commit hashes verified with `git cat-file -t`, out-of-map edits with rationale, change requests and the CP-1 copy list location (`wp-copy.ts`).
@@ -192,7 +192,7 @@ Exit evidence (all runnable): `pnpm lint:data-driven && pnpm test:data-driven` g
 - Selector false positives on new logic: rename fields, never silence the gate.
 - The `approved` collision: it exists only as the key of `VERDICT_BADGES`; any other `approved` outside `defaults/` is reported by the gate (that is correct).
 - The gate does not read refusal codes or `ArtifactKind`: `review_cycle` and the refusal codes stay on the reviewer self-check list; the foreign-value tests are the mechanical cover.
-- #4's `packages/*/src` could hold a literal of a new word (the plan-phase squad grepped and found none); the self-test run confirms. If it finds one, report it; do not edit #4's accepted files.
+- legacy#4's `packages/*/src` could hold a literal of a new word (the plan-phase squad grepped and found none); the self-test run confirms. If it finds one, report it; do not edit legacy#4's accepted files.
 
 ## Reviewer guidance
 
@@ -234,7 +234,7 @@ Check that no string literal of the self-check list appears under `src/logic/` o
 - No absolute paths and no usernames in any committed file (use `<repo>`, `<prototype>`, `<lane-1.1>`, `<elements>`); run `pnpm hygiene` before committing. This holds for fixtures, stories, tests, comments, `PIN.json` and the hand-off text.
 - Visual baselines only inside the pinned container; committed only in WP10 (see "Baselines" above). Read every screenshot you produce and describe it in the hand-off (what is drawn, at which width, anything wrong).
 - Source syntax stays compatible with the manifest analyzer's bundled TypeScript (about 5.4): no `accessor`, no 5.5+ features.
-- No I/O in screens or pattern elements; project CSS is layout only with `--sk-*` tokens (Stylelint rejects raw colour, font and size literals); every UI primitive the design library provides is rendered with its `sk-*` element (elements over CSS); a missing primitive is recorded as a component gap (`research.md` G-09 to G-13), never hand-rolled outside the recorded exceptions E-17 to E-20 (and #4's E-04 to E-16).
+- No I/O in screens or pattern elements; project CSS is layout only with `--sk-*` tokens (Stylelint rejects raw colour, font and size literals); every UI primitive the design library provides is rendered with its `sk-*` element (elements over CSS); a missing primitive is recorded as a component gap (`research.md` G-09 to G-13), never hand-rolled outside the recorded exceptions E-17 to E-20 (and legacy#4's E-04 to E-16).
 - `tracer-*.md`, `spec.md`, `plan.md` and every other file under `kitty-specs/` are orchestrator-owned: report spike outcomes, decisions and friction in the hand-off; write nothing there.
 - Do not run `spec-kitty` commands that mutate mission state; the orchestrator moves tasks.
 
@@ -247,7 +247,7 @@ Check that no string literal of the self-check list appears under `src/logic/` o
 4. Out-of-map edits (shared files the plan's table grants this work package), each with a one-line rationale; change requests (file, change, reason) for anything you needed but do not own.
 5. The drift items relied on, named by DW id as confirmed in the CP-1 entry (not applicable before CP-1), and every difference from the prototype you saw that is NOT in that list (a REJECT item you must fix before handing over).
 6. Every screenshot or image you produced, read and described (what is drawn, the width, anything wrong); uncommitted; where the orchestrator can find it.
-7. Exceptions touched (E-17 to E-20 and #4's E-04 to E-16), gaps met (G-09 to G-13), and any decision you took that the plan did not fix.
+7. Exceptions touched (E-17 to E-20 and legacy#4's E-04 to E-16), gaps met (G-09 to G-13), and any decision you took that the plan did not fix.
 8. `git status --short` empty after the last commit, and the statement that nothing is running.
 9. No absolute path or username appears in the hand-off text itself (use the placeholders).
 

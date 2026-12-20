@@ -44,14 +44,14 @@ The operator accepted all twelve open questions' recommendations as written on 2
   Ruling: (a) render the four contract members, drop the path row and the "removed" notice (R-3, R-4); (b) see Q6; (c) drop the inline text, show cycle number, verdict, reviewer, time and an "Open review" action to the artifact; (d) do not render, lane history takes its place, and log the phase timeline as out of scope; (e) render from `artifactReferences.spec`.
 - **Q4, operator ruling 2026-10-04.** **Prompt body** (issue Q4; the prompt is now an artifact reference).
   Ruling: An "Open prompt" action from `artifactReferences.prompt` emitting the artifact event; no markdown rendering; the screen neither reads `promptMarkdown` nor needs `includePrompt` (N-3).
-- **Q5, operator ruling 2026-10-04.** **Event contract for navigation and artifact links** (new). The issue says `sk-view-artifacts` with the Work Package id; contract 1.1 gives artifact paths; #4 has `sk-open-mission` and `sk-open-missions`.
+- **Q5, operator ruling 2026-10-04.** **Event contract for navigation and artifact links** (new). The issue says `sk-view-artifacts` with the Work Package id; contract 1.1 gives artifact paths; legacy#4 has `sk-open-mission` and `sk-open-missions`.
   Ruling: One `sk-open-artifact` `{ missionId, path, kind }` for spec, prompt and review cycles; no `sk-view-artifacts` on this screen (the shell's Artifacts item covers the listing); `sk-open-pipeline` `{ missionId }` for "Return to Pipeline" and `sk-open-mission` `{ missionId, slug }` for the crumb, collapsed to one event if both route to the Pipeline; `sk-retry-load` `{ missionId, wpId, target }`. All verb-noun. [Superseded in part by P-1, 2026-10-05 (below): the collapse applies, no `sk-open-pipeline` event exists, and "Return to Pipeline" emits `sk-open-mission`.]
 - **Q6, operator ruling 2026-10-04.** **Change-state badge** (new; replaces the prototype's `draft`).
   Ruling: Words "changed", "unchanged", "unknown" with tones info, neutral, neutral, never colour-only; when every entry is `unknown` (host without git or worktree) show no per-row badges and one quiet note "Change state unavailable on this host".
 - **Q7, operator ruling 2026-10-04.** **Partial and refusal states** (new): `WorkPackage` and `WorkPackageDetail` are two reads.
   Ruling: Keep `status` for the whole screen and add `detailStatus` (`loading`, `ready`, `error`, `not-found`) for the detail regions; a refused detail is a regional notice naming `not_found` or `source_unreadable` in words with a retry, the 1.0 regions stay; only a `WorkPackage` 404 is the whole-screen not-found.
 - **Q8, operator ruling 2026-10-04.** **Contract pin** (new): 1.1 is `1.1.0-SNAPSHOT` on spec-kitty#5625, not on `main`.
-  Ruling: Vendor from spec-kitty `main` once #5625 merges; if planning must proceed earlier, pin to a recorded commit of the #5625 branch as provisional and re-pin to `main` before the PR, with gate `contract` checking the pin.
+  Ruling: Vendor from spec-kitty `main` once spec-kitty#5625 merges; if planning must proceed earlier, pin to a recorded commit of the spec-kitty#5625 branch as provisional and re-pin to `main` before the PR, with gate `contract` checking the pin.
 - **Q9, operator ruling 2026-10-04.** **Provisional 1.1 parts** (new): `reviewCycles`, `workspace`, `ArtifactKind`, refusal codes.
   Ruling: Consume them as optional regions that hide when the property is omitted (as staleness); an empty array or null member is drawn as defined; the artifact `kind` and refusal `code` are passed through, worded only through `defaults/`.
 - **Q10, operator ruling 2026-10-04.** **Actor display** (issue gap 10): the prototype's `claude:opus:implementer-ivan` versus `tool`, `role`, `profile`.
@@ -86,7 +86,7 @@ The operator ruled on 2026-10-05, after the IC-03a spike evidence (`WP03` review
 4. **DW-17 and E-20 (dependency nodes).** Nodes are library ghost `sk-button`s carrying three texts (id, title, lane word) wrapped in ONE slot element, stacked vertically in the narrow column, with layout-only `::part(button)` rules (`overflow-wrap`, `text-align`) for long titles where needed (three bare spans become flex items and shatter, so the one wrapper is mandatory). **E-20 is dropped.** DW-17 is CONFIRMED.
 5. **DW-10, DW-11, DW-12 (history).** The history timeline is confirmed on the library event-timeline sheet with the "from -> to" summary. The final wording stays tunable at the operator's Storybook review. DW-10, DW-11 and DW-12 are CONFIRMED.
 6. **E-19 (a) is DELETED** (the Stylelint probe passed: `@container (min-width: 805px)` and `(max-width: 688px)` raised no error; the only errors were the six `px` track minimums, which are E-19 (b)). E-19 (b) stays APPROVED. E-17 stands.
-7. **The other 24 DW items** (DW-1 to DW-9, DW-13 to DW-15, DW-18 to DW-23, DW-25 to DW-29; not rendered by the spikes) are built as the register states them and are confirmed at the operator's Storybook review after the last WP, as on #4. Until then they stay PROPOSED; a difference from the prototype that is in neither the register nor this entry is a REJECT item.
+7. **The other 24 DW items** (DW-1 to DW-9, DW-13 to DW-15, DW-18 to DW-23, DW-25 to DW-29; not rendered by the spikes) are built as the register states them and are confirmed at the operator's Storybook review after the last WP, as on legacy#4. Until then they stay PROPOSED; a difference from the prototype that is in neither the register nor this entry is a REJECT item.
 8. **Lesson for WP04 (spike S9).** A stack that is `display: grid` needs `grid-template-columns: minmax(0, 1fr)`, or an unbreakable word widens the whole column (the prototype's `.stack` lacks it). WP04's layout step and exit checks carry it.
 
 Container-query form for WP04: `@container (min-width: 848px)` three columns; `@container (max-width: 688px)` one column; two columns between.
@@ -114,7 +114,7 @@ The screen reads two payloads of one Work Package. They are two operations and f
 - **Provisional parts consumed with care**: `staleness` (1.0), `reviewCycles`, `workspace`, `ArtifactReference.kind`,
   and the detail refusal codes (1.1). Each is optional for the screen: when a host omits it (property absent), its
   region is not drawn; an empty array or a null member is drawn as the contract defines it (FR-018, Q9).
-- Contract version at specify time: `1.1.0-SNAPSHOT` on spec-kitty#5625, not on `main`. The pin is ruled (Q8, 2026-10-04): vendor from `main` once #5625 merges; earlier, a recorded commit of the #5625 lane as provisional, re-pinned to `main` before the PR.
+- Contract version at specify time: `1.1.0-SNAPSHOT` on spec-kitty#5625, not on `main`. The pin is ruled (Q8, 2026-10-04): vendor from `main` once spec-kitty#5625 merges; earlier, a recorded commit of the spec-kitty#5625 lane as provisional, re-pinned to `main` before the PR.
 - Response schemas are closed. Fixtures are generated from the contract's own examples (FR-033).
 
 ## Contract Gaps Re-derived Against 1.1
@@ -138,7 +138,7 @@ The issue listed eleven gaps against 1.0. Against 1.0 plus 1.1 together:
 Summary: 1.1 closes gaps 7, 8 and 9 outright and gaps 2, 3 and 4 as to data source (residuals R-1 to R-4 remain).
 Gaps 1, 5, 10 and 11 stay open; gap 6 was never a contract gap.
 
-New gaps and observations found while re-deriving (to be raised on spec-kitty#5528 or #5625 by the orchestrator, not
+New gaps and observations found while re-deriving (to be raised on spec-kitty#5528 or spec-kitty#5625 by the orchestrator, not
 by this mission; none is invented around):
 
 - **N-1 Mission identity and name are absent from `WorkPackage`.** The host passes `mission` (identity, name, Work
@@ -298,7 +298,7 @@ the screen survives that change unmodified.
 ### Edge Cases
 
 - **`statusLane` null**: no events yet; header badge "not started"; history empty (WP-09); actor three nulls.
-- **Unknown lane value** in the header, history, a dependency or a subtask: shown raw, never dropped (research of #4).
+- **Unknown lane value** in the header, history, a dependency or a subtask: shown raw, never dropped (research of legacy#4).
 - **`staleness` absent (null or property omitted)**: no staleness element at all.
 - **Detail omitted by the host** (no `detail` property): the three overlapping lists degrade to ids and states; the
   detail-only regions are not drawn (distinct from an empty array, which says "none").
@@ -312,7 +312,7 @@ the screen survives that change unmodified.
 - **Two files hold one WP id**: the contract picks one; the screen shows what it was given.
 - **Long text**: a very long title, reason, reference, file path, branch or handle wraps between words, never
   mid-word (a single over-long word ellipsizes with the full text as the accessible name and a title tooltip), as
-  ruled in #4 (Q2 ruling). A 40-subtask list and a 60-entry history scroll inside the page, never overflow it.
+  ruled in legacy#4 (Q2 ruling). A 40-subtask list and a 60-entry history scroll inside the page, never overflow it.
 - **Large text**: at a root font size of 200% the panels reflow without horizontal overflow caused by the screen.
 - **Force count above 0**: shown as a fact with text; a forced transition in the history is marked "forced" in words.
 - **Override complete and latest result present together**: both shown; neither suppresses the other.
@@ -366,20 +366,20 @@ reworked against contract 1.1.
 | WP-33 | Workspace: lane-planning (`laneBranch` null) and all-null (no lanes) **(1.1)** | None | Then each null member is a row showing `ABSENT_MARKER` (the panel is drawn for an all-null workspace); code lane never confused with a status lane | none |
 | WP-34 | Artifact links: spec and prompt both present **(1.1)** | `?wp=WP03` "Open spec.md →" | Then "Open spec.md" and "Open prompt" show | each emits `sk-open-artifact` `{ missionId, path, kind }` |
 | WP-35 | Artifact links: prompt null, spec null, both null **(1.1)** | None | Then only the present action shows; none when both null | none |
-| WP-36 | Detail refused: `not_found`, and `source_unreadable`, with the 1.0 payload fine **(1.1)** | None; #4 notice look | Then the 1.0 regions show and the detail regions are one regional notice naming the refusal in words | retry emits `sk-retry-load` `{ missionId, wpId, target: 'detail' }` |
-| WP-37 | Detail pending: 1.0 payload ready, detail loading **(1.1)** | None; #4 loading panel look | Then the 1.0 regions show and the detail regions show a busy indicator | none |
+| WP-36 | Detail refused: `not_found`, and `source_unreadable`, with the 1.0 payload fine **(1.1)** | None; legacy#4 notice look | Then the 1.0 regions show and the detail regions are one regional notice naming the refusal in words | retry emits `sk-retry-load` `{ missionId, wpId, target: 'detail' }` |
+| WP-37 | Detail pending: 1.0 payload ready, detail loading **(1.1)** | None; legacy#4 loading panel look | Then the 1.0 regions show and the detail regions show a busy indicator | none |
 | WP-38 | Facts with every optional value null (`executionMode`, `priority`, `mergeTargetBranch`, `phaseLabel`, `trackerRefs` empty, `implementerOfRecord` null) | `?wp=WP03` facts panel, rows hidden when absent | Then absent rows are not drawn | none |
-| WP-39 | Loading | Prototype `?state=loading` panel look as #4's loading panels (04 has none) | Then a busy indicator in the frame under the page header, no panels (the page header band keeps its frame with the breadcrumb and an `h1`, no title and no badges: #4 D-33 precedent, DW-27) | none |
+| WP-39 | Loading | Prototype `?state=loading` panel look as legacy#4's loading panels (04 has none) | Then a busy indicator in the frame under the page header, no panels (the page header band keeps its frame with the breadcrumb and an `h1`, no title and no badges: legacy#4 D-33 precedent, DW-27) | none |
 | WP-40 | Empty (`status` `empty`: no Work Package to show) | `?wp=WP03` owned-files empty panel | Then the frame and a neutral empty form | none |
-| WP-41 | Error (host-neutral copy, as DR-5 of #4) | Prototype `?state=error` look as #4 | Then an alert notice, no panels | retry emits `sk-retry-load` `{ missionId, wpId, target: 'work-package' }` |
+| WP-41 | Error (host-neutral copy, as DR-5 of legacy#4) | Prototype `?state=error` look as legacy#4 | Then an alert notice, no panels | retry emits `sk-retry-load` `{ missionId, wpId, target: 'work-package' }` |
 | WP-42 | Not found: 404 with "Return to Pipeline" | `?wp=WP01` and `?wp=WP02` "Task detail unavailable" | Then header with crumb and id only and the unavailable panel with the action | "Return to Pipeline" emits `sk-open-mission` `{ missionId, slug }` |
 | WP-43 | Nothing selected: the Mission has N Work Packages, "Choose a Work Package" | `?state=unselected` | Then eyebrow, heading, Mission slug and the count | none |
-| WP-44 | Long texts: title, reason, reference, file paths, branches, handles; 40-subtask list; 60-entry history | None; words-only wrapping and ellipsis from #4 | Then no mid-word wrap, no horizontal overflow of the page | none |
+| WP-44 | Long texts: title, reason, reference, file paths, branches, handles; 40-subtask list; 60-entry history | None; words-only wrapping and ellipsis from legacy#4 | Then no mid-word wrap, no horizontal overflow of the page | none |
 | WP-45 | Unknown lane values in history, dependency lane and subtask lane | None; data-driven constraint | Then raw values shown, in order, nothing dropped | none |
 | WP-46 | Viewport 1100 px (the shell's content cell is about 804 px) | Prototype breakpoint 1100 px: two columns, third stack spans below in two sub-columns (the screen's two-column band is content cell 689 to 847 px, so 804 px is inside it) | Then the two-column layout and the third stack spanning (the column switch follows the content width, not the viewport) | none |
 | WP-47 | Viewport 800 px (content cell about 688 px, the one-column threshold `max-width: 688px`) | Prototype breakpoint 800 px: one column | Then one column, header wraps | none |
 | WP-48 | Viewport 620 px (and below) | Prototype breakpoint 620 px (no further rule for this screen) | Then single column, header wraps, timeline readable | none |
-| WP-49 | Focus order and focus ring: tab stops tagged like `tab-12` and `tab-19` in #4 | None; rules from #4 | Then every control reachable in documented order with a visible ring | none |
+| WP-49 | Focus order and focus ring: tab stops tagged like `tab-12` and `tab-19` in legacy#4 | None; rules from legacy#4 | Then every control reachable in documented order with a visible ring | none |
 | WP-50 | Redaction markers (`[path]`, `[email]`) in subtask and dependency titles **(1.1)** | None | Then markers shown verbatim, not parsed | none |
 
 Sum of rows: 50 (WP-01 to WP-50). The issue's own matrix had 34 rows (WP-01 to WP-34); 1.1 reworks the subtask and
@@ -388,7 +388,7 @@ redaction rows.
 
 ### Event interaction checks
 
-Event names follow the operator's verb-noun ruling from #4 (`sk-open-mission`); names marked "proposed" are resolved at
+Event names follow the operator's verb-noun ruling from legacy#4 (`sk-open-mission`); names marked "proposed" are resolved at
 plan (Q5). Every event bubbles and is composed, is declared once with `@fires` and is typed.
 
 | Check | Trigger | Asserted event and payload |
@@ -396,7 +396,7 @@ plan (Q5). Every event bubbles and is composed, is declared once with `@fires` a
 | EV-1 | Activate a dependency | `sk-select-work-package`, `{ missionId, wpId }` (the dependency's id) |
 | EV-2 | Incoming `sk-select-work-package` from the board or tree | none re-emitted (the host handles it; asserted with a positive control) |
 | EV-3 | "Return to Pipeline" (not-found state) | `sk-open-mission`, `{ missionId, slug }` (the same event as EV-4; no `sk-open-pipeline`, P-1) |
-| EV-4 | Breadcrumb Mission crumb | `sk-open-mission`, `{ missionId, slug }` (the Mission-level event of #4; shared with EV-3, P-1) |
+| EV-4 | Breadcrumb Mission crumb | `sk-open-mission`, `{ missionId, slug }` (the Mission-level event of legacy#4; shared with EV-3, P-1) |
 | EV-5 | "Open spec.md" / "Open prompt" | `sk-open-artifact`, `{ missionId, path, kind }` (name ruled at Q5, final in the plan) |
 | EV-6 | "Open review" on a review cycle | `sk-open-artifact`, `{ missionId, path, kind: 'review_cycle' }` |
 | EV-7 | Retry on `error` and on a refused detail | `sk-retry-load`, `{ missionId, wpId, target }` (name final in the plan) |
@@ -432,7 +432,7 @@ plan (Q5). Every event bubbles and is composed, is declared once with `@fires` a
 | FR-022 | Relative time | As a user, I want times as relative text computed from a host-passed `now` or a label hook, with an ISO fallback, so that the screen needs no clock. | Medium | Open | [build] | no |
 | FR-023 | Data-driven vocabulary | As a host, I want every lane word, lane tone, change-state word, verdict word and refusal word to come from `src/defaults/` or the `labels` prop with a raw-value fallback, the artifact kind to pass through unbranched, and the history, dependency and subtask lanes to render any value, so that a dynamic pipeline needs different props only. | High | Open | [build] | no |
 | FR-024 | Detail regional states | As a user, I want `detailStatus` (`loading`, `ready`, `error`, `not-found`) to govern only the detail regions, a refused detail replacing them with one regional notice stating `not_found` or `source_unreadable` in words with a retry, while the 1.0 regions stay (Q7). | High | Open | [build] | no |
-| FR-025 | Whole-screen states | As a user, I want `status` (`loading`, `error`, `empty`, `ready`, `not-found`, `nothing-selected`) to render the state's own content in the frame, with the #4 panel look and host-neutral copy; `loading` shows a busy indicator in the frame under the page header band (data-less: breadcrumb and `h1`, no panels; #4 D-33 precedent, DW-27). | High | Open | [build] | no |
+| FR-025 | Whole-screen states | As a user, I want `status` (`loading`, `error`, `empty`, `ready`, `not-found`, `nothing-selected`) to render the state's own content in the frame, with the legacy#4 panel look and host-neutral copy; `loading` shows a busy indicator in the frame under the page header band (data-less: breadcrumb and `h1`, no panels; legacy#4 D-33 precedent, DW-27). | High | Open | [build] | no |
 | FR-026 | Not found | As a user, I want a 404 Work Package to show "Task detail unavailable" and a "Return to Pipeline" action that emits `sk-open-mission` (EV-3), the header showing the crumb and id only (the id comes from `wpId`). | High | Open | [build] | no |
 | FR-027 | Nothing selected | As a user, I want "Choose a Work Package" with the Mission slug and "N Work Packages" from the host `mission` prop. | High | Open | [build] | no |
 | FR-028 | View-state contract | As a developer, I want `status` to extend the charter's four states with the screen's own `not-found` and `nothing-selected`, declared in the manifest, so that each is a story. | Medium | Open | [build] | no |
@@ -470,15 +470,15 @@ plan (Q5). Every event bubbles and is composed, is declared once with `@fires` a
 | C-001 | Screen contract | Data in as properties typed from the Mission Status contract; view state in as a property; intent out as `sk-*` CustomEvents that bubble and are composed; no I/O (charter, "The screen contract"). | Technical | High | Open |
 | C-002 | Contract basis | Types are generated from the vendored Mission Status contract (1.0 plus the 1.1 slice) at a recorded pin; response schemas are closed; provisional parts are consumed as optional (Q8, Q9). | Technical | High | Open |
 | C-003 | Read-only | The screen performs no write: no move lane, claim, approve or override. A retry event asks the host to read again. | Product | High | Open |
-| C-004 | No arithmetic | The screen does no arithmetic on contract values: subtask progress and counts are shown as given; a whole-percent display, if any, follows the #4 ruling (display formatting only). | Product | High | Open |
+| C-004 | No arithmetic | The screen does no arithmetic on contract values: subtask progress and counts are shown as given; a whole-percent display, if any, follows the legacy#4 ruling (display formatting only). | Product | High | Open |
 | C-005 | Elements over CSS | As FR-038 and the charter: layout CSS only with tokens; missing primitives are component gaps; temporary stand-ins are numbered exceptions. | Technical | High | Open |
 | C-006 | Prototype is the visual authority | `04-work-package.html` (and `05-artifact.html` for the links) is the visual source of truth; only confirmed drift is allowed. | Design | High | Open |
 | C-007 | Data-driven pipeline | See "The dynamic-pipeline constraint". | Technical | High | Open |
 | C-008 | Fixtures and risk boundaries | Synthetic fixtures: no real user data, absolute paths, usernames or secrets (charter, "Risk boundaries"). No worktree path is ever shown. | Security | High | Open |
 | C-009 | Terminology | "Mission" everywhere, never "feature"; "status lane" and "code lane" kept distinct. | Product | Medium | Open |
 | C-010 | Shell dependency | The screen renders inside the app shell (`sk-mission-shell`, with its `flush` option); the shell owns the top bar, rail, sidebar (including the Work Packages tree), tiers and skip link. | Scope | High | Open |
-| C-011 | Review and governance | Pull request into `main`; the operator merges; every work package is reviewed by a separate reviewer agent; the adversarial squad runs after the plan phase only (charter; this governs the design phases, and the aggregate review squad before the pull request is the operator's standing wrap-up rule, as in #4: `plan.md`, "PR shape and wrap-up"); the operator reviews Storybook after the last work package and before wrap-up. | Governance | High | Open |
-| C-012 | Stacking | This mission builds on the mission (not merged at specify time): it starts once #4 lands or stacks on its branch, reusing the shell, `sk-work-package-board`, `defaults/`, the vendored contract, the gates and the exception approach. | Scope | High | Open |
+| C-011 | Review and governance | Pull request into `main`; the operator merges; every work package is reviewed by a separate reviewer agent; the adversarial squad runs after the plan phase only (charter; this governs the design phases, and the aggregate review squad before the pull request is the operator's standing wrap-up rule, as in legacy#4: `plan.md`, "PR shape and wrap-up"); the operator reviews Storybook after the last work package and before wrap-up. | Governance | High | Open |
+| C-012 | Stacking | This mission builds on the mission (not merged at specify time): it starts once legacy#4 lands or stacks on its branch, reusing the shell, `sk-work-package-board`, `defaults/`, the vendored contract, the gates and the exception approach. | Scope | High | Open |
 
 ### Key Entities *(include if the mission involves data)*
 
@@ -501,16 +501,16 @@ plan (Q5). Every event bubbles and is composed, is declared once with `@fires` a
 
 ## Visual Drift Register (CP-1 held 2026-10-05: seven items confirmed, 24 confirmed at the Storybook review)
 
-Every prototype element against what the screen will show. Each item is PROPOSED drift until the operator confirms it: the seven spike-rendered items were confirmed at CP-1 (2026-10-05, marked CONFIRMED below), the other 24 are confirmed at the operator's Storybook review after the last WP, as in #4. A difference from the prototype that is in neither the register nor the CP-1 rulings is a
-REJECT in review. #4's confirmed rulings apply as precedents: card state words (DR-2), host-neutral error copy
-(DR-5), whole-percent display, words-only wrapping, the page header (N-1, N-2) and numbered exceptions. #4's flat-panel precedent (N-4) and its panel chrome via exceptions do NOT apply: the
+Every prototype element against what the screen will show. Each item is PROPOSED drift until the operator confirms it: the seven spike-rendered items were confirmed at CP-1 (2026-10-05, marked CONFIRMED below), the other 24 are confirmed at the operator's Storybook review after the last WP, as in legacy#4. A difference from the prototype that is in neither the register nor the CP-1 rulings is a
+REJECT in review. legacy#4's confirmed rulings apply as precedents: card state words (DR-2), host-neutral error copy
+(DR-5), whole-percent display, words-only wrapping, the page header (N-1, N-2) and numbered exceptions. legacy#4's flat-panel precedent (N-4) and its panel chrome via exceptions do NOT apply: the
 panels are the library's `sk-card` with `sk-section-header` (DW-30 "keep", ARCH-010 (A)).
 
 | ID | Prototype element | What the screen shows | Proposed ruling |
 |----|-------------------|-----------------------|-----------------|
 | DW-1 | Breadcrumb: Mission name (link to Pipeline), "/", WP id | Same; the Mission name comes from the host `mission` prop; the crumb emits EV-4 | keep (identical look) |
 | DW-2 | Title "Implement dark mode toggle in preferences" in the header, "Repair lane guard" in the sidebar | The contract `title` everywhere; the disagreement cannot occur | confirm (copy drift removed) |
-| DW-3 | Header status badge words `coding`, `done`, `detail unavailable`, `selection required` | Words from `defaults/lanes.ts` STATE_BADGES (queued, claimed, coding, review, reviewing, approved, done, blocked, canceled; "not started" for null); no badge in not-found and nothing-selected | confirm (#4 DR-2 precedent) |
+| DW-3 | Header status badge words `coding`, `done`, `detail unavailable`, `selection required` | Words from `defaults/lanes.ts` STATE_BADGES (queued, claimed, coding, review, reviewing, approved, done, blocked, canceled; "not started" for null); no badge in not-found and nothing-selected | confirm (legacy#4 DR-2 precedent) |
 | DW-4 | Header actor badge as one string (`spec-kitty`, `claude:opus:implementer-ivan`); "committed source only"; "4 Work Packages" | The non-null handles joined with a colon (Q10); no badge when all three are null; no placeholder text | confirm per Q10 |
 | DW-5 | (none) staleness | A header badge "stale, N min since last commit" when stale; a quiet fact row for fresh; nothing otherwise | new element, confirm per Q1 |
 | DW-6 | Facts panel: Work Package, Committed state, Actor, Target branch | Same four rows (Committed state shows the status lane word and tone of the header badge, the contract's `statusLane`; "not started" for null) plus phase label, task type, tracker refs, last transition, force count, implementer of record, each only when present | confirm (additive rows) |
@@ -519,7 +519,7 @@ panels are the library's `sk-card` with `sk-section-header` (DW-30 "keep", ARCH-
 | DW-9 | WP03 panel "Compact event timeline" of Mission phases (Specify, Plan, Tasks, Implement, Review) | Dropped. Always the panel "Lane history" (WP04's) fed by `history[]` | confirm per Q3d |
 | DW-10 | Lane history entry: lane word, optional "claimed by <actor>" or "3 files modified", clock time | Lane word (or raw value) with the "from -> to" summary, time, actor, "forced" in words, reason, verdict as text; "N files modified" dropped (no source); on the library event-timeline sheet | CONFIRMED at CP-1 (2026-10-05); wording tunable at the Storybook review |
 | DW-11 | Markers: "Current" on in-progress, "Complete" on approved and done | "Current" on the newest entry only; no lane-keyed "Complete" marker (it would need a lane literal) | CONFIRMED at CP-1 (2026-10-05) per Q12 |
-| DW-12 | Times as clock time (`10:42:01`, `11:15:00`) | Relative time from `now` or the label hook, ISO fallback | CONFIRMED at CP-1 (2026-10-05); as #4 FR-010 |
+| DW-12 | Times as clock time (`10:42:01`, `11:15:00`) | Relative time from `now` or the label hook, ISO fallback | CONFIRMED at CP-1 (2026-10-05); as legacy#4 FR-010 |
 | DW-13 | Review cycles: "Changes requested" (danger text), time, "Human review: <text>"; "Approved", time | Cycle number, verdict as words with tone, reviewer, time; no inline review text; an "Open review" action when `artifactPath` is non-null | confirm per Q3c (text dropped, link added) |
 | DW-14 | (none) latest review result and override | A summary above the cycle list: latest result (reviewer, verdict, reference), override notice (complete or partial) | new element, confirm per Q11 |
 | DW-15 | "Evidence" notice explaining the title disagreement | Dropped (nothing to explain) | confirm |
@@ -534,14 +534,14 @@ panels are the library's `sk-card` with `sk-section-header` (DW-30 "keep", ARCH-
 | DW-24 | Grid 3 columns; 2 at 1100 px with the third spanning in two sub-columns; 1 at 800 px; header wraps in the 800 px block | The same behaviour per viewport tier, switched by container thresholds on the content cell: three columns from `min-width: 848px`, one column at `max-width: 688px`, two between (derived from the shell's real content widths and proven by spike S8; 848px, not 805px, so the grid never overflows sideways; this intentionally differs from the prototype in the browser-window band of about 1101 to 1143px, where the screen shows two columns), so the 1280 stories show three columns; the header wraps at the one-column threshold (the prototype's 800 px block; its 620 px block has no header rule) | CONFIRMED at CP-1 (2026-10-05): fidelity except the 1101 to 1143px band (VISUAL-001 (a), P-6) |
 | DW-25 | `?wp=WP01`: "Task detail unavailable" and the copy "The approved references name this Work Package but do not include a committed detail record." with a title and badge in the header | Header with crumb and id only (a 404 has no title); host-neutral copy; "Return to Pipeline" kept | confirm (copy drift) |
 | DW-26 | `?state=unselected`: eyebrow "Mission", "Choose a Work Package", the slug, "contains 4 Work Packages. Select one from the Mission sidebar" | Same shape; the count and slug come from `mission`; the sidebar wording kept only if the host has a sidebar | confirm |
-| DW-27 | (04 has no loading or error state) | #4's loading and error panel look and host-neutral copy; in `loading` the data-less header band (breadcrumb and an `h1` carrying the `wpId`, or "Choose a Work Package" when it is empty; no title, no badges) stays above the busy indicator, as #4's D-33 keeps a page header in its frame; `error` and `empty` draw no header | confirm (#4 precedent, D-33) |
+| DW-27 | (04 has no loading or error state) | legacy#4's loading and error panel look and host-neutral copy; in `loading` the data-less header band (breadcrumb and an `h1` carrying the `wpId`, or "Choose a Work Package" when it is empty; no title, no badges) stays above the busy indicator, as legacy#4's D-33 keeps a page header in its frame; `error` and `empty` draw no header | confirm (legacy#4 precedent, D-33) |
 | DW-28 | (none) partial detail: pending or refused | One regional notice in place of the detail regions, 1.0 regions untouched | new state, confirm per Q7 |
-| DW-29 | Page header typography and band | As the CP-1 rulings N-1 and N-2 of #4 (not full-bleed) | confirm (precedent) |
+| DW-29 | Page header typography and band | As the CP-1 rulings N-1 and N-2 of legacy#4 (not full-bleed) | confirm (precedent) |
 | DW-30 | Panels: bordered panel cards | The library's `sk-card` (inset where nested) with an `sk-section-header` title: identical look; card spike S9 renders it beside the prototype `.panel` for CP-1; the prototype look is kept through the narrowed E-18 (five properties: border width 1px, radius 12px, padding 20px, title 18px/700, title-to-body gap 16px, all tokens, `panel-parts.ts` only; sunset spec-kitty-design#516) | CONFIRMED at CP-1 (2026-10-05): keep the prototype look via the narrowed E-18 (ARCH-010 (A)) |
 
 Sum of drift-register items: 30 (DW-1 to DW-30).
 
-Note (operator rulings 2026-10-05): DW-7, DW-24 and DW-30 carry the amended text above. CP-1 (2026-10-05) CONFIRMED DW-10, DW-11, DW-12, DW-16, DW-17, DW-24 and DW-30 (the spike-rendered items). The other 24 items (DW-1 to DW-9, DW-13 to DW-15, DW-18 to DW-23, DW-25 to DW-29) were not rendered by the spikes: they stay PROPOSED and are confirmed at the operator's Storybook review after the last WP, as on #4. The precedent list above names "flat panels (N-4)" and "panel chrome via numbered exceptions"; for this mission DW-30 is "keep" (the panels are `sk-card`), so N-4 does not apply to the panels.
+Note (operator rulings 2026-10-05): DW-7, DW-24 and DW-30 carry the amended text above. CP-1 (2026-10-05) CONFIRMED DW-10, DW-11, DW-12, DW-16, DW-17, DW-24 and DW-30 (the spike-rendered items). The other 24 items (DW-1 to DW-9, DW-13 to DW-15, DW-18 to DW-23, DW-25 to DW-29) were not rendered by the spikes: they stay PROPOSED and are confirmed at the operator's Storybook review after the last WP, as on legacy#4. The precedent list above names "flat panels (N-4)" and "panel chrome via numbered exceptions"; for this mission DW-30 is "keep" (the panels are `sk-card`), so N-4 does not apply to the panels.
 
 ## The dynamic-pipeline constraint
 
@@ -593,7 +593,7 @@ timeline; reconciling `latestResult` with `reviewCycles` beyond showing both.
   is released; the screen holds them behind optional regions and defaults (FR-018).
 - The Work Package id in the Work Packages tree and the board card is the same `wpId` the detail operation takes.
 - No Decision Moments were recorded for this specify phase; the binding inputs are the issue, contract 1.1 as read, the
-  prototype and the rulings of #4 (CP-1 drift, event naming `verb-noun`, wrapping, exceptions). The open questions below were held for the operator and are now ruled (Clarifications).
+  prototype and the rulings of legacy#4 (CP-1 drift, event naming `verb-noun`, wrapping, exceptions). The open questions below were held for the operator and are now ruled (Clarifications).
 
 ## Open Questions (all twelve ruled by the operator on 2026-10-04: each recommendation accepted as written)
 
@@ -605,10 +605,10 @@ The issue's four questions are updated for 1.1; Q5 to Q12 are new. Each had a re
 | Q2 | **Subtask list** (issue Q2; 1.1 gives titles and per-subtask lanes). | Progress bar from `subtaskProgress` as given (hidden at total 0) plus a semantic list of id, title and lane word; a null title shows the id alone; the detail list wins over the 1.0 map (N-2). | RULED 2026-10-04: accepted as recommended |
 | Q3 | **Prototype panels** (issue Q3, now split by 1.1 sources): (a) Workspace, (b) owned-file badge, (c) per-cycle review text, (d) Mission phase timeline, (e) "Open spec.md". | (a) render the four contract members, drop the path row and the "removed" notice (R-3, R-4); (b) see Q6; (c) drop the inline text, show cycle number, verdict, reviewer, time and an "Open review" action to the artifact; (d) do not render, lane history takes its place, and log the phase timeline as out of scope; (e) render from `artifactReferences.spec`. | RULED 2026-10-04: accepted as recommended |
 | Q4 | **Prompt body** (issue Q4; the prompt is now an artifact reference). | An "Open prompt" action from `artifactReferences.prompt` emitting the artifact event; no markdown rendering; the screen neither reads `promptMarkdown` nor needs `includePrompt` (N-3). | RULED 2026-10-04: accepted as recommended |
-| Q5 | **Event contract for navigation and artifact links** (new). The issue says `sk-view-artifacts` with the Work Package id; contract 1.1 gives artifact paths; #4 has `sk-open-mission` and `sk-open-missions`. | One `sk-open-artifact` `{ missionId, path, kind }` for spec, prompt and review cycles; no `sk-view-artifacts` on this screen (the shell's Artifacts item covers the listing); `sk-open-pipeline` `{ missionId }` for "Return to Pipeline" and `sk-open-mission` `{ missionId, slug }` for the crumb, collapsed to one event if both route to the Pipeline; `sk-retry-load` `{ missionId, wpId, target }`. All verb-noun. | RULED 2026-10-04: accepted as recommended; superseded in part by P-1 (2026-10-05): no `sk-open-pipeline` event exists, "Return to Pipeline" emits `sk-open-mission` |
+| Q5 | **Event contract for navigation and artifact links** (new). The issue says `sk-view-artifacts` with the Work Package id; contract 1.1 gives artifact paths; legacy#4 has `sk-open-mission` and `sk-open-missions`. | One `sk-open-artifact` `{ missionId, path, kind }` for spec, prompt and review cycles; no `sk-view-artifacts` on this screen (the shell's Artifacts item covers the listing); `sk-open-pipeline` `{ missionId }` for "Return to Pipeline" and `sk-open-mission` `{ missionId, slug }` for the crumb, collapsed to one event if both route to the Pipeline; `sk-retry-load` `{ missionId, wpId, target }`. All verb-noun. | RULED 2026-10-04: accepted as recommended; superseded in part by P-1 (2026-10-05): no `sk-open-pipeline` event exists, "Return to Pipeline" emits `sk-open-mission` |
 | Q6 | **Change-state badge** (new; replaces the prototype's `draft`). | Words "changed", "unchanged", "unknown" with tones info, neutral, neutral, never colour-only; when every entry is `unknown` (host without git or worktree) show no per-row badges and one quiet note "Change state unavailable on this host". | RULED 2026-10-04: accepted as recommended |
 | Q7 | **Partial and refusal states** (new): `WorkPackage` and `WorkPackageDetail` are two reads. | Keep `status` for the whole screen and add `detailStatus` (`loading`, `ready`, `error`, `not-found`) for the detail regions; a refused detail is a regional notice naming `not_found` or `source_unreadable` in words with a retry, the 1.0 regions stay; only a `WorkPackage` 404 is the whole-screen not-found. | RULED 2026-10-04: accepted as recommended |
-| Q8 | **Contract pin** (new): 1.1 is `1.1.0-SNAPSHOT` on spec-kitty#5625, not on `main`. | Vendor from spec-kitty `main` once #5625 merges; if planning must proceed earlier, pin to a recorded commit of the #5625 branch as provisional and re-pin to `main` before the PR, with gate `contract` checking the pin. | RULED 2026-10-04: accepted as recommended |
+| Q8 | **Contract pin** (new): 1.1 is `1.1.0-SNAPSHOT` on spec-kitty#5625, not on `main`. | Vendor from spec-kitty `main` once spec-kitty#5625 merges; if planning must proceed earlier, pin to a recorded commit of the spec-kitty#5625 branch as provisional and re-pin to `main` before the PR, with gate `contract` checking the pin. | RULED 2026-10-04: accepted as recommended |
 | Q9 | **Provisional 1.1 parts** (new): `reviewCycles`, `workspace`, `ArtifactKind`, refusal codes. | Consume them as optional regions that hide when the property is omitted (as staleness); an empty array or null member is drawn as defined; the artifact `kind` and refusal `code` are passed through, worded only through `defaults/`. | RULED 2026-10-04: accepted as recommended |
 | Q10 | **Actor display** (issue gap 10): the prototype's `claude:opus:implementer-ivan` versus `tool`, `role`, `profile`. | Header badge and Facts row show the non-null handles joined with a colon (matches the prototype look); the Assignment panel shows them as separate rows. | RULED 2026-10-04: accepted as recommended |
 | Q11 | **Review panel composition** (new): `review.latestResult` and `override` (1.0) with `reviewCycles` (1.1). | One panel: a summary (latest result, override notice) above the cycle list; show both without reconciling them; when no cycles exist but a latest result does, show the summary alone. | RULED 2026-10-04: accepted as recommended |

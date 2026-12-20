@@ -6,7 +6,7 @@
 
 ## Content Quality
 
-- [x] No implementation details (languages, frameworks, APIs). Note: this is a screen mission; element, event and contract names are the product surface, as in the sibling #4 spec.
+- [x] No implementation details (languages, frameworks, APIs). Note: this is a screen mission; element, event and contract names are the product surface, as in the sibling legacy#4 spec.
 - [x] Focused on user value and business needs
 - [x] Written for non-technical stakeholders (the user stories and the drift register are plain language)
 - [x] All mandatory sections completed
@@ -36,5 +36,5 @@
 
 ## Notes
 
-- Q1 to Q12 are ruled (operator, 2026-10-04; see spec.md Clarifications). Only the 30-item Visual Drift Register (DW-1 to DW-30, DW-7, DW-24 and DW-30 with the amended text of 2026-10-05) is held for the operator at CP-1. The charter's adversarial squad runs after the plan phase only (the design phases); the aggregate review squad before the pull request is the operator's standing wrap-up rule, as in #4 (plan.md, "PR shape and wrap-up").
+- Q1 to Q12 are ruled (operator, 2026-10-04; see spec.md Clarifications). Only the 30-item Visual Drift Register (DW-1 to DW-30, DW-7, DW-24 and DW-30 with the amended text of 2026-10-05) is held for the operator at CP-1. The charter's adversarial squad runs after the plan phase only (the design phases); the aggregate review squad before the pull request is the operator's standing wrap-up rule, as in legacy#4 (plan.md, "PR shape and wrap-up").
 - Contract 1.1 is `1.1.0-SNAPSHOT` on spec-kitty#5625 (not on main); the pin is Q8.
