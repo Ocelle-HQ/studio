@@ -90,4 +90,30 @@ function check(argv = process.argv, env = process.env) {
   process.exit(9);
 }
 
-module.exports = { shouldSkip, isFetchCommand, commandOf, FETCH_COMMANDS, hasCredential, failureMessage, userNpmrcPath, check, MESSAGE };
+/**
+ * The --ci message for an empty NPM_TOKEN. GitHub gives no repository secrets to a pull request from a fork, and only
+ * Dependabot secrets to a Dependabot pull request, so for those the message says that the gates that need the private
+ * install cannot run there, instead of suggesting a misconfiguration.
+ */
+function ciMissingMessage(env = process.env) {
+  const base = 'The repository secret NPM_TOKEN is empty or not set. Add it under the repository\'s Actions secrets ' +
+    '(a token with read:packages and access to the spec-kitty org).';
+  if (env.GITHUB_EVENT_NAME !== 'pull_request') return base;
+  if (/^dependabot\[bot\]$/.test(env.GITHUB_ACTOR ?? '')) {
+    return 'This is a Dependabot pull request: it gets Dependabot secrets only, and NPM_TOKEN is not set there. ' +
+      'Gates that need the private @spec-kitty install cannot run; add NPM_TOKEN under the Dependabot secrets to run ' +
+      'them. The gates that need no credential still ran (docs/ci.md, class A).';
+  }
+  return 'NPM_TOKEN is empty. A pull request from a fork gets no repository secrets, so the gates that need the private ' +
+    '@spec-kitty install cannot run here; a maintainer re-runs them from a branch of this repository. The gates that ' +
+    'need no credential still ran (docs/ci.md, class A). If this pull request is not from a fork: ' + base;
+}
+
+/** A GitHub Actions error annotation for a preflight exit, or '' outside Actions. Never carries the token. */
+function annotation(code, message, env = process.env) {
+  if (env.GITHUB_ACTIONS !== 'true') return '';
+  const clean = String(message).replace(/%/g, '%25').replace(/\r/g, '%0D').replace(/\n/g, '%0A');
+  return `::error title=Gate: preflight (exit ${code})::${clean}\n`;
+}
+
+module.exports = { ciMissingMessage, annotation, shouldSkip, isFetchCommand, commandOf, FETCH_COMMANDS, hasCredential, failureMessage, userNpmrcPath, check, MESSAGE };
