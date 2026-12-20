@@ -4,3 +4,7 @@ packages:
 allowBuilds:
   esbuild: true
   rs-module-lexer: true
+# Supply-chain age gate (#4): pnpm refuses any package version, direct or transitive, published less than 14 days
+# (20160 minutes) ago, the same rule the exact direct pins follow. No exclusions: @spec-kitty/* is age-gated too
+# (docs/ci.md, "Supply chain").
+minimumReleaseAge: 20160
