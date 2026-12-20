@@ -81,8 +81,8 @@ Other confirmed findings:
 
 | Mission | Issues | Branch / PR | Status |
 |---|---|---|---|
-| M1 import remediation + hygiene | #2, #5 | session_01PdRUzH17jcPBSopgfMhyJ2, branch `claude/m1-import-hygiene` | running |
-| M2 CI restructuring + supply chain | #4 | session_01PdRUzJuBrHJVBEVGrg9wwW, branch `claude/m2-ci-restructure` | running |
+| M1 import remediation + hygiene | #2, #5 | PR 42 merged (1f8e1af) | done; #2 closed |
+| M2 CI restructuring + supply chain | #4 | PR 43 merged (3972ceb) | done |
 | M3 Spec Kit governance | #41 | session_01PdRUzGkTviAzsUEX2mb1je, branch `claude/m3-speckit-governance` | running |
 | M4 agent profiles | #41 follow-on | — | not started |
 | M5 CI performance reporting | #4 | — | not started |
@@ -228,3 +228,14 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   first reintroduced stale copies of contract-drift.yml and hygiene.test.mjs (fixed in b34340f); delta re-review
   requested before merge. SonarCloud quality gate (not part of `all`) fails on one PATH-resolution hotspot
   (execFileSync('git')), the same pattern main already has: maintainer to mark safe.
+
+## 2026-12-20 Milestone: #2 closed
+
+- PR 42 squash-merged at reviewed head `4e9e515` → main `1f8e1af` (sign-off trailer kept). Delta re-review
+  APPROVE-RECOMMENDED; its new regex test is a regression guard, not red-to-green.
+- main CI run 50691517445 green (hygiene, rust, proof legs, proof, all). Root commit `485ba73` only. Local hygiene on the
+  main tree 0 findings. Reference audit: 0 former repo/org references, 0 bare legacy refs in records, no private run id.
+- #2 checklist ticked, evidence comment https://github.com/Ocelle-HQ/studio/issues/2#issuecomment-7896254644, closed as
+  completed at 2026-12-20T22:58:59Z (verified through the API).
+- Open: #5 (secret scanning and push protection), #4 (ruleset after the kitty-core flake fix), PR 47 (M3), PR 48 (M7,
+  merge awaiting operator), re-pin decision.
