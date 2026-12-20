@@ -94,10 +94,18 @@ function namespaceFor(n) {
 
 const DESIGN_LIBRARY = 'design-library ';
 
+const COMMENT_MARKERS = new Set(['', '//', '//!', '/*', '/**', '*', '#']);
+
+/** Whether text placed after `before` starts a sentence: only a comment marker before it, or a full stop and a space. */
+function sentenceStart(before) {
+  const trimmed = before.trimEnd();
+  return COMMENT_MARKERS.has(trimmed.trimStart()) || (trimmed.length < before.length && /[.!?]$/.test(trimmed));
+}
+
 /** A description that reads in its sentence: no doubled article, a capital at a sentence or comment start. */
 function describe(code, before) {
   let text = /\bthe $/i.test(before) && code.startsWith('the ') ? code.slice(4) : code;
-  if (/(?:^\s*(?:\/\/!?|\/\*\*?|\*|#)?\s*$)|(?:[.!?]\s+$)/.test(before)) text = text[0].toUpperCase() + text.slice(1);
+  if (sentenceStart(before)) text = text[0].toUpperCase() + text.slice(1);
   return text;
 }
 

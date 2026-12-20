@@ -85,3 +85,11 @@ test('code: descriptions read as sentences: no doubled article, a capital after 
   assert.equal(rewriteCodeText(`// sunset, design-library ${H}501):`), `// sunset, spec-kitty-design${H}501):`);
   assert.equal(rewriteCodeText(`// see PR${H}17`), `// see PR${H}17`);
 });
+
+test('code: sentence starts are a bare comment marker or a full stop followed by space, nothing else', () => {
+  assert.equal(rewriteCodeText(`/** ${'#'}4 did`), '/** The Missions and Pipeline screens mission did');
+  assert.equal(rewriteCodeText(`  * ${'#'}4 did`), '  * The Missions and Pipeline screens mission did');
+  assert.equal(rewriteCodeText(`// done.  ${'#'}4 did`), '// done.  The Missions and Pipeline screens mission did');
+  assert.equal(rewriteCodeText(`// a.b ${'#'}4 did`), '// a.b the Missions and Pipeline screens mission did');
+  assert.equal(rewriteCodeText(`x = 1; ${'#'}4`), 'x = 1; the Missions and Pipeline screens mission');
+});
