@@ -9,7 +9,7 @@ import { deflateSync } from 'node:zlib';
 import { parse } from 'yaml';
 import {
   ALLOW_LIST, checkBaselines, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
-  checkCompositeAction, checkGateStructure, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow,
+  checkCompositeAction, checkGateStructure, readDormant, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow,
   checkWorkflowSecurity, checkWorkflowTriggers, forbiddenNames, scanText,
 } from './rules.mjs';
 
@@ -421,6 +421,28 @@ test('gate structure: proof-leg jobs split by dependency class are read as one m
   const none = goodWorkflow();
   delete none.jobs['proof-leg'];
   assert.ok(wf(none).some((f) => f.rule === 'gate-coverage'));
+});
+
+test('dormant list: malformed lists, missing reasons and ids without a plant directory are findings', () => {
+  const rules = (json, dirs = ['visual']) => readDormant('gates/dormant.json', json, dirs).findings.map((f) => f.message);
+  assert.deepEqual(readDormant('d', { gates: { visual: 'no library' } }, ['visual']), { dormant: ['visual'], findings: [] });
+  assert.deepEqual(rules({ gates: ['visual'] }), ['"gates" must be an object keyed by gate id']);
+  assert.deepEqual(rules(null), ['"gates" must be an object keyed by gate id']);
+  assert.deepEqual(rules({ gates: { visual: ' ' } }), ['dormant gate visual needs a reason']);
+  assert.deepEqual(rules({ gates: { ghost: 'x' } }), ['dormant gate ghost has no gates/plants directory']);
+});
+
+test('the hygiene script leaves dormant plants out of the gate set and still reports a dormant gate with a job', () => {
+  const ci = readFileSync(resolve(dirname(SCRIPT), '..', '.github/workflows/ci.yml'), 'utf8');
+  const dormant = readFileSync(resolve(dirname(SCRIPT), '..', 'gates/dormant.json'), 'utf8');
+  const doc = parse(ci);
+  const all = [...Object.keys(JSON.parse(dormant).gates), 'hygiene', 'rust'];
+  const { dormant: ids } = readDormant('gates/dormant.json', JSON.parse(dormant), all);
+  const active = all.filter((d) => !ids.includes(d));
+  assert.deepEqual(checkGateStructure('ci.yml', doc, active), []);
+  assert.ok(checkGateStructure('ci.yml', doc, all).some((f) => f.rule === 'gate-coverage'));
+  doc.jobs.visual = { permissions: { contents: 'read' }, steps: [] };
+  assert.ok(checkGateStructure('ci.yml', doc, active).some((f) => f.rule === 'gate-coverage'));
 });
 
 test('composite actions: every uses is SHA-pinned, local actions pass, other action kinds are not judged', () => {

@@ -482,6 +482,25 @@ export function checkWorkflowSecurity(file, doc) {
 }
 
 /**
+ * gates/dormant.json: gates whose plants are kept as reference but which have no job (docs/ci.md, "Dormant gates").
+ * Returns the dormant ids and findings for a malformed list or an id without a plant directory. The caller removes the
+ * dormant ids from the plant set before checkGateStructure, so a dormant plant never counts as coverage and a dormant
+ * id that still has a job is a gate-coverage finding there.
+ */
+export function readDormant(file, json, plantDirs) {
+  const out = [];
+  const gates = json?.gates;
+  if (!gates || typeof gates !== 'object' || Array.isArray(gates)) {
+    return { dormant: [], findings: [finding('dormant-gates', file, 0, '"gates" must be an object keyed by gate id')] };
+  }
+  for (const [id, why] of Object.entries(gates)) {
+    if (typeof why !== 'string' || why.trim() === '') out.push(finding('dormant-gates', file, 0, `dormant gate ${id} needs a reason`));
+    if (!plantDirs.includes(id)) out.push(finding('dormant-gates', file, 0, `dormant gate ${id} has no gates/plants directory`));
+  }
+  return { dormant: Object.keys(gates), findings: out };
+}
+
+/**
  * Local composite actions (.github/actions/<name>/action.yml) run inside the workflows, so every `uses:` in them gets
  * the same 40-hex SHA pin rule, and a composite action may not hand out a secret through a VITE_/STORYBOOK_ env.
  */

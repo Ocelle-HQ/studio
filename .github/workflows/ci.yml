@@ -1,35 +1,27 @@
-# CI gates: one workflow, one separately named job per gate (contracts/ci-gates.md, research R7-R9, docs/ci.md).
+# CI gates: one workflow, one separately named job per ACTIVE gate (contracts/ci-gates.md, research R7-R9, docs/ci.md).
 #
-# Job ids ARE the gate ids. The proof matrices (`proof-leg-a`, `proof-leg-c`, `matrix.gate`) together list exactly the
-# directory names under gates/plants; `proof`, `all` and the proof-leg jobs are not gates. Coverage is derived from job
-# ids and matrix.gate, never display names.
+# Lean gate set (operator decision 2026-12-20, #4): the imported code base is reference material and the private
+# @spec-kitty design library it builds against no longer exists (#8). Only the gates that run honestly without it are
+# active: hygiene and rust. Every other gate is DORMANT: listed in gates/dormant.json with its reason, plant kept as
+# reference, no job here, never counted as coverage. Re-activating one is one pull request: remove it from the dormant
+# list, add its gate job and its proof-leg matrix entry, and add it to `all`.
 #
-# Dependency classes (docs/ci.md). Class A gates (preflight, rust) need no private registry credential and no
-# pnpm install, so they have no `needs` and report on every pull request, fork and Dependabot ones included. Class C
-# gates need the private @spec-kitty install and `needs: preflight`; when the credential is missing or rejected they are
-# skipped, and `all` fails because a skipped gate is not a success. A gate's proof leg sits in the proof-leg job of the
-# gate's class (`gate-proof.mjs coverage` fails otherwise).
+# Job ids ARE the gate ids. The proof matrix (`proof-leg`, `matrix.gate`) lists exactly the active gates, which are the
+# directories under gates/plants minus gates/dormant.json. `proof`, `all` and `proof-leg` are not gates. Coverage is
+# derived from job ids and matrix.gate, never display names.
 #
 # Proof binding: in every gate job exactly one step has `id: gate`, carries no `if:` and is the command whose exit
 # status is the gate. gates/plants/<gate>/plant.json declares the same command as `ciCommand`; `gate-proof.mjs coverage`
-# fails if they differ, and the proof leg runs that very command. `all` must need every gate job, every proof-leg job
-# and proof. Exit codes: 0 success, 1 failure.
+# fails if they differ, and the proof leg runs that very command. `all` must need every gate job, proof-leg and proof,
+# and fails unless every one of them succeeded (skipped, cancelled and failed are all failures).
 #   gate-proof.mjs leg --gate <id> [--out <dir>]    clean run, plant, planted run; writes <dir>/<id>.json fragment
-#   gate-proof.mjs coverage [--fragments <dir>]     gate job ids == union of matrix gate lists == gates/plants dirs
-#                                                   == fragment set; `all` needs; gating-step binding; class agreement
-#   gate-proof.mjs assemble [--fragments <dir>] [--out <dir>]   writes <out>/proof-record.json and <out>/PROOF.md,
-#                                                   schema-validates and scans them, fails closed
+#   gate-proof.mjs coverage [--fragments <dir>]     gate job ids == matrix gates == active plant dirs == fragments
+#   gate-proof.mjs assemble [--fragments <dir>] [--out <dir>]   proof-record.json + PROOF.md, validated, fail closed
 #
-# Matrix image decision (verifier N4): in proof-leg-c `container` is the matrix `image` value, the digest-pinned
-# Playwright image for the unit-tests and visual legs and an empty string for runner legs (an empty value runs the job
-# on the host).
-#
-# Setup lives in two local composite actions: .github/actions/node (pinned Node; for class A an optional locked,
-# integrity- and age-checked fetch of public packages, no credential) and .github/actions/install (pnpm, Node, the pnpm
-# store cache keyed on the lockfile, and the credential lifecycle: step-level env only, mask, umask 077 write of the user
-# npmrc, chmod 600, used by the frozen install only, deleted right after, and again in an always() step of the calling
-# job). Gate steps run without the credential. The pnpm store is cached (restored before the credential step, saved
-# after deletion); nothing else is.
+# No job installs the workspace: there is no registry credential and no `pnpm install`. The hygiene gate and the proof
+# need only `yaml` and `ajv`, fetched by .github/actions/node with the lockfile's exact versions and integrity and the
+# 14-day minimumReleaseAge (.github/scripts/locked-fetch.mjs). pnpm runs package.json scripts only;
+# `pnpm_config_verify_deps_before_run: false` stops pnpm 11 from trying to install before `pnpm run`.
 
 name: CI
 
@@ -49,32 +41,35 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # ---------------------------------------------------------------------------------------------------------------
-  # Class A: no private registry, no pnpm install. No `needs`: these start at once and report on every pull request,
-  # fork and Dependabot ones included, whatever the credential's state.
-  # ---------------------------------------------------------------------------------------------------------------
-
-  preflight:
-    name: "Gate: preflight"
+  hygiene:
+    name: "Gate: hygiene"
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 5
     permissions:
       contents: read
+    env:
+      pnpm_config_verify_deps_before_run: 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/node
-      - name: Credential preflight
+        with:
+          pnpm: 'true'
+          fetch: yaml ajv
+      - name: hygiene
         id: gate
+        # Optional extra names and private repository names for the hygiene rules (docs/ci.md). Absent secrets (fork
+        # pull requests) are empty strings, and the rules still run with their built-in lists.
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: node scripts/preflight.mjs --ci
+          HYGIENE_FORBIDDEN_NAMES: ${{ secrets.HYGIENE_FORBIDDEN_NAMES }}
+          HYGIENE_PRIVATE_REPOS: ${{ secrets.HYGIENE_PRIVATE_REPOS }}
+        run: pnpm hygiene && pnpm test:scripts && pnpm test:terminology
 
   rust:
     name: "Gate: rust"
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 5
     permissions:
       contents: read
     # The toolchain and the locked crates only. No target cache (docs/ci.md, "Rust caching"). The gate step itself is
@@ -91,298 +86,35 @@ jobs:
         id: gate
         run: cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen
 
-  # ---------------------------------------------------------------------------------------------------------------
-  # Class C: the frozen install needs the private @spec-kitty registry, so every job here needs `preflight`. When the
-  # credential is missing or rejected they are skipped, and `all` counts a skip as a failure.
-  # ---------------------------------------------------------------------------------------------------------------
-
-  typecheck:
-    name: "Gate: typecheck"
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: typecheck
-        id: gate
-        run: pnpm typecheck
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
-  eslint:
-    name: "Gate: eslint"
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: eslint
-        id: gate
-        run: pnpm lint
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
-  stylelint:
-    name: "Gate: stylelint"
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: stylelint
-        id: gate
-        run: pnpm lint:styles
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
-  no-io:
-    name: "Gate: no-io"
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: no-io
-        id: gate
-        run: pnpm lint:no-io && pnpm test:no-io
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
-  manifest:
-    name: "Gate: manifest"
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: manifest
-        id: gate
-        run: pnpm manifest:check
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
-  hygiene:
-    name: "Gate: hygiene"
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: hygiene
-        id: gate
-        run: pnpm hygiene && pnpm test:scripts && pnpm test:terminology
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
-  contract:
-    name: "Gate: contract"
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: contract
-        id: gate
-        run: pnpm contract:check && pnpm test:contract
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
-  data-driven:
-    name: "Gate: data-driven"
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: data-driven
-        id: gate
-        run: pnpm lint:data-driven && pnpm test:data-driven
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
-  storybook-build:
-    name: "Gate: storybook-build"
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: Build Storybook and scan the static output
-        id: gate
-        run: pnpm build-storybook
-      - name: Upload storybook-static
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: storybook-static
-          path: apps/storybook/storybook-static
-          retention-days: 1
-          if-no-files-found: error
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
-  unit-tests:
-    name: "Gate: unit-tests"
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    permissions:
-      contents: read
-    container:
-      image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: unit-tests
-        id: gate
-        run: pnpm test
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
-  visual:
-    name: "Gate: visual"
-    needs: [preflight, storybook-build]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 28
-    permissions:
-      contents: read
-    container:
-      image: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
-    env:
-      # scripts/visual.sh runs Playwright directly when it is already inside the pinned image: the same command the
-      # proof leg and a local run use.
-      SK_VISUAL_IMAGE: mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: Download storybook-static
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
-        with:
-          name: storybook-static
-          path: apps/storybook/storybook-static
-      - name: visual
-        id: gate
-        run: bash scripts/visual.sh -- --repeat-each=5
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
-  # ---------------------------------------------------------------------------------------------------------------
-  # Proof: one matrix job per class, so a gate and its proof leg share a dependency class (gate-proof.mjs coverage
-  # enforces it). Each leg runs the gate's own command clean, then with every plant, and must see each plant fail.
-  # ---------------------------------------------------------------------------------------------------------------
-
-  proof-leg-a:
+  proof-leg:
     name: 'Gate: proof (${{ matrix.gate }})'
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ matrix.timeout }}
     permissions:
       contents: read
+    env:
+      pnpm_config_verify_deps_before_run: 'false'
     strategy:
       fail-fast: false
       matrix:
-        gate: [preflight, rust]
+        gate: [hygiene, rust]
         include:
-          - gate: preflight
-            timeout: 4
-          - gate: rust
+          - gate: hygiene
             timeout: 10
+            pnpm: 'true'
+            fetch: yaml ajv
+          - gate: rust
+            timeout: 6
+            pnpm: 'false'
+            fetch: ''
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/node
+        with:
+          pnpm: ${{ matrix.pnpm }}
+          fetch: ${{ matrix.fetch }}
       - name: Install the pinned Rust toolchain
         if: matrix.gate == 'rust'
         run: rustup toolchain install
@@ -399,87 +131,13 @@ jobs:
           retention-days: 1
           if-no-files-found: error
 
-  proof-leg-c:
-    name: 'Gate: proof (${{ matrix.gate }})'
-    needs: preflight
-    runs-on: ubuntu-24.04
-    timeout-minutes: ${{ matrix.timeout }}
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        gate: [typecheck, eslint, stylelint, no-io, manifest, hygiene, contract, data-driven, storybook-build, unit-tests, visual]
-        include:
-          - gate: typecheck
-            timeout: 6
-            image: ''
-          - gate: eslint
-            timeout: 10
-            image: ''
-          - gate: stylelint
-            timeout: 10
-            image: ''
-          - gate: no-io
-            timeout: 6
-            image: ''
-          - gate: manifest
-            timeout: 6
-            image: ''
-          - gate: hygiene
-            timeout: 10
-            image: ''
-          - gate: contract
-            timeout: 21
-            image: ''
-          - gate: data-driven
-            timeout: 6
-            image: ''
-          - gate: storybook-build
-            timeout: 8
-            image: ''
-          - gate: unit-tests
-            timeout: 32
-            image: 'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e'
-          - gate: visual
-            timeout: 60
-            image: 'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e'
-    container: ${{ matrix.image }}
-    env:
-      SK_VISUAL_IMAGE: ${{ matrix.image }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
-      - name: Trust the checkout for git
-        # In the Playwright container the checkout belongs to another user, so git refuses it ("dubious ownership") and
-        # the proof's restore step cannot ask which planted files are tracked.
-        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - name: Run the gate proof leg
-        run: node scripts/gate-proof.mjs leg --gate ${{ matrix.gate }} --out proof-output/fragments
-      - name: Upload proof fragment
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        with:
-          name: proof-fragment-${{ matrix.gate }}
-          path: proof-output/fragments
-          retention-days: 1
-          if-no-files-found: error
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
-
   proof:
     name: "Gate: proof"
-    needs: [proof-leg-a, proof-leg-c]
+    needs: proof-leg
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
       contents: read
-    # Coverage and assembly need `yaml` and `ajv` only: a locked public fetch, no credential and no pnpm install.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -509,7 +167,7 @@ jobs:
 
   all:
     name: "Gate: all"
-    needs: [preflight, rust, typecheck, eslint, stylelint, no-io, manifest, hygiene, contract, data-driven, storybook-build, unit-tests, visual, proof-leg-a, proof-leg-c, proof]
+    needs: [hygiene, rust, proof-leg, proof]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 1
@@ -521,5 +179,4 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          echo "$NEEDS" | jq -r 'if .preflight.result != "success" then "::error title=Gate: preflight::preflight did not succeed (registry credential missing or rejected; see its log). Every gate that needs the private install was skipped, and a skipped gate counts as a failure." else empty end'
-          echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null
+          echo "$NEEDS" | jq -e 'length > 0 and all(.[]; .result == "success")' > /dev/null
