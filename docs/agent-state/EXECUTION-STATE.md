@@ -81,8 +81,8 @@ Other confirmed findings:
 
 | Mission | Issues | Branch / PR | Status |
 |---|---|---|---|
-| M1 import remediation + hygiene | #2, #5 | (sub-session) | started 2026-12-20 |
-| M2 CI restructuring + supply chain | #4 | (sub-session) | started 2026-12-20 |
+| M1 import remediation + hygiene | #2, #5 | session_01PdRUzH17jcPBSopgfMhyJ2, branch `claude/m1-import-hygiene` | running |
+| M2 CI restructuring + supply chain | #4 | session_01PdRUzJuBrHJVBEVGrg9wwW, branch `claude/m2-ci-restructure` | running |
 | M3 Spec Kit governance | #41 | (sub-session) | waits for reference analysis |
 | M4 agent profiles | #41 follow-on | — | not started |
 | M5 CI performance reporting | #4 | — | not started |
@@ -95,3 +95,18 @@ Other confirmed findings:
 3. Main ruleset: require `all`, linear history, no force pushes; decide required review and signed commits (#4).
 4. Contract drift: upstream removed the pinned contract tree; decide re-pin target.
 5. Whether to allow any pnpm policy exclusion for `@spec-kitty/*` (default: no).
+
+## File ownership between parallel missions
+
+- M1 owns: `kitty-specs/`, `.kittify/`, README licence/hygiene sections, content-scanning rules in
+  `scripts/hygiene/rules.mjs`, `gates/plants/hygiene/`, redaction docs.
+- M2 owns: `.github/**`, `scripts/gate-proof*`, `scripts/preflight*`, workflow/gate-structure functions in
+  `scripts/hygiene/rules.mjs`, `pnpm-workspace.yaml`, `docs/ci.md`.
+- Whichever PR lands second merges `main` in (never rebase).
+
+## Closing #2
+
+The orchestrator verifies #2 only on `main` after the M1 PR (and the M2 PR, for criterion 1's CI evidence) are merged
+by the operator. Criterion 2 ("main starts with one snapshot commit, and the hygiene scan passes on it"): main does
+start with one snapshot commit (485ba73); if 485ba73 itself fails the extended scan, record that fact and report the
+discrepancy rather than rewriting history.
