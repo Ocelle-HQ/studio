@@ -126,11 +126,13 @@ loop bounds. Spec Kit rewrites bare `scripts/`, `templates/` and `memory/` paths
 Write repository paths in commands so they are not rewritten (for example `npm run hygiene`), and the sync check
 catches any that are.
 
-### Hygiene gate integration (after M2)
+### Hygiene gate integration
 
-`sync-check.mjs` is a standalone zero-dependency script with tests. This change does not edit `.github/workflows/`.
-Once the CI rework (#4) lands, add it to the hygiene job's command:
-`pnpm hygiene && pnpm test:scripts && pnpm test:terminology && node tooling/speckit/bin/sync-check.mjs && node --test tooling/speckit/test/*.test.mjs`.
+The hygiene gate runs the sync check. `pnpm hygiene` is
+`node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs`, so drift fails the gate before the
+content rules run. `pnpm test:scripts` includes `tooling/speckit/test/sync-check.test.mjs` and
+`tooling/speckit/test/guard-commit.test.mjs`. The gate's CI command is unchanged. The hygiene plant
+`extension story: scripts/verdict.sh differs` hand-edits an installed copy to prove that drift fails the gate.
 
 ## Recovery
 
@@ -157,9 +159,10 @@ Once the CI rework (#4) lands, add it to the hygiene job's command:
   scripts and gates.
 - **Tests that need npm packages are skipped** by `story-test.sh` (logged as skipped) until the dependency work lands.
   The red/green check therefore covers the Node test files that run without installed packages, plus `cargo test`.
-- **The hygiene rule `changed-files-gate` flags every `.sh` file that runs `git diff`**, including the evidence
-  scripts here, which compare commit ranges and do not run gates on changed files. The rule needs scoping to gate
-  scripts (owned by #2/#5). Until then the hygiene gate reports 12 findings on this tooling.
+- **The hygiene rule `changed-files-gate` flags every `.sh` file that runs `git diff`**, including the 12 evidence
+  scripts here (canonical and installed). These scripts compare commit ranges to bind evidence; they do not run gates
+  on changed files. Scoping the rule to what gates run needs an operator-approved change to `scripts/hygiene/rules.mjs`.
+  Until then the hygiene gate fails on these findings.
 - **The commit guard is a guard, not a sandbox.** It reads command text and stops mistakes and shortcuts, not a
   determined adversary. The triage-link rule applies once the constitution is on `origin/main`, which bootstraps
   the PR that introduces this flow.

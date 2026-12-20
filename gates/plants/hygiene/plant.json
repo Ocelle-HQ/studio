@@ -98,5 +98,21 @@
         "generator": "node -e \"require('fs').writeFileSync('rust-toolchain','1.98.1\\n')\""
       }
     ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "extension story: scripts/verdict.sh differs",
+    "overlays": [
+      {
+        "target": ".specify/extensions/story/scripts/verdict.sh",
+        "edits": [
+          {
+            "find": "# The latest review of a phase as JSON:",
+            "replace": "# plant-speckit-drift: a hand edit of an installed copy\n# The latest review of a phase as JSON:"
+          }
+        ]
+      }
+    ]
   }
 ]
