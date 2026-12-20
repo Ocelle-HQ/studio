@@ -12,6 +12,7 @@ import {
   checkCompositeAction, checkGateStructure, readDormant, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow,
   checkWorkflowSecurity, checkWorkflowTriggers, forbiddenNames, scanText,
 } from './rules.mjs';
+import * as hygieneRules from './rules.mjs';
 
 // Every token-, path- and credential-shaped string is assembled at run time from fragments.
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'check-hygiene.mjs');
@@ -892,4 +893,45 @@ test('the committed Storybook app config disables telemetry and deletes project.
   const build = JSON.parse(readFileSync(join(root, 'apps/storybook/package.json'), 'utf8')).scripts.build;
   assert.match(build, /storybook build/);
   assert.match(build, /storybook-static\/project\.json/);
+});
+
+// changed-files-gate is about what gates run: package.json scripts, scripts/**, gates/**, .github/** and the shell
+// scripts those call. The governance evidence scripts (tooling/speckit, installed under .specify/extensions) compare
+// commit ranges for review evidence and are excluded by an explicit file list.
+const GIT_DIFF = 'git ' + 'diff --name-only HEAD';
+
+test('gateShellScripts scopes the changed-files rule to what gates run', () => {
+  assert.equal(typeof hygieneRules.gateShellScripts, 'function', 'rules.mjs exports gateShellScripts');
+  const files = ['scripts/a.sh', 'gates/b.sh', '.github/c.sh', 'tooling/other/d.sh', 'apps/e.sh', 'tooling/speckit/bin/guard-commit.sh'];
+  assert.deepEqual(
+    hygieneRules.gateShellScripts(files, ['bash tooling/other/d.sh && node x.mjs', 'bash tooling/speckit/bin/guard-commit.sh']),
+    ['scripts/a.sh', 'gates/b.sh', '.github/c.sh', 'tooling/other/d.sh'],
+  );
+});
+
+test('the governance evidence exclusion is an explicit list of existing files', () => {
+  const list = hygieneRules.GOVERNANCE_EVIDENCE_SCRIPTS;
+  assert.ok(Array.isArray(list) && list.length > 0, 'rules.mjs exports GOVERNANCE_EVIDENCE_SCRIPTS');
+  const root = resolve(dirname(SCRIPT), '..');
+  for (const f of list) {
+    assert.match(f, /^(tooling\/speckit|\.specify\/extensions)\/[A-Za-z0-9._/-]+\.sh$/, `${f} is an exact path under the governance tooling`);
+    assert.ok(!/[*?[\]]/.test(f), `${f} is not a glob`);
+    assert.ok(readFileSync(join(root, f), 'utf8').includes('git ' + 'diff'), `${f} exists and is an evidence script`);
+  }
+});
+
+test('a gate shell script using a changed-files mode is still flagged; the evidence scripts are not', () => {
+  const dir = repo({
+    'scripts/gate.sh': `#!/bin/sh\n${GIT_DIFF} | xargs eslint\n`,
+    'gates/x.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    'tooling/lint/run.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    'package.json': '{"name":"t","private":true,"scripts":{"lint":"bash tooling/lint/run.sh"}}\n',
+    'tooling/speckit/bin/guard-commit.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    '.specify/extensions/story/scripts/common.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+  });
+  try {
+    const out = run(dir).stdout;
+    const flagged = [...out.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
+    assert.deepEqual(flagged, ['gates/x.sh', 'scripts/gate.sh', 'tooling/lint/run.sh']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
