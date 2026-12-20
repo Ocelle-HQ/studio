@@ -9,7 +9,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
-const { shouldSkip, isFetchCommand } = require('./preflight-core.cjs');
+const core = require('./preflight-core.cjs');
+const { shouldSkip, isFetchCommand } = core;
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 describe('shouldSkip', () => {
@@ -93,4 +94,19 @@ describe('pnpm hook in a scratch workspace with no credential', () => {
     rmSync(scratch, { recursive: true, force: true });
     rmSync(home, { recursive: true, force: true });
   });
+});
+
+test('--ci missing-token message names the fork and Dependabot cases', () => {
+  const plain = core.ciMissingMessage({});
+  assert.match(plain, /repository secret NPM_TOKEN is empty or not set/);
+  assert.match(core.ciMissingMessage({ GITHUB_EVENT_NAME: 'push' }), /repository secret NPM_TOKEN/);
+  assert.match(core.ciMissingMessage({ GITHUB_EVENT_NAME: 'pull_request', GITHUB_ACTOR: 'dependabot[bot]' }), /Dependabot secrets/);
+  const fork = core.ciMissingMessage({ GITHUB_EVENT_NAME: 'pull_request', GITHUB_ACTOR: 'someone' });
+  assert.match(fork, /fork gets no repository secrets/);
+  assert.match(fork, /class A/);
+});
+
+test('annotation is an Actions error line in Actions only, with newlines escaped', () => {
+  assert.equal(core.annotation(10, 'x', {}), '');
+  assert.equal(core.annotation(10, 'a\nb%', { GITHUB_ACTIONS: 'true' }), '::error title=Gate: preflight (exit 10)::a%0Ab%25\n');
 });
