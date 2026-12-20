@@ -1,0 +1,126 @@
+{
+  "$comment": "Change classes of the Studio flow and the review depth each one gets. triage-tara proposes a class and the areas a change touches; the operator approves both with the triage record. review-plan.mjs turns class + areas into the concrete steps, agents and lenses. Counts are minimums: a confirmed finding, a changes_requested verdict or a fork adds calls, bounded by governance/bounds.json.",
+  "classes": {
+    "docs-only": {
+      "route": "op",
+      "summary": "Prose and documentation only: no code, no configuration that a tool reads, no workflow, no governance file.",
+      "op_setup": "scaffold",
+      "tdd": "exempt:docs-only",
+      "spec_check": false,
+      "squad_lenses": [],
+      "analyze": false,
+      "phase_review": true,
+      "landing_review": false,
+      "review_lenses": ["docs-hygiene"]
+    },
+    "bounded-op": {
+      "route": "op",
+      "summary": "One bounded change to tooling, configuration or CI with no product behaviour change, no new public surface and no open design question.",
+      "op_setup": "agent",
+      "tdd": "required-or-justified-exemption",
+      "spec_check": false,
+      "squad_lenses": [],
+      "analyze": false,
+      "phase_review": true,
+      "landing_review": false,
+      "review_lenses": []
+    },
+    "bug-fix": {
+      "route": "op",
+      "summary": "A local fix with a clear expected behaviour; the defect is reproduced by a red test before the fix.",
+      "op_setup": "agent",
+      "tdd": "required",
+      "spec_check": false,
+      "squad_lenses": [],
+      "analyze": false,
+      "phase_review": true,
+      "landing_review": false,
+      "review_lenses": []
+    },
+    "feature": {
+      "route": "mission",
+      "summary": "New or changed user-visible behaviour or public surface within one runtime.",
+      "op_setup": null,
+      "tdd": "required",
+      "spec_check": true,
+      "squad_lenses": ["correctness", "testability"],
+      "analyze": true,
+      "phase_review": true,
+      "landing_review": false,
+      "review_lenses": []
+    },
+    "architectural": {
+      "route": "mission",
+      "summary": "Changes a boundary, a dependency direction, a package structure or a design decision other work builds on.",
+      "op_setup": null,
+      "tdd": "required",
+      "spec_check": true,
+      "squad_lenses": ["correctness", "testability", "fresh"],
+      "analyze": true,
+      "phase_review": true,
+      "landing_review": true,
+      "review_lenses": []
+    },
+    "cross-runtime-contract": {
+      "route": "mission",
+      "summary": "Changes the contract between the Rust core or hosts and the frontend (schemas, generated types, events, intents).",
+      "op_setup": null,
+      "tdd": "required",
+      "spec_check": true,
+      "squad_lenses": ["correctness", "testability", "contract"],
+      "required_areas": ["contract", "rust-host", "frontend"],
+      "analyze": true,
+      "phase_review": true,
+      "landing_review": true,
+      "review_lenses": ["contract"]
+    },
+    "governance-security": {
+      "route": "mission",
+      "summary": "Changes the constitution, the flow (tooling/speckit, .specify, .claude), CI security, hygiene rules, supply-chain policy or anything that decides what may merge.",
+      "op_setup": null,
+      "tdd": "required",
+      "spec_check": true,
+      "squad_lenses": ["correctness", "security", "fresh"],
+      "required_areas": ["security"],
+      "analyze": true,
+      "phase_review": true,
+      "landing_review": true,
+      "review_lenses": ["security"]
+    }
+  },
+  "lenses": {
+    "correctness": "Spec, plan, research, data model and contracts agree with each other, the constitution and the repository as it is.",
+    "testability": "Every requirement can be tested red first by a test that can fail; nothing invites vacuous tests.",
+    "fresh": "No assigned lens: find what the others missed; in later rounds, attack the previous round's fixes.",
+    "frontend": "Lit and Svelte: screens perform no I/O, data in through properties, intents out through studio-* events, Ocelle elements and tokens, no hand-rolled primitives.",
+    "rust-host": "Rust and Tauri/axum hosts: loopback binding, Host and Origin checks, supervision and panics, error paths; red tests live in tests/.",
+    "contract": "Rust and frontend contract compatibility: schema and generated types agree, both sides are tested against the same fixtures, versioning and drift are handled.",
+    "a11y": "Keyboard paths, focus management, ARIA patterns, target sizes, reduced motion, WCAG 2.2 AA in both themes.",
+    "visual": "A story per view state, visual baselines that would fail on a regression, no snapshot-only assertions.",
+    "security": "Secrets, supply chain and pins, workflow permissions and triggers, public-repo hygiene, CSP, anything that changes what may merge.",
+    "ci-perf": "CI cost and signal: required checks, skipped or missing gates never counting as success, sum versus wall time, cache use.",
+    "docs-hygiene": "Public-repo hygiene of prose: no private references, sandbox paths, personal data or bare legacy issue numbers; plain, accurate wording."
+  },
+  "area_paths": [
+    { "area": "frontend", "patterns": ["packages/**", "apps/storybook/**", "eslint-rules/**", "stylelint.config.mjs", "eslint*.mjs"] },
+    { "area": "a11y", "patterns": ["packages/**", "apps/storybook/**"] },
+    { "area": "visual", "patterns": ["apps/storybook/**", "packages/**/*.stories.ts"] },
+    { "area": "rust-host", "patterns": ["crates/**", "apps/desktop/src-tauri/**", "apps/dashboard/server/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"] },
+    { "area": "contract", "patterns": ["contracts/**", "packages/*/src/contract/**", "crates/*/src/contract.rs", "scripts/contract/**"] },
+    { "area": "security", "patterns": [".github/**", "scripts/hygiene/**", "tooling/speckit/**", ".specify/**", ".claude/**", ".npmrc", "pnpm-workspace.yaml", ".pnpmfile.cjs"] },
+    { "area": "ci-perf", "patterns": [".github/workflows/**", "scripts/gate-proof*", "scripts/gate-proof/**", "gates/**"] },
+    { "area": "docs-hygiene", "patterns": ["**/*.md", "docs/**", "LICENSE"] }
+  ],
+  "agent_cost": {
+    "$comment": "Agent invocations per step, used to compute the minimum per class. Scripts, scope checks and gates are not agent calls.",
+    "triage": 1,
+    "op_setup_agent": 1,
+    "spec_check": 1,
+    "squad_lens": 1,
+    "refute": 1,
+    "analyze": 1,
+    "implement": 1,
+    "phase_review": 1,
+    "landing_review": 1
+  }
+}

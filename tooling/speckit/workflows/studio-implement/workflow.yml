@@ -1,0 +1,59 @@
+schema_version: "1.0"
+workflow:
+  id: "studio-implement"
+  name: "Studio Implement by Phase with Review Rounds"
+  version: "1.0.0"
+  author: "Ocelle-HQ"
+  description: "Runs the implement, red/green check, review and fix loop for every tasks.md phase that still needs work, one phase at a time in tasks.md order, then requires every phase complete before the summary"
+
+requires:
+  speckit_version: ">=1.4.8"
+  integrations:
+    any: ["claude"]
+
+inputs:
+  integration:
+    type: string
+    default: "auto"
+
+steps:
+  # Phases with open tasks or without a fresh approval. A rerun skips finished phases.
+  - id: units
+    type: shell
+    run: ".specify/extensions/story/scripts/units.sh"
+    output_format: json
+
+  - id: phases
+    type: fan-out
+    items: "{{ steps.units.output.data }}"
+    max_concurrency: 1
+    step:
+      id: phase
+      type: workflow
+      workflow: "studio-story"
+      input:
+        phase: "{{ item.phase }}"
+        integration: "{{ inputs.integration }}"
+
+  # Fails unless every phase is complete: tasks ticked, a fresh approval with a passing red/green check, or an
+  # operator acceptance of the latest round.
+  - id: require-all
+    type: shell
+    run: ".specify/extensions/story/scripts/units.sh --require-all"
+    output_format: json
+
+  - id: summary
+    type: shell
+    run: ".specify/extensions/story/scripts/summary.sh --commit"
+    output_format: json
+
+  - id: feature-review
+    type: gate
+    message: "Every phase is implemented and reviewed. Summary: {{ steps.summary.output.data.file }} (review files under the feature's reviews/ directory). Approve to finish, or reject to stop before opening a pull request."
+    options: [approve, reject]
+    on_reject: abort
+
+  - id: record-feature
+    type: shell
+    run: "tooling/speckit/bin/record-gate.sh feature approve"
+    output_format: json

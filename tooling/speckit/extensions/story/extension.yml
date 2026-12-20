@@ -1,0 +1,74 @@
+schema_version: "1.0"
+
+extension:
+  id: story
+  name: "Studio Story Review Loop"
+  version: "2.0.0"
+  description: "Implement tasks.md one phase at a time test-first (red commit proven red, then green), with an automatic red/green check and an independent review after each phase; completion gates fail closed"
+  author: Ocelle-HQ
+  repository: https://github.com/Ocelle-HQ/studio
+  license: Apache-2.0
+
+requires:
+  speckit_version: ">=1.4.8"
+  tools:
+    - name: git
+      required: true
+    - name: node
+      required: true
+
+provides:
+  commands:
+    - name: speckit.story.implement
+      file: commands/speckit.story.implement.md
+      description: "Implement the open tasks of one tasks.md phase test-first and commit them"
+    - name: speckit.story.review
+      file: commands/speckit.story.review.md
+      description: "Review one implemented phase against its spec, plan, tasks and the constitution; write a verdict, change no code"
+    - name: speckit.story.fix
+      file: commands/speckit.story.fix.md
+      description: "Fix every blocking finding of the latest review of one phase, test-first, and record how each was resolved"
+  scripts:
+    - name: story-units
+      file: scripts/units.sh
+      description: "List the phases that still need work; --require-phase N / --require-all exit 1 unless the evidence is complete and fresh"
+      runtimes: [bash]
+    - name: story-base
+      file: scripts/base.sh
+      description: "Record the commit a phase starts from, so its review covers exactly its changes"
+      runtimes: [bash]
+    - name: story-verdict
+      file: scripts/verdict.sh
+      description: "Report the verdict of the latest review round of a phase as JSON; exit 1 on a missing, malformed or tampered review"
+      runtimes: [bash]
+    - name: story-red
+      file: scripts/red.sh
+      description: "Record a tests-only red commit and prove its tests fail"
+      runtimes: [bash]
+    - name: story-scaffold
+      file: scripts/scaffold.sh
+      description: "Record a phase's scaffold commit (signatures, no behaviour, no tests) before its red commit"
+      runtimes: [bash]
+    - name: story-tdd-check
+      file: scripts/tdd-check.sh
+      description: "Independent red/green check of a phase in clean worktrees, run before every review"
+      runtimes: [bash]
+    - name: story-summary
+      file: scripts/summary.sh
+      description: "Write the feature's run summary into knowledge/speckit-flows/runs/"
+      runtimes: [bash]
+    - name: story-accept
+      file: scripts/accept.sh
+      description: "Record that the operator accepted a phase whose latest review is not approved"
+      runtimes: [bash]
+
+  config:
+    - name: story-config.yml
+      template: story-config.yml
+      description: "Test command, setup command and test file pathspecs for the red/green check"
+      required: false
+
+tags:
+  - "review"
+  - "workflow"
+  - "quality"

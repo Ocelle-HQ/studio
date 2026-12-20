@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Records a red commit and proves it is red. Usage: red.sh <phase> <label>
+#   label: "phase" for the phase's tests, "fix-<round>" for a review fix's tests.
+# Run right after committing the failing tests (tests only). Runs the tests at that commit (the log redacted) and,
+# only when the commit is tests-only and the test command exits 1, appends "<label> <sha>" to reviews/phase-N/red-commits.
+# A commit that is not red is not recorded: strengthen the tests, amend, and run again. Prints
+#   {"phase":"N","label":"...","sha":"...","tests_only":true,"red":true,"recorded":true,"exit_code":1,"log":"..."}
+# "red" must be true: tests that pass before the implementation exist prove nothing. Rust: an inline #[cfg(test)]
+# module is source, not a test file; put the red test in the crate's tests/ directory (constitution).
+source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
+story_require_phase "${1:-}"
+story_require_redactor
+phase=$1; label=${2:-phase}
+[[ "$label" =~ ^(phase|fix-[0-9]+)$ ]] || { echo "story: label must be 'phase' or 'fix-<round>'" >&2; exit 2; }
+root=$(story_repo_root); feature_dir=$(story_feature_dir); feature_rel=${feature_dir#"$root"/}
+cd "$root" || exit 1
+dir="$feature_rel/reviews/phase-$phase"; mkdir -p "$dir"
+[[ -s "$dir/base.sha" ]] || { echo "story: run base.sh $phase first" >&2; exit 1; }
+sha=$(git rev-parse HEAD)
+[[ -n "$(story_config test_command)" ]] || { printf '{"phase":"%s","label":"%s","sha":"%s","status":"unavailable","reason":"test_command is not set in story-config.yml"}\n' "$phase" "$label" "$sha"; exit 0; }
+non_test=$(story_non_test_changes "$sha^" "$sha" "$feature_rel")
+log="$dir/red-$label.log"
+code=$(story_run_tests_at "$sha" "$log" "")
+tests_only=true; [[ -z "$non_test" ]] || tests_only=false
+red=false; (( code == 1 )) && red=true
+recorded=false
+if [[ "$tests_only" == true && "$red" == true ]]; then
+  sed -i "/^$label /d" "$dir/red-commits" 2>/dev/null || true
+  echo "$label $sha" >> "$dir/red-commits"
+  recorded=true
+fi
+hint=""
+if [[ "$tests_only" == false ]] && grep -qE '^(crates|apps)/.*/src/.*\.rs$' <<< "$non_test"; then
+  hint="Rust source changed in the red commit: an inline #[cfg(test)] module cannot be a test-only red commit; move the red test to the crate's tests/ directory, or record tdd-exempt.md (kind: rust-inline) with the reason"
+fi
+printf '{"phase":"%s","label":"%s","sha":"%s","tests_only":%s,"red":%s,"recorded":%s,"exit_code":%d,"log":"%s","non_test":"%s","hint":"%s"}\n' \
+  "$phase" "$label" "$sha" "$tests_only" "$red" "$recorded" "$code" "$(story_json_escape "$log")" \
+  "$(story_json_escape "$(tr '\n' ' ' <<< "$non_test")")" "$(story_json_escape "$hint")"
