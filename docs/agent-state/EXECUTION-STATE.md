@@ -132,3 +132,16 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - Mission records under `kitty-specs/` stay as reference history, marked as describing the previous code base.
 - #2 still needs its three criteria; criterion 1 ("every gate that doesn't need the private design library passes")
   is read against the lean gate set.
+
+## 2026-12-20 M1 result
+
+- PR https://github.com/Ocelle-HQ/studio/pull/42, head `32bb79a8`, 5 signed-off commits (M1's report; independent review
+  running in session_01PdRUzKRxGu2iCw7tR613aX).
+- New hygiene rules: legacy-issue-ref, private-repo-ref, sandbox-path, private-host, credential-shape, wider
+  email-address scope. 7 new plants.
+- **#2 criterion 2 discrepancy:** under the extended gate the snapshot `485ba73` itself has 1,086 legacy-issue-ref lines
+  (kitty-specs/) and 3 private-repo-ref lines. Remediation lands as a later commit; the snapshot cannot pass without
+  rewriting published history. Operator decision: accept "main's tree passes, the snapshot's findings are recorded and
+  remediated" or approve a history rewrite (not recommended).
+- M1 asks CI for HYGIENE_FORBIDDEN_NAMES / HYGIENE_PRIVATE_REPOS secrets (forwarded to M2) and reports 5 gate-proof
+  test failures on main because ajv is not installed (dormant under lean CI).
