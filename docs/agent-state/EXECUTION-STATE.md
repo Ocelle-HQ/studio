@@ -190,3 +190,10 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - PR 43 delta re-check at `2218b4b`: APPROVE-RECOMMENDED (N2–N5 fixed; tests fail on the old code and pass on the new
   code). CI run 50684581100 green: wall 101 s, about 3.6 job-minutes. **Ready for operator merge.** Residual,
   non-blocking: a filler dormant reason ("xxxx… #0") passes the format check; a far-future --now is argv only.
+
+## 2026-12-20 Landing
+
+- Operator authorised the orchestrator to merge PRs 42 and 43.
+- PR 43 rebase-merged at reviewed head `2218b4b` (all 6 checks green); main = `3972ceb5`. 14 commits, all signed off.
+- Dependabot started immediately on main (cargo, github-actions).
+- PR 42: M1 is merging main in; merge after its `Gate: all` is green.
