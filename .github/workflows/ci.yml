@@ -1,31 +1,35 @@
-# CI gates: one workflow, one separately named job per gate (contracts/ci-gates.md, research R7-R9).
+# CI gates: one workflow, one separately named job per gate (contracts/ci-gates.md, research R7-R9, docs/ci.md).
 #
-# Job ids ARE the gate ids. The proof matrix (`proof-leg`, `matrix.gate`) must list exactly the directory names under
-# gates/plants; `proof` and `all` are not gates. Coverage is derived from job ids and matrix.gate, never display names.
+# Job ids ARE the gate ids. The proof matrices (`proof-leg-a`, `proof-leg-c`, `matrix.gate`) together list exactly the
+# directory names under gates/plants; `proof`, `all` and the proof-leg jobs are not gates. Coverage is derived from job
+# ids and matrix.gate, never display names.
+#
+# Dependency classes (docs/ci.md). Class A gates (preflight, rust) need no private registry credential and no
+# pnpm install, so they have no `needs` and report on every pull request, fork and Dependabot ones included. Class C
+# gates need the private @spec-kitty install and `needs: preflight`; when the credential is missing or rejected they are
+# skipped, and `all` fails because a skipped gate is not a success. A gate's proof leg sits in the proof-leg job of the
+# gate's class (`gate-proof.mjs coverage` fails otherwise).
 #
 # Proof binding: in every gate job exactly one step has `id: gate`, carries no `if:` and is the command whose exit
 # status is the gate. gates/plants/<gate>/plant.json declares the same command as `ciCommand`; `gate-proof.mjs coverage`
-# fails if they differ, and the proof leg runs that very command. `all` must need every gate job, proof-leg and proof.
-#
-# Interface this workflow needs from scripts/gate-proof.mjs (delivered by WP10; the proof jobs cannot be green before
-# it merges). Exit codes: 0 success, 1 failure.
+# fails if they differ, and the proof leg runs that very command. `all` must need every gate job, every proof-leg job
+# and proof. Exit codes: 0 success, 1 failure.
 #   gate-proof.mjs leg --gate <id> [--out <dir>]    clean run, plant, planted run; writes <dir>/<id>.json fragment
-#   gate-proof.mjs coverage [--fragments <dir>]     job ids minus {proof, proof-leg, all} == matrix gate list ==
-#                                                   gates/plants dirs == fragment set
+#   gate-proof.mjs coverage [--fragments <dir>]     gate job ids == union of matrix gate lists == gates/plants dirs
+#                                                   == fragment set; `all` needs; gating-step binding; class agreement
 #   gate-proof.mjs assemble [--fragments <dir>] [--out <dir>]   writes <out>/proof-record.json and <out>/PROOF.md,
 #                                                   schema-validates and scans them, fails closed
-# This workflow passes --out proof-output/fragments to leg, --fragments proof-output/fragments to coverage and
-# assemble, and --out proof-output to assemble.
 #
-# Matrix image decision (verifier N4): ONE matrix; `container` is the matrix `image` value, the digest-pinned
-# Playwright image for the unit-tests and visual legs and an empty string for runner legs. An empty container value
-# is expected to run the job on the host; if GitHub rejects it on the first PR run, split into two matrices
-# (proof-leg-runner, proof-leg-container) with identical steps and record that in contracts/ci-gates.md.
+# Matrix image decision (verifier N4): in proof-leg-c `container` is the matrix `image` value, the digest-pinned
+# Playwright image for the unit-tests and visual legs and an empty string for runner legs (an empty value runs the job
+# on the host).
 #
-# Credential lifecycle, in every job that installs (local composite action .github/actions/install): step-level env
-# only, mask, umask 077 write of the user npmrc, chmod 600, used by the frozen install only, deleted right after, and
-# again in an always() step of the calling job. Gate steps run
-# without it. The pnpm store is cached (restored before the credential step, saved after deletion); nothing else is.
+# Setup lives in two local composite actions: .github/actions/node (pinned Node; for class A an optional locked,
+# integrity- and age-checked fetch of public packages, no credential) and .github/actions/install (pnpm, Node, the pnpm
+# store cache keyed on the lockfile, and the credential lifecycle: step-level env only, mask, umask 077 write of the user
+# npmrc, chmod 600, used by the frozen install only, deleted right after, and again in an always() step of the calling
+# job). Gate steps run without the credential. The pnpm store is cached (restored before the credential step, saved
+# after deletion); nothing else is.
 
 name: CI
 
@@ -38,35 +42,59 @@ on:
 permissions:
   contents: read
 
+# One run per ref: a new push to a pull request cancels its superseded run; runs on main are never cancelled, so every
+# commit on main keeps its own result.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # ---------------------------------------------------------------------------------------------------------------
+  # Class A: no private registry, no pnpm install. No `needs`: these start at once and report on every pull request,
+  # fork and Dependabot ones included, whatever the credential's state.
+  # ---------------------------------------------------------------------------------------------------------------
+
   preflight:
     name: "Gate: preflight"
     runs-on: ubuntu-24.04
-    timeout-minutes: 1
+    timeout-minutes: 2
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
+      - uses: ./.github/actions/node
       - name: Credential preflight
         id: gate
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: node scripts/preflight.mjs --ci
+
+  rust:
+    name: "Gate: rust"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: read
+    # The toolchain and the locked crates only. No target cache (docs/ci.md, "Rust caching"). The gate step itself is
+    # offline (--frozen, NFR-001).
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+      - name: Fetch locked crates
+        run: cargo fetch --locked
+      - name: rust
+        id: gate
+        run: cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen
+
+  # ---------------------------------------------------------------------------------------------------------------
+  # Class C: the frozen install needs the private @spec-kitty registry, so every job here needs `preflight`. When the
+  # credential is missing or rejected they are skipped, and `all` counts a skip as a failure.
+  # ---------------------------------------------------------------------------------------------------------------
 
   typecheck:
     name: "Gate: typecheck"
@@ -79,23 +107,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
@@ -118,23 +129,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
@@ -157,23 +151,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
@@ -196,23 +173,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
@@ -235,23 +195,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
@@ -274,23 +217,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
@@ -313,23 +239,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
@@ -352,23 +261,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
@@ -391,23 +283,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
@@ -439,23 +314,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
@@ -484,23 +342,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
         uses: ./.github/actions/install
         with:
@@ -517,28 +358,48 @@ jobs:
         if: always()
         run: rm -f "$HOME/.npmrc"
 
-  rust:
-    name: "Gate: rust"
-    needs: preflight
+  # ---------------------------------------------------------------------------------------------------------------
+  # Proof: one matrix job per class, so a gate and its proof leg share a dependency class (gate-proof.mjs coverage
+  # enforces it). Each leg runs the gate's own command clean, then with every plant, and must see each plant fail.
+  # ---------------------------------------------------------------------------------------------------------------
+
+  proof-leg-a:
+    name: 'Gate: proof (${{ matrix.gate }})'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: ${{ matrix.timeout }}
     permissions:
       contents: read
-    # No pnpm install and no registry credential: the gate needs only the toolchain and the locked crates. No cargo
-    # cache (research R-02): only the pnpm store is cached. The gate step itself is offline (--frozen, NFR-001).
+    strategy:
+      fail-fast: false
+      matrix:
+        gate: [preflight, rust]
+        include:
+          - gate: preflight
+            timeout: 4
+          - gate: rust
+            timeout: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: ./.github/actions/node
       - name: Install the pinned Rust toolchain
+        if: matrix.gate == 'rust'
         run: rustup toolchain install
       - name: Fetch locked crates
+        if: matrix.gate == 'rust'
         run: cargo fetch --locked
-      - name: rust
-        id: gate
-        run: cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen
+      - name: Run the gate proof leg
+        run: node scripts/gate-proof.mjs leg --gate ${{ matrix.gate }} --out proof-output/fragments
+      - name: Upload proof fragment
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: proof-fragment-${{ matrix.gate }}
+          path: proof-output/fragments
+          retention-days: 1
+          if-no-files-found: error
 
-  proof-leg:
+  proof-leg-c:
     name: 'Gate: proof (${{ matrix.gate }})'
     needs: preflight
     runs-on: ubuntu-24.04
@@ -548,11 +409,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gate: [preflight, typecheck, eslint, stylelint, no-io, manifest, hygiene, contract, data-driven, storybook-build, unit-tests, visual, rust]
+        gate: [typecheck, eslint, stylelint, no-io, manifest, hygiene, contract, data-driven, storybook-build, unit-tests, visual]
         include:
-          - gate: preflight
-            timeout: 4
-            image: ''
           - gate: typecheck
             timeout: 6
             image: ''
@@ -586,9 +444,6 @@ jobs:
           - gate: visual
             timeout: 60
             image: 'mcr.microsoft.com/playwright:v1.62.1-noble@sha256:dcc5531e97840b9b5e794f2814476b21571c5124a3fca2267d73041f56e7580e'
-          - gate: rust
-            timeout: 5
-            image: ''
     container: ${{ matrix.image }}
     env:
       SK_VISUAL_IMAGE: ${{ matrix.image }}
@@ -596,27 +451,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-        with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        if: matrix.gate != 'preflight'
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        if: matrix.gate != 'preflight'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
       - name: Install dependencies
-        if: matrix.gate != 'preflight'
         uses: ./.github/actions/install
         with:
           npm-token: ${{ secrets.NPM_TOKEN }}
@@ -624,12 +459,6 @@ jobs:
         # In the Playwright container the checkout belongs to another user, so git refuses it ("dubious ownership") and
         # the proof's restore step cannot ask which planted files are tracked.
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
-      - name: Install the pinned Rust toolchain
-        if: matrix.gate == 'rust'
-        run: rustup toolchain install
-      - name: Fetch locked crates
-        if: matrix.gate == 'rust'
-        run: cargo fetch --locked
       - name: Run the gate proof leg
         run: node scripts/gate-proof.mjs leg --gate ${{ matrix.gate }} --out proof-output/fragments
       - name: Upload proof fragment
@@ -640,41 +469,24 @@ jobs:
           retention-days: 1
           if-no-files-found: error
       - name: Remove registry credential (always)
-        if: always() && matrix.gate != 'preflight'
+        if: always()
         run: rm -f "$HOME/.npmrc"
 
   proof:
     name: "Gate: proof"
-    needs: proof-leg
+    needs: [proof-leg-a, proof-leg-c]
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     permissions:
       contents: read
+    # Coverage and assembly need `yaml` and `ajv` only: a locked public fetch, no credential and no pnpm install.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: ./.github/actions/node
         with:
-          version: 11.18.0
-          run_install: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: 22.22.2
-      - name: Assert Node version
-        run: test "$(node -v)" = "v22.22.2"
-      - name: Locate pnpm store
-        id: store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Cache pnpm store
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      - name: Install dependencies
-        uses: ./.github/actions/install
-        with:
-          npm-token: ${{ secrets.NPM_TOKEN }}
+          fetch: yaml ajv
       - name: Download proof fragments
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
         with:
@@ -694,13 +506,10 @@ jobs:
             proof-output/PROOF.md
           retention-days: 1
           if-no-files-found: error
-      - name: Remove registry credential (always)
-        if: always()
-        run: rm -f "$HOME/.npmrc"
 
   all:
     name: "Gate: all"
-    needs: [preflight, typecheck, eslint, stylelint, no-io, manifest, hygiene, contract, data-driven, storybook-build, unit-tests, visual, rust, proof-leg, proof]
+    needs: [preflight, rust, typecheck, eslint, stylelint, no-io, manifest, hygiene, contract, data-driven, storybook-build, unit-tests, visual, proof-leg-a, proof-leg-c, proof]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 1
@@ -712,4 +521,5 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -r 'if .preflight.result != "success" then "::error title=Gate: preflight::preflight did not succeed (registry credential missing or rejected; see its log). Every gate that needs the private install was skipped, and a skipped gate counts as a failure." else empty end'
           echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null
