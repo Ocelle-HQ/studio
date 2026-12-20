@@ -222,3 +222,9 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   for a removed/relocated tree. Re-pin proposal (operator decision): REPO → open-kitty/spec-kitty-events,
   `pnpm contract:update --sha c4ae9879fb032518153be8c32b33fa591d7a1772`; dry run 12 files +157/−19, 196/200 identical.
   Independent review running.
+- PR 48 review: APPROVE-RECOMMENDED (posted https://github.com/Ocelle-HQ/studio/pull/48#issuecomment-7896199575).
+  Re-pin: separate PR, operator decision (rc tag; drift churn until GA).
+- PR 42 after merging main: head `4e9e515`, run 50686274577 green (hygiene 24 s, proof(hygiene) 70 s). Its merge commit
+  first reintroduced stale copies of contract-drift.yml and hygiene.test.mjs (fixed in b34340f); delta re-review
+  requested before merge. SonarCloud quality gate (not part of `all`) fails on one PATH-resolution hotspot
+  (execFileSync('git')), the same pattern main already has: maintainer to mark safe.
