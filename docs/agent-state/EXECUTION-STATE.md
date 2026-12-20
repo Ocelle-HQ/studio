@@ -90,8 +90,8 @@ Other confirmed findings:
 
 ## Operator decisions pending
 
-1. Enable secret scanning + push protection + private vulnerability reporting (repository settings; admin only).
-2. Rotate/replace the `NPM_TOKEN` repository secret (rejected with HTTP 401), or accept C-class gates red until #8.
+1. Enable secret scanning + push protection + private vulnerability reporting (repository settings; admin only). **Operator accepted 2026-12-20: doing it; verify via `gh api repos/Ocelle-HQ/studio` security_and_analysis and `/private-vulnerability-reporting`.**
+2. Rotate/replace the `NPM_TOKEN` repository secret (rejected with HTTP 401). **Operator accepted 2026-12-20: replacing it; verify by a green `Gate: preflight` on the next run.**
 3. Main ruleset: require `all`, linear history, no force pushes; decide required review and signed commits (#4).
 4. Contract drift: upstream removed the pinned contract tree; decide re-pin target.
 5. Whether to allow any pnpm policy exclusion for `@spec-kitty/*` (default: no).
