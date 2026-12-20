@@ -187,3 +187,6 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   N4 (structural all.needs check) and N5 (dormant reason quality).
 - kitty-core flake measured by the reviewer: 11/18 local failures with default threads, 0/10 with --test-threads=1,
   0/6 in CI. It must be fixed before `Gate: all` becomes a required check: first governed change (M6), ahead of #26.
+- PR 43 delta re-check at `2218b4b`: APPROVE-RECOMMENDED (N2–N5 fixed; tests fail on the old code and pass on the new
+  code). CI run 50684581100 green: wall 101 s, about 3.6 job-minutes. **Ready for operator merge.** Residual,
+  non-blocking: a filler dormant reason ("xxxx… #0") passes the format check; a far-future --now is argv only.
