@@ -207,3 +207,12 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   4.x/2026-10-01-2 (read API and dashboard extraction), 4.x/2026-11-06-2 (one status read contract).
 - M7 (session_01PdRUzLBCYiisp61KLFw6gk, branch `claude/m7-contract-upstream`): points the tooling at open-kitty and
   makes the drift report distinguish a removed/relocated tree. A re-pin is an operator proposal, not done unilaterally.
+
+## 2026-12-20 M3 result
+
+- Draft PR https://github.com/Ocelle-HQ/studio/pull/47, head `725dbad`. Spec Kit 1.4.8 pinned (newest release ≥ 14
+  days old), generated copies committed, sync-check.mjs plus 26 governance tests, 7 fixture scenarios exercised with
+  reviewer subagents (2 defects found and fixed).
+- Conflict: the hygiene `changed-files-gate` rule flags governance evidence scripts using `git diff` (12 findings).
+  M3 scopes the rule to gate scripts with an explicit documented exclusion, merges main (lean CI), wires sync-check
+  into the hygiene gate with a plant. Independent review follows.
