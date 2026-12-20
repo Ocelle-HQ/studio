@@ -34,4 +34,12 @@ specify workflow remove speckit >/dev/null 2>&1 || true
 # Removing an extension backs up its config (the canonical source already holds it); the lock is transient.
 rm -rf .specify/extensions/.backup .specify/.workflow-install.lock
 
+# Keep the committed bookkeeping when only its install timestamps changed, so a reinstall without changes is no diff.
+for f in .specify/extensions/.registry .specify/integrations/claude.manifest.json \
+         .specify/integrations/speckit.manifest.json .specify/workflows/workflow-registry.json; do
+  if git cat-file -e "HEAD:$f" 2>/dev/null && git diff --quiet -I '"(installed_at|updated_at)":' -- "$f"; then
+    git checkout -q -- "$f"
+  fi
+done
+
 node tooling/speckit/bin/sync-check.mjs

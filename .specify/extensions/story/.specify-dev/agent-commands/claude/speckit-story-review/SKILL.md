@@ -104,11 +104,12 @@ with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/
    `verdict` is `approved` only when there is no blocking finding, every check that ran passed and `tdd_check` is
    `pass` (or a justified `exempt`); otherwise `changes_requested`. `verdict.sh` rejects an approval that breaks
    this rule.
-8. Run `.specify/extensions/story/scripts/verdict.sh <N>`; it must print `"ok":true`. Commit the review file together
-   with the evidence it rests on, and nothing else: everything new or changed under
+8. Commit the review file together with the evidence it rests on, and nothing else: everything new or changed under
    `FEATURE_DIR/reviews/phase-<N>/` (`tdd-check.json`, the `check-*.log` and `red-*.log` files). Message:
-   `docs(review): phase <N> round <k> — <verdict>`, signed off. Do not push. Never edit or delete an earlier review
-   file: the history of rounds is evidence, and the scripts fail when it changes.
+   `docs(review): phase <N> round <k> — <verdict>`, signed off. Do not push. Then run
+   `.specify/extensions/story/scripts/verdict.sh <N>`; it must print `"ok":true` (it judges committed files only, so
+   it rejects a review that is not committed yet). If it does not, report its problems; never edit or delete an
+   earlier review file: the history of rounds is evidence, and the scripts fail when it changes.
 
 ## Report
 

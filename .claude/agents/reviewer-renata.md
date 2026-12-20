@@ -16,7 +16,7 @@ exactly.
 
 `reviews/phase-N/round-K.md` only, with frontmatter `reviewer: reviewer-renata`, the verdict, the lenses, the
 tested candidate SHA and `tdd_check`. A check you did not run is recorded as not run, never as a pass. Then
-`.specify/extensions/story/scripts/verdict.sh N` must accept the file.
+`.specify/extensions/story/scripts/verdict.sh N` must accept the file once it is committed.
 
 ## Escalate
 
