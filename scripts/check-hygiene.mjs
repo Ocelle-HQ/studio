@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ALLOW_LIST, checkBaselines, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
   checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow, checkWorkflowSecurity,
-  checkWorkflowTriggers, forbiddenNames, scanText,
+  checkWorkflowTriggers, forbiddenNames, privateRepoNames, scanText,
 } from './hygiene/rules.mjs';
 import { checkCargoPins } from './hygiene/cargo-pins.mjs';
 import { checkRustToolchainPin } from './hygiene/rust-toolchain.mjs';
@@ -187,6 +187,8 @@ async function main() {
   }
   const { root } = opts;
   const names = currentNames();
+  // Former private repository names: the built-in list plus HYGIENE_PRIVATE_REPOS (comma separated, e.g. a CI secret).
+  const privateRepos = privateRepoNames(process.env.HYGIENE_PRIVATE_REPOS ?? '');
   const findings = [];
   const staticPaths = (dir) => (existsSync(dir) ? walkDir(dir) : []);
   if (opts.staticDir) {
@@ -199,18 +201,18 @@ async function main() {
     for (const p of built.filter((f) => f.split(/[\\/]/).pop() === 'project.json')) {
       findings.push({ rule: 'storybook-project-json', file: relative(root, p), line: 0, message: 'build metadata with a machine fingerprint (userSince) must not be published; delete it after the build' });
     }
-    findings.push(...scanFiles(built, (p) => relative(root, p), { strictCi: true, names }));
+    findings.push(...scanFiles(built, (p) => relative(root, p), { strictCi: true, names, privateRepos }));
   } else {
     const files = listFiles(root);
-    findings.push(...scanFiles(files.map((f) => join(root, f)), (p) => relative(root, p), { names }));
-    findings.push(...scanFiles(staticPaths(join(root, DEFAULT_STATIC)), (p) => relative(root, p), { names }));
+    findings.push(...scanFiles(files.map((f) => join(root, f)), (p) => relative(root, p), { names, privateRepos }));
+    findings.push(...scanFiles(staticPaths(join(root, DEFAULT_STATIC)), (p) => relative(root, p), { names, privateRepos }));
     findings.push(...configFindings(root, files), ...pngFindings(root, files, opts.storiesIndex));
     findings.push(...await workflowFindings(root, files));
   }
   for (const rec of opts.records) {
     const text = readText(resolve(root, rec));
     if (text === null) findings.push({ rule: 'unreadable', file: rec, line: 0, message: 'record not found' });
-    else findings.push(...scanText(rec, text, { strictCi: Boolean(opts.staticDir), names }));
+    else findings.push(...scanText(rec, text, { strictCi: Boolean(opts.staticDir), names, privateRepos }));
   }
   print(findings);
   return findings.length === 0 ? 0 : 1;

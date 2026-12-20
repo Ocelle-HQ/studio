@@ -115,6 +115,113 @@ function kittyLineFindings(file, n, lineText) {
 
 const finding = (rule, file, line, message) => ({ rule, file, line, message });
 
+// ---- Public-repository rules added for Studio #5 (import remediation, #2). Every pattern is assembled from fragments.
+
+// Bare issue references in mission records (kitty-specs/, .kittify/). The records were written against a former
+// private tracker, so a bare `#N` points at the wrong issue here; it must carry a namespace (`legacy#N`, `spec-kitty#N`,
+// `spec-kitty-design#N`, `studio#N`). Not references: HTML entities (`&#74;`), escaped `\#`, markdown anchors
+// (`](#4-x)`), CSS colours in a declaration (`color: #999`, `#888;`).
+const RECORD_FILE = /^(?:kitty-specs|\.kittify)\//;
+const BARE_REF = /(?<![&\w/#\\])(?<!\]\()#(\d{1,6})(?!\w)/g;
+const CSS_PROPERTY_BEFORE = /(?:colou?r|background|border|fill|stroke|outline|shadow)[\w-]*\s*:\s*$/i;
+
+/** Bare `#N` issue references in one line: `{ index, length, number }` per match (index is the `#`). */
+export function bareIssueRefs(line) {
+  const out = [];
+  for (const m of line.matchAll(BARE_REF)) {
+    const digits = m[1];
+    const colourLength = [3, 4, 6, 8].includes(digits.length);
+    const after = line.slice(m.index + m[0].length);
+    if (colourLength && (CSS_PROPERTY_BEFORE.test(line.slice(0, m.index)) || /^\s*;/.test(after))) continue;
+    out.push({ index: m.index, length: m[0].length, number: Number(digits) });
+  }
+  return out;
+}
+
+// Former private repository names. The org name is matched as a repository owner (`org/`, also inside a URL), never as
+// the `@org/` npm scope, which is the naming of #6. Extra names come from HYGIENE_PRIVATE_REPOS (comma separated).
+const PRIVATE_OWNER = new RegExp('(?<![@\\w.-])' + 'moes' + '-media' + '/[A-Za-z0-9_.-]', 'i');
+const PRIVATE_REPO_NAMES = ['spec-' + 'kitty-' + 'mission-ui'];
+
+/** Private repository names the gate rejects: the built-in list plus `extra` (comma or whitespace separated). */
+export function privateRepoNames(extra = '') {
+  const all = [...PRIVATE_REPO_NAMES, ...String(extra ?? '').split(/[\s,]+/)].map((n) => n.trim().toLowerCase());
+  return [...new Set(all.filter((n) => n.length >= 4))];
+}
+
+function repoNameRegex(name) {
+  return new RegExp(`(?<![A-Za-z0-9_.-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_-])`, 'i');
+}
+
+// Agent sandbox and per-user temporary workspaces (beyond the `/tmp/claude-<n>` scratchpad rule): an agent's home
+// state directory, its project transcripts and worktrees, the un-numbered sandbox temp root and the macOS per-user
+// temp directory.
+const SANDBOX_PATHS = [
+  new RegExp('/' + 'root/' + '\\.(?:claude|ccr|codex|cursor)\\b'),
+  new RegExp('(?:^|[\\s"\'`(=:])~?/?\\.' + 'claude/' + '(?:projects|worktrees|todos|shell-snapshots|statsig)/'),
+  new RegExp('(?:/private)?/' + 'tmp/' + 'claude(?:/|-[A-Za-z])'),
+  new RegExp('/' + 'var/' + 'folders/' + '[A-Za-z0-9_+-]{2}/[A-Za-z0-9_+-]+/T/'),
+];
+
+// Private hostnames and addresses in URLs. Loopback (`localhost`, 127.0.0.0/8, `[::1]`) is fine; RFC 1918 ranges and
+// the private-use suffixes are not.
+const URL_HOST = /\b[a-z][a-z0-9+.-]*:\/\/(?:[^/\s@"'`<>]*@)?(\[[0-9a-f:.]+\]|[^/\s:?#"'`<>)\]]+)/gi;
+const PRIVATE_SUFFIX = new RegExp('\\.(?:' + ['inter' + 'nal', 'co' + 'rp', 'l' + 'an', 'intra' + 'net', 'home\\.arpa', 'priv' + 'ate'].join('|') + ')\\.?$', 'i');
+const RFC1918 = /^(?:10(?:\.\d{1,3}){3}|192\.168(?:\.\d{1,3}){2}|172\.(?:1[6-9]|2\d|3[01])(?:\.\d{1,3}){2})$/;
+
+function privateHost(host) {
+  const h = host.toLowerCase();
+  return PRIVATE_SUFFIX.test(h) || RFC1918.test(h);
+}
+
+// Credential shapes beyond the registry tokens: [kind, pattern]. The kind is printed, the value never.
+const CREDENTIAL_SHAPES = [
+  ['private key block', new RegExp('-----BEGIN (?:[A-Z]+ )*' + 'PRIVATE ' + 'KEY(?: BLOCK)?-----')],
+  ['AWS access key id', new RegExp('\\b(?:AK' + 'IA|AS' + 'IA)[0-9A-Z]{16}\\b')],
+  ['Slack token', new RegExp('\\bxo' + 'x[abposr]-[0-9A-Za-z-]{10,}')],
+  ['Slack webhook', new RegExp('hooks\\.' + 'slack\\.com/services/T[0-9A-Z]+/B[0-9A-Z]+/[0-9A-Za-z]+')],
+  ['Anthropic API key', new RegExp('\\bsk-' + 'ant-[a-z0-9]+-[A-Za-z0-9_-]{20,}')],
+  ['OpenAI project key', new RegExp('\\bsk-' + 'proj-[A-Za-z0-9_-]{20,}')],
+  ['Google API key', new RegExp('\\bAI' + 'za[0-9A-Za-z_-]{35}\\b')],
+  ['Stripe secret key', new RegExp('\\b[sr]k_' + 'live_[0-9A-Za-z]{20,}')],
+  ['GitLab token', new RegExp('\\bgl' + 'pat-[0-9A-Za-z_-]{20,}')],
+];
+
+// Personal e-mail beyond the original scope: stories, fixtures and snapshots anywhere in the tree are strict (only
+// example domains and `.invalid`); review and charter records under .kittify/ may carry a noreply address, as
+// kitty-specs/ may.
+const EMAIL_SCOPE_EXTRA = [
+  /(?:^|\/)[^/]+\.stories\.(?:[cm]?[jt]sx?|svelte|mdx)$/,
+  /(?:^|\/)[^/]+\.fixtures?\.[A-Za-z0-9]+$/,
+  /(?:^|\/)(?:fixtures|__fixtures__|__snapshots__)\//,
+  /\.snap$/,
+];
+const KITTIFY_FILE = /^\.kittify\//;
+
+function publicRepoLineFindings(file, n, lineText, repoMatchers) {
+  const out = [];
+  if (RECORD_FILE.test(file) && bareIssueRefs(lineText).length > 0) {
+    out.push(finding('legacy-issue-ref', file, n, 'bare issue reference in a mission record; namespace it (legacy#N, spec-kitty#N, spec-kitty-design#N, studio#N); see kitty-specs/LEGACY-REFERENCES.md'));
+  }
+  if (PRIVATE_OWNER.test(lineText) || repoMatchers.some((re) => re.test(lineText))) {
+    out.push(finding('private-repo-ref', file, n, 'reference to a former private repository (value withheld)'));
+  }
+  for (const m of lineText.matchAll(URL_HOST)) {
+    if (privateHost(m[1].replace(/^\[|\]$/g, ''))) out.push(finding('private-host', file, n, 'URL with a private hostname or address (value withheld)'));
+  }
+  for (const [kind, re] of CREDENTIAL_SHAPES) {
+    if (re.test(lineText)) out.push(finding('credential-shape', file, n, `${kind} (value withheld)`));
+  }
+  const strictEmail = !EMAIL_SCOPE.some((re) => re.test(file)) && EMAIL_SCOPE_EXTRA.some((re) => re.test(file));
+  if (strictEmail || KITTIFY_FILE.test(file)) {
+    for (const m of lineText.matchAll(EMAIL_WITH_LOCAL)) {
+      const allowed = emailAllowed(m[2]) || (!strictEmail && noreplyAddress(`${m[1]}@${m[2]}`));
+      if (!allowed) out.push(finding('email-address', file, n, 'personal e-mail address in a record, story, fixture or snapshot (value withheld)'));
+    }
+  }
+  return out;
+}
+
 function isPlaceholderName(seg) {
   return PLACEHOLDER_NAMES.has(seg) || /^\$\{[^}]*\}$/.test(seg);
 }
@@ -186,11 +293,15 @@ function pathFindings(file, lineNo, lineText, strictCi = false) {
  * Token, credential-assignment, path, scratchpad, ledger-id and username rules over one file's text. `options.strictCi`
  * (scan-dir / built-output mode) flags CI runner roots instead of stripping them; the repository scan strips them because
  * workflow text names them. `options.names` (from `forbiddenNames`) are matched case-insensitively as whole words.
+ * `options.privateRepos` (from `privateRepoNames`) replaces the built-in private repository names. The public-repository
+ * rules (Studio #5) add `legacy-issue-ref`, `private-repo-ref`, `sandbox-path`, `private-host`, `credential-shape` and
+ * the wider `email-address` scope.
  */
 export function scanText(file, text, options = {}) {
   const out = [];
   const isNpmrc = file === '.npmrc' || file.endsWith('/.npmrc');
   const nameMatchers = (options.names ?? []).map(nameRegex);
+  const repoMatchers = (options.privateRepos ?? privateRepoNames()).map(repoNameRegex);
   const lines = text.split(/\r?\n/);
   lines.forEach((lineText, i) => {
     const n = i + 1;
@@ -228,12 +339,16 @@ export function scanText(file, text, options = {}) {
       }
     }
     out.push(...kittyLineFindings(file, n, lineText));
+    out.push(...publicRepoLineFindings(file, n, lineText, repoMatchers));
     if (!options.skipPaths) {
       for (const f of pathFindings(file, n, lineText, options.strictCi === true)) {
         if (!isAllowed(file, lineText)) out.push(f);
       }
       if ([...lineText.matchAll(SCRATCHPAD)].length > 0) {
         out.push(finding('scratchpad-path', file, n, 'agent scratchpad path (embeds the OS user id)'));
+      }
+      if (SANDBOX_PATHS.some((re) => re.test(lineText))) {
+        out.push(finding('sandbox-path', file, n, 'agent sandbox, worktree or per-user temp path (value withheld)'));
       }
     }
     if ([...lineText.matchAll(LEDGER_ID)].length > 0) {

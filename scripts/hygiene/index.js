@@ -4,3 +4,5 @@
 import('./hygiene.test.mjs');
 import('./cargo-pins.test.mjs');
 import('./rust-toolchain.test.mjs');
+import('./public-repo.test.mjs');
+import('./legacy-refs.test.mjs');
