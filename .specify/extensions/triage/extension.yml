@@ -1,0 +1,60 @@
+schema_version: "1.0"
+
+extension:
+  id: triage
+  name: "Studio Issue Triage and Ops"
+  version: "2.0.0"
+  description: "Triage issues into a mission, an op, a fold, no work or an operator decision, with a change class that sets the review depth; set up ops: small governed changes that still run test-first with independent review"
+  author: Ocelle-HQ
+  repository: https://github.com/Ocelle-HQ/studio
+  license: Apache-2.0
+
+requires:
+  speckit_version: ">=1.4.8"
+  tools:
+    - name: git
+      required: true
+    - name: node
+      required: true
+    - name: gh
+      required: false
+
+provides:
+  commands:
+    - name: speckit.triage.assess
+      file: commands/speckit.triage.assess.md
+      description: "Triage GitHub issues with the triage-tara profile and write a triage record with a change class; change no code"
+    - name: speckit.triage.op-setup
+      file: commands/speckit.triage.op-setup.md
+      description: "Set up an approved op: op.md record, a short spec, plan and one-phase tasks under ops/NNN-slug"
+    - name: speckit.triage.link
+      file: commands/speckit.triage.link.md
+      description: "Link the current mission to its approved triage record (runs automatically after specify)"
+  scripts:
+    - name: triage-status
+      file: scripts/status.sh
+      description: "Report the latest triage record's decision, class, areas, scope and spec prompt as JSON; exit 1 when it is missing or invalid"
+      runtimes: [bash]
+    - name: triage-decide
+      file: scripts/decide.sh
+      description: "Record the operator's approval or rejection in the latest triage record and commit it"
+      runtimes: [bash]
+    - name: triage-link
+      file: scripts/link.sh
+      description: "Link the current feature to the latest approved mission triage record (triage.ref)"
+      runtimes: [bash]
+    - name: triage-op-new
+      file: scripts/op-new.sh
+      description: "Create ops/NNN-slug, point Spec Kit's current feature at it, and for docs-only ops scaffold its records"
+      runtimes: [bash]
+
+hooks:
+  after_specify:
+    command: speckit.triage.link
+    optional: false
+    description: "Link the new mission to its approved triage record; code commits stay blocked until it is linked"
+
+tags:
+  - "triage"
+  - "governance"
+  - "ops"

@@ -1,0 +1,103 @@
+schema_version: "1.0"
+workflow:
+  id: "studio-sdd"
+  name: "Studio SDD Cycle with Spec Check, Plan Squad and Story Reviews"
+  version: "1.0.0"
+  author: "Ocelle-HQ"
+  description: "specify → spec check → plan → adversarial plan squad → tasks → analyze, with operator gates recorded in the feature, then test-first implementation by phase with independent review rounds"
+
+requires:
+  speckit_version: ">=1.4.8"
+  integrations:
+    any: ["claude"]
+
+inputs:
+  spec:
+    type: string
+    required: true
+    prompt: "Describe what you want to build (the spec_prompt of the approved triage record)"
+  integration:
+    type: string
+    default: "auto"
+
+steps:
+  - id: specify
+    command: speckit.specify
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "{{ inputs.spec }}"
+
+  # Governance: the feature must trace to an approved mission triage record; fails the run otherwise. The triage
+  # extension's after_specify hook does the same for an interactive /speckit-specify.
+  - id: link-triage
+    type: shell
+    run: ".specify/extensions/triage/scripts/link.sh"
+    output_format: json
+
+  - id: spec-check
+    type: workflow
+    workflow: "studio-spec-check"
+    input:
+      integration: "{{ inputs.integration }}"
+
+  # No stale approval: the spec the plan reads must be the spec the last check judged.
+  - id: spec-fresh
+    type: shell
+    run: ".specify/extensions/squad/scripts/spec-status.sh --final"
+    output_format: json
+
+  - id: plan
+    command: speckit.plan
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "{{ inputs.spec }}"
+
+  - id: squad
+    type: workflow
+    workflow: "studio-plan-squad"
+    input:
+      integration: "{{ inputs.integration }}"
+
+  - id: review-plan
+    type: gate
+    message: "The plan went through {{ steps.squad.output.rounds }} squad rounds (reviews/plan/ in the feature directory). Review the plan, its Constitution Check and the squad results before generating tasks."
+    options: [approve, reject]
+    on_reject: abort
+
+  - id: record-plan
+    type: shell
+    run: "tooling/speckit/bin/record-gate.sh plan approve"
+    output_format: json
+
+  - id: tasks
+    command: speckit.tasks
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "{{ inputs.spec }}"
+
+  # /speckit-analyze's analysis, saved to analysis-report.md and bound to the digest of what it analysed.
+  - id: analyze
+    command: speckit.squad.analyze
+    integration: "{{ inputs.integration }}"
+
+  - id: analysis-status
+    type: shell
+    run: ".specify/extensions/squad/scripts/analysis-status.sh --final"
+    output_format: json
+
+  - id: review-tasks
+    type: gate
+    message: "Review tasks.md and {{ steps.analysis-status.output.data.file }}: {{ steps.analysis-status.output.data.critical }} critical, {{ steps.analysis-status.output.data.high }} high, {{ steps.analysis-status.output.data.medium }} medium, {{ steps.analysis-status.output.data.low }} low, coverage {{ steps.analysis-status.output.data.coverage }}%. Resolve critical findings before approving. Each '## Phase N' becomes one implement-review-fix unit."
+    options: [approve, reject]
+    on_reject: abort
+
+  - id: record-tasks
+    type: shell
+    run: "tooling/speckit/bin/record-gate.sh tasks approve"
+    output_format: json
+
+  - id: implement
+    type: workflow
+    workflow: "studio-implement"
+    input:
+      integration: "{{ inputs.integration }}"
