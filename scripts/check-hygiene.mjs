@@ -8,7 +8,7 @@ import { userInfo } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ALLOW_LIST, checkBaselines, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
+  ALLOW_LIST, checkBaselines, checkCompositeAction, readDormant, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
   checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow, checkWorkflowSecurity,
   checkWorkflowTriggers, forbiddenNames, privateRepoNames, scanText,
 } from './hygiene/rules.mjs';
@@ -96,8 +96,10 @@ async function workflowFindings(root, files) {
   const wfFiles = files.filter((f) => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f));
   const ci = '.github/workflows/ci.yml';
   if (!wfFiles.includes(ci)) findings.push({ rule: 'workflow-missing', file: ci, line: 0, message: 'ci.yml missing' });
-  if (wfFiles.length === 0) return findings;
+  const actionFiles = files.filter((f) => /^\.github\/actions\/[^/]+\/action\.ya?ml$/.test(f));
+  if (wfFiles.length === 0 && actionFiles.length === 0) return findings;
   const { parse } = await import('yaml');
+  for (const f of actionFiles) findings.push(...checkCompositeAction(f, parse(readFileSync(join(root, f), 'utf8'))));
   for (const f of wfFiles) {
     const doc = parse(readFileSync(join(root, f), 'utf8'));
     findings.push(...checkWorkflowTriggers(f, doc));
@@ -106,7 +108,13 @@ async function workflowFindings(root, files) {
       const plantDirs = existsSync(plantRoot)
         ? readdirSync(plantRoot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name)
         : [];
-      findings.push(...checkWorkflow(f, doc, plantDirs));
+      // Dormant gates (gates/dormant.json) keep their plants as reference but are not part of the gate set.
+      const dormantFile = 'gates/dormant.json';
+      const listed = existsSync(join(root, dormantFile))
+        ? readDormant(dormantFile, readJson(join(root, dormantFile), findings), plantDirs)
+        : { dormant: [], findings: [] };
+      findings.push(...listed.findings);
+      findings.push(...checkWorkflow(f, doc, plantDirs.filter((d) => !listed.dormant.includes(d))));
     } else {
       // Every other workflow gets the security rules (F-27); the gate structure and the main-only trigger rule stay
       // ci.yml's (A10), so a scheduled workflow is never judged by them.

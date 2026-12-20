@@ -1,0 +1,67 @@
+# Dependency updates (#4, decided 2026-12-07: Dependabot for npm, cargo and github-actions). docs/ci.md, "Supply chain".
+#
+# - Exact pins stay exact: npm uses `increase` (an exact spec is bumped to the new exact version), Cargo `=x.y.z`
+#   requirements are rewritten to the new `=x.y.z`, and actions stay on a full commit SHA with the version comment.
+# - Cooldown 14 days on every ecosystem: Dependabot does not propose a version younger than the rule the direct pins
+#   follow (and pnpm's minimumReleaseAge would refuse it anyway). Security updates are not delayed by the cooldown.
+# - Grouped and weekly, so a normal week costs at most three update pull requests (one per ecosystem; majors come
+#   separately), each one full CI run. ocelle-components' report counted 1,697 runs in one week (#4).
+# - npm: the lockfile still pins @spec-kitty/* from a registry that no longer exists, so npm updates fail until #8
+#   removes those pins (no registry credential is configured on purpose). cargo and github-actions work today.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '04:41'
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 14
+    versioning-strategy: increase
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      npm:
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '04:41'
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      cargo:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    # Workflows and the local composite actions, whose `uses:` are pinned the same way.
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: monday
+      time: '04:41'
+      timezone: Etc/UTC
+    cooldown:
+      default-days: 14
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ['*']

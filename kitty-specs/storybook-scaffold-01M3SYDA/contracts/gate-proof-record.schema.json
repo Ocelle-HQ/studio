@@ -45,9 +45,9 @@
     },
     "gates": {
       "type": "array",
-      "minItems": 10,
+      "minItems": 1,
       "uniqueItems": true,
-      "description": "Coverage (checked by the final job): gate ids equal the `Gate: <id>` jobs in ci.yml minus {proof, all}, equal the matrix gate list, equal the gates/plants/* directories, equal the fragment set; ids pairwise distinct (asserted by the script; uniqueItems alone only rejects identical objects).",
+      "description": "Coverage (checked by the final job): gate ids equal the `Gate: <id>` jobs in ci.yml minus {proof, all}, equal the matrix gate list, equal the ACTIVE gates/plants/* directories (minus gates/dormant.json), equal the fragment set; ids pairwise distinct (asserted by the script; uniqueItems alone only rejects identical objects). minItems lowered from 10 to 1 on 2026-12-20 for the lean gate set (studio#4); coverage, not this bound, enforces the complete set.",
       "items": {
         "type": "object",
         "required": [

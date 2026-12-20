@@ -24,6 +24,7 @@ const AUTH_LINE = /^\s*\/\/npm\.pkg\.github\.com\/:_authToken=(\S+)\s*$/m;
 
 function fail(code, message) {
   process.stderr.write(`PREFLIGHT: ${message}\n`);
+  process.stdout.write(core.annotation(code, message, process.env));
   process.exit(code);
 }
 
@@ -40,8 +41,7 @@ function resolveToken(ci, env) {
   if (ci) {
     const token = (env.NPM_TOKEN ?? '').trim();
     if (token === '') {
-      fail(9, `${MARKER} The repository secret NPM_TOKEN is empty or not set. Add it under the repository's ` +
-        'Actions secrets (a token with read:packages and access to the spec-kitty org).');
+      fail(9, `${MARKER} ${core.ciMissingMessage(env)}`);
     }
     return token;
   }
@@ -63,7 +63,10 @@ async function onlineCheck(token) {
   } catch (err) {
     fail(12, `could not reach npm.pkg.github.com (${err?.name ?? 'error'}); check the network and retry`);
   }
-  if (status === 401) fail(10, 'token rejected or expired');
+  if (status === 401) {
+    fail(10, 'token rejected or expired (HTTP 401 from npm.pkg.github.com): replace the NPM_TOKEN secret. Gates that ' +
+      'need the private install are skipped; the gates that need no credential still ran (docs/ci.md, class A).');
+  }
   if (status === 403 || status === 404) {
     fail(11, 'token cannot read @spec-kitty/elements: needs read:packages and org access (SSO authorised)');
   }
