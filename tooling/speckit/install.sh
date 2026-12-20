@@ -37,7 +37,17 @@ rm -rf .specify/extensions/.backup .specify/.workflow-install.lock
 # Keep the committed bookkeeping when only its install timestamps changed, so a reinstall without changes is no diff.
 for f in .specify/extensions/.registry .specify/integrations/claude.manifest.json \
          .specify/integrations/speckit.manifest.json .specify/workflows/workflow-registry.json; do
-  if git cat-file -e "HEAD:$f" 2>/dev/null && git diff --quiet -I '"(installed_at|updated_at)":' -- "$f"; then
+  git cat-file -e "HEAD:$f" 2>/dev/null || continue
+  # Same JSON once every installed_at/updated_at key is dropped: restore the committed file. Any other difference,
+  # even on a line that also holds a timestamp, keeps the new file.
+  if git show "HEAD:$f" | node -e '
+    const fs = require("node:fs");
+    const strip = (v) => Array.isArray(v) ? v.map(strip) : v && typeof v === "object"
+      ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "installed_at" && k !== "updated_at").map(([k, x]) => [k, strip(x)]))
+      : v;
+    const a = JSON.stringify(strip(JSON.parse(fs.readFileSync(0, "utf8"))));
+    const b = JSON.stringify(strip(JSON.parse(fs.readFileSync(process.argv[1], "utf8"))));
+    process.exit(a === b ? 0 : 1);' "$f"; then
     git checkout -q -- "$f"
   fi
 done
