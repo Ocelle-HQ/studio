@@ -7,8 +7,16 @@ import {
 import { tmpdir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-/** Jobs in ci.yml that are not gates. Exactly this set (research R8, contracts/ci-gates.md). */
-export const NON_GATE_JOBS = Object.freeze(['proof', 'proof-leg', 'all']);
+/**
+ * Jobs in ci.yml that are not gates (research R8, contracts/ci-gates.md): `proof`, `all` and the proof-leg matrix jobs.
+ * There is one proof-leg job per dependency class (docs/ci.md): `proof-leg-a` proves the gates that need no private
+ * registry credential, `proof-leg-c` the gates that do. A proof-leg job id is `proof-leg` or `proof-leg-<class>`.
+ */
+export const NON_GATE_JOBS = Object.freeze(['proof', 'all']);
+export const PROOF_LEG_JOB = /^proof-leg(?:-[a-z0-9]+)?$/;
+export const isNonGateJob = (id) => NON_GATE_JOBS.includes(id) || PROOF_LEG_JOB.test(id);
+/** The job every credential-dependent (class C) gate needs. */
+export const CREDENTIAL_GATE = 'preflight';
 export const EXCERPT_MAX = 2000;
 const OFFLINE_INSTALL = 'pnpm install --offline --frozen-lockfile';
 const SCHEMA_PATH = 'kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json';
@@ -290,6 +298,7 @@ const ALL_STEP_KEYS = new Set(['name', 'env', 'run']);
 /** The one aggregation command of the `all` job: prints each need's result, fails unless every one is success. */
 export const ALL_RUN = [
   `echo "$NEEDS" | jq -r 'to_entries[] | "\\(.key): \\(.value.result)"'`,
+  `echo "$NEEDS" | jq -r 'if .preflight.result != "success" then "::error title=Gate: preflight::preflight did not succeed (registry credential missing or rejected; see its log). Every gate that needs the private install was skipped, and a skipped gate counts as a failure." else empty end'`,
   `echo "$NEEDS" | jq -e 'all(.[]; .result == "success")' > /dev/null`,
 ].join('\n');
 export const ALL_NEEDS_ENV = '${{ toJSON(needs) }}';
@@ -298,7 +307,8 @@ const asList = (v) => (Array.isArray(v) ? v.map(String) : v === undefined || v =
 
 /**
  * Pure coverage check. Gate ids come from JOB IDS (minus NON_GATE_JOBS) and the proof-leg `matrix.gate` list; display
- * names are never read. Also checked: `all.needs` is exactly the gate jobs plus proof-leg and proof, and every gate's
+ * names are never read. Also checked: `all.needs` is exactly the gate jobs plus the proof-leg jobs and proof, each gate
+ * and its proof leg agree on needing the credential gate, and every gate's
  * `ciCommand` (from its plants) equals the `run:` of the one step with `id: gate` in that gate job, which must carry
  * no `if:`. Returns the list of problems, empty when coverage holds.
  * @param {{doc: object, plantDirs: string[], fragmentIds?: string[]|null, ciCommands?: Record<string, string[]>|null}} o
@@ -306,11 +316,32 @@ const asList = (v) => (Array.isArray(v) ? v.map(String) : v === undefined || v =
 export function coverageProblems({ doc, plantDirs: plants, fragmentIds = null, ciCommands = null }) {
   const problems = [];
   const jobs = doc?.jobs ?? {};
-  const jobIds = Object.keys(jobs).filter((id) => !NON_GATE_JOBS.includes(id));
+  const jobIds = Object.keys(jobs).filter((id) => !isNonGateJob(id));
+  const legIds = Object.keys(jobs).filter((id) => PROOF_LEG_JOB.test(id));
   for (const ex of NON_GATE_JOBS) if (!(ex in jobs)) problems.push(`job '${ex}' is missing from the workflow`);
-  const matrix = jobs['proof-leg']?.strategy?.matrix?.gate;
-  if (!Array.isArray(matrix)) problems.push("job 'proof-leg' has no matrix.gate list");
-  const matrixIds = Array.isArray(matrix) ? matrix.map(String) : [];
+  if (legIds.length === 0) problems.push("no proof-leg job ('proof-leg' or 'proof-leg-<class>') in the workflow");
+  const matrixIds = [];
+  const legOf = new Map();
+  for (const leg of legIds) {
+    const matrix = jobs[leg]?.strategy?.matrix?.gate;
+    if (!Array.isArray(matrix)) {
+      problems.push(`job '${leg}' has no matrix.gate list`);
+      continue;
+    }
+    for (const g of matrix.map(String)) {
+      matrixIds.push(g);
+      legOf.set(g, leg);
+    }
+  }
+  // A gate and its proof leg sit in the same dependency class: a leg needs the credential gate exactly when its gate
+  // does, so a gate that runs without the credential is also proven without it, and a credential-dependent leg is
+  // skipped (never run red) when the credential is missing.
+  const needsCredential = (id) => asList(jobs[id]?.needs).includes(CREDENTIAL_GATE);
+  for (const [g, leg] of legOf) {
+    if (g in jobs && !isNonGateJob(g) && needsCredential(g) !== needsCredential(leg)) {
+      problems.push(`gate '${g}' ${needsCredential(g) ? 'needs' : 'does not need'} '${CREDENTIAL_GATE}' but its proof leg '${leg}' ${needsCredential(leg) ? 'does' : 'does not'}; move it to the proof-leg job of its class`);
+    }
+  }
   const sets = [['gate job ids', jobIds], ['matrix.gate', matrixIds], ['gates/plants dirs', plants]];
   if (fragmentIds) sets.push(['fragments', fragmentIds]);
   for (const [name, ids] of sets) {
@@ -327,13 +358,13 @@ export function coverageProblems({ doc, plantDirs: plants, fragmentIds = null, c
   }
   if ('all' in jobs) {
     const needs = asList(jobs.all?.needs);
-    const want = new Set([...jobIds, 'proof-leg', 'proof']);
+    const want = new Set([...jobIds, ...legIds, 'proof']);
     const have = new Set(needs);
     if (needs.length !== have.size) problems.push(`job 'all' needs are not pairwise distinct: ${needs.join(', ')}`);
     const missing = [...want].filter((x) => !have.has(x));
     const extra = [...have].filter((x) => !want.has(x));
-    if (missing.length) problems.push(`job 'all' needs lacks: ${missing.join(', ')} (every gate job, proof-leg and proof must be required)`);
-    if (extra.length) problems.push(`job 'all' needs has extra: ${extra.join(', ')} (not a gate job, proof-leg or proof)`);
+    if (missing.length) problems.push(`job 'all' needs lacks: ${missing.join(', ')} (every gate job, every proof-leg job and proof must be required)`);
+    if (extra.length) problems.push(`job 'all' needs has extra: ${extra.join(', ')} (not a gate job, proof-leg job or proof)`);
   }
   for (const [id, job] of Object.entries(jobs)) {
     if (job && typeof job === 'object' && 'continue-on-error' in job) {

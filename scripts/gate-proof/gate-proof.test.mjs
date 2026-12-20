@@ -6,7 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
-import { ALL_NEEDS_ENV, ALL_RUN, NON_GATE_JOBS, assemble, coverageProblems, invariantOk, restorePlant, sanitise } from './lib.mjs';
+import { ALL_NEEDS_ENV, ALL_RUN, NON_GATE_JOBS, assemble, coverageProblems, invariantOk, isNonGateJob, restorePlant, sanitise } from './lib.mjs';
 
 // Every path-, token- and credential-shaped string is assembled at run time from fragments.
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -186,7 +186,83 @@ const cov = (doc, plants = GATES, fragmentIds = null, ciCommands = ciCmds()) =>
 
 test('coverage holds for matching job ids, matrix, plant dirs and fragments', () => {
   assert.deepEqual(cov(workflow(), GATES, [...GATES]), []);
-  assert.deepEqual([...NON_GATE_JOBS].sort(), ['all', 'proof', 'proof-leg']);
+  assert.deepEqual([...NON_GATE_JOBS].sort(), ['all', 'proof']);
+  for (const id of ['proof-leg', 'proof-leg-a', 'proof-leg-c']) assert.equal(isNonGateJob(id), true, id);
+  for (const id of ['proof-legs', 'proof-leg-', 'proof-leg-A', 'rust']) assert.equal(isNonGateJob(id), false, id);
+});
+
+// The ci.yml shape since the dependency-class split (docs/ci.md): class A gates have no `needs`, class C gates need
+// `preflight`, and each class has its own proof-leg job.
+const CLASS_A = ['preflight', 'rust'];
+const splitWorkflow = () => {
+  const doc = workflow();
+  const legs = doc.jobs['proof-leg'];
+  delete doc.jobs['proof-leg'];
+  doc.jobs['proof-leg-a'] = { ...legs, strategy: { matrix: { gate: [...CLASS_A] } } };
+  doc.jobs['proof-leg-c'] = { ...legs, needs: 'preflight', strategy: { matrix: { gate: GATES.filter((g) => !CLASS_A.includes(g)) } } };
+  for (const g of GATES) if (!CLASS_A.includes(g)) doc.jobs[g].needs = g === 'visual' ? ['preflight', 'storybook-build'] : 'preflight';
+  doc.jobs.all.needs = [...GATES, 'proof-leg-a', 'proof-leg-c', 'proof'];
+  return doc;
+};
+
+test('coverage holds for the class split: the union of the proof-leg matrices covers every gate once', () => {
+  assert.deepEqual(cov(splitWorkflow(), GATES, [...GATES]), []);
+  const dup = splitWorkflow();
+  dup.jobs['proof-leg-a'].strategy.matrix.gate.push('eslint');
+  assert.ok(cov(dup).some((m) => m.includes('matrix.gate are not pairwise distinct: eslint')));
+  const lost = splitWorkflow();
+  lost.jobs['proof-leg-a'].strategy.matrix.gate = ['preflight'];
+  assert.ok(cov(lost).some((m) => m.includes('matrix.gate lacks: rust')));
+  const noMatrix = splitWorkflow();
+  delete noMatrix.jobs['proof-leg-c'].strategy;
+  assert.ok(cov(noMatrix).some((m) => m.includes("job 'proof-leg-c' has no matrix.gate list")));
+  const none = workflow();
+  delete none.jobs['proof-leg'];
+  assert.ok(cov(none).some((m) => m.includes('no proof-leg job')));
+});
+
+test('coverage: all.needs must list every proof-leg job of the split', () => {
+  const doc = splitWorkflow();
+  doc.jobs.all.needs = doc.jobs.all.needs.filter((n) => n !== 'proof-leg-a');
+  assert.ok(cov(doc).some((m) => m.includes("'all' needs lacks: proof-leg-a")));
+});
+
+test('coverage: a gate and its proof leg must agree on needing preflight', () => {
+  const credentialRust = splitWorkflow();
+  credentialRust.jobs.rust.needs = 'preflight';
+  assert.ok(cov(credentialRust).some((m) => m.includes("gate 'rust' needs 'preflight' but its proof leg 'proof-leg-a' does not")));
+  const freeEslint = splitWorkflow();
+  delete freeEslint.jobs.eslint.needs;
+  assert.ok(cov(freeEslint).some((m) => m.includes("gate 'eslint' does not need 'preflight' but its proof leg 'proof-leg-c' does")));
+  const legA = splitWorkflow();
+  legA.jobs['proof-leg-a'].needs = ['preflight'];
+  assert.ok(cov(legA).some((m) => m.includes("gate 'rust' does not need 'preflight' but its proof leg 'proof-leg-a' does")));
+});
+
+// The `all` job's run script, executed: a skipped or cancelled mandatory need is never a success, and a failed preflight
+// is named as the reason. jq is on every GitHub runner; its absence here is a failure, not a skip.
+const runAll = (needs) => spawnSync('sh', ['-c', ALL_RUN], { env: { PATH: process.env.PATH, NEEDS: JSON.stringify(needs) }, encoding: 'utf8' });
+const needsOf = (result, over = {}) => Object.fromEntries([...GATES, 'proof-leg-a', 'proof-leg-c', 'proof'].map((id) => [id, { result: over[id] ?? result }]));
+
+test("the 'all' script passes only when every need succeeded", () => {
+  assert.equal(spawnSync('jq', ['--version']).status, 0, 'jq is required to run the all-job check');
+  const ok = runAll(needsOf('success'));
+  assert.equal(ok.status, 0, ok.stderr);
+  assert.doesNotMatch(ok.stdout, /::error/);
+  for (const bad of ['skipped', 'failure', 'cancelled']) {
+    const r = runAll(needsOf('success', { visual: bad }));
+    assert.notEqual(r.status, 0, bad);
+    assert.match(r.stdout, new RegExp(`visual: ${bad}`));
+  }
+});
+
+test("the 'all' script fails and names the credential when preflight fails and class C is skipped", () => {
+  const over = Object.fromEntries(GATES.filter((g) => !CLASS_A.includes(g)).map((g) => [g, 'skipped']));
+  const r = runAll(needsOf('success', { ...over, preflight: 'failure', 'proof-leg-c': 'skipped', proof: 'skipped' }));
+  assert.notEqual(r.status, 0);
+  assert.match(r.stdout, /::error title=Gate: preflight::preflight did not succeed \(registry credential missing or rejected/);
+  assert.match(r.stdout, /rust: success/);
+  assert.match(r.stdout, /typecheck: skipped/);
 });
 
 test('coverage fails on a missing plant directory', () => {
