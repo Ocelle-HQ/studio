@@ -5,6 +5,10 @@ Storybook is the workbench and the visual source of truth. The package is `@moes
 
 ## Setup
 
+> **Note:** the private Spec Kitty design library (`@spec-kitty/*`) is no longer available, so `pnpm install` cannot
+> succeed for anyone. Installs wait for studio#8 (the move to `@ocelle/*`); until then only the Rust crates and the
+> Node-only checks (`node scripts/check-hygiene.mjs`, `node --test scripts/hygiene`) run.
+
 Prerequisites (one-time):
 
 - Node 22.22.2, as pinned in `.nvmrc` (for example `nvm install` or `fnm use`).
