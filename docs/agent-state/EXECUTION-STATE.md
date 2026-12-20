@@ -91,7 +91,7 @@ Other confirmed findings:
 ## Operator decisions pending
 
 1. Enable secret scanning + push protection + private vulnerability reporting (repository settings; admin only). **Operator accepted 2026-12-20: doing it; verify via `gh api repos/Ocelle-HQ/studio` security_and_analysis and `/private-vulnerability-reporting`.**
-2. Rotate/replace the `NPM_TOKEN` repository secret (rejected with HTTP 401). **Operator accepted 2026-12-20: replacing it; verify by a green `Gate: preflight` on the next run.**
+2. ~~Replace `NPM_TOKEN`~~ **Withdrawn 2026-12-20 (operator): the Spec Kitty design library no longer exists as it was, so no token can restore `@spec-kitty/*`.** Class C gates are blocked until #8. `@ocelle/elements|styles|tokens` are still `0.0.0`, `private: true`, untagged in ocelle-components (checked 2026-12-20), so #8 stays blocked too. Open decision: how `all` behaves meanwhile (stay red, or an explicit, documented, time-boxed 'blocked' state approved by the operator; never a silent pass).
 3. Main ruleset: require `all`, linear history, no force pushes; decide required review and signed commits (#4).
 4. Contract drift: upstream removed the pinned contract tree; decide re-pin target.
 5. Whether to allow any pnpm policy exclusion for `@spec-kitty/*` (default: no).
@@ -110,3 +110,11 @@ The orchestrator verifies #2 only on `main` after the M1 PR (and the M2 PR, for 
 by the operator. Criterion 2 ("main starts with one snapshot commit, and the hygiene scan passes on it"): main does
 start with one snapshot commit (485ba73); if 485ba73 itself fails the extended scan, record that fact and report the
 discrepancy rather than rewriting history.
+
+## 2026-12-20 operator information
+
+- The Spec Kitty design library (`@spec-kitty/*` on npm.pkg.github.com) is gone; spec-kitty "doesn't exist anymore as it
+  was". Consequences: the preflight credential path is dead; class C gates cannot run until #8; the contract drift
+  alert (upstream removed the pinned tree) is consistent with this and needs a new contract source decision.
+- Operator: "the old code is more like a reference to start working from". The import is a starting reference, not a
+  product to keep green as-is. Scope consequences pending operator confirmation (see open question below).
