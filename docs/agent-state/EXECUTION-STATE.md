@@ -145,3 +145,7 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   remediated" or approve a history rewrite (not recommended).
 - M1 asks CI for HYGIENE_FORBIDDEN_NAMES / HYGIENE_PRIVATE_REPOS secrets (forwarded to M2) and reports 5 gate-proof
   test failures on main because ajv is not installed (dormant under lean CI).
+- **Operator decision 2026-12-20 on #2 criterion 2: accept the recorded fix.** `main` starts with the one snapshot commit
+  `485ba73`; the snapshot's findings (1,086 legacy-issue-ref, 3 private-repo-ref lines) are recorded here and in the
+  #2 closing comment, and criterion 2 is verified as "the extended hygiene scan passes on the current `main` tree".
+  No history rewrite.
