@@ -197,3 +197,13 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - PR 43 rebase-merged at reviewed head `2218b4b` (all 6 checks green); main = `3972ceb5`. 14 commits, all signed off.
 - Dependabot started immediately on main (cargo, github-actions).
 - PR 42: M1 is merging main in; merge after its `Gate: all` is green.
+
+## 2026-12-20 Contract upstream moved
+
+- Operator: Spec Kitty now lives under the maintainer's open-kitty organisation. The operator cannot install anything
+  there, but it is open source: read it with plain git over HTTPS, never the GitHub App or API.
+- Verified: https://github.com/spec-kitty/spec-kitty redirects to open-kitty/spec-kitty (same HEAD `eacde182`); pinned
+  `805e122` is still fetchable; the pinned contract tree was removed at main. Relevant upstream ADRs:
+  4.x/2026-10-01-2 (read API and dashboard extraction), 4.x/2026-11-06-2 (one status read contract).
+- M7 (session_01PdRUzLBCYiisp61KLFw6gk, branch `claude/m7-contract-upstream`): points the tooling at open-kitty and
+  makes the drift report distinguish a removed/relocated tree. A re-pin is an operator proposal, not done unilaterally.
