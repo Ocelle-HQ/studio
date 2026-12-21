@@ -432,7 +432,8 @@ export function checkSymlinks(links, tracked) {
       bad('its path matches no allow-glob; commit the file itself');
       continue;
     }
-    if (posix.isAbsolute(target) || /^[A-Za-z]:|\\/.test(target)) {
+    // A drive letter or any backslash is a Windows path: never a portable relative link.
+    if (posix.isAbsolute(target) || /^[A-Za-z]:/.test(target) || target.includes('\\')) {
       bad(`its target ${target} is absolute`);
       continue;
     }

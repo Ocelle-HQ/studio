@@ -774,6 +774,8 @@ test('symlinks: only a speckit skill link to a tracked file inside the repo is a
   assert.match(msgs({ ...ok, path: '.claude/skills/speckit-plan/x/SKILL.md', target: '../../../../.specify/skills/plan/SKILL.md' }), /allow-glob/);
   // (2) the target must be relative
   assert.match(msgs({ ...ok, target: '/etc/passwd', real: null }), /absolute/);
+  assert.match(msgs({ ...ok, target: 'C:/x/SKILL.md', real: null }), /absolute/);
+  assert.match(msgs({ ...ok, target: '..\\..\\..\\.specify\\skills\\plan\\SKILL.md' }), /absolute/);
   // (3) it must resolve inside the repository, also after realpath
   assert.match(msgs({ ...ok, target: '../../../../outside/SKILL.md', real: null }), /outside the repository/);
   assert.match(msgs({ ...ok, real: null }), /outside the repository/);
