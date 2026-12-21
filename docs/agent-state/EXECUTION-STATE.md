@@ -346,3 +346,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - an entry is approved by an operator-merged PR only. The ORCHESTRATOR NEVER MERGES a PR that adds or changes an exception entry, even under merge-when-clean;
   - GHSA, CVE and RUSTSEC ids are accepted;
   - an expired entry fails every run.
+- 2026-12-21: Dependabot #58 (stylelint 17) was squash-merged as e68dbb0. It was 1 commit behind main (#55); hygiene was checked locally on the merged tree (0 findings). Note: Claude's GitHub safety filter neutralises "@dependabot" bot commands in comments, so the orchestrator cannot trigger rebase or recreate. Dependabot rebases on its own when a PR conflicts; the operator can post a bot command when needed. #57 is waiting for its auto-rebase.
