@@ -235,6 +235,15 @@ test('malformed: an unknown field, a missing field, a wrong type, an unknown kin
   }
 });
 
+test('malformed: an ecosystem named after an Object.prototype property (review R1-05)', () => {
+  for (const ecosystem of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) {
+    const r = run([advisory({ ecosystem })]);
+    assert.ok(codes(r).includes('malformed'), ecosystem);
+    assert.ok(!codes(r).includes('not affected'), ecosystem);
+    assert.deepEqual(r.valid, [], ecosystem);
+  }
+});
+
 test('malformed: evidence.osv_id that is not an OSV id (data-model Advisory entry.evidence.osv_id)', () => {
   for (const id of ['ghsa-2345-6789-cfgh', 'GHSA 2345', 'GHSA-', '../GHSA-2345', '']) {
     assert.ok(codes(run([withEvidence({ osv_id: id })])).includes('malformed'), id);
