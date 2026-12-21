@@ -9,7 +9,9 @@ in_scope: [6]
 out_of_scope: [20, 21, 27, 31]
 semver: major
 spec_prompt: "Rename the Rust crates kitty-core to studio-core and kitty-stub to studio-stub, with the Kitty names they own (library name, fake-service binary, KITTY_* environment variables, X-Kitty-Stub-* headers, the .kitty-stub default directory), and every path that refers to them (workspace, plants, hygiene lists, docs); the crate part of #6 only, per triage 005."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T15:42:53Z
 ---
 # Triage 005: rename the Rust crates to the studio- prefix
 
