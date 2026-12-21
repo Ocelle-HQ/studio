@@ -17,7 +17,7 @@ after(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
 function fixture() {
   const d = mkdtempSync(join(tmpdir(), 'sync-check-'));
   temps.push(d);
-  for (const p of ['tooling/speckit', '.specify', '.claude/skills']) {
+  for (const p of ['tooling/speckit', '.specify', '.claude/skills', '.claude/agents']) {
     mkdirSync(dirname(join(d, p)), { recursive: true });
     cpSync(join(repo, p), join(d, p), { recursive: true, verbatimSymlinks: true });
   }
@@ -135,6 +135,22 @@ test('the Spec Kit source is pinned to a commit and its Python dependencies to e
   d = fixture();
   appendFileSync(join(d, 'tooling/speckit/constraints.txt'), 'rich>=13\n');
   hasProblem(d, /pin: constraints\.txt line 'rich>=13' is not name==version/);
+});
+
+test('the Ocelle run and land skills exist and name only installed workflows and existing profiles', () => {
+  let d = fixture();
+  rmSync(join(d, '.claude/skills/ocelle-run'), { recursive: true });
+  hasProblem(d, /skills: \.claude\/skills\/ocelle-run\/SKILL\.md is missing/);
+  d = fixture();
+  appendFileSync(join(d, '.claude/skills/ocelle-run/SKILL.md'), '\nThen run the `studio-nope` workflow.\n');
+  hasProblem(d, /skills: ocelle-run names workflow studio-nope, which is not installed/);
+  d = fixture();
+  appendFileSync(join(d, '.claude/skills/ocelle-land/SKILL.md'), '\nAsk `reviewer-renate` for a second pass.\n');
+  hasProblem(d, /skills: ocelle-land names profile reviewer-renate, which has no \.claude\/agents\/reviewer-renate\.md/);
+  d = fixture();
+  mkdirSync(join(d, '.claude/skills/studio-run'));
+  writeFileSync(join(d, '.claude/skills/studio-run/SKILL.md'), '---\nname: studio-run\n---\n');
+  hasProblem(d, /skills: \.claude\/skills\/studio-run is retired; the flow runs through \/ocelle-run and \/ocelle-land/);
 });
 
 test('a workflow loop bound that differs from bounds.json is drift', () => {
