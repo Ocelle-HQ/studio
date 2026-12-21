@@ -408,6 +408,53 @@ export function scanText(file, text, options = {}) {
 }
 
 /**
+ * Committed symbolic links (#54). A link to a directory reads as nothing and a link to a file scans its target, so a
+ * link can hide content from the scan. The only links allowed are Spec Kit's skill links: a path that matches an
+ * allow-glob, a relative target that resolves inside the repository (also after realpath) to a tracked regular file,
+ * which the scan reads on its own, and never into vendor/ or .git/.
+ */
+export const SYMLINK_ALLOW_GLOBS = [
+  { glob: '.claude/skills/speckit-*/SKILL.md', pattern: /^\.claude\/skills\/speckit-[^/]+\/SKILL\.md$/, reason: 'Spec Kit installs each skill as a link to its file under .specify/' },
+];
+
+const REGULAR_FILE_MODES = new Set(['100644', '100755']);
+
+/**
+ * `links`: [{ path, target, real }] from the git index (mode 120000); `target` is the link text and `real` the
+ * realpath of the link relative to the repository root, or null if it does not resolve or leaves the repository.
+ * `tracked`: Map of every tracked path to its git mode.
+ */
+export function checkSymlinks(links, tracked) {
+  const out = [];
+  for (const { path, target, real } of links) {
+    const bad = (why) => out.push(finding('symlink', path, 0, `committed symbolic link: ${why} (#54)`));
+    if (!SYMLINK_ALLOW_GLOBS.some((g) => g.pattern.test(path))) {
+      bad('its path matches no allow-glob; commit the file itself');
+      continue;
+    }
+    // A drive letter or any backslash is a Windows path: never a portable relative link.
+    if (posix.isAbsolute(target) || /^[A-Za-z]:/.test(target) || target.includes('\\')) {
+      bad(`its target ${target} is absolute`);
+      continue;
+    }
+    const resolved = posix.normalize(posix.join(posix.dirname(path), target));
+    const inside = (p) => typeof p === 'string' && p !== '..' && !p.startsWith('../') && !posix.isAbsolute(p);
+    if (!inside(resolved) || !inside(real)) {
+      bad(`its target ${target} resolves outside the repository`);
+      continue;
+    }
+    if (/^(vendor|\.git)(\/|$)/.test(resolved) || /^(vendor|\.git)(\/|$)/.test(real)) {
+      bad(`its target ${target} is under vendor/ or .git/`);
+      continue;
+    }
+    if (real !== resolved || !REGULAR_FILE_MODES.has(tracked.get(resolved))) {
+      bad(`its target ${target} is not a tracked regular file`);
+    }
+  }
+  return out;
+}
+
+/**
  * No root .npmrc (#8): the workspace installs from the public registry with no configuration, so a committed .npmrc
  * (a scope line, a registry, anything) can only redirect or credential the install. `content` is null when absent.
  */
@@ -489,13 +536,14 @@ function linkTarget(importer, version) {
 
 /**
  * The lockfile resolves every package from the default registry with an integrity hash, and nothing else (#8). It is
- * parsed as YAML (`parse` is the `yaml` package's), so flow-style entries are checked like block-style ones:
+ * parsed as YAML (`yaml` is the `yaml` package), so flow-style entries are checked like block-style ones, `<<` merge
+ * keys are resolved as pnpm resolves them, and any anchor, alias or merge key is refused (#54):
  * - every `packages:` entry carries `integrity:` and no explicit `tarball:` (a tarball URL fetches from another host);
  * - no `@spec-kitty/*` entry remains (the private design library is gone);
  * - `@ocelle/*` never resolves from a registry: each importer links it to the vendored copy under vendor/ocelle/,
  *   whose bytes VENDOR.json pins (scripts/vendor/integrity.mjs).
  */
-export function checkLockfile(text, parse) {
+export function checkLockfile(text, yaml) {
   const at = (line, message) => finding('lockfile', 'pnpm-lock.yaml', line, message);
   if (text === null) return [at(0, 'pnpm-lock.yaml is missing')];
   const out = [];
@@ -505,12 +553,35 @@ export function checkLockfile(text, parse) {
   lines.forEach((l, i) => {
     if (l.includes('@spec-kitty/')) out.push(at(i + 1, '@spec-kitty/* is still in the lockfile; the private design library is gone (#8)'));
   });
-  let doc;
-  try {
-    doc = parse(text);
-  } catch (e) {
-    return [...out, at(0, `pnpm-lock.yaml is not valid YAML: ${String(e.message).split('\n')[0]}`)];
+  const lineAt = (offset) => (typeof offset === 'number' ? text.slice(0, offset).split('\n').length : 0);
+  // merge: true resolves `<<` as pnpm's reader does, so a merged value is checked like a written one.
+  const parsed = yaml.parseDocument(text, { merge: true });
+  if (parsed.errors.length > 0) {
+    return [...out, at(lineAt(parsed.errors[0].pos?.[0]), `pnpm-lock.yaml is not valid YAML: ${String(parsed.errors[0].message).split('\n')[0]}`)];
   }
+  // pnpm never writes anchors, aliases or merge keys; each one is a finding (#54).
+  const anchored = (node) => {
+    if (node.anchor) out.push(at(lineAt(node.range?.[0]), `anchor &${node.anchor} is not allowed in the lockfile (pnpm writes none)`));
+  };
+  let aliases = 0;
+  yaml.visit(parsed, {
+    Alias(_, node) {
+      aliases += 1;
+      out.push(at(lineAt(node.range?.[0]), `alias *${node.source} is not allowed in the lockfile (pnpm writes none)`));
+    },
+    Map(_, node) { anchored(node); },
+    Seq(_, node) { anchored(node); },
+    Scalar(_, node) { anchored(node); },
+    Pair(_, pair) {
+      // With merge: true the key's value is a symbol; its source text is still `<<`.
+      if (yaml.isScalar(pair.key) && (pair.key.source === '<<' || pair.key.value === '<<')) {
+        out.push(at(lineAt(pair.key.range?.[0]), 'merge key << is not allowed in the lockfile (pnpm writes none)'));
+      }
+    },
+  });
+  // Never expand an aliased lockfile: the findings above already fail it, and expansion could be an alias bomb.
+  if (aliases > 0) return out;
+  const doc = parsed.toJS();
   const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   // Every package entry, whatever its YAML style: integrity required, no tarball, no @ocelle/* from a registry.
   const packages = isMap(doc?.packages) ? Object.entries(doc.packages) : [];
