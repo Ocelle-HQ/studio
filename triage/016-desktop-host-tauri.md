@@ -9,7 +9,9 @@ in_scope: [20, 27]
 out_of_scope: [3, 15, 18, 21, 22, 31, 70, 79, 85]
 semver: minor
 spec_prompt: "Build the Tauri 2 desktop host in apps/desktop over studio-core (#20, triage 016): a Tauri adapter of MissionStatusClient over commands plus Channels carrying raw Change values and connection state, shell mount in desktop mode with one client per project, desktop-only intents, reason-specific degraded copy, native About with licence and notices, exit-hook clean-up, the Gate: rust decision for Tauri with the #27 workspace items folded in by triage 007, cross-target checks and unsigned installer CI for Linux, macOS and Windows, all against studio-stub; no real-service wiring (#22)."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T23:54:42Z
 ---
 # Triage 016: Desktop host, a Tauri 2 app over studio-core (#20), with #27 folded in
 
