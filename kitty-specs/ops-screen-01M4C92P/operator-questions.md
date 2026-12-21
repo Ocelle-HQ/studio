@@ -110,7 +110,7 @@ Recommendation (a). Affects OP-11, FR-015, DO-8.
 
 If the host sets `profile` and a page arrives whose items carry another `profileId`, the page is for another request (a late page).
 
-- **(a) Recommended.** Count the page as not loaded (the loading look, nothing announced), by exact string equality, as #7's selection
+- **(a) Recommended.** Count the page as not loaded (the loading look, nothing announced), by exact string equality, as legacy#7's selection
   agreement does. Risk: if the service matches the profile case-insensitively, a correct page would show as loading forever. The
   contract does not say.
 - (b) No check; draw whatever the host passes.
@@ -149,4 +149,4 @@ Recommendation (a), pending the operator's word, since the brief and the page di
 | 5 Evidence rendering | Every kind is plain mono text, never a link, never loaded; the class word is a quiet label (FR-013, NFR-005). |
 | 8 Refused cursor | Keep rows, a regional notice and "Refresh from the newest" emitting `sk-retry-load` without a cursor (FR-030, EV-5). |
 | 9 Events | `sk-load-more` reused, `sk-retry-load` gains the member `target: 'ops-page'` (without `missionId`; the union's existing members carry one), `sk-clear-profile` only under OQ-2 (b) (EV-1 to EV-7). Name collisions with Projects and Drift are checked by the orchestrator. |
-| 10 Contract pin | Re-vendor from `main` after spec-kitty #5881, once, first, shared; `contract:check --require-main` green (FR-041). |
+| 10 Contract pin | Re-vendor from `main` after spec-kitty spec-kitty#5881, once, first, shared; `contract:check --require-main` green (FR-041). |

@@ -60,7 +60,7 @@ Do not spawn sub-agents or forks; do this work package yourself.
 ## Objective
 
 Finish the mission:
-- **Documentation:** document the workspace for the people building #18 to #21 (prerequisites, the shell, the stub, the fixtures, the drift alert).
+- **Documentation:** document the workspace for the people building legacy#18 to legacy#21 (prerequisites, the shell, the stub, the fixtures, the drift alert).
 - **Timeouts:** measure every proof leg this mission changed and set the matrix timeouts by the agreed formula (NFR-002, F-42).
 - **Final checks:** run the full gate set and the gate-proof coverage, prove mission-ui is byte-unchanged (SC-005), and consolidate the evidence the PR needs. The supply-chain evidence, the exceptions and the F-29 follow-up go to the orchestrator.
 
@@ -106,7 +106,7 @@ Implementation command (orchestrator-run): `spec-kitty agent action implement WP
    - the port (`MissionStatusClient`, the connection states, the cursor rule);
    - the fixture adapter and its options;
    - the binding rules: register first, the intent-binding path WP04 chose, and the generated typings.
-3. **`CHANGELOG.md`**: one entry for #17, covering the shell package, the Rust workspace and gate, the stub, the shared fixtures, the hygiene extensions and the drift workflow.
+3. **`CHANGELOG.md`**: one entry for legacy#17, covering the shell package, the Rust workspace and gate, the stub, the shared fixtures, the hygiene extensions and the drift workflow.
 4. No local paths and no banned terminology. `pnpm hygiene` and `pnpm test:terminology` must be green.
 
 ### T051 Full gate run, coverage and the SC-005 probe
@@ -126,8 +126,8 @@ Write into the hand-off, not into `kitty-specs/`:
 - every out-of-map edit made in the mission, collected from the hand-offs;
 - the decisions taken in WP04 T021 (the intent-binding path);
 - **orchestrator items at the PR stage** (A3, A11): (a) verify every gate job ≤ 8 minutes and set the final proof-leg timeouts from the PR's first CI run (NFR-002); (b) confirm `Gate: visual` is green on that run, because no WP runs `pnpm visual` (NFR-005, SC-005);
-- **SC-004 (A14)**: deferred to the #18 and #19 plan reviews. List the checklist they will apply: zero changes to `MissionStatusClient`, `Result`, `Refusal`, `ConnectionState`, `Change`, `SubscriptionScope`, `CLIENT_OPERATIONS` and `CONNECTION_STATES` (C14); zero changes to the workspace members and gate wiring; zero changes to `contracts/fixtures/*` shapes. Record it as "deferred, not failed";
-- **the F-29 follow-up**: already filed by the orchestrator as #28 (pnpm `minimumReleaseAge` with an `@spec-kitty` exclusion). Link it from the hand-off as "Follow-up: #28"; do not file anything.
+- **SC-004 (A14)**: deferred to the legacy#18 and legacy#19 plan reviews. List the checklist they will apply: zero changes to `MissionStatusClient`, `Result`, `Refusal`, `ConnectionState`, `Change`, `SubscriptionScope`, `CLIENT_OPERATIONS` and `CONNECTION_STATES` (C14); zero changes to the workspace members and gate wiring; zero changes to `contracts/fixtures/*` shapes. Record it as "deferred, not failed";
+- **the F-29 follow-up**: already filed by the orchestrator as legacy#28 (pnpm `minimumReleaseAge` with an `@spec-kitty` exclusion). Link it from the hand-off as "Follow-up: legacy#28"; do not file anything.
 
 ### T053 Scope and acceptance check
 

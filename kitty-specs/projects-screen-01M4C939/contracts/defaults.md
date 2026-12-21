@@ -26,12 +26,12 @@ Plain TypeScript, no I/O, no DOM. Reuses by import: `lookup`, `missionCountText`
 | `ENTRY_UNAVAILABLE_TEXT` | "This project is not available" |
 | `ENTRY_RETRY_LABEL` | "Try again" |
 | `UNNAMED_PROJECT_TEXT` | "Project" |
-| `LIST_LOADING_TEXT`, `LIST_EMPTY_TITLE`, `LIST_EMPTY_BODY`, `LIST_ERROR_BODY` | whole-list state copy (host-neutral, as #4's DR-5) |
+| `LIST_LOADING_TEXT`, `LIST_EMPTY_TITLE`, `LIST_EMPTY_BODY`, `LIST_ERROR_BODY` | whole-list state copy (host-neutral, as legacy#4's DR-5) |
 | `READ_ONLY_NOTICE` | "This release is a read-only view. Kitty Desktop never changes the selected project." |
 | `SKIP_LINK_TEXT` | "Skip to Projects" |
 | dialog copy | `DIALOG_EYEBROW` "Local filesystem", `DIALOG_TITLE` "Open Project", `FOLDER_FIELD_LABEL` "Project folder", `FOLDER_LIST_LABEL` "Folders", `PARENT_FOLDER_TEXT` "Parent folder", `VALID_PROJECT_TEXT` "valid project", `DIALOG_HINT` "A valid project contains .kittify/ and kitty-specs/. It will be opened read-only.", `CANCEL_LABEL`, `CONFIRM_LABEL` "Open", `CLOSE_LABEL` "Close dialog", `OPEN_DISABLED_REASON`, `FOLDERS_LOADING_TEXT`, `FOLDERS_EMPTY_TEXT`, `FOLDERS_ERROR_BODY` |
 
-Copy is provisional until CP-1, as #4's was.
+Copy is provisional until CP-1, as legacy#4's was.
 
 ## `logic/project-entry.ts`, `logic/project-row.ts`
 - `resolveEntry(entry: ProjectEntry): ResolvedEntry` (amended at the WP02 review, 2026-10-08): a non-row `EntryView` stub (`loading`, `error`, `unavailable`), or `{ kind: 'row', key, project }` carrying the raw project for `buildRow`. `state` set wins; no `project` and no `state` is `error`; an empty `project.name` is `error`.

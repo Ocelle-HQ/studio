@@ -596,7 +596,7 @@ describe('E-19 (b): the track minimums in the screen file only; the container le
 });
 
 // E-17: one `classOnly` override per listed file, each with a leak plant (a class outside the file's prefixes is refused).
-// The plants live here with the stylelint scope proofs: #4 proved E-01 to E-03 by the gate-proof plants, which are not a test file.
+// The plants live here with the stylelint scope proofs: the Missions and Pipeline screens mission proved E-01 to E-03 by the gate-proof plants, which are not a test file.
 describe('E-17: the class= overrides of the Work Package screen, per file, with leak plants', () => {
   const eslint = new ESLint({ cwd: root });
   const lintClass = async (file, classes) => {
@@ -1240,7 +1240,7 @@ describe('Projects screen: E-33 raw option button and the class= ban, with leak 
 // ---------------------------------------------------------------------------------------------------------------------------
 // Artifact Viewer (the mission, IC-06a): the `ch` grant, E-23, E-25, E-26 (paint), E-28, and the ESLint overrides E-26, E-27, E-29
 // with the R4 options schema. Values are the CP-1 rulings of 2026-10-07 (spec.md Clarifications). The pins are on DECLARATIONS
-// (E-22 discipline of #5), not only on files: each granted value is asserted allowed, and its near neighbours refused.
+// (E-22 discipline of the Work Package screen mission), not only on files: each granted value is asserted allowed, and its near neighbours refused.
 // The part files of the screen are stubs written by IC-06b, so the lint scope is proved by path, not by a file that exists.
 // ---------------------------------------------------------------------------------------------------------------------------
 const AV = `${EL}/sk-artifact-screen`;
@@ -1489,7 +1489,7 @@ describe('E-28: the 270px track and the 68px toolbar min-height, both pinned', (
     }
     assert.equal(ran, 2 * AV_PARTS.length);
   });
-  test('container-query lengths in rem need no entry (the probe passed for #5)', async () => {
+  test('container-query lengths in rem need no entry (the probe passed for the Work Package screen mission)', async () => {
     const code = "import { css } from 'lit';\nexport const s = css`\n  @container (min-width: 45rem) { .x { display: grid; } }\n  @container (max-width: 38.75rem) { .x { display: block; } }\n`;\n";
     for (const file of [SCREEN, OTHER]) {
       const result = await stylelint.lint({ code, codeFilename: join(root, file), config, configBasedir: root });
@@ -2492,7 +2492,7 @@ describe('Ops G-7 (pre-merge fix round 2, F-1): max-width: 100% is the Ops row p
   });
 });
 
-describe('exception ids: the Ops grants cannot be confused with #10\'s G-n (BOUNDARY-010)', () => {
+describe('exception ids: the Ops grants cannot be confused with the Drift screen mission\'s G-n (BOUNDARY-010)', () => {
   test('no exception in stylelint.config.mjs has a bare G-n id, and the Ops grants are registered as "Ops G-n"', async () => {
     const { readFileSync } = await import('node:fs');
     const source = readFileSync(join(root, 'stylelint.config.mjs'), 'utf8');

@@ -1,4 +1,4 @@
-// The ::part rules of the Drift screen, pinned per file (CP-1 addendum at the WP04 review, after #5's wp-part-selectors.test.ts):
+// The ::part rules of the Drift screen, pinned per file (CP-1 addendum at the WP04 review, after the Work Package screen mission's wp-part-selectors.test.ts):
 // a `::part` selector that is not listed for its file fails, so a new reach into a library element's shadow DOM needs a ruling first.
 // The part files are stubs at WP04, so each list is the SET a file MAY use (the selectors the CP-1 grants G-4, G-5, G-7 and E-18 are
 // written for); panel-parts.ts is complete and is pinned exactly, declarations included.

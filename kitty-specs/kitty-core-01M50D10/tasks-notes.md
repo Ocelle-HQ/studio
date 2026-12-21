@@ -57,7 +57,7 @@ Ownership follows `plan.md`, "Shared-file ownership". Every out-of-map edit is s
 ## Plan clarifications made while slicing (no design change)
 
 - **`Timings` lives in `crates/kitty-core/src/client.rs`** and is owned by WP04. WP04 is the first WP that needs `read_timeout`. WP05, WP08 and WP09 use it, and WP08 writes the default-values test (R5-09). The plan's data model lists `Timings` under Supervision. Only its file location is fixed here.
-- **The bundle generator is a separate `generateBundleSource`,** not an entry in `generateJsonSources`, so that its own try/catch in `check.mjs` (`checkBundleFresh`) cannot mask the three #17 files (FS-02). Plan IC-02's first bullet ("an entry in `generateJsonSources`") is read through FS-02's ruling.
+- **The bundle generator is a separate `generateBundleSource`,** not an entry in `generateJsonSources`, so that its own try/catch in `check.mjs` (`checkBundleFresh`) cannot mask the three legacy#17 files (FS-02). Plan IC-02's first bullet ("an entry in `generateJsonSources`") is read through FS-02's ruling.
 - **WP08 exports a public `StatusSink` trait and `spawn_supervisor` entry point,** both `#[doc(hidden)]`, and listed in `kitty-core-api.md` (A2). It also defines the status types in `status.rs`, as an out-of-map edit. WP09 implements the sink with `watch` plus `broadcast(64)`, adds `connection_state_hint`, and owns `status.rs`.
 - **The facade module is `facade` (`src/facade.rs`), not `core`.** A crate-level `core` module would collide with the `core` crate in paths (A13).
 - **The `host` fake mode and its test (`tests/host_exit.rs`) are WP09's** (A1). WP08's binary has no `host` arm, so it compiles at every WP08 commit.
@@ -83,7 +83,7 @@ There is no other new plant. Rust tests are exempt (C-007). The three existing r
 
 - **CI timeouts.** Re-derive both timeouts from the PR's first CI run: contract never below 21; rust `4 × T + 2` (A-04).
 - **The probe base.** The local `main` ref in this checkout is stale. Every probe uses `origin/main` after a fetch (R6-01).
-- **Merge order with #18 (R6-07).** Whichever is green first merges first. The other merges `main`, then re-runs WP10's T055 and T057.
+- **Merge order with legacy#18 (R6-07).** Whichever is green first merges first. The other merges `main`, then re-runs WP10's T055 and T057.
 - **The coordination worktree** (`.worktrees/kitty-core-01M50D10-coord`) has CLI-appended event lines that are not committed. Reconciling them is the orchestrator's job.
 
 ## Analyze remediation (analyze at `307ba66` BLOCKED: 1 high, 8 medium, 9 low)
@@ -105,7 +105,7 @@ There is no other new plant. Rust tests are exempt (C-007). The three existing r
 | A13 | The module is renamed to `facade` (`src/facade.rs`), and plan IC-09 is consistent |
 | A14 | NFR-004 added to WP06 and WP08, C-002 to WP08, NFR-006 to WP09 and WP10, and FR-021 to WP09 (host exit) |
 | A15 | Plan IC-02 and Gates now say `generateBundleSource` and `checkBundleFresh`. The decision count is 16 |
-| A16 | `kitty-core-api.md`: `http` types come through hyper's re-exports (`pub use http`); #20 and #21 add an exact `http` pin (1.5.0 in the lock) if they name it directly |
+| A16 | `kitty-core-api.md`: `http` types come through hyper's re-exports (`pub use http`); legacy#20 and legacy#21 add an exact `http` pin (1.5.0 in the lock) if they name it directly |
 | A17 | WP10 writes `## Evidence: budgets, latency, determinism` (NFR-001, NFR-003, NFR-006) for the PR body; the orchestrator posts it |
 | A18 | WP10 T055: `git diff -U0 "$base" -- .github/workflows/ci.yml \| grep '^[-+] ' \| grep -v 'timeout:'` must print nothing |
 

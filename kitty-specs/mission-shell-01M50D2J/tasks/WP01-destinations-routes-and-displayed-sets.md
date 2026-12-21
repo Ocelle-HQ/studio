@@ -71,7 +71,7 @@ existing Chromium `unit` project, each with a setup file that fails the run on a
   `Destination` and `ShellMode` from `src/shell.ts`. Every Node test written later lands in `test/logic/**` and runs in
   the project created here.
 - **Dependencies.** WP07 (A3): the shell lint blocks (I/O globals, markup, layering) land first, so every file written
-  here is linted by them from the start (plan IC-07, "It lands first"). The base already carries #17 (port, fixture
+  here is linted by them from the start (plan IC-07, "It lands first"). The base already carries legacy#17 (port, fixture
   adapter, `Shell.svelte`, the Chromium `unit` project).
 - **Read first** (authoritative; cite, do not re-derive):
   - `plan.md`: IC-01, "Testing" in Technical Context, "Shared-file ownership" (`vitest.config.ts` is owned by IC-01,
@@ -113,7 +113,7 @@ helpers; do not create them here.
 
 **Do not touch** (frozen surface, research R-17; plan "Constraints"):
 - `packages/mission-shell/src/index.ts`, `src/testing.ts`, `src/client/**`, `src/contract/stream.ts`,
-  `src/harness/**`, `src/Shell.svelte` (the port and #17 shell internals, C-003, FS-07);
+  `src/harness/**`, `src/Shell.svelte` (the port and legacy#17 shell internals, C-003, FS-07);
 - `contracts/fixtures/*` and `contracts/spec-kitty/**` (read only: T003 reads `ArtifactPath.yaml`);
 - `packages/mission-ui/**` (C-002; `git diff --exit-code <base> -- packages/mission-ui` stays empty);
 - gate wiring: `.github/workflows/ci.yml`, every `gates/plants/**` file, `scripts/gate-proof*`, `scripts/visual.sh`,
@@ -165,7 +165,7 @@ uncaught error (NFR-007, R5-11). WP01 creates **both** setup files now so that I
 
 **Validation**:
 - `heavy pnpm --filter @moes-media/mission-shell test` lists both project names in its output, with the sentinel
-  passing under `logic` and the #17 tests under `unit`.
+  passing under `logic` and the legacy#17 tests under `unit`.
 - Revert check per setup file (temporary, never committed): a throwaway test doing
   `Promise.reject(new Error('setup-probe'))` without awaiting it makes the run fail in that project; record the failing
   line, then delete the probe.
@@ -390,7 +390,7 @@ Run from the lane worktree root, one at a time, in the foreground.
 ## Reviewer Guidance
 
 - **Config non-vacuity**: run the shell tests and confirm both project names appear, the sentinel passes under
-  `logic`, and the #17 tests still pass under `unit` with unchanged counts. Check `logic` sets
+  `logic`, and the legacy#17 tests still pass under `unit` with unchanged counts. Check `logic` sets
   `browser: { enabled: false }` explicitly.
 - **Setup files**: re-run one revert check (an unawaited rejected promise) per project and see the run fail; confirm no
   `preventDefault()` and no log-only handler.

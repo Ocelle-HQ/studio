@@ -38,7 +38,7 @@ describe('the new default modules export exactly what contracts/defaults.md name
     expect(ran).toBe(8 + 5 + 5 + 5);
   });
 
-  it('declares no export of #4 a second time (the stale badge, count text, subtask text, lane tables, lookup keep one home)', () => {
+  it('declares no export of the Missions and Pipeline screens mission a second time (the stale badge, count text, subtask text, lane tables, lookup keep one home)', () => {
     const reused = ['STALE_BADGE', 'LANE_COUNT_TEXT', 'SUBTASK_PROGRESS_TEXT', 'LANE_LABELS', 'STATE_BADGES', 'NOT_STARTED_BADGE'];
     let ran = 0;
     for (const [name, mod] of [...modules.map(([n, m]) => [n, m] as const), ['wp-copy', copy] as const]) {

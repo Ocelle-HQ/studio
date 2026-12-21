@@ -1,31 +1,31 @@
 # Implementation Plan: Projects screen
 
 **Branch**: `feat/projects-screen-9` (current branch, planning base and merge target) | **Date**: 2026-10-08 | **Spec**: `kitty-specs/projects-screen-01M4C939/spec.md`
-**Input**: the specification with the operator's rulings Q1 to Q10 (2026-10-08), the original mission issue, the Mission Status contract `GET /project` in the final, unmerged slice (spec-kitty ), the approved Kitty Desktop V2 prototype page `01-projects.html`, and the code on `main` (`ad94164`: #4 and #5 merged; #7 not yet).
+**Input**: the specification with the operator's rulings Q1 to Q10 (2026-10-08), the original mission issue, the Mission Status contract `GET /project` in the final, unmerged slice (spec-kitty ), the approved Kitty Desktop V2 prototype page `01-projects.html`, and the code on `main` (`ad94164`: legacy#4 and legacy#5 merged; legacy#7 not yet).
 
 ## Summary
 
-Add TWO public elements to `@moes-media/mission-ui`: `sk-projects-screen` (5 properties, 3 events) and the optional `sk-open-project-dialog` (5 properties, 3 events), plus ONE additive value on the shell's existing `layout` property (`picker`: top bar only, no sidebar, no rail, no hamburger). Both elements take contract-shaped and host-built data as properties, emit `sk-*` verb-noun events, read-only, no I/O. The contract is re-vendored once, first (IC-01), after spec-kitty has merged; the Drift and Ops missions start from `main` after that. Everything else reuses #4 and #5: `defaults/`, `logic/`, `lookup`, `relativeTime`, `missionCountText`, `ViewState`, `shellFrame`, the gates, the exception mechanism, the visual harness tags.
+Add TWO public elements to `@moes-media/mission-ui`: `sk-projects-screen` (5 properties, 3 events) and the optional `sk-open-project-dialog` (5 properties, 3 events), plus ONE additive value on the shell's existing `layout` property (`picker`: top bar only, no sidebar, no rail, no hamburger). Both elements take contract-shaped and host-built data as properties, emit `sk-*` verb-noun events, read-only, no I/O. The contract is re-vendored once, first (IC-01), after spec-kitty has merged; the Drift and Ops missions start from `main` after that. Everything else reuses legacy#4 and legacy#5: `defaults/`, `logic/`, `lookup`, `relativeTime`, `missionCountText`, `ViewState`, `shellFrame`, the gates, the exception mechanism, the visual harness tags.
 
 ## Technical Context
 
-**Language/Version**: TypeScript 5.9 strict (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`), Lit 3.3.3, Node 22.22.2, pnpm 11.18.0, all as #4 and #5
+**Language/Version**: TypeScript 5.9 strict (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`), Lit 3.3.3, Node 22.22.2, pnpm 11.18.0, all as legacy#4 and legacy#5
 **Primary Dependencies**: `@spec-kitty/elements` 1.1.0-rc.10 (`sk-page-header`, `sk-pill-tag`, `sk-button`, `sk-notice`, `sk-form-input`, `sk-empty-state` family if the adopted sheet exists) and `@spec-kitty/styles`; NO new dependency
 **Storage**: N/A (no I/O)
 **Testing**: Vitest browser mode (`page.viewport` first), `node:test` for contract tooling, vitest node env for the data-driven self-test, Storybook stories, Playwright visual spec in the pinned container
 **Target Platform**: evergreen browsers and the Kitty Desktop webview; the screen renders as the shell's default slot with `layout="picker"`
-**Project Type**: pnpm workspace as #4: `packages/mission-ui`, `apps/storybook`, root `contracts/` and `scripts/`
+**Project Type**: pnpm workspace as legacy#4: `packages/mission-ui`, `apps/storybook`, root `contracts/` and `scripts/`
 **Performance Goals**: 50 entries render and re-render in 200 ms or less (NFR-006)
 **Constraints**: no I/O; project CSS layout-only with `--sk-*` tokens (numbered exceptions only); ESLint bans raw `<button>/<input>`, `class=`, `style=` outside recorded exceptions; no arithmetic on contract values; `healthy`/`schema_drift` literal only in `defaults/` and generated contract files; fixtures free of paths, usernames, e-mail addresses; baselines only inside the pinned container, committed only in IC-08
 **Scale/Scope**: 2 public elements (10 properties, 6 events, the shared `sk-retry-load` declared once), 1 shell value, 4 private part files, 2 default modules, 3 logic modules (`project-entry`, `project-row`, `project-retry`), 1 gate extension (the `ProjectHealth` words), about 32 stories (24 screen, 8 dialog) and about 70 baselines (to be recounted at tasks), 8 spikes, 4 numbered exceptions (E-31..E-34), no new gate
 
 ## Build base and the re-vendor precondition
 
-`main` at `ad94164` holds #4 and #5 (merged). Today `logic/wp-retry.ts` holds the `sk-retry-load` union; #7 moves it to `src/retry-types.ts` when it lands. The vendored contract pin is `b61d1fa336` (`provenance: main`, 1.1) and its `Project` has two members; the five new members arrive with spec-kitty .
+`main` at `ad94164` holds legacy#4 and legacy#5 (merged). Today `logic/wp-retry.ts` holds the `sk-retry-load` union; legacy#7 moves it to `src/retry-types.ts` when it lands. The vendored contract pin is `b61d1fa336` (`provenance: main`, 1.1) and its `Project` has two members; the five new members arrive with spec-kitty .
 
-1. **Precondition G-0 (operator and orchestrator ruling, 2026-10-08)**: IC-01 starts only when is merged to spec-kitty `main`. Until then the plan phase is complete and no implementation runs. No provisional branch pin, no stacked branch. An IC-01 agent that finds #5881 unmerged reports BLOCKED.
+1. **Precondition G-0 (operator and orchestrator ruling, 2026-10-08)**: IC-01 starts only when is merged to spec-kitty `main`. Until then the plan phase is complete and no implementation runs. No provisional branch pin, no stacked branch. An IC-01 agent that finds spec-kitty#5881 unmerged reports BLOCKED.
 2. **Retry union location** is decided at IC-02 dispatch by looking at `main`: if `src/retry-types.ts` exists, add the three type members there; otherwise add them to `logic/wp-retry.ts` (the type `RetryLoadDetail`). The three payload builders go in the new `logic/project-retry.ts` either way. The plan records the choice in `tracer-design-decisions.md`. The `HTMLElementEventMap['sk-retry-load']` declaration (in `sk-work-package-screen.ts`) exists once already and is not touched. Widening the union has two known knock-on edits, both made by IC-02 and named in the shared-files table: the private `retryLoad` and `retryPayload` in `sk-work-package-screen.ts` take `SkRetryLoadDetail['target']` and pass it to `retryDetail`, whose parameter is the two Work Package members only, so their parameter type is narrowed to those two members; and `test/wp-retry-union.test.ts` has an exhaustive `switch` ending in `never`, which gains one `case` per new member (the test was written for exactly this extension).
-3. **Rebases**: if #7 merges between dispatches, the orchestrator merges `main` into the lane before the next WP (the standing rule). The files #7 and this mission both edit are `src/index.ts`, `src/defaults/index.ts`, the retry union, `stylelint.config.mjs`, `contracts/gates.md`; each is a one-line or one-block append and conflicts are resolved in the clone.
+3. **Rebases**: if legacy#7 merges between dispatches, the orchestrator merges `main` into the lane before the next WP (the standing rule). The files legacy#7 and this mission both edit are `src/index.ts`, `src/defaults/index.ts`, the retry union, `stylelint.config.mjs`, `contracts/gates.md`; each is a one-line or one-block append and conflicts are resolved in the clone.
 4. **Baseline**: IC-01's first step runs every gate command on the build base and records the result in `tracer-design-decisions.md`. A red at baseline is escalated, not absorbed.
 
 ## Charter Check
@@ -54,7 +54,7 @@ Existing CI jobs and their local commands apply unchanged (`pnpm preflight`, `ty
 - **`contract`** needs no new check; after the re-vendor the fixtures count floor and the pin are updated by `contract:update`; C8 provenance requires `provenance: main`.
 - **`manifest`**: regenerated in IC-03 (the shell's `layout` description is recorded in `custom-elements.json`, so `manifest:check` goes red the moment the description changes), in IC-04b (both elements) and once more in IC-08.
 - **`unit-tests`**: `surface-freeze.test.ts` gains both elements' surfaces and the shell `layout` value set.
-- **`visual`**: new baselines committed only in IC-08; the existing baselines must be byte-identical (the shell stories file has an empty diff); timeouts re-derived in IC-08 by #4's rule.
+- **`visual`**: new baselines committed only in IC-08; the existing baselines must be byte-identical (the shell stories file has an empty diff); timeouts re-derived in IC-08 by legacy#4's rule.
 - **`gate-proof`**: no new plant is planned. If a stylelint or ESLint exception is added, it carries its in-file proof cases (`scripts/stylelint-exceptions.test.mjs` style) and is checked by `test:scripts`.
 
 ## PR shape and wrap-up (operator standing rule, binding)
@@ -118,7 +118,7 @@ stylelint.config.mjs eslint.config.mjs # E-31..E-34 (IC-04b)
 apps/storybook/tests/visual/__snapshots__/ # IC-08 only
 README.md CHANGELOG.md (root and package) # IC-08
 ```
-**Structure Decision**: follow #4's "Add an element" recipe; registration only through `src/index.ts`; generated files only through `pnpm contract:generate`; the part file is the unit of write ownership.
+**Structure Decision**: follow legacy#4's "Add an element" recipe; registration only through `src/index.ts`; generated files only through `pnpm contract:generate`; the part file is the unit of write ownership.
 
 ## Implementation Concern Map
 
@@ -144,7 +144,7 @@ CP-1 is not a work package. After IC-04a is approved the orchestrator puts the p
 
 ### Lane mechanics (orchestrator-owned; WP agents never do any of this)
 
-As #4's and #5's plans (fast-forward `kitty/mission-<slug>` to the target branch before every first claim and after any merge of `main`; serialise claims one at a time; no `git rebase`, `git stash`, pattern kills or `rm` with globs; directory guard on every repo-wide command; WP agents spawn no sub-agents; a denied command means stop and report; the orchestrator, not the WP agent, runs `move-task --force` only after a verified readiness and review PASS). Two chains (X and Y) are independent lanes; IC-07 needs both, so the orchestrator merges the second chain into the first lane before dispatch (the tool cannot give a lane two parents).
+As legacy#4's and legacy#5's plans (fast-forward `kitty/mission-<slug>` to the target branch before every first claim and after any merge of `main`; serialise claims one at a time; no `git rebase`, `git stash`, pattern kills or `rm` with globs; directory guard on every repo-wide command; WP agents spawn no sub-agents; a denied command means stop and report; the orchestrator, not the WP agent, runs `move-task --force` only after a verified readiness and review PASS). Two chains (X and Y) are independent lanes; IC-07 needs both, so the orchestrator merges the second chain into the first lane before dispatch (the tool cannot give a lane two parents).
 
 ### Shared files: who may write them
 
@@ -203,7 +203,7 @@ As #4's and #5's plans (fast-forward `kitty/mission-<slug>` to the target branch
 - **Relevant requirements**: FR-020..FR-023, NFR-003, NFR-004, NFR-006, NFR-010, NFR-012.
 
 ### IC-08 Integration, baselines and wrap-up inputs
-- **Purpose**: regenerate manifest once; commit all new baselines in the pinned container; verify existing baselines are byte-identical and the shell stories file diff is empty; re-derive `ci.yml` timeouts by #4's rule; README and CHANGELOG; `pnpm gate-proof`; `contract:verify-remote`; wrap-up inputs (drift register status, exception table, story and baseline counts, gate record).
+- **Purpose**: regenerate manifest once; commit all new baselines in the pinned container; verify existing baselines are byte-identical and the shell stories file diff is empty; re-derive `ci.yml` timeouts by legacy#4's rule; README and CHANGELOG; `pnpm gate-proof`; `contract:verify-remote`; wrap-up inputs (drift register status, exception table, story and baseline counts, gate record).
 - **Relevant requirements**: FR-029, FR-031, NFR-001, NFR-002, NFR-008, SC-001..SC-009.
 
 ## CP-1 outcome

@@ -1,7 +1,7 @@
 {
   "rows": {
-    "#10": {
-      "evidence_ref": "tracer-design-decisions.md CP-1: #10 cited as design precedent (G-4 outlined mono pill), not an issue this mission addresses",
+    "legacy#10": {
+      "evidence_ref": "tracer-design-decisions.md CP-1: legacy#10 cited as design precedent (G-4 outlined mono pill), not an issue this mission addresses",
       "fr": null,
       "nfr": null,
       "repo": null,
@@ -12,7 +12,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#5528": {
+    "spec-kitty#5528": {
       "evidence_ref": "Context-only citation: spec-kitty#5528 is the contract tracking issue; the mission owes it no work, the orchestrator raises the contract-text notes there (spec.md Clarifications).",
       "fr": null,
       "nfr": null,
@@ -24,7 +24,7 @@
       "verdict": "not-applicable",
       "wp": null
     },
-    "#5881": {
+    "spec-kitty#5881": {
       "evidence_ref": "<auto-classified: no action required>",
       "fr": null,
       "nfr": null,

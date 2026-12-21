@@ -13,12 +13,12 @@
 
 ## Question
 
-Does kitty-core parse the served /api/v1/openapi.yaml as YAML now, or JSON only until #22?
+Does kitty-core parse the served /api/v1/openapi.yaml as YAML now, or JSON only until legacy#22?
 
 ## Options
 
 - A: YAML now with yaml_serde =0.10.7 (adds yaml_serde, libyaml-rs, ryu; no build scripts, no proc macros) (recommended)
-- B: JSON only now (0 crates); a YAML document from the real service is contract-mismatch until #22
+- B: JSON only now (0 crates); a YAML document from the real service is contract-mismatch until legacy#22
 - Other
 
 ## Final answer

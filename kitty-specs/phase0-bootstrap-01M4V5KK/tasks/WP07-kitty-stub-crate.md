@@ -121,7 +121,7 @@ A tower or axum middleware layer in `lib.rs` applies to every route, including `
 - `Origin`, when present, must equal `http://127.0.0.1:<port>` or `http://localhost:<port>`, otherwise `403`;
 - any `Forwarded` or `X-Forwarded-*` header gives `403`.
 
-These rules mirror the upstream service (#5529 README). The `403` body is exactly as `contracts/stub-http.md` says: `{"code":"<rule>"}` with `<rule>` one of `host`, `origin`, `forwarded` (A8). Tests assert the exact body.
+These rules mirror the upstream service (spec-kitty#5529 README). The `403` body is exactly as `contracts/stub-http.md` says: `{"code":"<rule>"}` with `<rule>` one of `host`, `origin`, `forwarded` (A8). Tests assert the exact body.
 
 ### T039 Reads: defaults, selection and refusals (FR-010, R2-06, R3-01, R3-02, R4-03, F-38)
 
@@ -150,7 +150,7 @@ These rules mirror the upstream service (#5529 README). The `403` body is exactl
 
 ### T041 `/__stub/last-request` (F-28)
 
-Record exactly `{ method, path, headers }` of the most recent `/api/v1/*` request (`path` without the query string; no `query` field; stub-http.md, A23) (a mutex in shared state; header names lower-cased, values as received). `GET /__stub/last-request` returns it as JSON, or `404` before any request. The guard applies to this route too. #21 uses it to assert what its proxy forwarded.
+Record exactly `{ method, path, headers }` of the most recent `/api/v1/*` request (`path` without the query string; no `query` field; stub-http.md, A23) (a mutex in shared state; header names lower-cased, values as received). `GET /__stub/last-request` returns it as JSON, or `404` before any request. The guard applies to this route too. legacy#21 uses it to assert what its proxy forwarded.
 
 ### T042 Tests (independent oracles)
 

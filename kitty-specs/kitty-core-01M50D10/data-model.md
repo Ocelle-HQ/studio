@@ -72,7 +72,7 @@ UnavailableReason = Status | ConnectRefused | Dropped | Idle { limit } | Malform
   - `retry:` and comments are never relayed.
   - A leading BOM is honoured only at the start of the stream.
 - **No cursor store.** kitty-core keeps no cursor.
-- **Terminal bodies (FS-14, FS2-04).** The body of `Refused` and of `Unavailable(Status)` is read under the 16 MiB cap and `read_timeout`. Over the cap it is `Unavailable(BodyTooLarge)`; past the deadline it is `Unavailable(Timeout)`. A declared refusal with such a body therefore becomes `Unavailable` (a note for #20 and #21).
+- **Terminal bodies (FS-14, FS2-04).** The body of `Refused` and of `Unavailable(Status)` is read under the 16 MiB cap and `read_timeout`. Over the cap it is `Unavailable(BodyTooLarge)`; past the deadline it is `Unavailable(Timeout)`. A declared refusal with such a body therefore becomes `Unavailable` (a note for legacy#20 and legacy#21).
 
 ## Contract check
 

@@ -87,7 +87,7 @@ An unscoped request ignores the cursor. Resume changes only where the replay sta
 
 ## Test support
 
-`GET /__stub/last-request` returns exactly `{"method","path","headers":{…}}` for the most recent `/api/v1` request, with header names lower-cased. `path` is the request path without the query string; there is no separate `query` field (A23). This lets #21 assert what its proxy forwarded. The same request rules apply to this route.
+`GET /__stub/last-request` returns exactly `{"method","path","headers":{…}}` for the most recent `/api/v1` request, with header names lower-cased. `path` is the request path without the query string; there is no separate `query` field (A23). This lets legacy#21 assert what its proxy forwarded. The same request rules apply to this route.
 
 Credential headers are redacted (CODE-SEC-002): for `authorization`, `proxy-authorization`, `cookie` and `set-cookie` the header name is kept and its value is reported as `"[redacted]"` (one value, even when the header was repeated). A test can still assert that a credential was or was not forwarded, but the stub never echoes a credential back.
 

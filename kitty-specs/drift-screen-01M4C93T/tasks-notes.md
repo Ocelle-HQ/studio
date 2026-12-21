@@ -6,7 +6,7 @@ Orchestrator-owned notes on the work-package decomposition for mission `drift-sc
 
 | WP | Plan concern | Depends on | Notes |
 |---|---|---|---|
-| WP01 | IC-01 | main after the #9 re-vendor | BLOCKED until `DriftReport.yaml` exists and `PIN.json` has `provenance: main`; carries a stop-check; nobody re-vendors from this branch |
+| WP01 | IC-01 | main after the legacy#9 re-vendor | BLOCKED until `DriftReport.yaml` exists and `PIN.json` has `provenance: main`; carries a stop-check; nobody re-vendors from this branch |
 | WP02 | IC-02 | WP01 | defaults, logic, hooks, retry member, data-driven gate extension |
 | WP03 | IC-03a | WP02 | spikes S1..S6; named final commit removes all spike code |
 | (CP-1) | orchestrator checkpoint | WP03 approved | NOT a work package |
@@ -30,7 +30,7 @@ The CLI's `IC-##` regex refuses a/b suffixes, so `wps.yaml` cites `IC-03` for bo
 `src/index.ts`, `custom-elements.json`, `stylelint.config.mjs`, `eslint.config.mjs`: WP04. `package.json`, `README.md`, both `CHANGELOG.md`, `.github/workflows/ci.yml`: WP08. WP01..WP04 and WP08 edits to files they do not own are recorded out-of-map edits, committed by the WP itself:
 
 - WP01: `package.json` test-script names, one CHANGELOG line.
-- WP02: `package.json` test-script names, one CHANGELOG line, `src/retry-types.ts` if #7 has merged.
+- WP02: `package.json` test-script names, one CHANGELOG line, `src/retry-types.ts` if legacy#7 has merged.
 - WP03: the stories glob and one ESLint `ignores` entry, both removed by its final commit.
 - WP04: the six stub part files (owned by WP05 and WP06 afterwards), `package.json` test-script names.
 - WP08: `custom-elements.json` regeneration only (owned by WP04), `pnpm-lock.yaml` if tooling changes it.

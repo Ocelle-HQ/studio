@@ -68,7 +68,7 @@ Read:
 - `data-model.md`: Change stream;
 - `contracts/kitty-core-api.md`;
 - `plan.md`: IC-05;
-- #17's `stub-http.md` ("Events", "Resume");
+- legacy#17's `stub-http.md` ("Events", "Resume");
 - `contracts/spec-kitty/mission-status/paths/events.yaml`;
 - `reviews/plan.squad.md`: R1-01, R1-04, R2-06, R2-12, R2-13, R3-08, R5-09, R5-15, FS-13, FS-14, FS2-04.
 
@@ -210,7 +210,7 @@ Per-subtask completion is recorded with `spec-kitty agent tasks mark-status <Txx
 ## Risks
 
 - **Timing flakiness** in the idle tests. Use generous ratios (100 ms against 300 ms), and never sleep where a channel can signal.
-- **Duplicated SSE parsing** with #21. #21 parses in the browser. This reader is Rust-only, and that is accepted.
+- **Duplicated SSE parsing** with legacy#21. legacy#21 parses in the browser. This reader is Rust-only, and that is accepted.
 
 ## Reviewer Guidance
 
@@ -241,7 +241,7 @@ Shared-file owners (`plan.md`, "Shared-file ownership"):
 | `crates/kitty-core/src/supervisor/**`, `crates/kitty-core/src/bin/**` (WP09 adds the `host` arm as a recorded out-of-map edit), `crates/kitty-core/tests/supervision.rs` | WP08 |
 | `crates/kitty-core/src/{facade,status}.rs`, `crates/kitty-core/tests/{status_mapping,panic_probe,host_exit}.rs`, `crates/kitty-stub/tests/supervised.rs` | WP09 |
 | `README.md`, `CHANGELOG.md`, `.github/workflows/ci.yml` | WP10 |
-| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four #17 files in `contracts/fixtures/` | nobody: never touched by this mission |
+| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four legacy#17 files in `contracts/fixtures/` | nobody: never touched by this mission |
 
 **Gates this work package must pass before hand-off.** Each must exit 0. Run them from the lane worktree root, after confirming that `git rev-parse --show-toplevel` is that worktree.
 
@@ -286,7 +286,7 @@ For each test file, make one deliberate revert of the behaviour: a temporary loc
 - **Charter boundaries.**
   - No change under `packages/*` (C-001).
   - `127.0.0.1` only (C-004).
-  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four #17 fixture files (C-002, SC-004 as amended by A-01).
+  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four legacy#17 fixture files (C-002, SC-004 as amended by A-01).
 - **Exact pins.** Every Cargo dependency is `=x.y.z` in `[workspace.dependencies]`, with a `# published YYYY-MM-DD` comment. Members use `workspace = true`. There are no new crates beyond the 14 in `research.md` R-07.
 - **Orchestrator-owned files.** Everything under `kitty-specs/` belongs to the orchestrator. Report decisions and friction in the hand-off, and write nothing there.
 - **No mission-state mutation.** Do not run `spec-kitty` commands that change mission state; the orchestrator moves tasks.

@@ -98,5 +98,89 @@
         "generator": "node -e \"require('fs').writeFileSync('rust-toolchain','1.98.1\\n')\""
       }
     ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[legacy-issue-ref] kitty-specs/plant-hygiene-legacy-ref.md",
+    "overlays": [
+      {
+        "target": "kitty-specs/plant-hygiene-legacy-ref.md",
+        "generated": "a NEW UNTRACKED mission record holding a run-time assembled bare legacy issue reference; proves the record rule fires",
+        "generator": "node -e \"require('fs').writeFileSync('kitty-specs/plant-hygiene-legacy-ref.md','Follows '+'#'+'17.\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[private-repo-ref] plant-hygiene-private-repo.txt",
+    "overlays": [
+      {
+        "target": "plant-hygiene-private-repo.txt",
+        "generated": "a NEW UNTRACKED file naming a former private repository as owner/name, assembled at run time; proves the private-repository rule fires",
+        "generator": "node -e \"require('fs').writeFileSync('plant-hygiene-private-repo.txt','moved to '+'MOES'+'-Media/'+'x\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[sandbox-path] plant-hygiene-sandbox.txt",
+    "overlays": [
+      {
+        "target": "plant-hygiene-sandbox.txt",
+        "generated": "a NEW UNTRACKED file holding a run-time assembled agent sandbox path; proves the sandbox rule fires beyond the numbered scratchpad",
+        "generator": "node -e \"require('fs').writeFileSync('plant-hygiene-sandbox.txt','at /'+'root/.'+'claude/projects/x\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[private-host] plant-hygiene-host.txt",
+    "overlays": [
+      {
+        "target": "plant-hygiene-host.txt",
+        "generated": "a NEW UNTRACKED file holding a run-time assembled URL on a private hostname; proves the private-host rule fires",
+        "generator": "node -e \"require('fs').writeFileSync('plant-hygiene-host.txt','see http://'+'ci.'+'corp/x\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[credential-shape] plant-hygiene-key.txt",
+    "overlays": [
+      {
+        "target": "plant-hygiene-key.txt",
+        "generated": "a NEW UNTRACKED file holding a run-time assembled private key header; proves the credential-shape rule fires and no key literal is committed",
+        "generator": "node -e \"require('fs').writeFileSync('plant-hygiene-key.txt','-----BEGIN '+'PRIVATE '+'KEY-----\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[email-address] .kittify/plant-hygiene-record.md",
+    "overlays": [
+      {
+        "target": ".kittify/plant-hygiene-record.md",
+        "generated": "a NEW UNTRACKED .kittify record holding a run-time assembled personal address; proves the record e-mail scope",
+        "generator": "node -e \"require('fs').writeFileSync('.kittify/plant-hygiene-record.md','Reviewer: '+'person'+'@'+'corp.test\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[email-address] apps/storybook/plant-hygiene.stories.mdx",
+    "overlays": [
+      {
+        "target": "apps/storybook/plant-hygiene.stories.mdx",
+        "generated": "a NEW UNTRACKED story outside packages/*/src holding a run-time assembled personal address; proves the story e-mail scope",
+        "generator": "node -e \"require('fs').writeFileSync('apps/storybook/plant-hygiene.stories.mdx','Owner: '+'person'+'@'+'corp.test\\n')\""
+      }
+    ]
   }
 ]

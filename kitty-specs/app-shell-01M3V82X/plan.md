@@ -1,7 +1,7 @@
 # Implementation Plan: App shell with all its states
 
 **Branch**: `feat/app-shell` (current, planning base and merge target; `branch_matches_target: true`) | **Date**: 2026-10-01 | **Spec**: `kitty-specs/app-shell-01M3V82X/spec.md`
-**Input**: Feature specification `kitty-specs/app-shell-01M3V82X/spec.md`, GitHub issue #2 and its research comment. Revision 2 (squad review, operator rulings R1 to R3).
+**Input**: Feature specification `kitty-specs/app-shell-01M3V82X/spec.md`, GitHub issue legacy#2 and its research comment. Revision 2 (squad review, operator rulings R1 to R3).
 
 ## Summary
 

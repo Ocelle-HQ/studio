@@ -107,8 +107,8 @@ const LAYOUT_PROPERTIES = [
 
 // Operator-approved exception (2026-10-01): shell chrome paint, token values only; sunset when @spec-kitty/elements
 // ships top bar / flat nav row / rail-without-720-flip equivalents (design-library issues).
-// Design-library issues: spec-kitty/spec-kitty-design#492 (rail flip), #493 (flush row density), #494 (top bar),
-// #495 (aria-current=true), #496 (button icons), #497 (context sidebar, section header, eyebrow).
+// Design-library issues: spec-kitty/spec-kitty-design#492 (rail flip), spec-kitty-design#493 (flush row density), spec-kitty-design#494 (top bar),
+// spec-kitty-design#495 (aria-current=true), spec-kitty-design#496 (button icons), spec-kitty-design#497 (context sidebar, section header, eyebrow).
 // Scope: ONLY the shell element files. Every other element keeps the layout-only rule above.
 const SHELL_PAINT_PROPERTIES = [
   'background',
@@ -153,7 +153,7 @@ const SHELL_FILES = [
 // Operator-approved exceptions E-04 and E-08 to E-16 (CP-1, 2026-10-03, and the Storybook review, 2026-10-04; contracts/gates.md):
 // scoped local overrides for the missions-and-pipeline-screens elements, token values only, each sunset on a spec-kitty-design
 // issue (E-04 library stepper G-04, issue pending; E-08 #505; E-09 #506; E-10 #507; E-11 #508; E-12 #509; E-14 #511;
-// E-16 #514). E-13 (#510, panel spacing) has one entry per screen file below. An override REPLACES a rule's options for a file, so
+// E-16 spec-kitty-design#514). E-13 (spec-kitty-design#510, panel spacing) has one entry per screen file below. An override REPLACES a rule's options for a file, so
 // the exceptions are declared once here and merged per file below; no file gets more than its own exceptions.
 // Entry options: `properties` (allowed beyond layout), `strict` (made strict for the file), `unstrict` (taken OUT of the strict
 // list, so the pinned `values` entry is its only guard), `keywords` (extra non-token words, a map property -> words: a word is refused on every other property the file checks), `values` (the allowed values of a
@@ -183,7 +183,7 @@ const EXCEPTIONS = [
   },
   {
     // E-09 extension (operator ruling on the WP07 review; extended to the inspector eyebrow on the WP09 review, N-6): ONE
-    // pinned literal, sunset on #506 (tracking token). Stylelint cannot scope by selector, so the scope is the files:
+    // pinned literal, sunset on spec-kitty-design#506 (tracking token). Stylelint cannot scope by selector, so the scope is the files:
     // the board file and pipeline-parts.ts only.
     id: 'E-09',
     files: ['sk-work-package-board/sk-work-package-board.ts', 'sk-pipeline-screen/pipeline-parts.ts'],
@@ -223,7 +223,7 @@ const EXCEPTIONS = [
   {
     id: 'E-12',
     files: ['sk-pipeline-screen/pipeline-parts.ts'],
-    // Extended on the WP09 review (operator ruling Q1 and the phase band; sunset #509): the inspector is a flat
+    // Extended on the WP09 review (operator ruling Q1 and the phase band; sunset spec-kitty-design#509): the inspector is a flat
     // full-height panel and the phase band keeps the prototype's rule, token values only; `solid` is the only
     // non-token word; the left rule and the band rule are the only borders; the radius is a token or 0.
     properties: ['font-family', 'font-size', 'text-transform', 'letter-spacing', 'color', 'background', 'border-inline-start', 'border-block-end', 'border-block-start', 'border-inline-end', 'border-radius', 'white-space', 'overflow-wrap'],
@@ -234,7 +234,7 @@ const EXCEPTIONS = [
     values: { 'text-transform': ['uppercase', 'none'], 'white-space': ['normal'], 'overflow-wrap': ['break-word'] },
   },
   {
-    // E-13, the Pipeline screen's half (N-7, DR-9; operator ruling on the WP08 review, 2026-10-03; sunset #510): the
+    // E-13, the Pipeline screen's half (N-7, DR-9; operator ruling on the WP08 review, 2026-10-03; sunset spec-kitty-design#510): the
     // loading and empty panels take the prototype's card chrome and display face. Token values only; `dashed` (empty
     // panel) and `solid` (loading panel) are the only non-token words. The Missions screen's half is the next entry; each
     // half is scoped to its own file.
@@ -245,7 +245,7 @@ const EXCEPTIONS = [
     keywords: { border: ['dashed', 'solid'] },
   },
   {
-    // E-13, the Missions screen's half (N-7, DR-9; operator ruling on the WP08 review, 2026-10-03; sunset #510): the
+    // E-13, the Missions screen's half (N-7, DR-9; operator ruling on the WP08 review, 2026-10-03; sunset spec-kitty-design#510): the
     // loading, empty and no-match panels take the prototype's spacing, card chrome and display face. Token values only;
     // `dashed` (empty and no-match panels) and `solid` (loading panel) are the only non-token words. Scope: the Missions
     // screen file only; the Pipeline screen's half is the entry above.
@@ -337,9 +337,9 @@ const EXCEPTIONS = [
   // property with a token or a keyword, so the rules pass the base config): the `::part` rules that reach into a library element's
   // shadow DOM beyond E-18 and E-21. `header-parts.ts`: the breadcrumb `sk-button::part(button)` inline padding (sunset
   // spec-kitty-design#518, a compact inline padding for `sk-button`). `review-parts.ts`: the nested `[data-cycles] sk-card::part(card)`
-  // padding (sunset #516, the compact card density). `files-parts.ts`: `sk-action-row::part(trigger)` grid areas, columns and
-  // row gap, `display: none` on the `title`, `metadata`, `supporting` and `controls` parts, and the `tags` block margin (sunsets #493
-  // and #508, flush empty parts and a card layout; `layout="card"` and `presentation="flush"` were tried and neither reproduces the
+  // padding (sunset spec-kitty-design#516, the compact card density). `files-parts.ts`: `sk-action-row::part(trigger)` grid areas, columns and
+  // row gap, `display: none` on the `title`, `metadata`, `supporting` and `controls` parts, and the `tags` block margin (sunsets spec-kitty-design#493
+  // and spec-kitty-design#508, flush empty parts and a card layout; `layout="card"` and `presentation="flush"` were tried and neither reproduces the
   // row, it grows from 102 px to 120 and 122 px). The exact set of `::part` selectors per file is pinned by
   // `packages/mission-ui/test/wp-part-selectors.test.ts`: an unlisted `::part` rule fails there.
   {
@@ -363,7 +363,7 @@ const EXCEPTIONS = [
   },
   // Artifact Viewer (the mission, IC-06a). E-23 and E-25 to E-28 are the operator's CP-1 rulings of 2026-10-07 (spec.md Clarifications,
   // contracts/gates.md): the values below are the ruled values, a property needed beyond them is a change request. Sunsets: E-23 G-14 (spec-kitty-design#519) and
-  // G-19 (spec-kitty-design#505 and #519), E-25 G-15 (spec-kitty-design#520), E-26 G-16 (spec-kitty-design#521), E-28 G-19 (spec-kitty-design#505). E-27 is ESLint-only (eslint.config.mjs) and has no entry here; E-29 has the ellipsis entry below besides its ESLint override.
+  // G-19 (spec-kitty-design#505 and spec-kitty-design#519), E-25 G-15 (spec-kitty-design#520), E-26 G-16 (spec-kitty-design#521), E-28 G-19 (spec-kitty-design#505). E-27 is ESLint-only (eslint.config.mjs) and has no entry here; E-29 has the ellipsis entry below besides its ESLint override.
   {
     // E-23: prose typography of the rendered document and its tables (token CSS kept; the `ch` grant for the paragraph measure).
     // `letter-spacing` and `text-wrap` are deliberately absent (dropped at CP-1). `strict` makes the token-only rule apply to four
@@ -460,7 +460,7 @@ const EXCEPTIONS = [
   },
   {
     // E-29, the Work Package pill (CP-1 ruling 3; the orchestrator note at WP07, "the E-29 pill carries the shared ellipsis"): the four
-    // E-21 ellipsis declarations, for the raw `button.sk-pill-tag` of `inspector-parts.ts` only (#5's rule targets `sk-pill-tag::part(tag)`
+    // E-21 ellipsis declarations, for the raw `button.sk-pill-tag` of `inspector-parts.ts` only (the Work Package screen mission's rule targets `sk-pill-tag::part(tag)`
     // and cannot match a button). Keywords and `100%` only, each pinned. Sunset: G-21 (spec-kitty-design#524, a library interactive pill).
     id: 'E-29',
     files: ['sk-artifact-screen/inspector-parts.ts'],
@@ -700,7 +700,7 @@ const EXCEPTIONS = [
   },
   {
     // E-33 (b) (CP-1 addendum): the whole-list state panel look (DP-18), state-parts.ts only, mirroring the Missions screen's E-13 panel
-    // values (the #7 E-45 precedent): card fill, dashed (message) or solid (loading) border, large radius, display face, bold. The
+    // values (the Artifact Viewer screen mission E-45 precedent): card fill, dashed (message) or solid (loading) border, large radius, display face, bold. The
     // panel's padding is a token on a layout property, so it needs no entry. Sunset: spec-kitty-design#510.
     id: 'E-33 (b)',
     files: ['sk-projects-screen/state-parts.ts'],
@@ -764,7 +764,7 @@ const EXCEPTIONS = [
     pinned: ['font-size', 'font-weight'],
   },
   {
-    // E-33 (b) addendum (WP06 ruling): #4's panel heading size, 18px, in state-parts.ts only.
+    // E-33 (b) addendum (WP06 ruling): the Missions and Pipeline screens mission's panel heading size, 18px, in state-parts.ts only.
     id: 'E-33 (b)',
     files: ['sk-projects-screen/state-parts.ts'],
     properties: ['font-size'],
@@ -1002,7 +1002,7 @@ const EXCEPTIONS = [
     // exists) and `font-variant-numeric: tabular-nums` (no numeric token exists; no token is accepted for that property). The
     // `tabular-nums` literal comes from the WP04 fix-round ruling of 2026-10-11 (aligned digits in the instants and the badge), not
     // from CP-1, and is recorded here as part of E-40. The grants of the 2026-10-11 reviews are named Ops G-1 to Ops G-7 (the "Ops"
-    // keeps them apart from #10's G-n) and are all inside this block or their own:
+    // keeps them apart from the Drift screen mission's G-n) and are all inside this block or their own:
     //   Ops G-1  `border-block-end` (a token width, `solid`, a token colour) on the fact rows, the last row reset to 0;
     //   Ops G-2  `line-height: 1.2` on the badge part;
     //   Ops G-3  the page pills' badge clause (the next block);
@@ -1203,7 +1203,7 @@ export default {
     {
       // Operator-approved exception (2026-10-01): shell chrome paint, token values only; sunset when
       // @spec-kitty/elements ships top bar / flat nav row / rail-without-720-flip equivalents (design-library issues:
-      // spec-kitty/spec-kitty-design#492 to #497, listed above).
+      // spec-kitty/spec-kitty-design#492 to spec-kitty-design#497, listed above).
       files: SHELL_FILES,
       rules: {
         'scale-unlimited/declaration-strict-value': [

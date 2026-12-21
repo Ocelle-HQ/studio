@@ -77,7 +77,7 @@ Build kitty-core's lower layer and its test harness:
 - the embedded route table;
 - the loopback-only `ServiceEndpoint`;
 - the hyper `conn::http1` read relay, which returns status, content type and raw bytes;
-- `forward()` and `upstream_request_headers()` for #21;
+- `forward()` and `upstream_request_headers()` for legacy#21;
 - the shared test harness: the in-process stub, the raw-TCP fake with its request log, and the panic counter.
 
 It also pre-declares every kitty-core module, so later WPs fill files instead of editing `lib.rs`.
@@ -169,7 +169,7 @@ Implementation command (orchestrator-run): `spec-kitty agent action implement WP
 
 ### Subtask T021: `forward()` and `upstream_request_headers()` (`forward.rs`)
 
-**Purpose**: #21's enforced pass-through (R3-07, R4-03, FS-08).
+**Purpose**: legacy#21's enforced pass-through (R3-07, R4-03, FS-08).
 
 **Steps**:
 1. `pub fn upstream_request_headers(&ServiceEndpoint, accept: HeaderValue) -> HeaderMap` returns exactly `Host` and `Accept`.
@@ -290,7 +290,7 @@ Shared-file owners (`plan.md`, "Shared-file ownership"):
 | `crates/kitty-core/src/supervisor/**`, `crates/kitty-core/src/bin/**` (WP09 adds the `host` arm as a recorded out-of-map edit), `crates/kitty-core/tests/supervision.rs` | WP08 |
 | `crates/kitty-core/src/{facade,status}.rs`, `crates/kitty-core/tests/{status_mapping,panic_probe,host_exit}.rs`, `crates/kitty-stub/tests/supervised.rs` | WP09 |
 | `README.md`, `CHANGELOG.md`, `.github/workflows/ci.yml` | WP10 |
-| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four #17 files in `contracts/fixtures/` | nobody: never touched by this mission |
+| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four legacy#17 files in `contracts/fixtures/` | nobody: never touched by this mission |
 
 **Gates this work package must pass before hand-off.** Each must exit 0. Run them from the lane worktree root, after confirming that `git rev-parse --show-toplevel` is that worktree.
 
@@ -335,7 +335,7 @@ For each test file, make one deliberate revert of the behaviour: a temporary loc
 - **Charter boundaries.**
   - No change under `packages/*` (C-001).
   - `127.0.0.1` only (C-004).
-  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four #17 fixture files (C-002, SC-004 as amended by A-01).
+  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four legacy#17 fixture files (C-002, SC-004 as amended by A-01).
 - **Exact pins.** Every Cargo dependency is `=x.y.z` in `[workspace.dependencies]`, with a `# published YYYY-MM-DD` comment. Members use `workspace = true`. There are no new crates beyond the 14 in `research.md` R-07.
 - **Orchestrator-owned files.** Everything under `kitty-specs/` belongs to the orchestrator. Report decisions and friction in the hand-off, and write nothing there.
 - **No mission-state mutation.** Do not run `spec-kitty` commands that change mission state; the orchestrator moves tasks.

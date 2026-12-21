@@ -2,7 +2,7 @@
 
 **Mission Branch**: `feat/kitty-core-19`
 **Created**: 2026-10-15
-**Status**: Specified. Intent is taken from issue #19, its landing-review design notes, and the ownership decisions of #17. The five open questions were ruled by the operator on 2026-10-15 (see Clarifications).
+**Status**: Specified. Intent is taken from issue legacy#19, its landing-review design notes, and the ownership decisions of legacy#17. The five open questions were ruled by the operator on 2026-10-15 (see Clarifications).
 **Input**: the original mission issue ("M3 kitty-core: shared Rust core (contract client, SSE, supervision)"), Phase 0 mission 3 of 6 under the epic. It builds on an earlier mission, which delivered the workspace, the client port, the stub and the shared fixtures.
 
 ## Intent Summary
@@ -27,7 +27,7 @@ Kitty Desktop and Kitty Dashboard both read spec-kitty's Mission Status service.
   - kitty-core relays and never interprets: it decides no refetch, keeps no cursor and does not reconnect a stream;
   - the service is addressed only on `127.0.0.1`;
   - an unknown contract fails loudly, as contract-mismatch;
-  - the port, the workspace members, the gate wiring and the fixture shapes delivered by #17 stay unchanged (SC-004).
+  - the port, the workspace members, the gate wiring and the fixture shapes delivered by legacy#17 stay unchanged (SC-004).
 - **Out of scope:** refresh policy, Tauri commands and Channels, the dashboard proxy and the HTTP adapter, and the real service.
 
 ## Clarifications
@@ -53,30 +53,30 @@ The operator chose the recommended option for each of the five specify questions
   
   This fixes FR-023.
 
-### Binding decisions carried into this mission (operator, #17 landing review, 2026-10-15)
+### Binding decisions carried into this mission (operator, legacy#17 landing review, 2026-10-15)
 
 - **Ownership (SO-DES-001).** This replaces the issue body's "map each event to the resources to refetch" and "do a full refetch on reconnect". Who owns what:
 
   | Owner | Owns |
   |---|---|
-  | The shell (`mission-shell`, #18) | Refresh policy: which change triggers which refetch, and the reaction to `resync` and `log-truncated`. |
-  | The adapters (fixture; Tauri, #20; HTTP, #21) | Transport-level reconnect, backoff, cursor bookkeeping, emitting `resync`, and mapping transport events to `ConnectionState`. |
+  | The shell (`mission-shell`, legacy#18) | Refresh policy: which change triggers which refetch, and the reaction to `resync` and `log-truncated`. |
+  | The adapters (fixture; Tauri, legacy#20; HTTP, legacy#21) | Transport-level reconnect, backoff, cursor bookkeeping, emitting `resync`, and mapping transport events to `ConnectionState`. |
   | kitty-core | Supervision, discovery, the contract digest check, and a raw `Change` relay. On desktop the relayed change travels over a Tauri Channel. |
 
-- **Port additions land in #17, not here.**
+- **Port additions land in legacy#17, not here.**
   - `ConnectionState` has five states: `connecting` (the initial state; supervision starts here), `connected`, `reconnecting`, `degraded: service-missing` and `degraded: contract-mismatch`.
   - `Change` has five kinds: `status-transition`, `mission-lifecycle`, `log-truncated`, `refused` and `resync`. `resync` is emitted after each reconnect, before any later event.
   - This mission consumes those types and does not change them.
 - **Verbatim relay (SO-DES-012).** A read is relayed as the upstream status plus the raw body. It is never re-serialised through models, so `null`s, unknown fields and key order reach the host exactly as the dashboard's pass-through proxy delivers them. Desktop and dashboard therefore agree byte for byte.
 - **Digest, not version (SO-DES-010).** `info.version` is `1.0.0-SNAPSHOT` and never changes, so the check compares a digest. The stub does not yet serve `/api/v1/openapi.yaml`. Adding that route, plus a way to serve a modified document, is in scope here.
-- **Stub scenario selection (SO-DES-009).** Today the stub selects scenarios only through `X-Kitty-Stub-*` request headers. Start-up selection is added, so kitty-core's tests (and #21's proxy tests) never inject test-only headers through the production client.
+- **Stub scenario selection (SO-DES-009).** Today the stub selects scenarios only through `X-Kitty-Stub-*` request headers. Start-up selection is added, so kitty-core's tests (and legacy#21's proxy tests) never inject test-only headers through the production client.
 - **Exact crate pins (SO-DES-015).**
   - Every new crate is pinned `=x.y.z`.
   - Each pinned release is at least 14 days old, and its publish date is recorded beside its pin.
   - When a new crate needs a newer minimum of a shared crate (tokio, serde, hyper), the workspace pin is bumped in the same change.
   - `serde_json`'s `preserve_order` is workspace-wide and applies to kitty-core.
 - **One client per project (SO-DES-013).** Switching project means a new client and a new supervisor. The port carries no project identity.
-- **Upstream service facts (#16, from spec-kitty#5529):**
+- **Upstream service facts (legacy#16, from spec-kitty#5529):**
   - the launch flags are `--mission-status.project-root` and `--mission-status.port`;
   - one process serves one project;
   - the service binds `127.0.0.1` only and exits if the port is busy;
@@ -122,7 +122,7 @@ A host subscribes to the change stream, for one Mission or for all. kitty-core o
 
 A newer or older service binary is installed whose contract differs from the pinned one. Before any read or stream is relayed, kitty-core fetches the service's contract document, compares its digest with the pinned digest, and puts the host into contract-mismatch instead of rendering wrong data.
 
-**Why this priority**: the upstream contract is a SNAPSHOT that keeps moving while #957 and #5533 land. Rendering data from an unknown contract is the failure that the epic and spec-kitty#5531 say must be loud.
+**Why this priority**: the upstream contract is a SNAPSHOT that keeps moving while spec-kitty#957 and spec-kitty#5533 land. Rendering data from an unknown contract is the failure that the epic and spec-kitty#5531 say must be loud.
 
 **Independent Test**: start the stub with the pinned document, and the check passes. Start it with a modified document, and the host is in contract-mismatch with both digests reported.
 
@@ -232,7 +232,7 @@ stateDiagram-v2
 | FR-012 | Pinned digest follows the pin | As the operator, I want the pinned digest derived from the vendored contract under `contracts/spec-kitty/`, bundled into one document with every reference inlined, never typed in by hand, and a test that fails when they disagree, so that `contract:update` cannot leave a stale digest. | High | Open | [build] | no — editing one vendored contract file in a test copy must change the derived digest |
 | FR-013 | Mismatch blocks use | As a host developer, I want every read and stream request made while the status is contract-mismatch answered at once with contract-mismatch, without contacting the service. The supervisor then stops a service it started. This is so that no data from an unknown contract reaches a screen. | High | Open | [build] | no — the stub's last-request must show no request after the check failed |
 | FR-014 | Stub serves the contract document | As a test author, I want the stub to serve `GET /api/v1/openapi.yaml` (the pinned contract bundled into one document, with every reference inlined) under the same Host, Origin and forwarding rules as its other routes, and a start-up option to serve another document file instead, so that the digest check can be tested to pass and to fail (SO-DES-010). | High | Open | [build] | no — a test fetches the route, compares it with the pinned document, and does the same for a substitute file |
-| FR-015 | Stub start-up selection | As a test author, I want a repeatable start-up option that makes a route serve a selected example or fixture without request headers (for example `--select <operationId>=<Schema.name>`). It follows the acceptance rules of the existing header selection, and a request header still takes precedence. An invalid selection is a usage error before the stub listens. This is so that kitty-core's and #21's tests never inject test-only headers (SO-DES-009). | High | Open | [build] | no — a refusal selected at start-up must be served with no headers, and an unknown selection must exit with the usage code |
+| FR-015 | Stub start-up selection | As a test author, I want a repeatable start-up option that makes a route serve a selected example or fixture without request headers (for example `--select <operationId>=<Schema.name>`). It follows the acceptance rules of the existing header selection, and a request header still takes precedence. An invalid selection is a usage error before the stub listens. This is so that kitty-core's and legacy#21's tests never inject test-only headers (SO-DES-009). | High | Open | [build] | no — a refusal selected at start-up must be served with no headers, and an unknown selection must exit with the usage code |
 | FR-016 | Supervision state machine | As a host developer, I want one supervisor per project, with the states `starting`, `ready`, `crashed`, `backoff` and `stopped` and the transitions in the lifecycle diagram, and each transition delivered to the host in order, so that both hosts drive their UI from the same lifecycle. | High | Open | [build] | no — every scenario test asserts the exact sequence of states |
 | FR-017 | Launch | As a host developer, I want the supervisor to start the discovered binary with `--mission-status.project-root <project root>` and `--mission-status.port <chosen port>`, one process per project, with its output captured in memory up to a size limit, so that the service starts as upstream documents it. kitty-core always starts its own child, and never attaches to a service it did not start. | High | Open | [build] | no — the fake binary records its arguments, and the test asserts them |
 | FR-018 | Readiness | As a host developer, I want `ready` reported only after the service answers on its loopback port and the digest check (FR-011) has passed. A start that has not reached ready within the start timeout (10 s by default) is a start failure. This is so that a host never relays to a half-started service. | High | Open | [build] | no — a fake that never answers must time out into the restart policy |
@@ -254,14 +254,14 @@ stateDiagram-v2
 | NFR-005 | No panics | 0 panics across every failure scenario of this spec: missing binary, cannot execute, crash, busy port, start timeout, contract-mismatch, refused stream, malformed or oversized stream, and stall. Each test asserts it explicitly. | Reliability | High | Open |
 | NFR-006 | Deterministic supervision | Each supervision scenario produces the same sequence of states and the same backoff delays across 10 consecutive runs. | Reliability | High | Open |
 | NFR-007 | Offline tests | kitty-core's tests contact nothing but `127.0.0.1` and local binaries built from this workspace. | Reliability | High | Open |
-| NFR-008 | Gates stay green | Every existing gate passes with 0 findings on the mission's pull request, and every existing stub test from #17 passes unchanged. | Quality | High | Open |
+| NFR-008 | Gates stay green | Every existing gate passes with 0 findings on the mission's pull request, and every existing stub test from legacy#17 passes unchanged. | Quality | High | Open |
 
 ### Constraints
 
 | ID | Title | Constraint | Category | Priority | Status |
 |----|-------|------------|----------|----------|--------|
 | C-001 | I/O placement | I/O lives only in `crates/*` and `apps/*`. Nothing under `packages/*` changes in this mission (charter, Hosts). | Technical | High | Open |
-| C-002 | Frozen interfaces from #17 (SC-004) | This mission makes 0 changes to: the port types in `mission-shell` (including the five `ConnectionState` values and the five `Change` kinds); the Cargo workspace members (exactly `kitty-core`, `kitty-stub`, `kitty-desktop`, `kitty-dashboard`, with kitty-core gaining real dependencies as the only change); the gate wiring (CI jobs, the aggregate gate, the proof matrix); and the shapes of `contracts/fixtures/*`. A fake service binary for tests is therefore a target inside an existing member, not a new member. | Technical | High | Open |
+| C-002 | Frozen interfaces from legacy#17 (SC-004) | This mission makes 0 changes to: the port types in `mission-shell` (including the five `ConnectionState` values and the five `Change` kinds); the Cargo workspace members (exactly `kitty-core`, `kitty-stub`, `kitty-desktop`, `kitty-dashboard`, with kitty-core gaining real dependencies as the only change); the gate wiring (CI jobs, the aggregate gate, the proof matrix); and the shapes of `contracts/fixtures/*`. A fake service binary for tests is therefore a target inside an existing member, not a new member. | Technical | High | Open |
 | C-003 | Ownership boundary | kitty-core does not decide refetches, reconnect a stream, keep cursors, emit `resync`, or define or change `ConnectionState`. Those belong to the shell and the adapters (SO-DES-001). | Technical | High | Open |
 | C-004 | Loopback and service protections | kitty-core addresses the service only on `127.0.0.1`, and never asks it to loosen its loopback, Host or Origin protections (charter, Risk boundaries). | Security | High | Open |
 | C-005 | Pinned contract only | The route table and the pinned digest come from the vendored pin and the fixtures generated from it. Nothing is fetched from upstream, and the existing contract scripts are reused, not duplicated. | Technical | High | Open |
@@ -286,7 +286,7 @@ stateDiagram-v2
 |---|---|---|
 | service | spec-kitty's Mission Status service (`mission-status-api`), the upstream binary. | daemon, backend, server (for the service) |
 | supervisor | The kitty-core part that starts, watches, restarts and stops the service for one project. | process manager, launcher |
-| relay | Passing a read or a change on unchanged. kitty-core relays; it does not interpret. | proxy (that is #21's dashboard proxy), client mapping |
+| relay | Passing a read or a change on unchanged. kitty-core relays; it does not interpret. | proxy (that is legacy#21's dashboard proxy), client mapping |
 | raw change | A stream event as relayed by kitty-core, before an adapter turns it into a port `Change`. | event model, view-model |
 | digest check | Comparing the digest of the service's contract document with the pinned digest. | version check |
 | degraded | A status in which the host keeps running but the service cannot be used: `service-missing` or `contract-mismatch`. | error state, offline |
@@ -306,13 +306,13 @@ stateDiagram-v2
 
 ## Assumptions
 
-- The port additions from the #17 landing (`connecting`, `resync`, `refused` as a `Change` kind) are merged before this mission's implementation starts. The orchestrator rebases this branch onto `main` after #17 merges.
-- The real service serves its contract at `GET /api/v1/openapi.yaml`, as the epic states. Whether it serves one bundled document or the root index file with relative references is not yet known upstream. The canonical digest assumes a bundled document. If the real service serves the unbundled root file, it shows as contract-mismatch until #22 adapts the check.
+- The port additions from the legacy#17 landing (`connecting`, `resync`, `refused` as a `Change` kind) are merged before this mission's implementation starts. The orchestrator rebases this branch onto `main` after legacy#17 merges.
+- The real service serves its contract at `GET /api/v1/openapi.yaml`, as the epic states. Whether it serves one bundled document or the root index file with relative references is not yet known upstream. The canonical digest assumes a bundled document. If the real service serves the unbundled root file, it shows as contract-mismatch until legacy#22 adapts the check.
 - The service's 503 capacity answer comes from the spec-kitty#5529 service facts and is not declared in the pinned contract. It is relayed as an undeclared status (FR-003, FR-010).
 - How the service signals a busy port (exit code or message) is undocumented. Any exit before ready is treated as a possible busy port and retried on a new port, up to the attempt limit (FR-019).
 - A hard kill of the host (SIGKILL) may leave the child running on platforms where a child cannot be tied to its parent's lifetime. Where that is possible it is done, and otherwise the limit is documented.
 - The binary name for discovery is configurable, because upstream has not fixed it.
-- CI runs kitty-core's tests on Linux only, as the existing `Gate: rust` does. Signal and process behaviour on macOS and Windows is covered when #20 adds the multi-OS matrix.
+- CI runs kitty-core's tests on Linux only, as the existing `Gate: rust` does. Signal and process behaviour on macOS and Windows is covered when legacy#20 adds the multi-OS matrix.
 - The plan picks any remaining crates (for example, for YAML parsing and SHA-256) and the structure (including where the fake binary lives inside the existing members), within C-002, NFR-002 and the operator's transport ruling.
 
 ## Open Questions
@@ -333,7 +333,7 @@ None. The operator ruled on all five questions on 2026-10-15, choosing the recom
 
 Each amendment is from an operator ruling, recorded as a Decision Moment, or from an orchestrator decision on a squad finding. Where an amendment and the text above disagree, the amendment wins.
 
-- **A-01 — C-002 and SC-004: what "fixture shapes" covers (R1-02).** The frozen shapes are those of the four files delivered by #17 (`mission-status.{routes,examples,fixtures,changes}.json`). Adding the generated bundle `contracts/fixtures/mission-status.openapi.json` (decision `01M50HVKZ0D1C5HBMB1J1P99E1`) is not a shape change.
+- **A-01 — C-002 and SC-004: what "fixture shapes" covers (R1-02).** The frozen shapes are those of the four files delivered by legacy#17 (`mission-status.{routes,examples,fixtures,changes}.json`). Adding the generated bundle `contracts/fixtures/mission-status.openapi.json` (decision `01M50HVKZ0D1C5HBMB1J1P99E1`) is not a shape change.
 - **A-02 — FR-020: the reachable restart policy (operator, R2-02; decision `01M50M407F65T4SQA9TNWQYCQT`).**
   - After a crash, the backoff is 0.5 s, 1 s, 2 s, then 4 s.
   - The 5th crash within 5 minutes gives up: the state is `stopped`, degraded service-missing (`crashing`).
@@ -343,7 +343,7 @@ Each amendment is from an operator ruling, recorded as a Decision Moment, or fro
 - **A-03 — FR-018: start timeout (operator, R2-02; decision `01M50M407F65T4SQA9TNWQYCQT`).** The start timeout (10 s by default) is one budget per start. It covers every busy-port attempt of that start (FR-019).
 - **A-04 — NFR-001 and SC-006: rust budget (operator, R6-02 and R1-05; decision `01M50M453N70QGMXHK8AJX1E1H`).**
   - The `Gate: rust` job stays within its hard 8-minute budget.
-  - The rust proof leg no longer has a fixed 5-minute limit. Its timeout follows the #17 formula: (1 + plants in the leg) × the measured gate time + 2 minutes, set from the mission PR's first CI run.
+  - The rust proof leg no longer has a fixed 5-minute limit. Its timeout follows the legacy#17 formula: (1 + plants in the leg) × the measured gate time + 2 minutes, set from the mission PR's first CI run.
   - kitty-core's own tests stay within 60 s.
 - **A-05 — FR-021: shutdown (R1-03, R3-05, R2-07; operator, R2-08, decision `01M50M42PBSJ806A432AP7M13S`).**
   - Only `stop()` is graceful: SIGTERM, a 5 s grace period, then SIGKILL. Hosts must `await stop()` before they exit.

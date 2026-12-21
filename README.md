@@ -5,6 +5,13 @@ Storybook is the workbench and the visual source of truth. The package is `@moes
 
 ## Setup
 
+> **Note:** the private Spec Kitty design library (`@spec-kitty/*`) is no longer available, so `pnpm install` cannot
+> succeed for anyone. Installs wait for studio#8 (the move to `@ocelle/*`). Until then the Rust crates build and test
+> with `cargo`, and the hygiene gate (`node scripts/check-hygiene.mjs`, `node --test scripts/hygiene`) runs with one
+> extra package, `yaml`, installed next to the checkout rather than into it:
+> `npm install --no-save --no-package-lock --prefix .. yaml@2.9.1` (from the repository root; it writes only
+> `../node_modules`, which Node finds from here). Nothing else in the JavaScript workspace runs without the install.
+
 Prerequisites (one-time):
 
 - Node 22.22.2, as pinned in `.nvmrc` (for example `nvm install` or `fnm use`).
@@ -219,9 +226,11 @@ matrix and pins which baselines may be byte-identical.
 
 ## Host workspace
 
-The repository also holds the ground for the two hosts, Kitty Desktop and Kitty Dashboard (Phase 0, issue `#17`): a
+The repository also holds the ground for the two hosts, Kitty Desktop and Kitty Dashboard (Phase 0, laid by the bootstrap mission in
+`kitty-specs/phase0-bootstrap-01M4V5KK`): a
 Svelte 5 shell over the screens, a Rust workspace, a local stub of the Mission Status service, one shared set of contract
-data, and a scheduled upstream drift alert. Real host behaviour arrives in `#18` to `#21`; the real service in `#22`.
+data, and a scheduled upstream drift alert. The shell and the Rust core came with the mission-shell and kitty-core missions; real host behaviour arrives in #20
+and #21, the real service in #22.
 
 ### Prerequisites
 
@@ -244,7 +253,7 @@ cargo build --workspace --locked
 | Path | What it is |
 |---|---|
 | `packages/mission-shell` | `@moes-media/mission-shell`, the Svelte 5 shell: the `MissionStatusClient` port, its fixture adapter, the generated element typings, the permanent binding check and, on the `./shell` entry, the mountable shell (`mountShell`, `MissionShell`) that hosts use for routing, layout, refresh and connection banners. No I/O ([its README](packages/mission-shell/README.md)). |
-| `crates/kitty-core` | the shared Rust core (`#19`): it finds, starts, supervises and talks to the Mission Status service for both hosts ([Kitty core](#kitty-core)). Its `tests/workspace.rs` asserts the exact set of workspace members. |
+| `crates/kitty-core` | the shared Rust core (the kitty-core mission, `kitty-specs/kitty-core-01M50D10`): it finds, starts, supervises and talks to the Mission Status service for both hosts ([Kitty core](#kitty-core)). Its `tests/workspace.rs` asserts the exact set of workspace members. |
 | `crates/kitty-stub` | `kitty-stub`, the loopback HTTP and SSE stand-in for the Mission Status service. `publish = false`. |
 | `apps/desktop/src-tauri` | the Kitty Desktop placeholder: a compile-only binary crate in Tauri's layout, so `#20` adds Tauri without moving files. |
 | `apps/dashboard/server` | the Kitty Dashboard placeholder: a compile-only binary crate (`#21`), below the app root so the dashboard's web frontend can live at `apps/dashboard/`. |
@@ -287,7 +296,7 @@ curl -s http://127.0.0.1:<port>/__stub/last-request
 - **Header-read timeout.** A connection that has not sent a complete request header within `--header-timeout-ms` is
   closed, so a half-sent header cannot hold a connection forever. It covers the header only; an open event stream is
   not cut. There is no connection cap.
-- **Options added by `#19`.** `--openapi <file>` serves a different contract document at `GET /api/v1/openapi.yaml`
+- **Options added by the kitty-core mission.** `--openapi <file>` serves a different contract document at `GET /api/v1/openapi.yaml`
   (the default is `<fixtures>/mission-status.openapi.json`); `--select <operationId>=<Schema.name>` and
   `--select-fixture <operationId>=<fixture>` (both repeatable) pick the example or fixture a route serves without any
   `X-Kitty-Stub-*` header; `--mission-status.port=<n>` and `--mission-status.project-root=<dir>` are the two launch
@@ -473,7 +482,7 @@ packages, never only the changed files.
 | `Gate: stylelint` | `pnpm lint:styles` | layout-only CSS, `--sk-*` tokens, no colour, font or size literals; the operator-approved exceptions E-04 and E-08 to E-16 are scoped to named element files in `stylelint.config.mjs`, token values only (each sunsets on a spec-kitty-design issue) |
 | `Gate: no-io` | `pnpm lint:no-io` and `pnpm test:no-io` | no network, desktop-bridge or browser-storage I/O in `packages/*/src`; the self-test asserts one fixture per rule |
 | `Gate: manifest` | `pnpm manifest:check` | `custom-elements.json` equals a fresh regeneration and declares every property and event |
-| `Gate: hygiene` | `pnpm hygiene` and `pnpm test:scripts` | no token, no absolute user path (CLI state files included), no agent scratchpad path, no tooling-ledger id, no username of the running account, no e-mail address in the contract and fixture paths, pinned dependencies and actions, an exact `x.y.z` Rust toolchain channel, safe workflow triggers, baseline PNG checks; then the `node:test` suites of the gate scripts (hygiene, gate-proof, preflight, manifest-screen, settle, the stylelint exception scope proofs, the story-catalogue and visual-tag tests and the terminology scan: the word "feature" never appears in `packages/*/src` or the mission quickstart, the canonical term is "mission") |
+| `Gate: hygiene` | `pnpm hygiene` and `pnpm test:scripts` | no token, no absolute user path (CLI state files included), no agent scratchpad path, no tooling-ledger id, no username of the running account, no e-mail address in the contract, fixture, story, snapshot or record paths, no agent sandbox path, private hostname, further credential shape, former private repository name or bare legacy issue reference ([docs/hygiene.md](docs/hygiene.md)), pinned dependencies and actions, an exact `x.y.z` Rust toolchain channel, safe workflow triggers, baseline PNG checks; then the `node:test` suites of the gate scripts (hygiene, gate-proof, preflight, manifest-screen, settle, the stylelint exception scope proofs, the story-catalogue and visual-tag tests and the terminology scan: the word "feature" never appears in `packages/*/src` or the mission quickstart, the canonical term is "mission") |
 | `Gate: contract` | `pnpm contract:check` and `pnpm test:contract` | the vendored Mission Status contract equals its pin, the generated types and fixtures are fresh, every fixture is a valid and coherent contract document (closed shapes), no event-stream identifier in `packages/*/src` |
 | `Gate: data-driven` | `pnpm lint:data-driven` and `pnpm test:data-driven` | no phase name, status lane or other contract status word (`pending`, `complete`, `draft`, `discarded`) hard-coded in `packages/*/src` outside `src/defaults/`, `src/contract/`, stories, fixtures and `src/story-support/`; the selector list is `SELECTOR_ENTRIES` in `eslint.data-driven.config.mjs` (it reads the phase, lane, review, change-state, staleness, project health, artifact, Drift and Ops vocabularies from the vendored schemas), with a self-test over positive fixtures in `gates/fixtures/data-driven/` and inline `eslint-disable` comments ignored |
 | `Gate: storybook-build` | `pnpm build-storybook` | the static Storybook builds (341 stories, 11 of them the shell's), then the output is scanned for tokens |
@@ -494,26 +503,26 @@ digest-pinned Playwright image. `pnpm visual` builds Storybook then runs `script
 skips) if podman or docker cannot start the container. After an intentional visual change run `pnpm visual:update`
 and review the PNG diff in the PR. CI repeats each screenshot 5 times to catch flakiness.
 
-CI timeouts for the visual gate are derived from measured runs. The run on `main` at 293 stories (run 38148343620) took
+CI timeouts for the visual gate are derived from measured runs. A run on `main` at 293 stories (in the former private repository) took
 973 s for the `visual` job and 2102 s for `proof (visual)`. Scaled to the 330 stories of the merged set (x 330/293) that is
 about 1096 s for the job (973 x 330/293) and about 2367 s for the proof leg (2102 x 330/293). The 28-minute job timeout
 leaves the job estimate at about 65% of the limit (1096 s of 1680 s), and the 60-minute proof leg timeout leaves its
-estimate at about 66% (2367 s of 3600 s). `unit-tests` (150 s, 396 s in the same run) keeps its job timeout of 8 minutes. Its proof leg rises from 10 to 11 minutes for the merged suite: the pull request run 38151797285 took 435 s, which is 72.5% of the old 600 s limit and 66% of the new 660 s (435 / 660).
+estimate at about 66% (2367 s of 3600 s). `unit-tests` (150 s, 396 s in the same run) keeps its job timeout of 8 minutes. Its proof leg rises from 10 to 11 minutes for the merged suite: a pull-request run took 435 s, which is 72.5% of the old 600 s limit and 66% of the new 660 s (435 / 660).
 
-Proof-leg timeouts of the gates that issue `#17` extended follow the formula (1 + the plants in the leg) x the
-measured gate time + 2 minutes, rounded up, and never drop below their value before that issue. The gate times are the
-job times of the #17 pull request's first CI run (run 38750632963): `eslint` 34 s (9 plants) gives 8 minutes,
+Proof-leg timeouts of the gates that the Phase 0 bootstrap mission extended follow the formula (1 + the plants in the leg) x the
+measured gate time + 2 minutes, rounded up, and never drop below their value before that mission. The gate times are the
+job times of the first CI run of that mission's pull request (in the former private repository; the run is not public): `eslint` 34 s (9 plants) gives 8 minutes,
 `stylelint` 29 s (14) 10, `hygiene` 58 s (7) 10, `contract` 113 s (8) 19, `unit-tests` 185 s (8) 30 and the new `rust`
 leg 43 s (3) 5. `typecheck`, `no-io`, `manifest` and `data-driven` compute at or below their earlier 6 minutes and keep
 it. On that run the slowest legs used under half their new limit: `unit-tests` 802 s of 1800 s (45%) and `eslint` 213 s
 of 480 s (44%). Every gate job stayed within 8 minutes (NFR-002); the slowest was `unit-tests` at 185 s.
 
-Issue `#18` adds shell plants to five legs: two to `unit-tests` (10 in all), one to `typecheck` (5), three to `eslint` (12)
-and one to `storybook-build` (2); the `visual` plant moves to a shell banner story (1). The `#18` timeouts are
-**provisional**: no CI run of the `#18` pull request exists yet, so they are projections, not measurements. Only the
-`unit-tests` proof leg rises, from 30 to 32 minutes (the formula gives 31.7 from the plan's CI projection: the `#17` run's
+The mission-shell mission adds shell plants to five legs: two to `unit-tests` (10 in all), one to `typecheck` (5), three to `eslint` (12)
+and one to `storybook-build` (2); the `visual` plant moves to a shell banner story (1). Its timeouts are
+**provisional**: they were set before that mission's pull request had a CI run, so they are projections, not measurements. Only the
+`unit-tests` proof leg rises, from 30 to 32 minutes (the formula gives 31.7 from the plan's CI projection: the bootstrap run's
 2.15 minute gate step, projected to about 2.7 for the new plants).
-The `eslint` proof leg rises from 8 to 10 minutes: 13 legs (12 plants and the clean run) x the `#17` run's 34 s
+The `eslint` proof leg rises from 8 to 10 minutes: 13 legs (12 plants and the clean run) x the bootstrap run's 34 s
 `eslint` gate time + 2 minutes is 9.4, rounded up to 10. `typecheck`, `storybook-build` and `visual` keep their values,
 and `visual` stays at 60 because a timeout never drops. A `(landing)` change re-derives all of them from the pull request's first CI run.
 
@@ -617,9 +626,11 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
 - **`hygiene`** (`scripts/hygiene/rules.mjs`): the token and path rules work line by line, so a token split across
   lines is not matched, and a quoted value containing an escaped quote is only read up to the quote. Token-shaped
   values are matched by prefix and length, so a differently shaped credential is not recognised.
-- **`hygiene` e-mail rule** (`scripts/hygiene/rules.mjs`): path scoped to `contracts/`, `packages/*/src/contract/`, and
-  `fixtures.ts`, `*.fixtures.ts` and `*.stories.ts` under `packages/*/src`; an address anywhere else is not reported.
-  `example.com`, `example.org`, `example.net` (and subdomains) and the `.invalid` top-level domain are allowed.
+- **`hygiene` e-mail rule** (`scripts/hygiene/rules.mjs`): path scoped to `contracts/`, `packages/*/src/contract/`,
+  `fixtures.ts`, `*.fixtures.ts` and `*.stories.ts` under `packages/*/src`, and any story (`*.stories.*`), fixture
+  (`*.fixture(s).*`, `fixtures/`, `__fixtures__/`) or snapshot (`__snapshots__/`, `*.snap`) elsewhere; there only
+  `example.com`, `example.org`, `example.net` (and subdomains) and the `.invalid` top-level domain are allowed. In
+  `kitty-specs/` and `.kittify/` a noreply address is allowed too. An address anywhere else is not reported.
 - **`contract`** (`scripts/contract/check.mjs`): the username leg of C6 detects only the username of the account that
   runs the gate (read at run time, skipped under 4 characters), not another person's login; the vendored YAML is not
   scanned for it. C1 compares `PIN.json` with the files, so editing both together passes C1; the comparison with
@@ -635,13 +646,19 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
   reported in every tracked and untracked file. In CI the runner's own account name is not the one that leaks, so set
   `HYGIENE_FORBIDDEN_NAMES` (comma separated) to cover other names; without it CI checks only paths, scratchpads and
   ledger ids. A username glued to other letters (`<name>dev`) is not matched.
+- **`hygiene` public-repository rules** (Studio #5): agent sandbox and per-user temp paths, URLs on private hostnames or
+  RFC 1918 addresses, further credential shapes (private keys, cloud and chat API keys), former private repository
+  names (extend with `HYGIENE_PRIVATE_REPOS`) and bare `#N` issue references in `kitty-specs/` and `.kittify/`, which
+  point at the former private tracker (`kitty-specs/LEGACY-REFERENCES.md`; `node scripts/hygiene/legacy-refs.mjs`
+  rewrites them). They match line by line and by shape, so a value split across lines or shaped differently is not
+  recognised. Before committing an agent-written record or log, redact it as
+  [docs/hygiene.md](docs/hygiene.md#redacting-an-agent-generated-record-before-committing-it) describes.
 
 ## Licence
 
-`kitty-mission-ui`, including `@moes-media/mission-ui` and `@moes-media/storybook-app`, is free
-software: you can redistribute it and modify it under the terms of the GNU Affero General Public License as published
-by the Free Software Foundation, either version 3 of the License, or (at your option) any later version
-(SPDX: `AGPL-3.0-or-later`). The full text is in [`LICENSE`](LICENSE).
+This repository, including every package, app and crate in it, is licensed under the Apache License, Version 2.0
+(SPDX: `Apache-2.0`); the code was relicensed from AGPL-3.0-or-later when it was imported here. The full text is in
+[`LICENSE`](LICENSE). Every `package.json` and `Cargo.toml` declares the same licence.
 
 The Mission Status contract vendored under `contracts/spec-kitty/` is copied from Spec Kitty, its maintainer's project,
 now at [open-kitty/spec-kitty](https://github.com/open-kitty/spec-kitty) (it moved there from `spec-kitty/spec-kitty`,

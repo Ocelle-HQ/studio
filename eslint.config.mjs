@@ -277,7 +277,7 @@ export default tseslint.config(
     },
   },
   {
-    // Exception E-01 (gap G-01, sunset: a library toggle group or `sk-button` ARIA passthrough, design-library #501):
+    // Exception E-01 (gap G-01, sunset: a library toggle group or `sk-button` ARIA passthrough, spec-kitty-design#501):
     // the filter group is the one file with a raw `<button>`, and only `<button type="button"
     // class="sk-segmented-choice__item" ...>`; its classes are the segmented-choice family.
     files: ['packages/*/src/elements/sk-filter-toggle-group/sk-filter-toggle-group.ts'],
@@ -341,7 +341,7 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', ...withoutClassBan, classOnly(['sk-empty-state', 'sk-progress'])] },
   },
   {
-    // WP06 ruling (2026-10-08, operator): the Projects screen adopts #4's `.sk-progress` stylesheet, so class= is allowed for the
+    // WP06 ruling (2026-10-08, operator): the Projects screen adopts the Missions and Pipeline screens mission's `.sk-progress` stylesheet, so class= is allowed for the
     // sk-progress classes only, in the row and state part files (every other file of the mission keeps the ban).
     files: ['packages/*/src/elements/sk-projects-screen/row-parts.ts', 'packages/*/src/elements/sk-projects-screen/state-parts.ts'],
     rules: { 'no-restricted-syntax': ['error', ...withoutClassBan, classOnly(['sk-progress'])] },
@@ -390,7 +390,7 @@ export default tseslint.config(
     rules: { 'no-restricted-syntax': ['error', ...withoutClassBan, classOnly(['sk-empty-state'])] },
   },
   {
-    // Exception E-26 (sunset G-16, spec-kitty-design#521: no tabs element with tablist semantics; shares E-01's sunset, design-library #501): the tablist is
+    // Exception E-26 (sunset G-16, spec-kitty-design#521: no tabs element with tablist semantics; shares E-01's sunset, spec-kitty-design#501): the tablist is
     // a native `<button type="button" role="tab">` painted with tokens (a Stylelint PAINT entry). The raw button is allowed only
     // with exactly that pair of attributes, in this file; class= stays forbidden, so the library's segmented-choice class is not usable.
     files: ['packages/*/src/elements/sk-artifact-screen/tab-parts.ts'],

@@ -265,7 +265,7 @@ describe('T007: the count and announcement texts', () => {
 
 describe('T007: no export name is shared with the other defaults (the one-line export of WP04 stays unambiguous)', () => {
   // The other defaults are read module by module: once `defaults/index.ts` re-exports this module, the index itself holds these names.
-  // The ten of #5, the two of the Projects screen, the five of the Artifact Viewer and the one of the Drift screen.
+  // The ten of the Work Package screen mission, the two of the Projects screen, the five of the Artifact Viewer and the one of the Drift screen.
   const others: Record<string, unknown>[] = [
     files, lanes, lifecycle, missionsCopy, phases, pipelineCopy, refusals, review, staleness, wpCopy,
     health, projectsCopy, artifactKinds, artifactMedia, artifactRefusals, artifactCopy, markdown, driftCopy,

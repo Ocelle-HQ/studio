@@ -298,7 +298,7 @@ describe('the parts called directly', () => {
   });
 });
 
-describe('WP06 ruling: #4\'s progress family and panel heading', () => {
+describe('WP06 ruling: the Missions and Pipeline screens mission\'s progress family and panel heading', () => {
   it('draws the loading bars with the library progress classes (the adopted sheet styles them), in the panel and in a loading row', async () => {
     const whole = await mount({ status: 'loading', entries: [] });
     const bar = one<HTMLProgressElement>(root(whole), '[data-state-panel] progress.sk-progress__bar');
@@ -314,7 +314,7 @@ describe('WP06 ruling: #4\'s progress family and panel heading', () => {
     expect(root(rowed).querySelectorAll('progress:not(.sk-progress__bar)')).toHaveLength(0);
   });
 
-  it('draws the empty panel heading at 18px, #4\'s heading size', async () => {
+  it('draws the empty panel heading at 18px, the Missions and Pipeline screens mission\'s heading size', async () => {
     const screen = await mount({ status: 'empty', entries: [] });
     expect(getComputedStyle(one<HTMLElement>(root(screen), '[data-state-panel] h2')).fontSize).toBe('18px');
   });

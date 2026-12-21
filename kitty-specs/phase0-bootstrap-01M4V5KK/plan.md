@@ -1,12 +1,12 @@
 # Implementation Plan: Phase 0 bootstrap: binding check, workspace and CI, port and stub
 
 **Branch**: `feat/phase0-bootstrap-17` | **Date**: 2026-10-13 | **Spec**: [spec.md](spec.md)
-**Input**: Mission specification from `kitty-specs/phase0-bootstrap-01M4V5KK/spec.md`; issue #17; the epic.
+**Input**: Mission specification from `kitty-specs/phase0-bootstrap-01M4V5KK/spec.md`; issue legacy#17; the epic.
 **Revision**: fix rounds 1 to 3 of the plan-phase squad applied (`reviews/plan.squad.md`, F-01 to F-48, R2-01 to R2-15, R3-01 to R3-09).
 
 ## Summary
 
-This plan lays the ground for the host missions (#18 to #21). It has three parts:
+This plan lays the ground for the host missions (legacy#18 to legacy#21). It has three parts:
 
 1. **Binding.** A new `packages/mission-shell` (Svelte 5) hosts a real mission-ui screen. A permanent browser test proves three things: object and primitive data arrive as properties, registration happens before mount, and every declared intent reaches the shell. A repository-owned generator turns `custom-elements.json` into element typings, so `svelte-check` catches a renamed property or event.
 2. **Workspace and CI.** A Cargo workspace (`crates/kitty-core`, `crates/kitty-stub`, placeholder `apps/desktop/src-tauri` and `apps/dashboard`) joins the repository, with one new gate (`rust`). The existing gates (`typecheck`, `eslint`, `stylelint`, `no-io`, `data-driven`, `unit-tests`, `manifest`, `contract`, `hygiene`) are extended to Svelte, Rust pins, all workflow files and the shell, and every new rule gets a planted-defect proof.
@@ -59,7 +59,7 @@ This plan lays the ground for the host missions (#18 to #21). It has three parts
 | Hosts read spec-kitty only through published contracts | PASS | The stub, examples and fixtures derive only from the pinned vendored contract. |
 | Host servers bind 127.0.0.1 only and enforce their own Host and Origin checks | PASS | The stub has no exemption. It binds `127.0.0.1` (proved against the real binary), accepts only Host `127.0.0.1:<port>` or `localhost:<port>`, accepts Origin only when absent or same-origin, and refuses `Forwarded` and `X-Forwarded-*` with 403, mirroring the upstream service. It also has `publish = false` (R-07). |
 | Quality gates: typecheck, ESLint, Stylelint, … `svelte-check`, `cargo fmt`, `clippy -D warnings`, `cargo test` | PASS | Each one is wired into an existing or new gate with a plant (see Gates). |
-| Elements over CSS; layout-only CSS with tokens | PASS | No visual CSS in this mission (the harness renders an existing screen), but the token-only Stylelint rules are extended to `.svelte` style blocks so #18's shell CSS is judged like screen CSS (B2, IC-03). |
+| Elements over CSS; layout-only CSS with tokens | PASS | No visual CSS in this mission (the harness renders an existing screen), but the token-only Stylelint rules are extended to `.svelte` style blocks so legacy#18's shell CSS is judged like screen CSS (B2, IC-03). |
 | Review: separate reviewer per WP; squad after plan; operator merges | PASS | This squad is recorded in `reviews/plan.squad.md`. A pre-merge squad follows prior-mission practice (F-47). |
 | Risk boundaries: no secrets, paths or usernames in tracked files | PASS | `target/` and `apps/*/src-tauri/gen` are gitignored, and the hygiene gate scans the new files. The drift workflow uses no secrets. |
 | Exact version pins | PASS | NFR-003: npm (existing rule), Cargo (new `cargo-pins` hygiene check), toolchain (`rust-toolchain.toml`). |
@@ -141,7 +141,7 @@ Cargo.lock # NEW, committed
 rust-toolchain.toml # NEW, exact version + rustfmt, clippy
 contracts/fixtures/ # NEW, generated + authored JSON (see contracts/fixtures-files.md)
 crates/
-├── kitty-core/ # NEW minimal lib (skeleton; real content in #19); tests/workspace.rs (member check)
+├── kitty-core/ # NEW minimal lib (skeleton; real content in legacy#19); tests/workspace.rs (member check)
 └── kitty-stub/ # NEW lib + bin `kitty-stub`, publish = false
 apps/
 ├── storybook/ # unchanged
@@ -182,7 +182,7 @@ stylelint.config.mjs # EXTENDED: postcss-html custom syntax for **/*.svelte (B2)
 
 **Structure Decision**:
 - The stub is its own crate (decision `01M4V7AC1A0KJFNQ2JS347XEGS`), so `kitty-core` carries no server dependencies.
-- The desktop placeholder uses Tauri's `src-tauri` layout now, so #20 adds Tauri without moving anything.
+- The desktop placeholder uses Tauri's `src-tauri` layout now, so legacy#20 adds Tauri without moving anything.
 
 ## Complexity Tracking
 
@@ -264,7 +264,7 @@ stylelint.config.mjs # EXTENDED: postcss-html custom syntax for **/*.svelte (B2)
 - **Risks**:
   - Timers in the fixture adapter must be injectable.
   - The connection-state strings are exactly the spec's four (with the space after `degraded:`).
-  - Method parameters come from the generated `operations` types, so the port does not change when #19 to #21 use more parameters (F-25).
+  - Method parameters come from the generated `operations` types, so the port does not change when legacy#19 to legacy#21 use more parameters (F-25).
 
 ### IC-06 — Permanent binding check
 

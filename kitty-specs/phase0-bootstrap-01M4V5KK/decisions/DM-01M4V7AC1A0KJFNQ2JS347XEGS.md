@@ -12,7 +12,7 @@
 
 ## Question
 
-Should the Rust stub live in its own crate (crates/kitty-stub) or inside kitty-core as issue #17 and the epic worded it?
+Should the Rust stub live in its own crate (crates/kitty-stub) or inside kitty-core as issue legacy#17 and the epic worded it?
 
 ## Options
 

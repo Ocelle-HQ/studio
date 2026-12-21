@@ -233,8 +233,8 @@ export const SELECTOR_ENTRIES = [
   entry('S19.2', `SwitchCase > Literal.test[value=/^(${OB})$/i]`, 'Ops vocabulary word as a case label; read it from src/defaults/'),
   entry('S19.3', `BinaryExpression[operator=/^[!=]==?$/] > TemplateLiteral[expressions.length=0] > TemplateElement[value.cooked=/^(${OB})$/i]`, 'Ops vocabulary word compared as an expression-free template; read it from src/defaults/'),
   entry('S19.4', `SwitchCase > TemplateLiteral.test[expressions.length=0] > TemplateElement[value.cooked=/^(${OB})$/i]`, 'Ops vocabulary word as a template case label; read it from src/defaults/'),
-  // The shapes #7's bare-word gate closed after its review (BOUNDARY-006); S19.5-S19.7 and S19.9-S19.11 mirror #7's S16.5-S16.7 and S16.9-S16.11.
-  // Its identifier-key shape (#7's S16.8) is NOT copied: it would flag legitimate keys such as `{ text: ... }`.
+  // The shapes the Artifact Viewer screen mission's bare-word gate closed after its review (BOUNDARY-006); S19.5-S19.7 and S19.9-S19.11 mirror the Artifact Viewer screen mission's S16.5-S16.7 and S16.9-S16.11.
+  // Its identifier-key shape (the Artifact Viewer screen mission's S16.8) is NOT copied: it would flag legitimate keys such as `{ text: ... }`.
   entry('S19.5', `CallExpression[callee.property.name=/^(${OPS_STRING_METHODS})$/] > Literal[value=/^(${OB})$/i], ${TPL(`CallExpression[callee.property.name=/^(${OPS_STRING_METHODS})$/]`)}`, 'Ops vocabulary word searched for with includes, indexOf, lastIndexOf, startsWith or endsWith (as a string or an expression-free template); read it from src/defaults/'),
   entry('S19.6', `MemberExpression[property.name=/^(${OPS_ARRAY_METHODS})$/] > ArrayExpression.object > Literal[value=/^(${OB})$/i], ${TPL(`MemberExpression[property.name=/^(${OPS_ARRAY_METHODS})$/] > ArrayExpression.object`)}, NewExpression[callee.name=/^(Set|Map)$/] > ArrayExpression > Literal[value=/^(${OB})$/i], NewExpression[callee.name='Map'] > ArrayExpression > ArrayExpression > Literal:first-child[value=/^(${OB})$/i], ${TPL('NewExpression[callee.name=/^(Set|Map)$/] > ArrayExpression')}`, 'Ops vocabulary word in an array searched with includes, indexOf or lastIndexOf, or in a Set or Map built from it; read it from src/defaults/'),
   entry('S19.7', `CallExpression[callee.property.name=/^(${OPS_KEYED_METHODS})$/] > Literal[value=/^(${OB})$/i], ${TPL(`CallExpression[callee.property.name=/^(${OPS_KEYED_METHODS})$/]`)}, BinaryExpression[operator='in'] > Literal.left[value=/^(${OB})$/i], ${TPL("BinaryExpression[operator='in']")}`, 'Ops vocabulary word as the key of a Map or Set get or has, or the left side of the in operator (as a string or an expression-free template); read it from src/defaults/'),
@@ -245,14 +245,14 @@ export const SELECTOR_ENTRIES = [
 
 // The Ops bare-word shapes (S19) run in a block of their own (BOUNDARY-001, operator ruling (b)). The Artifact Viewer's markdown
 // renderer compares markdown-it token types, and `text` is one of them (`token.type === 'text'`, `case 'text':`); it is
-// also an Ops evidence class, so S19.1 and S19.2 would refuse #7's code. The word stays in OPS_BARE_WORDS and #7's code is not
+// also an Ops evidence class, so S19.1 and S19.2 would refuse the Artifact Viewer screen mission's code. The word stays in OPS_BARE_WORDS and the Artifact Viewer screen mission's code is not
 // changed: the Ops block ignores logic/markdown/ instead, and every other selector still scans it. Two blocks that both set
 // `no-restricted-syntax` would REPLACE each other's list for a file both match, so the Ops block runs the same core rule under
 // its own name (`data-driven-ops/no-restricted-syntax`); its messages begin `data-driven: S19.` like the others.
 // The same class, found at the port: the open-project dialog reads Lit's changed-properties map by its own property name,
 // `changed.has('open')` and `changed.get('open')`, which S19.7 (a bare word as a Map get or has key) refuses. That file is
 // exempt from that one shape and no other: S19.7 runs in a block of its own, under its own rule name, that also ignores the
-// dialog, so S19.1-S19.6 and S19.9-S19.11 still scan it. #9's code is not changed.
+// dialog, so S19.1-S19.6 and S19.9-S19.11 still scan it. The Projects screen mission's code is not changed.
 export const OPS_BARE_IGNORES = ['packages/mission-ui/src/logic/markdown/**'];
 export const OPS_KEYED_IGNORES = [...OPS_BARE_IGNORES, 'packages/mission-ui/src/elements/sk-open-project-dialog/sk-open-project-dialog.ts'];
 const isOpsBare = (entry) => entry.message.startsWith('data-driven: S19.');

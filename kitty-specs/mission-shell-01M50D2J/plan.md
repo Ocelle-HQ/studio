@@ -1,7 +1,7 @@
 # Implementation Plan: mission-shell: shared Svelte 5 shell over the MissionStatusClient port
 
 **Branch**: `feat/mission-shell-18` | **Date**: 2026-10-15 | **Spec**: [spec.md](spec.md)
-**Input**: Mission specification from `kitty-specs/mission-shell-01M50D2J/spec.md`; issue #18; the epic. #17 is
+**Input**: Mission specification from `kitty-specs/mission-shell-01M50D2J/spec.md`; issue legacy#18; the epic. legacy#17 is
 merged into `main` as squash commit `39a51a6` (the same tree as the landing head `8c1ce10`), and `origin/main` is merged
 into this branch. The port contract is
 `kitty-specs/phase0-bootstrap-01M4V5KK/contracts/client-port.md` on this branch.
@@ -124,7 +124,7 @@ pnpm 11.18.0 are unchanged. No Rust changes.
 
 ```mermaid
 flowchart LR
-  subgraph host["Host (#20 desktop / #21 dashboard): I/O"]
+  subgraph host["Host (legacy#20 desktop / legacy#21 dashboard): I/O"]
     AD["adapter: MissionStatusClient<br/>(transport, reconnect, cursor, ConnectionState)"]
     HI["ShellHost<br/>(copy, open link, projects, folders, refocus, routeChanged)"]
   end
@@ -463,8 +463,8 @@ README.md, CHANGELOG.md
   - **Timeouts** (ruling `01M50K4S90BX5W0M322WYH8SA1`): IC-09 sets them provisionally from local `heavy` gate-proof
     measurements. A post-PR `(landing)` fold re-derives them from the PR's first CI run.
   - **The frozen-surface check** is research R-17 in full:
-    - the base (`git merge-base HEAD main`) contains #17: `git merge-base --is-ancestor 39a51a6 "$base"`;
-    - the file diffs, including `apps/storybook/tests/visual/**` except `__snapshots__/`, and the port and #17 shell
+    - the base (`git merge-base HEAD main`) contains legacy#17: `git merge-base --is-ancestor 39a51a6 "$base"`;
+    - the file diffs, including `apps/storybook/tests/visual/**` except `__snapshots__/`, and the port and legacy#17 shell
       internals `src/index.ts`, `src/testing.ts`, `src/client/**`, `src/contract/stream.ts`, `src/harness/**` and
       `src/Shell.svelte` (FS-07);
     - the `ci.yml` structure, with job `timeout-minutes` exact and matrix timeouts rising only;
@@ -553,7 +553,7 @@ Each plant has a single token that appears only when it fails.
 - **Provisional**: values come from local measurements in IC-09, and a `(landing)` fold re-derives them from the PR's
   first CI run (ruling `01M50K4S90BX5W0M322WYH8SA1`).
 
-| Leg | Plants after | Measured gate step today (CI 38756980500) | Projected | Formula | Timeout |
+| Leg | Plants after | Measured gate step today (CI <private run D>) | Projected | Formula | Timeout |
 |---|---|---|---|---|---|
 | unit-tests | 10 | 2.15 min | about 2.7 | 31.7 | **30 → 32** (provisional) |
 | typecheck | 5 | 0.27 | about 0.35 | 4.1 | 6, unchanged |
@@ -574,11 +574,11 @@ Each plant has a single token that appears only when it fails.
 The critical path stays the visual leg, at about 39 min. The gate jobs stay inside their budgets: unit-tests about 2.7
 of 8 min, visual about 17.7 of 28.
 
-## Issue #18 acceptance → requirements (R1-03)
+## Issue legacy#18 acceptance → requirements (R1-03)
 
 | Issue acceptance item | Requirements | Proof | Note |
 |---|---|---|---|
-| Every screen is reachable through shell routing "against the stub adapter" | FR-001, FR-002 | routing tests (P-7) | The settled spec tests against the **fixture** adapter. A stub-backed run belongs to #21, whose HTTP adapter runs against `kitty-stub`. |
+| Every screen is reachable through shell routing "against the stub adapter" | FR-001, FR-002 | routing tests (P-7) | The settled spec tests against the **fixture** adapter. A stub-backed run belongs to legacy#21, whose HTTP adapter runs against `kitty-stub`. |
 | Every `sk-*` event maps to an intent or is explicitly ignored; a test fails on an unmapped event | FR-003, FR-004, SC-001 | check types (P-2), 40-case sweep | "Explicitly ignored" means the dashboard guard and the `via` entries. |
 | A scripted SSE sequence refetches only the affected resources | FR-008, NFR-003, SC-002 | recording (P-1) | |
 | The degraded and reconnecting states render, with stories | FR-011, FR-018, SC-003, SC-007 | banner tests, 5 stories (P-6), CP-1 | |
@@ -598,7 +598,7 @@ Approval is recorded against exact hashes.
 All are resolved, and `decision verify` is clean.
 
 **Test-content note (A4, analyze remediation; no decision moment needed).** WP07 makes one granted, one-line edit to
-`gates/markdown-lint.selftest.ts`, a #17 self-test that no WP of this mission owns:
+`gates/markdown-lint.selftest.ts`, a legacy#17 self-test that no WP of this mission owns:
 - In the case "knows the browser globals", the sample `navigator.language` becomes `String(performance.now())`.
 - Why: that case lints its sample as a shell source (`packages/mission-shell/src/Shell.svelte`). Once C-001 bans
   `navigator` in shell sources (research R-13), the old sample would turn `test:no-io` red.
@@ -618,7 +618,7 @@ All are resolved, and `decision verify` is clean.
 
 ## Timeline risks
 
-1. **#17 is merged** (`39a51a6`) and merged into this branch, so the base risk is closed. A later merge from `main`
+1. **legacy#17 is merged** (`39a51a6`) and merged into this branch, so the base risk is closed. A later merge from `main`
    that touches `shell-*.png` reopens CP-1.
 2. **The Svelte-in-Storybook mount** is unproven. Its spike gates IC-08a.
 3. **CP-1 latency** gates IC-08b and the final visual run.
@@ -637,7 +637,7 @@ All are resolved, and `decision verify` is clean.
 
 ## PR shape
 
-- One PR from `feat/mission-shell-18` into `main` (#17 is already merged in).
+- One PR from `feat/mission-shell-18` into `main` (legacy#17 is already merged in).
 - One reviewer agent per WP. The pre-merge R1 to R3 squad runs `sha256sum -c` and the frozen-surface check.
 - The operator merges.
 - The PR body carries:

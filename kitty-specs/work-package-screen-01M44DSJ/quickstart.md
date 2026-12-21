@@ -48,7 +48,7 @@ Host contract (operator ruling 2026-10-05): every payload takes the Work Package
 
 ## Rules in one list
 
-No I/O, no write, no arithmetic on contract values. No lane, phase, verdict, change-state, staleness-status or `review_cycle` literal outside `defaults/`; `WorkPackageView` is #4's type and stays untouched (this mission's is `WorkPackageRecordView`). Every primitive is a library element; project CSS is layout with tokens; anything else is a numbered exception. A prototype difference that the operator did not confirm at CP-1 is a REJECT. No absolute path or username in any committed file.
+No I/O, no write, no arithmetic on contract values. No lane, phase, verdict, change-state, staleness-status or `review_cycle` literal outside `defaults/`; `WorkPackageView` is legacy#4's type and stays untouched (this mission's is `WorkPackageRecordView`). Every primitive is a library element; project CSS is layout with tokens; anything else is a numbered exception. A prototype difference that the operator did not confirm at CP-1 is a REJECT. No absolute path or username in any committed file.
 
 ## Manual checks before handing a WP over
 

@@ -72,9 +72,9 @@ security rule.
 
 ## Distribution
 
-Public repository in the MOES-Media org, licensed AGPL-3.0-or-later. Kitty Desktop
-installers (Linux, macOS, Windows) and the Kitty Dashboard binary are attached to GitHub
-Releases with the AGPL source offer. Neither bundles spec-kitty or its `mission-status-api`
+Public repository (`Ocelle-HQ/studio`), licensed Apache-2.0 (relicensed from
+AGPL-3.0-or-later at the import; see the README §Licence). Kitty Desktop installers
+(Linux, macOS, Windows) and the Kitty Dashboard binary are attached to GitHub Releases. Neither bundles spec-kitty or its `mission-status-api`
 service; both discover the installed service.
 
 ## Risk boundaries

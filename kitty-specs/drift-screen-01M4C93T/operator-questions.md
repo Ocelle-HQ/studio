@@ -1,6 +1,6 @@
 # Operator questions: Drift screen (the mission)
 
-**RULED 2026-10-08: every question and confirmation as recommended** (record: `spec.md` Clarifications and `tracer-design-decisions.md`). One amendment by the same ruling: Q10 (a) is superseded, the contract is re-vendored once by #9 on `main`, there are no stacked branches, and #10 starts from `main` after that.
+**RULED 2026-10-08: every question and confirmation as recommended** (record: `spec.md` Clarifications and `tracer-design-decisions.md`). One amendment by the same ruling: Q10 (a) is superseded, the contract is re-vendored once by legacy#9 on `main`, there are no stacked branches, and legacy#10 starts from `main` after that.
 
 Collected by the specify phase for the orchestrator to batch. Each is a genuine fork with options and a recommendation. Until
 ruled, the spec follows the recommendation and marks the point PROPOSED. The numbering is this file's own; where the issue has a
@@ -24,7 +24,7 @@ Recommendation: (a). It cannot disagree with the data and keeps the charter's fo
 
 ## Q2. Who owns the first selection, and what is drawn for a null or unmatched `selectedFinding`?
 
-The issue's DR-01 shows "the first finding selected". The host owns selection (like `wpId` on #5).
+The issue's DR-01 shows "the first finding selected". The host owns selection (like `wpId` on legacy#5).
 - (a) Null or a key not in the report marks nothing and draws a "Choose a finding" detail (a sentence added when the key is unmatched, for example after a rescan fixed it). The host preselects if it wants DR-01. Nothing is emitted.
 - (b) The screen falls back to showing the first finding without emitting.
 - (c) The screen emits `sk-select-finding` for the first finding on load.
@@ -54,7 +54,7 @@ Recommendation: (a) (it is the issue's contract). (b) is cleaner if you would ra
 ## Q6. The scoped scan and a foreign finding
 
 `GET /drift?missionId=` returns a `DriftReport` that does not echo the scope (Gap 19).
-- (a) A scoped screen (property `missionId` set) treats a report containing a finding of another Mission as NOT LOADED (loading look, nothing announced), as #5 CORR-004 and #7 FORK-3 (a).
+- (a) A scoped screen (property `missionId` set) treats a report containing a finding of another Mission as NOT LOADED (loading look, nothing announced), as legacy#5 CORR-004 and legacy#7 FORK-3 (a).
 - (b) Draw the report as given; the host is trusted.
 Also confirm that no Pipeline-screen change is part of this mission (the entry point is the host's wiring; issue Q6).
 Recommendation: (a); no Pipeline change.

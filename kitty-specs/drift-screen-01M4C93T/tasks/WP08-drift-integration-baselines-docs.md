@@ -63,7 +63,7 @@ If no profile is specified, run `spec-kitty agent profile list` and select the b
 
 ## Objective
 
-Add the shell-wiring story (`nav-drift`, `flush`), generate and commit all 32 baselines in the pinned container with five consecutive stable runs, regenerate the manifest, write README and CHANGELOG, re-derive CI timeouts by #4's rule, and produce the wrap-up inputs.
+Add the shell-wiring story (`nav-drift`, `flush`), generate and commit all 32 baselines in the pinned container with five consecutive stable runs, regenerate the manifest, write README and CHANGELOG, re-derive CI timeouts by legacy#4's rule, and produce the wrap-up inputs.
 
 ## Context
 
@@ -107,7 +107,7 @@ Read first: `kitty-specs/drift-screen-01M4C93T/plan.md` (this WP's concern secti
 
 **Steps and details**:
 
-`pnpm manifest:generate` once more (regeneration only, `custom-elements.json` is owned by WP04), `manifest:check` green. README and both CHANGELOGs describe the screen, its six events and the exceptions. Re-derive CI timeouts by #4's rule from recorded runs, edit `.github/workflows/ci.yml` accordingly.
+`pnpm manifest:generate` once more (regeneration only, `custom-elements.json` is owned by WP04), `manifest:check` green. README and both CHANGELOGs describe the screen, its six events and the exceptions. Re-derive CI timeouts by legacy#4's rule from recorded runs, edit `.github/workflows/ci.yml` accordingly.
 
 **Validation**: the exit checks below that cover this subtask, with the red-first evidence in the hand-off.
 

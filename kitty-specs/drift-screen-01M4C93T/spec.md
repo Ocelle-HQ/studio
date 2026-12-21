@@ -6,7 +6,7 @@
 **Input**: the original mission issue ("Drift screen against the Mission Status contract"); the Mission Status
 contract after spec-kitty#5776 (landing as ), `GET /drift` (`getDriftReport`, `DriftReport`) with the optional `missionId`
 query; its operator rulings (`tracer-design-decisions.md` of the contract mission); and the approved Kitty Desktop V2 prototype page
-`06-drift.html`. Precedents that bind: the specs and tracer rulings of the mission, #5 and #7.
+`06-drift.html`. Precedents that bind: the specs and tracer rulings of the mission, legacy#5 and legacy#7.
 
 ## Intent Summary
 
@@ -48,9 +48,9 @@ These are contract rulings the screen must honour exactly.
 
 - **Q1-Q10 and the five confirmations of `operator-questions.md`: all accepted as recommended.** The recommendation text is the ruling (Q1 (a), Q2 (a), Q3 (a), Q4 (a), Q5 (a), Q6 (a) with no Pipeline change, Q7 (a), Q8 (a), Q9 (a), Q10 (a)).
 - **The V2 prototype pages are current.**
-- **Contract re-vendor:** done ONCE, first, by #9 Projects after spec-kitty merges. No stacked branches: #10 starts implementation from `main` after that re-vendor lands (supersedes Q10 (a)'s "re-vendor on this branch").
+- **Contract re-vendor:** done ONCE, first, by legacy#9 Projects after spec-kitty merges. No stacked branches: legacy#10 starts implementation from `main` after that re-vendor lands (supersedes Q10 (a)'s "re-vendor on this branch").
 - **Exception range:** this mission uses E-35..E-39 (Projects E-31..E-34, Ops E-40..E-43). The former E-31..E-35 are renumbered; an unused number stays unused.
-- **Retry target:** `sk-retry-load` uses `target: 'drift-report'` (unique across screens; taken: `work-package`, `detail`, #7's artifact targets, #9's `project`, `projects`, `folders`, #11's `ops-page`). The union lives in `src/retry-types.ts`, which arrives with #7; if this branch starts before #7 merges, it extends the union wherever `main` holds it and the plan records that.
+- **Retry target:** `sk-retry-load` uses `target: 'drift-report'` (unique across screens; taken: `work-package`, `detail`, legacy#7's artifact targets, legacy#9's `project`, `projects`, `folders`, legacy#11's `ops-page`). The union lives in `src/retry-types.ts`, which arrives with legacy#7; if this branch starts before legacy#7 merges, it extends the union wherever `main` holds it and the plan records that.
 - **`sk-open-mission`** carries `{ missionId, slug }`, as shipped.
 
 ### Orchestrator notes on the issue
@@ -62,8 +62,8 @@ These are contract rulings the screen must honour exactly.
 
 ## Contract Basis
 
-Contract: Mission Status, spec-kitty `main` after #5776 (version `1.0.0-SNAPSHOT`, not yet tagged). One read, `GET /drift`, with the
-optional query parameter `missionId` (`DriftMissionId`, a ULID). The screen re-vendors the contract once #5881 merges; until then
+Contract: Mission Status, spec-kitty `main` after spec-kitty#5776 (version `1.0.0-SNAPSHOT`, not yet tagged). One read, `GET /drift`, with the
+optional query parameter `missionId` (`DriftMissionId`, a ULID). The screen re-vendors the contract once spec-kitty#5881 merges; until then
 planning reads the PR worktree. The contract version, the pin and the `contract:check --require-main` rule are the mission's
 dependency, not a requirement the screen's code can meet by itself (see C-002 and the assumptions).
 
@@ -105,7 +105,7 @@ are the issue's list, re-checked against the contract; items 16-20 are new in th
 8. **Which file is wrong**: for `snapshot_disagrees_with_event_log` the comparison is against the replay of the log at the snapshot's
    own generation. The screen says "differs from the event log", never "is out of date".
 9. **Authority panel**: the prototype's green `status.events.jsonl` badge becomes the vocabulary word for `authority`, from `defaults/`.
-10. **Last scan**: `scannedAt` is a full instant; the prototype's clock time is replaced per the #4 ruling (relative text, ISO fallback).
+10. **Last scan**: `scannedAt` is a full instant; the prototype's clock time is replaced per the legacy#4 ruling (relative text, ISO fallback).
 11. **Network dependence**: no field says which Missions were scanned from their own directory (B-1), so a scan can lag the
     coordination surface and the screen cannot say so per finding. Raised for the epic.
 12. **Legacy manifest**: a manifest that predates `mission_slug` is not evaluated for `lane_branch_missing`. "No drift found" must not
@@ -194,7 +194,7 @@ with no explanation and no command. Nothing but props changes when a fourth kind
 - **A report whose `findings` is not an array**: loading look, never clean (FR-008).
 - **A host that ignores `sk-select-finding`**: selection and detail stay on the property (FR-022).
 - **Duplicate keys** (a contract violation): the first wins for selection; the list still draws every row once with a stable Lit key made from the key plus the index.
-- **1000 rows**: plain DOM, no virtualization (as #7 Q9), list scrolls inside its column; render budget in NFR-006.
+- **1000 rows**: plain DOM, no virtualization (as legacy#7 Q9), list scrolls inside its column; render budget in NFR-006.
 - **Very long command or lane table**: words-only wrapping; the command scrolls inside its field (E-38); the table scrolls sideways inside its region (E-37).
 - **Rescan pressed twice**: the second press while `rescanning` emits nothing.
 - **Report replaced while a copy is pending**: the copy result is shown only for the finding whose Copy was pressed (FR-021).
@@ -217,7 +217,7 @@ prototype has no such state; the row is built from the named analogue and its dr
 | DR-07b | `snapshot_or_event_log_missing`, `warning`, `artifactPath` `status.events.jsonl`, no remedy | None; as DR-07a | No resolution region |
 | DR-08 | `lane_branch_missing`, `warning`, authority `git`, derived side `lanes_json`, no remedy; names no branch | `finding-branch` | No branch name anywhere; authority word and Facts rows |
 | DR-09 | Prototype third finding "Derived views are stale" | Dropped (B-3) | No story; recorded drift DD-1 |
-| DR-10 | Unknown `kind` | None; #4 data-driven rule | `summary` title, neutral tone, raw word, no explanation |
+| DR-10 | Unknown `kind` | None; legacy#4 data-driven rule | `summary` title, neutral tone, raw word, no explanation |
 | DR-11 | Unknown `remedy` | None; as DR-10 | No command, no copy field |
 | DR-12 | Resolution: command from `remedy` and slug; Copy emits; `copied` or `manual` announced | `copy-field`, `copy-result` | Event payload exact; live region text |
 | DR-13 | Command for a Mission whose slug the host does not know | None; DR-11 | No command; one sentence |
@@ -226,18 +226,18 @@ prototype has no such state; the row is built from the named analogue and its dr
 | DR-16 | Selection: click and Enter select; selected row marked; detail swapped; one per key | `data-finding`, `aria-selected` | Event payload = the key |
 | DR-17 | Listbox keyboard: Up/Left previous, Down/Right next (wrapping), Home, End; selection follows focus; roving tabindex | `bindArrowKeys` | Each move emits once; a table test pins wrap and the one-item case |
 | DR-18 | Clean report: "No drift found", last scan shown | None; `07-ops.html?state=empty` | Copy does not say "consistent" |
-| DR-19 | Truncated: note "Showing the first N findings" (N = `findings.length`) | None; #7 truncation note | `sk-notice`; no "1000" literal |
+| DR-19 | Truncated: note "Showing the first N findings" (N = `findings.length`) | None; legacy#7 truncation note | `sk-notice`; no "1000" literal |
 | DR-20 | Loading the first scan | None; `07-ops.html?state=loading` | `aria-busy`, labelled progress |
 | DR-21 | Rescanning with a report shown | None; DR-20 inside the header | Report kept; the Rescan button is `aria-busy` true then false (the root is busy only for the first load); one "Rescanning" announcement; the option and detail nodes present before the new report are the same nodes after it (no remount); Rescan keeps focus; exactly one rescanned announcement |
 | DR-22 | Scan unreadable (500 `drift_scan_unreadable`), retry | None; `07-ops.html?state=error` | `sk-retry-load` `{ target: 'drift-report', missionId }` |
-| DR-23 | Mission not found (404 `mission_not_found`), "Return to Missions" | None; #5 not-found | `sk-open-missions` |
+| DR-23 | Mission not found (404 `mission_not_found`), "Return to Missions" | None; legacy#5 not-found | `sk-open-missions` |
 | DR-24 | Scoped scan: header names the Mission, own findings only, Mission column dropped | None; DR-01 | Foreign finding = not loaded |
-| DR-25 | Long texts: long Mission name, 1000 rows, long lane table, very long command | None; #4/#5 words-only rule | No page overflow; pills ellipsize by the shared rule |
-| DR-26 | Focus order and ring: skip target, header Rescan, list, detail Mission link, Copy; stops tagged | None; #4 rules | Documented order, tagged stops |
+| DR-25 | Long texts: long Mission name, 1000 rows, long lane table, very long command | None; legacy#4/#5 words-only rule | No page overflow; pills ellipsize by the shared rule |
+| DR-26 | Focus order and ring: skip target, header Rescan, list, detail Mission link, Copy; stops tagged | None; legacy#4 rules | Documented order, tagged stops |
 | DR-27 | Collapsed tier, about 1100 px | breakpoint 1100 | List and detail side by side |
 | DR-28 | Narrow tier, about 800 px: list above detail, list border dropped | breakpoint 800 | One column |
 | DR-29 | Mobile tier, 620 px and below: one column, table scrolls sideways, Copy reachable | breakpoint 620 | Via `:state(shell-mobile)` |
-| DR-30 | Nothing selected (null selection) or selected finding not in this scan | None; #5 nothing-selected | "Choose a finding"; no event emitted |
+| DR-30 | Nothing selected (null selection) or selected finding not in this scan | None; legacy#5 nothing-selected | "Choose a finding"; no event emitted |
 | DR-31 | Unknown refusal code or a 400 | None; DR-22 | Generic scan-error words, retry |
 | DR-32 | Finding with `sourceCode` tag (if Q3 is accepted) | None | Quiet mono tag under the title |
 
@@ -252,7 +252,7 @@ prototype has no such state; the row is built from the named analogue and its dr
 | EV-5 | `sk-retry-load` | `{ target: 'drift-report', missionId: string \| null }` | Retry in the error state |
 | EV-6 | `sk-open-missions` | `{}` | "Return to Missions" |
 
-Each event is declared once with `@fires` and typed; `sk-retry-load` extends the union in `src/retry-types.ts` (after #5 and #7 land).
+Each event is declared once with `@fires` and typed; `sk-retry-load` extends the union in `src/retry-types.ts` (after legacy#5 and legacy#7 land).
 State-only interactions (focus, scroll) emit nothing.
 
 ## Requirements *(mandatory)*
@@ -269,7 +269,7 @@ State-only interactions (focus, scroll) emit nothing.
 | FR-006 | Finding row | Summary as title, Mission display (slug in mono, else `missionId`), severity badge whose word comes from `defaults/` (raw value for an unknown severity, neutral tone) | High | Open |
 | FR-007 | Head | Count of findings shown (`findings.length`), a severity roll-up counted per severity value present (words from `defaults/`), and a head badge when any shown finding has a severity whose tone is `danger`; presentation only (Q4 of the issue) | Medium | Open |
 | FR-008 | View states | `status` extends the charter's four with `not-found`; a `ready` status with a null report, or with a report whose `findings` is not an array, renders as loading (never as clean) | High | Open |
-| FR-009 | Agreement with scope | In a scoped scan (`missionId` non-empty) a report containing a finding of another Mission counts as NOT LOADED (the loading look, nothing announced for it), as #5 CORR-004 and #7 FORK-3 (a) | High | Open |
+| FR-009 | Agreement with scope | In a scoped scan (`missionId` non-empty) a report containing a finding of another Mission counts as NOT LOADED (the loading look, nothing announced for it), as legacy#5 CORR-004 and legacy#7 FORK-3 (a) | High | Open |
 | FR-010 | Detail kicker and title | Severity badge and the kind word (from `defaults/` by `kind`, raw value when unknown) as the kicker, `summary` as the `h2` title; `sourceCode` as a quiet mono tag only if Q3 is accepted | High | Open |
 | FR-011 | Explanation | A paragraph from `defaults/` keyed by `kind` and `sourceCode`; none for an unknown pair; it never names a branch, never says "out of date", never claims a repair exists | High | Open |
 | FR-012 | Authority | An "Authoritative side" panel with the word for `authority` from `defaults/` (raw value when unknown); the derived side and file shown in Facts; one layout for every authority (DD-6) | High | Open |
@@ -283,9 +283,9 @@ State-only interactions (focus, scroll) emit nothing.
 | FR-020 | Errors | `status` `error` draws words from `defaults/` keyed by `refusalCode` (`drift_scan_unreadable`; unknown or absent code and the 400 draw the generic words) and a Retry emitting `sk-retry-load` `{ target: 'drift-report', missionId }`; `not-found` draws "Mission not found" and "Return to Missions" emitting `sk-open-missions` | High | Open |
 | FR-021 | Copy result | At press time the screen clears any displayed copy result and records the finding; it accepts as an answer only a CHANGE of `copyResult` observed after the press (a value already present at press time is stale and ignored). `copied` and `manual` are announced and shown only for the finding whose Copy was pressed and are dropped when the selection or the report changes; `manual` selects the command text | Medium | Open |
 | FR-022 | Selection | `selectedFinding` is host-owned; an incoming change is never re-emitted; a null or unmatched key marks nothing and draws the choose-a-finding detail (DR-30). `aria-selected` and the detail follow the property only; the roving focus is internal and re-syncs to the selected option after an update when focus is not inside the list, so a host that ignores `sk-select-finding` leaves selection unchanged | High | Open |
-| FR-023 | Shell wiring | The project layout's Drift item already exists in the shell fixtures (`nav-drift`, icon `drift`), so no nav item is added; the work is a story that renders the screen as content in `shellFrame` (`current` `nav-drift`, `flush`) and the one-line exports in `src/defaults/index.ts` and `src/index.ts` (serialised with #9 and #11, whoever lands second rebases) | Medium | Open |
+| FR-023 | Shell wiring | The project layout's Drift item already exists in the shell fixtures (`nav-drift`, icon `drift`), so no nav item is added; the work is a story that renders the screen as content in `shellFrame` (`current` `nav-drift`, `flush`) and the one-line exports in `src/defaults/index.ts` and `src/index.ts` (serialised with legacy#9 and legacy#11, whoever lands second rebases) | Medium | Open |
 | FR-024 | Responsive tiers | Prototype breakpoints 1100, 800 and 620 px; the shell tier through `ShellTierController` and `:state(shell-mobile)` where a container query cannot separate tiers | High | Open |
-| FR-025 | Keyboard and focus | Every control by Tab, Enter and Space with a visible ring, no trap, documented focus order with tagged stops; the listbox is one tab stop; after an update that loses focus (active element is body or null) focus moves to the list, as #7 PLAN-FRESH4-002 | High | Open |
+| FR-025 | Keyboard and focus | Every control by Tab, Enter and Space with a visible ring, no trap, documented focus order with tagged stops; the listbox is one tab stop; after an update that loses focus (active element is body or null) focus moves to the list, as legacy#7 PLAN-FRESH4-002 | High | Open |
 | FR-026 | Live region | One polite live region announces loading, ready (count and last scan), rescanned (a later `scannedAt` while ready), refused and copy results, keyed on what is actually shown; mismatched or late data announces nothing | High | Open |
 | FR-027 | Data-driven vocabulary | Kind, severity, authority, derived-side, source-code and remedy words, tones, the explanation paragraphs, the command template and the refusal words come from `defaults/` or `labels`, with a raw-value fallback; no literal of these in a component | High | Open |
 | FR-028 | View-model helper | A pure helper in `logic/` turns a finding into a view-model (title, kicker, explanation, authority and file words, command text, lane rows); no DOM, no I/O | High | Open |
@@ -317,7 +317,7 @@ State-only interactions (focus, scroll) emit nothing.
 | ID | Title | Constraint | Category | Priority | Status |
 |----|-------|------------|----------|----------|--------|
 | C-001 | Screen contract | Data in as properties typed from the contract; view state in as a property; intent out as `sk-*` CustomEvents (`bubbles`, `composed`); no I/O (charter) | Technical | High | Open |
-| C-002 | Contract basis | Types generated from the vendored contract at a recorded pin; response schemas closed; provisional parts consumed defensively; the contract is re-vendored once #5881/#5776 are on `main` (a shared, first, separate change) | Technical | High | Open |
+| C-002 | Contract basis | Types generated from the vendored contract at a recorded pin; response schemas closed; provisional parts consumed defensively; the contract is re-vendored once spec-kitty#5881/#5776 are on `main` (a shared, first, separate change) | Technical | High | Open |
 | C-003 | Read-only | No repair, no branch creation, no acknowledging or dismissing; the command is text | Product | High | Open |
 | C-004 | No arithmetic on contract values beyond display counts | Counts are `findings.length` and per-severity tallies for display only | Product | Medium | Open |
 | C-005 | Elements over CSS | As FR-032 and the charter | Technical | High | Open |
@@ -327,7 +327,7 @@ State-only interactions (focus, scroll) emit nothing.
 | C-009 | Terminology | "Mission" everywhere, never "feature"; "status lane" not "code lane" for the table | Product | Medium | Open |
 | C-010 | Shell dependency | The screen renders inside the shell's project layout (`flush`); the shell owns the top bar, sidebar, tiers and the skip link target | Scope | High | Open |
 | C-011 | Review and governance | Pull request into `main`; the operator merges; each work package reviewed by a separate reviewer; the adversarial squad runs after the plan phase only (charter); the operator reviews Storybook after the final work package | Scope | High | Open |
-| C-012 | Stacking and parallel work | Builds on #4 (merged), #5 (merged on `main`) and #7; Projects and Ops have disjoint new files; the shared touches (re-vendor, one-line exports, nav items) serialise | Scope | High | Open |
+| C-012 | Stacking and parallel work | Builds on legacy#4 (merged), legacy#5 (merged on `main`) and legacy#7; Projects and Ops have disjoint new files; the shared touches (re-vendor, one-line exports, nav items) serialise | Scope | High | Open |
 
 ### Key Entities
 
@@ -341,7 +341,7 @@ State-only interactions (focus, scroll) emit nothing.
 ## Visual Drift Register (PROPOSED; confirmed by the operator at CP-1)
 
 Every prototype element against what the screen will show. Each item is PROPOSED drift until confirmed; a difference from the
-prototype that is in neither this register nor the CP-1 record is a REJECT. #4's and #5's confirmed rulings apply as precedents
+prototype that is in neither this register nor the CP-1 record is a REJECT. legacy#4's and legacy#5's confirmed rulings apply as precedents
 (state words, host-neutral error copy, relative time, words-only wrapping, the one shared pill ellipsis rule, flat panels or the
 narrowed library card per the panel ruling, numbered exceptions).
 
@@ -359,12 +359,12 @@ narrowed library card per the panel ruling, numbered exceptions).
 | DD-10 | Explanation prose ("A manual sync or re-materialization is required") | `defaults/` copy by kind and source code that asserts no more than the contract | confirm (Gap 3) |
 | DD-11 | Command `spec-kitty materialize --mission <slug>` | `spec-kitty agent status materialize --mission <slug>` | confirm (B-4) |
 | DD-12 | Suggested resolution on the status finding only | Wherever `remedy` is known; nowhere else | confirm |
-| DD-13 | Clock time "last scan 14:32:07" | Relative text from `now`, ISO fallback, full instant in `title` | confirm (#4 DR-12 precedent) |
+| DD-13 | Clock time "last scan 14:32:07" | Relative text from `now`, ISO fallback, full instant in `title` | confirm (legacy#4 DR-12 precedent) |
 | DD-14 | "Rescan" quiet button, static notice on click | A quiet button emitting `sk-rescan-drift`; busy while `rescanning`; the static notice is not built | confirm (Gap 14) |
 | DD-15 | Selected row marker: danger-coloured left border for every finding | A neutral selection marker token (selection is not severity) | confirm per Q9 |
 | DD-16 | Copy result texts "copied", "manual - the command is selected; copy it with your keyboard.", "failed - clipboard access is unavailable." | `copied` and `manual` texts in `defaults/`; the `failed` text is dropped (the host answers `manual`) | confirm per Q5 |
-| DD-17 | Panels and facts drawn as `.panel` / `.facts` | The library card/facts look as ruled for #5 (narrowed panel exception) | confirm (precedent) |
-| DD-18 | No loading, empty, error, not-found, truncated, rescanning or choose-a-finding states | Built from the Ops and Missions analogues and #5, #7 | confirm (Gap 13) |
+| DD-17 | Panels and facts drawn as `.panel` / `.facts` | The library card/facts look as ruled for legacy#5 (narrowed panel exception) | confirm (precedent) |
+| DD-18 | No loading, empty, error, not-found, truncated, rescanning or choose-a-finding states | Built from the Ops and Missions analogues and legacy#5, legacy#7 | confirm (Gap 13) |
 | DD-19 | `drift-layout` 420 px list track | The same track via exception E-35; collapsed at 800 px | confirm |
 | DD-20 | Mission column in rows on a scoped scan | Dropped when `missionId` is set (the issue's DR-24) | confirm |
 | DD-21 | Skip link "Skip to Drift" | Belongs to the shell; the screen exposes the `#content` target only | confirm (C-010) |
@@ -416,7 +416,7 @@ or acknowledging; history of earlier scans; fields the contract does not carry; 
 
 - The contract is final. is the source until it merges; the screen re-vendors it once and the `contract` gate then checks the pin on `main`.
 - The screens are built against fixtures, not a live service (the read service is spec-kitty#5528).
-- #5 is on `main` at ad94164; #7 (Artifact Viewer) is in flight, so `src/retry-types.ts` is extended by whichever lands second.
+- legacy#5 is on `main` at ad94164; legacy#7 (Artifact Viewer) is in flight, so `src/retry-types.ts` is extended by whichever lands second.
 - The host joins the Missions list: `missions` carries `missionId`, `slug` and `friendlyName`. The screen does not fetch it.
 - The "last scan" is the report's own `scannedAt`; the first report and each rescan are separate calls and the screen keeps no history.
 - Selection is host-owned, like `wpId` on the Work Package screen; the host decides whether to preselect the first finding.

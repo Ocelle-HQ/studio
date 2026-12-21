@@ -140,9 +140,9 @@ Implementation command (orchestrator-run): `spec-kitty agent action implement WP
    `crates/kitty-stub` is added to `members` by WP07, not here, because it does not exist yet.
 2. `crates/kitty-core`:
    - `Cargo.toml` with `name = "kitty-core"` and `[package]` fields inherited through `*.workspace = true`;
-   - `src/lib.rs` holding a crate-level doc comment (purpose: the shared host core, real content in #19) and one documented, tested `pub fn` that returns the crate version from `env!("CARGO_PKG_VERSION")`, so `cargo test` has a real test to run.
+   - `src/lib.rs` holding a crate-level doc comment (purpose: the shared host core, real content in legacy#19) and one documented, tested `pub fn` that returns the crate version from `env!("CARGO_PKG_VERSION")`, so `cargo test` has a real test to run.
    - No external dependencies.
-3. `apps/desktop/src-tauri`: a bin crate named `kitty-desktop`, with a `main.rs` that prints nothing and returns. Add **no Tauri dependency** (R-02: Tauri and its webkit system packages arrive with #20).
+3. `apps/desktop/src-tauri`: a bin crate named `kitty-desktop`, with a `main.rs` that prints nothing and returns. Add **no Tauri dependency** (R-02: Tauri and its webkit system packages arrive with legacy#20).
 4. `apps/dashboard`: a bin crate named `kitty-dashboard`, the same kind of placeholder.
 5. `cargo generate-lockfile`, then commit `Cargo.lock`.
 
