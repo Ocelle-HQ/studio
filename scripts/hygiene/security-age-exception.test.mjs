@@ -1,0 +1,113 @@
+// The hygiene rule `security-age-exception` wired into scripts/check-hygiene.mjs (specs/003-security-age-exceptions,
+// FR-007, FR-017, contracts/cli.md § check-hygiene): a fixture repository, the real script.
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'check-hygiene.mjs');
+const DAY = 24 * 60 * 60 * 1000;
+
+const LOCK = `lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    devDependencies:
+      fixme:
+        specifier: 1.2.5
+        version: 1.2.5
+
+packages:
+
+  fixme@1.2.5:
+    resolution: {integrity: sha512-a}
+
+snapshots:
+
+  fixme@1.2.5: {}
+`;
+
+const WORKSPACE = 'packages:\n  - packages/*\nminimumReleaseAge: 20160\n';
+const PACKAGE = { name: 'fixture', private: true, scripts: { build: 'echo build' } };
+
+// Timestamps relative to the real clock: the script reads the clock itself, once per run.
+function entry(over = {}) {
+  const published = new Date(Date.now() - DAY).toISOString();
+  return {
+    kind: 'advisory', ecosystem: 'npm', package: 'fixme', version: '1.2.5', advisory: 'GHSA-2345-6789-cfgh',
+    reason: 'Fixes a prototype pollution in fixme (fixture).', added: published.slice(0, 10), published,
+    expires: new Date(Date.parse(published) + 14 * DAY).toISOString(),
+    fixes: { introduced: '1.0.0', fixed: '1.2.5' },
+    evidence: {
+      osv_id: 'GHSA-2345-6789-cfgh', aliases: [], modified: '2026-12-17T00:00:00Z', withdrawn: null,
+      affected: [{ package: { ecosystem: 'npm', name: 'fixme' }, ranges: [{ type: 'SEMVER', events: [{ introduced: '1.0.0' }, { fixed: '1.2.5' }] }] }],
+    },
+    ...over,
+  };
+}
+
+function repo({ entries = [], workspace = WORKSPACE, pkg = PACKAGE, exceptions } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), 'hyg-sae-'));
+  const put = (p, c) => { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), c); };
+  execFileSync('git', ['init', '-q'], { cwd: dir, stdio: 'ignore' });
+  put('pnpm-lock.yaml', LOCK);
+  put('pnpm-workspace.yaml', workspace);
+  put('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
+  if (exceptions !== null) put('.github/security-age-exceptions.json', exceptions ?? `${JSON.stringify({ version: 1, entries }, null, 2)}\n`);
+  execFileSync('git', ['add', '-A'], { cwd: dir, stdio: 'ignore' });
+  return dir;
+}
+
+const ruleLines = (dir) => {
+  const r = spawnSync(process.execPath, [SCRIPT, '--root', dir], { encoding: 'utf8', env: { ...process.env, HYGIENE_FORBIDDEN_NAMES: '' } });
+  assert.doesNotMatch(r.stderr, /fail closed/, r.stderr);
+  return r.stdout.split('\n').filter((l) => l.includes('[security-age-exception]'));
+};
+
+test('a defective entry is reported on the exceptions file with its id and code; a valid one and the empty file are not', () => {
+  const ws = `${WORKSPACE}minimumReleaseAgeExclude:\n  - 'fixme@1.2.5'\n`;
+  const bad = repo({ entries: [entry({ advisory: 'GHSA-bad' })], workspace: ws });
+  const good = repo({ entries: [entry()], workspace: ws });
+  const empty = repo();
+  try {
+    const lines = ruleLines(bad);
+    assert.ok(lines.some((l) => l.startsWith('FINDING [security-age-exception] .github/security-age-exceptions.json: npm:fixme@1.2.5: advisory:')), lines.join('\n'));
+    assert.deepEqual(ruleLines(good), []);
+    assert.deepEqual(ruleLines(empty), []);
+  } finally {
+    for (const d of [bad, good, empty]) rmSync(d, { recursive: true, force: true });
+  }
+});
+
+test('a missing exceptions file is malformed (fail closed)', () => {
+  const dir = repo({ exceptions: null });
+  try {
+    assert.ok(ruleLines(dir).some((l) => /\.github\/security-age-exceptions\.json: malformed/.test(l)));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a minimumReleaseAgeExclude that disagrees with the entries is reported on pnpm-workspace.yaml', () => {
+  const dir = repo({ workspace: `${WORKSPACE}minimumReleaseAgeExclude:\n  - 'other@1.0.0'\n` });
+  try {
+    assert.ok(ruleLines(dir).some((l) => l.startsWith('FINDING [security-age-exception] pnpm-workspace.yaml: exclusion')));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const missing = repo({ entries: [entry()] });
+  try {
+    assert.ok(ruleLines(missing).some((l) => l.startsWith('FINDING [security-age-exception] pnpm-workspace.yaml: npm:fixme: exclusion')));
+  } finally { rmSync(missing, { recursive: true, force: true }); }
+});
+
+test('an age override in a package.json script or minimumReleaseAge other than 20160 is reported', () => {
+  const dir = repo({ pkg: { ...PACKAGE, scripts: { build: 'pnpm install --config.minimum-release-age=0' } } });
+  try {
+    assert.ok(ruleLines(dir).some((l) => l.startsWith('FINDING [security-age-exception] package.json: age override')));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  const lowered = repo({ workspace: WORKSPACE.replace('20160', '1440') });
+  try {
+    assert.ok(ruleLines(lowered).some((l) => l.startsWith('FINDING [security-age-exception] pnpm-workspace.yaml: age override')));
+  } finally { rmSync(lowered, { recursive: true, force: true }); }
+});
