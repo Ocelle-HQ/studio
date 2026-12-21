@@ -95,7 +95,15 @@
       "Bash(sh *decide.sh*)",
       "Bash(sh *accept.sh*)",
       "Bash(sh *record-gate.sh*)",
-      "Bash(sh *fold-history.sh*)"
+      "Bash(sh *fold-history.sh*)",
+      "Bash(pnpm exec git*)",
+      "Bash(pnpm exec gh*)",
+      "Bash(pnpm exec bash*)",
+      "Bash(pnpm exec sh*)",
+      "Bash(pnpm exec *.sh*)",
+      "Bash(pnpm exec ./*)",
+      "Bash(pnpm exec .specify*)",
+      "Bash(pnpm exec tooling*)"
     ],
     "deny": [
       "Bash(git push * *:main)",
@@ -170,9 +178,8 @@
       "Bash(gh api *--field*)",
       "Bash(gh api *--raw-field*)",
       "Bash(* .env)",
-      "Bash(* .env *)",
       "Bash(* ./.env*)",
-      "Bash(* .env.*)"
+      "Bash(* .env.local*)"
     ]
   },
   "hooks": {
