@@ -1,0 +1,121 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:9ef4a5b43cf9a5f2dbfc96b5d1ca8ee295796dc7fa1b211633302fb348e0adda",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 2,
+      "title": "docs/ci.md is edited only in Phase 5, so its core-commit and lane-weight text is stale after Phases 3 and 4",
+      "evidence": [
+        "spec.md:209-210 FR-013: \"`docs/ci.md` (\"Contract drift\") and the README re-pin procedure MUST describe the recorded core commit ... and the update's lane-weight comparison and refusal\"",
+        "plan.md:103-104 Phases 3 and 4 touch only README L583-585 and README L641-642; plan.md:105 Phase 5 is the only phase that touches docs/ci.md",
+        "docs/ci.md:294-295 \"`contract:verify-remote` reads the producer's lane weights from core (`open-kitty/spec-kitty` HEAD)\", which Phase 4 makes false; docs/ci.md:264-271 describe the re-pin with `pnpm contract:update --tag <that tag> --sha <its commit>` and no core commit or refusal, which Phase 3 makes incomplete",
+        "plan.md:57 Constitution Check VIII: \"docs-only edits ride along in the phase that changes the behaviour\""
+      ],
+      "claim": "The plan breaks its own rule: the docs/ci.md parts of FR-013 about the core commit, the update comparison and refusal, and verify-remote at the recorded commit are not assigned to the phases that change that behaviour. Between Phase 4 and Phase 5, docs/ci.md says verify-remote reads core HEAD, which is no longer true. If Phase 5 slips or is cut, that stays wrong.",
+      "remedies": [
+        "Add docs/ci.md L264-271 (re-pin procedure: coreSha, --core-sha, --core-from-repo, refusal on a lane-weight mismatch) to Phase 3's Touches and docs/ci.md L294-295 (lane weights at the recorded coreSha, core HEAD difference as information) to Phase 4's Touches, and leave only the exit-5 text in Phase 5."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "The exit-code 'tables' the Phase 5 test parses are prose in two of the three sources, and the line references are wrong",
+      "evidence": [
+        "research.md:81-83 \"parses the exit tables in the drift.mjs header, docs/ci.md (L280-286) and README (L440-443) and asserts each lists 0–5\"",
+        "contracts/drift-exit-codes.md:13-14 \"The same 0–5 table appears in the `drift.mjs` header, `docs/ci.md` (\"Contract drift\") and the README (\"Upstream drift alert\")\"",
+        "scripts/contract/drift.mjs:3-4 is a prose sentence (\"Exit 0 in sync, 1 drift, 2 upstream unreachable ..., 3 any other error, 4 the pinned tree removed or relocated\"); README.md:440-444 is a prose sentence running to L444 (\"Exit codes: 0 in sync, 1 drift ... Exit 1 to 4 turn the run red\")",
+        "docs/ci.md: the only real table runs L278-284 (header `| Exit | Meaning |` at L278, last row `| 4 | Every pinned file is gone. |` at L284), not L280-286"
+      ],
+      "claim": "The contract and research describe a shared table that does not exist, and they pin the test to wrong line numbers. The test that guards FR-008 would need three different parsers, or would match loosely. README L444 \"Exit 1 to 4 turn the run red\" is a second statement of the range that a 'lists 0–5' check on L440-443 would not see. The docs would read as if they agree while they still say 1 to 4.",
+      "remedies": [
+        "In research R6 and contracts/drift-exit-codes.md, state the form of each source (drift.mjs header and README: prose 'N meaning' lists; docs/ci.md: a Markdown table), anchor the test on the section heading instead of line numbers, correct the docs/ci.md range to L278-284 and the README range to L440-444, and have the test also assert that README's 'Exit 1 to N turn the run red' says 5."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "The planned exit-5 annotation text omits two statements the spec requires",
+      "evidence": [
+        "spec.md:99-102 User Story 3 scenario 1: the workflow annotation must say \"that a stable release is newer than the release-candidate pin, that the contract bytes are unchanged, and that the run stays red until the contract is re-pinned to the stable release with `pnpm contract:update` (docs/ci.md, \"Contract drift\")\"",
+        "research.md:79 planned message: \"A stable release (see the job summary) is newer than the release-candidate pin. Re-pin to it with pnpm contract:update --tag <tag> --sha <commit> (docs/ci.md, Contract drift). PR gates are unaffected.\""
+      ],
+      "claim": "The message says neither that the contract bytes are unchanged nor that the run stays red until the re-pin. A maintainer who gets the notification cannot tell this red run from real drift (exit 1), or know that it will repeat every day. That is exactly what the spec's wording is for.",
+      "remedies": [
+        "Change research R6's case arm to, for example: `5) msg=\"A stable release (see the job summary) is newer than the release-candidate pin; the contract bytes are unchanged. The run stays red until the contract is re-pinned to it with pnpm contract:update --tag <tag> --sha <commit> (docs/ci.md, Contract drift). PR gates are unaffected.\" ;;`, and have the Phase 5 workflow test assert both phrases."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 2,
+      "title": "research R1 and R2 contain unfinished drafting, and R1 contradicts plan Phase 1 on how the init and show failures are tested",
+      "evidence": [
+        "research.md:14-19 \"The `show` failure is produced with a fetched tag object whose peeled commit the test removes? No: simpler, inject a `git` runner? Rejected (bigger seam). Decision: ... a ref whose `show` fails is not constructible cheaply ... The reviewer checks by inspection that `show` is inside the block.\"",
+        "plan.md:101 Phase 1 red test: \"failing `init` (bad TMPDIR subdir perms not used; a git binary stub is not needed: use ... an injected failure for `show`)\"; the cell never says how `init` fails, while research.md:18 says \"init via a TMPDIR that is a file\"",
+        "research.md:29-31 \"asserting `remote.mjs` and `node:child_process` are not in check.mjs's graph… except that check.mjs already imports `node:os`/`node:util`; the assertion is limited to ...\""
+      ],
+      "claim": "The decision record reads as live notes: questions answered in place, and a sentence that reverses itself mid-way. The plan says `show` gets an injected failure, but research says no such failure can be built and `show` is checked by inspection. The implementer cannot tell which test to write red. Also, an R2 justification that cites `node:os`/`node:util` does not explain why `node:child_process` is dropped from the assertion.",
+      "remedies": [
+        "Rewrite R1 as one decision: init fails through a TMPDIR that is a file, fetch through an unreachable URL and through a missing ref, rev-parse through a ref that names a tree, and show by inspection only. Make plan.md Phase 1's cell say the same.",
+        "Rewrite R2's guard as one statement of what the import-graph test asserts and why, with no back-tracking."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-005",
+      "severity": 1,
+      "title": "The spec names the C8 token `pin-provenance`; the real token is `pin provenance`",
+      "evidence": [
+        "spec.md:136-137, 142-147 and FR-009 (spec.md:199-201): \"with the `pin-provenance` token\"",
+        "scripts/contract/check.mjs:35 `pinProvenance: 'pin provenance',`; contracts/pin-record.md:3 \"with the `pin provenance` token\""
+      ],
+      "claim": "The spec quotes a token string that the gate never emits, and the contract quotes the right one, so the artifacts disagree. A test or plant written against the spec's text (`expectFailPattern`) would never match.",
+      "remedies": [
+        "In spec.md, replace `pin-provenance` with `pin provenance` (TOKENS.pinProvenance) in User Story 4 and FR-009."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-006",
+      "severity": 1,
+      "title": "SC-001 still says three git steps; research found four",
+      "evidence": [
+        "spec.md:224 SC-001: \"After a forced fetch failure in each of the three git steps\"",
+        "research.md:7-8 \"runs `git init`, `git fetch --depth 1`, `git rev-parse FETCH_HEAD^{commit}` and an eager `git show -s --format=%cI` ... (spec check 3 note SPEC-3-01: four steps, not three)\"; scripts/contract/remote.mjs:143-149 confirms four git calls before return"
+      ],
+      "claim": "Research records the correction but the spec keeps the wrong count and calls each failure a 'fetch failure'. The measurable outcome then does not match what Phase 1 tests.",
+      "remedies": [
+        "Reword SC-001: \"After a forced failure in each of the four git steps (init, fetch, rev-parse, show), zero `contract-remote-*` directories remain\". Note that the show step is verified by inspection, as R1 decides."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-007",
+      "severity": 1,
+      "title": "quickstart promises a verify-remote output line that no artifact specifies",
+      "evidence": [
+        "quickstart.md:12 \"Phase 4: `pnpm contract:verify-remote` (network) prints \"lane weights compared at core <coreSha>\".\"",
+        "research.md:64-67 R5 defines only the problem \"PIN.json has no valid coreSha ...\" and the information line \"core HEAD <sha> differs from the recorded <sha> (information)\"; scripts/contract/verify-remote.mjs:82 today prints \"... lane weights compared\" with no core sha"
+      ],
+      "claim": "The verification guide checks for text that neither the plan nor the research says will be written. Either the quickstart check fails on a correct implementation, or the implementer adds output that nothing specifies.",
+      "remedies": [
+        "Add to research R5 that the summary line becomes \"... lane weights compared at core <coreSha>\", and cover it in the Phase 4 test.",
+        "Change quickstart Phase 4 to check for the existing \"lane weights compared\" line and, when core HEAD has moved, the R5 information line."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-008",
+      "severity": 1,
+      "title": "quickstart cites a docs/ci.md section \"Gate proof\" that does not exist",
+      "evidence": [
+        "quickstart.md:14 \"Gate proof for the contract plants: `docs/ci.md` (\"Gate proof\").\"",
+        "docs/ci.md headings: L7, 39, 79, 107, 148, 164, 205, 216, 232 \"Running the gates locally\", 251, 297; none is \"Gate proof\". Gate proof is described in docs/ci.md L232-249 and README.md L555 \"## Verify the gates are not vacuous\""
+      ],
+      "claim": "The cross-reference points to a section that does not exist, so a reader cannot follow it.",
+      "remedies": [
+        "Point quickstart to docs/ci.md (\"Running the gates locally\") or README (\"Verify the gates are not vacuous\")."
+      ]
+    }
+  ]
+}

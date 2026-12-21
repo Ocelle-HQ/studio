@@ -1,0 +1,97 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:9ef4a5b43cf9a5f2dbfc96b5d1ca8ee295796dc7fa1b211633302fb348e0adda",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 3,
+      "title": "The --from-repo core read uses readCommitFromRepo, which cannot read progress.py from a core checkout",
+      "evidence": [
+        "research.md § R4: \"`--from-repo` path: `--core-from-repo <dir>` and `--core-sha <sha>` both required, read with `readCommitFromRepo(dir, sha)`; never the network.\"",
+        "scripts/contract/remote.mjs:95-96: readCommitFromRepo calls readTreeFromRepo(repoPath, sha) with the default paths = UPSTREAM_PATHS; remote.mjs:88-90 throws `commit ${sha} has no files below ${p}` when contracts/mission-status or contracts/_shared is absent from that commit",
+        "scripts/contract/remote.mjs:97-107: the returned object has commit, committerDate, branchLabel, contractFiles and cleanup, but no file(path) reader; the lane weights are read with core.file('src/specify_cli/status/progress.py') (verify-remote.mjs:77)",
+        "scripts/contract/common.mjs:27-34: the contract moved out of Spec Kitty core (CORE_REPO) to spec-kitty-events, so a core commit is not expected to carry the contract paths, and a test stub core repository holding only progress.py certainly does not"
+      ],
+      "claim": "As designed, every --from-repo re-pin (User Story 2 scenario 6, FR-004) fails closed on the core read with a message about missing contract directories, or, if the core checkout happens to carry them, has no accessor for progress.py. The happy path of scenario 6 cannot be built on the named function; an implementer will either discover this mid-phase or stub it away with deps.readCore so the real path is never exercised.",
+      "remedies": [
+        "In research.md R4 and the plan's Phase 3 row, specify a separate network-free local reader for core (for example readFileAtCommit(dir, sha, PROGRESS_PY) in remote.mjs or lane-weights.mjs: `git cat-file -e <sha>^{commit}` then `git cat-file blob <sha>:<path>`, path-free messages), and require a Phase 3 test that runs the real local reader against a stub core repository containing only src/specify_cli/status/progress.py."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 3,
+      "title": "Placing the core read and comparison before update.mjs L67 reaches the real network in an existing test and leaks the contract fetch directory",
+      "evidence": [
+        "research.md § R4: \"The comparison runs after both reads and before L67\"; scripts/contract/update.mjs:67 is `try {`, whose finally (L83-85) is the only at.cleanup(); the main-ancestry check is at L69, inside that try",
+        "scripts/contract/cli.test.mjs:172-179: 'ancestry: update.mjs refuses to write a main pin for a side-branch sha' runs update.mjs with only { CONTRACT_REMOTE_URL: dir } and asserts /not an ancestor of upstream main/; CONTRACT_CORE_URL is not set, so coreRepoUrl() (remote.mjs:21) is https://github.com/open-kitty/spec-kitty.git",
+        "grep for CONTRACT_CORE_URL in scripts/contract/*.test.mjs: no match; plan.md § Technical Context claims the helpers in cli.test.mjs:26-142 cover CONTRACT_CORE_URL, but no existing helper builds a core stub"
+      ],
+      "claim": "With the core fetch between L64 and L67, (a) the existing ancestry test fetches core HEAD from real GitHub before the ancestry check, breaking FR-012's 'never the real network' and turning the test red or flaky offline (the message becomes a fetch error, not 'not an ancestor'); (b) a core fetch or comparison that throws outside the try never runs at.cleanup(), leaving the contract-remote-* directory of the contract fetch behind: the exact leak #26 and FR-001 remove.",
+      "remedies": [
+        "Move the core read and comparison inside the existing try, after the fetched-commit and ancestry checks (L68-71) and before the first rmSync (L74), with the core handle's own cleanup in a nested finally; state in R4 that existing network-path tests (cli.test.mjs:172) must still fail on ancestry before any core access, and add a Phase 3 test asserting no contract-remote-* directory remains when the core read fails after the contract fetch succeeded."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 2,
+      "title": "Phase 1 red tests: the init case is vacuous and the plan and research disagree on the show step",
+      "evidence": [
+        "research.md § R1: failures to construct include \"init via a TMPDIR that is a file\"; R1 wraps only the four git steps in try, after mkdtempSync (remote.mjs:142)",
+        "Probe: `TMPDIR=<file> node -e \"fs.mkdtempSync(path.join(os.tmpdir(),'contract-remote-'))\"` -> throws ENOTDIR; no directory is created and git init is never reached, so the case passes before and after the fix and the counting rm is never called",
+        "plan.md § Phases, Phase 1: \"an injected failure for `show`\"; research.md § R1: \"a ref whose `show` fails is not constructible cheaply ... The reviewer checks by inspection that `show` is inside the block\"",
+        "Probe (git 2.43.0): a tag pointing at a tree fetches with `git fetch --depth 1 <local repo> refs/tags/treetag` (exit 0) and `git rev-parse FETCH_HEAD^{commit}` then fails (exit 128), so the rev-parse case in R1 is constructible"
+      ],
+      "claim": "One of the four planned failure cases cannot be red (constitution VIII: a red test must be able to fail), and the implementer gets two contradictory instructions for the show step: the plan promises an injected failure that the research rejected. SC-001 also counts 'three git steps' while R1 counts four, so the success criterion does not cover init or show.",
+      "remedies": [
+        "Drop the TMPDIR-is-a-file case (or replace it with a git-init failure that happens after mkdtemp, if one exists), align plan Phase 1 with R1 on how show is covered (either a real seam or explicit inspection), and reword SC-001 to the steps actually tested."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 2,
+      "title": "Drift's error paths after the tag list must keep the stable-release line, but neither R6 nor the Phase 5 tests cover it",
+      "evidence": [
+        "spec.md § User Story 3, scenario 4: for exit 1, 2 (a failed fetch after the tag list), 3 (an error after the tag list) or 4, \"the existing exit code wins over 5 and the summary still carries the stable-release line\"",
+        "scripts/contract/drift.mjs:122-128 (fetch failure) and 144-145 (error after the fetch) build the summary as HEADING plus one error line, without `release`; only summarise (L73-80) prints the stable line",
+        "research.md § R6 only says \"codes 1-4 keep precedence; the summary names the newest of `newerStable`\"; plan.md Phase 5 red tests: \"1-4 win over 5\" (exit codes only)"
+      ],
+      "claim": "The current code drops the stable line on the exit-2 and exit-3 paths, and the plan neither changes those paths nor tests the summary there, so scenario 4 will ship unmet with a green Phase 5.",
+      "remedies": [
+        "Extend R6 to compute newerStable right after releaseTags() and append the stable-release line in both catch blocks (drift.mjs:122-128, 144-145) when it is non-empty; extend the Phase 5 red tests to assert the line in the summary for exits 1, 2, 3 and 4 after the tag list."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 2,
+      "title": "The planned exit-5 workflow message omits what spec scenario 1 requires, and the table test cannot notice",
+      "evidence": [
+        "spec.md § User Story 3, scenario 1: the annotation says \"that a stable release is newer than the release-candidate pin, that the contract bytes are unchanged, and that the run stays red until the contract is re-pinned to the stable release with `pnpm contract:update` (docs/ci.md, \"Contract drift\")\"",
+        "research.md § R6 Workflow: `5) msg=\"A stable release (see the job summary) is newer than the release-candidate pin. Re-pin to it with pnpm contract:update --tag <tag> --sha <commit> (docs/ci.md, Contract drift). PR gates are unaffected.\"` (no 'bytes unchanged', no 'stays red until re-pinned')",
+        "plan.md Phase 5: contract-drift-workflow.test.mjs only asserts the case arms map 1, 2, 4, 5 \"with distinct messages\"",
+        ".github/workflows/contract-drift.yml:1-7 header comment lists only exits 1, 2 and 4 as red; FR-008 requires the table consistent across the workflow, and the plan's table test reads only drift.mjs, docs/ci.md and README"
+      ],
+      "claim": "Implementing R6 verbatim fails acceptance scenario 1; the planned test passes anyway. The workflow's own header comment will also contradict the new exit 5 with no guard.",
+      "remedies": [
+        "Rewrite the R6 message to carry the three required statements, have contract-drift-workflow.test.mjs assert those phrases in the 5) arm, and add the workflow header comment to the files Phase 5 updates."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-006",
+      "severity": 1,
+      "title": "The PRODUCER_LANE_WEIGHTS source comment names a different core commit than the one the re-pin will record",
+      "evidence": [
+        "scripts/contract/check.mjs:41-45: \"Source: spec-kitty src/specify_cli/status/progress.py ... at commit 9f41e48fe0e8b00cd040690598e90c37d82ea4a2. `contract:verify-remote` re-verifies it against the pinned commit.\"",
+        "research.md § R7 / plan.md § Phases: the Phase 3 re-pin records core HEAD at implementation time by default; check.mjs is not listed for a comment change in Phase 3"
+      ],
+      "claim": "After the mission, the repository states two different 'core commit of the lane weights' values (the comment and PIN.json coreSha), the second-source drift this mission exists to remove; the comment's 'pinned commit' sentence also becomes wrong.",
+      "remedies": [
+        "In Phase 3, rewrite the check.mjs comment to point at PIN.json coreSha as the recorded commit (keeping 9f41e48 only as historical origin), or re-pin with --core-sha 9f41e48fe0e8b00cd040690598e90c37d82ea4a2 when its weights match.",
+        "Keep core HEAD as the recorded commit and list the comment update explicitly in the Phase 3 Touches column."
+      ]
+    }
+  ]
+}

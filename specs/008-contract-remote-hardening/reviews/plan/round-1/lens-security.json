@@ -1,0 +1,40 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:9ef4a5b43cf9a5f2dbfc96b5d1ca8ee295796dc7fa1b211633302fb348e0adda",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 3,
+      "title": "coreSha is fetched by sha with no provenance check against Spec Kitty core main, so a recorded core commit need not be upstream at all",
+      "evidence": [
+        "research.md § R4: network path 'core is read with fetchRef(coreSha ?? 'HEAD', { url: coreRepoUrl() }); the recorded sha is core.commit' (no ancestry check on --core-sha)",
+        "research.md § R5: 'otherwise fetchRef(pin.coreSha, { url: coreRepoUrl() })' (verify-remote only checks the shape of coreSha before reading lane weights there)",
+        "spec.md § Assumptions: 'GitHub allows fetching a reachable commit sha, so a pinned core fetch works at depth 1' (the plan relies on reachability but never checks it)",
+        "scripts/contract/update.mjs:69-71 and scripts/contract/verify-remote.mjs:212-221: the contract sha is only trusted after isOnUpstreamMain(sha) or resolveTag(tag) === sha; the plan gives coreSha no equivalent",
+        "probe (git 2.43.0, local file:// upstream): a commit on a deleted branch, referenced by no ref, `git fetch -q --depth 1 file://<up> d84e9065...` succeeds and `git rev-parse FETCH_HEAD` returns it; fetch by sha does not enforce reachability from upstream refs. On GitHub the object store is shared across a repository's fork network, so a sha that exists only in a fork of open-kitty/spec-kitty can also be fetched from the upstream URL"
+      ],
+      "claim": "User Story 2 makes verify-remote's lane-weight comparison 'evidence' at a commit recorded in PIN.json, and PIN.json is changed by pull requests. C8 checks only the shape of coreSha, and neither update (--core-sha) nor verify-remote checks that the commit is on core's main. A pull request can therefore record a coreSha from a fork commit, or an unreferenced commit, whose progress.py matches whatever PRODUCER_LANE_WEIGHTS the same PR sets. verify-remote would then pass against a producer state upstream never had. The existing tooling deliberately closes exactly this gap for the contract sha (ancestry of main, or the tag resolving to the sha); the new field reopens it for the producer side.",
+      "remedies": [
+        "Require coreSha to be an ancestor of core main on the network paths: generalise isOnUpstreamMain(sha, { url }) and call it with coreRepoUrl() in update (both default HEAD and --core-sha, before any write, exit 2 on failure) and in verify-remote (exit 1 with a message naming coreSha as not on core main). Add red tests with a stub core that has a commit off main (unreferenced or on another branch) that update refuses and verify-remote fails. Replace the spec assumption 'GitHub allows fetching a reachable commit sha' with the ancestry requirement as a functional requirement (extend FR-004 and FR-005)."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 2,
+      "title": "CONTRACT_CORE_URL overrides the core repository silently, and update will now write a coreSha read from it into PIN.json",
+      "evidence": [
+        "scripts/contract/remote.mjs:15-16: repoUrl() prints 'NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.' because 'An overridden remote can make a main pin look verified against a repository that is not upstream'",
+        "scripts/contract/remote.mjs:20-21: 'export const coreRepoUrl = () => process.env.CONTRACT_CORE_URL || ...' prints no notice",
+        "research.md § R4: update reads core with 'fetchRef(coreSha ?? 'HEAD', { url: coreRepoUrl() })' and records 'core.commit' in PIN.json; § R5: verify-remote and the new remoteHead also use coreRepoUrl()"
+      ],
+      "claim": "Today CONTRACT_CORE_URL only affects verify-remote's output. After this plan, update writes a committed field, coreSha, derived from whatever repository CONTRACT_CORE_URL names, and verify-remote reports success against it. Neither prints anything. A maintainer environment with the variable left set from a test session (the plan's test strategy sets it in every network test) would pin and 'verify' a core commit that is not upstream, with no signal. That is the same hazard the repository already guards against for CONTRACT_REMOTE_URL.",
+      "remedies": [
+        "Give coreRepoUrl() the same stderr NOTICE as repoUrl() when CONTRACT_CORE_URL is set, and add it to Phase 3's red tests (update and verify-remote with CONTRACT_CORE_URL set emit the notice). List the change in plan.md's remote.mjs line."
+      ]
+    }
+  ]
+}

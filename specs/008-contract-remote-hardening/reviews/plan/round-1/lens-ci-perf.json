@@ -1,0 +1,68 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:9ef4a5b43cf9a5f2dbfc96b5d1ca8ee295796dc7fa1b211633302fb348e0adda",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 3,
+      "title": "Nothing stops the contract gate from fetching the real Spec Kitty core: coreRepoUrl() quietly falls back to github.com, and the existing spawned CLI tests set only CONTRACT_REMOTE_URL",
+      "evidence": [
+        "scripts/contract/remote.mjs:21: `export const coreRepoUrl = () => process.env.CONTRACT_CORE_URL || `https://github.com/${CORE_REPO}.git`;`. Unlike repoUrl() (L12-16), it prints no NOTICE, so a test run that reaches upstream shows nothing in its output.",
+        "scripts/contract/cli.test.mjs:172-180 spawns `update.mjs --sha <sideOnly>` with `{ CONTRACT_REMOTE_URL: dir }` only. cli.test.mjs:182-192 and :194-202 spawn verify-remote.mjs the same way. None of them sets CONTRACT_CORE_URL.",
+        "research.md R4: 'core is read with fetchRef(coreSha ?? 'HEAD', { url: coreRepoUrl() }) ... The comparison runs after both reads and before L67'. update.mjs checks main ancestry at L69 (`!onMain(opts.sha)`) and starts writing at L74, so the plan does not say whether the core read happens before or after the ancestry refusal that cli.test.mjs:172 relies on. research.md R5 likewise does not place the new `fetchRef(pin.coreSha, ...)` / `remoteHead` against the ancestry and tag checks in verify-remote.mjs:53-62.",
+        "spec.md SC-005: 'no new network access in any gate'. plan.md Constraints: 'no test reaches the real network'. No planned test or setting enforces either.",
+        "Probe: `GIT_ALLOW_PROTOCOL=file git ls-remote https://github.com/open-kitty/spec-kitty.git HEAD` gives `fatal: transport 'https' not allowed`, exit 128. Git can refuse network transports without any network access."
+      ],
+      "claim": "If Phase 3 or 4 puts the core read before the existing early refusals, the cli tests above shallow-fetch the real open-kitty/spec-kitty from inside the required contract gate and its proof leg. GitHub runners can reach it, so the gate stays green. It just gets slower and depends on GitHub, which breaks SC-005 without anyone seeing it. A breach of a 'no network' rule should make the gate fail. Today it would make the gate quietly depend on the network.",
+      "remedies": [
+        "Plan: the contract tests block real network transports. The spawn helpers (`run` in cli.test.mjs, `run` in drift.test.mjs) and the in-process update and verify-remote tests set `GIT_ALLOW_PROTOCOL=file`, and CONTRACT_CORE_URL defaults to a non-existent local path unless a test sets a stub. Add a red test in Phase 3: a spawned update.mjs on the network path with no core stub must fail with the transport refusal, not succeed. Also state in R4 and R5 that the core read comes after the ancestry and tag checks (update.mjs:69, verify-remote.mjs:53-62)."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 2,
+      "title": "The new tag plant is anchored on the current tag value, so the re-pin that exit 5 asks for breaks the contract proof leg",
+      "evidence": [
+        "research.md R3 § Plants: '`\"tag\": \"service-v0.1.0-rc.5\"` → `\"tag\": \"v0.1.0-rc.5\"` with expectFailPattern `is not a service-v release tag`'.",
+        "scripts/gate-proof/lib.mjs:168-169: `const at = text.indexOf(edit.find); if (at < 0) throw new Error(`plant anchor not found in ${target}: ... update the plant's find`);`",
+        "plan.md Risks: 'once Phase 5 lands, the scheduled run goes red as soon as `service-v0.1.0` (or any newer stable) exists' and the only fix is re-pinning to it. contracts/spec-kitty/PIN.json:7 holds `\"tag\": \"service-v0.1.0-rc.5\"`.",
+        "The existing pin-provenance plant (gates/plants/contract/plant.json:59) anchors on `\"provenance\": \"tag\"`, which does not depend on the tag value."
+      ],
+      "claim": "The re-pin PR that the new exit-5 alert asks for changes PIN.json's tag. The plant anchor then no longer matches, and the required `Gate: proof (contract)` leg fails with 'plant anchor not found'. Each release re-pin would also need a plant edit that the README re-pin procedure does not mention.",
+      "remedies": [
+        "Anchor the plant on the prefix only: find `\"tag\": \"service-v` and replace it with `\"tag\": \"v`. This survives every release re-pin and still yields a tag outside the release pattern. Update research.md R3 and quickstart Phase 2 to match."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 2,
+      "title": "The workflow-mapping test only reads the case arms as text. It never runs the step, so nothing shows that exit 5 makes the job fail with its annotation",
+      "evidence": [
+        "research.md R6 § Table test: '`contract-drift-workflow.test.mjs` reads the workflow as text and asserts the case arms for 1, 2, 4, 5'. plan.md Phase 5 says the same.",
+        "spec.md User Story 3 Independent Test: 'run drift and the workflow's exit-code mapping'. SC-003: '... exit 5 and fail red with the exit-5 `::error` annotation'.",
+        "Probe: I extracted the `run: |` block of .github/workflows/contract-drift.yml and ran it with bash, with a stub `node` on PATH that exits 5. It printed `::error title=Contract drift (exit 5)::The drift check itself failed (exit 5) before a comparison; see the log.` and exited 5. The probe ran offline in milliseconds and needed no install."
+      ],
+      "claim": "A text match shows that an arm exists. It does not show what the step does: the job's exit status, the annotation title and the summary line. A misplaced `exit`, a quoting slip or a `set -e` change would still pass the text test. The step can be executed cheaply, as the probe shows, so the planned text-only check is the weaker signal for the one behaviour that decides whether the alert is red.",
+      "remedies": [
+        "Phase 5's workflow test should extract the step's `run` block and execute it with bash, with a stub `node` exiting 0 to 5 and GITHUB_STEP_SUMMARY in a private file. Assert the step's exit code equals the stub's code, that 1 to 5 print `::error title=Contract drift (exit N)::` with that arm's own message (5 is not the generic `*)` text), that 0 prints nothing, and that the summary file gets the message. Keep the text parsing for the 0 to 5 table equality across drift.mjs, docs/ci.md and README."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-004",
+      "severity": 1,
+      "title": "The plan does not update the drift workflow's header comment, which lists the red exits as 1, 2 and 4",
+      "evidence": [
+        ".github/workflows/contract-drift.yml:5-7: 'Drift (exit 1), an unreachable upstream (exit 2) or the whole pinned tree removed or relocated upstream (exit 4) fails the job red, so GitHub notifies.'",
+        "plan.md § Source Code: '.github/workflows/contract-drift.yml   # case 5)'. research.md R6 adds only the case arm, and the Phase 5 table test checks the drift.mjs header, docs/ci.md and README but not this comment."
+      ],
+      "claim": "After Phase 5 the workflow's own description of when it goes red is wrong: exit 5 also fails the job red, every day until the re-pin. Someone reading the workflow to triage a red scheduled run gets the old list. FR-008 asks for the exit table to stay consistent in the workflow.",
+      "remedies": [
+        "Add the header comment to Phase 5's Touches: name exit 5 (a stable release newer than the rc pin; red until re-pinned) next to 1, 2 and 4."
+      ]
+    }
+  ]
+}
