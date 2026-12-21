@@ -10,10 +10,10 @@ gate (`pnpm hygiene && pnpm test:scripts && pnpm test:terminology`, `ci.yml` job
 (`gates/plants/hygiene/plant.json`).
 
 **Organization**: the three phases of plan.md, in plan order; each phase is one implement → review unit. One
-prerequisite task (T001, not a review phase, run by the lane orchestrator) comes first: merging main once op 014 is on
-it, so the story tooling runs this feature's tests. There is no other setup, foundational or polish phase: the hygiene
-gate, its tests and its plants already exist, and the cross-cutting checks (gates, hygiene, quickstart) are tasks
-inside each phase.
+prerequisite task (T001, not a review phase, run by the lane orchestrator) comes first: merging main once mission 014
+is on it, so the story tooling runs this feature's tests. There is no other setup, foundational or polish phase: the
+hygiene gate, its tests and its plants already exist, and the cross-cutting checks (gates, hygiene, quickstart) are
+tasks inside each phase.
 
 ## Format: `[ID] [P?] [Story] Description`. Each task gives its prerequisites and the exact paths it touches.
 
@@ -42,14 +42,14 @@ main.
   tracked `*.test.mjs` (`git ls-files -- '*.test.mjs'`, any depth, so `scripts/hygiene/*.test.mjs` is covered) plus
   cargo, in a fresh detached worktree prepared by `setup_command`. A SKIPPED file never counts as red; a test file
   that fails with `ERR_MODULE_NOT_FOUND` or `SyntaxError` makes the run unusable (exit 2), not red.
-  Before op 014 (checked on this branch with no `node_modules`): `setup_command` only fetches cargo, so
+  Before mission 014 (checked on this branch with no `node_modules`): `setup_command` only fetches cargo, so
   `hygiene.test.mjs` (static `yaml` import) is SKIPPED, and `cargo-pins.test.mjs` and `rust-toolchain.test.mjs` fail on
   an unchanged base because their spawned `check-hygiene.mjs` misses `yaml` (studio#63), so `red.sh` reports
-  `"red": true` at every commit and every `tdd-check.json` is `fail`. That is why this feature depends on op 014
-  (triage 014, `claude/tooling-story-test-suites`; plan.md Constitution Check row VIII, Risks "Story tooling
-  dependency"): it installs the Node dependencies offline from the shared pnpm store in the worktree setup, makes the
-  two studio#63 tests pass there, and treats a missing package in a spawned child as SKIPPED or unusable. T001 merges
-  it in before Phase 1. From then on:
+  `"red": true` at every commit and every `tdd-check.json` is `fail`. That is why this feature depends on mission 014
+  (triage 014, branch `claude/tooling-story-test-suites`, studio#63; plan.md Constitution Check row VIII, Risks "Story
+  tooling dependency"): it installs the Node dependencies offline from the shared pnpm store in the worktree setup,
+  makes the two studio#63 tests pass there, and treats a missing package in a spawned child as SKIPPED or unusable. T001
+  merges it in before Phase 1. From then on:
   (1) `red.sh` and the `red-commits` it records are the red evidence, and `tdd-check.sh` judges each phase. Red is
   judged from `red.sh` (`"tests_only": true`, `"red": true`, `"recorded": true`), with `red-phase.log` read file by
   file as support: each of the phase's own red test files appears as run (not SKIPPED) and fails on the missing
@@ -73,28 +73,30 @@ main.
   templates are written `[studio#N](https://github.com/Ocelle-HQ/studio/issues/N)`; no bare `#N` there (research R5,
   contracts/community-files.md review checklist).
 
-## Prerequisite: story tooling (op 014) and merge of main
+## Prerequisite: story tooling (mission 014) and merge of main
 
 Not a review phase. Implementation does not start until this task is done (plan.md row VIII, Risks).
 
 - [ ] T001 Run by the lane orchestrator itself, outside any delegated step; no implementer agent ever merges
   (operator decision (a) on analysis E1, 2026-12-21; plan.md row VIII and Risks "Merge of main before Phase 1"). This
   merge is the operator's recorded exception to the `ocelle-run` rule "never merge `main` during a run". Only after
-  op 014 (triage 014, `claude/tooling-story-test-suites`, studio#63) is on main, and before `base.sh 1` (T002), merge
-  it in with `git merge --signoff origin/main` (never a rebase), editing no artifact of this feature beyond resolving
-  the merge (keep main's code and this branch's `specs/010-*/` records). Then run the merged
+  mission 014 (triage 014, branch `claude/tooling-story-test-suites`, studio#63) is on main, and before `base.sh 1`
+  (T002), merge it in with `git merge --signoff origin/main` (never a rebase), editing no artifact of this feature
+  beyond resolving the merge (keep main's code and this branch's `specs/010-*/` records). Then run the merged
   `tooling/speckit/bin/story-test.sh` the way `red.sh` and `tdd-check.sh` run it (a fresh detached worktree prepared
   by `setup_command`, `.specify/extensions/story/scripts/common.sh` `story_run_tests_at`) at the merge commit, and
   check that its output shows `scripts/hygiene/hygiene.test.mjs` run (not SKIPPED) and that the unchanged merged base
-  passes (exit 0; a studio#62 cargo flake is rerun and noted, never counted as a pass). If op 014 is not on main, or
-  `hygiene.test.mjs` is still SKIPPED, or the unchanged base does not pass, stop and ask the operator; do not start
+  passes (exit 0; a studio#62 cargo flake is rerun and noted, never counted as a pass). If mission 014 is not on main,
+  or `hygiene.test.mjs` is still SKIPPED, or the unchanged base does not pass, stop and ask the operator; do not start
   T002. Fold base from then on: every phase fold starts at or after
   `specs/010-community-files-and-licence-check/reviews/phase-1/base.sha`, and the landing fold (`/ocelle-land` step 7)
   starts at that `base.sha` (or a later remap commit of a phase fold), never at the PR base, because
-  `tooling/speckit/bin/fold-history.sh` refuses a range that holds a merge commit. The `story-test.sh` output is
-  recorded later in `specs/010-community-files-and-licence-check/reviews/phase-1/evidence.md` (T006), and this task
-  is ticked in the phase-1 commit (T013).
-  Prerequisites: none (op 014 landed on main).
+  `tooling/speckit/bin/fold-history.sh` refuses a range that holds a merge commit. `/ocelle-land` does not read
+  plan.md or tasks.md, so the lane orchestrator also writes that landing-fold base (phase 1's `base.sha`, or a later
+  remap commit of a phase fold, named by its commit) in the PR body and in the run summary (`summary.sh --commit`). The
+  `story-test.sh` output is recorded later in `specs/010-community-files-and-licence-check/reviews/phase-1/evidence.md`
+  (T006), and this task is ticked in the phase-1 commit (T013).
+  Prerequisites: none (mission 014 landed on main).
   Modifies: no file by hand (merge commit of main only).
 
 ## Phase 1: Licence rule
@@ -421,7 +423,7 @@ script a gate script (fails today: `check-hygiene.mjs:209` reads every `.github/
   triage record, change class, test-first evidence, gates run, sign-off) and one claiming code-owner review. Build
   the variants as in-memory objects passed to `templateProblems`, so they need no npm package; load the module so
   that its absence is an assertion failure (red evidence note (3)). The real-files case stays in this file (plan.md
-  Phases, phase 3 row) and parses the forms with `yaml`, which resolves in the story worktree once op 014 is merged
+  Phases, phase 3 row) and parses the forms with `yaml`, which resolves in the story worktree once mission 014 is merged
   in (T001); T029 checks that `red.sh` runs the file.
   Prerequisites: T026.
   Adds: `scripts/hygiene/community-templates.test.mjs`.
@@ -496,9 +498,11 @@ script a gate script (fails today: `check-hygiene.mjs:209` reads every `.github/
 
 ## Dependencies
 
-- **Before Phase 1**: op 014 on main, then T001 (the lane orchestrator merges main; plan.md row VIII). T001 comes
-  before `base.sh 1` (T002), so phase 1's base already holds main and op 014, and every fold starts at or after
-  `reviews/phase-1/base.sha`.
+- **Before Phase 1**: mission 014 on main, then T001 (the lane orchestrator merges main; plan.md row VIII). T001 comes
+  before `base.sh 1` (T002), so phase 1's base already holds main and mission 014, and every fold starts at or after
+  `reviews/phase-1/base.sha`. The landing fold starts at `reviews/phase-1/base.sha` (or a later remap commit), never
+  at the PR base; that base, named by its commit, is also recorded in the PR body and the run summary
+  (`summary.sh --commit`), since `/ocelle-land` does not read plan.md or tasks.md.
 - **Phase order**: 1 → 2 → 3 (`base.sh N` refuses a phase while the previous one is incomplete). Phase 2's e-mail
   plant follows phase 1's licence plant in `plant.json`, and both phases edit `README.md`, `docs/hygiene.md` and
   `hygiene.test.mjs`; phase 3's forms are inside phase 2's e-mail scope, and phases 1 and 3 both edit
@@ -508,11 +512,13 @@ script a gate script (fails today: `check-hygiene.mjs:209` reads every `.github/
 - **Story mapping**: US1 → Phase 1; US2 and US3 → Phase 2; US4 → Phase 3. No story depends on another story's
   behaviour.
 - **Before landing**: triage 011 on main and main merged here again, so the hygiene gate is green with no allowed
-  exception (plan Constitution Check VII, Risks).
+  exception (plan Constitution Check VII, Risks). That second merge of main, after triage 011 lands and before this
+  branch lands, is `/ocelle-land` step 7's own `git merge --signoff origin/main`, which comes after the landing fold;
+  it needs no exception, and no lane or implementer merges main a second time during the run.
 
 | Phase | Tasks | Stories | Requirements | Test-first |
 |---|---|---|---|---|
-| Prerequisite (op 014, merge of main) | T001 (1) | none | none | not a review phase |
+| Prerequisite (mission 014, merge of main) | T001 (1) | none | none | not a review phase |
 | 1. Licence rule | T002–T013 (12) | US1 | FR-001, FR-002, FR-003 | red: `licence.test.mjs`, `hygiene.test.mjs` |
 | 2. Security, conduct, contributing, README | T014–T024 (11) | US2, US3 | FR-004, FR-005, FR-006, FR-008, FR-009, FR-010 | red: `public-repo.test.mjs`, `hygiene.test.mjs` |
 | 3. Issue and PR templates | T025–T038 (14) | US4 | FR-007, FR-011 | red: `community-templates.test.mjs`, `hygiene.test.mjs` |
@@ -535,7 +541,7 @@ Phase 3 impl: T030 bug.yml  |  T031 feature.yml  |  T032 epic.yml  |  T033 confi
 
 ## Implementation strategy
 
-0. **Prerequisite**: op 014 on main, and T001 (the lane orchestrator merges main and checks `story-test.sh`).
+0. **Prerequisite**: mission 014 on main, and T001 (the lane orchestrator merges main and checks `story-test.sh`).
 1. **MVP**: Phase 1 (US1). It is the only code acceptance criterion of studio#3 and an active-gate change with its
    plant; it also makes every hygiene test file run in CI.
 2. Then Phase 2 (US2, US3: the community files and their e-mail check) and Phase 3 (US4: the templates and their
