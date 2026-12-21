@@ -9,7 +9,7 @@
   },
   "scripts": {
     "typecheck": "pnpm -r typecheck",
-    "lint": "eslint . --max-warnings 0",
+    "lint": "eslint . --max-warnings 0 --concurrency=auto",
     "lint:styles": "stylelint \"packages/*/src/**/*.{css,ts,mts,cts,tsx,js,mjs,cjs,jsx,svelte}\"",
     "lint:no-io": "eslint -c eslint.no-io.config.mjs packages/*/src",
     "test:no-io": "vitest run --config gates/vitest.config.ts gates/no-io.selftest.ts gates/markdown-lint.selftest.ts",
