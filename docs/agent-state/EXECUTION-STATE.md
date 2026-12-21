@@ -432,3 +432,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 014 plan approved by operator; recorded scope-amendment-1..5 (5665d2f..2c3b9df) + plan 02e63a9. Tasks + analysis next.
 - 2026-12-21: 005 draft PR #95 (fac8e83). W1-B order corrected: 004 -> 005 -> 006 (006 paths need studio-core). 004 phase 1 implemented (red b686a99, fix d63b663), review running.
 - 2026-12-21: #93 (011) final head 0080923 (retro entries), CI 24/24; marked ready at operator's request. Operator merges. After merge: restart #66, #67, 003 landing.
+- 2026-12-21: 004 phase 1 accepted by operator at round 1 (32347a2; R1-01 = 011 dependency). #52 plan re-approved (d6efde2) + tasks approved (35e4396). #93 marked ready, awaiting operator merge.
