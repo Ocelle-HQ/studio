@@ -1,33 +1,34 @@
 ---
-analyzed_at: 2026-12-21T17:20:54Z
-input_digest: sha256:141b1b346b9555d8f9fa8bff14cefcdae6c467707fbb07fa2e9dd57cb519b785
+analyzed_at: 2026-12-21T17:24:11Z
+input_digest: sha256:49e07a04a5e2d277c1baf27cea4030ddb42726e45a8ab230b38ba5cb02ed93c6
 critical: 0
-high: 5
-medium: 2
-low: 4
+high: 1
+medium: 3
+low: 2
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature: `specs/012-port-architect-andy`. Artifacts analysed: spec.md, plan.md, tasks.md, data-model.md,
-contracts/cli.md, contracts/architecture-receipt.schema.json, research.md, quickstart.md, against
-`.specify/memory/constitution.md` 1.0.0. No `before_analyze` or `after_analyze` hooks are registered in
-`.specify/extensions.yml`.
+Feature: `specs/012-port-architect-andy`. Artifacts analysed: spec.md, plan.md, tasks.md (after f114f08, which
+resolved the earlier findings C1 to C10), data-model.md, contracts/cli.md, contracts/architecture-receipt.schema.json,
+research.md, quickstart.md, against `.specify/memory/constitution.md` 1.0.0. No `before_analyze` or `after_analyze`
+hooks are registered in `.specify/extensions.yml`.
+
+The earlier findings are resolved in tasks.md: the re-render steps in T018 and T033 (old C1), the legacy handling in
+T011 and T006 (C2), the data-model field citations in T012, T013, T016, T026 and T029 (C3 to C5), the missing key
+for features without Andy in T012 (C6), the 2 s timing assertion in T033 (C7), the later-round cost in T006 (C8), the
+probe record in `classes.json` (C9), and the "post-task" = `execution` note (C10). Some of those edits cause the
+findings below.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| C1 | Inconsistency | HIGH | tasks.md:109-110,125 (T012, T013, T016), tasks.md:170-178 (T026-T029), tasks.md:127 (T018), tasks.md:186 (T033), tasks.md:231 (T040); spec.md:369 (SC-004); docs/development-workflow.md:121-124; tooling/speckit/test/sync-check.test.mjs:37 | Phases 2 and 3 edit canonical extension sources (`tooling/speckit/extensions/squad/scripts/round.sh`, `evidence.mjs`, `commands/speckit.squad.lens.md`, story `verdict.sh`, `summary.sh`, `units.sh`, `speckit.story.review.md`, `speckit.story.fix.md`), but the installed copies are re-rendered only in Phase 4 (T040). `sync-check.mjs` compares them byte for byte, so it fails on every Phase 2 and 3 commit, contradicting SC-004 ("passes on every commit of the feature") and the documented rule "edit the canonical source, run install.sh, and commit both". `sync-check.test.mjs` runs the live sync check on the committed repository and is part of `test:scripts`, so T018 and T033 ("run `npm run test:scripts`" green) cannot pass as ordered. | Add a re-render step (install.sh or the renderer's exact transformation, then `sync-check.mjs` exit 0) to Phase 2 before T018 and to Phase 3 before T033, covering the extensions each phase edits; keep T040 for the workflows and skills of Phase 4. |
-| C2 | Coverage | HIGH | spec.md:367-368 (SC-003), spec.md:95-97 (US2 AC3); plan.md:97-107 (D1 review-plan); tasks.md:88-90 (T006), tasks.md:108 (T011); tooling/speckit/bin/review-plan.mjs:211 | SC-003 requires the review plan, step list and minimum agent calls to stay identical for op classes **and earlier work without Andy**. T011 changes `review-plan.mjs` by class only, and `review-plan.mjs current` (which `/ocelle-run` rule 2 reads) emits `agents_min_one_phase` from the class alone, so a feature in `architecture_legacy` (012 itself, from Phase 2) reports 14 instead of today's 10. No task makes `current` honour `architecture_legacy`, and T006 tests only op classes. | Either make `review-plan.mjs current` (and `lenses R`) apply `architectureApplies` and add a legacy-feature snapshot case to T006, or narrow SC-003 to op classes and state that legacy features see Andy's steps in the plan but `architecture-check.sh required` reports them not applicable. |
-| C3 | Coverage | HIGH | data-model.md:74-84 (`Squad round input.architecture_review`); tasks.md:109 (T012), tasks.md:110 (T013); tasks.md:91 (T007, test) | The constrained field `Squad round input.architecture_review` (boolean; present and `true` with `architecture` listed for an Andy feature; absent or `false` otherwise; missing refused) is cited from data-model.md only by the test task T007. The implementing tasks T012 (`round.sh` writes it) and T013 (`squadStatus` judges it) cite plan D1/D4 only. | Add the explicit citation `data-model.md Squad round input.architecture_review` to T012 and T013. |
-| C4 | Coverage | HIGH | data-model.md:68-72 (`Architecture lens`, field `reviewer`); tasks.md:110 (T013), tasks.md:125 (T016); tasks.md:91 (T007, test) | The constrained field `Architecture lens.reviewer` (must be `architect-andy`; finding ids `PLAN-ARCHITECTURE-R-NNN`) has no explicit data-model.md citation in an implementing task. T013 and T016 state the value but cite no data-model field; T007 (a test) cites the entity `Architecture lens` generically, which does not count. | Cite `data-model.md Architecture lens.reviewer` in T013 and T016. |
-| C5 | Coverage | HIGH | data-model.md:86-92 (`Phase review round.architecture_receipt`, `Phase review round.architecture_digest`); tasks.md:170-173 (T026), tasks.md:176-178 (T029); tasks.md:147 (T020, test) | Both constrained fields are cited only by the test task T020. The implementing tasks T026 (`verdict.sh` checks them) and T029 (`speckit.story.review.md` writes them) cite plan D6/D9 only. | Cite `data-model.md Phase review round.architecture_receipt` and `Phase review round.architecture_digest` in T026 and T029. |
-| C6 | Inconsistency | MEDIUM | spec.md:95-97 (US2 AC3); plan.md:108-112 (D1 squad rounds); data-model.md:81-83; tasks.md:109 (T012) | US2 AC3 says nothing about a legacy mission's rounds changes compared with today, yet T012 writes `"architecture_review": false` into every new `input.json` of a feature without Andy, a new key in those rounds. The data model already accepts an absent key for a feature without Andy. | Have `round.sh` write the key only when the feature has Andy, or reword US2 AC3 to allow the `false` key; add the chosen behaviour to T007. |
-| C7 | Coverage | MEDIUM | plan.md:45 (Performance Goals) | "Each status check finishes in under 2 s on this repository" has no task or test, so it cannot be verified. | Add a timing assertion or a recorded measurement to T005/T033, or drop the goal from the plan. |
-| C8 | Coverage | LOW | plan.md:444-445; tasks.md:90 (T006) | The plan says `review-plan.test.mjs` pins every number of "Andy's calls per class", including each later squad round costing 3 instead of 2, but T006 lists only the one-phase, extra-phase and fix-round counts. | Add `agents_per_later_squad_round: 3` for mission classes (and 2 for op classes, unchanged) to T006. |
-| C9 | Underspecification | LOW | tasks.md:107 (T010); tooling/speckit/bin/fold-history.sh:12-13 | T010 records the legacy-list probe's command and result only in a commit message. The phase fold keeps one message per group (the first feat/fix message, other commits by subject only), so the probe result can be lost at the `/ocelle-run` step 4 fold. | Record the probe in a committed file the fold keeps (for example the phase review input or a note under `reviews/phase-2/`), or state that the probe commit's body must survive the fold. |
-| C10 | Inconsistency | LOW | spec.md:146-165, spec.md:262-264 ("post-task"); data-model.md:17, contracts/cli.md:11-12, tasks.md:64 (`execution`) | Terminology drift: the spec calls the stage "post-task"; data model, CLI and tasks call it `execution` (kept from 161). The mapping is only implicit in plan D5. | Add one sentence to data-model.md or the procedure (T015): "stage `execution` is the spec's post-task review". |
-| C11 | Coverage | LOW | tasks.md:58 (T003), tasks.md:169 (T025), tasks.md:103 (T010) | Implementing tasks cite whole entities with wildcards (`Architecture receipt.*`, `Topic assessment.*`, `Finding.*`, `Operator architecture decision.*`, `Class configuration.*`). Counted here as citing every field of that entity, since each names the entity's field table explicitly, but they do not tie individual constraints to code. | Optional: name the constrained fields (for example `Finding.route`, `Finding.severity`) in T003 as T001 already does. |
+| F1 | Inconsistency | HIGH | tasks.md:100 (T007), tasks.md:112 (T012); data-model.md:81-82 (`Squad round input.architecture_review`) | T007's accept case says a listed legacy feature "gets key `false` and no lens" from `round.sh` in round 2. T012 now says a feature without Andy gets "no key and no `architecture` lens, so its rounds are byte-identical to today's". A test written to T007 fails against an implementation written to T012, so T018 ("make T006 to T008 green") cannot pass unless one of them is ignored. The data model accepts both (absent or `false`), so the conflict lies only between the two tasks. | Change T007's last sentence to "A listed one gets no `architecture_review` key and no lens (input.json byte-identical to today's shape)". Keep the refusal case "a listed legacy feature whose latest round lists `architecture`", and add one accepting `"architecture_review": false` on a listed feature (the data model allows it). |
+| F2 | Inconsistency | MEDIUM | plan.md:108-110 (D1 "Squad rounds"); tasks.md:93 (T006), tasks.md:111 (T011), tasks.md:112 (T012) | The approved plan says "`review-plan.mjs lenses R` stays class-only (round.sh:15)" and that `round.sh` writes `"architecture_review": <architectureApplies>` (so `false` for a legacy feature). The tasks now make `lenses R` and `current` resolve the feature against `architecture_legacy` (T011, tested in T006), and T012 writes no key for a feature without Andy. The tasks meet the spec (SC-003, US2 scenario 3) better than the plan text, but a phase reviewer reading plan D1 will find the code departing from it. | Amend plan D1's "Squad rounds" bullet (and the `review-plan.mjs` bullet) to match T011 and T012, or add a note in tasks.md that T011 and T012 supersede those two sentences of D1 by resolving analysis finding C2/C6. |
+| F3 | Underspecification | MEDIUM | tasks.md:110 (T010); data-model.md:101 (`Class configuration.architecture_legacy`); plan.md:92-93 (fail-closed entries); tasks.md:43 (T001 applicability) | T010 records the probe in "the list's `$comment`", but `architecture_legacy` is a JSON array of `specs/NNN-x` entries (data-model.md), and arrays have no keys. Read literally, the comment becomes a list element. `architectureApplies` then fails closed on a malformed entry (exit 2, tested by T001), which stops every gate. Whether the comment belongs in a sibling key, the top-level `$comment`, or a changed shape is not stated. | State where the probe record goes, for example a sibling key `architecture_legacy_probe` or a sentence appended to the top-level `$comment`, and leave `architecture_legacy` a plain array, as the data model and T001 assume. |
+| F4 | Underspecification | MEDIUM | tasks.md:111 (T011); tasks.md:68 (T003 `architectureApplies`); plan.md:88-93 | T011 makes `review-plan.mjs current` and `lenses R` resolve the legacy list but does not say they apply the fail-closed rules of `architectureApplies` (malformed or duplicate entry, unknown class: error, never "no Andy"). If `review-plan.mjs` checks the list its own way, `current` can report a plan without Andy while the gates (through `architectureApplies`) require him, or the reverse. T006 tests only a well-formed list. | Have T011 decide applicability through the same function as the gates (`architectureApplies`, or one shared helper both import) and add a T006 case: a malformed `architecture_legacy` makes `current` and `lenses R` exit non-zero. |
+| F5 | Constitution Alignment | LOW | tasks.md:189 (T033); plan.md:45; constitution VIII | The 2 s timing assertion is written in the green task T033, not in the Phase 3 red commit, and it times `architecture-check.sh` status modes that Phase 1 already built. That is not a new behaviour, so VIII is not broken, but the assertion never has a red state. It also times the fixture repository, while plan.md:45 says "on this repository", and a wall-clock bound in `test:scripts` can be flaky on a slow runner. | Move the assertion to T001/T005 (Phase 1, where the modes are built) or into T020's red set. Alternatively, record a measurement on this repository instead of asserting a bound in the suite. |
+| F6 | Underspecification | LOW | tasks.md:130 (T018), tasks.md:189 (T033); spec.md:369 (SC-004); tooling/speckit/bin/fold-history.sh:9-12 | T018 and T033 re-render the installed copies after the source edits of T012/T013/T016 and T026 to T029 and say to "commit source and copies together". The tasks do not say that those source edits stay uncommitted until then, so an implementer who commits each task separately leaves commits on which `sync-check.mjs` fails (SC-004 "every commit"). The phase fold, which folds the green commits forward into one, would usually hide them. | Add to T012, T013, T016, T026, T027, T028 and T029 (or to the phase intro): "commit together with the re-rendered copy in T018/T033", or re-render in each of those tasks. |
 
 **Coverage Summary Table:**
 
@@ -42,22 +43,22 @@ contracts/cli.md, contracts/architecture-receipt.schema.json, research.md, quick
 | FR-007 receipt-refusals | Yes | T001, T003 | |
 | FR-008 clean-receipt-and-decisions | Yes | T001, T003, T019, T025 | |
 | FR-009 numbering-and-folds | Yes | T001, T003, T023, T031 | |
-| FR-010 activation-by-class | Yes | T001, T003, T010, T012, T013 | legacy part of SC-003 not covered (C2) |
-| FR-011 review-plan-steps-and-costs | Yes | T006, T011 | later squad round cost not pinned (C8) |
+| FR-010 activation-by-class | Yes | T001, T003, T010, T011, T012, T013 | legacy-list record (F3), shared fail-closed rule (F4) |
+| FR-011 review-plan-steps-and-costs | Yes | T006, T011 | |
 | FR-012 studio-architecture | Yes | T015, T014 | |
-| FR-013 plan-lens | Yes | T007, T013, T016 | |
+| FR-013 plan-lens | Yes | T007, T012, T013, T016 | T007 vs T012 (F1) |
 | FR-014 tasks-gate | Yes | T019, T025 | |
 | FR-015 phase-gate | Yes | T020, T026, T027, T028, T029 | |
 | FR-016 landing-gate | Yes | T001, T021, T036 | |
 | FR-017 orchestration | Yes | T034, T035, T036, T037 | |
 | FR-018 op-re-triage | Yes | T034, T038 | |
-| FR-019 installed-copies-in-sync | Yes | T017, T040, T041 | ordering defect (C1) |
+| FR-019 installed-copies-in-sync | Yes | T017, T018, T033, T040, T041 | intermediate commits (F6) |
 | FR-020 tests-in-suite | Yes | T005, T018, T033 | |
 | FR-021 no-out-of-scope-changes | Yes | T041 | diff check |
 | SC-001 refusal-tests | Yes | T001 | |
 | SC-002 gates-refuse | Yes | T007, T019, T020, T021 | |
-| SC-003 unchanged-for-ops-and-legacy | Yes | T006, T011 | op classes only (C2) |
-| SC-004 sync-and-hygiene | Yes | T040, T041 | fails on Phase 2-3 commits (C1) |
+| SC-003 unchanged-for-ops-and-legacy | Yes | T006, T011, T012 | |
+| SC-004 sync-and-hygiene | Yes | T018, T033, T040, T041 | F6 |
 | SC-005 procedure-readable | Yes | T015 | |
 | SC-006 provenance-headers | Yes | T001, T003, T004, T014, T015 | |
 
@@ -65,25 +66,26 @@ contracts/cli.md, contracts/architecture-receipt.schema.json, research.md, quick
 
 | Field (`Entity.field`) | Canonical Location | Implementing Task IDs | Coverage / Consistency Notes |
 |------------------------|--------------------|-----------------------|------------------------------|
-| `Architecture receipt.schema`, `.reviewer`, `.complete`, `.stage`, `.round`, `.phase`, `.base`, `.head`, `.input_digest`, `.topics`, `.findings` | data-model.md:12-24 | T003 (wildcard) | covered by wildcard (C11); task prose consistent |
-| `Topic assessment.id`, `.assessment`, `.evidence`, `.finding` | data-model.md:29-36 | T003 (wildcard) | covered by wildcard; T001 test cites `.assessment`; consistent |
-| `Finding.id`, `.severity`, `.route`, `.claim`, `.evidence`, `.remedy` | data-model.md:38-45 | T003 (wildcard) | covered by wildcard; T001 test cites `.id`, `.route`, `.severity`; consistent |
-| `Operator architecture decision.*` (header, receipt, rows, Finding, Choice, Operator) | data-model.md:50-66 | T025 (wildcard) | covered by wildcard; T019 refusals consistent |
-| `Architecture lens.reviewer` | data-model.md:68-72 | none (T013, T016 uncited) | uncovered (C4) |
-| `Squad round input.architecture_review` | data-model.md:74-84 | none (T012, T013 uncited) | uncovered (C3); T007 test consistent |
-| `Phase review round.architecture_receipt` | data-model.md:86-92 | none (T026, T029 uncited) | uncovered (C5); T020 test consistent |
-| `Phase review round.architecture_digest` | data-model.md:86-92 | none (T026, T029 uncited) | uncovered (C5); T020 test consistent |
-| `Class configuration.architecture_review`, `lenses.architecture`, `agent_cost.architecture_review` | data-model.md:94-101 | T010 (wildcard) | covered by wildcard; consistent |
-| `Class configuration.architecture_legacy` | data-model.md:101 | T003, T010 | covered explicitly; consistent |
+| `Architecture receipt.schema`, `.reviewer`, `.complete`, `.stage`, `.round`, `.phase`, `.base`, `.head`, `.input_digest`, `.topics`, `.findings` | data-model.md:12-24 | T003 (entity wildcard) | covered; task prose consistent |
+| `Topic assessment.id`, `.assessment`, `.evidence`, `.finding` | data-model.md:29-36 | T003 (entity wildcard) | covered; T001 test cites `.assessment`; consistent |
+| `Finding.id`, `.severity`, `.route`, `.claim`, `.evidence`, `.remedy` | data-model.md:38-45 | T003 (entity wildcard) | covered; T001 test cites `.id`, `.route`, `.severity`; consistent |
+| `Operator architecture decision.*` (header, receipt, rows, Finding, Choice, Operator) | data-model.md:50-66 | T025 (entity wildcard) | covered; T019 refusals consistent |
+| `Architecture lens.reviewer` | data-model.md:68-72 | T013, T016 | covered explicitly; consistent |
+| `Squad round input.architecture_review` | data-model.md:74-84 | T012, T013 | covered explicitly. T012 (key absent for features without Andy) fits the data model; T007 test (`false`) contradicts T012 (F1) |
+| `Phase review round.architecture_receipt` | data-model.md:86-92 | T026, T029 | covered explicitly; consistent |
+| `Phase review round.architecture_digest` | data-model.md:86-92 | T026, T029 | covered explicitly; consistent |
+| `Class configuration.architecture_review`, `lenses.architecture`, `agent_cost.architecture_review` | data-model.md:94-101 | T010 (entity wildcard) | covered; consistent |
+| `Class configuration.architecture_legacy` | data-model.md:101 | T003, T010, T011 | covered explicitly; T010's "the list's `$comment`" conflicts with the array shape (F3) |
 
-No task-stated constraint contradicts data-model.md.
+No implementing task states a field constraint that contradicts data-model.md. F1 is a conflict between a test task
+and an implementing task, both within what the data model allows.
 
-**Constitution Alignment Issues:** none. Principles I-X were checked; the plan's Constitution Check holds. C1 concerns
-SC-004 and the documented flow rule, not constitution VII: PRs land squashed, so `npm run hygiene` must pass on the
-landed commit, which T041 runs.
+**Constitution Alignment Issues:** none at CRITICAL. Principles I to X were checked, and the plan's Constitution
+Check still holds. F5 is a LOW note under VIII (a test assertion with no red state). It is not a violation, because
+the timed behaviour is not changed in Phase 3.
 
-**Unmapped Tasks:** none. Run-only tasks (T002, T009, T024 red commits; T005, T018, T033, T041 green runs) serve the
-requirements of their phase.
+**Unmapped Tasks:** none. The run-only tasks (T002, T009, T024 red commits; T005, T018, T033, T041 green runs) serve
+the requirements of their phase.
 
 **Metrics:**
 
@@ -96,15 +98,15 @@ requirements of their phase.
 
 ## Next Actions
 
-- No CRITICAL issues. Resolve the five HIGH findings before `/speckit-implement`, because C1 makes T018 and T033
-  impossible to complete as ordered:
-  - C1: edit tasks.md and add a re-render and `sync-check.mjs` step to Phases 2 and 3 (re-run `/speckit-tasks` or
-    edit by hand).
-  - C2: decide whether legacy features keep today's `review-plan.mjs current` output. Then either add the legacy
-    handling and its test to T011/T006, or narrow SC-003 (`/speckit-specify` refinement, then a plan update).
-  - C3, C4, C5: edit tasks.md by hand and add the explicit data-model.md field citations to T012, T013, T016, T026
-    and T029.
-- MEDIUM and LOW (C6 to C11) may follow in the same tasks edit: the `input.json` key for features without Andy, the
-  2 s goal, the later-round cost in T006, where the legacy probe result is kept, the "post-task" = `execution` note,
-  and field-level citations in T003.
+- No CRITICAL issues. Resolve the one HIGH finding before `/speckit-implement`, because it makes T018 impossible to
+  complete as written:
+  - F1: edit tasks.md by hand so that T007 expects no `architecture_review` key (not `false`) for a listed legacy
+    feature, matching T012.
+- MEDIUM (fix in the same edit if possible):
+  - F2: amend plan D1's "Squad rounds" and `review-plan.mjs` sentences to match T011 and T012 (a plan update), or
+    note the supersession in tasks.md.
+  - F3: name the key that holds the probe record in T010, and keep `architecture_legacy` a plain array.
+  - F4: have T011 use `architectureApplies` (or a shared helper), and add a malformed-list case to T006.
+- LOW (optional): F5, move or replace the timing assertion. F6, say that the source edits of Phases 2 and 3 are
+  committed together with their re-rendered copies.
 - After editing, re-run `/speckit-squad-analyze` so the report binds the new task-list digest.
