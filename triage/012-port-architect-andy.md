@@ -9,7 +9,9 @@ in_scope: []
 out_of_scope: [52, 61, 63]
 semver: none
 spec_prompt: "Port the Architect Andy profile and his independent architecture reviews (plan lens, post-task, per phase, landing) from ocelle-components PR 161 at commit 53196e3f into the Studio flow, adapted to studio-* workflows, class-driven lenses and Studio's existing squad and story evidence instead of 161's design-evidence layer (option b), with Andy's six topics covering crates/, apps/ hosts, packages/mission-ui (Lit), packages/mission-shell (Svelte), contracts/ and vendor/ocelle, per the operator ask of 2026-12-21 and triage 012"
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T16:31:37Z
 ---
 # Triage 012: Port Architect Andy from ocelle-components PR 161
 
