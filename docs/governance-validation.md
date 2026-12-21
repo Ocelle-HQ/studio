@@ -217,7 +217,7 @@ sync-check: tooling/speckit and the installed .specify/ and .claude/skills copie
 $ node scripts/terminology.mjs
 terminology: … 0 finding(s)
 $ node scripts/check-hygiene.mjs
-hygiene: 12 finding(s)        # all changed-files-gate on the .sh evidence scripts; see development-workflow.md
+hygiene: 0 finding(s)         # after the operator-approved changed-files-gate scoping
 $ shellcheck -S warning (every new .sh)
 (no warnings)
 ```

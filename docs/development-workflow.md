@@ -159,10 +159,11 @@ content rules run. `pnpm test:scripts` includes `tooling/speckit/test/sync-check
   scripts and gates.
 - **Tests that need npm packages are skipped** by `story-test.sh` (logged as skipped) until the dependency work lands.
   The red/green check therefore covers the Node test files that run without installed packages, plus `cargo test`.
-- **The hygiene rule `changed-files-gate` flags every `.sh` file that runs `git diff`**, including the 12 evidence
-  scripts here (canonical and installed). These scripts compare commit ranges to bind evidence; they do not run gates
-  on changed files. Scoping the rule to what gates run needs an operator-approved change to `scripts/hygiene/rules.mjs`.
-  Until then the hygiene gate fails on these findings.
+- **The hygiene rule `changed-files-gate`** applies to the shell scripts gates run: those under `scripts/`, `gates/`
+  and `.github/`, and any `.sh` a package.json script or workflow names. The 12 governance evidence scripts
+  (canonical and installed) are excluded by an explicit file list, `GOVERNANCE_EVIDENCE_SCRIPTS` in
+  `scripts/hygiene/rules.mjs`, approved by the operator. A new evidence script that runs `git diff` must be added there
+  deliberately.
 - **The commit guard is a guard, not a sandbox.** It reads command text and stops mistakes and shortcuts, not a
   determined adversary. The triage-link rule applies once the constitution is on `origin/main`, which bootstraps
   the PR that introduces this flow.

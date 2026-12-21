@@ -523,6 +523,42 @@ export function checkGateScripts(file, scripts) {
   return out;
 }
 
+/**
+ * Governance evidence scripts of the Spec Kit flow (docs/development-workflow.md). They diff commit ranges to bind
+ * review evidence to code (what a red commit changed, whether a review is stale, what a role touched); they never run
+ * a gate on changed files only. Listed file by file, canonical source and installed copy, so a new script is in scope
+ * until it is added here deliberately (operator approval, PR #47).
+ */
+export const GOVERNANCE_EVIDENCE_SCRIPTS = Object.freeze([
+  'tooling/speckit/bin/fold-history.sh',
+  'tooling/speckit/bin/guard-commit.sh',
+  'tooling/speckit/bin/redact-sandbox-paths.sh',
+  'tooling/speckit/bin/scope-check.sh',
+  'tooling/speckit/extensions/story/scripts/common.sh',
+  'tooling/speckit/extensions/story/scripts/summary.sh',
+  'tooling/speckit/extensions/story/scripts/tdd-check.sh',
+  'tooling/speckit/extensions/triage/scripts/link.sh',
+  '.specify/extensions/story/scripts/common.sh',
+  '.specify/extensions/story/scripts/summary.sh',
+  '.specify/extensions/story/scripts/tdd-check.sh',
+  '.specify/extensions/triage/scripts/link.sh',
+]);
+
+const GATE_SCRIPT_DIRS = ['scripts/', 'gates/', '.github/'];
+
+/**
+ * The shell scripts the changed-files rule applies to: those under scripts/, gates/ and .github/, plus any other .sh
+ * that a gate command names (package.json scripts, workflow and action text, passed in as `gateTexts`), minus the
+ * governance evidence scripts. Order follows `files`.
+ */
+export function gateShellScripts(files, gateTexts = []) {
+  const called = gateTexts.join('\n');
+  return files
+    .filter((f) => f.endsWith('.sh'))
+    .filter((f) => !GOVERNANCE_EVIDENCE_SCRIPTS.includes(f))
+    .filter((f) => GATE_SCRIPT_DIRS.some((d) => f.startsWith(d)) || called.includes(f));
+}
+
 const LINTABLE = new Set([
   'ts', 'tsx', 'mts', 'cts', 'js', 'jsx', 'mjs', 'cjs', 'css', 'scss', 'less', 'html', 'vue', 'svelte', 'json',
 ]);
