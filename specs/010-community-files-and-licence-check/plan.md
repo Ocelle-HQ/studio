@@ -3,9 +3,10 @@
 **Branch**: `claude/w1-design-c-community` | **Date**: 2026-12-21 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `specs/010-community-files-and-licence-check/spec.md` (spec gate approved,
-`approvals.md`; the FR-001 vendor exclusion was amended after plan squad round 1, fork PLAN-SECURITY-1-002 (a), and
-needs a fresh spec approval). Triage: `triage/010-licence-readme-community-files.md` (class `governance-security`;
-areas docs-hygiene, security, ci-perf). Issue studio#3.
+`approvals.md`; the FR-001 vendor exclusion, amended after plan squad round 1, fork PLAN-SECURITY-1-002 (a), is
+covered by the fresh spec approval recorded in 3384d07; the later wording of PLAN-SECURITY-1-003 into the spec,
+analysis I1, is reported to the operator). Triage: `triage/010-licence-readme-community-files.md` (class
+`governance-security`; areas docs-hygiene, security, ci-perf). Issue studio#3.
 
 ## Summary
 
@@ -18,13 +19,15 @@ checked by a test that parses them. Decisions: [research.md](research.md).
 
 ## Technical Context
 
-Line anchors are those of `origin/main` at 753b212; this branch merges main before phase 1 (Risks).
+Line anchors are those of `origin/main` at 753b212; the lane orchestrator merges main into this branch before
+phase 1, once op 014 is on main (tasks.md T001; Risks).
 
 **Language/Version**: Node 22.22.2 ESM (`scripts/hygiene/*.mjs`), Markdown, GitHub issue-form YAML
 
 **Primary Dependencies**: Node built-ins; `yaml` (already fetched for the hygiene gate by
 `.github/actions/node` with `fetch: yaml ajv`, and statically imported by `scripts/hygiene/hygiene.test.mjs:10`).
-No new dependency.
+No new dependency. In the story worktrees of `red.sh` and `tdd-check.sh`, `yaml` resolves once op 014 is merged in
+(its offline install from the shared pnpm store; Risks).
 
 **Storage**: N/A
 
@@ -59,12 +62,12 @@ extended (`public-repo.test.mjs`, `hygiene.test.mjs`), 2 plant entries, 8 new re
 |---|---|---|
 | I, V, VI | Pass | `CONTRIBUTING.md` describes the screen rules of I, V, VI and links the constitution (spec FR-004). |
 | II, III, IV | Pass | No runtime or contract change. |
-| VII. Hygiene | Pass, with a known dependency | Both new rules strengthen the gate; every new file passes it. Known dependency: the `private-repo-ref` rule (`rules.mjs:168`) flags the bare operator id in this mission's flow records (`spec.md`, `approvals.md`, the triage 010 record, the spec check records); the records stay as they are. Triage 011 (at c8ca396; its spec FR-002, FR-003, FR-004 and User Story 2) allows the bare id only in markdown flow records, decided by path: `triage/NNN-*.md`, the top-level `*.md` of `specs/NNN-*/` and `ops/NNN-*/`, and `*.md` under their `reviews/` and `checklists/`. Every other file stays a finding, including JSON review evidence (`reviews/**/lens-*.json`, `tdd-check.json`), `contracts/` and the READMEs, and any org or repository reference form of the id (`<id>/<name>`, `github.com/<id>`, `<id>.<host>`) stays a finding everywhere, records included. Every current operator-id finding on this branch is a bare occurrence in an allowed markdown record; none is in a `.json` file (the one JSON occurrence, `reviews/plan/round-1/lens-correctness.json:33`, was redacted to `<operator-id>` in e32abef on the operator's authorisation). Triage 011 must land on main, and main must be merged into this branch, before this branch lands. Until then the hygiene gate is red on this branch for those records only; a finding outside 011's scope (a JSON file, another path, a reference form) is a real failure that this branch must clear itself. |
-| VIII. Test-first | Pass | Phases 1–3 each start with a red test; README/prose ride along in the phase whose red test covers them. Until triage 011 is merged in, every phase's green evidence and the hygiene proof leg record the `private-repo-ref` findings on those flow records as a known red caused by the pending triage 011, listed by file, never as a pass; any other finding is a real failure. |
+| VII. Hygiene | Pass, with a known dependency | Both new rules strengthen the gate; every new file passes it. Known dependency: the `private-repo-ref` rule (`rules.mjs:168`) flags the bare operator id in this mission's flow records (`spec.md`, `approvals.md`, the triage 010 record, the spec check records); the records stay as they are. Triage 011 (at c8ca396; its spec FR-002, FR-003, FR-004 and User Story 2, word for word the same at its spec gate 0e8dd5b) allows the bare id only in markdown flow records, decided by path: `triage/NNN-*.md`, the top-level `*.md` of `specs/NNN-*/` and `ops/NNN-*/`, and `*.md` under their `reviews/` and `checklists/`. Every other file stays a finding, including JSON review evidence (`reviews/**/lens-*.json`, `tdd-check.json`), `contracts/` and the READMEs, and any org or repository reference form of the id (`<id>/<name>`, `github.com/<id>`, `<id>.<host>`) stays a finding everywhere, records included. Every current operator-id finding on this branch is a bare occurrence in an allowed markdown record; none is in a `.json` file (the one JSON occurrence, `reviews/plan/round-1/lens-correctness.json:33`, was redacted to `<operator-id>` in e32abef on the operator's authorisation). Triage 011 must land on main, and main must be merged into this branch, before this branch lands. Until then the hygiene gate is red on this branch for those records only; a finding outside 011's scope (a JSON file, another path, a reference form) is a real failure that this branch must clear itself. |
+| VIII. Test-first | Pass (dependency: op 014) | Phases 1–3 each start with a red test; README/prose ride along in the phase whose red test covers them. Until triage 011 is merged in, every phase's green evidence and the hygiene proof leg record the `private-repo-ref` findings on those flow records as a known red caused by the pending triage 011, listed by file, never as a pass; any other finding is a real failure. The story tooling must see this feature's tests (analysis E1, E2, E3): today `story-test.sh` (the story `test_command`) runs in a worktree with no npm install, so `hygiene.test.mjs` (static `yaml` import) and a `community-templates.test.mjs` that parses the real forms with `yaml` are SKIPPED, while `cargo-pins.test.mjs` and `rust-toolchain.test.mjs` fail on an unchanged base (studio#63: their spawned `check-hygiene.mjs` misses `yaml`, which `story-test.sh` does not detect), so `red.sh` reports `"red": true` at every commit and `tdd-check.sh` fails every phase. Operator decision (a) on analysis E1, relayed 2026-12-21: this feature depends on op 014 (triage 014, `claude/tooling-story-test-suites`, studio#63), which adds an offline pnpm install from the shared store to the story worktree setup, makes `cargo-pins.test.mjs` and `rust-toolchain.test.mjs` pass in a worktree, and treats a missing package in a spawned child as SKIPPED or unusable, never an assertion failure. Implementation of this feature does not start until op 014 is on main and main is merged into this branch (tasks.md T001). How that merge is done is operator decision (a) on analysis finding E1 (2026-12-21, relayed by the orchestrator), the operator's recorded exception to the `ocelle-run` rule "never merge `main` during a run" (`.claude/skills/ocelle-run/SKILL.md` step 4.1): the lane orchestrator itself runs `git merge --signoff origin/main` (never a rebase), outside any delegated step, only after op 014 is on main, and before `base.sh 1`; no implementer agent ever merges. `ocelle-run` step 4.1 is then read as "no merge commit after the fold base": every phase fold starts at or after `reviews/phase-1/base.sha`, which follows the merge. The landing fold (`/ocelle-land` step 7) starts at `reviews/phase-1/base.sha` (or a later remap commit of a phase fold), never at the PR base, because `fold-history.sh` refuses a range that holds a merge commit. After the merge, T001 checks that `story-test.sh`, run as `red.sh` and `tdd-check.sh` run it, runs `hygiene.test.mjs` without skipping it and passes on the unchanged merged base; T029 checks the same for `community-templates.test.mjs`; if either does not hold, stop and ask the operator. `red.sh` and its recorded `red-commits` are then the red evidence (T006, T017, T029), with `red-phase.log` read file by file as support: the phase's own test files fail on the missing behaviour, and a failure in any other file is listed as unrelated, never counted as red. `reviews/phase-N/evidence.md` stays a supplementary record; no manual red run replaces `red.sh`. |
 | IX. Independent review | Pass | governance-security: phase reviews with security, docs-hygiene, ci-perf lenses; landing review. |
 | X. Signed-off commits | Pass | `CONTRIBUTING.md` documents it. |
 
-Post-design re-check: unchanged.
+Post-design re-check: I–VII and IX–X unchanged; VIII passes once op 014 is merged in (its row).
 
 ## Project Structure
 
@@ -129,7 +132,25 @@ Phase rules:
 - **#4 adds to CONTRIBUTING.md later** (Cargo age policy): this mission creates the file with a section for supply
   chain that studio#4 extends.
 - **Main has moved**: PR 55 (hygiene) is merged on main (52d32c0), and main is not an ancestor of this branch. The
-  branch merges main before phase 1; the anchors in this plan and in research.md are main's.
+  lane orchestrator merges main before phase 1, after op 014 is on main (tasks.md T001); the anchors in this plan and
+  in research.md are main's, and T002 checks them on the merged tree.
+- **Story tooling dependency (op 014)**: as the story tooling stands, `red.sh` and `tdd-check.sh` cannot judge this
+  feature (Constitution Check VIII; analysis E1, E2, E3). Op 014 (triage 014, `claude/tooling-story-test-suites`,
+  studio#63) installs the Node dependencies offline from the shared pnpm store in the story worktree setup, makes the
+  two studio#63 hygiene tests pass there, and treats a missing package in a spawned child as SKIPPED or unusable. It
+  lands first. Implementation does not start until op 014 is on main and main is merged here, and the merged
+  `story-test.sh` is checked to run `hygiene.test.mjs` unskipped and to pass on the unchanged base (tasks.md T001).
+  With it, phase 3's real-files case stays in `community-templates.test.mjs` as the Phases table says. If op 014
+  lands with a different scope, or a phase's own test file is still SKIPPED, stop and ask the operator. The studio#62
+  cargo flake can still fail a run at random until op 004 lands; such a failure is listed as unrelated in the phase
+  evidence, never counted as red or green.
+- **Merge of main before Phase 1 (operator decision (a) on analysis E1, 2026-12-21)**: the operator's recorded
+  exception to the `ocelle-run` rule "never merge `main` during a run". The lane orchestrator runs
+  `git merge --signoff origin/main` itself (never a rebase), outside any delegated step, only after op 014 is on
+  main, and before `base.sh 1`; no implementer agent ever merges. Every phase fold starts at or after
+  `reviews/phase-1/base.sha`, and the landing fold starts at that `base.sha` (or a later remap commit of a phase
+  fold), never at the PR base, because `fold-history.sh` refuses a range that holds a merge commit. If the merged
+  `story-test.sh` skips `hygiene.test.mjs` or fails on the unchanged base, stop and ask the operator.
 - **Triage 011 is the remaining hygiene overlap**: it changes `rules.mjs` (the `private-repo-ref` allowance for the
   bare operator id in markdown flow records only, by path; JSON evidence and reference forms stay findings) and may
   touch `plant.json`. It must land on main and main must be merged in before this branch lands
@@ -139,8 +160,11 @@ Phase rules:
   pattern; it writes `<operator-id>` instead. A lens that needs the pattern cites `rules.mjs:168` (`PRIVATE_OWNER`).
 - **Private vulnerability reporting is off**: SECURITY.md and the CoC point at it; the PR description must tell the
   operator to enable it.
-- **Contributor Covenant text**: copied verbatim from version 2.1 (CC BY 4.0, attribution kept); its own example
-  contact placeholder is replaced by the private reporting route, so the file holds no address.
+- **Contributor Covenant text**: copied verbatim from version 2.1 (CC BY 4.0, attribution kept), fetched from
+  `https://www.contributor-covenant.org/version/2/1/code_of_conduct/code_of_conduct.md`; the URL and the sha256 of
+  the fetched text are recorded in the phase 2 evidence, and the phase review diffs `CODE_OF_CONDUCT.md` against that
+  text. The only change allowed is its contact placeholder, replaced by the private reporting route, so the file holds
+  no address. If the text cannot be fetched, stop and escalate; never write it from memory (tasks.md T020).
 
 ## Complexity Tracking
 

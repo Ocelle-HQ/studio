@@ -1,7 +1,7 @@
 # Research: Community files and licence check
 
-Line anchors below are those of `origin/main` at 753b212 (PR 55 merged as 52d32c0). This branch merges main before
-phase 1 starts (plan Risks).
+Line anchors below are those of `origin/main` at 753b212 (PR 55 merged as 52d32c0). The lane orchestrator merges main
+into this branch before phase 1 starts, once op 014 is on main (plan Risks; tasks.md T001).
 
 ## R1. Where the licence rule runs
 

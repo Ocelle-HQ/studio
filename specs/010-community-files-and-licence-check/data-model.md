@@ -15,7 +15,8 @@ cut to 40 characters, `only package.json manifests are allowed` (for `package.ya
 A `package.json` or `Cargo.toml` in `git ls-files -co --exclude-standard` whose path does not start with
 `vendor/ocelle/` (`VENDOR_DIR` of `scripts/vendor/integrity.mjs`, a prefix from the repository root; spec FR-001 as
 amended). Another path under `vendor/` or a nested `vendor/` directory is first-party. A `package.yaml` or
-`package.json5` outside `vendor/ocelle/` is always a finding. Today: `package.json`, `apps/storybook/package.json`,
+`package.json5` outside `vendor/ocelle/` is a first-party manifest too and always a finding (spec FR-001 and Key
+Entities, PLAN-SECURITY-1-003). Today: `package.json`, `apps/storybook/package.json`,
 `packages/mission-shell/package.json`, `packages/mission-ui/package.json`, `Cargo.toml` (workspace,
 `license = "Apache-2.0"`), and four crates with `license.workspace = true`.
 

@@ -18,7 +18,12 @@ Operator decision (2026-12-21, plan squad round 1, fork PLAN-SECURITY-1-002, opt
 exclusion that git does not ignore is `vendor/ocelle/`, the vendored Ocelle packages pinned by
 `vendor/ocelle/VENDOR.json` (`VENDOR_DIR` in `scripts/vendor/integrity.mjs`), matched as a path prefix from the
 repository root. Any other path under `vendor/`, and any nested `vendor/` directory, is checked. This amends FR-001,
-User Story 1, the Edge Cases, Key Entities and SC-001, and needs a fresh spec approval.
+User Story 1, the Edge Cases, Key Entities and SC-001; the operator approved the amended spec at the spec gate
+recorded in 3384d07 (`approvals.md`).
+
+Plan squad round 1 fix PLAN-SECURITY-1-003 (squad-confirmed; folded in from analysis I1, after that spec gate):
+pnpm also reads `package.yaml` and `package.json5` as project manifests, so a first-party `package.yaml` or
+`package.json5` fails the check outright (User Story 1 scope, FR-001, Key Entities, SC-001).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -43,7 +48,8 @@ checked, and `vendor/ocelle/` is the only excluded path that git does not ignore
 `vendor/` (for example `vendor/other/package.json`) or in a nested `vendor/` directory (for example
 `packages/x/vendor/package.json`) is checked like any other. There is no other exclusion: the check's own non-Apache test manifests are never committed under
 the file name `package.json` or `Cargo.toml`; they are created in a temporary directory at test time, and the plant is
-stored under a non-manifest name and placed only while the proof leg runs.
+stored under a non-manifest name and placed only while the proof leg runs. A `package.yaml` or `package.json5` in that
+scope fails the check outright (only `package.json` manifests are allowed; FR-001).
 
 **Acceptance Scenarios**:
 
@@ -176,7 +182,8 @@ workflow and structure rules read only `.github/workflows/` and `.github/actions
   no other exclusion) has a licence other than exactly
   `Apache-2.0`, or none, allowing a crate's workspace inheritance (`license.workspace = true` or
   `license = { workspace = true }`) when the workspace licence is `Apache-2.0`. `license-file` alone does not count
-  as a licence.
+  as a licence. It MUST also fail on any first-party `package.yaml` or `package.json5` (same scope): only
+  `package.json` manifests are allowed.
 - **FR-002**: The check MUST have a plant that its gate's proof leg catches, with a failure text specific to the
   licence check.
 - **FR-003**: The check MUST be introduced test-first (a failing test before the check exists) and run with no
@@ -215,7 +222,9 @@ workflow and structure rules read only `.github/workflows/` and `.github/actions
 
 - **First-party manifest**: a `package.json` or `Cargo.toml` that git does not ignore and whose path does not start
   with `vendor/ocelle/` (the vendored Ocelle packages pinned by `vendor/ocelle/VENDOR.json`). A manifest elsewhere
-  under `vendor/` or in a nested `vendor/` directory is first-party for this check.
+  under `vendor/` or in a nested `vendor/` directory is first-party for this check. A `package.yaml` or
+  `package.json5` in the same scope is a first-party manifest too, and always fails the check (pnpm reads both as
+  project manifests; only `package.json` manifests are allowed).
 - **Community files**: the files GitHub's community profile looks for.
 
 ## Success Criteria *(mandatory)*
@@ -226,8 +235,8 @@ workflow and structure rules read only `.github/workflows/` and `.github/actions
   non-string value, `"private": true` with no licence, SPDX expression, crate without workspace inheritance, crate
   with only `license-file`, a non-Apache manifest outside `vendor/ocelle/` under a test or plant directory, a
   non-Apache `vendor/other/package.json`, a non-Apache manifest in a nested `vendor/` directory such as
-  `packages/x/vendor/package.json`); both TOML forms of workspace inheritance pass, and a non-Apache manifest under
-  `vendor/ocelle/` is not checked.
+  `packages/x/vendor/package.json`, a first-party `package.yaml`, a first-party `package.json5`); both TOML forms of
+  workspace inheritance pass, and a non-Apache manifest under `vendor/ocelle/` is not checked.
 - **SC-002**: The files GitHub's community profile reads exist in the tree at the paths it reads them from (README,
   `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/`,
   `.github/pull_request_template.md`). The live community profile, read after merge, is post-merge evidence for the

@@ -9,16 +9,18 @@ phase has Rust code, so no `tdd-exempt.md` of kind `rust-inline` is expected. Ev
 gate (`pnpm hygiene && pnpm test:scripts && pnpm test:terminology`, `ci.yml` job `hygiene`) and its proof leg
 (`gates/plants/hygiene/plant.json`).
 
-**Organization**: the three phases of plan.md, in plan order; each phase is one implement → review unit. There is no
-separate setup, foundational or polish phase: the hygiene gate, its tests and its plants already exist; the merge of
-main the plan requires before phase 1 is the first task of Phase 1, and the cross-cutting checks (gates, hygiene,
-quickstart) are tasks inside each phase.
+**Organization**: the three phases of plan.md, in plan order; each phase is one implement → review unit. One
+prerequisite task (T001, not a review phase, run by the lane orchestrator) comes first: merging main once op 014 is on
+it, so the story tooling runs this feature's tests. There is no other setup, foundational or polish phase: the hygiene
+gate, its tests and its plants already exist, and the cross-cutting checks (gates, hygiene, quickstart) are tasks
+inside each phase.
 
 ## Format: `[ID] [P?] [Story] Description`. Each task gives its prerequisites and the exact paths it touches.
 
 - **[P]**: can run in parallel with the other [P] tasks of the same block (different files, no open prerequisite).
 - **[USn]**: the user story of spec.md the task serves. Paths are relative to the repository root. Line anchors are
-  those of `origin/main` at 753b212 (plan Technical Context); they hold on this branch once T001 has merged main.
+  those of `origin/main` at 753b212 (plan Technical Context); T002 checks them on this branch once T001 has merged
+main.
 - Phase evidence that is not a script anchor (gate output at the red commit, quickstart runs, proof-leg output) is
   written, redacted (`tooling/speckit/bin/redact-sandbox-paths.sh`), to
   `specs/010-community-files-and-licence-check/reviews/phase-<N>/evidence.md`.
@@ -35,27 +37,65 @@ quickstart) are tasks inside each phase.
 - **Proof-leg titles** (plan Phase rules): no new test title and no passing output may contain a hygiene
   expectFailPattern, in particular the bare `email-address`, `[licence-field] packages/mission-shell/package.json`
   and `[email-address] SECURITY.md` (`scripts/gate-proof/lib.mjs:235`).
-- **Red evidence note (checked against the story scripts).** `red.sh` and `tdd-check.sh` run the story
-  `test_command`, `tooling/speckit/bin/story-test.sh`, which runs `node --test` on every tracked `*.test.mjs` (`git
-  ls-files -- '*.test.mjs'`, any depth, so `scripts/hygiene/*.test.mjs` is covered: 36 tracked files under `scripts/`
-  on main) plus cargo. It runs them in a fresh detached worktree with no npm install (`setup_command` only fetches
-  cargo). There, a file that imports `yaml` statically is SKIPPED (`missing-deps.mjs`), and a file whose run fails with
-  `Cannot find package '…'` is SKIPPED as a whole; a SKIPPED file never counts as red. Checked on main in such a
-  worktree: `hygiene.test.mjs` is SKIPPED (`yaml`); `public-repo.test.mjs` runs (25 pass; its `--scan-dir` spawn of
-  `check-hygiene.mjs` needs no `yaml`); a full `check-hygiene.mjs` run (no `--scan-dir`) imports `yaml` and fails
-  there. A test file that fails with `ERR_MODULE_NOT_FOUND` or `SyntaxError` makes the run unusable (exit 2), not red.
-  `tdd-check.sh` also runs the phase's final test files against the phase's base, where a new module does not exist.
-  Consequences for this feature: (1) `licence.test.mjs`, `public-repo.test.mjs` and `community-templates.test.mjs`
-  import no npm package, never run `check-hygiene.mjs` without `--scan-dir`, and load the new module under test so
-  that its absence is an assertion failure, not a module error (for example
+- **Red evidence note (checked against the story scripts; operator decision (a) on analysis E1).** `red.sh` and
+  `tdd-check.sh` run the story `test_command`, `tooling/speckit/bin/story-test.sh`, which runs `node --test` on every
+  tracked `*.test.mjs` (`git ls-files -- '*.test.mjs'`, any depth, so `scripts/hygiene/*.test.mjs` is covered) plus
+  cargo, in a fresh detached worktree prepared by `setup_command`. A SKIPPED file never counts as red; a test file
+  that fails with `ERR_MODULE_NOT_FOUND` or `SyntaxError` makes the run unusable (exit 2), not red.
+  Before op 014 (checked on this branch with no `node_modules`): `setup_command` only fetches cargo, so
+  `hygiene.test.mjs` (static `yaml` import) is SKIPPED, and `cargo-pins.test.mjs` and `rust-toolchain.test.mjs` fail on
+  an unchanged base because their spawned `check-hygiene.mjs` misses `yaml` (studio#63), so `red.sh` reports
+  `"red": true` at every commit and every `tdd-check.json` is `fail`. That is why this feature depends on op 014
+  (triage 014, `claude/tooling-story-test-suites`; plan.md Constitution Check row VIII, Risks "Story tooling
+  dependency"): it installs the Node dependencies offline from the shared pnpm store in the worktree setup, makes the
+  two studio#63 tests pass there, and treats a missing package in a spawned child as SKIPPED or unusable. T001 merges
+  it in before Phase 1. From then on:
+  (1) `red.sh` and the `red-commits` it records are the red evidence, and `tdd-check.sh` judges each phase. Red is
+  judged from `red.sh` (`"tests_only": true`, `"red": true`, `"recorded": true`), with `red-phase.log` read file by
+  file as support: each of the phase's own red test files appears as run (not SKIPPED) and fails on the missing
+  behaviour (an assertion failure, not a typo, an import error or `ERR_MODULE_NOT_FOUND`). A failure in any other file
+  (for example the studio#62 cargo flake, until op 004 lands) is listed in `evidence.md` as unrelated and never
+  counted as red; if `red.sh`'s red comes only from such files, the phase is not red. A red commit that `red.sh` does
+  not record is not red: strengthen the tests, amend and rerun; if the tooling itself is at fault (for example a
+  phase's own test file is SKIPPED), stop and ask the operator.
+  (2) `hygiene.test.mjs` runs under `red.sh` and `tdd-check.sh`, so its red cases (the `index.js` import test, the
+  ordered expectFailPattern list, the phase 3 gate-text case) are covered by `red.sh`; no manual red run is needed.
+  If an operator decision ever brings back a manual run for a case the scripts report as not run, its evidence entry
+  names the red commit sha, the exact command, how `yaml` was fetched, and states "SKIPPED by story-test.sh; not seen
+  by red.sh or tdd-check.sh".
+  (3) `tdd-check.sh` also runs the phase's final test files against the phase's base, where a new module does not
+  exist. So `licence.test.mjs` and `community-templates.test.mjs` load the new module under test so that its absence
+  is an assertion failure, not a module error (for example
   `const mod = await import('./licence.mjs').catch(() => ({}))` and an assertion that the export is a function; the
-  failure message must not contain `ERR_MODULE_NOT_FOUND`); (2) the `hygiene.test.mjs` red cases of every phase are
-  SKIPPED by `red.sh`, so their failing output is recorded in `evidence.md` from a run with `yaml` fetched (`node
-  .github/scripts/locked-fetch.mjs yaml ajv`, as CI does) and a reviewer judges red from it; (3) Phase 3's "real
-  files pass" case needs `yaml` to parse the forms; see T029.
+  failure message must not contain `ERR_MODULE_NOT_FOUND`).
+  `evidence.md` stays a supplementary record (gate output, quickstart runs, proof-leg output).
 - **Issue references** in the README opening, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md` and the
   templates are written `[studio#N](https://github.com/Ocelle-HQ/studio/issues/N)`; no bare `#N` there (research R5,
   contracts/community-files.md review checklist).
+
+## Prerequisite: story tooling (op 014) and merge of main
+
+Not a review phase. Implementation does not start until this task is done (plan.md row VIII, Risks).
+
+- [ ] T001 Run by the lane orchestrator itself, outside any delegated step; no implementer agent ever merges
+  (operator decision (a) on analysis E1, 2026-12-21; plan.md row VIII and Risks "Merge of main before Phase 1"). This
+  merge is the operator's recorded exception to the `ocelle-run` rule "never merge `main` during a run". Only after
+  op 014 (triage 014, `claude/tooling-story-test-suites`, studio#63) is on main, and before `base.sh 1` (T002), merge
+  it in with `git merge --signoff origin/main` (never a rebase), editing no artifact of this feature beyond resolving
+  the merge (keep main's code and this branch's `specs/010-*/` records). Then run the merged
+  `tooling/speckit/bin/story-test.sh` the way `red.sh` and `tdd-check.sh` run it (a fresh detached worktree prepared
+  by `setup_command`, `.specify/extensions/story/scripts/common.sh` `story_run_tests_at`) at the merge commit, and
+  check that its output shows `scripts/hygiene/hygiene.test.mjs` run (not SKIPPED) and that the unchanged merged base
+  passes (exit 0; a studio#62 cargo flake is rerun and noted, never counted as a pass). If op 014 is not on main, or
+  `hygiene.test.mjs` is still SKIPPED, or the unchanged base does not pass, stop and ask the operator; do not start
+  T002. Fold base from then on: every phase fold starts at or after
+  `specs/010-community-files-and-licence-check/reviews/phase-1/base.sha`, and the landing fold (`/ocelle-land` step 7)
+  starts at that `base.sha` (or a later remap commit of a phase fold), never at the PR base, because
+  `tooling/speckit/bin/fold-history.sh` refuses a range that holds a merge commit. The `story-test.sh` output is
+  recorded later in `specs/010-community-files-and-licence-check/reviews/phase-1/evidence.md` (T006), and this task
+  is ticked in the phase-1 commit (T013).
+  Prerequisites: none (op 014 landed on main).
+  Modifies: no file by hand (merge commit of main only).
 
 ## Phase 1: Licence rule
 
@@ -86,22 +126,15 @@ behaviour change), `scripts/check-hygiene.mjs` (`configFindings` calls `checkLic
 `gates/plants/hygiene/plant.json` (licence plant appended at the end), `README.md` (`## Licence` sentence;
 `Gate: hygiene` row: + licence field), `docs/hygiene.md` (+ `licence-field` row).
 
-### Merge and base for Phase 1
+### Base for Phase 1
 
-- [ ] T001 Merge `origin/main` into `claude/w1-design-c-community` (a merge, never a rebase), signed off
-  (`git merge --signoff origin/main`), before `base.sh 1` and before any phase-1 change (plan Risks, "Main has
-  moved"; research header). Resolve any conflict keeping main's code and this branch's `specs/010-*/` records. Then
-  confirm the anchors the tasks below use still hold on the merged tree, and note any that moved in the phase
-  evidence: `scripts/check-hygiene.mjs:44-47`, `:181-222`, `:209`; `scripts/hygiene/cargo-pins.mjs:14`, `:27`, `:68`,
-  `:82`, `:109`; `scripts/vendor/integrity.mjs:11`; `scripts/gate-proof/lib.mjs:192-219`, `:235`;
+- [ ] T002 Run `.specify/extensions/story/scripts/base.sh 1` after T001 and before any other change. Then confirm
+  the anchors the tasks below use still hold on the merged tree, and note any that moved in the phase evidence
+  (written in T006): `scripts/check-hygiene.mjs:44-47`, `:181-222`, `:209`; `scripts/hygiene/cargo-pins.mjs:14`,
+  `:27`, `:68`, `:82`, `:109`; `scripts/vendor/integrity.mjs:11`; `scripts/gate-proof/lib.mjs:192-219`, `:235`;
   `scripts/hygiene/rules.mjs:62-76`, `:168`, `:235-242`; `scripts/hygiene/hygiene.test.mjs:715`, `:841-863`;
   `scripts/hygiene/public-repo.test.mjs:182`; `README.md` L44, L221, L487, L665; `gates/plants/hygiene/plant.json`
-  (18 entries). Run `node scripts/check-hygiene.mjs` and classify every finding by the Hygiene rule. If
-  `git merge-base --is-ancestor origin/main HEAD` already holds, only verify and record. Tick this task in the
-  phase-1 commit (T013).
-  Prerequisites: none.
-  Modifies: the merge commit (main's files); no file of this feature.
-- [ ] T002 Run `.specify/extensions/story/scripts/base.sh 1` after T001 and before any other change.
+  (18 entries). Run `node scripts/check-hygiene.mjs` and classify every finding by the Hygiene rule.
   Prerequisites: T001.
   Adds: `specs/010-community-files-and-licence-check/reviews/phase-1/base.sha` (written by `base.sh`).
 - [ ] T003 [US1] Scaffold: add `scripts/hygiene/licence.mjs` exporting `checkLicences(root, files)` that returns `[]`,
@@ -141,12 +174,13 @@ behaviour change), `scripts/check-hygiene.mjs` (`configFindings` calls `checkLic
   Prerequisites: T003.
   Modifies: `scripts/hygiene/hygiene.test.mjs`.
 - [ ] T006 Commit T004–T005 alone, signed off: `test(010-community-files-and-licence-check): phase 1 red — Licence
-  rule`. Run `.specify/extensions/story/scripts/red.sh 1 phase`; it must report `"tests_only": true` and
-  `"red": true` (from `licence.test.mjs`; `hygiene.test.mjs` is SKIPPED there). With `yaml` fetched, run
-  `node --test scripts/hygiene/licence.test.mjs scripts/hygiene/hygiene.test.mjs` at that commit and record its
-  failing output (every licence case that expects a finding; the `index.js` import test naming
-  `gitattributes.test.mjs` and `licence.test.mjs`; the expectFailPattern list) in the phase evidence file. Every
-  failure must be for the missing behaviour, not a typo or an import error.
+  rule`. Run `.specify/extensions/story/scripts/red.sh 1 phase`; red is judged from it (red evidence note (1)): it
+  must report `"tests_only": true`, `"red": true` and `"recorded": true`. Read `red-phase.log` file by file as
+  support: `licence.test.mjs` and `hygiene.test.mjs` both run (neither SKIPPED) and fail on the missing behaviour
+  (every licence case that expects a finding; the `index.js` import test naming `gitattributes.test.mjs` and
+  `licence.test.mjs`; the expectFailPattern list); any failure in another file is listed as unrelated, never counted
+  as red. Every failure must be for the missing behaviour, not a typo or an import error. Record the T001
+  `story-test.sh` output, the `red.sh` result and that file-by-file reading in the phase evidence file.
   Prerequisites: T004, T005.
   Adds: `specs/010-community-files-and-licence-check/reviews/phase-1/red-commits` and `red-phase.log` (by `red.sh`),
   `specs/010-community-files-and-licence-check/reviews/phase-1/evidence.md`.
@@ -174,10 +208,10 @@ behaviour change), `scripts/check-hygiene.mjs` (`configFindings` calls `checkLic
   Modifies: `scripts/check-hygiene.mjs`.
 - [ ] T010 [P] [US1] In `scripts/hygiene/index.js`, add `void import('./licence.test.mjs');` and
   `void import('./gitattributes.test.mjs');` (plan Testing; the `test:scripts` glob and the hygiene `ciCommand` stay
-  unchanged). Confirm `gitattributes.test.mjs` passes on the merged tree; if it fails, stop and report it (it has
-  never run in CI) rather than leave it out.
+  unchanged). Confirm `gitattributes.test.mjs` passes on the merged tree and record that run in the phase evidence as
+  its first run (analysis T1); if it fails, stop and report it (it has never run in CI) rather than leave it out.
   Prerequisites: T006.
-  Modifies: `scripts/hygiene/index.js`.
+  Modifies: `scripts/hygiene/index.js`, `specs/010-community-files-and-licence-check/reviews/phase-1/evidence.md`.
 - [ ] T011 [US1] Append the licence plant at the end of `gates/plants/hygiene/plant.json` (research R2): gate
   `hygiene`, the hygiene `ciCommand` as the other entries give it, an `edits` overlay on the tracked
   `packages/mission-shell/package.json` turning `"license": "Apache-2.0",` into `"license": "MIT",` (line 5; the
@@ -201,7 +235,7 @@ behaviour change), `scripts/check-hygiene.mjs` (`configFindings` calls `checkLic
   that the licence plant is caught by its pattern and the clean leg's output and test titles hold no expectFailPattern
   (its remaining red, if any, is only the allowed flow-record findings). Confirm `gates/dormant.json` does not list
   `hygiene` (US1 scenario 7). Commit the phase, signed off: `feat(010-community-files-and-licence-check): phase 1 —
-  Licence rule`, with the ticked tasks (T001–T013).
+  Licence rule`, with the ticked tasks (T001–T013; T001 was done by the lane orchestrator).
   Prerequisites: T010, T011, T012.
   Modifies: `specs/010-community-files-and-licence-check/reviews/phase-1/evidence.md`,
   `specs/010-community-files-and-licence-check/tasks.md`.
@@ -251,11 +285,11 @@ row: community files, no address passes); add `CONTRIBUTING.md`, `SECURITY.md`, 
   Prerequisites: T014.
   Modifies: `scripts/hygiene/hygiene.test.mjs`.
 - [ ] T017 Commit T015–T016 alone, signed off: `test(010-community-files-and-licence-check): phase 2 red — Security,
-  conduct, contributing, README`. Run `.specify/extensions/story/scripts/red.sh 2 phase` (`"tests_only": true`,
-  `"red": true`, from `public-repo.test.mjs`). With `yaml` fetched, run
-  `node --test scripts/hygiene/public-repo.test.mjs scripts/hygiene/hygiene.test.mjs` at that commit and record the
-  failing output (each community path and reserved-domain case; the expectFailPattern list) in the phase evidence
-  file.
+  conduct, contributing, README`. Run `.specify/extensions/story/scripts/red.sh 2 phase`; red is judged from it (red
+  evidence note (1)): `"tests_only": true`, `"red": true`, `"recorded": true`. Read `red-phase.log` file by file as
+  support: `public-repo.test.mjs` and `hygiene.test.mjs` both run (neither SKIPPED) and fail on the missing behaviour
+  (each community path and reserved-domain case; the expectFailPattern list); any failure in another file is listed
+  as unrelated, never counted as red. Record the `red.sh` result and that reading in the phase evidence file.
   Prerequisites: T015, T016.
   Adds: `specs/010-community-files-and-licence-check/reviews/phase-2/red-commits`, `red-phase.log`, `evidence.md`.
 
@@ -277,11 +311,17 @@ row: community files, no address passes); add `CONTRIBUTING.md`, `SECURITY.md`, 
   Prerequisites: T017.
   Adds: `SECURITY.md`.
 - [ ] T020 [P] [US3] Write `CODE_OF_CONDUCT.md` (FR-006, US3 scenario 2): the Contributor Covenant 2.1 text verbatim
-  with its attribution (CC BY 4.0), copied from the published 2.1 text, not reconstructed from memory; its contact
-  placeholder replaced by GitHub private vulnerability reporting as the only enforcement route; no address, no
-  moderators contact page (operator decision recorded in spec.md).
+  with its attribution (CC BY 4.0), fetched from the published 2.1 Markdown at
+  `https://www.contributor-covenant.org/version/2/1/code_of_conduct/code_of_conduct.md`, never reconstructed from
+  memory. Record that URL and the sha256 of the fetched text in
+  `specs/010-community-files-and-licence-check/reviews/phase-2/evidence.md` (plan Risks, "Contributor Covenant
+  text"); keep the fetched text outside the repository. The only change from it: its contact placeholder is replaced
+  by GitHub private vulnerability reporting as the only enforcement route; no address, no moderators contact page
+  (operator decision recorded in spec.md). The phase review diffs the committed file against the fetched text, and
+  any difference other than that replacement is a finding. If the text cannot be fetched, stop and escalate to the
+  operator; do not write the file.
   Prerequisites: T017.
-  Adds: `CODE_OF_CONDUCT.md`.
+  Adds: `CODE_OF_CONDUCT.md`. Modifies: `specs/010-community-files-and-licence-check/reviews/phase-2/evidence.md`.
 - [ ] T021 [P] [US2] Write `CONTRIBUTING.md` (FR-004, US2 scenarios 2-4, research R5): link
   `.specify/memory/constitution.md` as the governing document; the Node, pnpm and Rust pins by pointing at `.nvmrc`,
   `package.json` `packageManager` and `rust-toolchain.toml` (no copied versions); the screen rules of principles I, V
@@ -315,13 +355,20 @@ row: community files, no address passes); add `CONTRIBUTING.md`, `SECURITY.md`, 
   `example.com` to `SECURITY.md`, record `[email-address] SECURITY.md`, undo; `node scripts/gate-proof.mjs local
   --only hygiene` catches both new plants by their patterns and the clean leg holds no expectFailPattern; no bare
   `#N` in the README opening, `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`; every pin file, command and
-  path named in `CONTRIBUTING.md` exists. Record in the evidence, for the landing PR description, that the operator
-  must enable private vulnerability reporting (US3 scenario 3). Commit the phase, signed off:
+  path named in `CONTRIBUTING.md` exists. US2 Independent Test (spec User Story 2; analysis C1): in a fresh worktree
+  of this branch at the phase's implementation commit, follow `CONTRIBUTING.md` from clone to a green local hygiene and
+  Rust gate run, running exactly the setup and gate commands it gives for the hygiene and Rust gates, in its order, and
+  nothing it does not say; record each command and its result (redacted) in the evidence. The hygiene run is red only
+  for the findings the Hygiene rule allows, listed by file; a studio#62 cargo flake is rerun and noted. A step that
+  fails or needs something `CONTRIBUTING.md` does not say is a defect in `CONTRIBUTING.md` (T021): fix it and rerun
+  the walkthrough. Remove the worktree afterwards. Record in the evidence, for the landing PR description, that the
+  operator must enable private vulnerability reporting (US3 scenario 3). Commit the phase, signed off:
   `feat(010-community-files-and-licence-check): phase 2 — Security, conduct, contributing, README`, with the ticked
   tasks.
   Prerequisites: T020, T021, T022, T023.
   Modifies: `specs/010-community-files-and-licence-check/reviews/phase-2/evidence.md`,
-  `specs/010-community-files-and-licence-check/tasks.md`.
+  `specs/010-community-files-and-licence-check/tasks.md`, and `CONTRIBUTING.md` only if the walkthrough finds a
+  defect.
 
 **Checkpoint**: US2 and US3 complete; the community files hold no address, and the gate proves it.
 
@@ -373,7 +420,9 @@ script a gate script (fails today: `check-hygiene.mjs:209` reads every `.github/
   `https://github.com/other/repo/security/policy`); a PR template missing each of the six prompts (linked issue,
   triage record, change class, test-first evidence, gates run, sign-off) and one claiming code-owner review. Build
   the variants as in-memory objects passed to `templateProblems`, so they need no npm package; load the module so
-  that its absence is an assertion failure (Format notes). Parsing the real files needs `yaml`: see T029.
+  that its absence is an assertion failure (red evidence note (3)). The real-files case stays in this file (plan.md
+  Phases, phase 3 row) and parses the forms with `yaml`, which resolves in the story worktree once op 014 is merged
+  in (T001); T029 checks that `red.sh` runs the file.
   Prerequisites: T026.
   Adds: `scripts/hygiene/community-templates.test.mjs`.
 - [ ] T028 [P] [US4] In `scripts/hygiene/hygiene.test.mjs`, add an end-to-end case (temporary repository, helper at
@@ -382,16 +431,14 @@ script a gate script (fails today: `check-hygiene.mjs:209` reads every `.github/
   Prerequisites: T025.
   Modifies: `scripts/hygiene/hygiene.test.mjs`.
 - [ ] T029 Commit T027–T028 alone, signed off: `test(010-community-files-and-licence-check): phase 3 red — Issue and
-  PR templates`. Run `.specify/extensions/story/scripts/red.sh 3 phase`; it must report `"tests_only": true` and
-  `"red": true`. With `yaml` fetched, run `node --test scripts/hygiene/community-templates.test.mjs
-  scripts/hygiene/hygiene.test.mjs` at that commit and record the failing output (real files missing; every variant;
-  the gate-text case) in the phase evidence file. Known limit (Format notes, red evidence note): if
-  `community-templates.test.mjs` needs `yaml` for the real files, `story-test.sh` SKIPS the whole file in `red.sh`'s
-  worktree, and `hygiene.test.mjs` is SKIPPED too, so `red.sh` reports `"red": false` and `tdd-check.sh` later finds
-  the final tests passing against base. Before writing T027, choose a shape that keeps the file runnable without
-  `yaml` and red against the scaffold and the base; if none fits plan.md, stop and escalate to the operator (for
-  example: the real-files case moves to `hygiene.test.mjs`, which already needs `yaml`). Do not edit
-  `.specify/extensions/story/story-config.yml`, do not weaken or skip a test.
+  PR templates`. Run `.specify/extensions/story/scripts/red.sh 3 phase`; red is judged from it (red evidence note
+  (1)): `"tests_only": true`, `"red": true`, `"recorded": true`. Read `red-phase.log` file by file as support:
+  `community-templates.test.mjs` and `hygiene.test.mjs` both run (neither SKIPPED) and fail on the missing behaviour
+  (real files missing; every variant; the gate-text case); any failure in another file is listed as unrelated, never
+  counted as red. Record the `red.sh` result and that reading in the phase evidence file. If
+  `community-templates.test.mjs` or `hygiene.test.mjs` is still SKIPPED, stop and ask the operator; do not move the
+  real-files case to another file. Do not edit `.specify/extensions/story/story-config.yml`, do not weaken or skip a
+  test.
   Prerequisites: T027, T028.
   Adds: `specs/010-community-files-and-licence-check/reviews/phase-3/red-commits`, `red-phase.log`, `evidence.md`.
 
@@ -449,10 +496,13 @@ script a gate script (fails today: `check-hygiene.mjs:209` reads every `.github/
 
 ## Dependencies
 
-- **Phase order**: 1 → 2 → 3 (`base.sh N` refuses a phase while the previous one is incomplete). T001 (merge main)
-  comes before `base.sh 1`, so phase 1's base already holds main. Phase 2's e-mail plant follows phase 1's licence
-  plant in `plant.json`, and both phases edit `README.md`, `docs/hygiene.md` and `hygiene.test.mjs`; phase 3's forms
-  are inside phase 2's e-mail scope, and phases 1 and 3 both edit `check-hygiene.mjs` and `index.js`.
+- **Before Phase 1**: op 014 on main, then T001 (the lane orchestrator merges main; plan.md row VIII). T001 comes
+  before `base.sh 1` (T002), so phase 1's base already holds main and op 014, and every fold starts at or after
+  `reviews/phase-1/base.sha`.
+- **Phase order**: 1 → 2 → 3 (`base.sh N` refuses a phase while the previous one is incomplete). Phase 2's e-mail
+  plant follows phase 1's licence plant in `plant.json`, and both phases edit `README.md`, `docs/hygiene.md` and
+  `hygiene.test.mjs`; phase 3's forms are inside phase 2's e-mail scope, and phases 1 and 3 both edit
+  `check-hygiene.mjs` and `index.js`.
 - **Within a phase**: base → scaffold (phases 1 and 3) → red tests → red commit and `red.sh` → implementation →
   verification and phase commit. T023 waits for T018 and T019 (the plant edits a tracked `SECURITY.md`).
 - **Story mapping**: US1 → Phase 1; US2 and US3 → Phase 2; US4 → Phase 3. No story depends on another story's
@@ -462,7 +512,8 @@ script a gate script (fails today: `check-hygiene.mjs:209` reads every `.github/
 
 | Phase | Tasks | Stories | Requirements | Test-first |
 |---|---|---|---|---|
-| 1. Licence rule | T001–T013 (13) | US1 | FR-001, FR-002, FR-003 | red: `licence.test.mjs`, `hygiene.test.mjs` |
+| Prerequisite (op 014, merge of main) | T001 (1) | none | none | not a review phase |
+| 1. Licence rule | T002–T013 (12) | US1 | FR-001, FR-002, FR-003 | red: `licence.test.mjs`, `hygiene.test.mjs` |
 | 2. Security, conduct, contributing, README | T014–T024 (11) | US2, US3 | FR-004, FR-005, FR-006, FR-008, FR-009, FR-010 | red: `public-repo.test.mjs`, `hygiene.test.mjs` |
 | 3. Issue and PR templates | T025–T038 (14) | US4 | FR-007, FR-011 | red: `community-templates.test.mjs`, `hygiene.test.mjs` |
 
@@ -484,6 +535,7 @@ Phase 3 impl: T030 bug.yml  |  T031 feature.yml  |  T032 epic.yml  |  T033 confi
 
 ## Implementation strategy
 
+0. **Prerequisite**: op 014 on main, and T001 (the lane orchestrator merges main and checks `story-test.sh`).
 1. **MVP**: Phase 1 (US1). It is the only code acceptance criterion of studio#3 and an active-gate change with its
    plant; it also makes every hygiene test file run in CI.
 2. Then Phase 2 (US2, US3: the community files and their e-mail check) and Phase 3 (US4: the templates and their
