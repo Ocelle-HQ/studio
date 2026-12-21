@@ -1,0 +1,69 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:5a4ea5ca723ea0093219c6f666933f70e7954849f4f628e4ddfda54dcbefdd57",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 2,
+      "title": "README still says hygiene has no allow-list and --list-allowed prints nothing; the plan does not touch it",
+      "evidence": [
+        "README.md:643-646: \"**No allow-list; CLI state files are scanned like everything else.** ... `pnpm hygiene --list-allowed` prints nothing.\"",
+        "plan.md § Project Structure / Source Code lists only `docs/hygiene.md` among docs; plan.md § D5 edits only `docs/hygiene.md`",
+        "quickstart.md step 3: \"Expected: two lines, the vendored README entry and a `private-repo-ref` line\"",
+        "spec.md § User Story 4: \"A maintainer lists the gate's exceptions ... or reads the hygiene docs, and sees the exception\""
+      ],
+      "claim": "After this change `--list-allowed` prints two lines, one of them a new rule exception, while the README's known-limits bullet tells readers there is no allow-list and the listing prints nothing. The statement is already stale (the vendored README entry exists), and this change makes it more wrong on exactly the point the feature is meant to make visible: which exceptions the gate has. A maintainer who reads the README instead of docs/hygiene.md is misinformed about a governance exception.",
+      "remedies": [
+        "Add README.md to plan.md § D5 and § Project Structure: rewrite the README.md:643-646 bullet so it says CLI state files are scanned like everything else, that `pnpm hygiene --list-allowed` prints the gate's exceptions (the vendored README entry and the operator-id record exception), and link docs/hygiene.md#allow-list-policy for scope, rationale and sunset."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "docs/hygiene.md redaction guidance still tells authors to replace every login with <user>, contradicting the exception",
+      "evidence": [
+        "docs/hygiene.md:86 (Redacting an agent-generated record, step 3 table): \"| a person's name, login or actor value | `<user>` (or `claude` for an agent) |\"",
+        "docs/hygiene.md:5: \"The hygiene gate keeps all of that out of the tree, and this page says how to clean a record before you commit it.\"",
+        "plan.md § D5 lists three edits to docs/hygiene.md (rule table, allow-list policy, plants paragraph); none touches the Redacting section",
+        "spec.md § Background: the flow records operator decisions with the operator's id (constitution VIII) and the operator chose that \"no reviewed evidence is ever rewritten\"; spec.md § Assumptions: \"records that use a reference form stay findings and are corrected by their owning lanes in new commits\""
+      ],
+      "claim": "The page an author follows to clean a record will still instruct them to replace the operator's login with `<user>` in the very fields (`decided_by`, the approvals Operator column, `accepted_by`) that constitution VIII requires to carry the operator's id and that this exception now allows. Following the doc would rewrite operator decisions, which FR-013 and the operator's decision forbid. The section also gives no replacement for the case the gate still rejects inside records (a reference form of the id), although the spec expects owning lanes to correct such records.",
+      "remedies": [
+        "Extend plan.md § D5 with an edit to the Redacting section of docs/hygiene.md: the login row excepts the operator's id in the operator-decision fields and prose of markdown flow records (link to the allow-list policy), and a row or note says a reference form of the id in a record (`<id>/<name>`, an organisation URL, a host) is replaced with \"the former private organisation\" or the public repository it now refers to."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 1,
+      "title": "Allow-list policy sentences that the plan leaves in place become false",
+      "evidence": [
+        "docs/hygiene.md:60-61: \"Otherwise the scope of each rule is in the rule, not in an exemption.\"",
+        "docs/hygiene.md:63-64: \"A new allow-list entry names one file and one line pattern, says why in its `reason`, and is reviewed like code.\"",
+        "plan.md § D5: the only policy wording change named is \"'The allow-list has one entry' becomes 'one path entry and one rule exception'\" plus a new paragraph",
+        "plan.md § D1 / data-model.md § RuleException: the new exception has three `filePatterns` and no line pattern"
+      ],
+      "claim": "With the plan's edit, the same paragraph would say there is a rule exception and, two sentences later, that every other scope is in the rule rather than an exemption and that an entry names one file and one line pattern. The new exception names three path patterns and no line pattern, so the policy text contradicts the thing it documents and gives no rule for how a future rule exception must be shaped and reviewed.",
+      "remedies": [
+        "In plan.md § D5, state that docs/hygiene.md:60-64 is rewritten: path entries (`ALLOW_LIST`) name one file and one line pattern; rule exceptions (`RULE_EXCEPTIONS`) name one rule, anchored path patterns, a scope, and a reason with rationale and sunset, need operator approval under the constitution's Governance section, and are listed by `--list-allowed`."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 1,
+      "title": "D5 targets a rule-table column that does not exist and leaves the Rejects cell unqualified",
+      "evidence": [
+        "plan.md § D5: \"rule table, `private-repo-ref` row, \\\"passes\\\" column: add ...\"",
+        "docs/hygiene.md:28: \"| Rule | Rejects | Notes |\" (no passes column)",
+        "docs/hygiene.md:37: the `private-repo-ref` Rejects cell reads \"... (`org/name`, an organisation URL, the bare organisation name) ...\""
+      ],
+      "claim": "The table has Rule, Rejects and Notes columns; there is no \"passes\" column, so the instruction is ambiguous for the implementer. If the text goes into Notes, the Rejects cell still says the gate rejects \"the bare organisation name\" without qualification, which is no longer true in markdown flow records; the row would contradict itself.",
+      "remedies": [
+        "In plan.md § D5, name the Notes column for the passing text and also qualify the Rejects cell of docs/hygiene.md:37 to \"the bare organisation name outside markdown flow records\"."
+      ]
+    }
+  ]
+}
