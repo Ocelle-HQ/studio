@@ -337,3 +337,6 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - Contract: C1 red until re-pinned; C2/C3 core sha required on every pin and compared at update. The operator first asked "spec kit vs spec kitty"; clarified that this is the app's Spec Kitty contract, not the dev tooling.
   - Shell: S1 latched banner, announced once; S2/S3 keep via, add a replace flag.
   - Community: K1 private vulnerability reporting only.
+- 2026-12-21 operator answers:
+  - #52 spec check: Q1 Ivan handles a stack's work until its specialist lands; Q2 Ivan's recurring findings amend a "general notes" section, never the shared contract.
+  - Deps op gate approved (recorded 39d5619 with record-gate.sh; set SPECIFY_FEATURE_DIRECTORY because .specify/feature.json is gitignored).
