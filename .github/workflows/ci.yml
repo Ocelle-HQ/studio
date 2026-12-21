@@ -2,9 +2,10 @@
 #
 # Lean gate set (operator decision 2026-12-20, #4): the imported code base is reference material and the private
 # @spec-kitty design library it builds against no longer exists. #8 vendored the built @ocelle/* packages and removed
-# @spec-kitty/*, so `pnpm install --frozen-lockfile` works with no credential. Active: hygiene and rust (no install);
-# contract, mission-shell, stylelint, no-io, data-driven and manifest (frozen install). Every other gate is DORMANT: listed in gates/dormant.json with its reason, plant kept as
-# reference, no job here, never counted as coverage. Re-activating one is one pull request: remove it from the dormant
+# @spec-kitty/*, so `pnpm install --frozen-lockfile` works with no credential. Active: hygiene, rust and vendor (no
+# install); contract, mission-shell, eslint, stylelint, no-io, data-driven and manifest (frozen install). Every other
+# gate is DORMANT: listed in gates/dormant.json with its reason, plant kept as reference, no job here, never counted as
+# coverage. Re-activating one is one pull request: remove it from the dormant
 # list, add its gate job and its proof-leg matrix entry, and add it to `all`.
 #
 # Job ids ARE the gate ids. The proof matrix (`proof-leg`, `matrix.gate`) lists exactly the active gates, which are the
@@ -112,8 +113,8 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-    # Typecheck and lint of packages/mission-shell only. The workspace-wide typecheck, eslint and unit-tests gates stay
-    # dormant until mission-ui no longer imports @spec-kitty/* (#9-#14); gates/dormant.json.
+    # svelte-check and the Node logic tests of packages/mission-shell only. The workspace-wide typecheck and unit-tests
+    # gates stay dormant until mission-ui no longer imports @spec-kitty/* (#9-#14); gates/dormant.json.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -124,7 +125,25 @@ jobs:
           install: 'true'
       - name: mission-shell
         id: gate
-        run: pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell
+        run: pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic
+
+  eslint:
+    name: "Gate: eslint"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+        with:
+          pnpm: 'true'
+          install: 'true'
+      - name: eslint
+        id: gate
+        run: pnpm lint
 
   stylelint:
     name: "Gate: stylelint"
@@ -198,6 +217,28 @@ jobs:
         id: gate
         run: pnpm manifest:check
 
+  vendor:
+    name: "Gate: vendor"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    env:
+      pnpm_config_verify_deps_before_run: 'false'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/node
+        with:
+          pnpm: 'true'
+      # Rebuilds @ocelle/* from the commit VENDOR.json records with upstream's own toolchain (Node and pnpm fetched by
+      # the script, checksums and release age verified) and compares with vendor/ocelle. Runs on every PR, not
+      # path-filtered: a skipped gate fails `all`, and it takes about 15 s (#8).
+      - name: vendor
+        id: gate
+        run: pnpm vendor:check
+
   proof-leg:
     name: 'Gate: proof (${{ matrix.gate }})'
     runs-on: ubuntu-24.04
@@ -209,7 +250,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gate: [hygiene, rust, contract, mission-shell, stylelint, no-io, data-driven, manifest]
+        gate: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor]
         include:
           - gate: hygiene
             timeout: 10
@@ -228,6 +269,11 @@ jobs:
             install: 'true'
           - gate: mission-shell
             timeout: 8
+            pnpm: 'true'
+            fetch: ''
+            install: 'true'
+          - gate: eslint
+            timeout: 12
             pnpm: 'true'
             fetch: ''
             install: 'true'
@@ -251,6 +297,11 @@ jobs:
             pnpm: 'true'
             fetch: ''
             install: 'true'
+          - gate: vendor
+            timeout: 5
+            pnpm: 'true'
+            fetch: ''
+            install: 'false'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -312,7 +363,7 @@ jobs:
 
   all:
     name: "Gate: all"
-    needs: [hygiene, rust, contract, mission-shell, stylelint, no-io, data-driven, manifest, proof-leg, proof]
+    needs: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor, proof-leg, proof]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 1

@@ -1,4 +1,0 @@
-<script lang="ts">
-  let plantEslintSvelte = 1;
-  plantEslintSvelte = plantEslintSvelte;
-</script>

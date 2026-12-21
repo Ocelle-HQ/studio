@@ -76,7 +76,8 @@
               "contract",
               "data-driven",
               "rust",
-              "mission-shell"
+              "mission-shell",
+              "vendor"
             ]
           },
           "plantedExit": {

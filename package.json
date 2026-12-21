@@ -10,7 +10,6 @@
   "scripts": {
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint . --max-warnings 0",
-    "lint:shell": "eslint packages/mission-shell --max-warnings 0",
     "lint:styles": "stylelint \"packages/*/src/**/*.{css,ts,mts,cts,tsx,js,mjs,cjs,jsx,svelte}\"",
     "lint:no-io": "eslint -c eslint.no-io.config.mjs packages/*/src",
     "test:no-io": "vitest run --config gates/vitest.config.ts gates/no-io.selftest.ts gates/markdown-lint.selftest.ts",
@@ -37,7 +36,8 @@
     "test:scripts:dormant": "node --test scripts/manifest-screen.test.mjs scripts/stylelint-exceptions.test.mjs scripts/bundle-budget.test.mjs scripts/typings.test.mjs",
     "test:terminology": "node scripts/terminology.mjs && node --test scripts/terminology.test.mjs scripts/drift-story-catalogue.test.mjs",
     "contract:drift": "node scripts/contract/drift.mjs",
-    "vendor:ocelle": "node scripts/vendor/ocelle.mjs"
+    "vendor:ocelle": "node scripts/vendor/ocelle.mjs",
+    "vendor:check": "node scripts/vendor/ocelle.mjs --check"
   },
   "devDependencies": {
     "@apidevtools/json-schema-ref-parser": "16.0.3",

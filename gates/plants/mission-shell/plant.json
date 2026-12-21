@@ -1,7 +1,7 @@
 [
   {
     "gate": "mission-shell",
-    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell",
+    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic",
     "expectFailPattern": "plantSvelteType",
     "overlays": [
       {
@@ -12,7 +12,7 @@
   },
   {
     "gate": "mission-shell",
-    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell",
+    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic",
     "expectFailPattern": "plantNoSuchProp",
     "overlays": [
       {
@@ -23,7 +23,7 @@
   },
   {
     "gate": "mission-shell",
-    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell",
+    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic",
     "expectFailPattern": "open-misson",
     "overlays": [
       {
@@ -34,7 +34,7 @@
   },
   {
     "gate": "mission-shell",
-    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell",
+    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic",
     "expectFailPattern": "sk-drift-screen sk-copy-command",
     "overlays": [
       {
@@ -50,67 +50,17 @@
   },
   {
     "gate": "mission-shell",
-    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell",
-    "expectFailPattern": "plantEslintSvelte",
+    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic",
+    "expectFailPattern": "refresh-policy mismatch on missions",
     "overlays": [
       {
-        "target": "packages/mission-shell/src/PlantEslint.svelte",
-        "source": "PlantEslint.svelte.plant"
-      }
-    ]
-  },
-  {
-    "gate": "mission-shell",
-    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell",
-    "expectFailPattern": "@typescript-eslint/no-explicit-any",
-    "overlays": [
-      {
-        "target": "packages/mission-shell/src/PlantSvelteAny.svelte",
-        "source": "PlantSvelteAny.svelte.plant"
-      }
-    ]
-  },
-  {
-    "gate": "mission-shell",
-    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell",
-    "expectFailPattern": "Shell sources must not import the fixture adapter",
-    "overlays": [
-      {
-        "target": "packages/mission-shell/src/plant-shell-boundary.ts",
-        "source": "plant-shell-boundary.ts.plant"
-      }
-    ]
-  },
-  {
-    "gate": "mission-shell",
-    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell",
-    "expectFailPattern": "shell-markup: raw controls",
-    "overlays": [
-      {
-        "target": "packages/mission-shell/src/PlantRawControl.svelte",
-        "source": "PlantRawControl.svelte.plant"
-      }
-    ]
-  },
-  {
-    "gate": "mission-shell",
-    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell",
-    "expectFailPattern": "shell-io: navigator is forbidden",
-    "overlays": [
-      {
-        "target": "packages/mission-shell/src/plant-shell-navigator.ts",
-        "source": "plant-shell-navigator.ts.plant"
-      }
-    ]
-  },
-  {
-    "gate": "mission-shell",
-    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell",
-    "expectFailPattern": "shell-layering:",
-    "overlays": [
-      {
-        "target": "packages/mission-shell/src/core/plant-core-svelte.ts",
-        "source": "plant-core-svelte.ts.plant"
+        "target": "packages/mission-shell/src/core/refresh-policy.ts",
+        "edits": [
+          {
+            "find": "  'mission-lifecycle': ['missions', 'mission'],\n",
+            "replace": "  'mission-lifecycle': ['mission'],\n"
+          }
+        ]
       }
     ]
   }
