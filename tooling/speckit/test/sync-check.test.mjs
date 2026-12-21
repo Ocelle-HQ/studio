@@ -125,6 +125,18 @@ test('a version mismatch is drift', () => {
   hasProblem(d, /version: installed Spec Kit is .*, tooling\/speckit\/VERSION is 9\.9\.9/);
 });
 
+test('the Spec Kit source is pinned to a commit and its Python dependencies to exact versions (review N2)', () => {
+  let d = fixture();
+  writeFileSync(join(d, 'tooling/speckit/COMMIT'), 'v1.4.8\n');
+  hasProblem(d, /pin: tooling\/speckit\/COMMIT must be a full 40-character commit sha/);
+  d = fixture();
+  rmSync(join(d, 'tooling/speckit/constraints.txt'));
+  hasProblem(d, /pin: tooling\/speckit\/constraints\.txt is missing/);
+  d = fixture();
+  appendFileSync(join(d, 'tooling/speckit/constraints.txt'), 'rich>=13\n');
+  hasProblem(d, /pin: constraints\.txt line 'rich>=13' is not name==version/);
+});
+
 test('a workflow loop bound that differs from bounds.json is drift', () => {
   const d = fixture();
   const p = join(d, 'tooling/speckit/governance/bounds.json');
