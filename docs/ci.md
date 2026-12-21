@@ -18,16 +18,20 @@ credential, so every gate that only needed the install is active again:
 | `hygiene` | The repository scan (paths, tokens, e-mail, identity and the other content rules). Workflow security: SHA-pinned actions in workflows and in composite actions, digest-pinned images, least-privilege permissions, no `continue-on-error`. Gate structure and the dormant list. Exact pins in `package.json`, Cargo and the toolchain. No committed `.npmrc`; the lockfile resolves every package from the default registry with integrity, and `@ocelle/*` only from `vendor/ocelle/`. The vendored files against `vendor/ocelle/VENDOR.json`. The terminology check. The script suites that need no workspace package. | Node, pnpm (runs scripts only), `yaml` and `ajv` from the locked fetch |
 | `rust` | `cargo fmt --check`, `clippy -D warnings` and `cargo test` over the workspace, offline (`--frozen`) | the pinned toolchain, locked crates |
 | `contract` | The vendored Mission Status contract against its pin, generated types and fixtures fresh, fixtures valid | frozen install |
-| `mission-shell` | `svelte-check` and eslint over `packages/mission-shell` only (the shell's plants of the dormant `typecheck` and `eslint` gates) | frozen install |
+| `mission-shell` | `svelte-check` over `packages/mission-shell` and its Node `logic` vitest project (338 tests; the shell's plants of the dormant `typecheck` and `unit-tests` gates) | frozen install |
+| `eslint` | `pnpm lint`: eslint over the workspace, `vendor/**` ignored | frozen install |
 | `stylelint` | `pnpm lint:styles` | frozen install |
 | `no-io` | `pnpm lint:no-io && pnpm test:no-io` | frozen install |
 | `data-driven` | `pnpm lint:data-driven && pnpm test:data-driven` | frozen install |
 | `manifest` | `pnpm manifest:check` (mission-ui's own custom-elements manifest and the shell's element typings) | frozen install |
+| `vendor` | `pnpm vendor:check`: rebuilds `@ocelle/*` from the commit `VENDOR.json` records with upstream's toolchain and compares with `vendor/ocelle/` (below) | Node and pnpm; the script fetches and verifies Node 26.13.0 and pnpm 12.16.1 |
 
-`mission-shell` is a new gate id: the workspace-wide `typecheck`, `eslint` and `unit-tests` gates cannot pass while
+`mission-shell` is a new gate id: the workspace-wide `typecheck` and `unit-tests` gates cannot pass while
 `packages/mission-ui` imports `@spec-kitty/*` (it stays as it is until #9 to #14), but mission-shell's own typecheck and
-lint pass honestly. It reuses the shell's plants of those two gates; the originals stay dormant with all their plants.
-The proof-record schema's gate enum is widened by `mission-shell` (the same kind of change as exception X-1).
+its Node logic tests pass honestly (its browser tests do not: 12 of 31 files mount mission-ui elements). Its plants: two
+type errors in a Svelte component, and three logic plants (an intent mapping, the drift screen's copy command and the
+missions refresh policy). `vendor` is new too. The proof-record schema's gate enum is widened by `mission-shell` and
+`vendor` (the same kind of change as exception X-1).
 
 "Every PR runs the full gate set" (#4) means the full set of gates defined at the time. Every PR runs every active gate
 and its proof leg. No job holds a registry credential.
@@ -35,8 +39,8 @@ and its proof leg. No job holds a registry credential.
 ## Architecture
 
 ```
-hygiene, rust ──────────────────────────────────────────────┐   (no install)
-contract, mission-shell, stylelint, no-io, data-driven, manifest ┤   (frozen install)
+hygiene, rust, vendor ──────────────────────────────────────┐   (no install)
+contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest ┤   (frozen install)
 proof-leg (matrix: one leg per active gate) ─► proof ───────┤
                                                             └─► all   (if: always(); the one required check)
 ```
@@ -74,12 +78,11 @@ secrets, in that step only. On a fork pull request they are empty, and the rules
 
 ## Dormant gates
 
-`gates/dormant.json` lists the gates whose plants are kept as reference but which have no job: `typecheck`, `eslint`,
-`storybook-build`, `unit-tests` and `visual`. Each entry has a reason. All five cover `packages/mission-ui`, which
+`gates/dormant.json` lists the gates whose plants are kept as reference but which have no job: `typecheck`,
+`storybook-build`, `unit-tests` and `visual`. Each entry has a reason. All four cover `packages/mission-ui`, which
 still imports `@spec-kitty/*` and stays as it is until each screen moves to Ocelle (#9 to #14):
 
 - `typecheck` (workspace-wide): two mission-ui tests import `@spec-kitty/elements/custom-elements.json`.
-- `eslint` (workspace-wide): 708 errors in mission-ui.
 - `unit-tests`: mission-ui's tests, and 12 of mission-shell's 31 browser test files, which mount mission-ui elements.
 - `storybook-build` and `visual`: the stories import mission-ui.
 
@@ -123,14 +126,21 @@ them for the npm packages.
   recorded file that is missing, a non-regular file, and a missing or malformed VENDOR.json are findings. Tests:
   `scripts/vendor/integrity.test.mjs`. Plants: a hand edit of `vendor/ocelle/styles/package.json` and an extra file in
   `vendor/ocelle/elements/dist/`. A consistent edit of a file *and* its recorded hash passes this offline check by
-  construction; review of `VENDOR.json` and the rebuild below catch that.
+  construction; the `vendor` gate below catches that.
 - **Reproduce.** `pnpm vendor:ocelle --commit <sha>` redoes it all for a commit: clone into a temporary directory
   outside the repository, fetch and check the toolchain, `pnpm install --frozen-lockfile` under upstream's own
   `pnpm-workspace.yaml` policy (never relaxed), `pnpm run build` and `pnpm pack` per package, unpack, record.
-  `--check` compares the rebuild with what is committed and writes nothing; on 2026-12-21 two independent builds of
-  `ca11119` gave identical tarballs.
+  `--check` compares the rebuild with what is committed and writes nothing; without `--commit` it rebuilds the commit
+  `VENDOR.json` records. On 2026-12-21 two independent builds of `ca11119` gave identical tarballs.
+- **The `vendor` gate** runs `pnpm vendor:check` on every PR. It is not path-filtered: a skipped gate fails `all`, and a
+  cold check takes about 15 s locally (fresh home, empty pnpm store). Its plant edits a vendored file and its hash in
+  `VENDOR.json` together, which the offline integrity check accepts by construction; the rebuild rejects it.
 - **Licences.** Apache-2.0 (ocelle-components, with its NOTICE), OFL-1.1 (Schibsted Grotesk) and BSD-3-Clause (Lit, in
   the browser bundle): `NOTICE`. One `lit` copy, 3.3.3, serves `@ocelle/elements` and mission-ui.
+- **lit moves only with the vendored copy.** `@ocelle/elements` pins lit exactly. mission-ui and storybook pin the same
+  version, and Dependabot ignores lit. A lit bump happens only through `pnpm vendor:ocelle` (when upstream's pin moves),
+  or with #50, and the same pull request moves mission-ui's and storybook's pins, so the bundle never holds two
+  copies.
 - **Hygiene allow-list.** The vendored `elements/README.md` documents an `ocelle-listbox` with folders of a fictional
   user, `ana`, under a home directory. The bytes cannot change, so one allow-list entry exempts exactly those lines of that file
   (`docs/hygiene.md`, "Allow-list policy").
@@ -218,7 +228,9 @@ Revisit if the rust job passes 2 minutes.
 pnpm install --frozen-lockfile                          # or, for hygiene alone: node .github/scripts/locked-fetch.mjs yaml ajv
 pnpm hygiene && pnpm test:scripts && pnpm test:terminology                      # Gate: hygiene
 pnpm contract:check && pnpm test:contract                                       # Gate: contract
-pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell            # Gate: mission-shell
+pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic   # Gate: mission-shell
+pnpm lint                                                                       # Gate: eslint
+pnpm vendor:check                                                               # Gate: vendor
 cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen   # Gate: rust
 node scripts/gate-proof.mjs leg --gate hygiene --out proof-output/fragments    # one proof leg (commit first: it restores from HEAD)
 node scripts/gate-proof.mjs coverage

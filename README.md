@@ -8,7 +8,7 @@ Storybook is the workbench and the visual source of truth. The package is `@moes
 > **Note:** the private Spec Kitty design library (`@spec-kitty/*`) no longer exists. Studio#8 removed it from every
 > `package.json` and the lockfile and vendored the built Ocelle packages instead (see below), so `pnpm install` works
 > with no token. `packages/mission-ui` still imports `@spec-kitty/*` until each screen moves to Ocelle (studio#9 to
-> studio#14), so Storybook, the workspace-wide typecheck, eslint and unit tests, and the visual gate wait on those.
+> studio#14), so Storybook, the workspace-wide typecheck and unit tests, and the visual gate wait on those.
 
 Prerequisites (one-time):
 
@@ -471,15 +471,16 @@ permissions and checkout credentials of every workflow. Each extension has its o
 One workflow, `.github/workflows/ci.yml`; the job ids are the gate ids and the check names are `Gate: <id>`. The table
 below describes every gate the code base defines; the active ones are the job ids in `ci.yml`, and the others are
 dormant, listed with their reason in `gates/dormant.json` (`docs/ci.md`). Today the active gates are `hygiene`, `rust`,
-`contract`, `mission-shell`, `stylelint`, `no-io`, `data-driven` and `manifest`; `typecheck`, `eslint`,
+`contract`, `mission-shell`, `eslint`, `stylelint`, `no-io`, `data-driven`, `manifest` and `vendor`; `typecheck`,
 `storybook-build`, `unit-tests` and `visual` wait on mission-ui's move to Ocelle (studio#9 to studio#14). Every gate
 evaluates whole packages, never only the changed files.
 
 | Gate (CI job) | Local command | What it checks |
 |---|---|---|
 | `Gate: typecheck` | `pnpm typecheck` | strict TypeScript over every workspace package; `svelte-check` over `packages/mission-shell`, against the generated element typings, including the intent coverage check types (every `sk-*` event maps to an intent or is explicitly ignored) |
-| `Gate: eslint` | `pnpm lint` | elements-over-CSS template rules, Lit rules, no warnings allowed. The shell's `.svelte` sources get the typed TypeScript rules, the template and markdown-renderer rules and `noInlineConfig`, as `.ts` sources do. The shell also gets blocks for I/O globals, markup and layering (the core, controller and intents code may not import Svelte) |
-| `Gate: mission-shell` | `pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell` | the `svelte-check` typecheck and the eslint rules of the `typecheck` and `eslint` gates, over `packages/mission-shell` only, with the shell's plants from those two gates; active while those workspace-wide gates are dormant |
+| `Gate: eslint` | `pnpm lint` | `vendor/**` is ignored; elements-over-CSS template rules, Lit rules, no warnings allowed. The shell's `.svelte` sources get the typed TypeScript rules, the template and markdown-renderer rules and `noInlineConfig`, as `.ts` sources do. The shell also gets blocks for I/O globals, markup and layering (the core, controller and intents code may not import Svelte) |
+| `Gate: mission-shell` | `pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic` | the `svelte-check` typecheck of the `typecheck` gate and the Node `logic` vitest project of the `unit-tests` gate, over `packages/mission-shell` only, with the shell's plants from those two gates; active while those workspace-wide gates are dormant |
+| `Gate: vendor` | `pnpm vendor:check` | rebuilds `@ocelle/*` from the commit `vendor/ocelle/VENDOR.json` records, with upstream's own Node and pnpm (checksums and release age verified), and compares the result with `vendor/ocelle/` byte for byte |
 | `Gate: stylelint` | `pnpm lint:styles` | layout-only CSS, `--sk-*` tokens, no colour, font or size literals; the operator-approved exceptions E-04 and E-08 to E-16 are scoped to named element files in `stylelint.config.mjs`, token values only (each sunsets on a spec-kitty-design issue) |
 | `Gate: no-io` | `pnpm lint:no-io` and `pnpm test:no-io` | no network, desktop-bridge or browser-storage I/O in `packages/*/src`; the self-test asserts one fixture per rule |
 | `Gate: manifest` | `pnpm manifest:check` | `custom-elements.json` equals a fresh regeneration and declares every property and event |
