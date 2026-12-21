@@ -48,7 +48,7 @@ function walk(dir, base = dir, out = []) {
     if (e.isDirectory()) walk(p, base, out);
     else out.push(relative(base, p).split(sep).join('/'));
   }
-  return out.sort();
+  return out.sort(byCodeUnit);
 }
 
 function readJson(p, problems, what) {
@@ -86,10 +86,34 @@ function unquote(v) {
   return t;
 }
 
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+// The lines under a top-level `key:` up to the next top-level line (YAML block, read without a YAML dependency).
+export function sectionLines(text, key) {
+  const lines = text.split('\n');
+  const start = lines.indexOf(`${key}:`);
+  if (start < 0) return [];
+  const out = [];
+  for (const l of lines.slice(start + 1)) {
+    if (l !== '' && !/^[\s-]/.test(l)) break;
+    out.push(l);
+  }
+  return out;
+}
+
+// The scalar value of `field:` inside the top-level block `key:`, unquoted.
+export function sectionField(text, key, field) {
+  for (const l of sectionLines(text, key)) {
+    const t = l.trimStart();
+    if (t.startsWith(`${field}:`)) return unquote(t.slice(field.length + 1));
+  }
+  return undefined;
+}
+
 // Reads the fields the check needs from an extension.yml without a YAML dependency.
 export function parseExtension(text) {
-  const id = /^extension:\n(?:\s+.*\n)*?\s+id:\s*(\S+)/m.exec(text)?.[1];
-  const version = /^extension:\n(?:\s+.*\n)*?\s+version:\s*"?([^"\n]+)"?/m.exec(text)?.[1];
+  const id = sectionField(text, 'extension', 'id');
+  const version = sectionField(text, 'extension', 'version');
   const commands = [];
   const re = /-\s+name:\s*"?(speckit\.[a-z0-9.-]+)"?\s*\n\s+file:\s*"?([^"\n]+)"?/g;
   for (let m; (m = re.exec(text)); ) commands.push({ name: m[1], file: m[2].trim() });
@@ -135,7 +159,7 @@ export function check(root) {
   }
 
   // 2-4. Extensions.
-  const extIds = readdirSync(join(canon, 'extensions'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  const extIds = readdirSync(join(canon, 'extensions'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort(byCodeUnit);
   const expectedSkills = new Set();
   const extMeta = {};
   for (const ext of extIds) {
@@ -204,7 +228,7 @@ export function check(root) {
   // 5. Registry and extensions.yml.
   const reg = readJson(join(spec, 'extensions/.registry'), problems, 'registry');
   if (reg) {
-    const names = Object.keys(reg.extensions ?? {}).sort();
+    const names = Object.keys(reg.extensions ?? {}).sort(byCodeUnit);
     if (names.join() !== extIds.join()) problems.push(`registry: lists [${names}] but tooling/speckit/extensions has [${extIds}]`);
     for (const ext of extIds) {
       const r = reg.extensions?.[ext];
@@ -212,21 +236,21 @@ export function check(root) {
       if (r.version !== extMeta[ext].version) problems.push(`registry: ${ext} is version ${r.version}, extension.yml says ${extMeta[ext].version}`);
       if (r.manifest_hash !== `sha256:${extMeta[ext].hash}`) problems.push(`registry: ${ext} manifest_hash does not match tooling/speckit/extensions/${ext}/extension.yml (reinstall)`);
       if (r.enabled !== true) problems.push(`registry: ${ext} is disabled`);
-      const cmds = [...(r.registered_commands?.claude ?? [])].sort().join();
-      const want = extMeta[ext].commands.map((c) => c.name).sort().join();
+      const cmds = [...(r.registered_commands?.claude ?? [])].sort(byCodeUnit).join();
+      const want = extMeta[ext].commands.map((c) => c.name).sort(byCodeUnit).join();
       if (cmds !== want) problems.push(`registry: ${ext} registers [${cmds}], extension.yml provides [${want}]`);
     }
   }
   try {
     const yml = readFileSync(join(spec, 'extensions.yml'), 'utf8');
-    const inst = (/^installed:\n((?:- .*\n)+)/m.exec(yml)?.[1] ?? '').split('\n').filter(Boolean).map((l) => l.replace(/^- /, '').trim()).sort();
+    const inst = sectionLines(yml, 'installed').filter((l) => l.startsWith('- ')).map((l) => l.slice(2).trim()).sort(byCodeUnit);
     if (inst.join() !== extIds.join()) problems.push(`extensions.yml: installed [${inst}], expected [${extIds}]`);
   } catch {
     problems.push('extensions.yml: missing');
   }
 
   // 6. Workflows.
-  const wfIds = readdirSync(join(canon, 'workflows'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  const wfIds = readdirSync(join(canon, 'workflows'), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort(byCodeUnit);
   const wreg = readJson(join(spec, 'workflows/workflow-registry.json'), problems, 'workflows');
   for (const wf of wfIds) {
     const src = join(canon, 'workflows', wf, 'workflow.yml');
@@ -239,7 +263,7 @@ export function check(root) {
     if (!existsSync(dst)) problems.push(`workflow ${wf}: not installed in .specify/workflows/${wf}`);
     else if (!readFileSync(src).equals(readFileSync(dst))) problems.push(`workflow ${wf}: installed copy differs from tooling/speckit/workflows/${wf}/workflow.yml`);
     const r = wreg?.workflows?.[wf];
-    const ver = /^workflow:\n(?:\s+.*\n)*?\s+version:\s*"?([^"\n]+)"?/m.exec(text)?.[1];
+    const ver = sectionField(text, 'workflow', 'version');
     if (wreg && !r) problems.push(`workflow ${wf}: not in workflow-registry.json`);
     else if (r) {
       if (r.version !== ver) problems.push(`workflow ${wf}: registry version ${r.version}, workflow.yml says ${ver}`);

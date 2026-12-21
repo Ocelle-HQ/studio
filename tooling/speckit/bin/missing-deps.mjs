@@ -31,4 +31,4 @@ function walk(file) {
 }
 
 for (const f of process.argv.slice(2)) walk(resolve(f));
-for (const m of [...missing].sort()) process.stdout.write(`${m}\n`);
+for (const m of [...missing].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) process.stdout.write(`${m}\n`);

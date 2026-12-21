@@ -17,6 +17,9 @@
 // inside the repository; the repository root is the nearest parent holding .specify/.
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+
+// The default string order (UTF-16 code units), written out: digests depend on it.
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 import { dirname, join, resolve, sep } from 'node:path';
 
 const FEATURE_RE = /^(specs|ops)\/[0-9]{3,}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -69,7 +72,7 @@ function filesUnder(abs, rel) {
 export function digest(abs, kind) {
   const names = INPUTS[kind];
   if (!names) throw new Error(`unknown digest kind '${kind}'`);
-  const files = [...new Set(names.flatMap((n) => filesUnder(abs, n)))].sort();
+  const files = [...new Set(names.flatMap((n) => filesUnder(abs, n)))].sort(byCodeUnit);
   const h = createHash('sha256');
   for (const f of files) {
     h.update(f.split(sep).join('/'));

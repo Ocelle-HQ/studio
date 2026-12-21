@@ -108,8 +108,12 @@ export function plan(gov, cls, areas = []) {
   };
 }
 
+// git from fixed system locations only, never from a PATH entry the caller controls.
+const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git', '/bin/git'].find((p) => existsSync(p));
+
 function git(root, args) {
-  return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  if (!GIT) throw new Error('git not found in /usr/bin, /usr/local/bin, /opt/homebrew/bin or /bin');
+  return execFileSync(GIT, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
 function inside(root, rel) {

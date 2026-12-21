@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { check, loopBounds, parseExtension, splitFrontmatter } from '../bin/sync-check.mjs';
+import { check, loopBounds, parseExtension, sectionField, sectionLines, splitFrontmatter } from '../bin/sync-check.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const temps = [];
@@ -148,4 +148,18 @@ test('parsers', () => {
   assert.equal(f.fm.description, "it's");
   assert.equal(f.nested.metadata.version, '1');
   assert.equal(f.body, 'body\n');
+});
+
+test('sectionField reads a field inside its top-level block only, quoted or not', () => {
+  const yml = 'schema_version: "1.0"\nextension:\n  id: story\n  name: Story\n  version: "0.3.0"\nrequires:\n  version: ">=1.0"\n';
+  assert.equal(sectionField(yml, 'extension', 'id'), 'story');
+  assert.equal(sectionField(yml, 'extension', 'version'), '0.3.0');
+  assert.equal(sectionField(yml, 'requires', 'version'), '>=1.0');
+  assert.equal(sectionField(yml, 'workflow', 'version'), undefined);
+  assert.equal(sectionField('extension:\n  name: x\nother:\n  id: y\n', 'extension', 'id'), undefined);
+});
+
+test('sectionLines stops at the next top-level key and keeps list items', () => {
+  assert.deepEqual(sectionLines('installed:\n- a\n- b\nnext: 1\n', 'installed'), ['- a', '- b']);
+  assert.deepEqual(sectionLines('x: 1\n', 'installed'), []);
 });
