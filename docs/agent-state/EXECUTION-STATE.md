@@ -450,3 +450,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: Operator merged #66 (main fabdea9); orchestrator posted @dependabot recreate on #56. #52 tdd-gap-phase-1 accept recorded 738be30 (operator confirmed). Triage 016 (265bb11) and 017 (67e81b7) approved; land 016 before 017.
 - 2026-12-21: 014 phase 1 r1 (ffd4b39): operator R1-01 a (--trust-lockfile in flow worktrees only, +--ignore-pnpmfile; supply-chain-relevant -> operator merges 014), R1-02 a (stricter), R1-03 a (at landing). Plan re-approval pending planner amend.
 - 2026-12-22: Triage 018 approved (4cd8752), triage 021 approved (68345c7), op 015 op gate approved (c62825c). Orchestrator commits constitution wording for 021.
+- 2026-12-22: 014 plan re-approval bc2bb57 (planner edit 4fb3317 = operator R1-01a/R1-02a). Fix pass + review r2 next.
