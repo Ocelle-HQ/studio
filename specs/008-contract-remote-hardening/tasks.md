@@ -13,7 +13,7 @@ No test reaches the real network: each spawned test sets a private `TMPDIR`, `GI
 names a stub core, a `CONTRACT_CORE_URL` that does not exist (research R4).
 
 **Organization**: the five phases of plan.md, in plan order; each phase is one implement → review unit. One
-prerequisite task (T000, not a review phase) comes first: merging op 014 so the story tooling runs this feature's
+prerequisite task (T000, not a review phase) comes first: merging mission 014 so the story tooling runs this feature's
 contract tests. There is no other setup, foundational or polish phase: the contract tooling, its gate and its tests already exist, and the
 cross-cutting checks (gate, gate proof, hygiene, quickstart) are tasks inside each phase.
 
@@ -27,7 +27,7 @@ cross-cutting checks (gate, gate proof, hygiene, quickstart) are tasks inside ea
   14 tracked `scripts/contract/*.test.mjs` (only `bulk.test.mjs`, `drift.test.mjs` and the new `remote.test.mjs` and
   `contract-drift-workflow.test.mjs` run; `check.test.mjs`, `cli.test.mjs` and `update.test.mjs` are skipped), and
   skipped never counts as red (analysis U1). Operator decision (a) (plan.md Constitution Check row VIII, Risks
-  "Story tooling dependency"): op 014 adds an offline `pnpm install` to the story worktree setup and lands first; in
+  "Story tooling dependency"): mission 014 adds an offline `pnpm install` to the story worktree setup and lands first; in
   T000 the lane orchestrator merges main in before Phase 1 (never an implementer agent) and checks that every
   contract test file runs. From then on `red.sh` runs all tracked `*.test.mjs`, the log it writes
   (`reviews/phase-<N>/red-phase.log`) and the `red-commits` it records are the red evidence, and `tdd-check.sh`
@@ -59,26 +59,29 @@ cross-cutting checks (gate, gate proof, hygiene, quickstart) are tasks inside ea
   outside the repository>` on the working tree, or `node scripts/gate-proof.mjs local --only contract` on a commit
   (README "Verify the gates are not vacuous").
 
-## Prerequisite: story tooling (op 014)
+## Prerequisite: story tooling (mission 014)
 
 Not a review phase. Implementation does not start until this task is done (plan.md row VIII, Risks).
 
 - [ ] T000 Run by the lane orchestrator itself, outside any delegated step; no implementer agent ever merges
   (operator decision (a) on analysis U1, 2026-12-21; plan.md row VIII and Risks "Merge of main before Phase 1"). This
   merge is the operator's recorded exception to the `ocelle-run` rule "never merge `main` during a run". Only after
-  op 014 (triage 014, `claude/tooling-story-test-suites`, Studio #63) is on main, and before `base.sh 1` (T001), merge
+  mission 014 (triage 014, branch `claude/tooling-story-test-suites`, Studio #63) is on main, and before `base.sh 1` (T001), merge
   it in with `git merge --signoff origin/main` (never a rebase), editing no artifact of this feature beyond resolving
   the merge. After the merge, run `tooling/speckit/bin/story-test.sh` the way `red.sh` does, in a fresh worktree of
   the merged commit (`story_run_tests_at`), and check that its output shows every tracked
   `scripts/contract/*.test.mjs` running and none skipped, `check.test.mjs`, `cli.test.mjs` and `update.test.mjs`
-  among them, and that it passes apart from the known hygiene findings of plan.md row VII. If op 014 is not on main,
+  among them, and that it passes apart from the known hygiene findings of plan.md row VII. If mission 014 is not on main,
   or the merged `story-test.sh` still skips a contract test file, stop and ask the operator; do not start T001. Fold
   base from then on: every phase fold starts at or after
   `specs/008-contract-remote-hardening/reviews/phase-1/base.sha`, and the landing fold (`/ocelle-land` step 7) starts
   at that `base.sha` (or a later remap commit of a phase fold), never at the PR base, because
-  `tooling/speckit/bin/fold-history.sh` refuses a range that holds a merge commit. The `story-test.sh` output is
-  recorded later, redacted, in `specs/008-contract-remote-hardening/reviews/phase-1/evidence.md` (T005).
-  Prerequisites: none (op 014 landed on main).
+  `tooling/speckit/bin/fold-history.sh` refuses a range that holds a merge commit. `/ocelle-land` does not read
+  plan.md or tasks.md, so the lane orchestrator also writes that landing-fold base (phase 1's `base.sha`, or a later
+  remap commit of a phase fold, named by commit) in the PR body and in the run summary (`summary.sh --commit`;
+  plan.md Risks "Merge of main before Phase 1"). The `story-test.sh` output is recorded later, redacted, in
+  `specs/008-contract-remote-hardening/reviews/phase-1/evidence.md` (T005).
+  Prerequisites: none (mission 014 landed on main).
   Modifies: no file by hand (merge commit of main only).
 
 ## Phase 1: fetchRef leaves nothing behind
@@ -639,10 +642,11 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
 
 ## Dependencies
 
-- **Prerequisite**: T000 (op 014 on main, merged in by the lane orchestrator) before T001 (plan.md row VIII).
+- **Prerequisite**: T000 (mission 014 on main, merged in by the lane orchestrator) before T001 (plan.md row VIII).
 - **Landing**: the branch lands only after triage 011 is on main and merged in, with a passing hygiene run on the
   merged commit (plan.md row VII, Risks "Hygiene dependency"). The landing fold starts at
-  `reviews/phase-1/base.sha` (or a later remap commit), never at the PR base.
+  `reviews/phase-1/base.sha` (or a later remap commit, named by commit), never at the PR base; `/ocelle-land` does
+  not read plan.md, so that base is also written in the PR body and the run summary (`summary.sh --commit`).
 - **Phase order**: 1 → 2 → 3 → 4 → 5 (`base.sh N` refuses a phase while the previous one is incomplete). Phase 1
   gives every later phase a leak-free `fetchRef`. Phase 2 moves the release functions that Phase 5's `newerStable`
   uses. Phase 3 adds `ancestryOnMain`, the spawn-helper defaults and PIN.json `coreSha` that Phase 4 relies on.
