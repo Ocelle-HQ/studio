@@ -6,7 +6,8 @@ description: "Task list for mission 005: Rust crate rename to the studio- prefix
 # Tasks: Rust crate rename to the studio- prefix
 
 **Input**: Design documents from `specs/005-rust-crate-rename/` (spec.md, plan.md, research.md R1–R8, data-model.md,
-contracts/names.md, quickstart.md, reviews/plan/round-1/verify-1.md)
+contracts/names.md, quickstart.md, reviews/plan/round-1/verify-1.md, analysis-report.md and the operator's answers to
+its questions Q1–Q3)
 
 **Prerequisites**: plan.md (plan gate approved at 47aead3), spec.md (spec gate approved), the preconditions below
 
@@ -14,9 +15,10 @@ contracts/names.md, quickstart.md, reviews/plan/round-1/verify-1.md)
 `crates/*/tests/`; JS tests as `*.test.mjs`), then green. The red/green evidence is recorded with the story scripts
 (`.specify/extensions/story/scripts/{base,scaffold,red,tdd-check}.sh`).
 
-**Organization**: The four phases are exactly plan.md's "Phases" section, in that order, with the files each phase
-names there. A phase may serve more than one user story; each task carries the story it serves most directly, and
-names its FR/SC.
+**Organization**: The four phases are exactly plan.md's "Phases" section, in that order (scaffolds in phases 2 and
+3), with the files each phase names there and in plan.md's Source Code tree. A phase may serve more than one user
+story; each task carries the story it serves most directly, and names its FR/SC. Prerequisites and paths per task:
+"Task prerequisites and paths".
 
 **Implementer**: undecided (#52). Tasks name files and acceptance checks only.
 
@@ -46,6 +48,8 @@ names its FR/SC.
 - **Commits**: signed off (`git commit -s`), conventional subjects; the story scripts' commit subjects
   (`chore(005-rust-crate-rename): phase N scaffold`, `test(005-rust-crate-rename): phase N red — …`,
   `feat(005-rust-crate-rename): phase N — …`).
+- **Line numbers are hints (analysis L2)**: the line anchors below were checked at d3833cd; T003's merge (op 004
+  edits `crates/kitty-core`) may shift them. The symbol, string or test named in each task is authoritative.
 - **Evidence (constitution VII)**: every evidence file is passed through
   `tooling/speckit/bin/redact-sandbox-paths.sh --in-place <file>...` before it is committed; the story scripts redact
   their own logs.
@@ -55,34 +59,40 @@ names its FR/SC.
 `tdd-check.sh <N>` runs four checks: (1) each red commit is tests-only and exits 1; (2) the phase's final test files,
 checked out on top of the phase's base, fail; (3) with a scaffold, the final test files fail on assertions against the
 scaffold; (4) everything passes at HEAD. `story_test_changes` lists a moved test file under its **new** path, and
-`test_pathspec` counts `gates/plants/**` as tests. This mission assumes mission 014's exit-code rule is on `main`
-(T002): in check 2, a build failure on base counts as red when check 3 gives an assertion red.
+`test_pathspec` counts `gates/plants/**` as tests.
+
+This mission runs on mission 014 (plan precondition 4, T002) with the scope the operator amended for it (analysis
+Q1): each story worktree installs the locked workspace dependencies offline, so test files that import `yaml`
+(`hygiene.test.mjs`, `gate-proof.test.mjs`) run there and are never skipped; `gates/plants/**` counts as run by the
+Node suite, so a phase that changes a plant descriptor is not `uncovered`; and in check 2 an exit 2 on base (a cargo
+build failure or a Node `ERR_MODULE_NOT_FOUND`) counts as red when check 3 gives an assertion red.
 
 | Phase | Scaffold | Check 1 (red commit) | Check 2 (final tests on base) | Check 3 (on scaffold) |
 | --- | --- | --- | --- | --- |
-| 1 | none | `crates/kitty-core/tests/workspace.rs` edited in place (exists on base), assertion red | The final tests are `crates/studio-*/tests/**` (moved) and the two plant descriptors. Overlaid on base, the moved tests sit in directories that are not workspace members, so cargo neither builds nor runs them: **check 2 is blind to them**. It is red only through `scripts/gate-proof/gate-proof.test.mjs`'s anchor test, which reads the overlaid plant targets (absent on base). That file imports `yaml`, and `story-test.sh` SKIPs it when `yaml` does not resolve from the worktree (T005). | n/a |
-| 2 | `[[bin]]` names only (T020) | tests switched to new names, compiled against the renamed binaries, assertion red | build failure on base (`env!("CARGO_BIN_EXE_studio-*")` undefined): red under mission 014 | assertion red (headers, directory, variable, file names, prefixes still old) |
-| 3 | `crate-names.mjs` exports with no behaviour, plus its `index.js` import (T035) | `crate-names.test.mjs`, assertion red | `ERR_MODULE_NOT_FOUND` on base (no `crate-names.mjs`): red under mission 014 | assertion red |
-| 4 | none | `hygiene.test.mjs` descriptor test, assertion red (needs `yaml`, T005) | **Blind**: every file phase 4 changes is a test file under `test_pathspec` (`hygiene.test.mjs`, `gates/plants/hygiene/plant.json`) or evidence under `FEATURE`, so the overlay on base equals HEAD and passes. | n/a |
+| 1 | none | `crates/kitty-core/tests/workspace.rs` edited in place (exists on base), assertion red | The final tests are `crates/studio-*/tests/**` (moved) and the two plant descriptors. Overlaid on base, the moved tests sit in directories that are not workspace members, so cargo neither builds nor runs them: **check 2 is blind to them**. Its only possible red source is `scripts/gate-proof/gate-proof.test.mjs`'s anchor test, which reads the overlaid plant targets (absent on base). Whatever check 2 reports is **accepted by the operator at the phase-1 review** (analysis Q2), with check 1, the anchor test and the T018 rename-detection evidence standing in; a failure is reported as failed, never as passed. | n/a |
+| 2 | `[[bin]]` names only (T020) | tests switched to new names, compiled against the renamed binaries, assertion red | build failure on base (`env!("CARGO_BIN_EXE_studio-*")` undefined): red under mission 014's compile-red rule | assertion red (headers, directory, variable, file names, prefixes still old) |
+| 3 | `crate-names.mjs` exports with no behaviour, plus its `index.js` import (T035) | `crate-names.test.mjs`, assertion red | `ERR_MODULE_NOT_FOUND` on base (no `crate-names.mjs`): red under mission 014's rule as amended (Q1 ii) | assertion red |
+| 4 | none | `hygiene.test.mjs` descriptor test, assertion red (`yaml` resolves in the story worktree under mission 014) | **Blind**: every file phase 4 changes is a test file under `test_pathspec` (`hygiene.test.mjs`, `gates/plants/hygiene/plant.json`) or evidence under `FEATURE`, so the overlay on base equals HEAD and passes. **Accepted by the operator at the phase-4 review as structural** (analysis Q3 (a)); no `tdd-exempt.md`. | n/a |
 
 A scaffold cannot make check 2 meaningful in phase 1. `scaffold.sh` refuses a commit that touches a test file, and
 moving a crate moves its `tests/`. A scaffold that moved only `src/` and the manifests would be the phase's change
-itself. T006 records how the operator judges the two blind checks.
+itself. See "Notes" for how the two operator-accepted check-2 results are recorded.
 
 ---
 
 ## Preconditions (before Phase 1)
 
-**Purpose**: Check the spec's Assumptions and plan preconditions 1–3, and record the hygiene base. No code changes.
+**Purpose**: Check the spec's Assumptions and plan preconditions 1–4, and record the hygiene base. No code changes.
 
-- [ ] T001 Confirm op 004 (#62) has merged to `main` and removed the "Known flake" paragraph: on `origin/main`, `git cat-file -e origin/main:ops/004-supervisor-exit-race && ! git grep -q 'Known flake' origin/main -- docs/ci.md && echo ok` (quickstart §1, research R8). If op 004 merged with the paragraph still in `docs/ci.md`, stop: the case goes back to the operator (spec Assumptions). This mission never edits that paragraph.
-- [ ] T002 Confirm mission 014 (the tdd-check exit-code rules) has landed on `main`: `.specify/extensions/story/scripts/tdd-check.sh` and `tooling/speckit/test/tdd-check.test.mjs` on `origin/main` treat a build failure (exit 2) of the final tests on base as red when the scaffold check (check 3) gives an assertion red (exit 1). If it has not landed, stop: phases 2 and 3 depend on that rule (see "TDD layout").
-- [ ] T003 Merge `origin/main` into `claude/w1-design-rust-005-rename` (a merge, never a rebase; signed-off merge commit) so the branch holds op 004 and mission 014. Confirm plan precondition 2: `git log --oneline <old merge-base>..origin/main -- crates/kitty-core crates/kitty-stub` lists only op 004's commits. If another unit edited `crates/kitty-*`, stop and report. The merge commit is `BASE`.
-- [ ] T004 Record the base hygiene findings (plan precondition 3, research R8, quickstart §1 and §5). On `BASE`, in a checkout with no workspace `node_modules` (before any `pnpm install`), run `node .github/scripts/locked-fetch.mjs yaml ajv`, then `node tooling/speckit/bin/sync-check.mjs; node scripts/check-hygiene.mjs > FEATURE/evidence/base-hygiene.txt 2>&1; echo "exit $?" >> FEATURE/evidence/base-hygiene.txt`. Each `FINDING [rule] file:line: message` line is one base finding (the operator-id findings until triage 011 is on `main`). Redact the file with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/base-hygiene.txt` and commit it alone (`docs(005-rust-crate-rename): record base hygiene findings`, signed off).
-- [ ] T005 Check whether the story tooling can load `yaml`. In a detached worktree of `BASE` created as `story_run_tests_at` creates it (`git worktree add --detach "$(mktemp -d)" BASE`), run `STORY_TEST_SUITES=node bash tooling/speckit/bin/story-test.sh` and record whether `scripts/hygiene/hygiene.test.mjs` and `scripts/gate-proof/gate-proof.test.mjs` are reported `SKIPPED`. If they are, phase 4's red (in `hygiene.test.mjs`) cannot be recorded by `red.sh`, and phase 1's check 2 has no red source. Report the result for T006, then remove the worktree.
-- [ ] T006 Operator decision, recorded with the operator's id in `FEATURE/approvals.md` before phase 1 starts, on how tdd-check's two blind checks are judged (see "TDD layout"). (a) Phase 1: check 2 counts when it is red through the gate-proof anchor test (needs `yaml`, T005); otherwise its "final tests pass against base" problem is accepted as the rename blind spot, with check 1 and the phase-1 evidence (T019) standing in. (b) Phase 4: either keep the planned red commit and accept the check-2 problem as structural (with `yaml` made resolvable for `red.sh`, T005), or record `FEATURE/reviews/phase-4/tdd-exempt.md` (`kind: no-behaviour`) in place of a red commit. Option (b) departs from plan.md's Constitution Check VIII row. Without this decision, phases 1 and 4 cannot be accepted.
+- [ ] T001 Confirm op 004 (#62) has merged to `main` and removed the "Known flake" paragraph: on `origin/main`, `git cat-file -e origin/main:ops/004-supervisor-exit-race && ! git grep -q 'Known flake' origin/main -- docs/ci.md && echo ok` (quickstart §1, research R8). If op 004 merged with the paragraph still in `docs/ci.md`, stop: the case goes back to the operator (spec Assumptions). This mission never edits that paragraph. Prerequisites: none. Paths: none changed.
+- [ ] T002 Confirm mission 014 (story-tooling test suites and tdd-check exit-code rules) has landed on `main` with the scope the operator amended for this mission (plan precondition 4, analysis Q1). On `origin/main`, read `.specify/extensions/story/scripts/tdd-check.sh`, the story suite classification it uses and `tooling/speckit/test/tdd-check.test.mjs`, and confirm both parts, each by code and by a test case: (i) a changed file under `gates/plants/**` is classified as run by the Node suite, not `uncovered`; (ii) in check 2, an exit 2 of the final tests on base counts as red when check 3 gives an assertion red (exit 1), both for a cargo build failure and for a Node `ERR_MODULE_NOT_FOUND` (a test file importing a module the base lacks). Also confirm the story worktree setup installs the locked workspace dependencies offline. If 014 has not landed, or either part is missing, stop: phases 1 to 4 depend on it (see "TDD layout"), and the case returns to the operator. Prerequisites: T001. Paths: none changed.
+- [ ] T003 Merge `origin/main` into `claude/w1-design-rust-005-rename` (a merge, never a rebase; signed-off merge commit) so the branch holds op 004 and mission 014. Confirm plan precondition 2: `git log --oneline <old merge-base>..origin/main -- crates/kitty-core crates/kitty-stub` lists only op 004's commits. If another unit edited `crates/kitty-*`, stop and report. The merge commit is `BASE`. Prerequisites: T002.
+- [ ] T004 Record the base hygiene findings (plan precondition 3, research R8, quickstart §1 and §5). On `BASE`, in a checkout with no workspace `node_modules` (before any `pnpm install`), run `node .github/scripts/locked-fetch.mjs yaml ajv`, then write the output to a file outside the checkout, so the scan does not see its own output file: `out="$(mktemp -d)/base-hygiene.txt"; node tooling/speckit/bin/sync-check.mjs > "$out" 2>&1; node scripts/check-hygiene.mjs >> "$out" 2>&1; echo "exit $?" >> "$out"`. Then `mkdir -p FEATURE/evidence` and copy it to `FEATURE/evidence/base-hygiene.txt`. Each `FINDING [rule] file:line: message` line is one base finding (the operator-id findings until triage 011 is on `main`). Redact the file with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/base-hygiene.txt` and commit it alone (`docs(005-rust-crate-rename): record base hygiene findings`, signed off). Prerequisites: T003. Paths: adds `FEATURE/evidence/base-hygiene.txt`.
+- [ ] T005 Measure the story runner on `BASE` as red.sh and tdd-check run it after mission 014, setup included. From the repository root, run the worktree runner the story scripts use: `bash -c 'source .specify/extensions/story/scripts/common.sh; STORY_TEST_SUITES=node story_run_tests_at "$1" "$2" ""' _ <BASE sha> "$(mktemp -d)/t005.log"` (a detached worktree of `BASE`, the configured `setup_command`, then `test_command`; the function prints the exit code, writes the redacted log and removes its worktree). If 014 changed the function's name or arguments, call it as 014's `red.sh` does. Record: (a) the exit code; (b) that `scripts/hygiene/hygiene.test.mjs` and `scripts/gate-proof/gate-proof.test.mjs` ran and passed, with no `SKIPPED` line and no exit 2 for an unresolved `yaml`; (c) from T002's reading, that `gates/plants/hygiene/plant.json` and `gates/plants/rust/plant.json` are classified under the Node suite. If (b) or (c) fails, phase 4's red cannot be recorded by `red.sh` and phases 1 and 4 would fail as `uncovered`: stop and return to the operator. Report the result for T006; it is not committed. Prerequisites: T003. Paths: none changed.
+- [ ] T006 Confirm the operator's decisions on tdd-check's two blind checks (analysis Q2 and Q3, given before tasks start; see "TDD layout" and "Notes") still rest on what T002 and T005 found: (a) phase 1: check 2 cannot see the moved tests; the operator accepts its result at the phase-1 review, with check 1 (T009), the gate-proof anchor test and the T018 rename-detection evidence standing in; (b) phase 4: the red commit in `scripts/hygiene/hygiene.test.mjs` is kept and recorded by `red.sh` (possible because `yaml` resolves in the story worktree, T005 (b)); check 2 is structurally blind and the operator accepts it at the phase-4 review; no `tdd-exempt.md`, and plan.md's Constitution Check VIII row stands. The implementer records neither acceptance: each is recorded with the operator's id at the phase review, and the evidence reports tdd-check's status and problem text verbatim, never as passed. If T005 contradicts either premise, stop: the case returns to the operator. Prerequisites: T002, T005. Paths: none changed.
 
-**Checkpoint**: preconditions met, base findings committed, operator decision recorded. Phase 1 may start.
+**Checkpoint**: preconditions met (mission 014 with the amended scope included), base findings committed, the
+premises of the operator's check-2 decisions confirmed. Phase 1 may start.
 
 ---
 
@@ -118,7 +128,7 @@ four paths, and the rust gate passes (US1 scenarios 1–3).
   - `cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen`;
   - in a checkout without workspace `node_modules`, after `node .github/scripts/locked-fetch.mjs yaml ajv`: `node --test scripts/hygiene/legacy-refs.test.mjs scripts/gate-proof/gate-proof.test.mjs` and `node tooling/speckit/bin/sync-check.mjs; node scripts/check-hygiene.mjs`, whose `FINDING` lines add nothing beyond `FEATURE/evidence/base-hygiene.txt`;
   - the T016 rename listing;
-  - `.specify/extensions/story/scripts/tdd-check.sh 1` (status, and check 2 judged per T006).
+  - `.specify/extensions/story/scripts/tdd-check.sh 1`: its status and, if check 2 fails, its problem text, both quoted verbatim. A check-2 failure ("final tests pass against base") is reported as failed, never as passed; the evidence states that the operator accepts it at the phase-1 review (analysis Q2, see "Notes") and names what stands in: check 1 (T009, the workspace test red on the old names), the gate-proof anchor test in `scripts/gate-proof/gate-proof.test.mjs` (above) and the T016 rename listing (above). If check 2 is red only through the anchor test, the evidence says so: it is still blind to the moved tests.
 - [ ] T019 [US1] Redact with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/phase-1.txt`, then commit it (`docs(005-rust-crate-rename): phase 1 evidence`, signed off).
 
 **Checkpoint**: The workspace is `studio-*` (US1 scenarios 1–3). The owned names are still old.
@@ -179,7 +189,8 @@ variable each have no effect (US2 scenarios 1–5).
   - `cargo test --workspace --frozen -- --list` on the phase-2 base and head: every base test is present (renamed where needed), and the only additions are T023–T025;
   - `git grep -nE '#\[ignore' -- crates` shows no new entry;
   - `node tooling/speckit/bin/sync-check.mjs; node scripts/check-hygiene.mjs` (as CI runs it: locked fetch, no `pnpm install`), with no finding beyond `FEATURE/evidence/base-hygiene.txt`;
-  - `.specify/extensions/story/scripts/tdd-check.sh 2`: status `pass`, check 2 a build failure counted red, check 3 an assertion red.
+  - `.specify/extensions/story/scripts/tdd-check.sh 2`: status `pass`, check 2 a build failure counted red, check 3 an assertion red;
+  - a note for the phase-2 review (analysis C2): the renames of the spawner thread name (FR-006a), the `studio-stub:`/`studio-core:` stderr prefixes and the fake service's usage and stdout lines have no phase-2 red, because no existing test asserts them and FR-007 adds none; they are guarded against regression by the FR-012 tree test (T041) from phase 3 on.
 - [ ] T033 [US2] Redact with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/phase-2.txt`, then commit it (`docs(005-rust-crate-rename): phase 2 evidence`, signed off).
 
 **Checkpoint**: Every owned name is new, and the old ones have no effect (US2 scenarios 1–5).
@@ -198,7 +209,7 @@ repository holds none: README, docs, comments, scripts and shell support files a
 ### Scaffold
 
 - [ ] T034 [US3] Run `.specify/extensions/story/scripts/base.sh 3`.
-- [ ] T035 [US3] Scaffold commit, with no test file. It adds `scripts/hygiene/crate-names.mjs`, which imports Node built-ins only and exports `CHECKED`, `ALLOWED` and `EXCLUDED` as empty frozen arrays and `crateNameFindings(file, text)` returning `[]`; nothing calls it. It also adds `void import('./crate-names.test.mjs');` to `scripts/hygiene/index.js`. Commit (`chore(005-rust-crate-rename): phase 3 scaffold`, signed off) and run `.specify/extensions/story/scripts/scaffold.sh 3`, which must report `"recorded": true`. The `index.js` import goes in the scaffold, not in the red commit as plan.md phase 3 says, because `red.sh` refuses a red commit that changes a file outside `test_pathspec`, and `index.js` is not a test file. `pnpm test:scripts` reports the missing test file on the scaffold commit only.
+- [ ] T035 [US3] Scaffold commit, with no test file. It adds `scripts/hygiene/crate-names.mjs`, which imports Node built-ins only and exports `CHECKED`, `ALLOWED` and `EXCLUDED` as empty frozen arrays and `crateNameFindings(file, text)` returning `[]`; nothing calls it. It also adds `void import('./crate-names.test.mjs');` to `scripts/hygiene/index.js`. Commit (`chore(005-rust-crate-rename): phase 3 scaffold`, signed off) and run `.specify/extensions/story/scripts/scaffold.sh 3`, which must report `"recorded": true`. The `index.js` import goes in the scaffold (plan.md phase 3, research R5) because `red.sh` refuses a red commit that changes a file outside `test_pathspec`, and `index.js` is not a test file. `pnpm test:scripts` reports the missing test file on the scaffold commit only. Prerequisites: T034. Paths: adds `scripts/hygiene/crate-names.mjs`; modifies `scripts/hygiene/index.js`.
 
 ### Red (test files only, one commit)
 
@@ -241,9 +252,11 @@ a title starting with `crate-names:`, so quickstart §5's `grep -n 'crate-names'
   - the message and every other field never contain the matched text.
 
   Serves FR-012.
-- [ ] T040 [US3] Runner cases, `crate-names: runner …` (research R5, PLAN-FRONTEND-1-001). Each spawns `node scripts/check-hygiene.mjs` in a temporary git repository holding an assembled checked name, once with `--scan-dir <dir>` and once with `--scan-dir <dir> --record <file>` (the way gate-proof `assemble` calls it), and expects no `[old-crate-name]` line in the output. Do not run the default mode or `--record` alone here: both import `yaml`, and `story-test.sh` would then SKIP the whole file without `yaml`, so the red would not count.
+- [ ] T040 [US3] Runner cases, `crate-names: runner …` (research R5, contracts/names.md §2, PLAN-FRONTEND-1-001). Each spawns `node scripts/check-hygiene.mjs` (the repository's runner, by its path from the test file) against a temporary git repository holding an assembled checked name in a committed text file:
+  - `--scan-dir <dir>` and `--scan-dir <dir> --record <file>` (the form gate-proof `assemble` uses): no `[old-crate-name]` line in the output;
+  - the default mode, `--root <temporary repository>` (analysis C1): the output holds an `[old-crate-name]` line naming that file and line, and never the matched text. This case is red on the scaffold (the check is not wired in) and green after T044. It imports `yaml` through the runner, which resolves in the story worktree under mission 014 and in the hygiene job through the locked fetch.
 - [ ] T041 [US1] Tree test, `crate-names: tree …` (FR-012, SC-001, US1-4). It lists the repository's files as the runner does (`git ls-files -co --exclude-standard` from the repository root), runs `crateNameFindings` on each readable text file, and asserts the result is empty. On failure it prints every `file:line`, never the matched text.
-- [ ] T042 [US3] Commit T036–T041 alone (`test(005-rust-crate-rename): phase 3 red — old-name check`, signed off). Run `.specify/extensions/story/scripts/red.sh 3 phase`: it must report `"tests_only": true, "red": true, "exit_code": 1`. In a checkout without workspace `node_modules` (locked fetch only), run `pnpm test:scripts 2>&1 | grep -n 'crate-names'` and keep the output, which shows the crate-names tests failing, for T050. Against the no-behaviour scaffold the tree test and the runner cases pass; the matcher, allowed-form, exclusion and finding cases fail.
+- [ ] T042 [US3] Commit T036–T041 alone (`test(005-rust-crate-rename): phase 3 red — old-name check`, signed off). Run `.specify/extensions/story/scripts/red.sh 3 phase`: it must report `"tests_only": true, "red": true, "exit_code": 1`. In a checkout without workspace `node_modules` (locked fetch only), run `pnpm test:scripts 2>&1 | grep -n 'crate-names'` and keep the output, which shows the crate-names tests failing, for T050. Against the no-behaviour scaffold the tree test and the two `--scan-dir` runner cases pass; the matcher, allowed-form, exclusion and finding cases and the default-mode runner case fail.
 
 ### Green
 
@@ -255,7 +268,7 @@ a title starting with `crate-names:`, so quickstart §5's `grep -n 'crate-names'
   - `crateNameFindings`.
 
   Serves FR-010, FR-012 and FR-013.
-- [ ] T044 [US3] In `scripts/check-hygiene.mjs`, call `crateNameFindings` only in the default branch, over the `listFiles(root)` set, beside `configFindings`. Do not call it in `scanFiles` or `scanText`, over `DEFAULT_STATIC`, or for `--storybook-static`, `--scan-dir` or `--record` (research R5; contracts/names.md §2). Findings go through the existing `print`. Commit (`feat(005-rust-crate-rename): phase 3 — old-name check`, signed off). On this commit the matcher, allowed-form, exclusion, finding and runner cases pass. The tree test and `node scripts/check-hygiene.mjs` fail, listing every remaining `FINDING [old-crate-name] <path>:<line>` line; keep that output for T050.
+- [ ] T044 [US3] In `scripts/check-hygiene.mjs`, call `crateNameFindings` only in the default branch, over the `listFiles(root)` set, beside `configFindings`. Do not call it in `scanFiles` or `scanText`, over `DEFAULT_STATIC`, or for `--storybook-static`, `--scan-dir` or `--record` (research R5; contracts/names.md §2). Findings go through the existing `print`. Commit (`feat(005-rust-crate-rename): phase 3 — old-name check`, signed off). On this commit the matcher, allowed-form, exclusion, finding and runner cases (the default-mode case included) pass. The tree test and `node scripts/check-hygiene.mjs` fail, listing every remaining `FINDING [old-crate-name] <path>:<line>` line; keep that output for T050.
 - [ ] T045 [P] [US4] Sweep `README.md` (FR-009, FR-011, FR-013; US4 scenarios 1 and 3):
   - line 3: "Ocelle Studio (desktop)";
   - lines 223 and 252–253: Ocelle Studio (desktop) and Ocelle Studio (dashboard);
@@ -315,8 +328,8 @@ plant and the tree is green. The new leg fails with `[old-crate-name] plant-hygi
 
 ### Red
 
-- [ ] T053 [US3] Run `.specify/extensions/story/scripts/base.sh 4`. If T006 chose `tdd-exempt.md` for phase 4, write `FEATURE/reviews/phase-4/tdd-exempt.md` (`kind: no-behaviour`, `reason:`), skip T054, and go to T055.
-- [ ] T054 [US3] In `scripts/hygiene/hygiene.test.mjs`, test "the plant descriptor names the unique label and commits no token literal": append `'[old-crate-name] plant-hygiene-crate-name.txt'` to the expected `expectFailPattern` list, and add `plants[18]` to the "every generated plant writes exactly its target" loop (`[...plants.slice(7, 14), ...plants.slice(15, 17), plants[18]]`) (research R7; data-model.md Gate plant leg.target, Gate plant leg.expectFailPattern). Leave lines 203–204 (FR-010 item 4) untouched. Commit alone (`test(005-rust-crate-rename): phase 4 red — old-name plant leg`, signed off). Run `.specify/extensions/story/scripts/red.sh 4 phase`: it must report `"red": true`. This needs `yaml` resolvable from the story worktree (T005). A `SKIPPED` line for this file in `red-phase.log` means the red is not recorded.
+- [ ] T053 [US3] Run `.specify/extensions/story/scripts/base.sh 4`. No scaffold and no `tdd-exempt.md` in this phase (analysis Q3 (a), T006 (b)). Prerequisites: T052. Paths: none changed besides what `base.sh` records.
+- [ ] T054 [US3] In `scripts/hygiene/hygiene.test.mjs`, test "the plant descriptor names the unique label and commits no token literal": append `'[old-crate-name] plant-hygiene-crate-name.txt'` to the expected `expectFailPattern` list, and add `plants[18]` to the "every generated plant writes exactly its target" loop (`[...plants.slice(7, 14), ...plants.slice(15, 17), plants[18]]`) (research R7; data-model.md Gate plant leg.target, Gate plant leg.expectFailPattern). Leave lines 203–204 (FR-010 item 4) untouched. Commit alone (`test(005-rust-crate-rename): phase 4 red — old-name plant leg`, signed off). Run `.specify/extensions/story/scripts/red.sh 4 phase`: it must report `"tests_only": true, "red": true, "exit_code": 1`. `yaml` resolves in the story worktree under mission 014 (T005 (b)); `red-phase.log` shows the descriptor test failing on the missing leg, with no `SKIPPED` line and no exit 2. If the red is not recorded, stop and return to the operator rather than writing a `tdd-exempt.md`. Prerequisites: T053. Paths: modifies `scripts/hygiene/hygiene.test.mjs`.
 
 ### Green
 
@@ -334,7 +347,8 @@ plant and the tree is green. The new leg fails with `[old-crate-name] plant-hygi
 - [ ] T057 [P] [US1] Show the tests kept (SC-002, quickstart §3) in `FEATURE/evidence/tests-kept.txt`:
   - `cargo test --workspace --frozen -- --list` on `BASE` and on HEAD (names only), with old names mapped to new ones per data-model.md;
   - every `BASE` test is present on HEAD, and the only additions are T023–T025;
-  - `git diff BASE HEAD -- crates | grep -E '^\+.*#\[ignore'` is empty.
+  - `git diff BASE HEAD -- crates | grep -E '^\+.*#\[ignore'` is empty;
+  - for the Node test file the mission changes (analysis L1): `node --test scripts/hygiene/hygiene.test.mjs` on `BASE` and on HEAD, in a checkout with no workspace `node_modules` after `node .github/scripts/locked-fetch.mjs yaml ajv`, reports the same number of tests, all passing, with no skip or todo; the only new Node test file is `scripts/hygiene/crate-names.test.mjs` (quickstart §3).
 - [ ] T058 [P] [US4] Show the untouched trees and rename detection (SC-004, research R2, quickstart §6) in `FEATURE/evidence/history-and-untouched.txt`:
   - `git diff --quiet BASE HEAD -- kitty-specs .kittify vendor && echo unchanged`;
   - `git diff --find-renames --name-status BASE HEAD -- crates | grep -v '^R'`, which lists only added files (`A`) under `crates/studio-*` (the new tests);
@@ -352,7 +366,7 @@ plant and the tree is green. The new leg fails with `[old-crate-name] plant-hygi
   - findings: none beyond `FEATURE/evidence/base-hygiene.txt`, and no `[old-crate-name]`.
 
   Serves SC-001 and SC-006 (pre-landing).
-- [ ] T061 [US3] Redact every evidence file: `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/*.txt`. Then run `node scripts/check-hygiene.mjs`; its acceptance is no finding beyond the base findings and no `[old-crate-name]` finding. Commit (`docs(005-rust-crate-rename): phase 4 evidence`, signed off) with T053–T061 ticked. Run `.specify/extensions/story/scripts/tdd-check.sh 4` and judge check 2 per T006.
+- [ ] T061 [US3] Redact every evidence file: `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/*.txt`. Then run `node scripts/check-hygiene.mjs`; its acceptance is no finding beyond the base findings and no `[old-crate-name]` finding. Commit (`docs(005-rust-crate-rename): phase 4 evidence`, signed off) with T053–T061 ticked. Run `.specify/extensions/story/scripts/tdd-check.sh 4` and give its status and check-2 problem text verbatim to the phase-4 review: check 1 must hold (the T054 red); a check-2 failure is reported as failed, never as passed, and is the structural blind spot the operator accepts at that review (analysis Q3 (a), see "Notes").
 
 **Checkpoint**: Every acceptance check has evidence on a named commit. The mission is ready for review but not for
 landing.
@@ -362,19 +376,86 @@ landing.
 ## Landing gate (after Phase 4; landing, not implementation)
 
 - [ ] T062 Before landing, confirm triage 011 (the operator-id hygiene change) is on `origin/main`. Merge `origin/main` into the branch (a merge, never a rebase; signed off). Re-run the tree test and `node scripts/check-hygiene.mjs` on the merged head: a new file from `main` may carry a checked name (plan Risks). Fix any finding test-first as a review fix.
-- [ ] T063 On the merged head, in a checkout with no workspace `node_modules` (locked fetch only), `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs` must exit 0 with no `FINDING` line (SC-006, US3-3, constitution VII). Re-run the rust gate. Record both in `FEATURE/evidence/landing-hygiene.txt`, redact it with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place`, and commit it. The operator merges.
+- [ ] T063 On the merged head, run the full hygiene gate as CI does (analysis C3; plan Testing): in a checkout with no workspace `node_modules`, after `node .github/scripts/locked-fetch.mjs yaml ajv`, `node tooling/speckit/bin/sync-check.mjs && pnpm hygiene && pnpm test:scripts && pnpm test:terminology` must exit 0 with no `FINDING` line, and `pnpm test:scripts 2>&1 | grep -n 'crate-names'` shows the crate-names tests passing (SC-006, US3-3, constitution VII). Re-run the rust gate (`cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen`). Record both in `FEATURE/evidence/landing-hygiene.txt`, redact it with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place`, and commit it. The operator merges.
 
 ---
 
 ## Dependencies & Execution Order
 
-- **Preconditions (T001–T006)** block Phase 1. T001–T003 in order; T004 and T005 after T003; T006 after T005.
+- **Preconditions (T001–T006)** block Phase 1. T001–T003 in order; T004 and T005 after T003; T006 after T002 and
+  T005.
 - **Phase 1 → Phase 2 → Phase 3 → Phase 4**, strictly (plan Phases; `base.sh` refuses a phase while the previous one is
   incomplete). Phase 2 needs the moved directories and new library names. Phase 3's tree test needs every owned name
   renamed. Phase 4's plant leg needs the check.
 - **Within a phase**: base.sh, then the scaffold (phases 2 and 3), then the red commit (tests only), then red.sh,
   then the green tasks, then the evidence.
 - **Landing gate (T062–T063)** waits for Phase 4, triage 011 on `main`, and a fully green hygiene gate.
+
+## Task prerequisites and paths
+
+Repository paths each task adds, modifies, renames or has the story scripts write (`FEATURE` = `specs/005-rust-crate-rename`).
+
+| Task | Prerequisites | Paths |
+| --- | --- | --- |
+| T001 | none | none |
+| T002 | T001 | none |
+| T003 | T002 | merge commit only (brings `main`'s changes) |
+| T004 | T003 | adds `FEATURE/evidence/base-hygiene.txt` |
+| T005 | T003 | none |
+| T006 | T002, T005 | none |
+| T007 | T006 | `FEATURE/reviews/phase-1/base.sha` (written by `base.sh`) |
+| T008 | T007 | modifies `crates/kitty-core/tests/workspace.rs` |
+| T009 | T008 | `FEATURE/reviews/phase-1/red-phase.log` (written by `red.sh`) |
+| T010 | T009 | renames `crates/kitty-core/` → `crates/studio-core/`, `crates/kitty-stub/` → `crates/studio-stub/`, `crates/studio-core/src/bin/kitty-fake-service.rs` → `crates/studio-core/src/bin/studio-fake-service.rs`; modifies `Cargo.toml` |
+| T011 | T010 | modifies `crates/studio-core/Cargo.toml`, `crates/studio-stub/Cargo.toml`, `apps/desktop/src-tauri/Cargo.toml`, `apps/dashboard/server/Cargo.toml` |
+| T012 | T011 | modifies `crates/studio-core/src/bin/studio-fake-service.rs`, `crates/studio-stub/src/main.rs`, `crates/studio-core/tests/**`, `crates/studio-stub/tests/**`, inline test modules under `crates/studio-*/src/**` |
+| T013 | T012 | modifies `Cargo.lock` |
+| T014 | T010 | modifies `gates/plants/rust/plant.json`, `gates/plants/hygiene/plant.json` |
+| T015 | T010 | modifies `scripts/hygiene/legacy-refs.mjs` |
+| T016 | T013, T014, T015 | none |
+| T017 | T016 | modifies `FEATURE/tasks.md` (ticks) |
+| T018 | T017 | adds `FEATURE/evidence/phase-1.txt` |
+| T019 | T018 | modifies `FEATURE/evidence/phase-1.txt` |
+| T020 | T019 | modifies `crates/studio-core/Cargo.toml`, `crates/studio-stub/Cargo.toml`; `FEATURE/reviews/phase-2/` (written by `base.sh`, `scaffold.sh`) |
+| T021 | T020 | modifies `crates/studio-core/tests/{host_exit,status_mapping,supervision,reads}.rs`, `crates/studio-core/tests/common/{mod,claims}.rs` |
+| T022 | T020 | modifies `crates/studio-stub/tests/{binary,openapi,select,supervised,upstream_flags,events,guard,routes}.rs` |
+| T023 | T022 | modifies `crates/studio-stub/tests/select.rs` |
+| T024 | T022 | modifies `crates/studio-stub/tests/binary.rs` |
+| T025 | T020 | modifies `crates/studio-core/tests/discovery.rs` |
+| T026 | T021–T025 | `FEATURE/reviews/phase-2/red-phase.log` (written by `red.sh`) |
+| T027 | T026 | modifies `crates/studio-stub/src/lib.rs`, `crates/studio-stub/src/main.rs`, `crates/studio-stub/Cargo.toml` |
+| T028 | T026 | modifies `crates/studio-core/src/bin/studio-fake-service.rs` |
+| T029 | T026 | modifies `crates/studio-core/src/discovery.rs` |
+| T030 | T026 | modifies `crates/studio-core/src/routes.rs`, `crates/studio-core/src/supervisor/spawner.rs` |
+| T031 | T027–T030 | modifies `FEATURE/tasks.md` (ticks) |
+| T032 | T031 | adds `FEATURE/evidence/phase-2.txt` |
+| T033 | T032 | modifies `FEATURE/evidence/phase-2.txt` |
+| T034 | T033 | `FEATURE/reviews/phase-3/base.sha` (written by `base.sh`) |
+| T035 | T034 | adds `scripts/hygiene/crate-names.mjs`; modifies `scripts/hygiene/index.js` |
+| T036 | T035 | adds `scripts/hygiene/crate-names.test.mjs` |
+| T037–T041 | T036 | modifies `scripts/hygiene/crate-names.test.mjs` |
+| T042 | T036–T041 | `FEATURE/reviews/phase-3/red-phase.log` (written by `red.sh`) |
+| T043 | T042 | modifies `scripts/hygiene/crate-names.mjs` |
+| T044 | T043 | modifies `scripts/check-hygiene.mjs` |
+| T045 | T044 | modifies `README.md` |
+| T046 | T044 | modifies `crates/studio-core/src/{lib,endpoint,facade,forward,discovery}.rs`, `crates/studio-stub/src/{lib,main}.rs`, comments in `crates/studio-*/tests/**` |
+| T047 | T044 | modifies `apps/desktop/src-tauri/src/main.rs`, `apps/dashboard/server/src/main.rs` |
+| T048 | T044 | modifies `.gitattributes`, `scripts/contract/generate.mjs`, `packages/mission-shell/src/client/fixture.ts`, `packages/mission-shell/README.md` |
+| T049 | T044 | modifies `docs/hygiene.md`, `docs/ci.md` |
+| T050 | T045–T049 | modifies `FEATURE/tasks.md` (ticks) |
+| T051 | T050 | adds `FEATURE/evidence/phase-3.txt` |
+| T052 | T051 | modifies `FEATURE/evidence/phase-3.txt` |
+| T053 | T052 | `FEATURE/reviews/phase-4/base.sha` (written by `base.sh`) |
+| T054 | T053 | modifies `scripts/hygiene/hygiene.test.mjs`; `FEATURE/reviews/phase-4/red-phase.log` (written by `red.sh`) |
+| T055 | T054 | modifies `gates/plants/hygiene/plant.json` |
+| T056 | T055 | adds `FEATURE/evidence/plant-proof-hygiene.txt`, `FEATURE/evidence/plant-proof-rust.txt` |
+| T057 | T055 | adds `FEATURE/evidence/tests-kept.txt` |
+| T058 | T055 | adds `FEATURE/evidence/history-and-untouched.txt` |
+| T059 | T055 | adds `FEATURE/evidence/readme-stub.txt` |
+| T060 | T055 | adds `FEATURE/evidence/hygiene-and-rust-head.txt` |
+| T061 | T056–T060 | modifies `FEATURE/evidence/*.txt`, `FEATURE/tasks.md` (ticks) |
+| T062 | T061 | merge commit only; a finding is fixed test-first as a review fix |
+| T063 | T062 | adds `FEATURE/evidence/landing-hygiene.txt` |
 
 ## Parallel Opportunities
 
@@ -398,6 +479,28 @@ T047 apps/desktop/src-tauri/src/main.rs, apps/dashboard/server/src/main.rs
 T048 .gitattributes, scripts/contract/generate.mjs, packages/mission-shell/{src/client/fixture.ts,README.md}
 T049 docs/hygiene.md, docs/ci.md
 ```
+
+## Notes
+
+- **Operator decisions from the cross-artifact analysis** (`analysis-report.md`, questions Q1–Q3; the acceptances are
+  recorded with the operator's id at the phase reviews, not by the implementer):
+  - **Q1 (X1, X2)**: mission 014's scope is amended so that (i) `gates/plants/**` counts as run by the Node suite and
+    (ii) a Node `ERR_MODULE_NOT_FOUND` on base counts as red in check 2 when check 3 gives an assertion red, as a
+    cargo build failure does. 014 with this scope is plan precondition 4, checked by T002 (both parts) and measured
+    by T005.
+  - **Q2 (X3)**: phase 1's tdd-check check 2 (the moved tests are not workspace members on base) is accepted by the
+    operator at the phase-1 review, with check 1 (T009), the gate-proof anchor test and the T018 rename-detection
+    evidence standing in. T018 quotes tdd-check's status and problem text verbatim; the result is never reported as
+    passed.
+  - **Q3 (X4), option (a)**: phase 4 keeps its red commit in `scripts/hygiene/hygiene.test.mjs` (T054), recordable
+    because mission 014 makes `yaml` resolve in the story worktrees. Check 2 is structurally blind (every changed file
+    is a test file or evidence) and is accepted by the operator at the phase-4 review. No `tdd-exempt.md`; plan.md's
+    Constitution Check VIII row stands in substance.
+- **Phase-2 renames with no red (analysis C2)**: the spawner thread name, the stderr prefixes and the fake service's
+  usage and stdout lines are guarded by the FR-012 tree test from phase 3 on, not by a phase-2 red; T032 tells the
+  phase-2 review.
+- **No inline-test exemption**: every red test in this mission is in a crate's `tests/` or a `*.test.mjs` file, so no
+  phase records `tdd-exempt.md` (kind `rust-inline`).
 
 ## Implementation Strategy
 

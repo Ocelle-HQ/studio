@@ -127,16 +127,26 @@ contradicts the documented gate behaviour and would put the old name into the pr
 
 **Decision**: `scripts/check-hygiene.mjs` calls `crateNameFindings` only in its default branch, over the `listFiles(root)`
 set (`git ls-files -co --exclude-standard`, so untracked non-ignored files are included, as for the other rules),
-beside `configFindings` and the other whole-repository checks. It is not called inside `scanFiles`/`scanText`, not
-over `DEFAULT_STATIC` (the built Storybook, which carries the mission-ui brand copy outside FR-010's paths), and not
-for `--storybook-static`, `--scan-dir` or `--record` (gate-proof `assemble` re-scans its proof excerpts with
-`--scan-dir` and `--record`). Findings go through the runner's existing `print`, one line each:
+beside `configFindings` and the other whole-repository checks. The default branch is any run without `--scan-dir`.
+The check is not called inside `scanFiles`/`scanText`, not over `DEFAULT_STATIC` (the built Storybook, which carries
+the mission-ui brand copy outside FR-010's paths), not for `--storybook-static`, not in `--scan-dir` mode, and never
+over the `--record` files: a default-mode run that also passes `--record` runs the check over `listFiles(root)` and
+applies the record scan as before, but the check does not read the record files (gate-proof `assemble` re-scans its
+proof excerpts with `--scan-dir <dir> --record <file>`, `scripts/gate-proof/lib.mjs`). Findings go through the
+runner's existing `print`, one line each:
 `FINDING [old-crate-name] <path>:<line>: old crate-owned name (value withheld)`.
 
 The tests live in `scripts/hygiene/crate-names.test.mjs` (Node built-ins and the module only), imported from
-`scripts/hygiene/index.js` in the red commit, so `pnpm test:scripts` runs them red and then green (the suite runs only
-the files `index.js` imports). A runner test starts `check-hygiene.mjs` with `--scan-dir` over a directory and with
-`--record` over a file, each holding an assembled checked name, and expects no `[old-crate-name]` finding.
+`scripts/hygiene/index.js` by the phase 3 scaffold commit (beside the no-behaviour `crate-names.mjs`), so
+`pnpm test:scripts` runs them red on the red commit and green on the green (the suite runs only the files `index.js`
+imports). The import cannot go in the red commit: `index.js` is not a test file, and a red commit may change test
+files only; `pnpm test:scripts` then reports the missing test file on the scaffold commit alone, an intermediate commit
+under the squash merge. The runner tests start `check-hygiene.mjs` in a temporary git repository holding an assembled
+checked name: with `--scan-dir <dir>` and with gate-proof's `--scan-dir <dir> --record <file>`, each expecting no
+`[old-crate-name]` finding; and in the default mode with `--root <that repository>`, expecting an `[old-crate-name]`
+line (red until the green wires the check into the default branch). The default-mode case imports `yaml` through the
+runner, which resolves in the story worktree once mission 014 installs the locked dependencies there (plan
+precondition 4) and in the hygiene job through the locked fetch.
 
 **Rationale**: Same gate, same file list, same output; scanning untracked files too is stricter than FR-012 requires
 and is what lets the plant leg use a generated file. Keeping the check out of the per-file scanners keeps it to the
@@ -204,6 +214,11 @@ line); until 011 is on `main` those are the operator-id findings. Each phase hea
 on its base (the base commit, or the `main` last merged), and no `[old-crate-name]` finding. Landing is unchanged:
 005 lands only after op 004 and triage 011 are on `main`, with the hygiene gate fully green on the branch head before
 merge (SC-006).
+
+Mission 014 (story-tooling test suites and tdd-check exit-code rules) is a precondition of phase 1 (plan precondition
+4), with the scope the operator amended for this mission at the cross-artifact analysis (Q1): `gates/plants/**` counts
+as run by the Node suite, and an exit 2 on base (a cargo build failure or a Node `ERR_MODULE_NOT_FOUND`) counts as red
+in tdd-check's check 2 when the scaffold check gives an assertion red.
 
 **Rationale**: Keeps 005 off op 004's files, so the two never collide, and gives each phase a hygiene criterion that
 can be met and still detects a new finding while 011 is pending.

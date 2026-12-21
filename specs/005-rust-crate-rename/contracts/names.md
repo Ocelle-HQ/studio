@@ -35,9 +35,12 @@ set to the absolute path of `target/debug/studio-stub` runs the stub as its serv
 
 ## 2. The old-name check (FR-012)
 
-- Runs in: `pnpm hygiene` (the hygiene gate), in `scripts/check-hygiene.mjs`'s default mode only, over the
-  `listFiles(root)` set (`git ls-files -co --exclude-standard`). It does not run inside `scanFiles`/`scanText`, over
-  the built Storybook (`DEFAULT_STATIC`), or for `--storybook-static`, `--scan-dir` or `--record` (research R5).
+- Runs in: `pnpm hygiene` (the hygiene gate), in `scripts/check-hygiene.mjs`'s default mode only (any run without
+  `--scan-dir`), over the `listFiles(root)` set (`git ls-files -co --exclude-standard`). It does not run inside
+  `scanFiles`/`scanText`, over the built Storybook (`DEFAULT_STATIC`), for `--storybook-static`, or in `--scan-dir`
+  mode, and it is never applied to the `--record` files. A default-mode run that also passes `--record` still runs the
+  check over `listFiles(root)`, but not over the record files. The runner tests use gate-proof's form,
+  `--scan-dir <dir> --record <file>`, to show the check stays out of that mode (research R5).
 - Fails (exit 1) when any finding remains; each finding prints one line through the runner's existing format, and
   never the matched text:
 

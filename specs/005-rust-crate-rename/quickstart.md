@@ -10,6 +10,10 @@ is the commit the branch was cut from (or last merged `main` at).
 test -d ops/004-supervisor-exit-race && ! git grep -q 'Known flake' docs/ci.md && echo ok   # research R8
 ```
 
+Mission 014 must be on `main` with the operator-amended scope (plan precondition 4, research R8): plant descriptors
+under `gates/plants/**` count as run by the Node suite, and an exit 2 on base (cargo build failure or Node
+`ERR_MODULE_NOT_FOUND`) counts as red in tdd-check's check 2 when the scaffold check gives an assertion red.
+
 Triage 011 is not a precondition of implementation (research R8). Record the hygiene gate's findings on `BASE`
 (rule, file and line, as printed; §5 for how to run it): until triage 011 is on `main` they are the operator-id
 findings. On every phase head the gate must report no finding beyond those on the phase's base, and no
@@ -28,7 +32,10 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D
 
 List test names on `BASE` and on the head (`cargo test --workspace --frozen -- --list`, names only), map the old
 names to the new ones per [data-model.md](data-model.md), and compare: every base test is present on the head; the
-only additions are the old-name tests (research R6). `git grep -nE '#\[ignore' -- crates` shows no new entry.
+only additions are the old-name tests (research R6). `git grep -nE '#\[ignore' -- crates` shows no new entry. For the
+existing Node test file the mission changes (`scripts/hygiene/hygiene.test.mjs`), `node --test` on `BASE` and on the
+head (as in §5: locked fetch, no `node_modules`) reports the same number of tests, all passing, none skipped; the
+only new Node test file is `scripts/hygiene/crate-names.test.mjs`.
 
 ## 4. Owned names (US2)
 

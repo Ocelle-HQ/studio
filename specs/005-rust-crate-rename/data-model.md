@@ -43,9 +43,13 @@ State rule: no old name is read, accepted or produced after the change (no alias
 service variable set, discovery ignores it and goes on to the `PATH` search for `mission-status-api` (spec US2-4,
 FR-004; operator decision PLAN-SECURITY-1-003 option a); the README note and the `discovery.rs` module doc say so.
 
-Consistency rule: the fake service's `[[bin]]` name, its scenario and count file names and the process-name needle
-change in the same commit; if the needle and the binary name diverged, `wait_no_fakes` would pass without finding any
-process (FR-007).
+Consistency rule: no committed state in which the tests compile has the fake service's binary name and the
+process-name needle disagreeing; if they diverged, `wait_no_fakes` would pass without finding any process (FR-007).
+Phase 2 keeps it in three steps: the scaffold renames only the `[[bin]]` names (the existing tests, which use
+`env!("CARGO_BIN_EXE_…")` with the old binary name, no longer compile, so the needle cannot pass vacuously); the red
+commit switches the needle and the scenario and count file names in the tests (binary and needle agree from here on);
+the green renames the scenario and count files in the fake service's source. Between red and green the scenario file
+names differ, and the fake service exits at once with "no readable scenario file", an assertion failure, not a hang.
 
 ## Checked name (FR-012)
 
