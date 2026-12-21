@@ -41,7 +41,7 @@ refusal case has its own test that fails if the case is accepted (SC-001).
 
 ### Tests (red first)
 
-- [ ] T001 [US1] Write `tooling/speckit/test/architecture-evidence.test.mjs`, starting from the source's test file at `53196e3f`, adapted to Studio. Header comment: provenance commit and adapted seams (research R-1 to R-4). Build temporary git repositories with a fixture `tooling/speckit/governance/classes.json`, a triage record, `.specify/feature.json` and a feature directory, then run the CLI. Cases:
+- [X] T001 [US1] Write `tooling/speckit/test/architecture-evidence.test.mjs`, starting from the source's test file at `53196e3f`, adapted to Studio. Header comment: provenance commit and adapted seams (research R-1 to R-4). Build temporary git repositories with a fixture `tooling/speckit/governance/classes.json`, a triage record, `.specify/feature.json` and a feature directory, then run the CLI. Cases:
   - **Receipt fields (data-model.md `Architecture receipt.*`):** each FR-007 refusal as its own test. The cases are: missing, duplicate or unknown topic; duplicate key (noncanonical JSON); reviewer not `architect-andy`; `complete` not true; wrong stage, round or phase; stale `head`, `base` or `input_digest`; uncommitted receipt; receipt differing from its committed bytes; gap in the series; `unknown` topic without a blocking finding (data-model.md `Topic assessment.assessment`); operator route marked `note` (data-model.md `Finding.route`, `Finding.severity`); invalid or duplicate `ARCH` id (data-model.md `Finding.id`); a receipt modified or deleted by a later commit; a receipt added together with another file; a receipt whose bytes differ from `redact-sandbox-paths.sh` output; a receipt containing `human:`.
   - **Pass case:** a clean, current, committed receipt passes and prints its digest.
   - **Applicability (plan D1; data-model.md `Class configuration`):** a listed legacy feature, an unlisted feature of an Andy class, an `ops/` feature, an unknown class (exit 2), a malformed or duplicate `architecture_legacy` entry (exit 2). Deleting the round-1 `architecture_review` key changes nothing, tested with one round and with two rounds.
@@ -56,11 +56,11 @@ refusal case has its own test that fails if the case is accepted (SC-001).
     - no stdout contains the operator id.
   - **Timing (plan Technical Context):** each status mode (`execution-status`, `phase-status 1`, `landing-status`) finishes in under 2 s on the fixture repository (a generous bound to avoid flakes; T041 measures it on this repository).
   - **Landing:** `landing-input` refuses a dirty tree and a candidate that does not include `origin/main`. `landing-status` refuses a base that is not the included `origin/main`.
-- [ ] T002 [US1] Run `.specify/extensions/story/scripts/red.sh 1` to commit T001 alone as the phase's red commit, and check that the new tests fail on assertions (not on load errors).
+- [X] T002 [US1] Run `.specify/extensions/story/scripts/red.sh 1` to commit T001 alone as the phase's red commit, and check that the new tests fail on assertions (not on load errors).
 
 ### Implementation
 
-- [ ] T003 [US1] Create `tooling/speckit/bin/architecture-evidence.mjs`, ported from the source at `53196e3f` (header: provenance and adapted seams), per plan D2, D3 and D11 and [contracts/cli.md](contracts/cli.md):
+- [X] T003 [US1] Create `tooling/speckit/bin/architecture-evidence.mjs`, ported from the source at `53196e3f` (header: provenance and adapted seams), per plan D2, D3 and D11 and [contracts/cli.md](contracts/cli.md):
   - **Receipt checks:**
     - canonical JSON and the receipt fields (data-model.md `Architecture receipt.*`, `Topic assessment.*`, `Finding.*`);
     - the six-topic inventory;
@@ -74,7 +74,7 @@ refusal case has its own test that fails if the case is accepted (SC-001).
   - **Modes:** `required`, `execution-input`, `execution-status`, `phase-input N`, `phase-status N`, `landing-input`, `landing-status`, with the exit codes 0, 2, 3, 4 of contracts/cli.md. The `*-input` modes add the `decisions` paths.
   - **Decision records:** read the record (plan D11) to produce `overruled` and `remediate` lists.
   - **git:** run from a fixed system path, as `review-plan.mjs` does.
-- [ ] T004 [US1] Create `tooling/speckit/bin/architecture-check.sh` (ported; header: provenance). It resolves the current feature from `.specify/feature.json` (`specs/NNN-x` or `ops/NNN-x` inside the repository) and runs `node tooling/speckit/bin/architecture-evidence.mjs <mode> <feature> [phase]`. It does not call `design-evidence.mjs`.
+- [X] T004 [US1] Create `tooling/speckit/bin/architecture-check.sh` (ported; header: provenance). It resolves the current feature from `.specify/feature.json` (`specs/NNN-x` or `ops/NNN-x` inside the repository) and runs `node tooling/speckit/bin/architecture-evidence.mjs <mode> <feature> [phase]`. It does not call `design-evidence.mjs`.
 - [ ] T005 [US1] Add `tooling/speckit/test/architecture-evidence.test.mjs` to `test:scripts` in `package.json`. Run `npm run test:scripts` and `node --test tooling/speckit/test/architecture-evidence.test.mjs` (green). Then run `.specify/extensions/story/scripts/tdd-check.sh 1`.
 
 **Checkpoint**: the validator refuses every FR-007 case. Nothing in the flow calls it yet.
