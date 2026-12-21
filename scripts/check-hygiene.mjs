@@ -59,7 +59,9 @@ function readText(path) {
   try {
     return readFileSync(path).toString('latin1');
   } catch (err) {
-    if (err.code === 'ENOENT') return null;
+    // A missing file, or a symlink to a directory (git lists the link itself; its target's files are listed and scanned
+    // on their own). The vendor-integrity rule still reports such a link under vendor/ocelle as an extra file.
+    if (err.code === 'ENOENT' || err.code === 'EISDIR') return null;
     throw err;
   }
 }

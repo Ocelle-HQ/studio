@@ -15,17 +15,18 @@ const CI_ROOTS = [
 ];
 
 /**
- * Nothing is exempt. The spec-kitty CLI writes absolute paths (`source_path` in the charter, `feedback_path` and
- * `record_path` in a mission's `status.json` and `status.events.jsonl`); in a public repository they are scrubbed
- * before commit like any other path, so the path rules apply to every tracked file, CLI state files included.
- * The list and its consumers stay so `--list-allowed` keeps working and prints nothing.
+ * One entry, nothing else exempt. The spec-kitty CLI writes absolute paths (`source_path` in the charter,
+ * `feedback_path` and `record_path` in a mission's `status.json` and `status.events.jsonl`); in a public repository
+ * they are scrubbed before commit like any other path, so the path rules apply to every tracked file, CLI state files
+ * included. The single entry below covers the three example lines of one vendored upstream file that cannot be edited
+ * (#8); `--list-allowed` prints it, and it goes away with the vendored copy (#50).
  */
 export const ALLOW_LIST = Object.freeze([
   Object.freeze({
-    // Upstream documentation, vendored byte for byte (#8): the listbox example names folders of a fictional user `ana`.
+    // Upstream documentation, vendored byte for byte (#8): the listbox example names three folders (kitty-desktop, ocelle-console, archive) of a fictional user `ana`.
     // The file cannot be edited (VENDOR.json pins its sha256), and the example is not a real home directory.
     file: 'vendor/ocelle/elements/README.md',
-    linePattern: new RegExp(`^ {2}<ocelle-option value="${HOME}ana/[a-z-]+"(?: disabled)?><ocelle-icon slot="icon" name="folder"></ocelle-icon>[a-z-]+</ocelle-option>$`),
+    linePattern: new RegExp(`^ {2}<ocelle-option value="${HOME}ana/(kitty-desktop|ocelle-console|archive)"(?: disabled)?><ocelle-icon slot="icon" name="folder"></ocelle-icon>\\1</ocelle-option>$`),
     reason: 'vendored ocelle-components README: fictional example folders of the user "ana" in the ocelle-listbox example (#8)',
   }),
 ]);
