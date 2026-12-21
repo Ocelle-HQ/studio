@@ -1,0 +1,83 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:2bc6b42851fd32e49059429498c9e484c58ff9790f35adf7ca8f716711e1695b",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 3,
+      "title": "The design expects a failing hygiene gate but says it exits 0, and never makes landing depend on triage 011",
+      "evidence": [
+        "quickstart.md:10: \"npm run hygiene  # exit 0 (operator-id finding expected until triage 011 lands)\". A finding makes the gate exit non-zero, so both cannot hold",
+        "spec.md:316-317 SC-004: \"The governance sync and hygiene checks pass on the final commit with no allowance added for this feature beyond the known operator-id finding of triage 011\"; spec.md:334-335: \"hygiene findings on the operator id in this feature's flow records are expected\"",
+        ".specify/memory/constitution.md:60-61: \"The hygiene gate (`npm run hygiene`) must pass on every commit that lands.\"",
+        "Probe: `node -e` calling scripts/hygiene/rules.mjs scanText on the feature's records gives approvals.md line 7 and triage/012-port-architect-andy.md line 13 -> rule `private-repo-ref` (\"reference to a former private repository\"), raised by PRIVATE_OWNER at scripts/hygiene/rules.mjs:168. The finding is not an 'operator-id' rule, and every later gate row and receipt-adjacent record adds another hit",
+        "plan.md:56 Constitution Check row VII says `pass` without mentioning this finding or a landing precondition. Neither plan.md nor quickstart.md says when the finding must be gone. triage/012-port-architect-andy.md:82 notes only that triage 011 is \"not on this branch\"",
+        "Probe: `npm run -s hygiene` in this checkout -> \"hygiene: fail closed: Cannot find package 'yaml'\", so the full gate could not run here. The rule-level scan above is the evidence"
+      ],
+      "claim": "Prose that predicts a red gate and calls it a pass is not accurate wording. It also hides a hard ordering constraint: under constitution VII this feature cannot land until triage 011's allowance is on main. A reader following quickstart step 1 will see a non-zero exit and cannot tell an expected failure from a regression. SC-004 cannot be verified as written, because 'pass' and 'finding expected' contradict each other.",
+      "remedies": [
+        "In plan.md (Constitution Check VII, Technical Context Constraints and the landing phase) and in quickstart.md step 1, say exactly this: until triage 011 is on main, `npm run hygiene` exits non-zero with only `private-repo-ref` findings on the `decided_by`/Operator cells of approvals.md and the triage record, and any other finding is a defect. Before landing, main must contain triage 011 and `npm run hygiene` must exit 0 on the landing candidate. Reword SC-004 the same way, and use the rule's real name (`private-repo-ref`) instead of 'operator-id finding'."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 3,
+      "title": "Receipts can carry sandbox paths, but the digest binding makes the sanctioned redaction break them",
+      "evidence": [
+        "plan.md:56 row VII: \"Receipts hold only repository-relative paths and SHAs. Evidence goes through `redact-sandbox-paths.sh`.\" No design section (D3 validator rules, D8 profile, data-model.md) enforces this. Receipt `evidence`, `claim` and `remedy` are free text (data-model.md Topic assessment and Finding tables: 'non-empty'), and FR-003 asks for 'cited evidence' from probes",
+        "plan.md:161 and 165 (D6): round-K.md binds `architecture_digest`, \"the digest of the receipt's committed bytes\", and verdict.sh requires that it equals the receipt's digest. spec.md FR-007 refuses a receipt that 'differs from its committed version'",
+        ".claude/skills/ocelle-land/SKILL.md:96-100 step 8: when hygiene flags sandbox paths in evidence, run `redact-sandbox-paths.sh --in-place` on the files and commit them; \"This commit is the one sanctioned change to review files\". tooling/speckit/bin/redact-sandbox-paths.sh:7-10 rewrites the matched prefixes byte for byte",
+        "The plan does not say that the architect-andy profile or architecture-review.md must redact the receipt before committing it. The comparable rule is in .claude/agents/reviewer-renata.md:30 (\"redact evidence with tooling/speckit/bin/redact-sandbox-paths.sh\")"
+      ],
+      "claim": "If an Andy receipt commits a sandbox or home path from a probe, there are two outcomes and both are wrong. Either the public repository gets the path (constitution VII) and hygiene fails, or the landing redaction rewrites the receipt's bytes. That changes its sha256, so every `architecture_digest` bound in a round-K.md no longer matches, verdict.sh turns the phase verdict `invalid`, and units.sh --require-all fails after landing. The VII 'pass' in the Constitution Check rests on a claim the design never enforces.",
+      "remedies": [
+        "Make receipts clean at birth and checked. In D8/D9 and architecture-review.md, add the profile rule that Andy writes no absolute home, user or temporary path and passes the receipt through `redact-sandbox-paths.sh` before committing it. In D3 and data-model.md, make the validator refuse a receipt or architecture lens whose text matches the hygiene sandbox-path rules (scripts/hygiene/rules.mjs), and add a refusal test in D10. State in D7 that the landing redaction never needs to touch `architecture-*.json`, and that it would invalidate bound digests if it did."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "D7 places Andy's landing step at step 6 'after merging main, redaction and hygiene', but redaction and the final main merge come after step 6",
+      "evidence": [
+        "plan.md:180-181 D7: \"In `/ocelle-land`, step 6 gains an Andy step for features with Andy. It runs after merging main, redaction and hygiene.\"",
+        ".claude/skills/ocelle-land/SKILL.md:83 step 6 is 'Second opinion, fresh'; SKILL.md:90-95 step 7 folds history and then runs `git merge --signoff origin/main`; SKILL.md:96 step 8 is 'Redact after the last merge of `main`'",
+        "data-model.md:17 (base row): Landing base is \"exactly the `origin/main` it includes\"; contracts/cli.md landing-input requires the candidate to contain `origin/main`"
+      ],
+      "claim": "The sentence describes a position that does not exist in /ocelle-land. At step 6, redaction (step 8) has not run, and step 7's fold and fresh `git merge origin/main` come later. A receipt taken there can be bound to a main and a candidate that the handoff no longer has, or it can be swept up by the step 8 redaction (see PLAN-DOCS-HYGIENE-1-001/002). The implementer and the skill author will place the step by this sentence, so the wording decides the behaviour.",
+      "remedies": [
+        "Rewrite D7 to name the real position: the Andy landing receipt is taken after step 8 (after the last merge of main and the redaction commit), with `landing-status` re-checked in section 4 'Hand off' before the operator is asked. Or, if step 6 is intended, drop 'after ... redaction and hygiene' and state that steps 7-8 require a new receipt. Pick one and update cli.md's caller table to match."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 1,
+      "title": "The file count says 5 new files, but the plan lists 7",
+      "evidence": [
+        "plan.md:46 Scale/Scope: \"about 20 unique files (5 new), plus their installed copies.\"",
+        "plan.md Project Structure marks as new: `.claude/agents/architect-andy.md`, `tooling/speckit/architecture-review.md`, `architecture-evidence.mjs`, `architecture-check.sh`, and `architecture-evidence.test.mjs, architecture-gates.test.mjs, review-plan.test.mjs   new`, which makes 7"
+      ],
+      "claim": "The count probably confuses the 5 files ported from 161 (plan.md Provenance) with the new files, so it understates what scope-check and the reviewers should expect.",
+      "remedies": [
+        "Change plan.md:46 to '7 new (5 ported from 161, 2 Studio-only tests)', or the exact total."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-005",
+      "severity": 1,
+      "title": "The undefined coordination jargon 'lane W1-A' and \"W1-A's `001`\" points to work the reader cannot find on this branch",
+      "evidence": [
+        "spec.md:328 \"would collide with lane W1-A's 1.0.0 → 1.1.0 amendment\"; spec.md:332 \"Lane W1-A (#52) edits the same flow files\"",
+        "research.md:18-19 \"such as W1-A's `001`, against the spec's edge case\"",
+        "Probe: `ls specs` -> only `012-port-architect-andy`. 'W1-A' is defined only in triage/012-port-architect-andy.md:77 (\"#52 / `specs/001-stack-specialist-implementers` (branch `claude/w1-design-52`, lane W1-A)\")"
+      ],
+      "claim": "A public reader of spec.md and research.md meets internal scheduling labels ('lane', 'W1-A', a bare '001') with no definition. The bare `001` names a feature directory that is not in this repository's tree, so the rationale in R-1 cannot be checked from the artifacts.",
+      "remedies": [
+        "Replace 'lane W1-A' and \"W1-A's `001`\" with the public names, once each: issue #52 and its mission `specs/001-stack-specialist-implementers` (planned on branch `claude/w1-design-52`, not yet on main)."
+      ]
+    }
+  ]
+}
