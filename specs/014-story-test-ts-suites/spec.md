@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-21
 
-**Status**: Draft
+**Status**: Approved
 
 **Input**: Triage 014 (`triage/014-story-test-ts-suites.md`, approved): "Make the story flow's test-first evidence
 work for TypeScript and Svelte per triage 014: add a mission-shell suite (vitest projects logic and unit,
@@ -556,9 +556,11 @@ and the reason.
 - **SC-002**: In a fresh worktree of an unchanged `main`, zero Node test files are skipped and the test command exits
   0 for the covered suites, also when running as `root` (FR-012).
 - **SC-003**: Setup (offline install plus Rust fetch) takes 5 s or less per worktree with a warm store. Both parts
-  are measured in a fresh worktree and recorded in the plan with the environment named.
+  are measured in a fresh worktree and recorded in
+  `specs/014-story-test-ts-suites/reviews/phase-N/measurements.md` with the environment named.
 - **SC-004**: A focused run (one phase's selected suites, one worktree, setup included) takes under 60 s for a
-  mission-shell-only phase. The measured time for each suite is recorded with the environment named.
+  mission-shell-only phase. The measured time for each suite is recorded in
+  `specs/014-story-test-ts-suites/reviews/phase-N/measurements.md` with the environment named.
 - **SC-005**: Every exit mapping (pass, assertion, type test, source type error, unresolved package import in a
   mission-shell test file under svelte-check and under vitest, unresolved relative import in a red type test, zero
   tests, missing package in a child including one whose stderr is discarded, store miss, uncovered test file,

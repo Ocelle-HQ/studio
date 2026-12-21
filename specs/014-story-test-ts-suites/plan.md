@@ -72,7 +72,7 @@ run (red commits, base overlay, optional scaffold overlay, HEAD).
 
 That worktree was made with `mktemp -d` on the same filesystem as the main checkout, so it does not show the store
 problem D2 handles. Phase 1 measures setup again in a worktree made by `story_run_tests_at` at its new location
-(D2) and records it here.
+(D2) and records it in `specs/014-story-test-ts-suites/reviews/phase-1/measurements.md`.
 
 ### Measured on 2026-12-21, Node suite split (squad round 1; main checkout of this branch, same container as `root`, dependencies installed)
 
@@ -86,7 +86,7 @@ A `tdd-check` run of a mission-shell-only phase has about four worktrees, so it 
 selects `node` without `contract` adds about 26 s per worktree (about 100 s per check). A phase that selects
 `contract` (shared inputs, `scripts/contract/**`, `contracts/**`) adds about 108 s per worktree, bounded below by
 `check.test.mjs` alone; parallelism cannot reduce that. Phase 1 measures again after the FR-012 fix in a fresh
-worktree and records the per-phase `tdd-check` cost for each case. SC-004 binds only mission-shell-only phases.
+worktree and records the per-phase `tdd-check` cost for each case in `specs/014-story-test-ts-suites/reviews/phase-1/measurements.md`. SC-004 binds only mission-shell-only phases.
 
 ## Constitution Check
 
@@ -161,7 +161,7 @@ There are no violations, so the Complexity Tracking section is empty.
      version gives exit 2 with "pnpm <version> not available offline" before pnpm starts (PLAN-SECURITY-1-001).
      The install then runs with the main checkout's resolved pnpm binary and version switching disabled
      (`--config.manage-package-manager-versions=false`; phase 1 verifies the key against pnpm 11.18 with the
-     fixture below and records the result in R-02).
+     fixture below and records the result under "R-02" in `reviews/phase-1/measurements.md`).
   2. `pnpm install --frozen-lockfile --offline --ignore-scripts --reporter=append-only`. `--ignore-scripts`
      (*operator fork decision 2026-12-21, squad round 1, PLAN-SECURITY-1-002 option a*) stops the root's and the
      workspace packages' lifecycle scripts and the `allowBuilds` dependency builds; the security lens's probe shows
@@ -344,8 +344,9 @@ non-unresolved diagnostic in it gives 1 and is recorded as tests-only (US1-8).
 own output file, missing-package log and classification, and the outputs are printed in file order afterwards, so
 logs stay deterministic. Measured (Technical Context): `node` 25.8 s with 4 at a time, `contract` 107.5 s, of which
 `check.test.mjs` alone is the floor. Parallelism does not reduce the `contract` suite below that file; phases that
-select it (shared inputs, `scripts/contract/**`, `contracts/**`) carry that cost, recorded here. Phase 1 measures
-both suites again after FR-012 in a fresh worktree. SC-004 binds only mission-shell-only phases.
+select it (shared inputs, `scripts/contract/**`, `contracts/**`) carry that cost, recorded above. Phase 1 measures
+both suites again after FR-012 in a fresh worktree and records them in `reviews/phase-1/measurements.md`. SC-004
+binds only mission-shell-only phases.
 
 ### D8. Contract checker username rule (FR-012)
 
@@ -420,7 +421,7 @@ compile-red as red.
   (`target.kind` `test`) as `test_targets[]` `{package, src}` (`src` = `target.src_path`, worktree-relative) with its
   `executable`. Each `test result: FAILED` belongs to the binary of the `Running <src> (<executable>)` line before
   it; its target goes to `failed_binaries[]`. Phase 4 checks the attribution against cargo's closing "N targets
-  failed" summary with a two-binary fixture and records the result in R-09. A failure the runner cannot attribute
+  failed" summary with a two-binary fixture and records the result under "R-09" in `reviews/phase-4/measurements.md`. A failure the runner cannot attribute
   to a test target (a doc-test, for example) keeps the suite's exit 1 but adds no entry, so it never satisfies
   condition 3 below.
 - **Tests of a crate the phase adds** (*operator scope amendment 5, 2026-12-21, relayed by the orchestrator;
@@ -509,8 +510,9 @@ compile-red as red.
   the same with no scaffold (amendment 5) (each `final_tests_on_base_counted` 2, status `fail`). A same-package
   binary that exists defines `CARGO_BIN_EXE_<name>`, so the refused fixture makes the error happen anyway: the
   binary exists on base and at HEAD with `required-features` the test build does not enable, so Cargo does not set
-  the variable. Phase 4 verifies that Cargo behaves so and records it in R-09; if it does not,
-  the refused case is proved by the pure `compileRed` test alone and R-09 says so.
+  the variable. Phase 4 verifies that Cargo behaves so and records it under "R-09" in
+  `reviews/phase-4/measurements.md`; if it does not, the refused case is proved by the pure `compileRed` test alone
+  and that file says so.
 
 ### D13. Where the tooling tests run (constitution quality gates, PLAN-CI-PERF-1-001)
 
@@ -550,8 +552,9 @@ base, the import fails, the file is 2, and `tdd-check` fails the phase.
 - **Node source of the records.** The D6 hook's `STORY_MODULE_LOG` line has the specifier, the importer (`parentURL`),
   the resolved path and `own_process`: true when the process's entry (`process.argv[1]`, real path) is the test file
   the runner set in `STORY_TEST_FILE`, so a child process the test starts records `false`. Phase 5 verifies with a
-  fixture which entry `node --test`'s per-file subprocess has on Node 22.23, and records it in R-12; if the entry is
-  not the test file, the phase uses the marker it verified and says so there. The runner also checks the output:
+  fixture which entry `node --test`'s per-file subprocess has on Node 22.23, and records it under "R-12" in
+  `reviews/phase-5/measurements.md`; if the entry is not the test file, the phase uses the marker it verified and
+  says so there. The runner also checks the output:
   every "Cannot find module '<path>' imported from <importer>" line with `ERR_MODULE_NOT_FOUND` must match a hook
   record, otherwise the file gets the `other` signal (an unmatched error, for example from a child that dropped the
   hook, is never counted).
@@ -563,13 +566,13 @@ base, the import fails, the file is 2, and `tdd-check` fails the phase.
   svelte-check source below, resolved from the importer's directory: vitest resolves TypeScript-style
   (`moduleResolution: Bundler` in `tsconfig.base.json`), and the `logic` tests import relatively without an extension
   (84 such imports, none ending in `.js` or `.ts`), so the specifier as written never exists at HEAD. vite's "Failed
-  to resolve import "<spec>" from "<importer>"" is a second form phase 5 checks; R-12 records the forms verified. A
+  to resolve import "<spec>" from "<importer>"" is a second form phase 5 checks; `reviews/phase-5/measurements.md` records the forms verified under "R-12". A
   message it cannot parse gets `other`. `own_process` does not apply.
 - **Unhandled errors** (PLAN-FRESH-2-002). vitest's JSON report does not carry them, so the runner records them
   from a second source as `logic.unhandled[]`, a suite signal apart from the per-file signals: either a reporter
   module passed as a second `--reporter` (vitest's reporter hook that receives the run's unhandled errors) or the
   default reporter's "Unhandled Errors" section. Phase 5 verifies which works on vitest 4 with an unhandled
-  rejection next to a missing-import file, and records the choice in R-12. Any entry makes `logic` 2 (D5).
+  rejection next to a missing-import file, and records the choice under "R-12" in `reviews/phase-5/measurements.md`. Any entry makes `logic` 2 (D5).
 - **svelte-check source of the records** (O3 a). From the `machine-verbose` lines: a TS2307 diagnostic whose
   `filename` is an overlaid file under mission-shell `test/**` gives a `module_errors` entry with the specifier
   parsed from its message ("Cannot find module '<spec>' or its corresponding type declarations."), the importer

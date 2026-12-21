@@ -21,12 +21,9 @@ probe results that the plan assigns to R-02, R-09, R-12 or "Measured" go to
 Before writing captured tool output there (vitest's import-error wording, cargo or svelte-check lines), pass it
 through the flow's redactor (`.specify/extensions/story/scripts/common.sh`, the filter `story_run_tests_at` uses) and
 replace any remaining absolute or temporary path with a worktree-relative one or `<tmp>` (constitution VII, analysis
-U6); the phase review checks the file.
-
-**After the last phase** (analysis I5): once phase 5's review passes and before the feature gate, the run delegates
-one planner pass (planner-pim, the role that may change design files) that copies the measurements files' results into
-plan.md "Measured" (SC-003, SC-004) and research.md R-02, R-09 and R-12, changing nothing else; the analysis is then
-rerun on the new digest. This is a flow step, not a phase task: implementation still never edits design files.
+U6); the phase review checks the file. These measurements files are the final record of those results (SC-003,
+SC-004, operator decision on analysis I7, option b); nothing folds them back into plan.md, research.md or any other
+design file. The task that writes a phase's measurements file first lists it under Adds, later tasks under Modifies.
 
 **Result file** (data-model.md, "Run result file"): every task that writes or reads it follows data-model.md's field
 definitions. Every path in it is worktree-relative; a path outside the worktree is recorded as `null` (constitution
@@ -100,7 +97,7 @@ FR-017, SC-002, SC-003, SC-006 (node/contract); plan D1, D2, D6, D7, D8, D9, D13
   contract `root` false positive and may hit #62): read `reviews/phase-1/red-phase.log` and confirm that each new
   test file (T001-T008) reports its own failing assertions for the missing behaviour; note the files and failing
   test names in `reviews/phase-1/measurements.md`. If a new test errors for a reason other than the missing
-  behaviour, fix the test first.
+  behaviour, fix the test first. Adds: `specs/014-story-test-ts-suites/reviews/phase-1/measurements.md`.
 
 ### Implementation (green)
 
@@ -109,7 +106,7 @@ FR-017, SC-002, SC-003, SC-006 (node/contract); plan D1, D2, D6, D7, D8, D9, D13
   --reporter=append-only` with the main checkout's pnpm and version switching off (verify the key against pnpm 11.18
   and record the result in `reviews/phase-1/measurements.md` under "R-02"); manifest restore hook for D3 (no-op
   until phase 3); `cargo fetch --locked --quiet` when `Cargo.toml` exists; any failure is exit 2. Adds:
-  `tooling/speckit/bin/story-setup.sh`, `specs/014-story-test-ts-suites/reviews/phase-1/measurements.md`.
+  `tooling/speckit/bin/story-setup.sh`. Modifies: `specs/014-story-test-ts-suites/reviews/phase-1/measurements.md`.
 - [ ] T011 [US2] Create `tooling/speckit/bin/story-missing-hook.mjs` (D6): `module.registerHooks` resolve hook that
   appends bare-specifier `ERR_MODULE_NOT_FOUND`/`MODULE_NOT_FOUND` package names to `STORY_MISSING_LOG` and rethrows.
   (The `STORY_MODULE_LOG` records for relative specifiers come in phase 5.) Adds:
@@ -168,6 +165,8 @@ is part of the red commit's preceding scaffold step, T019a, so the helper fixtur
 this phase). Red evidence: the fixture and recorded-output tests fail because the runner has no `mission-shell`
 suite.
 
+### Scaffold (before the red commit)
+
 - [ ] T019a [US1] Scaffold commit (before the red commit), recorded with `.specify/extensions/story/scripts/scaffold.sh
   2`: add `:(glob)packages/mission-shell/test/**` to `test_pathspec` in
   `tooling/speckit/extensions/story/story-config.yml` (operator fork decision PLAN-CORRECTNESS-1-007 a), sync, and
@@ -193,7 +192,9 @@ suite.
   → 2 (US1-3); relative import that
   does not resolve → 2 in both tools with the module named; package import missing → 2; `unit`-project test file with
   a runtime-only failure → 0 with the log line asserted (SC-005); helper change with a non-unresolved diagnostic → 1
-  and tests-only (US1-8); green → 0. Modifies: `tooling/speckit/test/story-test-fixtures.test.mjs`.
+  and tests-only (US1-8); green → 0. The scratch fixture repository uses a copy of the repository's
+  `tooling/speckit/extensions/story/story-config.yml` as changed by T019a, so its `test_pathspec` holds
+  `:(glob)packages/mission-shell/test/**` and the US1-8 helper counts as a test file. Modifies: `tooling/speckit/test/story-test-fixtures.test.mjs`.
 - [ ] T022 [P] [US1] In `tooling/speckit/test/story-test-fixtures.test.mjs` (real tools, `test:story-flow`; not the
   stubbed `tdd-check.test.mjs`, analysis C2), add the SC-001 flow fixtures, two separate phases: (a) `red.sh` records
   a mission-shell `logic` red commit with exit 1 and `tdd-check` reports `pass` after the green commit; (b) the same
@@ -213,7 +214,7 @@ suite.
 - [ ] T025 [US1] Move the mission-shell tests to their lists (pure ones in `test:scripts`, real-tool ones in
   `test:story-flow`); `story-test-lists.test.mjs` passes. Modifies: `package.json` if needed.
 - [ ] T026 [US1] Measure a focused mission-shell run (setup plus suite) in one fresh flow worktree and a
-  mission-shell-only `tdd-check`; record in `reviews/phase-2/measurements.md` (SC-004, under 60 s). Modifies:
+  mission-shell-only `tdd-check`; record in `reviews/phase-2/measurements.md` (SC-004, under 60 s). Adds:
   `specs/014-story-test-ts-suites/reviews/phase-2/measurements.md`.
 
 **Checkpoint**: mission 009's Phase 1 red evidence (missing exports, type tests) maps to 1.
@@ -303,7 +304,9 @@ the test target's own binary assertion-red on the scaffold; tests of a crate tha
 `tdd-check` runs give `pass` for each accepted case and `fail` with the stated reason for each refused case.
 
 **Test-first**: yes. Red commit (tests only): T039-T041a. Red evidence: `compileRed` and the runner's cargo JSON,
-`--no-fail-fast`, `test_targets[]`/`failed_binaries[]` and `orphan_tests[]` do not exist.
+`--no-fail-fast`, `test_targets[]`/`failed_binaries[]` and `orphan_tests[]` do not exist; T041a fails because
+`tdd-check.json` has no `final_tests_on_base_counted` or `final_tests_on_base_reason` (today's `tdd-check.sh` reports
+`fail` on the base exit 2).
 
 **Covers**: US5 (all scenarios), FR-016, SC-005 (cargo rows), SC-006 (FR-016 exception); plan D12, R-09.
 
@@ -328,11 +331,14 @@ the test target's own binary assertion-red on the scaffold; tests of a crate tha
   `required-features` the test build does not enable; if Cargo still defines the variable, record that under "R-09"
   in `reviews/phase-4/measurements.md` and
   rely on the pure test); per-binary refused cases (PLAN-FRESH-2-004 b); crate the phase adds (amendment 5) with its
-  refused cases. Modifies: `tooling/speckit/test/story-test-fixtures.test.mjs`.
+  refused cases. Modifies: `tooling/speckit/test/story-test-fixtures.test.mjs`. Adds (only when it records the
+  `required-features` result): `specs/014-story-test-ts-suites/reviews/phase-4/measurements.md`.
 - [ ] T041a [P] [US5] In `tooling/speckit/test/tdd-check.test.mjs` with the stub runner (D13, analysis C8 and CA1):
   `tdd-check.sh`'s D12 wiring in the hygiene-gate suite: a stub base result file with an accepted compile-red and a
   red scaffold gives `pass` with `final_tests_on_base_*` set as data-model.md defines; a refused case gives `fail`
-  with its reason; no absolute path (the worktree or temp root) appears anywhere in `tdd-check.json`. Modifies:
+  with its reason. The stub supplies the `cargo metadata` data T045 reads (bin targets and workspace members at base
+  and HEAD) as recorded JSON files the test writes, served by a stub `cargo` on `PATH` (or named by a stub
+  environment variable the stub runner reads); no real cargo runs. No absolute path (the worktree or temp root) appears anywhere in `tdd-check.json`. Modifies:
   `tooling/speckit/test/tdd-check.test.mjs`.
 - [ ] T042 [US5] Commit T039-T041a alone and run `red.sh 4 phase`; it must record exit 1.
 
@@ -353,7 +359,8 @@ the test target's own binary assertion-red on the scaffold; tests of a crate tha
 - [ ] T046 [US5] Record the phase-4 checks under "R-09" in `reviews/phase-4/measurements.md` (attribution against
   cargo's "targets failed" summary; the `required-features` result); docs per D10 for D12's rule in
   `docs/development-workflow.md` and the `tdd-check.sh` header (FR-014, analysis U3); sync and `sync-check.mjs`.
-  Modifies: `specs/014-story-test-ts-suites/reviews/phase-4/measurements.md`, `docs/development-workflow.md`,
+  Adds (when T041 did not): `specs/014-story-test-ts-suites/reviews/phase-4/measurements.md`; otherwise Modifies it.
+  Modifies: `docs/development-workflow.md`,
   `tooling/speckit/extensions/story/scripts/tdd-check.sh`, `.specify/extensions/story/**`.
 
 **Checkpoint**: missions 005 and 006 can pass `tdd-check` with compile-red final tests.
@@ -370,7 +377,9 @@ TypeScript candidates), and the same file red on the scaffold; vitest unhandled 
 fixture `tdd-check` runs for the accepted and refused cases.
 
 **Test-first**: yes. Red commit (tests only): T047-T049a. Red evidence: `moduleRed`, `STORY_MODULE_LOG` records and
-the `unhandled` source do not exist.
+the `unhandled` source do not exist; T049a fails because `tdd-check.json` has no `final_tests_on_base_counted` or
+`final_tests_on_base_reason` for a relative-module miss (phase 4's `countBase` has no D14 rule, so the base exit 2
+gives `fail`).
 
 **Covers**: US6 (all scenarios), FR-018, SC-005 (FR-018 rows), SC-006 (FR-018 exception); plan D14, D6
 (`STORY_MODULE_LOG`), R-12.
@@ -398,7 +407,10 @@ the `unhandled` source do not exist.
 - [ ] T049a [P] [US6] In `tooling/speckit/test/tdd-check.test.mjs` with the stub runner (D13, analysis C8):
   `tdd-check.sh`'s D14 wiring in the hygiene-gate suite: a stub base result file with an accepted relative-module
   miss (Node and vitest `logic`) and a red scaffold gives `pass` with the reason recorded; a non-empty
-  `logic.unhandled[]` gives `fail`; no absolute path reaches `tdd-check.json`. Modifies:
+  `logic.unhandled[]` gives `fail`. The stub supplies the file-existence data T053 passes (which specifiers and
+  candidates exist at base, HEAD and the scaffold) as recorded result files the test writes, named by stub
+  environment variables the stub runner reads; no real worktree lookup decides the case. No absolute path reaches
+  `tdd-check.json`. Modifies:
   `tooling/speckit/test/tdd-check.test.mjs`.
 - [ ] T050 [US6] Commit T047-T049a alone and run `red.sh 5 phase`; it must record exit 1.
 
@@ -439,5 +451,9 @@ the `unhandled` source do not exist.
 ## Notes
 
 - No task changes `ci.yml`, `pnpm test` or the vitest configs (FR-015).
+- Expected `tdd-check` cost (analysis U5): every phase changes a shared input (`tooling/speckit/**`), so each phase's
+  `tdd-check` selects all four suites in every worktree. From plan.md "Measured": about 3 s setup, 26 s `node`, 108 s
+  `contract`, 55 s `cargo` and 13 s `mission-shell` per worktree, so about 200 s per worktree and roughly 13 to 14
+  minutes for about four worktrees, and every check that selects cargo can hit #62.
 - No retries anywhere (FR-010). A #62 flake in a phase that selects cargo shows as `fail`; the operator's phase
   accept gate is the only interim acceptance.

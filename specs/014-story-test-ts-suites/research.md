@@ -24,7 +24,8 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
   another filesystem than home, so the worktree stays on the main checkout's filesystem (operator fork decision
   2026-12-21, PLAN-CI-PERF-1-002 b), but never inside the main checkout, whose `node_modules` would satisfy bare
   imports by upward lookup (plan D2; confirmed by the operator 2026-12-21, O1). The pnpm 11 key that disables version
-  switching is verified in phase 1 and recorded here. The `packageManager` check covers `devEngines.packageManager` too,
+  switching is verified in phase 1 and recorded under "R-02" in
+  `specs/014-story-test-ts-suites/reviews/phase-1/measurements.md`. The `packageManager` check covers `devEngines.packageManager` too,
   since pnpm can also take the version from that field (squad round 1 verify 1, residual risk).
 - **Alternatives**: `--prefer-offline` (silently goes online); symlinking the main checkout's `node_modules` (wrong
   for a commit with a different lockfile); `pnpm fetch` (needs network); `--store-dir` set to the main checkout's
@@ -105,7 +106,7 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
   overlaid test file counts when `<name>` is a bin target of the test's package at HEAD and not at base (`cargo
   metadata --no-deps --offline`), and the scaffold run is assertion red. Every other codeless error stays 2. Phase 4
   verifies that a bin with unmet `required-features` leaves the variable undefined (the refused-case fixture) and
-  records the result here.
+  records the result under "R-09" in `specs/014-story-test-ts-suites/reviews/phase-4/measurements.md`.
 - **Per test binary** (operator fork decision 2026-12-21, squad round 2, PLAN-FRESH-2-004 option b): the scaffold
   condition is the cargo suite's own exit 1 and, for every test target that reported a counted error on base, a
   failing test binary of that target on the scaffold. cargo runs with `--no-fail-fast` so every failing binary is
@@ -113,7 +114,8 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
   added nothing; a red Node test or another crate's failing test (#62) could stand in for Rust tests that are green
   on the scaffold, against SC-006 and constitution VIII. *Alternative*: per suite only (option a), which leaves the
   other-crate case open. Phase 4 verifies the `Running <src> (<executable>)` attribution against cargo's closing
-  "targets failed" summary and records it here.
+  "targets failed" summary and records it under "R-09" in
+  `specs/014-story-test-ts-suites/reviews/phase-4/measurements.md`.
 - **Crate added by the phase** (operator scope amendment 5, 2026-12-21, relayed by the orchestrator; PLAN-FRESH-2-005
   option b): `Cargo.toml` lists its members explicitly and the overlay brings only test files, so on base a new
   crate's `tests/*.rs` belongs to no member and is never compiled while the other crates still run. The runner
@@ -162,7 +164,8 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
 - **To verify in phase 5**: which process entry `node --test`'s per-file subprocess has on Node 22.23 (for
   `own_process`); any vitest 4 import-error message form besides the probed one (vite's "Failed to resolve import");
   and the source of `logic.unhandled[]` (a reporter module receiving vitest's unhandled errors, or the default
-  reporter's "Unhandled Errors" section); all recorded here.
+  reporter's "Unhandled Errors" section); all recorded under "R-12" in
+  `specs/014-story-test-ts-suites/reviews/phase-5/measurements.md`.
 - **Alternatives**: accept exit 2 on base (every such phase fails); count any `ERR_MODULE_NOT_FOUND` in a test file
   (would accept missing packages and typos); vitest without svelte-check (rejected by the operator, O3 a: the
   mission-shell suite would stay 2).
