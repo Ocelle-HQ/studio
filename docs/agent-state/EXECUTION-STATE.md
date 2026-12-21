@@ -302,3 +302,5 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - (1) allow one narrow hygiene allow-list entry for the /home/ana example paths in the vendored elements README (that file and those lines only);
   - (2) keep the separate `mission-shell` gate (and its proof-record enum entry) until mission-ui is migrated;
   - (3) Dependabot skips vendor/** and lit, and lit moves only by re-vendoring Ocelle.
+- 2026-12-21 (operator): the orchestrator may merge PR #47 and PR #53 without asking again, each once an independent re-check finds nothing blocking and CI is green on the exact head. The reviews are posted on the PRs and each merge is reported. This covers only these two PRs.
+- Outstanding operator actions: secret scanning + push protection (#5); rotate the NPM_TOKEN org secret; rename the SonarCloud project key; the main ruleset after the flake fix (#4).
