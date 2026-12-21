@@ -367,3 +367,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: draft design PR #65 for op 004 (head b8de577), unwatched until implementation.
 - 2026-12-21: operator: "port andy from draft now". New lane session_01PdRUzJacQPXPqUkG6ANhGE, triage 012, branch claude/port-architect-andy, source ocelle-components PR 161 @ 53196e3 (read-only). Andy depends on 161 evidence layer (design-evidence/phase-evidence) studio lacks; triage lays out options. Overlaps #52; landing order to the operator.
 - 2026-12-21: community 010 round 1 forks: F1 a (narrow vendor exclusion to vendor/ocelle, spec amended, operator aware it re-approves), F2 b.
+- 2026-12-21: 011 spec check 1 answers: Q1 neither secret contains the id; Q2 rely on symlink rule. 011 renumbering specs/001 -> specs/011.
