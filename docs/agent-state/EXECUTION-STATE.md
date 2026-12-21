@@ -347,3 +347,7 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - GHSA, CVE and RUSTSEC ids are accepted;
   - an expired entry fails every run.
 - 2026-12-21: Dependabot #58 (stylelint 17) was squash-merged as e68dbb0. It was 1 commit behind main (#55); hygiene was checked locally on the merged tree (0 findings). Note: Claude's GitHub safety filter neutralises "@dependabot" bot commands in comments, so the orchestrator cannot trigger rebase or recreate. Dependabot rebases on its own when a PR conflicts; the operator can post a bot command when needed. #57 is waiting for its auto-rebase.
+- 2026-12-21 operator answers for the W1-C contract spec:
+  - C4: a local re-pin compares lane weights against a local core checkout (--core-from-repo, --core-sha) and refuses without one.
+  - C5: the alarm fires when any stable release newer than the pin exists.
+  - Orchestrator interpretations (not operator answers): C3 update refuses with exit 2 and writes no files; S1 the banner follows a change of condition, and only the data body stays latched.
