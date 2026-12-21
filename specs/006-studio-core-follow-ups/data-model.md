@@ -1,4 +1,4 @@
-# Data model: studio-core follow-ups (#31)
+# Data model: studio-core follow-ups (Studio #31)
 
 Types are Rust types of `studio_core`. "New" is additive; "changed" is called out.
 
@@ -11,13 +11,19 @@ Types are Rust types of `studio_core`. "New" is additive; "changed" is called ou
 - Rule order: (1) `pass_through_accepts(target)` false → `NoMatch` (SPEC-3-01); (2) cut at the first `?`; (3) strip
   `/api/v1`; (4) split on `/`; (5) the first table entry whose template has the same segment count and whose literal
   segments are equal and placeholder segments non-empty wins. The table has no two templates that both match one
-  path (asserted by a test over the table).
+  path (asserted by a test in `tests/` over `routes::all_operations()`, a `#[doc(hidden)]` iterator over every
+  `RouteEntry`).
 
 ## DegradedReason (changed: one new variant)
 
 Adds `SupervisorPanicked`. Published only by the panic watcher, with `state: Stopped`, `attempt: 0`,
-`left_initial_start: true` and the last published generation. `connection_state_hint` maps it to
+`left_initial_start: true` and the generation held by `LastStatus`. `connection_state_hint` maps it to
 `"degraded: service-missing"`.
+
+`LastStatus` (private sink wrapper shared with the watcher) records the last published status. Before any publish it
+holds the machine's initial generation 1 (`spawn_supervisor` starts at `generation: 1`), so a panic before the first
+`Starting` (for example a host `Discovery` panicking in `locate()`) publishes generation 1. Generation 0 stays reserved
+for `ServiceEndpoint::loopback`.
 
 State transitions: any state → (supervisor panic) → `Stopped + SupervisorPanicked`, terminal: no later status is
 published; `retry()` does nothing; `stop()`/`join()` return `SupervisorPanicked`.
@@ -26,7 +32,10 @@ published; `retry()` does nothing; `stop()`/`join()` return `SupervisorPanicked`
 
 Adds `PinUnreadable { detail: String }`, used with `expected: Digest::unavailable()`. Reported by the facade for an
 unreadable pin and by the supervisor for `CheckOutcome::PinUnparseable`. `Unparseable` keeps its meaning: the served
-document could not be parsed (or its parse ran past the budget, R6).
+document could not be parsed, including a document the nesting pre-pass refuses (deeper than 128, R6); it stays a
+final mismatch. A parse that runs past the check's deadline is **not** `Unparseable`: it is
+`Transport(TransportFailure::Timeout)`, like a fetch past the deadline, so the readiness poll goes on and the attempt
+ends as `BudgetSpent` (R6).
 
 ## Digest (new method)
 
@@ -41,13 +50,27 @@ against, for live and ended streams alike.
 
 `pub fn loopback(port: u16) -> Result<ServiceEndpoint, EndpointError>`; `Err(EndpointError::ZeroPort)` for 0.
 
-## SupervisorConfig (hidden hooks, new)
+## SupervisorConfig (hidden field, new) and SupervisorHooks (hidden, new)
 
-`#[doc(hidden)]` fields with production defaults: `ownership_probe` (default: the procfs scan), `spawn` (default:
-`spawner::spawn_child`), `panic_on` (default: never). Not part of the documented API.
+`SupervisorConfig` gains one field, `#[doc(hidden)] pub hooks: SupervisorHooks`. `SupervisorHooks` is a
+`#[doc(hidden)] pub struct` (`Clone`) with `impl Default` holding the production behaviour:
+
+- `ownership_probe: Arc<dyn Fn(i32, u16) -> Option<bool> + Send + Sync>` — default: the procfs scan on Linux,
+  `None` ("cannot tell") elsewhere.
+- `spawn_fault: Arc<dyn Fn(u32) -> Option<std::io::Error> + Send + Sync>` — consulted with the attempt number before
+  each real spawn; default: always `None`, so every spawn goes through the spawner thread.
+
+There is no panic hook (FR-005 is tested through a panicking `Discovery` and `PortPicker`). `SupervisorConfig` has no
+`Default`, so every struct literal adds `hooks: SupervisorHooks::default()`: `src/facade.rs` and two literals in
+`tests/supervision.rs` (mechanical edits, FR-017: edited, not weakened). Not part of the documented API; exempt from
+semver.
 
 ## Test-support entities
 
-- **Scratch directory**: created with mode 0700 by `create` (never `create_dir_all`), random name, removed at the end.
-- **Port-claim directory**: `<tmp>/studio-core-test-ports`, one per user; accepted only as a real directory owned by
-  the current user with no group/other write bit.
+- **Scratch directory**: created by `create_fresh(path)` with mode 0700 through `DirBuilder::create` (never
+  `create_dir_all`, fails on an existing path), random name, removed at the end.
+- **Port-claim directory**: `<tmp>/studio-core-test-ports-<euid>`, one per user; checked by
+  `check_claim_dir(path, euid)`: accepted only as a real directory (not a symbolic link) whose owner is `euid` with no
+  group/other write bit, otherwise refused with the path named. Created with mode 0700 when missing.
+- **Fake-service locator**: `<target>/<profile>/examples/studio-fake-service` next to the test executable; refused
+  when missing or older than any file under the crate's `src/` or `examples/` (R10).

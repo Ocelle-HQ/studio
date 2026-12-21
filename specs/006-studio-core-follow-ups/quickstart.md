@@ -1,7 +1,8 @@
 # Quickstart: validating the studio-core follow-ups
 
 Prerequisites: the crate rename (`specs/005-rust-crate-rename`) and op 004 are on `main`; Rust toolchain from
-`rust-toolchain.toml`; Linux for the ownership-scan and readiness-race tests.
+`rust-toolchain.toml`; Linux for the ownership-scan and readiness-race tests. Only Linux is verified by this mission;
+macOS and Windows are not built (plan, Technical Context).
 
 ## Whole gate
 
@@ -15,28 +16,58 @@ Expected: all pass; the test count is the base count plus the new tests, none ig
 
 ## Per requirement
 
-| Run | Expected |
-|---|---|
-| `cargo test -p studio-core --test routes_classify` | every table route, the stream, and each edge-case shape of the spec give the listed result; every target `ReadRequest::target` builds and `forward` accepts classifies as its operation (FR-001, SPEC-3-01) |
-| `for i in $(seq 100); do cargo test -q -p studio-core --test panic_status || echo FAIL; done` | no FAIL; terminal state within 1 s (SC-002) |
-| `cargo test -p studio-core --test pin_unreadable` | facade and supervisor both report `PinUnreadable` (FR-002/003/010) |
-| `cargo test -p studio-core --test stream_generation` | live and ended streams report their generation; differs after a restart (FR-004) |
-| `cargo test -p studio-core --test endpoint_port_zero` | `loopback(0)` is `Err(ZeroPort)` (FR-011) |
-| 100× `--test retry_drain` | exactly one discovery per double retry; a retry after observed `Stopped` honoured (SC-006) |
-| `--test parse_bound` | 4 MiB of `[` fails within budget + 100 ms; `{`/`[`-led documents not tried as YAML (SC-003) |
-| `--test owner_scan_blocking` | timer lateness ≤ 50 ms while a 300 ms probe runs (SC-004) |
-| `--test spawn_transient` | one `ETXTBSY` then success → ready; persistent `ETXTBSY` → cannot execute after 2 attempts (FR-009) |
-| `--test test_dirs` | existing / symlinked / foreign claim directory refused with its path named (FR-012) |
-| 100× `--test readiness_race` | no failure (SC-008) |
+A filtered `--test` run does not build the examples, so build them and the test executable first, at the same
+revision, then run the built executable directly. The locator refuses a missing or stale fake service (R10).
+
+```sh
+cargo build -p studio-core --examples --frozen
+exe_of() {  # prints the absolute path of one integration test executable
+  realpath "$(cargo test -p studio-core --frozen --test "$1" --no-run 2>&1 |
+    sed -n 's/^ *Executable .*(\(.*\))$/\1/p')"
+}
+```
+
+Run `exe_of` from the repository root and the executable from `crates/studio-core`, the directory `cargo test` runs
+it in (a single run is the loop below with `seq 1`). Repeat runs (SC-002, SC-006, SC-008, and every timing assertion
+of R11) are taken **under load**: while they run, a second terminal runs the full gate in a loop
+(`while cargo test --workspace --frozen -q; do :; done`), because CI runs one gate with no retry and a timing test
+that passes alone can fail under load (`docs/ci.md`, Known flake):
+
+```sh
+exe=$(exe_of panic_status)
+(cd crates/studio-core && for i in $(seq 100); do "$exe" -q || echo FAIL; done)
+```
+
+Record each timing assertion's measured worst case in research.md R11.
+
+| Test (`<name>`) | Runs | Expected |
+|---|---|---|
+| `routes_classify` | 1 | every table entry (through `routes::all_operations`), the edge-case shapes of the spec and every target `ReadRequest::target` builds and `forward` accepts give the listed result; the stream target recorded by a test server from `ContractClient::open` classifies as `Stream`; `/api/v1/project?x=a b`, `/api/v1/missions/a b` and `/api/v1/project?x="` classify as `NoMatch` and `forward` returns `InvalidParameter("path_and_query")` for each against a closed loopback port; `/api/v1/project?x={` classifies as the project read; no two templates overlap (FR-001, SPEC-3-01) |
+| `panic_status` | 100, under load | a panicking `Discovery` (before any publish: generation 1) and a panicking `PortPicker` (after `Starting`: last generation) each give `Stopped` + `SupervisorPanicked` within 1 s, hint `degraded: service-missing`; a later retry runs no discovery; `stop()` returns `SupervisorPanicked`; quit unchanged (SC-002) |
+| `pin_unreadable` | 1 | facade and supervisor both report `PinUnreadable` (FR-002/003/010) |
+| `stream_generation` | 1 | live and ended streams report their generation; differs after a restart (FR-004) |
+| `endpoint_port_zero` | 1 | `loopback(0)` is `Err(ZeroPort)` (FR-011) |
+| `retry_drain` | 100, under load | with discovery gated until both retries are queued: exactly one discovery per double retry; one retry after the drained `Stopped` is observed gives exactly one more discovery (SC-006) |
+| `parse_bound` | 100, under load | 4 MiB of `[` fails as `Unparseable` within budget + 100 ms (SC-003); `x: ` + 4 MiB of `[` refused by the pre-pass within budget + 100 ms; a matching non-JSON-led document whose parse outlives the budget ends as budget spent (not a mismatch) within budget + 100 ms; a BOM-prefixed pinned bundle still matches (FR-007) |
+| `owner_scan_blocking` | 100, under load | timer lateness ≤ 50 ms while a 300 ms probe runs (SC-004) |
+| `spawn_transient` | 1 | injected `ETXTBSY` or `EAGAIN` on attempt 1 → ready, injector called twice; transient on attempts 1 and 2 → cannot execute, injector called exactly twice; `EACCES` → cannot execute, called once; regression check: a private copy of the fake held open for writing → cannot execute (FR-009) |
+| `test_dirs` | 1 | under a private scratch directory: `check_claim_dir` refuses a symlink, a file, a group- or other-writable directory and a foreign owner (simulated `euid`), each with its path named; `create_fresh` refuses an existing directory; a missing claim directory is created 0700 (FR-012) |
+| `packaging` | 1 | the manifest declares no `[[bin]]` for the fake service; no `requests-*.log` after a supervised run (FR-013, FR-015) |
+| `readiness_race` | 100, under load | (a) ready, (b) budget spent, (c) exit seen before the matching answer → the exit; no failure (SC-008) |
 
 ## Packaging evidence (FR-013 to FR-015)
 
+The SC-005 listing comes from a fresh target directory: cargo never deletes stale artifacts, so an old target can
+show an earlier fake service (for example the pre-rename `kitty-fake-service`) or hide one still produced.
+
 ```sh
-cargo build --release --workspace
-ls target/release            # no studio-fake-service (SC-005)
-cargo build -p studio-core --examples
-ls target/debug/examples     # studio-fake-service present
-grep -rn "tests/" crates/studio-core/examples   # no match (FR-014)
+t=$(mktemp -d)
+CARGO_TARGET_DIR="$t" cargo build --release --workspace --frozen
+find "$t/release" -maxdepth 1 -type f -perm -u+x   # no studio-fake-service (SC-005)
+CARGO_TARGET_DIR="$t" cargo build -p studio-core --examples --frozen
+ls "$t/debug/examples"                             # studio-fake-service present
+grep -rn "tests/" crates/studio-core/examples      # no match (FR-014)
+rm -rf "$t"
 ```
 
 Record the outputs, redacted with `tooling/speckit/bin/redact-sandbox-paths.sh`, in the phase 4 evidence.

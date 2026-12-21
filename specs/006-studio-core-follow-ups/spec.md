@@ -1,4 +1,4 @@
-# Feature Specification: studio-core follow-ups (#31)
+# Feature Specification: studio-core follow-ups (Studio #31)
 
 **Feature Branch**: `claude/w1-design-rust-006-core`
 
