@@ -2,7 +2,7 @@
 // FR-007, FR-017, contracts/cli.md § check-hygiene): a fixture repository, the real script.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
@@ -110,4 +110,31 @@ test('an age override in a package.json script or minimumReleaseAge other than 2
   try {
     assert.ok(ruleLines(lowered).some((l) => l.startsWith('FINDING [security-age-exception] pnpm-workspace.yaml: age override')));
   } finally { rmSync(lowered, { recursive: true, force: true }); }
+});
+
+test('the invalid-entry hygiene plant: its generator command makes the rule print the literal pattern, no expired', () => {
+  // research R-06 § Plants, deviation Q8: the plant generator writes a run-time semver@7.8.5 entry; with
+  // --advisory GHSA-bad only the advisory id is wrong. The real lockfile, the real clock.
+  const root = resolve(dirname(SCRIPT), '..');
+  const pattern = '[security-age-exception] .github/security-age-exceptions.json: npm:semver@7.8.5: advisory';
+  const plants = JSON.parse(readFileSync(join(root, 'gates/plants/hygiene/plant.json'), 'utf8'));
+  const plant = plants.find((p) => p.expectFailPattern === pattern);
+  assert.ok(plant, 'no hygiene plant with the invalid-entry pattern');
+  const dir = repo({ workspace: `${WORKSPACE}minimumReleaseAgeExclude:\n  - 'semver@7.8.5'\n` });
+  try {
+    copyFileSync(join(root, 'pnpm-lock.yaml'), join(dir, 'pnpm-lock.yaml'));
+    mkdirSync(join(dir, 'scripts/supply-chain/fixtures'), { recursive: true });
+    for (const f of ['scripts/supply-chain/plant-entry.mjs', 'scripts/supply-chain/fixtures/semver-evidence.json']) {
+      copyFileSync(join(root, f), join(dir, f));
+    }
+    // the generator without --advisory: a valid entry, no finding of the rule
+    execFileSync(process.execPath, ['scripts/supply-chain/plant-entry.mjs'], { cwd: dir, stdio: 'ignore' });
+    execFileSync('git', ['add', '-A'], { cwd: dir, stdio: 'ignore' });
+    assert.deepEqual(ruleLines(dir), []);
+    // the plant's own generator command
+    execFileSync('sh', ['-c', plant.overlays[0].generator], { cwd: dir, stdio: 'ignore' });
+    const lines = ruleLines(dir);
+    assert.ok(lines.some((l) => l.includes(pattern)), lines.join('\n'));
+    assert.ok(!lines.some((l) => l.includes(': expired')), lines.join('\n'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

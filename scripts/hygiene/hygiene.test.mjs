@@ -774,6 +774,8 @@ test('the plant descriptor names the unique label and commits no token literal',
     // security age exceptions (specs/003-security-age-exceptions, research R-06): an age setting outside
     // pnpm-workspace.yaml, planted in a package.json script
     ['[security-age-exception] package.json', 'age override'].join(': '),
+    // an invalid entry written by the plant generator (deviation Q8): the advisory id is not a GHSA/CVE/RUSTSEC id
+    ['[security-age-exception] .github/security-age-exceptions.json', 'npm:semver@7.8.5', 'advisory'].join(': '),
   ]);
   // the hand-edit plant edits a vendored file in place; restoring from HEAD undoes it
   assert.equal(plants[14].overlays[0].target, 'vendor/ocelle/styles/package.json');
@@ -787,6 +789,13 @@ test('the plant descriptor names the unique label and commits no token literal',
   assert.equal(plants[18].overlays[0].target, 'package.json');
   assert.equal(plants[18].overlays[0].edits.length, 1);
   assert.match(plants[18].overlays[0].edits[0].replace, /--config\.minimum-release-age=0/);
+  // the invalid-entry plant overwrites the tracked exceptions file with the generator's run-time entry; restoring
+  // from HEAD undoes it, and no timestamp is committed in the descriptor
+  assert.equal(plants[19].overlays.length, 1);
+  assert.equal(plants[19].overlays[0].target, '.github/security-age-exceptions.json');
+  assert.equal(plants[19].overlays[0].generator, 'node scripts/supply-chain/plant-entry.mjs --advisory GHSA-bad');
+  assert.equal(plants[19].overlays[0].edits, undefined);
+  assert.doesNotMatch(JSON.stringify(plants[19]), /\d{4}-\d{2}-\d{2}/);
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
   assert.deepEqual(rules('gates/plants/hygiene/plant.json', text), []);
   // the descriptor commits neither a token body nor an address: both are assembled when the generator runs
