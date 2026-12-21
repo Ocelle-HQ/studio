@@ -23,8 +23,9 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
   (operator fork decision 2026-12-21, PLAN-SECURITY-1-002 a); pnpm resolves `<mount>/.pnpm-store` for a project on
   another filesystem than home, so the worktree stays on the main checkout's filesystem (operator fork decision
   2026-12-21, PLAN-CI-PERF-1-002 b), but never inside the main checkout, whose `node_modules` would satisfy bare
-  imports by upward lookup (plan D2, open question O1). The pnpm 11 key that disables version switching is
-  verified in phase 1 and recorded here.
+  imports by upward lookup (plan D2; confirmed by the operator 2026-12-21, O1). The pnpm 11 key that disables version
+  switching is verified in phase 1 and recorded here. The `packageManager` check covers `devEngines.packageManager` too,
+  since pnpm can also take the version from that field (squad round 1 verify 1, residual risk).
 - **Alternatives**: `--prefer-offline` (silently goes online); symlinking the main checkout's `node_modules` (wrong
   for a commit with a different lockfile); `pnpm fetch` (needs network); `--store-dir` set to the main checkout's
   store from a `mktemp -d` worktree (copies instead of hard links across filesystems; fork option a, not chosen);
@@ -97,6 +98,8 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
   rustc's human output is not.
 - **Alternatives**: accept exit 2 on base for Rust phases (every such phase fails); count any build failure in a
   test file (would accept syntax errors and type mismatches).
+- **Crate added in the scaffold** (operator, 2026-12-21, O2): its E0432/E0433 on base count under the rule when the
+  scaffold run is assertion red.
 
 ## R-10 The judge is committed tooling (FR-017)
 - **Decision** (operator fork decision 2026-12-21, squad round 1, PLAN-SECURITY-1-004 b): `red.sh` and `tdd-check`
@@ -112,3 +115,19 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
 - **Rationale**: the constitution runs the governance tooling's tests in the hygiene gate, which has no store or
   cargo; `ci.yml` stays unchanged (FR-015).
 - **Alternatives**: a new CI job (changes CI, against FR-015).
+
+## R-12 Missing relative module on base, Node and vitest `logic` (FR-018)
+- **Decision** (operator scope amendment 2 (ii), 2026-12-21, relayed by the orchestrator from mission 005; vitest
+  `logic`: operator scope amendment 3, 2026-12-21): in the final-tests-on-base run only, an import error of an
+  overlaid test file counts as red when its specifier is relative or a path, resolves to a file absent at base and
+  present at HEAD, the error is raised in the test file's own process (Node), and the same file is assertion red on
+  the scaffold. Records come from the D6 hook's `STORY_MODULE_LOG` (Node) and the vitest JSON report.
+- **Rationale**: mission 005 phase 3 and op 003 phase 1 write tests that import a module the phase adds; on base
+  they can only fail to import. The scaffold condition keeps an assertion red on record for the same tests, as in
+  R-09. Restricting the importer to an overlaid test file and the target to the phase's new file keeps a broken
+  source tree, a missing package or a typo (absent at HEAD too) at 2.
+- **To verify in phase 5**: which process entry `node --test`'s per-file subprocess has on Node 22.23 (for
+  `own_process`), and the exact vitest 4 import-error message forms; both recorded here.
+- **Alternatives**: accept exit 2 on base (every such phase fails); count any `ERR_MODULE_NOT_FOUND` in a test file
+  (would accept missing packages and typos); vitest without svelte-check (adopted for now; the suite then stays 2
+  until open question O3).

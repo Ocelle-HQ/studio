@@ -19,7 +19,7 @@ Unresolved set: TS2307, TS2792, TS7016, TS2688, TS6053, TS2306. Each `svelte_onl
 
 | Condition | Result |
 |---|---|
-| root `packageManager` names a pnpm version other than `STORY_PNPM_VERSION` | 2, "pnpm <version> not available offline", pnpm not started |
+| root `packageManager` or `devEngines.packageManager` names a pnpm version other than `STORY_PNPM_VERSION` | 2, "pnpm <version> not available offline", pnpm not started |
 | store miss in `pnpm install --frozen-lockfile --offline --ignore-scripts --reporter=append-only` | 2, the log names the package |
 | lifecycle script in the root or a workspace `package.json` | not run (`--ignore-scripts`) |
 | D3 setup overlay present | install with HEAD's manifests and lockfile, then the run commit's restored (deleted where absent) |
@@ -48,4 +48,23 @@ Applied by `tdd-check` to the final-tests-on-base run only, with the runner's ra
 | no `scaffold.sha` | 2 |
 | scaffold run exit 0 or 2 | 2 |
 | another selected suite gave 2 in the same run | 2 |
+| red commit, scaffold or HEAD run | raw exit, rule not applied |
+
+## Missing relative module on base (FR-018; operator scope amendments 2 and 3, 2026-12-21)
+
+Applied by `tdd-check` to the final-tests-on-base run only, with the runner's raw exit 2 and its result file
+(per-file `signals` and `module_errors`). Node rows cover the `node` and `contract` suites; vitest rows the
+mission-shell `logic` project. Same evidence fields as above; reason "missing relative module in overlaid tests".
+
+| Case | Counted |
+|---|---|
+| Node: every file that gave 2 has only `module-not-found` (ESM `ERR_MODULE_NOT_FOUND`), raised in the test file's own process for an import in an overlaid test file; specifier relative or a path; resolved file inside the worktree, absent at base, present at HEAD; `scaffold.sha` present and that file exit 1 on the scaffold; every other file and suite 0 or 1 | 1 |
+| vitest `logic`: every file that gave 2 is an overlaid `test/logic/**/*.test.ts` whose import error names that file as importer; specifier relative or a path; resolved file absent at base, present at HEAD; `scaffold.sha` present and that file has a failed assertion on the scaffold; every other suite 0 or 1 | `logic` accepted; the mission-shell suite stays 2 while svelte-check gives TS2307 (open question O3) |
+| bare package specifier, or a missing package (hook log, "Cannot find package") | 2 |
+| error raised for an import in a file the phase did not overlay (a source file) | 2 |
+| resolved module also absent at HEAD, or outside the worktree | 2 |
+| no `scaffold.sha`, or that file not exit 1 on the scaffold | 2 |
+| Node: error raised in a child process the test starts (`own_process` false), or an `ERR_MODULE_NOT_FOUND` line with no matching hook record | 2 |
+| CommonJS `MODULE_NOT_FOUND`, SyntaxError, SKIPPED, unparseable vitest message, any other signal | 2 |
+| another file or suite gave 2 in the same run (including a cargo failure D12 would accept, until open question O5) | 2 |
 | red commit, scaffold or HEAD run | raw exit, rule not applied |

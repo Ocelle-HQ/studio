@@ -3,8 +3,10 @@
 **Branch**: `claude/tooling-story-test-suites` | **Date**: 2026-12-21 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `specs/014-story-test-ts-suites/spec.md` (approved, `approvals.md`), amended
-by the operator's fork decisions of squad round 1 (2026-12-21) and the operator scope amendment of 2026-12-21
-relayed by the orchestrator (FR-016, D12).
+by the operator's fork decisions of squad round 1 (2026-12-21), the operator scope amendment of 2026-12-21 relayed
+by the orchestrator (FR-016, D12), operator scope amendment 2 of 2026-12-21 relayed by the orchestrator from mission
+005 (`gates/plants/**` owned by the Node suite, D4; FR-018, D14), operator scope amendment 3 of 2026-12-21 (FR-018
+for vitest `logic`, D14) and the operator's answers to O1 and O2 (2026-12-21).
 
 ## Summary
 
@@ -19,7 +21,8 @@ main checkout's committed tooling: the flow refuses to judge with uncommitted to
 id. The contract checker's username rule gets the shared-account exclusion the hygiene rules already have. #62
 stays visible: no retries. The browser `unit` project stays dormant until #69. A Rust phase whose final tests call
 API the phase adds counts a narrow class of build failures on base as red, when the scaffold run proves the tests
-assertion-red (D12).
+assertion-red (D12). A Node or vitest `logic` phase whose final tests import a relative module the phase adds
+counts that import error on base as red under the same kind of narrow rule (D14).
 
 ## Technical Context
 
@@ -90,8 +93,8 @@ worktree and records the per-phase `tdd-check` cost for each case. SC-004 binds 
 |---|---|---|
 | I-VI (screens, boundaries, contracts, a11y, design system, naming) | n/a | No product code changes. |
 | VII Public-repository hygiene | pass, with care | FR-012 narrows the contract checker's username rule to the hygiene rules' shared-account list, by operator decision (SPEC-1-01). Logs keep going through the redactor. The new preload writes package names only, never paths outside the worktree. Worktree locations (D2) and result files (D12) are never written into the repository. |
-| VIII Test-first, evidence-based acceptance | pass | This is the principle's own machinery. No path yields 0 or 1 for a suite that did not run (SC-006), with one recorded exception by operator scope amendment: D12 counts a narrow unresolved-item build failure on base as red only when the scaffold run of the same tests is assertion red, and records the raw exit 2 next to the counted 1. No retries (FR-010). A missing dependency is "not run" (2), never red. The judge is the committed tooling, named by its tree id (D1, FR-017). The tooling changes themselves are test-first in `tooling/speckit/test`. |
-| IX Independent review; the operator decides | pass | The operator's decisions are recorded (approvals.md, squad round 1 `refute.md`). Interim #62 acceptance is the operator's phase gate. D12 is reviewed again by the security lens at phase review and landing. |
+| VIII Test-first, evidence-based acceptance | pass | This is the principle's own machinery. No path yields 0 or 1 for a suite that did not run (SC-006), with two recorded exceptions by operator scope amendment: D12 counts a narrow unresolved-item build failure on base as red, and D14 counts a narrow missing-relative-module import error on base as red, each only when the scaffold run of the same tests is assertion red, and each records the raw exit 2 next to the counted 1. No retries (FR-010). A missing dependency is "not run" (2), never red. The judge is the committed tooling, named by its tree id (D1, FR-017). The tooling changes themselves are test-first in `tooling/speckit/test`. |
+| IX Independent review; the operator decides | pass | The operator's decisions are recorded (approvals.md, squad round 1 `refute.md`). Interim #62 acceptance is the operator's phase gate. D12 and D14 are reviewed again by the security lens at phase review and landing. |
 | X Signed-off, conventional commits | pass | |
 | Quality gates (tooling tests in the hygiene gate) | pass | New tooling tests that need no workspace join `test:scripts`; those that need the store, cargo or real tools are listed in `test:story-flow`, named in `docs/ci.md`; a guard keeps every tooling test file in exactly one list (D13). |
 
@@ -116,10 +119,10 @@ There are no violations, so the Complexity Tracking section is empty.
   optional third field `tooling=<tree>` of each `red-commits` line (`tdd-check.sh` reads `label sha rest`, so old
   two-field lines stay valid). Fixture: a dirty runner in the main checkout gives `unavailable` from both scripts.
 - **Clean environment** (PLAN-SECURITY-1-003). `story_run_tests_at` runs setup and tests under `env` with every
-  `STORY_TEST_*` variable except `STORY_TEST_SUITES`, and `STORY_MISSING_LOG`, `NODE_OPTIONS` and `NODE_PATH`,
-  removed, then sets `STORY_TOOLING`, `STORY_PNPM_VERSION`, `STORY_TEST_REQUIRED`, `STORY_TEST_UNCOVERED`,
-  `STORY_TEST_SVELTE_ONLY`, `STORY_TEST_SETUP_OVERLAY`, `STORY_TEST_OVERLAY` and `STORY_TEST_RESULT` itself (D2, D3,
-  D4, D12). `STORY_TEST_SUITES` only adds suites (FR-009); the
+  `STORY_TEST_*` variable except `STORY_TEST_SUITES`, and `STORY_MISSING_LOG`, `STORY_MODULE_LOG`, `NODE_OPTIONS`
+  and `NODE_PATH`, removed, then sets `STORY_TOOLING`, `STORY_PNPM_VERSION`, `STORY_TEST_REQUIRED`,
+  `STORY_TEST_UNCOVERED`, `STORY_TEST_SVELTE_ONLY`, `STORY_TEST_SETUP_OVERLAY`, `STORY_TEST_OVERLAY` and
+  `STORY_TEST_RESULT` itself (D2, D3, D4, D12). `STORY_TEST_SUITES` only adds suites (FR-009); the
   runner logs every `STORY_TEST_SUITES` or `STORY_TEST_ONLY` value it honoured. The runner rejects
   `STORY_TEST_NODE_FILES` with exit 2 whenever any flow variable (`STORY_TEST_REQUIRED`, `STORY_TEST_UNCOVERED`,
   `STORY_TEST_SVELTE_ONLY`, `STORY_TEST_OVERLAY`) is present. Fixtures: `tdd-check` with `STORY_TEST_ONLY=node` and
@@ -145,12 +148,13 @@ There are no violations, so the Complexity Tracking section is empty.
   imports by walking up to the main checkout's `node_modules`, which would hide a missing package and turn a 2 into
   a 1 or 0. For the same reason `story_run_tests_at` gives exit 2 ("unavailable: worktree location has a
   node_modules ancestor") when any ancestor of the worktree directory holds `node_modules`. Cleanup is unchanged
-  (`git worktree remove --force`, then `rm -rf`). Open question O1 asks the operator to confirm the fallback
-  location. Fixtures: `pnpm store path` in a worktree made by `story_run_tests_at` equals the main checkout's; an
-  ancestor `node_modules` gives exit 2. SC-003's setup is measured in such a worktree.
+  (`git worktree remove --force`, then `rm -rf`). The operator confirmed this location rule on 2026-12-21 (O1,
+  relayed by the orchestrator). Fixtures: `pnpm store path` in a worktree made by `story_run_tests_at` equals the main
+  checkout's; an ancestor `node_modules` gives exit 2. SC-003's setup is measured in such a worktree.
 - **`story-setup.sh`** (new, in `tooling/speckit/bin`, run as `setup_command`), in the worktree:
-  1. When `pnpm-lock.yaml` exists: compare the root `package.json`'s `packageManager` (after any D3 overlay) with
-     `STORY_PNPM_VERSION`, the main checkout's `pnpm --version`, resolved once by `story_run_tests_at`. A different
+  1. When `pnpm-lock.yaml` exists: compare the root `package.json`'s `packageManager` and
+     `devEngines.packageManager` (after any D3 overlay; either field, when present, must name pnpm at that version)
+     with `STORY_PNPM_VERSION`, the main checkout's `pnpm --version`, resolved once by `story_run_tests_at`. A different
      version gives exit 2 with "pnpm <version> not available offline" before pnpm starts (PLAN-SECURITY-1-001).
      The install then runs with the main checkout's resolved pnpm binary and version switching disabled
      (`--config.manage-package-manager-versions=false`; phase 1 verifies the key against pnpm 11.18 with the
@@ -167,8 +171,9 @@ There are no violations, so the Complexity Tracking section is empty.
   Any non-zero step gives exit 2, which `story_run_tests_at` already maps to an unusable run.
 - Fixtures: a store miss whose log names the package (asserted by name); a commit with
   `packageManager: pnpm@<other>` gives exit 2 with the proxy variables pointing nowhere and no download in pnpm's
-  tools cache; a commit whose root `package.json` has a `postinstall` that writes a file leaves no such file after
-  setup.
+  tools cache, and so does a commit with only `devEngines.packageManager` naming `pnpm@<other>` (the verifier's
+  residual risk, squad round 1 verify 1: pnpm can also take the version from that field); a commit whose root
+  `package.json` has a `postinstall` that writes a file leaves no such file after setup.
 
 ### D3. Base and scaffold overlays: HEAD's dependencies, the run commit's manifests (SPEC-1-12, R-03)
 
@@ -213,8 +218,12 @@ New `tooling/speckit/bin/story-suites.mjs`, a pure function plus a CLI:
 - `contract` (*operator fork decision 2026-12-21, squad round 1, PLAN-CI-PERF-1-003 option b*):
   `scripts/contract/**`; runs the tracked `scripts/contract/*.test.mjs` files with the Node suite's per-file
   classification (D6, D7);
-- `node`: every other `**/*.test.mjs`, every other `scripts/**`, `tooling/speckit/test/**`; runs every tracked
-  `*.test.mjs` outside `scripts/contract/`;
+- `node`: every other `**/*.test.mjs`, every other `scripts/**`, `tooling/speckit/test/**`, `gates/plants/**`; runs
+  every tracked `*.test.mjs` outside `scripts/contract/`. `gates/plants/**` is owned here (*operator scope amendment
+  2 (i), 2026-12-21, relayed by the orchestrator, from mission 005*): `scripts/gate-proof/gate-proof.test.mjs` and
+  `scripts/hygiene/hygiene.test.mjs` read it, and mission 005 phases 1 and 4 change `plant.json` files. Only that
+  tree moves; `gates/**/*.selftest.ts` stays uncovered. `scripts/contract/drift.test.mjs` also reads
+  `gates/plants/contract/plant.json`; whether that subtree selects `contract` too is open question O4;
 - `cargo`: `crates/**`, `apps/*/src-tauri/**`, `apps/dashboard/server/**`;
 - `mission-shell`: `packages/mission-shell/**` and the directories of its workspace dependencies (today
   `packages/mission-ui/**` and `vendor/ocelle/**`). A drift test computes the transitive closure of `workspace:`
@@ -223,7 +232,7 @@ New `tooling/speckit/bin/story-suites.mjs`, a pure function plus a CLI:
   with this list (PLAN-CORRECTNESS-1-009);
 - the feature's own `specs/`/`ops/` directory and `knowledge/speckit-flows/runs/` are ignored;
 - `uncovered`: test files (`test_pathspec`) that no selected suite runs. That covers other `*.test.ts`, every
-  `*.spec.ts`, `gates/**/*.selftest.ts` and `gates/plants/**`;
+  `*.spec.ts` and `gates/**/*.selftest.ts`;
 - `svelte_only`: mission-shell `test/**/*.test.ts` outside `test/logic/`.
 
 `test_pathspec` gains `:(glob)packages/mission-shell/test/**` (*operator fork decision 2026-12-21, squad round 1,
@@ -289,7 +298,8 @@ non-unresolved diagnostic in it gives 1 and is recorded as tests-only (US1-8).
 ### D6. Missing packages in the Node and contract suites, including in children (FR-007, R-06)
 
 - For each file, the runner sets `NODE_OPTIONS=--import=<STORY_TOOLING>/story-missing-hook.mjs` and its own
-  `STORY_MISSING_LOG=<tmp>/<index>.missing` (one log per file, so parallel files cannot mix their results;
+  `STORY_MISSING_LOG=<tmp>/<index>.missing`, `STORY_MODULE_LOG=<tmp>/<index>.modules` and `STORY_TEST_FILE=<file>`
+  (one log per file, so parallel files cannot mix their results;
   PLAN-CORRECTNESS-1-004). The hook registers synchronous hooks with `module.registerHooks` (Node 22.23), which see
   both `import` and `require` (PLAN-FRESH-1-006; `module.register` misses a CommonJS child). When the next resolve
   throws `ERR_MODULE_NOT_FOUND` or `MODULE_NOT_FOUND` for a bare specifier (not starting with `.`, `/`, `node:` or
@@ -306,6 +316,9 @@ non-unresolved diagnostic in it gives 1 and is recorded as tests-only (US1-8).
   `process.env`, nor sets `NODE_OPTIONS`, nor comes from the D1 helper `story-env.mjs`, fails the guard.
   `gate-proof.test.mjs:269` spawns `sh`, the known non-node case. A child that drops the hook is still caught by its
   "Cannot find package" or "Cannot find module" text when that output is echoed.
+- For D14, the hook also writes one JSON line per `ERR_MODULE_NOT_FOUND` for a relative or path specifier to a
+  second per-file log, `STORY_MODULE_LOG=<tmp>/<index>.modules`. It changes no exit (the output's
+  `ERR_MODULE_NOT_FOUND` already gives 2); D14 reads it.
 - Fixtures: an ESM child and a CommonJS child, each missing a package with stderr discarded, give 2; two files run
   in parallel, only one of whose children misses a package, give 2 for that file and 0 for the other.
 
@@ -354,13 +367,14 @@ There is no retry anywhere. The docs change as follows:
   but cannot drop a required suite, `STORY_TEST_NODE_FILES` is test-only, and a SKIPPED file is exit 2. "#8
   unblocks" and "default node,cargo" go.
 - `tdd-check.sh`'s header: the selection covers the phase's own tests and CI is the regression gate (FR-008); the
-  clean-tooling check and `tooling_tree` (D1); D12's rule.
+  clean-tooling check and `tooling_tree` (D1); D12's and D14's rules.
 - `docs/development-workflow.md`: the known-limitation bullet "Tests that need npm packages are skipped" (lines
   161-162 today) is replaced by the dormant browser `unit` project (#69) and the uncovered mission-ui and storybook
   tests. The flow section says: cargo runs only when a phase selects it; a kitty-core supervisor flake (#62) shows
   as `fail` with the test named; the operator's phase accept gate is the only interim acceptance; a phase that adds
   a package commits it before its red commit, normally in the scaffold (D3); the selection covers the phase's own
-  tests and CI is the regression gate (D4); D12's rule for Rust compile-red on base.
+  tests and CI is the regression gate (D4); D12's rule for Rust compile-red on base and D14's for a missing
+  relative module on base.
 - `docs/ci.md` names `test:story-flow` as run by the story flow and quickstart, not by CI (D13).
 
 ### D11. Sync (FR-013)
@@ -388,10 +402,11 @@ compile-red as red.
   matching of the human output is not used for this rule.
 - **Result file.** `story_run_tests_at` passes `STORY_TEST_RESULT=<tmp file outside the worktree>` and
   `STORY_TEST_OVERLAY` (the overlaid paths, newline-separated). The runner writes one JSON object per run:
-  `{"suites":{"<id>":{"exit":N}, "cargo":{"exit":2,"build_errors":[{"code":"E0425","files":["crates/x/tests/a.rs"]}],"unattributed":0}}}`.
-  An `error`-level message counts as one error, with its primary spans' files; the rustc summary message
-  ("aborting due to ...", no code and no span) is not an error of its own; any other error without a code, or
-  without a primary span, counts in `unattributed`.
+  `{"suites":{"<id>":{"exit":N},
+  "cargo":{"exit":2,"build_errors":[{"code":"E0425","files":["crates/x/tests/a.rs"]}],"unattributed":0}}}`. An
+  `error`-level message counts as one error, with its primary spans' files; the rustc summary message ("aborting due to
+  ...", no code and no span) is not an error of its own; any other error without a code, or without a primary span,
+  counts in `unattributed`.
 - **Rule**, applied by `tdd-check.sh` to the final-tests-on-base run only, through a pure function in
   `story-suites.mjs` (`compileRed(result, overlaid)`, where the cargo test paths of `test_pathspec` are defined).
   The base run counts as red (1) when all hold, and stays 2 otherwise:
@@ -406,14 +421,17 @@ compile-red as red.
   `final_tests_on_base_counted` (the exit the check judged) and `final_tests_on_base_reason` (for a counted 1:
   "rust compile-red: unresolved items in overlaid tests", with codes and files). Red commits, the scaffold run and
   HEAD are judged by their raw exit.
-- **Note.** E0432 and E0433 also cover a crate the phase adds to a `Cargo.toml`; the scaffold run, which must be
-  assertion red, has that crate.
+- **Note.** E0432 and E0433 also cover a crate the phase adds to a `Cargo.toml`: such a crate counts under FR-016
+  when the scaffold run gives an assertion red (exit 1), since the scaffold run has that crate. *Confirmed by the
+  operator 2026-12-21, relayed by the orchestrator (O2).* A `tdd-check` fixture covers it (a fixture crate whose
+  final tests `use` a second, path-only fixture crate added to its `Cargo.toml` in the scaffold commit).
 - **Tests.** Pure, in `test:scripts`: `compileRed` fed recorded cargo JSON for the accepted case, a syntax error,
   E0308 alone and next to E0425, an error in `src/`, an error in a test file that was not overlaid, an error without
   a primary span, and the scaffold conditions (absent, exit 0, exit 2). Real fixture crates (no registry
   dependencies, so they build offline), in `test:story-flow`: a `tdd-check` run on a fixture repository for the
-  accepted case (counted 1, status `pass` at a green HEAD) and for each refused case: a syntax error, a type
-  mismatch, an error in `src/`, and no scaffold (each `final_tests_on_base_counted` 2, status `fail`).
+  accepted case (counted 1, status `pass` at a green HEAD), for the crate added in the scaffold (O2, counted 1), and
+  for each refused case: a syntax error, a type mismatch, an error in `src/`, and no scaffold (each
+  `final_tests_on_base_counted` 2, status `fail`).
 
 ### D13. Where the tooling tests run (constitution quality gates, PLAN-CI-PERF-1-001)
 
@@ -421,8 +439,8 @@ The constitution requires the governance tooling's tests to run inside the hygie
 and `ajv` and has no store or cargo. So:
 
 - tests that need no workspace (the `select` function and the drift guard, the exit mapping fed recorded
-  svelte-check, vitest and cargo output, the runner wired to stub tools on `PATH`, `tdd-check` selection and D12 with a
-  stub `test_command`, the env guard of D6, the flag-match guard of D5, the clean-tooling check of D1) go into
+  svelte-check, vitest and cargo output, the runner wired to stub tools on `PATH`, `tdd-check` selection, D12 and D14
+  with a stub `test_command`, the env guard of D6, the flag-match guard of D5, the clean-tooling check of D1) go into
   `test:scripts` in `package.json`;
 - tests that need the store, cargo or real tools (D9's worktree reproduction, D2's install fixtures, D3's
   added-package overlay, real svelte-check, vitest and cargo fixtures) go into a new `test:story-flow` script, named
@@ -432,13 +450,89 @@ and `ajv` and has no store or cargo. So:
 
 `ci.yml` does not change, so FR-015 still holds.
 
-## Open questions for the operator
+### D14. Missing relative module on base, Node and vitest `logic` (FR-018, R-12)
 
-- **O1** (from the fork decision PLAN-CI-PERF-1-002 b): the decision's example location, under the git common dir,
-  is inside the main checkout, where bare imports resolve from the main checkout's `node_modules` and a missing
-  package would no longer be exit 2. D2 uses `mktemp -d` when it is on the main checkout's filesystem and otherwise a
-  hidden directory next to the main checkout, and refuses a location with a `node_modules` ancestor. Confirm that
-  fallback location, or name another.
+*Operator scope amendment 2 (ii), 2026-12-21, relayed by the orchestrator, from mission 005 (mission 005 phase 3 and
+op 003 phase 1 hit this case); the vitest `logic` part is operator scope amendment 3, 2026-12-21, relayed by the
+orchestrator. As narrow as D12; the security lens reviews it at phase review and at landing.*
+
+Problem: final `*.test.mjs` (or `test/logic/**/*.test.ts`) tests import a relative module the phase adds. Overlaid on
+base, the import fails, the file is 2, and `tdd-check` fails the phase.
+
+- **Records.** The runner keeps every exit as today (2). It adds to the result file (D12) a per-file entry for the
+  `node`, `contract` and mission-shell `logic` runs:
+  `"node":{"exit":2,"files":{"<rel file>":{"exit":2,"signals":["module-not-found"],"module_errors":[{"specifier":"./x.mjs","importer":"<rel>","resolved":"<rel>","own_process":true}]}}}`.
+  `signals` lists every reason the file was classified 2 (`syntax`, `missing-package`, `module-not-found`,
+  `commonjs-module-not-found`, `skipped`, `other`). Paths are worktree-relative; a resolved path outside the worktree
+  is recorded as `null`. Nothing with an absolute path leaves the temporary result file.
+- **Node source of the records.** The D6 hook's `STORY_MODULE_LOG` line has the specifier, the importer (`parentURL`),
+  the resolved path and `own_process`: true when the process's entry (`process.argv[1]`, real path) is the test file
+  the runner set in `STORY_TEST_FILE`, so a child process the test starts records `false`. Phase 5 verifies with a
+  fixture which entry `node --test`'s per-file subprocess has on Node 22.23, and records it in R-12; if the entry is
+  not the test file, the phase uses the marker it verified and says so there. The runner also checks the output:
+  every "Cannot find module '<path>' imported from <importer>" line with `ERR_MODULE_NOT_FOUND` must match a hook
+  record, otherwise the file gets the `other` signal (an unmatched error, for example from a child that dropped the
+  hook, is never counted).
+- **vitest source of the records.** From the JSON report: a test file with status `failed`, a message and no
+  assertion results, whose message names the specifier and the importer (vitest 4's "Cannot find module '<spec>'
+  imported from '<importer>'" or vite's "Failed to resolve import "<spec>" from "<importer>""; phase 5 records the
+  forms it verified in R-12). A message it cannot parse gets `other`. `own_process` does not apply.
+- **Rule**, a pure function `moduleRed(base, scaffold, overlaid, existsAt)` in `story-suites.mjs`, applied by
+  `tdd-check.sh` to the final-tests-on-base run only. The run counts as red (1) when all hold, and stays 2 otherwise:
+  1. every file that gave 2 has exactly the signal `module-not-found`, and each of its `module_errors` has an
+     importer that is an overlaid path (`STORY_TEST_OVERLAY`) equal to that test file (vitest) or an overlaid test
+     file (Node), and, for Node, `own_process` true;
+  2. each specifier is relative (`./`, `../`) or a path (`/`, `file:`), not bare; its resolved path is inside the
+     worktree, absent from the base commit's tree and present in HEAD's (`git cat-file -e <sha>:<path>`, run by
+     `tdd-check.sh` and passed in as `existsAt`);
+  3. `reviews/phase-N/scaffold.sha` exists and, in the final-tests-on-scaffold run, each such file gives exit 1
+     (Node: the file's entry; vitest: the file has a failed assertion and no file-level error);
+  4. every other file and suite in the run gives 0 or 1. svelte-check is part of the mission-shell suite: its TS2307
+     for the same import gives 2 and keeps the suite at 2 until open question O3 is decided. A cargo build failure
+     that D12 would accept still keeps the run at 2 until open question O5 is decided.
+  The vitest part follows FR-018 exactly as the Node part, except condition 1's process check.
+- **Evidence.** As D12: `final_tests_on_base_exit` stays raw, `final_tests_on_base_counted` is 1 and
+  `final_tests_on_base_reason` is "missing relative module in overlaid tests" with the files and specifiers
+  (worktree-relative). Red commits, the scaffold run and HEAD are judged by their raw exit.
+- **Tests.** Pure, in `test:scripts`: `moduleRed` fed recorded result files for the accepted case and each refused
+  case below. Real fixtures, in `test:story-flow`, a `tdd-check` run on a fixture repository for each of:
+  - Node accepted: an overlaid `*.test.mjs` imports `../lib/new.mjs`, which the scaffold adds; counted 1, status
+    `pass` at a green HEAD;
+  - Node refused, each `final_tests_on_base_counted` 2 and status `fail`: a bare package specifier; the error raised
+    for an import in a source file the test imports (not an overlaid test file); a module that also does not exist
+    at HEAD; no scaffold; the error raised in a child process the test starts;
+  - vitest `logic` accepted: an overlaid `test/logic/**/*.test.ts` imports a relative module the scaffold adds,
+    `moduleRed`
+    accepts the `logic` result; the run's counted exit follows O3 (2 until it is decided, from svelte-check's TS2307);
+  - vitest `logic` refused: a bare package; an error from a source file; a module also missing at HEAD; no scaffold.
+
+## Operator questions
+
+Decided:
+
+- **O1** (from the fork decision PLAN-CI-PERF-1-002 b), **decided 2026-12-21, relayed by the orchestrator: as
+  planned.** The worktree is made with `mktemp -d` when that is on the main checkout's filesystem, otherwise in a
+  hidden sibling directory of the main checkout, and any location with a `node_modules` ancestor is refused (D2).
+- **O2** (from D12's note), **decided 2026-12-21, relayed by the orchestrator: yes.** A crate the phase adds to a
+  `Cargo.toml` counts under FR-016 (its E0432/E0433 on base) when the scaffold check gives an assertion red (D12).
+
+Open:
+
+- **O3** (from operator scope amendment 3): svelte-check is half of the mission-shell suite. The import FR-018 counts
+  for vitest `logic` also gives svelte-check's TS2307 in the same test file, which is in the unresolved set (FR-004),
+  so the suite stays 2 and the vitest part has no effect on the suite result. *Recommendation*: count a TS2307 under
+  the same conditions (the diagnostic is in an overlaid test file, its specifier is relative and resolves, with
+  TypeScript's `.js`→`.ts` substitution, to a file absent at base and present at HEAD, the same file is red on the
+  scaffold, and every other diagnostic is test-located and not in the unresolved set). Until decided, D14 counts the
+  vitest `logic` result only and the suite stays 2.
+- **O4** (from operator scope amendment 2 (i)): `scripts/contract/drift.test.mjs` reads
+  `gates/plants/contract/plant.json`, so a change to that subtree is also read by the `contract` suite, which D4
+  does not select for it (D4's scope rule: CI is the regression gate). *Recommendation*: keep the amendment's narrow
+  form (Node only); the alternative is that `gates/plants/contract/**` also selects `contract`.
+- **O5** (FR-016 and FR-018 together): each rule requires every other suite in the base run to give 0 or 1, so a
+  phase whose base run has both an accepted Rust compile-red and an accepted missing-relative-module error stays 2.
+  *Recommendation*: let each unusable suite be accepted by its own rule, with both reasons recorded; until decided,
+  the run stays 2.
 
 ## Project Structure
 
@@ -447,12 +541,12 @@ and `ajv` and has no store or cargo. So:
 ```text
 specs/014-story-test-ts-suites/
 ├── plan.md            # this file
-├── research.md        # R-01..R-11
+├── research.md        # R-01..R-12
 ├── data-model.md      # suite, selection, run evidence
 ├── quickstart.md      # validation runs
 ├── contracts/
-│   ├── story-suites.md    # selection CLI, mapping, compileRed
-│   └── exit-mapping.md    # per-tool exit mapping, setup, runner environment, D12 rule
+│   ├── story-suites.md    # selection CLI, mapping, compileRed, moduleRed
+│   └── exit-mapping.md    # per-tool exit mapping, setup, runner environment, D12 and D14 rules
 └── tasks.md           # /speckit-tasks
 ```
 
@@ -463,22 +557,22 @@ tooling/speckit/
 ├── bin/
 │   ├── story-test.sh            # runner: four suites, selection env, parallel node/contract, hook, cargo JSON, result file
 │   ├── story-setup.sh           # NEW: packageManager check, offline install without scripts, manifest restore, cargo fetch
-│   ├── story-suites.mjs         # NEW: path-to-suite mapping, selection CLI, compileRed
-│   ├── story-missing-hook.mjs   # NEW: --import hook (registerHooks) that logs unresolved bare packages
+│   ├── story-suites.mjs         # NEW: path-to-suite mapping, selection CLI, compileRed, moduleRed
+│   ├── story-missing-hook.mjs   # NEW: --import hook (registerHooks) that logs unresolved bare packages and relative misses
 │   └── missing-deps.mjs         # unchanged probe
 ├── extensions/story/
 │   ├── story-config.yml         # setup_command, test_command, test_pathspec, prose
 │   └── scripts/{common.sh,red.sh,tdd-check.sh}  # STORY_TOOLING, clean env, worktree location, story_select,
-│                                                # setup overlay, clean-tooling check, tooling_tree, D12
+│                                                # setup overlay, clean-tooling check, tooling_tree, D12, D14
 └── test/
     ├── lib/story-env.mjs              # NEW: clean child environment for nested runs
-    ├── story-suites.test.mjs          # NEW (test:scripts): mapping, shared inputs, uncovered, svelte_only, override, drift guard, compileRed
+    ├── story-suites.test.mjs          # NEW (test:scripts): mapping, shared inputs, uncovered, svelte_only, override, drift guard, gates/plants, compileRed, moduleRed
     ├── story-test-exit.test.mjs       # NEW (test:scripts): exit mapping from recorded output and stub tools, env guard, flag guard
-    ├── story-test-fixtures.test.mjs   # NEW (test:story-flow): real svelte-check/vitest/node/cargo fixtures, setup fixtures
+    ├── story-test-fixtures.test.mjs   # NEW (test:story-flow): real svelte-check/vitest/node/cargo fixtures, setup fixtures, D12 and D14 tdd-check fixtures
     ├── story-test-worktree.test.mjs   # NEW (test:story-flow): #63 reproduction (FR-011, SC-002)
     ├── story-test-lists.test.mjs      # NEW (test:scripts): every tooling test file in exactly one list
     └── tdd-check.test.mjs             # extended (test:scripts, stub test_command): shared selection, clean tooling,
-                                       # tooling_tree, red re-judged, nested env, D12 with recorded results
+                                       # tooling_tree, red re-judged, nested env, D12 and D14 with recorded results
 .specify/extensions/story/             # synced copies
 scripts/contract/check.mjs, check.test.mjs   # FR-012
 package.json                                 # test:scripts gains the pure tests; new test:story-flow
@@ -492,14 +586,19 @@ docs/development-workflow.md, docs/ci.md     # FR-010, FR-014, D13
 
 1. **Worktree dependencies and honest Node results** (US2, #63): D1, D2, D6, D7 (including the `contract` split),
    D8, D9, D13. Red: the worktree reproduction test, setup fixtures (store miss by name, packageManager, postinstall,
-   worktree location), ESM and CJS child fixtures, the parallel two-file fixture, the env and dirty-tooling fixtures,
-   the contract root tests.
+   worktree location; packageManager and devEngines.packageManager), ESM and CJS child fixtures, the parallel two-file
+   fixture, the env and dirty-tooling fixtures, the contract root tests.
 2. **mission-shell suite** (US1): D5, plus the `svelte_only` log line and the helper fixture. Red: fixture repos for
    each mapping in SC-005 that concerns mission-shell.
-3. **Selection and flow wiring** (US3, US4): D3, D4, D10, D11, and the remaining SC-005 cases (absent suite root,
-   empty selection, override). Red: story-suites and the tdd-check tests.
+3. **Selection and flow wiring** (US3, US4): D3, D4 (including `gates/plants/**` owned by `node`), D10, D11, and the
+   remaining SC-005 cases (absent suite root, empty selection, override, `gates/plants/**`). Red: story-suites and the
+   tdd-check tests.
 4. **Rust compile-red on base** (US5): D12, after phase 3, which provides the overlay list and the result file.
-   Red: `compileRed` with recorded cargo JSON; the fixture-crate `tdd-check` runs.
+   Red: `compileRed` with recorded cargo JSON; the fixture-crate `tdd-check` runs, including the crate added in the
+   scaffold (O2).
+5. **Missing relative module on base** (US6): D14 and the D6 `STORY_MODULE_LOG` records, after phase 4, which
+   provides the counted-exit evidence fields. Red: `moduleRed` with recorded result files; the Node and vitest
+   `logic` fixture `tdd-check` runs for the accepted and refused cases. O3 and O5, if decided by then, land here.
 
 ## Complexity Tracking
 
