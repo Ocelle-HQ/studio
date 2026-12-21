@@ -1,0 +1,372 @@
+# Tasks: Story test suites for TypeScript and Svelte, and Node dependencies in red/green worktrees
+
+**Input**: `specs/014-story-test-ts-suites/` (spec.md, plan.md D1-D14, research.md R-01..R-12, data-model.md,
+contracts/story-suites.md, contracts/exit-mapping.md, quickstart.md)
+
+**Tests**: required (class governance-security, constitution VIII). Every phase starts with a red commit that holds
+only test files (`test_pathspec`), proven by `red.sh`; the implementation follows. The tooling's own tests live in
+`tooling/speckit/test` (FR-013). Pure tests (recorded output, stubs) join `test:scripts`; tests that need the pnpm
+store, cargo or real svelte-check/vitest join `test:story-flow` (D13). Every tooling test that starts a runner,
+setup, `red.sh`, `tdd-check.sh` or a fixture child builds its environment with `tooling/speckit/test/lib/story-env.mjs`
+(D1).
+
+**Bootstrapping note**: the runner comes from the main checkout's committed HEAD (D1). Phase 1's red commit is judged
+by today's runner and setup. From phase 1's green commit on, every later phase is judged by the runner this feature
+builds.
+
+**Sync**: after any change under `tooling/speckit/extensions/story/`, run `tooling/speckit/install.sh` (or copy it
+byte-identically) and `node tooling/speckit/bin/sync-check.mjs`; every phase ends with sync-check green (FR-013, D11).
+
+## Format: `[ID] [P?] [Story] Description`
+
+---
+
+## Phase 1: Worktree dependencies and honest Node results
+
+**Goal**: #63. Worktrees install their Node dependencies offline, nothing is skipped, a missing package anywhere is
+exit 2, the runner and its environment come from the committed main checkout, the contract tests are their own
+suite, and the contract checker no longer flags `root`. Lanes 003, 011, 012 and W1-C are waiting on this phase.
+
+**Independent test**: `node --test tooling/speckit/test/story-test-worktree.test.mjs` passes (the two #63 hygiene
+files ran 2 of 2 in a fresh worktree, no SKIPPED); in a fresh worktree of HEAD as `root`, setup plus
+`STORY_TEST_ONLY=node` and `STORY_TEST_ONLY=contract` exit 0.
+
+**Test-first**: yes. Red commit (tests only): T001-T008. Red evidence: the worktree reproduction fails (the two
+hygiene files are judged without `yaml`); the setup, location, env, dirty-tooling and child fixtures fail because
+`story-setup.sh`, the hook, the clean environment and the checks do not exist; the contract `root` tests fail on the
+current username rule. Every new failure must be for the missing behaviour, not a typo.
+
+**Covers**: US2 (all scenarios), FR-001 (node/contract rows), FR-006, FR-007, FR-009 (env part), FR-011, FR-012,
+FR-017, SC-002, SC-003, SC-006 (node/contract); plan D1, D2, D6, D7, D8, D9, D13.
+
+### Tests (red commit)
+
+- [ ] T001 [P] [US2] Create `tooling/speckit/test/lib/story-env.mjs`: a clean child environment (copy of
+  `process.env` without `STORY_*`, `NODE_OPTIONS`, `NODE_PATH`), and use it in the existing
+  `tooling/speckit/test/tdd-check.test.mjs` fixture runs (D1). Adds: `tooling/speckit/test/lib/story-env.mjs`.
+  Modifies: `tooling/speckit/test/tdd-check.test.mjs`.
+- [ ] T002 [P] [US2] Create `tooling/speckit/test/story-test-worktree.test.mjs` (D9, FR-011): worktree by the D2
+  location rule, configured `setup_command`, `STORY_TEST_ONLY=node` with `STORY_TEST_NODE_FILES` naming
+  `scripts/hygiene/cargo-pins.test.mjs` and `scripts/hygiene/rust-toolchain.test.mjs`; assert exit 0, "ran 2 of 2", no
+  SKIPPED line. Adds: `tooling/speckit/test/story-test-worktree.test.mjs`.
+- [ ] T003 [P] [US2] Create `tooling/speckit/test/story-test-fixtures.test.mjs` with the setup fixtures (D2): store
+  miss names the package; `packageManager: pnpm@<other>` and, separately, only `devEngines.packageManager` naming
+  `pnpm@<other>` give exit 2 with no download into pnpm's tools cache (proxy variables pointing nowhere); a root
+  `postinstall` that writes a file leaves no file; `pnpm store path` in a flow worktree equals the main checkout's;
+  an ancestor `node_modules` gives exit 2. Adds: `tooling/speckit/test/story-test-fixtures.test.mjs`.
+- [ ] T004 [P] [US2] In `tooling/speckit/test/story-test-fixtures.test.mjs`, add the child fixtures (D6, FR-007): an
+  ESM child and a CommonJS child, each missing a package with stderr discarded, give 2; a caught optional import of
+  a missing package gives 2; two files in parallel, one with a missing child package, give 2 for that file and 0 for
+  the other; a SKIPPED file gives 2. Modifies: `tooling/speckit/test/story-test-fixtures.test.mjs`.
+- [ ] T005 [P] [US2] Create `tooling/speckit/test/story-test-exit.test.mjs` with the pure runner guards (D1, D6):
+  `STORY_TEST_NODE_FILES` with any flow variable is exit 2; `STORY_TEST_ONLY` dropping a required suite is exit 2;
+  honoured overrides are logged; a caller `NODE_OPTIONS` preload does not reach the suites; `test_command` with
+  `STORY_TOOLING` unset starts the worktree's runner; the spawn guard (a `node`/`process.execPath` spawn whose `env`
+  drops `NODE_OPTIONS` and is not from `story-env.mjs` fails; `gate-proof.test.mjs`'s `sh` spawn is allowed).
+  Adds: `tooling/speckit/test/story-test-exit.test.mjs`.
+- [ ] T006 [P] [US2] In `tooling/speckit/test/tdd-check.test.mjs`, add (D1, FR-017): a dirty runner (modified,
+  staged or untracked file under `tooling/speckit` or `.specify/extensions/story`) gives `status: unavailable` from
+  `tdd-check.sh` and from `red.sh`, which records nothing; `tooling_tree` is recorded in `tdd-check.json`, in
+  `red.sh`'s JSON and as `tooling=<tree>` on new `red-commits` lines, and old two-field lines stay valid; the
+  caller's `STORY_TEST_ONLY=node` and `STORY_TEST_NODE_FILES` do not narrow `tdd-check`; nested runs with
+  `STORY_TEST_REQUIRED`, `STORY_TEST_UNCOVERED` and `STORY_TOOLING` set in the parent still pass. Uses a stub
+  `test_command`. Modifies: `tooling/speckit/test/tdd-check.test.mjs`.
+- [ ] T007 [P] [US2] In `scripts/contract/check.test.mjs`, add (D8, FR-012, US2-5, US2-6): with the username
+  `root` (or stubbed to it), fixture text containing "root" is not flagged; with a non-shared name present in the
+  text, it is flagged. Modifies: `scripts/contract/check.test.mjs`.
+- [ ] T008 [P] [US2] Create `tooling/speckit/test/story-test-lists.test.mjs` (D13): every file under
+  `tooling/speckit/test/*.test.mjs` is in exactly one of `test:scripts` and `test:story-flow` in `package.json`.
+  Adds: `tooling/speckit/test/story-test-lists.test.mjs`.
+- [ ] T009 [US2] Commit T001-T008 alone and run `.specify/extensions/story/scripts/red.sh 1 phase`; it must record
+  the commit with exit 1. If a new test errors for a reason other than the missing behaviour, fix the test first.
+
+### Implementation (green)
+
+- [ ] T010 [US2] Create `tooling/speckit/bin/story-setup.sh` (D2): packageManager and `devEngines.packageManager`
+  check against `STORY_PNPM_VERSION`; `pnpm install --frozen-lockfile --offline --ignore-scripts
+  --reporter=append-only` with the main checkout's pnpm and version switching off (verify the key against pnpm 11.18
+  and record the result in research.md R-02); manifest restore hook for D3 (no-op until phase 3); `cargo fetch
+  --locked --quiet` when `Cargo.toml` exists; any failure is exit 2. Adds: `tooling/speckit/bin/story-setup.sh`.
+  Modifies: `specs/014-story-test-ts-suites/research.md` (R-02 result).
+- [ ] T011 [US2] Create `tooling/speckit/bin/story-missing-hook.mjs` (D6): `module.registerHooks` resolve hook that
+  appends bare-specifier `ERR_MODULE_NOT_FOUND`/`MODULE_NOT_FOUND` package names to `STORY_MISSING_LOG` and rethrows.
+  (The `STORY_MODULE_LOG` records for relative specifiers come in phase 5.) Adds:
+  `tooling/speckit/bin/story-missing-hook.mjs`.
+- [ ] T012 [US2] In `tooling/speckit/bin/story-test.sh` (D6, D7, D1): split `node` (every tracked `*.test.mjs`
+  outside `scripts/contract/`) and `contract` (`scripts/contract/*.test.mjs`); run files in parallel up to `nproc`
+  with per-file output, `STORY_MISSING_LOG`, `NODE_OPTIONS=--import=<hook>` and `STORY_TEST_FILE`; print outputs in
+  file order; classify a non-empty missing log, "Cannot find package"/"Cannot find module '<bare>'", or a SKIPPED
+  probe result as 2; reject `STORY_TEST_NODE_FILES` with flow variables; `STORY_TEST_ONLY` restricts but cannot drop a
+  required suite; log honoured overrides; hand-run default is every suite present (cargo, node, contract). Modifies:
+  `tooling/speckit/bin/story-test.sh`.
+- [ ] T013 [US2] In `tooling/speckit/extensions/story/scripts/common.sh` (D1, D2): `story_run_tests_at` exports
+  `STORY_TOOLING` and `STORY_PNPM_VERSION`, runs setup and tests under a clean environment (D1 list), creates the
+  worktree on the main checkout's filesystem (same-device `mktemp -d`, otherwise a hidden sibling
+  `.story-wt.XXXXXX`), refuses a location with a `node_modules` ancestor (exit 2); add `story_tooling_clean` and
+  `story_tooling_tree`. Modifies: `tooling/speckit/extensions/story/scripts/common.sh`.
+- [ ] T014 [US2] In `tooling/speckit/extensions/story/scripts/red.sh` and `tdd-check.sh` (D1, FR-017): run the
+  clean-tooling check first (`status: unavailable` with the paths); record `tooling_tree` in their JSON and
+  `tooling=<tree>` on `red-commits` lines; `tdd-check.sh` reads `label sha rest`. Modifies:
+  `tooling/speckit/extensions/story/scripts/red.sh`, `tooling/speckit/extensions/story/scripts/tdd-check.sh`.
+- [ ] T015 [US2] In `tooling/speckit/extensions/story/story-config.yml`: `setup_command: bash
+  "${STORY_TOOLING:-tooling/speckit/bin}/story-setup.sh"`, `test_command: bash
+  "${STORY_TOOLING:-tooling/speckit/bin}/story-test.sh"`; update the comments for setup and the runner source
+  (the full prose pass is T037). Modifies: `tooling/speckit/extensions/story/story-config.yml`.
+- [ ] T016 [US2] In `scripts/contract/check.mjs` (D8): `currentUsername()` goes through `forbiddenNames(name)` from
+  `scripts/hygiene/rules.mjs`; the username can be injected through a parameter of the check entry point (not an
+  environment variable). Modifies: `scripts/contract/check.mjs`.
+- [ ] T017 [US2] In `package.json` (D13): add the pure new test files to `test:scripts` and create
+  `test:story-flow` with `story-test-worktree.test.mjs` and `story-test-fixtures.test.mjs`; `ci.yml` is not changed
+  (FR-015). Modifies: `package.json`.
+- [ ] T018 [US2] Sync: `tooling/speckit/install.sh` (or byte-identical copy) into `.specify/extensions/story/`, bump
+  the story extension version per existing practice; `node tooling/speckit/bin/sync-check.mjs` exits 0. Modifies:
+  `.specify/extensions/story/**`, `tooling/speckit/extensions/story/extension.yml` and the registry files
+  sync-check names.
+- [ ] T019 [US2] Measure in a fresh flow worktree as `root` (quickstart): setup (install, cargo fetch), `node`,
+  `contract` and `cargo` suites; record the times and environment in plan.md "Measured" (SC-003). Modifies:
+  `specs/014-story-test-ts-suites/plan.md`.
+
+**Checkpoint**: `pnpm test:scripts`, `pnpm test:story-flow`, `scripts/contract/*.test.mjs` as `root`, and sync-check
+pass. #63 is fixed for every lane.
+
+---
+
+## Phase 2: mission-shell suite
+
+**Goal**: a TypeScript/Svelte phase in `packages/mission-shell` gets real red and green evidence (US1): svelte-check
+plus vitest `logic`, mapped from machine output; `unit` dormant (#69).
+
+**Independent test**: in a fixture repository with the mission-shell layout, a failing `logic` expectation and,
+separately, a type test are recorded by `red.sh` with exit 1, and the matching phase passes `tdd-check` (SC-001).
+
+**Test-first**: yes. Red commit (tests only): T020-T022. Red evidence: the fixture and recorded-output tests fail
+because the runner has no `mission-shell` suite.
+
+**Covers**: US1 (scenarios 1-8), FR-002, FR-003, FR-004, SC-001, SC-004, SC-005 (mission-shell rows); plan D5, D4
+(`svelte_only` log line).
+
+### Tests (red commit)
+
+- [ ] T020 [P] [US1] In `tooling/speckit/test/story-test-exit.test.mjs`, add recorded-output tests of the mapping
+  (contracts/exit-mapping.md): svelte-check machine-verbose lines (0 diagnostics; test-located 2322 and 2305/2724 →
+  1; helper-located diagnostic under `test/**` → 1; any unresolved-set code 2307/2792/7016/2688/6053/2306 → 2;
+  diagnostic in `src/` → 2; no `COMPLETED` → 2; tool exit ∉ {0,1} → 2); vitest JSON (pass; failed expectation → 1;
+  file `failed` with message and no assertions → 2; `numTotalTests` 0 → 2; missing report → 2; non-zero exit with
+  `numFailedTests` 0 and no file-level error → 2); worst-of-two; the `svelte_only` log line text; the flag guard
+  (the runner's svelte-check flags equal the package `typecheck` script's apart from `--output`). Modifies:
+  `tooling/speckit/test/story-test-exit.test.mjs`.
+- [ ] T021 [P] [US1] In `tooling/speckit/test/story-test-fixtures.test.mjs`, add real-tool fixtures with the
+  mission-shell layout: failing `logic` expectation → 1; type test → 1; source type error → 2; relative import that
+  does not resolve → 2 in both tools with the module named; package import missing → 2; `unit`-project test file with
+  a runtime-only failure → 0 with the log line asserted (SC-005); helper change with a non-unresolved diagnostic → 1
+  and tests-only (US1-8); green → 0. Modifies: `tooling/speckit/test/story-test-fixtures.test.mjs`.
+- [ ] T022 [P] [US1] In `tooling/speckit/test/tdd-check.test.mjs`, add the SC-001 flow fixture: `red.sh` records a
+  mission-shell `logic` red commit with exit 1 and `tdd-check` reports `pass` after the green commit. Modifies:
+  `tooling/speckit/test/tdd-check.test.mjs`.
+- [ ] T023 [US1] Commit T020-T022 alone and run `red.sh 2 phase`; it must record exit 1.
+
+### Implementation (green)
+
+- [ ] T024 [US1] In `tooling/speckit/bin/story-test.sh` (D5): `mission-shell` suite in `packages/mission-shell`
+  (absent directory → 2): svelte-check with the package's flags and `--output machine-verbose`, vitest `run --project
+  logic --reporter=json --outputFile=<tmp>`, each mapped per contracts/exit-mapping.md; per-tool exits and per-file
+  entries in the result file under `mission-shell.tools.svelte_check` and `.logic` (data-model.md); log the
+  `svelte_only` line for each `STORY_TEST_SVELTE_ONLY` file. Modifies: `tooling/speckit/bin/story-test.sh`.
+- [ ] T025 [US1] Move the mission-shell tests to their lists (pure ones in `test:scripts`, real-tool ones in
+  `test:story-flow`); `story-test-lists.test.mjs` passes. Modifies: `package.json` if needed.
+- [ ] T026 [US1] Measure a focused mission-shell run (setup plus suite) in one fresh flow worktree and a
+  mission-shell-only `tdd-check`; record in plan.md (SC-004, under 60 s). Modifies:
+  `specs/014-story-test-ts-suites/plan.md`.
+
+**Checkpoint**: mission 009's Phase 1 red evidence (missing exports, type tests) maps to 1.
+
+---
+
+## Phase 3: Selection and flow wiring
+
+**Goal**: only the suites a phase owns decide its evidence (US3), the same selection in every worktree of one check,
+overrides can only add, uncovered test files and empty selections are 2, base/scaffold overlays use HEAD's
+dependencies with the run commit's manifests, docs and #62 behaviour stated (US4).
+
+**Independent test**: `node tooling/speckit/bin/story-suites.mjs --from <base> --to HEAD` on fixture ranges prints
+the expected selections; `tdd-check` of a mission-shell-only fixture phase runs neither cargo nor node.
+
+**Test-first**: yes. Red commit (tests only): T027-T030. Red evidence: `story-suites.mjs` does not exist; tdd-check
+has no selection or setup overlay.
+
+**Covers**: US3 (all scenarios), US4, FR-008, FR-009, FR-010, FR-013, FR-014, FR-015, SC-005 (selection rows),
+SC-006; plan D3, D4, D10, D11.
+
+### Tests (red commit)
+
+- [ ] T027 [P] [US3] Create `tooling/speckit/test/story-suites.test.mjs` (D4, contracts/story-suites.md): one case per
+  shared input (including `tsconfig.base.json`, `contracts/**`, `.nvmrc`); `node`, `contract`, `cargo`,
+  `mission-shell` ownership; `gates/plants/**` → `node` and `gates/**/*.selftest.ts` uncovered; other `*.test.ts`
+  and `*.spec.ts` uncovered; `svelte_only`; feature dir and `knowledge/speckit-flows/runs/` ignored; empty selection;
+  the transitive `workspace:` drift guard from `packages/mission-shell/package.json`. Adds:
+  `tooling/speckit/test/story-suites.test.mjs`.
+- [ ] T028 [P] [US3] In `tooling/speckit/test/story-test-exit.test.mjs`: uncovered list → 2 naming files; empty run
+  set → 2; a selected suite whose root is absent or that ran zero files → 2 (FR-001, SC-006); `STORY_TEST_SUITES`
+  adds; `STORY_TEST_ONLY` dropping a required suite → 2. Modifies: `tooling/speckit/test/story-test-exit.test.mjs`.
+- [ ] T029 [P] [US3] In `tooling/speckit/test/tdd-check.test.mjs`: one selection shared by every worktree of a check
+  (stub runner records `STORY_TEST_REQUIRED` per run); `red.sh` selects from `base..<red sha>` and a red test outside
+  `tdd-check`'s selection fails the check (US3-5); setup overlay with HEAD's lockfile/manifests restored to the run
+  commit's before the tests (D3), including a deleted workspace `package.json`. Modifies:
+  `tooling/speckit/test/tdd-check.test.mjs`.
+- [ ] T030 [P] [US3] In `tooling/speckit/test/story-test-fixtures.test.mjs`, the D3 fixtures: a phase that adds a
+  package in its scaffold commit and a red test that uses it gives exit 1 at the red commit, on base and on the
+  scaffold, and passes `tdd-check`; the same with the dependency added after the red commit gives "unusable red
+  evidence"; a phase that changes an `exports` entry and a type test of it is red on base. Modifies:
+  `tooling/speckit/test/story-test-fixtures.test.mjs`.
+- [ ] T031 [US3] Commit T027-T030 alone and run `red.sh 3 phase`; it must record exit 1.
+
+### Implementation (green)
+
+- [ ] T032 [US3] Create `tooling/speckit/bin/story-suites.mjs` (D4): exported pure `select(paths, {testPathspec,
+  feature})` and the CLI. Adds: `tooling/speckit/bin/story-suites.mjs`.
+- [ ] T033 [US3] In `common.sh`: `story_select <from> <to>`; `story_run_tests_at` passes `STORY_TEST_REQUIRED`,
+  `STORY_TEST_UNCOVERED`, `STORY_TEST_SVELTE_ONLY`, `STORY_TEST_SETUP_OVERLAY`, `STORY_TEST_OVERLAY` in the clean
+  environment; setup overlay checkout (including deletions) before setup. Modifies:
+  `tooling/speckit/extensions/story/scripts/common.sh`.
+- [ ] T034 [US3] In `tdd-check.sh` and `red.sh`: compute the selection once (`base..head`) for every worktree of the
+  check, and `base.sha..<red sha>` in `red.sh`; pass the manifest list as setup overlay to the base and scaffold runs.
+  Modifies: `tooling/speckit/extensions/story/scripts/tdd-check.sh`, `red.sh`.
+- [ ] T035 [US3] In `story-setup.sh`: restore the run commit's manifests and lockfile after the install (D3).
+  Modifies: `tooling/speckit/bin/story-setup.sh`.
+- [ ] T036 [US3] In `story-test.sh`: run set `REQUIRED ∪ STORY_TEST_SUITES`; uncovered → 2; empty → 2; absent root or
+  zero files → 2; hand-run default as D4. Modifies: `tooling/speckit/bin/story-test.sh`.
+- [ ] T037 [US4] Docs (D10, FR-010, FR-014): rewrite `story-config.yml` comments and add
+  `:(glob)packages/mission-shell/test/**` to `test_pathspec`; rewrite the `story-test.sh` header suite block (drop
+  "#8 unblocks" and "default node,cargo"); `tdd-check.sh` header (selection scope, clean tooling, `tooling_tree`);
+  `docs/development-workflow.md` (replace "Tests that need npm packages are skipped"; cargo only when selected; #62
+  shows as `fail`, the phase accept gate is the only interim acceptance, no retry; dependency before the red commit;
+  CI is the regression gate); `docs/ci.md` names `test:story-flow`. Modifies: those files.
+- [ ] T038 [US3] Sync (`install.sh`, extension version) and `sync-check.mjs` exits 0; `story-test-lists.test.mjs`
+  passes. Modifies: `.specify/extensions/story/**`, `package.json` if needed.
+
+**Checkpoint**: a mission-shell-only phase is judged by the mission-shell suite alone; the #62 behaviour is
+documented.
+
+---
+
+## Phase 4: Rust compile-red on base
+
+**Goal**: FR-016 with operator scope amendments 1, 4 and 5 and fork decision PLAN-FRESH-2-004 b: a Rust phase whose
+final tests do not build on base counts as red there only under the narrow conditions (overlaid test files only;
+unresolved-item codes E0425/E0412/E0433/E0599/E0432 or the `CARGO_BIN_EXE_<name>` error for a binary the phase adds;
+the test target's own binary assertion-red on the scaffold; tests of a crate that is not a workspace member on base).
+
+**Independent test**: `compileRed` unit tests with recorded cargo JSON and scaffold results; the fixture-crate
+`tdd-check` runs give `pass` for each accepted case and `fail` with the stated reason for each refused case.
+
+**Test-first**: yes. Red commit (tests only): T039-T041. Red evidence: `compileRed` and the runner's cargo JSON,
+`--no-fail-fast`, `test_targets[]`/`failed_binaries[]` and `orphan_tests[]` do not exist.
+
+**Covers**: US5 (all scenarios), FR-016, SC-005 (cargo rows), SC-006 (FR-016 exception); plan D12, R-09.
+
+### Tests (red commit)
+
+- [ ] T039 [P] [US5] In `tooling/speckit/test/story-suites.test.mjs`, pure `compileRed(base, scaffold, overlaid,
+  added)` cases per D12 and contracts/story-suites.md: accepted (unresolved-item codes in overlaid tests, own binary
+  failing on the scaffold); refused (syntax error, type mismatch E0308, error in `src/`, other code, no scaffold,
+  scaffold binary green next to a red Node test, only a non-overlaid binary failing on the scaffold, doc-test
+  failure only); `CARGO_BIN_EXE_<name>` for an added binary accepted, for a binary present on base refused, for a
+  binary missing at HEAD refused, other codeless errors refused; orphan tests of an added crate accepted when its
+  binary fails on the scaffold, refused when it passes or there is no scaffold. Modifies:
+  `tooling/speckit/test/story-suites.test.mjs`.
+- [ ] T040 [P] [US5] In `tooling/speckit/test/story-test-exit.test.mjs`: from recorded cargo output, `Running <src>
+  (<exe>)` attribution to `failed_binaries[]`, build errors with `targets[]`, and an orphan overlaid test gives 2 with
+  the file named, never 0. Modifies: `tooling/speckit/test/story-test-exit.test.mjs`.
+- [ ] T041 [P] [US5] In `tooling/speckit/test/story-test-fixtures.test.mjs`, the fixture-crate `tdd-check` runs: the
+  accepted case; each refused case (syntax error, type mismatch, error in `src/`, no scaffold); crate added in the
+  scaffold (O2); binary the phase adds (amendment 4) and its refused case (an existing binary with
+  `required-features` the test build does not enable; if Cargo still defines the variable, record that in R-09 and
+  rely on the pure test); per-binary refused cases (PLAN-FRESH-2-004 b); crate the phase adds (amendment 5) with its
+  refused cases. Modifies: `tooling/speckit/test/story-test-fixtures.test.mjs`.
+- [ ] T042 [US5] Commit T039-T041 alone and run `red.sh 4 phase`; it must record exit 1.
+
+### Implementation (green)
+
+- [ ] T043 [US5] In `story-test.sh`: cargo with `--message-format=json` and `--no-fail-fast`; record build errors
+  (code, file, `targets[]`), `test_targets[]`, `failed_binaries[]`, `orphan_tests[]` (members from `cargo metadata
+  --no-deps --offline`) in the result file; orphan overlaid tests → 2 with the file named. Modifies:
+  `tooling/speckit/bin/story-test.sh`.
+- [ ] T044 [US5] In `story-suites.mjs`: `compileRed` and the shared `countBase(base, scaffold, verdicts)` (O5: each
+  unusable suite accepted by its own rule, every reason recorded). Modifies: `tooling/speckit/bin/story-suites.mjs`.
+- [ ] T045 [US5] In `tdd-check.sh`: pass `STORY_TEST_RESULT` per run; added binaries and packages from `cargo
+  metadata` in the base and HEAD worktrees; apply `countBase` to the final-tests-on-base exit; record the counted
+  exit and reasons in `tdd-check.json`. Modifies: `tooling/speckit/extensions/story/scripts/tdd-check.sh`,
+  `common.sh` if needed.
+- [ ] T046 [US5] Record the phase-4 checks in research.md R-09 (attribution against cargo's "targets failed"
+  summary; the `required-features` result); docs per D10 for D12's rule; sync and `sync-check.mjs`. Modifies:
+  `specs/014-story-test-ts-suites/research.md`, `docs/development-workflow.md`, `.specify/extensions/story/**`.
+
+**Checkpoint**: missions 005 and 006 can pass `tdd-check` with compile-red final tests.
+
+---
+
+## Phase 5: Missing relative module on base (Node, vitest `logic`, svelte-check)
+
+**Goal**: FR-018 with operator scope amendments 2 (ii) and 3 and answer O3: a missing relative module the phase adds
+counts as red on base only for an overlaid test file, a relative specifier missing at base and present at HEAD (with
+TypeScript candidates), and the same file red on the scaffold; vitest unhandled errors always refuse.
+
+**Independent test**: `moduleRed` unit tests with recorded result files; the Node, vitest `logic` and svelte-check
+fixture `tdd-check` runs for the accepted and refused cases.
+
+**Test-first**: yes. Red commit (tests only): T047-T049. Red evidence: `moduleRed`, `STORY_MODULE_LOG` records and
+the `unhandled` source do not exist.
+
+**Covers**: US6 (all scenarios), FR-018, SC-005 (FR-018 rows), SC-006 (FR-018 exception); plan D14, D6
+(`STORY_MODULE_LOG`), R-12.
+
+### Tests (red commit)
+
+- [ ] T047 [P] [US6] In `tooling/speckit/test/story-suites.test.mjs`, pure `moduleRed` cases (D14): Node accepted;
+  refused bare package, error from a source file, module missing at HEAD too, no scaffold, error in a child process
+  (`own_process` false); vitest `logic` accepted with an extensionless specifier and with `.js`→`.ts`; refused
+  bare package, error from source, missing at HEAD, no scaffold, non-empty `logic.unhandled[]`; svelte-check TS2307
+  accepted under the same conditions, including a `logic` file red only at runtime on the scaffold; refused cases;
+  `countBase` with cargo and Node both accepted (1, both reasons) and an accepted suite next to an unaccepted
+  unusable one (2). Modifies: `tooling/speckit/test/story-suites.test.mjs`.
+- [ ] T048 [P] [US6] In `tooling/speckit/test/story-test-fixtures.test.mjs`: the Node, vitest `logic` and svelte-check
+  fixture `tdd-check` runs for the accepted and refused cases; an accepted vitest import error next to an unhandled
+  rejection stays 2. Modifies: `tooling/speckit/test/story-test-fixtures.test.mjs`.
+- [ ] T049 [P] [US6] In `tooling/speckit/test/story-test-exit.test.mjs`: hook writes one `STORY_MODULE_LOG` JSON line
+  (specifier, importer, resolved path, `own_process`) per relative miss and changes no exit. Modifies:
+  `tooling/speckit/test/story-test-exit.test.mjs`.
+- [ ] T050 [US6] Commit T047-T049 alone and run `red.sh 5 phase`; it must record exit 1.
+
+### Implementation (green)
+
+- [ ] T051 [US6] In `story-missing-hook.mjs`: `STORY_MODULE_LOG` records; determine `node --test`'s per-file process
+  entry on Node 22.23 for `own_process` and record it in R-12. Modifies: `tooling/speckit/bin/story-missing-hook.mjs`,
+  `specs/014-story-test-ts-suites/research.md`.
+- [ ] T052 [US6] vitest unhandled-error source (R-12: reporter hook `tooling/speckit/bin/story-vitest-reporter.mjs`
+  or the "Unhandled Errors" section; record the choice and vitest 4's exact import-error wording in R-12); write
+  `logic.unhandled[]` and per-file module errors to the result file. Modifies: `tooling/speckit/bin/story-test.sh`;
+  Adds (if chosen): `tooling/speckit/bin/story-vitest-reporter.mjs`.
+- [ ] T053 [US6] In `story-suites.mjs`: `moduleRed` with the TypeScript candidate list; wire it into `countBase`.
+  In `tdd-check.sh`: pass the existence data for base, HEAD and scaffold. Modifies:
+  `tooling/speckit/bin/story-suites.mjs`, `tooling/speckit/extensions/story/scripts/tdd-check.sh`.
+- [ ] T054 [US6] Docs per D10 for D14's rule; sync and `sync-check.mjs`; run quickstart.md end to end and record the
+  final measurements. Modifies: `docs/development-workflow.md`, `.specify/extensions/story/**`,
+  `specs/014-story-test-ts-suites/plan.md`.
+
+**Checkpoint**: mission 005 phase 3 and op 003 phase 1 can pass `tdd-check` with a missing relative module on base.
+
+---
+
+## Dependencies & Execution Order
+
+- Phase 1 first (#63; unblocks lanes 003, 011, 012, W1-C). Phase 2 needs phase 1's setup. Phase 3 needs phases 1-2
+  (selection names their suites). Phase 4 needs phase 3 (overlay list, result file). Phase 5 needs phase 4
+  (`countBase`, counted-exit fields).
+- Within a phase: the red commit (tests only) and `red.sh`, then implementation, then sync.
+- [P] tasks touch different files or independent sections; tasks on the same file within a phase run in order.
+
+## Notes
+
+- No task changes `ci.yml`, `pnpm test` or the vitest configs (FR-015).
+- No retries anywhere (FR-010). A #62 flake in a phase that selects cargo shows as `fail`; the operator's phase
+  accept gate is the only interim acceptance.
