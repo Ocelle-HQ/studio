@@ -9,7 +9,9 @@ in_scope: [33]
 out_of_scope: [16, 20, 21, 34, 35, 36, 37, 38, 39, 40, 76, 80, 84]
 semver: minor
 spec_prompt: "Mission 018 (#33, triage 018): a versioned, Studio-owned Spec Kit read-model schema in contracts/spec-kit/ (project, feature list, feature detail, documents, tasks, workflow runs, change stream; a derived feature stage with its evidence and unknown kept as a value), shaped so Rust structs can serialize it, covered by its own contract check outside the vendored and pinned spec-kitty path; a client port in mission-shell (a separate SpecKitClient or a provider-neutral subset of MissionStatusClient, the choice recorded as an architectural decision) with a stub adapter on contract-shaped JSON fixtures; base fixtures from a real specify init at a pinned version, scrubbed, never copied from Studio's own specs/; no reader, parser, watcher or host code (those are 019 #34 and 020 #35, after the principle II amendment in triage 021)."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T23:58:03Z
 ---
 # Triage 018: Spec Kit read model, contract and client port (#33); routing of #34 and #35
 
