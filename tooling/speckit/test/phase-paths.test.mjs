@@ -101,6 +101,26 @@ test('a token with a ".." segment is refused, naming the token, even under specs
   assert.throws(() => extractPaths([`- [ ] T001 Edit in ${bare}`], OPTS), (e) => e.message.includes(bare));
 });
 
+test('a trailing ".." or "." segment is refused before trailing punctuation is stripped (review R1-01)', async () => {
+  const { extractPaths } = await lib();
+  const backticked = [p('crates', '..'), p('crates', 'kitty-core', '..'), p('specs', '..'), p('crates', 'x', '.'), p('crates', 'x', '..') + ')'];
+  for (const token of backticked) {
+    const shown = token.replace(/\)$/, '');
+    assert.throws(() => extractPaths([`- [ ] T001 Edit ${tick(token)}`], OPTS), (e) => e instanceof Error && e.message.includes(shown), token);
+  }
+  for (const word of [p('crates', '..'), p('crates', '..') + ',', p('crates', 'x', '.') + ';']) {
+    assert.throws(() => extractPaths([`- [ ] T001 Edit in ${word}`], OPTS), (e) => e instanceof Error && e.message.includes(p('crates', '')), word);
+  }
+  // Sentence punctuation after a real name is still stripped.
+  const lines = [`- [ ] T001 Edit in ${p('crates', 'a.rs')}. and ${tick(p('docs', 'b.md') + '.')} and at ${p('apps', 'x') + '/'}.`];
+  assert.deepEqual(extractPaths(lines, OPTS), [p('apps', 'x') + '/', p('crates', 'a.rs'), p('docs', 'b.md')]);
+});
+
+test('a root-files read error names the file without an absolute path (review R1-03)', async () => {
+  const { loadRootFiles } = await lib();
+  withFile(undefined, (file) => assert.throws(() => loadRootFiles(file), (e) => e instanceof Error && /root-files\.json/.test(e.message) && !e.message.includes(dirname(file)) && !e.message.includes(tmpdir())));
+});
+
 test('a token that normalisation changes is refused; a normal one is returned unchanged', async () => {
   const { extractPaths, normalisePath } = await lib();
   for (const token of ['./' + p('docs', 'x.md'), p('docs', '', 'x.md'), p('docs', '.', 'x.md')]) {
