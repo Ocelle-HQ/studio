@@ -484,6 +484,15 @@ test('a file-level defect (malformed) fails --online with exit 1 and still runs 
   assert.ok(r.calls.includes(SERDE_INDEX), r.calls.join('\n'));
 });
 
+test('entries without an identity are malformed (exit 1): no online check runs for them, no unexpected error', async () => {
+  const raw = JSON.stringify({ version: 1, entries: [{}, { kind: 'advisory' }, { kind: 'linked', ecosystem: 'npm' }] });
+  const r = await online({ root: repo({ raw }), routes: serdeRoute() });
+  assert.equal(r.code, 1, r.all);
+  assert.ok(r.out.includes('entries[0]: malformed') && r.out.includes('entries[2]: malformed'), r.out);
+  assert.ok(!r.all.includes('unexpected error') && !r.all.includes('undefined'), r.all);
+  assert.deepEqual(r.calls, [SERDE_INDEX]);
+});
+
 test('exit 2 (fail closed): OSV 5xx, a registry network error, a malformed packument', async () => {
   const e = advisory();
   const cases = [
