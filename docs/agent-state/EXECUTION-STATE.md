@@ -380,3 +380,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 008 plan approved (e543169), covering the squad spec amendments.
 - 2026-12-21: 010 plan approved (ffa4ee9). 009 I1: operator chose a tooling op first, with #63 folded in: lane 014 (claude/tooling-story-test-suites). 009 implementation waits for 014.
 - 2026-12-21: 012 spec approved (e3cd317).
+- 2026-12-21: 014 triage approved as a governance-security mission (b744964).
