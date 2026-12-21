@@ -88,7 +88,10 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
     defect US4 s2 forbids for `frontend`.
 - `review-plan.mjs phase N` works on the phase's path set P, the union of the phase's tasks paths and
   `git diff --name-only <base.sha>..HEAD` (PLAN-SECURITY-1-002, option a; `base.sha` of phase N, HEAD the commit
-  under review). It returns the class's `review_lenses` (always) + each of the feature's approved areas (including
+  under review), with paths under `specs/` and `ops/` dropped from the diff half as R3 drops them from the tasks
+  paths (PLAN-FRESH-3-002, option a): every phase commits its ticked `tasks.md` and, from round 2 on, its review
+  records, so otherwise an area such as `docs-hygiene` (`**/*.md`) would match every phase. The drop applies to
+  stack lenses and approved-area matching alike. It returns the class's `review_lenses` (always) + each of the feature's approved areas (including
   the class's required areas, with the any-of rule) that has no `area_paths` entry or whose `area_paths` match a
   path of P + every stack lens whose `area_paths` match a path of P. An approved area whose `area_paths` match no
   path of P is dropped for that phase (PLAN-FRESH-2-007, option b), so a feature with areas `[frontend, lit]` gives a
@@ -149,9 +152,13 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
 - `squash <feature-dir> <sha> <head>` records the squash-merge SHA and the pull request's merged head SHA (the
   final candidate on which `/ocelle-land` § 4.1 waited for CI) after the operator merged. It refuses a SHA that is not
   `^[0-9a-f]{40}$`, not a commit, not an ancestor of the fetched `origin/main`, or with other than one parent
-  (PLAN-SECURITY-1-005), and a `<head>` that is not `^[0-9a-f]{40}$`, not a commit, or whose tree differs from the
-  squash commit's tree (the check `/ocelle-land` § 5 already makes; PLAN-FRESH-2-006). When the trees differ,
-  `/ocelle-land` stops and reports it to the operator; it does not record a head. `/ocelle-land` cuts a short branch from the fetched `origin/main` (that commit is
+  (PLAN-SECURITY-1-005), and a `<head>` that is not `^[0-9a-f]{40}$` or not a commit, or for which
+  `git merge-tree --write-tree <sha>^ <head>` reports a conflict or writes a tree other than `<sha>`'s tree
+  (PLAN-FRESH-2-006; PLAN-FRESH-3-001, option a). GitHub's squash commit is the PR head merged onto the `main` of
+  merge time (`<sha>^`), not the head's own tree: when another feature landed after the branch's last merge of
+  `main`, the head's tree differs from the squash tree while the merge of the head onto `<sha>^` equals it, so plain
+  tree equality would refuse a correct head and leave `squash` unrecorded. `/ocelle-land` § 5 makes the same
+  check. When it fails, `/ocelle-land` stops and reports it to the operator; it records neither SHA. `/ocelle-land` cuts a short branch from the fetched `origin/main` (that commit is
   `<base>`), sets `SPECIFY_FEATURE_DIRECTORY` to the landed feature, and runs `record-gate.sh squash-record approve`
   only after the operator answered; the gate row in the landed feature's `approvals.md` is the branch's first commit
   (gate rows rule, spec § Words: the landed feature's own branch is already merged). It then runs `squash` and commits

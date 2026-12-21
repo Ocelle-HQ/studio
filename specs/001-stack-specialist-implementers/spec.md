@@ -221,6 +221,11 @@ and mixed, and for a mission-ui-only phase while `lit-lilly` is not configured; 
 10. **Given** `/ocelle-run` or `/ocelle-land` delegates a phase review, **When** the reviewer runs the review
     procedure, **Then** the lenses applied are those `review-plan.mjs phase N` computes; the orchestrator passes no
     lenses, and a lens passed to the procedure is only added to them, never replaces them.
+11. **Given** a feature whose approved areas include `docs-hygiene` and a phase whose tasks paths and changed files
+    are only under `crates/` apart from its own `specs/<feature>/tasks.md` tick and review records, **When** the
+    review lenses for that phase are computed, **Then** they do not include `docs-hygiene`: feature-record paths
+    (`specs/**`, `ops/**`) count neither for stack lenses nor for approved-area matching (operator decision on
+    PLAN-FRESH-3-002, option a).
 
 ---
 
@@ -433,7 +438,10 @@ against FR-031.
 - Prose with a slash outside backticks ("in Lit/Svelte"): not a phase path, because it does not start with a
   top-level directory of the repository or a known root file (FR-003).
 - A phase's tasks include `specs/<feature>/tasks.md` itself or the feature's own records: feature-record paths
-  (`specs/**`, `ops/**`) are ignored for routing, because every phase ticks its tasks.
+  (`specs/**`, `ops/**`) are ignored for routing, because every phase ticks its tasks. They are also ignored among
+  the files the phase changed when its review lenses are computed, so an approved area such as `docs-hygiene`
+  (`**/*.md`) is not applied to a phase only because it ticked `tasks.md` or committed its review records
+  (FR-013, PLAN-FRESH-3-002).
 - Test files of a stack (`crates/kitty-core/tests/`, `packages/mission-ui/**/*.test.ts`) belong to that stack.
 - Root files shared by a stack (`Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`) belong to Rust; `pnpm-lock.yaml`
   and root `package.json` belong to no specialist, so a phase that adds a dependency to mission-ui goes to Ivan.
@@ -561,7 +569,9 @@ against FR-031.
   lenses when the feature's areas hold only `lit` or `svelte` (operator decision on plan squad finding
   PLAN-CORRECTNESS-1-007, option b).
 - **FR-013**: The review lenses for a phase MUST be the class's review lenses plus the stack lens of every stack that
-  the phase paths or the files the phase changed (`git diff --name-only <base.sha>..HEAD`) touch, plus each of the
+  the phase paths or the files the phase changed (`git diff --name-only <base.sha>..HEAD`, without feature-record
+  paths `specs/**` and `ops/**`, which every phase changes by ticking its tasks; operator decision on
+  PLAN-FRESH-3-002, option a) touch, plus each of the
   feature's approved area lenses (including the class's required areas) that has no area path patterns or whose
   area path patterns match one of those paths; an approved area lens whose patterns match none of them is not
   applied to that phase (operator decision on PLAN-FRESH-2-007, option b). They are computed by
@@ -663,8 +673,12 @@ against FR-031.
   Landing-stage commits never count toward a phase. The commit recorded in `reviews/landing/start.sha` MUST survive
   the landing fold (the fold keeps and remaps it). After the operator squash-merges, `/ocelle-land` MUST record the
   squash-merge SHA on `main` in the same landing record, refusing a SHA that is not on `main` or has more than one
-  parent, together with the pull request's merged head commit (the final candidate on which CI ran), refusing a head
-  whose tree differs from the squash commit's tree (PLAN-FRESH-2-006); agents never push to `main`, so that update reaches `main`, after an explicit operator gate, through a
+  parent, together with the pull request's merged head commit (the final candidate on which CI ran), accepting a
+  head only when `git merge-tree --write-tree <squash>^ <head>` succeeds without conflicts and its tree equals the
+  squash commit's tree, so the head is recorded when `main` moved after the branch's last merge of `main`, and an
+  unrelated head is refused
+  (PLAN-FRESH-2-006; operator decision on PLAN-FRESH-3-001, option a); agents never push to `main`, so that update
+  reaches `main`, after an explicit operator gate, through a
   pull request whose commits touch only that landing record and the landed feature's `approvals.md`, and that the
   operator merges (operator decision on PLAN-SECURITY-1-005, option b). The gate row of that gate is recorded in the
   landed feature's `approvals.md` and committed as the first commit of that pull request's branch, because the

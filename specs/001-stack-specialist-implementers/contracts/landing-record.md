@@ -10,10 +10,13 @@ node tooling/speckit/bin/landing-record.mjs squash <feature-dir> <sha> <head>   
 1 missing or inconsistent records (missing `base.sha` or `start.sha`, `start.sha` not an ancestor of HEAD, base
 commits not in first-parent order, `squash` or `head` already set to another SHA; for `squash`, `<sha>` not
 `^[0-9a-f]{40}$`, not a commit, not an ancestor of the fetched `origin/main`, or with other than one parent, and
-`<head>` not `^[0-9a-f]{40}$`, not a commit, or with a tree other than `<sha>`'s tree), 2 usage. `<head>` is the
-PR's merged head (the final candidate CI ran on, after `write`, the summary, `docs(landing)` and `docs(retro)`
-commits); `/ocelle-land` § 5 already verifies that the squash holds that tree, and stops and reports to the
-operator when it does not (PLAN-FRESH-2-006).
+`<head>` not `^[0-9a-f]{40}$` or not a commit, or `git merge-tree --write-tree <sha>^ <head>` failing with a
+conflict or writing a tree other than `<sha>`'s tree), 2 usage. `<head>` is the PR's merged head (the final
+candidate CI ran on, after `write`, the summary, `docs(landing)` and `docs(retro)` commits). The squash commit is
+that head merged onto `<sha>^`, the `main` of merge time, so its tree equals the head's tree only when `main` did not
+move after the branch's last merge of `main`; the merge-tree check accepts both cases and refuses a head unrelated
+to the squash content (PLAN-FRESH-2-006; PLAN-FRESH-3-001, option a). `/ocelle-land` § 5 makes the same check and
+stops and reports to the operator when it fails; neither SHA is recorded then.
 
 `FEATURE_DIR/reviews/landing.json`:
 

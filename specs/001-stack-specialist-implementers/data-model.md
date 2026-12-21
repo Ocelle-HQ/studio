@@ -44,7 +44,7 @@ HEAD when `/ocelle-land` starts on a mission or op PR (`landing-record.mjs start
 | `landing` | `{ "commits": [sha..], "count": n }` | `write` (first-parent non-merge commits after start.sha; no phase counts them) |
 | `followed_up` | `["<feature-dir>/phase-<N>"]` | `write`, copied from the triage record |
 | `squash` | sha or null | `squash` (after the operator merged; on `main`, one parent; operator gate, its row the first commit of the squash branch in this feature's `approvals.md`) |
-| `head` | sha or null | `squash` (the PR's merged head, the final candidate CI ran on; its tree equals the squash commit's tree); refresh queries it, its events count as unattributed (PLAN-FRESH-2-006) |
+| `head` | sha or null | `squash` (the PR's merged head, the final candidate CI ran on; `git merge-tree --write-tree <squash>^ <head>` succeeds without conflicts and writes the squash commit's tree, PLAN-FRESH-3-001); refresh queries it, its events count as unattributed (PLAN-FRESH-2-006) |
 
 The implement role may not write this file (`scope-check.sh`).
 

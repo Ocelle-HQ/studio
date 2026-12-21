@@ -64,7 +64,9 @@ Lists the class's review lenses plus `rust-host`, `lit` or `svelte` for each sta
 changed files since `base.sha` touch, whatever the routed profile. A mission-ui-only phase of a
 `cross-runtime-contract` feature whose areas hold `lit` gets `lit`, not `frontend`; so does a mission-ui-only phase
 of a feature whose areas are `frontend` and `lit` (an approved area lens whose paths match none of the phase's paths
-is dropped for that phase). The review procedure always applies these lenses; `/ocelle-run` passes no `lenses=`.
+is dropped for that phase). Changed files under `specs/` and `ops/` (the ticked `tasks.md`, review records) are not
+phase paths here, so a `crates/`-only phase of a feature that approved `docs-hygiene` does not get `docs-hygiene`.
+The review procedure always applies these lenses; `/ocelle-run` passes no `lenses=`.
 
 ```bash
 node tooling/speckit/bin/review-plan.mjs areas <base-sha>
@@ -93,8 +95,10 @@ node tooling/speckit/bin/profile-scorecard.mjs refresh                    # netw
 After the landing fold, `start.sha` still names a commit on the branch and `write` succeeds. Phase N's commits run
 up to and including phase N+1's base commit; commits after `start.sha` are in the `landing` bucket. Run `generate`
 twice: identical file. Edit the scorecard by hand: `check` exits 1. `landing-record.mjs squash <dir> <sha> <head>`
-refuses a SHA that is not on `origin/main` or is a merge commit, and a head whose tree differs from the squash
-commit's tree; refresh then also queries that head, and its reruns count as unattributed. The squash update and the
+refuses a SHA that is not on `origin/main` or is a merge commit, and a head for which
+`git merge-tree --write-tree <sha>^ <head>` conflicts or writes a tree other than the squash commit's; it records
+both SHAs when `main` moved between the branch's last merge of `main` and the squash. Refresh then also queries that
+head, and its reruns count as unattributed. The squash update and the
 snapshot/scorecard commits are made only after the operator's gate answer and pass `scope-check.sh squash` (the
 landed feature's landing record and `approvals.md`, the gate row first) or `scope-check.sh scorecard` (the two
 `docs/governance/` files and `docs/governance/scorecard-approvals.md`, whose gate row is the branch's first commit,

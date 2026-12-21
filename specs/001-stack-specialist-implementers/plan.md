@@ -172,10 +172,12 @@ tooling/speckit/
     ├── sync-check.test.mjs          # + implementer-profile cases, plant, file/routing-entry consistency
     ├── fixtures/contract-drift/     # NEW: the plant (a drifted rust-randy.md)
     ├── review-plan.test.mjs         # NEW: stack lenses by path and diff (US4), lens texts, any-of areas, area
-    │                                #   lenses dropped when no phase path matches (areas [frontend, lit])
+    │                                #   lenses dropped when no phase path matches (areas [frontend, lit]);
+    │                                #   feature records not in the diff half (areas [docs-hygiene])
     ├── verdict.test.mjs             # NEW: regression, implementer reviewer rejected (FR-014)
     ├── fold-history.test.mjs        # NEW: start.sha kept and remapped
     ├── landing-record.test.mjs      # NEW: ranges incl. next base (SPEC-3-01), landing bucket, squash checks
+    │                                #   (merge-tree head check; main advanced before the squash)
     ├── profile-scorecard.test.mjs   # NEW: squash-merged fixture history, determinism, check, refresh (stub gh)
     └── guard-rails.test.mjs         # NEW: no gate runs the scorecard on the repository or reads its values;
                                      #   scope-check's scorecard role entry is the one allowed mention
@@ -248,14 +250,18 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
 4. **US5 rust-randy (P2)** (prerequisites: 2, 3). Red first: routing test against the real config (a Rust-only phase
    routes to `rust-randy`). A `.claude/agents/rust-randy.md`, M `tooling/speckit/governance/routing.json` (entry in
    the same phase, FR-002, US5 s7), M `tooling/speckit/test/route-implementer.test.mjs`.
-5. **US4 stack lenses and areas (P2)** (prerequisites: 1, 4). Red first: `review-plan.test.mjs` (US4 s1-s3, s5-s9:
+5. **US4 stack lenses and areas (P2)** (prerequisites: 1, 4). Red first: `review-plan.test.mjs` (US4 s1-s3, s5-s9,
+   s11:
    stack lenses by tasks paths and by `git diff --name-only <base.sha>..HEAD`, cross-runtime-contract mission-ui
    phase, a feature with areas `[frontend, lit]` whose mission-ui-only phase gets `lit` and not `frontend`, an
-   approved area lens without `area_paths` kept, an approved area lens whose paths match a changed file kept,
+   approved area lens without `area_paths` kept, an approved area lens whose paths match a changed file kept, areas
+   `[docs-hygiene]` with a phase whose tasks and diff touch only `crates/**` plus its own `tasks.md` tick and a
+   review record gets no `docs-hygiene` (feature-record paths dropped from the diff half, PLAN-FRESH-3-002 option a),
    `packages/new-pkg/x.ts` suggests `frontend`, each new lens text contains `frontend`'s clauses, `stack_lenses`
    names exist in `area_paths`) and `verdict.test.mjs` (regression, FR-014). M
    `tooling/speckit/governance/classes.json`, M `tooling/speckit/bin/review-plan.mjs` (`phase N` drops an approved
-   area lens whose `area_paths` match no phase path, PLAN-FRESH-2-007 option b), A
+   area lens whose `area_paths` match no phase path, PLAN-FRESH-2-007 option b; drops `specs/**` and `ops/**` from
+   the diff half of P, PLAN-FRESH-3-002 option a), A
    `tooling/speckit/test/review-plan.test.mjs`, A `tooling/speckit/test/verdict.test.mjs`, M
    `tooling/speckit/extensions/story/commands/speckit.story.review.md` (always applies the lenses of
    `review-plan.mjs phase N`; a passed `lenses=` only adds to them, PLAN-FRESH-2-003), M
@@ -276,7 +282,10 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
    sync-check green.
 7. **US7 measurement (P3)** (prerequisites: 2, 5). Red first: `landing-record.test.mjs` (two-phase fixture of
    SPEC-3-01, landing bucket, merge excluded, squash refuses a SHA not on `main` or with two parents, and a `<head>`
-   that is malformed, not a commit or whose tree differs from the squash commit's; `head` recorded),
+   that is malformed, not a commit, or unrelated to the squash content (`git merge-tree --write-tree <sha>^ <head>`
+   conflicts or writes another tree; neither SHA recorded); a fixture where `main` advances between the branch's
+   last merge of `main` and the squash records both `squash` and `head`, PLAN-FRESH-3-001 option a; `head`
+   recorded),
    `fold-history.test.mjs` (start.sha kept and remapped), `record-gate.test.mjs` (`--approvals
    docs/governance/scorecard-approvals.md` writes the header and the row there and commits only that file; any other
    path, a `..` or a feature's `approvals.md` passed as `--approvals` is refused; without the option the row goes to
@@ -299,7 +308,8 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
    (`finding_categories`, `scorecard`), A `tooling/speckit/bin/profile-scorecard.mjs`, A
    `tooling/speckit/test/profile-scorecard.test.mjs`, M `.claude/skills/ocelle-land/SKILL.md` (start, write, squash
    steps; squash on a short branch from `origin/main`, gate row first, `squash <dir> <sha> <head>` with the PR's
-   merged head, `squash` role), M `.claude/skills/ocelle-run/SKILL.md` (scorecard: operator gate, then a short branch
+   merged head, `squash` role; § 5 verifies the squash with `git merge-tree --write-tree <sha>^ <head>` instead of
+   "the squash holds the PR's final tree", PLAN-FRESH-3-001 option a), M `.claude/skills/ocelle-run/SKILL.md` (scorecard: operator gate, then a short branch
    from `origin/main` whose first commit is `record-gate.sh --approvals docs/governance/scorecard-approvals.md
    scorecard approve`, then refresh and generate, `scorecard` role; no row on the running feature's branch), A
    `docs/governance/profile-scorecard.md`, A `docs/governance/remote-signals.json` (every source "not read"), M
@@ -377,6 +387,13 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
     and the alone-commit) whose profile its `implement` and `fix` steps use (FR-001, FR-027, research R13, phase 2).
   - PLAN-FRESH-2-007, option (b): `review-plan.mjs phase N` drops an approved area lens whose `area_paths` match none
     of the phase's paths; US4 s2 stays unconditional (FR-013, US4 s9, research R5, phase 5).
+- **Squad round 3 forks** (decisions in `reviews/plan/round-3/refute.md`):
+  - PLAN-FRESH-3-001, option (a): `landing-record.mjs squash` and `/ocelle-land` § 5 accept the merged head when
+    `git merge-tree --write-tree <sha>^ <head>` succeeds without conflicts and writes the squash commit's tree, so
+    a head is recorded when `main` moved after the branch's last merge of `main`; no up-to-date-branch rule is added
+    (FR-032, research R8, data-model, contracts/landing-record.md, phase 7).
+  - PLAN-FRESH-3-002, option (a): `review-plan.mjs phase N` drops `specs/**` and `ops/**` from the diff half of P,
+    for stack lenses and approved-area matching (FR-013, US4 s11, research R5, quickstart § 5, phase 5).
 
 ## Open questions for the operator
 
