@@ -35,3 +35,12 @@
   host terms; the checklist items on implementation details are judged with that in mind.
 - No clarification markers. The route matcher stays here by default (triage recommendation; not put to the operator).
 
+- Check 1 fixes: route classification now states its input (prefixed path, optional query, no method), the result
+  for each edge-case shape, and its relation to the pass-through; the retry-after-panic scenario uses the existing
+  API; a retry sent after the stopped state is published is always honoured; the README and crate documentation are
+  named as the targets of the new-kind note; the failing-first rule covers FR-001 to FR-012 and FR-013 to FR-016
+  name their evidence.
+- SPEC-1-04 answered by the operator: the loopback endpoint constructor returns a result and refuses port 0; this
+  item is a breaking change (semver major), and the API heading and Assumptions say so.
+- References follow the renumbering: rename spec `specs/005-rust-crate-rename`, exit-race op 004
+  (`ops/004-supervisor-exit-race`, #62).
