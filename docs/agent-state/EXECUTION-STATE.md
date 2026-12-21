@@ -239,3 +239,12 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   completed at 2026-12-20T22:58:59Z (verified through the API).
 - Open: #5 (secret scanning and push protection), #4 (ruleset after the kitty-core flake fix), PR 47 (M3), PR 48 (M7,
   merge awaiting operator), re-pin decision.
+
+## 2026-12-21 PR 48 merged; re-pin approved
+
+- Operator: merge PR 48 and re-pin to rc.5. Integrated check before merge: PR 48 merged onto main 1f8e1af cleanly,
+  hygiene 0, contract drift+bulk tests 23/23. Rebase-merged at reviewed head `7f7449a` → main `e524ce8`; main CI run
+  50797886021 green.
+- M7 re-pin: new PR from `claude/m7-contract-repin`: REPO → open-kitty/spec-kitty-events, pin tag
+  service-v0.1.0-rc.5 = c4ae9879 with tag provenance (drift compares the pinned tag's lineage, not upstream main),
+  PIN.repo check, exit-4 doc note, MIT text in a root-level NOTICE (never inside contracts/spec-kitty/).
