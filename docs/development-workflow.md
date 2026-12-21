@@ -83,9 +83,13 @@ The implementer never approves its own work. `scope-check.sh <role> <base>` chec
 profile touched only what its role may. Operator decisions (`decide.sh`, `accept.sh`, `record-gate.sh`) take the
 operator id from `git config studio.operator` (or `STUDIO_OPERATOR`), never from git's `user.name`.
 `.claude/settings.json` makes each of those calls ask the human, and denies setting `studio.operator` from a session.
-Routine flow steps run without prompts: the flow's other scripts, read-only shell commands and `git push` of a
-feature branch. Pushes to `main`, `HEAD`, `--all`, `--mirror`, deletes and plain force pushes are denied (the
-`guard-commit.sh` hook blocks pushes to `main` too); a `--force-with-lease` push (the history fold) asks.
+Routine flow steps run without prompts: the flow's other scripts, each allowed by its exact path, and read-only
+shell commands that cannot run another program. Every `git push` asks, and any call to an operator script through
+`bash`/`sh` asks. Pushes to `main`, `HEAD`, `@`, `--all`, `--mirror`, deletes, force pushes and pushes with
+`--receive-pack` are denied (the `guard-commit.sh` hook blocks pushes to `main` too); a `--force-with-lease` push (the
+history fold) asks. `gh api` is not allowed without a prompt, and its write forms are denied. Deny rules are a
+backstop, not the boundary: git accepts abbreviated options and many refspec spellings, so the ask on `git push` is
+what keeps a person in the loop.
 
 ### Loop bounds
 
