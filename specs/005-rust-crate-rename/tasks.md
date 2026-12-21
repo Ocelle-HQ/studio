@@ -382,9 +382,10 @@ landing.
 - [ ] T063 On the merged head, run the full hygiene gate as CI does (analysis C3; plan Testing): in a checkout with no workspace `node_modules`, after `node .github/scripts/locked-fetch.mjs yaml ajv`, `node tooling/speckit/bin/sync-check.mjs && pnpm hygiene && pnpm test:scripts && pnpm test:terminology` must exit 0 with no `FINDING` line, and `pnpm test:scripts 2>&1 | grep -n 'crate-names'` shows the crate-names tests passing (SC-006, US3-3, constitution VII). Re-run the rust gate (`cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen`). Record both in `FEATURE/evidence/landing-hygiene.txt`, redact it with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place`, and commit it. The operator merges.
 
 **History fold for this mission (analysis U2; see "Notes", Q5)**: the landing pass folds phases 1 and 4 citing the
-operator acceptances. For the landing fold to reach phase 1, either no per-phase fold is run for phases 2 and 3 (the
-optional per-phase fold), or, if one was run, the landing fold's range base is phase 1's
-`FEATURE/reviews/phase-1/base.sha` rather than the latest remap commit. Phases 1 and 4 are not folded per phase,
+operator acceptances. The landing fold's range base is always phase 1's `FEATURE/reviews/phase-1/base.sha` (analysis
+I4), whether or not phases 2 and 3 were folded per phase (the optional per-phase fold). It replaces the default
+"latest remap commit or PR base": the range from the PR base holds the design-time merge commit and T003's merge, and
+a later remap commit would leave phase 1 out. Phases 1 and 4 are not folded per phase,
 because the per-phase fold needs tdd-check `pass`. The fold's proof, `tdd-check.sh N` for every phase, reports phases
 1 and 4 as failed on check 2: that result is the accepted one, and the landing record quotes its status and check-2
 problem text verbatim, never as passed, citing `FEATURE/reviews/phase-1/operator-accepted.md` and
@@ -517,9 +518,10 @@ T049 docs/hygiene.md, docs/ci.md
     never runs it). It is offered after the first review round of that phase when the only blocking item is that
     accepted check 2, because `verdict.sh` rejects an approved review while tdd-check fails. The landing pass folds
     phases 1 and 4 citing these acceptances, since the history fold otherwise needs tdd-check `pass`.
-  - **Folding with the accepted results (analysis U2)**: so that the landing fold reaches phase 1, phases 2 and 3 are
-    not folded per phase, or the landing fold starts from phase 1's `FEATURE/reviews/phase-1/base.sha` instead of the
-    latest remap commit (see "Landing gate"). The landing proof (`tdd-check.sh N` for every phase) reports the failed
+  - **Folding with the accepted results (analysis U2, I4)**: the landing fold always starts from phase 1's
+    `FEATURE/reviews/phase-1/base.sha`, never from the PR base or a later remap commit, whether or not phases 2 and 3
+    were folded per phase (see "Landing gate"): the range from the PR base holds the design-time merge commit and
+    T003's merge. The landing proof (`tdd-check.sh N` for every phase) reports the failed
     check 2 of phases 1 and 4 verbatim, citing `FEATURE/reviews/phase-N/operator-accepted.md`; it is the accepted
     result, not a new finding. The fold runs before T062 merges `origin/main` (analysis I3), because `fold-history.sh`
     refuses a range that holds merge commits or commits already on `main`.
