@@ -196,13 +196,20 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   two directories created back to back get different names, neither contains the process id, and each carries a
   random component of at least 64 bits (16 hex digits); that the key is per process and not time-derived is a review
   check of the helper.
-- **Phase 4 scaffold (analysis C2)**: `check_claim_dir` and `create_fresh` live in `examples/support/claims.rs`, which
-  the phase 4 scaffold commit adds with their signatures only; the existing claim code moves into it in the green
-  step and `tests/common/claims.rs` is deleted. So the red tests compile on the scaffold and the scaffold check
-  applies to phase 4 too.
+- **Phase 4 scaffold (analysis C2, I4)**: `check_claim_dir` and `create_fresh` live in `examples/support/claims.rs`,
+  which the phase 4 scaffold commit adds with a copy (not a move) of the existing claim code of
+  `tests/common/claims.rs` beside the two `unimplemented!` signatures; nothing in the scaffold commit references it.
+  The green step implements the two functions, deletes `tests/common/claims.rs` and points the fake service and the
+  tests at the new file, adding no public item the tests use. The "final tests on scaffold" check overlays only
+  files under `crates/*/tests/**`, so HEAD's `tests/common/mod.rs` and integration tests are compiled against the
+  scaffold's `examples/support/claims.rs`; because it already holds `claim_listener`, `claim_path`, `release_port`,
+  `unique_port` and `ClaimingPorts`, they compile and fail on assertions or panics (the stubs; the locator finding
+  no example-built fake). So the red tests compile on the scaffold and the scaffold check gives an assertion red
+  for phase 4 too.
 - **Port-claim directory (FR-012, SPEC-3-02)**: `<tmp>/studio-core-test-ports-<euid>`, one per user: the effective
   uid is part of the name, so a directory another user created in a shared `/tmp` never blocks this user. Created
-  with mode 0700. The checks are a function that takes the path and the expected uid, `check_claim_dir(path, euid)`:
+  with mode 0700 by `check_claim_dir` when missing (an `AlreadyExists` race with another process falls through to
+  the check). The checks are a function that takes the path and the expected uid, `check_claim_dir(path, euid)`:
   an existing directory is accepted only if `symlink_metadata` shows a directory (not a symbolic link), its uid equals
   `euid` and `mode & 0o022 == 0`; otherwise the helper panics with a message naming the path. The shared location
   calls it with `geteuid()`. **Cross-user note**: two users on one machine get no shared claim location, so they can
@@ -212,8 +219,9 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   break every concurrent test binary, and a foreign owner needs root). They call `check_claim_dir` and `create_fresh`
   on paths under their own private scratch directory: a symbolic link, a regular file, a group-writable and an
   other-writable directory, a foreign owner simulated by passing a different `euid`, and `create_fresh` on an existing
-  directory; each is refused with the path named. A missing claim directory is created with mode 0700; a conforming
-  one is reused.
+  directory; each is refused with the path named. Called on a missing path, `check_claim_dir` itself creates
+  the directory (`DirBuilder::new().mode(0o700).create()`) and then checks it; a conforming existing one is reused.
+  No other public function creates the claim directory (analysis U4).
 - **Fake service out of release builds (FR-013)**: move it from `[[bin]]` to an `[[example]]`
   (`examples/studio-fake-service/main.rs`). `cargo build --release` builds no examples; `cargo test` builds them. Tests
   locate it next to their own executable (`<target>/<profile>/examples/studio-fake-service`) through one helper. The

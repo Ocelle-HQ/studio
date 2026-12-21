@@ -69,11 +69,13 @@ semver.
 
 - **Scratch directory**: created by `create_fresh(path: &Path) -> std::io::Result<()>` with mode 0700 through
   `DirBuilder::create` (never `create_dir_all`, fails on an existing path), random name (at least 64 random bits, no
-  process id), removed at the end. `create_fresh` and `check_claim_dir` live in `examples/support/claims.rs`.
+  process id), removed at the end. `create_fresh` and `check_claim_dir` live in `examples/support/claims.rs`, beside the claim code (`claim_listener`,
+  `claim_path`, `release_port`, `unique_port`, `ClaimingPorts`).
 - **Port-claim directory**: `<tmp>/studio-core-test-ports-<euid>`, one per user; checked by
   `check_claim_dir(path: &Path, euid: u32)`: accepted only as a real directory (not a symbolic link) whose owner is
-  `euid` with no group/other write bit, otherwise refused (a panic) with the path named. Created with mode 0700 when
-  missing.
+  `euid` with no group/other write bit, otherwise refused (a panic) with the path named. When the path is missing,
+  `check_claim_dir` itself creates it with `DirBuilder::new().mode(0o700).create()` and then checks it (an
+  `AlreadyExists` race falls through to the check); no other public function creates it.
 - **Fake-service locator**: `<target>/<profile>/examples/studio-fake-service` next to the test executable; refused
   when missing or older than any file under the crate's `src/` or `examples/` (R10). `Cargo.toml` and `Cargo.lock`
   are not compared (known limit, R10).

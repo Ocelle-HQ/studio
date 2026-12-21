@@ -338,19 +338,25 @@ under load; the packaging evidence of quickstart.md shows no `studio-fake-servic
 ### Scaffold
 
 - [ ] T043 [US6] Scaffold commit (no test file, no behaviour; examples side only): add
-  `crates/studio-core/examples/support/claims.rs` holding only the two new signatures,
-  `pub fn check_claim_dir(path: &Path, euid: u32)` (panics with the path named on refusal) and
+  `crates/studio-core/examples/support/claims.rs` holding (a) a verbatim **copy** (not a move) of the existing claim
+  code of `crates/studio-core/tests/common/claims.rs` (`claim_path`, `release_port`, `claim_listener`, `unique_port`,
+  `ClaimingPorts` and their private helpers, unchanged) and (b) the two new signatures,
+  `pub fn check_claim_dir(path: &Path, euid: u32)` (creates `path` with `DirBuilder::new().mode(0o700).create()`
+  when it is missing, then checks it; panics with the path named on refusal) and
   `pub fn create_fresh(path: &Path) -> std::io::Result<()>` (fails on an existing path), each with an
   `unimplemented!("Studio #31: ...")` body (data-model.md § Test-support entities "Scratch directory", "Port-claim
-  directory"). Nothing references the file yet and `examples/support/` has no `main.rs`, so cargo builds no new
-  target and no behaviour changes; the fake service, `crates/studio-core/Cargo.toml` and
-  `crates/studio-core/tests/common/claims.rs` are untouched. Run `scaffold.sh 4` (FR-012, FR-014; research.md R10;
-  analysis C2)
+  directory"). The file is thus a superset of every public item the phase's final test files
+  (`crates/studio-core/tests/common/mod.rs` and the integration tests) use from it, by name and signature (analysis
+  I4). Nothing references the file yet and `examples/support/` has no `main.rs`, so cargo builds no new target and no
+  behaviour changes; the fake service, `crates/studio-core/Cargo.toml` and `crates/studio-core/tests/common/claims.rs`
+  are untouched (that file still serves the fake service and the tests until T047). Run `scaffold.sh 4` (FR-012,
+  FR-014; research.md R10; analysis C2, I4, U4)
 
 ### Red tests (commit alone, then `red.sh 4 phase`)
 
 The red tests reach `check_claim_dir` and `create_fresh` through `#[path = "../examples/support/claims.rs"]` (the
-scaffold T043), so they compile on the scaffold and fail on their assertions. The scratch-name helper and the
+scaffold T043, which also holds the copied claim code the other test files use), so they compile on the scaffold and
+fail on their assertions or on the stubs' panics. The scratch-name helper and the
 locator's staleness check live in `crates/studio-core/tests/common/mod.rs`, a test file, so their new signatures
 enter the red commit as `unimplemented!` stubs (see Notes for what the scaffold check cannot see there).
 
@@ -359,8 +365,8 @@ enter the red commit as `unimplemented!` stubs (see Notes for what the scaffold 
   "Scratch directory", "Port-claim directory"):
   - `check_claim_dir(path, euid)` refuses a symbolic link, a regular file, a group-writable and an other-writable
     directory, and a directory with a foreign owner (simulated by passing a different `euid`), each with a message
-    naming the path; a missing claim directory is created with mode 0700 and a conforming one is reused (US6
-    scenario 6);
+    naming the path; called on a missing path, `check_claim_dir` itself creates the directory with mode 0700, and a
+    conforming existing one is reused unchanged (US6 scenario 6; analysis U4: no other public function creates it);
   - `create_fresh(path)` refuses an existing directory and creates a new one with mode 0700 (US6 scenario 1);
   - **unpredictable names** (analysis U1; US6 scenario 1, FR-012): two scratch directories created back to back by
     the scratch helper of `crates/studio-core/tests/common/mod.rs` with the same label get different names; neither
@@ -386,14 +392,17 @@ enter the red commit as `unimplemented!` stubs (see Notes for what the scaffold 
   crates/studio-core/examples/studio-fake-service/main.rs` and replace the `[[bin]]` entry of
   `crates/studio-core/Cargo.toml` with an `[[example]]` named `studio-fake-service`; no `required-features`, no
   `default-members` change (FR-013, SC-005; research.md R10)
-- [ ] T047 [US6] Move the claim code into the scaffold file: merge the content of
-  `crates/studio-core/tests/common/claims.rs` into `crates/studio-core/examples/support/claims.rs` (beside the
-  scaffold signatures, now implemented) and delete `crates/studio-core/tests/common/claims.rs`; the example uses it as
-  a module, `crates/studio-core/tests/common/mod.rs` and the integration tests include it with a `#[path]` to
+- [ ] T047 [US6] Switch to the claim code in the scaffold file: implement `check_claim_dir` and `create_fresh` in
+  `crates/studio-core/examples/support/claims.rs` (the claim code copied there by T043 is already present; only
+  bodies and private items change, no public item used by the tests is added, renamed or re-signed) and delete
+  `crates/studio-core/tests/common/claims.rs`; the example uses `examples/support/claims.rs` as a module, and
+  `crates/studio-core/tests/common/mod.rs` and the integration tests include it with a `#[path]` to
   `examples/support/claims.rs` (tests depend on support, never the reverse); the claim directory becomes
-  `<tmp>/studio-core-test-ports-<euid>`, created with mode 0700 and checked by `check_claim_dir(path, geteuid())`, and
-  `create_fresh(path)` uses `DirBuilder::new().mode(0o700).create()` (data-model.md § Test-support entities
-  "Port-claim directory", "Scratch directory") (FR-012, FR-014)
+  `<tmp>/studio-core-test-ports-<euid>`: the private `claim_dir()` calls `check_claim_dir(path, geteuid())`, which
+  creates the directory with `DirBuilder::new().mode(0o700).create()` when it is missing (an `AlreadyExists` race
+  with another process falls through to the check) and then checks it, and `create_fresh(path)` uses
+  `DirBuilder::new().mode(0o700).create()` (data-model.md § Test-support entities "Port-claim directory", "Scratch
+  directory") (FR-012, FR-014; analysis I4, U4)
 - [ ] T048 [US6] In `crates/studio-core/tests/common/mod.rs` name scratch directories with
   `std::collections::hash_map::RandomState` (no pid in the name) and create them through `create_fresh` (fails on an
   existing path); point the locator at `<target>/<profile>/examples/studio-fake-service` next to the test executable
@@ -560,10 +569,16 @@ recorded with `red.sh N phase`, which needs every red-test task of the phase.
   with `main` merged into this branch before phase 1 (T001), and every phase has a scaffold commit (T002, T014, T028,
   T043). With that in place each phase's `tdd-check.sh N` is expected to report `pass`; a `fail` is a finding for the
   review, not something the implementer works around.
-- **Phase 4 and the scaffold check (analysis C2).** The phase 4 scaffold (T043) holds only the examples-side
-  signatures `check_claim_dir` and `create_fresh`, so the scaffold check gives an assertion red for `test_dirs` and for
-  the manifest and log cases of `packaging`. The scratch-name helper and the locator's staleness check live in
-  `crates/studio-core/tests/common/mod.rs`, a test file: the scaffold check overlays their final versions, so it
-  cannot show that the final staleness and naming cases still fail against pre-change code. T053 therefore records
-  the diff from the red commit to HEAD of `tests/test_dirs.rs`, `tests/packaging.rs` and `tests/common/`, and the
-  phase 4 review checks it for weakened assertions.
+- **Phase 4 and the scaffold check (analysis C2, I4).** The "final tests on scaffold" check overlays HEAD's
+  versions of the changed files under `crates/*/tests/**` on the scaffold, but not `examples/`, so it compiles them
+  against the scaffold's `examples/support/claims.rs`. The phase 4 scaffold (T043) therefore holds a copy of the
+  existing claim code (everything `tests/common/mod.rs` and the integration tests use: `claim_listener`,
+  `claim_path`, `release_port`, `unique_port`, `ClaimingPorts`) beside the `check_claim_dir` and `create_fresh`
+  stubs, and T047 adds no public item there that the tests use. With that, the overlay compiles and the scaffold
+  check gives an assertion or panic red (exit 1): `test_dirs` fails on the stubs, the manifest case of `packaging`
+  fails on the `[[bin]]` entry, and tests that launch the fake fail because the locator finds no example-built fake.
+  The scratch-name helper and the locator's staleness check live in `crates/studio-core/tests/common/mod.rs`, a test
+  file: the scaffold check overlays their final versions, so it cannot show that the final staleness and naming
+  cases still fail against pre-change code. T053 therefore records the diff from the red commit to HEAD of
+  `tests/test_dirs.rs`, `tests/packaging.rs` and `tests/common/`, and the phase 4 review checks it for weakened
+  assertions.

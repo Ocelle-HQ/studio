@@ -169,8 +169,8 @@ Mission 014 changes `tdd-check.sh` so that a build failure of the final tests on
 the "final tests on scaffold" check gives an assertion red. `main` is merged into this branch before phase 1, as for
 missions 008–010 (tasks.md T001). Every phase therefore has exactly one scaffold commit with no behaviour and no test
 file, recorded with `scaffold.sh N`: phase 1 `classify`/`RouteMatch`/`SupervisorPanicked`, phase 2 the new accessors,
-variant and `loopback` signature, phase 3 `SupervisorHooks`, phase 4 the `check_claim_dir` and `create_fresh`
-signatures in `examples/support/claims.rs` (analysis C2).
+variant and `loopback` signature, phase 3 `SupervisorHooks`, phase 4 `examples/support/claims.rs` with a copy of
+the existing claim code and the `check_claim_dir` and `create_fresh` signatures (analysis C2, I4).
 
 1. **Phase 1 — host-facing API (P1; FR-001, FR-005; FR-018)**: `classify` with the shared pass-through test
    (SPEC-3-01) and the hidden `routes::all_operations`; the panic watcher with `LastStatus` (initial generation 1) and
@@ -201,11 +201,15 @@ signatures in `examples/support/claims.rs` (analysis C2).
 4. **Phase 4 — tests and packaging (P3; FR-012 to FR-016)**: scratch directories (`create_fresh`) and the per-user
    claim directory (`check_claim_dir`), fake service as an example, support module layout, no per-launch logs,
    readiness-race integration tests (using the fake's existing `ready`, `never-ready` and `exit-at-start` modes);
-   crate README "Testing" section. A scaffold commit first adds `examples/support/claims.rs` with only the
-   `check_claim_dir` and `create_fresh` signatures (no test file, no behaviour; nothing references it yet).
+   crate README "Testing" section. A scaffold commit first adds `examples/support/claims.rs` with a copy (not a move) of the
+   claim code of `tests/common/claims.rs` and the `check_claim_dir` and `create_fresh` signatures (no test file, no
+   behaviour; no file of the scaffold commit references it). The scaffold check overlays HEAD's test files, which do
+   include it, so it must hold every public item they use (analysis I4); `check_claim_dir` creates a missing
+   directory with mode 0700 and then checks it (analysis U4).
    Paths: `crates/studio-core/Cargo.toml`, `crates/studio-core/src/bin/studio-fake-service.rs` →
    `crates/studio-core/examples/studio-fake-service/main.rs` (rename), `crates/studio-core/examples/support/claims.rs`
-   (new in the scaffold; the code of `crates/studio-core/tests/common/claims.rs` moves in and that file is deleted),
+   (new in the scaffold with a copy of the code of `crates/studio-core/tests/common/claims.rs`; the green step deletes
+   that file and points the fake service and the tests at the new one),
    `crates/studio-core/tests/common/mod.rs`,
    `crates/studio-core/README.md`, `crates/studio-core/tests/{test_dirs.rs,packaging.rs,readiness_race.rs}` (new),
    `specs/006-studio-core-follow-ups/research.md` (R11 values).
@@ -230,7 +234,10 @@ locator helper introduced in phase 1 (so phase 4 only changes where the helper l
   the final tests do not build on the phase base (exit 2). Implementation does not start until mission 014 is on
   `main` and merged in (§ Phases, Precondition). In phase 4 the scaffold check cannot see the test-side helpers
   (`tests/common/mod.rs`: locator staleness check, scratch names), so the phase 4 evidence records the red-to-HEAD
-  diff of the phase's test files for review (analysis C2).
+  diff of the phase's test files for review (analysis C2). The overlay compiles HEAD's test files against the
+  scaffold's `examples/support/claims.rs` (`examples/` is outside `test_pathspec`); if that file lacked an item the
+  tests use, the check would give a build failure (exit 2) and `tdd-check.sh 4` would report `fail`. The scaffold
+  therefore copies the existing claim code there and the green step adds no public item the tests use (analysis I4).
 - **Hidden seams** (`SupervisorConfig::hooks: SupervisorHooks`: ownership probe, spawn fault injector):
   `#[doc(hidden)]`; `SupervisorHooks::default()` is the production behaviour (procfs scan on Linux, "cannot tell"
   elsewhere; no injected fault, so every spawn goes through the spawner thread). Covered behaviourally: the existing
