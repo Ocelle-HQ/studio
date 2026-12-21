@@ -413,3 +413,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 003 phase 1 accepted by operator (decision a) via accept.sh, ac37134 on adc41cc; R1-01..04 deferred to 011/014; lane starts phase 2.
 - 2026-12-21: 012 phase 1 implemented (af32f28, 58/58 new tests); tdd-check fail only on env (#63 yaml, cargo supervisor flake). Lane told: try deps install + supported suite knob, else review then operator accept at phase gate.
 - 2026-12-21: 003 T019 blocked phase 2 (units.sh open task). Orchestrator chose (a), consistent with operator decision: split T019, move the two 011-dependent checks verbatim to tasks.md Landing condition (no check dropped).
+- 2026-12-21: 014 amendment 3 (operator): Node compile-red rule also for vitest 'logic' with same three conditions. Orchestrator will record scope-amendment-1/2/3 gate rows with the plan gate (constitution VIII).
