@@ -16,6 +16,9 @@ contract or decide any open decision. Those choices stay with the operator.
 - `CL` is `core:CHANGELOG.md`. The release a line belongs to is given with it: rc9 (2026-12-16) is lines 25 to 549,
   rc8 (2026-11-09) is 550 to 959, rc7 (2026-10-15) is 960 to 1070, rc6 (2026-10-08) is 1071 to 1220, and 3.2.6 is 1848
   to 2978. The rc10 section (Unreleased) is empty.
+- **Issue numbers.** `spec-kitty#N` is an issue or pull request in `open-kitty/spec-kitty`, and `spec-kitty-events#N`
+  one in `open-kitty/spec-kitty-events`. A bare `#N` is always a studio issue. Bare numbers inside a quoted table row
+  are the numbers of that row's own tracker, as the text around them says.
 - **Issue states.** The GitHub API for `open-kitty` could not be reached, so no current open or closed state is
   claimed. The one dated source is upstream's own index of 1,307 issues that were open on 2026-11-28
   (`core:docs/reports/architecture-recovery-assessment/2026-11-28/16-tracker-triage.md:10`, rows in `16-tracker-triage.csv`).
@@ -23,31 +26,37 @@ contract or decide any open decision. Those choices stay with the operator.
   closed by then but does not prove it.
 - **Renamed references.** `spec-kitty/spec-kitty#N` is now `open-kitty/spec-kitty#N`. The organisation moved on 2026-12-15
   (`core:pins/README.md:22`), and issue numbers carried over: upstream cites `open-kitty/spec-kitty#8366` after the move
-  (`ev:docs/changelog/unreleased-service/361-readme-core-resolution.md`). Service work on #957 and #5528 was split into
-  `open-kitty/spec-kitty-events` (`ev:docs/guides/service-cutover-runbook.md:434-448`):
+  (`ev:docs/changelog/unreleased-service/361-readme-core-resolution.md`). Service work on spec-kitty#957 and
+  spec-kitty#5528 was split into `open-kitty/spec-kitty-events` (`ev:docs/guides/service-cutover-runbook.md:434-449`):
 
-  - core 5528 maps to events #157, core 957 to events #158, and core 6409 (the remaining detail routes) to events #169.
-  - These mappings follow the row order of that table. Two other rows confirm the order: 6195 maps to #155 and 6676 to #156.
+  - core 5528 maps to spec-kitty-events#157, core 957 to spec-kitty-events#158, and core 6409 (the remaining detail
+    routes) to spec-kitty-events#169.
+  - These mappings follow the position of each number in one table row, `6195, 6676, 5528, 957, 6609 (split)` to
+    `#155, #156, #157, #158, #159` (runbook line 449). Two independent sources confirm the order of that row: core 6195
+    (its Java half) moved to spec-kitty-events#155
+    (`ev:kitty-specs/write-service-cutover-readiness-01M70THX/research/brownfield-scout.md:124`), and
+    spec-kitty-events#156 is the native build of the write service, the `command-cli` asset
+    (`ev:kitty-specs/events-domain-services-home-01M64MSB/contracts/service-release-assets.md:15`).
   - The core issues keep the consumer side and the Python reference.
 
 ## 1. "What changed since the original plan"
 
 | #25 claim | Status | Evidence | Effect on #25 |
 |---|---|---|---|
-| `dispatch --dry-run --json` has no side effects and recommends a profile, not a mission type | done upstream | `core:src/specify_cli/invocation/executor.py:720-741`: `dry_run` "write[s] NOTHING", never calls `write_started` and suppresses the glossary write. The payload fields are listed at `executor.py:257-275`: `profile_id`, `router_confidence`, `alternatives` and `recommendation`. `recommendation` is an advisory *model-routing* recommendation (`executor.py:115-116`); none of the fields is a mission type. The change shipped in 3.2.6 (`CL:1898`, #3840). | Still holds. Keep it. |
-| Routing can misfire (#4676) | still missing (likely) | `core:src/specify_cli/invocation/router.py:194-197` still splits the request on `[\s\W]+`, so the words of a path or compound word ("docs/design", "design-lead") become separate tokens. The 11-28 index marks #4676 "stale or unclear, PR #7707 changed the router, repro-needed" (csv row 350). No changelog entry. | Still needed: show the alternatives and the confidence. |
+| `dispatch --dry-run --json` has no side effects and recommends a profile, not a mission type | done upstream | `core:src/specify_cli/invocation/executor.py:720-741`: `dry_run` "write[s] NOTHING", never calls `write_started` and suppresses the glossary write. The payload fields are listed at `executor.py:257-275`: `profile_id`, `router_confidence`, `alternatives` and `recommendation`. `recommendation` is an advisory *model-routing* recommendation (`executor.py:115-116`); none of the fields is a mission type. The change shipped in 3.2.6 (`CL:1898`, spec-kitty#3840). | Still holds. Keep it. |
+| Routing can misfire (spec-kitty#4676) | still missing (likely) | `core:src/specify_cli/invocation/router.py:194-197` still splits the request on `[\s\W]+`, so the words of a path or compound word ("docs/design", "design-lead") become separate tokens. The 11-28 index marks spec-kitty#4676 "stale or unclear, PR spec-kitty#7707 changed the router, repro-needed" (csv row 350). No changelog entry. | Still needed: show the alternatives and the confidence. |
 | `intake` has no `--json` | still missing | `core:src/specify_cli/cli/commands/intake.py:240-252` has only `path` (or `-` for stdin), `--force`, `--show`, `--auto` and `--clear`. | Still holds. |
-| `interview-record` (contract 1.12.0) gives a structured clarifying-questions flow | done upstream | `CL:1086` (rc6, #5846); `core:src/specify_cli/orchestrator_api/design_context.py:31-53` (`--mission`, `--stage`, `--answers` JSON, `--actor`, `--policy` required); registered at `orchestrator_api/commands.py:646`. | Keep it. The contract is now far past 1.12.0 (see §6). |
-| The fleet view reads `/api/v1/missions` (paged) plus SSE `/api/v1/events` | done upstream (served) | The `rc.5` service serves `/project`, `/missions`, `/events`, the two artifact reads and `/openapi.yaml` (`ev:service/README.md:5`). Core added the service first in rc7 (`CL:1067`, #5529). | Still holds. Studio must run the service itself (see §7). |
+| `interview-record` (contract 1.12.0) gives a structured clarifying-questions flow | done upstream | `CL:1086` (rc6, spec-kitty#5846); `core:src/specify_cli/orchestrator_api/design_context.py:31-53` (`--mission`, `--stage`, `--answers` JSON, `--actor`, `--policy` required); registered at `orchestrator_api/commands.py:646`. | Keep it. The contract is now far past 1.12.0 (see §6). |
+| The fleet view reads `/api/v1/missions` (paged) plus SSE `/api/v1/events` | done upstream (served) | The `rc.5` service serves `/project`, `/missions`, `/events`, the two artifact reads and `/openapi.yaml` (`ev:service/README.md:5`). Core added the service first in rc7 (`CL:1067`, spec-kitty#5529). | Still holds. Studio must run the service itself (see §7). |
 | `for_review` and `blocked` arrive as lane transitions | done upstream | `pin:mission-status/schemas/StatusLane.yaml` enum includes `for_review` and `blocked`; `StatusTransitionEvent.yaml:18-19` (`fromStatusLane`, `toStatusLane`). | Keep it. |
 | Decision events are dropped from SSE | still missing | `pin:mission-status/paths/events.yaml:27-32` drops "decision-point rows". `ev` has no contract change since `rc.5` (`git diff rc.5..ev -- contracts` is empty). | Still holds. See §4 for the sources that do exist. |
-| Retrospectives and mission-review reports should be readable through the artifact endpoints (#957), not tested | partial | Artifact list and content are served (`CL:607`, rc8, #957/#5533; `ev:service/README.md:5`). Both files sit in the Mission directory: `core:src/specify_cli/retrospective/writer.py:129-133` (`kitty-specs/<slug>/retrospective.yaml`) and `core:src/specify_cli/cli/commands/review/_report.py:30`. Both names pass the name rule (`ev:service/src/main/java/org/speckitty/missionstatus/domain/readmodel/artifact/ArtifactNameRule.java:15`), and their kind is `other` (`pin:mission-status/schemas/ArtifactKind.yaml:4-10`). A legacy, gitignored `.kittify/missions/<id>/retrospective.yaml` is not served (`writer.py:160-181`). | Re-scope: the route exists, but studio has still not tested it against the service. |
+| Retrospectives and mission-review reports should be readable through the artifact endpoints (spec-kitty#957), not tested | partial | Artifact list and content are served (`CL:607`, rc8, spec-kitty#957 and spec-kitty#5533; `ev:service/README.md:5`). Both files sit in the Mission directory: `core:src/specify_cli/retrospective/writer.py:129-133` (`kitty-specs/<slug>/retrospective.yaml`) and `core:src/specify_cli/cli/commands/review/_report.py:30`. Both names pass the name rule (`ev:service/src/main/java/org/speckitty/missionstatus/domain/readmodel/artifact/ArtifactNameRule.java:15`), and their kind is `other` (`pin:mission-status/schemas/ArtifactKind.yaml:4-10`). A legacy, gitignored `.kittify/missions/<id>/retrospective.yaml` is not served (`writer.py:160-181`). | Re-scope: the route exists, but studio has still not tested it against the service. |
 | Cross-mission summary only as `retrospect summary --json` (CLI) | done upstream, CLI only | `core:src/specify_cli/retrospective/cli.py:186-215` (`--project`, `--json`, `--json-out`, `--limit`, `--since`); envelope `schema_version` "1" (`cli.py:55-62`). No read-API route. | Still holds. |
 | Compatibility panel: mission-status digest | done (studio side) | kitty-core compares a digest of `/api/v1/openapi.yaml` with the pin (#18, "kitty-core" mission marked done). The contract is still `1.0.0-SNAPSHOT` (`pin:mission-status/openapi.yaml:4`). | Keep it. |
 | Compatibility panel: governance digest (Phase 2) | moved elsewhere | Governance stays out of the Read API and is served by CLI verbs (`core:kitty-specs/mission-status-artifact-reads-01M57KY3/route-inventory.md:12, 52-95`). Governance now comes from a separate Charter service (`core:docs/guides/how-to/governance/connect-to-a-charter-service.md:15-40`). A connected Mission records its governance fingerprint in `kitty-specs/<mission>/mission-type/provenance.yaml` (same guide, :104-106). | Re-scope: the source is the Charter service or that file, through #23. |
 | Compatibility panel: orchestrator-api `contract-version` | done upstream | `core:src/specify_cli/orchestrator_api/commands.py:426`. The version is 1.40.0 in rc9 (`CL:42`) and 2.0.0 on the default branch, not yet released (`core:src/specify_cli/orchestrator_api/envelope.py:321-325`; `specify` drops `origin_binding`). | Keep it. Update the range (§6). |
 | Compatibility panel: `charter context` schema version | done upstream | `core:src/charter/activation/context_contract.py:40` (`CONTEXT_SCHEMA_VERSION = "1.4.0"`). | Keep it. |
-| SaaS and Team Kitty feature-gate checks are moot | done upstream | `CL:133` (rc9): `SPEC_KITTY_ENABLE_SAAS_SYNC` is gone; `CL:113, 127` (#6164). | Drop. |
+| SaaS and Team Kitty feature-gate checks are moot | done upstream | `CL:133` (rc9): `SPEC_KITTY_ENABLE_SAAS_SYNC` is gone; `CL:113, 127` (spec-kitty#6164). | Drop. |
 
 ## 2. Outcome 4a, fleet depth
 
@@ -64,7 +73,7 @@ contract or decide any open decision. Those choices stay with the operator.
 |---|---|---|---|
 | Intent composer: intent, dry-run suggestion, brief, `intake`, `specify` and `interview-record` | upstream done (CLI), with new constraints | `orchestrator-api specify` requires `--mission-type` and `--policy` (`core:src/specify_cli/orchestrator_api/design_phase.py:171-179`). `design-context` accepts `--mission-type` before the Mission exists (`design_context.py:16-20`). `spec-kitty mission-type list --json` lists the activated types (`core:src/specify_cli/cli/commands/mission_type.py:1810-1818`). `intake -` reads stdin (`intake.py:241-243`). | Still needed. The composer **must** supply a mission type, which reshapes open decision 1. |
 | Retrospective and mission-review report viewers | partial | Both files can be read through the artifact content route (§1). The route was served first in rc8. | Re-scope: read the files through the artifact routes, and test them on the real service. |
-| Acceptance-history viewer | still missing (API); data exists in a file | The API carries only the scalar `acceptedAt` (`pin:mission-status/schemas/MissionHead.yaml:158-166`). The history is `meta.json` `acceptance_history` (`core:src/specify_cli/mission_metadata.py:114, 1132`). `meta.json` is not one of the two excluded status records (`ev:service/src/main/java/org/speckitty/missionstatus/domain/readmodel/artifact/StatusRecordNames.java:11`), so it should be served as an `other` artifact. That is inferred from the code; studio has not tested it. #5782 still applies (§5). | Re-scope: read `meta.json` through the artifact routes, and keep #5782 as a dependency. |
+| Acceptance-history viewer | still missing (API); data exists in a file | The API carries only the scalar `acceptedAt` (`pin:mission-status/schemas/MissionHead.yaml:158-166`). The history is `meta.json` `acceptance_history` (`core:src/specify_cli/mission_metadata.py:114, 1132`). `meta.json` is not one of the two excluded status records (`ev:service/src/main/java/org/speckitty/missionstatus/domain/readmodel/artifact/StatusRecordNames.java:11`), so it should be served as an `other` artifact. That is inferred from the code; studio has not tested it. spec-kitty#5782 still applies (§5). | Re-scope: read `meta.json` through the artifact routes, and keep spec-kitty#5782 as a dependency. |
 | Cross-mission retrospect summary | CLI only | §1. | Still needed, desktop only. |
 | New Lit screens (composer, fleet board, retrospective and report viewers, compatibility panel) | studio work | None of these screens exist upstream or in studio's `packages/mission-ui`. | Still needed. |
 
@@ -76,13 +85,13 @@ because the API could not be reached.
 | Ref (now `open-kitty/…`) | 11-28 | What the code and changelog settle | Status | Effect on #25 |
 |---|---|---|---|---|
 | spec-kitty#5529 (overview, events) | not in index | Served by the `rc.5` service (`ev:service/README.md:5`); the work started in core rc7 (`CL:1067`). | done upstream, moved to spec-kitty-events | Drop it as a blocker. Studio still has to wire it up (#22 package 1). |
-| spec-kitty#957 (detail and artifact reads) | open | Artifacts served (`CL:607`). Mission and WP detail answer 404 by design (`OutOfScopeRoutesTest.java:19-23`). The Java half is events #158 and the remaining routes are events #169. rc9 defers the Read API (`CL:372`, #8039). | partial, moved to spec-kitty-events | Keep, re-pointed: #25 needs only the artifact half, which is done. Detail matters only to #22 package 2. |
-| spec-kitty#5528 (Read API epic; the decision signal) | open | `paths/events.yaml:27-32` still drops decision-point rows, at `rc.5` and on `ev` (no contract diff). Contract work moved to events #157. rc9 defers it as "successor architecture" (`CL:372`). | still missing | Still needed. The ask now belongs on spec-kitty-events (#157), not core. |
+| spec-kitty#957 (detail and artifact reads) | open | Artifacts served (`CL:607`). Mission and WP detail answer 404 by design (`OutOfScopeRoutesTest.java:19-23`). The Java half is spec-kitty-events#158 and the remaining routes are spec-kitty-events#169. rc9 defers the Read API (`CL:372`, spec-kitty#8039). | partial, moved to spec-kitty-events | Keep, re-pointed: #25 needs only the artifact half, which is done. Detail matters only to #22 package 2. |
+| spec-kitty#5528 (Read API epic; the decision signal) | open | `paths/events.yaml:27-32` still drops decision-point rows, at `rc.5` and on `ev` (no contract diff). Contract work moved to spec-kitty-events#157. rc9 defers it as "successor architecture" (`CL:372`). | still missing | Still needed. The ask now belongs on spec-kitty-events (spec-kitty-events#157), not core. |
 | spec-kitty#4676 (dispatch misroute) | open ("stale or unclear") | `router.py:194-197` (§1). | still missing (likely) | Still needed, as a UI caveat only. |
 | spec-kitty#5122 (intake epic) | open | No changelog entry. `intake` has no `--json` (§1). | still missing | Still needed (watch only). |
 | spec-kitty#706 (`intake --clear`) | open | `--clear` shipped (`CL:918`, rc8; `intake.py:248-252`). The entry says the specify prompt still uses `rm -f` until the built-in pack switches over. The pack is fetched and is not in the `core` tree, so this report could not check it. | partial | Drop it as a blocker; `--clear` is all the composer needs. |
 | spec-kitty#2521 (intake inputs, background) | open | No changelog entry. | still missing | Background only. Drop it from the dependency list. |
-| spec-kitty#5782 (acceptance record lost through the API) | open | `orchestrator-api accept-mission` still writes `meta.json` and commits nothing (`core:src/specify_cli/orchestrator_api/consolidation.py:1184-1300` has no git call; `core:src/specify_cli/acceptance/__init__.py:1792` calls it "a pure `meta.json` filesystem write"). Related changes: `consolidate` refuses without a recorded acceptance (`CL:344`, #8241), and the `meta.json` merge driver unions `acceptance_history` (`core:src/specify_cli/consolidation/drivers.py:19-20, 328`). Recording acceptance after a closed consolidation is deferred (`CL:375`, #8219). | still missing | Still needed for the acceptance-history viewer. |
+| spec-kitty#5782 (acceptance record lost through the API) | open | `orchestrator-api accept-mission` still writes `meta.json` and commits nothing (`core:src/specify_cli/orchestrator_api/consolidation.py:1184-1300` has no git call; `core:src/specify_cli/acceptance/__init__.py:1792` calls it "a pure `meta.json` filesystem write"). Related changes: `consolidate` refuses without a recorded acceptance (`CL:344`, spec-kitty#8241), and the `meta.json` merge driver unions `acceptance_history` (`core:src/specify_cli/consolidation/drivers.py:19-20, 328`). Recording acceptance after a closed consolidation is deferred (`CL:375`, spec-kitty#8219). | still missing | Still needed for the acceptance-history viewer. |
 | spec-kitty#3840 (dry-run, background) | not in index | Shipped in 3.2.6 (`CL:1898`). | done upstream | Drop it from the dependency list. |
 
 **Studio's own dependencies**
@@ -102,7 +111,7 @@ These are options only. No decision is made here.
 | Decision | What changed upstream | Options as they stand now |
 |---|---|---|
 | Mission-type recommendation | Upstream still offers no mission-type recommendation. `specify` now **requires** `--mission-type` (`design_phase.py:173`), and the activated types can be listed (`mission_type.py:1810`). The `research` and `documentation` types are labelled experimental (`CL:39`). | (a) Ask the user, offering a list from `mission-type list --json`. (b) Derive a default locally from the profile and let the user confirm it. (c) Ask upstream. "Drop it" is no longer possible, because a type must be supplied. |
-| Decision notifications | No SSE event and no read route. A CLI read exists: `spec-kitty agent decision list --mission <h> [--status open]`, which emits JSON with contract `decision_list_v1` (`core:src/specify_cli/cli/commands/decision.py:919-982`; registered at `cli/commands/agent/__init__.py:31`). orchestrator-api has write verbs only: `open-decision`, `resolve-decision`, `defer-decision`, `cancel-decision` and `answer-decision` (`orchestrator_api/commands.py:636-640`). The decision index is `kitty-specs/<slug>/decisions/index.json` (`core:src/specify_cli/decisions/store.py:75-83`). By the name rule that file should also be readable through the artifact routes. That is inferred, not tested. | (a) Poll the CLI from the desktop. (b) Poll `decisions/index.json` through the artifact routes, which would work for both hosts. (c) Wait for upstream (events #157). |
+| Decision notifications | No SSE event and no read route. A CLI read exists: `spec-kitty agent decision list --mission <h> [--status open]`, which emits JSON with contract `decision_list_v1` (`core:src/specify_cli/cli/commands/decision.py:919-982`; registered at `cli/commands/agent/__init__.py:31`). orchestrator-api has write verbs only: `open-decision`, `resolve-decision`, `defer-decision`, `cancel-decision` and `answer-decision` (`orchestrator_api/commands.py:636-640`). The decision index is `kitty-specs/<slug>/decisions/index.json` (`core:src/specify_cli/decisions/store.py:75-83`). By the name rule that file should also be readable through the artifact routes. That is inferred, not tested. | (a) Poll the CLI from the desktop. (b) Poll `decisions/index.json` through the artifact routes, which would work for both hosts. (c) Wait for upstream (spec-kitty-events#157). |
 | Agent-session monitor: here, or in Phase 3's launcher | The service serves no session or Ops data: `/ops/invocations` is in the contract but answers 404 (`OutOfScopeRoutesTest.java:23`). Upstream still has no launcher. | Unchanged. The data still comes only from Phase 3's own launcher. |
 | Retrospective reads | The artifact content route is now served (rc8). `retrospect summary --json` is still CLI only. | (a) The artifact route per Mission, with no cross-mission summary in the dashboard. (b) Add `retrospect summary --json` on the desktop. Both now work. |
 
@@ -187,7 +196,7 @@ Type what you want and watch it become a Mission. Then supervise many Missions a
 - open-kitty/spec-kitty#5782: `accept-mission` does not commit the acceptance record. Needed for a complete acceptance history.
 - open-kitty/spec-kitty#4676: dispatch misroute. A UI caveat, not a blocker.
 - open-kitty/spec-kitty#5122: intake `--json`. Watch only.
-- Done, so no longer a dependency: #5529 (overview and events), the artifact half of #957, #706 (`intake --clear`) and #3840 (dry-run).
+- Done, so no longer a dependency: open-kitty/spec-kitty#5529 (overview and events), the artifact half of open-kitty/spec-kitty#957, open-kitty/spec-kitty#706 (`intake --clear`) and open-kitty/spec-kitty#3840 (dry-run).
 
 ## Studio dependencies
 
@@ -199,7 +208,7 @@ Type what you want and watch it become a Mission. Then supervise many Missions a
 ## Open decisions
 
 - [ ] Mission type: the user picks it from `mission-type list`, it is derived from the profile and confirmed, or we ask upstream for a recommendation. It can no longer be dropped, because `specify` requires it.
-- [ ] Decision notifications: poll the CLI (desktop only), poll `decisions/index.json` through the artifact routes (both apps, untested), or wait for spec-kitty-events#157.
+- [ ] Decision notifications: poll the CLI (desktop only), poll `decisions/index.json` through the artifact routes (both apps, untested), or wait for open-kitty/spec-kitty-events#157.
 - [ ] Does the agent-session monitor live here or in Phase 3's launcher? Upstream serves no session or Ops data.
 - [ ] Retrospective reads: the artifact routes only, or also `retrospect summary --json` on the desktop?
 
@@ -207,5 +216,5 @@ Type what you want and watch it become a Mission. Then supervise many Missions a
 
 - **4a**, when #22 package 1 works against the real service: (1) fleet board and lane notifications; (2) compatibility panel.
 - **4b**, when 3a lands: (3) intent composer; (4) retrospective, report and acceptance-history viewers with the retrospect summary.
-- **Decision notifications** split out as (5) when the operator picks a poll option, or when spec-kitty-events#157 lands, whichever comes first.
+- **Decision notifications** split out as (5) when the operator picks a poll option, or when open-kitty/spec-kitty-events#157 lands, whichever comes first.
 ```
