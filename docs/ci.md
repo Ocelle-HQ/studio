@@ -197,8 +197,23 @@ one long-lived process would reuse TypeScript state between runs. The contract g
 pnpm store cache would save part of the 14 cold installs; not added yet. Before #8 the run was 6 jobs, 102 s and about
 3.9 job-minutes (run 50682034395), with only `hygiene` and `rust` active.
 
-The timeouts are budgets: the gates have 5 minutes each (`contract` 8), and the legs those above. Re-size each to about
-twice its measured p95. The hygiene leg grows with every plant.
+The timeouts are budgets: the gates have 5 minutes each (`contract` 8, `supply-chain` 3), and the legs those above.
+Re-size each to about twice its measured p95. The hygiene leg grows with every plant.
+
+**`supply-chain` (specs/003).** Run 50908245962 (PR #92 at `92ed207`, the first run with the gate; times from the
+checks API), with the empty exceptions file:
+
+| Job | Started | Done | Time | Result | Timeout |
+|---|---|---|---|---|---|
+| `Gate: supply-chain` | 21:54:23Z | 21:54:35Z | 12 s | success | 3 min |
+| `Gate: proof (supply-chain)` | 21:54:22Z | 21:54:34Z | 12 s (3 plants) | success | 8 min |
+| `Gate: hygiene` | 21:54:22Z | 21:54:43Z | 21 s | failure (findings, ran to completion) | 5 min |
+
+Both `supply-chain` jobs stay well inside their budgets, and at 12 s the gate is the first feedback of that run. The run
+had 24 jobs, as above. The run as a whole was red for reasons outside this gate (eslint errors since fixed, the
+hygiene findings on the operator id that wait for triage 011, and the jobs cancelled after them), so these are still
+pending the next green run: the `all` wall clock, the job-minutes, and the hygiene proof leg (`proof (hygiene)` failed
+in that run, so its time is not a passing leg's). Re-measure after the landing merge with `main` if the times differ.
 
 **Known flake (pre-existing, not changed here).** `kitty-core`'s
 `supervisor::tests::a_child_that_has_exited_beats_a_ready_future` is timing-sensitive. Under the load of repeated runs
