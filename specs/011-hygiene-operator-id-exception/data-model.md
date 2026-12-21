@@ -7,9 +7,9 @@ No persisted data. The entities are values inside `scripts/hygiene/rules.mjs`.
 | Field | Type | Value / rule |
 |---|---|---|
 | `rule` | string | `'private-repo-ref'` |
-| `filePatterns` | frozen RegExp[3] | `^triage/[0-9]{3,}-[a-z0-9-]+\.md$`; `^(?:specs\|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\.md$`; `^(?:specs\|ops)/[0-9]{3,}-[a-z0-9-]+/(?:reviews\|checklists)/(?:[^/]+/)*[^/]+\.md$` (case-sensitive) |
+| `filePatterns` | frozen RegExp[4] | `^triage/[0-9]{3,}-[a-z0-9-]+\.md$`; `^(?:specs\|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\.md$`; `^(?:specs\|ops)/[0-9]{3,}-[a-z0-9-]+/(?:reviews\|checklists)/(?:[^/]+/)*[^/]+\.md$`; `^docs/governance/[a-z0-9][a-z0-9-]*-approvals\.md$` (operator scope amendment 1) (all case-sensitive) |
 | `scope` | string | bare organisation-name matches only; reference forms stay findings |
-| `reason` | string | rationale (constitution VII vs VIII) and sunset (FR-011); never the id |
+| `reason` | string | rationale (constitution VII vs VIII, flow records and governance approvals files) and sunset (FR-011); never the id |
 
 `RULE_EXCEPTIONS` is a frozen array holding exactly this one entry.
 
@@ -43,7 +43,12 @@ A match is bare only when every row of the first table holds; otherwise it is a 
 | allowed record (RuleException path) | repository scan | only bare id matches, no repository name | no |
 | allowed record | repository scan | any reference-form match, or any repository-name match | yes |
 | allowed record path | `--record`, `--scan-dir`, built output | any id match or repository-name match | yes (unchanged) |
-| any other file | any | any id match or repository-name match | yes (unchanged) |
+| any other file, including every `docs/governance/` file that is not `<name>-approvals.md` one level down | any | any id match or repository-name match | yes (unchanged) |
+
+Allowed record paths (RuleException paths) are the flow records and the governance approvals files
+(`docs/governance/scorecard-approvals.md` and siblings). Not allowed, for example: `docs/governance/scorecard.md`,
+`docs/governance/x-approvals.json`, `docs/governance/sub/x-approvals.md`, `docs/governance/Scorecard-approvals.md`,
+`docs/governance/-approvals.md`.
 
 ## Plant-created directories (gate-proof harness)
 

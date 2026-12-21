@@ -3,15 +3,18 @@
 **Branch**: `claude/op-hygiene-operator-id` | **Date**: 2026-12-21 | **Spec**: [spec.md](spec.md)
 
 **Input**: Feature specification from `specs/011-hygiene-operator-id-exception/spec.md` (approved 2026-12-21),
-triage `triage/011-hygiene-operator-id-exception.md`.
+triage `triage/011-hygiene-operator-id-exception.md`; operator scope amendment 1 (2026-12-21, relayed by the
+orchestrator, after squad round 1): `docs/governance/*-approvals.md` is allowed too
+(`reviews/plan/operator-amendment-1.md`).
 
 As in the spec, **the id** is the string `PRIVATE_OWNER` in `scripts/hygiene/rules.mjs` matches as the former
 private organisation. No artifact, source, test, plant or doc of this change spells it out (FR-007, SC-004).
 
 ## Summary
 
-The `private-repo-ref` rule stops reporting a line in an allowed markdown flow record when every `PRIVATE_OWNER`
-match on that line is a bare occurrence. The decision is made by the file path (three anchored patterns), by the scan
+The `private-repo-ref` rule stops reporting a line in an allowed markdown flow record, or in a governance approvals
+file `docs/governance/*-approvals.md` (operator scope amendment 1), when every `PRIVATE_OWNER` match on that line is a
+bare occurrence. The decision is made by the file path (four anchored patterns), by the scan
 mode (only the repository scan of git-listed paths applies it; `--record`, `--scan-dir` and built output never do) and
 by the characters around each match (a closed set of bare neighbours; everything else is a reference form), never by a
 line-text allow pattern. The repository-name matchers and
@@ -37,7 +40,7 @@ up with no `package.json` change); `pnpm hygiene`; `node scripts/gate-proof.mjs 
 
 **Project Type**: repository tooling (a lint-style gate).
 
-**Performance Goals**: no measurable change in the hygiene run: three anchored path regexes per file and one extra
+**Performance Goals**: no measurable change in the hygiene run: four anchored path regexes per file and one extra
 global match per line only on lines that already match `PRIVATE_OWNER`.
 
 **Constraints**: no literal id in any non-record file (FR-007); `PRIVATE_OWNER` stays the single source of the id;
@@ -56,30 +59,38 @@ one README bullet.
 
 | Principle | Check | Result |
 |---|---|---|
-| VII Public-repository hygiene | The gate keeps rejecting the id everywhere outside markdown flow records, in every scan but the repository scan, and in every match whose neighbours are not on the closed bare list, records included (fail closed). Nothing else is relaxed. The id is never spelled out in source, tests, plants, docs or the PR description. | Pass (an exception, recorded below) |
+| VII Public-repository hygiene | The gate keeps rejecting the id everywhere outside markdown flow records and the governance approvals files `docs/governance/*-approvals.md`, in every scan but the repository scan, and in every match whose neighbours are not on the closed bare list, records included (fail closed). Nothing else is relaxed. The id is never spelled out in source, tests, plants, docs or the PR description. | Pass (an exception, recorded below) |
 | VIII Test-first, evidence | Phase 1 starts with a red commit holding only the new and changed tests (FR-012); the operator decisions keep the operator's id, which is what this change makes possible. | Pass |
 | IX Independent review | Class governance-security: spec check, five-lens squad, analysis, review with the security, ci-perf and docs-hygiene lenses, landing review. | Pass |
 | X Signed-off commits | Every commit `-s`, conventional subject. | Pass |
-| Governance: exceptions | Scope (FR-002, FR-004), rationale (VII vs VIII) and sunset (FR-011) are recorded in `docs/hygiene.md`, in the exception's `reason`, and in the PR description, whose text is fixed in D6 and checked by quickstart step 6; the operator approved the scope at triage and spec and the fork decisions of squad round 1. | Pass |
+| Governance: exceptions | Scope (FR-002, FR-004), rationale (VII vs VIII) and sunset (FR-011) are recorded in `docs/hygiene.md`, in the exception's `reason`, and in the PR description, whose text is fixed in D6 and checked by quickstart step 6; the operator approved the scope at triage and spec and the fork decisions of squad round 1, and widened it by operator scope amendment 1 (2026-12-21, `docs/governance/*-approvals.md`). | Pass |
 
 Re-check after design (squad round 1): unchanged; the design adds no dependency and no new surface beyond the listing
 line. The scan-mode restriction and the closed bare-neighbour set narrow the exception; the harness change only
-removes directories a plant created.
+removes directories a plant created. Re-check after operator scope amendment 1: the fourth path pattern is one
+anchored, case-sensitive, single-segment, `.md`-only pattern under the same bare-match rule and scan-mode restriction;
+no other relaxation, still Pass.
 
 ## Design
 
-### D1. Where the exception lives (research R1)
+### D1. Where the exception lives (research R1, R5)
 
 A new frozen export in `scripts/hygiene/rules.mjs`, separate from `ALLOW_LIST`:
 
 ```text
 RULE_EXCEPTIONS = frozen [ frozen {
   rule: 'private-repo-ref',
-  filePatterns: frozen [ three anchored RegExps of FR-002 ],
+  filePatterns: frozen [ four anchored RegExps of FR-002 ],
   scope: 'bare organisation-name matches only; reference forms stay findings',
   reason: '<rationale + sunset, no id>',
 } ]
 ```
+
+The fourth pattern (operator scope amendment 1) is `^docs/governance/[a-z0-9][a-z0-9-]*-approvals\.md$`, no flags:
+one segment directly under `docs/governance/`, a lower-case stem that is non-empty and does not start with `-`, and the
+literal lower-case suffix `-approvals.md`. It sits in the same entry as the three flow-record patterns, so the
+exception stays one rule exception with one scope, one reason and one sunset; the `reason` names the governance
+approvals files next to the flow records.
 
 `ALLOW_LIST` keeps exactly its one path-rule entry, so `isAllowed`, `stripAllowed` and the test "the allow-list holds
 only the vendored README example" are untouched. `--list-allowed` prints the `ALLOW_LIST` lines first (unchanged
@@ -102,7 +113,8 @@ if (ownerHit || repoMatchers.some(...)) → finding (unchanged message)
   output), sets the option. The built-output scan of `DEFAULT_STATIC`, `--scan-dir` and every `--record` path do not,
   so they keep today's behaviour whatever path they are given; a record draft or PR body checked with `--record` is
   held to the full rule.
-- `isOperatorRecord(file)`: `RULE_EXCEPTIONS[0].filePatterns.some((re) => re.test(file))`. With the option set, `file`
+- `isOperatorRecord(file)`: `RULE_EXCEPTIONS[0].filePatterns.some((re) => re.test(file))`; with the fourth pattern it
+  is also true for a governance approvals file. With the option set, `file`
   is always the repository-relative, forward-slash path git prints (confirmed in R3), so `./x`, backslashes, `..`
   segments or case variants never reach it.
 - `onlyBareOwner(lineText)` (PLAN-SECURITY-1-001, decision (b)): iterate a global, case-insensitive copy built from
@@ -137,26 +149,34 @@ which `tdd-check.sh` rejects. Helpers: `repoScan(file, text)` is `rules.scanText
   `specs/011-x/reviews/phase-1/round-1-fixes.md`, `specs/011-x/reviews/phase-1/operator-accepted.md`,
   `ops/002-y/reviews/phase-1/operator-accepted.md` (`accepted_by: "human:<id>"`),
   `specs/011-x/reviews/squad/round-1/refute.md`, `specs/011-x/reviews/spec/check-1.md`,
-  `specs/011-x/checklists/requirements.md`; in upper, lower and mixed case; the same text with CRLF. One case per bare
+  `specs/011-x/checklists/requirements.md`, and `docs/governance/scorecard-approvals.md` (operator scope amendment 1:
+  a gate-row table whose Operator cell is `human:<id>` and whose Note cell holds the bare id); in upper, lower and
+  mixed case; the same text with CRLF. One case per bare
   neighbour of D2: line start and end, ` <id> `, `"<id>"`, `'<id>'`, `| <id> |`, `(<id>)`, a backticked id,
   `human:<id>`, `<id>,`, `<id>;`, `<id>.` at line end, `<id>. Next`, `<id>: x`, `<id>:` at line end.
 - **T-PATH** (US2 sc. 1-4, SC-002), through `repoScan`: every path in US2 scenarios 1-4 yields `private-repo-ref` for
   the bare id, including `specs/011-x/contracts/x.md`, `ops/002-y/plants/x.md`, `specs/011-x/fixtures/a.md`, the
   `.json`, `.yaml`, `.mjs`, `.sh`, `.txt`, `base.sha` files, the READMEs, `triage/notes.md`, `triage/sub/001-x.md`,
   `specs/x.md` and the near-miss paths (`Specs/…`, `….MD`, `xspecs/…`, `docs/specs/…`, `specs/1-x/…`,
-  `specs/001_X/…`, `triage/011-x.markdown`, `./specs/011-x/spec.md`).
+  `specs/001_X/…`, `triage/011-x.markdown`, `./specs/011-x/spec.md`); and the `docs/governance/` negatives of US2
+  sc. 6 (operator scope amendment 1): `docs/governance/scorecard.md`, `docs/governance/x-approvals.json`,
+  `docs/governance/sub/x-approvals.md`, `docs/governance/Scorecard-approvals.md`, `docs/governance/-approvals.md`,
+  `docs/governance/scorecard-approvals.MD`, `docs/Governance/scorecard-approvals.md`,
+  `docs/governance/scorecard-approvals.md.bak`, plus `./docs/governance/scorecard-approvals.md`.
 - **T-MODE** (US2 sc. 5, FR-002, PLAN-SECURITY-1-002): `plainScan('specs/011-x/approvals.md', <bare human:<id> row>)`
-  yields `private-repo-ref`. End to end, in a throwaway git repository (the `repo()` pattern of `hygiene.test.mjs`)
-  holding `specs/011-x/approvals.md` with only the bare `human:<id>` row: `check-hygiene.mjs --root <dir>` exits 0
-  (the repository scan sets the option), and `check-hygiene.mjs --root <dir> --record specs/011-x/approvals.md`
-  exits 1 and prints `[private-repo-ref] specs/011-x/approvals.md`.
+  and `plainScan('docs/governance/scorecard-approvals.md', <bare human:<id> row>)` each yield `private-repo-ref`.
+  End to end, in a throwaway git repository (the `repo()` pattern of `hygiene.test.mjs`) holding
+  `specs/011-x/approvals.md` and `docs/governance/scorecard-approvals.md`, each with only the bare `human:<id>` row:
+  `check-hygiene.mjs --root <dir>` exits 0 (the repository scan sets the option), and
+  `check-hygiene.mjs --root <dir> --record specs/011-x/approvals.md` exits 1 and prints `[private-repo-ref] specs/011-x/approvals.md`.
 - **T-REF** (US3, SC-002), through `repoScan`: in an allowed record, each of these is a finding: `<id>/<name>`,
   `github.com/<id>`, `https://github.com/<id>/x`, `git@github.com:<id>/x`, `<id>.github.io`, `<id>:main`, `\<id>`;
   the security lens's forms `org:<id>`, `user:<id>`, `https://github.com/search?q=org:<id>+x`, `?owner=<id>&repo=x`,
   `<id>&#47;x`, `<id>%2Fx`, `<id>\/x`, `<id>@users.noreply.github.com`; a match in a `scheme://` token whose
   neighbours are otherwise bare (`https://example.com/a(<id>)`); a tab before the id, `**<id>**`, `[<id>]`; a line that
   starts with a bare `human:<id>` Operator cell and has `<id>/<name>` in the Note cell; a line with one bare and one
-  reference match.
+  reference match. The same Operator-cell-plus-reference row (`<id>/<name>`, and `https://github.com/<id>/x`) in
+  `docs/governance/scorecard-approvals.md` is a finding (US3 sc. 5).
 - **T-OTHER** (US3 sc. 3-4, FR-005, FR-006): in an allowed record, a built-in former repository name and an
   `HYGIENE_PRIVATE_REPOS` name are findings; a line with a bare id plus a private host, a credential shape or a sandbox
   path keeps that rule's finding.
@@ -165,8 +185,8 @@ which `tdd-check.sh` rejects. Helpers: `repoScan(file, text)` is `rules.scanText
 - **T-LINK** (FR-014): `checkSymlinks([{ path: 'specs/011-x/spec.md', target: '../../docs/x.md', real: 'docs/x.md' }], tracked)`
   and the same for `triage/011-x.md` and `ops/002-y/approvals.md` each return one `symlink` finding.
 - **T-LIST** (FR-008): `rules.RULE_EXCEPTIONS` is frozen (array, entries and pattern arrays), has exactly one entry for
-  `private-repo-ref` with three patterns, and neither its `JSON.stringify` (patterns as sources) nor the
-  `--list-allowed` output matches `PRIVATE_OWNER`.
+  `private-repo-ref` with four patterns, the fourth with the source of the governance approvals pattern of D1, and
+  neither its `JSON.stringify` (patterns as sources) nor the `--list-allowed` output matches `PRIVATE_OWNER`.
 - **T-PLANT-CONTROL** (US4 sc. 3, FR-009, PLAN-CI-PERF-1-002), bound to the descriptor, not to hand-written text: the
   test loads `gates/plants/hygiene/plant.json`, takes the three new plants by their `expectFailPattern`, and runs each
   generator (`sh -c`) in a fresh temporary directory. For (b) it reads the file at the plant's `target` and asserts
@@ -187,7 +207,8 @@ New gate-proof test in `scripts/gate-proof/gate-proof.test.mjs` (PLAN-CI-PERF-1-
 Existing tests changed (FR-008, SC-005), in the same red commit:
 
 - `scripts/hygiene/hygiene.test.mjs` "--list-allowed prints the one entry…": expect two lines; the first unchanged,
-  the second starting `private-repo-ref ` and naming `triage/` and `(specs|ops)/`. Retitled accordingly.
+  the second starting `private-repo-ref ` and naming `triage/`, `(specs|ops)/` and `docs/governance/` (compared with
+  `/` as `RegExp.prototype.source` prints it, `\/`). Retitled accordingly.
 - `scripts/hygiene/hygiene.test.mjs` plant descriptor test: three new `expectFailPattern` values appended at the end
   of the list (D4), so `plants[14]`, `plants.slice(7, 14)`, `plants.slice(15, 17)` and `plants[17]` keep their
   meaning; add an assertion that each new plant's generator creates its directory and writes exactly its target.
@@ -243,23 +264,28 @@ working checkout now leaves no directory either.
 `docs/hygiene.md`:
 
 - rule table, `private-repo-ref` row (PLAN-DOCS-HYGIENE-1-004): the Rejects cell's "the bare organisation name"
-  becomes "the bare organisation name outside markdown flow records". The Notes cell adds: "the bare organisation
-  name passes in markdown flow records (`triage/NNN-*.md`; `*.md` at the top of `specs|ops/NNN-*/` and under its
-  `reviews/` and `checklists/`) in the repository scan only, and only between the listed bare neighbours; every other
+  becomes "the bare organisation name outside markdown flow records and governance approvals files". The Notes cell
+  adds: "the bare organisation name passes in markdown flow records (`triage/NNN-*.md`; `*.md` at the top of
+  `specs|ops/NNN-*/` and under its `reviews/` and `checklists/`) and in the governance approvals files
+  (`docs/governance/<name>-approvals.md`, one level, lower-case name, `.md` only; mission #52's scorecard gate rows) in
+  the repository scan only, and only between the listed bare neighbours; every other
   form (`name/…`, `…/name`, `name.host`, `name:ref`, `org:name`, `owner=name`, encoded slashes, `name@…`, URLs) stays
   a finding; see [allow-list policy](#allow-list-policy)".
 - allow-list policy (PLAN-DOCS-HYGIENE-1-003): lines 60-64 are rewritten to describe both shapes. A path entry names
   one file and one line pattern (the vendored README entry). A rule exception names one rule, anchored path patterns,
   its scope, a reason with rationale and sunset, and the operator approval, and is listed by `--list-allowed`. The
   sentence "the scope of each rule is in the rule, not in an exemption" is qualified accordingly. "The allow-list has
-  one entry" becomes "one path entry and one rule exception". A new paragraph states the exact path rule, the
+  one entry" becomes "one path entry and one rule exception". A new paragraph states the exact path rule (all four
+  patterns; the fourth, `docs/governance/*-approvals.md`, added by operator scope amendment 1 for mission #52's
+  scorecard gate rows, and every other file under `docs/governance/` stays a finding), the
   repository-scan-only scope (`--record` and `--scan-dir` never apply it, so a PR body or draft is checked in full),
   the closed list of bare neighbours, the rationale (VIII records operator decisions with the operator's id, which
-  equals the former organisation name; VII is kept by confining the allowance to markdown records and to bare
-  occurrences), the sunset (FR-011), the symlink note (committed links fail the `symlink` rule; an untracked link at a
-  record path is a local-only gap), and that `--list-allowed` prints it.
+  equals the former organisation name, and the governance approvals files record operator gate answers the same way;
+  VII is kept by confining the allowance to markdown records and to bare occurrences), the sunset (FR-011), the
+  symlink note (committed links fail the `symlink` rule; an untracked link at a record path is a local-only gap), and that `--list-allowed` prints it.
 - Redacting section (PLAN-DOCS-HYGIENE-1-002): the row "a person's name, login or actor value → `<user>`" gains the
-  exception "except the operator's id in the operator-decision fields and prose of markdown flow records (see
+  exception "except the operator's id in the operator-decision fields and prose of markdown flow records and of the
+  governance approvals files `docs/governance/*-approvals.md` (see
   [allow-list policy](#allow-list-policy)), which constitution VIII requires and which is never rewritten". A new row:
   "the former organisation in a reference form inside a record → a description, or the public repository it now
   names".
@@ -276,14 +302,17 @@ The landing pass (`/ocelle-land`) copies this section into the PR body under a h
 constitution Governance). It never names the id:
 
 > **Hygiene exception (constitution Governance).** Rule `private-repo-ref` no longer reports the bare former
-> organisation name, which is also the operator's GitHub id, in markdown flow records.
+> organisation name, which is also the operator's GitHub id, in markdown flow records and in the governance approvals
+> files `docs/governance/*-approvals.md` (mission #52's scorecard gate rows; operator scope amendment of 2026-12-21).
 > **Scope**: repository scan only (not `--record` or `--scan-dir`); paths `^triage/[0-9]{3,}-[a-z0-9-]+\.md$`,
-> `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\.md$` and
-> `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/(reviews|checklists)/(?:[^/]+/)*[^/]+\.md$`; a match is allowed only between the
-> listed bare neighbours; every reference form (`name/…`, `…/name`, `name.` + letter or digit, and every other
+> `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\.md$`,
+> `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/(reviews|checklists)/(?:[^/]+/)*[^/]+\.md$` and
+> `^docs/governance/[a-z0-9][a-z0-9-]*-approvals\.md$`; every other file under `docs/governance/` stays a finding;
+> a match is allowed only between the listed bare neighbours; every reference form (`name/…`, `…/name`, `name.` + letter or digit, and every other
 > neighbour or URL) stays a finding, records included. The repository-name matchers and all other rules are unchanged.
-> **Rationale**: constitution VIII records operator decisions with the operator's id; constitution VII is kept by
-> confining the allowance to markdown records and bare occurrences.
+> **Rationale**: constitution VIII records operator decisions with the operator's id, in flow records and in the
+> governance gate rows alike; constitution VII is kept by confining the allowance to these markdown records and bare
+> occurrences.
 > **Sunset**: the exception is removed when the organisation pattern is removed from the rules or no longer matches
 > the operator's recorded id (FR-011).
 > Listed by `node scripts/check-hygiene.mjs --list-allowed`; documented in `docs/hygiene.md#allow-list-policy`.
@@ -302,7 +331,7 @@ specs/011-hygiene-operator-id-exception/
 ├── data-model.md        # Phase 1
 ├── quickstart.md        # Phase 1
 ├── checklists/requirements.md
-├── reviews/             # spec checks, squad rounds, phase reviews
+├── reviews/             # spec checks, squad rounds, operator amendment notes, phase reviews
 └── tasks.md             # /speckit-tasks
 ```
 
@@ -311,7 +340,7 @@ No `contracts/`: the change has no external interface beyond the `--list-allowed
 ### Source Code (repository root)
 
 ```text
-scripts/hygiene/rules.mjs              # RULE_EXCEPTIONS, isOperatorRecord, onlyBareOwner, operatorRecords option
+scripts/hygiene/rules.mjs              # RULE_EXCEPTIONS (four path patterns), isOperatorRecord, onlyBareOwner, operatorRecords option
 scripts/check-hygiene.mjs              # --list-allowed prints RULE_EXCEPTIONS; repository scan sets operatorRecords
 scripts/hygiene/operator-id.test.mjs   # new (red first)
 scripts/hygiene/hygiene.test.mjs       # --list-allowed count, plant descriptor list

@@ -9,7 +9,8 @@ Prerequisite: `pnpm install --frozen-lockfile`.
 2. Gate on the branch: `pnpm hygiene`. Expected: `hygiene: 0 finding(s)`, although this branch's own triage record
    and `approvals.md` carry the bare id in their operator fields.
 3. Listing: `node scripts/check-hygiene.mjs --list-allowed`. Expected: two lines, the vendored README entry and a
-   `private-repo-ref` line naming the three record-path patterns, its scope and reason; the id does not appear.
+   `private-repo-ref` line naming the four record-path patterns (the fourth `docs/governance/…-approvals.md`), its
+   scope and reason; the id does not appear.
 4. Gate proof: `node scripts/gate-proof.mjs local --only hygiene`. Expected: every hygiene plant fails the gate with
    its pattern, including `[private-repo-ref] plant-hygiene-operator-id.txt`,
    `[private-repo-ref] ops/999-plant-hygiene/approvals.md` and

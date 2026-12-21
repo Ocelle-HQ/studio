@@ -74,7 +74,26 @@ never spelled out here.
   US4 sc. 2 and FR-009); keep the harness and document a manual cleanup (fork option (c), rejected by the operator);
   a lower number such as `900` (no difference; `999` is the most obviously synthetic).
 
-## R5. Secrets
+## R5. Governance approvals files (operator scope amendment 1)
+
+- **Decision** (operator scope amendment 1, 2026-12-21, relayed by the orchestrator after squad round 1): a fourth
+  pattern `^docs/governance/[a-z0-9][a-z0-9-]*-approvals\.md$` in the same `RULE_EXCEPTIONS` entry, under the same
+  bare-match rule (R2) and the same repository-scan-only restriction (R3).
+- **Rationale**: mission #52's scorecard records operator gate answers in `docs/governance/*-approvals.md` (first one:
+  `docs/governance/scorecard-approvals.md`), with the operator's id in the Operator cell, exactly as the flow's
+  `approvals.md` does; without the pattern those files would fail the gate. The operator limited the amendment to
+  markdown files matching exactly this one glob. The pattern reads the glob closed: one segment (no `/` in the name),
+  case-sensitive lower-case `.md`, and a stem of the existing record-name alphabet `[a-z0-9-]` that is non-empty and
+  does not start with `-`, so `-approvals.md`, `Scorecard-approvals.md` and hidden names are not allowed. Keeping it
+  in the one existing entry keeps one scope, one reason, one sunset and one `--list-allowed` line.
+- **Alternatives**: a second `RULE_EXCEPTIONS` entry (rejected: same rule, scope and sunset; a second line adds
+  nothing and changes T-LIST's single-entry shape); `[^/]+-approvals\.md` (rejected: admits upper case, spaces, a
+  leading `-` or `.`, wider than the operator's lower-case glob); any other file under `docs/governance/` (not
+  allowed by the operator).
+- **State**: `docs/governance/` does not exist on `main`; this change creates no file there. The tests use in-memory
+  paths and a throwaway repository.
+
+## R6. Secrets
 
 - Neither `HYGIENE_FORBIDDEN_NAMES` nor `HYGIENE_PRIVATE_REPOS` contains the id (operator answer, spec check 1), so the
   `os-username` rule and the repository-name matchers do not interfere in CI.

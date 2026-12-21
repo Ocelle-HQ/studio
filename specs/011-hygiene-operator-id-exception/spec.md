@@ -10,7 +10,8 @@
 records" (2026-12-21), relayed by the orchestrator; no GitHub issue. Operator fork decisions at triage: closed
 subfolder allowlist, markdown only; JSON review evidence excluded; the exception is listed by `--list-allowed`; it ends
 when the organisation pattern no longer matches the operator id. The feature directory number equals the triage number
-(011).
+(011). Operator scope amendment 1 (2026-12-21, relayed by the orchestrator, after squad round 1): the governance
+approvals files `docs/governance/*-approvals.md` are allowed too (see Background).
 
 Throughout this spec, **the id** means the string the `private-repo-ref` rule matches as the former private
 organisation (`PRIVATE_OWNER` in `scripts/hygiene/rules.mjs`). It is also the operator's GitHub id. This spec, the
@@ -25,6 +26,14 @@ VII) rejects the id everywhere, so every lane that records an operator decision 
 to change the id and chose to allow it in the flow's markdown records, so that no reviewed evidence is ever rewritten,
 while keeping it out of everything else and out of any organisation or repository reference.
 
+**Operator scope amendment 1** (2026-12-21, given by the operator and relayed by the orchestrator): the bare id is also
+allowed in `docs/governance/*-approvals.md`, the gate-row files of mission #52's scorecard (the first one is
+`docs/governance/scorecard-approvals.md`). Only markdown files that match exactly this one glob qualify: one path
+segment directly under `docs/governance/`, a lower-case name ending in `-approvals.md` (FR-002 gives the exact
+pattern). The same fail-closed bare-match rule (FR-004) and the same repository-scan-only restriction (no `--record`,
+no `--scan-dir`, no built output) apply. `docs/governance/` does not exist on `main` yet; this change creates no file
+there. Nothing else is relaxed.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Recorded operator decisions pass the hygiene gate (Priority: P1)
@@ -36,7 +45,7 @@ bare id. The hygiene gate passes on those records without anyone rewriting them.
 
 **Independent Test**: Scan record files under allowed paths that carry the bare id in every position the flow writes
 (frontmatter, approvals rows including the Note column, fixes, review rounds, spec checks, checklists, spec prose,
-`operator-accepted.md`); the scan reports no `private-repo-ref` finding.
+`operator-accepted.md`, governance approvals rows); the scan reports no `private-repo-ref` finding.
 
 **Acceptance Scenarios**:
 
@@ -48,6 +57,9 @@ bare id. The hygiene gate passes on those records without anyone rewriting them.
    `specs/001-x/reviews/phase-1/operator-accepted.md`, `specs/001-x/reviews/squad/round-1/refute.md` and
    `specs/001-x/checklists/requirements.md`, **When** the scan runs, **Then** none is a finding.
 4. **Given** any of the above with CRLF line endings, **When** the scan runs, **Then** the result is the same.
+5. **Given** `docs/governance/scorecard-approvals.md` with a gate row whose Operator cell is `human:<id>` and with the
+   id in its Note cell (operator scope amendment 1), **When** the scan runs, **Then** no `private-repo-ref` finding is
+   reported.
 
 ---
 
@@ -74,9 +86,14 @@ half of the change.
 4. **Given** the bare id in near-miss paths `Specs/001-x/spec.md`, `specs/001-x/spec.MD`, `xspecs/001-x/spec.md`,
    `docs/specs/001-x/spec.md`, `specs/1-x/spec.md`, `specs/001_X/spec.md`, `triage/011-x.markdown`, **When** the scan
    runs, **Then** each is a finding.
-5. **Given** an allowed record path such as `specs/001-x/approvals.md` holding the bare id, **When** it is scanned with
-   `check-hygiene.mjs --record` (or as part of `--scan-dir` or built output) instead of the repository scan, **Then** it
-   is a finding (FR-002).
+5. **Given** an allowed record path such as `specs/001-x/approvals.md` or `docs/governance/scorecard-approvals.md`
+   holding the bare id, **When** it is scanned with `check-hygiene.mjs --record` (or as part of `--scan-dir` or built
+   output) instead of the repository scan, **Then** it is a finding (FR-002).
+6. **Given** the bare id in the other `docs/governance/` paths `docs/governance/scorecard.md`,
+   `docs/governance/x-approvals.json`, `docs/governance/sub/x-approvals.md`, `docs/governance/Scorecard-approvals.md`,
+   `docs/governance/-approvals.md`, `docs/governance/scorecard-approvals.MD`, `docs/Governance/scorecard-approvals.md`
+   or `docs/governance/scorecard-approvals.md.bak`, **When** the scan runs, **Then** each is a finding (operator scope
+   amendment 1 covers only the FR-002 pattern).
 
 ---
 
@@ -102,6 +119,9 @@ organisation, not at a person.
    `HYGIENE_PRIVATE_REPOS`), **When** the scan runs, **Then** it is a finding, as today.
 4. **Given** an allowed record line with the bare id and another rule's violation (a private host, a credential shape,
    a sandbox path), **When** the scan runs, **Then** that other rule's finding is reported unchanged.
+5. **Given** `docs/governance/scorecard-approvals.md` with a gate row whose Operator cell is `human:<id>` and whose Note
+   cell contains `<id>/<name>` or `https://github.com/<id>/x`, **When** the scan runs, **Then** the line is a
+   `private-repo-ref` finding (operator scope amendment 1 keeps the reference-form rule).
 
 ---
 
@@ -164,12 +184,16 @@ and the gate proof keeps the exception from silently widening.
   matches are bare occurrences of the id.
 - **FR-002**: A file is an allowed record file only when its repository-relative path matches, case-sensitively, one of:
   `^triage/[0-9]{3,}-[a-z0-9-]+\.md$`; `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\.md$`;
-  `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/(reviews|checklists)/(?:[^/]+/)*[^/]+\.md$`. The decision uses only the path:
+  `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/(reviews|checklists)/(?:[^/]+/)*[^/]+\.md$`;
+  `^docs/governance/[a-z0-9][a-z0-9-]*-approvals\.md$` (operator scope amendment 1, 2026-12-21, relayed by the
+  orchestrator: the gate-row files of mission #52's scorecard, one path segment under `docs/governance/`, a lower-case
+  name ending in `-approvals.md`, a non-empty stem that does not start with `-`). The decision uses only the path:
   no line-text allow pattern, no frontmatter or table parsing. The allowance applies only in the repository scan, to
   the paths git lists; `--record`, `--scan-dir` and the built-output scan never apply it, whatever path they are given.
 - **FR-003**: Every other file, including any other subdirectory of a record directory (`contracts/`, plants, fixtures,
-  scripts, data), every non-`.md` file under `specs/`, `ops/` and `triage/`, and the READMEs, MUST keep today's
-  behaviour for the id.
+  scripts, data), every non-`.md` file under `specs/`, `ops/` and `triage/`, the READMEs, and every file under
+  `docs/governance/` that does not match the fourth FR-002 pattern (other names, other extensions, subdirectories,
+  upper-case spellings), MUST keep today's behaviour for the id.
 - **FR-004**: In every file, allowed record files included, a line MUST be a `private-repo-ref` finding when any match of
   the id on it is in a reference form: immediately followed by `/`; immediately preceded by `/`; or immediately followed
   by `.` and an ASCII letter or digit. The plan may add forms; it may not remove these. The check fails closed: a match
@@ -190,8 +214,9 @@ and the gate proof keeps the exception from silently widening.
   `private-repo-ref` finding (User Story 4, scenario 3). Restoring a plant also removes the directories the plant
   created (only those that did not exist before it ran, and only once empty), so a `leg` run in a working checkout
   leaves no `ops/<n>-plant-hygiene/` behind; this is the only gate-proof harness change, pinned by a gate-proof test.
-- **FR-010**: `docs/hygiene.md` MUST document the exception: the path rule, the reference-form rule, the rationale and
-  the sunset (FR-011). The pull request description repeats them.
+- **FR-010**: `docs/hygiene.md` MUST document the exception: the path rule (all four FR-002 patterns, the governance
+  approvals pattern included), the reference-form rule, the rationale and the sunset (FR-011). The pull request
+  description repeats them.
 - **FR-011**: Sunset: the exception is removed when the organisation pattern is removed from the rules or no longer
   matches the operator's recorded id. The docs and the allow-list reason state this.
 - **FR-012**: The change is test-first: a red commit with the new tests (both the allowed cases and the still-flagged
@@ -204,7 +229,8 @@ and the gate proof keeps the exception from silently widening.
 
 ### Key Entities
 
-- **Allowed record file**: a markdown flow record identified by its path (FR-002).
+- **Allowed record file**: a markdown flow record, or a governance approvals file `docs/governance/*-approvals.md`
+  (operator scope amendment 1), identified by its path (FR-002).
 - **Bare occurrence**: a match of the id between the bare neighbours listed in Edge Cases (FR-004); `human:<id>` is
   bare.
 - **Reference form**: a match of the id used as an organisation, repository or host (FR-004).
@@ -241,3 +267,6 @@ and the gate proof keeps the exception from silently widening.
 - The constitution does not change; its Governance section allows an exception with operator approval and a recorded
   scope, rationale and sunset.
 - Record numbering across parallel lanes (#61) is out of scope.
+- `docs/governance/` does not exist on `main`; mission #52 creates it and its `*-approvals.md` gate-row files, which
+  record operator gate answers with the operator's id as the flow records do. This change creates no file there; the
+  tests use in-memory paths and a throwaway repository.
