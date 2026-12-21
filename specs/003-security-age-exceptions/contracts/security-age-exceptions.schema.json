@@ -44,7 +44,7 @@
           "additionalProperties": false,
           "required": ["osv_id", "aliases", "modified", "withdrawn", "affected"],
           "properties": {
-            "osv_id": { "type": "string" },
+            "osv_id": { "type": "string", "pattern": "^[A-Z][A-Z0-9]*-[A-Za-z0-9._-]+$" },
             "aliases": { "type": "array", "items": { "type": "string" } },
             "modified": { "type": "string", "format": "date-time" },
             "withdrawn": { "type": ["string", "null"] },

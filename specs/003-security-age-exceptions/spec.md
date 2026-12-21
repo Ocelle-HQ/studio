@@ -22,7 +22,7 @@ Today the 14-day minimum release age is enforced in four places, each on its own
 | `pnpm-workspace.yaml` | `minimumReleaseAge: 20160`, with the comment "No exclusions". pnpm refuses any younger direct or transitive version. |
 | `.github/scripts/locked-fetch.mjs` | its own age check (same value, read from `pnpm-workspace.yaml`) for the jobs that run without `pnpm install`. |
 | `.github/dependabot.yml` | a 14-day `cooldown` per ecosystem; security updates are already not delayed by it. |
-| Cargo | review policy only (the `Cargo.toml` comment and `docs/ci.md`): Cargo has no release-age setting. |
+| Cargo | review policy only, stated in `docs/ci.md` "Supply chain": Cargo has no release-age setting. (The one age comment in `Cargo.toml`, above `[workspace.dependencies]`, records how the pins were chosen, not a review rule.) |
 
 So a security fix published less than 14 days ago cannot land at all: pnpm refuses it, the locked fetch refuses it,
 and the Cargo rule says to wait. This feature adds one narrow way through, and nothing wider.
@@ -48,8 +48,21 @@ version is a patched version when both hold:
 2. at least one recorded range for the package has a `fixed` event at or below the version, or a `last_affected`
    event below it.
 
+The events of a range are evaluated in the ecosystem's semver order, not in the order they are listed, as OSV's
+reference evaluation does; a range with a `limit` event fails closed ("unsupported range").
+
 So a version equal to a recorded fix qualifies, and so does a later version (fix 1.2.3, version 1.2.5) as long as no
-recorded range affects it. A version below every range (never affected, no fix behind it) does not qualify.
+recorded range affects it and the necessity rule below holds. A version below every range (never affected, no fix
+behind it) does not qualify.
+
+**Necessity** (operator decision of 2026-12-21, squad plan round 1, PLAN-SECURITY-1-001 → a): an exception is only for
+a fix that cannot be had any other way. An advisory entry is refused ("fix available") when, at the time the entry was
+added, the registry had a patched version (same rule, same evidence) at least 14 days old on the same compatible line
+as the entry's version (same major for a major of 1 or more; same major and minor for a `0.x` version), not
+pre-release and, for cargo, not yanked. A linked entry is refused ("not required") unless its package is a direct
+dependency of the parent's excepted version and, at the time the entry was added, no version at least 14 days old
+satisfied the parent version's declared requirement for it (PLAN-SECURITY-1-002 → a). Both are checked by the add
+helper and again by the online check; the offline rule cannot check them, because they need registry data.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -78,8 +91,10 @@ package, is refused.
    next patch), **Then** the locked fetch refuses it with the age message, as today.
 3. **Given** the excepted version pulls in a transitive dependency version younger than 14 days that has no entry of
    its own, **When** the locked fetch (or pnpm) checks the closure, **Then** that transitive version is refused.
-4. **Given** no entries at all (the normal state), **When** CI runs, **Then** every check behaves exactly as today, no
-   network call is made for exceptions, and the online advisory check reports "0 entries".
+4. **Given** no entries at all (the normal state), **When** CI runs, **Then** every existing check behaves exactly as
+   today, no advisory lookup (api.osv.dev) and no npm registry call is made for exceptions, and the online check
+   reports "0 entries (no advisory lookup)". The automated Cargo age check (FR-011) still runs against
+   index.crates.io on every run (operator decision, PLAN-CI-PERF-1-002 → a, "Always on").
 5. **Given** the excepted version pulls in a transitive dependency version younger than 14 days, **When** the
    maintainer adds a valid linked entry for that exact version (FR-006) and its exact exclusion, **Then** the hygiene
    gate passes and the locked fetch (and pnpm) accept that exact transitive version, and no other.
@@ -111,8 +126,8 @@ file, makes the gate fail with its own message.
    the gate fails.
 6. **Given** an entry whose expiry is not the recorded publish time plus exactly 14 × 24 hours, **Then** the gate
    fails.
-7. **Given** an entry whose expiry is at or before the current time, **Then** the gate fails ("expired: remove the
-   entry").
+7. **Given** an entry whose effective expiry (FR-008) is at or before the current time, **Then** the gate fails
+   ("expired: remove the entry").
 8. **Given** a `minimumReleaseAgeExclude` item in `pnpm-workspace.yaml` with no matching npm entry, a bare name, a
    wildcard, or a version set that differs from the file's entries for that package, **Then** the gate fails; and an
    npm entry with no matching exclusion also fails.
@@ -120,9 +135,22 @@ file, makes the gate fail with its own message.
    its parent's, **Then** the gate fails ("no parent").
 10. **Given** a linked entry whose package and version are not in the lockfile closure of its parent's excepted
     version (`pnpm-lock.yaml` for npm, `Cargo.lock` for cargo), **Then** the gate fails ("not in closure").
-11. **Given** an advisory entry whose advisory, looked up live, does not exist, is withdrawn, does not list the
-    package or does not show the version as a patched version, or whose recorded evidence differs from the live
-    advisory in a field the check uses, **Then** the online advisory check in CI fails.
+11. **Given** an advisory entry whose advisory, looked up live, does not exist, is withdrawn, has an `id` other than
+    the recorded OSV id, does not list the package, does not show the version as a patched version, or no longer has
+    the entry's advisory id as its id or an alias, or whose live registry publish time differs from the recorded one,
+    **Then** the online check in CI fails. When the live record differs from the recorded evidence but still supports
+    the entry, the online check passes and prints the differing fields (operator, spec gate, "Q6 Pass, show the
+    change", approvals.md).
+12. **Given** an advisory entry for which, when it was added, a patched version at least 14 days old existed on the
+    same compatible line (Context, "Necessity"), **Then** the add helper refuses it and the online check fails ("fix
+    available").
+13. **Given** a linked entry whose package is not a direct dependency of the parent's excepted version, or for which a
+    version at least 14 days old satisfied the parent version's declared requirement when it was added, **Then** the
+    add helper refuses it and the online check fails ("not required").
+14. **Given** an age setting anywhere other than the `minimumReleaseAge` and `minimumReleaseAgeExclude` keys of
+    `pnpm-workspace.yaml` (a `minimum-release-age` config key or flag, or a `pnpm_config_minimum_release_age*`
+    environment variable, in a workflow, a composite action, a `package.json` script or an `.npmrc`), or a
+    `minimumReleaseAge` other than 20160, **Then** the hygiene gate fails ("age override").
 
 ---
 
@@ -143,8 +171,8 @@ check; the docs and the `Cargo.toml` comment name the file.
 1. **Given** a valid cargo entry, **Then** the hygiene gate and the online check pass and no pnpm exclusion is expected
    for it.
 2. **Given** a cargo entry with any defect from Story 2, **Then** the gate fails the same way.
-3. **Given** the docs and the `Cargo.toml` comment, **Then** both state that a crate younger than 14 days is accepted
-   only with an entry in the exceptions file.
+3. **Given** the docs and the new `Cargo.toml` comment above `[workspace.dependencies]`, **Then** both state that a
+   crate younger than 14 days is accepted only with an entry in the exceptions file.
 4. **Given** a valid cargo entry whose advisory id is a `RUSTSEC-YYYY-NNNN` id with no GHSA or CVE alias, **Then** the
    hygiene gate and the online check pass.
 
@@ -158,21 +186,25 @@ verified, expiring exception in the file, and nothing else may.
 
 **Why this priority**: Prose only, but the old prose ("No exclusions") becomes false the moment the feature lands.
 
-**Independent Test**: The four places say the same rule and link the file; no place still says "no exclusions"
-without the qualifier.
+**Independent Test**: The four places say the same rule and link the file; no tracked file still says "no exclusions"
+or that Cargo's age rule is review only, without the qualifier; every gate list names `supply-chain`.
 
 **Acceptance Scenarios**:
 
 1. **Given** the four places, **Then** each states the rule and names the file; the docs also list the entry fields
    (advisory and linked entries), how to add and remove an entry, the Dependabot flow (Story 1), that only the
-   operator merges a pull request that adds or changes an entry and agents never do, and the repository settings it
-   relies on.
+   operator merges a pull request that adds or changes an entry and agents never do, that the `supply-chain` gate
+   lists every entry in its run summary and as a warning annotation for the operator to look at before merging, and
+   the repository settings it relies on.
+2. **Given** the other places that state the age rule or list the gates (FR-012), **Then** none contradicts the rule
+   and each gate list includes `supply-chain`.
 
 ### Edge Cases
 
 - Two excepted versions of one npm package: they must be one exclusion item `name@v1||v2` (pnpm's first match wins);
   the gate fails if they are split into two items.
-- A scoped npm package (`@scope/name@1.2.3`): the name/version split is on the last `@`, as pnpm does.
+- A scoped npm package (`@scope/name@1.2.3`): the name/version split is on the first `@` after the scope's leading
+  `@`, as pnpm 11.18.0 `parseVersionPolicyRule` does (research R-01).
 - One advisory fixing several packages: one entry per package and version, each with the same advisory id.
 - The advisory id is a CVE (or a RUSTSEC id) that OSV knows only through an alias of another record: the evidence
   records the OSV id actually fetched and its aliases; the entry's id must be the OSV id or one of its aliases.
@@ -180,11 +212,17 @@ without the qualifier.
 - An entry whose version is no longer in the lockfile (the fix was superseded by a later version): the gate fails
   ("unused entry: remove it"), so dead entries cannot accumulate. Cargo entries are checked against `Cargo.lock`.
   This applies to linked entries too; a linked entry whose parent entry was removed fails ("no parent").
+- A linked entry published after its parent expires after it. The parent advisory entry's effective expiry is the
+  latest expiry among itself and its linked entries (FR-008), so the parent stays valid, and is not pruned, while a
+  linked entry that names it is unexpired (operator decision, PLAN-FRESH-1-001 → b, "Parent lives as long").
+- A young transitive dependency that is not a direct dependency of the excepted version (two levels down): it cannot
+  be a linked entry ("not required"); the maintainer waits for it or pins an older version of the dependency between.
 - The expiry passes while a PR is open: the gate on that PR turns red; the fix is to delete the entry and its
   exclusion, which is always safe because the version is then old enough.
 - A malformed or missing exceptions file: the gate fails closed. An empty list is valid.
-- api.osv.dev unreachable, answering an error, or answering with a malformed response or one that is not an OSV
-  record, while entries exist: the online check fails closed, never passes.
+- api.osv.dev, registry.npmjs.org or index.crates.io unreachable, answering an error, too slow for the online check's
+  overall deadline, or answering with a malformed response or one that is not the expected record: the online check
+  fails closed, never passes. For index.crates.io this holds with zero entries too (the Cargo age check always runs).
 - A pnpm exclusion that also names a package used only through the vendored `@ocelle/*` workspace links: not relevant,
   those are workspace links, not registry versions.
 
@@ -197,10 +235,12 @@ without the qualifier.
   empty list.
 - **FR-002**: The file holds two kinds of entry, both identified by ecosystem + package + version:
   - An **advisory entry** MUST record: ecosystem (`npm` or `cargo`), package name, one exact version, advisory id
-    (`GHSA-…`, `CVE-…` or `RUSTSEC-…`, each resolved through api.osv.dev), the vulnerable range the version fixes, a
-    reason, the date added, the version's publish time, the expiry, and the advisory evidence fetched from api.osv.dev
-    (the OSV id, aliases, modification time, withdrawn flag, and the affected package with its ranges and listed
-    versions used for the patched-version check). The version MUST be a patched version (Context).
+    (`GHSA-…`, `CVE-…` or `RUSTSEC-…`, each resolved through api.osv.dev), the vulnerable range the version fixes
+    (field `fixes`: one interval of the recorded evidence that the version is at or above the fix of), a reason, the
+    date added, the version's publish time, the expiry, and the advisory evidence fetched from api.osv.dev (the OSV
+    id, which has the shape of an OSV id and nothing else, aliases, modification time, withdrawn flag, and the
+    affected package with its ranges and listed versions used for the patched-version check). The version MUST be a
+    patched version (Context) and necessary (Context, "Necessity").
   - A **linked entry** MUST record: ecosystem, package name, one exact version, the advisory id of its parent, the
     parent (the package and exact version of an advisory entry in the same file and ecosystem), a reason, the date
     added, the version's publish time and the expiry. It records no advisory evidence of its own.
@@ -221,38 +261,67 @@ without the qualifier.
   the excepted version's lockfile closure, and it follows the same exact-version and expiry rules (operator answer of
   2026-12-21).
 - **FR-007**: A hygiene rule MUST fail the hygiene gate, naming the entry and the reason, for every defect in
-  Story 2 scenarios 1–10 and the edge cases "split exclusion", "unused entry" and "malformed file". It runs offline,
-  using only the repository's files (including `pnpm-lock.yaml` and `Cargo.lock` for the closure check) and the
-  evidence recorded in the entries.
-- **FR-008**: The expiry check MUST compare the current time with the entry's expiry; an entry is expired when the
-  current time is at or after its expiry. Its tests MUST control the current time, including the boundary instant. An
-  expired entry fails the hygiene gate on every CI run, not only when the file changes (operator answer of
+  Story 2 scenarios 1–10 and 14 and the edge cases "split exclusion", "unused entry" and "malformed file" (the
+  offline defect codes of the plan's data model). It runs offline, using only the repository's files (including
+  `pnpm-lock.yaml` and `Cargo.lock` for the closure check) and the evidence recorded in the entries, and reports every
+  defect of an entry, not only the first.
+- **FR-008**: The expiry check MUST compare the current time with the entry's effective expiry; an entry is expired
+  when the current time is at or after it. A linked entry's effective expiry is its own expiry; an advisory entry's is
+  the latest expiry among itself and the linked entries that name it (operator decision, PLAN-FRESH-1-001 → b). Its
+  tests MUST control the current time, including the boundary instant and a linked entry published after its parent.
+  An expired entry fails the hygiene gate on every CI run, not only when the file changes (operator answer of
   2026-12-21).
-- **FR-009**: An online advisory check MUST run on every pull request and push. With zero entries it MUST make no
-  network call and report an explicit "0 entries" result. Otherwise it MUST query api.osv.dev for each advisory entry
-  and fail when the advisory is missing or withdrawn, does not list the package, does not show the version as a
-  patched version (Context), or disagrees with the recorded evidence in a field the offline check uses. Linked
-  entries are covered through their parent's advisory. It MUST fail closed on network or service errors and on
-  malformed or non-OSV responses while entries exist.
+- **FR-009**: An online check MUST run on every pull request and push. With zero entries it MUST make no advisory
+  (api.osv.dev) or npm registry call and report an explicit "0 entries (no advisory lookup)" result; the Cargo age
+  check (FR-011) runs in every state (operator decision, PLAN-CI-PERF-1-002 → a). Otherwise it MUST query api.osv.dev
+  for each advisory entry and the registry for each entry, and fail when the advisory is missing or withdrawn, its
+  live `id` is not the recorded OSV id, it does not list the package, it does not show the version as a patched
+  version (Context), the entry's advisory id is neither its id nor an alias, the live publish time differs from the
+  recorded one, or the necessity rule (Context) fails ("fix available", "not required"). Differences between the live
+  record and the recorded evidence that still support the entry are printed, not failed (spec gate, "Q6 Pass, show
+  the change"). Linked entries are covered through their parent's advisory. It MUST fail closed on network or
+  service errors, on malformed or unexpected responses, and when it cannot finish within its overall deadline.
 - **FR-010**: The hygiene rule and the online check MUST each have tests written red first and plants proving the
   gate fails on a planted defect, following the repository's gate-proof pattern. The online check is present and runs
   on every pull request and push (FR-009), so it always reports a result; a skipped or missing check MUST NOT count
   as success in the `all` aggregate.
-- **FR-011**: Cargo MUST follow the same file: the `Cargo.toml` comment and `docs/ci.md` state that a crate version
-  younger than 14 days is accepted only with a valid cargo entry; the hygiene rule and the online check verify cargo
-  entries the same way. If the plan finds an automated cargo age check cheap (bounded cost, no new credential), it
-  MUST use the same file; otherwise the plan records why not.
+- **FR-011**: Cargo MUST follow the same file: a new `Cargo.toml` comment above `[workspace.dependencies]` and
+  `docs/ci.md` state that a crate version younger than 14 days is accepted only with a valid cargo entry; the hygiene
+  rule and the online check verify cargo entries the same way. The plan found an automated Cargo age check cheap
+  (research R-05), so the online check checks every registry crate in `Cargo.lock` against the crates.io index, on
+  every run, honouring valid cargo entries.
 - **FR-012**: Docs MUST state the rule plainly in `docs/ci.md` "Supply chain", the README, and the comments in
   `pnpm-workspace.yaml` and `.github/dependabot.yml`: security fixes may skip the age rule only through a verified,
-  expiring exception in the file. The docs MUST also describe how to add an entry (advisory and linked, including
+  expiring exception in the file. Every other place that states the age rule or lists the gates MUST agree with it:
+  `docs/ci.md` "Locked fetch", "Lean gate set" and "Run budget per change", the README gate list and table, and the
+  header comments of `.github/scripts/locked-fetch.mjs`, `.github/workflows/ci.yml` and
+  `.github/actions/node/action.yml`. The docs MUST also describe how to add an entry (advisory and linked, including
   fetching the evidence), when to remove it, the Dependabot flow (a Dependabot security pull request for a young fix
   stays red until a maintainer adds the entry and the exclusion to its branch), that agents never merge a pull request
-  that adds or changes an exception entry, and the repository settings the fix path relies on (Dependabot alerts and
-  security updates).
+  that adds or changes an exception entry, that the operator looks for the `supply-chain` gate's entry list (FR-018)
+  before merging, and the repository settings the fix path relies on (Dependabot alerts and security updates).
 - **FR-013**: The approval of an entry MUST be the pull request that adds or changes it, which only the operator
   merges (constitution Principle IX). Entries carry no approval field (operator answer of 2026-12-21).
 - **FR-014**: The change MUST keep CI within its budget (first feedback under 2 minutes, a pull request under 8
-  minutes wall time) and add no new third-party action, secret or registry credential.
+  minutes wall time) and add no new third-party action, secret or registry credential. The online check has an
+  overall deadline inside the first-feedback budget, and its job and proof leg have timeouts.
+- **FR-015**: The add helper and the online check MUST refuse an advisory entry that is not necessary (Context,
+  "Necessity", "fix available") (operator decision, PLAN-SECURITY-1-001 → a, "Necessity rule").
+- **FR-016**: `add-linked` and the online check MUST refuse a linked entry whose package is not a direct dependency of
+  the parent's excepted version, or for which a version at least 14 days old satisfied the parent version's declared
+  requirement when the entry was added ("not required") (operator decision, PLAN-SECURITY-1-002 → a, "Necessity
+  check").
+- **FR-017**: The hygiene rule MUST fail ("age override") on any age setting outside the `minimumReleaseAge` and
+  `minimumReleaseAgeExclude` keys of `pnpm-workspace.yaml`: a `minimum-release-age` / `minimumReleaseAge` config key,
+  flag or `pnpm config set`, or a `pnpm_config_minimum_release_age*` / `npm_config_minimum_release_age*` environment
+  variable (any case, with or without the exclude suffix), in `.github/workflows/*`, `.github/actions/**`, the
+  `scripts` of any `package.json`, or an `.npmrc`; and when `minimumReleaseAge` is not exactly 20160. Comments do not
+  count (operator decision, PLAN-SECURITY-1-003 → a, "Fix in this op").
+- **FR-018**: The `supply-chain` gate MUST list every entry of the file (kind, `ecosystem:package@version`, advisory,
+  effective expiry) in its job summary (`$GITHUB_STEP_SUMMARY`) and as one `::warning` annotation each, on every run
+  with a readable file, before any check, so a failing run shows them too; with zero entries the summary says "0
+  entries" (operator decision, PLAN-SECURITY-1-004 → a, "CI summary + warning"). A `CODEOWNERS` entry for the file is
+  not part of this feature (a separate change).
 
 ### Key Entities
 
@@ -269,19 +338,24 @@ without the qualifier.
 
 - **SC-001**: With a valid entry, a patched version younger than 14 days is accepted by every age check that covers
   its ecosystem; without one, it is refused — shown by tests on both paths.
-- **SC-002**: Each of the 10 defect kinds in Story 2 scenarios 1–10, plus the split-exclusion and unused-entry cases,
-  fails the hygiene gate with a message naming the entry; each has a red-first test, and at least one planted defect
-  runs as a gate plant.
-- **SC-003**: Live-advisory mismatches (Story 2 scenario 11) fail the online check; a service error or a malformed
-  response with entries present fails it too; with zero entries it reports "0 entries" without a network call —
-  shown by tests with a controlled advisory source.
+- **SC-002**: Each offline defect code of the plan's data model (Story 2 scenarios 1–10 and 14, the split-exclusion,
+  unused-entry, duplicate, fixes-mismatch, withdrawn, unsupported-range and malformed cases) fails the hygiene gate
+  with a message naming the entry; each has a red-first test, and at least one planted defect runs as a gate plant.
+- **SC-003**: Live-advisory mismatches (Story 2 scenarios 11–13) fail the online check, and differences that still
+  support the entry are printed and pass; a service error, a malformed response or a missed deadline fails it too;
+  with zero entries it reports "0 entries (no advisory lookup)" without an advisory or npm registry call — shown by
+  tests with a controlled advisory, registry and index source, and by plants that reach the online path.
 - **SC-004**: No version other than an entry's exact package and version is exempt: a test shows a young transitive
   dependency of an excepted version is still refused without an entry, and accepted with a valid linked entry.
-- **SC-005**: With the empty file (the normal state), CI results and the installed packages are unchanged. Measured on
+- **SC-005**: With the empty file (the normal state), the installed packages are unchanged, and CI results are
+  unchanged except where a locked crate is younger than 14 days (the Cargo age check, FR-011) or the new
+  `supply-chain` gate cannot reach index.crates.io (fails closed; risk accepted by the operator, PLAN-CI-PERF-1-002 →
+  a). Measured on
   the feature's pull request run and recorded with its run id in `docs/ci.md` "Performance budgets": the `hygiene`
   gate job grows by less than 15 seconds over its recorded 25 s (run 50823081041), the online check job finishes
   under the 2-minute first-feedback budget, and `all` stays under 8 minutes wall clock.
-- **SC-006**: The four documentation places state the same rule and none still claims "no exclusions" unqualified.
+- **SC-006**: The four documentation places state the same rule; no tracked file still claims "no exclusions" or
+  review-only Cargo enforcement unqualified; every gate list and count includes `supply-chain` (FR-012).
 
 ## Assumptions
 
@@ -290,9 +364,13 @@ without the qualifier.
   manual path works.
 - api.osv.dev is reachable from GitHub-hosted runners and from this environment without a credential; it is the only
   advisory source. The GitHub Advisory Database and RustSec are reached through OSV's GHSA and RUSTSEC records.
-- Expiry is computed from the registry publish time (npm `time[version]`, crates.io `created_at`) recorded in the entry
-  when it is added; it is not re-read online. A recorded time later than the real one only keeps an entry valid after
-  the version is old enough to pass the age rule anyway, and an earlier one only makes the entry expire sooner.
+- Expiry is computed from the registry publish time (npm `time[version]`, crates.io sparse-index `pubtime`), copied
+  into the entry by the add helper and re-read by the online check on every run, which fails on a mismatch
+  ("publish time mismatch"). So the recorded time is the registry's, and removing an entry at expiry is safe: the
+  version is then 14 days old.
+- api.osv.dev, registry.npmjs.org and index.crates.io are reachable from GitHub-hosted runners without a credential.
+  An index.crates.io outage blocks every pull request (the Cargo age check always runs, fail closed); accepted by the
+  operator (PLAN-CI-PERF-1-002 → a).
 - GitHub Actions versions are out of scope (they are SHA-pinned and have no age gate here). The separate 14-day check
   in `scripts/vendor/ocelle.mjs` is out of scope (#50).
 - The constitution needs no amendment: the operator's decision of 2026-12-21 is the explicit approval Principle IX
