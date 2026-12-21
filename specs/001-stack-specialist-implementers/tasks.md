@@ -44,14 +44,14 @@ entry (FR-002); its test here uses a fixture configuration, never the real one.
 
 ### Tests (red first)
 
-- [ ] T001 [P] Write `tooling/speckit/test/phase-paths.test.mjs`, loading `lib/phase-paths.mjs` with a guarded `await import(url).catch(() => null)` and an assert inside each test: `## Phase N:` parsing of `tasks.md`; the FR-003 extraction rules (backticked tokens, unbackticked slash words only under a top-level root, root files from `root-files.json`); normalisation; refusal of any token with a `..` segment (US1 s11); `!` exclusion patterns in the glob matcher; `root-files.json` validity (unreadable, not an array of plain file names) per `contracts/routing-config.md`
+- [X] T001 [P] Write `tooling/speckit/test/phase-paths.test.mjs`, loading `lib/phase-paths.mjs` with a guarded `await import(url).catch(() => null)` and an assert inside each test: `## Phase N:` parsing of `tasks.md`; the FR-003 extraction rules (backticked tokens, unbackticked slash words only under a top-level root, root files from `root-files.json`); normalisation; refusal of any token with a `..` segment (US1 s11); `!` exclusion patterns in the glob matcher; `root-files.json` validity (unreadable, not an array of plain file names) per `contracts/routing-config.md`
 
 ### Implementation
 
-- [ ] T002 Add `tooling/speckit/test/phase-paths.test.mjs` to the `test:scripts` list in `package.json`
-- [ ] T003 [P] Create `tooling/speckit/governance/routing.json` per `contracts/routing-config.md` and data-model "Routing configuration" (`default`, `implementers`, `specialists`): `default` is `implementer-ivan`, `implementers` is exactly `["implementer-ivan"]`, `specialists` is empty
-- [ ] T004 [P] Create `tooling/speckit/governance/root-files.json` with the repository's root files (research R1; data-model "Root files" `root_files`, including its five required names)
-- [ ] T005 Create `tooling/speckit/bin/lib/phase-paths.mjs`: phase parser, path extraction and normalisation (FR-003), `..` refusal, glob matcher with `!` exclusions, root-files loader (the only reader of data-model "Root files"); T001 turns green
+- [X] T002 Add `tooling/speckit/test/phase-paths.test.mjs` to the `test:scripts` list in `package.json`
+- [X] T003 [P] Create `tooling/speckit/governance/routing.json` per `contracts/routing-config.md` and data-model "Routing configuration" (`default`, `implementers`, `specialists`): `default` is `implementer-ivan`, `implementers` is exactly `["implementer-ivan"]`, `specialists` is empty
+- [X] T004 [P] Create `tooling/speckit/governance/root-files.json` with the repository's root files (research R1; data-model "Root files" `root_files`, including its five required names)
+- [X] T005 Create `tooling/speckit/bin/lib/phase-paths.mjs`: phase parser, path extraction and normalisation (FR-003), `..` refusal, glob matcher with `!` exclusions, root-files loader (the only reader of data-model "Root files"); T001 turns green
 
 **Checkpoint**: `phase-paths.test.mjs` green; `route-implementer.mjs` output unchanged.
 
