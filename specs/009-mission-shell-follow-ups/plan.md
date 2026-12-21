@@ -12,9 +12,9 @@ Tighten `packages/mission-shell` so that three kinds of silent run-time breakage
 (explicit `ShellOptions`, exported `MountedShell`, typed intent command details and binding samples); move the
 degraded chrome rule from the view into the snapshot and latch the degraded banner body per episode (operator answer
 S1 (a)); add an optional `{ replace }` to `ShellHost.routeChanged` (S3 (a)); and add logic tests for the `via` hop,
-partial data and the epoch guards (S2 (a)). Small hygiene items: remove the self-checking control, make the stylelint
-plant token payload-specific, document the `openExternalLink` residual risks. Every proof runs in the active
-`mission-shell` gate (`svelte-check` over `src/**` and `test/**`, plus the Node `logic` vitest project); nothing
+partial data and the epoch guards (S2 (a)). Small hygiene items: remove the self-checking control, add a stylelint
+plant entry with a payload-specific token (the existing entry stays), document the `openExternalLink` residual
+risks. Every proof runs in the active `mission-shell` gate (`svelte-check` over `src/**` and `test/**`, plus the Node `logic` vitest project); nothing
 relies on the dormant browser project. Design decisions: [research.md](research.md).
 
 ## Technical Context
@@ -37,16 +37,16 @@ yet).
 
 **Project Type**: library package inside a pnpm workspace.
 
-**Performance Goals**: none new; no extra renders (the latch and the chrome rule are computed in the existing
-snapshot pass).
+**Performance Goals**: none new; no extra renders (the chrome rule is computed in the existing snapshot pass; the
+latch is updated in the existing condition-change paths before their `emit()`).
 
 **Constraints**: browser `unit` project, `unit-tests`, `visual` and `storybook-build` gates are dormant
 (`gates/dormant.json`); every requirement is proved by type checking or logic tests. Public surface changes are
 additive. Event and element names stay `sk-*` (the `studio-*` rename is #6; this mission lands before it or is
 rebased onto it).
 
-**Scale/Scope**: about 10 source files and 6 test files in one package, one plant entry, two contract documents and
-the README.
+**Scale/Scope**: about 10 source files and 7 test files in one package, one added plant entry (the existing
+`PlantStylelint.svelte.plant` entry is kept, so the overlay has two entries), two contract documents and the README.
 
 ## Constitution Check
 
@@ -57,15 +57,15 @@ the README.
 | I. Screens perform no I/O | Pass | Shell-only change; no screen gains I/O. |
 | II. Explicit host and app boundaries | Pass | `routeChanged` gains an optional, documented argument; `ShellOptions` becomes an explicit declared contract. |
 | III. Rust and frontend contracts stay compatible | Pass | No `contracts/` change (fixture alignment deferred by triage 009). |
-| IV. Accessibility, keyboard, visual regression | Pass | The banner latch removes a re-announcement on navigation (improvement); no visual change; visual gate dormant and not needed. |
+| IV. Accessibility, keyboard, visual regression | Pass | The banner latch keeps the snapshot's banner title and body unchanged by navigation within a degraded episode, so the notice has no text change to announce (improvement); logic tests pin the snapshot text only. The announcement itself is not verified in this mission: the banner renders `sk-notice` only in the dormant browser project; it is verified when the banner moves to Ocelle (#9–#14). No visual change; visual gate dormant and not needed. |
 | V. Ocelle conventions | Pass | No styling change; view edit only removes a derived rule. |
-| VI. Naming | Pass | Existing `sk-*` names kept; new type names (`MountedShell`, `RouteChange`) carry no prefix. |
-| VII. Public-repository hygiene | Pass | Docs and tests only add text; hygiene gate runs on every commit. |
+| VI. Naming | Pass | Existing `sk-*` names kept; the new exported type name `MountedShell` carries no prefix (the `routeChanged` change argument is an inline type, research R9). |
+| VII. Public-repository hygiene | Pending (dependency) | Not a Pass yet. `node scripts/check-hygiene.mjs` at 8da2929 exits 1 with three `private-repo-ref` findings, all the operator id in flow records (`approvals.md`, `reviews/spec/check-1-fixes.md`, `triage/009-mission-shell-follow-ups.md`). Operator decision on PLAN-DOCS-HYGIENE-1-001, option (b): the operator id is allowed in flow records under `specs/`, `ops/` and `triage/` by a recorded hygiene exception that narrows the rule; triage 011 (`triage/011-hygiene-operator-id-exception.md`) carries it and is not yet on main. The records are not reworded. This branch depends on triage 011 landing on main, and on main being merged into this branch, before this branch lands; a passing hygiene run on that merged commit is required then and is cited here. Issue references follow Risks ("Issue references"). |
 | VIII. Test-first | Pass | Phases 1–3 start with a red commit (type test or logic test). Phase 4 adds tests for behaviour that already exists (no behaviour change): `tdd-exempt.md` kind `no-behaviour`, with mutation evidence recorded per test (each test fails against a named mutation). |
 | IX. Independent review | Pass | Review per phase by reviewer-renata with the class lenses. |
 | X. Signed-off commits | Pass | All commits `git commit -s`, conventional. |
 
-Post-design re-check: unchanged, all pass.
+Post-design re-check: I–VI and VIII–X pass; VII is pending on triage 011 as stated in its row.
 
 ## Project Structure
 
@@ -93,27 +93,27 @@ packages/mission-shell/
 │   ├── ui/options.ts                      # explicit ShellOptions
 │   ├── ui/mount.ts                        # MountedShell exported, private ShellExports duplicate removed
 │   ├── ui/MissionShell.svelte             # reads chrome.status / chrome.errorMessage only (lines 101-105 go)
-│   ├── controller/shell-controller.ts     # typed IntentCommands; banner episode state; replace at 5 call sites
+│   ├── controller/shell-controller.ts     # typed IntentCommands and typed field reads; banner episode state (closed in detach); replace at each call site
 │   ├── controller/snapshot.ts             # chromeOf gets the degraded rule; buildSnapshot uses the latched flag
-│   ├── core/host.ts                       # routeChanged(route, change?); safeRouteChanged passes it; openExternalLink JSDoc
+│   ├── core/host.ts                       # routeChanged(route, change?) and its JSDoc; safeRouteChanged(host, route, replace); openExternalLink JSDoc
 │   └── intents/table.ts                   # unchanged handlers, now type-checked against typed commands
 └── test/
-    ├── shell/entry.test.ts                # exact keys of ShellOptions; MountedShell import
+    ├── shell/entry.test.ts                # exact keys and mutual equality of ShellOptions; MountedShell literal shape + ReturnType
     ├── binding.test.ts                    # typed samples; self-check control removed
     └── logic/
         ├── intent-types.test.ts           # NEW: @ts-expect-error per command detail (rename guard)
-        ├── chrome.test.ts                 # NEW: table of US2 scenario 1
-        ├── banner-latch.test.ts           # NEW: latch per episode
-        ├── route-changed.test.ts          # NEW: replace per call site
-        ├── controller.test.ts             # via hop alone; partial data
-        └── connection.test.ts             # epoch guards (or controller.test.ts, whichever holds the fake client)
-gates/plants/stylelint/plant.json          # expectFailPattern of PlantStylelint.svelte.plant
+        ├── chrome.test.ts                 # NEW: table of US2 scenario 1, project and mission layouts
+        ├── banner-latch.test.ts           # NEW: latch per episode, whole connection.copy, setClient case
+        ├── route-changed.test.ts          # NEW: replace per call site, including navigate re-selection
+        ├── host.test.ts                   # safeRouteChanged callers (:115, :120, :124) pass replace
+        └── controller.test.ts             # :328 chrome under service-missing; via hop alone; partial data; epoch guards (leakyClient)
+gates/plants/stylelint/plant.json          # second PlantStylelint.svelte.plant entry, `#ff0000 is a literal`
 kitty-specs/mission-shell-01M50D2J/contracts/
-├── connection-presentation.md             # CP-1 A2: latch
-└── shell-api.md                           # routeChanged signature; openExternalLink risks
+├── connection-presentation.md             # CP-1 A2 (:25-28) rewritten: latch
+└── shell-api.md                           # routeChanged signature and call sites (:38-40); openExternalLink risks
 ```
 
-**Structure Decision**: one package (`packages/mission-shell`), its tests, one plant entry and the mission-shell
+**Structure Decision**: one package (`packages/mission-shell`), its tests, one added plant entry and the mission-shell
 contract documents. No other package changes; `packages/mission-ui` is read for types only.
 
 ## Phases
@@ -122,10 +122,10 @@ Each phase is one implement → review unit (`tasks.md`). Order matters: Phase 1
 
 | Phase | Requirements | Red evidence | Touches |
 |---|---|---|---|
-| 1. Typed surface | FR-001, FR-002, FR-003, FR-004, FR-010 | `typecheck` fails on the new type tests (exact keys, `MountedShell` import, `@ts-expect-error` on wrong detail) | options.ts, mount.ts, shell.ts, shell-controller.ts (IntentCommands), entry.test.ts, intent-types.test.ts, binding.test.ts, README |
-| 2. Snapshot owns the degraded rules | FR-005, FR-006 | `test:logic` fails: chrome table rows for degraded conditions; latch scenarios | snapshot.ts, shell-controller.ts, MissionShell.svelte, chrome.test.ts, banner-latch.test.ts, README, connection-presentation.md |
-| 3. routeChanged replace | FR-009 | `test:logic` fails: each call site's `replace` value | host.ts, shell-controller.ts, route-changed.test.ts, README, shell-api.md |
-| 4. Tests, plant and docs | FR-007, FR-008, FR-011, FR-012 | `tdd-exempt.md` kind `no-behaviour`; for each new test a mutation run recorded (break hop, `.some`→`.every`, drop epoch check) showing it fails; stylelint proof leg green with the new token | controller.test.ts, connection.test.ts, plant.json, host.ts JSDoc, shell-api.md |
+| 1. Typed surface | FR-001, FR-002, FR-003, FR-004, FR-010 | `typecheck` fails on the `shell.MountedShell` import in `entry.test.ts` and on the typed-detail tests in `intent-types.test.ts`; a local rename of `query` in `SkSearchDetail` fails `typecheck` in `src/controller/shell-controller.ts` (research R1), recorded. The exact-keys and mutual-equality checks of `ShellOptions` are regression guards (green before the change), not red evidence; "declared, not derived by `Omit`" is verified by review (research R2) | options.ts, mount.ts, shell.ts, shell-controller.ts (IntentCommands and typed field reads), entry.test.ts, intent-types.test.ts, binding.test.ts, README (:34) |
+| 2. Snapshot owns the degraded rules | FR-005, FR-006 | `test:logic` fails: chrome table rows for degraded conditions on a project-layout and a mission-layout destination; latch scenarios (whole `connection.copy`, including the `setClient` case) | snapshot.ts, shell-controller.ts (episode state, transitions in attach/onChange/onState, close in detach), MissionShell.svelte, chrome.test.ts, banner-latch.test.ts, controller.test.ts (`:328` `chrome.status` becomes `'ready'`, `chrome.errorMessage` empty), README (`:150-151` rewritten), connection-presentation.md (`:25-28` rewritten) |
+| 3. routeChanged replace | FR-009 | `test:logic` fails: each call site's `replace` value, including `navigate` re-selecting the current destination (`true`) | host.ts (signature, JSDoc `:20-22`, `safeRouteChanged` with required `replace`), shell-controller.ts, route-changed.test.ts, host.test.ts (`:115`, `:120`, `:124` pass `replace`), README (`:60`, `:113-126`, `:169`), shell-api.md (`:38-40`) |
+| 4. Tests, plant and docs | FR-007, FR-008, FR-011, FR-012 | `tdd-exempt.md` kind `no-behaviour`; for each new test a mutation run recorded (break hop, `.some`→`.every`, drop the epoch check at `:363`, drop it at `:378`, one run each) showing it fails; stylelint proof leg green with both plant entries matched | controller.test.ts (via, partial data, epoch guards with `leakyClient`), plant.json (second entry added, first kept), host.ts JSDoc, shell-api.md |
 
 FR-013 (test-first, gates green) applies to every phase.
 
@@ -135,8 +135,16 @@ FR-013 (test-first, gates green) applies to every phase.
   `binding.test.ts`. Land Phase 1 first or rebase onto #6.
 - **#10 and #14 rebuild the view**: the only view edit is deleting the three derived lines; keep it that small.
 - **Binding test is type-checked only**: reviewers must not count it as run-time evidence (spec Edge Cases).
-- **Plant token**: must be absent from a clean run and free of quotes (`scripts/gate-proof/lib.mjs:235`, `:545`).
+- **Plant token**: must be absent from a clean run and free of quotes (`scripts/gate-proof/lib.mjs:235`, `:545`). The
+  second entry adds one `pnpm lint:styles` run (about 7 s) to the stylelint proof leg, inside its 4-minute timeout.
+- **Issue references**: `scripts/hygiene/rules.mjs` (`:134`, `:247-248`) rejects a bare `#N` under `kitty-specs/`,
+  and `legacy-refs.mjs` maps legacy `#9`–`#11` to the old screen missions, so a bare `#9-#14` is ambiguous. Edits to
+  the two `kitty-specs/mission-shell-01M50D2J/contracts/` documents write `studio#N`; code and test comments write
+  `Studio #N`. Run `node scripts/check-hygiene.mjs` before each docs commit.
+- **Hygiene dependency (triage 011)**: until triage 011's hygiene exception is on main and main is merged into this
+  branch, the hygiene check reports the three operator-id findings in this feature's flow records (Constitution Check
+  VII). This branch does not land before that; the passing run on the merged commit is cited in row VII.
 
 ## Complexity Tracking
 
-No constitution violations.
+No constitution violations. Row VII is pending on a dependency (triage 011), not waived.

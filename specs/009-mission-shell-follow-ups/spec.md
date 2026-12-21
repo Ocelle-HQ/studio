@@ -84,10 +84,13 @@ compared (the browser project is dormant, see Context).
 2. **Given** the view, **When** it renders, **Then** it reads chrome status and error from the snapshot and derives
    none itself.
 3. **Given** a degraded connection and a banner showing, **When** the user navigates between destinations with and
-   without loaded data, **Then** the banner body is latched for the degraded episode: the
-   with-data or without-data body chosen when the degraded banner first shows stays unchanged while the user
-   navigates, so the banner is announced once. When the connection recovers (the condition is no longer
-   `service-missing` or `contract-mismatch`), the latch resets, and a later degraded episode chooses its body afresh.
+   without loaded data, **Then** the banner title and body in the snapshot (`connection.copy`) stay unchanged by
+   that navigation, so the notice has no text change to announce: the with-data or without-data body chosen when the
+   degraded episode starts is latched for the episode. When the connection recovers (the condition is no longer
+   `service-missing` or `contract-mismatch`), or the client is replaced (`setClient`), the episode ends and a later
+   degraded episode chooses its body afresh. Whether a screen reader announces the notice once is not verified in this
+   mission (the banner renders only in the dormant browser project); it is verified when the banner moves to Ocelle
+   (#9–#14).
 4. **Given** a degraded episode has ended by recovery, **When** the connection degrades again with a different
    data-loaded state, **Then** the new episode's body matches that state.
 
@@ -134,6 +137,7 @@ canonicalisation or refresh (replace), so Back does not walk through duplicate e
    | Call site (shell controller) | When it fires | `replace` |
    |------------------------------|---------------|-----------|
    | Shell-made navigation (`navigate`) | the user or the shell moves to another destination | `false` (push) |
+   | Shell-made navigation (`navigate`) re-selecting the current destination | the canonical route is unchanged (the destination's data is re-read, like Refresh) | `true` (re-selection) |
    | Host-set route normalised (`setRoute`) | the route the host set was not canonical, or was coerced | `true` (canonical) |
    | Client replaced (`setClient`) with a given route | the given route was not canonical | `true` (canonical) |
    | Client replaced (`setClient`) without a route | the default route moves the host's screen | `true` (default) |
@@ -160,8 +164,10 @@ stylelint plant fails for the planted reason, not any colour rule.
 1. **Given** `test/binding.test.ts`, **When** it is read, **Then** the self-checking control (which sets and removes
    `loadingmore` itself) is gone, and a comment names #9–#14 as the place for a binding-exercising replacement.
 2. **Given** the stylelint plant `PlantStylelint.svelte.plant` (target
-   `packages/mission-shell/src/PlantStylelint.svelte`, payload `color: #ff0000`), **When** the proof leg runs, **Then** its expected failure text
-   is specific to that payload, appears in the gate's output for the plant, and appears in no passing run.
+   `packages/mission-shell/src/PlantStylelint.svelte`, payload `color: #ff0000`), **When** the proof leg runs, **Then** a
+   plant entry whose expected failure text is specific to that payload is matched in the gate's output for the plant,
+   and that text appears in no passing run; the existing entry for the same overlay that proves `property-allowed-list`
+   on `.svelte` stays and still passes.
 
 ---
 
@@ -189,6 +195,9 @@ beyond the scheme check: userinfo in URLs, IDN and homograph hosts, very long UR
   scenario 4).
 - The condition changes from one degraded condition to the other within an episode: the banner's condition, title and
   body follow the new condition as today; only the with-data or without-data choice stays latched.
+- The host switches project (`setClient`) while degraded: the episode of the released client ends with it; if the new
+  client is degraded too, a new episode starts and chooses its body from the new client's data (for example, a client
+  degraded with data replaced by a degraded client with nothing loaded shows the without-data body).
 - A host override of a degraded body (`ShellOptions.copy`) is shown as given, as today; the latch does not change it.
 - `setClient` is called twice quickly: only the newest client's events apply.
 - `routeChanged` throws in the host: the shell's existing `safeRouteChanged` guard still applies.
@@ -208,8 +217,9 @@ beyond the scheme check: userinfo in URLs, IDN and homograph hosts, very long UR
 - **FR-005**: The degraded chrome status and error MUST be computed in the snapshot (`chromeOf`), with logic tests
   for every row of the table in User Story 2, scenario 1; the values MUST equal what the view derives today, and the
   view MUST NOT derive them.
-- **FR-006**: The degraded banner body MUST be latched for the degraded episode: announced once, unchanged by
-  navigation, and reset when the connection recovers, pinned by logic tests. The README and
+- **FR-006**: The degraded banner body MUST be latched for the degraded episode: the snapshot's banner title and body
+  (`connection.copy`) MUST stay unchanged by navigation within an episode, and the with-data or without-data choice
+  MUST reset when the connection recovers or the client is replaced, pinned by logic tests on the snapshot. The README and
   `kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md` (CP-1 amendment A2) MUST describe the
   latch.
 - **FR-007**: The `via` hop MUST be kept, with a logic test that resolves a nested tag through the hop alone (no
@@ -219,9 +229,9 @@ beyond the scheme check: userinfo in URLs, IDN and homograph hosts, very long UR
   table of User Story 4, scenario 1, pinned by logic tests on a fake `ShellHost`. The change MUST be additive (a host
   that ignores the argument stays correct) and documented in the README and `shell-api.md`.
 - **FR-010**: The self-checking control MUST be removed from the binding test.
-- **FR-011**: The expected failure text of the stylelint plant `PlantStylelint.svelte.plant` (target
-  `packages/mission-shell/src/PlantStylelint.svelte`) in `gates/plants/stylelint/plant.json` MUST be specific to its
-  payload.
+- **FR-011**: `gates/plants/stylelint/plant.json` MUST gain a second entry for the stylelint plant
+  `PlantStylelint.svelte.plant` (target `packages/mission-shell/src/PlantStylelint.svelte`, same overlay) whose expected
+  failure text is specific to its payload; the existing `property-allowed-list` entry for that overlay MUST stay.
 - **FR-012**: The `openExternalLink` JSDoc and `shell-api.md` MUST document the residual risks.
 - **FR-013**: Every behaviour change MUST be introduced test-first (a failing type or logic test committed before the
   change); the `mission-shell`, `eslint` and `stylelint` gates MUST stay green.
@@ -242,7 +252,8 @@ beyond the scheme check: userinfo in URLs, IDN and homograph hosts, very long UR
   `mission-shell` gate; for the three binding-sample types (`SkSearchDetail`, `SkLoadMoreDetail`,
   `SkFilterChangeDetail`) it fails on the binding-test sample as well.
 - **SC-002**: Each of the mutations in User Story 3 (break the hop, `.some` → `.every`, drop the epoch check),
-  removing the chrome rule from `chromeOf`, removing the banner latch, and dropping the `replace` value at any
+  removing the chrome rule from `chromeOf` (in either the project or the mission layout), removing the banner latch,
+  keeping the episode open across `setClient`, and dropping the `replace` value at any
   `routeChanged` call site fails at least one logic test.
 - **SC-003**: `packages/mission-shell/src/ui/MissionShell.svelte` contains no derivation of chrome status or error
   (a review check, not a failing test).
