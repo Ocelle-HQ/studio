@@ -412,3 +412,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 006 draft PR #91 (6a277f6), held for 004/005/014/011. At ~21:20 five lanes (011, 003, 012, W1-B, W1-A) blocked since ~18:00 on push permission prompts; operator asked to approve.
 - 2026-12-21: 003 phase 1 accepted by operator (decision a) via accept.sh, ac37134 on adc41cc; R1-01..04 deferred to 011/014; lane starts phase 2.
 - 2026-12-21: 012 phase 1 implemented (af32f28, 58/58 new tests); tdd-check fail only on env (#63 yaml, cargo supervisor flake). Lane told: try deps install + supported suite knob, else review then operator accept at phase gate.
+- 2026-12-21: 003 T019 blocked phase 2 (units.sh open task). Orchestrator chose (a), consistent with operator decision: split T019, move the two 011-dependent checks verbatim to tasks.md Landing condition (no check dropped).
