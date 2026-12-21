@@ -59,7 +59,7 @@
     "postcss-html": "2.0.0",
     "postcss-lit": "1.4.1",
     "storybook": "10.6.1",
-    "stylelint": "16.26.1",
+    "stylelint": "17.0.0",
     "stylelint-declaration-strict-value": "1.12.1",
     "svelte": "5.57.1",
     "svelte-check": "4.7.6",
