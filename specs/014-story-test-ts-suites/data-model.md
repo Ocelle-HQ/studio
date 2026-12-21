@@ -15,6 +15,10 @@
   `STORY_TEST_NODE_FILES` (test-only, valid only with `STORY_TEST_ONLY` and never with a flow variable). Set by the
   runner per test file: `NODE_OPTIONS=--import=<hook>`, `STORY_MISSING_LOG=<one log per file>`, `STORY_MODULE_LOG=<one
   log per file>`, `STORY_TEST_FILE=<the file>`.
+- **Missing-package log** (`STORY_MISSING_LOG`, one per test file, D6) — one JSON line per bare-package miss:
+  `{"package":"<name>","in_node_modules":<bool>}`, `in_node_modules` true when the importer has a `node_modules`
+  path segment (no importer path is written). A record with `in_node_modules` false always makes the file 2; one
+  with `in_node_modules` true only when the file exits non-zero (*operator decision R1-02 option a*).
 - **Run result file** (`STORY_TEST_RESULT`) — `{"suites":{"<id>":{"exit":N}}}`. All paths are worktree-relative;
   a path outside the worktree is recorded as `null`.
   - `cargo` adds, on a build failure, `build_errors[]` (`code`, `files[]`, `targets[]`: the source path of each test

@@ -7,13 +7,20 @@ for `node` or `contract`), or that ran zero files, → 2 with a log line naming 
 
 | Suite / tool | 0 | 1 | 2 |
 |---|---|---|---|
-| node, contract (per file; `contract` = `scripts/contract/*.test.mjs`, `node` = every other tracked `*.test.mjs`) | `node --test` exit 0, the file's hook log empty | non-zero, no syntax/module error, the file's hook log empty, no "Cannot find package" / "Cannot find module '<bare>'" | SyntaxError, ERR_MODULE_NOT_FOUND, MODULE_NOT_FOUND, "Cannot find package", "Cannot find module '<bare>'", the file's hook log non-empty (also for a caught optional import, ESM or CommonJS child), probe SKIPPED |
+| node, contract (per file; `contract` = `scripts/contract/*.test.mjs`, `node` = every other tracked `*.test.mjs`) | `node --test` exit 0, no outside-importer record in the file's hook log (records whose importer is inside `node_modules` do not count when the file exits 0) | non-zero, no syntax/module error, the file's hook log empty, no "Cannot find package" / "Cannot find module '<bare>'" | SyntaxError, ERR_MODULE_NOT_FOUND, MODULE_NOT_FOUND, "Cannot find package", "Cannot find module '<bare>'", a hook record whose importer is outside `node_modules` (always, also for a caught optional import, ESM or CommonJS child), a hook record whose importer is inside `node_modules` when the file exits non-zero (R1-02), probe SKIPPED |
 | cargo | build (`--no-run --message-format=json`) ok and `cargo test --no-fail-fast` exit 0 | build ok, `test result: FAILED` (every failing test binary recorded as `failed_binaries[]`) | build error (errors recorded in the result file), an overlaid cargo test file in no workspace member package (`orphan_tests[]`, a log line naming the file; operator scope amendment 5), other non-zero |
 | svelte-check | `COMPLETED` with 0 diagnostics | ≥1 diagnostic, all under mission-shell `test/**` (test files and helpers), none in the unresolved set | unresolved-set code anywhere; diagnostic outside mission-shell `test/**`; no `COMPLETED`; tool exit ∉ {0,1} |
 | vitest `logic` | `numFailedTests` 0, `numTotalTests` > 0, exit 0, no `unhandled` | `numFailedTests` > 0, no file-level error, no `unhandled` | report missing; `numTotalTests` 0; a file `failed` with message and no assertions (file-level error); `unhandled` (an unhandled error recorded apart from the JSON report, D14); non-zero exit with `numFailedTests` 0 that no file-level error explains (also recorded as `unhandled`) |
 
 svelte-check and vitest `logic` each record their own exit under the suite's `tools` (data-model.md); the
 `mission-shell` suite exit is the worse of the two.
+
+Hook records (D6; *operator decision R1-02 option a, phase 1 review round 1*): a bare-package miss whose importer is
+outside `node_modules` (the test file, a child's script, any worktree source) always makes the file 2. A miss whose
+importer is inside `node_modules` (a library's own import) makes the file 2 only when the file exits non-zero. So a
+library's caught optional import (`ws`→`bufferutil`, `chokidar`→`fsevents`, `js-yaml`→`esprima`) in a passing file
+leaves it 0, and in a failing file gives 2, not 1. Residual case, accepted by the operator: a library that needs a
+missing package in a file that still passes reads as 0.
 
 Unresolved set: TS2307, TS2792, TS7016, TS2688, TS6053, TS2306. Each `svelte_only` file logs
 `covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)`.
@@ -23,8 +30,18 @@ Unresolved set: TS2307, TS2792, TS7016, TS2688, TS6053, TS2306. Each `svelte_onl
 | Condition | Result |
 |---|---|
 | root `packageManager` or `devEngines.packageManager` names a pnpm version other than `STORY_PNPM_VERSION` | 2, "pnpm <version> not available offline", pnpm not started |
-| store miss in `pnpm install --frozen-lockfile --offline --ignore-scripts --reporter=append-only` | 2, the log names the package |
+| store miss in `pnpm install --frozen-lockfile --offline --ignore-scripts --ignore-pnpmfile --trust-lockfile --reporter=append-only` | 2, fast (no registry contact), the log names the package |
 | lifecycle script in the root or a workspace `package.json` | not run (`--ignore-scripts`) |
+| a commit's `.pnpmfile.mjs` (or other pnpmfile) | not run (`--ignore-pnpmfile`, R1-05) |
+| lockfile entry younger than `minimumReleaseAge`, or failing `trustPolicy` | not re-checked in the flow worktree (`--trust-lockfile`); CI's install still enforces `minimumReleaseAge` (the 14-day gate) before merge |
+
+`--trust-lockfile` (*operator decision R1-01 option a, phase 1 review round 1*) applies to flow-worktree installs
+only. Without it, pnpm 11.18 contacts the registry under `--offline` to re-apply its supply-chain and age policy to
+each lockfile entry, and with no network it hangs instead of failing, which breaks FR-006. It is a supply-chain
+relevant relaxation that the operator accepted: in a flow worktree a store entry that never passed the age gate (for
+example one written by another project sharing the per-user store) is linked and loaded by the commit's tests
+unchecked. `--offline` (store only), `--ignore-scripts` and `--ignore-pnpmfile` limit what runs during setup, and CI
+re-checks the lockfile before merge.
 | D3 setup overlay present | install with HEAD's manifests and lockfile, then the run commit's restored (deleted where absent) |
 | worktree directory has a `node_modules` ancestor | 2 (`story_run_tests_at`, before setup) |
 | `cargo fetch --locked` fails | 2 |

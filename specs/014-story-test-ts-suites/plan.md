@@ -162,13 +162,23 @@ There are no violations, so the Complexity Tracking section is empty.
      The install then runs with the main checkout's resolved pnpm binary and version switching disabled
      (`--config.manage-package-manager-versions=false`; phase 1 verifies the key against pnpm 11.18 with the
      fixture below and records the result under "R-02" in `reviews/phase-1/measurements.md`).
-  2. `pnpm install --frozen-lockfile --offline --ignore-scripts --reporter=append-only`. `--ignore-scripts`
+  2. `pnpm install --frozen-lockfile --offline --ignore-scripts --ignore-pnpmfile --trust-lockfile
+     --reporter=append-only`. `--ignore-scripts`
      (*operator fork decision 2026-12-21, squad round 1, PLAN-SECURITY-1-002 option a*) stops the root's and the
      workspace packages' lifecycle scripts and the `allowBuilds` dependency builds; the security lens's probe shows
      the mission-shell suite still passes, and the node and cargo suites need no install build. `--reporter=silent`
      is not used: re-probed with pnpm 11.18, it prints nothing on a store miss (PLAN-CORRECTNESS-1-002). The
      append-only reporter prints `ERR_PNPM_NO_OFFLINE_META` or `ERR_PNPM_NO_OFFLINE_TARBALL` with the package name,
      and the redacted log keeps it.
+     `--trust-lockfile` (*operator decision R1-01 option a, phase 1 review round 1*) is used for flow-worktree
+     installs only: without it, pnpm 11.18 contacts the registry under `--offline` to re-apply `minimumReleaseAge`
+     and `trustPolicy` to each lockfile entry, and without network it hangs for more than 60 s instead of failing,
+     which breaks FR-006; with it, a store miss fails in under a second with `ERR_PNPM_NO_OFFLINE_TARBALL` naming the
+     package. This is a supply-chain relevant relaxation that the operator accepted (constitution IX): a store entry
+     that skipped the age gate (another project sharing the per-user store) is linked and run unchecked in the
+     worktree. CI's install still enforces `minimumReleaseAge` (the 14-day gate, `pnpm-workspace.yaml`) before
+     merge, and nothing else uses the flag. `--ignore-pnpmfile` (R1-05) keeps a commit's `.pnpmfile.mjs` from
+     running during setup, so the install runs nothing from the commit.
   3. Restore the run commit's manifests when D3 overlaid HEAD's.
   4. When `Cargo.toml` exists: `cargo fetch --locked --quiet`, as today.
   Any non-zero step gives exit 2, which `story_run_tests_at` already maps to an unusable run.
@@ -316,11 +326,20 @@ non-unresolved diagnostic in it gives 1 and is recorded as tests-only (US1-8).
   PLAN-CORRECTNESS-1-004). The hook registers synchronous hooks with `module.registerHooks` (Node 22.23), which see
   both `import` and `require` (PLAN-FRESH-1-006; `module.register` misses a CommonJS child). When the next resolve
   throws `ERR_MODULE_NOT_FOUND` or `MODULE_NOT_FOUND` for a bare specifier (not starting with `.`, `/`, `node:` or
-  `file:`), the hook appends the package name to the log and rethrows, so behaviour is unchanged.
+  `file:`), the hook appends one record to the log, `{"package":"<name>","in_node_modules":<bool>}`, and rethrows,
+  so behaviour is unchanged. `in_node_modules` is true when the importer (`parentURL`) has a `node_modules` path
+  segment; the importer path itself is not written.
 - Child processes inherit `NODE_OPTIONS`, so a child whose stderr is discarded still writes the log.
-- After each file, a non-empty log, or "Cannot find package '<name>'" or "Cannot find module '<bare>'" in the
-  output, makes that file unusable (2). A missing package that the test catches (an optional import) is logged and
-  still counts as 2.
+- After each file, "Cannot find package '<name>'" or "Cannot find module '<bare>'" in the output, or a log record
+  that counts, makes that file unusable (2). *Operator decision R1-02 option a, phase 1 review round 1*: a record
+  with `in_node_modules` false (the test file, a child's script or worktree source imported the package) always
+  counts, so a missing package that the test catches (an optional import) still gives 2. A record with
+  `in_node_modules` true (a library's own import) counts only when the file exits non-zero. A library's caught
+  optional import (`ws`→`bufferutil`, `chokidar`→`fsevents`, `js-yaml`→`esprima`, as in
+  `scripts/bundle-budget.test.mjs` and `scripts/manifest-screen.test.mjs` on an unchanged base) then leaves a
+  passing file at 0 (FR-012, SC-002), and in a failing file gives 2, not 1, so a library that fails for want of a
+  package is never read as red evidence. Residual case, accepted by the operator: a library missing a package in a
+  file that still passes reads as 0.
 - The pre-run `missing-deps.mjs` probe stays as a fast pre-check, but a SKIPPED file now gives 2 instead of not
   counting.
 - `NODE_OPTIONS` reaches `node --test` and its children only. The other suites do not set it.
@@ -334,6 +353,9 @@ non-unresolved diagnostic in it gives 1 and is recorded as tests-only (US1-8).
   `ERR_MODULE_NOT_FOUND` already gives 2); D14 reads it.
 - Fixtures: an ESM child and a CommonJS child, each missing a package with stderr discarded, give 2; two files run
   in parallel, only one of whose children misses a package, give 2 for that file and 0 for the other.
+  R1-02 fixtures: an installed package whose `index.js` requires an absent package, loaded by a child with `stdio`
+  all `ignore` in a test that then fails, gives 2; an installed package that catches its own absent optional import,
+  in a passing test, gives 0; the same absent package imported and caught by the test file itself gives 2.
 
 ### D7. Node and contract suite run time (R-07)
 

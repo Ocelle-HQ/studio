@@ -12,7 +12,8 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
   for history).
 
 ## R-02 Offline install
-- **Decision**: `pnpm install --frozen-lockfile --offline --ignore-scripts --reporter=append-only` in
+- **Decision**: `pnpm install --frozen-lockfile --offline --ignore-scripts --ignore-pnpmfile --trust-lockfile
+  --reporter=append-only` in
   `story-setup.sh`, with the main checkout's pnpm and version switching disabled, after a `packageManager` check;
   the worktree on the main checkout's filesystem; failure is exit 2.
 - **Rationale**: 2.2 s per worktree warm; a store miss fails with the package named; no network makes evidence
@@ -27,6 +28,13 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
   switching is verified in phase 1 and recorded under "R-02" in
   `specs/014-story-test-ts-suites/reviews/phase-1/measurements.md`. The `packageManager` check covers `devEngines.packageManager` too,
   since pnpm can also take the version from that field (squad round 1 verify 1, residual risk).
+  Phase 1 review round 1: without `--trust-lockfile`, pnpm 11.18 contacts the registry under `--offline` to re-apply
+  `minimumReleaseAge` / `trustPolicy` to each lockfile entry; with the registry unreachable and `fetch-retries=0` a
+  store miss hung for more than 60 s, and with the flag it failed in 0.5 s with `ERR_PNPM_NO_OFFLINE_TARBALL` naming
+  the package. The operator accepted the flag for flow-worktree installs only (R1-01 option a): a supply-chain
+  relevant relaxation, since a store entry that skipped the age gate is linked unchecked in the worktree; CI's
+  install still enforces `minimumReleaseAge` (the 14-day gate) before merge. A commit's `.pnpmfile.mjs` ran during
+  setup despite `--ignore-scripts`, so `--ignore-pnpmfile` is added (R1-05).
 - **Alternatives**: `--prefer-offline` (silently goes online); symlinking the main checkout's `node_modules` (wrong
   for a commit with a different lockfile); `pnpm fetch` (needs network); `--store-dir` set to the main checkout's
   store from a `mktemp -d` worktree (copies instead of hard links across filesystems; fork option a, not chosen);
