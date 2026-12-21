@@ -9,7 +9,9 @@ import { dirname, join } from 'node:path';
 // removes the directory.
 export function repo(prefix, files) {
   const dir = mkdtempSync(join(tmpdir(), prefix));
-  const git = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
+  // git is resolved from PATH: the same trust boundary as the node binary that runs the tests. Test-only code.
+  const git = (...a) =>
+    execFileSync('git', a, { cwd: dir, stdio: 'ignore' }); // NOSONAR S4036: PATH trusted as for node; test-only
   git('init', '-q');
   mkdirSync(join(dir, 'gates/plants'), { recursive: true });
   for (const [p, c] of Object.entries(files)) {
