@@ -352,3 +352,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - C5: the alarm fires when any stable release newer than the pin exists.
   - Orchestrator interpretations (not operator answers): C3 update refuses with exit 2 and writes no files; S1 the banner follows a change of condition, and only the data body stays latched.
 - 2026-12-21: age-exception spec gate approved (1b2218b). Q6: an OSV edit that still supports the entry passes and prints the diff.
+- 2026-12-21: shell spec gate approved (ebd471e). #52 spec answers: the VI ruling is recorded through the spec gate; /ocelle-land records per-phase facts at land time for the scorecard; review lenses follow paths.
