@@ -670,6 +670,84 @@ test('a merge that does not touch receipts or decision records keeps a receipt v
   assert.equal(ok(run(d, 'execution-status', FEATURE)).ready, true);
 });
 
+// ---- Merges that drop a parent's committed file (review phase 1 round 2, R2-01) ----
+
+/**
+ * Branches `side` from HEAD, runs `onMain` on main and `onSide` on side, merges main into side with `mergeMain`
+ * (run on side), and fast-forwards main to side, so the merge keeps side's file and drops main's.
+ */
+function dropMainParent(d, { onMain, onSide, mergeMain }) {
+  git(d, 'branch', 'side');
+  onMain();
+  git(d, 'checkout', '-q', 'side');
+  onSide();
+  mergeMain();
+  git(d, 'checkout', '-q', 'main');
+  git(d, 'merge', '-q', '--ff-only', 'side');
+}
+
+test('refuses a merge -s ours that drops the other parent\'s blocking receipt', () => {
+  const d = repo();
+  const pin = ok(run(d, 'execution-input', FEATURE));
+  dropMainParent(d, {
+    onMain: () => {
+      commitFile(d, pin.file, encode(receipt(d, pin, { findings: [blocker('ARCH-001')] })));
+      refused(run(d, 'execution-status', FEATURE), /blocking/);
+    },
+    onSide: () => commitFile(d, pin.file, encode(receipt(d, pin))),
+    mergeMain: () => git(d, 'merge', '-q', '-s', 'ours', '--no-edit', 'main'),
+  });
+  refused(run(d, 'execution-status', FEATURE), /merge commit/);
+});
+
+test('refuses a merge whose conflict is resolved with --ours, dropping the other parent\'s operator-routed receipt', () => {
+  const d = repo();
+  const pin = ok(run(d, 'execution-input', FEATURE));
+  dropMainParent(d, {
+    onMain: () => {
+      commitFile(d, pin.file, encode(receipt(d, pin, { findings: [blocker('ARCH-001', 'operator')] })));
+      refused(run(d, 'execution-status', FEATURE), /operator/, 4);
+    },
+    onSide: () => commitFile(d, pin.file, encode(receipt(d, pin))),
+    mergeMain: () => {
+      const m = spawnSync('git', ['merge', '-q', '--no-edit', 'main'], { cwd: d, encoding: 'utf8', env });
+      assert.notEqual(m.status, 0, 'the fixture merge was expected to conflict');
+      git(d, 'checkout', '--ours', '--', pin.file);
+      git(d, 'add', '--', pin.file);
+      git(d, 'commit', '-q', '--no-edit');
+    },
+  });
+  refused(run(d, 'execution-status', FEATURE), /merge commit/);
+});
+
+test('refuses a merge -s ours that drops the other parent\'s decision record', () => {
+  const d = repo();
+  const { body } = execReceipt(d, (x) => ({ ...x, findings: [blocker('ARCH-001', 'operator')] }));
+  refused(run(d, 'execution-status', FEATURE), /operator/, 4);
+  dropMainParent(d, {
+    onMain: () => {
+      commitDecision(d, 1, sha256(body), [['ARCH-001', 'remediate']]);
+      refused(run(d, 'execution-status', FEATURE), /blocking/);
+    },
+    onSide: () => commitDecision(d, 1, sha256(body), [['ARCH-001', 'overrule']]),
+    mergeMain: () => git(d, 'merge', '-q', '-s', 'ours', '--no-edit', 'main'),
+  });
+  const s = run(d, 'execution-status', FEATURE);
+  refused(s, /merge commit/);
+  assert.ok(!s.out.includes(OPERATOR_ID) && !s.err.includes(OPERATOR_ID), 'the operator id leaked to the output');
+});
+
+test('a merge of a main that lacks the feature\'s receipts keeps a receipt valid', () => {
+  const d = repo();
+  git(d, 'branch', 'upstream');
+  execReceipt(d);
+  git(d, 'checkout', '-q', 'upstream');
+  commitFile(d, 'src/upstream.txt', 'upstream work\n', 'feat: upstream work');
+  git(d, 'checkout', '-q', 'main');
+  git(d, 'merge', '-q', '--no-ff', '--no-edit', 'upstream');
+  assert.equal(ok(run(d, 'execution-status', FEATURE)).ready, true);
+});
+
 // ---- Timing (plan Technical Context) ----
 
 test('each status mode finishes in under 2 s on the fixture repository', () => {
