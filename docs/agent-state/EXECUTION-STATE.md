@@ -304,3 +304,8 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - (3) Dependabot skips vendor/** and lit, and lit moves only by re-vendoring Ocelle.
 - 2026-12-21 (operator): the orchestrator may merge PR #47 and PR #53 without asking again, each once an independent re-check finds nothing blocking and CI is green on the exact head. The reviews are posted on the PRs and each merge is reported. This covers only these two PRs.
 - Outstanding operator actions: secret scanning + push protection (#5); rotate the NPM_TOKEN org secret; rename the SonarCloud project key; the main ruleset after the flake fix (#4).
+- 2026-12-21: PR #53 (vendoring, #8) passed its re-check (APPROVE-RECOMMENDED, posted) and was squash-merged as 05ce681 under the operator's merge-when-clean authorisation.
+  - Active gates: hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor.
+  - Dormant: typecheck, storybook-build, unit-tests, visual.
+  - CI is about 5.6 min wall time; the critical path is proof (contract).
+  - Follow-ups: #54 (YAML merge keys, directory symlinks), assigned to M8; #50 (npm swap). #8 stays open until its acceptance (the manifest check reads the Ocelle manifest; mission-ui migration) is met.
