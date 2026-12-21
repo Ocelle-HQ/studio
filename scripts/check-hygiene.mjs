@@ -9,7 +9,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ALLOW_LIST, checkBaselines, checkCompositeAction, readDormant, checkGateJobNames, checkGateScripts, gateShellScripts, GOVERNANCE_EVIDENCE_SCRIPTS, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
-  checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow, checkWorkflowSecurity,
+  checkDependabotPlaywrightIgnore, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow, checkWorkflowSecurity,
   checkWorkflowTriggers, forbiddenNames, privateRepoNames, scanText,
 } from './hygiene/rules.mjs';
 import { checkCargoPins } from './hygiene/cargo-pins.mjs';
@@ -164,6 +164,14 @@ function configFindings(root, files, parseYaml) {
     const sources = ['scripts/visual.sh', '.github/workflows/ci.yml']
       .filter((f) => existsSync(join(root, f))).map((f) => ({ file: f, text: readFileSync(join(root, f), 'utf8') }));
     findings.push(...checkPlaywrightTag(pw, sources));
+    // The guard goes with playwright-tag: Dependabot cannot move the scripts/visual.sh image, so the npm entry must
+    // ignore @playwright/test while that rule exists. Removing playwright-tag removes this guard too.
+    const dependabotPath = join(root, '.github/dependabot.yml');
+    let dependabot = null;
+    if (existsSync(dependabotPath)) {
+      try { dependabot = parseYaml(readFileSync(dependabotPath, 'utf8')); } catch { dependabot = ''; }
+    }
+    findings.push(...checkDependabotPlaywrightIgnore(dependabot));
   }
   findings.push(...checkNpmrc(readText(join(root, '.npmrc'))));
   findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml')), parseYaml));

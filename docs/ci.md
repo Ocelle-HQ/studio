@@ -138,7 +138,7 @@ them for the npm packages.
 - **Licences.** Apache-2.0 (ocelle-components, with its NOTICE), OFL-1.1 (Schibsted Grotesk) and BSD-3-Clause (Lit, in
   the browser bundle): `NOTICE`. One `lit` copy, 3.3.3, serves `@ocelle/elements` and mission-ui.
 - **lit moves only with the vendored copy.** `@ocelle/elements` pins lit exactly. mission-ui and storybook pin the same
-  version, and Dependabot ignores lit. A lit bump happens only through `pnpm vendor:ocelle` (when upstream's pin moves),
+  version, and Dependabot ignores lit (see "Supply chain"). A lit bump happens only through `pnpm vendor:ocelle` (when upstream's pin moves),
   or with #50, and the same pull request moves mission-ui's and storybook's pins, so the bundle never holds two
   copies.
 - **Hygiene allow-list.** The vendored `elements/README.md` documents an `ocelle-listbox` with folders of a fictional
@@ -227,7 +227,29 @@ Revisit if the rust job passes 2 minutes.
   hygiene gate fails otherwise; its plant `is not pinned to a 40-hex SHA` proves this for workflows, and unit tests
   cover composite actions. Images are digest-pinned.
 - **Dependabot.** npm, cargo and github-actions (composite actions included): weekly, grouped, 14-day cooldown, exact
-  pins kept. No registry credential is configured.
+  pins kept. No registry credential is configured. The npm entry ignores four packages, each for a reason and until a
+  condition (#56, #59):
+  - `lit`: moves only with the vendored copy (see "Vendored packages", #8, #50). Lift when lit is no longer pinned by
+    the vendored `@ocelle/elements`.
+  - `@types/node`, semver-major updates only: the runtime is Node 22.22.2 (`engines.node` in `package.json`), and a
+    newer major declares APIs it lacks (#59). Minor and patch updates still come. Lift in the pull request that moves
+    `engines.node` to a newer major.
+  - `postcss-lit`, version 1.4.2 only: 1.4.2 (2026-12-05) moved `@babel/parser` from `^7.16.2` to `^8.0.7`, which
+    resolves to 8.1.5, and the stylelint gate then fails with `SyntaxError: Unexpected token '>' (218:47)`, parsing a
+    TypeScript file as JSX. Upstream has no issue for it (43081j/postcss-lit#49 is related but older). A later release
+    is proposed again; remove the entry once a newer release has been accepted or 1.4.2 is out of range. No ignore or
+    override of `@babel/parser` is used.
+  - `@playwright/test`: its version must equal the Playwright image tag in `scripts/visual.sh` (hygiene rule
+    `playwright-tag`), and Dependabot cannot edit that script, so every Dependabot bump would be red. The hygiene rule
+    `dependabot-playwright-ignore` fails the gate unless the npm entry ignores `@playwright/test` with no `versions`
+    or `update-types`; it runs wherever `playwright-tag` runs, so the ignore can go when `playwright-tag` goes.
+
+  **Manual Playwright bump.** One pull request moves `@playwright/test` in `package.json`, `pnpm-lock.yaml`, and the
+  `scripts/visual.sh` image tag and digest together. The npm version and the image are each at least 14 days old:
+  pnpm's `minimumReleaseAge` enforces the npm side, and the image's publication date is checked by hand. The
+  `@vitest/browser-playwright` 4.1.11 peer range for `playwright` is `*`, so it does not constrain the bump. `pnpm
+  hygiene` (`playwright-tag`, `dependabot-playwright-ignore`) confirms the versions match; the `visual` gate, dormant
+  today (see "Dormant gates"), would confirm the baselines in the new image, and `pnpm visual` runs it locally.
 
 ## Running the gates locally
 
