@@ -20,8 +20,9 @@ S1–S3 are quoted in `reviews/spec/check-1-fixes.md`.
 - **Proof**: `test/logic/intent-types.test.ts` holds, per typed command, a positive call and a `@ts-expect-error` call
   with a wrong field name (the pattern of `test/port-coverage.test.ts`: every `@ts-expect-error` has a positive
   twin). It is type-checked by `svelte-check`; at run time it only constructs, never calls, so it passes in `logic`.
-  The Phase 1 red evidence also includes a local rename of `query` in `SkSearchDetail` that fails `typecheck` in
-  `src/controller/shell-controller.ts` (not only in test files); the run is recorded with the phase evidence.
+  The Phase 1 red evidence also includes local renames, one at a time, of `query` in `SkSearchDetail` and of `filter`
+  in `SkFilterChangeDetail`, each failing `typecheck` in `src/controller/shell-controller.ts` (not only in test
+  files); the runs are recorded with the phase evidence.
 - **Alternatives**: destructure fields in the table (more edits, same guarantee); generate command types from
   `MissionUiIntents` (overreach).
 
@@ -100,7 +101,7 @@ S1–S3 are quoted in `reviews/spec/check-1-fixes.md`.
   browser `unit` project (`gates/dormant.json`). The tests pin the snapshot text, so the notice has no text change to
   announce; that a screen reader announces it once is verified when the banner moves to Ocelle (#9–#14).
 - **Docs**: rewrite, not append. CP-1 A2 (`connection-presentation.md:25-28`, today "When no data has been loaded
-  yet") and the README banner passage (`README.md:150-151`, today "only when data is on screen") both key the body on
+  yet") and the README banner passage (`README.md:149-151`, today "only when data is on screen") both key the body on
   the current state; both are rewritten so the with-data or without-data choice is made when the degraded episode
   starts, kept across navigation and across a switch between the two degraded conditions, and reset on recovery or
   when the client is replaced.

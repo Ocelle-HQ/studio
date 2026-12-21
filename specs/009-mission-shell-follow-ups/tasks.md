@@ -10,9 +10,10 @@ test. Every proof runs in the active `mission-shell` gate (`pnpm --filter @moes-
 `pnpm --filter @moes-media/mission-shell test:logic`), plus `pnpm lint` and `pnpm lint:styles`; nothing relies on the
 dormant browser `unit` project.
 
-**Organization**: the four phases of plan.md, in plan order; each phase is one implement → review unit. There is no
-separate setup, foundational or polish phase: the package, its gates and its test projects already exist, and the
-cross-cutting checks (gates, hygiene, quickstart) are tasks inside each phase.
+**Organization**: the four phases of plan.md, in plan order; each phase is one implement → review unit. One
+prerequisite task (T000, not a review phase) comes first: merging op 014 so the story tooling runs this feature's
+tests. There is no other setup, foundational or polish phase: the package, its gates and its test projects already
+exist, and the cross-cutting checks (gates, hygiene, quickstart) are tasks inside each phase.
 
 ## Format: `[ID] [P?] [Story] Description`. Each task gives its prerequisites and the exact paths it touches.
 
@@ -22,14 +23,36 @@ cross-cutting checks (gates, hygiene, quickstart) are tasks inside each phase.
   Phases 2 and 3) is written, redacted (`tooling/speckit/bin/redact-sandbox-paths.sh`), to
   `specs/009-mission-shell-follow-ups/reviews/phase-<N>/evidence.md`. Phase 4's mutation runs go in its
   `tdd-exempt.md`.
-- Red evidence note: `tooling/speckit/bin/story-test.sh` (the story `test_command`) runs only `*.test.mjs` and cargo,
-  not the mission-shell gate. `red.sh` is still run on each red commit, and the gate's own failing output at that
-  commit is recorded in `evidence.md`; a reviewer judges red from that output.
+- Red evidence note: on this branch today `tooling/speckit/bin/story-test.sh` (the story `test_command`) runs only
+  `*.test.mjs` and cargo, not the mission-shell gate. Operator decision (a) (plan.md Constitution Check row VIII,
+  Risks "Story tooling dependency"): op 014 adds the mission-shell `svelte-check` and vitest `test:logic` suites to
+  `story-test.sh` and fixes its worktree setup, and lands first; T000 merges it in before Phase 1. From then on
+  `red.sh` and the `red-commits` it records are the red evidence, and `tdd-check.sh` judges each phase.
+  `evidence.md` is a supplementary record (the gate's own output, the rename checks, mutation runs). A red commit
+  that `red.sh` does not record (`"recorded":false`) is not red: strengthen the tests, amend and rerun; if the
+  tooling itself is at fault, stop and ask the operator.
 - Issue references: code and test comments write `Studio #N`; edits under `kitty-specs/` write `studio#N` (plan
   Risks, "Issue references"). Run `node scripts/check-hygiene.mjs` before each commit that touches docs; until triage
-  011 is on main and merged here it reports the bare operator-id findings in this feature's markdown flow records
-  that plan.md Constitution Check row VII places under triage 011's exception (the three named there, plus the
-  plan-gate line of `approvals.md` added since); any other finding blocks.
+  011 is on main and merged here it reports operator-id findings in this feature's flow records, and the flow keeps
+  adding them (gate rows of `approvals.md`, `accepted_by` of an operator acceptance). Judge them by rule, not by a
+  list (plan.md Constitution Check row VII): a finding is allowed only if it is `private-repo-ref` for the bare id,
+  with no reference form (no `/` before or after it, no `.` plus a letter or digit after it), in a markdown flow
+  record inside triage 011's path scope (`triage/NNN-*.md`; `*.md` at the top level of `specs/NNN-*/` or
+  `ops/NNN-*/`; `*.md` under their `reviews/` or `checklists/`). Any other finding blocks.
+
+## Prerequisite: story tooling (op 014)
+
+Not a review phase. Implementation does not start until this task is done (plan.md row VIII, Risks).
+
+- [ ] T000 Once op 014 (`claude/tooling-story-test-suites`) is on main, merge main into this branch, signed off
+  (`git merge --signoff`), editing no artifact of this feature beyond resolving the merge. At the merged commit, run
+  `tooling/speckit/bin/story-test.sh` (with the suite selection op 014 documents for the mission-shell package, if
+  any) and check that its output shows the mission-shell `svelte-check` and vitest `test:logic` suites running and
+  passing (exit 0), and that op 014 documents a failing type test as exit 1. If op 014 is not on main, or the merged
+  `story-test.sh` does not run both suites, stop and report to the operator; do not start T001. The output is
+  recorded later in `specs/009-mission-shell-follow-ups/reviews/phase-1/evidence.md` (T005).
+  Prerequisites: none (op 014 landed on main).
+  Modifies: no file by hand (merge commit of main only).
 
 ## Phase 1: Typed surface
 
@@ -55,7 +78,7 @@ and typed field reads), `packages/mission-shell/test/shell/entry.test.ts`,
 ### Tests (red) for Phase 1
 
 - [ ] T001 Run `.specify/extensions/story/scripts/base.sh 1` before any change.
-  Prerequisites: none.
+  Prerequisites: T000.
   Adds: `specs/009-mission-shell-follow-ups/reviews/phase-1/base.sha` (written by `base.sh`).
 - [ ] T002 [P] [US1] In `packages/mission-shell/test/shell/entry.test.ts`: retarget the object-literal shape check
   (`:36-41`) to `expectTypeOf<shell.MountedShell>().toEqualTypeOf<{ setRoute…; setClient…; setCopy…; destroy… }>()`
@@ -84,10 +107,11 @@ and typed field reads), `packages/mission-shell/test/shell/entry.test.ts`,
   Prerequisites: T001.
   Modifies: `packages/mission-shell/test/binding.test.ts`.
 - [ ] T005 Commit T002–T004 alone, signed off: `test(009-mission-shell-follow-ups): phase 1 red — Typed surface`.
-  Run `.specify/extensions/story/scripts/red.sh 1 phase`, then run
-  `pnpm --filter @moes-media/mission-shell typecheck` at that commit and record its failing output (the
-  `shell.MountedShell` import in `entry.test.ts`, the unused `@ts-expect-error` directives in `intent-types.test.ts`)
-  in the phase evidence file. Every new failure must be for the missing behaviour, not a typo.
+  Run `.specify/extensions/story/scripts/red.sh 1 phase` and check it prints `"red":true` and `"recorded":true` and
+  that `red-phase.log` shows the mission-shell `svelte-check` failures (the red evidence). Also record in the phase
+  evidence file the T000 `story-test.sh` check and the failing `pnpm --filter @moes-media/mission-shell typecheck`
+  output at that commit (the `shell.MountedShell` import in `entry.test.ts`, the unused `@ts-expect-error`
+  directives in `intent-types.test.ts`). Every new failure must be for the missing behaviour, not a typo.
   Prerequisites: T002, T003, T004.
   Adds: `specs/009-mission-shell-follow-ups/reviews/phase-1/red-commits` and `red-phase.log` (by `red.sh`),
   `specs/009-mission-shell-follow-ups/reviews/phase-1/evidence.md`.
@@ -121,10 +145,12 @@ and typed field reads), `packages/mission-shell/test/shell/entry.test.ts`,
   Prerequisites: T005.
   Modifies: `packages/mission-shell/README.md`.
 - [ ] T010 [US1] Verify and record: run `pnpm --filter @moes-media/mission-shell typecheck`,
-  `pnpm --filter @moes-media/mission-shell test:logic`, `pnpm lint` and `pnpm lint:styles` (all green). Then rename
-  `query` in `SkSearchDetail` locally, run `typecheck`, and record that it fails in
+  `pnpm --filter @moes-media/mission-shell test:logic`, `pnpm lint` and `pnpm lint:styles` (all green). Then run
+  two rename probes, one at a time, undoing each before the next (quickstart step 1, SC-001): rename `query` in
+  `SkSearchDetail` locally, run `typecheck`, and record that it fails in
   `packages/mission-shell/src/controller/shell-controller.ts` (a failure in test files alone does not count) as well
-  as in `intent-types.test.ts` and `binding.test.ts`; undo the rename (quickstart step 1, SC-001). Commit the phase,
+  as in `intent-types.test.ts` and `binding.test.ts`; then rename `filter` in `SkFilterChangeDetail`
+  (`packages/mission-ui/src/elements/sk-filter-toggle-group/sk-filter-toggle-group.ts:12`) and record the same. Commit the phase,
   signed off: `feat(009-mission-shell-follow-ups): phase 1 — Typed surface`, with the ticked tasks.
   Prerequisites: T006, T007, T008, T009.
   Modifies: `specs/009-mission-shell-follow-ups/reviews/phase-1/evidence.md`,
@@ -142,15 +168,19 @@ rows on a project-layout and a mission-layout destination) and `banner-latch.tes
 compared), both green; the mutations of quickstart step 2 each fail.
 
 **Test-first**: yes. Red evidence (plan.md): `test:logic` fails on the chrome table rows for degraded conditions on
-a project-layout and a mission-layout destination, and on the latch scenarios (whole `connection.copy`, including the
-`setClient` case).
+a project-layout and a mission-layout destination, on `controller.test.ts:328`, and on the latch scenarios today's
+code gets wrong (whole `connection.copy`): navigation within an episode, and a switch between the two degraded
+conditions with a data change. The `setClient` case and the recovery case (US2 scenario 4) pass before the change
+(`buildSnapshot` picks the body from `dataLoaded(input)` on every build, `snapshot.ts:485`): they are regression
+guards (green at red), not red evidence, proven by T020's mutations "episode kept open in `detach()`" and "episode
+kept open when the condition leaves the degraded set".
 
 **Touches**: `packages/mission-shell/src/controller/snapshot.ts`,
 `packages/mission-shell/src/controller/shell-controller.ts` (episode state, transitions in attach/onChange/onState,
 close in detach), `packages/mission-shell/src/ui/MissionShell.svelte`,
 `packages/mission-shell/test/logic/chrome.test.ts`, `packages/mission-shell/test/logic/banner-latch.test.ts`,
 `packages/mission-shell/test/logic/controller.test.ts` (`:328` `chrome.status` becomes `'ready'`,
-`chrome.errorMessage` empty), `packages/mission-shell/README.md` (`:150-151` rewritten),
+`chrome.errorMessage` empty), `packages/mission-shell/README.md` (`:149-151` rewritten),
 `kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md` (`:25-28` rewritten).
 
 ### Tests (red) for Phase 2
@@ -181,9 +211,12 @@ close in detach), `packages/mission-shell/src/ui/MissionShell.svelte`,
   Prerequisites: T011.
   Modifies: `packages/mission-shell/test/logic/controller.test.ts`.
 - [ ] T015 Commit T012–T014 alone, signed off: `test(009-mission-shell-follow-ups): phase 2 red — Snapshot owns the
-  degraded rules`. Run `.specify/extensions/story/scripts/red.sh 2 phase`, then run
-  `pnpm --filter @moes-media/mission-shell test:logic` at that commit and record its failing output (degraded chrome
-  rows on both layouts, latch scenarios including `setClient`, `controller.test.ts:328`) in the phase evidence file.
+  degraded rules`. Run `.specify/extensions/story/scripts/red.sh 2 phase` and check it prints `"red":true` and
+  `"recorded":true`; `red-phase.log` must show the red evidence failing for the right reason: degraded chrome rows on
+  both layouts, `controller.test.ts:328`, the navigation-within-episode latch case and the condition switch with a
+  data change. The `setClient` and recovery latch cases pass at this commit; they are regression guards, not red
+  evidence, and T020's mutations ("episode kept open in `detach()`", "episode kept open when the condition leaves the
+  degraded set") prove them. Record the `test:logic` output in the phase evidence file as a supplementary record.
   Prerequisites: T012, T013, T014.
   Adds: `specs/009-mission-shell-follow-ups/reviews/phase-2/red-commits`, `red-phase.log`, `evidence.md`.
 
@@ -224,7 +257,9 @@ close in detach), `packages/mission-shell/src/ui/MissionShell.svelte`,
 - [ ] T020 [US2] Verify and record: the four gate commands green (`typecheck`, `test:logic`, `pnpm lint`,
   `pnpm lint:styles`). Run each mutation of quickstart step 2 once, record that it fails, and restore it: rule removed
   from the `case 'project'` branch only; from the `case 'mission'` branch only; banner body computed from
-  `dataLoaded(input)` every time; episode kept open in `detach()` (the `setClient` case fails) (SC-002). Commit the
+  `dataLoaded(input)` every time (the navigation case fails); episode kept open in `detach()` (the `setClient` case
+  fails); episode kept open when the condition leaves the degraded set (the recovery case of US2 scenario 4 fails)
+  (SC-002). The last two runs are the proof for the regression-guard latch cases of T015. Commit the
   phase, signed off: `feat(009-mission-shell-follow-ups): phase 2 — Snapshot owns the degraded rules`, with the
   ticked tasks.
   Prerequisites: T017, T018, T019.
@@ -270,9 +305,9 @@ flipping any call site's `replace` (including the `navigate` re-selection) fails
   Prerequisites: T021.
   Modifies: `packages/mission-shell/test/logic/host.test.ts`.
 - [ ] T024 Commit T022–T023 alone, signed off: `test(009-mission-shell-follow-ups): phase 3 red — routeChanged
-  replace`. Run `.specify/extensions/story/scripts/red.sh 3 phase`, then run
-  `pnpm --filter @moes-media/mission-shell test:logic` (and `typecheck`) at that commit and record the failing output
-  per call site, including the re-selection row, in the phase evidence file.
+  replace`. Run `.specify/extensions/story/scripts/red.sh 3 phase` and check it prints `"red":true` and
+  `"recorded":true`, with `red-phase.log` showing a failure per call site, including the re-selection row. Record the
+  `test:logic` (and `typecheck`) output at that commit in the phase evidence file as a supplementary record.
   Prerequisites: T022, T023.
   Adds: `specs/009-mission-shell-follow-ups/reviews/phase-3/red-commits`, `red-phase.log`, `evidence.md`.
 
@@ -390,7 +425,10 @@ it at `:378`, one run each); the stylelint proof leg is green with both plant en
   Prerequisites: T032, T033.
   Modifies: `specs/009-mission-shell-follow-ups/reviews/phase-4/tdd-exempt.md`.
 - [ ] T036 Run the whole quickstart: the four gate commands green and `node scripts/check-hygiene.mjs` reporting
-  only the flow-record findings of plan.md row VII (see the Format notes) (SC-004). Commit the phase, signed off:
+  no finding outside the rule of the Format notes (SC-004): every remaining finding is `private-repo-ref` for the
+  bare operator id, with no reference form, in a markdown flow record inside triage 011's path scope (top level of
+  the feature directory, its `reviews/` or `checklists/`, or `triage/NNN-*.md`). Any other finding blocks; do not
+  count findings or match them against a list. Commit the phase, signed off:
   `test(009-mission-shell-follow-ups): phase 4 — Tests, plant and docs`, with the ticked tasks.
   Prerequisites: T034, T035.
   Modifies: `specs/009-mission-shell-follow-ups/tasks.md`.
@@ -399,6 +437,7 @@ it at `:378`, one run each); the stylelint proof leg is green with both plant en
 
 ## Dependencies
 
+- **Before Phase 1**: T000 (op 014 on main, main merged here, `story-test.sh` runs the mission-shell suites).
 - **Phase order**: 1 → 2 → 3 → 4 (`base.sh N` refuses a phase while the previous one is incomplete). Phase 1 goes
   first so the compiler checks the Studio #6 rename. Phases 2 and 3 both edit
   `packages/mission-shell/src/controller/shell-controller.ts` and `packages/mission-shell/README.md`; Phases 3 and 4
@@ -435,5 +474,7 @@ Phase 4:      T030 → T031 → T032 (one file)  alongside  T033 plant.json  |  
    failures.
 2. Then Phase 2 (US2, the accessibility fix), Phase 3 (US4) and Phase 4 (US3, US5, US6), each reviewed on its own
    before the next starts.
-3. Before landing: this branch depends on triage 011 being on main and merged here; the passing hygiene run on that
+3. Before starting: op 014 is on main and merged here (T000), so `red.sh` and `tdd-check.sh` see this feature's
+   tests.
+4. Before landing: this branch depends on triage 011 being on main and merged here; the passing hygiene run on that
    merged commit is cited in plan.md row VII (plan Risks).
