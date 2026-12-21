@@ -7,7 +7,7 @@
 // Node built-ins only: the hygiene gate runs without an install.
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
-import { dirname, join, posix, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, posix, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..');
@@ -55,7 +55,16 @@ export function normalisePath(token) {
   return token;
 }
 
-const stripTrailing = (word) => word.replace(/[,.;:)]+$/, '');
+// Strips trailing sentence punctuation (",.;:)"), but never a dot that belongs to a "." or ".." segment: the last
+// segment made of dots only is kept, so normalisePath sees and refuses "crates/.." or "crates/x/." as written.
+function stripTrailing(word) {
+  let w = word;
+  while (/[,.;:)]$/.test(w)) {
+    if (w.endsWith('.') && /^\.+$/.test(w.slice(w.lastIndexOf('/') + 1))) break;
+    w = w.slice(0, -1);
+  }
+  return w;
+}
 
 // Candidate tokens of one line: every backticked span, and the word after " in " / " at " outside backticks.
 function tokens(line) {
@@ -134,13 +143,20 @@ export function matchesPatterns(patterns, path) {
   return positive.some((p) => matchesPattern(p, path)) && !excluded.some((p) => matchesPattern(p, path));
 }
 
+// A file as it may appear in a message: repository-relative inside the repository, its name alone outside it, so no
+// home or temporary path reaches a log (review R1-03).
+function shownPath(file) {
+  const rel = relative(REPO_ROOT, resolve(file));
+  return rel && !rel.startsWith('..') && !isAbsolute(rel) ? rel.split('\\').join('/') : basename(file);
+}
+
 // The root files of governance/root-files.json; throws naming the problem when the file is not valid.
 export function loadRootFiles(file = ROOT_FILES_FILE) {
   let data;
   try {
     data = JSON.parse(readFileSync(file, 'utf8'));
   } catch (e) {
-    throw new Error(`root-files.json: cannot read ${file}: ${e.message}`, { cause: e });
+    throw new Error(`root-files.json: cannot read ${shownPath(file)}: ${e.code ?? e.message}`, { cause: e });
   }
   const names = data !== null && typeof data === 'object' && !Array.isArray(data) ? data.root_files : undefined;
   if (!Array.isArray(names)) throw new Error('root-files.json: root_files must be an array of file names');

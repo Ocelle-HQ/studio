@@ -111,8 +111,8 @@ test('a trailing ".." or "." segment is refused before trailing punctuation is s
   for (const word of [p('crates', '..'), p('crates', '..') + ',', p('crates', 'x', '.') + ';']) {
     assert.throws(() => extractPaths([`- [ ] T001 Edit in ${word}`], OPTS), (e) => e instanceof Error && e.message.includes(p('crates', '')), word);
   }
-  // Sentence punctuation after a real name is still stripped.
-  const lines = [`- [ ] T001 Edit in ${p('crates', 'a.rs')}. and ${tick(p('docs', 'b.md') + '.')} and at ${p('apps', 'x') + '/'}.`];
+  // Sentence punctuation after a real name is still stripped (a "." right after a "/" is a "." segment, refused above).
+  const lines = [`- [ ] T001 Edit in ${p('crates', 'a.rs')}. and ${tick(p('docs', 'b.md') + '.')} and at ${p('apps', 'x') + '/'};`];
   assert.deepEqual(extractPaths(lines, OPTS), [p('apps', 'x') + '/', p('crates', 'a.rs'), p('docs', 'b.md')]);
 });
 
