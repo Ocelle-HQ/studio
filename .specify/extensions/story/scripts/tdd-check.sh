@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Independent red/green check of a phase, run before every review. Usage: tdd-check.sh <phase>
+# Independent red/green check of a phase, run before every review. Usage: tdd-check.sh <phase> [--strict]
 # Checks, each in a clean worktree:
 #   1. every recorded red commit changes only test files, has an assertion failure (exit 1) and is in HEAD's history;
 #   2. the phase's final test files, run against the code from before the phase (base), fail
@@ -13,16 +13,28 @@
 #   kind no-behaviour the phase changes no behaviour a test could observe (the reviewer judges).
 # The change class limits the kinds: docs-only allows only docs-only; bug-fix allows rust-inline and runner-setup.
 # Writes reviews/phase-N/tdd-check.json and prints it, both redacted. status: pass | fail | exempt | unavailable.
-# Always exits 0: the review reads the status, and a "fail" is a blocking finding.
+# Exits 0 whatever the status, so the story workflow goes on to the review, which reads tdd-check.json and records a
+# "fail" as a blocking finding; units.sh and summary.sh read the JSON too. Every caller must read the status, not the
+# exit code. With --strict it exits 1 on "fail" or "unavailable", for a caller that reads the exit code alone.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 story_require_phase "${1:-}"
 story_require_redactor
 phase=$1
+strict=0
+case "${2:-}" in
+  '') ;;
+  --strict) strict=1 ;;
+  *) echo "usage: tdd-check.sh <phase> [--strict]" >&2; exit 2 ;;
+esac
 root=$(story_repo_root); feature_dir=$(story_feature_dir); feature_rel=${feature_dir#"$root"/}
 cd "$root" || exit 1
 dir="$feature_rel/reviews/phase-$phase"; mkdir -p "$dir"
 out="$dir/tdd-check.json"
-emit() { printf '%s\n' "$1" | "$(story_redactor)" | tee "$out"; exit 0; }
+emit() {
+  printf '%s\n' "$1" | "$(story_redactor)" | tee "$out"
+  (( strict )) && [[ "$1" =~ \"status\":\"(fail|unavailable)\" ]] && exit 1
+  exit 0
+}
 head=$(git rev-parse HEAD)
 
 [[ -f "$dir/base.sha" ]] || emit "{\"phase\":\"$phase\",\"status\":\"fail\",\"head\":\"$head\",\"problems\":[\"no base.sha: the phase was not started by the story workflow\"]}"
