@@ -17,7 +17,7 @@
 | `labels` | `OpsLabelHooks \| null` | `null` | word and time overrides |
 | `errorMessage` | `string` | `''` | overrides the error sentence |
 
-`OpsLabelHooks`: optional methods returning `string | undefined` (undefined falls back to `defaults/`), in the shape of #4's `LabelHooks`: `outcome(word)`, `status(word)`, `closer(word)`, `mode(word)`, `evidenceClass(word)`, `time(iso)`, `copy(key)`. Tones are the existing `BadgeTone` and badges the existing `StateBadge` (`logic/types.ts`).
+`OpsLabelHooks`: optional methods returning `string | undefined` (undefined falls back to `defaults/`), in the shape of legacy#4's `LabelHooks`: `outcome(word)`, `status(word)`, `closer(word)`, `mode(word)`, `evidenceClass(word)`, `time(iso)`, `copy(key)`. Tones are the existing `BadgeTone` and badges the existing `StateBadge` (`logic/types.ts`).
 
 `OpsInvocation` and `OpsEvidence` are the generated contract types. No view type renames a field.
 

@@ -149,7 +149,7 @@ const EXPECTED_ENTRY_IDS = [
   'S18.1', 'S18.2', 'S18.3', 'S18.4', 'S18.5', 'S19.1', 'S19.2', 'S19.3', 'S19.4',
   'S19.5', 'S19.6', 'S19.7', 'S19.9', 'S19.10', 'S19.11',
 ];
-// The fixtures on #5's tip, and the new ones of the Artifact Viewer extension.
+// The fixtures on the Work Package screen mission's tip, and the new ones of the Artifact Viewer extension.
 const FIXTURES_BEFORE = 46;
 const FIXTURES_ADDED = 21;
 const FIXTURES_DRIFT = 7;
@@ -222,7 +222,7 @@ describe('data-driven gate self-test: configuration', () => {
 });
 
 describe('data-driven gate self-test: positive fixtures', () => {
-  it('has the 46 positive fixtures of #5, the 21 of the Artifact Viewer, the 7 of the Drift screen and the 15 of the Ops screen, and no other file', () => {
+  it('has the 46 positive fixtures of the Work Package screen mission, the 21 of the Artifact Viewer, the 7 of the Drift screen and the 15 of the Ops screen, and no other file', () => {
     expect(positives.length).toBe(FIXTURES_BEFORE + FIXTURES_ADDED + FIXTURES_DRIFT + FIXTURES_OPS);
     expect(readdirSync(FIXTURE_DIR).length).toBe(FIXTURES_BEFORE + FIXTURES_ADDED + FIXTURES_DRIFT + FIXTURES_OPS + Object.keys(SVELTE_FIXTURES).length);
     expect(positives.filter((f) => /^s1[56]-/.test(f)).length).toBe(FIXTURES_ADDED);
@@ -356,7 +356,7 @@ describe('data-driven gate self-test: every word of the verdict, change-state an
     expect(all.filter((w) => !covered.has(w))).toEqual([]);
   });
 
-  // The detail refusal codes of #5 are not read by this gate: only the artifact kinds and the seven artifact codes are.
+  // The detail refusal codes of the Work Package screen mission are not read by this gate: only the artifact kinds and the seven artifact codes are.
   it('does not read the detail refusal codes of the Work Package screen (positive control: the artifact words are read)', async () => {
     expect(selectorIds(await lint("export const x = 'source_unreadable';\n"))).toEqual([]);
     expect(selectorIds(await lint("export const x = 'review_cycle';\n")).sort()).toEqual(['S15.1', 'S15.3']);
@@ -652,7 +652,7 @@ describe('data-driven gate self-test: every word of the Ops vocabularies', () =>
     expect(ran).toBe(8);
   });
 
-  it('reports each bare word in the shapes of #7 (BOUNDARY-006): a search or key argument, an array receiver, a quoted or computed key, a computed read', async () => {
+  it('reports each bare word in the shapes of the Artifact Viewer screen mission (BOUNDARY-006): a search or key argument, an array receiver, a quoted or computed key, a computed read', async () => {
     const cfg = await loadConfig();
     let ran = 0;
     for (const w of cfg.OPS_BARE_WORDS) {
@@ -733,7 +733,7 @@ describe('data-driven gate self-test: every word of the Ops vocabularies', () =>
     expect(selectorIds(await lint('export const f = (s: string): boolean => s.includes(`text`);\n'))).toEqual(['S19.5']);
   });
 
-  it('keeps the same shapes silent when no bare word is in them, and the identifier key (not copied from #7) silent (positive controls: the shapes above fire)', async () => {
+  it('keeps the same shapes silent when no bare word is in them, and the identifier key (not copied from the Artifact Viewer screen mission) silent (positive controls: the shapes above fire)', async () => {
     const silent = [
       "export const f = (s: string): boolean => s.includes('neutral');\n",
       "export const f = (s: string): number => ['alpha', 'beta'].indexOf(s);\n",
@@ -741,7 +741,7 @@ describe('data-driven gate self-test: every word of the Ops vocabularies', () =>
       'export const f = (m: Map<string, number>, k: string): number | undefined => m.get(k);\n',
       "export const o = { 'neutral': 1, ['another']: 2 };\n",
       "export const f = (o: Record<string, number>): number | undefined => o['neutral'];\n",
-      // an identifier key named like a bare word is a legitimate key (#7's S16.8 would flag it; it is not copied)
+      // an identifier key named like a bare word is a legitimate key (the Artifact Viewer screen mission's S16.8 would flag it; it is not copied)
       'export const o = { text: 1, url: 2, open: true };\n',
       'export const f = (o: Record<string, number>, k: string): number | undefined => o[k];\n',
     ];
@@ -960,7 +960,7 @@ describe('data-driven gate self-test: inline configuration', () => {
 });
 
 // BOUNDARY-001 (operator ruling (b)): the Ops bare-word shapes (S19) run in their own block, which ignores the Artifact Viewer's
-// markdown renderer. `text` is a markdown-it token type there and an Ops evidence class here; it stays in the Ops list and #7's
+// markdown renderer. `text` is a markdown-it token type there and an Ops evidence class here; it stays in the Ops list and the Artifact Viewer screen mission's
 // code is not changed. Both halves are proven: `text` is refused in an Ops file, and logic/markdown/ is not scanned by the Ops
 // block (while every other selector still scans it).
 describe('data-driven gate self-test: the Ops bare-word block (BOUNDARY-001)', () => {

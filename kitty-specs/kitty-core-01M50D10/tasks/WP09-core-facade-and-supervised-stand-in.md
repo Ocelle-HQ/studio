@@ -69,7 +69,7 @@ Do not spawn sub-agents or forks; do this work package yourself.
 
 ## Objective
 
-Assemble the public `Core` facade that #20 and #21 build on:
+Assemble the public `Core` facade that legacy#20 and legacy#21 build on:
 
 - start, subscribe, stop and retry;
 - the gated read, stream and `ready_endpoint`;
@@ -220,7 +220,7 @@ Per-subtask completion is recorded with `spec-kitty agent tasks mark-status <Txx
 
 ## Risks
 
-- **API drift from the contract.** SC-005 requires #20 and #21 to start with 0 changes. Report any needed deviation as a change request, rather than silently changing the surface.
+- **API drift from the contract.** SC-005 requires legacy#20 and legacy#21 to start with 0 changes. Report any needed deviation as a change request, rather than silently changing the surface.
 - **The mutual dev-dependency.** It is verified to build. If Cargo reports a cycle on a newer toolchain, report it instead of restructuring.
 
 ## Reviewer Guidance
@@ -258,7 +258,7 @@ Shared-file owners (`plan.md`, "Shared-file ownership"):
 | `crates/kitty-core/src/supervisor/**`, `crates/kitty-core/src/bin/**` (WP09 adds the `host` arm as a recorded out-of-map edit), `crates/kitty-core/tests/supervision.rs` | WP08 |
 | `crates/kitty-core/src/{facade,status}.rs`, `crates/kitty-core/tests/{status_mapping,panic_probe,host_exit}.rs`, `crates/kitty-stub/tests/supervised.rs` | WP09 |
 | `README.md`, `CHANGELOG.md`, `.github/workflows/ci.yml` | WP10 |
-| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four #17 files in `contracts/fixtures/` | nobody: never touched by this mission |
+| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four legacy#17 files in `contracts/fixtures/` | nobody: never touched by this mission |
 
 **Gates this work package must pass before hand-off.** Each must exit 0. Run them from the lane worktree root, after confirming that `git rev-parse --show-toplevel` is that worktree.
 
@@ -303,7 +303,7 @@ For each test file, make one deliberate revert of the behaviour: a temporary loc
 - **Charter boundaries.**
   - No change under `packages/*` (C-001).
   - `127.0.0.1` only (C-004).
-  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four #17 fixture files (C-002, SC-004 as amended by A-01).
+  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four legacy#17 fixture files (C-002, SC-004 as amended by A-01).
 - **Exact pins.** Every Cargo dependency is `=x.y.z` in `[workspace.dependencies]`, with a `# published YYYY-MM-DD` comment. Members use `workspace = true`. There are no new crates beyond the 14 in `research.md` R-07.
 - **Orchestrator-owned files.** Everything under `kitty-specs/` belongs to the orchestrator. Report decisions and friction in the hand-off, and write nothing there.
 - **No mission-state mutation.** Do not run `spec-kitty` commands that change mission state; the orchestrator moves tasks.

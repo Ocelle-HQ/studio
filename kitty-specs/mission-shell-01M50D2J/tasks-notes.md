@@ -56,7 +56,7 @@ The tool cannot express CP-1 as a dependency, so the orchestrator runs this proc
 | WP04 | `packages/mission-shell/src/controller/shell-controller.ts` | WP03 | Host-facing commands. IC-04 extends the controller through its owner, IC-03. |
 | WP05 | `packages/mission-shell/src/controller/shell-controller.ts` | WP03 | Makes `INTENT_TABLE` the dispatch source of `controller.intent` (created by WP03, extended by WP04). |
 | WP06 | `gates/plants/unit-tests/plant.json` | WP02 | Appends plant P-7 (operator ruling `01M50K4NSNYD9TEQ12T4J7KVHT`). |
-| WP07 | `gates/markdown-lint.selftest.ts` (one line) | none (#17 file) | "knows the browser globals" reads `navigator.language` as shell source. Replace it with `String(performance.now())`, since `navigator` is now banned in the shell (C-001, R-13). No rule changes. |
+| WP07 | `gates/markdown-lint.selftest.ts` (one line) | none (legacy#17 file) | "knows the browser globals" reads `navigator.language` as shell source. Replace it with `String(performance.now())`, since `navigator` is now banned in the shell (C-001, R-13). No rule changes. |
 | WP08 | `apps/storybook/tests/visual/__snapshots__/shell-*.png` | WP09 | Candidate baselines for CP-1. WP09 owns the final files. |
 | WP09 | `packages/mission-shell/src/ui/**` | WP06 | CP-1 amendments only (plan IC-08b grant). |
 | WP09 | `packages/mission-shell/src/core/connection.ts` | WP03 | CP-1 copy and presentation amendments only (plan IC-08b grant). |
@@ -81,5 +81,5 @@ report. WP10 uses these to set provisional matrix timeouts (ruling `01M50K4S90BX
 
 ## Follow-ups outside this mission
 
-- #20 and #21 consume `./shell` (SC-005 is checked at their plan reviews).
+- legacy#20 and legacy#21 consume `./shell` (SC-005 is checked at their plan reviews).
 - The SO-DES-017 gate-proof cost architecture is still open; this mission adds two unit-tests runs.

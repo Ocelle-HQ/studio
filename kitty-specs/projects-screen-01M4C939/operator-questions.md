@@ -95,7 +95,7 @@ specs for the same `target` word and the same E-number range (this spec proposes
 ## Q8. Contract pin and who re-vendors (issue Q8)
 
 The vendored contract predates the five new `Project` properties; the final slice is unmerged (; the issue calls it
-#5776).
+spec-kitty#5776).
 
 - **A.** This mission's first work package re-vendors once, as its own small change, and the Drift and Ops missions rebase on
   it (the issue calls Projects the natural lander). A provisional branch pin is allowed locally; `contract:check
@@ -103,7 +103,7 @@ The vendored contract predates the five new `Project` properties; the final slic
 - **B.** The orchestrator lands the re-vendor as a separate small pull request first, and all three missions start from it.
 - **C.** Each mission re-vendors for itself. Rejected: three conflicting copies.
 
-**Recommendation: B if #5881 merges soon, else A.** B keeps the three missions independent of each other's merge order.
+**Recommendation: B if spec-kitty#5881 merges soon, else A.** B keeps the three missions independent of each other's merge order.
 
 ## Q9. Prototype freshness (issue Q9)
 

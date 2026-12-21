@@ -60,7 +60,7 @@ Fix direction (the implementer chooses):
   data-model table row for row, including WP-none and Artifacts-none. `missions` and `mission-names` are distinct.
   `ofMission` has positive and negative cases.
 - Projects: `logic` runs 27 tests in Node with `browser: { enabled: false }` set explicitly, and the sentinel is real.
-  `unit (chromium)` runs 69 tests, unchanged from #17.
+  `unit (chromium)` runs 69 tests, unchanged from legacy#17.
 - Gates: `pnpm lint`, `pnpm lint:no-io`, the shell `typecheck`, `pnpm hygiene` and `pnpm test:terminology` all exit
   0. `src/core/**` imports only `./routes` (type only), and the layering block covers `src/{core,controller,intents}/**`.
 - Frozen surface: the `git diff --exit-code` over the frozen paths is empty. Commit d915d3a touches only the seven

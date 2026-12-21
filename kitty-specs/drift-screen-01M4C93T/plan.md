@@ -1,7 +1,7 @@
 # Implementation Plan: Drift screen
 
 **Branch**: `feat/drift-screen-10` (current branch, planning base and merge target; `branch_matches_target: true`) | **Date**: 2026-10-08 | **Spec**: `kitty-specs/drift-screen-01M4C93T/spec.md`
-**Input**: the specification with the operator rulings of 2026-10-08 (Q1 to Q10 as recommended; exceptions E-35..E-39; retry target `drift-report`; no stacked branches), the original mission issue, the Mission Status contract after spec-kitty#5776 (read from its worktree; not yet on `main`), the V2 prototype page `06-drift.html`, and the code of the mission and #5 on `main` (`ad94164`).
+**Input**: the specification with the operator rulings of 2026-10-08 (Q1 to Q10 as recommended; exceptions E-35..E-39; retry target `drift-report`; no stacked branches), the original mission issue, the Mission Status contract after spec-kitty#5776 (read from its worktree; not yet on `main`), the V2 prototype page `06-drift.html`, and the code of the mission and legacy#5 on `main` (`ad94164`).
 
 ## Summary
 
@@ -9,7 +9,7 @@ Add ONE public element, `sk-drift-screen`, to `@spec-kitty/mission-ui`, with pri
 
 ## Technical Context
 
-**Language/Version**: TypeScript 5.9 strict (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`), Lit 3.3.3, Node 22.22.2, pnpm 11.18.0, as #4 and #5
+**Language/Version**: TypeScript 5.9 strict (`exactOptionalPropertyTypes`, `noUncheckedIndexedAccess`), Lit 3.3.3, Node 22.22.2, pnpm 11.18.0, as legacy#4 and legacy#5
 **Primary Dependencies**: `@spec-kitty/elements` 1.1.0-rc.10 (`sk-page-header`, `sk-pill-tag`, `sk-notice`, `sk-button`, `sk-card`, `sk-section-header`), adopted `@spec-kitty/styles` families (`facts`, `empty-state`, `progress`; table, listbox and copy-field families only if spike S1 finds them). No new runtime dependency.
 **Storage**: N/A. **Testing**: Vitest browser mode (`page.viewport` first), `node:test` for contract tooling and scripts, vitest node environment for the data-driven self-test, Storybook stories, Playwright visual spec in the pinned container.
 **Target Platform**: evergreen browsers and the Kitty Desktop webview; the screen renders in `sk-mission-shell` (project layout, `flush`).
@@ -19,8 +19,8 @@ Add ONE public element, `sk-drift-screen`, to `@spec-kitty/mission-ui`, with pri
 
 ## Build base and dependency
 
-1. **Base**: `main` at `ad94164`. This branch contains no #7 code. `main` still holds the retry union in `logic/wp-retry.ts`; if #7 (`src/retry-types.ts`) has merged when IC-02 starts, IC-02 extends the union there and records which file in its hand-off (operator decision 2026-10-08).
-2. **Contract**: the Drift schemas exist only after the contract re-vendor, done once, first, by #9 Projects after merges (operator decision 2026-10-08). Implementation starts from `main` after that. IC-01's first step is the precondition check: `contracts/spec-kitty/mission-status/schemas/DriftReport.yaml` exists and `PIN.json` has `provenance: main`. If not, the mission is BLOCKED and the WP reports; nobody re-vendors from this branch.
+1. **Base**: `main` at `ad94164`. This branch contains no legacy#7 code. `main` still holds the retry union in `logic/wp-retry.ts`; if legacy#7 (`src/retry-types.ts`) has merged when IC-02 starts, IC-02 extends the union there and records which file in its hand-off (operator decision 2026-10-08).
+2. **Contract**: the Drift schemas exist only after the contract re-vendor, done once, first, by legacy#9 Projects after merges (operator decision 2026-10-08). Implementation starts from `main` after that. IC-01's first step is the precondition check: `contracts/spec-kitty/mission-status/schemas/DriftReport.yaml` exists and `PIN.json` has `provenance: main`. If not, the mission is BLOCKED and the WP reports; nobody re-vendors from this branch.
 3. **Merge main before dispatch**: planning-branch rulings are missing from new lanes until the planning branch is merged into the lane (orchestrator step, see Lane mechanics). `main` is merged into this branch after the re-vendor lands, then `kitty/mission-<slug>` is fast-forwarded.
 4. Planning artifacts do not need the re-vendor and are complete without it; only IC-01 and the fixtures depend on it.
 
@@ -46,7 +46,7 @@ Re-check after design: unchanged. No unjustified violation.
 
 ## Gates
 
-The enforced gates of this repo (it is `spec-kitty-mission-ui`, not the spec-kitty tooling repo, so the CLI repo's commitlint, doctrine-schema, Contextive, coverage-floor and SonarCloud gates do not apply; they belong to a repo this mission does not touch).
+The enforced gates of this repo (it is the mission screens repository, not the spec-kitty tooling repo, so the CLI repo's commitlint, doctrine-schema, Contextive, coverage-floor and SonarCloud gates do not apply; they belong to a repo this mission does not touch).
 
 | Gate | Command | Applies | Note |
 |---|---|---|---|
@@ -69,7 +69,7 @@ Baseline: before any change IC-01 records the green baseline of every gate comma
 
 ## PR shape and wrap-up (operator standing rule)
 
-ONE pull request, opened only after accept, dev-assist test cleanup, the aggregate review squad (report-only), compaction of history into named slices, rebase onto `main`, a full gate re-run and the operator's Storybook review (after the last WP, before wrap-up), then the DRAFT pull request. Work packages never push and never open pull requests. Two blocking contract steps: `contract:check --require-main` green, and the pin equal to what #9 vendored. The charter's "squad after the plan phase only" governs the design phases; the aggregate squad is the standing wrap-up rule, as in #4 and #5.
+ONE pull request, opened only after accept, dev-assist test cleanup, the aggregate review squad (report-only), compaction of history into named slices, rebase onto `main`, a full gate re-run and the operator's Storybook review (after the last WP, before wrap-up), then the DRAFT pull request. Work packages never push and never open pull requests. Two blocking contract steps: `contract:check --require-main` green, and the pin equal to what legacy#9 vendored. The charter's "squad after the plan phase only" governs the design phases; the aggregate squad is the standing wrap-up rule, as in legacy#4 and legacy#5.
 
 ## Architecture
 
@@ -91,7 +91,7 @@ flowchart LR
 | wide cell | two panes: list track `420px` (E-35) and `minmax(0, 1fr)` detail; the list scrolls inside its column, the detail inside its own |
 | below the S2 threshold, and in the shell's mobile tier | one column: list above detail, the list's right border dropped, the lane table scrolls sideways, Copy stays reachable |
 
-The thresholds are container queries derived by spike S2 from the project layout's real content widths (not carried over from #5's mission-layout numbers). The shell's mobile tier is read through `ShellTierController` and `:state(shell-mobile)`. Every `display: grid` stack declares `grid-template-columns: minmax(0, 1fr)` (the #5 S9 lesson).
+The thresholds are container queries derived by spike S2 from the project layout's real content widths (not carried over from legacy#5's mission-layout numbers). The shell's mobile tier is read through `ShellTierController` and `:state(shell-mobile)`. Every `display: grid` stack declares `grid-template-columns: minmax(0, 1fr)` (the legacy#5 S9 lesson).
 
 ## Project Structure
 
@@ -107,7 +107,7 @@ kitty-specs/drift-screen-01M4C93T/
 
 ### Source code (additions on `main`)
 ```
-scripts/contract/registry.mjs overlays.mjs (+ tests) # IC-01: Drift fixture entries, relaxation drift-vocabulary-open (append-only; rebase over #9 and #11)
+scripts/contract/registry.mjs overlays.mjs (+ tests) # IC-01: Drift fixture entries, relaxation drift-vocabulary-open (append-only; rebase over legacy#9 and legacy#11)
 packages/mission-ui/src/contract/ types.ts bulk.ts fixtures.generated.ts types.generated.ts # IC-01
 packages/mission-ui/src/defaults/drift-copy.ts index.ts # IC-02 (+ one export line)
 packages/mission-ui/src/logic/ drift-finding.ts drift-report.ts drift-keys.ts drift-announce.ts types.ts(LabelHooks) wp-retry.ts or retry-types.ts(one union member) # IC-02
@@ -121,7 +121,7 @@ stylelint.config.mjs eslint.config.mjs # IC-03b: E-35..E-39, E-18 scope extensio
 apps/storybook/tests/visual/__snapshots__/ # 32 baselines, IC-07 only
 README.md CHANGELOG.md # IC-07
 ```
-**Structure Decision**: follow #4's "Add an element" recipe; registration only through `src/index.ts`; generated files only through `pnpm contract:generate`; the part file is the unit of write ownership.
+**Structure Decision**: follow legacy#4's "Add an element" recipe; registration only through `src/index.ts`; generated files only through `pnpm contract:generate`; the part file is the unit of write ownership.
 
 ## Implementation Concern Map
 
@@ -129,7 +129,7 @@ A serial foundation (IC-01, IC-02, IC-03a), the operator checkpoint CP-1, IC-03b
 
 ```mermaid
 flowchart LR
-  BASE(["main after #9 re-vendor"]) --> IC01 --> IC02 --> IC03a --> CP1(["CP-1 (orchestrator)"]) --> IC03b
+  BASE(["main after legacy#9 re-vendor"]) --> IC01 --> IC02 --> IC03a --> CP1(["CP-1 (orchestrator)"]) --> IC03b
   IC03b --> IC04 --> IC06
   IC03b --> IC05 --> IC06
   IC06 --> IC07
@@ -139,7 +139,7 @@ CP-1 is not a work package: after IC-03a is approved the orchestrator shows the 
 
 ### Lane mechanics (orchestrator-owned; WP agents never do any of this)
 
-As #5's plan, items restated: (1) fast-forward `kitty/mission-<slug>` to the target branch before every first claim and after any merge of `main`; (2) merge the planning branch (rulings, amendments) into each new lane before dispatch; (3) IC-06 needs two parents, which the tool cannot express: parent it on IC-04 and merge the approved IC-05 tip into its lane before dispatch, applying the `status.json` rule; (4) claims are serialised, one at a time; (5) the orchestrator, not a WP agent, runs `move-task --force` where the operator allows. WP briefs forbid sub-agents, `git stash`, `git rebase` and pattern kills, and bound repo-wide commands by a `rev-parse --show-toplevel` guard.
+As legacy#5's plan, items restated: (1) fast-forward `kitty/mission-<slug>` to the target branch before every first claim and after any merge of `main`; (2) merge the planning branch (rulings, amendments) into each new lane before dispatch; (3) IC-06 needs two parents, which the tool cannot express: parent it on IC-04 and merge the approved IC-05 tip into its lane before dispatch, applying the `status.json` rule; (4) claims are serialised, one at a time; (5) the orchestrator, not a WP agent, runs `move-task --force` where the operator allows. WP briefs forbid sub-agents, `git stash`, `git rebase` and pattern kills, and bound repo-wide commands by a `rev-parse --show-toplevel` guard.
 
 ### Shared files: who may write them
 
@@ -152,7 +152,7 @@ As #5's plan, items restated: (1) fast-forward `kitty/mission-<slug>` to the tar
 | `header-parts.ts`, `list-parts.ts`, `state-parts.ts` | IC-04 | none |
 | `detail-parts.ts`, `table-parts.ts`, `resolution-parts.ts` | IC-05 | none |
 | `src/defaults/**` (`drift-copy.ts`, the index line), `src/logic/**` and tests | IC-02 only | change request |
-| `src/contract/**`, `scripts/contract/**`, `gates/plants/contract/**` | IC-01 only (append-only entries; rebase over #9 and #11) | change request |
+| `src/contract/**`, `scripts/contract/**`, `gates/plants/contract/**` | IC-01 only (append-only entries; rebase over legacy#9 and legacy#11) | change request |
 | `eslint.data-driven.config.mjs`, `gates/**` self-test | IC-02 | none |
 | `stylelint.config.mjs`, `eslint.config.mjs` | IC-03b (E-35..E-39 and E-18 extension, each with a leak plant and a `scripts/stylelint-exceptions.test.mjs` pin) | none |
 | `LabelHooks` in `logic/types.ts` | IC-02 (additive optional members) | none |
@@ -165,13 +165,13 @@ As #5's plan, items restated: (1) fast-forward `kitty/mission-<slug>` to the tar
 | `package.json` | IC-07, plus the named test-script edits of IC-01 and IC-02 | change request |
 | `tracer-*.md`, `spec.md` Clarifications | the orchestrator only | none |
 
-Cross-mission rule: #9 re-vendors first (operator ruling); #10 and #11 each append only their own entries to the shared files below, re-read each file at dispatch, re-derive any count literal the contract tooling checks from the tree at rebase time (never from this plan), and whoever lands second rebases. Shared touches: `scripts/contract/registry.mjs`, `overlays.mjs`, `src/defaults/index.ts`, `src/index.ts`, `LabelHooks`, the retry union file, `stylelint.config.mjs`, `eslint.config.mjs`, `package.json` test scripts, CHANGELOGs.
+Cross-mission rule: legacy#9 re-vendors first (operator ruling); legacy#10 and legacy#11 each append only their own entries to the shared files below, re-read each file at dispatch, re-derive any count literal the contract tooling checks from the tree at rebase time (never from this plan), and whoever lands second rebases. Shared touches: `scripts/contract/registry.mjs`, `overlays.mjs`, `src/defaults/index.ts`, `src/index.ts`, `LabelHooks`, the retry union file, `stylelint.config.mjs`, `eslint.config.mjs`, `package.json` test scripts, CHANGELOGs.
 
 ### IC-01 Drift contract wiring and fixtures
-- **Purpose**: precondition check (Build base 2); baseline record of every gate; `contract:generate`; `DriftReportView`, `DriftFindingView`, `DriftFindingKey`, `DriftMissionName` in `src/contract/types.ts`; registry entries for the six contract examples and the overlays of `data-model.md`; the relaxation `drift-vocabulary-open` with a reverted-must-fail proof and any literal floors the contract tooling counts (fixture and vendored-file counts are read from the tree after #9's re-vendor, never hard-coded from this plan); `bulk.ts` generator for the 1000-finding report; fixture hygiene.
+- **Purpose**: precondition check (Build base 2); baseline record of every gate; `contract:generate`; `DriftReportView`, `DriftFindingView`, `DriftFindingKey`, `DriftMissionName` in `src/contract/types.ts`; registry entries for the six contract examples and the overlays of `data-model.md`; the relaxation `drift-vocabulary-open` with a reverted-must-fail proof and any literal floors the contract tooling counts (fixture and vendored-file counts are read from the tree after legacy#9's re-vendor, never hard-coded from this plan); `bulk.ts` generator for the 1000-finding report; fixture hygiene.
 - **Relevant requirements**: FR-029, C-002, NFR-007.
 - **Exit checks**: `pnpm contract:check && pnpm test:contract` green with reporter pass above 0; relaxation proof red then green; `tsc` green; hygiene green; revert check per test file.
-- **Depends on**: main after #9's re-vendor. **Risks**: registry/overlay merge conflicts with #9 and #11; the contract's open `maxItems 1000` versus the bulk fixture (it holds exactly 1000, not more).
+- **Depends on**: main after legacy#9's re-vendor. **Risks**: registry/overlay merge conflicts with legacy#9 and legacy#11; the contract's open `maxItems 1000` versus the bulk fixture (it holds exactly 1000, not more).
 
 ### IC-02 Defaults, logic, gate extension, hooks and retry member
 - **Purpose**: `defaults/drift-copy.ts` (contracts/defaults.md); `logic/drift-finding.ts`, `drift-report.ts`, `drift-keys.ts`, `drift-announce.ts` with unit tests including foreign-value inputs and the unsorted-order test; `LabelHooks` additions; the `DriftRetryDetail` union member AND its own pure builder `driftRetryDetail(missionId)` (the shipped `retryDetail()` returns null without a Mission and needs a `wpId`, so it cannot serve a whole-project scan whose `missionId` is null), with a test that the null-scope case builds a payload and the two existing members still type-check; the `data-driven` gate reads the five Drift enums from the vendored schemas and holds the four `sourceCode` values (no enum schema exists) in an explicit constant with a description-agreement self-test (scope in defaults.md), with new positive self-test cases red before the config change, false-positive cases green.
@@ -213,7 +213,7 @@ File precondition for IC-03b: a `CP-1 confirmed` entry in `tracer-design-decisio
 - **Depends on**: IC-04 and IC-05 (merge, Lane mechanics item 3).
 
 ### IC-07 Integration, baselines, wrap-up inputs
-- **Purpose**: the shell-wiring story (`nav-drift`, `flush`); all 32 baselines in the pinned container, five consecutive stable runs; manifest regenerate; README and CHANGELOG; timeouts re-derived by #4's rule; the wrap-up inputs (exception list for the PR description).
+- **Purpose**: the shell-wiring story (`nav-drift`, `flush`); all 32 baselines in the pinned container, five consecutive stable runs; manifest regenerate; README and CHANGELOG; timeouts re-derived by legacy#4's rule; the wrap-up inputs (exception list for the PR description).
 - **Relevant requirements**: FR-023, FR-030, FR-034, NFR-001, NFR-002, NFR-008.
 - **Exit checks**: `pnpm visual` green five consecutive runs with 32 committed baselines; a deliberately changed pixel shown red; `manifest:check`, hygiene, terminology, `contract:check --require-main`, `gate-proof` green; the story catalogue test lists exactly the 32 stories.
 - **Depends on**: IC-06.

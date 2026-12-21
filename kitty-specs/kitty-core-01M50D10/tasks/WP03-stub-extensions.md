@@ -67,12 +67,12 @@ Extend `kitty-stub` with five things, so that kitty-core's digest check can be t
 - `--mission-status.port=<n>` and `--mission-status.project-root=<dir>`;
 - a fixtures default.
 
-Every #17 stub test passes unchanged (NFR-008).
+Every legacy#17 stub test passes unchanged (NFR-008).
 
 ## Context
 
 Read:
-- `contracts/stub-http-delta.md` (normative), together with #17's `kitty-specs/phase0-bootstrap-01M4V5KK/contracts/stub-http.md`;
+- `contracts/stub-http-delta.md` (normative), together with legacy#17's `kitty-specs/phase0-bootstrap-01M4V5KK/contracts/stub-http.md`;
 - `plan.md`: IC-03;
 - spec Amendments A-07 and A-08;
 - `reviews/plan.squad.md`: R4-01, R4-07, FS-09, FS-10.
@@ -162,7 +162,7 @@ Implementation command (orchestrator-run): `spec-kitty agent action implement WP
 
 ### Subtask T015: New stub tests
 
-**Purpose**: prove T011 to T014 without touching the #17 test files.
+**Purpose**: prove T011 to T014 without touching the legacy#17 test files.
 
 **Steps**:
 1. **`tests/openapi.rs`** (in-process and binary):
@@ -202,7 +202,7 @@ None. These are new tests inside `Gate: rust`, which C-007 exempts.
 
 ## Exit checks
 
-1. The Rust gate passes. Every #17 stub test file (`routes.rs`, `events.rs`, `guard.rs`, `binary.rs`, `common/mod.rs`) is byte-identical to the base, which `git diff --exit-code <base> -- <those files>` confirms.
+1. The Rust gate passes. Every legacy#17 stub test file (`routes.rs`, `events.rs`, `guard.rs`, `binary.rs`, `common/mod.rs`) is byte-identical to the base, which `git diff --exit-code <base> -- <those files>` confirms.
 2. `cargo test -p kitty-stub --frozen` wall time is recorded.
 3. No `kitty-stub` process is left running (check with `pgrep -x kitty-stub` after the run; do not pattern-kill).
 
@@ -219,11 +219,11 @@ Per-subtask completion is recorded with `spec-kitty agent tasks mark-status <Txx
 ## Risks
 
 - **`--port` defaulting to 0.** The existing default stays. `--mission-status.port` only adds a spelling.
-- **Error strings that already contain paths.** Do not change library error text that #17 tests assert. Re-word only in `main.rs`.
+- **Error strings that already contain paths.** Do not change library error text that legacy#17 tests assert. Re-word only in `main.rs`.
 
 ## Reviewer Guidance
 
-- Diff the #17 test files: they must be unchanged.
+- Diff the legacy#17 test files: they must be unchanged.
 - Run `upstream_flags.rs`, and grep its captured output for the temp path.
 
 ## Owned files, out-of-map edits, gates, red-first, commit rule
@@ -249,7 +249,7 @@ Shared-file owners (`plan.md`, "Shared-file ownership"):
 | `crates/kitty-core/src/supervisor/**`, `crates/kitty-core/src/bin/**` (WP09 adds the `host` arm as a recorded out-of-map edit), `crates/kitty-core/tests/supervision.rs` | WP08 |
 | `crates/kitty-core/src/{facade,status}.rs`, `crates/kitty-core/tests/{status_mapping,panic_probe,host_exit}.rs`, `crates/kitty-stub/tests/supervised.rs` | WP09 |
 | `README.md`, `CHANGELOG.md`, `.github/workflows/ci.yml` | WP10 |
-| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four #17 files in `contracts/fixtures/` | nobody: never touched by this mission |
+| `gates/plants/rust/**`, `crates/kitty-core/tests/workspace.rs`, `scripts/hygiene/gitattributes.test.mjs`, `packages/**`, the four legacy#17 files in `contracts/fixtures/` | nobody: never touched by this mission |
 
 **Gates this work package must pass before hand-off.** Each must exit 0. Run them from the lane worktree root, after confirming that `git rev-parse --show-toplevel` is that worktree.
 
@@ -294,7 +294,7 @@ For each test file, make one deliberate revert of the behaviour: a temporary loc
 - **Charter boundaries.**
   - No change under `packages/*` (C-001).
   - `127.0.0.1` only (C-004).
-  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four #17 fixture files (C-002, SC-004 as amended by A-01).
+  - No change to the port, the workspace `members`, the CI job list, the proof matrix gate list or the four legacy#17 fixture files (C-002, SC-004 as amended by A-01).
 - **Exact pins.** Every Cargo dependency is `=x.y.z` in `[workspace.dependencies]`, with a `# published YYYY-MM-DD` comment. Members use `workspace = true`. There are no new crates beyond the 14 in `research.md` R-07.
 - **Orchestrator-owned files.** Everything under `kitty-specs/` belongs to the orchestrator. Report decisions and friction in the hand-off, and write nothing there.
 - **No mission-state mutation.** Do not run `spec-kitty` commands that change mission state; the orchestrator moves tasks.

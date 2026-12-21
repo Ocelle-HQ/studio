@@ -21,7 +21,7 @@ Orchestrator-facing companion to the generated `tasks.md` (which finalize-tasks 
 ## Dependency graph
 
 ```
-build base (orchestrator, recorded before any claim): spec-kitty merged AND #9 Projects re-vendored the contract on main
+build base (orchestrator, recorded before any claim): spec-kitty merged AND legacy#9 Projects re-vendored the contract on main
 WP01 -> WP02 -> WP03 -> [CP-1: orchestrator, operator rules on the spike evidence] -> WP04
 WP04 -> WP05 (chain X: rows)
 WP04 -> WP06 -> WP07 (chain Y: paging and notices, then states)
@@ -32,7 +32,7 @@ WP08 lists BOTH WP05 and WP07 as dependencies (the plan: IC-07 follows both chai
 
 ## Entry condition and the CP-1 precondition
 
-- **WP01 entry condition (stop-check, T001).** IC-01 starts only after spec-kitty has merged AND the Projects mission has re-vendored the contract on `main` (operator rule 2026-10-08: no stacking). The orchestrator merges that `main` into `feat/ops-screen-11` and fast-forwards `kitty/mission-<slug>` before the first claim; WP01 then verifies the merge state of #5881, `PIN.json` `provenance: "main"`, the Ops schemas and examples in the pin, and the re-vendor commit's ancestry, and STOPS if any check fails.
+- **WP01 entry condition (stop-check, T001).** IC-01 starts only after spec-kitty has merged AND the Projects mission has re-vendored the contract on `main` (operator rule 2026-10-08: no stacking). The orchestrator merges that `main` into `feat/ops-screen-11` and fast-forwards `kitty/mission-<slug>` before the first claim; WP01 then verifies the merge state of spec-kitty#5881, `PIN.json` `provenance: "main"`, the Ops schemas and examples in the pin, and the re-vendor commit's ancestry, and STOPS if any check fails.
 - **CP-1 file precondition (WP04 to WP09).** The tool cannot express CP-1 as a dependency. WP04's first step and first exit check is a FILE PRECONDITION: `tracer-design-decisions.md` holds a dated `CP-1 confirmed` entry and it is an ancestor of the lane tip (`git merge-base --is-ancestor <CP-1 commit> HEAD`), committed before WP04's first commit. The orchestrator commits the entry on the target branch, fast-forwards `kitty/mission-<slug>`, pre-creates WP04's lane from the approved WP03 tip with the target branch merged in, checks the ancestry, and names the CP-1 commit in the dispatch. WP05 to WP09 carry the same precondition as their first step. The reviewer REJECTS if it is absent.
 - **CP-1 content** (plan): the row and facts construction (DO-22, DO-24, E-40, E-41), the id and evidence wrapping (DO-13, E-43, E-42), the tier thresholds and the controller question (D-10), and whether to add the earlier mission's bidirectional-control notice. Ruled 2026-10-11 (`tracer-design-decisions.md`, "CP-1 confirmed"): E-40 approved and widened, E-41 deleted, E-42 narrowed, E-43 approved; the tracer and `research/cp1-evidence.md` override any WP prompt text written before CP-1.
 

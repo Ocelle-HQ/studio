@@ -94,17 +94,17 @@ The facade module is `kitty_core::facade`, not `core`: a crate-level module name
   - Transition channel: 64.
 - **Thread-safety** (R2-13). `Core: Send + Sync + Clone`, and `ChangeStream: Send + 'static`.
 - **One child process group per `Core`.** Two hosts on one project start two groups.
-- **`forward()` deadline (FS-08).** `read_timeout` bounds connecting and the response headers only. The response body belongs to the caller: kitty-core applies no cap and no deadline to it, so #21 can stream events through. #21 must apply its own limits.
+- **`forward()` deadline (FS-08).** `read_timeout` bounds connecting and the response headers only. The response body belongs to the caller: kitty-core applies no cap and no deadline to it, so legacy#21 can stream events through. legacy#21 must apply its own limits.
 - **Generations** (FS-12). Supervisor generations start at 1; generation 0 is reserved for `ServiceEndpoint::loopback()`.
-- **No liveness probe** (R4-09). A hung service whose process stays alive stays `Ready` in #19. A liveness probe goes on #22's notes.
+- **No liveness probe** (R4-09). A hung service whose process stays alive stays `Ready` in legacy#19. A liveness probe goes on legacy#22's notes.
 
 **Leaking types** (R4-11, A16).
 - The surface exposes `http` types (`HeaderValue`, `HeaderMap`, `Response`), `hyper::body::Incoming` and `tokio` types (`broadcast::Receiver`, `runtime::Handle`).
 - The `http` types are reached through hyper's re-exports (`hyper::http::…`), so kitty-core adds no direct `http` dependency.
-- If #20 or #21 names `http` directly, it adds an exact `http` pin equal to the version in `Cargo.lock` (currently 1.5.0), in `[workspace.dependencies]`.
+- If legacy#20 or legacy#21 names `http` directly, it adds an exact `http` pin equal to the version in `Cargo.lock` (currently 1.5.0), in `[workspace.dependencies]`.
 - A host shares the workspace pins of `hyper` and `tokio`, and a change to those pins is a change to this surface.
 
-## How #20 and #21 get a supervised stand-in
+## How legacy#20 and legacy#21 get a supervised stand-in
 
 Decision `01M50M47K1PNKP9KHCGGDBQZ0A` and amendment A-07 apply here.
 
@@ -115,8 +115,8 @@ Decision `01M50M47K1PNKP9KHCGGDBQZ0A` and amendment A-07 apply here.
 - **Automated tests.** Cargo gives a test `CARGO_BIN_EXE_kitty-stub` only inside the `kitty-stub` package. The proven pattern is `crates/kitty-stub/tests/supervised.rs`, which dev-depends on kitty-core and passes a `Discovery` that returns `env!("CARGO_BIN_EXE_kitty-stub")`.
   - A host can follow the same pattern for the parts of its adapter that are a library.
   - Or it can choose another route in its own plan (for example, a host-local stub binary target).
-  - This is a decision for #20's and #21's plans; #19 changes nothing on that account.
-- **#21's proxy** uses `forward()` (pass-through) for reads and for the stream, not `open_stream`. It re-reads `ready_endpoint()` on each status transition.
+  - This is a decision for legacy#20's and legacy#21's plans; legacy#19 changes nothing on that account.
+- **legacy#21's proxy** uses `forward()` (pass-through) for reads and for the stream, not `open_stream`. It re-reads `ready_endpoint()` on each status transition.
 
 ## Test-only surface: `kitty-fake-service`
 

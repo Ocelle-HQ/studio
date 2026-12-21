@@ -127,7 +127,7 @@ Table test enumerates every key against 0, 1 and n items.
 
 **Steps and details**:
 
-Add optional, additive `LabelHooks` members for the Drift word families in `logic/types.ts`. Extend the `sk-retry-load` union with the member `{ target: 'drift-report', missionId: string | null }` in `logic/wp-retry.ts` (or `src/retry-types.ts` if #7 has merged when this WP starts; record which file in the hand-off). Add the pure builder `driftRetryDetail(missionId)`: the shipped `retryDetail()` returns null without a Mission and needs a `wpId`, so it cannot serve a whole-project scan. Test that the null-scope case builds a payload and the two existing members still type-check.
+Add optional, additive `LabelHooks` members for the Drift word families in `logic/types.ts`. Extend the `sk-retry-load` union with the member `{ target: 'drift-report', missionId: string | null }` in `logic/wp-retry.ts` (or `src/retry-types.ts` if legacy#7 has merged when this WP starts; record which file in the hand-off). Add the pure builder `driftRetryDetail(missionId)`: the shipped `retryDetail()` returns null without a Mission and needs a `wpId`, so it cannot serve a whole-project scan. Test that the null-scope case builds a payload and the two existing members still type-check.
 
 `logic/types.ts`, `logic/wp-retry.ts` (or `src/retry-types.ts`), `logic/drift-retry.ts` (new), `test/drift-retry.test.ts`.
 
@@ -173,7 +173,7 @@ Every subtask recorded with `spec-kitty agent tasks mark-status <Txxx> --status 
 
 ## Risks
 
-Selector false positives on the new logic (rename fields, never silence). The `error`/`warning`/`git` collision between vocabularies (documented, covered by foreign-value tests). The retry union file differs if #7 has merged.
+Selector false positives on the new logic (rename fields, never silence). The `error`/`warning`/`git` collision between vocabularies (documented, covered by foreign-value tests). The retry union file differs if legacy#7 has merged.
 
 ## Reviewer Guidance
 

@@ -20,7 +20,7 @@ const FIXTURES = `${SCREEN}/fixtures.ts`;
 // (its length) and against the catalogue (its own count), so a change to either source turns this file red until the pin is
 // reviewed; the pin is not derived from them.
 const EXPECTED = { rows: 35, stories: 45 };
-// The four story groups sit under this prefix, as #5's sit under `Screens/Work Package/`; the catalogue may name a group with or without it.
+// The four story groups sit under this prefix, as the Work Package screen mission's sit under `Screens/Work Package/`; the catalogue may name a group with or without it.
 const GROUP = 'Screens/Artifact/';
 const groupName = (title) => (title.startsWith(GROUP) ? title.slice(GROUP.length) : title);
 const TITLES = { Document: 9, 'Refusals and states': 10, 'Inspector and tree': 13, 'Tiers and edge cases': 13 };

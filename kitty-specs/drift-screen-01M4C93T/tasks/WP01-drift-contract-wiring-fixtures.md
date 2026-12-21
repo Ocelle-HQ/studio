@@ -98,7 +98,7 @@ Run `pnpm contract:generate` (the only way generated files change). In `packages
 
 **Steps and details**:
 
-In `scripts/contract/registry.mjs` and `overlays.mjs` add append-only entries for the six Drift contract examples and the overlays of `data-model.md`. Re-read both files at start (they are shared with #9 and #11); never reorder or rewrite another mission's entries. Counts the tooling checks (fixture count, vendored-file count) are read from the tree after the re-vendor, never copied from the plan. Regenerate `fixtures.generated.ts` via the generator.
+In `scripts/contract/registry.mjs` and `overlays.mjs` add append-only entries for the six Drift contract examples and the overlays of `data-model.md`. Re-read both files at start (they are shared with legacy#9 and legacy#11); never reorder or rewrite another mission's entries. Counts the tooling checks (fixture count, vendored-file count) are read from the tree after the re-vendor, never copied from the plan. Regenerate `fixtures.generated.ts` via the generator.
 
 `scripts/contract/registry.mjs`, `overlays.mjs` (append), `src/contract/fixtures.generated.ts` (generated), tests beside them.
 
@@ -158,7 +158,7 @@ Every subtask recorded with `spec-kitty agent tasks mark-status <Txxx> --status 
 
 ## Risks
 
-Registry and overlay merge conflicts with #9 and #11 (append-only, re-read at dispatch, whoever lands second rebases). The contract's open `maxItems 1000` versus the bulk fixture (it holds exactly 1000). A contract file count literal copied from the plan instead of the tree.
+Registry and overlay merge conflicts with legacy#9 and legacy#11 (append-only, re-read at dispatch, whoever lands second rebases). The contract's open `maxItems 1000` versus the bulk fixture (it holds exactly 1000). A contract file count literal copied from the plan instead of the tree.
 
 ## Reviewer Guidance
 
@@ -196,6 +196,6 @@ A separate reviewer agent re-runs two revert checks, audits the exit evidence li
 
 ## Branch Strategy
 
-Planning branch and final merge target: `feat/drift-screen-10`. Execution happens in the lane worktree the tool allocates (see `lanes.json`); depends on: main after the #9 re-vendor. Start from the approved parent's tip (the orchestrator pre-creates or verifies the lane per plan 'Lane mechanics'); do not create, switch or reset branches yourself.
+Planning branch and final merge target: `feat/drift-screen-10`. Execution happens in the lane worktree the tool allocates (see `lanes.json`); depends on: main after the legacy#9 re-vendor. Start from the approved parent's tip (the orchestrator pre-creates or verifies the lane per plan 'Lane mechanics'); do not create, switch or reset branches yourself.
 
 Implementation command: `spec-kitty agent action implement WP01 --agent claude`

@@ -1,6 +1,6 @@
 # Contract: the shell's public surface (`@moes-media/mission-shell/shell`)
 
-This is what #20 (Kitty Desktop) and #21 (Kitty Dashboard) mount. SC-005 requires that they can do so with only their
+This is what legacy#20 (Kitty Desktop) and legacy#21 (Kitty Dashboard) mount. SC-005 requires that they can do so with only their
 adapter and host interface, with 0 changes to this surface.
 
 **Entries** (operator ruling, decision `01M50K4K059HSWKGA56KV7KNJC`):
@@ -110,5 +110,5 @@ export type { Destination } from './core/routes';
   the default text only.
 - **Never throws** (NFR-007). A host member's throw or rejection becomes its fallback. Dashboard intents of the picker
   or dialog do nothing.
-- **Not part of this surface**: adapters (#20, #21), `kitty-core`, any write path, and a per-parameter fixture
+- **Not part of this surface**: adapters (legacy#20, legacy#21), `kitty-core`, any write path, and a per-parameter fixture
   selector.

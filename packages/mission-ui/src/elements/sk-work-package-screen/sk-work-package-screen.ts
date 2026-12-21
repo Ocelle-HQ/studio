@@ -93,7 +93,7 @@ type WorkPackageRetryTarget = Extract<SkRetryLoadDetail, { target: 'work-package
 const EXTRA_STATUSES: readonly WpScreenStatus[] = ['not-found', 'nothing-selected'];
 const DETAIL_STATUSES: readonly DetailStatus[] = ['loading', 'ready', 'error', 'not-found'];
 
-/** The four charter states through #4's normaliser, the two screen states through an allow-list; anything else is `empty`. */
+/** The four charter states through the Missions and Pipeline screens mission's normaliser, the two screen states through an allow-list; anything else is `empty`. */
 function normaliseWpStatus(value: unknown): WpScreenStatus {
   return EXTRA_STATUSES.find((status) => status === value) ?? normaliseViewState(value);
 }

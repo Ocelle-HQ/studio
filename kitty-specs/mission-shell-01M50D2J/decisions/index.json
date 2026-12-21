@@ -207,7 +207,7 @@
     {
       "created_at": "2026-10-15T20:13:04.160143Z",
       "decision_id": "01M50K4S90BX5W0M322WYH8SA1",
-      "final_answer": "IC-09 sets provisional timeouts from local measurements; a post-PR (landing) fold re-derives them from the PR's first CI run (#17 precedent).",
+      "final_answer": "IC-09 sets provisional timeouts from local measurements; a post-PR (landing) fold re-derives them from the PR's first CI run (legacy#17 precedent).",
       "input_key": "timeout_derivation",
       "mission_id": "01M50D2JBWV6TYMCYCK6ADFWKF",
       "mission_slug": "mission-shell-01M50D2J",
@@ -216,7 +216,7 @@
       "origin_flow": "plan",
       "other_answer": false,
       "question": "Squad R6-03: when are proof-leg timeouts derived?",
-      "rationale": "Orchestrator decision 2026-10-15 following the #17 precedent, relayed by the coordinator",
+      "rationale": "Orchestrator decision 2026-10-15 following the legacy#17 precedent, relayed by the coordinator",
       "resolved_at": "2026-10-15T20:13:07.490943Z",
       "resolved_by": "cli",
       "slot_key": "plan.gates.timeout-derivation",

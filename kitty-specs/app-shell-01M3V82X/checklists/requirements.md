@@ -35,5 +35,5 @@
 
 ## Notes
 
-- Source: issue #2, Researcher Robbie's research comment, and four discovery decisions (breakpoints 1100/620,
+- Source: issue legacy#2, Researcher Robbie's research comment, and four discovery decisions (breakpoints 1100/620,
   collapsed = sidebar to icons, shell owns the top bar, picker outside the shell / build gaps from primitives).

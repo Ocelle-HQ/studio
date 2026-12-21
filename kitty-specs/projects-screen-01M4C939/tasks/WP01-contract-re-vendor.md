@@ -116,7 +116,7 @@ STOP-CHECK (first action, before any other step). Run `gh pr view 5881 --repo sp
 
 ### Subtask T004: Repair literal `Project` sites broken by the stricter type
 
-**Purpose**: Keep #4's and #5's code compiling on the new `Project`.
+**Purpose**: Keep legacy#4's and legacy#5's code compiling on the new `Project`.
 
 **Steps**:
 1. `pnpm typecheck` names every site. Known sites (risk R-1): the `project` and `projectOf` builders in `sk-missions-screen/fixtures.ts`, and literals in `test/defaults.test.ts` and `test/sk-missions-screen.test.ts`.
@@ -131,7 +131,7 @@ STOP-CHECK (first action, before any other step). Run `gh pr view 5881 --repo sp
 **Purpose**: Give later WPs the contract-shaped `Project` variants the contract examples do not provide (`contracts/gates.md`, Fixtures).
 
 **Steps**:
-1. Add `project-unknown-health` (health outside the enum, a host-typed relaxation) and `project-long` (255-character branch matching the contract pattern, 64-character version matching the pattern, a long name), following how #5 added its relaxations, each with a proof that reverting the overlay makes a named check fail.
+1. Add `project-unknown-health` (health outside the enum, a host-typed relaxation) and `project-long` (255-character branch matching the contract pattern, 64-character version matching the pattern, a long name), following how legacy#5 added its relaxations, each with a proof that reverting the overlay makes a named check fail.
 2. Update the fixture-count floors by `pnpm contract:update`/`contract:generate` with the independent literals the check script requires; confirm the three `Project` examples validate against the schema.
 3. Names, branches and locations are synthetic; no path, e-mail or username (NFR-007): `pnpm hygiene`.
 
@@ -184,7 +184,7 @@ Root `CHANGELOG.md` (one line); any other file `pnpm typecheck` names that is no
 
 **Red-first.** For every behaviour, plant or gate case: write the failing test first, see it fail for the right reason, record the failing line in the hand-off, then implement. Per test file, one deliberate revert (temporary local edit, never committed) that produces a named failing test, then the restore, is listed in the hand-off; the reviewer re-runs two.
 
-**Test-quality rules** (binding, from missions #4 and #5): every no-event test carries a positive control in the same test; every emit test asserts exactly one event, `bubbles` true, `composed` true, `cancelable` false and the detail with `toEqual`; counts are asserted by equality and every loop asserts it ran N times; not-drawn regions have a DOM-absence assertion paired with a present case; foreign values render their raw text, never `undefined`; vitest browser-mode tests call `page.viewport` first; the word "feature" never appears (the term is "Mission").
+**Test-quality rules** (binding, from missions legacy#4 and legacy#5): every no-event test carries a positive control in the same test; every emit test asserts exactly one event, `bubbles` true, `composed` true, `cancelable` false and the detail with `toEqual`; counts are asserted by equality and every loop asserts it ran N times; not-drawn regions have a DOM-absence assertion paired with a present case; foreign values render their raw text, never `undefined`; vitest browser-mode tests call `page.viewport` first; the word "feature" never appears (the term is "Mission").
 
 **Data-driven rules** (FR-019, NFR-009): `healthy` and `schema_drift` appear only in `defaults/` and `src/contract/`; no `=== 'healthy'`; no per-project literal (`main`, `spec-kitty`) in a component; no `Date`, `setTimeout`, `fetch`, `localStorage`, `location` or `history`; no `Math.` on contract values; every `dispatchEvent` has a literal `sk-*` name, sits in the element file and is declared by `@fires` (part files never dispatch); the screen never parses a location, branch or name and never derives health from `schemaVersion`; every `class=` has an approved prefix in that file's E-34 row or the file has none; no absolute home path or username in any committed file.
 

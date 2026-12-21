@@ -697,8 +697,18 @@ test('the plant descriptor names the unique label and commits no token literal',
   assert.deepEqual(plants.map((p) => p.expectFailPattern), [
     'plant-hygiene-token', 'email-address', 'plant-hygiene-node-test', 'plant-caret-pin', ['is not pinned to a', '40-hex SHA'].join(' '),
     ['[rust-toolchain', 'pin]'].join('-'), 'a legacy rust-toolchain file overrides',
+    // the public-repository rules (Studio #5): rule id and planted path, so each plant proves its own rule and scope
+    ...[
+      ['legacy-issue-ref', 'kitty-specs/plant-hygiene-legacy-ref.md'], ['private-repo-ref', 'plant-hygiene-private-repo.txt'],
+      ['sandbox-path', 'plant-hygiene-sandbox.txt'], ['private-host', 'plant-hygiene-host.txt'],
+      ['credential-shape', 'plant-hygiene-key.txt'], ['email-address', '.kittify/plant-hygiene-record.md'],
+      ['email-address', 'apps/storybook/plant-hygiene.stories.mdx'],
+    ].map(([rule, file]) => `[${rule}] ${file}`),
+    // Spec Kit sync check: a hand edit of an installed copy fails the gate (docs/development-workflow.md)
     'extension story: scripts/verdict.sh differs',
   ]);
+  // every generated plant writes exactly its target, which is untracked, so restoring removes it
+  for (const p of plants.slice(7, 14)) assert.ok(p.overlays[0].generator.includes(`writeFileSync('${p.overlays[0].target}'`), p.expectFailPattern);
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
   assert.deepEqual(rules('gates/plants/hygiene/plant.json', text), []);
   // the descriptor commits neither a token body nor an address: both are assembled when the generator runs

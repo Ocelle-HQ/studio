@@ -1,5 +1,5 @@
 // Refusal vocabulary of the Artifact Viewer (provisional until CP-1). The refusal table is the only home of the seven
-// refusal codes. `not_found` is also a key of #5's detail refusal table: a separate table, and no code is read from it.
+// refusal codes. `not_found` is also a key of the Work Package screen mission's detail refusal table: a separate table, and no code is read from it.
 import type { ArtifactRefusalCode } from '../contract/types.js';
 
 /** What a sentence may mention: the size of the artifact when the host gave one, and the limit as text. */

@@ -63,7 +63,7 @@ Answer five questions with evidence BEFORE the surface freeze (spikes S5 to S9 o
 
 Read `plan.md` (IC-03a, CP-1, "Shared files": the `spikes/ic-03a/**` row), `research.md` ("Spikes" table S5 to S9, D-12, D-13, D-14, "Library gaps" G-09 to G-13, "Not verified in this phase"), `contracts/gates.md` (E-17 to E-20 and their conditions), `contracts/sk-work-package-screen.md` ("Layout", "Semantics", "Regions"), `spec.md` (DW-1 to DW-30 and the state matrix rows the spikes touch: WP-01, WP-08, WP-13, WP-46 to WP-48). Requirements: FR-029 (columns by container thresholds), FR-030 (the focus ring and one tab stop per node), FR-036 (stories and the visual review), FR-038 (elements over CSS: the evidence decides E-18, E-19 (a), E-20), NFR-008 (prototype fidelity), C-005, C-006.
 
-The prototype is `<prototype>/04-work-package.html` (with `05-artifact.html` for links), outside the repository. The shell, `shellFrame`, `flush`, `library-sheets.ts`, `progress-sheet.ts`, `visually-hidden.ts` and the Stylelint exception machinery are #4's, already merged.
+The prototype is `<prototype>/04-work-package.html` (with `05-artifact.html` for links), outside the repository. The shell, `shellFrame`, `flush`, `library-sheets.ts`, `progress-sheet.ts`, `visually-hidden.ts` and the Stylelint exception machinery are legacy#4's, already merged.
 
 CP-1 is orchestrator-owned and is NOT part of this work package. You do not ask the operator anything, you do not write `tracer-design-decisions.md`, and you do not decide an exception: you deliver evidence and a recommendation per spike; the orchestrator records it and obtains the rulings.
 
@@ -87,7 +87,7 @@ Planning branch and final merge target: `feat/work-package-screen-5`. Execution 
 
 ### T017 Spikes S5 (evidence chain) and S6 (dependency node)
 
-**S5 question**: does `sk-evidence-chain` with its property-only `stages` (id, label, displayValue, `annotation` and tone for the state word through the lane badge words, from #4's `STATE_BADGES`) render the prototype's Evidence chain (Mission, Work Package, state), and does the accessibility tree show an ordered list with decorative connectors? Pass rule: side-by-side shows only DW-16; the tree shows the order. If it fails: a native `ol` with the sheet, record the gap.
+**S5 question**: does `sk-evidence-chain` with its property-only `stages` (id, label, displayValue, `annotation` and tone for the state word through the lane badge words, from legacy#4's `STATE_BADGES`) render the prototype's Evidence chain (Mission, Work Package, state), and does the accessibility tree show an ordered list with decorative connectors? Pass rule: side-by-side shows only DW-16; the tree shows the order. If it fails: a native `ol` with the sheet, record the gap.
 
 **S6 question**: does a semantic list of `sk-button` nodes with `variant="ghost"` (the quiet look) with `aria-hidden` arrow separators render the Dependency chain (id, title, lane word per node) as labelled controls with an accessible name from `dependencyNodeLabel(wpId, title, laneWord)` (WP02's `wp-copy.ts`)? Pass rule: focus ring visible, text visible, exactly ONE tab stop per node, the accessible name equals the builder's output. If it fails: E-20 applies (raw `<button>` in `chain-parts.ts` only); record exactly why `sk-button` cannot carry the three pieces of text.
 
@@ -193,7 +193,7 @@ Check the tip: no spike file, tip tree equals base tree, the final commit name e
 - No absolute paths and no usernames in any committed file (use `<repo>`, `<prototype>`, `<lane-1.1>`, `<elements>`); run `pnpm hygiene` before committing. This holds for fixtures, stories, tests, comments, `PIN.json` and the hand-off text.
 - Visual baselines only inside the pinned container; committed only in WP10 (see "Baselines" above). Read every screenshot you produce and describe it in the hand-off (what is drawn, at which width, anything wrong).
 - Source syntax stays compatible with the manifest analyzer's bundled TypeScript (about 5.4): no `accessor`, no 5.5+ features.
-- No I/O in screens or pattern elements; project CSS is layout only with `--sk-*` tokens (Stylelint rejects raw colour, font and size literals); every UI primitive the design library provides is rendered with its `sk-*` element (elements over CSS); a missing primitive is recorded as a component gap (`research.md` G-09 to G-13), never hand-rolled outside the recorded exceptions E-17 to E-20 (and #4's E-04 to E-16).
+- No I/O in screens or pattern elements; project CSS is layout only with `--sk-*` tokens (Stylelint rejects raw colour, font and size literals); every UI primitive the design library provides is rendered with its `sk-*` element (elements over CSS); a missing primitive is recorded as a component gap (`research.md` G-09 to G-13), never hand-rolled outside the recorded exceptions E-17 to E-20 (and legacy#4's E-04 to E-16).
 - `tracer-*.md`, `spec.md`, `plan.md` and every other file under `kitty-specs/` are orchestrator-owned: report spike outcomes, decisions and friction in the hand-off; write nothing there.
 - Do not run `spec-kitty` commands that mutate mission state; the orchestrator moves tasks.
 
@@ -206,7 +206,7 @@ Check the tip: no spike file, tip tree equals base tree, the final commit name e
 4. Out-of-map edits (shared files the plan's table grants this work package), each with a one-line rationale; change requests (file, change, reason) for anything you needed but do not own.
 5. The drift items relied on, named by DW id as confirmed in the CP-1 entry (not applicable before CP-1), and every difference from the prototype you saw that is NOT in that list (a REJECT item you must fix before handing over).
 6. Every screenshot or image you produced, read and described (what is drawn, the width, anything wrong); uncommitted; where the orchestrator can find it.
-7. Exceptions touched (E-17 to E-20 and #4's E-04 to E-16), gaps met (G-09 to G-13), and any decision you took that the plan did not fix.
+7. Exceptions touched (E-17 to E-20 and legacy#4's E-04 to E-16), gaps met (G-09 to G-13), and any decision you took that the plan did not fix.
 8. `git status --short` empty after the last commit, and the statement that nothing is running.
 9. No absolute path or username appears in the hand-off text itself (use the placeholders).
 

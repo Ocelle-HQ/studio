@@ -1,6 +1,6 @@
 # Tasks: Work Package detail screen
 
-> **create_intent note.** At tasks time the checkout held none of the mission's code, so literal `owned_files` paths that #4 creates (for example `eslint.data-driven.config.mjs`, `packages/mission-ui/src/library-sheets.ts`, `scripts/stylelint-exceptions.test.mjs`) are declared in `create_intent` to satisfy finalize-tasks. #4 has merged and those files exist: such a WP edits the file, it does not create a duplicate (checked after the merge: no `create_intent` path of any work package already exists in the tree).
+> **create_intent note.** At tasks time the checkout held none of the mission's code, so literal `owned_files` paths that legacy#4 creates (for example `eslint.data-driven.config.mjs`, `packages/mission-ui/src/library-sheets.ts`, `scripts/stylelint-exceptions.test.mjs`) are declared in `create_intent` to satisfy finalize-tasks. legacy#4 has merged and those files exist: such a WP edits the file, it does not create a duplicate (checked after the merge: no `create_intent` path of any work package already exists in the tree).
 >
 > The part files in the `create_intent` of WP05 to WP08 (`header-parts.ts`, `facts-parts.ts`, `history-parts.ts`, `review-parts.ts`, `files-parts.ts`, `chain-parts.ts`, `work-parts.ts`, `state-parts.ts`) are literally listed only so finalize-tasks finds them: each is "created as a stub by WP04, replaced here". After WP04 they exist; WP05 to WP08 replace stub bodies and keep every signature, they do not create a second file.
 
@@ -18,7 +18,7 @@ WP09 -> WP10 (WP10 depends on WP09 only; WP08 reaches WP09 and so WP10 by the or
 
 ```mermaid
 flowchart LR
-  BASE(["#4 merged, main merged in"]) --> WP01 --> WP02 --> WP03 --> CP1(["CP-1 (orchestrator)"]) --> WP04
+  BASE(["legacy#4 merged, main merged in"]) --> WP01 --> WP02 --> WP03 --> CP1(["CP-1 (orchestrator)"]) --> WP04
   WP04 --> WP05 --> WP06 --> WP09
   WP04 --> WP07 --> WP08
   WP08 -. merged in by the orchestrator .-> WP09
@@ -27,11 +27,11 @@ flowchart LR
 
 The tool records ONE parent per work package (`dependencies` in each prompt's frontmatter): WP09 lists WP06 only; the second chain (WP08) is merged into WP09's lane by the orchestrator (`git merge --no-ff`; `custom-elements.json` resolved by `pnpm manifest:generate` only; the `status.json` rule applied; both chains' stories checked present). Fallback (plan, item 4): if that merge conflicts beyond `custom-elements.json` and `status.json`, the orchestrator serialises WP07 and WP08 after WP06 and records the decision. WP09 and WP10 each stop and report if the other chain is absent. Dependencies are tool-owned and not hand-edited.
 
-**Build base** (`plan.md`, "Build base"): the mission is merged into `main` and `main` is merged into `feat/work-package-screen-5` (merge commit `9aad6ef`, the recorded build base). If `main` moves before dispatch, `contracts/sk-work-package-screen.md` "Dependencies on #4" is the checklist to re-verify; a mismatch is reported, not absorbed (R-03).
+**Build base** (`plan.md`, "Build base"): the mission is merged into `main` and `main` is merged into `feat/work-package-screen-5` (merge commit `9aad6ef`, the recorded build base). If `main` moves before dispatch, `contracts/sk-work-package-screen.md` "Dependencies on legacy#4" is the checklist to re-verify; a mismatch is reported, not absorbed (R-03).
 
 **CP-1** (checkpoint, not a work package): after WP03 is approved and its spike report (S5 to S9, the Stylelint probe, the derived container thresholds) is recorded, the orchestrator puts the prototype beside the spike renders (event-timeline history, dependency node, the `sk-card` panel beside the prototype `.panel`, the three-column grid at 1280, 1100, 800, 620) in front of the operator with the DW list (DW-7, DW-24 and DW-30 carry the amended text of the 2026-10-05 rulings), the copy defaults and the evidence that decides the conditional exceptions (E-19 (a) by the probe, E-20 by S6, the narrowed E-18 by S9), and records a dated entry `CP-1 confirmed` in `tracer-design-decisions.md` and in `spec.md` Clarifications. CP-1 HELD on 2026-10-05 ("CP-1 operator rulings (2026-10-05)"): the operator accepted every recommendation; DW-10, DW-11, DW-12, DW-16, DW-17, DW-24 and DW-30 are confirmed, the other 24 DW items are confirmed at the Storybook review after the last WP; E-18 is narrowed to five properties (sunset spec-kitty-design#516), E-19 (a) is deleted, E-20 is dropped; the thresholds are 848 and 688 px. The arbiter-ruled items (all forks, P-1 to P-7, E-17 to E-20) are closed and CP-1 does not reopen them. The tool cannot express CP-1 as a dependency, so WP04's first step and first exit check is a FILE PRECONDITION: that entry exists and was committed before WP04's first commit. WP04 stops and reports if it is absent; its reviewer REJECTS if it is absent. The entry reaches WP04's lane through the orchestrator (`plan.md`, "Lane mechanics" item 5: committed on the target branch, `kitty/mission-<slug>` fast-forwarded, WP04's lane created from the approved WP03 tip with the target branch merged in, `git merge-base --is-ancestor <CP-1 commit> HEAD` checked before `implement WP04`, the dispatch naming the CP-1 commit). WP05 to WP10 depend on WP04 and carry the same precondition as their first step. WP01 to WP03 run before CP-1 (data, logic and throwaway spikes).
 
-**Drift register**: after CP-1, DW-10, DW-11, DW-12, DW-16, DW-17, DW-24 and DW-30 are CONFIRMED; the other 24 are built as the register states them and confirmed at the operator's Storybook review after the last WP (as on #4); a difference in neither the register nor the CP-1 entry is a REJECT item for the work package that introduces it. Every prompt carries this rule.
+**Drift register**: after CP-1, DW-10, DW-11, DW-12, DW-16, DW-17, DW-24 and DW-30 are CONFIRMED; the other 24 are built as the register states them and confirmed at the operator's Storybook review after the last WP (as on legacy#4); a difference in neither the register nor the CP-1 entry is a REJECT item for the work package that introduces it. Every prompt carries this rule.
 
 **Baselines** (operator ruling 2026-10-05, CORRECT-012 (a)): baseline PNGs are committed ONLY in WP10, after the chains are merged. WP05 to WP09 hand over uncommitted side-by-side screenshots against the prototype per story; `pnpm visual` is not an exit check of WP05 to WP09 (missing snapshots are the known red) and first runs green in WP10. Baselines are generated only inside the pinned container.
 
@@ -39,7 +39,7 @@ The tool records ONE parent per work package (`dependencies` in each prompt's fr
 
 **Out-of-map edits** (the tool bans `kitty-specs/` paths in a code work package's `owned_files`; shared files named by the plan for another writer are recorded edits, committed by the WP itself with plain `git add` and `git commit` and listed in its hand-off): see each work package below. `src/index.ts`, `custom-elements.json`, `sk-work-package-screen.ts`, `library-sheets.ts`, `panel-parts.ts`, `fixtures.ts`, `stylelint.config.mjs` and `eslint.config.mjs` are WP04's alone (fixtures rule: WP04 creates a prop builder for EVERY fixture name and `pairDetail`; WP05 to WP10 add nothing and only import; a gap is a change request to the orchestrator); `src/defaults/**`, `src/logic/**`, `eslint.data-driven.config.mjs`, `gates/data-driven.selftest.ts` and `gates/fixtures/data-driven/**` are WP02's alone; `src/contract/**`, `scripts/contract/**`, `contracts/spec-kitty/**`, `gates/plants/contract/**` are WP01's (WP10's re-pin commit is the one other writer); `.github/workflows/ci.yml` (timeouts only), `README.md`, both `CHANGELOG.md` files and `package.json` are WP10's (WP01 and WP02 add one CHANGELOG line each). Baseline PNGs: WP10 only. `tracer-*.md` and the `spec.md` Clarifications: the orchestrator only.
 
-**PR size**: one pull request for the mission. Squad reading (squad after plan): the charter's "squad after the plan phase only" governs the design phases; the one aggregate review squad before the pull request is the operator's standing wrap-up rule, as in #4 (`plan.md`, "PR shape and wrap-up"). The compaction slices, named in advance (plan, "PR shape"): contract 1.1 tooling and fixtures (WP01), defaults, logic and gate cases (WP02), skeleton and layout (WP04), header and facts (WP05), history and review (WP06), chains, subtasks, workspace, files and links (WP07), states (WP08), tiers, accessibility and edge cases (WP09), integration, baselines and re-pin (WP10). There is NO spike slice: WP03's spike code is deleted by its named final commit (`chore(ic-03a): remove spike code`), so nothing of it reaches the lane or the PR.
+**PR size**: one pull request for the mission. Squad reading (squad after plan): the charter's "squad after the plan phase only" governs the design phases; the one aggregate review squad before the pull request is the operator's standing wrap-up rule, as in legacy#4 (`plan.md`, "PR shape and wrap-up"). The compaction slices, named in advance (plan, "PR shape"): contract 1.1 tooling and fixtures (WP01), defaults, logic and gate cases (WP02), skeleton and layout (WP04), header and facts (WP05), history and review (WP06), chains, subtasks, workspace, files and links (WP07), states (WP08), tiers, accessibility and edge cases (WP09), integration, baselines and re-pin (WP10). There is NO spike slice: WP03's spike code is deleted by its named final commit (`chore(ic-03a): remove spike code`), so nothing of it reaches the lane or the PR.
 
 **Re-pin and HALT**: WP10 re-pins the contract to `main` when spec-kitty#5625 is on `main`; if it is not, WP10 HALTS and the orchestrator asks the operator; the plan does not choose.
 
@@ -47,7 +47,7 @@ The tool records ONE parent per work package (`dependencies` in each prompt's fr
 
 | ID | Description | WP | Parallel |
 |----|-------------|----|----------|
-| T001 | Baseline record of every gate on the merged build base; verify #4 symbols (WP01) | WP01 | No |
+| T001 | Baseline record of every gate on the merged build base; verify legacy#4 symbols (WP01) | WP01 | No |
 | T002 | `contract:update --from-repo` (git objects only) with `update.test.mjs` (WP01) | WP01 | No |
 | T003 | Provisional 1.1 pin: vendor 150 files, regenerate, record provenance (WP01) | WP01 | No |
 | T004 | C8, `--require-main`, CLI tests (`cli.test.mjs`), ancestry check, plant 4 (WP01) | WP01 | No |
@@ -110,7 +110,7 @@ The tool records ONE parent per work package (`dependencies` in each prompt's fr
 | T061 | Commit 56 baselines, side-by-side review, five clean runs, gate-proof (WP10) | WP10 | No |
 | T062 | CI timeouts re-derived and timing record (WP10) | WP10 | No |
 | T063 | README, CHANGELOGs, terminology (WP10) | WP10 | No |
-| T064 | Contract re-pin to `main` and its proofs (HALT if #5625 is not on `main`) (WP10) | WP10 | No |
+| T064 | Contract re-pin to `main` and its proofs (HALT if spec-kitty#5625 is not on `main`) (WP10) | WP10 | No |
 | T065 | Drift review and pull-request inputs (WP10) | WP10 | No |
 
 ## WP01: Contract 1.1 vendoring, tooling and fixtures (IC-01)
@@ -123,7 +123,7 @@ The tool records ONE parent per work package (`dependencies` in each prompt's fr
 - Out-of-map edits permitted (not owned; committed by the WP itself): both `CHANGELOG.md` files (one line each; WP10 reconciles); `package.json` only if the `test:contract` script must name `update.test.mjs` and `cli.test.mjs` (a NAMED edit of WP01, listed in the plan's Shared files table; IC-09 owns every other `package.json` edit)
 - Estimated prompt size: about 248 lines
 
-T001 Baseline record of every gate on the merged build base; verify #4 symbols (WP01)
+T001 Baseline record of every gate on the merged build base; verify legacy#4 symbols (WP01)
 T002 `contract:update --from-repo` (git objects only) with `update.test.mjs` (WP01)
 T003 Provisional 1.1 pin: vendor 150 files, regenerate, record provenance (WP01)
 T004 C8, `--require-main`, CLI tests (`cli.test.mjs`), ancestry check, plant 4 (WP01)
@@ -175,7 +175,7 @@ T021 CP-1 packet, named final commit `chore(ic-03a): remove spike code`, tip-tre
 - Requirements: FR-001, FR-028, FR-029, FR-030, FR-032, FR-035, FR-038, C-001, C-003, C-005, C-010, NFR-005
 - Subtasks: T022-T028
 - Owned files: `packages/mission-ui/src/index.ts`, `packages/mission-ui/custom-elements.json`, `packages/mission-ui/src/library-sheets.ts`, `packages/mission-ui/src/elements/sk-work-package-screen/sk-work-package-screen.ts`, `packages/mission-ui/src/elements/sk-work-package-screen/panel-parts.ts`, `packages/mission-ui/src/elements/sk-work-package-screen/fixtures.ts`, `packages/mission-ui/test/sk-work-package-screen.skeleton.test.ts`, `packages/mission-ui/test/surface-freeze.test.ts`, `stylelint.config.mjs`, `eslint.config.mjs`, `scripts/stylelint-exceptions.test.mjs`
-- Out-of-map edits permitted (not owned; committed by the WP itself): the eight stub part files it creates under `packages/mission-ui/src/elements/sk-work-package-screen/` (`header-parts.ts`, `facts-parts.ts`, `files-parts.ts`, `history-parts.ts`, `review-parts.ts`, `chain-parts.ts`, `work-parts.ts`, `state-parts.ts`; owned by WP05 to WP08 afterwards); the ESLint override leak-plant test file of #4's E-01 to E-03 if it is not `scripts/stylelint-exceptions.test.mjs`
+- Out-of-map edits permitted (not owned; committed by the WP itself): the eight stub part files it creates under `packages/mission-ui/src/elements/sk-work-package-screen/` (`header-parts.ts`, `facts-parts.ts`, `files-parts.ts`, `history-parts.ts`, `review-parts.ts`, `chain-parts.ts`, `work-parts.ts`, `state-parts.ts`; owned by WP05 to WP08 afterwards); the ESLint override leak-plant test file of legacy#4's E-01 to E-03 if it is not `scripts/stylelint-exceptions.test.mjs`
 - Estimated prompt size: about 238 lines
 
 T022 FILE PRECONDITION: `CP-1 confirmed` entry and ancestry (first step, first exit check) (WP04)
@@ -294,7 +294,7 @@ T060 Row-to-story node test and pairing test (WP10)
 T061 Commit 56 baselines, side-by-side review, five clean runs, gate-proof (WP10)
 T062 CI timeouts re-derived and timing record (WP10)
 T063 README, CHANGELOGs, terminology (WP10)
-T064 Contract re-pin to `main` and its proofs (HALT if #5625 is not on `main`) (WP10)
+T064 Contract re-pin to `main` and its proofs (HALT if spec-kitty#5625 is not on `main`) (WP10)
 T065 Drift review and pull-request inputs (WP10)
 
 ## Estimated prompt sizes
