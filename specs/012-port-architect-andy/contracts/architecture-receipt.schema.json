@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ocelle-architecture-review/v1",
+  "$comment": "Architect Andy receipt, ported from ocelle-components PR 161 at 53196e3f0c44a02e12defddb05e8a98fc4751522. Studio binds execution input_digest to evidence.mjs digest tasks (sha256:<hex>). Structure only: canonical encoding, commit binding, round series and freshness are checked by architecture-evidence.mjs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "reviewer", "complete", "stage", "round", "head", "topics", "findings"],
+  "properties": {
+    "schema": { "const": "ocelle-architecture-review/v1" },
+    "reviewer": { "const": "architect-andy" },
+    "complete": { "const": true },
+    "stage": { "enum": ["execution", "phase", "landing"] },
+    "round": { "type": "integer", "minimum": 1 },
+    "phase": { "type": "integer", "minimum": 1 },
+    "base": { "type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$" },
+    "head": { "type": "string", "pattern": "^(?:[a-f0-9]{40}|[a-f0-9]{64})$" },
+    "input_digest": { "type": "string", "pattern": "^sha256:[a-f0-9]{64}$" },
+    "topics": {
+      "type": "array", "minItems": 6, "maxItems": 6,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "assessment", "evidence"],
+        "properties": {
+          "id": { "enum": ["boundaries", "compatibility", "sequencing", "graph-and-inventory", "enforcement", "integration"] },
+          "assessment": { "enum": ["checked", "not-applicable", "unknown"] },
+          "evidence": { "type": "string", "minLength": 1 },
+          "finding": { "type": "string", "pattern": "^ARCH-[0-9]+$" }
+        },
+        "if": { "properties": { "assessment": { "const": "unknown" } } },
+        "then": { "required": ["finding"] }
+      }
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "severity", "route", "claim", "evidence", "remedy"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^ARCH-[0-9]+$" },
+          "severity": { "enum": ["blocking", "note"] },
+          "route": { "enum": ["remediate", "operator"] },
+          "claim": { "type": "string", "minLength": 1 },
+          "evidence": { "type": "string", "minLength": 1 },
+          "remedy": { "type": "string", "minLength": 1 }
+        },
+        "if": { "properties": { "route": { "const": "operator" } } },
+        "then": { "properties": { "severity": { "const": "blocking" } } }
+      }
+    }
+  },
+  "allOf": [
+    { "if": { "properties": { "stage": { "const": "execution" } } }, "then": { "required": ["input_digest"] } },
+    { "if": { "properties": { "stage": { "const": "phase" } } }, "then": { "required": ["phase", "base"] } },
+    { "if": { "properties": { "stage": { "const": "landing" } } }, "then": { "required": ["base"] } }
+  ]
+}
