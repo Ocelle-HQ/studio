@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Repository hygiene gate. Zero dependencies except `yaml`, loaded only when a workflow exists.
+// Repository hygiene gate. Zero dependencies except `yaml`, loaded for the workflows and the lockfile.
 // Usage: check-hygiene.mjs [--root dir] [--list-allowed] [--storybook-static [dir]] [--scan-dir dir]
 //        [--record path]... [--stories-index file]
 import { execFileSync } from 'node:child_process';
@@ -145,7 +145,7 @@ function pngFindings(root, files, storiesIndex) {
   return findings;
 }
 
-function configFindings(root, files) {
+function configFindings(root, files, parseYaml) {
   const findings = [];
   const manifests = [];
   const wsDirs = ['packages', 'apps'];
@@ -166,7 +166,7 @@ function configFindings(root, files) {
     findings.push(...checkPlaywrightTag(pw, sources));
   }
   findings.push(...checkNpmrc(readText(join(root, '.npmrc'))));
-  findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml'))));
+  findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml')), parseYaml));
   // The vendored ocelle-components packages are byte-for-byte what vendor/ocelle/VENDOR.json records (#8).
   findings.push(...checkVendor(root, files));
   for (const f of files.filter((p) => p.endsWith('.sh'))) {
@@ -216,7 +216,8 @@ async function main() {
     const files = listFiles(root);
     findings.push(...scanFiles(files.map((f) => join(root, f)), (p) => relative(root, p), { names, privateRepos }));
     findings.push(...scanFiles(staticPaths(join(root, DEFAULT_STATIC)), (p) => relative(root, p), { names, privateRepos }));
-    findings.push(...configFindings(root, files), ...pngFindings(root, files, opts.storiesIndex));
+    const { parse: parseYaml } = await import('yaml');
+    findings.push(...configFindings(root, files, parseYaml), ...pngFindings(root, files, opts.storiesIndex));
     findings.push(...await workflowFindings(root, files));
   }
   for (const rec of opts.records) {

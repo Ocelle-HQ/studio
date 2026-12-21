@@ -488,54 +488,56 @@ function linkTarget(importer, version) {
 }
 
 /**
- * The lockfile resolves every package from the default registry with an integrity hash, and nothing else (#8):
+ * The lockfile resolves every package from the default registry with an integrity hash, and nothing else (#8). It is
+ * parsed as YAML (`parse` is the `yaml` package's), so flow-style entries are checked like block-style ones:
  * - every `packages:` entry carries `integrity:` and no explicit `tarball:` (a tarball URL fetches from another host);
  * - no `@spec-kitty/*` entry remains (the private design library is gone);
  * - `@ocelle/*` never resolves from a registry: each importer links it to the vendored copy under vendor/ocelle/,
  *   whose bytes VENDOR.json pins (scripts/vendor/integrity.mjs).
  */
-export function checkLockfile(text) {
-  if (text === null) return [finding('lockfile', 'pnpm-lock.yaml', 0, 'pnpm-lock.yaml is missing')];
+export function checkLockfile(text, parse) {
+  const at = (line, message) => finding('lockfile', 'pnpm-lock.yaml', line, message);
+  if (text === null) return [at(0, 'pnpm-lock.yaml is missing')];
   const out = [];
   const lines = text.split('\n');
-  const entry = /^ {2}'?((?:@[^/'\s]+\/)?[^@'\s]+@[^':]+)'?:(?: \{\})?$/;
-  let section = '';
-  let importer = '';
-  let packages = 0;
-  let ocelleLinks = 0;
-  for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i].trimEnd();
-    if (/^\S/.test(line)) section = line.slice(0, line.indexOf(':') < 0 ? line.length : line.indexOf(':'));
-    if (line.includes('@spec-kitty/')) {
-      out.push(finding('lockfile', 'pnpm-lock.yaml', i + 1, '@spec-kitty/* is still in the lockfile; the private design library is gone (#8)'));
-    }
-    if (section === 'importers') {
-      const imp = /^ {2}([^\s'][^:]*|'[^']+'):/.exec(line);
-      if (imp) importer = imp[1].replace(/^'|'$/g, '');
-      const dep = /^ {6}'?(@ocelle\/[^':]+)'?:\s*$/.exec(line);
-      if (dep) {
-        const version = /^ {8}version: (\S+)\s*$/.exec(lines[i + 2] ?? '') ?? /^ {8}version: (\S+)\s*$/.exec(lines[i + 1] ?? '');
-        const target = version ? linkTarget(importer, version[1]) : null;
-        if (target && OCELLE_TARGET.test(target)) ocelleLinks += 1;
-        else out.push(finding('lockfile', 'pnpm-lock.yaml', i + 1, `${dep[1]} is linked to ${version ? version[1] : 'nothing'}, not vendor/ocelle/`));
-      }
-      continue;
-    }
-    if (section !== 'packages') continue;
-    const m = entry.exec(line);
-    if (!m) continue;
-    packages += 1;
-    if (m[1].startsWith('@ocelle/')) {
-      out.push(finding('lockfile', 'pnpm-lock.yaml', i + 1, `${m[1]} resolves from a registry; @ocelle/* must be the vendored workspace packages`));
-    }
-    const body = [];
-    for (let j = i + 1; j < lines.length && /^ {3,}/.test(lines[j]); j += 1) body.push(lines[j]);
-    const resolution = body.find((l) => /^ {4}resolution:/.test(l)) ?? '';
-    if (!/integrity:\s*sha\d+-/.test(resolution)) out.push(finding('lockfile', 'pnpm-lock.yaml', i + 1, `${m[1]} has no integrity`));
-    if (/tarball:/.test(resolution)) out.push(finding('lockfile', 'pnpm-lock.yaml', i + 1, `${m[1]} has an explicit tarball URL; only the default registry is allowed`));
+  // The 1-based line of the first line that contains `needle`, for the finding's location (0 if none).
+  const lineOf = (needle) => lines.findIndex((l) => l.includes(needle)) + 1;
+  lines.forEach((l, i) => {
+    if (l.includes('@spec-kitty/')) out.push(at(i + 1, '@spec-kitty/* is still in the lockfile; the private design library is gone (#8)'));
+  });
+  let doc;
+  try {
+    doc = parse(text);
+  } catch (e) {
+    return [...out, at(0, `pnpm-lock.yaml is not valid YAML: ${String(e.message).split('\n')[0]}`)];
   }
-  if (packages === 0) out.push(finding('lockfile', 'pnpm-lock.yaml', 0, 'no package entries found'));
-  if (ocelleLinks === 0) out.push(finding('lockfile', 'pnpm-lock.yaml', 0, 'no importer links @ocelle/* to vendor/ocelle/'));
+  const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  // Every package entry, whatever its YAML style: integrity required, no tarball, no @ocelle/* from a registry.
+  const packages = isMap(doc?.packages) ? Object.entries(doc.packages) : [];
+  for (const [key, value] of packages) {
+    const line = lineOf(key);
+    const cut = key.indexOf('@', 1);
+    const name = cut < 0 ? key : key.slice(0, cut);
+    if (name.startsWith('@ocelle/')) out.push(at(line, `${key} resolves from a registry; @ocelle/* must be the vendored workspace packages`));
+    const resolution = isMap(value?.resolution) ? value.resolution : {};
+    if (typeof resolution.integrity !== 'string' || !/^sha\d+-/.test(resolution.integrity)) out.push(at(line, `${key} has no integrity`));
+    if ('tarball' in resolution) out.push(at(line, `${key} has an explicit tarball URL; only the default registry is allowed`));
+  }
+  if (packages.length === 0) out.push(at(0, 'no package entries found'));
+  // Every importer's @ocelle/* dependency links to vendor/ocelle/.
+  let ocelleLinks = 0;
+  for (const [importer, deps] of isMap(doc?.importers) ? Object.entries(doc.importers) : []) {
+    for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) {
+      for (const [dep, spec] of isMap(deps?.[section]) ? Object.entries(deps[section]) : []) {
+        if (!dep.startsWith('@ocelle/')) continue;
+        const version = typeof spec?.version === 'string' ? spec.version : null;
+        const target = version ? linkTarget(importer, version) : null;
+        if (target && OCELLE_TARGET.test(target)) ocelleLinks += 1;
+        else out.push(at(lineOf(dep), `${dep} is linked to ${version ?? 'nothing'}, not vendor/ocelle/`));
+      }
+    }
+  }
+  if (ocelleLinks === 0) out.push(at(0, 'no importer links @ocelle/* to vendor/ocelle/'));
   return out;
 }
 
