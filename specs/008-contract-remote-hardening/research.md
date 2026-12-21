@@ -33,8 +33,9 @@ operator fork decisions of plan squad round 1 in `reviews/plan/round-1/refute.md
 - **Fact**: `RELEASE`, `releaseOrder`, `isReleaseCandidate` live in `remote.mjs:23-38`; check.mjs imports only
   network-free modules (`common.mjs` says "nothing here reads the network", L2) and C8 (`provenanceProblems`,
   `check.mjs:103-119`) accepts any non-empty tag.
-- **Decision**: move the regex and both functions to `common.mjs` (add `isReleaseTag(tag)`); `remote.mjs` and
-  `drift.mjs` import them from there; C8 adds, for a tag pin, "tag … is not a service-v release tag
+- **Decision**: move the regex (unchanged, with its 1–4 digit bound per number; `data-model.md` Release tag) and
+  both functions to `common.mjs` (add `isReleaseTag(tag)`); `remote.mjs` and `drift.mjs` import them from there, and
+  `remote.mjs` re-exports `releaseOrder` for `cli.test.mjs:11`; C8 adds, for a tag pin, "tag … is not a service-v release tag
   (service-v<major>.<minor>.<patch>[-rc.<n>])" under `TOKENS.pinProvenance`.
 - **Guard**: an import-graph test for check.mjs, copying the pattern of `drift.test.mjs:348-366`, asserts that none of
   `remote.mjs`, `update.mjs`, `verify-remote.mjs`, `drift.mjs` and `node:child_process` is in check.mjs's import
@@ -67,7 +68,10 @@ operator fork decisions of plan squad round 1 in `reviews/plan/round-1/refute.md
   `contract:update: fail closed: …` exit 2 (L94-99). The `deps` seam is at L44-47.
 - **Decision**:
   - New network-free `lane-weights.mjs`: `PROGRESS_PY = 'src/specify_cli/status/progress.py'`,
-    `extractLaneWeights`, `compareLaneWeights` (moved from `verify-remote.mjs:16-32`; it keeps importing them).
+    `extractLaneWeights`, `compareLaneWeights` (moved from `verify-remote.mjs:16-32`; it imports and re-exports
+    them, for `check.test.mjs:15`). `lane-weights.mjs` imports `PRODUCER_LANE_WEIGHTS` from `./check.mjs`, as
+    `verify-remote.mjs` does today, so both signatures stay unchanged; check.mjs is network-free and already in
+    `update.mjs`'s import graph, and check.mjs never imports `lane-weights.mjs` (no cycle).
   - New network-free reader in `remote.mjs`, `readCoreFromRepo(repoPath, sha)`, beside `readTreeFromRepo`. It returns
     the core handle shape `{ commit, file(path), cleanup }`. It checks the commit with `git cat-file -e <sha>^{commit}`
     and reads a file with `git cat-file blob <sha>:<path>`. It reads no `UPSTREAM_PATHS` and no working tree, and its
@@ -176,7 +180,10 @@ operator fork decisions of plan squad round 1 in `reviews/plan/round-1/refute.md
   - Right after the tag list of an rc tag pin, compute `newerStable`: the release tags that are not rc and order
     above the pin. `releaseTags()` is called once (its result also gives the newest tag), so there is no extra
     network call.
-  - The stable-release line names the newest of `newerStable` and the pinned rc tag. It is appended to the text of
+  - The stable-release line names the newest of `newerStable` and the pinned rc tag, worded `Stable release:
+    \`<stable>\` is newer than the pinned release candidate \`<pin tag>\`. Re-pin to it (docs/ci.md, "Contract
+    drift").` (today's line names only the stable tag, so the expected stdout at `drift.test.mjs:266-281` changes in
+    the Phase 5 red commit; analysis A1). It is appended to the text of
     every return after the tag list (exits 1, 2, 3 and 4), not only to `summarise`'s.
   - If the comparison's code is 0 and `newerStable` is non-empty, return 5. Codes 1–4 keep precedence.
   - Main and branch pins never get 5.
@@ -185,7 +192,9 @@ operator fork decisions of plan squad round 1 in `reviews/plan/round-1/refute.md
 - **Workflow**: the `contract-drift.yml` case gains
   `5) msg="A stable release (see the job summary) is newer than the release-candidate pin; the contract bytes are unchanged. This run stays red until the contract is re-pinned to the stable release with pnpm contract:update --tag <tag> --sha <commit> (docs/ci.md, Contract drift). PR gates are unaffected." ;;`
   The existing `::error title=Contract drift (exit $code)::` line then emits exit 5's own title. The header comment
-  (L5-7) names the red exits 1, 2, 4 and 5, with 5 as "red until re-pinned".
+  (L5-7) names every red exit, 1 to 5: 3 as "the check itself failed" (the `*)` arm, which exits with the code, so 3
+  is red today and the header's current list of 1, 2 and 4 is narrower than the step; analysis I1), and 5 as "red
+  until re-pinned".
 - **Sources of the exit codes and their forms** (PLAN-DOCS-HYGIENE-1-002):
   - `drift.mjs`: prose in the leading comment block ("Exit 0 in sync, 1 drift, …, 5 …").
   - `docs/ci.md`: a Markdown table (`| Exit | Meaning |`) under the heading `## Contract drift`.
@@ -206,7 +215,8 @@ operator fork decisions of plan squad round 1 in `reviews/plan/round-1/refute.md
     unchanged", "stays red until", "pnpm contract:update".
   - **Table test**: the test parses each source in its own form. It asserts:
     - each source lists exactly the codes 0–5;
-    - the workflow's arms and the header comment's red exits are both {1, 2, 4, 5};
+    - the workflow's own arms are {1, 2, 4, 5} (3 falls to `*)`), and the header comment's red exits are
+      {1, 2, 3, 4, 5};
     - the README's red range reads "1 to 5".
 
 ## R7. Re-pinning the current PIN.json

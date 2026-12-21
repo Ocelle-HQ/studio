@@ -63,12 +63,13 @@ existing exit codes 0–4 keep their meaning; messages carry no absolute paths (
 | IV. Accessibility, visual | Pass | N/A. |
 | V. Ocelle | Pass | N/A. |
 | VI. Naming | Pass | New names `coreSha`, `--core-sha`, `--core-from-repo` carry no legacy prefix. |
-| VII. Public-repository hygiene | Pass | Hygiene gate on every commit; messages withhold paths. |
-| VIII. Test-first | Pass | Every phase starts with a red commit; docs-only edits ride along in the phase that changes the behaviour (docs/ci.md and README are split across Phases 2 to 5 accordingly). |
+| VII. Public-repository hygiene | Pending (dependency: triage 011) | Not a Pass yet. Hygiene gate on every commit; messages withhold paths. `node scripts/check-hygiene.mjs` exits 1 on this branch with `private-repo-ref` findings, and every one of them is the bare operator id in a markdown flow record of this feature (analysis H1, at 75ad308); the flow adds more such lines as it runs (each gate row of `approvals.md`, any `accepted_by` of an operator acceptance). The rule, not a list or a count, decides: a finding is allowed only if it is `private-repo-ref` for the bare id, with no reference form (no `/` immediately before or after it, no `.` plus a letter or digit immediately after it), in a markdown flow record inside triage 011's path scope (011 spec FR-002: `triage/NNN-*.md`; `*.md` at the top level of `specs/NNN-*/` or `ops/NNN-*/`; `*.md` under their `reviews/` or `checklists/`). Any other finding blocks. Triage 011 (`triage/011-hygiene-operator-id-exception.md`, branch `claude/op-hygiene-operator-id`) carries that exception: its spec is operator-approved at 0e8dd5b, its rule is not implemented and not on main. The records are not reworded (operator decision, triage 011). Operator decision on analysis H1 (2026-12-21, relayed by the orchestrator): this branch lands only after triage 011 is on main and main is merged into this branch; a passing hygiene run on that merged commit is required then and is cited here. If 011's landed rule no longer covers a finding, that finding's rewording is planned then. |
+| VIII. Test-first | Pass (dependency: op 014) | Every phase starts with a red commit; docs-only edits ride along in the phase that changes the behaviour (docs/ci.md and README are split across Phases 2 to 5 accordingly). The story tooling must see this feature's tests: `red.sh` and `tdd-check.sh` run `story-test.sh` (the story `test_command`) in a fresh worktree whose `setup_command` runs only `cargo fetch`, so it has no `node_modules`, and `story-test.sh` skips every test file whose import graph needs a missing npm package. That skips 12 of the 14 tracked `scripts/contract/*.test.mjs`, among them `check.test.mjs`, `cli.test.mjs` and `update.test.mjs`: Phases 2 and 4 could record no red commit, Phase 3 only a partial one, and `tdd-check.sh` would fail them (analysis U1; skipped never counts as red). Operator decision (a) on analysis U1, relayed 2026-12-21: a separate tooling lane, op 014 (triage 014, `claude/tooling-story-test-suites`, Studio #63), adds an offline `pnpm install` to the story worktree setup and fixes the two hygiene tests that fail in a worktree. Implementation of this feature does not start until op 014 is on main and main is merged into this branch (tasks.md T000). How that merge is done is operator decision (a) on analysis finding U1 (2026-12-21, relayed by the orchestrator), the operator's recorded exception to the `ocelle-run` rule "never merge `main` during a run" (`.claude/skills/ocelle-run/SKILL.md` step 4.1): the lane orchestrator itself runs `git merge --signoff origin/main` (never a rebase), outside any delegated step, only after op 014 is on main, and before `base.sh 1`; no implementer agent ever merges. `ocelle-run` step 4.1 is then read as "no merge commit after the fold base": every phase fold starts at or after `reviews/phase-1/base.sha`, which follows the merge. The landing fold (`/ocelle-land` step 7) starts at `reviews/phase-1/base.sha` (or a later remap commit of a phase fold), never at the PR base, because `fold-history.sh` refuses a range that holds a merge commit. After the merge, T000 checks that `story-test.sh` runs the contract test files (`check`, `cli`, `update` and the rest) without skipping them; if it does not, stop and ask the operator. `red.sh` and its recorded `red-commits` are then the red evidence. |
 | IX. Independent review | Pass | Class governance-security: phase reviews with the security, contract, ci-perf, docs-hygiene lenses, and a landing review. |
 | X. Signed-off commits | Pass | |
 
-Post-design re-check: unchanged.
+Post-design re-check: I–VI and IX–X pass; VIII passes once op 014 is merged (its row); VII is pending on triage 011 as
+stated in its row.
 
 ## Project Structure
 
@@ -91,7 +92,8 @@ scripts/contract/
 ├── remote.mjs            # fetchRef cleanup (try/catch, injectable rm and git runner); re-uses common's release functions;
 │                         #   coreRepoUrl() NOTICE when CONTRACT_CORE_URL is set; + readCoreFromRepo(); + remoteHead();
 │                         #   + ancestryOnMain() (throws when main cannot be fetched); isOnUpstreamMain wraps it, unchanged
-├── lane-weights.mjs      # NEW, network-free: PROGRESS_PY path, extractLaneWeights, compareLaneWeights (moved from verify-remote.mjs)
+├── lane-weights.mjs      # NEW, network-free: PROGRESS_PY path, extractLaneWeights, compareLaneWeights (moved from verify-remote.mjs,
+│                         #   which re-exports them); reads PRODUCER_LANE_WEIGHTS by importing it from check.mjs
 ├── check.mjs             # C8: tag pattern, coreSha shape (provenanceProblems); PRODUCER_LANE_WEIGHTS comment points at coreSha
 ├── update.mjs            # --core-sha, --core-from-repo; core on core main (network path); compare weights before any write
 ├── verify-remote.mjs     # coreSha shape on every pin; coreSha on core main; weights at pin.coreSha; core HEAD as information
@@ -99,7 +101,7 @@ scripts/contract/
 ├── *.test.mjs            # red tests per phase (remote, check, update, cli, drift, workflow)
 contracts/spec-kitty/PIN.json          # + "coreSha"
 gates/plants/contract/plant.json       # + 2 C8 plants
-.github/workflows/contract-drift.yml   # case 5); header comment names exit 5
+.github/workflows/contract-drift.yml   # case 5); header comment names every red exit, 1 to 5
 docs/ci.md ("Contract drift", L251-295), README.md (L432-447, L577-591, L641-642)
 ```
 
@@ -108,7 +110,9 @@ docs/ci.md ("Contract drift", L251-295), README.md (L432-447, L577-591, L641-642
 
 ## Phases
 
-Phases run in this order; each starts with a red commit of the tests it names. All tests are Node tests under
+Before Phase 1, the lane orchestrator merges main in once op 014 is on main (Constitution Check row VIII; Risks
+"Merge of main before Phase 1"; tasks.md T000). Phases run in this order; each starts with a red commit of the tests
+it names. All tests are Node tests under
 `scripts/contract/` (no Rust code changes, so there is no `tests/` crate test and no `#[cfg(test)]` module). Each
 spawned test sets a private `TMPDIR`, `GIT_ALLOW_PROTOCOL=file` and, unless it names a stub core, a
 `CONTRACT_CORE_URL` that does not exist (R4).
@@ -137,7 +141,8 @@ spawned test sets a private `TMPDIR`, `GIT_ALLOW_PROTOCOL=file` and, unless it n
     `drift.mjs` or `node:child_process`.
 - **Touches**:
   - `scripts/contract/common.mjs`, `scripts/contract/remote.mjs` and `scripts/contract/drift.mjs` (the release
-    functions move to common.mjs, and both other modules import them from there);
+    functions move to common.mjs, and both other modules import them from there; `remote.mjs` re-exports
+    `releaseOrder`, which `cli.test.mjs:11` imports from it, so no test file changes in an implementation commit);
   - `scripts/contract/check.mjs`, `scripts/contract/check.test.mjs`;
   - `gates/plants/contract/plant.json`: the tag plant, anchored on `"tag": "service-v` (R3);
   - `README.md` L588-591.
@@ -193,7 +198,8 @@ spawned test sets a private `TMPDIR`, `GIT_ALLOW_PROTOCOL=file` and, unless it n
     notice is printed on stderr only when the override is set.
 - **Touches**:
   - `scripts/contract/lane-weights.mjs` (new);
-  - `scripts/contract/verify-remote.mjs` (imports the moved functions only);
+  - `scripts/contract/verify-remote.mjs` (imports the moved functions and re-exports them, since `check.test.mjs:15`
+    imports them from it; nothing else);
   - `scripts/contract/update.mjs`;
   - `scripts/contract/remote.mjs` (`readCoreFromRepo`; `ancestryOnMain`, with `isOnUpstreamMain` rewritten as a
     wrapper that keeps its behaviour; the `coreRepoUrl()` notice);
@@ -249,8 +255,8 @@ spawned test sets a private `TMPDIR`, `GIT_ALLOW_PROTOCOL=file` and, unless it n
 - **Touches**:
   - `scripts/contract/drift.mjs`: exit 5, the stable line on every return after the tag list, and the header prose;
   - `scripts/contract/drift.test.mjs`;
-  - `.github/workflows/contract-drift.yml`: the `5)` arm, and the header comment at L5-7, which names exit 5 as red
-    until re-pinned;
+  - `.github/workflows/contract-drift.yml`: the `5)` arm, and the header comment at L5-7, which names every red exit
+    1 to 5 (3 as "the check itself failed", 5 as red until re-pinned);
   - `scripts/contract/contract-drift-workflow.test.mjs` (new);
   - `docs/ci.md`, "Contract drift": the exit table at L278-284, and the stable-release sentence of "When to re-pin"
     at L289-292;
@@ -284,8 +290,41 @@ bytes, hashes and generated files must come out unchanged: only `coreSha` and `r
 - **Cost of the core-main ancestry check**: update and verify-remote each fetch core `main` history without file
   contents. These are manual commands, not gates (PLAN-SECURITY-1-001 (a)).
 - **Exit-code drift between docs**: guarded by the Phase 5 table test.
-- **PR 55 / triage 011 also edit hygiene**: no overlap with these paths.
+- **PR 55 / triage 011 also edit hygiene**: no overlap in the code paths this feature edits, but a landing dependency
+  (next item).
+- **Hygiene dependency (triage 011; operator decision on analysis H1, 2026-12-21)**: until triage 011's hygiene
+  exception is on main and main is merged into this branch, the hygiene check reports operator-id findings in this
+  feature's flow records (Constitution Check VII), and the flow keeps adding them (gate rows of `approvals.md`,
+  `accepted_by` of an operator acceptance). Judge them by rule, not by a list or a count: a finding is allowed only if
+  it is `private-repo-ref` for the bare id, with no reference form, in a markdown flow record inside triage 011's path
+  scope (`triage/NNN-*.md`; `*.md` at the top level of `specs|ops/NNN-*/`; `*.md` under their `reviews/` and
+  `checklists/`); any other finding blocks. Phase evidence records these findings as known findings; it never reports
+  the check as clean while they exist (constitution VIII). Triage 011's spec is operator-approved (0e8dd5b) but its
+  rule is not implemented: re-check the findings against its landed rule, and plan the rewording of any finding it no
+  longer covers. The records are not reworded now. This branch does not land before 011 is on main and merged in; the
+  passing run on the merged commit is cited in row VII.
+- **Story tooling dependency (op 014; operator decision (a) on analysis U1, 2026-12-21)**: in the fresh worktree of
+  `red.sh` and `tdd-check.sh`, `story-test.sh` skips every contract test file that reaches an npm package (12 of the
+  14 tracked `scripts/contract/*.test.mjs`, including `check.test.mjs`, `cli.test.mjs` and `update.test.mjs`), so the
+  red steps of Phases 2 and 4 could not be recorded and Phase 3's only partly (Constitution Check VIII). Op 014
+  (triage 014, `claude/tooling-story-test-suites`, Studio #63) adds an offline `pnpm install` to the story worktree
+  setup and fixes the two hygiene tests that fail in a worktree; it lands first. Implementation does not start until
+  op 014 is on main and main is merged here, and the merged `story-test.sh` is checked to run the contract test files
+  without skipping them (tasks.md T000). If op 014 lands with a different shape, stop and ask the operator before
+  Phase 1.
+- **Merge of main before Phase 1 (operator decision (a) on analysis U1, 2026-12-21)**: the operator's recorded
+  exception to the `ocelle-run` rule "never merge `main` during a run". The lane orchestrator runs
+  `git merge --signoff origin/main` itself (never a rebase), outside any delegated step, only after op 014 is on
+  main, and before `base.sh 1`; no implementer agent ever merges (a delegated `implement` step would also fail
+  `scope-check.sh`, since the merge brings in files such as op 014's `triage/*` record). The merge commit then sits
+  before `reviews/phase-1/base.sha`, so phase folds are unaffected. The landing fold must start at
+  `reviews/phase-1/base.sha` (or a later remap commit of a phase fold), never at the PR base: `fold-history.sh`
+  refuses a range that holds a merge commit. If the merged `story-test.sh` does not run the contract test files,
+  stop and ask the operator.
 
 ## Complexity Tracking
 
-No constitution violations.
+No constitution violations. Row VII is pending on a dependency (triage 011), not waived: triage 011's path-scoped
+exception (bare operator id in markdown flow records; reference forms still findings everywhere) covers every finding
+that meets the rule in that row, and its operator-approved spec (0e8dd5b) may still change before it lands. Row VIII
+depends on op 014 landing first (operator decision (a)); no TDD check is relaxed or waived.

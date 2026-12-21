@@ -12,28 +12,74 @@ phase that changes the behaviour they describe (plan.md Constitution Check row V
 No test reaches the real network: each spawned test sets a private `TMPDIR`, `GIT_ALLOW_PROTOCOL=file` and, unless it
 names a stub core, a `CONTRACT_CORE_URL` that does not exist (research R4).
 
-**Organization**: the five phases of plan.md, in plan order; each phase is one implement → review unit. There is no
-separate setup, foundational or polish phase: the contract tooling, its gate and its tests already exist, and the
+**Organization**: the five phases of plan.md, in plan order; each phase is one implement → review unit. One
+prerequisite task (T000, not a review phase) comes first: merging op 014 so the story tooling runs this feature's
+contract tests. There is no other setup, foundational or polish phase: the contract tooling, its gate and its tests already exist, and the
 cross-cutting checks (gate, gate proof, hygiene, quickstart) are tasks inside each phase.
 
 ## Format: `[ID] [P?] [Story] Description`. Each task gives its prerequisites and the exact paths it touches.
 
 - **[P]**: can run in parallel with the other [P] tasks of the same block (different files, no open prerequisite).
 - **[USn]**: the user story of spec.md the task serves. Paths are relative to the repository root.
-- Red evidence: the story `test_command` (`tooling/speckit/bin/story-test.sh`) runs every tracked `*.test.mjs`, so
-  the log `red.sh` writes (`reviews/phase-<N>/red-phase.log`) is the red evidence itself. `red.sh` records a commit
-  only when the run exits 1 (an assertion failed); a `SyntaxError` or `ERR_MODULE_NOT_FOUND` makes it exit 2
-  (unusable). So a red test reaches a function that does not exist yet through a namespace import
-  (`import * as remote from './remote.mjs'`, then `remote.ancestryOnMain(…)`), never through a named import of a
-  missing export, and never imports a module that does not exist yet (`lane-weights.mjs`).
+- Red evidence: the story `test_command` (`tooling/speckit/bin/story-test.sh`) selects every tracked `*.test.mjs`,
+  but `red.sh` and `tdd-check.sh` run it in a fresh worktree, and on this branch today that worktree has no
+  `node_modules`: `story-test.sh` skips every file whose import graph needs a missing npm package, which is 12 of the
+  14 tracked `scripts/contract/*.test.mjs` (only `bulk.test.mjs`, `drift.test.mjs` and the new `remote.test.mjs` and
+  `contract-drift-workflow.test.mjs` run; `check.test.mjs`, `cli.test.mjs` and `update.test.mjs` are skipped), and
+  skipped never counts as red (analysis U1). Operator decision (a) (plan.md Constitution Check row VIII, Risks
+  "Story tooling dependency"): op 014 adds an offline `pnpm install` to the story worktree setup and lands first; in
+  T000 the lane orchestrator merges main in before Phase 1 (never an implementer agent) and checks that every
+  contract test file runs. From then on `red.sh` runs all tracked `*.test.mjs`, the log it writes
+  (`reviews/phase-<N>/red-phase.log`) and the `red-commits` it records are the red evidence, and `tdd-check.sh`
+  judges each phase. Each red step checks in `red-phase.log` that the phase's red files ran and were not skipped; a
+  red file reported skipped is not red: stop and ask the operator. `red.sh` records a commit only when the run exits
+  1 (an assertion failed); `story-test.sh` classes a whole file as unusable (exit 2) when its output contains
+  `SyntaxError` or `ERR_MODULE_NOT_FOUND` anywhere. So a red test reaches a function that does not exist yet through
+  a namespace import (`import * as remote from './remote.mjs'`, then `remote.ancestryOnMain(…)`), never through a
+  named import of a missing export, and never imports a module that does not exist yet (`lane-weights.mjs`). Nor may
+  a red test's output contain either string by any other route: no `JSON.parse` of command output without a guard
+  (a parse error of non-JSON output is a `SyntaxError`), and no child output echoed into an assertion message when it
+  can contain `SyntaxError` or `ERR_MODULE_NOT_FOUND`. Before amending a red commit, check `red-phase.log` for
+  "unusable".
 - Other phase evidence (gate-proof output, the quickstart checks, the Phase 3 re-pin diff) is written, redacted
   (`tooling/speckit/bin/redact-sandbox-paths.sh`), to
   `specs/008-contract-remote-hardening/reviews/phase-<N>/evidence.md`.
 - Messages, annotations and evidence never contain absolute local paths (hygiene `sandbox-path`). Run
-  `node scripts/check-hygiene.mjs` before each commit; a finding in a file the phase touched blocks the commit.
+  `node scripts/check-hygiene.mjs` before each commit. Until triage 011 is on main and merged here it reports
+  operator-id findings in this feature's flow records, and the flow keeps adding them (gate rows of `approvals.md`,
+  `accepted_by` of an operator acceptance). Judge them by rule, not by a list (plan.md Constitution Check row VII,
+  Risks "Hygiene dependency"): a finding is allowed only if it is `private-repo-ref` for the bare id, with no
+  reference form (no `/` immediately before or after it, no `.` plus a letter or digit immediately after it), in a
+  markdown flow record inside triage 011's path scope (`triage/NNN-*.md`; `*.md` at the top level of `specs/NNN-*/`
+  or `ops/NNN-*/`; `*.md` under their `reviews/` or `checklists/`). Any other finding blocks the commit. The allowed
+  findings are reported as known findings (file and rule, the value withheld), never as "clean" (constitution VIII);
+  the records are not reworded. This branch lands only after triage 011 is on main and merged in, with a passing
+  hygiene run on that merged commit (plan.md row VII).
 - Gate proof for the contract plants: `node scripts/gate-proof.mjs leg --gate contract --out <a temporary directory
   outside the repository>` on the working tree, or `node scripts/gate-proof.mjs local --only contract` on a commit
   (README "Verify the gates are not vacuous").
+
+## Prerequisite: story tooling (op 014)
+
+Not a review phase. Implementation does not start until this task is done (plan.md row VIII, Risks).
+
+- [ ] T000 Run by the lane orchestrator itself, outside any delegated step; no implementer agent ever merges
+  (operator decision (a) on analysis U1, 2026-12-21; plan.md row VIII and Risks "Merge of main before Phase 1"). This
+  merge is the operator's recorded exception to the `ocelle-run` rule "never merge `main` during a run". Only after
+  op 014 (triage 014, `claude/tooling-story-test-suites`, Studio #63) is on main, and before `base.sh 1` (T001), merge
+  it in with `git merge --signoff origin/main` (never a rebase), editing no artifact of this feature beyond resolving
+  the merge. After the merge, run `tooling/speckit/bin/story-test.sh` the way `red.sh` does, in a fresh worktree of
+  the merged commit (`story_run_tests_at`), and check that its output shows every tracked
+  `scripts/contract/*.test.mjs` running and none skipped, `check.test.mjs`, `cli.test.mjs` and `update.test.mjs`
+  among them, and that it passes apart from the known hygiene findings of plan.md row VII. If op 014 is not on main,
+  or the merged `story-test.sh` still skips a contract test file, stop and ask the operator; do not start T001. Fold
+  base from then on: every phase fold starts at or after
+  `specs/008-contract-remote-hardening/reviews/phase-1/base.sha`, and the landing fold (`/ocelle-land` step 7) starts
+  at that `base.sha` (or a later remap commit of a phase fold), never at the PR base, because
+  `tooling/speckit/bin/fold-history.sh` refuses a range that holds a merge commit. The `story-test.sh` output is
+  recorded later, redacted, in `specs/008-contract-remote-hardening/reviews/phase-1/evidence.md` (T005).
+  Prerequisites: none (op 014 landed on main).
+  Modifies: no file by hand (merge commit of main only).
 
 ## Phase 1: fetchRef leaves nothing behind
 
@@ -57,7 +103,7 @@ original error and zero `contract-remote-*` entries in a private TMPDIR, and on 
 ### Tests (red) for Phase 1
 
 - [ ] T001 Run `.specify/extensions/story/scripts/base.sh 1` before any change.
-  Prerequisites: none.
+  Prerequisites: T000.
   Adds: `specs/008-contract-remote-hardening/reviews/phase-1/base.sha` (written by `base.sh`).
 - [ ] T002 [US1] Create `scripts/contract/remote.test.mjs` (research R1). Each case calls `fetchRef` with a private
   `TMPDIR` (set `process.env.TMPDIR` around the call, or spawn a child; `os.tmpdir()` reads it per call) and counts
@@ -91,10 +137,13 @@ original error and zero `contract-remote-*` entries in a private TMPDIR, and on 
   Modifies: `scripts/contract/remote.mjs`.
 - [ ] T005 [US1] Verify and record: `node --test scripts/contract/remote.test.mjs` green; `pnpm contract:check &&
   pnpm test:contract` green (drift's exit 2 on a failed fetch unchanged, US1 scenario 5); `node
-  scripts/check-hygiene.mjs` clean. Commit the phase, signed off: `fix(008-contract-remote-hardening): phase 1 —
+  scripts/check-hygiene.mjs` reports no finding outside the rule of the hygiene note above, and its known findings
+  are listed (file and rule, value withheld), not reported as clean. Record the outputs, and T000's `story-test.sh`
+  output, in the phase evidence file. Commit the phase, signed off: `fix(008-contract-remote-hardening): phase 1 —
   fetchRef leaves nothing behind`, with the ticked tasks.
   Prerequisites: T004.
-  Modifies: `specs/008-contract-remote-hardening/tasks.md`.
+  Modifies: `specs/008-contract-remote-hardening/reviews/phase-1/evidence.md`,
+  `specs/008-contract-remote-hardening/tasks.md`.
 
 **Checkpoint**: US1 complete; every later phase builds on a leak-free `fetchRef` with `rm` and `run` seams.
 
@@ -126,9 +175,10 @@ anchored on `"tag": "service-v`, R3); `README.md` L588-591.
 - [ ] T007 [US4] In `scripts/contract/check.test.mjs`, add a table test of tag pins through C8, built like the
   existing tag-pin test (`:230-237`: `editPin` to `provenance: 'tag'`, no `branch`/`reason`): `service-v0.1.0-rc.5`
   and `service-v1.2.3` pass (US4 scenario 1); `v1.0`, `service-v1`, `service-v1.0.0-beta`, `service-v1.0`,
-  `service-v1.0.0-rc` and `service-v1.0.0-rc.1x` each fail with the `pin provenance` token and "is not a service-v
+  `service-v1.0.0-rc`, `service-v1.0.0-rc.1x`, `service-v10000.0.0` and `service-v1.0.0-rc.10000` (wider than the
+  1–4 digit bound) each fail with the `pin provenance` token and "is not a service-v
   release tag" naming the pattern `service-v<major>.<minor>.<patch>[-rc.<n>]` (US4 scenario 2; FR-009;
-  `data-model.md` `Pin record.tag`). Run each row with and without `--require-main`. Through a namespace import of
+  `data-model.md` `Pin record.tag` and Release tag, the 1–4 digit bound); `service-v9999.9999.9999-rc.9999` passes. Run each row with and without `--require-main`. Through a namespace import of
   `./common.mjs`, assert that `isReleaseTag`, `releaseOrder` and `isReleaseCandidate` are functions there and that
   `isReleaseTag` agrees with the table (US4 scenario 3; FR-010; `data-model.md` Release tag).
   Prerequisites: T006.
@@ -140,8 +190,8 @@ anchored on `"tag": "service-v`, R3); `README.md` L588-591.
   Modifies: `scripts/contract/check.test.mjs`.
 - [ ] T009 Commit T007–T008 alone, signed off: `test(008-contract-remote-hardening): phase 2 red — C8 checks the tag
   name offline`. Run `.specify/extensions/story/scripts/red.sh 2 phase`; it must report `"red":true` and
-  `"recorded":true`. The failures must be the invalid tag rows and the missing `common.mjs` exports; the import-graph
-  test passes at this commit (a guard).
+  `"recorded":true`, and `red-phase.log` must show `check.test.mjs` run, not skipped. The failures must be the
+  invalid tag rows and the missing `common.mjs` exports; the import-graph test passes at this commit (a guard).
   Prerequisites: T008.
   Adds: `specs/008-contract-remote-hardening/reviews/phase-2/red-commits`, `red-phase.log`.
 
@@ -151,12 +201,11 @@ anchored on `"tag": "service-v`, R3); `README.md` L588-591.
   `scripts/contract/remote.mjs` (`:23-38`) to `scripts/contract/common.mjs` and add `isReleaseTag(tag)` there
   (research R2; `data-model.md` Release tag: one definition in `common.mjs`). `remote.mjs` (`releaseTags`,
   `latestReleaseTag`) and `scripts/contract/drift.mjs` (`:15`, `isReleaseCandidate`) import them from
-  `common.mjs`. Keep `releaseOrder` importable from `remote.mjs` as a re-export of common's
-  (`scripts/contract/cli.test.mjs:11` imports it from there), or move that import to `./common.mjs` in this commit.
-  `common.mjs` stays network-free.
+  `common.mjs`. Move the regex unchanged, with its 1–4 digit bound per number (`data-model.md` Release tag).
+  `remote.mjs` re-exports common's `releaseOrder` (`scripts/contract/cli.test.mjs:11` imports it from there), so no
+  test file changes in this implementation commit. `common.mjs` stays network-free.
   Prerequisites: T009.
-  Modifies: `scripts/contract/common.mjs`, `scripts/contract/remote.mjs`, `scripts/contract/drift.mjs`
-  (and `scripts/contract/cli.test.mjs` only if the import moves).
+  Modifies: `scripts/contract/common.mjs`, `scripts/contract/remote.mjs`, `scripts/contract/drift.mjs`.
 - [ ] T011 [US4] In `scripts/contract/check.mjs` `provenanceProblems` (`:103-119`), for a tag pin whose `tag` fails
   `isReleaseTag` (imported from `./common.mjs`), add "tag <tag> is not a service-v release tag
   (service-v<major>.<minor>.<patch>[-rc.<n>])" under `TOKENS.pinProvenance`, with or without `--require-main`
@@ -289,7 +338,9 @@ command in "When to re-pin" (L289-292).
   Modifies: `scripts/contract/cli.test.mjs`.
 - [ ] T022 Commit T016–T021 alone, signed off: `test(008-contract-remote-hardening): phase 3 red — Core commit
   recorded and compared at update`. Run `.specify/extensions/story/scripts/red.sh 3 phase`; it must report
-  `"red":true` and `"recorded":true`. The failures must be the missing behaviour (no `coreSha` written, no refusal,
+  `"red":true` and `"recorded":true`, and `red-phase.log` must show `update.test.mjs`, `remote.test.mjs`,
+  `check.test.mjs` and `cli.test.mjs` run, not skipped. The failures must be the missing behaviour (no `coreSha`
+  written, no refusal,
   options unknown, `remote.ancestryOnMain`/`remote.readCoreFromRepo` not functions, C8 accepting a missing coreSha,
   no core notice), not load errors.
   Prerequisites: T016, T017, T018, T019, T020, T021.
@@ -299,13 +350,14 @@ command in "When to re-pin" (L289-292).
 
 - [ ] T023 [P] [US2] Create `scripts/contract/lane-weights.mjs`, network-free: `PROGRESS_PY =
   'src/specify_cli/status/progress.py'`, `extractLaneWeights` and `compareLaneWeights`, moved from
-  `scripts/contract/verify-remote.mjs` (`:16-32`), which now imports them from there and changes nothing else
-  (research R4). `scripts/contract/check.test.mjs:15` imports both from `./verify-remote.mjs`: keep them re-exported
-  there, or move that import to `./lane-weights.mjs` in this commit (not in the red commit: a missing module makes
-  the run unusable).
+  `scripts/contract/verify-remote.mjs` (`:16-32`), which now imports them from there, re-exports both
+  (`scripts/contract/check.test.mjs:15` imports them from `./verify-remote.mjs`, and no test file changes in this
+  implementation commit) and changes nothing else (research R4). `lane-weights.mjs` gets `PRODUCER_LANE_WEIGHTS` by
+  importing it from `./check.mjs`, as `verify-remote.mjs` does today, so both functions keep their signatures
+  (`compareLaneWeights(extracted)`); check.mjs never imports `lane-weights.mjs`.
   Prerequisites: T022.
   Adds: `scripts/contract/lane-weights.mjs`.
-  Modifies: `scripts/contract/verify-remote.mjs` (and `scripts/contract/check.test.mjs` only if the import moves).
+  Modifies: `scripts/contract/verify-remote.mjs`.
 - [ ] T024 [P] [US2] In `scripts/contract/remote.mjs` (research R4): add `readCoreFromRepo(repoPath, sha)` beside
   `readTreeFromRepo`, returning `{ commit, file(path), cleanup }`, checking the commit with `git cat-file -e
   <sha>^{commit}` and reading with `git cat-file blob <sha>:<path>`, no `UPSTREAM_PATHS`, no working tree, no path in
@@ -372,7 +424,8 @@ command in "When to re-pin" (L289-292).
 - [ ] T030 [US2] Verify and record: `pnpm contract:check && pnpm test:contract` green on the re-pinned PIN.json;
   removing `coreSha` from PIN.json makes `pnpm contract:check` fail with "a pin needs coreSha", then restore
   (quickstart Phase 3); the contract gate proof is green with both new plants caught and neither pattern in the clean
-  run (SC-004, SC-005); `node scripts/check-hygiene.mjs` clean. Record the outputs in the phase evidence file. Commit
+  run (SC-004, SC-005); `node scripts/check-hygiene.mjs` reports no finding outside the rule of the hygiene note
+  above, with its known findings listed, not reported as clean. Record the outputs in the phase evidence file. Commit
   the phase, signed off: `feat(008-contract-remote-hardening): phase 3 — Core commit recorded and compared at
   update`, with the ticked tasks.
   Prerequisites: T027, T028, T029.
@@ -426,7 +479,8 @@ exits 1 with `not an ancestor of Spec Kitty core main`; core `main` cannot be fe
   Modifies: `scripts/contract/cli.test.mjs`.
 - [ ] T033 Commit T032 alone, signed off: `test(008-contract-remote-hardening): phase 4 red — verify-remote reads
   weights at the recorded commit`. Run `.specify/extensions/story/scripts/red.sh 4 phase`; it must report
-  `"red":true` and `"recorded":true`. The failures must be the missing behaviour (weights read at HEAD, no coreSha
+  `"red":true` and `"recorded":true`, and `red-phase.log` must show `cli.test.mjs` run, not skipped. The failures
+  must be the missing behaviour (weights read at HEAD, no coreSha
   check, no core-main check, today's message for an unfetchable core), not load errors.
   Prerequisites: T032.
   Adds: `specs/008-contract-remote-hardening/reviews/phase-4/red-commits`, `red-phase.log`.
@@ -464,7 +518,8 @@ exits 1 with `not an ancestor of Spec Kitty core main`; core `main` cannot be fe
   with `CONTRACT_CORE_URL` naming a path that does not exist exits 2 with "fail closed: cannot fetch Spec Kitty core
   main", not exit 1 "not an ancestor" (offline, quickstart Phase 4); if the network is reachable, the real `pnpm
   contract:verify-remote` prints "lane weights compared at core <coreSha>" (and the information line when core HEAD
-  has moved), otherwise record that it was not run and why; `node scripts/check-hygiene.mjs` clean. Record the
+  has moved), otherwise record that it was not run and why; `node scripts/check-hygiene.mjs` reports no finding
+  outside the rule of the hygiene note above, with its known findings listed, not reported as clean. Record the
   outputs in the phase evidence file. Commit the phase, signed off: `feat(008-contract-remote-hardening): phase 4 —
   verify-remote reads weights at the recorded commit`, with the ticked tasks.
   Prerequisites: T035, T036.
@@ -510,9 +565,12 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
   US3 scenarios 1 and 6); only newer rcs exit 0 with no stable line (scenario 2); a stable pin with a newer stable
   release is unchanged (scenario 3); exits 1 and 4 from stub repositories, and exits 2 and 3 in-process through
   `drift(root, { releaseTags, fetchRef })` with the injected `fetchRef` (or a reader) failing after the tag list,
-  each keep their code and carry the stable-release line (scenario 4); main pins never exit 5. Keep the expected
-  stdout of the existing "a stable release says to re-pin, exit 1" test (`:266-281`) unless the stable line's place
-  or wording changes; if it does, change that expectation in this red commit.
+  each keep their code and carry the stable-release line (scenario 4); main pins never exit 5. The stable-release
+  line reads exactly `Stable release: \`<stable>\` is newer than the pinned release candidate \`<pin tag>\`. Re-pin
+  to it (docs/ci.md, "Contract drift").` (research R6). Today's line names only the stable tag, so in this red commit
+  change the expected stdout of the existing "a stable release says to re-pin, exit 1" test (`:266-281`, the line at
+  `:277`) to that wording, with `service-v0.1.0` and `service-v0.1.0-rc.1`, keeping its place after the comparison
+  line.
   Prerequisites: T038.
   Modifies: `scripts/contract/drift.test.mjs`.
 - [ ] T040 [P] [US3] Create `scripts/contract/contract-drift-workflow.test.mjs`, offline (research R6). Run test:
@@ -524,14 +582,16 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
   "stays red until" and "pnpm contract:update". Table test: parse the `drift.mjs` leading comment prose, the
   `| Exit | Meaning |` table under `## Contract drift` in `docs/ci.md`, the "Exit codes:" prose under `### Upstream
   drift alert` in `README.md`, and the workflow's `case` arms and header comment; assert drift.mjs, docs/ci.md and the
-  README each list exactly 0–5, the arms and the header's red exits are both {1, 2, 4, 5}, and the README's red range
-  reads "1 to 5". Anchor on headings and blocks, never on line numbers; no npm dependency.
+  README each list exactly 0–5, the step's own arms are {1, 2, 4, 5} (3 falls to `*)`), the header comment's red
+  exits are {1, 2, 3, 4, 5}, and the README's red range reads "1 to 5" (contracts/drift-exit-codes.md). Anchor on headings and blocks, never on line numbers; no npm dependency.
   Prerequisites: T038.
   Adds: `scripts/contract/contract-drift-workflow.test.mjs`.
 - [ ] T041 Commit T039–T040 alone, signed off: `test(008-contract-remote-hardening): phase 5 red — Stable release
   over an rc pin: exit 5`. Run `.specify/extensions/story/scripts/red.sh 5 phase`; it must report `"red":true` and
-  `"recorded":true`. The failures must be exit 0 where 5 is expected, the missing stable line on exits 2 to 4 and
-  after a newer rc, the generic message for exit 5, and the sources listing 0–4.
+  `"recorded":true`, and `red-phase.log` must show `drift.test.mjs` and `contract-drift-workflow.test.mjs` run, not
+  skipped. The failures must be exit 0 where 5 is expected, the missing stable line on exits 2 to 4 and after a newer
+  rc, today's stable-line wording (including the changed expectation at `drift.test.mjs:277`), the generic message
+  for exit 5, the sources listing 0–4, and the header's red exits lacking 3 and 5.
   Prerequisites: T039, T040.
   Adds: `specs/008-contract-remote-hardening/reviews/phase-5/red-commits`, `red-phase.log`.
 
@@ -541,7 +601,9 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
   releaseTags, fetchRef }` defaulting to the remote.mjs functions; call `releaseTags()` once (it also gives the newest
   tag; no extra network call); right after the tag list of an rc tag pin compute `newerStable` (release tags that are
   not rc and order above the pin, by `releaseOrder`); the stable-release line names the newest of `newerStable` and
-  the pinned rc tag and is part of the text of every return after the tag list (exits 1, 2, 3 and 4), not only
+  the pinned rc tag, worded exactly as in T039 (`Stable release: \`<stable>\` is newer than the pinned release
+  candidate \`<pin tag>\`. Re-pin to it (docs/ci.md, "Contract drift").`), replacing today's line in `summarise`
+  (`:78-80`), and is part of the text of every return after the tag list (exits 1, 2, 3 and 4), not only
   `summarise`'s; a comparison code of 0 with non-empty `newerStable` returns 5; codes 1–4 keep precedence; main and
   branch pins never get 5. Rewrite the leading comment's exit prose to "Exit 0 in sync, 1 drift, 2 …, 3 …, 4 …, 5 a
   stable release is newer than the rc pin" (FR-007, FR-008; `data-model.md` Drift outcome `Exit`, `Precedence`).
@@ -551,8 +613,8 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
   summary) is newer than the release-candidate pin; the contract bytes are unchanged. This run stays red until the
   contract is re-pinned to the stable release with pnpm contract:update --tag <tag> --sha <commit> (docs/ci.md,
   Contract drift). PR gates are unaffected." ;;` (the existing `::error title=Contract drift (exit $code)::` line then
-  emits exit 5's own title), and rewrite the header comment (L5-7) to name the red exits 1, 2, 4 and 5, with 5 red
-  until re-pinned (FR-007, FR-008; contracts/drift-exit-codes.md).
+  emits exit 5's own title), and rewrite the header comment (L5-7) to name every red exit, 1 to 5: 3 as "the drift
+  check itself failed" (the `*)` arm) and 5 as red until re-pinned (FR-007, FR-008; contracts/drift-exit-codes.md).
   Prerequisites: T041.
   Modifies: `.github/workflows/contract-drift.yml`.
 - [ ] T044 [P] [US3] Docs (FR-008, FR-013 part): in `docs/ci.md`, "Contract drift", add row 5 to the exit table
@@ -564,7 +626,9 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
   Modifies: `docs/ci.md`, `README.md`.
 - [ ] T045 [US3] Verify and record: `node --test scripts/contract/drift.test.mjs
   scripts/contract/contract-drift-workflow.test.mjs` green; `pnpm contract:check && pnpm test:contract` green; the
-  contract gate proof green; `node scripts/check-hygiene.mjs` clean (SC-003, SC-005). Record the outputs in the phase
+  contract gate proof green; `node scripts/check-hygiene.mjs` reports no finding outside the rule of the hygiene note
+  above, with its known findings listed, not reported as clean (SC-003; SC-005 is met only once triage 011 is merged
+  in, plan.md row VII). Record the outputs in the phase
   evidence file. Commit the phase, signed off: `feat(008-contract-remote-hardening): phase 5 — Stable release over an
   rc pin: exit 5`, with the ticked tasks.
   Prerequisites: T042, T043, T044.
@@ -575,6 +639,10 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
 
 ## Dependencies
 
+- **Prerequisite**: T000 (op 014 on main, merged in by the lane orchestrator) before T001 (plan.md row VIII).
+- **Landing**: the branch lands only after triage 011 is on main and merged in, with a passing hygiene run on the
+  merged commit (plan.md row VII, Risks "Hygiene dependency"). The landing fold starts at
+  `reviews/phase-1/base.sha` (or a later remap commit), never at the PR base.
 - **Phase order**: 1 → 2 → 3 → 4 → 5 (`base.sh N` refuses a phase while the previous one is incomplete). Phase 1
   gives every later phase a leak-free `fetchRef`. Phase 2 moves the release functions that Phase 5's `newerStable`
   uses. Phase 3 adds `ancestryOnMain`, the spawn-helper defaults and PIN.json `coreSha` that Phase 4 relies on.
