@@ -253,3 +253,13 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   (rules.mjs, check-hygiene.mjs) because the instruction came from the orchestrator, not a human: narrowing a gate
   rule needs the operator's own approval in M3's session. The orchestrator does not make the edit itself. The hygiene
   gate stays red on PR 47 (12 findings) until then.
+
+## 2026-12-21 Operator decisions (multiple choice)
+
+1. Dependabot #44/#45/#46: review and merge. Independent review session session_01PdRUzGm8cmaxmUMCsvugP9; the
+   orchestrator merges those recommended.
+2. Next governed change after PR 47 lands: fix the kitty-core supervisor flake (first pilot of the new flow); #26 after.
+3. CODEOWNERS: yes, for .github/, gates/ and scripts/gate-proof*, owner = operator account. Queue it after PR 47
+   (both touch hygiene rules). Note: the operator's GitHub login equals the former private organisation's name, which the
+   private-repo-ref rule flags. It needs one narrow, documented allowlist entry for .github/CODEOWNERS owner lines.
+4. Ruleset: after the flake fix (the orchestrator tells the operator when).
