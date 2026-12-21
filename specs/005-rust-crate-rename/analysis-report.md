@@ -1,6 +1,6 @@
 ---
-analyzed_at: 2026-12-21T21:47:55Z
-input_digest: sha256:706f17c058368db66e2460b6e795b04b4d5a623a6716dfc018025fc709c5bdc9
+analyzed_at: 2026-12-21T21:50:48Z
+input_digest: sha256:5bf91d4d44f6b0e549fea8df19906f8356018d0f1c446301f781d5da58d12ae6
 critical: 0
 high: 0
 medium: 1
@@ -10,45 +10,31 @@ coverage: 100
 
 ## Specification Analysis Report
 
-Feature `specs/005-rust-crate-rename` at `ab88b48` (branch `claude/w1-design-rust-005-rename`). This is a re-run after
-the previous report (3133935, at d25f4bf: I2 medium, U2 low, X5 pending re-approval). Since then:
-
-- 436145d carried the operator answers Q4 (a) and Q5 (a) into plan.md, research.md R8 and quickstart.md §1. It also
-  added the landing-fold note to tasks.md (U2) and changed the tasks.md Input line to Q1–Q5.
-- c961f5d is the squad's verify-3. `status.sh --final` exits 0 (`verify: 3`, `fresh: true`, `unresolved: 0`).
-- 60ca6c8 records the plan gate re-approval (`human:MOES-Media`, HEAD c961f5d, note "re-approval after post-gate
-  operator decisions Q1-Q5 and analysis fixes").
-- ab88b48 makes tasks.md:12 cite that re-approval.
+Feature `specs/005-rust-crate-rename` at `70e6996` (branch `claude/w1-design-rust-005-rename`). This re-run follows
+the previous report (face804, at ab88b48: I3 medium). Since then, only 70e6996 has changed an analysed file. It edits
+tasks.md: T062 (:381), the "History fold" note (:384-392), the T062 prerequisites row (:470) and Notes, U2 (:520-525).
+spec.md, plan.md, research.md, data-model.md, contracts/names.md and quickstart.md are byte-identical to ab88b48.
+Because the plan did not change, the plan approval recorded at 60ca6c8 (HEAD c961f5d) still covers it.
 
 Check failures the operator has accepted (phase 1 and phase 4 check 2; Q2, Q3, Q5) are not findings.
 
-Inputs: spec.md, plan.md, research.md R1–R8, data-model.md, contracts/names.md, quickstart.md, tasks.md and the
-constitution. spec.md, data-model.md and contracts/names.md are byte-identical to the previous run. I checked the tasks
-text against this story tooling:
-
-- `.specify/extensions/story/scripts/{base.sh,accept.sh,tdd-check.sh,verdict.sh}`
-- `tooling/speckit/bin/fold-history.sh` and `tooling/speckit/bin/record-gate.sh`
-- `.claude/skills/ocelle-run/SKILL.md` §4 and `.claude/skills/ocelle-land/SKILL.md` §2 steps 2 and 7
-- the squad `status.sh --final`
-
-`.specify/extensions.yml` has no `hooks.before_analyze` or `hooks.after_analyze` entries.
+I checked the tasks text against `tooling/speckit/bin/fold-history.sh`, `.claude/skills/ocelle-land/SKILL.md` §2 steps
+2 and 7, `.claude/skills/ocelle-run/SKILL.md` §4 step 4, and the branch history (`git rev-list --merges`,
+`git merge-base HEAD origin/main`). `.specify/extensions.yml` has no `hooks.before_analyze` or `hooks.after_analyze`
+entries.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I3 | Inconsistency | MEDIUM | tasks.md:381 (T062), :382 (T063), :384-391 (History fold note), :519-523 (Notes, U2); tasks.md:469 (T062 row); plan.md:175, :234; research.md:225; against `tooling/speckit/bin/fold-history.sh:48`, `:54` and `.claude/skills/ocelle-land/SKILL.md:72-73`, `:90-95` | The new U2 note promises a landing fold that reaches phase 1, with its range base at phase 1's `base.sha`. The tasks do not place that fold before T062's merge of `origin/main`. T062 is listed first in the landing gate ("Before landing … Merge `origin/main` into the branch"), and T063 then commits evidence on the merged head. If the fold runs after that merge, `fold-history.sh` refuses the range: line 48 rejects merge commits ("history has merge commits; fold before merging main"), and line 54 rejects commits that are already on main. ocelle-land orders this the other way: it checks the merge only with `git merge-tree` at step 2 and merges for real after the fold, at step 7. Nothing breaks if the order is wrong, because folding is optional and phases 1 and 4 would simply stay unfolded. But the plan and research statement "the landing pass folds phases 1 and 4" would not hold. The range itself is valid: phase 1's `base.sha` is BASE or a later commit (T007 runs after T003's merge), so the T003 merge commit falls outside the range. | In the tasks.md "History fold" note (and in Notes, U2), say that the landing fold runs before T062's merge, in ocelle-land step 7 order (fold, then `git merge --signoff origin/main`). T062's merge is that step-7 merge, and T063 runs on the merged head after the fold. Also say that no `main` merge happens between phases, so the range from phase 1's `base.sha` holds no merge commit. Add the fold as T062's prerequisite in the "Task prerequisites and paths" table, or in the T062 text. |
+| I4 | Inconsistency | MEDIUM | tasks.md:384-392 ("History fold" note, first alternative), :520-525 (Notes, U2); against `tooling/speckit/bin/fold-history.sh:48`, `.claude/skills/ocelle-land/SKILL.md:90-91`; branch history (merge commit b05069b) | The note gives two ways for the landing fold to reach phase 1: (1) "no per-phase fold is run for phases 2 and 3", or (2) if one was run, use phase 1's `base.sha` as the range base. It names a base only for (2). Under (1), the landing pass uses the ocelle-land step 7 default, `<latest remap commit or PR base>`. With no per-phase fold there is no remap commit (`git log --grep='remap evidence SHAs after the history fold'` finds none on the branch), so the base is the PR base. The PR base is the merge-base with `main`, currently 753b212. The range from there to HEAD already holds the design-time merge commit b05069b (`git rev-list --merges 753b212..HEAD` counts 1), and T003 will add another. `fold-history.sh:48` refuses that range ("history has merge commits; fold before merging main"). So alternative (1), as written, does not let the fold reach phase 1. Only a base at or after phase 1's `base.sha` works. That base is valid in both cases: phase 1's `base.sha` is BASE or later (tasks.md:29-30), and ocelle-run §4 step 4.1 forbids merging `main` during a run, so the range holds no merge commit. The impact matches I3's: folding is optional, so a refused fold leaves phases 1 and 4 unfolded, and the evidence and acceptances stay intact. But the plan statement "the landing pass folds phases 1 and 4" (plan.md:175, :80) would not hold. | In the "History fold" note and Notes U2, say that the landing fold's range base is always phase 1's `FEATURE/reviews/phase-1/base.sha`, whether or not phases 2 and 3 were folded per phase. It replaces ocelle-land step 7's default "latest remap commit or PR base", because the range from the PR base holds b05069b and T003's merge. Keep the I3 sentence. |
 
 ### Previous findings
 
-| Previous | Was | Status at ab88b48 | Where |
+| Previous | Was | Status at 70e6996 | Where |
 |----------|-----|-------------------|-------|
-| I2 | medium | **Resolved.** Plan precondition 4 now has part (iii), amendment 4: the uncoded `env!("CARGO_BIN_EXE_<bin>")` error counts as compile-red when the phase adds that binary, under the scaffold condition. Its stop sentence reads "any of the three parts". The VIII row, phase 2 and the post-analysis re-check cite amendment 4 (precondition 4 (ii) and (iii)). Phases 1 and 4, the VIII row and the re-check say acceptance happens at gate "phase N" via `accept.sh N`, offered after the first review round, and that the implementer never runs it. The Risks entry lists amendment 4 and phase 2's check 2. quickstart §1 lists all three parts and the stop. Research R8 states Q4 (a) and Q5 (a). The tasks.md Input line reads Q1–Q5. "phase review", "Q1–Q3" and "either part" no longer appear in any analysed file. | plan.md:60-69, :80, :84-87, :169-180, :232-234, :249-252; quickstart.md:13-18; research.md:218-225; tasks.md:10 |
-| U2 | low | **Resolved as worded.** The tasks name the two ways the landing fold can reach phase 1: no per-phase fold for phases 2 and 3, or a landing range base at phase 1's `base.sha` instead of the latest remap commit. This matches ocelle-run §4 step 2 and `fold-history.sh`, which accepts any ancestor commit as the base. The tasks also say that phases 1 and 4 are not folded per phase, that the landing proof reports their check 2 verbatim and cites `reviews/phase-N/operator-accepted.md`, and that phases 2 and 3 must report `pass`. The note is silent on when the fold runs relative to T062's merge: see I3 (new). | tasks.md:384-391, :519-523 |
-| X5 | high (pending) | **Resolved.** approvals.md:9 records the plan approval by `human:MOES-Media` at HEAD c961f5d (commit 60ca6c8). The note names Q1–Q5 and the analysis fixes. c961f5d carries 436145d's I2 edits and the fresh verify-3. plan.md, research.md, quickstart.md, data-model.md, contracts/names.md and spec.md are unchanged from c961f5d to ab88b48. Only approvals.md and tasks.md changed, so the approval covers the current plan. tasks.md:12 cites "re-approved at 60ca6c8", the recording commit, which follows the same convention as the earlier "47aead3". | approvals.md:9; tasks.md:12; reviews/plan/round-1/verify-3.md |
+| I3 | medium | **Resolved.** T062 now lists "T061 and the landing-pass fold of phases 1 and 4 ... which runs before this merge" as prerequisites. The prerequisites table row agrees. The "History fold" note and Notes U2 both say that the fold runs before T062's merge of `origin/main`, and give `fold-history.sh`'s refusal of merge commits and of commits on `main` as the reason. This matches ocelle-land step 7 (fold, then `git merge --signoff origin/main`). T063 still runs "on the merged head", after the fold. The I3 recommendation to say that no `main` merge happens between phases is covered by ocelle-run §4 step 4.1 ("never merge `main` during a run"), which binds the implementation run. The tasks do not need to repeat it. One gap remains in the base the fold uses: see I4 (new). | tasks.md:381, :391-392, :470, :524-525 |
 
-Nothing else new was found. The Q4/Q5 text in plan, research and quickstart matches tasks.md T002 (iii), T006, T032,
-T061 and Notes Q4/Q5 word for word on every point that matters: the three parts, the stop, `accept.sh N` at gate
-"phase N" after the first round, the operator id, and the verbatim reporting. No principle is relaxed beyond what the
-operator accepted.
+No other finding. The edit adds no requirement, task or path, and does not change task order except to place the fold
+before T062. Nothing in it touches the constitution.
 
 **Coverage Summary Table:**
 
@@ -95,9 +81,10 @@ operator accepted.
 | Gate plant leg.expectFailPattern | data-model.md Gate plant leg | T054, T055 | consistent |
 
 **Constitution Alignment Issues:** none. The spec gate and the plan gate (re-approved at HEAD c961f5d) are recorded
-with the operator's id, and the squad's plan evidence is fresh (verify-3). The operator-accepted check-2 results (Q2,
-Q3, Q5) are recorded through `accept.sh` with the operator's id (VIII, IX) and are not findings. I3 does not touch the
-constitution: folding is optional, and the evidence and acceptances stay intact whether or not the fold runs.
+with the operator's id. Since then, no planning artifact other than tasks.md has changed. The operator-accepted
+check-2 results (Q2, Q3, Q5) are recorded through `accept.sh` with the operator's id (VIII, IX) and are not findings.
+I4 does not touch the constitution: folding is optional, and the evidence and acceptances stay intact whether or not
+the fold runs.
 
 **Unmapped Tasks:** none. T001–T006 and T062–T063 are preconditions and landing tasks with no story, by design.
 
@@ -112,11 +99,10 @@ constitution: folding is optional, and the evidence and acceptances stay intact 
 
 ### Next Actions
 
-- No CRITICAL or HIGH finding. I2, U2 and X5 are resolved. You may go to the tasks gate.
-- I3 (medium) can be fixed now or at landing. Fixing it now means one tasks.md edit to the "History fold" note, the
-  Notes U2 entry and T062's prerequisites, saying that the fold runs before T062's merge. That edit changes the tasks
-  digest and needs another analysis run before the tasks gate. If it is left open, the landing pass must still run the
-  fold before merging `main` (ocelle-land step 7). Otherwise `fold-history.sh` refuses the fold and phases 1 and 4
-  stay unfolded, which does no harm.
-- No plan change is needed. I3 is a task-ordering detail inside the approved plan's "the landing pass folds phases 1
-  and 4", so fixing it does not make the plan gate stale.
+- No CRITICAL or HIGH finding. I3 is resolved. You may go to the tasks gate.
+- I4 (medium) can be fixed now or at landing. Fixing it now means one tasks.md edit to the "History fold" note and
+  Notes U2, saying that the landing fold always starts from phase 1's `base.sha`. That edit changes the tasks digest
+  and needs another analysis run before the tasks gate. If it is left open, the landing pass must still pass phase
+  1's `base.sha` to `fold-history.sh` instead of the PR base. Otherwise the fold is refused and phases 1 and 4 stay
+  unfolded, which does no harm.
+- No plan change is needed. I4 is a detail inside the approved plan's "the landing pass folds phases 1 and 4".
