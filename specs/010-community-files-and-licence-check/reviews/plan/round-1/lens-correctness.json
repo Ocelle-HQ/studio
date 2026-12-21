@@ -30,7 +30,7 @@
         "plan.md Constitution Check VII: 'Pass ... Known dependency: gate records that name the operator id fail private-repo-ref until triage 011 lands on main ... not caused by this mission'",
         ".specify/memory/constitution.md VII: 'The hygiene gate (`npm run hygiene`) must pass on every commit that lands.'",
         "spec.md SC-003: 'All active gates stay green.'",
-        "scripts/hygiene/rules.mjs:168 PRIVATE_OWNER matches the org name unless preceded by [@\\w.-]; probe: grep -P '(?<![@\\w.-])moes-media(?![\\w-])' over `git ls-files -co --exclude-standard` matches spec.md:13, spec.md:185, approvals.md:7, reviews/spec/check-1-fixes.md, reviews/spec/check-2.md and triage/010-licence-readme-community-files.md (`human:MOES-...`: a colon is not in the lookbehind set)",
+        "scripts/hygiene/rules.mjs:168 PRIVATE_OWNER matches the org name unless preceded by [@\\w.-]; probe: grep -P '(?<![@\\w.-])<operator-id>(?![\\w-])' over `git ls-files -co --exclude-standard` matches spec.md:13, spec.md:185, approvals.md:7, reviews/spec/check-1-fixes.md, reviews/spec/check-2.md and triage/010-licence-readme-community-files.md (`human:MOES-...`: a colon is not in the lookbehind set)",
         "scripts/gate-proof/lib.mjs runLeg: 'if (clean.status !== 0) problems.push(`clean run exited ...`)'. The hygiene proof leg's clean run fails, so FR-002 (the plant caught by the proof leg) cannot be shown on this branch either",
         "triage/ in this tree holds only 010 and README.md; triage 011 is not present"
       ],
