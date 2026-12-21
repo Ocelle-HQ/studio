@@ -489,7 +489,8 @@ test('entries without an identity are malformed (exit 1): no online check runs f
   const r = await online({ root: repo({ raw }), routes: serdeRoute() });
   assert.equal(r.code, 1, r.all);
   assert.ok(r.out.includes('entries[0]: malformed') && r.out.includes('entries[2]: malformed'), r.out);
-  assert.ok(!r.all.includes('unexpected error') && !r.all.includes('undefined'), r.all);
+  assert.ok(!r.all.includes('unexpected error'), r.all);
+  assert.ok(!r.all.includes('undefined:undefined@undefined') && !r.all.includes('publish time mismatch'), r.all);
   assert.deepEqual(r.calls, [SERDE_INDEX]);
 });
 

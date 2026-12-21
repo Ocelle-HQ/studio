@@ -411,7 +411,8 @@ async function runCheck(opts, ctx) {
   const checks = [];
   const unusable = new Set(v.findings.filter((f) => f.code === 'malformed' || f.code === 'version').map((f) => f.entry));
   for (const e of v.entries) {
-    if (!isObject(e) || unusable.has(idOf(e))) continue;
+    // An entry without a readable identity, or with a malformed or inexact one, has its offline finding only.
+    if (!isObject(e) || !isString(e.ecosystem) || !isString(e.package) || !isString(e.version) || unusable.has(idOf(e))) continue;
     const id = idOf(e);
     checks.push(guarded(r, id, () => checkPublishTime(ctx, r, e)));
     if (e.kind === 'advisory') {
