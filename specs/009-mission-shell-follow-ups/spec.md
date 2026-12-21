@@ -57,19 +57,39 @@ When the connection degrades, the chrome status and error shown by the shell are
 **Why this priority**: It moves an untested rule into tested code and fixes an accessibility defect: an `announce`
 banner whose body flips on navigation is re-announced to screen-reader users.
 
-**Independent Test**: Logic tests on the snapshot; a comparison showing the rendered chrome values are unchanged for
-every connection state.
+**Independent Test**: Logic tests on the snapshot: `chromeOf` output checked against the table in scenario 1, and the
+banner body checked across navigation within one degraded episode and across a recovery. No rendered output is
+compared (the browser project is dormant, see Context).
 
 **Acceptance Scenarios**:
 
-1. **Given** each connection state (healthy, degraded with data, degraded without data, offline), **When** the
-   snapshot is computed, **Then** `chromeOf` returns the same chrome status and error the view derives today.
+1. **Given** each row of the table below (connection `condition` crossed with the chrome status the destination's
+   data gives), **When** the snapshot is computed, **Then** `chromeOf` returns the expected chrome `status` and
+   `errorMessage`, which are the values the view derives today.
+
+   | `condition` | Chrome status from data | Expected `status` | Expected `errorMessage` |
+   |-------------|-------------------------|-------------------|-------------------------|
+   | `service-missing` | `error` | `ready` | empty |
+   | `service-missing` | not `error` (e.g. `loading`, `ready`) | unchanged | empty |
+   | `contract-mismatch` | `error` | `ready` | empty |
+   | `contract-mismatch` | not `error` | unchanged | empty |
+   | `connecting`, `reconnecting`, `live-updates-off` | `error` | `error` | the chrome error text, unchanged |
+   | `connecting`, `reconnecting`, `live-updates-off` | not `error` | unchanged | unchanged (empty) |
+   | `null` (no banner) | `error` | `error` | the chrome error text, unchanged (includes "no project open") |
+   | `null` (no banner) | not `error` | unchanged | unchanged (empty) |
+
+   Only the two degraded conditions (`service-missing`, `contract-mismatch`) suppress the chrome error (CP-1 A1);
+   every other condition and `null` leave the chrome as the data gives it. Whether data is loaded changes the banner
+   copy, not the chrome.
 2. **Given** the view, **When** it renders, **Then** it reads chrome status and error from the snapshot and derives
    none itself.
 3. **Given** a degraded connection and a banner showing, **When** the user navigates between destinations with and
-   without loaded data, **Then** [NEEDS CLARIFICATION: (a) the banner body is latched for the degraded episode, so it
-   is announced once and reset when the connection recovers; or (b) the body follows the destination and the
-   re-announce is recorded as accepted behaviour in the README. Recommended: (a).]
+   without loaded data, **Then** the banner body is latched for the degraded episode: the
+   with-data or without-data body chosen when the degraded banner first shows stays unchanged while the user
+   navigates, so the banner is announced once. When the connection recovers (the condition is no longer
+   `service-missing` or `contract-mismatch`), the latch resets, and a later degraded episode chooses its body afresh.
+4. **Given** a degraded episode has ended by recovery, **When** the connection degrades again with a different
+   data-loaded state, **Then** the new episode's body matches that state.
 
 ---
 
@@ -87,10 +107,9 @@ test fail.
 
 **Acceptance Scenarios**:
 
-1. **Given** the `via` hop, **When** [NEEDS CLARIFICATION: (a) it is kept and a test resolves a nested tag through it
-   alone, with no hosting call first; or (b) it is deleted together with its type, because shipped wiring never passes
-   a nested tag. Recommended: (a) if any planned screen (#11, #12) nests a hosting tag, else (b).], **Then** breaking or
-   removing it is detected.
+1. **Given** the `via` hop is kept, **When** a logic test resolves a nested tag through the hop alone, with no
+   hosting-tag call made first, **Then** the intent reaches the expected command, and breaking or removing the hop
+   fails that test. The existing `via` entries of the intent table stay.
 2. **Given** some but not all destinations have data, **When** the snapshot computes `dataLoaded`, **Then** a test
    pins the partial result, and changing `.some` to `.every` fails it.
 3. **Given** `setClient` has replaced a client, **When** the released client emits a change or a state, **Then** the
@@ -109,13 +128,19 @@ canonicalisation or refresh (replace), so Back does not walk through duplicate e
 
 **Acceptance Scenarios**:
 
-1. **Given** the user navigates, **When** the route changes, **Then** [NEEDS CLARIFICATION: (a) `routeChanged(route,
-   { replace: false })`, with canonical, default and Refresh-triggered changes passing `{ replace: true }`, the second
-   argument optional so a host that ignores it is still correct; or (b) no API change: Refresh stops firing
-   `routeChanged` for an unchanged route, and the README states that every call is a push except the documented
-   canonical and default cases. Recommended: (a).]
+1. **Given** the shell calls `routeChanged`, **When** the route changes, **Then** the call carries an optional second
+   argument `{ replace }` with the value in this table, and a host that ignores the second argument stays correct.
+
+   | Call site (shell controller) | When it fires | `replace` |
+   |------------------------------|---------------|-----------|
+   | Shell-made navigation (`navigate`) | the user or the shell moves to another destination | `false` (push) |
+   | Host-set route normalised (`setRoute`) | the route the host set was not canonical, or was coerced | `true` (canonical) |
+   | Client replaced (`setClient`) with a given route | the given route was not canonical | `true` (canonical) |
+   | Client replaced (`setClient`) without a route | the default route moves the host's screen | `true` (default) |
+   | Refresh on `artifacts` or `ops` | Refresh completes | `true` (Refresh-triggered) |
+   | Initial mount | the `route` option was not canonical | `true` (canonical) |
 2. **Given** Refresh on `artifacts` or `ops` without a route change, **When** it completes, **Then** the host does not
-   receive a call that would add a history entry.
+   receive a call with `replace` other than `true`.
 3. **Given** the README and `kitty-specs/mission-shell-01M50D2J/contracts/shell-api.md`, **When** the behaviour
    changes, **Then** both describe it.
 
@@ -128,13 +153,14 @@ stylelint plant fails for the planted reason, not any colour rule.
 
 **Why this priority**: Hygiene; small, independent of the rest.
 
-**Independent Test**: Read the binding test; run the stylelint proof leg.
+**Independent Test**: Read the binding test; run the stylelint proof leg for `PlantStylelint.svelte.plant`.
 
 **Acceptance Scenarios**:
 
 1. **Given** `test/binding.test.ts`, **When** it is read, **Then** the self-checking control (which sets and removes
    `loadingmore` itself) is gone, and a comment names #9–#14 as the place for a binding-exercising replacement.
-2. **Given** the stylelint plant for `color: #ff0000`, **When** the proof leg runs, **Then** its expected failure text
+2. **Given** the stylelint plant `PlantStylelint.svelte.plant` (target
+   `packages/mission-shell/src/PlantStylelint.svelte`, payload `color: #ff0000`), **When** the proof leg runs, **Then** its expected failure text
    is specific to that payload, appears in the gate's output for the plant, and appears in no passing run.
 
 ---
@@ -143,6 +169,10 @@ stylelint plant fails for the planted reason, not any colour rule.
 
 A host author implementing `openExternalLink` reads the JSDoc and the shell contract and learns the residual risks
 beyond the scheme check: userinfo in URLs, IDN and homograph hosts, very long URLs.
+
+**Why this priority**: Documentation only; no behaviour changes.
+
+**Independent Test**: Docs-only: review of the `core/host.ts` JSDoc and `shell-api.md`. No failing test can show it.
 
 **Acceptance Scenarios**:
 
@@ -155,7 +185,11 @@ beyond the scheme check: userinfo in URLs, IDN and homograph hosts, very long UR
 
 - A host passes an unknown option key at run time (JavaScript host): behaviour is unchanged from today; the exact-keys
   check is a type-level guarantee only.
-- The connection recovers and degrades again: a latched banner body resets between episodes (if User Story 2 (a)).
+- The connection recovers and degrades again: the latched banner body resets between episodes (User Story 2,
+  scenario 4).
+- The condition changes from one degraded condition to the other within an episode: the banner's condition, title and
+  body follow the new condition as today; only the with-data or without-data choice stays latched.
+- A host override of a degraded body (`ShellOptions.copy`) is shown as given, as today; the latch does not change it.
 - `setClient` is called twice quickly: only the newest client's events apply.
 - `routeChanged` throws in the host: the shell's existing `safeRouteChanged` guard still applies.
 - The binding-test edits are verified by `svelte-check` only; a reviewer must not count them as run-time evidence.
@@ -172,15 +206,22 @@ beyond the scheme check: userinfo in URLs, IDN and homograph hosts, very long UR
 - **FR-004**: The binding test samples MUST be typed with `SkSearchDetail`, `SkLoadMoreDetail` and
   `SkFilterChangeDetail`.
 - **FR-005**: The degraded chrome status and error MUST be computed in the snapshot (`chromeOf`), with logic tests
-  for each connection state, and the rendered values MUST stay as they are today.
-- **FR-006**: The degraded banner body MUST behave as chosen in User Story 2, pinned by a logic test or recorded in
-  the README.
-- **FR-007**: The `via` hop MUST be either tested on its own or removed with its type, as chosen in User Story 3.
+  for every row of the table in User Story 2, scenario 1; the values MUST equal what the view derives today, and the
+  view MUST NOT derive them.
+- **FR-006**: The degraded banner body MUST be latched for the degraded episode: announced once, unchanged by
+  navigation, and reset when the connection recovers, pinned by logic tests. The README and
+  `kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md` (CP-1 amendment A2) MUST describe the
+  latch.
+- **FR-007**: The `via` hop MUST be kept, with a logic test that resolves a nested tag through the hop alone (no
+  hosting-tag call first) and fails when the hop is broken or removed.
 - **FR-008**: Partial-data and epoch-guard behaviour MUST each have a logic test that fails when the guard is broken.
-- **FR-009**: `routeChanged` MUST behave as chosen in User Story 4; any API change MUST be optional and additive, and
-  documented in the README and `shell-api.md`.
+- **FR-009**: `routeChanged` MUST take an optional second argument `{ replace }`, passed at each call site as in the
+  table of User Story 4, scenario 1, pinned by logic tests on a fake `ShellHost`. The change MUST be additive (a host
+  that ignores the argument stays correct) and documented in the README and `shell-api.md`.
 - **FR-010**: The self-checking control MUST be removed from the binding test.
-- **FR-011**: The stylelint plant's expected failure text MUST be specific to its payload.
+- **FR-011**: The expected failure text of the stylelint plant `PlantStylelint.svelte.plant` (target
+  `packages/mission-shell/src/PlantStylelint.svelte`) in `gates/plants/stylelint/plant.json` MUST be specific to its
+  payload.
 - **FR-012**: The `openExternalLink` JSDoc and `shell-api.md` MUST document the residual risks.
 - **FR-013**: Every behaviour change MUST be introduced test-first (a failing type or logic test committed before the
   change); the `mission-shell`, `eslint` and `stylelint` gates MUST stay green.
@@ -197,10 +238,14 @@ beyond the scheme check: userinfo in URLs, IDN and homograph hosts, very long UR
 
 ### Measurable Outcomes
 
-- **SC-001**: Renaming any one field of the three exported detail types fails the `mission-shell` gate.
-- **SC-002**: Each of the mutations in User Story 3 (break the hop, `.some` → `.every`, drop the epoch check) and
-  removing the chrome rule from `chromeOf` fails at least one logic test.
-- **SC-003**: The view file contains no derivation of chrome status or error.
+- **SC-001**: Renaming any one field of any exported detail type consumed by an intent command fails the
+  `mission-shell` gate; for the three binding-sample types (`SkSearchDetail`, `SkLoadMoreDetail`,
+  `SkFilterChangeDetail`) it fails on the binding-test sample as well.
+- **SC-002**: Each of the mutations in User Story 3 (break the hop, `.some` → `.every`, drop the epoch check),
+  removing the chrome rule from `chromeOf`, removing the banner latch, and dropping the `replace` value at any
+  `routeChanged` call site fails at least one logic test.
+- **SC-003**: `packages/mission-shell/src/ui/MissionShell.svelte` contains no derivation of chrome status or error
+  (a review check, not a failing test).
 - **SC-004**: All active gates stay green; no dormant gate is needed to verify any requirement.
 
 ## Assumptions
@@ -213,3 +258,5 @@ beyond the scheme check: userinfo in URLs, IDN and homograph hosts, very long UR
   with these residual items.
 - The typed-detail work lands before the #6 rename, or is rebased onto it.
 - No host implements `ShellHost` yet, so an additive change to `routeChanged` breaks nobody.
+- The latched banner departs from the CP-1 A2 rule as written (degraded body chosen by `dataLoaded` at every render);
+  `connection-presentation.md` is updated with the latch (FR-006).
