@@ -9,7 +9,9 @@ in_scope: []
 out_of_scope: [61]
 semver: patch
 spec_prompt: "Let the private-repo-ref hygiene rule accept the bare PRIVATE_OWNER match (the operator id) in markdown flow records only (triage/NNN-*.md; *.md at the top of specs|ops/NNN-*/ and under its reviews/ and checklists/), decided by file path, while the id outside those files and any org or repo reference form of it (id/name, github.com/id, id.host) stay findings everywhere, test-first with gate-proof plants (operator answer 'Allow in flow records' 2026-12-21, no issue; triage 011)"
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T16:22:01Z
 ---
 # Triage 011: Structural hygiene exception for the operator id in flow records
 
