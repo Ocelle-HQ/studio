@@ -5,6 +5,7 @@
 //
 //   pnpm vendor:ocelle --commit <sha>            clone, build with upstream's own toolchain, pack, unpack, record
 //   pnpm vendor:ocelle --commit <sha> --check    the same rebuild, compared with vendor/ocelle; writes nothing
+//   pnpm vendor:check                            --check of the commit VENDOR.json records (the `vendor` gate)
 //   options: --repo <https url> (default upstream), --work <dir> (scratch, outside the repository), --keep
 //
 // The toolchain is upstream's own: Node and pnpm at the exact versions in its package.json `engines`. Node comes from
@@ -50,13 +51,22 @@ export function parseArgs(argv, repoRoot = ROOT) {
     else if (a === '--') continue;
     else throw new Error(`unknown argument ${a}`);
   }
-  if (!opts.commit || !/^[0-9a-f]{7,40}$/.test(opts.commit)) throw new Error('--commit <hex sha> is required');
+  if (opts.commit === null && !opts.check) throw new Error('--commit <hex sha> is required (only --check may omit it)');
+  if (opts.commit !== null && !/^[0-9a-f]{7,40}$/.test(opts.commit)) throw new Error('--commit must be a hex sha');
   if (!/^https:\/\/[^\s]+$/.test(opts.repo)) throw new Error('--repo must be an https URL');
   if (opts.work) {
     const rel = relative(repoRoot, opts.work);
     if (rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))) throw new Error('--work must be outside the repository');
   }
   return opts;
+}
+
+/** The commit to build: --commit, or for --check without it, the commit VENDOR.json records. */
+export function commitFor(opts, committed) {
+  if (opts.commit) return opts.commit;
+  const c = committed?.source?.commit;
+  if (typeof c !== 'string' || !/^[0-9a-f]{40}$/.test(c)) throw new Error('VENDOR.json records no commit');
+  return c;
 }
 
 /** Days between an ISO date and `now`. */
@@ -328,10 +338,11 @@ export function compareManifests(rebuilt, committed) {
 
 async function main(argv) {
   const opts = parseArgs(argv);
+  const committed = opts.check ? JSON.parse(readFileSync(join(ROOT, VENDOR_FILE), 'utf8')) : null;
+  if (opts.check) opts.commit = commitFor(opts, committed);
   const { work, staged, manifest } = await build(opts);
   try {
     if (opts.check) {
-      const committed = JSON.parse(readFileSync(join(ROOT, VENDOR_FILE), 'utf8'));
       const diffs = compareManifests(manifest, committed);
       const tree = hashTree(join(ROOT, VENDOR_DIR), PACKAGES.map((p) => p.dir));
       if (JSON.stringify(tree) !== JSON.stringify(manifest.files)) diffs.push('vendor/ocelle differs from the rebuild');
