@@ -9,7 +9,9 @@ in_scope: [21]
 out_of_scope: [15, 18, 20, 22, 27, 31, 70, 80]
 semver: minor
 spec_prompt: "Build the dashboard host in apps/dashboard over studio-core (#21, triage 017): a headless axum binary bound to 127.0.0.1 only that serves the same-origin bundle and proxies only the contract's GET paths through forward() with its own Host allowlist and Origin check, exact loopback Host and no Origin, Forwarded or X-Forwarded-* upstream, unbuffered SSE on /events, plus an HTTP adapter of MissionStatusClient that streams SSE over fetch with its own reconnect and one upstream stream per scope, mounted in dashboard mode with hash routing; degraded modes and all #21 acceptance proven against studio-stub; no real-service wiring (#22)."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T23:54:46Z
 ---
 # Triage 017: Dashboard host, a loopback axum proxy and same-origin bundle (#21)
 
