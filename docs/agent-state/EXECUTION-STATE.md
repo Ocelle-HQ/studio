@@ -333,3 +333,7 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - The flake's root cause is a real race in supervisor race() (tokio pidfd reaper); its issue is opened by the orchestrator.
 - W1-C approvals recorded: 3872ff1 (008), 12b9c9d (009), 773c000 (010). Age-rule triage 003 approved: a7d5996.
 - 2026-12-21: PR #55 (#54) was squash-merged as 52d32c0 under merge-when-clean. M8 is done. Rust lane approvals recorded: 004 9c9b67b, 005 d7364cf, 006 f87ec68, 007 ce0c44b; the deps-chore bounded op 002 was approved (41c17b9). Flake issue: #62.
+- 2026-12-21 operator spec-check answers for W1-C:
+  - Contract: C1 red until re-pinned; C2/C3 core sha required on every pin and compared at update. The operator first asked "spec kit vs spec kitty"; clarified that this is the app's Spec Kitty contract, not the dev tooling.
+  - Shell: S1 latched banner, announced once; S2/S3 keep via, add a replace flag.
+  - Community: K1 private vulnerability reporting only.
