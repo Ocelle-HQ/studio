@@ -36,3 +36,10 @@
   implementation details and technology-agnostic criteria are judged with that in mind.
 - No clarification markers: the names follow mechanically from the old ones, and the open scope questions were
   settled by the operator (Q2–Q4) at triage. Removal without aliases is an assumption the spec check may challenge.
+- Spec check 1 fixes: the exclusions (FR-010) and the allowed forms of historical-mission references (FR-013) are
+  enumerated so the FR-012 check is mechanical; the gate's plant gains a leg for it (US3 scenario 4). SC-002 counts the
+  base tests plus the new tests for the changed names (constitution VIII). The hygiene gate must exit 0 before merge,
+  with the ordering on triage 011 recorded (operator answer to SPEC-1-07, constitution VII). The mission-shell brand
+  copy stays for the Ocelle migration (operator answer to SPEC-1-04). Op 004 (#62) merging with the "Known flake"
+  paragraph removed is a precondition checked before implementation. Commit layout and source file names moved out of
+  the spec to the plan. SC-005 is now a command outcome, not a person's experience.
