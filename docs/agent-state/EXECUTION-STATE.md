@@ -298,3 +298,7 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - A recurring finding category triggers a reviewed governance change to that profile's stack section.
   - Metrics never relax gates, lenses or bounds.
   - Details in #52 (comment 2026-12-21). After each landed mission, refresh the scorecard and check it for recurrences.
+- 2026-12-21: PR #53 (M8, #8 vendoring) is ready, head fe290cfd, CI 20/20 green, 286 s. An independent review is running (session_01PdRUzLDxyegAGK1PT9HZZn). Operator decisions on it:
+  - (1) allow one narrow hygiene allow-list entry for the /home/ana example paths in the vendored elements README (that file and those lines only);
+  - (2) keep the separate `mission-shell` gate (and its proof-record enum entry) until mission-ui is migrated;
+  - (3) Dependabot skips vendor/** and lit, and lit moves only by re-vendoring Ocelle.
