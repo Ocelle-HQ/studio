@@ -59,7 +59,7 @@ extended (`public-repo.test.mjs`, `hygiene.test.mjs`), 2 plant entries, 8 new re
 |---|---|---|
 | I, V, VI | Pass | `CONTRIBUTING.md` describes the screen rules of I, V, VI and links the constitution (spec FR-004). |
 | II, III, IV | Pass | No runtime or contract change. |
-| VII. Hygiene | Pass, with a known dependency | Both new rules strengthen the gate; every new file passes it. Known dependency: the `private-repo-ref` rule (`rules.mjs:168`) flags the operator id in this mission's flow records (`spec.md`, `approvals.md`, the triage 010 record, the spec check records). The operator decided that triage 011 allows the id anywhere in flow records under `specs/`, `ops/` and `triage/`, and that the records stay as they are. Triage 011 must land on main, and main must be merged into this branch, before this branch lands. Until then the hygiene gate is red on this branch for that reason only. |
+| VII. Hygiene | Pass, with a known dependency | Both new rules strengthen the gate; every new file passes it. Known dependency: the `private-repo-ref` rule (`rules.mjs:168`) flags the bare operator id in this mission's flow records (`spec.md`, `approvals.md`, the triage 010 record, the spec check records); the records stay as they are. Triage 011 (at c8ca396; its spec FR-002, FR-003, FR-004 and User Story 2) allows the bare id only in markdown flow records, decided by path: `triage/NNN-*.md`, the top-level `*.md` of `specs/NNN-*/` and `ops/NNN-*/`, and `*.md` under their `reviews/` and `checklists/`. Every other file stays a finding, including JSON review evidence (`reviews/**/lens-*.json`, `tdd-check.json`), `contracts/` and the READMEs, and any org or repository reference form of the id (`<id>/<name>`, `github.com/<id>`, `<id>.<host>`) stays a finding everywhere, records included. Every current operator-id finding on this branch is a bare occurrence in an allowed markdown record; none is in a `.json` file (the one JSON occurrence, `reviews/plan/round-1/lens-correctness.json:33`, was redacted to `<operator-id>` in e32abef on the operator's authorisation). Triage 011 must land on main, and main must be merged into this branch, before this branch lands. Until then the hygiene gate is red on this branch for those records only; a finding outside 011's scope (a JSON file, another path, a reference form) is a real failure that this branch must clear itself. |
 | VIII. Test-first | Pass | Phases 1–3 each start with a red test; README/prose ride along in the phase whose red test covers them. Until triage 011 is merged in, every phase's green evidence and the hygiene proof leg record the `private-repo-ref` findings on those flow records as a known red caused by the pending triage 011, listed by file, never as a pass; any other finding is a real failure. |
 | IX. Independent review | Pass | governance-security: phase reviews with security, docs-hygiene, ci-perf lenses; landing review. |
 | X. Signed-off commits | Pass | `CONTRIBUTING.md` documents it. |
@@ -130,9 +130,13 @@ Phase rules:
   chain that studio#4 extends.
 - **Main has moved**: PR 55 (hygiene) is merged on main (52d32c0), and main is not an ancestor of this branch. The
   branch merges main before phase 1; the anchors in this plan and in research.md are main's.
-- **Triage 011 is the remaining hygiene overlap**: it changes `rules.mjs` (the `private-repo-ref` allowance for flow
-  records) and may touch `plant.json`. It must land on main and main must be merged in before this branch lands
+- **Triage 011 is the remaining hygiene overlap**: it changes `rules.mjs` (the `private-repo-ref` allowance for the
+  bare operator id in markdown flow records only, by path; JSON evidence and reference forms stay findings) and may
+  touch `plant.json`. It must land on main and main must be merged in before this branch lands
   (Constitution Check VII); any textual conflict is resolved in that merge.
+- **Operator id in JSON review evidence**: triage 011 never allows the id in `.json` files. New JSON review evidence
+  (`reviews/**/lens-*.json`, `tdd-check.json`) must never quote the operator id, not even inside a probe or a quoted
+  pattern; it writes `<operator-id>` instead. A lens that needs the pattern cites `rules.mjs:168` (`PRIVATE_OWNER`).
 - **Private vulnerability reporting is off**: SECURITY.md and the CoC point at it; the PR description must tell the
   operator to enable it.
 - **Contributor Covenant text**: copied verbatim from version 2.1 (CC BY 4.0, attribution kept); its own example
