@@ -9,7 +9,9 @@ in_scope: []
 out_of_scope: [31, 27, 6]
 semver: patch
 spec_prompt: "Fix the supervisor's race so a child that has already exited always wins over a ready future on Linux (the pidfd reaper reports Pending until the I/O driver turns), proven by a deterministic red test, and retire the known-flake note in docs/ci.md; triage 004, no issue yet."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T15:42:49Z
 ---
 # Triage 004: the supervisor's "exit wins" race does not hold on Linux
 
