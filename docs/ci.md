@@ -4,28 +4,41 @@ How Studio's CI is built, what it costs, and what the operator has to set in the
 workflow is `.github/workflows/ci.yml`. The scheduled upstream check is `.github/workflows/contract-drift.yml`, and
 Dependabot is configured in `.github/dependabot.yml`.
 
-## Lean gate set (decision 2026-12-20)
+## Lean gate set (decision 2026-12-20, extended by #8)
 
 The imported code base is reference material. Studio will be rebuilt on Ocelle components (#7, #8). The private
-`@spec-kitty` design library that the imported UI code builds against no longer exists, so no `pnpm install` of this
-workspace can succeed. pnpm 11 checks the supply-chain policy of every lockfile entry first, and the `@spec-kitty/*`
-entries cannot be resolved. CI therefore runs only the gates that run honestly without that library:
+`@spec-kitty` design library that the imported UI code builds against no longer exists. #8 removed it from every
+`package.json` and from the lockfile, removed the private-registry setup (the `.npmrc` scope line, the `.pnpmfile.cjs`
+credential check, `scripts/preflight*` and the `preflight` gate), and vendored the built Ocelle packages as workspace
+packages (see "Vendored packages"). `pnpm install --frozen-lockfile` now works from the public registry with no
+credential, so every gate that only needed the install is active again:
 
 | Gate | What it checks | Needs |
 |---|---|---|
-| `hygiene` | The repository scan (paths, tokens, e-mail, identity and the other content rules). Workflow security: SHA-pinned actions in workflows and in composite actions, digest-pinned images, least-privilege permissions, no `continue-on-error`. Gate structure and the dormant list. Exact pins in `package.json`, Cargo and the toolchain. The lockfile shape. The terminology check. The 11 script suites that need no workspace package. | Node, pnpm (runs scripts only), `yaml` and `ajv` from the locked fetch |
+| `hygiene` | The repository scan (paths, tokens, e-mail, identity and the other content rules). Workflow security: SHA-pinned actions in workflows and in composite actions, digest-pinned images, least-privilege permissions, no `continue-on-error`. Gate structure and the dormant list. Exact pins in `package.json`, Cargo and the toolchain. No committed `.npmrc`; the lockfile resolves every package from the default registry with integrity, and `@ocelle/*` only from `vendor/ocelle/`. The vendored files against `vendor/ocelle/VENDOR.json`. The terminology check. The script suites that need no workspace package. | Node, pnpm (runs scripts only), `yaml` and `ajv` from the locked fetch |
 | `rust` | `cargo fmt --check`, `clippy -D warnings` and `cargo test` over the workspace, offline (`--frozen`) | the pinned toolchain, locked crates |
+| `contract` | The vendored Mission Status contract against its pin, generated types and fixtures fresh, fixtures valid | frozen install |
+| `mission-shell` | `svelte-check` and eslint over `packages/mission-shell` only (the shell's plants of the dormant `typecheck` and `eslint` gates) | frozen install |
+| `stylelint` | `pnpm lint:styles` | frozen install |
+| `no-io` | `pnpm lint:no-io && pnpm test:no-io` | frozen install |
+| `data-driven` | `pnpm lint:data-driven && pnpm test:data-driven` | frozen install |
+| `manifest` | `pnpm manifest:check` (mission-ui's own custom-elements manifest and the shell's element typings) | frozen install |
 
-"Every PR runs the full gate set" (#4) now means the full set of gates defined at the time. Every PR runs both gates
-and both proofs. No job holds a registry credential, and no job runs `pnpm install`.
+`mission-shell` is a new gate id: the workspace-wide `typecheck`, `eslint` and `unit-tests` gates cannot pass while
+`packages/mission-ui` imports `@spec-kitty/*` (it stays as it is until #9 to #14), but mission-shell's own typecheck and
+lint pass honestly. It reuses the shell's plants of those two gates; the originals stay dormant with all their plants.
+The proof-record schema's gate enum is widened by `mission-shell` (the same kind of change as exception X-1).
+
+"Every PR runs the full gate set" (#4) means the full set of gates defined at the time. Every PR runs every active gate
+and its proof leg. No job holds a registry credential.
 
 ## Architecture
 
 ```
-hygiene ─────────────────────────────┐
-rust ────────────────────────────────┤
-proof-leg (matrix: hygiene, rust) ─► proof ─┤
-                                            └─► all   (if: always(); the one required check)
+hygiene, rust ──────────────────────────────────────────────┐   (no install)
+contract, mission-shell, stylelint, no-io, data-driven, manifest ┤   (frozen install)
+proof-leg (matrix: one leg per active gate) ─► proof ───────┤
+                                                            └─► all   (if: always(); the one required check)
 ```
 
 - **Job ids are gate ids.** The `proof-leg` `matrix.gate` list equals the gate jobs, and equals the ACTIVE plant
@@ -41,14 +54,15 @@ proof-leg (matrix: hygiene, rust) ─► proof ─┤
   and `checkGateStructure`, run by the hygiene scan. A hygiene test runs the scan end to end against a copy of `ci.yml`
   with a broken proof matrix and expects a `gate-coverage` finding. That proves the structure rules run in CI.
 - **Setup is the composite action `.github/actions/node`.** It pins and asserts Node 22.22.2, and can also set up
-  pnpm 11.18.0 to run `package.json` scripts and run the locked fetch. `pnpm_config_verify_deps_before_run: false`
-  stops pnpm 11 from trying to install before `pnpm run`.
+  pnpm 11.18.0 and then either run the locked fetch (`fetch:`; pnpm runs `package.json` scripts only, and
+  `pnpm_config_verify_deps_before_run: false` stops pnpm 11 from trying to install before `pnpm run`) or run
+  `pnpm install --frozen-lockfile` (`install: 'true'`). The two are exclusive.
 
 **Locked fetch.** `.github/scripts/locked-fetch.mjs` installs `yaml` and `ajv` without pnpm and without a credential.
 It checks that:
 
 - the versions and the dependency closure are exactly those in `pnpm-lock.yaml`;
-- nothing comes from the `@spec-kitty` scope or an explicit tarball, and no package needs two versions;
+- nothing comes from an explicit tarball (or the former `@spec-kitty` scope), and no package needs two versions;
 - every version is at least `minimumReleaseAge` (14 days) old;
 - the registry's integrity matches the lockfile, and the downloaded bytes match the lockfile sha512.
 
@@ -60,17 +74,17 @@ secrets, in that step only. On a fork pull request they are empty, and the rules
 
 ## Dormant gates
 
-`gates/dormant.json` lists the gates whose plants are kept as reference but which have no job: `preflight`,
-`typecheck`, `eslint`, `stylelint`, `no-io`, `manifest`, `contract`, `data-driven`, `storybook-build`, `unit-tests`
-and `visual`. Each entry has a reason:
+`gates/dormant.json` lists the gates whose plants are kept as reference but which have no job: `typecheck`, `eslint`,
+`storybook-build`, `unit-tests` and `visual`. Each entry has a reason. All five cover `packages/mission-ui`, which
+still imports `@spec-kitty/*` and stays as it is until each screen moves to Ocelle (#9 to #14):
 
-- All of them need the workspace install, and with it the `@spec-kitty/*` packages.
-- `contract` has no private package of its own, but needs two `js-yaml` versions side by side, which only a pnpm
-  install can lay out.
-- `preflight` checked the credential for the dead registry.
+- `typecheck` (workspace-wide): two mission-ui tests import `@spec-kitty/elements/custom-elements.json`.
+- `eslint` (workspace-wide): 708 errors in mission-ui.
+- `unit-tests`: mission-ui's tests, and 12 of mission-shell's 31 browser test files, which mount mission-ui elements.
+- `storybook-build` and `visual`: the stories import mission-ui.
 
-Their scripts, configs and plants stay. So do the four script suites that need workspace packages: they moved from
-`test:scripts` to `test:scripts:dormant` (`manifest-screen`, `stylelint-exceptions`, `bundle-budget`, `typings`).
+The four script suites that need workspace packages stay in `test:scripts:dormant` (`manifest-screen`,
+`stylelint-exceptions`, `bundle-budget`, `typings`) until a gate runs them.
 
 Rules, enforced by coverage and by the hygiene scan:
 
@@ -85,7 +99,41 @@ Rules, enforced by coverage and by the hygiene scan:
   - adds it to `all.needs`;
   - checks that the leg proves every plant.
 
-Most gates can only come back once #8 has removed the `@spec-kitty` pins and `pnpm install --frozen-lockfile` works.
+The remaining gates come back with the screen migrations (#9 to #14), each in the pull request that makes it pass.
+
+## Vendored packages
+
+`@ocelle/tokens`, `@ocelle/styles` and `@ocelle/elements` are not published yet (version `0.0.0`, `private: true`, no
+tag). Operator decision 2026-12-21 (#8): vendor their **built** output, exactly what npm would ship, until #50 swaps
+them for the npm packages.
+
+- **Where.** `vendor/ocelle/{tokens,styles,elements}/`, each the unpacked `pnpm pack` tarball with the published
+  layout, and workspace packages (`pnpm-workspace.yaml`). `packages/mission-ui` and `apps/storybook` depend on them as
+  `workspace:*`; the lockfile links them, and the hygiene lockfile rule refuses `@ocelle/*` from any registry.
+- **Provenance.** `vendor/ocelle/VENDOR.json`: the upstream repository and commit (`ca11119`), the build toolchain
+  (upstream's own `engines`: Node 26.13.0 from nodejs.org, checked against `SHASUMS256.txt`; pnpm 12.16.1 and its
+  `@pnpm/exe.<platform>` binary, checked against the registry's sha512; both at least 14 days old), the commands, each
+  tarball's sha512, the `workspace:` peer-range rewrites, and the sha256 of every vendored file.
+- **Rewrites.** The only change to a packed file is a `workspace:` range. `pnpm pack` already rewrites
+  `"@ocelle/tokens": "workspace:0.0.0"` to `"0.0.0"` in the peer dependencies of `@ocelle/styles` and
+  `@ocelle/elements`; VENDOR.json records both rewrites with `by: "pnpm pack"`, and the vendored bytes equal the
+  tarball's. `linkWorkspacePackages: true` lets that exact version link to the vendored `@ocelle/tokens`.
+- **Integrity check.** `scripts/vendor/integrity.mjs`, run by the hygiene scan (rule `vendor-integrity`): any file
+  whose sha256 differs (a hand edit), any file VENDOR.json does not record (an extra file, tracked or untracked), any
+  recorded file that is missing, a non-regular file, and a missing or malformed VENDOR.json are findings. Tests:
+  `scripts/vendor/integrity.test.mjs`. Plants: a hand edit of `vendor/ocelle/styles/package.json` and an extra file in
+  `vendor/ocelle/elements/dist/`. A consistent edit of a file *and* its recorded hash passes this offline check by
+  construction; review of `VENDOR.json` and the rebuild below catch that.
+- **Reproduce.** `pnpm vendor:ocelle --commit <sha>` redoes it all for a commit: clone into a temporary directory
+  outside the repository, fetch and check the toolchain, `pnpm install --frozen-lockfile` under upstream's own
+  `pnpm-workspace.yaml` policy (never relaxed), `pnpm run build` and `pnpm pack` per package, unpack, record.
+  `--check` compares the rebuild with what is committed and writes nothing; on 2026-12-21 two independent builds of
+  `ca11119` gave identical tarballs.
+- **Licences.** Apache-2.0 (ocelle-components, with its NOTICE), OFL-1.1 (Schibsted Grotesk) and BSD-3-Clause (Lit, in
+  the browser bundle): `NOTICE`. One `lit` copy, 3.3.3, serves `@ocelle/elements` and mission-ui.
+- **Hygiene allow-list.** The vendored `elements/README.md` documents an `ocelle-listbox` with folders of a fictional
+  user, `ana`, under a home directory. The bytes cannot change, so one allow-list entry exempts exactly those lines of that file
+  (`docs/hygiene.md`, "Allow-list policy").
 
 ## Run budget per change
 
@@ -94,8 +142,9 @@ Most gates can only come back once #8 has removed the `@spec-kitty` pins and `pn
 | Workflows on a pull request | 1 (`CI`) | 1 + 4 shadow workflows (869 runs in the week) |
 | Runs per push to a PR | 1. A newer push cancels the superseded run (`concurrency`, PRs only) | several |
 | Runs per merged change | the pushes to the PR, + 1 push run on `main` | |
-| Jobs per run | 6: `hygiene`, `rust`, 2 proof legs, `proof`, `all` | |
+| Jobs per run | 18: 8 gates, 8 proof legs, `proof`, `all` | |
 | Skipped jobs | none (no path filters, no shadow workflows, no credential-gated jobs) | 973 of 1,697 runs skipped |
+| Installs per run | 12 frozen installs from the public registry (6 gates, 6 legs), no cache | |
 | Scheduled | `Contract drift`: 7 runs a week, 1 job, no install | |
 | Dependabot | at most 3 grouped PRs a week (+ majors), 14-day cooldown | |
 
@@ -137,32 +186,36 @@ Revisit if the rust job passes 2 minutes.
 
 ## Supply chain
 
-- **npm.** Exact pins are enforced by the hygiene gate. `pnpm-workspace.yaml` sets `minimumReleaseAge: 20160`
-  (14 days) for every direct and transitive version, so `pnpm install` refuses anything younger. The locked fetch
-  applies the same rule. On 2026-12-20 all 657 public lockfile entries were older than 14 days. There is no exclusion
-  for `@spec-kitty/*`: those packages cannot be installed at all, and #8 removes them.
+- **npm.** Exact pins are enforced by the hygiene gate (`workspace:*` for workspace packages). `pnpm-workspace.yaml`
+  sets `minimumReleaseAge: 20160` (14 days) for every direct and transitive version, so `pnpm install` refuses anything
+  younger, with no exclusion. The locked fetch applies the same rule. #8 removed `@spec-kitty/*` from the lockfile:
+  pnpm could not even read those entries (HTTP 401 on the dead registry), so they were deleted and pnpm re-resolved
+  the lockfile against the new manifests; every other entry kept its version. The vendored `@ocelle/*` packages are
+  workspace links, not registry entries; their own build used upstream's policy (`minimumReleaseAge` 7 days, strict).
 - **Cargo.** Exact `=x.y.z` requirements and an exact toolchain, both enforced by the hygiene gate. Cargo has no
   release-age setting, so the 14-day rule applies through the Dependabot cooldown and review.
 - **Actions.** Every `uses:` in the workflows and in `.github/actions/*/action.yml` is pinned to a 40-hex SHA. The
   hygiene gate fails otherwise; its plant `is not pinned to a 40-hex SHA` proves this for workflows, and unit tests
   cover composite actions. Images are digest-pinned.
 - **Dependabot.** npm, cargo and github-actions (composite actions included): weekly, grouped, 14-day cooldown, exact
-  pins kept. npm updates cannot succeed until #8, because the lockfile still pins `@spec-kitty/*`. No registry
-  credential is configured.
+  pins kept. No registry credential is configured.
 
 ## Running the gates locally
 
 ```bash
-node .github/scripts/locked-fetch.mjs yaml ajv          # or a full pnpm install, once #8 makes one possible
-export pnpm_config_verify_deps_before_run=false
+pnpm install --frozen-lockfile                          # or, for hygiene alone: node .github/scripts/locked-fetch.mjs yaml ajv
 pnpm hygiene && pnpm test:scripts && pnpm test:terminology                      # Gate: hygiene
+pnpm contract:check && pnpm test:contract                                       # Gate: contract
+pnpm --filter @moes-media/mission-shell typecheck && pnpm lint:shell            # Gate: mission-shell
 cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen   # Gate: rust
 node scripts/gate-proof.mjs leg --gate hygiene --out proof-output/fragments    # one proof leg (commit first: it restores from HEAD)
 node scripts/gate-proof.mjs coverage
 ```
 
-`node scripts/gate-proof.mjs` (local mode) proves every active gate in a throwaway worktree. It needs a working
-`pnpm install`, so it waits for #8. Delete the fetched `node_modules` before a later `pnpm install`.
+`node scripts/gate-proof.mjs` (local mode) proves every active gate in a throwaway worktree, with an offline frozen
+install, so run one online `pnpm install --frozen-lockfile` first. Delete a locked-fetch `node_modules` before a
+later `pnpm install`. The `contract` gate flags the name of the account running it (`root` included), so run it as a
+personal account, not as a shared one such as `root` (CI runs as `runner`).
 
 ## Contract drift
 
@@ -223,7 +276,8 @@ Rulesets:
    commits carry `Signed-off-by`.
 5. **Create the optional secrets** `HYGIENE_FORBIDDEN_NAMES` and `HYGIENE_PRIVATE_REPOS` (comma-separated). The
    hygiene gate works without them.
-6. **Remove the `NPM_TOKEN` repository secret.** Nothing uses it any more.
+6. **`NPM_TOKEN`.** No workflow uses it. It is an organisation secret shared with other repositories: do not delete
+   it; studio can be left out of its repository access list.
 7. **Decide on CODEOWNERS** for `.github/`, `gates/` (the plants and `gates/dormant.json`) and `scripts/gate-proof*`,
    combined with "require review from code owners" in the ruleset. Without it, one PR could make a gate dormant and
    lower its own coverage; the checks only demand a reason and an issue reference.
