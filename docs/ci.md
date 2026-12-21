@@ -138,9 +138,9 @@ them for the npm packages.
 - **Licences.** Apache-2.0 (ocelle-components, with its NOTICE), OFL-1.1 (Schibsted Grotesk) and BSD-3-Clause (Lit, in
   the browser bundle): `NOTICE`. One `lit` copy, 3.3.3, serves `@ocelle/elements` and mission-ui.
 - **lit moves only with the vendored copy.** `@ocelle/elements` pins lit exactly. mission-ui and storybook pin the same
-  version, and Dependabot ignores lit (see "Supply chain"). A lit bump happens only through `pnpm vendor:ocelle` (when upstream's pin moves),
-  or with #50, and the same pull request moves mission-ui's and storybook's pins, so the bundle never holds two
-  copies.
+  version, and Dependabot ignores lit (see "Supply chain"). A lit bump happens only through `pnpm vendor:ocelle`
+  (when upstream's pin moves), or with #50, and the same pull request moves mission-ui's and storybook's pins, so the
+  bundle never holds two copies.
 - **Hygiene allow-list.** The vendored `elements/README.md` documents an `ocelle-listbox` with folders of a fictional
   user, `ana`, under a home directory. The bytes cannot change, so one allow-list entry exempts exactly those lines of that file
   (`docs/hygiene.md`, "Allow-list policy").
@@ -250,6 +250,13 @@ Revisit if the rust job passes 2 minutes.
   `@vitest/browser-playwright` 4.1.11 peer range for `playwright` is `*`, so it does not constrain the bump. `pnpm
   hygiene` (`playwright-tag`, `dependabot-playwright-ignore`) confirms the versions match; the `visual` gate, dormant
   today (see "Dormant gates"), would confirm the baselines in the new image, and `pnpm visual` runs it locally.
+
+  **Security advisory on an ignored package.** `dependabot.yml` does not affect Dependabot alerts, so an advisory
+  still raises an alert for an ignored package. It does affect Dependabot security updates: GitHub applies `ignore` to
+  security-update pull requests as well (no `target-branch` is set here). So no automatic fix pull request comes for
+  `@playwright/test`, for an `@types/node` fix that needs a new major, or for a `postcss-lit` fix that is 1.4.2. The
+  alert is resolved by hand: the manual Playwright bump above, or a pull request that bumps the package or lifts its
+  ignore. The 14-day `minimumReleaseAge` still applies, with no exclusion.
 
 ## Running the gates locally
 
