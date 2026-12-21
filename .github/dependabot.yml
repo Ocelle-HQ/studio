@@ -4,6 +4,9 @@
 #   requirements are rewritten to the new `=x.y.z`, and actions stay on a full commit SHA with the version comment.
 # - Cooldown 14 days on every ecosystem: Dependabot does not propose a version younger than the rule the direct pins
 #   follow (and pnpm's minimumReleaseAge would refuse it anyway). Security updates are not delayed by the cooldown.
+# - A security update to a version younger than 14 days needs an entry in .github/security-age-exceptions.json (and,
+#   for npm, its exact minimumReleaseAgeExclude item), the only way past the age rule. Dependabot cannot add either, so
+#   its pull request stays red until a maintainer adds them to its branch (docs/ci.md, "Supply chain").
 # - Grouped and weekly, so a normal week costs at most three update pull requests (one per ecosystem; majors come
 #   separately), each one full CI run. ocelle-components' report counted 1,697 runs in one week (#4).
 # - npm: no registry credential is configured on purpose; since #8 every npm package comes from the public registry.

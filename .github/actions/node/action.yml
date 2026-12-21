@@ -1,7 +1,8 @@
 # Toolchain setup shared by the gate and proof jobs: pinned Node (asserted), optionally pinned pnpm, and then either an
 # optional locked fetch of a few public root devDependencies (exact lockfile versions, lockfile integrity and the
-# pnpm-workspace.yaml minimumReleaseAge checked: .github/scripts/locked-fetch.mjs) or, for the gates that need the
-# workspace, `pnpm install --frozen-lockfile` from the public registry (#8: @ocelle/* are vendored workspace packages).
+# pnpm-workspace.yaml minimumReleaseAge checked, younger only for a valid entry in .github/security-age-exceptions.json:
+# .github/scripts/locked-fetch.mjs) or, for the gates that need the workspace, `pnpm install --frozen-lockfile` from
+# the public registry (#8: @ocelle/* are vendored workspace packages).
 # No registry credential anywhere.
 name: Set up Node
 description: Pinned Node 22.22.2, optional pinned pnpm, then an optional locked fetch of public packages or a frozen workspace install.
@@ -45,7 +46,9 @@ runs:
       env:
         FETCH: ${{ inputs.fetch }}
         PNPM: ${{ inputs.pnpm }}
-      # The lockfile, the 14-day minimumReleaseAge and the allowBuilds list in pnpm-workspace.yaml apply as written.
+      # The lockfile, the 14-day minimumReleaseAge (younger only for its exact minimumReleaseAgeExclude items, which
+      # mirror the verified entries of .github/security-age-exceptions.json) and the allowBuilds list in
+      # pnpm-workspace.yaml apply as written.
       run: |
         test "$PNPM" = 'true' || { echo 'install needs pnpm: true'; exit 1; }
         test -z "$FETCH" || { echo 'install and fetch are exclusive'; exit 1; }

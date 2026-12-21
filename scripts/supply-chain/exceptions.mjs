@@ -364,6 +364,13 @@ function cargoClosure(pkgs, parentPkg, parentVersion) {
   return found;
 }
 
+/** The lockfile closure (`name@version` set) of `pkg@version`: `pnpm-lock.yaml` snapshots (npm) or `Cargo.lock` (cargo). */
+export function lockfileClosure(lockfiles, ecosystem, pkg, version) {
+  if (ecosystem === 'npm') return typeof lockfiles?.pnpmLock === 'string' ? npmClosure(readPnpmLock(lockfiles.pnpmLock), pkg, version) : new Set();
+  if (ecosystem === 'cargo') return typeof lockfiles?.cargoLock === 'string' ? cargoClosure(readCargoLock(lockfiles.cargoLock), pkg, version) : new Set();
+  return new Set();
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // The file: shape (contracts/security-age-exceptions.schema.json, checked with built-ins) and meaning
 

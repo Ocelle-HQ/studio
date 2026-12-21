@@ -6,3 +6,7 @@ void import('./patched.test.mjs');
 void import('./exceptions.test.mjs');
 void import('./workspace.test.mjs');
 void import('./plant-entry.test.mjs');
+void import('./osv.test.mjs');
+void import('./check-online.test.mjs');
+void import('./cargo-age.test.mjs');
+void import('./check-helpers.test.mjs');

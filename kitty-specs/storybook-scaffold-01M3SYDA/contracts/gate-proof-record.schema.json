@@ -77,7 +77,8 @@
               "data-driven",
               "rust",
               "mission-shell",
-              "vendor"
+              "vendor",
+              "supply-chain"
             ]
           },
           "plantedExit": {

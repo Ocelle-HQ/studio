@@ -11,5 +11,9 @@ allowBuilds:
   esbuild: true
   rs-module-lexer: true
 # Supply-chain age gate (#4): pnpm refuses any package version, direct or transitive, published less than 14 days
-# (20160 minutes) ago, the same rule the exact direct pins follow. No exclusions (docs/ci.md, "Supply chain").
+# (20160 minutes) ago, the same rule the exact direct pins follow. A security fix may skip it only through a verified,
+# expiring entry in .github/security-age-exceptions.json; then minimumReleaseAgeExclude follows directly after
+# minimumReleaseAge as exact items ('name@1.2.3' or 'name@1.2.3||1.2.4') mirroring the npm entries, and nothing else:
+# no bare name, no range, no wildcard. The hygiene gate checks that the two agree; `node scripts/supply-chain/check.mjs
+# add` and `prune` keep them in step (docs/ci.md, "Supply chain").
 minimumReleaseAge: 20160
