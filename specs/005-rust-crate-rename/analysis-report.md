@@ -1,51 +1,54 @@
 ---
-analyzed_at: 2026-12-21T21:31:50Z
-input_digest: sha256:97c40dcd35c7b910888132887512df1a1adfda986d8c7ef19e23e8bb83c838c5
+analyzed_at: 2026-12-21T21:47:55Z
+input_digest: sha256:706f17c058368db66e2460b6e795b04b4d5a623a6716dfc018025fc709c5bdc9
 critical: 0
 high: 0
 medium: 1
-low: 1
+low: 0
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature `specs/005-rust-crate-rename` at `d25f4bf` (branch `claude/w1-design-rust-005-rename`). This is a re-run after
-the previous report (at `8b206fe`, findings I1, X5 and U1). Two commits have landed since then. 996cec7 is the squad's
-verify-2, and `status.sh --final` now exits 0 (`verify: 2`, `fresh: true`, `unresolved: 0`). d25f4bf adds the
-operator's answers to tasks.md. Q4 (a) is mission 014 amendment 4: the uncoded rustc error from
-`env!("CARGO_BIN_EXE_<bin>")` counts as compile-red when the phase adds that binary (T002 (iii)). Q5 (a) has the
-operator accept phase 1's and phase 4's check 2 with `accept.sh N` at gate "phase N", offered after the first review
-round, and the landing pass folds those phases citing the acceptance. Check failures the operator has accepted (phase 1
-and phase 4 check 2) are not findings.
+Feature `specs/005-rust-crate-rename` at `ab88b48` (branch `claude/w1-design-rust-005-rename`). This is a re-run after
+the previous report (3133935, at d25f4bf: I2 medium, U2 low, X5 pending re-approval). Since then:
+
+- 436145d carried the operator answers Q4 (a) and Q5 (a) into plan.md, research.md R8 and quickstart.md §1. It also
+  added the landing-fold note to tasks.md (U2) and changed the tasks.md Input line to Q1–Q5.
+- c961f5d is the squad's verify-3. `status.sh --final` exits 0 (`verify: 3`, `fresh: true`, `unresolved: 0`).
+- 60ca6c8 records the plan gate re-approval (`human:MOES-Media`, HEAD c961f5d, note "re-approval after post-gate
+  operator decisions Q1-Q5 and analysis fixes").
+- ab88b48 makes tasks.md:12 cite that re-approval.
+
+Check failures the operator has accepted (phase 1 and phase 4 check 2; Q2, Q3, Q5) are not findings.
 
 Inputs: spec.md, plan.md, research.md R1–R8, data-model.md, contracts/names.md, quickstart.md, tasks.md and the
-constitution. Since 8b206fe only tasks.md changed among the analysed files. spec.md, plan.md and the other design
-artifacts are byte-identical to the previous run. The new tasks text was checked against the story tooling on this
-branch: `.specify/extensions/story/scripts/{accept.sh,units.sh,verdict.sh}`, `tooling/speckit/bin/fold-history.sh`,
-the flow skills `.claude/skills/ocelle-run/SKILL.md` (§4) and `.claude/skills/ocelle-land/SKILL.md` (steps 1 and 7),
-`tooling/speckit/governance/bounds.json` and the squad `status.sh --final`.
+constitution. spec.md, data-model.md and contracts/names.md are byte-identical to the previous run. I checked the tasks
+text against this story tooling:
+
+- `.specify/extensions/story/scripts/{base.sh,accept.sh,tdd-check.sh,verdict.sh}`
+- `tooling/speckit/bin/fold-history.sh` and `tooling/speckit/bin/record-gate.sh`
+- `.claude/skills/ocelle-run/SKILL.md` §4 and `.claude/skills/ocelle-land/SKILL.md` §2 steps 2 and 7
+- the squad `status.sh --final`
 
 `.specify/extensions.yml` has no `hooks.before_analyze` or `hooks.after_analyze` entries.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I2 | Inconsistency | MEDIUM | plan.md:60-66 (precondition 4), plan.md:77 (VIII row), plan.md:80-83 (re-check note), plan.md:166-169 (phase 1), plan.md:170-173 (phase 2), plan.md:224-225 (phase 4), plan.md:240-242 (Risks); quickstart.md:12-14; research.md R8 (:218); tasks.md:8-10 (Input "Q1–Q3"); against tasks.md:66-70, :76, :91 (T002 iii), :95 (T006), :195 (T032), :501-509 (Notes Q4, Q5) | d25f4bf applied Q4 and Q5 only to tasks.md. plan.md still gives precondition 4 as Q1's two parts and stops "if 014 lands without either part". T002 now requires a third part (amendment 4) and stops without it. Plan phase 2 and the VIII row cite "mission 014's compile-red rule (precondition 4)" with no mention of the uncoded `env!` case. Plan phases 1 and 4, the VIII row and the re-check note still say the operator accepts check 2 "at the phase review", the path U1 showed the flow cannot record. The tasks now say gate "phase N" via `accept.sh N`. The Risks entry does not list amendment 4. quickstart.md:12-14 and research R8 repeat the Q1-only scope. tasks.md's Input line still names "Q1–Q3". Execution is protected because T002 is stricter than the plan and stops. The gap is that the plan the operator is about to re-approve (X5) would not record Q4 and Q5. | Before the plan gate is re-recorded, add amendment 4 to plan precondition 4 as part (iii) and to its stop sentence ("any of the three parts"). Change the phase 1, phase 4, VIII row and re-check wording to gate "phase N" via `accept.sh N` (Q5 (a)). Add amendment 4 to the Risks entry. Align quickstart §1 and research R8. Change tasks.md:10 to "Q1–Q5". Then re-record the plan gate on the resulting head. |
-| U2 | Underspecification | LOW | tasks.md:78 (row 4), :82, :95 (T006), :372 (T061), :505-509 (Notes Q5); `.claude/skills/ocelle-run/SKILL.md` §4 steps 2 and 4; `.claude/skills/ocelle-land/SKILL.md` step 7; `tooling/speckit/bin/fold-history.sh:47-53` | "The landing pass folds phases 1 and 4" does not match the fold tooling for phase 1. ocelle-land step 7 folds from "the latest remap commit or PR base". If the optional per-phase fold (ocelle-run §4 step 4) runs for phase 2 or phase 3, the latest remap commit comes after phase 1's commits, so the landing fold cannot reach phase 1. Phase 1 then stays unfolded (harmless: folding is optional). The landing step's proof, `tdd-check.sh N` for every phase, will report phases 1 and 4 as failed. That result is the accepted one and is not a finding, but neither skill says what to do with it. Q5's early gate (after round 1, not after a batch as in ocelle-run §4 step 2) is also recorded only in tasks.md, so the orchestrator has to read the Notes to apply it. | Either say in tasks.md "Notes" (Q5) that phases 2 and 3 are not folded per phase when phase 1 is to be folded at landing, or that the landing fold for this mission starts from phase 1's `base.sha` (BASE, the T003 merge commit, which `fold-history.sh` accepts as the range base because the merge itself is outside the range). Otherwise drop the claim for phase 1. Say that the landing proof's failed check 2 for phases 1 and 4 is reported verbatim with a citation of `reviews/phase-N/operator-accepted.md`. No change to the flow skills is needed for this mission. |
+| I3 | Inconsistency | MEDIUM | tasks.md:381 (T062), :382 (T063), :384-391 (History fold note), :519-523 (Notes, U2); tasks.md:469 (T062 row); plan.md:175, :234; research.md:225; against `tooling/speckit/bin/fold-history.sh:48`, `:54` and `.claude/skills/ocelle-land/SKILL.md:72-73`, `:90-95` | The new U2 note promises a landing fold that reaches phase 1, with its range base at phase 1's `base.sha`. The tasks do not place that fold before T062's merge of `origin/main`. T062 is listed first in the landing gate ("Before landing … Merge `origin/main` into the branch"), and T063 then commits evidence on the merged head. If the fold runs after that merge, `fold-history.sh` refuses the range: line 48 rejects merge commits ("history has merge commits; fold before merging main"), and line 54 rejects commits that are already on main. ocelle-land orders this the other way: it checks the merge only with `git merge-tree` at step 2 and merges for real after the fold, at step 7. Nothing breaks if the order is wrong, because folding is optional and phases 1 and 4 would simply stay unfolded. But the plan and research statement "the landing pass folds phases 1 and 4" would not hold. The range itself is valid: phase 1's `base.sha` is BASE or a later commit (T007 runs after T003's merge), so the T003 merge commit falls outside the range. | In the tasks.md "History fold" note (and in Notes, U2), say that the landing fold runs before T062's merge, in ocelle-land step 7 order (fold, then `git merge --signoff origin/main`). T062's merge is that step-7 merge, and T063 runs on the merged head after the fold. Also say that no `main` merge happens between phases, so the range from phase 1's `base.sha` holds no merge commit. Add the fold as T062's prerequisite in the "Task prerequisites and paths" table, or in the T062 text. |
 
 ### Previous findings
 
-| Previous | Was | Status at d25f4bf | Where |
+| Previous | Was | Status at ab88b48 | Where |
 |----------|-----|-------------------|-------|
-| I1 | high | Resolved in tasks by Q4 (a). Mission 014 amendment 4 counts the uncoded `env!("CARGO_BIN_EXE_<bin>")` error as compile-red when the phase adds that binary, under the scaffold condition. T002 (iii) confirms it by code and by a test case and stops without it. TDD layout row 2 cites it. T032 expects `pass` only with it in place, and otherwise reports verbatim and stops. Notes record Q4. T002 still names `tooling/speckit/test/tdd-check.test.mjs` and asks for "a test case", so a case kept in another 014 test file still satisfies it in substance. The plan text was not updated (see I2). | tasks.md:66-70, :76, :91, :195, :501-504 |
-| X5 | high | Resolved once the operator re-records the plan gate at or after this head (d25f4bf) or at a later head that carries the I2 plan edits. Done in that order, the I2 edits are inside the approved plan. Verify-2 (996cec7) makes the squad evidence fresh: `status.sh --final` exits 0 with `fresh: true` and `unresolved: 0`. approvals.md still holds only the plan approval at 001265b, and tasks.md:12 still cites "plan gate approved at 47aead3". After the re-record, tasks.md:12 must cite the new record, which changes the tasks digest and needs a new analysis run. | approvals.md:8; tasks.md:12; reviews/plan/round-1/verify-2.md |
-| U1 | medium | Resolved in tasks by Q5 (a). Acceptance happens at gate "phase N" through `accept.sh N`, run by the operator (it needs the operator id, and the implementer never runs it). The gate is offered after the first review round when the accepted check 2 is the only blocking item. This matches the tooling: `accept.sh` needs at least one review round, records `operator-accepted.md` for the latest round with `accepted_by: human:<id>`, and `units.sh` then needs only `tdd-check.json` and an intact review history. The per-phase fold, which needs `pass`, is replaced by the landing fold (see U2 for phase 1). Plan wording left over: I2. | tasks.md:75, :78, :95, :134, :372, :505-509 |
+| I2 | medium | **Resolved.** Plan precondition 4 now has part (iii), amendment 4: the uncoded `env!("CARGO_BIN_EXE_<bin>")` error counts as compile-red when the phase adds that binary, under the scaffold condition. Its stop sentence reads "any of the three parts". The VIII row, phase 2 and the post-analysis re-check cite amendment 4 (precondition 4 (ii) and (iii)). Phases 1 and 4, the VIII row and the re-check say acceptance happens at gate "phase N" via `accept.sh N`, offered after the first review round, and that the implementer never runs it. The Risks entry lists amendment 4 and phase 2's check 2. quickstart §1 lists all three parts and the stop. Research R8 states Q4 (a) and Q5 (a). The tasks.md Input line reads Q1–Q5. "phase review", "Q1–Q3" and "either part" no longer appear in any analysed file. | plan.md:60-69, :80, :84-87, :169-180, :232-234, :249-252; quickstart.md:13-18; research.md:218-225; tasks.md:10 |
+| U2 | low | **Resolved as worded.** The tasks name the two ways the landing fold can reach phase 1: no per-phase fold for phases 2 and 3, or a landing range base at phase 1's `base.sha` instead of the latest remap commit. This matches ocelle-run §4 step 2 and `fold-history.sh`, which accepts any ancestor commit as the base. The tasks also say that phases 1 and 4 are not folded per phase, that the landing proof reports their check 2 verbatim and cites `reviews/phase-N/operator-accepted.md`, and that phases 2 and 3 must report `pass`. The note is silent on when the fold runs relative to T062's merge: see I3 (new). | tasks.md:384-391, :519-523 |
+| X5 | high (pending) | **Resolved.** approvals.md:9 records the plan approval by `human:MOES-Media` at HEAD c961f5d (commit 60ca6c8). The note names Q1–Q5 and the analysis fixes. c961f5d carries 436145d's I2 edits and the fresh verify-3. plan.md, research.md, quickstart.md, data-model.md, contracts/names.md and spec.md are unchanged from c961f5d to ab88b48. Only approvals.md and tasks.md changed, so the approval covers the current plan. tasks.md:12 cites "re-approved at 60ca6c8", the recording commit, which follows the same convention as the earlier "47aead3". | approvals.md:9; tasks.md:12; reviews/plan/round-1/verify-3.md |
 
-Nothing else new was found in d25f4bf. Q5's early offer of gate "phase N" is an operator decision under IX ("a phase
-accepted without approval" is the operator's). It does not conflict with the constitution, and the acceptance is
-recorded with the operator's id (VIII). The acceptance covers only the latest round (`units.sh`), so a fix round
-after it would need a fresh review or acceptance. The tasks already say a phase is accepted only when check 2 is the
-only blocking item.
+Nothing else new was found. The Q4/Q5 text in plan, research and quickstart matches tasks.md T002 (iii), T006, T032,
+T061 and Notes Q4/Q5 word for word on every point that matters: the three parts, the stop, `accept.sh N` at gate
+"phase N" after the first round, the operator id, and the verbatim reporting. No principle is relaxed beyond what the
+operator accepted.
 
 **Coverage Summary Table:**
 
@@ -57,13 +60,13 @@ only blocking item.
 | FR-004 | Yes | T021, T025, T029 | |
 | FR-005 | Yes | T022, T023, T027 | |
 | FR-006 | Yes | T022, T024, T027 | |
-| FR-006a | Yes | T021, T022, T030 | thread name guarded from phase 3 by the tree test (T032 note) |
+| FR-006a | Yes | T021, T022, T030 | thread name guarded from phase 3 on by the tree test (T032 note) |
 | FR-007 | Yes | Rules; T026, T032, T057 | |
 | FR-008 | Yes | T014, T015, T056 | |
 | FR-009 | Yes | T045, T046, T047, T048 | |
 | FR-010 | Yes | T038, T043, T050 | |
 | FR-011 | Yes | T037, T045 | |
-| FR-012 | Yes | T035–T044, T049, T055, T056 | wiring red-first through T040's default-mode case |
+| FR-012 | Yes | T035–T044, T049, T055, T056 | wired in red-first through T040's default-mode case |
 | FR-013 | Yes | T037, T043, T045, T046 | |
 | SC-001 | Yes | T041, T050, T060 | |
 | SC-002 | Yes | T032, T057 | Rust and Node counts |
@@ -91,10 +94,10 @@ only blocking item.
 | Gate plant leg.target | data-model.md Gate plant leg | T054, T055 | consistent (index 18) |
 | Gate plant leg.expectFailPattern | data-model.md Gate plant leg | T054, T055 | consistent |
 
-**Constitution Alignment Issues:** none at this commit. The plan step's squad evidence is fresh again. The only
-open IX item is the plan gate re-record, which the operator handles after this analysis (X5). Implementation must not
-start before that re-record. The operator-accepted check-2 results (Q2, Q3, Q5) are not findings, and Q5 records
-them with the operator's id through `accept.sh` (VIII).
+**Constitution Alignment Issues:** none. The spec gate and the plan gate (re-approved at HEAD c961f5d) are recorded
+with the operator's id, and the squad's plan evidence is fresh (verify-3). The operator-accepted check-2 results (Q2,
+Q3, Q5) are recorded through `accept.sh` with the operator's id (VIII, IX) and are not findings. I3 does not touch the
+constitution: folding is optional, and the evidence and acceptances stay intact whether or not the fold runs.
 
 **Unmapped Tasks:** none. T001–T006 and T062–T063 are preconditions and landing tasks with no story, by design.
 
@@ -109,11 +112,11 @@ them with the operator's id through `accept.sh` (VIII).
 
 ### Next Actions
 
-- No CRITICAL or HIGH finding. I1 and U1 are resolved. X5 is resolved once the plan gate is re-recorded at or after
-  this head.
-- Recommended order: (1) the plan author makes the I2 edits to plan.md, quickstart.md and research.md R8, plus the
-  tasks.md Input line, and optionally the U2 note in tasks.md "Notes". (2) The operator re-records the plan gate
-  (`tooling/speckit/bin/record-gate.sh plan approve`, its note naming Q1–Q5) on that head. (3) tasks.md:12 cites the
-  new gate record. (4) The analysis runs again, because every edit changes the tasks digest. (5) The tasks gate.
-- If the operator re-records the plan gate on d25f4bf without the I2 edits, the approved plan omits Q4 and Q5, and a
-  later plan edit would make the gate stale again.
+- No CRITICAL or HIGH finding. I2, U2 and X5 are resolved. You may go to the tasks gate.
+- I3 (medium) can be fixed now or at landing. Fixing it now means one tasks.md edit to the "History fold" note, the
+  Notes U2 entry and T062's prerequisites, saying that the fold runs before T062's merge. That edit changes the tasks
+  digest and needs another analysis run before the tasks gate. If it is left open, the landing pass must still run the
+  fold before merging `main` (ocelle-land step 7). Otherwise `fold-history.sh` refuses the fold and phases 1 and 4
+  stay unfolded, which does no harm.
+- No plan change is needed. I3 is a task-ordering detail inside the approved plan's "the landing pass folds phases 1
+  and 4", so fixing it does not make the plan gate stale.
