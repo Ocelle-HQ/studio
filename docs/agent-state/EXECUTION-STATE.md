@@ -282,3 +282,5 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - NPM_TOKEN is an org secret due for rotation by the operator; it is not needed by studio.
 - 2026-12-21: the independent review of PR #47 came back CHANGES-REQUESTED (B1: rule over-narrowed; B2: exclusion skips direct gate calls; B3: constitution requires dormant gates; plus N2–N4). It is posted on the PR, and M3 is fixing it test-first. Merging #47 needs operator confirmation.
 - 2026-12-21: PR #49 was reviewed (APPROVE-RECOMMENDED, posted) and squash-merged as 6e093cd under "Merge 48 and re-pin". Non-blocking follow-ups are in #51. M7 is done.
+- 2026-12-21 (operator): Sonar stays on SonarCloud automatic analysis (GitHub App: no workflow step, project key still Ocelle-HQ_mission-control, no coverage, not part of `all`). Move it to CI-based analysis with real coverage (Rust + TS, needs a SONAR_TOKEN) once the unit-test gates return after the vendoring (#8). The operator renames the project key in SonarCloud.
+- 2026-12-21: the kitty-core flake `a_child_that_has_exited_beats_a_ready_future` failed main a second time (run 50805008429, after #49); rerun requested.
