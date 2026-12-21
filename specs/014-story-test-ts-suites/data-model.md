@@ -16,7 +16,8 @@
   runner per test file: `NODE_OPTIONS=--import=<hook>`, `STORY_MISSING_LOG=<one log per file>`, `STORY_MODULE_LOG=<one
   log per file>`, `STORY_TEST_FILE=<the file>`.
 - **Run result file** (`STORY_TEST_RESULT`) — `{"suites":{"<id>":{"exit":N}}}`; the cargo entry adds
-  `build_errors[]` (`code`, `files[]`) and `unattributed` on a build failure (D12); the `node`, `contract` and
+  `build_errors[]` (`code`, `files[]`; a codeless `CARGO_BIN_EXE_<name>` error has `code` null, `bin_exe` and
+  `package`) and `unattributed` on a build failure (D12); the `node`, `contract` and
   mission-shell `logic` entries add `files{<rel file>: {exit, signals[], module_errors[]}}`, each module error with
   `specifier`, `importer`, `resolved` (worktree-relative or null) and, for Node, `own_process` (D14).
 - **Run evidence** — exit code and redacted log per worktree. `tdd-check.json` adds `tooling_tree`,
@@ -26,4 +27,5 @@
 - **States of one suite run** — `pass` (0), `assertion` (1), `unusable` (2: not run, absent root, tool error,
   unresolved module, missing package, zero tests, uncovered file). Combination: worst wins (2 > 1 > 0). The one
   counted exceptions are FR-016's Rust compile-red and FR-018's missing relative module on base, judged by
-  `tdd-check`, never by the runner.
+  `tdd-check`, never by the runner; each unusable suite may be accepted by its own rule, and the base run records
+  every reason (O5 a).

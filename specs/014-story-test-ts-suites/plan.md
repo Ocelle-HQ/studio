@@ -4,9 +4,10 @@
 
 **Input**: Feature specification from `specs/014-story-test-ts-suites/spec.md` (approved, `approvals.md`), amended
 by the operator's fork decisions of squad round 1 (2026-12-21), the operator scope amendment of 2026-12-21 relayed
-by the orchestrator (FR-016, D12), operator scope amendment 2 of 2026-12-21 relayed by the orchestrator from mission
+by the orchestrator (FR-016, D12), operator scope amendment 4 of 2026-12-21 (FR-016's `CARGO_BIN_EXE_<name>` case,
+D12), operator scope amendment 2 of 2026-12-21 relayed by the orchestrator from mission
 005 (`gates/plants/**` owned by the Node suite, D4; FR-018, D14), operator scope amendment 3 of 2026-12-21 (FR-018
-for vitest `logic`, D14) and the operator's answers to O1 and O2 (2026-12-21).
+for vitest `logic`, D14) and the operator's answers to O1 to O5 (2026-12-21).
 
 ## Summary
 
@@ -223,7 +224,8 @@ New `tooling/speckit/bin/story-suites.mjs`, a pure function plus a CLI:
   2 (i), 2026-12-21, relayed by the orchestrator, from mission 005*): `scripts/gate-proof/gate-proof.test.mjs` and
   `scripts/hygiene/hygiene.test.mjs` read it, and mission 005 phases 1 and 4 change `plant.json` files. Only that
   tree moves; `gates/**/*.selftest.ts` stays uncovered. `scripts/contract/drift.test.mjs` also reads
-  `gates/plants/contract/plant.json`; whether that subtree selects `contract` too is open question O4;
+  `gates/plants/contract/plant.json`; it still selects only `node`, and the PR's CI catches contract drift
+  (*operator answer 2026-12-21, relayed by the orchestrator, O4 option a*);
 - `cargo`: `crates/**`, `apps/*/src-tauri/**`, `apps/dashboard/server/**`;
 - `mission-shell`: `packages/mission-shell/**` and the directories of its workspace dependencies (today
   `packages/mission-ui/**` and `vendor/ocelle/**`). A drift test computes the transitive closure of `workspace:`
@@ -402,21 +404,34 @@ compile-red as red.
   matching of the human output is not used for this rule.
 - **Result file.** `story_run_tests_at` passes `STORY_TEST_RESULT=<tmp file outside the worktree>` and
   `STORY_TEST_OVERLAY` (the overlaid paths, newline-separated). The runner writes one JSON object per run:
-  `{"suites":{"<id>":{"exit":N},
-  "cargo":{"exit":2,"build_errors":[{"code":"E0425","files":["crates/x/tests/a.rs"]}],"unattributed":0}}}`. An
-  `error`-level message counts as one error, with its primary spans' files; the rustc summary message ("aborting due to
-  ...", no code and no span) is not an error of its own; any other error without a code, or without a primary span,
-  counts in `unattributed`.
+  `{"suites":{"<id>":{"exit":N}, "cargo":{"exit":2,"build_errors":[{"code":"E0425","files":["crates/x/tests/a.rs"]}],"unattributed":0}}}`.
+  An `error`-level message counts as one error, with its primary spans' files; the rustc summary message ("aborting
+  due to ...", no code and no span) is not an error of its own. An error without a code whose message is exactly
+  rustc's "environment variable `CARGO_BIN_EXE_<name>` not defined" (from `env!()`, with or without rustc's " at
+  compile time" suffix) is recorded as `{"code":null,"bin_exe":"<name>","package":"<package of the
+  file>","files":[...]}` (*operator scope amendment 4, 2026-12-21, relayed by the orchestrator; source: mission 005
+  phase 2*); any other error without a code, or without a primary span, counts in `unattributed`.
 - **Rule**, applied by `tdd-check.sh` to the final-tests-on-base run only, through a pure function in
-  `story-suites.mjs` (`compileRed(result, overlaid)`, where the cargo test paths of `test_pathspec` are defined).
-  The base run counts as red (1) when all hold, and stays 2 otherwise:
+  `story-suites.mjs` (`compileRed(result, overlaid, binsAdded)`, where the cargo test paths of `test_pathspec` are
+  defined). The base run counts as red (1) when all hold, and stays 2 otherwise:
   1. every error's files are overlaid files that match `crates/*/tests/**`, `apps/*/src-tauri/tests/**` or
      `apps/dashboard/server/tests/**`, and `unattributed` is 0;
   2. every error code is one of E0425, E0412, E0433, E0599, E0432 (syntax errors have no code, a type mismatch is
-     E0308, both refused);
+     E0308, both refused), or the error is a `bin_exe` error whose binary the phase adds: a bin target `<name>`
+     (a `[[bin]]` entry or a `src/bin/` target) of the same package exists at HEAD and not at base. `tdd-check.sh`
+     reads the bin targets with `cargo metadata --no-deps --offline --format-version 1` in the base and HEAD
+     worktrees and passes them in (`compileRed(result, overlaid, binsAdded)`). A `bin_exe` error for a binary that
+     already exists on base, or for one HEAD does not have, is refused, and so is every other error without a code
+     (*operator scope amendment 4, 2026-12-21, relayed by the orchestrator; source: mission 005 phase 2*);
   3. `reviews/phase-N/scaffold.sha` exists and the final-tests-on-scaffold run gave exit 1;
-  4. every other suite in the run gave 0 or 1 (a second unusable suite keeps the run at 2).
+  4. every other suite in the run gave 0 or 1, or is accepted by its own rule (D14); a suite that is unusable and
+     not accepted keeps the run at 2. *Operator answer 2026-12-21, relayed by the orchestrator (O5, option a).*
   `tdd-check.sh` therefore runs the scaffold overlay before judging the base run.
+- **Combining the rules** (O5 a). `compileRed` and `moduleRed` each judge one suite and return
+  `{accepted, reason}`. A pure `countBase(base, scaffold, verdicts)` in `story-suites.mjs` gives the counted exit:
+  1 when every suite that gave 2 is accepted by its own rule and every other suite gave 0 or 1, else 2;
+  `final_tests_on_base_reason` lists every accepted suite's reason. Pure tests: cargo and Node both accepted (1, two
+  reasons); one accepted next to an unaccepted unusable suite (2).
 - **Evidence.** `tdd-check.json` keeps `final_tests_on_base_exit` as the runner's raw exit and adds
   `final_tests_on_base_counted` (the exit the check judged) and `final_tests_on_base_reason` (for a counted 1:
   "rust compile-red: unresolved items in overlaid tests", with codes and files). Red commits, the scaffold run and
@@ -425,13 +440,23 @@ compile-red as red.
   when the scaffold run gives an assertion red (exit 1), since the scaffold run has that crate. *Confirmed by the
   operator 2026-12-21, relayed by the orchestrator (O2).* A `tdd-check` fixture covers it (a fixture crate whose
   final tests `use` a second, path-only fixture crate added to its `Cargo.toml` in the scaffold commit).
+- **New binary** (*operator scope amendment 4, 2026-12-21, relayed by the orchestrator; source: mission 005 phase 2*). A
+  test in `tests/` that runs a binary the phase adds uses `env!("CARGO_BIN_EXE_<name>")`, which fails on base with a
+  codeless rustc error. Condition 2 accepts exactly that error for a binary added between base and HEAD; the scaffold
+  run, which must give exit 1, has the binary.
 - **Tests.** Pure, in `test:scripts`: `compileRed` fed recorded cargo JSON for the accepted case, a syntax error,
   E0308 alone and next to E0425, an error in `src/`, an error in a test file that was not overlaid, an error without
-  a primary span, and the scaffold conditions (absent, exit 0, exit 2). Real fixture crates (no registry
-  dependencies, so they build offline), in `test:story-flow`: a `tdd-check` run on a fixture repository for the
-  accepted case (counted 1, status `pass` at a green HEAD), for the crate added in the scaffold (O2, counted 1), and
-  for each refused case: a syntax error, a type mismatch, an error in `src/`, and no scaffold (each
-  `final_tests_on_base_counted` 2, status `fail`).
+  a primary span, a `bin_exe` error for an added binary (accepted), for a binary already on base and for a binary
+  absent at HEAD (refused), another codeless error, and the scaffold conditions (absent, exit 0, exit 2). Real fixture
+  crates (no registry dependencies, so they build offline), in `test:story-flow`: a `tdd-check` run on a fixture
+  repository for the accepted case (counted 1, status `pass` at a green HEAD), for the crate added in the scaffold (O2,
+  counted 1), for a binary the scaffold adds (a `src/bin/<name>.rs` target that a final test runs through
+  `env!("CARGO_BIN_EXE_<name>")`, counted 1), and for each refused case: a syntax error, a type mismatch, an error in
+  `src/`, no scaffold, and a binary that already exists on base (each `final_tests_on_base_counted` 2, status
+  `fail`). A same-package binary that exists defines `CARGO_BIN_EXE_<name>`, so the refused fixture makes the error
+  happen anyway: the binary exists on base and at HEAD with `required-features` the test build does not enable, so
+  Cargo does not set the variable. Phase 4 verifies that Cargo behaves so and records it in R-09; if it does not,
+  the refused case is proved by the pure `compileRed` test alone and R-09 says so.
 
 ### D13. Where the tooling tests run (constitution quality gates, PLAN-CI-PERF-1-001)
 
@@ -454,7 +479,8 @@ and `ajv` and has no store or cargo. So:
 
 *Operator scope amendment 2 (ii), 2026-12-21, relayed by the orchestrator, from mission 005 (mission 005 phase 3 and
 op 003 phase 1 hit this case); the vitest `logic` part is operator scope amendment 3, 2026-12-21, relayed by the
-orchestrator. As narrow as D12; the security lens reviews it at phase review and at landing.*
+orchestrator; svelte-check's TS2307: operator answer to O3 (option a), 2026-12-21, relayed by the orchestrator. As
+narrow as D12; the security lens reviews it at phase review and at landing.*
 
 Problem: final `*.test.mjs` (or `test/logic/**/*.test.ts`) tests import a relative module the phase adds. Overlaid on
 base, the import fails, the file is 2, and `tdd-check` fails the phase.
@@ -477,20 +503,29 @@ base, the import fails, the file is 2, and `tdd-check` fails the phase.
   assertion results, whose message names the specifier and the importer (vitest 4's "Cannot find module '<spec>'
   imported from '<importer>'" or vite's "Failed to resolve import "<spec>" from "<importer>""; phase 5 records the
   forms it verified in R-12). A message it cannot parse gets `other`. `own_process` does not apply.
+- **svelte-check source of the records** (O3 a). From the `machine-verbose` lines: a TS2307 diagnostic whose
+  `filename` is an overlaid file under mission-shell `test/**` gives a `module_errors` entry with the specifier
+  parsed from its message ("Cannot find module '<spec>' or its corresponding type declarations."), the importer
+  (the diagnostic's file) and the candidate resolved paths: the specifier as written, and with TypeScript's
+  substitutions (`.js` to `.ts` or `.tsx`, `.mjs` to `.mts`, `.cjs` to `.cts`; extensionless to `.ts`, `.tsx` and
+  `/index.ts`). Any other unresolved-set code, any diagnostic outside mission-shell `test/**`, or a message it cannot
+  parse gets `other`. Other test-located diagnostics are assertion signals (1), as in D5.
 - **Rule**, a pure function `moduleRed(base, scaffold, overlaid, existsAt)` in `story-suites.mjs`, applied by
   `tdd-check.sh` to the final-tests-on-base run only. The run counts as red (1) when all hold, and stays 2 otherwise:
   1. every file that gave 2 has exactly the signal `module-not-found`, and each of its `module_errors` has an
-     importer that is an overlaid path (`STORY_TEST_OVERLAY`) equal to that test file (vitest) or an overlaid test
-     file (Node), and, for Node, `own_process` true;
-  2. each specifier is relative (`./`, `../`) or a path (`/`, `file:`), not bare; its resolved path is inside the
-     worktree, absent from the base commit's tree and present in HEAD's (`git cat-file -e <sha>:<path>`, run by
-     `tdd-check.sh` and passed in as `existsAt`);
+     importer that is an overlaid path (`STORY_TEST_OVERLAY`) equal to that test file (vitest, svelte-check) or an
+     overlaid test file (Node), and, for Node, `own_process` true;
+  2. each specifier is relative (`./`, `../`) or a path (`/`, `file:`), not bare; its resolved path (for
+     svelte-check: at least one candidate) is inside the worktree, absent from the base commit's tree and present in
+     HEAD's (`git cat-file -e <sha>:<path>`, run by `tdd-check.sh` and passed in as `existsAt`); for svelte-check, no
+     candidate exists at base;
   3. `reviews/phase-N/scaffold.sha` exists and, in the final-tests-on-scaffold run, each such file gives exit 1
-     (Node: the file's entry; vitest: the file has a failed assertion and no file-level error);
-  4. every other file and suite in the run gives 0 or 1. svelte-check is part of the mission-shell suite: its TS2307
-     for the same import gives 2 and keeps the suite at 2 until open question O3 is decided. A cargo build failure
-     that D12 would accept still keeps the run at 2 until open question O5 is decided.
-  The vitest part follows FR-018 exactly as the Node part, except condition 1's process check.
+     (Node: the file's entry; vitest: the file has a failed assertion and no file-level error; svelte-check: the
+     mission-shell suite gives 1 and the file is red in it);
+  4. every other file and suite in the run gives 0 or 1, or is accepted by its own rule (D12, or this rule), through
+     `countBase` (D12, O5 a). For the mission-shell suite, both svelte-check and vitest `logic` must give 0 or 1 or be
+     accepted.
+  The vitest and svelte-check parts follow FR-018 exactly as the Node part, except condition 1's process check.
 - **Evidence.** As D12: `final_tests_on_base_exit` stays raw, `final_tests_on_base_counted` is 1 and
   `final_tests_on_base_reason` is "missing relative module in overlaid tests" with the files and specifiers
   (worktree-relative). Red commits, the scaffold run and HEAD are judged by their raw exit.
@@ -501,14 +536,19 @@ base, the import fails, the file is 2, and `tdd-check` fails the phase.
   - Node refused, each `final_tests_on_base_counted` 2 and status `fail`: a bare package specifier; the error raised
     for an import in a source file the test imports (not an overlaid test file); a module that also does not exist
     at HEAD; no scaffold; the error raised in a child process the test starts;
-  - vitest `logic` accepted: an overlaid `test/logic/**/*.test.ts` imports a relative module the scaffold adds,
-    `moduleRed`
-    accepts the `logic` result; the run's counted exit follows O3 (2 until it is decided, from svelte-check's TS2307);
-  - vitest `logic` refused: a bare package; an error from a source file; a module also missing at HEAD; no scaffold.
+  - mission-shell accepted: an overlaid `test/logic/**/*.test.ts` imports `./new.js`, a relative module the
+    scaffold adds as `new.ts`; vitest `logic` and svelte-check's TS2307 are both accepted (the `.js` to `.ts`
+    substitution), counted 1, status `pass` at a green HEAD; and a type test outside `test/logic/` with the same
+    import, accepted through svelte-check alone;
+  - vitest `logic` refused: a bare package; an error from a source file; a module also missing at HEAD; no scaffold;
+  - svelte-check TS2307 refused: a bare package; the diagnostic located in a source file; a module also missing at
+    HEAD (no candidate exists); no scaffold;
+  - combined (O5 a): a phase whose base run has an accepted cargo compile-red and an accepted Node import error
+    counts 1 with both reasons.
 
 ## Operator questions
 
-Decided:
+All decided.
 
 - **O1** (from the fork decision PLAN-CI-PERF-1-002 b), **decided 2026-12-21, relayed by the orchestrator: as
   planned.** The worktree is made with `mktemp -d` when that is on the main checkout's filesystem, otherwise in a
@@ -516,23 +556,13 @@ Decided:
 - **O2** (from D12's note), **decided 2026-12-21, relayed by the orchestrator: yes.** A crate the phase adds to a
   `Cargo.toml` counts under FR-016 (its E0432/E0433 on base) when the scaffold check gives an assertion red (D12).
 
-Open:
-
-- **O3** (from operator scope amendment 3): svelte-check is half of the mission-shell suite. The import FR-018 counts
-  for vitest `logic` also gives svelte-check's TS2307 in the same test file, which is in the unresolved set (FR-004),
-  so the suite stays 2 and the vitest part has no effect on the suite result. *Recommendation*: count a TS2307 under
-  the same conditions (the diagnostic is in an overlaid test file, its specifier is relative and resolves, with
-  TypeScript's `.js`→`.ts` substitution, to a file absent at base and present at HEAD, the same file is red on the
-  scaffold, and every other diagnostic is test-located and not in the unresolved set). Until decided, D14 counts the
-  vitest `logic` result only and the suite stays 2.
-- **O4** (from operator scope amendment 2 (i)): `scripts/contract/drift.test.mjs` reads
-  `gates/plants/contract/plant.json`, so a change to that subtree is also read by the `contract` suite, which D4
-  does not select for it (D4's scope rule: CI is the regression gate). *Recommendation*: keep the amendment's narrow
-  form (Node only); the alternative is that `gates/plants/contract/**` also selects `contract`.
-- **O5** (FR-016 and FR-018 together): each rule requires every other suite in the base run to give 0 or 1, so a
-  phase whose base run has both an accepted Rust compile-red and an accepted missing-relative-module error stays 2.
-  *Recommendation*: let each unusable suite be accepted by its own rule, with both reasons recorded; until decided,
-  the run stays 2.
+- **O3** (svelte-check's TS2307 next to FR-018's vitest rule), **decided 2026-12-21, relayed by the orchestrator:
+  (a).** TS2307 counts under the same three conditions as FR-018: an overlaid test file, a relative specifier
+  missing at base and present at HEAD (TypeScript's `.js` to `.ts` substitution allowed), and scaffold exit 1 (D14).
+- **O4** (`scripts/contract/drift.test.mjs` reads `gates/plants/contract/plant.json`), **decided 2026-12-21, relayed
+  by the orchestrator: (a).** Plants stay with the Node suite only; the PR's CI catches contract drift (D4).
+- **O5** (FR-016 and FR-018 in one base run), **decided 2026-12-21, relayed by the orchestrator: (a).** Each unusable
+  suite may be accepted by its own rule, and the base run records every reason (D12 `countBase`, D14).
 
 ## Project Structure
 
@@ -595,10 +625,10 @@ docs/development-workflow.md, docs/ci.md     # FR-010, FR-014, D13
    tdd-check tests.
 4. **Rust compile-red on base** (US5): D12, after phase 3, which provides the overlay list and the result file.
    Red: `compileRed` with recorded cargo JSON; the fixture-crate `tdd-check` runs, including the crate added in the
-   scaffold (O2).
+   scaffold (O2) and the binary the phase adds (amendment 4) with its refused case.
 5. **Missing relative module on base** (US6): D14 and the D6 `STORY_MODULE_LOG` records, after phase 4, which
    provides the counted-exit evidence fields. Red: `moduleRed` with recorded result files; the Node and vitest
-   `logic` fixture `tdd-check` runs for the accepted and refused cases. O3 and O5, if decided by then, land here.
+   `logic` and svelte-check fixture `tdd-check` runs for the accepted and refused cases, and `countBase` (O5).
 
 ## Complexity Tracking
 

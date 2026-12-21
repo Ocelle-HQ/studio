@@ -100,6 +100,12 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
   test file (would accept syntax errors and type mismatches).
 - **Crate added in the scaffold** (operator, 2026-12-21, O2): its E0432/E0433 on base count under the rule when the
   scaffold run is assertion red.
+- **Binary added by the phase** (operator scope amendment 4, 2026-12-21, relayed by the orchestrator; source: mission
+  005 phase 2): rustc's codeless "environment variable `CARGO_BIN_EXE_<name>` not defined" from `env!()` in an
+  overlaid test file counts when `<name>` is a bin target of the test's package at HEAD and not at base (`cargo
+  metadata --no-deps --offline`), and the scaffold run is assertion red. Every other codeless error stays 2. Phase 4
+  verifies that a bin with unmet `required-features` leaves the variable undefined (the refused-case fixture) and
+  records the result here.
 
 ## R-10 The judge is committed tooling (FR-017)
 - **Decision** (operator fork decision 2026-12-21, squad round 1, PLAN-SECURITY-1-004 b): `red.sh` and `tdd-check`
@@ -129,5 +135,9 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
 - **To verify in phase 5**: which process entry `node --test`'s per-file subprocess has on Node 22.23 (for
   `own_process`), and the exact vitest 4 import-error message forms; both recorded here.
 - **Alternatives**: accept exit 2 on base (every such phase fails); count any `ERR_MODULE_NOT_FOUND` in a test file
-  (would accept missing packages and typos); vitest without svelte-check (adopted for now; the suite then stays 2
-  until open question O3).
+  (would accept missing packages and typos); vitest without svelte-check (rejected by the operator, O3 a: the
+  mission-shell suite would stay 2).
+- **svelte-check TS2307** (operator answer 2026-12-21, O3 a): counted under the same conditions, with TypeScript's
+  extension substitution when resolving the specifier. **Combining** (O5 a): each unusable suite may be accepted by
+  its own rule (R-09 or this one); the base run records every reason. **Plants** (O4 a): `gates/plants/**` selects
+  `node` only; the PR's CI catches contract drift.

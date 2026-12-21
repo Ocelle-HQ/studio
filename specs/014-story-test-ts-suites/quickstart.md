@@ -13,8 +13,9 @@ checkout); no uncommitted changes under `tooling/speckit` or `.specify/extension
 5. Selection: `node tooling/speckit/bin/story-suites.mjs --from <base> --to HEAD` for a mission-shell-only range
    prints `"suites":["mission-shell"]`.
 6. Rust compile-red: the fixture-crate cases of `story-test-fixtures.test.mjs` — the accepted case is counted 1 with
-   the raw exit 2 recorded, and so is a crate added in the scaffold (O2); syntax error, type mismatch, error in
-   `src/` and no scaffold stay 2.
+   the raw exit 2 recorded, and so are a crate added in the scaffold (O2) and a `CARGO_BIN_EXE_<name>` error for a
+   binary the phase adds (amendment 4); syntax error, type mismatch, error in `src/`, no scaffold and a binary that
+   already exists on base stay 2.
 7. Missing relative module on base: the Node and vitest `logic` cases of `story-test-fixtures.test.mjs` — the Node
    accepted case is counted 1 with the raw exit 2 recorded; bare package, error from a source file, module missing at
    HEAD, no scaffold and (Node) an error in a child stay 2.

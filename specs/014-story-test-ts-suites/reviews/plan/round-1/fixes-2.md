@@ -26,10 +26,29 @@ Operator scope amendment 2 (2026-12-21, relayed by the orchestrator, from missio
 
 Operator scope amendment 3 (2026-12-21, relayed by the orchestrator): FR-018 applies to vitest `logic` import errors
 under the same conditions, with refused-case fixtures (bare package, error from source, module also missing at
-HEAD, no scaffold): spec.md FR-018, US6-7, SC-005; plan.md D14; contracts/exit-mapping.md; research.md R-12. Open
-question O3 asks whether svelte-check's TS2307 for the same import counts too; without it the mission-shell suite
-stays 2.
+HEAD, no scaffold): spec.md FR-018, US6-7, SC-005; plan.md D14; contracts/exit-mapping.md; research.md R-12.
 
 Verifier residual risk (verify 1): the phase-1 `packageManager` fixture also covers `devEngines.packageManager`:
 plan.md D2 (check and fixture), Phasing phase 1; spec.md FR-006, US2-8, SC-005; contracts/exit-mapping.md Setup;
 research.md R-02.
+
+Operator scope amendment 4 (2026-12-21, relayed by the orchestrator; source: mission 005 phase 2): FR-016 also
+counts rustc's codeless "environment variable `CARGO_BIN_EXE_<name>` not defined" from an overlaid test file when
+`<name>` is a `[[bin]]` or `src/bin/` target present at HEAD and absent at base and the scaffold run gives exit 1;
+every other codeless error stays 2. Fixture crates for the accepted case and the refused case (a binary that already
+exists on base): spec.md FR-016, US5-7, US5-8, SC-005; plan.md D12 (result file `bin_exe`, condition 2,
+`binsAdded` from `cargo metadata`, tests), Phasing phase 4; contracts/exit-mapping.md, story-suites.md;
+data-model.md; research.md R-09; quickstart.md step 6.
+
+Operator answers 2026-12-21 (relayed by the orchestrator) to the plan's open questions, all closed as decided in
+plan.md "Operator questions":
+
+- O3 (a): svelte-check's TS2307 counts under FR-018's conditions (overlaid test file, relative specifier missing at
+  base and present at HEAD with TypeScript's `.js` to `.ts` substitution, scaffold exit 1), with accepted and refused
+  fixtures: spec.md FR-018, US6-7, US6-9, SC-005; plan.md D14 (svelte-check records, rule, fixtures);
+  contracts/exit-mapping.md, story-suites.md; research.md R-12.
+- O4 (a): `gates/plants/**` stays with the Node suite only; the PR's CI catches contract drift: plan.md D4;
+  research.md R-12.
+- O5 (a): each unusable suite may be accepted by its own rule and the base run records every reason: spec.md
+  FR-016, FR-018, US5-6, US6-8, SC-005; plan.md D12 (`countBase`), D14; contracts/exit-mapping.md, story-suites.md;
+  data-model.md; research.md R-12.

@@ -26,11 +26,16 @@ decision 2026-12-21, squad round 1, PLAN-FRESH-1-004 b).
 Exports:
 
 - `select(paths, {testPathspec})`: the pure function the CLI wraps.
-- `compileRed(result, overlaid)`: FR-016's conditions 1 and 2 (and the other-suites condition) over a runner result
-  file and the overlaid paths; returns `{red: boolean, reason}`. The cargo test paths (`crates/*/tests/**`,
-  `apps/*/src-tauri/tests/**`, `apps/dashboard/server/tests/**`) are defined here. `tdd-check.sh` adds the scaffold
-  condition. Rows: [exit-mapping.md](exit-mapping.md#rust-compile-red-on-base-fr-016-operator-scope-amendment-2026-12-21).
+- `compileRed(result, overlaid, binsAdded)`: FR-016's conditions 1 and 2 for the cargo suite over a runner result
+  file, the overlaid paths and the bin targets added between base and HEAD (operator scope amendment 4); returns
+  `{accepted: boolean, reason}`; `countBase` applies the other-suites condition. The cargo test paths
+  (`crates/*/tests/**`, `apps/*/src-tauri/tests/**`, `apps/dashboard/server/tests/**`) are defined here. `tdd-check.sh`
+  adds the scaffold condition. Rows:
+  [exit-mapping.md](exit-mapping.md#rust-compile-red-on-base-fr-016-operator-scope-amendment-2026-12-21).
+- `countBase(base, scaffold, verdicts)`: the counted exit of the base run, 1 when every suite that gave 2 is accepted
+  by its own rule and every other gave 0 or 1, with every reason (O5 a).
 - `moduleRed(base, scaffold, overlaid, existsAt)`: FR-018 over the base and scaffold result files, the overlaid
   paths and an `existsAt(sha, path)` callback that `tdd-check.sh` backs with `git cat-file -e`; returns
-  `{red: boolean, reason}`. Rows:
+  `{accepted: boolean, reason}` per suite (Node, `contract`, and mission-shell's vitest `logic` and svelte-check
+  TS2307). Rows:
   [exit-mapping.md](exit-mapping.md#missing-relative-module-on-base-fr-018-operator-scope-amendments-2-and-3-2026-12-21).

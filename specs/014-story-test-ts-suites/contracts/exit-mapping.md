@@ -41,13 +41,15 @@ Applied by `tdd-check` to the final-tests-on-base run only, with the runner's ra
 | Case | Counted |
 |---|---|
 | every error code ∈ {E0425, E0412, E0433, E0599, E0432}, every error's primary spans in overlaid files under `crates/*/tests/**`, `apps/*/src-tauri/tests/**` or `apps/dashboard/server/tests/**`, `unattributed` 0, `scaffold.sha` present, scaffold run exit 1, every other suite 0 or 1 | 1, reason "rust compile-red: unresolved items in overlaid tests" with codes and files |
-| a syntax error (no code) | 2 |
+| every error otherwise as above, and an error is rustc's codeless "environment variable `CARGO_BIN_EXE_<name>` not defined" in an overlaid test file, for a `[[bin]]` or `src/bin/` target `<name>` of the test's package that exists at HEAD and not at base (operator scope amendment 4, 2026-12-21, source mission 005 phase 2) | 1 |
+| the `CARGO_BIN_EXE_<name>` error for a binary that already exists on base, or that HEAD does not have | 2 |
+| a syntax error, or any other error without a code | 2 |
 | a type mismatch (E0308) or any other code, alone or next to accepted codes | 2 |
 | an error located in `src/` or in any file the phase did not overlay | 2 |
 | an error without a primary span (`unattributed` > 0) | 2 |
 | no `scaffold.sha` | 2 |
 | scaffold run exit 0 or 2 | 2 |
-| another selected suite gave 2 in the same run | 2 |
+| another selected suite gave 2 in the same run and FR-018 does not accept it (O5 a) | 2 |
 | red commit, scaffold or HEAD run | raw exit, rule not applied |
 
 ## Missing relative module on base (FR-018; operator scope amendments 2 and 3, 2026-12-21)
@@ -59,12 +61,15 @@ mission-shell `logic` project. Same evidence fields as above; reason "missing re
 | Case | Counted |
 |---|---|
 | Node: every file that gave 2 has only `module-not-found` (ESM `ERR_MODULE_NOT_FOUND`), raised in the test file's own process for an import in an overlaid test file; specifier relative or a path; resolved file inside the worktree, absent at base, present at HEAD; `scaffold.sha` present and that file exit 1 on the scaffold; every other file and suite 0 or 1 | 1 |
-| vitest `logic`: every file that gave 2 is an overlaid `test/logic/**/*.test.ts` whose import error names that file as importer; specifier relative or a path; resolved file absent at base, present at HEAD; `scaffold.sha` present and that file has a failed assertion on the scaffold; every other suite 0 or 1 | `logic` accepted; the mission-shell suite stays 2 while svelte-check gives TS2307 (open question O3) |
+| vitest `logic`: every file that gave 2 is an overlaid `test/logic/**/*.test.ts` whose import error names that file as importer; specifier relative or a path; resolved file absent at base, present at HEAD; `scaffold.sha` present and that file has a failed assertion on the scaffold; every other suite 0 or 1 | `logic` accepted |
+| svelte-check (O3 a): every 2-giving diagnostic is TS2307 in an overlaid file under mission-shell `test/**`; specifier relative or a path; a candidate (as written, or with `.js`→`.ts`/`.tsx`, `.mjs`→`.mts`, `.cjs`→`.cts`, extensionless→`.ts`/`.tsx`/`/index.ts`) present at HEAD and none at base; `scaffold.sha` present, mission-shell exit 1 on the scaffold with that file red; every other diagnostic test-located and not in the unresolved set | svelte-check accepted |
+| any other unresolved-set code (TS2792, TS7016, TS2688, TS6053, TS2306) | 2 |
 | bare package specifier, or a missing package (hook log, "Cannot find package") | 2 |
 | error raised for an import in a file the phase did not overlay (a source file) | 2 |
 | resolved module also absent at HEAD, or outside the worktree | 2 |
 | no `scaffold.sha`, or that file not exit 1 on the scaffold | 2 |
 | Node: error raised in a child process the test starts (`own_process` false), or an `ERR_MODULE_NOT_FOUND` line with no matching hook record | 2 |
 | CommonJS `MODULE_NOT_FOUND`, SyntaxError, SKIPPED, unparseable vitest message, any other signal | 2 |
-| another file or suite gave 2 in the same run (including a cargo failure D12 would accept, until open question O5) | 2 |
+| another file or suite gave 2 in the same run and is not accepted by its own rule | 2 |
+| every suite that gave 2 accepted by its own rule (this one or FR-016), all others 0 or 1 (O5 a) | 1, every reason recorded |
 | red commit, scaffold or HEAD run | raw exit, rule not applied |
