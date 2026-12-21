@@ -378,3 +378,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: gates: 003 plan (a2dd176), 005 spec (e070e8a), 013 op (fdf191a). #61 note: op-new.sh numbers from ops/ only; lane 013 seeded an empty dir to get 013.
 - 2026-12-21: 012 spec Qs: receipt id ocelle-architecture-review/v1; Andy for all four mission classes (feature gains a landing review).
 - 2026-12-21: 008 plan approved (e543169), covering the squad spec amendments.
+- 2026-12-21: 010 plan approved (ffa4ee9). 009 I1: operator chose a tooling op first, with #63 folded in: lane 014 (claude/tooling-story-test-suites). 009 implementation waits for 014.
