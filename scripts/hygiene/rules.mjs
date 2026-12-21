@@ -497,14 +497,14 @@ export function checkLockfile(text) {
   if (text === null) return [finding('lockfile', 'pnpm-lock.yaml', 0, 'pnpm-lock.yaml is missing')];
   const out = [];
   const lines = text.split('\n');
-  const entry = /^ {2}'?((?:@[^/'\s]+\/)?[^@'\s]+@[^':]+)'?:\s*(\{\})?\s*$/;
+  const entry = /^ {2}'?((?:@[^/'\s]+\/)?[^@'\s]+@[^':]+)'?:(?: \{\})?$/;
   let section = '';
   let importer = '';
   let packages = 0;
   let ocelleLinks = 0;
   for (let i = 0; i < lines.length; i += 1) {
-    const line = lines[i];
-    if (/^\S/.test(line)) section = line.replace(/:.*$/, '');
+    const line = lines[i].trimEnd();
+    if (/^\S/.test(line)) section = line.slice(0, line.indexOf(':') < 0 ? line.length : line.indexOf(':'));
     if (line.includes('@spec-kitty/')) {
       out.push(finding('lockfile', 'pnpm-lock.yaml', i + 1, '@spec-kitty/* is still in the lockfile; the private design library is gone (#8)'));
     }
