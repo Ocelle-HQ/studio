@@ -422,3 +422,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 011 phase 1 accepted (operator decision a), accept.sh 335f02b on 581ba2e; review found no code defect, only env (#63). Feature gate next.
 - 2026-12-21: 005 plan re-approved, recorded 60ca6c8 (head c961f5d).
 - 2026-12-21: 011 feature gate aaf350d (8a99dcc) -> /ocelle-land; operator merges (exception PR). 006 plan re-approved 9318058 (1e6d257). 014 round 2 forks F8 b (per-binary scaffold red), F9 b = scope amendment 5 (non-member package tests).
+- 2026-12-21: Operator directive: missions with design done may start implementing; merge main first (orchestrator uses merge, not rebase, before base.sh 1, to pick up #64). Started op 004 (#62). 008/009/010 keep waiting for 014 (operator reconfirmed). Lanes already mid-run (003, 012) don't merge main mid-run (fold would break); they get #64 at landing. Note: #64 keeps git push on ask.
