@@ -78,9 +78,11 @@ Rust gate run.
    `.specify/memory/constitution.md` as the governing document; states the screen rules of constitution principles I,
    V and VI (data in through properties, the view state in as a property, user intents out as `studio-*`
    CustomEvents, no I/O in screens, Ocelle elements instead of hand-written CSS) and notes that existing `sk-*` names
-   change in the rename PR, not piecemeal; the active gates and how to run them locally; the dependency age gate by
-   pointing at `pnpm-workspace.yaml` (`minimumReleaseAge`) rather than quoting its value; conventional commits with DCO
-   sign-off (`git commit -s`); and the Spec Kit flow (`/ocelle-run`, triage first).
+   change in the rename PR, not piecemeal; the gates and how to run them locally, pointing at the gate jobs in
+   `.github/workflows/ci.yml` and at `gates/dormant.json` as the source of which gates are active rather than copying
+   a list of active gates that can drift; the dependency age gate by pointing at `pnpm-workspace.yaml`
+   (`minimumReleaseAge`) rather than quoting its value; conventional commits with DCO sign-off (`git commit -s`); and
+   the Spec Kit flow (`/ocelle-run`, triage first).
 3. **Given** a version, value or command in `CONTRIBUTING.md`, **When** compared with the repository, **Then** it
    matches (checked by the hygiene/docs review, and by a test wherever a version or setting value is quoted).
 4. **Given** `CONTRIBUTING.md`, **When** read, **Then** it does not present the Spec Kitty charter or the `sk-*`
@@ -97,7 +99,8 @@ route that does not require posting in public and does not expose a personal ema
 
 **Independent Test**: The files exist; `SECURITY.md` links GitHub private vulnerability reporting and names the four
 in-scope surfaces of scenario 1; `CODE_OF_CONDUCT.md` names Contributor Covenant version 2.1 and private
-vulnerability reporting as its only enforcement route; the hygiene gate finds no email address in either.
+vulnerability reporting as its only enforcement route; a test that can fail finds no email address in either (see
+FR-010; the hygiene gate's e-mail rule does not read the repository root or `.github/`, so it is not that test).
 
 **Acceptance Scenarios**:
 
@@ -120,8 +123,11 @@ for what triage and review need.
 
 **Why this priority**: It improves the shape of incoming work; the repository works without it.
 
-**Independent Test**: The three issue forms and `config.yml` parse as YAML and pass the hygiene gate; the PR template
-contains the six prompts (linked issue, triage record, change class, test-first evidence, gates run, sign-off).
+**Independent Test**: A test that can fail (FR-011) parses the three issue forms and `config.yml`, asserts the
+issue-form shape (top-level `name`, `description` and `body`) and the fields of scenario 1 in each form, asserts a
+`contact_links` entry in `config.yml` that points at `SECURITY.md`, and asserts that the PR template contains the six
+prompts (linked issue, triage record, change class, test-first evidence, gates run, sign-off). The hygiene gate's
+workflow and structure rules read only `.github/workflows/` and `.github/actions/`, so they are not that test.
 
 **Acceptance Scenarios**:
 
@@ -130,8 +136,9 @@ contains the six prompts (linked issue, triage record, change class, test-first 
    points security reports to `SECURITY.md` instead of a public issue.
 2. **Given** `.github/pull_request_template.md`, **When** a PR is opened, **Then** it asks for the linked issue and
    triage record, the change class, test-first evidence, the gates run, and sign-off.
-3. **Given** the templates are YAML or Markdown under `.github/`, **When** the hygiene gate's workflow and
-   structure rules run, **Then** they pass.
+3. **Given** an issue form that does not parse, lacks `name`, `description` or `body`, or lacks one of the fields of
+   scenario 1, a `config.yml` without the `contact_links` entry for `SECURITY.md`, or a PR template missing one of the
+   six prompts, **When** the template test runs, **Then** it fails naming the file and what is missing.
 
 ---
 
@@ -145,7 +152,9 @@ contains the six prompts (linked issue, triage record, change class, test-first 
   outside `vendor/` (see the scope under User Story 1), not from a fixed list.
 - A manifest under a test or plant directory: checked like any other; the check's test manifests live only in a
   temporary directory at test time, so the committed tree never holds a non-Apache manifest.
-- Documentation that quotes versions goes stale when a pin changes: avoided by pointing at the pin files.
+- Documentation that quotes versions goes stale when a pin changes: avoided by pointing at the pin files. The same
+  holds for the set of active gates, which changes as dormant gates return (#9-#14): avoided by pointing at
+  `.github/workflows/ci.yml` and `gates/dormant.json`.
 - CODEOWNERS is absent; the PR template must not claim code-owner review.
 
 ## Requirements *(mandatory)*
@@ -164,20 +173,32 @@ contains the six prompts (linked issue, triage record, change class, test-first 
   committed under a manifest file name.
 - **FR-004**: `CONTRIBUTING.md` MUST link `.specify/memory/constitution.md` as the governing document and cover
   setup pins (by reference to their files), the screen rules of constitution principles I, V and VI (with `studio-*`
-  names for new elements and events, and a note that existing `sk-*` names change in the rename PR), the active gates
-  and local commands, the dependency age gate (by reference to `pnpm-workspace.yaml`), conventional commits with
-  sign-off, and the Spec Kit flow. It MUST NOT present the Spec Kitty charter as governing.
+  names for new elements and events, and a note that existing `sk-*` names change in the rename PR), the gates and
+  their local commands (by reference to the gate jobs in `.github/workflows/ci.yml` and to `gates/dormant.json` for
+  which gates are active, not a copied list of active gates), the dependency age gate (by reference to
+  `pnpm-workspace.yaml`), conventional commits with sign-off, and the Spec Kit flow. It MUST NOT present the Spec
+  Kitty charter as governing.
 - **FR-005**: `SECURITY.md` MUST route reports to GitHub private vulnerability reporting and name the security
-  surfaces; no email address.
+  surfaces; no email address (checked as FR-010 states).
 - **FR-006**: `CODE_OF_CONDUCT.md` MUST be the Contributor Covenant 2.1 with enforcement through GitHub private
-  vulnerability reporting as the only route; no email address and no moderators contact page (operator decision,
-  `human:MOES-Media`).
+  vulnerability reporting as the only route; no email address (checked as FR-010 states) and no moderators contact
+  page (operator decision, `human:MOES-Media`).
 - **FR-007**: `.github/ISSUE_TEMPLATE/` MUST provide bug, feature and epic forms plus a config that routes security
   reports to `SECURITY.md`; `.github/pull_request_template.md` MUST ask for issue, triage record, class, test
   evidence, gates and sign-off.
 - **FR-008**: The README opening MUST describe Mission Control, its status, how to run it and the epics, without
   renaming packages.
-- **FR-009**: All new files MUST pass the hygiene gate (no sandbox paths, private hosts, emails, legacy references).
+- **FR-009**: All new and changed files MUST pass the hygiene gate (no sandbox paths, private hosts, credential
+  shapes or legacy references). The hygiene gate's e-mail rule does not read the repository root or `.github/`, so
+  passing it says nothing about e-mail addresses in these files; FR-010 covers them.
+- **FR-010**: `CONTRIBUTING.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, the three issue forms, the issue-template
+  `config.yml` and `.github/pull_request_template.md` MUST contain no email address, checked by a test that can fail:
+  it fails when an address is present in any of them. Whether this is a test over these files or an extension of the
+  hygiene gate's e-mail scope to these paths with a plant that places an address in one of them is a plan decision.
+- **FR-011**: The issue forms, `config.yml` and the PR template MUST be checked by a test that can fail (User Story 4,
+  Independent Test and scenario 3): each form parses and has the issue-form shape and the fields of User Story 4
+  scenario 1, `config.yml` parses and has the `contact_links` entry for `SECURITY.md`, and the PR template has the six
+  prompts.
 
 ### Key Entities
 
@@ -198,6 +219,10 @@ contains the six prompts (linked issue, triage record, change class, test-first 
   `.github/pull_request_template.md`). The live community profile, read after merge, is post-merge evidence for the
   operator; its remaining items are operator settings.
 - **SC-003**: All active gates stay green.
+- **SC-004**: The e-mail test of FR-010 and the template test of FR-011 pass on the new files and each fails on a
+  variant of them: an e-mail address placed in one of the FR-010 files, an issue form that does not parse or lacks a
+  field of User Story 4 scenario 1, a `config.yml` without the `SECURITY.md` contact link, and a PR template missing a
+  prompt.
 
 ## Assumptions
 
