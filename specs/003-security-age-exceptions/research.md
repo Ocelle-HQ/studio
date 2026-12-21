@@ -233,7 +233,9 @@ patched version (same evidence, same rule) published at least 14 days before, on
 line: same major when the major is 1 or more, same major and minor for `0.x`. Pre-releases do not count, and for
 cargo neither do yanked versions. Sources: the npm packument (`versions`, `time`) and the crates.io index file
 (`vers`, `pubtime`, `yanked`), the same documents the publish-time check already fetches, so no new host. `add`
-refuses with this result; the online check recomputes it for every advisory entry. Evaluating at `added`, not at the
+refuses with this result; the online check recomputes it for every advisory entry, on the recorded evidence and on the
+live OSV record, and refuses when either shows a fix (review R2-05, operator decision (a)): a recorded range narrowed
+by hand cannot hide an old patched release. Evaluating at `added`, not at the
 current time, keeps an entry stable for its 14 days: a patched version that only turns 14 days old later does not
 invalidate it (operator answer of 2026-12-21 to Q7: (a) "At the added date").
 

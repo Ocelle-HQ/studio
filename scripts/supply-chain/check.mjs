@@ -286,10 +286,17 @@ async function checkPublishTime(ctx, r, e) {
   else if (v.published !== Date.parse(e.published)) r.refuse(`${idOf(e)}: publish time mismatch: the registry says ${v.time}, the entry ${e.published}`);
 }
 
+/** The live OSV record of `osvId`, read once per run through `cache` ({defect, record} as fetchAdvisory). */
+function liveAdvisory(ctx, osvId) {
+  const key = `osv:${osvId}`;
+  if (!ctx.cache.has(key)) ctx.cache.set(key, fetchAdvisory(ctx.pool, osvId));
+  return ctx.cache.get(key);
+}
+
 async function checkLiveRecord(ctx, r, e) {
   const id = idOf(e);
   const ev = e.evidence;
-  const { defect, record } = await fetchAdvisory(ctx.pool, ev.osv_id);
+  const { defect, record } = await liveAdvisory(ctx, ev.osv_id);
   if (defect) {
     const detail = { 'advisory not found': `api.osv.dev has no ${ev.osv_id}`, withdrawn: `${ev.osv_id} was withdrawn ${record?.withdrawn}`,
       'osv id mismatch': `the live id is ${record?.id}, the entry records ${ev.osv_id}` }[defect];
@@ -325,12 +332,34 @@ async function checkLiveRecord(ctx, r, e) {
   }
 }
 
+/**
+ * "fix available" (research R-11) on the recorded evidence and on the live record: either one showing a patched
+ * release at least 14 days old at `added`, on the same line, refuses the entry (review R2-05, operator decision (a)).
+ * A source under which the entry is not itself a patched version is skipped here: the offline rule reports the
+ * recorded evidence, checkLiveRecord the live record. checkLiveRecord also reports a live record that is withdrawn,
+ * missing or could not be read (it awaits the same cached read), so this check does not report those again.
+ */
 async function checkFixAvailable(ctx, r, e) {
-  const affected = blocksFor({ affected: e.evidence.affected }, e.ecosystem, e.package);
-  if (patchedOver(e.version, affected)) return; // the offline rule reports it
+  const recorded = blocksFor({ affected: e.evidence.affected }, e.ecosystem, e.package);
+  let live = null;
+  try {
+    const { defect, record } = await liveAdvisory(ctx, e.evidence.osv_id);
+    if (!defect) live = { id: record.id, affected: blocksFor(record, e.ecosystem, e.package) };
+  } catch (err) {
+    if (!(err instanceof Unverifiable)) throw err;
+  }
+  const sources = [[recorded, '']];
+  if (live && live.affected.length > 0) sources.push([live.affected, ` (by the live record ${live.id}; the recorded evidence does not show it)`]);
+  const usable = sources.filter(([affected]) => !patchedOver(e.version, affected));
+  if (usable.length === 0) return;
   const info = await registry(ctx, e.ecosystem, e.package);
-  const found = fixAvailable(e.version, e.added, info.versions, affected);
-  if (found) r.refuse(`${idOf(e)}: fix available: ${found}`);
+  for (const [affected, by] of usable) {
+    const found = fixAvailable(e.version, e.added, info.versions, affected);
+    if (found) {
+      r.refuse(`${idOf(e)}: fix available: ${found}${by}`);
+      return;
+    }
+  }
 }
 
 async function checkNotRequired(ctx, r, e, entries) {
@@ -369,15 +398,19 @@ async function cargoAgeCheck(ctx, r, cargoLock, valid, now) {
   const excepted = new Set(valid.filter((e) => e.ecosystem === 'cargo').map((e) => `${e.package}@${e.version}`));
   const crates = cargoPackages(cargoLock).filter((p) => p.source !== null && /^(registry|sparse)\+/.test(p.source));
   let failed = 0;
+  let unverified = 0;
   let exceptions = 0;
   await Promise.all(crates.map((c) => guarded(r, `cargo:${c.name}@${c.version}`, async () => {
     const id = `cargo:${c.name}@${c.version}`;
+    const info = await registry(ctx, 'cargo', c.name).catch((err) => {
+      if (err instanceof Unverifiable) unverified += 1;
+      throw err;
+    });
     if (!CRATES_IO_SOURCES.has(c.source)) {
       failed += 1;
       r.refuse(`${id}: not in index: source ${c.source} is not crates.io`);
       return;
     }
-    const info = await registry(ctx, 'cargo', c.name);
     const v = info.versions.find((x) => x.version === c.version);
     if (!v || !Number.isFinite(v.published)) {
       failed += 1;
@@ -390,8 +423,8 @@ async function cargoAgeCheck(ctx, r, cargoLock, valid, now) {
       }
     }
   })));
-  if (failed === 0) r.info(`cargo: ${crates.length} crates at least 14 days old${exceptions ? ` or excepted (${exceptions} by a valid entry)` : ''}`);
-  else r.info(`cargo: ${crates.length} crates checked, ${failed} refused`);
+  if (failed === 0 && unverified === 0) r.info(`cargo: ${crates.length} crates at least 14 days old${exceptions ? ` or excepted (${exceptions} by a valid entry)` : ''}`);
+  else r.info(`cargo: ${crates.length} crates checked, ${failed} refused${unverified ? `, ${unverified} could not be verified` : ''}`);
 }
 
 async function runCheck(opts, ctx) {
@@ -577,19 +610,28 @@ function prune(ctx) {
 // ---------------------------------------------------------------------------------------------------------------
 
 /**
+ * One printed line (review R2-07). Messages embed strings from OSV, the registries and the entries file; a CR or LF
+ * in one would start a new line, and a line starting with `::` is a GitHub Actions workflow command (`::error`,
+ * `::stop-commands::`). Every line this script prints starts with its own prefix (`supply-chain:` or the listing's
+ * `::warning title=security age exception::`), so writing each line with CR and LF shown as the visible `\r` and
+ * `\n` leaves no foreign text at a line start. The listing's `::warning` data is already escaped (escapeData).
+ */
+const oneLine = (s) => String(s).replace(/\r/g, '\\r').replace(/\n/g, '\\n');
+
+/**
  * Run the command `argv`; resolves to the exit code (0 pass, 1 refused, 2 could not verify or usage).
  * deps: {root, fetch, now, stdout, stderr, summaryPath, timers, requestTimeoutMs, deadlineMs}, all optional.
  */
 export async function main(argv, deps = {}) {
   const stdout = deps.stdout ?? process.stdout;
   const stderr = deps.stderr ?? process.stderr;
-  const out = (line) => stdout.write(`${line}\n`);
+  const out = (line) => stdout.write(`${oneLine(line)}\n`);
   let opts;
   try {
     opts = parseArgs(argv);
   } catch (err) {
     if (!(err instanceof UsageError)) throw err;
-    stderr.write(`supply-chain: usage: ${err.message}\n`);
+    stderr.write(`supply-chain: usage: ${oneLine(err.message)}\n`);
     return 2;
   }
   const ctx = {

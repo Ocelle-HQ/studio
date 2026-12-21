@@ -207,13 +207,17 @@ checks API), with the empty exceptions file:
 |---|---|---|---|---|---|
 | `Gate: supply-chain` | 21:54:23Z | 21:54:35Z | 12 s | success | 3 min |
 | `Gate: proof (supply-chain)` | 21:54:22Z | 21:54:34Z | 12 s (3 plants) | success | 8 min |
-| `Gate: hygiene` | 21:54:22Z | 21:54:43Z | 21 s | failure (findings, ran to completion) | 5 min |
+| `Gate: hygiene` | 21:54:22Z | 21:54:43Z | pending | crashed, exit 2 (not a measured run) | 5 min |
 
 Both `supply-chain` jobs stay well inside their budgets, and at 12 s the gate is the first feedback of that run. The run
-had 24 jobs, as above. The run as a whole was red for reasons outside this gate (eslint errors since fixed, the
-hygiene findings on the operator id that wait for triage 011, and the jobs cancelled after them), so these are still
-pending the next green run: the `all` wall clock, the job-minutes, and the hygiene proof leg (`proof (hygiene)` failed
-in that run, so its time is not a passing leg's). Re-measure after the landing merge with `main` if the times differ.
+had 24 jobs, as above. The run as a whole was red for reasons outside this gate. `Gate: hygiene` did not run to
+completion: it ended with exit 2 when a rule crashed on `parseYaml is not defined`, the conflict between this branch's
+`scripts/check-hygiene.mjs` and `main`'s `configFindings` API on the pull request's merge ref (a findings failure would
+be exit 1), so its 21 s are not a hygiene time. `Gate: eslint` still fails on the merge ref for the same conflict
+(`scripts/check-hygiene.mjs:224 'parseYaml' is not defined`); it is fixed at landing, when `main` is merged (tasks.md
+§ Landing condition). The jobs after them were cancelled. These are pending the next green run: the hygiene job time,
+the `all` wall clock, the job-minutes, and the hygiene proof leg (`proof (hygiene)` failed in that run, so its time is
+not a passing leg's). Re-measure after the landing merge with `main`.
 
 **Known flake (pre-existing, not changed here).** `kitty-core`'s
 `supervisor::tests::a_child_that_has_exited_beats_a_ready_future` is timing-sensitive. Under the load of repeated runs
@@ -268,7 +272,9 @@ in that spec's `data-model.md`.
   parent's advisory. It must be in the parent version's lockfile closure, and a direct dependency of it.
 - **Necessity.** An exception is only for a fix that cannot be had any other way, judged at the entry's `added` date.
   An advisory entry is refused ("fix available") when a patched release at least 14 days old existed then on the same
-  line (same major, or same major and minor for `0.x`; pre-releases and yanked crates do not count). A linked entry
+  line (same major, or same major and minor for `0.x`; pre-releases and yanked crates do not count). The online gate
+  judges this on the recorded evidence and on the live OSV record, and refuses when either shows such a fix: a
+  recorded range narrowed by hand cannot hide an old patched release that the live record shows. A linked entry
   is refused ("not required") when it is not a direct dependency of the parent version, or when a version at least
   14 days old already satisfied the parent's requirement. A young transitive dependency two levels down therefore
   cannot be excepted: wait for it, or pin an older version of the dependency in between.
@@ -281,7 +287,8 @@ in that spec's `data-model.md`.
   variable, a `--config` flag, an `.npmrc` key, or a `minimumReleaseAge` other than 20160). The locked fetch honours
   only valid, unexpired npm entries. The `supply-chain` gate re-reads every entry online: the OSV record (missing,
   withdrawn, another id, no longer listing the package or the version as patched all fail), the registry publish time
-  and necessity. It prints differences of the live record that still support the entry, and they do not fail it.
+  and necessity (on the recorded and the live ranges). It prints differences of the live record that still support
+  the entry, and they do not fail it.
   With no entries it makes no advisory lookup and reports "0 entries (no advisory lookup)". It fails closed when a
   service is unreachable, answers an error or does not answer within 90 s.
 
