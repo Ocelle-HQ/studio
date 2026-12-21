@@ -165,26 +165,33 @@ change a run had 28 jobs, 24 of them doing a credentialed full install, and 26 w
 
 | Budget | Target | Measured |
 |---|---|---|
-| First useful PR feedback | < 2 min | 21 s (`stylelint`, run 50810523458); 29 s for `hygiene` |
-| Normal PR completion (`all`) | < 8 min | 291 s wall clock; about 24 job-minutes (run 50810523458, 18 jobs) |
+| First useful PR feedback | < 2 min | 21 s (`stylelint`, run 50823081041); 25 s for `hygiene` |
+| Normal PR completion (`all`) | < 8 min | 404 s wall clock; about 29 job-minutes (run 50823081041, 22 jobs) |
 
-Run 50810523458 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm install --frozen-lockfile`):
+Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm install --frozen-lockfile`):
 
 | Gate | Gate job | Proof leg | Leg timeout |
 |---|---|---|---|
-| `hygiene` | 29 s | 106 s (17 plants) | 10 min |
-| `rust` | 82 s | 103 s | 6 min |
-| `contract` | 197 s | 267 s (9 plants) | 10 min |
-| `mission-shell` | 40 s | 223 s (10 plants) | 8 min |
-| `stylelint` | 21 s | 110 s | 4 min |
-| `no-io` | 44 s | 51 s | 3 min |
-| `data-driven` | 31 s | 48 s | 3 min |
-| `manifest` | 26 s | 34 s | 3 min |
+| `hygiene` | 25 s | 84 s (17 plants) | 10 min |
+| `rust` | 84 s | 97 s | 6 min |
+| `contract` | 163 s | 374 s (9 plants) | 10 min |
+| `mission-shell` | 28 s | 65 s (5 plants) | 8 min |
+| `eslint` | 45 s | 308 s (12 plants) | 12 min |
+| `stylelint` | 21 s | 76 s (14 plants) | 4 min |
+| `no-io` | 42 s | 54 s (4 plants) | 3 min |
+| `data-driven` | 33 s | 55 s (5 plants) | 3 min |
+| `manifest` | 24 s | 31 s (2 plants) | 3 min |
+| `vendor` | 33 s | 52 s (1 plant) | 5 min |
 
-`proof` took 15 s and `all` 3 s. The critical path is `proof (contract)` → `proof` → `all`, about 285 s. Before #8
-the run was 6 jobs, 102 s and about 3.9 job-minutes (run 50682034395), with only `hygiene` and `rust` active. The
-contract gate's own step is dominated by `scripts/contract/check.test.mjs` (about 92 s locally); it is the first
-candidate if the run needs to get shorter. A pnpm store cache would save part of the 12 cold installs; not added yet.
+`proof` took 20 s and `all` 2 s. The critical path is `proof (contract)` → `proof` → `all`, about 400 s, with
+`proof (eslint)` next at 308 s. The eslint leg runs the full type-aware lint (551 files) 13 times; `pnpm lint` uses
+`--concurrency=auto` (worker threads, same files and rules), which took the leg from 422 s (run 50819040576) to 308 s.
+Each further cut was rejected because it would weaken a plant: `--cache` reuses per-file results that type-aware rules
+make stale across files, linting only the plant's file breaks the rule that the leg runs the gate's own command, and
+one long-lived process would reuse TypeScript state between runs. The contract gate's own step is dominated by
+`scripts/contract/check.test.mjs` (about 92 s locally); it is the first candidate if the run needs to get shorter. A
+pnpm store cache would save part of the 14 cold installs; not added yet. Before #8 the run was 6 jobs, 102 s and about
+3.9 job-minutes (run 50682034395), with only `hygiene` and `rust` active.
 
 The timeouts are budgets: the gates have 5 minutes each (`contract` 8), and the legs those above. Re-size each to about
 twice its measured p95. The hygiene leg grows with every plant.
