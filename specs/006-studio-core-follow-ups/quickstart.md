@@ -1,6 +1,7 @@
 # Quickstart: validating the studio-core follow-ups
 
-Prerequisites: the crate rename (`specs/005-rust-crate-rename`) and op 004 are on `main`; Rust toolchain from
+Prerequisites: the crate rename (`specs/005-rust-crate-rename`), op 004 and mission 014 (the `tdd-check.sh` change
+the story evidence relies on, plan § Phases) are on `main` and merged into this branch; Rust toolchain from
 `rust-toolchain.toml`; Linux for the ownership-scan and readiness-race tests. Only Linux is verified by this mission;
 macOS and Windows are not built (plan, Technical Context).
 
@@ -48,12 +49,12 @@ Record each timing assertion's measured worst case in research.md R11.
 | `stream_generation` | 1 | live and ended streams report their generation; differs after a restart (FR-004) |
 | `endpoint_port_zero` | 1 | `loopback(0)` is `Err(ZeroPort)` (FR-011) |
 | `retry_drain` | 100, under load | with discovery gated until both retries are queued: exactly one discovery per double retry; one retry after the drained `Stopped` is observed gives exactly one more discovery (SC-006) |
-| `parse_bound` | 100, under load | 4 MiB of `[` fails as `Unparseable` within budget + 100 ms (SC-003); `x: ` + 4 MiB of `[` refused by the pre-pass within budget + 100 ms; a matching non-JSON-led document whose parse outlives the budget ends as budget spent (not a mismatch) within budget + 100 ms; a BOM-prefixed pinned bundle still matches (FR-007) |
+| `parse_bound` | 100, under load | case numbers as in tasks.md T030 and research.md R11: (1) 4 MiB of `[` fails as `Unparseable` within budget + 100 ms (SC-003); (2) `x: ` + 4 MiB of `[` refused by the pre-pass within budget + 100 ms; (3) compact same-line block nesting: 129 levels of `- ` on one line refused by the pre-pass, 128 not refused, 4 MiB of `- ` refused within budget + 100 ms; (4) a matching non-JSON-led document whose parse outlives the budget ends as budget spent (not a mismatch) within budget + 100 ms; a BOM-prefixed pinned bundle still matches (FR-007) |
 | `owner_scan_blocking` | 100, under load | timer lateness ≤ 50 ms while a 300 ms probe runs (SC-004) |
 | `spawn_transient` | 1 | injected `ETXTBSY` or `EAGAIN` on attempt 1 → ready, injector called twice; transient on attempts 1 and 2 → cannot execute, injector called exactly twice; `EACCES` → cannot execute, called once; regression check: a private copy of the fake held open for writing → cannot execute (FR-009) |
-| `test_dirs` | 1 | under a private scratch directory: `check_claim_dir` refuses a symlink, a file, a group- or other-writable directory and a foreign owner (simulated `euid`), each with its path named; `create_fresh` refuses an existing directory; a missing claim directory is created 0700 (FR-012) |
-| `packaging` | 1 | the manifest declares no `[[bin]]` for the fake service; no `requests-*.log` after a supervised run (FR-013, FR-015) |
-| `readiness_race` | 100, under load | (a) ready, (b) budget spent, (c) exit seen before the matching answer → the exit; no failure (SC-008) |
+| `test_dirs` | 1 | under a private scratch directory: `check_claim_dir` refuses a symlink, a file, a group- or other-writable directory and a foreign owner (simulated `euid`), each with its path named; `create_fresh` refuses an existing directory; a missing claim directory is created 0700; two scratch directories created back to back get different names with no process id and at least 64 random bits (FR-012) |
+| `packaging` | 1 | the manifest declares no `[[bin]]` for the fake service; no `requests-*.log` after a supervised run; the locator refuses a missing fake or one older than a file under `src/` or `examples/` (`Cargo.toml`/`Cargo.lock` not compared, R10) (FR-013, FR-015) |
+| `readiness_race` | 100, under load | (a) `ready` → ready, (b) `never-ready` → budget spent, (c) `exit-at-start`, exit seen before the matching answer → the exit; no failure (SC-008) |
 
 ## Packaging evidence (FR-013 to FR-015)
 

@@ -67,10 +67,13 @@ semver.
 
 ## Test-support entities
 
-- **Scratch directory**: created by `create_fresh(path)` with mode 0700 through `DirBuilder::create` (never
-  `create_dir_all`, fails on an existing path), random name, removed at the end.
+- **Scratch directory**: created by `create_fresh(path: &Path) -> std::io::Result<()>` with mode 0700 through
+  `DirBuilder::create` (never `create_dir_all`, fails on an existing path), random name (at least 64 random bits, no
+  process id), removed at the end. `create_fresh` and `check_claim_dir` live in `examples/support/claims.rs`.
 - **Port-claim directory**: `<tmp>/studio-core-test-ports-<euid>`, one per user; checked by
-  `check_claim_dir(path, euid)`: accepted only as a real directory (not a symbolic link) whose owner is `euid` with no
-  group/other write bit, otherwise refused with the path named. Created with mode 0700 when missing.
+  `check_claim_dir(path: &Path, euid: u32)`: accepted only as a real directory (not a symbolic link) whose owner is
+  `euid` with no group/other write bit, otherwise refused (a panic) with the path named. Created with mode 0700 when
+  missing.
 - **Fake-service locator**: `<target>/<profile>/examples/studio-fake-service` next to the test executable; refused
-  when missing or older than any file under the crate's `src/` or `examples/` (R10).
+  when missing or older than any file under the crate's `src/` or `examples/` (R10). `Cargo.toml` and `Cargo.lock`
+  are not compared (known limit, R10).

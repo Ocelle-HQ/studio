@@ -8,9 +8,10 @@ description: "Task list for the studio-core follow-ups of Studio #31"
 **Input**: Design documents from `specs/006-studio-core-follow-ups/` (spec.md, plan.md, research.md R1–R11,
 data-model.md, contracts/rust-api.md, quickstart.md, reviews/plan/round-1).
 
-**Prerequisites**: the crate rename (`specs/005-rust-crate-rename`) and op 004 (`ops/004-supervisor-exit-race`) are on
-the base of every phase. All paths are the post-rename ones (`crates/studio-core`, `studio-fake-service`,
-`studio_core`).
+**Prerequisites**: the crate rename (`specs/005-rust-crate-rename`), op 004 (`ops/004-supervisor-exit-race`) and
+mission 014 (the `tdd-check.sh` change, see Notes) are on `main`, and `main` is merged into this branch before
+phase 1, so they are on the base of every phase. All paths are the post-rename ones (`crates/studio-core`,
+`studio-fake-service`, `studio_core`).
 
 **Tests**: required. Constitution VIII and FR-017: every behaviour item (FR-001 to FR-012) starts with a red test in
 `crates/studio-core/tests/`, committed alone; FR-013 to FR-016 carry the evidence FR-017 names. No `tdd-exempt.md` is
@@ -30,8 +31,10 @@ profile-neutral: they assume nothing about who implements a phase.
 - **Red before green.** Each phase opens with its red tests. A new public signature a red test needs is first added
   as a **scaffold** commit (signature only, body `unimplemented!("Studio #31: ...")` or a neutral value, no test file),
   so the red tests compile and fail on their assertions: the story tooling (`red.sh`, `tdd-check.sh`) records a red
-  commit only on an assertion failure (exit 1) and treats a compile error as unusable evidence (exit 2). The red
-  commit changes only files under `crates/studio-core/tests/` (and the feature directory).
+  commit only on an assertion failure (exit 1) and treats a compile error as unusable evidence (exit 2). Every phase
+  has exactly one scaffold commit (T002, T014, T028, T043), recorded with `scaffold.sh N`: with mission 014 the
+  "final tests on scaffold" check is what lets the final tests' build failure on the phase base count as red (Notes).
+  The red commit changes only files under `crates/studio-core/tests/` (and the feature directory).
 - **Existing tests** are edited only mechanically (FR-017: edited, not weakened): the `loopback` callers take the
   `Result` (phase 2), two `SupervisorConfig` literals gain `hooks: SupervisorHooks::default()` (phase 3), the
   fake-service path goes through one locator helper (phases 1 and 4). No test is removed, skipped or `#[ignore]`d.
@@ -55,9 +58,12 @@ supervisor panic. Hosts #21 and #20 consume this phase first (FR-018).
 
 ### Preconditions and scaffold
 
-- [ ] T001 [US1] [US2] Confirm the phase base has the rename and op 004: `crates/studio-core/Cargo.toml` exists,
-  `crates/kitty-core` does not, `ops/004-supervisor-exit-race` is merged; stop and report if not (plan § Phases,
-  spec "Depends on")
+- [ ] T001 [US1] [US2] Merge `main` into this branch before phase 1 (as missions 008–010 do), then confirm the phase
+  base has the rename, op 004 and mission 014: `crates/studio-core/Cargo.toml` exists, `crates/kitty-core` does not,
+  `ops/004-supervisor-exit-race` is merged, and mission 014 has landed on `main` (`.specify/extensions/story/scripts/tdd-check.sh`
+  counts a build failure of the final tests on the phase base as red when the "final tests on scaffold" check gives an
+  assertion red); stop and report if any is missing. No repository file changes besides the merge (plan § Phases,
+  spec "Depends on", Notes)
 - [ ] T002 [US1] [US2] Scaffold commit (no test file): in `crates/studio-core/src/routes.rs` add
   `#[non_exhaustive] pub enum RouteMatch { Read { operation_id: &'static str }, Stream, NoMatch }`
   (data-model.md `RouteMatch.Read.operation_id`), `pub fn classify(target: &str) -> RouteMatch` with an
@@ -244,10 +250,14 @@ fails on the phase base.
   `Discovery` whose first `locate()` fails at once and whose later calls block on a `std::sync` channel until the test
   has sent both retries, then fail (research.md R5): after the first `Stopped`, two back-to-back retries give exactly
   one more discovery (US5 scenario 4, SC-006); after observing that drained `Stopped`, one further retry gives exactly
-  one more discovery (US5 scenario 7, Edge Cases) (FR-006)
+  one more discovery (US5 scenario 7, Edge Cases) (FR-006). The operator-accepted drain→publish window
+  (PLAN-CORRECTNESS-1-006 (a); research.md R5; plan § Risks) is not asserted either way: a retry that lands after the
+  drain and before the `Stopped` publish is honoured, which FR-006's first sentence does not name; spec.md stays as
+  approved and the window is recorded here, in the plan and in R5 (analysis I3)
 - [ ] T030 [P] [US5] Write `crates/studio-core/tests/parse_bound.rs`, every case on a runtime the test builds and ends
   with `shutdown_background` (FR-007, SC-003; research.md R6; `Actual::Unparseable` and `Transport(Timeout)` as data-model.md
-  § Actual defines them):
+  § Actual defines them). The case numbers below are the ones research.md R11 and the quickstart `parse_bound` row
+  use (`parse_bound` 1 to 4; analysis I2):
   1. 4 MiB of `[` (JSON-led): the start check fails as `Unparseable` within budget + 100 ms, not retried as YAML;
   2. `x: ` followed by 4 MiB of `[` (YAML-led flow nesting): refused by the nesting pre-pass as `Unparseable`
      (`"nesting deeper than 128"`) within budget + 100 ms;
@@ -281,8 +291,8 @@ fails on the phase base.
   red commit) (FR-007; PLAN-RUST-HOST-1-003)
 - [ ] T036 [US5] In `crates/studio-core/src/supervisor/mod.rs` make `Machine::publish_stopped` drain the command queue
   with `try_recv` before publishing: drop `Cmd::Retry`, keep `Stop`/`Quit` in order in a local `VecDeque` that
-  `stopped()` reads before `rx`; the drain→publish window stays as accepted (PLAN-CORRECTNESS-1-006 (a)) (FR-006;
-  research.md R5)
+  `stopped()` reads before `rx`; the drain→publish window stays as accepted (PLAN-CORRECTNESS-1-006 (a); see T029)
+  (FR-006; research.md R5)
 - [ ] T037 [US5] In `crates/studio-core/src/supervisor/mod.rs` keep `match_verdict` synchronous with its exit guard;
   only after the guard passes run `hooks.ownership_probe` in `spawn_blocking`, then re-check the child's exit before
   accepting the match; make `foreign_listener` async the same way; the existing unit tests stay unchanged (FR-008;
@@ -301,7 +311,8 @@ fails on the phase base.
   contracts/rust-api.md § Host guidance)
 - [ ] T041 [US5] Run `parse_bound`, `owner_scan_blocking` and `retry_drain` 100 times each under load, measure the
   slowest 4 MiB document the pre-pass admits (not asserted), and record each worst case against its threshold in
-  `specs/006-studio-core-follow-ups/research.md` R11 (SC-003, SC-004, SC-006)
+  `specs/006-studio-core-follow-ups/research.md` R11, one row per `parse_bound` case 1 to 4 as T030 numbers them
+  (SC-003, SC-004, SC-006)
 
 ### Acceptance
 
@@ -324,78 +335,107 @@ fails on the phase base.
 **Independent test**: `test_dirs` and `packaging` pass and fail on the phase base; `readiness_race` passes 100 of 100
 under load; the packaging evidence of quickstart.md shows no `studio-fake-service` in a release build.
 
+### Scaffold
+
+- [ ] T043 [US6] Scaffold commit (no test file, no behaviour; examples side only): add
+  `crates/studio-core/examples/support/claims.rs` holding only the two new signatures,
+  `pub fn check_claim_dir(path: &Path, euid: u32)` (panics with the path named on refusal) and
+  `pub fn create_fresh(path: &Path) -> std::io::Result<()>` (fails on an existing path), each with an
+  `unimplemented!("Studio #31: ...")` body (data-model.md § Test-support entities "Scratch directory", "Port-claim
+  directory"). Nothing references the file yet and `examples/support/` has no `main.rs`, so cargo builds no new
+  target and no behaviour changes; the fake service, `crates/studio-core/Cargo.toml` and
+  `crates/studio-core/tests/common/claims.rs` are untouched. Run `scaffold.sh 4` (FR-012, FR-014; research.md R10;
+  analysis C2)
+
 ### Red tests (commit alone, then `red.sh 4 phase`)
 
-The helpers under test live in test files at red time (`crates/studio-core/tests/common/claims.rs`,
-`crates/studio-core/tests/common/mod.rs`), so their new signatures enter the red commit as `unimplemented!` stubs and
-no scaffold commit is needed.
+The red tests reach `check_claim_dir` and `create_fresh` through `#[path = "../examples/support/claims.rs"]` (the
+scaffold T043), so they compile on the scaffold and fail on their assertions. The scratch-name helper and the
+locator's staleness check live in `crates/studio-core/tests/common/mod.rs`, a test file, so their new signatures
+enter the red commit as `unimplemented!` stubs (see Notes for what the scaffold check cannot see there).
 
-- [ ] T043 [P] [US6] Write `crates/studio-core/tests/test_dirs.rs`, touching only paths under its own private scratch
+- [ ] T044 [P] [US6] Write `crates/studio-core/tests/test_dirs.rs`, touching only paths under its own private scratch
   directory, never the shared claim location (FR-012; research.md R10; data-model.md § Test-support entities
-  "Scratch directory", "Port-claim directory"): `check_claim_dir(path, euid)` refuses a symbolic link, a regular file,
-  a group-writable and an other-writable directory, and a directory with a foreign owner (simulated by passing a
-  different `euid`), each with a message naming the path; a missing claim directory is created with mode 0700 and a
-  conforming one is reused; `create_fresh(path)` refuses an existing directory and creates a new one with mode 0700
-  (US6 scenarios 1, 6)
-- [ ] T044 [P] [US6] Write `crates/studio-core/tests/packaging.rs` (FR-013, FR-015; research.md R10; data-model.md §
+  "Scratch directory", "Port-claim directory"):
+  - `check_claim_dir(path, euid)` refuses a symbolic link, a regular file, a group-writable and an other-writable
+    directory, and a directory with a foreign owner (simulated by passing a different `euid`), each with a message
+    naming the path; a missing claim directory is created with mode 0700 and a conforming one is reused (US6
+    scenario 6);
+  - `create_fresh(path)` refuses an existing directory and creates a new one with mode 0700 (US6 scenario 1);
+  - **unpredictable names** (analysis U1; US6 scenario 1, FR-012): two scratch directories created back to back by
+    the scratch helper of `crates/studio-core/tests/common/mod.rs` with the same label get different names; neither
+    name contains the process id in decimal (today's `<label>-<pid>-<counter>` name fails here); each name carries a
+    random component of at least 16 hex digits (64 bits), so it cannot be derived from the pid, the label and a
+    counter; each directory has mode 0700. That the random component is keyed per process rather than derived from
+    the time is checked in review of T048 (`RandomState`), not by a test
+- [ ] T045 [P] [US6] Write `crates/studio-core/tests/packaging.rs` (FR-013, FR-015; research.md R10; data-model.md §
   Test-support entities "Fake-service locator"):
   - `crates/studio-core/Cargo.toml` declares no `[[bin]]` for `studio-fake-service` and declares an `[[example]]`
     for it (US6 scenario 2);
   - after a supervised run the fake's working directory holds `requests.log` and no `requests-*.log` (US6 scenario 4);
   - the locator's staleness check, run on a private scratch copy of the crate layout: a missing fake is refused with a
     message naming `cargo build -p studio-core --examples`; a fake older than a file under `src/` or under `examples/`
-    is refused; **a fake older than the crate's `Cargo.toml` or the workspace `Cargo.lock`, with no source file
-    changed, is refused** (verify-1 note on PLAN-CI-PERF-1-003); a fake newer than all of these is accepted, and so
-    is a fake older than a file under `tests/` only (fixes-1 rationale: a test-only change does not rebuild the
-    example)
+    is refused; a fake newer than every file under `src/` and `examples/` is accepted, and so is a fake older than a
+    file under `tests/` only (fixes-1 rationale: a test-only change does not rebuild the example). `Cargo.toml` and
+    `Cargo.lock` are not compared (operator decision (a) on analysis I1; known limit, research.md R10), so no case
+    asserts on them
 
 ### Green
 
-- [ ] T045 [US6] Move the fake service to an example: `git mv crates/studio-core/src/bin/studio-fake-service.rs
+- [ ] T046 [US6] Move the fake service to an example: `git mv crates/studio-core/src/bin/studio-fake-service.rs
   crates/studio-core/examples/studio-fake-service/main.rs` and replace the `[[bin]]` entry of
   `crates/studio-core/Cargo.toml` with an `[[example]]` named `studio-fake-service`; no `required-features`, no
   `default-members` change (FR-013, SC-005; research.md R10)
-- [ ] T046 [US6] Move the claim code: `git mv crates/studio-core/tests/common/claims.rs
-  crates/studio-core/examples/support/claims.rs`; the example uses it as a module, the integration tests include it
-  with `#[path = "../examples/support/claims.rs"]` (tests depend on support, never the reverse); the claim directory
-  becomes `<tmp>/studio-core-test-ports-<euid>`, created with mode 0700 and checked by `check_claim_dir(path,
-  geteuid())`, and `create_fresh(path)` uses `DirBuilder::new().mode(0o700).create()` (data-model.md § Test-support
-  entities "Port-claim directory", "Scratch directory") (FR-012, FR-014)
-- [ ] T047 [US6] In `crates/studio-core/tests/common/mod.rs` name scratch directories with
-  `std::collections::hash_map::RandomState` and create them through `create_fresh` (fails on an existing path); point
-  the locator at `<target>/<profile>/examples/studio-fake-service` next to the test executable with the staleness
-  check of T044, comparing the fake with every file under the crate's `src/` and `examples/` and with the crate's
-  `Cargo.toml` and the workspace `Cargo.lock`; confirm that `cargo build -p studio-core --examples` after a
-  manifest- or lockfile-only change clears the refusal (if cargo does not relink the example, escalate rather than
-  loosen the check) (FR-012, FR-013; research.md R10; data-model.md § Test-support entities "Fake-service locator")
-- [ ] T048 [US6] In `crates/studio-core/examples/studio-fake-service/main.rs` stop writing `requests-<n>.log`;
+- [ ] T047 [US6] Move the claim code into the scaffold file: merge the content of
+  `crates/studio-core/tests/common/claims.rs` into `crates/studio-core/examples/support/claims.rs` (beside the
+  scaffold signatures, now implemented) and delete `crates/studio-core/tests/common/claims.rs`; the example uses it as
+  a module, `crates/studio-core/tests/common/mod.rs` and the integration tests include it with a `#[path]` to
+  `examples/support/claims.rs` (tests depend on support, never the reverse); the claim directory becomes
+  `<tmp>/studio-core-test-ports-<euid>`, created with mode 0700 and checked by `check_claim_dir(path, geteuid())`, and
+  `create_fresh(path)` uses `DirBuilder::new().mode(0o700).create()` (data-model.md § Test-support entities
+  "Port-claim directory", "Scratch directory") (FR-012, FR-014)
+- [ ] T048 [US6] In `crates/studio-core/tests/common/mod.rs` name scratch directories with
+  `std::collections::hash_map::RandomState` (no pid in the name) and create them through `create_fresh` (fails on an
+  existing path); point the locator at `<target>/<profile>/examples/studio-fake-service` next to the test executable
+  with the staleness check of T045, comparing the fake with every file under the crate's `src/` and `examples/` only.
+  A manifest- or lockfile-only change is not compared (operator decision (a) on analysis I1): cargo does not always
+  relink the example after one, so no refusal there would have a working remedy; the gap is a known limit (research.md
+  R10, crate README T051) (FR-012, FR-013; research.md R10; data-model.md § Test-support entities "Fake-service
+  locator")
+- [ ] T049 [US6] In `crates/studio-core/examples/studio-fake-service/main.rs` stop writing `requests-<n>.log`;
   `requests.log` stays (FR-015)
-- [ ] T049 [US6] Write `crates/studio-core/tests/readiness_race.rs` (FR-016 coverage, no failing-first per FR-017)
-  through `Core::start` with a real child and an injected `PortPicker`: (a) the fake answers the matching contract at
-  once → `Ready`; (b) the fake withholds readiness until a signal file the test never writes, with a short start
-  budget → `BudgetSpent`, then the policy's give-up; (c) the child exits at once without listening, the test's own
-  server on the picked port answers the matching contract only after `/proc/<pid>/stat` shows `Z` or `/proc/<pid>` is
-  gone (pid from a file the child writes) → the outcome is the exit. The same-moment tie stays with the existing unit
-  tests of `crates/studio-core/src/supervisor/mod.rs` (PLAN-CORRECTNESS-1-003 (a)); op 004's unit test is not
-  duplicated (US6 scenario 5, SC-008)
-- [ ] T050 [P] [US6] In `crates/studio-core/README.md` add "Testing": filtered runs (`--test x`) need
-  `cargo build -p studio-core --examples` at the same revision first, and the locator refuses a missing or stale fake;
+- [ ] T050 [US6] Write `crates/studio-core/tests/readiness_race.rs` (FR-016 coverage, no failing-first per FR-017)
+  through `Core::start` with a real child and an injected `PortPicker`, using only modes the fake service already
+  has (no change to `crates/studio-core/examples/studio-fake-service/main.rs`): (a) the fake in `ready` mode answers
+  the matching contract at once → `Ready`; (b) the fake in `never-ready` mode (it writes its launch record and never
+  binds the port, so readiness never comes), with a short start budget → `BudgetSpent`, then the policy's give-up;
+  (c) the fake in `exit-at-start` mode exits at once without listening, and the test's own server on the picked port
+  answers the matching contract only after `/proc/<pid>/stat` shows `Z` or `/proc/<pid>` is gone (pid from the
+  `launch-<n>.json` record the fake writes before exiting) → the outcome is the exit. The same-moment tie stays with
+  the existing unit tests of `crates/studio-core/src/supervisor/mod.rs` (PLAN-CORRECTNESS-1-003 (a)); op 004's unit
+  test is not duplicated (US6 scenario 5, SC-008; analysis U2)
+- [ ] T051 [P] [US6] In `crates/studio-core/README.md` add "Testing": filtered runs (`--test x`) need
+  `cargo build -p studio-core --examples` at the same revision first, and the locator refuses a missing fake or one
+  older than a file under `src/` or `examples/`; known limit: a change to `Cargo.toml` or `Cargo.lock` alone is not
+  detected, so after one rebuild the examples before a filtered run (the full `cargo test --workspace` always does);
   the per-user claim directory `<tmp>/studio-core-test-ports-<euid>` and the cross-user port-race limit (SPEC-3-02)
-  (FR-012, FR-013)
-- [ ] T051 [US6] Run `readiness_race` 100 times under load and record the result in
+  (FR-012, FR-013; research.md R10)
+- [ ] T052 [US6] Run `readiness_race` 100 times under load and record the result in
   `specs/006-studio-core-follow-ups/research.md` R11 (SC-008)
 
 ### Acceptance
 
-- [ ] T052 [US6] Phase 4 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-4/`:
+- [ ] T053 [US6] Phase 4 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-4/`:
   `cargo fmt --all --check`; `cargo clippy --workspace --all-targets --frozen -- -D warnings`;
   `cargo test --workspace --frozen`; `npm run hygiene`; `cargo build -p studio-core --examples --frozen` then the
   quickstart runs of `test_dirs`, `packaging` (1 run each) and `readiness_race` (100 runs, under load); the
   quickstart § Packaging evidence block from a fresh `CARGO_TARGET_DIR` (`cargo build --release --workspace --frozen`
   and `find "$t/release" -maxdepth 1 -type f -perm -u+x` show no `studio-fake-service`; `ls "$t/debug/examples"`
   shows it; `grep -rn "tests/" crates/studio-core/examples` has no match); two concurrent
-  `cargo test -p studio-core --frozen` runs both pass; `.specify/extensions/story/scripts/tdd-check.sh 4`
-  (FR-012 to FR-017, SC-001, SC-005, SC-008)
+  `cargo test -p studio-core --frozen` runs both pass; `git diff <red commit> HEAD --
+  crates/studio-core/tests/test_dirs.rs crates/studio-core/tests/packaging.rs crates/studio-core/tests/common/`
+  for the review to confirm no assertion was weakened after red (analysis C2);
+  `.specify/extensions/story/scripts/tdd-check.sh 4` (FR-012 to FR-017, SC-001, SC-005, SC-008)
 
 **Checkpoint**: all fifteen Studio #31 items delivered; every R11 row has a measured value.
 
@@ -410,21 +450,78 @@ no scaffold commit is needed.
 | FR-003 `PinUnreadable` + docs | 2 | T014, T015, T019, T023, T024, T025 |
 | FR-004 stream generation | 2 | T014, T016, T021, T023, T024, T025 |
 | FR-005 terminal state after a panic | 1 | T002, T004, T007, T008, T010, T011, T012 |
-| FR-006 retry drain | 3 | T029, T036, T041 |
+| FR-006 retry drain | 3 | T029, T036, T041 (the accepted drain→publish window is recorded at T029, not tested; analysis I3) |
 | FR-007 parse bound | 3 | T030, T034, T035, T040, T041 |
 | FR-008 ownership scan off the worker | 3 | T027, T028, T031, T037, T041 |
 | FR-009 transient spawn retry | 3 | T028, T032, T038, T039 |
 | FR-010 supervisor pin mapping | 2 | T015, T020 |
 | FR-011 `loopback` refuses port 0 | 2 | T014, T017, T018, T022 |
-| FR-012 scratch and claim directories | 4 | T043, T046, T047, T050 |
-| FR-013 fake service out of release builds | 1, 4 | T009, T044, T045, T047, T050, T052 |
-| FR-014 no dependency on `tests/` | 4 | T046, T052 |
-| FR-015 no unread logs | 4 | T044, T048 |
-| FR-016 readiness-race integration test | 4 | T049, T051 |
-| FR-017 red first / evidence | all | T013, T026, T042, T052 |
+| FR-012 scratch and claim directories | 4 | T043, T044, T047, T048, T051 |
+| FR-013 fake service out of release builds | 1, 4 | T009, T045, T046, T048, T051, T053 |
+| FR-014 no dependency on `tests/` | 4 | T043, T047, T053 |
+| FR-015 no unread logs | 4 | T045, T049 |
+| FR-016 readiness-race integration test | 4 | T050, T052 |
+| FR-017 red first / evidence | all | T013, T026, T042, T053 |
 | FR-018 phase 1 holds FR-001 and FR-005 | 1 | T001–T013 |
-| SC-002 / SC-003 / SC-004 / SC-006 / SC-008 | 1, 3, 4 | T012, T041, T051 |
-| SC-005 / SC-007 | 4, 1 | T052, T003 |
+| SC-001 Studio #31 items traceable | all | the item table below, T053 |
+| SC-002 / SC-003 / SC-004 / SC-006 / SC-008 | 1, 3, 4 | T012, T041, T052 |
+| SC-005 / SC-007 | 4, 1 | T053, T003 |
+
+### Studio #31 items (SC-001; analysis U3)
+
+The fifteen items of Studio #31 as the triage record (`triage/006-studio-core-follow-ups.md` § Issues read) lists
+them, each with its requirement and tasks:
+
+| # | Studio #31 item | Requirement | Tasks |
+|---|---|---|---|
+| 1 | `Digest::is_unavailable()` and then `Actual::PinUnreadable` | FR-002, FR-003 | T014, T015, T019, T023–T025 |
+| 2 | the generation or endpoint a `ChangeStream` is bound to | FR-004 | T014, T016, T021, T023–T025 |
+| 3 | a terminal `Stopped` after a supervisor panic | FR-005 | T002, T004, T007, T008, T010–T012 |
+| 4 | drain queued `Retry` on entering `stopped()` | FR-006 | T029, T036, T041 |
+| 5 | a public route matcher (`route_for(path)` / `stream_operation()`) for the dashboard proxy | FR-001 | T002, T003, T005, T006, T010, T011 |
+| 6 | a deadline on contract parsing | FR-007 | T030, T034, T035, T040, T041 |
+| 7 | the `/proc/net/tcp` scan on `spawn_blocking` | FR-008 | T027, T028, T031, T037, T041 |
+| 8 | one retry of a transient `ETXTBSY`/`EAGAIN` at spawn | FR-009 | T028, T032, T038, T039 |
+| 9 | the `PinUnparseable` supervisor mapping | FR-010 | T015, T020 |
+| 10 | refuse port 0 | FR-011 | T014, T017, T018, T022 |
+| 11 | random 0700 scratch directories | FR-012 | T043, T044, T047, T048 |
+| 12 | the test-only fake service out of release builds | FR-013 | T009, T045, T046, T048, T053 |
+| 13 | the shared code out of the `src` → `tests` `#[path]` include | FR-014 | T043, T047, T053 |
+| 14 | the unread `requests-<n>.log` files | FR-015 | T045, T049 |
+| 15 | an integration test for the readiness race | FR-016 | T050, T052 |
+
+**Out of scope**: `Core::timings()`, which Studio #31 names only as "possibly" beside item 2. FR-004 asks for the
+stream's generation and endpoint and notes that the core's current generation is already public; no requirement or
+task adds `Core::timings()` (plan § Summary). A host that needs it raises a new issue.
+
+### Task prerequisites
+
+Each task's prerequisite task IDs (its files are named in the task itself). "Red" means the phase's red commit is
+recorded with `red.sh N phase`, which needs every red-test task of the phase.
+
+| Task | Prerequisites | Task | Prerequisites |
+|---|---|---|---|
+| T001 | none | T028 | T027 |
+| T002 | T001 | T029–T033 | T028 |
+| T003, T004 | T002 | T034 | red (T029–T033) |
+| T005 | red (T003, T004) | T035 | T034 |
+| T006 | T005 | T036 | red (T029–T033) |
+| T007, T008 | red (T003, T004) | T037 | T036 |
+| T009 | red (T003, T004) | T038 | T037 |
+| T010, T011 | T006, T008 | T039 | T038 |
+| T012 | T007, T008, T009 | T040 | T034 |
+| T013 | T005–T012 | T041 | T034–T037 |
+| T014 | T013 | T042 | T034–T041 |
+| T015–T018 | T014 | T043 | T042 |
+| T019, T021, T022 | red (T015–T018) | T044, T045 | T043 |
+| T020 | red (T015–T018) | T046 | red (T044, T045) |
+| T023–T025 | T019, T021 | T047 | T046 |
+| T026 | T019–T025 | T048 | T047 |
+| T027 | T026 | T049 | T046 |
+|  |  | T050 | T048 |
+|  |  | T051 | T048 |
+|  |  | T052 | T050 |
+|  |  | T053 | T044–T052 |
 
 ## Dependencies and execution order
 
@@ -442,7 +539,7 @@ no scaffold commit is needed.
 - Phase 1: T003 ∥ T004 (red); T009 ∥ T010 ∥ T011 alongside T005–T008.
 - Phase 2: T015 ∥ T016 ∥ T017 (red); T023 ∥ T024 ∥ T025 once T019–T022 are done.
 - Phase 3: T029 ∥ T030 ∥ T031 ∥ T032 (red); T034 (contract.rs) ∥ the supervisor chain T036 → T037 → T038; T040 ∥ T041.
-- Phase 4: T043 ∥ T044 (red); T048 and T050 after T045/T046.
+- Phase 4: T044 ∥ T045 (red, after the scaffold T043); T049 after T046; T051 after T048.
 
 ## Implementation strategy
 
@@ -453,9 +550,20 @@ no scaffold commit is needed.
 
 ## Notes
 
-- The story tooling's `tdd-check.sh` also runs each phase's final test files against the phase base. Every phase's
-  tests use API or files the phase adds (`classify`, the new variants and accessors, the `loopback` `Result`,
-  `SupervisorHooks`, `examples/support/claims.rs`), so on the base they do not compile and that check reports exit 2
-  ("unusable red evidence") even though FR-017 counts a compile failure as failing. The recorded red commit (after the
-  scaffold) and the "final tests on scaffold" check give the assertion-level red; how the exit-2 result on the base is
-  judged is for the review and the operator, not for the implementer to work around.
+- **Red evidence on the phase base depends on mission 014 (operator decision on analysis C1).** `tdd-check.sh` runs
+  each phase's final test files against the phase base. Every phase's tests use API or files the phase adds
+  (`classify`, the new variants and accessors, the `loopback` `Result`, `SupervisorHooks`,
+  `examples/support/claims.rs`), so on the base they do not compile and `story-test.sh` exits 2. The operator folded
+  this into mission 014, which changes `tdd-check.sh` so that a build failure of the final tests on the phase base
+  counts as red when the phase has a scaffold commit and the "final tests on scaffold" check gives an assertion red
+  (exit 1), as FR-017 intends. This mission's implementation therefore depends on mission 014 having landed on `main`,
+  with `main` merged into this branch before phase 1 (T001), and every phase has a scaffold commit (T002, T014, T028,
+  T043). With that in place each phase's `tdd-check.sh N` is expected to report `pass`; a `fail` is a finding for the
+  review, not something the implementer works around.
+- **Phase 4 and the scaffold check (analysis C2).** The phase 4 scaffold (T043) holds only the examples-side
+  signatures `check_claim_dir` and `create_fresh`, so the scaffold check gives an assertion red for `test_dirs` and for
+  the manifest and log cases of `packaging`. The scratch-name helper and the locator's staleness check live in
+  `crates/studio-core/tests/common/mod.rs`, a test file: the scaffold check overlays their final versions, so it
+  cannot show that the final staleness and naming cases still fail against pre-change code. T053 therefore records
+  the diff from the red commit to HEAD of `tests/test_dirs.rs`, `tests/packaging.rs` and `tests/common/`, and the
+  phase 4 review checks it for weakened assertions.

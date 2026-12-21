@@ -192,7 +192,14 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
 - **Scratch directories (FR-012)**: no new dependency (`tempfile` would need a new exact pin under the supply-chain
   policy). `create_fresh(path)` creates with `DirBuilder::new().mode(0o700).create()` (fails on an existing path); the
   scratch helper names the path with `std::collections::hash_map::RandomState` (randomly keyed SipHash over pid, time
-  and a counter) and calls `create_fresh`.
+  and a counter) and calls `create_fresh`. `test_dirs.rs` asserts the name is unpredictable as far as a test can:
+  two directories created back to back get different names, neither contains the process id, and each carries a
+  random component of at least 64 bits (16 hex digits); that the key is per process and not time-derived is a review
+  check of the helper.
+- **Phase 4 scaffold (analysis C2)**: `check_claim_dir` and `create_fresh` live in `examples/support/claims.rs`, which
+  the phase 4 scaffold commit adds with their signatures only; the existing claim code moves into it in the green
+  step and `tests/common/claims.rs` is deleted. So the red tests compile on the scaffold and the scaffold check
+  applies to phase 4 too.
 - **Port-claim directory (FR-012, SPEC-3-02)**: `<tmp>/studio-core-test-ports-<euid>`, one per user: the effective
   uid is part of the name, so a directory another user created in a shared `/tmp` never blocks this user. Created
   with mode 0700. The checks are a function that takes the path and the expected uid, `check_claim_dir(path, euid)`:
@@ -214,12 +221,19 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   `cargo build -p studio-core --examples`, when the fake is missing or when it is older than any file under the
   crate's `src/` or `examples/` directories (a stale fake from an earlier build). The comparison is with the fake's
   sources, not with the test executable: when only a test file changes, cargo rebuilds the test but not the
-  up-to-date example, so "older than the test executable" would refuse a correct fake. Compatible with any
+  up-to-date example, so "older than the test executable" would refuse a correct fake. **Known limit (operator
+  decision (a) on analysis I1)**: the crate's `Cargo.toml` and the workspace `Cargo.lock` are not compared. A
+  comment-only manifest edit or a lockfile change outside studio-core's dependency graph does not make cargo relink
+  the example, so refusing a fake older than those files would refuse a correct fake with no remedy that clears it.
+  The gap: after a manifest- or lockfile-only change, a filtered run can use a fake built before the change; the full
+  `cargo test --workspace` (CI) rebuilds the examples and is not affected. The crate README's Testing section states
+  it. Compatible with any
   `default-members` #20 adds (triage 007): examples are never part of a default build. The #20 spec is cited here once
   it exists (review check, not a test).
   - Alternatives: `required-features` on the bin (needs `--features` in the CI rust gate, a CI change outside this
     class); a separate test-support crate (still built by `cargo build --release` until #20 adds `default-members`).
-- **Layout (FR-014)**: the claim code moves to `examples/support/claims.rs`; the example uses it as a module and the
+- **Layout (FR-014)**: the claim code moves to `examples/support/claims.rs` (added by the phase 4 scaffold); the
+  example uses it as a module and the
   integration tests include it with `#[path = "../examples/support/claims.rs"]` (tests depend on support, never the
   reverse).
 - **Unread logs (FR-015)**: the fake stops writing `requests-<n>.log`; `requests.log`, which tests read, stays.
@@ -228,13 +242,14 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   release listing is taken from a fresh target directory (quickstart), because cargo never deletes stale artifacts
   such as an earlier `kitty-fake-service`.
 - **Readiness race (FR-016)**: three integration tests through `Core::start` with a real child and an injected
-  `PortPicker` (already public): (a) the fake answers the matching contract at once → `Ready`; (b) the fake withholds
-  readiness until a signal file the test never writes, with a short start budget → `BudgetSpent` (then the policy's
-  give-up); (c) the launched child exits at once without listening; the test's own server on the picked port answers
-  the matching contract only after it has seen the child exit: `/proc/<pid>/stat` shows `Z`, or there is no
-  `/proc/<pid>` entry any more because the supervisor's `wait()` already reaped it (pid from a file the child writes)
-  → the outcome is the exit. Each runs 100 times without failure (SC-008), under load. Op 004's unit test is not
-  duplicated.
+  `PortPicker` (already public), each using a mode the fake service already has, so the fake needs no new mode
+  (analysis U2): (a) `ready`: the fake answers the matching contract at once → `Ready`; (b) `never-ready`: the fake
+  writes its launch record and never binds the port, so readiness never comes, with a short start budget →
+  `BudgetSpent` (then the policy's give-up); (c) `exit-at-start`: the launched child exits at once without listening;
+  the test's own server on the picked port answers the matching contract only after it has seen the child exit:
+  `/proc/<pid>/stat` shows `Z`, or there is no `/proc/<pid>` entry any more because the supervisor's `wait()` already
+  reaped it (pid from the `launch-<n>.json` record the fake writes before exiting) → the outcome is the exit. Each
+  runs 100 times without failure (SC-008), under load. Op 004's unit test is not duplicated.
 - **Scope of (c) (operator decision, PLAN-CORRECTNESS-1-003 (a))**: through `Core::start` the supervisor races the
   child's `wait()` first during every check and pause, so no public-path test can make an exit and a matching answer
   arrive at the same moment. The integration test covers "exit seen before the answer"; the same-moment tie stays with
@@ -253,7 +268,8 @@ so review can see the margin.
 | terminal status after a panic (SC-002) | `panic_status` | 1 s | phase 1 |
 | JSON-led 4 MiB refusal (SC-003) | `parse_bound` 1 | budget + 100 ms | phase 3 |
 | YAML-led pre-pass refusal | `parse_bound` 2 | budget + 100 ms | phase 3 |
-| late matching parse → budget spent | `parse_bound` 3 | budget + 100 ms | phase 3 |
+| compact same-line block nesting (4 MiB of `- `) refused by the pre-pass | `parse_bound` 3 | budget + 100 ms | phase 3 |
+| late matching parse → budget spent | `parse_bound` 4 | budget + 100 ms | phase 3 |
 | timer lateness during the scan (SC-004) | `owner_scan_blocking` | 50 ms | phase 3 |
 | leftover parse, slowest admitted 4 MiB document | measured, not asserted | none (README known limit) | phase 3 |
 | readiness race (SC-008) | `readiness_race` | 100 of 100 runs | phase 4 |
