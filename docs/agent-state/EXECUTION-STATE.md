@@ -340,3 +340,9 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21 operator answers:
   - #52 spec check: Q1 Ivan handles a stack's work until its specialist lands; Q2 Ivan's recurring findings amend a "general notes" section, never the shared contract.
   - Deps op gate approved (recorded 39d5619 with record-gate.sh; set SPECIFY_FEATURE_DIRECTORY because .specify/feature.json is gitignored).
+- 2026-12-21 operator answers for the age-exception spec (003):
+  - linked entries for young transitive dependencies of a fix;
+  - the OSV check runs on every CI run, with no network call when there are 0 entries;
+  - an entry is approved by an operator-merged PR only. The ORCHESTRATOR NEVER MERGES a PR that adds or changes an exception entry, even under merge-when-clean;
+  - GHSA, CVE and RUSTSEC ids are accepted;
+  - an expired entry fails every run.
