@@ -394,3 +394,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 009 tasks gate approved, recorded 9f06272 (head 7199561 verified), implementation waits for 014. 011 scope widened by operator: also docs/governance/*-approvals.md (for #52 scorecard-approvals.md). #52 D1/D2 confirmed. 010 spec amended post spec gate (I1: first-party package.yaml/json5 always fail) — to be covered in 010 tasks gate question.
 - 2026-12-21: 009 design complete, draft PR #68 (held for 014).
 - 2026-12-21: 006 plan gate approved, recorded 720d484 (head 7c59ef8 verified); lane on tasks + analysis.
+- 2026-12-21: 014 spec gate approved, recorded 95aa5bc (head 96f4982 verified); follow-up issue #69 filed (enable mission-shell unit project with #9-#14). Lane on plan + 5-lens squad.
