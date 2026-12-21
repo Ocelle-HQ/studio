@@ -580,7 +580,7 @@ against FR-031.
   only constitution change in scope; every other constitution change stays out of scope. The amendment goes
   through this governance-security pull request with operator approval, as the constitution's Governance section
   requires, and is verified by review of the amended text (US9). Provenance: operator ruling of 2026-12-21
-  (MOES-Media, answer "Rule now: screen by screen is allowed (Recommended)"), confirmed by the operator's answer to
+  (operator answers relayed by the orchestrator session, answer "Rule now: screen by screen is allowed (Recommended)"), confirmed by the operator's answer to
   spec check 2, question 1: the amendment belongs in this mission's pull request, the operator's approval at the
   spec gate records it, and triage 001 is not amended.
 
