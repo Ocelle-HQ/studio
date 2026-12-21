@@ -150,15 +150,21 @@ record schema enumerates the gate ids (`kitty-specs/storybook-scaffold-01M3SYDA/
 
 **Plants** (PLAN-CI-PERF-1-001): plants run the gate's exact `ciCommand` on the runner's real clock, with no `--now`
 (`scripts/gate-proof/lib.mjs` forbids a plant `command`), so no plant commits a timestamp that the passing of time can
-turn into a different defect:
+turn into a different defect. `expectFailPattern` is a literal substring of the run's output (`output.includes` in
+`scripts/gate-proof/lib.mjs`), not a regex; the hygiene patterns are the prefix `scripts/check-hygiene.mjs` prints,
+`FINDING [<rule>] <file>: <message>`, where the message starts with the entry id and the code for an entry defect
+(`scripts/supply-chain/exceptions.mjs`) and with `age override:` for an age setting (`scripts/supply-chain/workspace.mjs`).
+The generator and its evidence live under `scripts/supply-chain/`, not `gates/plants/supply-chain/`, which holds only
+`plant.json` and is created with the job in Phase 2 (deviation Q8, plan.md; the hygiene rules `plant-lintable` and
+`gate-coverage` forbid anything else there):
 
 | Gate | Plant | Overlay | `expectFailPattern` (only this path prints it) |
 |---|---|---|---|
-| `supply-chain` | `fix available` | generator `node gates/plants/supply-chain/generate-entry.mjs` writes `.github/security-age-exceptions.json` with one advisory entry for `semver@7.8.5` (in `pnpm-lock.yaml`), advisory `GHSA-c2qf-rxjj-qqgw` (fixed in 7.5.2), committed evidence fragment `gates/plants/supply-chain/semver-evidence.json`, and `published` = run time − 1 day, `expires` = `published` + 14 days, `added` = run date | `npm:semver@7.8.5: fix available` (7.5.2 and later 7.x releases are years old, so this stays true) |
+| `supply-chain` | `fix available` | generator `node scripts/supply-chain/plant-entry.mjs` writes `.github/security-age-exceptions.json` with one advisory entry for `semver@7.8.5` (in `pnpm-lock.yaml`), advisory `GHSA-c2qf-rxjj-qqgw` (fixed in 7.5.2), committed evidence fragment `scripts/supply-chain/fixtures/semver-evidence.json`, and `published` = run time − 1 day, `expires` = `published` + 14 days, `added` = run date | `npm:semver@7.8.5: fix available` (7.5.2 and later 7.x releases are years old, so this stays true) |
 | `supply-chain` | `publish time mismatch` | the same generator | `npm:semver@7.8.5: publish time mismatch` (the real publish time is years before the run) |
 | `supply-chain` | `not in index` | `Cargo.lock` anchored edit: the locked `serde` version becomes `999.0.0` | `cargo:serde@999.0.0: not in index` |
-| `hygiene` | invalid entry | the same generator with `--advisory GHSA-bad` | `security-age-exception.*advisory` |
-| `hygiene` | `age override` | `package.json` anchored edit adding `--config.minimum-release-age=0` to one script | `security-age-exception.*age override` |
+| `hygiene` | invalid entry | the same generator with `--advisory GHSA-bad` | `[security-age-exception] .github/security-age-exceptions.json: npm:semver@7.8.5: advisory` |
+| `hygiene` | `age override` | `package.json` anchored edit adding `--config.minimum-release-age=0` to one script | `[security-age-exception] package.json: age override` |
 
 The generated entry passes every offline check at any run time (not expired, in the lockfile, consistent evidence,
 patched), so the supply-chain plants reach the online step; the exclusion agreement is not part of the

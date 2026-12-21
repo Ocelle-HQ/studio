@@ -94,6 +94,25 @@ This feature adds no violation of its own, so no Complexity Tracking.
 | SPEC-2-07 "always safe" removal | The publish time is copied from the registry by the add helper and re-checked online (R-04), so removal at expiry is safe; the Assumption "not re-read online" is replaced. |
 | SPEC-2-08 cargo cost bound | Bound = inside the `supply-chain` job under 2 min, no credential; measured 341 ms for 63 crates, so the automated Cargo age check is added (R-05). |
 
+## Deviation Q8: where the plant generator lives
+
+Operator answer (a) to Q8, relayed by the orchestrator on 2026-12-21. The plant generator and its evidence do not
+live under `gates/plants/supply-chain/`: the existing hygiene rules `plant-lintable` (no lintable payload under
+`gates/plants/` except `plant.json`) and `gate-coverage` (a `gates/plants/<gate>/` directory requires its gate job,
+which only arrives in Phase 2) forbid it. No hygiene rule changes.
+
+| Was | Now |
+|---|---|
+| `gates/plants/supply-chain/generate-entry.mjs` | `scripts/supply-chain/plant-entry.mjs` |
+| `gates/plants/supply-chain/generate-entry.test.mjs` | `scripts/supply-chain/plant-entry.test.mjs` |
+| `gates/plants/supply-chain/semver-evidence.json` | `scripts/supply-chain/fixtures/semver-evidence.json` |
+
+Plant overlays (`gates/plants/hygiene/plant.json`, `gates/plants/supply-chain/plant.json`) run
+`node scripts/supply-chain/plant-entry.mjs …`. `gates/plants/supply-chain/` holds only `plant.json` and is created in
+Phase 2 together with the job (T031). Approved with it: the proof library matches `expectFailPattern` as a literal
+substring (`output.includes` in `scripts/gate-proof/lib.mjs`), not a regex, so the patterns of research R-06 are
+literal strings.
+
 ## Decisions from squad plan round 1
 
 Recorded in [reviews/plan/round-1/refute.md](reviews/plan/round-1/refute.md) (operator fork decisions, 2026-12-21);
@@ -148,11 +167,13 @@ scripts/supply-chain/
 scripts/check-hygiene.mjs                       # calls the offline rule (parses pnpm-workspace.yaml, passes it on)
 scripts/gate-proof/locked-fetch.test.mjs        # new cases
 gates/plants/hygiene/plant.json                 # + plants: an invalid entry (generated), an age override (package.json edit)
-gates/plants/supply-chain/plant.json            # new: fix available, publish time mismatch, not in index (research R-06)
-gates/plants/supply-chain/generate-entry.mjs    # new: writes a semver@7.8.5 entry with run-time timestamps (--now for its test)
-gates/plants/supply-chain/semver-evidence.json  # new: the recorded OSV evidence of GHSA-c2qf-rxjj-qqgw for semver
+gates/plants/supply-chain/plant.json            # new in Phase 2 with the job: fix available, publish time mismatch, not in index
+                                                #   (research R-06); the only file in that directory (Q8)
+scripts/supply-chain/plant-entry.mjs            # new: plant generator, writes a semver@7.8.5 entry with run-time timestamps
+                                                #   (--now for its test; Q8)
+scripts/supply-chain/plant-entry.test.mjs       # new: the generator's ageing test (registered in scripts/supply-chain/index.js)
+scripts/supply-chain/fixtures/semver-evidence.json  # new: the recorded OSV evidence of GHSA-c2qf-rxjj-qqgw for semver
 kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json   # gate enum + supply-chain
-package.json                                    # test:scripts includes scripts/supply-chain and the generator test
 docs/ci.md                                      # § Lean gate set (table row), § Locked fetch (lines 70-73), § Run budget per change
                                                 #   (jobs per run), § Performance budgets (measured), § Supply chain (npm and Cargo
                                                 #   bullets, entry procedure, necessity, summary/warning, settings)
@@ -175,11 +196,12 @@ so no Rust tests.
    hygiene rule with every offline defect code red first (including `age override`, `added date` and a malformed
    `osv_id`),
    `pnpm-workspace.yaml` agreement, the locked fetch change (young excepted version accepted, its young unexcepted
-   dependency refused; reads `<--root>/.github/`), the two hygiene plants.
+   dependency refused; reads `<--root>/.github/`), the plant generator `scripts/supply-chain/plant-entry.mjs` with its
+   evidence fixture and test (Q8), the two hygiene plants.
 2. **Online gate and docs** (US2 scenarios 11–13, US3, US4, FR-009, FR-011, FR-012, FR-014 to FR-016, FR-018):
    `osv.mjs` and `check.mjs` (online, add, add-linked, prune, the line editor) against a controlled source, necessity
    (R-11, R-12), the Cargo age check, the deadline, the entry listing, the `supply-chain` job with its timeouts, its
-   plants and generator, proof leg, `all.needs` and schema enum, the docs and comments in every place listed above,
+   plants (`gates/plants/supply-chain/plant.json`, created with the job, Q8), proof leg, `all.needs` and schema enum, the docs and comments in every place listed above,
    the measured budgets.
 
 ## Risks

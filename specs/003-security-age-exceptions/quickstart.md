@@ -41,7 +41,8 @@ node scripts/gate-proof.mjs leg --gate supply-chain --out proof-output/fragments
 Expected: each planted defect fails its gate with its own message pattern; the clean run passes. The plants are
 listed in [research.md](research.md) R-06: `supply-chain` has `fix available` and `publish time mismatch` (a generated
 `semver@7.8.5` entry with run-time timestamps) and `not in index` (a `Cargo.lock` edit); `hygiene` gains an invalid
-entry and an `age override`. Their generator takes `--now`; its test (in section 2) runs it with the clock moved 15
+entry and an `age override`. Their generator, `scripts/supply-chain/plant-entry.mjs`, takes `--now`; its test
+(`scripts/supply-chain/plant-entry.test.mjs`, in section 2) runs it with the clock moved 15
 and 400 days ahead and checks that each expected pattern is still the one printed, so the plants do not age.
 
 ## 4. End to end with a real advisory (manual, not committed)
