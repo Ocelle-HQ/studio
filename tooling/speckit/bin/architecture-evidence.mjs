@@ -366,8 +366,8 @@ function committedText(root, git, file) {
 /**
  * History of every receipt and decision record of the feature (FR-007, FR-009; plan D3, D11): none uncommitted,
  * none changed or deleted by a later commit, each added by a commit that touches only it; a decision record's
- * adding commit carries record-gate.sh's subject. A merge commit that adds, changes or deletes one (against its
- * first parent) is refused. Reads the branch as it is, folded or not.
+ * adding commit carries record-gate.sh's subject. A merge commit that changes or deletes one against any of its
+ * parents, or adds one against its first parent, is refused. Reads the branch as it is, folded or not.
  */
 function history(git, feature) {
   const specs = [
@@ -378,10 +378,13 @@ function history(git, feature) {
   ];
   const dirty = git('status', '--porcelain', '--untracked-files=all', '--', ...specs).trim();
   check(dirty === '', `uncommitted architecture receipt or decision record: ${dirty.split('\n')[0]}`);
-  // A merge is judged against its first parent (--diff-merges=first-parent) and never pruned (--full-history): without
-  // these, git log shows no diff for a merge, and a receipt or decision record added, changed or deleted inside one
-  // would escape every check below (review phase 1 round 1, R1-01).
-  const log = (filter) => git('log', '--full-history', '--diff-merges=first-parent', '--no-renames', `--diff-filter=${filter}`,
+  // A merge is never pruned (--full-history). Changes and deletions are judged against every parent of a merge
+  // (--diff-merges=separate): a merge that keeps one parent's receipt or decision record and drops the other's shows
+  // as changed or deleted against the dropped parent (review phase 1 round 2, R2-01). Additions are judged against
+  // the first parent only (--diff-merges=first-parent): a merge of origin/main into the feature branch adds the
+  // feature's own receipts against origin/main, which is the flow, while a file added inside the merge itself, or
+  // brought in from a side branch, is added against the first parent and refused (review phase 1 round 1, R1-01).
+  const log = (filter, merges) => git('log', '--full-history', `--diff-merges=${merges}`, '--no-renames', `--diff-filter=${filter}`,
     '--format=%x01%H%x02%P%x02%s', '--name-only', '--', ...specs)
     .split('\x01').filter(Boolean).map((block) => {
       const [first, ...rest] = block.split('\n');
@@ -390,9 +393,9 @@ function history(git, feature) {
     });
   const noMerge = (c, verb) => check(!c.merge,
     `${c.paths[0]} was ${verb} by merge commit ${c.sha.slice(0, 12)}; receipts and decision records are committed alone, never in a merge`);
-  for (const c of log('D')) { noMerge(c, 'deleted'); throw new Refusal(`${c.paths[0]} was deleted by commit ${c.sha.slice(0, 12)}; receipts and decision records are append-only`); }
-  for (const c of log('M')) { noMerge(c, 'changed'); throw new Refusal(`${c.paths[0]} was changed by commit ${c.sha.slice(0, 12)}; receipts and decision records are never edited`); }
-  for (const c of log('A')) {
+  for (const c of log('D', 'separate')) { noMerge(c, 'deleted'); throw new Refusal(`${c.paths[0]} was deleted by commit ${c.sha.slice(0, 12)}; receipts and decision records are append-only`); }
+  for (const c of log('M', 'separate')) { noMerge(c, 'changed'); throw new Refusal(`${c.paths[0]} was changed by commit ${c.sha.slice(0, 12)}; receipts and decision records are never edited`); }
+  for (const c of log('A', 'first-parent')) {
     noMerge(c, 'added');
     const touched = git('diff-tree', '--no-commit-id', '--root', '-r', '--name-only', '--no-renames', c.sha).split('\n').filter(Boolean);
     for (const path of c.paths) {
