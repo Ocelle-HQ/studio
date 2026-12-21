@@ -9,7 +9,9 @@ in_scope: [31]
 out_of_scope: [6, 20, 21, 22, 27]
 semver: minor
 spec_prompt: "Deliver the #31 follow-ups in studio-core (renamed by triage 005): additive API (unavailable pin, stream generation, route matcher), terminal status after a supervisor panic, retry drain, parse deadline, blocking scan, transient spawn retry, port 0, and the test and packaging hygiene items, per triage 006."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T15:42:58Z
 ---
 # Triage 006: studio-core follow-ups (#31)
 
