@@ -117,13 +117,20 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
      enclosing block and popped when it returns (a line at column 0 counts 0);
   3. compact same-line block nesting: the block indicators `- `, `? ` and `: ` (the indicator followed by a space or
      the line end, outside flow collections) seen so far on the current line, each one level; the count resets at
-     each line end. `- - - x` is three levels on one line, so 128 `- ` indicators on one line are admitted and 129
-     are refused, whatever the line's indentation adds.
+     each line end. `- - - x` is three levels on one line, so on a line at column 0 with no other block indicator,
+     128 `- ` indicators are admitted; 129 are refused wherever the line starts (an indented line, or one after a
+     `key: ` on the same line, adds to the count, so fewer indicators already reach the refusal there).
 
   Counting every same-line indicator over-counts some plain documents (`a: b` is one level, not zero), which only
   moves the refusal earlier on documents already nested near 128; no realistic contract bundle comes near it.
-  Together the three counts bound the nesting of every document shape that reaches `yaml_serde`, which is what makes
-  it slow: `yaml_serde` is super-linear in nesting (probe: `x: ` plus 32 Ki of `[` took 1.43 s, 4 MiB runs for hours),
+  The sum is a conservative counter, a lower bound on true YAML depth, not the depth itself: compact levels opened on
+  one line still hold on the lines indented beneath them, but each such line adds only one count (one indentation-stack
+  push). An admitted document can therefore nest deeper than 128; the "staircase" of verify-3 (about 128 lines, each
+  indented past the previous line's indicators and carrying about 128 − i of them) has a count at or below 128 and a
+  real nesting of about 8 Ki, and fits within `DOCUMENT_CAP`. The counter thus bounds real nesting to about 8 Ki within
+  4 MiB, not to 128, which keeps `yaml_serde` in the probe's sub-second range (4 Ki ≈ 35 ms, 16 Ki ≈ 432 ms). Bounding
+  the nesting of every document shape that reaches `yaml_serde` is what matters, because nesting is what makes it
+  slow: `yaml_serde` is super-linear in nesting (probe: `x: ` plus 32 Ki of `[` took 1.43 s, 4 MiB runs for hours),
   so without the pre-pass a YAML-led document, flow-nested or compact block-nested, would hold a blocking-pool thread
   for hours.
 - **Deadline**: `check_contract` computes one deadline at entry (`read_timeout`, which `await_ready` already caps at
@@ -137,7 +144,10 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   running, and tokio's `Runtime` drop waits for it. Its work is now bounded for every shape: the document is capped at
   `DOCUMENT_CAP` (4 MiB); JSON-led input fails in `serde_json` at depth 128; other input passes the linear pre-pass
   before `yaml_serde` sees it. At most one leftover parse exists per check (one per readiness poll). The worst case
-  (the slowest 4 MiB document the pre-pass admits) is measured in phase 3 and recorded in R11; the crate README's
+  (the slowest 4 MiB document the pre-pass admits) is measured in phase 3 over at least these admitted shapes: the
+  staircase (about 128 lines with compact indicators carried onto deeper-indented lines, real nesting about 8 Ki,
+  repeated or padded to 4 MiB); flow nesting held at 128 and repeated to 4 MiB; and 128 compact levels per line
+  repeated to 4 MiB. R11 records the worst value and the shape that gave it; the crate README's
   "Known limits" section states it and that a host's runtime drop waits for it.
 - **Tests (`parse_bound.rs`)**, each on a runtime the test builds and ends with `shutdown_background`, so a leftover
   parse cannot hang the test. Cases 1 to 4 are the red cases of tasks.md T030 and carry the same numbers in R11 and
@@ -262,8 +272,8 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   it exists (review check, not a test).
   - Alternatives: `required-features` on the bin (needs `--features` in the CI rust gate, a CI change outside this
     class); a separate test-support crate (still built by `cargo build --release` until #20 adds `default-members`).
-- **Layout (FR-014)**: the claim code moves to `examples/support/claims.rs` (added by the phase 4 scaffold); the
-  example uses it as a module and the
+- **Layout (FR-014)**: the claim code of `tests/common/claims.rs` is copied to `examples/support/claims.rs` by the
+  phase 4 scaffold (T043); the green step deletes the old file (T047); the example uses it as a module and the
   integration tests include it with `#[path = "../examples/support/claims.rs"]` (tests depend on support, never the
   reverse).
 - **Unread logs (FR-015)**: the fake stops writing `requests-<n>.log`; `requests.log`, which tests read, stays.
@@ -301,6 +311,6 @@ so review can see the margin.
 | compact same-line block nesting (4 MiB of `- `) refused by the pre-pass | `parse_bound` 3 | budget + 100 ms | phase 3 |
 | late matching parse → budget spent | `parse_bound` 4 | budget + 100 ms | phase 3 |
 | timer lateness during the scan (SC-004) | `owner_scan_blocking` | 50 ms | phase 3 |
-| leftover parse, slowest admitted 4 MiB document | measured, not asserted | none (README known limit) | phase 3 |
+| leftover parse, slowest admitted 4 MiB document; shapes measured: staircase (≈128 lines, compact indicators carried onto deeper-indented lines, real nesting ≈8 Ki), flow nesting held at 128 repeated to 4 MiB, 128 compact levels per line repeated to 4 MiB; record the worst shape beside the value | measured, not asserted | none (README known limit) | phase 3 |
 | readiness race (SC-008) | `readiness_race` | 100 of 100 runs | phase 4 |
 | retry drain (SC-006) | `retry_drain` | 100 of 100 runs | phase 3 |

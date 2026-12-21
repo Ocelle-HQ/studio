@@ -118,9 +118,9 @@ crates/studio-core/
 │       └── spawner.rs            # unchanged; every real spawn still goes through the spawner thread
 ├── examples/
 │   ├── studio-fake-service/main.rs   # moved from src/bin (FR-013); no per-launch logs (FR-015)
-│   └── support/claims.rs             # phase 4 scaffold (check_claim_dir, create_fresh signatures); the claim code of
-│                                     # tests/common/claims.rs moves in, that file is deleted (FR-014); per-user dir
-│                                     # (FR-012)
+│   └── support/claims.rs             # phase 4 scaffold: a copy of the claim code of tests/common/claims.rs plus the
+│                                     # check_claim_dir and create_fresh signatures; T047 deletes the old file
+│                                     # (FR-014); per-user dir (FR-012)
 └── tests/
     ├── common/mod.rs             # create_fresh scratch dirs (FR-012); fake-service locator with staleness check
     ├── supervision.rs            # existing; two SupervisorConfig literals gain hooks: SupervisorHooks::default()

@@ -264,7 +264,8 @@ fails on the phase base.
   3. **compact same-line block nesting** (verify-1 note on PLAN-RUST-HOST-1-001): a YAML-led document of 129 levels
      written on one line as `- - - … - x` (129 `- ` indicators) is refused by the pre-pass as `Unparseable` with
      `"nesting deeper than 128"`, and a 4 MiB document of repeated `- ` indicators is refused within budget + 100 ms;
-     in the same test function, 128 compact levels are not refused by the pre-pass;
+     in the same test function, 128 compact levels on one line that starts at column 0 and has no other block
+     indicator (`- - … - x`, 128 `- `) are not refused by the pre-pass;
   4. deadline: a document that matches the pin but is not JSON-led (the pinned bundle in YAML form padded towards
      `DOCUMENT_CAP` with content that keeps the digest), its parse time measured first and above the budget the test
      sets: the first start attempt ends as budget spent, not a contract mismatch, within budget + 100 ms
@@ -310,9 +311,13 @@ fails on the phase base.
   parse thread (one per check, its measured worst case, a host's runtime drop waits for it) (FR-007; research.md R6;
   contracts/rust-api.md § Host guidance)
 - [ ] T041 [US5] Run `parse_bound`, `owner_scan_blocking` and `retry_drain` 100 times each under load, measure the
-  slowest 4 MiB document the pre-pass admits (not asserted), and record each worst case against its threshold in
-  `specs/006-studio-core-follow-ups/research.md` R11, one row per `parse_bound` case 1 to 4 as T030 numbers them
-  (SC-003, SC-004, SC-006)
+  slowest 4 MiB document the pre-pass admits (not asserted) over at least these admitted shapes: the staircase of
+  verify-3 (about 128 lines, each indented past the previous line's indicators and carrying about 128 − i compact
+  indicators, real nesting about 8 Ki); flow nesting held at 128 and repeated to 4 MiB; 128 compact levels per line
+  repeated to 4 MiB; and record each worst case against its threshold in
+  `specs/006-studio-core-follow-ups/research.md` R11, one row per `parse_bound` case 1 to 4 as T030 numbers them, with
+  the leftover-parse row naming the shape that gave the worst case beside its value (SC-003, SC-004, SC-006;
+  research.md R6)
 
 ### Acceptance
 
