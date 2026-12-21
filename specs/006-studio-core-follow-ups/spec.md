@@ -37,9 +37,11 @@ classification against the expected result of each.
 
 The input is a request target as the browser sent it to the proxy and as the core's pass-through accepts it: a path
 that carries the service prefix `/api/v1`, optionally followed by `?` and a query string. It carries no method: every
-route in the pinned route table is a `GET`, and the host classifies only `GET` requests. The query string never
-affects the result. Path segments are compared as sent, without percent-decoding; a literal segment of a route
-matches only its exact, case-sensitive text, and a placeholder segment matches any one non-empty segment.
+route in the pinned route table is a `GET`, and the host classifies only `GET` requests. The query string does not
+affect the result, with one exception: a `#`, a literal backslash or a non-ASCII byte anywhere in the target, the
+query string included, makes it no match, because the pass-through refuses those anywhere. Path segments are
+compared as sent, without percent-decoding; a literal segment of a route matches only its exact, case-sensitive text,
+and a placeholder segment matches any one non-empty segment.
 
 **Acceptance Scenarios**:
 
@@ -54,8 +56,9 @@ matches only its exact, case-sensitive text, and a placeholder segment matches a
    pass-through accepts, **When** that target (with or without query pairs) is classified, **Then** the result names
    that read operation; the target the core builds for the change stream classifies as the stream operation (one
    route table, no second copy).
-5. **Given** a target that the core's pass-through refuses (for example one with `//`, an encoded slash, backslash or
-   semicolon, a `.` or `..` segment, a `#`, or a non-ASCII byte), **When** classified, **Then** the core reports no
+5. **Given** a target that the core's pass-through refuses (for example one whose path has `//`, a literal
+   semicolon, an encoded slash, backslash or semicolon, or a `.` or `..` segment, or one with a `#`, a literal
+   backslash or a non-ASCII byte anywhere, the query string included), **When** classified, **Then** the core reports no
    match; conversely, every target that classifies as a read or stream operation is accepted by the pass-through.
 
 ---
@@ -73,7 +76,9 @@ fault.
 **Acceptance Scenarios**:
 
 1. **Given** a running supervisor, **When** its task panics, **Then** the published supervision state becomes a
-   terminal stopped state within a bounded time, and the cause says the supervisor panicked.
+   terminal stopped state within a bounded time, and the cause says the supervisor panicked; a host that derives
+   its connection display from the core's connection-state hint gets a degraded display for it, not "nothing to
+   show" (which value is a plan decision).
 2. **Given** that terminal state, **When** the host later asks for a retry, **Then** the retry changes nothing (the
    state stays stopped and no discovery runs), and asking the core to stop then returns the "supervisor panicked"
    error, as it does today.
@@ -161,9 +166,10 @@ the service or the machine misbehaves.
 6. **Given** the supervisor receives a "pin unparseable" contract outcome (reachable only through the low-level
    supervisor entry point), **When** it maps it to a status, **Then** it reports the same "pin unreadable" mismatch
    kind the facade reports (User Story 3), not "cannot execute".
-7. **Given** supervision has entered the stopped state and the host has observed it, **When** the host then sends
-   one retry, **Then** that retry is always honoured: exactly one discovery follows. Only retries queued before the
-   stopped state was published are dropped.
+7. **Given** supervision has entered a stopped state other than the terminal state of a supervisor panic, and the
+   host has observed it, **When** the host then sends one retry, **Then** that retry is always honoured: exactly one
+   discovery follows. Only retries queued before the stopped state was published are dropped. After the terminal
+   state of a supervisor panic a retry changes nothing (User Story 2, scenario 2).
 
 ---
 
@@ -176,15 +182,15 @@ the readiness race covered by an integration test as well as unit tests.
 **Why this priority**: These do not change what hosts see, but they remove a shared-`/tmp` risk and release-build
 bloat before the hosts start shipping builds.
 
-**Independent Test**: Inspect a release build's outputs, run the tests twice in parallel on one machine, and check
-the source tree's module graph.
+**Independent Test**: Inspect a release build's outputs, run the tests twice in parallel on one machine (both runs
+share the port-claim location and never claim the same port), and check the source tree's module graph.
 
 **Acceptance Scenarios**:
 
-1. **Given** the core's tests creating scratch directories, **When** a directory of the same name already exists or
-   another user could predict the name, **Then** the test does not reuse it: each scratch directory is newly created
-   with an unpredictable name and owner-only permissions, and creation fails rather than accepting an existing
-   directory.
+1. **Given** the core's tests creating their per-test scratch directories, **When** a directory of the same name
+   already exists or another user could predict the name, **Then** the test does not reuse it: each scratch
+   directory is newly created with an unpredictable name and owner-only permissions, and creation fails rather than
+   accepting an existing directory.
 2. **Given** a default release build of the workspace, **When** its binaries are listed, **Then** the test-only fake
    service is not among them; the core's tests still build and run it.
 3. **Given** the fake service's source, **When** its dependencies are traced, **Then** it uses no file under the
@@ -198,6 +204,12 @@ the source tree's module graph.
    exited wins over a matching answer received at the same moment (the outcome is the exit, as the existing unit
    tests specify). The test makes each race deterministic (no failure in 100 repeated runs) and does not duplicate
    op 004's unit test.
+6. **Given** the port-claim location that every test process of the same user shares (so that parallel runs never
+   claim the same port), **When** the tests find it missing, **Then** they create it with owner-only permissions;
+   **When** it already exists and is a directory owned by the current user that only that user can write to, **Then**
+   they reuse it, and parallel runs still share it; **When** it is a symbolic link, not a directory, owned by another
+   user, or writable by its group or by other users, **Then** the tests refuse it with a message that names it, and
+   claim no port through it.
 
 ### Edge Cases
 
@@ -205,20 +217,24 @@ the source tree's module graph.
   first (unchanged order).
 - A transient spawn error on the retry attempt as well: reported as "cannot execute", with no third attempt.
 - A retry request arriving while a start is in progress (not stopped): unchanged behaviour. Only retries queued
-  before the stopped state is published are dropped; a retry sent after the host observed the stopped state is
-  honoured (User Story 5, scenario 7).
+  before the stopped state is published are dropped; a retry sent after the host observed a stopped state is
+  honoured (User Story 5, scenario 7), except after the terminal state of a supervisor panic, where it changes
+  nothing (User Story 2, scenario 2).
 - Route classification shapes (User Story 1), each with its expected result:
   - trailing slash (`/api/v1/project/`): no match;
   - repeated slashes anywhere in the path (`/api/v1//project`): no match;
   - no `/api/v1` prefix (`/project`), or the bare prefix (`/api/v1` or `/api/v1/`): no match;
-  - a query string (`/api/v1/project?x=1`, or an empty one after `?`): classified as the path without it;
+  - a query string (`/api/v1/project?x=1`, or an empty one after `?`): classified as the path without it, unless
+    it holds one of the whole-target characters below;
   - a percent-encoded character inside a placeholder value (`/api/v1/missions/a%20b`): matches, the value is not
     decoded;
-  - an encoded slash, backslash or semicolon (`%2F`, `%5C`, `%3B`, any case), or a `.`/`..` segment, also spelled
-    with `%2e`: no match;
+  - in the path: a literal semicolon (`/api/v1/project;x`), an encoded slash, backslash or semicolon (`%2F`,
+    `%5C`, `%3B`, any case), or a `.`/`..` segment, also spelled with `%2e`: no match (the same characters in the
+    query string do not affect the result);
   - a literal segment spelled with percent-encoding or in another case (`/api/v1/pr%6Fject`, `/api/v1/Project`): no
     match;
-  - a `#` or any non-ASCII byte: no match.
+  - anywhere in the target, path or query string: a `#`, a literal backslash (`/api/v1/project?x=\`), or any
+    non-ASCII byte (`/api/v1/project?x=é`): no match.
   There is no looser matcher for hosts.
 - Non-Linux targets: the ownership scan does not exist there; requirements about it apply on Linux only.
 
@@ -232,7 +248,9 @@ signature FR-011 changes):
 - **FR-001**: The core MUST offer hosts a way to classify a request target as one of its read operations, the
   stream operation, or no match, using the same route table the core builds its request targets from (#31 "route
   matcher"). The input is a path with the `/api/v1` prefix and an optional query string, and no method; the query
-  string does not affect the result; segments are compared as sent, without decoding; the edge-case shapes have the
+  string does not affect the result, except that a `#`, a literal backslash or a non-ASCII byte anywhere in the
+  target, the query string included, makes it no match (the pass-through refuses those in the whole target);
+  segments are compared as sent, without decoding; the edge-case shapes have the
   results listed under Edge Cases. Every target the core builds for a read operation (or the stream) and that its
   pass-through accepts MUST classify as that operation; every target the pass-through refuses MUST classify as no
   match. The pass-through itself is unchanged.
@@ -248,10 +266,12 @@ signature FR-011 changes):
 Behaviour:
 
 - **FR-005**: After a supervisor panic, the published supervision state MUST become a terminal stopped state naming
-  the panic, within a bounded time; the non-panic paths MUST be unchanged.
+  the panic, within a bounded time, and the core's connection-state hint MUST map it to a degraded display rather
+  than to nothing; the non-panic paths MUST be unchanged.
 - **FR-006**: Retry requests queued before supervision publishes the stopped state MUST be drained, so two quick
-  retries cause one discovery and at most one start. A retry sent after the stopped state was published (so after a
-  host could observe it) MUST always be honoured: exactly one discovery follows it.
+  retries cause one discovery and at most one start. A retry sent after a stopped state was published (so after a
+  host could observe it) MUST always be honoured: exactly one discovery follows it. The one exception is the
+  terminal stopped state of a supervisor panic (FR-005): a retry after it changes nothing and no discovery runs.
 - **FR-007**: Parsing a served contract document MUST be bounded by the remaining start budget, and a document whose
   first character, after any leading whitespace and a UTF-8 byte-order mark are skipped, is `{` or `[` MUST NOT be
   retried as YAML.
@@ -266,8 +286,11 @@ Behaviour:
 
 Tests and packaging:
 
-- **FR-012**: Test scratch directories MUST be created fresh, with an unpredictable name and owner-only permissions,
-  and creation MUST fail on an existing directory.
+- **FR-012**: Per-test scratch directories MUST be created fresh, with an unpredictable name and owner-only
+  permissions, and creation MUST fail on an existing directory. The port-claim location is in scope too, but it is
+  shared on purpose by every test process of the same user, so it keeps one stable location per user instead: it
+  MUST be created with owner-only permissions, and an existing one MUST be refused unless it is a directory (not a
+  symbolic link) owned by the current user and not writable by its group or by other users.
 - **FR-013**: The test-only fake service MUST NOT be built by a default release build; the core's tests MUST still
   build and run it. The choice MUST be compatible with the workspace `default-members` that #20 adds (triage 007).
   The plan cites the #20 spec once it exists; that cross-citation is checked in review, not by a test.
@@ -324,9 +347,11 @@ Across all:
   adds an integration test, it does not replace them.
 - "Bounded time" for the terminal state (FR-005) is checked at 1 second (SC-002); the exact mechanism is a plan
   decision.
-- The new mismatch kind, the route classification and the stream generation accessors are additive to
-  `#[non_exhaustive]` or new API, so they are semver-minor. The loopback constructor change (FR-011) is breaking, so
-  this item is semver-major (operator answer to SPEC-1-04, 2026-12-21); the crate is not published
-  (`publish = false`), so no external consumer is affected.
+- The new mismatch kind, the cause that names a supervisor panic (FR-005), the route classification and the stream
+  generation accessors are additive to `#[non_exhaustive]` or new API, so they are semver-minor. The loopback
+  constructor change (FR-011) is breaking, so this item is semver-major (operator answer to SPEC-1-04, 2026-12-21);
+  the crate is not published (`publish = false`), so no external consumer is affected. The approved triage record
+  still says `semver: minor`; the plan's semver line and the PR record the major item (or the operator amends the
+  triage record).
 - `default-members` itself is not added here (triage 007 folds it into #20); FR-013 only keeps the fake service out
   of default release builds in a way #20 can rely on.

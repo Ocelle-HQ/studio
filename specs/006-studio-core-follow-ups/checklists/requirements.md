@@ -44,3 +44,10 @@
   item is a breaking change (semver major), and the API heading and Assumptions say so.
 - References follow the renumbering: rename spec `specs/005-rust-crate-rename`, exit-race op 004
   (`ops/004-supervisor-exit-race`, #62).
+- Check 2 fixes: a retry after the terminal state of a supervisor panic changes nothing, and FR-006, User Story 5
+  scenario 7 and the retry edge case exempt that state; the query string does not affect route classification except
+  for the whole-target characters (`#`, literal backslash, non-ASCII byte), and the edge cases say for each refused
+  character whether it applies to the path or the whole target; the port-claim location is in scope of FR-012 with
+  its own rule (one shared, owner-only location per user, a foreign or loose one refused) and User Story 6
+  scenario 6; the terminal panic state maps to a degraded connection-state hint and its cause is listed with the
+  additive API; the Assumptions record that the triage record's `semver: minor` is superseded by the FR-011 item.
