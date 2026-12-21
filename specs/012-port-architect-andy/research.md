@@ -128,3 +128,17 @@ baseline: `main` at `753b212`.
 - **Alternatives:** count `knowledge/speckit-flows/log.md` as review-only. That would make receipt freshness differ
   from `story_same_code`, which shares the review-only paths (R-5).
 
+## R-12 History folds
+
+- **Decision:** `fold-history.sh` keeps every commit that adds a receipt or decision record, and its parent, as it
+  keeps red commits, so each stays a commit by itself with its own message through the `/ocelle-run` phase folds
+  and the `/ocelle-land` step 7 fold. It verifies the rebuilt commit's paths and subject and refuses a design fold
+  over such a commit (plan D12).
+- **Rationale:** the fold merges consecutive commits of one author into the next kept commit. Andy's receipt
+  commits and the operator's `record-gate.sh` commits usually share the session's git author with the rounds and
+  fixes around them, so without the change a receipt or record would fold into a Renata round or fix commit, and the added-alone and subject checks (D3, D11)
+  would refuse it on every later gate.
+- **Alternatives:** check the pre-fold history through `history-map.txt` and the prefold refs. Not chosen: the refs
+  are local and the archive branches are optional to fetch, so a clone could not check it. Or drop the check for
+  folded ranges. Not chosen: a fold could then hide a receipt added together with code.
+

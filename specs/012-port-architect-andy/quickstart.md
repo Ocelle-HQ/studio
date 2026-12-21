@@ -49,7 +49,9 @@ followed by N+1 with exit 0, and only an unbound, stale phase receipt gives exit
 - `landing-status` refuses a receipt whose base is not the included `origin/main`, and a receipt followed by a later
   merge of main or a docs commit;
 - `squadStatus` refuses an Andy feature's latest round without the marker or the lens;
-- `scope-check.sh` lets only role `architecture` write a receipt, and no role write a decision record.
+- `scope-check.sh` lets only role `architecture` write a receipt, and no role write a decision record;
+- `fold-history.sh` keeps receipt and decision-record commits by themselves through a phase or landing fold, so the
+  gates give the same results after it, and refuses a design fold over them (plan D12).
 
 ## 5. Scope
 

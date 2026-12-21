@@ -5,7 +5,7 @@
 The file is `reviews/execution/architecture-N.json`, `reviews/phase-P/architecture-K.json` or
 `reviews/landing/architecture-N.json`. It is committed alone, append-only, and numbered from 1 without gaps in its
 own series per stage (per phase for phases), independent of the phase review's round numbers. A later commit never
-changes or deletes it. Its bytes equal their output from `redact-sandbox-paths.sh`, and it never contains `human:`
+changes or deletes it, and a history fold keeps its adding commit as a commit by itself (plan D12). Its bytes equal their output from `redact-sandbox-paths.sh`, and it never contains `human:`
 (no operator id). Its schema is
 [contracts/architecture-receipt.schema.json](contracts/architecture-receipt.schema.json).
 
@@ -51,7 +51,8 @@ below) does not count. **Operator required** means at least one finding routed t
 
 `<stage>` is `execution`, `phase-N` or `landing`; K is the receipt's number; at most one record per receipt.
 `tooling/speckit/bin/record-gate.sh architecture` is the only writer. It is committed alone, with the subject
-`docs(gate): architecture <stage> <K> by the operator`, and is never changed afterwards.
+`docs(gate): architecture <stage> <K> by the operator`, and is never changed afterwards. A history fold keeps that
+commit, subject included, as a commit by itself (plan D12).
 
 | Part | Rule |
 |---|---|

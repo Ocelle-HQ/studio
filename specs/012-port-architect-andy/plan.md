@@ -47,7 +47,7 @@ temporary git repositories as fixtures (the pattern of `tdd-check.test.mjs`).
 (`sync-check.mjs`); no absolute paths in records (VII); the operator id only in Markdown flow records
 (`approvals.md`, decision records), never in a receipt, test fixture or other file; `vendor/`, `packages/`,
 `apps/`, `crates/` and `contracts/` are untouched (FR-021).
-**Scale/Scope**: about 22 unique files, 7 of them new (5 ported from 161, 2 Studio-only tests), plus their
+**Scale/Scope**: about 23 unique files, 7 of them new (5 ported from 161, 2 Studio-only tests), plus their
 installed copies.
 
 ## Constitution Check
@@ -60,7 +60,7 @@ installed copies.
 | IV, V, VI | No UI. The schema id `ocelle-architecture-review/v1` is not a package, element, event or crate name, so VI does not apply (spec-check note 08). | pass |
 | VII hygiene | Andy runs each receipt through `redact-sandbox-paths.sh` before its first commit, and the validator refuses a receipt that differs from its redacted form, so the landing redaction never touches a receipt (D3, D7). Receipts hold no operator id (D3, D11). Until triage 011 is on main the only expected hygiene findings are `private-repo-ref` findings on the operator id in this feature's Markdown flow records; any other finding is a defect. Landing requires triage 011 on main and `npm run hygiene` exit 0 on the final candidate. | pass |
 | VIII test-first, evidence | Each phase starts with red tests. Every gate refuses missing, stale, uncommitted, edited or blocking receipts, and activation comes from the class and a committed legacy list, never from a removable marker (D1). The tests prove it. | pass |
-| IX independent review | Andy is a separate profile that never implements or approves. Renata and Vera keep their roles. Depth follows the class (`classes.json`). The scripts catch a receipt or decision record that was changed or deleted after its commit (D3). Reviewer identity stays procedural, as IX states. Only the operator records decisions (`record-gate.sh`, D11). No amendment. | pass |
+| IX independent review | Andy is a separate profile that never implements or approves. Renata and Vera keep their roles. Depth follows the class (`classes.json`). The scripts catch a receipt or decision record that was changed or deleted after its commit (D3), and the history fold keeps the commits that added them intact (D12). Reviewer identity stays procedural, as IX states. Only the operator records decisions (`record-gate.sh`, D11). No amendment. | pass |
 | X commits | Signed off, conventional. | pass |
 | Quality gates | `sync-check.mjs` stays green with the `architect` role registered. The new tests join `test:scripts`. | pass |
 
@@ -159,6 +159,10 @@ Added for Studio:
     `story_review_integrity` does for `round-*.md`). Unlike `round-*.md` there is no `chore(landing): redact`
     exception, because the landing redaction never touches these files (D7);
   - a receipt or decision record whose adding commit (`--diff-filter=A`) changed any other file.
+
+  These checks read the branch's history as it is, after any fold; they do not consult `history-map.txt` or a
+  prefold ref. They hold after the `/ocelle-run` phase folds and the `/ocelle-land` step 7 fold because
+  `fold-history.sh` keeps every adding commit of a receipt or decision record as a commit by itself (D12).
 - **Redaction (constitution VII).** Andy's procedure runs the receipt through `redact-sandbox-paths.sh` (stdin to
   stdout) before the commit. The validator refuses, with exit 2, a receipt whose committed bytes differ from the
   redactor's output over them.
@@ -254,6 +258,8 @@ binds the candidate that is handed off. §4 becomes:
   receipt, Renata round, `verdict.sh`), then `git merge --signoff origin/main` when main moved, step 8 if hygiene
   flags paths, the §3 docs when they changed, and `landing-input`, which gives N+1. The fix commits are not folded
   across the merge: `fold-history.sh` refuses history with merge commits.
+- **Step 7 fold:** it keeps the execution and phase receipt commits and decision-record commits intact (D12), so
+  they stay valid on the folded branch.
 - **Redaction:** step 8 never touches `architecture-*.json` or decision records. Receipts are redacted before their
   first commit (D3), and `record-gate.sh` writes decision records without paths (D11). The skill text says so.
 - **Legacy list (012 only):** the landing pass of this feature repeats the D1 probe. A mission that passed its plan
@@ -279,6 +285,7 @@ binds the candidate that is handed off. §4 becomes:
   validator only reads; receipts are written by the profile. `record-gate.sh` stays in the `ask` list, so each call,
   including a decision record, asks the human.
 - **`record-gate.sh`** gains the `tasks` check of D5 and the `architecture` mode of D11.
+- **`fold-history.sh`** gains the kept receipt and decision-record commits of D12.
 - **`triage-tara.md`** gains the FR-018 rule: architectural impact found in an op means re-triage as a mission.
 
 ### D9. Orchestration and workflows (FR-017)
@@ -290,8 +297,9 @@ binds the candidate that is handed off. §4 becomes:
   - step 4.2 gets the per-round phase step and the operator stop;
   - "Rules" gets the independence rule: give Andy only stage, round, feature, phase and the paths of committed
     decision records (FR-004).
-- **`/ocelle-land`:** the §4 order of D7, the step 8 note that receipts and decision records are never redacted, and
-  the handoff check.
+  - step 4 (fold the phase) notes that the fold keeps receipt and decision-record commits (D12);
+- **`/ocelle-land`:** the §4 order of D7, the step 8 note that receipts and decision records are never redacted, the
+  step 7 note that the fold keeps receipt and decision-record commits (D12), and the handoff check.
 - **Workflows:**
   - `studio-plan-squad`: the architecture lens goes to the architect profile;
   - `studio-sdd`: the post-task step before `review-tasks`;
@@ -301,7 +309,8 @@ binds the candidate that is handed off. §4 becomes:
   - `speckit.story.review.md`: bind `architecture_receipt` and `architecture_digest`, and copy the `ARCH` blockers
     that are not overruled;
   - `speckit.story.fix.md`: Andy's remediate findings are fixed test-first like Renata's.
-- **Docs:** `docs/development-workflow.md` gets an "Architecture review" section.
+- **Docs:** `docs/development-workflow.md` gets an "Architecture review" section, and its "History folds" line
+  names the receipt and decision-record commits among the commits a fold keeps.
 - **Installed copies:** re-rendered with `tooling/speckit/install.sh` where `uvx` and the network are available.
   Otherwise they are copied with the renderer's exact transformation, and `sync-check.mjs` decides.
 
@@ -348,6 +357,13 @@ are added to `test:scripts`. Fixtures use a synthetic operator id; the real one 
     - role `architecture` accepts `specs/012-x/reviews/phase-1/architecture-1.json` and the other five glob forms;
     - `review`, `implement`, `planner` and `landing` refuse a receipt;
     - every role refuses a decision record.
+  - `fold-history.sh` (D12), in a temporary repository with one author for every commit:
+    - a phase fold over a phase receipt commit and its decision-record commit, each with commits before and after
+      them, exits 0 with fewer commits; each of the two is still added by a commit that touches only it, the
+      record's commit keeps the subject `docs(gate): architecture phase-1 1 by the operator`, and
+      `phase-status 1`, `verdict.sh 1` and `units.sh --require-phase 1` give the same results as before the fold;
+    - a landing fold over an execution receipt and its decision record does the same for `execution-status`;
+    - a `design-tasks` fold whose range adds an execution receipt exits 2 and leaves HEAD unchanged.
 - `tooling/speckit/test/review-plan.test.mjs` (new): op classes are unchanged against a snapshot, without the new
   keys (SC-003); the Andy steps and call counts per mission class are as given in the table below (note 05).
 - `sync-check.test.mjs`: the `architect` role is registered, and a missing `architect-andy.md` fails (FR-001,
@@ -369,7 +385,8 @@ are added to `test:scripts`. Fixtures use a synthetic operator id; the real one 
   - `settings.json` asks the human on every call;
   - no scope role may write the path (D8);
   - the validator requires its adding commit to touch only that file, with record-gate's subject
-    `docs(gate): architecture <stage> <K> by the operator`, and refuses any later change (D3).
+    `docs(gate): architecture <stage> <K> by the operator`, and refuses any later change (D3). `fold-history.sh`
+    keeps that commit, subject included, as a commit by itself (D12).
 - **What `record-gate.sh` refuses:**
   - receipt K that is missing, uncommitted or invalid;
   - an id that is not a blocking finding of K, or is named twice;
@@ -388,6 +405,27 @@ are added to `test:scripts`. Fixtures use a synthetic operator id; the real one 
   the operator id into a receipt; the validator refuses `human:` in a receipt (D3).
 - **Operator id:** it appears only in Markdown flow records (`approvals.md`, decision records). Until triage 011 is
   on main, those rows add `private-repo-ref` hygiene findings like the `approvals.md` row does.
+
+### D12. History folds keep receipt and decision commits (FR-007, FR-008, FR-009)
+
+`/ocelle-run` step 4 folds each approved phase, and `/ocelle-land` step 7 folds the landing range. Without a change,
+`fold-history.sh` would merge a receipt or decision-record commit into the next kept commit of the same author, and
+D3's added-alone check and D11's subject check would then refuse it on every later gate. `fold-history.sh` therefore
+changes, keeping the check on the branch's actual history:
+
+- **Kept commits:** every commit of `<base>..HEAD` that adds a file matching
+  `<feature>/reviews/{execution,phase-*,landing}/architecture-*.json` or
+  `<feature>/reviews/*/architecture-*-decision.md` joins the keep set, together with its parent, exactly as red
+  commits are kept today. The parent closes the group before it, so the commit is rebuilt as a group of one:
+  the same tree on a parent with the same tree as before, so it adds only that file; its own message, so the
+  record's subject `docs(gate): architecture <stage> <K> by the operator` survives; its author and date.
+- **Verification:** for each such commit, the new commit's changed paths (`git diff-tree --no-renames`) and subject
+  must equal the old commit's; otherwise the fold reports `ok:false`, exit 1, and HEAD goes back to the old head,
+  as for its other checks.
+- **Design folds** (`design-triage` to `design-tasks`) rebuild their range as one commit, so a design range that adds
+  a receipt or decision record is refused with exit 2 before anything is built.
+- The header comment of `fold-history.sh` says so. The receipt files hold no commit SHA of their own commit, so the
+  remap step and `history-map.txt` are unchanged.
 
 ### Andy's calls per class (spec-check note 05)
 
@@ -446,7 +484,7 @@ specs/012-port-architect-andy/
 tooling/speckit/architecture-review.md               new (ported; procedure, Studio topics, provenance)
 tooling/speckit/bin/architecture-evidence.mjs        new (ported)
 tooling/speckit/bin/architecture-check.sh            new (ported)
-tooling/speckit/bin/review-plan.mjs, scope-check.sh, record-gate.sh, sync-check.mjs
+tooling/speckit/bin/review-plan.mjs, scope-check.sh, record-gate.sh, sync-check.mjs, fold-history.sh
 tooling/speckit/governance/classes.json              classes, lens, cost, architecture_legacy
 tooling/speckit/extensions/squad/scripts/evidence.mjs, round.sh
 tooling/speckit/extensions/squad/commands/speckit.squad.lens.md
@@ -472,8 +510,10 @@ docs/development-workflow.md, package.json (test:scripts)
    `architect-andy.md`, `architecture-review.md` with the Studio topics, the redaction step and the decision-record
    input, the squad lens command, `sync-check.mjs` and its test.
 3. **Gates (US3, US4, US5).** `record-gate.sh` (tasks check, `architecture` mode), `verdict.sh`, `summary.sh`,
-   `units.sh`, the story review and fix commands, `scope-check.sh`, `settings.json`, the gate tests.
-4. **Orchestration and docs (FR-017 to FR-019).** `/ocelle-run`, `/ocelle-land` (§4 order, step 8 note), the three
+   `units.sh`, the story review and fix commands, `scope-check.sh`, `settings.json`, `fold-history.sh` (D12), the
+   gate tests (with the fold tests of D10).
+4. **Orchestration and docs (FR-017 to FR-019).** `/ocelle-run` (with the step 4 fold note), `/ocelle-land` (§4
+   order, step 7 and step 8 notes), the three
    workflows, `triage-tara.md`, `docs/development-workflow.md`, `package.json`, the re-rendered installed copies,
    and a green `sync-check`.
 

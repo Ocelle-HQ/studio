@@ -25,6 +25,9 @@ stdout. Errors go to stderr as `architecture-evidence: <message>`. No output eve
 - Every mode refuses (exit 2) a receipt or decision record that is uncommitted, was changed or deleted by a later
   commit, or was added together with another file. It also refuses a receipt that differs from its
   `redact-sandbox-paths.sh` output or contains `human:`.
+- These history checks read the branch as it is, folded or not. `fold-history.sh` keeps each adding commit of a
+  receipt or decision record as a commit by itself, with its message, and refuses a design fold whose range adds
+  one (exit 2); see plan D12.
 - In every mode, "not applicable" means a feature in `architecture_legacy`, a feature of a class without Andy, or an
   op: `{"applicable":false}` and exit 0. A feature whose applicability cannot be decided exits 2. It is never treated
   as not applicable.

@@ -136,6 +136,10 @@ receipt is clean and the phase review binds its digest.
    remediation is fixed like any other blocking finding, and a new receipt follows.
 7. **Given** an operator round between two rounds of the phase reviewer, **When** the phase status runs, **Then**
    the operator round needs no receipt of its own and the receipt series stays without gaps.
+8. **Given** a phase with committed receipts and an operator architecture decision record, **When** the phase is
+   folded after its approval (or the landing pass folds the history), **Then** each receipt and the record still
+   stand in a commit by themselves with their own message, and the phase status, the verdict and phase completion
+   give the same result as before the fold.
 
 ---
 
@@ -227,6 +231,9 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
 - **Review files changed after commit**: a receipt or decision record that differs from its committed version, or
   that a later commit changed or deleted, is refused, like every other review file today. Receipts are redacted
   before their first commit, so the landing redaction never needs to touch them.
+- **History folds**: the phase and landing folds keep the commit that added each receipt or decision record as a
+  commit by itself, with its message, so a fold never invalidates them. A design-stage fold, which makes one commit
+  of its range, is refused when that range adds a receipt or decision record.
 - **Review-only commits between receipt and status**: commits that only add review records for the same candidate
   do not make an otherwise current receipt stale.
 
@@ -273,7 +280,9 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
   another file (operator decision, 2026-12-21).
 - **FR-009**: A receipt MUST never be overwritten or appended at an existing number; the next review takes the next
   number, and a current committed receipt is reused. Receipts are numbered per stage (per phase for phases) in
-  their own series, independent of the phase review's round numbers.
+  their own series, independent of the phase review's round numbers. The flow's history fold MUST keep the commit
+  that added each receipt and each operator architecture decision record as a commit by itself, with its own
+  message, so that a fold never makes either one invalid; a fold that cannot keep them so MUST be refused.
 
 **Activation**
 
