@@ -155,17 +155,29 @@ change a run had 28 jobs, 24 of them doing a credentialed full install, and 26 w
 
 | Budget | Target | Measured |
 |---|---|---|
-| First useful PR feedback | < 2 min | 24 s (`hygiene`, run 50682034395) |
-| Normal PR completion (`all`) | < 8 min | 102 s wall clock; about 3.9 job-minutes |
+| First useful PR feedback | < 2 min | 21 s (`stylelint`, run 50810523458); 29 s for `hygiene` |
+| Normal PR completion (`all`) | < 8 min | 291 s wall clock; about 24 job-minutes (run 50810523458, 18 jobs) |
 
-Run 50682034395 (ubuntu-24.04, no caches): `hygiene` 24 s (setup and locked fetch 12 s, gate 6 s), `proof (hygiene)`
-33 s, `rust` 82 s, `proof (rust)` 77 s, `proof` 16 s, `all` 3 s. The critical path is `proof (rust)` → `proof` → `all`,
-about 98 s.
+Run 50810523458 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm install --frozen-lockfile`):
 
-Local measurements (4 vCPU): the hygiene gate command takes about 4 s, its proof leg 17 s (7 plants), and the rust proof
-leg 29 s with a warm target. In CI the cold `rust` gate step took 55 s (run 50680717799). The timeouts are budgets: the
-gates have 5 minutes each, and the legs have hygiene 10 and rust 6. Re-size each to about twice its measured p95. The
-hygiene leg grows with every plant (M1's pull request adds 7).
+| Gate | Gate job | Proof leg | Leg timeout |
+|---|---|---|---|
+| `hygiene` | 29 s | 106 s (17 plants) | 10 min |
+| `rust` | 82 s | 103 s | 6 min |
+| `contract` | 197 s | 267 s (9 plants) | 10 min |
+| `mission-shell` | 40 s | 223 s (10 plants) | 8 min |
+| `stylelint` | 21 s | 110 s | 4 min |
+| `no-io` | 44 s | 51 s | 3 min |
+| `data-driven` | 31 s | 48 s | 3 min |
+| `manifest` | 26 s | 34 s | 3 min |
+
+`proof` took 15 s and `all` 3 s. The critical path is `proof (contract)` → `proof` → `all`, about 285 s. Before #8
+the run was 6 jobs, 102 s and about 3.9 job-minutes (run 50682034395), with only `hygiene` and `rust` active. The
+contract gate's own step is dominated by `scripts/contract/check.test.mjs` (about 92 s locally); it is the first
+candidate if the run needs to get shorter. A pnpm store cache would save part of the 12 cold installs; not added yet.
+
+The timeouts are budgets: the gates have 5 minutes each (`contract` 8), and the legs those above. Re-size each to about
+twice its measured p95. The hygiene leg grows with every plant.
 
 **Known flake (pre-existing, not changed here).** `kitty-core`'s
 `supervisor::tests::a_child_that_has_exited_beats_a_ready_future` is timing-sensitive. Under the load of repeated runs

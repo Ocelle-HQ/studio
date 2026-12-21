@@ -227,7 +227,7 @@ jobs:
             fetch: ''
             install: 'true'
           - gate: mission-shell
-            timeout: 6
+            timeout: 8
             pnpm: 'true'
             fetch: ''
             install: 'true'
