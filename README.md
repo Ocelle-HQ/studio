@@ -640,10 +640,12 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
   scanned for it. C1 compares `PIN.json` with the files, so editing both together passes C1; the comparison with
   upstream is `pnpm contract:verify-remote`, which needs the network and is not a CI gate. The producer's lane weights
   are the one value copied from spec-kitty (`PRODUCER_LANE_WEIGHTS`); `contract:verify-remote` re-verifies them.
-- **No allow-list; CLI state files are scanned like everything else.** The spec-kitty CLI writes absolute paths into
-  its own records (the charter's `source_path:` line, and the review `feedback_path` and retrospective `record_path`
-  values in `kitty-specs/*/status.json` and `status.events.jsonl`). Hygiene exempts none of them: scrub such a value
-  (for example to `~/...`) before committing. `pnpm hygiene --list-allowed` prints nothing.
+- **CLI state files are scanned like everything else.** The spec-kitty CLI writes absolute paths into its own records
+  (the charter's `source_path:` line, and the review `feedback_path` and retrospective `record_path` values in
+  `kitty-specs/*/status.json` and `status.events.jsonl`). Hygiene exempts none of them: scrub such a value (for example
+  to `~/...`) before committing. `pnpm hygiene --list-allowed` prints the two exceptions there are: the vendored README
+  path entry and the `private-repo-ref` record exception (the bare operator id in markdown flow records and governance
+  approvals files); see [docs/hygiene.md](docs/hygiene.md#allow-list-policy).
 - **`hygiene` private-workspace rules**: an agent scratchpad path (`/tmp/claude-<uid>/...`), a three-or-more-digit
   `SK-` tooling-ledger id (two-digit `SK-NN` finding codes pass), and the username of the account running the gate
   (whole word, case-insensitive, 4 characters or more; shared accounts such as `runner` and `root` are skipped) are
