@@ -39,7 +39,7 @@ FR-006).
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] In `race` (`crates/kitty-core/src/supervisor/mod.rs`), check `guard.try_wait()` at the top of
+- [X] T003 [US1] In `race` (`crates/kitty-core/src/supervisor/mod.rs`), check `guard.try_wait()` at the top of
   every loop iteration, before the `biased` `select!`. `Ok(Some(status))` returns `Raced::Exited(Ok(status))`,
   `Err(e)` returns `Raced::Exited(Err(e))`, and `Ok(None)` falls through to the unchanged `select!`. Update the
   doc comment of `race` to say the exit is checked synchronously because the pidfd reaper reports `Pending` until
@@ -56,7 +56,7 @@ FR-006).
 
 ### Documentation
 
-- [ ] T005 [US1] Remove the "Known flake (pre-existing, not changed here)" paragraph about
+- [X] T005 [US1] Remove the "Known flake (pre-existing, not changed here)" paragraph about
   `a_child_that_has_exited_beats_a_ready_future` from `docs/ci.md` (about lines 199 to 203). Leave no reference
   to the test in that file.
   Prerequisites: T004.

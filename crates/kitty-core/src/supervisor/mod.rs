@@ -199,7 +199,12 @@ enum Raced<T> {
     Done(T),
 }
 
-/// Runs `fut`, but lets the child's exit win (`biased`) and hands back any stop or quit command.
+/// Runs `fut`, but lets the child's exit win and hands back any stop or quit command.
+///
+/// The exit is checked synchronously (`try_wait`) before every `select!`, because on Linux tokio's pidfd reaper
+/// reports `Pending` for a child that has already exited until the I/O driver has turned since the exit; `biased`
+/// alone would then let a ready `fut` win (#62). The `biased` `select!` still catches an exit that happens while
+/// it is pending.
 async fn race<T>(
     guard: &mut ChildGuard,
     rx: &mut mpsc::UnboundedReceiver<Cmd>,
@@ -207,6 +212,11 @@ async fn race<T>(
 ) -> Raced<T> {
     tokio::pin!(fut);
     loop {
+        match guard.try_wait() {
+            Ok(Some(status)) => return Raced::Exited(Ok(status)),
+            Err(e) => return Raced::Exited(Err(e)),
+            Ok(None) => {}
+        }
         tokio::select! {
             biased;
             exit = guard.wait() => return Raced::Exited(exit),
