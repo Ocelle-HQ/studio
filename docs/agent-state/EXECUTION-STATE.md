@@ -309,3 +309,8 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - Dormant: typecheck, storybook-build, unit-tests, visual.
   - CI is about 5.6 min wall time; the critical path is proof (contract).
   - Follow-ups: #54 (YAML merge keys, directory symlinks), assigned to M8; #50 (npm swap). #8 stays open until its acceptance (the manifest check reads the Ocelle manifest; mission-ui migration) is met.
+- 2026-12-21 (operator): start the wave-1 design phases now. They are stacked on the PR 47 branch, design only (triage, then spec/plan/squad/tasks for missions, or op setup), no code. Each lane is a sub-session:
+  - W1-A, #52: session_01PdRUzGJz11rWRMWZVkppAB, branch claude/w1-design-52.
+  - W1-B, Rust lane (flake, #31, #27, crate rename from #6): session_01PdRUzJe7V7LbMpHQWog44V, branch claude/w1-design-rust.
+  - W1-C (#26, #51, #28, #30, #3): session_01PdRUzLDCqwxBoeSJ3x8Ubx, branch claude/w1-design-c.
+  Operator gates (triage approval, spec approval, squad forks) are relayed through the orchestrator. Implementation starts after #47 lands.
