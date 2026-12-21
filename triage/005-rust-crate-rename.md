@@ -1,5 +1,5 @@
 ---
-triage: 002
+triage: 005
 issues: [6]
 decision: mission
 class: governance-security
@@ -8,12 +8,12 @@ target: "rust-crate-rename"
 in_scope: [6]
 out_of_scope: [20, 21, 27, 31]
 semver: major
-spec_prompt: "Rename the Rust crates kitty-core to studio-core and kitty-stub to studio-stub, with the Kitty names they own (library name, fake-service binary, KITTY_* environment variables, X-Kitty-Stub-* headers, the .kitty-stub default directory), and every path that refers to them (workspace, plants, hygiene lists, docs); the crate part of #6 only, per triage 002."
+spec_prompt: "Rename the Rust crates kitty-core to studio-core and kitty-stub to studio-stub, with the Kitty names they own (library name, fake-service binary, KITTY_* environment variables, X-Kitty-Stub-* headers, the .kitty-stub default directory), and every path that refers to them (workspace, plants, hygiene lists, docs); the crate part of #6 only, per triage 005."
 status: proposed
 ---
-# Triage 002: rename the Rust crates to the studio- prefix
+# Triage 005: rename the Rust crates to the studio- prefix
 
-Unit 2 of 4 in the wave 1 Rust lane. Landing order: **001 → 002 (this) → 003 → 004**.
+Unit 2 of 4 in the wave 1 Rust lane. Landing order: **004 → 005 (this) → 006 → 007**.
 
 ## Issues read
 
@@ -43,10 +43,10 @@ Footprint found on this branch (outside `kitty-specs/`, which is history and not
 | Ref | Kind | Relation | Reason |
 |---|---|---|---|
 | Studio #6 | issue (open) | source, partly in scope | Only the crate rename; the packages, elements, events and terminology gate follow later. |
-| Triage 001 | record | lands before | The exit-race fix touches `crates/kitty-core/src/supervisor`; the rename starts after it is merged. |
+| Triage 004 | record | lands before | The exit-race fix touches `crates/kitty-core/src/supervisor`; the rename starts after it is merged. |
 | Studio #20, #21 | issues (open) | land after | The hosts must build on `studio-core`, not on a name about to change. |
-| Studio #31 (triage 003) | issue (open) | lands after | Its many edits in the crate would collide with a directory move. |
-| Studio #27 (triage 004) | issue (open) | lands after | It moves `tests/workspace.rs` and adds `default-members` by path; both depend on the new paths. |
+| Studio #31 (triage 006) | issue (open) | lands after | Its many edits in the crate would collide with a directory move. |
+| Studio #27 (triage 007) | issue (open) | lands after | It moves `tests/workspace.rs` and adds `default-members` by path; both depend on the new paths. |
 | `kitty-specs/kitty-core-01M50D10` | history | not migrated | Constitution: `kitty-specs/` is history. |
 | PR 53 | pull request (merged) | precedent | A breaking rename-like change landed as `feat(...)!`. |
 
@@ -78,10 +78,10 @@ In scope:
   above. Gate proofs (plants) must still go red and green after the move.
 
 Out of scope: the screens, packages, elements, events and terminology-gate parts of #6; `kitty-specs/` history;
-`.kittify/`; any behaviour change in the crates; #27 (triage 004); #31 (triage 003); the hosts #20 and #21.
+`.kittify/`; any behaviour change in the crates; #27 (triage 007); #31 (triage 006); the hosts #20 and #21.
 
-Cross-record order: **after 001 is merged; before 003, 004, #20 and #21.** Nothing else in the lane may edit
-`crates/kitty-*` while 002 is open.
+Cross-record order: **after 004 is merged; before 006, 007, #20 and #21.** Nothing else in the lane may edit
+`crates/kitty-*` while 005 is open.
 
 ## Risks and open questions
 

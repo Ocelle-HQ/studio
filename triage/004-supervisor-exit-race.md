@@ -1,5 +1,5 @@
 ---
-triage: 001
+triage: 004
 issues: []
 decision: op
 class: bug-fix
@@ -8,12 +8,12 @@ target: "-"
 in_scope: []
 out_of_scope: [31, 27, 6]
 semver: patch
-spec_prompt: "Fix the supervisor's race so a child that has already exited always wins over a ready future on Linux (the pidfd reaper reports Pending until the I/O driver turns), proven by a deterministic red test, and retire the known-flake note in docs/ci.md; triage 001, no issue yet."
+spec_prompt: "Fix the supervisor's race so a child that has already exited always wins over a ready future on Linux (the pidfd reaper reports Pending until the I/O driver turns), proven by a deterministic red test, and retire the known-flake note in docs/ci.md; triage 004, no issue yet."
 status: proposed
 ---
-# Triage 001: the supervisor's "exit wins" race does not hold on Linux
+# Triage 004: the supervisor's "exit wins" race does not hold on Linux
 
-Unit 1 of 4 in the wave 1 Rust lane. Landing order: **001 (this) → 002 → 003 → 004**.
+Unit 1 of 4 in the wave 1 Rust lane. Landing order: **004 (this) → 005 → 006 → 007**.
 
 ## Issues read
 
@@ -47,7 +47,7 @@ Facts, verified where the repository allows:
 | `supervisor/mod.rs` `race` | production code | defect site | Called at three sites in the supervisor (start wait, readiness polling, restart pause); the "exit wins" guarantee is a production property, not only a test property. |
 | `docs/ci.md` "Known flake" | docs | to update | The paragraph describes this flake and asks for exactly this fix. |
 | Studio #31 | issue (open) | related, not folded | Its "Readiness race" item asks for an *integration* test of the readiness race; its "test hygiene" items are about scratch dirs, the fake service and logs. Neither is this production defect. |
-| Studio #6 (crate rename) | issue (open) | ordering | The rename (triage 002) moves `crates/kitty-core`; this fix lands first so the two never touch the same files at once. |
+| Studio #6 (crate rename) | issue (open) | ordering | The rename (triage 005) moves `crates/kitty-core`; this fix lands first so the two never touch the same files at once. |
 | Studio #27 | issue (open) | none | Workspace-level checks; no overlap with the supervisor. |
 | `kitty-specs/kitty-core-01M50D10` | history | origin | The kitty-core mission introduced `race` with `biased;` for its review finding N2. |
 
@@ -55,7 +55,7 @@ Facts, verified where the repository allows:
 
 **op, class `bug-fix`.** One local defect with a clear expected behaviour (an exited child wins over every other
 ready branch, on every platform), no new public surface and no design question; small enough for one phase. It is
-its own unit rather than a fold into #31: #31 is a multi-item mission (triage 003) that lands after the rename, while
+its own unit rather than a fold into #31: #31 is a multi-item mission (triage 006) that lands after the rename, while
 this defect turns `main` red today and would turn the rename's own CI red too.
 
 Areas: `rust-host` (supervision in `crates/kitty-core`), `docs-hygiene` (the `docs/ci.md` note).
@@ -75,9 +75,9 @@ In scope:
 - A deterministic test that fails without the fix; the existing twenty-round test stays.
 - `docs/ci.md`: remove or rewrite the "Known flake" paragraph once the fix is green.
 
-Out of scope: every #31 item (triage 003), the crate rename (triage 002), #27 (triage 004).
+Out of scope: every #31 item (triage 006), the crate rename (triage 005), #27 (triage 007).
 
-Cross-record order: **001 lands first.** Triage 002 (crate rename) starts from `main` after 001 is merged, because
+Cross-record order: **004 lands first.** Triage 005 (crate rename) starts from `main` after 004 is merged, because
 both touch `crates/kitty-core` and a green rust gate (with its proof legs) is needed for the rename's own CI.
 
 ## Risks and open questions

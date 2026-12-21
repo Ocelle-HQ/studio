@@ -1,5 +1,5 @@
 ---
-triage: 004
+triage: 007
 issues: [27]
 decision: fold
 areas: [rust-host, ci-perf, docs-hygiene]
@@ -7,12 +7,12 @@ target: "#20 desktop host mission"
 in_scope: [27]
 out_of_scope: [6, 21, 31]
 semver: none
-spec_prompt: "Fold #27 into the desktop host mission (#20): its spec gains the workspace-membership check moved out of studio-core, a Cargo default-members chosen with its rust-gate decision, and a README note on which packages join Gate: unit-tests, per triage 004."
+spec_prompt: "Fold #27 into the desktop host mission (#20): its spec gains the workspace-membership check moved out of studio-core, a Cargo default-members chosen with its rust-gate decision, and a README note on which packages join Gate: unit-tests, per triage 007."
 status: proposed
 ---
-# Triage 004: workspace checks, default-members and pnpm -r tests fold into the desktop host (#27 → #20)
+# Triage 007: workspace checks, default-members and pnpm -r tests fold into the desktop host (#27 → #20)
 
-Unit 4 of 4 in the wave 1 Rust lane. Landing order: **001 → 002 → 003 → 004 (this, with #20)**.
+Unit 4 of 4 in the wave 1 Rust lane. Landing order: **004 → 005 → 006 → 007 (this, with #20)**.
 
 ## Issues read
 
@@ -34,8 +34,8 @@ Unit 4 of 4 in the wave 1 Rust lane. Landing order: **001 → 002 → 003 → 00
 |---|---|---|---|
 | Studio #20 | issue (open) | fold target | Item 2's exact list depends on #20's rust-gate decision; #20 already names #27 for it. |
 | Studio #21 | issue (open) | consumer | Reads the item 3 decision for its own `test` script. |
-| Triage 002 | record | lands before | Renames the crates and edits `tests/workspace.rs` and `members`; #27's paths must be the new ones. |
-| Triage 003 (#31) | record | must agree | Its "fake service in release" item and `default-members` address the same release-build concern. |
+| Triage 005 | record | lands before | Renames the crates and edits `tests/workspace.rs` and `members`; #27's paths must be the new ones. |
+| Triage 006 (#31) | record | must agree | Its "fake service in release" item and `default-members` address the same release-build concern. |
 | `README.md` crates table | docs | to update | States that `tests/workspace.rs` asserts the members. |
 
 ## Decision and class
@@ -52,7 +52,7 @@ What #20's spec must gain:
   a workspace-check crate or in `scripts/` (if in `scripts/`, the gate that runs it is named and it is added to that
   gate's plant).
 - A `default-members` in the root `Cargo.toml` consistent with the rust-gate decision (with or without the desktop),
-  and an acceptance check that `cargo build --release` builds no test binaries (agreeing with triage 003's fake
+  and an acceptance check that `cargo build --release` builds no test binaries (agreeing with triage 006's fake
   service packaging).
 - A README section stating which packages run in `Gate: unit-tests` and that an `apps/*` `test` script joins it.
 
@@ -63,16 +63,16 @@ run), `docs-hygiene` (README). If the check moves under `scripts/hygiene/` or ch
 
 In scope: the three items and the acceptance of #27, delivered inside #20.
 
-Out of scope: the crate rename (002), #31 (003), the dashboard host's own gate decisions (#21 reads item 3's README
+Out of scope: the crate rename (005), #31 (006), the dashboard host's own gate decisions (#21 reads item 3's README
 note).
 
-Cross-record order: **lands with #20, after 002 is merged** (and after 003 where #20 consumes its API). If #20 is
-not started in this wave, the operator can instead run #27 as its own `bounded-op` after 002, choosing the
+Cross-record order: **lands with #20, after 005 is merged** (and after 006 where #20 consumes its API). If #20 is
+not started in this wave, the operator can instead run #27 as its own `bounded-op` after 005, choosing the
 `default-members` variant that includes the desktop.
 
 ## Risks and open questions
 
 - **Fold versus own op (operator decision).** Fold (recommended) couples #27 to #20's schedule; a separate
-  `bounded-op` after 002 lands sooner but fixes `default-members` before #20's gate decision.
+  `bounded-op` after 005 lands sooner but fixes `default-members` before #20's gate decision.
 - Moving the workspace check into `scripts/` moves an enforcement from the rust gate to another gate; a check that
   stops running must not count as a pass (the plant must prove it).
