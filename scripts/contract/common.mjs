@@ -24,7 +24,11 @@ export const LAYOUT = {
 
 /** The two upstream directories vendored, relative to the contract repository root. */
 export const UPSTREAM_PATHS = ['contracts/mission-status', 'contracts/_shared'];
-export const REPO = 'spec-kitty/spec-kitty';
+/**
+ * The upstream repository: open-kitty/spec-kitty, its maintainer's project. It moved there from spec-kitty/spec-kitty
+ * (which redirects); the pinned commit is the same in both. PIN.json keeps the `repo` it was recorded with.
+ */
+export const REPO = 'open-kitty/spec-kitty';
 
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 

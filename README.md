@@ -439,10 +439,11 @@ when it is stale.
 
 `.github/workflows/contract-drift.yml` runs once a day and on demand (`workflow_dispatch`). It is not a gate and never
 runs on pull requests. It runs `node scripts/contract/drift.mjs` (also `pnpm contract:drift`), which fetches upstream
-spec-kitty `main` with Node built-ins and the `git` binary, and compares each file below the pinned contract paths with its sha256 in
+`open-kitty/spec-kitty` `main` with Node built-ins and the `git` binary, and compares each file below the pinned contract paths with its sha256 in
 `contracts/spec-kitty/PIN.json`, reporting added, removed and changed files. Exit codes: 0 in sync, 1 drift (the files
-are listed), 2 upstream unreachable (never reported as "no drift"), 3 any other error. Exit 1 to 3 turn the run red, so
-GitHub notifies. It needs no install and no secret and has a read-only token.
+are listed), 2 upstream unreachable (never reported as "no drift"), 3 any other error, 4 the pinned tree removed or
+relocated (every pinned file is gone upstream; all are listed, and the summary names the new location when upstream's
+`pins/read-service.source.yaml` records one). Exit 1 to 4 turn the run red, so GitHub notifies. It needs no install and no secret and has a read-only token.
 
 GitHub disables scheduled workflows in a public repository after 60 days without repository activity. If the repository
 goes quiet, re-enable the workflow from the Actions tab (or run it by hand), or the alert silently stops.
@@ -574,13 +575,14 @@ a snapshot of its parent commit, not proof of the current head.
 
 ### The Mission Status contract
 
-The screens are typed from a pinned copy of the spec-kitty Mission Status contract, vendored byte for byte under
+The screens are typed from a pinned copy of the Spec Kitty Mission Status contract (upstream
+[open-kitty/spec-kitty](https://github.com/open-kitty/spec-kitty), formerly `spec-kitty/spec-kitty`), vendored byte for byte under
 `contracts/spec-kitty/` with a `PIN.json` record. `pnpm contract:generate` writes `types.generated.ts` and
 `fixtures.generated.ts` under `packages/mission-ui/src/contract/`; never edit either by hand. `pnpm contract:update --sha
 <sha>` re-pins (network), `pnpm contract:verify-remote` confirms the vendored bytes equal upstream (network). Fixtures
 are valid contract documents; the only deviations are the two named relaxations in `scripts/contract/registry.mjs`.
 
-The pin is a commit on spec-kitty `main` (`provenance: "main"` in `PIN.json`; the contract file is still versioned
+The pin is a commit on upstream `main` (`provenance: "main"` in `PIN.json`; the contract file is still versioned
 `1.0.0-SNAPSHOT`). `pnpm contract:check --require-main` refuses a pin taken from a branch, and a pin from a local checkout
 (`contract:update --from-repo`) is always a branch pin, so a main pin is taken over the network.
 
@@ -657,6 +659,11 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
 This repository, including every package, app and crate in it, is licensed under the Apache License, Version 2.0
 (SPDX: `Apache-2.0`); the code was relicensed from AGPL-3.0-or-later when it was imported here. The full text is in
 [`LICENSE`](LICENSE). Every `package.json` and `Cargo.toml` declares the same licence.
+
+The Mission Status contract vendored under `contracts/spec-kitty/` is copied from Spec Kitty, its maintainer's project,
+now at [open-kitty/spec-kitty](https://github.com/open-kitty/spec-kitty) (it moved there from `spec-kitty/spec-kitty`,
+which redirects). The copy is of commit `805e122d` and stays under that commit's MIT License (Copyright (c) 2026 Spec
+Kitty, Inc.); upstream's current notice reads Copyright (c) 2026 Open Kitty Community.
 
 The Spec Kitty design library (`@spec-kitty/elements`, `@spec-kitty/styles`, `@spec-kitty/tokens`) is a separate,
 MIT-licensed dependency installed from spec-kitty's GitHub Packages registry; it is not part of this repository.
