@@ -1,0 +1,74 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:e320cc52b80c661f6420a7ea82a085afb91e13d0c458a725855e903905ab24f6",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 3,
+      "title": "The 'offline' install downloads and runs a pnpm binary named by the commit under test",
+      "evidence": [
+        "spec.md:225-226 FR-006: 'It MUST NOT fall back to the network'; spec.md:109 US2-3 'No network fallback happens'; plan.md:38 'Offline only: no network fallback'",
+        "plan.md § D2 (plan.md:89): setup_command is 'pnpm install --frozen-lockfile --offline --reporter=silent', with no control over pnpm's package-manager version switching",
+        "package.json pins \"packageManager\": \"pnpm@11.18.0+sha512...\" and the global binary is /opt/node22/bin/pnpm (10.28.0; it runs as 10.28.0 when switching is disabled), so every install already depends on pnpm switching to the version the checked-out package.json names",
+        "Probe (scratch dir, package.json {\"packageManager\":\"pnpm@11.17.0\"}): `pnpm install --offline` printed 'Done in 895ms using pnpm v11.17.0', and ~/.local/share/pnpm/.tools/pnpm/11.17.0 appeared with a timestamp from that run: the binary was fetched from the network despite --offline",
+        "Probe: `npm_config_pm_on_fail=ignore pnpm install --offline` with packageManager pnpm@11.16.0 also downloaded 11.16.0; `--config.manage-package-manager-versions=false` stopped the download but ran pnpm 10.28.0 instead (probe downloads removed afterwards)",
+        "plan.md § D3 (plan.md:96-99) overlays HEAD's changed package.json files (the root one included) onto base and scaffold, so a phase that bumps pnpm triggers the switch in those worktrees too"
+      ],
+      "claim": "A red commit, base, scaffold or HEAD whose root packageManager differs from the cached pnpm makes setup download a pnpm release from the registry and execute it. That is a network fallback FR-006 forbids, and evidence then depends on registry state at check time, which open question 4 rules out. It also runs a binary chosen by the commit under test, outside the age gate (minimumReleaseAge) that guards ordinary packages. If the field has no +sha512 suffix, the plan does not show that pnpm checks the binary's integrity. Phases that bump pnpm, and old commits from before a bump, are exactly where this happens.",
+      "remedies": [
+        "D2: before the install, compare the worktree's packageManager (and the overlaid one) with the main checkout's. If they differ, or the named version is not already in pnpm's tools cache, exit 2 with 'pnpm <version> not available offline'. Run the install with the main checkout's resolved pnpm binary and version switching disabled. Add an SC-005 fixture: a commit with a different packageManager gives exit 2 and makes no network request (for example with the proxy variables unset or pointing nowhere)."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 2,
+      "title": "D2's claim that only allowBuilds scripts run is false: workspace and root lifecycle scripts run in every worktree",
+      "evidence": [
+        "plan.md:91-92 § D2: 'Build scripts: only the workspace's `allowBuilds` (esbuild, rs-module-lexer) run, the same as a normal checkout's install. The security lens confirms this.'",
+        "spec.md:184-185 Edge Cases: 'The install runs the lifecycle builds the workspace allows (`allowBuilds`: esbuild, rs-module-lexer) ... no other script may run.'",
+        "Probe (scratch workspace with allowBuilds {esbuild: true}, a root postinstall/prepare and a packages/a postinstall, node_modules removed, lockfile present): `pnpm install --frozen-lockfile --offline --reporter=silent` exit 0, and root-ran.txt, root-prepare.txt and packages/a/a-ran.txt were all written. allowBuilds limits dependency builds, not the workspace's own projects.",
+        "Probe: the same install with `--ignore-scripts` exit 0 and wrote none of the three files. In a detached worktree of this branch's HEAD, `pnpm install --frozen-lockfile --offline --ignore-scripts` took 3.3 s, after which `vitest run --project logic` passed 14 files / 338 tests and svelte-check reported 'COMPLETED 729 FILES 0 ERRORS 0 WARNINGS'",
+        "plan.md § D3: the base and scaffold overlays take HEAD's pnpm-workspace.yaml and package.json files, so the commit under test also decides the allowBuilds list and the lifecycle scripts that run on base"
+      ],
+      "claim": "No workspace package has lifecycle scripts today, but any commit under test can add a root or package `prepare`/`postinstall`. It then runs during setup in every worktree, before and outside the runner's exit mapping, against a worktree that shares the main checkout's git common dir and config. The spec says no other script may run. The plan asserts the opposite of what pnpm does and asks this lens to confirm it, so the claim must not stand. Test code from the commit runs anyway, so this is not a new capability, but setup is not the runner's to judge and should not run commit-defined hooks.",
+      "remedies": [
+        "D2: add `--ignore-scripts` to the setup install (probe: the mission-shell suite still passes; the node and cargo suites need no install builds). Correct the D2 sentence and the spec's edge case to say no lifecycle script runs in setup. Add a fixture in which a commit with a root `postinstall` leaves no trace after setup.",
+        "Keep scripts enabled, but correct D2 and the spec's edge case to say that the root and workspace lifecycle scripts of the commit under test (and, under D3's overlay, HEAD's allowBuilds) run in setup. Have the operator accept that explicitly."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 3,
+      "title": "Inherited environment can narrow the judge: STORY_TEST_ONLY + STORY_TEST_NODE_FILES and NODE_OPTIONS reach flow runs",
+      "evidence": [
+        "plan.md:203-205 § D9: STORY_TEST_NODE_FILES is 'a test-only filter that the runner accepts only together with `STORY_TEST_ONLY`, so the flow never sets it'; data-model.md:9 'STORY_TEST_NODE_FILES (test-only, valid only with STORY_TEST_ONLY)'",
+        "plan.md § D4 (plan.md:129-131): the only guard is 'if `STORY_TEST_ONLY` is set and lacks a required suite, the result is exit 2'. Nothing checks file-level narrowing within a required suite",
+        "tooling/speckit/extensions/story/scripts/common.sh:111-131 story_run_tests_at runs `bash -c \"$setup\"` and `bash -c \"$tests\"` with the caller's full environment: no `env -u` or `unset` of STORY_TEST_* or NODE_OPTIONS",
+        "plan.md:168 § D6: the runner sets NODE_OPTIONS for the node suite only, so an inherited NODE_OPTIONS (for example `--import=<preload>`) still reaches vitest and svelte-check, which are Node programs"
+      ],
+      "claim": "'The flow never sets it' does not mean the flow never passes it on. Suppose an agent session exports STORY_TEST_ONLY=node and STORY_TEST_NODE_FILES=<one file>, for instance after running D9's reproduction by hand. Then red.sh and tdd-check inherit both. For a node-only selection the ONLY check passes, and the run judges a chosen subset of files. A final test outside the subset is never run on base or HEAD, and the result is still 0 or 1. That breaks SC-006 and FR-009's intent ('never letting a phase choose its own judges', spec open question 5). An inherited NODE_OPTIONS preload can likewise rewrite vitest or svelte-check results. The log records none of it.",
+      "remedies": [
+        "D1/D4: story_run_tests_at starts the runner with a cleaned environment: unset STORY_TEST_ONLY, STORY_TEST_NODE_FILES and NODE_OPTIONS (and NODE_PATH), and set REQUIRED/UNCOVERED/SVELTE_ONLY itself. The runner rejects STORY_TEST_NODE_FILES (exit 2) whenever any flow variable is present, and logs any STORY_TEST_SUITES/ONLY value it honoured. Add SC-005 fixtures: tdd-check run with STORY_TEST_ONLY=node and STORY_TEST_NODE_FILES set in the caller's environment still runs every node file; with NODE_OPTIONS set, the preload does not reach the suites."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 2,
+      "title": "The judge (runner, selection module, hook) comes from the main checkout's working tree, so it may be uncommitted and is not recorded",
+      "evidence": [
+        "plan.md:80-83 § D1: '`story_run_tests_at` exports `STORY_TOOLING=<main checkout>/tooling/speckit/bin`', 'commands come from the current configuration, never from the commit under test'",
+        "contracts/story-suites.md: '`node tooling/speckit/bin/story-suites.mjs --from <sha> --to <sha>` ..., run in the main checkout'; plan.md:168 the hook path is `<STORY_TOOLING>/story-missing-hook.mjs`",
+        "tooling/speckit/extensions/story/scripts/tdd-check.sh: no clean-tree check (grep for 'status --porcelain'/'diff --quiet' finds none), and the emitted tdd-check.json records base, head and exits but nothing that identifies the tooling that produced them",
+        ".specify/memory/constitution.md:65-67 VIII: 'Acceptance is judged on evidence recorded in the repository: test output on a named commit'; research.md R-04 rejects per-package files because they put the judges 'into the changed code, which a phase could edit'"
+      ],
+      "claim": "Today the runner that judges a commit is that commit's committed copy. D1 replaces it with whatever is on disk in the main checkout, uncommitted edits included. The same holds for the path-to-suite mapping that decides which suites run and for the hook that classifies missing packages. An edited mapping or exit mapping in the working tree can turn a fail into a pass, and tdd-check.json carries no trace of it. That is the 'phase chooses its own judges' outcome R-04 says it avoids, and the evidence is no longer 'test output on a named commit'.",
+      "remedies": [
+        "D1: take the judge from a named commit. Export HEAD's committed tooling/speckit/bin (for example `git archive HEAD tooling/speckit/bin`) into the run's temp dir, or exit 2 'unavailable' when `git status --porcelain -- tooling/speckit .specify/extensions/story` is not empty. Record the tooling tree id (`git rev-parse HEAD:tooling/speckit/bin`) in tdd-check.json and in red.sh's record. Add a fixture: a dirty runner in the main checkout gives exit 2 or is not used."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:e320cc52b80c661f6420a7ea82a085afb91e13d0c458a725855e903905ab24f6",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 3,
+      "title": "The flow's runner environment leaks into the tooling tests that start the runner, so D9's reproduction test exits 2 in every flow run and overlay runs test HEAD's runner",
+      "evidence": [
+        "plan.md D4 (lines 125-130): the flow passes the selection as STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_SVELTE_ONLY; 'if STORY_TEST_ONLY is set and lacks a required suite, the result is exit 2 (FR-009)'",
+        "plan.md D9 (lines 202-206): story-test-worktree.test.mjs runs the runner with 'STORY_TEST_ONLY=node' and asserts exit 0; nothing says it clears the inherited STORY_TEST_REQUIRED/UNCOVERED",
+        "plan.md D1 (lines 80-82): test_command becomes bash \"$STORY_TOOLING/story-test.sh\" and 'falls back to the worktree's own copy only when the variable is unset'; D6 (lines 168-172) sets NODE_OPTIONS and STORY_MISSING_LOG for the whole Node suite",
+        "tooling/speckit/test/tdd-check.test.mjs:39: spawnSync('bash', [...tdd-check.sh...], { cwd: d, encoding: 'utf8' }) passes process.env through unchanged, the pattern the new tests follow",
+        "Any phase that changes tooling/speckit/** selects all suites (D4 line 111), so the Node suite runs story-test-worktree.test.mjs with STORY_TEST_REQUIRED=node,cargo,mission-shell inherited: STORY_TEST_ONLY=node drops two required suites and the inner run exits 2, failing head_exit for this feature's own phases"
+      ],
+      "claim": "Every runner variable the flow sets is inherited by node --test and by every child it spawns, including the tooling tests that run story-test.sh or tdd-check.sh in fixtures. The inherited selection makes D9 exit 2 whenever it runs inside a flow worktree (but 0 by hand), inherited UNCOVERED makes every fixture run of the runner exit 2, and an inherited STORY_TOOLING makes 'final tests on base/scaffold' exercise the main checkout's (implemented) runner instead of the code under test, so runner tests pass on base and tdd-check reports a spurious fail. The result depends on who launched the tests, which is not honest evidence.",
+      "remedies": [
+        "Specify in D4/D9 and contracts/exit-mapping.md that every tooling test that starts the runner, tdd-check.sh or red.sh builds its child env by deleting STORY_TOOLING, STORY_TEST_*, STORY_MISSING_LOG and NODE_OPTIONS, and add an SC-005 case that runs story-test-worktree.test.mjs with STORY_TEST_REQUIRED and STORY_TEST_UNCOVERED set in the parent environment and still expects exit 0."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 3,
+      "title": "mission-shell test helpers are neither test files nor valid diagnostic locations, so a red commit that adds a fake or helper is rejected or mapped to 2",
+      "evidence": [
+        "tooling/speckit/extensions/story/story-config.yml:14: test_pathspec matches '**/*.test.ts' and 'tooling/speckit/test/**' but no 'packages/mission-shell/test/**'; git ls-files with that pathspec matches 0 files under packages/mission-shell/test/support",
+        "packages/mission-shell/test has test/support/*.ts (7 files), test/setup/*.ts, test/shell/helpers.ts, test/shell/PropsHost.svelte; 20 of 31 test files import ../support/ or ../setup/ (grep)",
+        "red.sh:21-29: a commit whose changes are not all test_pathspec files is tests_only=false and is not recorded; plan.md D5 (line 150): 'Exit 2 when any diagnostic is outside test/**/*.test.ts'",
+        "Probe: in a scratch worktree, svelte-check --output machine-verbose reported a 2322 diagnostic in test/support/extra.ts with filename 'test/support/extra.ts', which D5 maps to 2",
+        "spec.md FR-008 (lines 246-248) treats tooling/speckit/test/** helpers as test files, but gives mission-shell helpers no such status"
+      ],
+      "claim": "The common mission-shell pattern of a red test that comes with a new recording client, fake or host component cannot be recorded by red.sh (the helper is a non-test change), and a type-test helper that fails to type-check maps to 2. US1's goal, real red evidence for a TypeScript phase, then holds only for tests that need no new helper. Fix rounds have no scaffold, so they have no workaround at all. Tooling helpers already get this treatment; mission-shell helpers do not.",
+      "remedies": [
+        "Add ':(glob)packages/mission-shell/test/**' to test_pathspec (covered by the mission-shell suite) and in D5 treat non-unresolved diagnostics anywhere under test/** as test-located (1), with an SC-005 fixture for a red commit that adds a helper.",
+        "Keep helpers as source and document in story-config.yml and docs/development-workflow.md that a new helper goes in the scaffold commit, accepting that fix-N rounds cannot add helpers."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 3,
+      "title": "D2's --reporter=silent prints nothing on a store miss, so US2-3's 'the log names the missing package' fails",
+      "evidence": [
+        "plan.md D2 (lines 88-91): 'pnpm install --frozen-lockfile --offline --reporter=silent ... The setup prints pnpm's ERR_PNPM_NO_OFFLINE_TARBALL / \"not found in the store\" line with the package name, so the redacted log names it'",
+        "Probe (fresh worktree, pnpm 11.18.0, empty --store-dir): 'pnpm install --frozen-lockfile --offline --reporter=silent' exit 1, 0 bytes on stdout and stderr; the same command without --reporter=silent prints '[ERR_PNPM_NO_OFFLINE_TARBALL] A package is missing from the store ... @apidevtools/json-schema-ref-parser/-/json-schema-ref-parser-16.0.3.tgz'",
+        "spec.md US2-3 (lines 108-109) and SC-005 'store miss' require the log to name the package"
+      ],
+      "claim": "With the planned flag the setup failure is logged only as 'story: setup failed (exit 1)', without the package name. The SC-005 store-miss fixture would fail, or would be written against the wrong expectation.",
+      "remedies": [
+        "Use '--reporter=append-only' (or the default reporter with output captured and printed only on failure) in setup_command, and have the store-miss fixture assert that the package name appears in the redacted log."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 3,
+      "title": "packages/mission-ui/** selects only mission-shell, but 20 Node test files test mission-ui sources, so 'an affected suite is never dropped' is false",
+      "evidence": [
+        "spec.md FR-008 (lines 239-241): 'Each selection contains every suite that owns a path changed in its range, so an affected suite is never dropped'",
+        "plan.md D4 (lines 113-116) and contracts/story-suites.md: node owns '**/*.test.mjs, scripts/**, tooling/speckit/test/**'; packages/mission-ui/** goes to mission-shell only",
+        "scripts/contract/check.test.mjs:48 copies packages/mission-ui/src into its fixture root; scripts/artifact-story-catalogue.test.mjs:16 reads 'packages/mission-ui/src/elements/sk-artifact-screen'; in total 20 tracked *.test.mjs files under scripts/ reference packages/mission-ui or packages/mission-shell (grep)",
+        "tdd-check.sh:113-114: 'tests pass at HEAD' is today the whole command; under D4 it is only the selected suites"
+      ],
+      "claim": "A phase that changes mission-ui sources (for example a contract type or an element the catalogue tests read) can break the contract and catalogue Node tests and still get tdd-check 'pass', because the Node suite is not selected. The spec asserts that the selection never drops an affected suite, but the mapping drops one by construction. The reviewer reading tdd-check.json is told something that is not true.",
+      "remedies": [
+        "Make the Node suite also own packages/mission-ui/** and packages/mission-shell/** (or the specific paths the scripts tests read), and record the Node suite's cost for such phases as D7 already does.",
+        "Keep the mapping, but restate FR-008 and the tdd-check docs: the selection covers the phase's own tests, not regressions in unselected suites, and CI is the regression gate (operator decision)."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 2,
+      "title": "The drift and flag-match guards run neither in CI nor in the phase that causes the drift",
+      "evidence": [
+        "plan.md D4 (lines 116-117): 'A test checks this list against the workspace: dependencies in packages/mission-shell/package.json, so the list cannot drift'; D5 (lines 140-141): 'a test asserts that the flags match' the typecheck script",
+        "package.json 'test:scripts' lists the tooling tests one by one (sync-check, guard-commit, tdd-check, route-implementer); .github/workflows/ci.yml:70 runs 'pnpm test:scripts'; spec.md FR-015: 'pnpm test, CI jobs ... MUST NOT change', and the plan adds none of the three new test files to the list",
+        "contracts/story-suites.md: packages/mission-shell/package.json is owned by mission-shell only (only the root package.json is shared), so a phase that edits it does not select the Node suite that holds the guard tests"
+      ],
+      "claim": "The change that causes drift (a new workspace dependency or a changed typecheck flag in packages/mission-shell/package.json) never runs the guard: CI does not list it, and the flow does not select Node for that path. The guarantee that 'the list cannot drift' does not hold. The new runner tests (story-suites, story-test-exit, story-test-worktree) also never run in CI.",
+      "remedies": [
+        "Check drift at selection time: story-suites.mjs reads the workspace: dependencies of packages/mission-shell/package.json on every call and exits 2 when the list misses one, and the runner compares the typecheck flags at run time. Then add the new test files to test:scripts, with the operator's approval to amend FR-015 for that list."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-006",
+      "severity": 2,
+      "title": "D6's module.register hook and 'Cannot find package' grep miss a missing package in a CommonJS child",
+      "evidence": [
+        "plan.md D6 (lines 168-171): 'registers a module.register resolve hook ... When nextResolve throws ERR_MODULE_NOT_FOUND for a bare specifier, the hook appends the package name'; line 179: 'still caught by its \"Cannot find package\" text'",
+        "Probe (node v22.23.5): with NODE_OPTIONS=--import of a module.register resolve hook, a parent spawned an ESM child doing import('nope-esm') and a CJS child doing require('nope-cjs'), both with stdio 'ignore'. The log held 'nope-esm' only. The same test with module.registerHooks (synchronous) logged 'nope-esm ERR_MODULE_NOT_FOUND' and 'nope-cjs MODULE_NOT_FOUND'",
+        "node -e \"require('nope-cjs')\" reports code MODULE_NOT_FOUND, message \"Cannot find module 'nope-cjs'\": this matches neither the 'Cannot find package' grep nor story-test.sh:41's 'ERR_MODULE_NOT_FOUND' pattern, so an echoed CJS failure maps to 1"
+      ],
+      "claim": "FR-007 requires a missing package to be unusable 'whether the test file or a child process it starts reports it'. The chosen mechanism covers ESM only. A child that is a CommonJS tool (any package binary or a .cjs script) with a missing dependency reads as an assertion failure, which is false red evidence. The probe also shows the hook logs a missing import that the code catches, so optional-dependency fallbacks would read as 2. That errs on the safe side, but the plan should state it.",
+      "remedies": [
+        "Use module.registerHooks (available in Node 22.23, synchronous, covers require and import), log both ERR_MODULE_NOT_FOUND and MODULE_NOT_FOUND for bare specifiers, extend the text match to \"Cannot find module '<bare>'\", add a CJS child to the SC-005 fixtures, and state that a caught optional import counts as 2."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-007",
+      "severity": 2,
+      "title": "D3's manifest overlay does not cover red commits, and its premise that manifests carry no behaviour is false for exports maps",
+      "evidence": [
+        "plan.md D3 (lines 96-102): the overlay applies only to the 'final tests on base' and 'on scaffold' runs; 'Dependencies are test infrastructure, not the behaviour under test'",
+        "tdd-check.sh:81 runs each red commit with no overlay; red.sh:21-29 records only commits whose changes are all test_pathspec files, so the lockfile cannot travel in the red commit",
+        "packages/mission-shell/package.json 'exports' maps './testing' and './shell' to source files: a phase whose behaviour is a new or changed subpath export changes package.json"
+      ],
+      "claim": "In a phase that adds a package, the red commit's test imports a package that is not installed at that commit, so the run exits 2 and red.sh records nothing, unless the dependency landed in the scaffold. The plan does not say so, and D3's fixture scenario (a phase adds a package and a test that uses it) would hit this. In the other direction, overlaying HEAD's package.json moves exports/imports/type changes onto base, so a phase whose observable change is an export entry gets 'final tests pass on base' and a spurious fail.",
+      "remedies": [
+        "State in D3 and the flow docs that a dependency addition goes in the scaffold commit, make D3's fixture do so, and restrict the overlay to pnpm-lock.yaml, pnpm-workspace.yaml and the dependency fields of package.json (or overlay package.json only when exports/imports/type/main are unchanged; otherwise report exit 2 naming the reason). Also handle a package.json deleted at HEAD, which 'git checkout <head> -- <file>' cannot overlay."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-008",
+      "severity": 1,
+      "title": "The planned 'env: {' grep guard matches six tracked test files today",
+      "evidence": [
+        "plan.md D6 (lines 177-178): 'Today none of the 40 files does this; a tooling test greps for env: { in spawning tests as a guard'",
+        "grep -l 'env: *{' over tracked *.test.mjs: scripts/hygiene/hygiene.test.mjs:894,964, scripts/hygiene/public-repo.test.mjs:214, scripts/contract/cli.test.mjs:54, scripts/gate-proof/gate-proof.test.mjs:181,269, tooling/speckit/test/tdd-check.test.mjs:18, tooling/speckit/test/guard-commit.test.mjs:17; all but gate-proof:269 spread ...process.env"
+      ],
+      "claim": "As written, the guard either fails on day one or gets loosened ad hoc during implementation. It also misses an env object built in a variable that has no NODE_OPTIONS.",
+      "remedies": [
+        "Specify the guard as: a spawn of node or process.execPath whose env option does not spread process.env and does not set NODE_OPTIONS fails, with gate-proof.test.mjs:269 (spawns sh) as the known non-node case."
+      ]
+    }
+  ]
+}

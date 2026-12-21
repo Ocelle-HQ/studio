@@ -1,0 +1,71 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:e320cc52b80c661f6420a7ea82a085afb91e13d0c458a725855e903905ab24f6",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 3,
+      "title": "The new tooling tests are not wired into CI, and several of them cannot run in the hygiene gate that must run them",
+      "evidence": [
+        ".specify/memory/constitution.md:97-99 'The governance tooling passes `node tooling/speckit/bin/sync-check.mjs` and its tests, which run inside the hygiene gate.'",
+        "package.json:35 `test:scripts` lists test files explicitly (tooling/speckit/test/sync-check, guard-commit, tdd-check, route-implementer); scripts/terminology.test.mjs:53 states the rule: 'a script that is not listed is not run in CI'",
+        ".github/workflows/ci.yml:57-69 the hygiene gate fetches only `yaml ajv` (no `pnpm install`, no cargo) and runs `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`; docs/ci.md:89 'The four script suites that need workspace packages stay in `test:scripts:dormant` ... until a gate runs them.'",
+        "plan.md § Project Structure (lines 252-259) adds story-suites.test.mjs, story-test-exit.test.mjs, story-test-worktree.test.mjs and extends tdd-check.test.mjs, but names no change to package.json `test:scripts`; plan.md § D9 'This test needs the warm store, so without a store it fails'; plan.md § D3 'Scenario: a fixture phase adds a package and a test that uses it' (needs an offline install of that package); plan.md § D5 / SC-005 fixtures run real svelte-check and vitest",
+        "tdd-check.test.mjs is already in `test:scripts` (package.json:35), so the planned extensions (manifest overlay with an added package) run in the hygiene gate with no store and no workspace install"
+      ],
+      "claim": "As planned, the three new test files never run in CI (they are not listed), so CI gives no signal on the selection, exit mapping or #63 reproduction, against the constitution's rule that the governance tooling's tests run inside the hygiene gate. Listing them naively breaks the hygiene gate instead: D9 fails by design without a warm store, the D3 overlay scenario needs an offline install of a package, and svelte-check/vitest fixtures need the workspace installed, none of which the hygiene gate has. The extended tdd-check.test.mjs is listed already, so any of these environment needs placed there turns the hygiene gate red on the first push. The plan must split the tests by what they need and say where each part runs.",
+      "remedies": [
+        "Split the tests: pure and stubbed ones (story-suites `select`, the exit mapping fed recorded svelte-check machine-verbose lines and vitest JSON reports, the runner wiring with stub tools on PATH, tdd-check selection with a stub test_command) go into `test:scripts` and must need no install, no store and no cargo; the ones that need the workspace (D9 worktree reproduction, the D3 added-package overlay, real svelte-check/vitest fixtures) go into a separate script listed like `test:scripts:dormant`, with docs/ci.md and the plan naming them as run by the flow and by quickstart, not by CI. Add the package.json change to the Project Structure and a guard test (as scripts/terminology.test.mjs:53 does) that every tooling/speckit/test file is in exactly one of the two lists."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 3,
+      "title": "The offline install runs in a `mktemp -d` worktree, where pnpm picks a different, empty store when /tmp is another filesystem",
+      "evidence": [
+        "tooling/speckit/extensions/story/scripts/common.sh:120 `wt=$(mktemp -d)`: every red/green worktree lives under $TMPDIR, not beside the main checkout",
+        "pnpm 11.18.0 dist/pnpm.mjs:164194 (`storePathRelativeToHome`): when the project cannot hard-link to the home directory, the store is `path.join(mountpoint, \".pnpm-store\", STORE_VERSION)` on the project's own filesystem, not the home store (same logic in pnpm 10.28.0 dist/pnpm.cjs:52102-52121)",
+        "plan.md § D2 `pnpm install --frozen-lockfile --offline --reporter=silent` with no `--store-dir`; plan.md § Technical Context 'Target Platform: Linux containers ... plus contributors' machines'",
+        "plan.md § Measured: the 2.2 s install was taken in 'a fresh detached worktree of `main`', not in one made by `story_run_tests_at`; in the measuring container /tmp, the repository and the home directory are one filesystem (`df` shows the same device for all three), so the probe could not see this"
+      ],
+      "claim": "On a machine where /tmp is tmpfs or another disk (common on Linux desktops), pnpm resolves the store to `<mount>/.pnpm-store`, which is empty, so `--offline` fails in every worktree and every red/green run is exit 2: the flow's cache is never used and the measured 2.2 s setup (SC-003) does not describe that machine. The failure is honest (2, not a false pass), but it makes the flow unusable there, and the plan's measurement does not cover the path the flow takes.",
+      "remedies": [
+        "In D2, pass the main checkout's store explicitly: `story_run_tests_at` resolves `pnpm store path` once in the main checkout and exports it (for example `STORY_PNPM_STORE`), and `setup_command` runs `pnpm install --frozen-lockfile --offline --store-dir \"$STORY_PNPM_STORE\"`; record in SC-003's measurement that it was taken in a worktree made by `story_run_tests_at`, and state that a store on another filesystem than the worktree makes pnpm copy instead of hard-link (measure or bound that cost).",
+        "Create the worktrees on the main checkout's filesystem (for example under the git common dir) instead of `mktemp -d`, and measure setup there."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 2,
+      "title": "Running Node files in parallel cannot bring the Node suite near budget: one file is the critical path and the FR-012 fix does not make it faster",
+      "evidence": [
+        "plan.md § D7 'Node files run in parallel, with up to `nproc` files at a time ... The run is measured again after FR-012' and plan.md:58-60 'it is far over budget unless the Node suite gets faster ... failing contract tests may run slower than passing ones'",
+        "Probe 1 (this review, 4 vCPU container, as root): `git ls-files -z '*.test.mjs' | xargs -0 -P 4 -n1 node --test` over the 40 files: wall 162 s, sum of per-file times 339 s (219 s serially in plan.md § Measured); scripts/contract/check.test.mjs alone 161.4 s, next slowest stylelint-exceptions 44.2 s, contract/cli 32.8 s. Other review sessions shared the machine, so absolute times are an upper bound.",
+        "Probe 2: `scripts/contract/check.test.mjs` with `os.userInfo().username` stubbed to a non-shared name through an `--import` preload (the state FR-012 produces): exit 0, 90 of 90 pass, duration 158.8 s. Passing is not faster than failing (161.3 s, 61 fail).",
+        "plan.md:41 '4 worktrees per `tdd-check` run' and tdd-check.sh:81,98,105,113 run them one after another; D4 makes `tooling/speckit/**` and `scripts/**` select the Node suite (and `tooling/speckit/**` all suites, cargo 55 s warm per plan.md:56)"
+      ],
+      "claim": "The plan defers the Node suite cost to a re-measurement and expects parallelism to help, but the wall time is bounded below by check.test.mjs (about 125-160 s) whatever `nproc` is, and parallelism inflates that file under contention. A `tdd-check` of any phase that selects Node therefore takes roughly 4 x (setup + about 160 s Node + 55 s cargo when shared) = 10-15 min, serially. Every phase of this feature itself changes `tooling/speckit/**` and so pays that. The plan should state the measured cost now and decide, not leave it conditional on a re-measure that cannot change the outcome.",
+      "remedies": [
+        "Record the measured Node-suite and per-phase `tdd-check` cost for shared-input and `scripts/**` phases in plan.md § Measured (wall and sum, environment named), drop the expectation that parallelism fixes it, and have the operator accept it as the known cost of such phases.",
+        "Give `scripts/contract/**` its own suite (owning `scripts/contract/**` and `contracts/**`, running `scripts/contract/*.test.mjs`) so other Node-selecting phases do not run check.test.mjs; shared inputs still select it. Measure the remaining Node suite."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-004",
+      "severity": 1,
+      "title": "A selected cargo suite with no Cargo.toml is skipped silently and contributes 0",
+      "evidence": [
+        "tooling/speckit/bin/story-test.sh:48 `if [[ \",$suites,\" == *\",cargo,\"* && -f Cargo.toml ]]; then`: when Cargo.toml is absent the suite neither runs nor bumps `worst`",
+        "contracts/exit-mapping.md:9 cargo row has no 'not run' case; spec.md SC-006 'No path yields exit 0 or 1 for a suite that did not run.'; plan.md § D4 'with no flow variables (a hand run), the default is all three suites'"
+      ],
+      "claim": "Once the run set comes from the selection, a suite in the run set that is skipped by a file guard is a suite that did not run, yet it yields 0. In this repository Cargo.toml exists at every relevant commit, so the effect today is in fixture repositories and hand runs (the default now includes cargo), but the plan should not carry the guard over unchanged.",
+      "remedies": [
+        "In D4/D5 and contracts/exit-mapping.md, state that a suite in the run set whose precondition is missing (no Cargo.toml, no packages/mission-shell, no tracked *.test.mjs) is exit 2 with a log line, and add it to the SC-005 fixtures; the hand-run default may drop suites whose precondition is missing before the run set is formed."
+      ]
+    }
+  ]
+}

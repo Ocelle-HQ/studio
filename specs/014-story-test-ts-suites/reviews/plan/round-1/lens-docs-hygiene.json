@@ -1,0 +1,67 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:e320cc52b80c661f6420a7ea82a085afb91e13d0c458a725855e903905ab24f6",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 2,
+      "title": "Prose that this feature makes false is not in FR-014 or D10: the workflow doc's known limitation and the runner header's suite text",
+      "evidence": [
+        "docs/development-workflow.md:161-162 (Known limitations): \"Tests that need npm packages are skipped by `story-test.sh` (logged as skipped) until the dependency work lands. The red/green check therefore covers the Node test files that run without installed packages, plus `cargo test`.\"",
+        "tooling/speckit/bin/story-test.sh:7-12: \"Suites (STORY_TEST_SUITES, comma separated, default \\\"node,cargo\\\")\" and \"is reported as SKIPPED and does not count\"",
+        "spec.md FR-014: names only \"The stale \\\"#8 unblocks\\\" remark and the story-config prose\"; plan.md D10: the docs \"say three things\" (cargo only when selected, #62 shows as fail, phase gate is the only interim acceptance) and the header only \"drops \\\"#8 unblocks\\\"\"",
+        "plan.md D2/D6/D4: worktrees install dependencies, \"a SKIPPED file now gives 2 instead of not counting\", STORY_TEST_SUITES now adds to the required set and the hand-run default is all three suites"
+      ],
+      "claim": "After this feature, line 161 of the workflow doc states the opposite of FR-006/FR-007 (dependencies are installed; a skipped file is exit 2, not ignored), and the runner header's default (node,cargo), the meaning of STORY_TEST_SUITES and the 'SKIPPED does not count' sentence contradict D4 and D6. The plan's doc work adds three statements and removes one remark, so an implementer following FR-014 and D10 literally leaves both stale passages in a public doc and in the runner every flow log cites.",
+      "remedies": [
+        "Extend FR-014 and plan D10 to: rewrite the whole suite block of the story-test.sh header (three suites, selection variables, STORY_TEST_SUITES adds / STORY_TEST_ONLY restricts, SKIPPED is exit 2), and replace the docs/development-workflow.md:161-162 known-limitation bullet with the browser `unit` project limitation (#69) and the uncovered mission-ui/storybook tests. Add both files to the phase 3 task list."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 1,
+      "title": "The spec still calls the browser-unit follow-up a draft, but it is filed as #69, which the plan and contracts cite",
+      "evidence": [
+        "spec.md FR-002: \"Turning `unit` on is a follow-up, together with #9-#14 (Appendix: Follow-up issue draft)\"; spec.md § Appendix: Follow-up issue draft, Title \"Story test suites: turn on mission-shell's browser-mode vitest `unit` project with #9-#14\"",
+        "plan.md Summary: \"The browser `unit` project stays dormant until #69\"; research.md R-08 \"follow-up #69\"; contracts/exit-mapping.md:14 log text \"(unit project dormant, #69)\"",
+        "probe: gh api repos/<owner>/studio/issues/69 -> \"#69 [open] Story test suites: turn on mission-shell's browser-mode vitest `unit` project with #9-#14\""
+      ],
+      "claim": "The design artifacts disagree on the follow-up: the spec points the reader to a draft in its own appendix, while the plan, research and contract, and the log line the runner will print, cite #69. A reader who follows the spec does not find the issue the runtime log names, and the appendix reads as if the issue was never filed.",
+      "remedies": [
+        "In spec.md FR-002 replace \"(Appendix: Follow-up issue draft)\" with \"(#69)\", and retitle the appendix \"Follow-up issue (filed as #69)\" or replace it with a one-line reference to #69."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 1,
+      "title": "The spec names a cloud container's absolute browser-cache path",
+      "evidence": [
+        "spec.md:40 (Context, Measured table): \"the pinned headless Chromium build is not in the shared browser cache (`/opt/<browser cache>` has build 1243, vitest asks for 1234)\"",
+        "tooling/speckit/governance/classes.json lenses.docs-hygiene: \"no private references, sandbox paths, personal data ...\"",
+        "probe: scanText from scripts/hygiene/rules.mjs over the seven design files -> no findings; the gate's SANDBOX_PATHS (rules.mjs:184-191) do not cover /opt, so the gate will not catch it"
+      ],
+      "claim": "`/opt/<browser cache>` is the agent sandbox's pre-installed browser directory, not a repository or tool path. It tells a public reader nothing they can use, ties the record to one hosting environment, and slips past the hygiene gate. The surrounding sentence is fully understandable without it; research.md R-08 already says it without the path.",
+      "remedies": [
+        "In spec.md:40 replace \"(`/opt/<browser cache>` has build 1243, vitest asks for 1234)\" with \"(the container's pre-installed browser cache has build 1243; vitest asks for 1234)\"."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 1,
+      "title": "\"Mission 009\" and its \"analysis finding I1\" are cited with no reference a reader of main can follow",
+      "evidence": [
+        "spec.md:23-25: \"Mission 009's tests are vitest and svelte-check tests ... and `tdd-check` fails the phase (mission 009, analysis finding I1)\"; plan.md D1: \"That would happen to mission 009's phase base.\"",
+        "probe: ls specs/ on this branch -> only 014-story-test-ts-suites; specs/009-mission-shell-follow-ups exists only on origin/claude/w1-design-c-shell, PR #68 \"design(wave-1c): mission-shell follow-ups (009)\"",
+        "spec.md US4 does give the equivalent reference for the other unlanded design: \"Op 004 is the Rust lane's fix ... (PR #65)\""
+      ],
+      "claim": "The spec's main motivation rests on a record that is not on main or on this branch. Unlike op 004, it gives no PR or path, so a public reader cannot find finding I1 or check the claim. If PR #68 is renumbered or closed, the citation points at nothing.",
+      "remedies": [
+        "At the first mention in spec.md Context, cite it as \"mission 009 (PR #68, `specs/009-mission-shell-follow-ups`), analysis finding I1\", as US4 does for op 004 and PR #65."
+      ]
+    }
+  ]
+}
