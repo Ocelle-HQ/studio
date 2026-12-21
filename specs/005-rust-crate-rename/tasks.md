@@ -378,7 +378,7 @@ landing.
 
 ## Landing gate (after Phase 4; landing, not implementation)
 
-- [ ] T062 Before landing, confirm triage 011 (the operator-id hygiene change) is on `origin/main`. Merge `origin/main` into the branch (a merge, never a rebase; signed off). Re-run the tree test and `node scripts/check-hygiene.mjs` on the merged head: a new file from `main` may carry a checked name (plan Risks). Fix any finding test-first as a review fix.
+- [ ] T062 Before landing, confirm triage 011 (the operator-id hygiene change) is on `origin/main`. Merge `origin/main` into the branch (a merge, never a rebase; signed off). Re-run the tree test and `node scripts/check-hygiene.mjs` on the merged head: a new file from `main` may carry a checked name (plan Risks). Fix any finding test-first as a review fix. Prerequisites: T061 and the landing-pass fold of phases 1 and 4 (see "History fold" below), which runs before this merge.
 - [ ] T063 On the merged head, run the full hygiene gate as CI does (analysis C3; plan Testing): in a checkout with no workspace `node_modules`, after `node .github/scripts/locked-fetch.mjs yaml ajv`, `node tooling/speckit/bin/sync-check.mjs && pnpm hygiene && pnpm test:scripts && pnpm test:terminology` must exit 0 with no `FINDING` line, and `pnpm test:scripts 2>&1 | grep -n 'crate-names'` shows the crate-names tests passing (SC-006, US3-3, constitution VII). Re-run the rust gate (`cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen`). Record both in `FEATURE/evidence/landing-hygiene.txt`, redact it with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place`, and commit it. The operator merges.
 
 **History fold for this mission (analysis U2; see "Notes", Q5)**: the landing pass folds phases 1 and 4 citing the
@@ -388,7 +388,8 @@ optional per-phase fold), or, if one was run, the landing fold's range base is p
 because the per-phase fold needs tdd-check `pass`. The fold's proof, `tdd-check.sh N` for every phase, reports phases
 1 and 4 as failed on check 2: that result is the accepted one, and the landing record quotes its status and check-2
 problem text verbatim, never as passed, citing `FEATURE/reviews/phase-1/operator-accepted.md` and
-`FEATURE/reviews/phase-4/operator-accepted.md`. Phases 2 and 3 must report `pass`.
+`FEATURE/reviews/phase-4/operator-accepted.md`. Phases 2 and 3 must report `pass`. The fold runs before T062's merge
+of `origin/main`: `fold-history.sh` refuses a range that holds merge commits or commits already on `main`.
 
 ---
 
@@ -466,7 +467,7 @@ Repository paths each task adds, modifies, renames or has the story scripts writ
 | T059 | T055 | adds `FEATURE/evidence/readme-stub.txt` |
 | T060 | T055 | adds `FEATURE/evidence/hygiene-and-rust-head.txt` |
 | T061 | T056–T060 | modifies `FEATURE/evidence/*.txt`, `FEATURE/tasks.md` (ticks) |
-| T062 | T061 | merge commit only; a finding is fixed test-first as a review fix |
+| T062 | T061; the landing-pass fold of phases 1 and 4 | merge commit only; a finding is fixed test-first as a review fix |
 | T063 | T062 | adds `FEATURE/evidence/landing-hygiene.txt` |
 
 ## Parallel Opportunities
@@ -520,7 +521,8 @@ T049 docs/hygiene.md, docs/ci.md
     not folded per phase, or the landing fold starts from phase 1's `FEATURE/reviews/phase-1/base.sha` instead of the
     latest remap commit (see "Landing gate"). The landing proof (`tdd-check.sh N` for every phase) reports the failed
     check 2 of phases 1 and 4 verbatim, citing `FEATURE/reviews/phase-N/operator-accepted.md`; it is the accepted
-    result, not a new finding.
+    result, not a new finding. The fold runs before T062 merges `origin/main` (analysis I3), because `fold-history.sh`
+    refuses a range that holds merge commits or commits already on `main`.
 - **Phase-2 renames with no red (analysis C2)**: the spawner thread name, the stderr prefixes and the fake service's
   usage and stdout lines are guarded by the FR-012 tree test from phase 3 on, not by a phase-2 red; T032 tells the
   phase-2 review.
