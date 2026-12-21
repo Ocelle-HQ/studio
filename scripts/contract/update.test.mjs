@@ -58,7 +58,7 @@ test('(b) a missing sha throws, without the path in the message; a tree lacking 
 
 test('(c) --from-repo without --sha is refused; --sha alone takes the network path (injected fetcher, no real fetch)', async () => {
   assert.throws(() => parseUpdateArgs(['--from-repo', 'somewhere']), /usage/);
-  assert.deepEqual(parseUpdateArgs(['--sha', 'a'.repeat(40)]), { sha: 'a'.repeat(40), fromRepo: undefined, branch: undefined, reason: undefined });
+  assert.deepEqual(parseUpdateArgs(['--sha', 'a'.repeat(40)]), { sha: 'a'.repeat(40), fromRepo: undefined, branch: undefined, reason: undefined, tag: undefined });
   assert.equal(parseUpdateArgs(['--from-repo', 'x', '--sha', 'a'.repeat(40)]).fromRepo, 'x');
   const calls = [];
   const stop = new Error('stop after the branch decision');
@@ -113,6 +113,23 @@ test('(d) a full update from a uniquely named directory vendors the committed by
     assert.ok(!text.includes(name), `${label} contains the source directory name`);
     assert.ok(!text.includes(stage), `${label} contains the source path`);
   }
+});
+
+test('--tag pins a release tag: it must resolve upstream to --sha, and the pin records provenance tag', async () => {
+  const sha = 'c'.repeat(40);
+  assert.deepEqual(parseUpdateArgs(['--tag', 'service-v1.0.0', '--sha', sha]).tag, 'service-v1.0.0');
+  assert.throws(() => parseUpdateArgs(['--tag', 'service-v1.0.0']), /usage/);
+  await assert.rejects(runUpdate({ argv: ['--from-repo', 'x', '--tag', 't', '--sha', sha], deps: {}, write: () => {} }), /--tag/);
+  const stop = new Error('stop after the fetch');
+  const seen = [];
+  const deps = {
+    resolveTag: (tag) => { seen.push(['resolve', tag]); return tag === 'service-v1.0.0' ? sha : 'd'.repeat(40); },
+    fetchRef: (ref) => { seen.push(['fetch', ref]); throw stop; },
+    isOnUpstreamMain: () => { throw new Error('a tag pin does not ask for main ancestry'); },
+  };
+  await assert.rejects(runUpdate({ argv: ['--tag', 'service-v2.0.0', '--sha', sha], deps, write: () => {} }), /service-v2\.0\.0 resolves to d{40}, not/);
+  await assert.rejects(runUpdate({ argv: ['--tag', 'service-v1.0.0', '--sha', sha], deps, write: () => {} }), stop);
+  assert.deepEqual(seen, [['resolve', 'service-v2.0.0'], ['resolve', 'service-v1.0.0'], ['fetch', sha]]);
 });
 
 test('--branch overrides the label read from git; --branch without --from-repo is refused', async () => {
