@@ -358,3 +358,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: operator widened 011 ("Allow in flow records"): the id is allowed anywhere under specs/, ops/ and triage/; still flagged outside them and in any org/repo form. No record rewording (W1-C classifier had blocked it). Rewording instruction withdrawn from all lanes.
 - 2026-12-21: deps chore review round 1: operator accepted manual tdd evidence (R1-01), filed #63 (tdd-check worktree tooling); R1-02 waits on 011.
 - 2026-12-21: age-exception op squad round 1 forks: F1 a (always on), F2 b (via 011), F3 b, F4 a, F5 a, F6 a, F7 a (summary + warning; CODEOWNERS PR adds the exceptions file and pnpm-workspace.yaml).
+- 2026-12-21: #52 spec gate approved (d0122dc), SPEC-3-01 fixed in the plan squad; 5 defaults confirmed.
