@@ -448,3 +448,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: #66 body replaced with lane's corrected draft (+#97 ref). Triage 015 approved as bounded op (926780b); op setup next.
 - 2026-12-21: W2 Spec Kit triage fork: operator chose A (amend principle II first, separate gov change) and 018 starts now. Filed #99; lane 021 session (see list) branch claude/gov-021-principle-ii. 019/020 depend on #99. Next free triage: 022.
 - 2026-12-21: Operator merged #66 (main fabdea9); orchestrator posted @dependabot recreate on #56. #52 tdd-gap-phase-1 accept recorded 738be30 (operator confirmed). Triage 016 (265bb11) and 017 (67e81b7) approved; land 016 before 017.
+- 2026-12-21: 014 phase 1 r1 (ffd4b39): operator R1-01 a (--trust-lockfile in flow worktrees only, +--ignore-pnpmfile; supply-chain-relevant -> operator merges 014), R1-02 a (stricter), R1-03 a (at landing). Plan re-approval pending planner amend.
