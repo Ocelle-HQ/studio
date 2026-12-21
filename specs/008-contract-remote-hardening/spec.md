@@ -62,8 +62,10 @@ still compares against X.
 2. **Given** `pnpm contract:update` re-pins the contract and the lane weights in core at the core commit it is about to
    record (core HEAD by default, or the commit given with the explicit option) equal `PRODUCER_LANE_WEIGHTS`, **When**
    it writes the pin, **Then** it records that core commit as a full 40-hex sha.
-3. **Given** a pin without a recorded core commit, **When** verify-remote runs, **Then** it fails with a message naming
-   the missing field and the re-pin command; it never falls back to core HEAD silently.
+3. **Given** a pin of any provenance (`main`, `tag` or `branch`) without a recorded core commit, or with one that is
+   not 40 lowercase hex characters, **When** verify-remote runs, **Then** it fails (exit 1) with a message naming the
+   field and the re-pin command, before anything else, including the `branch` pin's "not verifiable upstream" exit;
+   it never falls back to core HEAD silently.
 4. **Given** core HEAD differs from the recorded core commit, **When** verify-remote runs, **Then** it reports that
    difference as information only, without failing.
 5. **Given** the lane weights in core at the core commit `pnpm contract:update` would record differ from
@@ -76,6 +78,12 @@ still compares against X.
 7. **Given** a `--from-repo` re-pin without `--core-from-repo` or without `--core-sha`, **When** update runs, **Then**
    it refuses to pin: it exits 2 with a `contract:update: fail closed:` message naming the missing option, and writes
    nothing. It makes no network access.
+8. **Given** a network re-pin whose core commit (core HEAD, or the one given with the explicit option) is not an
+   ancestor of Spec Kitty core `main`, **When** update runs, **Then** it refuses to pin: it exits 2 with a
+   `contract:update: fail closed:` message naming that core commit, and writes nothing.
+9. **Given** a `main` or `tag` pin whose recorded core commit is not an ancestor of Spec Kitty core `main` (for example
+   a commit that exists in core only outside `main`), **When** verify-remote runs, **Then** it fails (exit 1) with a
+   message naming the recorded core commit, even when the lane weights at that commit match.
 
 ---
 
@@ -134,16 +142,16 @@ and malformed core commits, for each provenance; no network module is loaded.
 
 1. **Given** a tag pin with `service-v0.1.0-rc.5` or `service-v1.2.3`, **When** C8 runs, **Then** it passes.
 2. **Given** a tag pin with a tag that does not match the release pattern, **When** C8 runs, **Then** it fails with
-   the pin-provenance token and a message naming the expected pattern.
+   the `pin provenance` token and a message naming the expected pattern.
 3. **Given** the release pattern, **When** check.mjs and remote.mjs use it, **Then** both read it from one source,
    and check.mjs still imports no network code.
 4. **Given** the contract gate's plant, **When** the gate proof runs, **Then** a planted malformed tag pin and a
    planted pin with a malformed core commit are both caught.
 5. **Given** a pin of any provenance (`main`, `tag` or `branch`) with no recorded core commit, **When** C8 runs, with
-   or without `--require-main`, **Then** it fails with the `pin-provenance` token and a message naming the missing
+   or without `--require-main`, **Then** it fails with the `pin provenance` token and a message naming the missing
    field and the re-pin command.
 6. **Given** a pin of any provenance whose recorded core commit is not 40 lowercase hex characters, **When** C8 runs,
-   with or without `--require-main`, **Then** it fails with the `pin-provenance` token and a message naming the field
+   with or without `--require-main`, **Then** it fails with the `pin provenance` token and a message naming the field
    and the expected shape.
 7. **Given** the current pin after this mission's re-pin, **When** C8 runs, **Then** it passes.
 
@@ -156,14 +164,16 @@ and malformed core commits, for each provenance; no network module is loaded.
   (the plan adds that seam) instead of relying on permissions.
 - A test counting leftover directories runs in parallel with other contract tests: it uses its own temporary
   directory, so other tests cannot make it flaky.
-- The recorded core commit is no longer reachable upstream (force-push): verify-remote fails with the fetch error
-  (exit as today), not a silent fallback.
+- The recorded core commit is no longer on core `main` (force-push): verify-remote fails because the commit is not an
+  ancestor of core `main` (exit 1, User Story 2 scenario 9); if core cannot be fetched at all, it fails as today. It
+  never falls back silently.
 - A `main` or `branch` pin: the stable-release cue does not apply; the recorded core commit is still required on every
   provenance, and C8 checks it for every provenance.
 - `--from-repo` re-pins (local, `provenance: branch`): a `--from-repo` re-pin also takes `--core-from-repo <dir>
   --core-sha <sha>`, records that core sha and compares the lane weights in that local core checkout at that sha.
   Without them it refuses (exit 2, its existing fail-closed exit) and writes nothing. It never reaches the network
-  (User Story 2, scenarios 6 and 7).
+  (User Story 2, scenarios 6 and 7), so it cannot check that the core sha is on core `main`; like the contract sha of
+  a `branch` pin, that is checked only by a later network re-pin (`--require-main` already refuses a `branch` pin).
 - Messages and annotations never contain absolute local paths (sandbox-path hygiene rule).
 
 ## Requirements *(mandatory)*
@@ -178,14 +188,18 @@ and malformed core commits, for each provenance; no network module is loaded.
   carry the Spec Kitty core commit used for the lane-weight comparison, as a full 40-hex lowercase sha. The current
   PIN.json gains the field in this mission.
 - **FR-004**: `pnpm contract:update` MUST record that core commit on every re-pin: by default the core HEAD it read at
-  update time, or the commit given with an explicit option. Before writing anything it MUST read the lane weights in
-  core at that commit and compare them with `PRODUCER_LANE_WEIGHTS`; on a mismatch it MUST refuse to pin (exit 2,
-  a `fail closed` message naming the core commit and each differing lane, no file written). A `--from-repo` re-pin
+  update time, or the commit given with an explicit option. Before writing anything it MUST, on the network path,
+  check that the core commit is an ancestor of Spec Kitty core `main` (otherwise refuse: exit 2, a `fail closed`
+  message naming the core commit, no file written), and it MUST read the lane weights in core at that commit and
+  compare them with `PRODUCER_LANE_WEIGHTS`; on a mismatch it MUST refuse to pin (exit 2, a `fail closed` message
+  naming the core commit and each differing lane, no file written). A `--from-repo` re-pin
   MUST take `--core-from-repo <dir> --core-sha <sha>`, record that sha and compare the lane weights in that local core
   checkout at that sha; without them it MUST refuse (exit 2, no file written). A `--from-repo` re-pin MUST NOT reach
   the network.
-- **FR-005**: `pnpm contract:verify-remote` MUST read the lane weights at the recorded core commit and MUST fail when
-  the field is missing or malformed.
+- **FR-005**: `pnpm contract:verify-remote` MUST fail (exit 1) when the recorded core commit is missing or malformed,
+  on a pin of every provenance, before any other check (including the `branch` pin's "not verifiable upstream" exit).
+  For a `main` or `tag` pin it MUST fail (exit 1) when the recorded core commit is not an ancestor of Spec Kitty core
+  `main`, and MUST read the lane weights at the recorded core commit.
 - **FR-006**: verify-remote MUST report a core HEAD that differs from the recorded commit as information, without
   changing its exit code.
 - **FR-007**: When any stable `service-v*` release newer than an rc tag pin exists (whether or not it is the newest
@@ -198,7 +212,8 @@ and malformed core commits, for each provenance; no network module is loaded.
   over an rc pin) MUST stay consistent across the `drift.mjs` header, the workflow mapping and `docs/ci.md`.
 - **FR-009**: Gate C8 MUST, offline, reject a tag pin whose `tag` does not match the release pattern
   `service-v<major>.<minor>.<patch>[-rc.<n>]`, and reject a pin of any provenance whose recorded core commit is
-  missing or not 40 lowercase hex characters, with the `pin-provenance` token, with or without `--require-main`.
+  missing or not 40 lowercase hex characters, with the `pin provenance` token (`TOKENS.pinProvenance` in check.mjs),
+  with or without `--require-main`.
 - **FR-010**: The release pattern MUST have one source of truth used by both C8 and the network tooling; check.mjs
   MUST NOT import network code.
 - **FR-011**: The contract gate's plant MUST include a malformed tag pin and a pin with a malformed core commit, and
@@ -221,8 +236,8 @@ and malformed core commits, for each provenance; no network module is loaded.
 
 ### Measurable Outcomes
 
-- **SC-001**: After a forced fetch failure in each of the three git steps, zero `contract-remote-*` directories
-  remain.
+- **SC-001**: After a forced failure in each of the four git steps after the directory is created (`init`, `fetch`,
+  `rev-parse`, `show`), zero `contract-remote-*` directories remain.
 - **SC-002**: verify-remote gives the same exit code and the same problem list before and after any core commit after
   the recorded one lands, including one that changes the lane weights (only the information line about core HEAD may
   differ).
@@ -243,5 +258,8 @@ and malformed core commits, for each provenance; no network module is loaded.
   sha, in this mission, with the core commit at the time of implementation; that re-pin passes the update's
   lane-weight comparison only while core's lane weights at that commit equal `PRODUCER_LANE_WEIGHTS`.
 - GitHub allows fetching a reachable commit sha, so a pinned core fetch works at depth 1.
+- Spec Kitty core's main line is its `main` branch. Checking that a core commit is an ancestor of it costs one fetch
+  of core `main` history without file contents, in `pnpm contract:update` (network path) and
+  `pnpm contract:verify-remote`; neither is a CI gate.
 - Out of scope: renaming the `kitty` tooling, changing the contract source or the pinned contract sha, and the
   mission-shell and community issues (#28, #30, #3).

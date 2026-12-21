@@ -10,7 +10,7 @@
 | `provenance` | `main` \| `tag` \| `branch` | as today | — |
 | `tag` | string, tag pins only | must match `service-v<maj>.<min>.<patch>[-rc.<n>]` | **new rule** |
 | `branch`, `reason` | branch pins only | as today | — |
-| `coreSha` | 40 lowercase hex, every pin | required | **new field** |
+| `coreSha` | 40 lowercase hex, every pin | required, shape checked by C8 and by verify-remote on every provenance; an ancestor of Spec Kitty core `main` (update's network path, verify-remote for main and tag pins) | **new field** |
 | `paths`, `infoVersion`, `changelogTopVersion`, `files` | — | as today | — |
 
 ## Release tag

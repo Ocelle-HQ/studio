@@ -8,6 +8,17 @@ C8 (`scripts/contract/check.mjs`, `provenanceProblems`) fails offline, with the 
 - a tag pin lacks `tag` or carries `branch`/`reason` (today); **its `tag` does not match the release pattern (new)**;
 - **any pin lacks `coreSha` or it is not 40 lowercase hex (new)**.
 
+The token is the string `pin provenance` (`TOKENS.pinProvenance` in check.mjs).
+
+`pnpm contract:verify-remote` (network, not a gate), in this order:
+
+1. On every provenance, before the `branch` pin's "not verifiable upstream" exit: a missing or malformed `coreSha`
+   exits 1, naming the field and `pnpm contract:update`.
+2. For main and tag pins, after the contract checks of today: a `coreSha` that is not an ancestor of Spec Kitty core
+   `main` exits 1.
+3. The lane weights are read at `coreSha`, and the line reads `lane weights compared at core <coreSha>`.
+4. A core HEAD that differs from `coreSha` is printed as information only.
+
 Writers: `pnpm contract:update` only. Readers: `check.mjs`, `drift.mjs`, `verify-remote.mjs`, the drift workflow.
 No Rust or frontend reader.
 
@@ -18,5 +29,12 @@ contract:update [--tag <release tag>] --sha <sha> [--core-sha <sha>]
 contract:update --from-repo <dir> --sha <sha> --core-from-repo <dir> --core-sha <sha> [--branch <label>] [--reason <text>]
 ```
 
-It compares the producer lane weights at the core commit with `PRODUCER_LANE_WEIGHTS` before writing anything and
-refuses with exit 2 on a mismatch.
+Before writing anything it refuses with exit 2 in these cases:
+
+- on the network path, when the core commit (core HEAD, or `--core-sha`) is not an ancestor of Spec Kitty core
+  `main`;
+- when the producer lane weights at the core commit differ from `PRODUCER_LANE_WEIGHTS`;
+- when a `--from-repo` re-pin lacks either `--core-*` option.
+
+A `--from-repo` re-pin reads core only from the local checkout (`git cat-file`), never the network. `CONTRACT_CORE_URL`
+overrides the core remote for tests and prints a stderr NOTICE when set, as `CONTRACT_REMOTE_URL` does.

@@ -1,22 +1,32 @@
 # Research: Contract remote hardening
 
-Facts from the code on this branch; operator answers in `reviews/spec/check-1-fixes.md` and `check-2-fixes.md`.
+Facts from the code on this branch; operator answers in `reviews/spec/check-1-fixes.md` and `check-2-fixes.md`;
+operator fork decisions of plan squad round 1 in `reviews/plan/round-1/refute.md` (commit 1709b06).
 
 ## R1. fetchRef cleanup (#26)
 
 - **Fact**: `remote.mjs:141-159` runs `git init`, `git fetch --depth 1`, `git rev-parse FETCH_HEAD^{commit}` and an
   eager `git show -s --format=%cI` after `mkdtempSync` with no guard (spec check 3 note SPEC-3-01: four steps, not
   three). `isOnUpstreamMain` (L124-135) already uses try/finally.
-- **Decision**: wrap the four steps in `try { … } catch (err) { try { rm(dir) } catch {} ; throw err; }`, where
-  `fetchRef(ref, { url, rm = rmSync })` takes an injectable removal (the seam for the removal-failure edge case,
-  SPEC-1-08). On success the returned `cleanup()` is unchanged. Prefix, shape and `exitCodeFor` unchanged (FR-002).
-- **Tests**: a private `TMPDIR` per test (as `drift.test.mjs:92` does for the child), counting `contract-remote-*`.
-  The `show` failure is produced with a fetched tag object whose peeled commit the test removes? No: simpler, inject a
-  `git` runner? Rejected (bigger seam). Decision: test `show` through an injected `rm` that records the directory and a
-  ref whose `show` fails is not constructible cheaply, so the `show` step is covered by moving it inside the same
-  try block and asserting, with a counting `rm`, that the catch path removes the directory for each failure the test
-  can construct (init via a TMPDIR that is a file, fetch via an unreachable URL, fetch via a missing ref, rev-parse via a
-  ref that names a tree). The reviewer checks by inspection that `show` is inside the block.
+- **Decision** (PLAN-CORRECTNESS-1-003, operator option (a)):
+  `fetchRef(ref, { url = repoUrl(), rm = rmSync, run = git })` takes two seams: `rm`, the directory removal (for
+  the removal-failure edge case, SPEC-1-08), and `run`, the git runner, with the signature of the module's
+  `git(cwd, args, opts)`. Every git call of `fetchRef`, including those of the returned helpers, goes through `run`.
+  The four steps after `mkdtempSync` sit in one
+  `try { … } catch (err) { try { rm(dir, { recursive: true, force: true }) } catch {} throw err; }`; on success the
+  returned `cleanup()` is unchanged. Prefix, returned shape and `exitCodeFor` are unchanged (FR-002).
+- **Tests** (`remote.test.mjs`, new): each test sets a private `TMPDIR` for its `fetchRef` call and counts
+  `contract-remote-*` entries in it, before and after. A failure in each of the four steps, after the directory
+  exists:
+  - `init`: an injected `run` that throws on `init` and delegates every other call to real git;
+  - `fetch`: an unreachable local URL, and a reachable stub repository with a missing ref (real git);
+  - `rev-parse`: a stub repository with a tag on a tree, so the fetch succeeds and `rev-parse FETCH_HEAD^{commit}`
+    fails (real git);
+  - `show`: an injected `run` that throws on `show` and delegates every other call to real git.
+
+  Each asserts that the original error is rethrown unchanged and that zero `contract-remote-*` entries remain. A
+  removal failure (an injected `rm` that throws) still rethrows the original git error. A TMPDIR that is a file is not
+  used: `mkdtempSync` then throws before any directory exists, so that case cannot fail before the fix.
 
 ## R2. One source for the release pattern (#51 C)
 
@@ -26,66 +36,159 @@ Facts from the code on this branch; operator answers in `reviews/spec/check-1-fi
 - **Decision**: move the regex and both functions to `common.mjs` (add `isReleaseTag(tag)`); `remote.mjs` and
   `drift.mjs` import them from there; C8 adds, for a tag pin, "tag … is not a service-v release tag
   (service-v<major>.<minor>.<patch>[-rc.<n>])" under `TOKENS.pinProvenance`.
-- **Guard**: an import-graph test for check.mjs, copying the pattern of `drift.test.mjs:348-366`, asserting
-  `remote.mjs` and `node:child_process` are not in check.mjs's graph… except that check.mjs already imports
-  `node:os`/`node:util`; the assertion is limited to "no remote.mjs, no update.mjs, no verify-remote.mjs, no drift.mjs".
+- **Guard**: an import-graph test for check.mjs, copying the pattern of `drift.test.mjs:348-366`, asserts that none of
+  `remote.mjs`, `update.mjs`, `verify-remote.mjs`, `drift.mjs` and `node:child_process` is in check.mjs's import
+  graph. None of check.mjs's imports (generate, registry, overlays, validate, hygiene rules) imports
+  `node:child_process` today.
 
 ## R3. The core commit field
 
 - **Decision**: `coreSha` (40 lowercase hex), top level in PIN.json, on every provenance; `buildPin` takes it.
   Repository is the constant `CORE_REPO` (`common.mjs:34`), not recorded.
 - **C8**: missing or not `/^[0-9a-f]{40}$/` → "a pin needs coreSha, the Spec Kitty core commit of the lane weights
-  (40 lowercase hex; re-pin with pnpm contract:update)", with or without `--require-main`.
+  (40 lowercase hex; re-pin with pnpm contract:update)", with or without `--require-main`, under `TOKENS.pinProvenance`
+  (the string `pin provenance`).
 - **Plants**: two new entries in `gates/plants/contract/plant.json` (same `ciCommand` as the others):
-  `"tag": "service-v0.1.0-rc.5"` → `"tag": "v0.1.0-rc.5"` with expectFailPattern `is not a service-v release tag`;
-  `"coreSha": "` → `"coreSha": "X` with expectFailPattern `a pin needs coreSha`. Neither text appears in a clean run.
+  - find `"tag": "service-v` → replace `"tag": "v`, expectFailPattern `is not a service-v release tag`. The anchor
+    quotes no version, so it survives the stable re-pin that exit 5 asks for; it occurs exactly once in PIN.json.
+  - find `"coreSha": "` → replace `"coreSha": "X`, expectFailPattern `a pin needs coreSha`.
 
-## R4. update compares the lane weights before writing (C3 (a), C4 (a))
+  Neither pattern appears in a clean run.
+- **Single record of the core commit**: the comment above `PRODUCER_LANE_WEIGHTS` (`check.mjs:42-45`) names core
+  commit 9f41e48 and says verify-remote re-verifies "against the pinned commit". Phase 3 rewrites it to point at
+  PIN.json `coreSha` as the one record of the core commit the weights were compared at. 9f41e48 may stay only as
+  the historical commit the values were first copied from.
 
-- **Fact**: `update.mjs:42-92`; writes start at L67 (`rmSync` of the vendored tree) and PIN.json at L82; errors become
-  `contract:update: fail closed: …` exit 2 (L94-99); `deps` seam L44-47.
+## R4. update compares the lane weights before writing (C3 (a), C4 (a), PLAN-SECURITY-1-001 (a))
+
+- **Fact**: `update.mjs:42-92`. The contract is fetched at L55 or L64, before the `try` at L67. The fetched-commit
+  and main-ancestry checks are at L68-71, the writes start at L74 (`rmSync` of the vendored tree), and PIN.json is
+  written at L82. The only `at.cleanup()` is in the `finally` at L83-85. Errors become
+  `contract:update: fail closed: …` exit 2 (L94-99). The `deps` seam is at L44-47.
 - **Decision**:
   - New network-free `lane-weights.mjs`: `PROGRESS_PY = 'src/specify_cli/status/progress.py'`,
     `extractLaneWeights`, `compareLaneWeights` (moved from `verify-remote.mjs:16-32`; it keeps importing them).
-  - Network path (`--sha`, optionally `--tag`): `--core-sha <sha>` optional; core is read with
-    `fetchRef(coreSha ?? 'HEAD', { url: coreRepoUrl() })`; the recorded sha is `core.commit`.
-  - `--from-repo` path: `--core-from-repo <dir>` and `--core-sha <sha>` both required, read with
-    `readCommitFromRepo(dir, sha)`; never the network.
-  - The comparison runs after both reads and before L67; a mismatch throws
-    `lane weights at core <sha> differ from PRODUCER_LANE_WEIGHTS: <lane> <ours> vs <theirs>, …` → exit 2, nothing
-    written (orchestrator interpretation of C3, recorded in check-2-fixes.md).
-  - Argument errors (SPEC-3-02): `--core-sha` not 40 lowercase hex, `--core-from-repo` without `--from-repo`, either
-    `--core-*` half alone on the from-repo path → `parseUpdateArgs` throws → exit 2.
-  - `deps` gains `readCore` so tests stub core without a repository where that is simpler.
+  - New network-free reader in `remote.mjs`, `readCoreFromRepo(repoPath, sha)`, beside `readTreeFromRepo`. It returns
+    the core handle shape `{ commit, file(path), cleanup }`. It checks the commit with `git cat-file -e <sha>^{commit}`
+    and reads a file with `git cat-file blob <sha>:<path>`. It reads no `UPSTREAM_PATHS` and no working tree, and its
+    messages never contain the path. `readCommitFromRepo` cannot read core: it requires the contract paths, which core
+    removed at a212ccdf, and it has no `file()` reader.
+  - Network path (`--sha`, optionally `--tag`): `--core-sha <sha>` is optional. Core is read with
+    `fetchRef(coreSha ?? 'HEAD', { url: coreRepoUrl() })`, and the recorded sha is `core.commit`.
+  - `--from-repo` path: `--core-from-repo <dir>` and `--core-sha <sha>` are both required. Core is read with
+    `readCoreFromRepo(dir, sha)`, never over the network.
+  - Order and cleanup:
+    - The contract checks run first and are unchanged: tag resolution, then the fetched commit and the main ancestry
+      inside the existing `try`.
+    - Then, still inside that `try`, the core is read. A nested `try { … } finally { core.cleanup() }` holds three
+      steps:
+      - with `--core-sha`, `core.commit` must equal it;
+      - on the network path, `isOnUpstreamMain(core.commit, { url: coreRepoUrl() })` must be true. Otherwise it
+        throws `core <sha> is not an ancestor of Spec Kitty core main`, which exits 2 and writes nothing;
+      - the lane-weight comparison.
+    - Only then do the writes start.
 
-## R5. verify-remote at the recorded commit (FR-005, FR-006)
+    A core read failure, a core that is not on main, or a mismatch removes the contract fetch's directory (outer
+    `finally`) and the core fetch's directory (inner `finally`): no `contract-remote-*` and no `contract-main-*`
+    entry remains (#26). A test that fails before the core read never fetches core.
+  - Mismatch message: `lane weights at core <sha> differ from PRODUCER_LANE_WEIGHTS: <lane> <ours> vs <theirs>, …`.
+    It exits 2 and writes nothing (orchestrator interpretation of C3, recorded in check-2-fixes.md).
+  - The `--from-repo` path does not check core-main ancestry, because it must not reach the network (FR-004). Whether
+    it should check ancestry against a branch of the local core checkout is open question Q1 in plan.md.
+  - Argument errors (SPEC-3-02): `parseUpdateArgs` throws, and the update exits 2, when `--core-sha` is not 40
+    lowercase hex, when `--core-from-repo` is given without `--from-repo`, or when only one of the two `--core-*`
+    options is given on the from-repo path. `parseUpdateArgs` returns `coreSha` and `coreFromRepo` in addition to
+    today's keys.
+  - `isOnUpstreamMain` already takes `{ url }`. Every call passes the url explicitly: `repoUrl()` for the contract
+    and `coreRepoUrl()` for core. The `deps.isOnUpstreamMain` seam receives the url, so a stub can tell the two
+    repositories apart.
+  - `deps` gains `readCore`, so that tests can stub core without a repository where that is simpler. At least one
+    test runs without `readCore` against a stub core repository that holds only `progress.py` (see plan Phase 3).
+- **Core URL notice** (PLAN-SECURITY-1-002): `coreRepoUrl()` writes
+  `NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream.` to
+  stderr when the override is set. This is the same rule as `repoUrl()`, because update writes the coreSha it read
+  from that URL into PIN.json.
+- **Spawned tests never reach the real core** (PLAN-CI-PERF-1-001): the spawn helper `run` in `cli.test.mjs` defaults
+  the child environment to `GIT_ALLOW_PROTOCOL=file` and to a `CONTRACT_CORE_URL` that names a path that does not
+  exist under the test's temporary directory. A test that needs a stub core overrides the variable. With
+  `GIT_ALLOW_PROTOCOL=file`, a stray `https` fetch fails ("transport 'https' not allowed") instead of reaching
+  GitHub.
 
-- **Fact**: `verify-remote.mjs:76-81` reads core HEAD; branch pins exit early as "not verifiable upstream" (L38-52).
-- **Decision**: main and tag pins: missing or malformed `coreSha` → problem "PIN.json has no valid coreSha; re-pin with
-  pnpm contract:update" (exit 1); otherwise `fetchRef(pin.coreSha, { url: coreRepoUrl() })`. Then
-  `remoteHead({ url: coreRepoUrl() })` (new, `git ls-remote <url> HEAD`, no temp dir) and, when it differs, print
-  "core HEAD <sha> differs from the recorded <sha> (information)". Branch pins keep today's early exit: their core
-  commit is checked offline by C8 and, at update time, in the local core checkout (SPEC-3-04 resolved this way).
+## R5. verify-remote at the recorded commit (FR-005, FR-006, PLAN-CORRECTNESS-1-005 (a), PLAN-SECURITY-1-001 (a))
+
+- **Fact**: `verify-remote.mjs:76-81` reads core HEAD; branch pins exit early as "not verifiable upstream" (L47-52);
+  the success line at L82 ends "; lane weights compared".
+- **Decision**, in this order:
+  1. On every provenance, before `provenanceDecision`: a missing `coreSha`, or one that is not 40 lowercase hex,
+     prints `contract:verify-remote: PIN.json has no valid coreSha (the Spec Kitty core commit of the lane weights,
+     40 lowercase hex); re-pin with pnpm contract:update` and exits 1. A branch pin with a valid `coreSha` keeps
+     today's early exit ("not verifiable upstream", exit 0, or 1 with `--require-main`).
+  2. The contract checks run as today: tag resolution, or main ancestry.
+  3. `isOnUpstreamMain(pin.coreSha, { url: coreRepoUrl() })`. When it is false, verify-remote prints
+     `contract:verify-remote: coreSha <sha> is not an ancestor of Spec Kitty core main; re-pin with pnpm
+     contract:update` and exits 1. Like the contract ancestry check, this fails closed: a core that cannot be fetched
+     also counts as "not an ancestor".
+  4. The contract fetch and the byte comparison run as today. Then
+     `fetchRef(pin.coreSha, { url: coreRepoUrl() })` runs in its own `try/finally`, and the lane weights are compared
+     there.
+  5. The success line becomes `contract:verify-remote: pin <sha> exists; <n> vendored files compared with <m> upstream
+     files; lane weights compared at core <coreSha>`.
+  6. `remoteHead({ url: coreRepoUrl() })` is new: `git ls-remote <url> HEAD`, with no temporary directory. When its
+     sha differs from `coreSha`, verify-remote prints `contract:verify-remote: core HEAD <sha> differs from the
+     recorded <coreSha> (information)` and the exit code does not change.
 
 ## R6. Drift exit 5 (C1 (a), C5 (a))
 
-- **Fact**: `drift.mjs:112-118` picks `latestReleaseTag()`; `summarise` (L78-80) prints the stable line only when the
-  newest tag is stable; codes at L129-145; `releaseTags()` (remote.mjs:41-52) already returns every release tag.
-- **Decision**: for an rc tag pin, compute `newerStable` = release tags that are not rc and order above the pin; if
-  the comparison's code is 0 and `newerStable` is non-empty, return 5; codes 1–4 keep precedence; the summary names the
-  newest of `newerStable`. Main and branch pins never get 5. `releaseTags()` is called once (its result also gives the
-  latest tag), so no extra network call.
-- **Workflow**: `contract-drift.yml` case gains
-  `5) msg="A stable release (see the job summary) is newer than the release-candidate pin. Re-pin to it with pnpm contract:update --tag <tag> --sha <commit> (docs/ci.md, Contract drift). PR gates are unaffected." ;;`
-  The existing `::error title=Contract drift (exit $code)::` line then emits exit 5's own title.
-- **Table test** (SPEC-3-03): new `contract-drift-workflow.test.mjs` reads the workflow as text and asserts the case
-  arms for 1, 2, 4, 5; parses the exit tables in the drift.mjs header, docs/ci.md (L280-286) and README (L440-443) and
-  asserts each lists 0–5.
+- **Fact**: `drift.mjs:112-118` picks `latestReleaseTag()`. `summarise` (L78-80) prints the stable line only when the
+  newest tag is stable. The returns after the tag list are:
+  - L114-116: no release tag;
+  - L122-127: the fetch failed, with the heading and one line only;
+  - L142-143: the summary;
+  - L144-145: an error, with the heading and one line only.
+
+  `releaseTags()` (remote.mjs:41-52) already returns every release tag.
+- **Decision**:
+  - Right after the tag list of an rc tag pin, compute `newerStable`: the release tags that are not rc and order
+    above the pin. `releaseTags()` is called once (its result also gives the newest tag), so there is no extra
+    network call.
+  - The stable-release line names the newest of `newerStable` and the pinned rc tag. It is appended to the text of
+    every return after the tag list (exits 1, 2, 3 and 4), not only to `summarise`'s.
+  - If the comparison's code is 0 and `newerStable` is non-empty, return 5. Codes 1–4 keep precedence.
+  - Main and branch pins never get 5.
+  - `drift()` gains an optional second parameter `{ releaseTags, fetchRef }` (defaults: the remote.mjs functions), so
+    that in-process tests can make the fetch or the read fail after the tag list (exits 2 and 3).
+- **Workflow**: the `contract-drift.yml` case gains
+  `5) msg="A stable release (see the job summary) is newer than the release-candidate pin; the contract bytes are unchanged. This run stays red until the contract is re-pinned to the stable release with pnpm contract:update --tag <tag> --sha <commit> (docs/ci.md, Contract drift). PR gates are unaffected." ;;`
+  The existing `::error title=Contract drift (exit $code)::` line then emits exit 5's own title. The header comment
+  (L5-7) names the red exits 1, 2, 4 and 5, with 5 as "red until re-pinned".
+- **Sources of the exit codes and their forms** (PLAN-DOCS-HYGIENE-1-002):
+  - `drift.mjs`: prose in the leading comment block ("Exit 0 in sync, 1 drift, …, 5 …").
+  - `docs/ci.md`: a Markdown table (`| Exit | Meaning |`) under the heading `## Contract drift`.
+  - README: prose ("Exit codes: 0 in sync, …, 5 …") under the heading `### Upstream drift alert`, followed by the red
+    range, which becomes "Exit 1 to 5 turn the run red".
+  - `contract-drift.yml`: the `case` arms, and the header comment's list of red exits.
+
+  The tests anchor on these headings and blocks, never on line numbers.
+- **Workflow tests** (`contract-drift-workflow.test.mjs`, new, offline, SPEC-3-03):
+  - **Run test**: the test extracts the step's `run:` block from the workflow text and runs it with `bash`, with a
+    stub `node` first on `PATH` and a private `GITHUB_STEP_SUMMARY`. For each exit 0 to 5 of the stub, it asserts:
+    - the step's exit code equals the stub's;
+    - for exits other than 0, stdout carries `::error title=Contract drift (exit N)::` followed by that arm's message
+      (3 gets the generic `*)` message, and exit 0 prints no annotation);
+    - the summary file ends with that message in bold.
+
+    For exit 5 it also asserts these phrases: "is newer than the release-candidate pin", "contract bytes are
+    unchanged", "stays red until", "pnpm contract:update".
+  - **Table test**: the test parses each source in its own form. It asserts:
+    - each source lists exactly the codes 0–5;
+    - the workflow's arms and the header comment's red exits are both {1, 2, 4, 5};
+    - the README's red range reads "1 to 5".
 
 ## R7. Re-pinning the current PIN.json
 
 - **Decision**: in Phase 3, after the code lands green against stubs, run the real
-  `pnpm contract:update --tag service-v0.1.0-rc.5 --sha c4ae9879fb032518153be8c32b33fa591d7a1772` (network). Expected
-  diff: `coreSha` added, `retrievedAt` changed, nothing else (vendored bytes, hashes, generated types and fixtures
-  unchanged). If the lane weights at core HEAD do not match, the update refuses: stop and ask the operator (that is
-  real producer drift, not a tooling problem).
+  `pnpm contract:update --tag service-v0.1.0-rc.5 --sha c4ae9879fb032518153be8c32b33fa591d7a1772` (network). The
+  expected diff is `coreSha` added and `retrievedAt` changed, and nothing else: the vendored bytes, hashes,
+  generated types and fixtures are unchanged. The update refuses in two cases: core HEAD is not on core `main`, or
+  the lane weights at core HEAD do not match. If it refuses, stop and ask the operator: that is real producer drift,
+  not a tooling problem.
