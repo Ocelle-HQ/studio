@@ -440,3 +440,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 003 phase 2 review r1 changes_requested. Operator: R2-05 (a) check necessity against live OSV; fix round for R2-05..08, then review r2; accept if only R2-01..04 (tooling/landing) remain.
 - 2026-12-21: #65 (op 004) CI 24/24 at b9c099a; operator authorised orchestrator merge; squash-merged -> main a5d234a. 005 waits for 014.
 - 2026-12-21: #67 (013) squash-merged by orchestrator on operator authorisation -> main ed2db7f; #25 body replaced with report §8 (old body backed up in scratchpad i25-old.md). #66: Sonar duplication 8.6% -> operator: fix before merge (lane). 014 tasks: operator approves with b; lane amends SC-003/plan, then orchestrator records spec+plan re-approval and tasks.
+- 2026-12-21: 014 gates: spec re-approval 2d0e6a9 (stale check-3 accepted by operator), plan 0dae310, tasks 1e2176f. Phase 1 (#63) next after pre-phase merge of main ed2db7f.
