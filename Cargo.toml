@@ -16,7 +16,7 @@ serde_json = { version = "=1.0.157", features = ["preserve_order"] }
 http-body-util = { version = "=0.1.5", features = ["channel"] }
 tower = { version = "=0.5.3", features = ["util"] }
 # Already in Cargo.lock through axum: serving with them directly gives hyper a timer, so the header-read timeout works.
-hyper = { version = "=1.13.0", features = ["http1", "server"] }
+hyper = { version = "=1.13.1", features = ["http1", "server"] }
 hyper-util = { version = "=0.1.21", features = ["http1", "server", "service", "tokio"] }
 yaml_serde = "=0.10.7"          # published 2026-08-18
 sha2 = "=0.10.9"                # published 2025-04-30
