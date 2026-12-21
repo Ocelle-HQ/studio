@@ -60,7 +60,8 @@ never spelled out here.
   `ops/999-plant-hygiene/`; generators `mkdirSync(..., { recursive: true })` then `writeFileSync`. The harness
   removes the directories a plant created (squad round 1, PLAN-CI-PERF-1-001, operator decision (b)):
   `applyPlant` records the target's missing ancestor directories before a `source` or `generator` overlay, and
-  `restorePlant` removes them, deepest first, once empty.
+  `restorePlant` removes the whole recorded list sorted by path depth descending (children before parents, whatever
+  order the overlays recorded them in), each only once empty.
 - **Rationale**: `restorePlant` removes an untracked target with `rmSync(force)` but left its directories. An empty
   directory is invisible to `git status --porcelain` and `git ls-files`, but `op-new.sh` (both copies) numbers the
   next op from the `ops/[0-9]*-*/` directories on disk, so a leftover `ops/999-plant-hygiene/` after

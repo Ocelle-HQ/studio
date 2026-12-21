@@ -179,8 +179,9 @@ New gate-proof test in `scripts/gate-proof/gate-proof.test.mjs` (PLAN-CI-PERF-1-
 - **T-RESTORE-DIRS**: in a scratch repository (`scratchRepo` of that file) with a tracked `ops/001-a/x.md`, a plant
   with two generator overlays writing `ops/999-p/approvals.md` and `ops/999-p/contracts/x.md` and one writing
   `ops/001-a/new.md`, applied with `applyPlant(dir, dir, plant, created)` and restored with
-  `restorePlant(dir, written, created)`: afterwards `ops/999-p/` does not exist, `ops/001-a/` and `ops/` still exist,
-  and `git status --porcelain` is empty. A second case leaves an untracked extra file in `ops/999-p/` before restore:
+  `restorePlant(dir, written, created)`: `created` is `[ops/999-p, ops/999-p/contracts]` after apply (the shallower
+  first, so the test pins the depth sort of D4, not the push order); afterwards `ops/999-p/` does not exist,
+  `ops/001-a/` and `ops/` still exist, and `git status --porcelain` is empty. A second case leaves an untracked extra file in `ops/999-p/` before restore:
   that directory is kept (not empty) and the file survives.
 
 Existing tests changed (FR-008, SC-005), in the same red commit:
@@ -221,11 +222,15 @@ Harness (`scripts/gate-proof/lib.mjs`, PLAN-CI-PERF-1-001 decision (b)): `op-new
 checkout would make the next op `ops/1000-…`. Therefore:
 
 - `applyPlant(cwd, plantRoot, plant, created = [])`: before applying a `source` or `generator` overlay, it pushes onto
-  `created` every ancestor directory of `o.target` below `cwd` that does not exist yet, deepest first. The return
-  value (the written targets) is unchanged. `edits` overlays create nothing.
-- `restorePlant(cwd, targets, created = [])`: after restoring the files as today, it removes each directory of
-  `created`, in order, only if it exists and is empty (`rmdirSync`; a non-empty or missing directory is left alone).
-  A directory that existed before the plant ran is never in `created`, so it is never removed.
+  `created` every ancestor directory of `o.target` below `cwd` that does not exist yet. The push order carries no
+  meaning: across overlays a shallower directory can come before a deeper one (T-RESTORE-DIRS gives
+  `[ops/999-p, ops/999-p/contracts]`). The return value (the written targets) is unchanged. `edits` overlays create
+  nothing.
+- `restorePlant(cwd, targets, created = [])`: after restoring the files as today, it takes a copy of the whole
+  `created` list sorted by path depth descending (number of `/`-separated segments, most first; equal depths in any
+  order) and removes each directory in that order, only if it exists and is empty (`rmdirSync`; a non-empty or
+  missing directory is left alone). So every child is tried before its parent, whatever the push order. A directory
+  that existed before the plant ran is never in `created`, so it is never removed.
 - `runLeg`: declares `const created = []` per plant before `try`, passes it to both calls, so a generator that fails
   after creating directories is cleaned up too.
 

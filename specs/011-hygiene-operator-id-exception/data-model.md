@@ -49,5 +49,5 @@ A match is bare only when every row of the first table holds; otherwise it is a 
 
 | Value | Rule |
 |---|---|
-| `created` (string[], per plant) | ancestor directories of a `source`/`generator` overlay target, below `cwd`, that did not exist before the overlay ran; deepest first |
-| removal | after the files are restored, each `created` directory is removed only if it exists and is empty |
+| `created` (string[], per plant) | ancestor directories of a `source`/`generator` overlay target, below `cwd`, that did not exist before the overlay ran; in push order, which carries no meaning (a shallower directory can come first) |
+| removal | after the files are restored, the whole `created` list is sorted by path depth descending (most `/`-separated segments first) and each directory is removed in that order, only if it exists and is empty |
