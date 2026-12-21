@@ -437,3 +437,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: #52 design draft PR #96 opened (35e4396). Lane holds before implementation (needs operator approval typed in its session).
 - 2026-12-21: 004 feature gate approved (58d1267); /ocelle-land running, PR #65.
 - 2026-12-21: 013 landing: gate commit to approvals.md stales verdict (story_same_code doesn't exclude approvals.md) -> flow-gap. Orchestrator chose review round 3 (flow-conforming).
+- 2026-12-21: 003 phase 2 review r1 changes_requested. Operator: R2-05 (a) check necessity against live OSV; fix round for R2-05..08, then review r2; accept if only R2-01..04 (tooling/landing) remain.
