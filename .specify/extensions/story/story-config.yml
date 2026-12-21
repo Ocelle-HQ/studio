@@ -1,15 +1,20 @@
 # Story extension settings for Studio. One "key: value" per line; values on one line.
 #
 # test_command   Runs the test suite from the repository root. Exit 0 means pass, 1 means an assertion failed;
-#                anything else (2: a compile, load or tool error) is unusable evidence. tooling/speckit/bin/story-test.sh
-#                normalises cargo's and node's exit codes to that contract.
-# setup_command  Run once in each fresh worktree before test_command: cargo fetch (into its shared cache, so cheap;
-#                STORY_CARGO_TARGET_DIR shares one target dir between worktrees so they do not build cold).
+#                anything else (2: a compile, load or tool error, a missing package) is unusable evidence.
+#                story-test.sh normalises the node, contract and cargo suites' exit codes to that contract. The
+#                runner comes from the main checkout's committed tooling: the flow sets STORY_TOOLING to its
+#                tooling/speckit/bin, and a hand run with the variable unset uses the worktree's own copy.
+# setup_command  Run once in each fresh worktree before test_command, from the same tooling (STORY_TOOLING):
+#                story-setup.sh installs the Node dependencies offline from the shared pnpm store (frozen lockfile,
+#                no lifecycle scripts, no pnpm version other than the main checkout's), then cargo fetch (into its
+#                shared cache, so cheap; STORY_CARGO_TARGET_DIR shares one target dir between worktrees so they do
+#                not build cold). Any failure is exit 2.
 # test_pathspec  Git pathspecs, space separated, that count as test files. A red commit may change only these (and the
 #                feature's specs/ or ops/ directory). Rust: only files under a crate's tests/ directory count; an inline
 #                #[cfg(test)] module is source, so a red Rust test goes in tests/ or the phase records tdd-exempt.md.
 # knowledge_dir  The bundle that run summaries are written to (runs/<feature>.md), two levels below the root.
-test_command: "bash tooling/speckit/bin/story-test.sh"
-setup_command: "if [ -f Cargo.toml ]; then cargo fetch --locked --quiet; fi"
+test_command: bash "${STORY_TOOLING:-tooling/speckit/bin}/story-test.sh"
+setup_command: bash "${STORY_TOOLING:-tooling/speckit/bin}/story-setup.sh"
 test_pathspec: ":(glob)**/*.test.mjs :(glob)**/*.test.ts :(glob)**/*.spec.ts :(glob)crates/*/tests/** :(glob)apps/*/src-tauri/tests/** :(glob)apps/dashboard/server/tests/** :(glob)tooling/speckit/test/** :(glob)gates/**/*.selftest.ts :(glob)gates/plants/**"
 knowledge_dir: "knowledge/speckit-flows"

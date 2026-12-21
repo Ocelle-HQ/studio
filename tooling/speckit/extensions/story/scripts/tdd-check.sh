@@ -12,6 +12,10 @@
 #   kind runner-setup the phase sets up the test runner itself (the reviewer judges);
 #   kind no-behaviour the phase changes no behaviour a test could observe (the reviewer judges).
 # The change class limits the kinds: docs-only allows only docs-only; bug-fix allows rust-inline and runner-setup.
+# The judge is this checkout's committed tooling (FR-017): uncommitted changes under tooling/speckit or
+# .specify/extensions/story make the status "unavailable" with the paths in "problems", before anything runs. Every
+# record carries "tooling_tree" (HEAD:tooling/speckit/bin). red-commits lines are "<label> <sha>" with an optional
+# "tooling=<tree>" field (red.sh writes it; older two-field lines stay valid).
 # Writes reviews/phase-N/tdd-check.json and prints it, both redacted. status: pass | fail | exempt | unavailable.
 # Exits 0 whatever the status, so the story workflow goes on to the review, which reads tdd-check.json and records a
 # "fail" as a blocking finding; units.sh and summary.sh read the JSON too. Every caller must read the status, not the
@@ -36,10 +40,16 @@ emit() {
   exit 0
 }
 head=$(git rev-parse HEAD)
+tree=$(story_tooling_tree)
 
-[[ -f "$dir/base.sha" ]] || emit "{\"phase\":\"$phase\",\"status\":\"fail\",\"head\":\"$head\",\"problems\":[\"no base.sha: the phase was not started by the story workflow\"]}"
+dirty=$(story_tooling_dirty)
+if [[ -n "$dirty" ]]; then
+  plist=''; while IFS= read -r line; do plist+="${plist:+,}\"$(story_json_escape "uncommitted tooling change: $line")\""; done <<< "$dirty"
+  emit "{\"phase\":\"$phase\",\"status\":\"unavailable\",\"head\":\"$head\",\"tooling_tree\":\"$tree\",\"problems\":[$plist]}"
+fi
+[[ -f "$dir/base.sha" ]] || emit "{\"phase\":\"$phase\",\"status\":\"fail\",\"head\":\"$head\",\"tooling_tree\":\"$tree\",\"problems\":[\"no base.sha: the phase was not started by the story workflow\"]}"
 base=$(tr -d '[:space:]' < "$dir/base.sha")
-cls=$(node tooling/speckit/bin/review-plan.mjs current 2>/dev/null | sed -n 's/.*"class":"\([a-z-]*\)".*/\1/p')
+cls=$(node tooling/speckit/bin/review-plan.mjs current 2>/dev/null | sed -n 's/.*"class":"\([a-z-]*\)".*/\1/p' || true)
 
 if [[ -f "$dir/tdd-exempt.md" && ! -s "$dir/red-commits" ]]; then
   kind=$(story_field "$dir/tdd-exempt.md" kind); reason=$(story_field "$dir/tdd-exempt.md" reason)
@@ -58,9 +68,9 @@ if [[ -f "$dir/tdd-exempt.md" && ! -s "$dir/red-commits" ]]; then
   fi
   plist=''; for p in "${problems[@]}"; do plist+="${plist:+,}\"$(story_json_escape "$p")\""; done
   st=exempt; (( ${#problems[@]} == 0 )) || st=fail
-  emit "{\"phase\":\"$phase\",\"status\":\"$st\",\"kind\":\"$(story_json_escape "$kind")\",\"class\":\"$cls\",\"reason_file\":\"$(story_json_escape "$dir/tdd-exempt.md")\",\"base\":\"$base\",\"head\":\"$head\",\"problems\":[$plist]}"
+  emit "{\"phase\":\"$phase\",\"status\":\"$st\",\"tooling_tree\":\"$tree\",\"kind\":\"$(story_json_escape "$kind")\",\"class\":\"$cls\",\"reason_file\":\"$(story_json_escape "$dir/tdd-exempt.md")\",\"base\":\"$base\",\"head\":\"$head\",\"problems\":[$plist]}"
 fi
-[[ -n "$(story_config test_command)" ]] || emit "{\"phase\":\"$phase\",\"status\":\"unavailable\",\"problems\":[\"test_command is not set in story-config.yml\"],\"head\":\"$head\"}"
+[[ -n "$(story_config test_command)" ]] || emit "{\"phase\":\"$phase\",\"status\":\"unavailable\",\"tooling_tree\":\"$tree\",\"problems\":[\"test_command is not set in story-config.yml\"],\"head\":\"$head\"}"
 
 problems=()
 check_red_exit() {
@@ -74,9 +84,10 @@ check_red_exit() {
 
 reds='['; first=1
 if [[ -s "$dir/red-commits" ]]; then
-  while read -r label sha; do
+  while read -r label sha rest; do
     [[ -n "$label" ]] || continue
-    [[ "$label" =~ ^(phase|fix-[0-9]+)$ && "$sha" =~ ^[0-9a-f]{40,64}$ ]] || { problems+=("red-commits: malformed line '$label $sha'"); continue; }
+    [[ "$label" =~ ^(phase|fix-[0-9]+)$ && "$sha" =~ ^[0-9a-f]{40,64}$ && ( -z "$rest" || "$rest" =~ ^tooling=([0-9a-f]{40,64}|none)$ ) ]] \
+      || { problems+=("red-commits: malformed line '$label $sha${rest:+ $rest}'"); continue; }
     non_test=$(story_non_test_changes "$sha^" "$sha" "$feature_rel" | tr '\n' ' ')
     code=$(story_run_tests_at "$sha" "$dir/check-red-$label.log" "")
     [[ -z "$non_test" ]] || problems+=("red commit $label ($sha) changes non-test files: $non_test")
@@ -115,4 +126,4 @@ at_head=$(story_run_tests_at "$head" "$dir/check-head.log" "")
 
 status=pass; (( ${#problems[@]} == 0 )) || status=fail
 plist=''; for p in "${problems[@]}"; do plist+="${plist:+,}\"$(story_json_escape "$p")\""; done
-emit "{\"phase\":\"$phase\",\"status\":\"$status\",\"class\":\"$cls\",\"base\":\"$base\",\"head\":\"$head\",\"red_commits\":$reds,\"final_tests_on_base_exit\":$vs_base,\"final_tests_on_scaffold_exit\":${vs_scaffold:-null},\"head_exit\":$at_head,\"problems\":[$plist]}"
+emit "{\"phase\":\"$phase\",\"status\":\"$status\",\"class\":\"$cls\",\"tooling_tree\":\"$tree\",\"base\":\"$base\",\"head\":\"$head\",\"red_commits\":$reds,\"final_tests_on_base_exit\":$vs_base,\"final_tests_on_scaffold_exit\":${vs_scaffold:-null},\"head_exit\":$at_head,\"problems\":[$plist]}"

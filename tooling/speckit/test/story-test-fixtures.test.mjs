@@ -247,3 +247,30 @@ test('node suite: a file the probe reports as needing a missing package (SKIPPED
   assert.match(r.stdout, /story-test: node: needs\.test\.mjs exit 2 .*story-fixture-static-absent/);
   assert.match(r.stdout, /story-test: node: fine\.test\.mjs exit 0/);
 });
+
+test("node suite: an installed package's own caught optional import does not count; the same import by the test does", () => {
+  const lib = "let extra = null;\ntry { extra = require('story-fixture-lib-optional-absent'); } catch { extra = null; }\nmodule.exports = { extra };\n";
+  const d = repo({
+    'node_modules/story-fixture-lib/package.json': JSON.stringify({ name: 'story-fixture-lib', version: '1.0.0', main: 'index.js' }),
+    'node_modules/story-fixture-lib/index.js': lib,
+    'lib-user.test.mjs': "import { test } from 'node:test';\nimport lib from 'story-fixture-lib';\ntest('uses the library', () => { void lib; });\n",
+  });
+  const clean = runner(d);
+  assert.equal(clean.status, 0, quote(clean.stdout));
+  assert.match(clean.stdout, /story-test: node: lib-user\.test\.mjs exit 0/);
+  writeFileSync(join(d, 'own.test.mjs'), `import { test } from 'node:test';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+test('own optional require', () => {
+  try {
+    require('story-fixture-lib-optional-absent');
+  } catch {
+    // optional
+  }
+});
+`);
+  git(d, 'add', 'own.test.mjs');
+  const own = runner(d);
+  assert.equal(own.status, 2, quote(own.stdout));
+  assert.match(own.stdout, /story-test: node: own\.test\.mjs exit 2 .*story-fixture-lib-optional-absent/);
+});

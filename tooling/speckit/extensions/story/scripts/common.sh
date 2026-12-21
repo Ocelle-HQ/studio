@@ -67,7 +67,9 @@ story_config() {
   for f in "$root/.specify/extensions/story/story-config.yml" "$root/tooling/speckit/extensions/story/story-config.yml"; do
     [[ -f "$f" ]] || continue
     v=$(sed -n "s/^$1:[[:space:]]*//p" "$f" | head -n 1)
-    v=${v#\"}; v=${v%\"}
+    # Surrounding double quotes are YAML quoting; a value that only ends in a quote (a command whose last word is
+    # quoted) keeps it.
+    if [[ ${#v} -ge 2 && "$v" == \"*\" ]]; then v=${v#\"}; v=${v%\"}; fi
     printf '%s' "$v"
     return
   done
@@ -105,21 +107,74 @@ story_same_code() {
   git diff --quiet "$a" "$b" -- . ":(exclude)$feature_rel/reviews" ":(exclude)$kdir/runs"
 }
 
+# The uncommitted changes (modified, staged or untracked) under the tooling the flow judges with, one porcelain line
+# each; empty when the tooling is committed (FR-017, plan D1). red.sh and tdd-check.sh refuse to judge otherwise.
+story_tooling_dirty() {
+  git -C "$(story_repo_root)" status --porcelain -- tooling/speckit .specify/extensions/story
+}
+
+# The tree id of the committed runner (HEAD:tooling/speckit/bin), recorded with every piece of evidence.
+story_tooling_tree() {
+  git -C "$(story_repo_root)" rev-parse "HEAD:tooling/speckit/bin" 2>/dev/null || printf 'none'
+}
+
+story_device() { stat -c %d "$1" 2>/dev/null || stat -f %d "$1"; }
+
+# A new, empty directory for a worktree, on the main checkout's filesystem (plan D2): pnpm resolves its store per
+# filesystem, so a worktree elsewhere would see an empty store. mktemp -d when that is on the same device, otherwise a
+# hidden sibling of the main checkout (never inside it: Node and pnpm would find its node_modules by walking up).
+# Prints the directory; exit 2 with a message on stderr when any ancestor holds node_modules, which would satisfy a
+# missing package and turn an unusable run into a pass or an assertion red.
+story_worktree_dir() {
+  local root wt d
+  root=$(story_repo_root)
+  wt=$(mktemp -d) || return 2
+  if [[ "$(story_device "$wt")" != "$(story_device "$root")" ]]; then
+    rmdir "$wt"
+    wt=$(mktemp -d "$(dirname "$root")/.story-wt.XXXXXX") || return 2
+  fi
+  d=$(dirname "$wt")
+  while :; do
+    if [[ -e "$d/node_modules" ]]; then
+      rmdir "$wt"
+      echo "story: unavailable: worktree location has a node_modules ancestor ($d/node_modules)" >&2
+      return 2
+    fi
+    [[ "$d" == / || "$d" == . ]] && break
+    d=$(dirname "$d")
+  done
+  printf '%s' "$wt"
+}
+
 # Runs setup and tests in a detached worktree of a commit. Prints the test exit code, or 2 if preparation or log
 # capture fails. The output goes to the log through the redaction script.
 # $1 commit, $2 log file, $3 optional: commit whose versions of $4.. files are checked out on top.
+# The runner and setup come from this (the main) checkout's committed tooling (STORY_TOOLING, plan D1), with the
+# main checkout's pnpm version (STORY_PNPM_VERSION, D2). They run in a clean environment: every STORY_TEST_*
+# variable except STORY_TEST_SUITES, and STORY_MISSING_LOG, STORY_MODULE_LOG, NODE_OPTIONS and NODE_PATH, are
+# removed, so the caller's selection, test-file filters and Node preloads never reach a run (FR-009).
 story_run_tests_at() {
-  local commit="$1" log="$2" overlay="${3:-}" wt setup tests redactor
+  local commit="$1" log="$2" overlay="${3:-}" wt setup tests redactor root tooling pnpm_version
   local -a statuses
   shift 3
   redactor=$(story_redactor)
+  root=$(story_repo_root)
   # Commands come from the current configuration, never from the commit being checked out: an old commit may
   # predate the test runner, and its empty test_command would make every run "pass".
   setup=$(story_config setup_command); tests=$(story_config test_command)
   [[ -n "$tests" ]] || { echo "story: test_command is not set" | "$redactor" > "$log"; echo 2; return; }
-  wt=$(mktemp -d)
+  tooling="$root/tooling/speckit/bin"
+  pnpm_version=$(cd "$root" && pnpm --version 2>/dev/null) || pnpm_version=""
+  wt=$(story_worktree_dir 2> >("$redactor" > "$log")) || { wait; echo 2; return; }
   set +e
   (
+    while IFS= read -r v; do
+      case "$v" in
+        STORY_TEST_SUITES) ;;
+        STORY_TEST_*|STORY_MISSING_LOG|STORY_MODULE_LOG|NODE_OPTIONS|NODE_PATH) unset "$v" ;;
+      esac
+    done < <(compgen -e)
+    export STORY_TOOLING="$tooling" STORY_PNPM_VERSION="$pnpm_version"
     git worktree add --quiet --detach "$wt" "$commit" >/dev/null || exit 2
     cd "$wt" || exit 2
     if [[ -n "$overlay" && $# -gt 0 ]]; then

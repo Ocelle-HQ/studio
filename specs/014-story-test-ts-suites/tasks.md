@@ -56,43 +56,43 @@ FR-017, SC-002, SC-003, SC-006 (node/contract); plan D1, D2, D6, D7, D8, D9, D13
 
 ### Tests (red commit)
 
-- [ ] T001 [P] [US2] Create `tooling/speckit/test/lib/story-env.mjs`: a clean child environment (copy of
+- [X] T001 [P] [US2] Create `tooling/speckit/test/lib/story-env.mjs`: a clean child environment (copy of
   `process.env` without `STORY_*`, `NODE_OPTIONS`, `NODE_PATH`), and use it in the existing
   `tooling/speckit/test/tdd-check.test.mjs` fixture runs (D1). Adds: `tooling/speckit/test/lib/story-env.mjs`.
   Modifies: `tooling/speckit/test/tdd-check.test.mjs`.
-- [ ] T002 [P] [US2] Create `tooling/speckit/test/story-test-worktree.test.mjs` (D9, FR-011): worktree by the D2
+- [X] T002 [P] [US2] Create `tooling/speckit/test/story-test-worktree.test.mjs` (D9, FR-011): worktree by the D2
   location rule, configured `setup_command`, `STORY_TEST_ONLY=node` with `STORY_TEST_NODE_FILES` naming
   `scripts/hygiene/cargo-pins.test.mjs` and `scripts/hygiene/rust-toolchain.test.mjs`; assert exit 0, "ran 2 of 2", no
   SKIPPED line. Adds: `tooling/speckit/test/story-test-worktree.test.mjs`.
-- [ ] T003 [P] [US2] Create `tooling/speckit/test/story-test-fixtures.test.mjs` with the setup fixtures (D2): store
+- [X] T003 [P] [US2] Create `tooling/speckit/test/story-test-fixtures.test.mjs` with the setup fixtures (D2): store
   miss names the package; `packageManager: pnpm@<other>` and, separately, only `devEngines.packageManager` naming
   `pnpm@<other>` give exit 2 with no download into pnpm's tools cache (proxy variables pointing nowhere); a root
   `postinstall` that writes a file leaves no file; `pnpm store path` in a flow worktree equals the main checkout's;
   an ancestor `node_modules` gives exit 2. Adds: `tooling/speckit/test/story-test-fixtures.test.mjs`.
-- [ ] T004 [P] [US2] In `tooling/speckit/test/story-test-fixtures.test.mjs`, add the child fixtures (D6, FR-007): an
+- [X] T004 [P] [US2] In `tooling/speckit/test/story-test-fixtures.test.mjs`, add the child fixtures (D6, FR-007): an
   ESM child and a CommonJS child, each missing a package with stderr discarded, give 2; a caught optional import of
   a missing package gives 2; two files in parallel, one with a missing child package, give 2 for that file and 0 for
   the other; a SKIPPED file gives 2. Modifies: `tooling/speckit/test/story-test-fixtures.test.mjs`.
-- [ ] T005 [P] [US2] Create `tooling/speckit/test/story-test-exit.test.mjs` with the pure runner guards (D1, D6):
+- [X] T005 [P] [US2] Create `tooling/speckit/test/story-test-exit.test.mjs` with the pure runner guards (D1, D6):
   `STORY_TEST_NODE_FILES` with any flow variable is exit 2; `STORY_TEST_ONLY` dropping a required suite is exit 2;
   honoured overrides are logged; a caller `NODE_OPTIONS` preload does not reach the suites; `test_command` with
   `STORY_TOOLING` unset starts the worktree's runner; the spawn guard (a `node`/`process.execPath` spawn whose `env`
   drops `NODE_OPTIONS` and is not from `story-env.mjs` fails; `gate-proof.test.mjs`'s `sh` spawn is allowed).
   Adds: `tooling/speckit/test/story-test-exit.test.mjs`.
-- [ ] T006 [P] [US2] In `tooling/speckit/test/tdd-check.test.mjs`, add (D1, FR-017): a dirty runner (modified,
+- [X] T006 [P] [US2] In `tooling/speckit/test/tdd-check.test.mjs`, add (D1, FR-017): a dirty runner (modified,
   staged or untracked file under `tooling/speckit` or `.specify/extensions/story`) gives `status: unavailable` from
   `tdd-check.sh` and from `red.sh`, which records nothing; `tooling_tree` is recorded in `tdd-check.json`, in
   `red.sh`'s JSON and as `tooling=<tree>` on new `red-commits` lines, and old two-field lines stay valid; the
   caller's `STORY_TEST_ONLY=node` and `STORY_TEST_NODE_FILES` do not narrow `tdd-check`; nested runs with
   `STORY_TEST_REQUIRED`, `STORY_TEST_UNCOVERED` and `STORY_TOOLING` set in the parent still pass. Uses a stub
   `test_command`. Modifies: `tooling/speckit/test/tdd-check.test.mjs`.
-- [ ] T007 [P] [US2] In `scripts/contract/check.test.mjs`, add (D8, FR-012, US2-5, US2-6): with the username
+- [X] T007 [P] [US2] In `scripts/contract/check.test.mjs`, add (D8, FR-012, US2-5, US2-6): with the username
   `root` (or stubbed to it), fixture text containing "root" is not flagged; with a non-shared name present in the
   text, it is flagged. Modifies: `scripts/contract/check.test.mjs`.
-- [ ] T008 [P] [US2] Create `tooling/speckit/test/story-test-lists.test.mjs` (D13): every file under
+- [X] T008 [P] [US2] Create `tooling/speckit/test/story-test-lists.test.mjs` (D13): every file under
   `tooling/speckit/test/*.test.mjs` is in exactly one of `test:scripts` and `test:story-flow` in `package.json`.
   Adds: `tooling/speckit/test/story-test-lists.test.mjs`.
-- [ ] T009 [US2] Commit T001-T008 alone and run `.specify/extensions/story/scripts/red.sh 1 phase`; it must record
+- [X] T009 [US2] Commit T001-T008 alone and run `.specify/extensions/story/scripts/red.sh 1 phase`; it must record
   the commit with exit 1. Exit 1 alone is not enough here (analysis U1: today's runner already fails on the
   contract `root` false positive and may hit #62): read `reviews/phase-1/red-phase.log` and confirm that each new
   test file (T001-T008) reports its own failing assertions for the missing behaviour; note the files and failing
@@ -101,17 +101,17 @@ FR-017, SC-002, SC-003, SC-006 (node/contract); plan D1, D2, D6, D7, D8, D9, D13
 
 ### Implementation (green)
 
-- [ ] T010 [US2] Create `tooling/speckit/bin/story-setup.sh` (D2): packageManager and `devEngines.packageManager`
+- [X] T010 [US2] Create `tooling/speckit/bin/story-setup.sh` (D2): packageManager and `devEngines.packageManager`
   check against `STORY_PNPM_VERSION`; `pnpm install --frozen-lockfile --offline --ignore-scripts
   --reporter=append-only` with the main checkout's pnpm and version switching off (verify the key against pnpm 11.18
   and record the result in `reviews/phase-1/measurements.md` under "R-02"); manifest restore hook for D3 (no-op
   until phase 3); `cargo fetch --locked --quiet` when `Cargo.toml` exists; any failure is exit 2. Adds:
   `tooling/speckit/bin/story-setup.sh`. Modifies: `specs/014-story-test-ts-suites/reviews/phase-1/measurements.md`.
-- [ ] T011 [US2] Create `tooling/speckit/bin/story-missing-hook.mjs` (D6): `module.registerHooks` resolve hook that
+- [X] T011 [US2] Create `tooling/speckit/bin/story-missing-hook.mjs` (D6): `module.registerHooks` resolve hook that
   appends bare-specifier `ERR_MODULE_NOT_FOUND`/`MODULE_NOT_FOUND` package names to `STORY_MISSING_LOG` and rethrows.
   (The `STORY_MODULE_LOG` records for relative specifiers come in phase 5.) Adds:
   `tooling/speckit/bin/story-missing-hook.mjs`.
-- [ ] T012 [US2] In `tooling/speckit/bin/story-test.sh` (D6, D7, D1): split `node` (every tracked `*.test.mjs`
+- [X] T012 [US2] In `tooling/speckit/bin/story-test.sh` (D6, D7, D1): split `node` (every tracked `*.test.mjs`
   outside `scripts/contract/`) and `contract` (`scripts/contract/*.test.mjs`); run files in parallel up to `nproc`
   with per-file output, `STORY_MISSING_LOG`, `NODE_OPTIONS=--import=<hook>` and `STORY_TEST_FILE`; print outputs in
   file order; classify a non-empty missing log, "Cannot find package"/"Cannot find module '<bare>'", or a SKIPPED
@@ -119,27 +119,27 @@ FR-017, SC-002, SC-003, SC-006 (node/contract); plan D1, D2, D6, D7, D8, D9, D13
   required suite; log honoured overrides; hand-run default is every suite present (cargo, node, contract). Suite ids
   as data-model.md "Suite"; run states as data-model.md "States of one suite run" (analysis C6). Modifies:
   `tooling/speckit/bin/story-test.sh`.
-- [ ] T013 [US2] In `tooling/speckit/extensions/story/scripts/common.sh` (D1, D2): `story_run_tests_at` exports
+- [X] T013 [US2] In `tooling/speckit/extensions/story/scripts/common.sh` (D1, D2): `story_run_tests_at` exports
   `STORY_TOOLING` and `STORY_PNPM_VERSION`, runs setup and tests under a clean environment (D1 list), creates the
   worktree on the main checkout's filesystem (same-device `mktemp -d`, otherwise a hidden sibling
   `.story-wt.XXXXXX`), refuses a location with a `node_modules` ancestor (exit 2); add `story_tooling_clean` and
   `story_tooling_tree`. The exported variables as data-model.md "Runner environment" (analysis C6). Modifies: `tooling/speckit/extensions/story/scripts/common.sh`.
-- [ ] T014 [US2] In `tooling/speckit/extensions/story/scripts/red.sh` and `tdd-check.sh` (D1, FR-017): run the
+- [X] T014 [US2] In `tooling/speckit/extensions/story/scripts/red.sh` and `tdd-check.sh` (D1, FR-017): run the
   clean-tooling check first (`status: unavailable` with the paths); record `tooling_tree` in their JSON and
   `tooling=<tree>` on `red-commits` lines (format as data-model.md "Run evidence"); `tdd-check.sh` reads `label sha
   rest`. Modifies:
   `tooling/speckit/extensions/story/scripts/red.sh`, `tooling/speckit/extensions/story/scripts/tdd-check.sh`.
-- [ ] T015 [US2] In `tooling/speckit/extensions/story/story-config.yml`: `setup_command: bash
+- [X] T015 [US2] In `tooling/speckit/extensions/story/story-config.yml`: `setup_command: bash
   "${STORY_TOOLING:-tooling/speckit/bin}/story-setup.sh"`, `test_command: bash
   "${STORY_TOOLING:-tooling/speckit/bin}/story-test.sh"`; update the comments for setup and the runner source
   (the full prose pass is T037). Modifies: `tooling/speckit/extensions/story/story-config.yml`.
-- [ ] T016 [US2] In `scripts/contract/check.mjs` (D8): `currentUsername()` goes through `forbiddenNames(name)` from
+- [X] T016 [US2] In `scripts/contract/check.mjs` (D8): `currentUsername()` goes through `forbiddenNames(name)` from
   `scripts/hygiene/rules.mjs`; the username can be injected through a parameter of the check entry point (not an
   environment variable). Modifies: `scripts/contract/check.mjs`.
-- [ ] T017 [US2] In `package.json` (D13): add the pure new test files to `test:scripts` and create
+- [X] T017 [US2] In `package.json` (D13): add the pure new test files to `test:scripts` and create
   `test:story-flow` with `story-test-worktree.test.mjs` and `story-test-fixtures.test.mjs`; `ci.yml` is not changed
   (FR-015). Modifies: `package.json`.
-- [ ] T018 [US2] Sync: `tooling/speckit/install.sh` (or byte-identical copy) into `.specify/extensions/story/`, bump
+- [X] T018 [US2] Sync: `tooling/speckit/install.sh` (or byte-identical copy) into `.specify/extensions/story/`, bump
   the story extension version per existing practice; `node tooling/speckit/bin/sync-check.mjs` exits 0. Modifies:
   `.specify/extensions/story/**`, `tooling/speckit/extensions/story/extension.yml` and the registry files
   sync-check names.
