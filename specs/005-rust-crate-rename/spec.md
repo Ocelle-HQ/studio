@@ -15,7 +15,10 @@ the studio- prefix in this mission too; (Q4) renaming the #6 screen elements and
 Ocelle migration is allowed, and constitution VI is amended in the #52 governance mission, not here; (Q2) the class
 stays governance-security. Operator answers to spec check 1, relayed by the orchestrator on 2026-12-21: (SPEC-1-04)
 the mission-shell brand copy is left to the Ocelle migration; (SPEC-1-07) mission 005 lands only after triage 011 is
-on main and the hygiene gate is green on this mission's branch, with no exception to constitution VII."
+on main and the hygiene gate is green on this mission's branch, with no exception to constitution VII. Operator
+decision at plan squad round 1 (PLAN-CORRECTNESS-1-006, option b): SC-005 covers the README's stub commands that can
+run today; the README line that points a host at a service is not run until a host reads the variable (#20) and is
+reworded so it does not read as a runnable command."
 
 **Triage**: `triage/005-rust-crate-rename.md` (mission, governance-security, approved). Issue: #6 (crate part only).
 
@@ -116,13 +119,18 @@ were written with.
 **Why this priority**: Stale commands in the README break the first thing a new contributor runs; rewriting history
 records would falsify them.
 
-**Independent Test**: Follow the README's stub and service commands verbatim on the mission branch; check that
-`kitty-specs/` and `.kittify/` are byte-identical to the base commit.
+**Independent Test**: Run the README's stub commands as written on the mission branch, substituting each
+placeholder as the quickstart defines; check that `kitty-specs/` and `.kittify/` are byte-identical to the base
+commit.
 
 **Acceptance Scenarios**:
 
-1. **Given** the README's commands for building and running the stub and pointing a host at a service, **When**
-   they are run verbatim on a clean checkout, **Then** each exits 0 and the stub answers a read.
+1. **Given** the README's commands for building, starting and reading from the stub (including starting it as the
+   service with the two launch options), **When** they are run as written on a clean checkout with each placeholder
+   substituted, **Then** each exits 0 (a long-running stub exits 0 when stopped by SIGTERM) and the stub answers a
+   read. The README's line that points a host at a service through `STUDIO_MISSION_STATUS_SERVICE` is worded as a
+   description, not a runnable command, and is not run: no host reads the variable until #20; the variable is proved
+   by the test of User Story 2, scenario 4.
 2. **Given** `kitty-specs/`, `.kittify/` and `vendor/`, **When** compared with the base commit, **Then** they are
    unchanged.
 3. **Given** the README and crate documentation, **When** they name the hosts, **Then** they call them Ocelle Studio
@@ -270,8 +278,10 @@ records would falsify them.
 - **SC-003**: Every rust and hygiene plant (100%) still turns its gate red, and every hygiene list entry (100%) names
   an existing path.
 - **SC-004**: `kitty-specs/`, `.kittify/` and `vendor/` differ from the base commit in 0 files.
-- **SC-005**: Each of the README's stub and service commands, run verbatim on a clean checkout of the mission branch,
-  exits 0, and the stub started that way answers a read.
+- **SC-005**: Each of the README's stub commands (build, start, start as the service, and the reads against it), run
+  as written on a clean checkout of the mission branch with each placeholder substituted as the quickstart defines,
+  exits 0, and the stub started that way answers a read. The README's host line is recorded as not run until #20
+  (no host reads `STUDIO_MISSION_STATUS_SERVICE` yet); the variable is proved by the User Story 2, scenario 4 test.
 - **SC-006**: The hygiene gate exits 0 on the head of the mission branch before it merges.
 
 ## Assumptions

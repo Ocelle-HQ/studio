@@ -1,13 +1,20 @@
 # Quickstart: validating the crate rename
 
-Run from a clean checkout of the mission branch after `pnpm install --frozen-lockfile`. `BASE` is the commit the
-branch was cut from (or last merged `main` at).
+Run from a clean checkout of the mission branch. The rust and README sections (2 to 4, 6, 7) may run after
+`pnpm install --frozen-lockfile`; the hygiene section (5) runs as CI runs it, with no `node_modules` (see §5). `BASE`
+is the commit the branch was cut from (or last merged `main` at).
 
 ## 1. Preconditions (before implementation)
 
 ```sh
 test -d ops/004-supervisor-exit-race && ! git grep -q 'Known flake' docs/ci.md && echo ok   # research R8
 ```
+
+Triage 011 is not a precondition of implementation (research R8). Record the hygiene gate's findings on `BASE`
+(rule, file and line, as printed; §5 for how to run it): until triage 011 is on `main` they are the operator-id
+findings. On every phase head the gate must report no finding beyond those on the phase's base, and no
+`[old-crate-name]` finding; it must be fully green (exit 0) on the branch head before merge, after op 004 and triage
+011 are on `main` (SC-006).
 
 ## 2. Workspace (US1)
 
@@ -25,18 +32,26 @@ only additions are the old-name tests (research R6). `git grep -nE '#\[ignore' -
 
 ## 4. Owned names (US2)
 
-Covered by the rust gate: `studio-stub/tests/select.rs` (headers), `studio-stub/tests/binary.rs` (default directory),
-`studio-core/tests/discovery.rs` (variable), and the core's integration tests starting `studio-fake-service`.
+Covered by the rust gate: `studio-stub/tests/select.rs` (headers, with non-default values and a positive control),
+`studio-stub/tests/binary.rs` (default directory), `studio-core/tests/discovery.rs` (variable, through a child process
+with a cleared environment), and the core's integration tests starting `studio-fake-service`.
 
 ## 5. The old-name check and plants (US3)
 
+Run the hygiene commands as the CI hygiene job does: no `node_modules` (no `pnpm install`), with `yaml` and `ajv`
+fetched at the versions the workflow's locked fetch step uses (`.github/workflows/ci.yml`, the `fetch: yaml ajv`
+input), so a workspace import in the new check would fail here as it would in CI.
+
 ```sh
-pnpm hygiene && pnpm test:scripts && pnpm test:terminology     # green, no [old-crate-name] line
-node scripts/gate-proof.mjs leg --gate hygiene --out proof-output/fragments   # every leg red under its plant, tree green
-node scripts/gate-proof.mjs leg --gate rust --out proof-output/fragments
+pnpm hygiene && pnpm test:scripts && pnpm test:terminology     # green apart from the base findings of §1; no [old-crate-name] line
+pnpm test:scripts 2>&1 | grep -n 'crate-names'                 # the crate-names tests ran (red in phase 3's red commit, passing in its green)
+node scripts/gate-proof.mjs local --only hygiene               # every hygiene leg red under its plant, tree green
+node scripts/gate-proof.mjs local --only rust                  # every rust leg red under its plant, tree green
 ```
 
-These are the commands the CI proof job runs (`.github/workflows/ci.yml`). Expect the new leg to fail with
+`local --only <gate>` runs the legs in a throwaway worktree of `HEAD` (docs/hygiene.md, "Plants"), so it proves the
+committed tree and cannot lose uncommitted edits. CI runs the same legs with `gate-proof.mjs leg`; do not run `leg` in
+the checkout, since restoring a plant target checks it out from `HEAD`. Expect the new leg to fail with
 `[old-crate-name] plant-hygiene-crate-name.txt`.
 
 ## 6. History and untouched trees (Edge Cases, SC-004)
@@ -46,10 +61,27 @@ git diff --find-renames --name-status BASE HEAD -- crates | grep -v '^R'     # o
 git diff --quiet BASE HEAD -- kitty-specs .kittify vendor && echo unchanged
 ```
 
-## 7. README commands (US4, SC-005)
+## 7. README stub commands (US4, SC-005)
 
-Run the README's stub and service commands verbatim (build the stub, start it with a project root and port 0, point
-a host command at it with `STUDIO_MISSION_STATUS_SERVICE`); each exits 0 and a `GET /api/v1/project` against the
-printed port answers.
+Run the README's stub commands as written ("Run the stub" and the stub lines of "Run the stub as the service"),
+substituting each placeholder as follows:
 
-Record the outputs of 3, 5, 6 and 7 under `specs/005-rust-crate-rename/evidence/`.
+- `<port>`: the port of the stub's first stdout line, `listening 127.0.0.1:<port>`;
+- `<name>` in `X-Studio-Stub-Example: Project.<name>`: a vendored example of `Project` other than the route default;
+- `<project-dir>`: a fresh empty directory created for the run;
+- any `<repo>`: the checkout root.
+
+Each read is a bounded `curl` (`--max-time`); the streaming `GET /api/v1/events` read is stopped by its time limit
+after the first frame and counts as answered when it received that frame. Each `curl` that is not cut by its time
+limit exits 0. A stub started in the foreground is stopped with SIGTERM once its reads are done and must exit 0;
+`cargo build` and `cargo run` exit 0. The stub answers `GET /api/v1/project`.
+
+The README's host line (pointing a host at the stub through `STUDIO_MISSION_STATUS_SERVICE`) is prose, not a command,
+and is not run: the evidence records it as "not run until #20, no host reads the variable yet". The variable is proved
+by the US2-4 test in `crates/studio-core/tests/discovery.rs` (§4).
+
+## 8. Evidence
+
+Record the outputs of 1 (base findings), 3, 5, 6 and 7 under `specs/005-rust-crate-rename/evidence/`. Before
+committing, pass every evidence file through `tooling/speckit/bin/redact-sandbox-paths.sh --in-place <file>...`
+(constitution VII), then run the hygiene gate: the evidence commit adds no finding.

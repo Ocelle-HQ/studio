@@ -27,11 +27,25 @@ shape).
 | Thread name | `kitty-core-spawner` | `studio-core-spawner` | `studio-core/src/supervisor/spawner.rs` |
 | Temp dir (tests) | `kitty-core-test-ports` | `studio-core-test-ports` | `studio-core/tests/common/claims.rs` |
 | Temp dir (tests) | `kitty-core-{label}-…` | `studio-core-{label}-…` | `studio-core/tests/common/mod.rs` |
-| Temp dir (tests) | `kitty-stub-…` | `studio-stub-…` | `studio-stub/tests/{binary,openapi}.rs` |
+| Temp dir (tests) | `kitty-stub-…` | `studio-stub-…` | `studio-stub/tests/{binary,openapi,select,supervised}.rs` |
+| Fake-service scenario file | `<root>/kitty-fake-service.json` | `<root>/studio-fake-service.json` | read by `studio-core/src/bin/studio-fake-service.rs`; written or read by `studio-core/tests/common/mod.rs`, `tests/reads.rs`, `tests/supervision.rs` |
+| Fake-service count file | `<root>/kitty-fake-service.count` | `<root>/studio-fake-service.count` | `studio-core/src/bin/studio-fake-service.rs`; read by `studio-core/tests/status_mapping.rs` |
+| Fake-service usage and stdout | `usage: kitty-fake-service …`, `kitty-fake-service: mode …` | `usage: studio-fake-service …`, `studio-fake-service: mode …` | `studio-core/src/bin/studio-fake-service.rs` |
+| Process-name needle (tests) | `kitty-fake-service` in `/proc/<pid>/cmdline` | `studio-fake-service` | `studio-core/tests/common/mod.rs` (`wait_no_fakes` and the pid scan), `studio-core/tests/supervision.rs` |
+| Process argv0 match (tests) | argv0 ending in `kitty-stub` | argv0 ending in `studio-stub` | `studio-stub/tests/supervised.rs` |
+| Stub usage text | `usage: kitty-stub …` | `usage: studio-stub …` | `studio-stub/src/main.rs` `USAGE`; asserted by `studio-stub/tests/binary.rs` |
+| Stderr prefix | `kitty-stub: …` | `studio-stub: …` | `studio-stub/src/main.rs`, `studio-stub/src/lib.rs` (accept retry) |
+| Stderr prefix | `kitty-core: …` | `studio-core: …` | `studio-core/src/routes.rs` (embedded routes parse) |
 | Prose | "Kitty core", "Kitty stub" | "Studio core", "Studio stub" | docs and comments |
 | Host product name | "Kitty Desktop", "Kitty Dashboard" | "Ocelle Studio (desktop)", "Ocelle Studio (dashboard)" | docs and host doc comments |
 
-State rule: no old name is read, accepted or produced after the change (no alias, no fallback).
+State rule: no old name is read, accepted or produced after the change (no alias, no fallback). With only the old
+service variable set, discovery ignores it and goes on to the `PATH` search for `mission-status-api` (spec US2-4,
+FR-004; operator decision PLAN-SECURITY-1-003 option a); the README note and the `discovery.rs` module doc say so.
+
+Consistency rule: the fake service's `[[bin]]` name, its scenario and count file names and the process-name needle
+change in the same commit; if the needle and the binary name diverged, `wait_no_fakes` would pass without finding any
+process (FR-007).
 
 ## Checked name (FR-012)
 
@@ -41,18 +55,27 @@ State rule: no old name is read, accepted or produced after the change (no alias
 
 ## Finding
 
+The shape of `finding(rule, file, line, message)` in `scripts/hygiene/rules.mjs`:
+
+- `rule`: `old-crate-name`.
 - `file`: repository-relative path.
 - `line`: 1-based line of the match's first character.
-- `rule`: `old-crate-name`.
-- `match`: the matched text, line breaks shown as `\n`.
+- `message`: the fixed text `old crate-owned name (value withheld)`; the matched text is never part of a finding.
+
+Printed by the runner as `FINDING [old-crate-name] <path>:<line>: old crate-owned name (value withheld)`.
 
 ## Exclusion and allowed form
 
-- `Exclusion`: `{ path | prefix, scope: whole-file | line-span | exact-string | group }`, closed list of seven entries
-  (research R4, FR-010 items 1–7).
-- `AllowedForm`: the two FR-013 forms, masked from the text before matching.
+- `Exclusion`: `{ path | prefix, scope: whole-file | line-span | anchored-lines | exact-string | group | plant-leg }`,
+  closed list of seven entries (research R4, FR-010 items 1–7). Item 4 is `anchored-lines` (the allow-list entry's
+  lines in `rules.mjs` and its test lines in `hygiene.test.mjs`, by fixed anchors); item 7 is whole-file for
+  `crate-names.mjs` and `crate-names.test.mjs` and `plant-leg` (the one leg object holding the FR-012
+  `expectFailPattern`) in `gates/plants/hygiene/plant.json`.
+- `AllowedForm`: the two FR-013 forms, masked from the text before matching, each bounded: (a) the record path alone
+  or followed by `/` and segments that are not `..`, ending at a non-path character or the end of the text; (b) the
+  phrase with no letter or digit before `the` or after `mission`. A line break is `\r?\n` (research R4).
 
 ## Gate plant leg (new)
 
 `{ gate: "hygiene", target: "plant-hygiene-crate-name.txt", generated, generator, expectFailPattern:
-"[old-crate-name] plant-hygiene-crate-name.txt" }` (research R7).
+"[old-crate-name] plant-hygiene-crate-name.txt" }`, appended as the last leg (index 18) (research R7).

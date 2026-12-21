@@ -2,7 +2,8 @@
 
 **Branch**: `claude/w1-design-rust-005-rename` | **Date**: 2026-12-21 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `specs/005-rust-crate-rename/spec.md` (spec gate approved at e070e8a)
+**Input**: Feature specification from `specs/005-rust-crate-rename/spec.md` (spec gate approved at e070e8a); US4
+scenario 1 and SC-005 amended at plan squad round 1 by operator decision PLAN-CORRECTNESS-1-006 (option b)
 
 ## Summary
 
@@ -52,7 +53,10 @@ and `README.md`, ≈40 elsewhere; inventory in research R1).
 2. The mission branch is cut from, or merged with, a `main` that contains op 004. Nothing else in the lane edits
    `crates/kitty-*` while this mission is open (the #31 mission 006 is specified against the new names and starts
    after this one).
-3. Landing (not implementation) waits for triage 011 on `main` and a green hygiene gate on the branch head (SC-006).
+3. Implementation may start before triage 011 (operator decision, PLAN-CORRECTNESS-1-003 option b). Before phase 1,
+   the hygiene gate's findings on the base commit are recorded (research R8); until 011 is on `main` they are the
+   operator-id findings. Landing is unchanged: 005 lands only after op 004 and triage 011 are on `main`, with the
+   hygiene gate fully green (exit 0, no finding) on the branch head before merge (SC-006).
 
 ## Constitution Check
 
@@ -62,8 +66,8 @@ and `README.md`, ≈40 elsewhere; inventory in research R1).
 | --- | --- | --- |
 | III Cross-runtime contracts | No contract string changes: `ConnectionState` values, the OpenAPI document, fixtures and SSE frames are untouched. The stub headers are a dev-only selection convention, renamed per the spec. | Pass |
 | VI Naming (`studio-` prefix, not piecemeal) | All four packages and every crate-owned name renamed together (spec Assumptions; operator Q3). Screen copy under the Q4 ruling stays out of scope. | Pass |
-| VII Hygiene gate green before merge | Landing waits for triage 011 and a green hygiene gate (precondition 3). The FR-012 check extends the same gate. | Pass |
-| VIII Test-first | Each phase opens with a red commit: the workspace test (phase 1), renamed name tests plus old-name tests (phase 2), the FR-012 check's tests including a tree test (phase 3). Phase 4 is plant and evidence work proved by the plant legs. No `tdd-exempt.md` needed. | Pass |
+| VII Hygiene gate green before merge | Landing waits for op 004 and triage 011 on `main` and a fully green hygiene gate on the branch head (precondition 3, SC-006). Each phase head adds no hygiene finding beyond the operator-id findings on its base. The FR-012 check extends the same gate and, like every rule, prints the rule, file and line, never the matched value. Phase 4 evidence is redacted with `tooling/speckit/bin/redact-sandbox-paths.sh` before it is committed and adds no finding. | Pass |
+| VIII Test-first | Each phase opens with a red commit: the workspace test (phase 1), renamed name tests plus old-name tests, each red on the base tree or with a positive control that is (phase 2), the FR-012 check's tests including a tree test, run by `pnpm test:scripts` (phase 3), and the hygiene plant descriptor test expecting the new leg (phase 4). Rust red tests are integration tests under each crate's `tests/`. No `tdd-exempt.md` needed. | Pass |
 | Governance inputs (plants, hygiene lists) | Plants retargeted and re-proved (FR-008, SC-003); the hygiene plant gains one leg (FR-012). The exclusion set is closed and named by path (research R4). | Pass |
 
 Post-design re-check (after Phase 1 artifacts): unchanged, no violations, Complexity Tracking empty.
@@ -90,30 +94,36 @@ specs/005-rust-crate-rename/
 Cargo.toml                         # members → crates/studio-core, crates/studio-stub
 Cargo.lock                         # regenerated for the renamed workspace members only (R3)
 crates/studio-core/                # moved from crates/kitty-core (git mv)
-  Cargo.toml                       # name, [[bin]] studio-fake-service, dev-dep studio-stub
-  src/bin/studio-fake-service.rs   # moved from src/bin/kitty-fake-service.rs
-  src/discovery.rs                 # SERVICE_VAR = STUDIO_MISSION_STATUS_SERVICE
+  Cargo.toml                       # name, [[bin]] studio-fake-service (path in phase 1, name in phase 2), dev-dep studio-stub
+  src/bin/studio-fake-service.rs   # moved from src/bin/kitty-fake-service.rs; scenario/count file names, usage, stdout
+  src/discovery.rs                 # SERVICE_VAR = STUDIO_MISSION_STATUS_SERVICE; module doc: old variable alone → PATH search
+  src/routes.rs                    # stderr prefix studio-core:
   src/supervisor/spawner.rs        # thread name studio-core-spawner
   tests/workspace.rs               # pins the four new names and paths
-  tests/discovery.rs               # + old variable ignored (US2-4)
-  tests/common/{mod.rs,claims.rs}  # studio-core-* temp and claim dirs
-  tests/supervision.rs             # STUDIO_SUPERVISION_TEST_HOST_ROOT, CARGO_BIN_EXE_studio-fake-service
+  tests/discovery.rs               # + old variable ignored, child-process test (US2-4, research R6)
+  tests/common/{mod.rs,claims.rs}  # studio-core-* temp and claim dirs; scenario file; process-name needle
+  tests/supervision.rs             # STUDIO_SUPERVISION_TEST_HOST_ROOT, CARGO_BIN_EXE_studio-fake-service, scenario file, needle
+  tests/{reads,status_mapping,host_exit}.rs # scenario and count file names, CARGO_BIN_EXE_studio-fake-service
 crates/studio-stub/                # moved from crates/kitty-stub (git mv)
   Cargo.toml                       # name, [[bin]] studio-stub, dev-dep studio-core
-  src/lib.rs                       # x-studio-stub-fixture / x-studio-stub-example
-  src/main.rs                      # <project-root>/.studio-stub/fixtures
-  tests/{select,routes}.rs         # + old header has no effect (US2-2)
-  tests/binary.rs                  # + default dir is .studio-stub, .kitty-stub not read (US2-3)
+  src/lib.rs                       # x-studio-stub-fixture / x-studio-stub-example; stderr prefix studio-stub:
+  src/main.rs                      # <project-root>/.studio-stub/fixtures; USAGE and stderr prefix studio-stub
+  tests/{select,routes}.rs         # + old header has no effect, non-default values and positive control (US2-2)
+  tests/binary.rs                  # + default dir is .studio-stub, .kitty-stub not read (US2-3); usage text; temp dirs
+  tests/supervised.rs              # argv0 match studio-stub; temp dir prefix
 apps/desktop/src-tauri/            # package studio-desktop; doc comment "Ocelle Studio (desktop)"
 apps/dashboard/server/             # package studio-dashboard; doc comment "Ocelle Studio (dashboard)"
 gates/plants/rust/plant.json       # targets under crates/studio-core
 gates/plants/hygiene/plant.json    # caret-pin target crates/studio-core/Cargo.toml; + old-crate-name leg
-scripts/hygiene/crate-names.mjs    # NEW: the FR-012 check (checked names, exclusions, allowed forms)
-scripts/hygiene/crate-names.test.mjs # NEW: its tests
-scripts/hygiene/index.js           # imports the new test file
-scripts/check-hygiene.mjs          # runs the check over the files it already lists
+scripts/hygiene/crate-names.mjs    # NEW: the FR-012 check (checked names, exclusions, allowed forms); Node built-ins only
+scripts/hygiene/crate-names.test.mjs # NEW: its tests; Node built-ins only
+scripts/hygiene/index.js           # imports the new test file (phase 3 red commit)
+scripts/hygiene/hygiene.test.mjs   # plant descriptor test expects the new leg at index 18 (phase 4 red)
+scripts/check-hygiene.mjs          # runs the check in its default branch over listFiles(root) only
 scripts/hygiene/legacy-refs.mjs    # CODE_FILES paths → crates/studio-*; LEGACY untouched
-README.md, docs/ci.md, .gitattributes, scripts/contract/generate.mjs,
+docs/hygiene.md                    # Rules: the old-crate-name rule
+docs/ci.md                         # hygiene gate row names the check; rename edit a no-op after op 004
+README.md, .gitattributes, scripts/contract/generate.mjs,
 packages/mission-shell/src/client/fixture.ts, packages/mission-shell/README.md   # FR-009 / FR-013 edits
 ```
 
@@ -123,29 +133,62 @@ check is a new hygiene module beside the existing ones (`cargo-pins.mjs`, `rust-
 
 ## Phases (for /speckit-tasks)
 
-Each phase opens with a red commit and ends with the rust and hygiene gates green on the phase head, except where a
-phase notes otherwise. Tasks name files and acceptance checks only; they are profile-neutral.
+Each phase opens with a red commit and ends with the rust gate green on the phase head and the hygiene gate reporting
+no finding other than the operator-id findings present on the phase's base commit (recorded per research R8) and no
+`[old-crate-name]` finding. Full green of the hygiene gate is required only before merge (SC-006), after triage 011 is
+on `main`. Tasks name files and acceptance checks only; they are profile-neutral.
 
-1. **Packages and paths (US1; FR-001, FR-002, FR-008 paths).** Red: `tests/workspace.rs` pins the four new names and
-   paths (fails on the old tree). Green: `git mv` both crate directories and the fake-service source file; root
-   members; four package names; path dependencies; `use kitty_core`/`kitty_stub` → `studio_*`; `Cargo.lock`
-   (R3); rust and hygiene plant targets; `CODE_FILES` paths. Moved files carry only the edits this phase needs, so
-   rename detection holds (R2).
-2. **Owned names (US2; FR-003 to FR-006a).** Red: the existing tests' inputs and expectations switch to the new
-   binary, variable, header, directory and prefix names, and the old-name tests are added (old header has no effect,
-   `.kitty-stub/fixtures` is not read, the old variable is ignored); old names in tests are assembled from parts so
-   no checked name is committed (R6). Green: the code constants, the `[[bin]]` names, the thread and temp prefixes.
-3. **The FR-012 check and the sweep (US1-4, US3-4, US4; FR-009 to FR-013).** Red: `crate-names.test.mjs` with the
-   matcher cases (R4, R5) and one tree test that runs the check over the repository's file list, which fails listing
-   every remaining file and line. Green: wire the check into `check-hygiene.mjs` and `index.js`; edit the README,
-   `docs/ci.md`, crate docs and comments, host doc comments, `.gitattributes`, `scripts/contract/generate.mjs`,
-   `packages/mission-shell/src/client/fixture.ts` and `packages/mission-shell/README.md`; reword mission references to
-   the FR-013 forms; rewrite bare `contracts/kitty-core-api.md` citations to the record path; README note on the
-   removed names (FR-011).
-4. **Plant leg and proof (US3; FR-008, FR-012 plant leg, SC-002 to SC-005).** Add the hygiene plant leg (generated
-   untracked file, R7); run every rust and hygiene plant leg; record the test-list comparison (SC-002), the
-   `vendor`/`kitty-specs`/`.kittify` byte check (SC-004), the rename-detection check (R2) and the README command run
-   (SC-005) as evidence under `specs/005-rust-crate-rename/evidence/`. No production code changes in this phase.
+1. **Packages and paths (US1; FR-001, FR-002, FR-008 paths).** Prerequisites: preconditions 1 and 2, base hygiene
+   findings recorded (quickstart §1). Red: `crates/kitty-core/tests/workspace.rs` pins the four new names and paths
+   (fails on the old tree). Green: `git mv` both crate directories and the fake-service source file; root members;
+   four package names; path dependencies; the fake service's `[[bin]]` `path` follows the moved file (its `name`
+   changes in phase 2); `use kitty_core`/`kitty_stub` → `studio_*`; `Cargo.lock` (R3); rust and hygiene plant targets;
+   `CODE_FILES` paths. Moved files carry only the edits this phase needs, so rename detection holds (R2).
+2. **Owned names (US2; FR-003 to FR-006a).** Prerequisite: phase 1. Red: the existing tests' inputs and expectations
+   switch to the new binary, variable, header, directory, prefix and fake-service names: `CARGO_BIN_EXE_studio-*`, the
+   fake service's scenario and count files (`tests/common/mod.rs`, `reads.rs`, `status_mapping.rs`,
+   `supervision.rs`), the process-name needle (`tests/common/mod.rs`, `supervision.rs`) and the stub's argv0 match
+   (`crates/studio-stub/tests/supervised.rs`), the stub's usage text and stderr prefix (`binary.rs`), and the test
+   temp-dir prefixes (`select.rs`, `binary.rs`, `openapi.rs`, `supervised.rs`, core `tests/common`); and the old-name
+   tests are added per research R6: old headers with non-default values and a positive control (US2-2),
+   `.kitty-stub/fixtures` not read (US2-3), and the US2-4 child-process test in `tests/discovery.rs` (cleared
+   environment, new variable resolved, old variable alone falls through to the `PATH` search and `NotFound`). Old
+   names in tests are assembled from parts so no checked name is committed. Green: the code constants, the `[[bin]]`
+   names, the fake service's scenario and count file names, usage and stdout lines, the stub's `USAGE` and the
+   `studio-stub:`/`studio-core:` stderr prefixes (`main.rs`, `lib.rs`, `routes.rs`), the thread and temp prefixes,
+   and the `discovery.rs` module doc (an old `KITTY_`-prefixed service variable alone is ignored and the `PATH`
+   search applies; contracts/names.md §1). The `[[bin]]` rename, the scenario and count file names and the needle
+   land in the same green commit (data-model consistency rule).
+3. **The FR-012 check and the sweep (US1-4, US3-4, US4; FR-009 to FR-013).** Prerequisite: phase 2. Red:
+   `scripts/hygiene/crate-names.test.mjs` with the matcher cases of research R4 (groups, CRLF, the `spec` exception,
+   the bounded masks with their negative cases, every exclusion with its scope, the finding shape with the withheld
+   message, the README note text yielding no finding), the runner test of R5 (`--scan-dir` and `--record` give no
+   `[old-crate-name]` finding), and one tree test that runs the check over the repository's file list, which fails
+   listing every remaining file and line; the same commit adds its import to `scripts/hygiene/index.js`, so the red
+   `pnpm test:scripts` run shows the crate-names tests failing. Green: `scripts/hygiene/crate-names.mjs` (Node
+   built-ins only) and its call in `check-hygiene.mjs`'s default branch (R5); edit the README, crate docs and
+   comments, host doc comments, `.gitattributes`, `scripts/contract/generate.mjs`,
+   `packages/mission-shell/src/client/fixture.ts` and `packages/mission-shell/README.md`; reword mission references
+   to the FR-013 forms; rewrite bare `contracts/kitty-core-api.md` citations to the record path; the README note on
+   the removed names with the exact text of contracts/names.md §1 (FR-011); the README host line of "Run the stub as
+   the service" moved out of the code block into prose that does not read as a command (contracts/names.md §1, spec
+   SC-005); `docs/hygiene.md` gains an `old-crate-name` entry (what it rejects, the whole-text scan across one line
+   break, the `spec` exception, the FR-013 forms, a pointer to `EXCLUDED` in `crate-names.mjs`, default scan only);
+   the `docs/ci.md` hygiene gate row names the check; the `docs/ci.md` rename edit is confirmed a no-op (its only
+   checked names were in the paragraph op 004 removes). Acceptance: `pnpm test:scripts` output names the crate-names
+   tests, failing on the red commit and passing on the green, run as in quickstart §5 (no `node_modules`).
+4. **Plant leg and proof (US3; FR-008, FR-012 plant leg, SC-002 to SC-005).** Prerequisite: phase 3. Red:
+   `scripts/hygiene/hygiene.test.mjs`'s plant descriptor test appends `[old-crate-name] plant-hygiene-crate-name.txt`
+   to the expected `expectFailPattern` list and covers index 18 in the "every generated plant writes exactly its
+   target" loop (R7). Green: append the leg at the end of `gates/plants/hygiene/plant.json` (R7). Proof: run every
+   rust and hygiene plant leg with `node scripts/gate-proof.mjs local --only hygiene` and `--only rust` (a throwaway
+   worktree of `HEAD`; quickstart §5); record the base hygiene findings, the test-list comparison (SC-002), the
+   `vendor`/`kitty-specs`/`.kittify` byte check (SC-004), the rename-detection check (R2), the plant-leg runs and the
+   README stub command run with the host line recorded as not run until #20 (SC-005, quickstart §7) as evidence under
+   `specs/005-rust-crate-rename/evidence/`. Every evidence file passes through
+   `tooling/speckit/bin/redact-sandbox-paths.sh --in-place` before it is committed, and the evidence commit's
+   acceptance is a hygiene run with no finding beyond the base findings and no `[old-crate-name]` finding. No
+   production code changes in this phase.
 
 ## Risks
 
@@ -153,8 +196,11 @@ phase notes otherwise. Tasks name files and acceptance checks only; they are pro
   the new names.
 - **A checked name in a file the inventory missed** (generated files, new files from `main` merges): the FR-012 tree
   test and the hygiene gate catch it on every merge of `main`.
-- **Hygiene gate not runnable locally without `pnpm install`**: run it after `pnpm install --frozen-lockfile`; CI is
-  the authority.
+- **A workspace import in the new check**: the hygiene job runs with no `node_modules` (`yaml` and `ajv` from the
+  locked fetch, docs/ci.md), so a local run after `pnpm install` would hide it. The new modules import Node built-ins
+  only (R4, R5), and quickstart §5 runs the hygiene commands as CI does; CI is the authority.
+- **Triage 011 not yet on `main`**: the hygiene gate is red on its operator-id findings; each phase is judged against
+  the base findings (precondition 3), and the mission does not merge until the gate is fully green (SC-006).
 
 ## Complexity Tracking
 
