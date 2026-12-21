@@ -1,0 +1,22 @@
+---
+check: 1
+verdict: issues
+input_digest: sha256:c50e459bb30292e9edc0249116ce11e5041596424bb04b25f52319262ec8a982
+---
+
+# Spec check 1
+
+The id is never spelled out here; "the id" is the string the `private-repo-ref` organisation pattern matches.
+
+| ID | Severity | Where | Finding | Fix |
+|----|----------|-------|---------|-----|
+| SPEC-1-01 | blocking | spec.md User Story 4 scenario 2 (b), (c); FR-009; SC-003 | Plants (b) and (c) live under `ops/NNN-plant-hygiene/`. `NNN` is a placeholder, and the spec does not require the plant path to match the FR-002 record rule (`^(specs\|ops)/[0-9]{3,}-[a-z0-9-]+/...`). If the plant directory does not match it (literal `NNN`, upper case, too few digits), both plants fail the gate only because they are outside a record directory. Then (b) does not prove that reference forms are caught inside records, (c) does not prove the subdirectory exclusion, and SC-003 still passes. | State that plants (b) and (c) are under `ops/<three or more digits>-plant-hygiene/` and that the path matches FR-002. Add a test that proves this, for example a unit test or a descriptor-test assertion that the same plant file with only the bare `human:<id>` (no reference form) yields no `private-repo-ref` finding on that path. |
+| SPEC-1-02 | blocking | spec.md Edge Cases (symlink, lines 136-138); Assumptions (lines 200-201) | The spec says "the scan must not read a link's target under the link's record path" and assumes "the scanner never reads a link target under the link's path". That assumption is false today. `scripts/check-hygiene.mjs` lists paths with `git ls-files -co` and reads them with `readFileSync`, which follows links. So a link's target text is scanned under the link's own path, and under this change it would be allowed. Committed links still fail the gate through the `symlink` rule, because `SYMLINK_ALLOW_GLOBS` has no `specs/`, `ops/` or `triage/` entry. Untracked links are not in the index, so `symlinkFindings` never sees them. The planner must either change the scanner, which FR-006 and the scope do not cover, or "confirm" an assumption the code contradicts. | Pick one. (a) Restate the edge case: a committed link at a record path still fails the gate through the `symlink` rule, and a test pins this; the scanner is not changed. (b) Make "the allowance never applies to a link" a requirement, with an FR and a test, and accept the scanner change in scope. Correct the assumption either way. |
+| SPEC-1-03 | operator | spec.md User Story 1; FR-005, FR-006; `.github/workflows/ci.yml` lines 68-69 | CI passes `HYGIENE_FORBIDDEN_NAMES` (the `os-username` rule) and `HYGIENE_PRIVATE_REPOS` (the repository-name matchers) from repository secrets. If either secret holds the id, those rules still flag every record that carries it, in any letter case. FR-005 and FR-006 forbid relaxing them, so User Story 1 would be met locally but stay red in CI. Only the operator can see the secrets. | Operator answers the question below. If a secret holds the id, the spec says whether the secret changes (outside this repository) or FR-005/FR-006 change. |
+| SPEC-1-04 | note | spec.md header line 3 | **Feature Branch** says `claude/op-hygiene-operator-id`, but the feature branch is `001-hygiene-operator-id-exception` (`.specify/feature.json`, current branch). | Align the header with the actual branch. |
+| SPEC-1-05 | note | spec.md FR-004 | Some organisation-reference shapes are not listed: `<id>:<branch>` (the GitHub owner:branch head label) and a match preceded by `\` (a Windows path). Both would count as bare in a record. FR-004 lets the plan add forms. | The plan should decide on these forms, at least `<id>:` followed by a ref name. |
+| SPEC-1-06 | note | spec.md Edge Cases (lines 131-132) vs FR-004 | The edge case lists bare contexts (after `"`, `\|`, `:`, a space; before `"`, `\|`, `,`, `.` at line end, a space). FR-004 makes everything that is not a reference form bare, which also covers `)`, a backtick, `'`, `;`, and `.` followed by a space. These do not conflict, because FR-004 governs, but a reader could take the edge-case list as exhaustive. | Mark the list as examples, or point it at FR-004. |
+
+## Operator questions
+
+1. Do the repository secrets `HYGIENE_FORBIDDEN_NAMES` or `HYGIENE_PRIVATE_REPOS` contain the id (in any letter case)? If yes, should the secret change, or should the spec allow the id past the `os-username` rule or the repository-name matchers in records?
