@@ -395,3 +395,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 009 design complete, draft PR #68 (held for 014).
 - 2026-12-21: 006 plan gate approved, recorded 720d484 (head 7c59ef8 verified); lane on tasks + analysis.
 - 2026-12-21: 014 spec gate approved, recorded 95aa5bc (head 96f4982 verified); follow-up issue #69 filed (enable mission-shell unit project with #9-#14). Lane on plan + 5-lens squad.
+- 2026-12-21: 008 tasks gate be31dc1 (head 7919794). 010 spec row c3d68de (covers I1 amendment) + tasks gate f4f47fd (head cdf6d2a); E5 = pinned upstream Contributor Covenant repo with URL+sha256. Both held for 014; draft PRs next. 011 plan gate (7d66534) held: lane must first add the docs/governance/*-approvals.md widening; operator keeps matching strict (case-sensitive human:, emphasis flagged).
