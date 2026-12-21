@@ -248,3 +248,8 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - M7 re-pin: new PR from `claude/m7-contract-repin`: REPO → open-kitty/spec-kitty-events, pin tag
   service-v0.1.0-rc.5 = c4ae9879 with tag provenance (drift compares the pinned tag's lineage, not upstream main),
   PIN.repo check, exit-4 doc note, MIT text in a root-level NOTICE (never inside contracts/spec-kitty/).
+- 2026-12-21 M3 blocked: PR 47 head `686226d` merged main 1f8e1af (plants kept; sync-check first in `pnpm hygiene`;
+  governance tests in test:scripts; 165 tests pass). Auto mode refused M3's edit scoping the `changed-files-gate` rule
+  (rules.mjs, check-hygiene.mjs) because the instruction came from the orchestrator, not a human: narrowing a gate
+  rule needs the operator's own approval in M3's session. The orchestrator does not make the edit itself. The hygiene
+  gate stays red on PR 47 (12 findings) until then.
