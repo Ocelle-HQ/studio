@@ -3,9 +3,9 @@
 // Usage: check-hygiene.mjs [--root dir] [--list-allowed] [--storybook-static [dir]] [--scan-dir dir]
 //        [--record path]... [--stories-index file]
 import { execFileSync } from 'node:child_process';
-import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { userInfo } from 'node:os';
-import { dirname, join, relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ALLOW_LIST, checkBaselines, checkCompositeAction, readDormant, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkSymlinks, checkPackageJson, checkPlantFiles,
@@ -66,12 +66,34 @@ function readText(path) {
   }
 }
 
-function isSymlink(path) {
-  try {
-    return lstatSync(path).isSymbolicLink();
-  } catch {
-    return false;
+// Committed links from the git index (mode 120000), with the link text from the index blob and the realpath of the
+// link in the working tree (null when it does not resolve). checkSymlinks decides which ones are allowed.
+function symlinkFindings(root) {
+  const out = execFileSync('git', ['ls-files', '-s', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const tracked = new Map();
+  const links = [];
+  for (const rec of out.split('\0').filter(Boolean)) {
+    const m = /^(\d{6}) ([0-9a-f]+) \d\t(.*)$/s.exec(rec);
+    if (!m) continue;
+    tracked.set(m[3], m[1]);
+    if (m[1] === '120000') links.push({ path: m[3], blob: m[2] });
   }
+  // Directories of tracked files, so a link to a directory is seen as one (not a regular file).
+  for (const p of [...tracked.keys()]) {
+    for (let d = dirname(p); d !== '.' && !tracked.has(d); d = dirname(d)) tracked.set(d, '040000');
+  }
+  const realRoot = realpathSync(root);
+  const resolved = links.map(({ path, blob }) => {
+    const target = execFileSync('git', ['cat-file', 'blob', blob], { cwd: root, encoding: 'utf8' });
+    let real = null;
+    try {
+      real = relative(realRoot, realpathSync(join(root, path))).split(sep).join('/');
+    } catch {
+      real = null;
+    }
+    return { path, target, real };
+  });
+  return checkSymlinks(resolved, tracked);
 }
 
 function walkDir(dir) {
@@ -222,7 +244,7 @@ async function main() {
     findings.push(...scanFiles(built, (p) => relative(root, p), { strictCi: true, names, privateRepos }));
   } else {
     const files = listFiles(root);
-    findings.push(...checkSymlinks(files.filter((f) => isSymlink(join(root, f)))));
+    findings.push(...symlinkFindings(root));
     findings.push(...scanFiles(files.map((f) => join(root, f)), (p) => relative(root, p), { names, privateRepos }));
     findings.push(...scanFiles(staticPaths(join(root, DEFAULT_STATIC)), (p) => relative(root, p), { names, privateRepos }));
     const yaml = await import('yaml');

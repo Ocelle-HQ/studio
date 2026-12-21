@@ -408,11 +408,49 @@ export function scanText(file, text, options = {}) {
 }
 
 /**
- * No committed symbolic link (#54). A link to a directory reads as nothing and a link to a file scans its target, so
- * either would hide what the scan should see; the repository needs none. `links` lists the paths that are links.
+ * Committed symbolic links (#54). A link to a directory reads as nothing and a link to a file scans its target, so a
+ * link can hide content from the scan. The only links allowed are Spec Kit's skill links: a path that matches an
+ * allow-glob, a relative target that resolves inside the repository (also after realpath) to a tracked regular file,
+ * which the scan reads on its own, and never into vendor/ or .git/.
  */
-export function checkSymlinks(links) {
-  return links.map((file) => finding('symlink', file, 0, 'a committed symbolic link is not allowed; commit the file itself (#54)'));
+export const SYMLINK_ALLOW_GLOBS = [
+  { glob: '.claude/skills/speckit-*/SKILL.md', pattern: /^\.claude\/skills\/speckit-[^/]+\/SKILL\.md$/, reason: 'Spec Kit installs each skill as a link to its file under .specify/' },
+];
+
+const REGULAR_FILE_MODES = new Set(['100644', '100755']);
+
+/**
+ * `links`: [{ path, target, real }] from the git index (mode 120000); `target` is the link text and `real` the
+ * realpath of the link relative to the repository root, or null if it does not resolve or leaves the repository.
+ * `tracked`: Map of every tracked path to its git mode.
+ */
+export function checkSymlinks(links, tracked) {
+  const out = [];
+  for (const { path, target, real } of links) {
+    const bad = (why) => out.push(finding('symlink', path, 0, `committed symbolic link: ${why} (#54)`));
+    if (!SYMLINK_ALLOW_GLOBS.some((g) => g.pattern.test(path))) {
+      bad('its path matches no allow-glob; commit the file itself');
+      continue;
+    }
+    if (posix.isAbsolute(target) || /^[A-Za-z]:|\\/.test(target)) {
+      bad(`its target ${target} is absolute`);
+      continue;
+    }
+    const resolved = posix.normalize(posix.join(posix.dirname(path), target));
+    const inside = (p) => typeof p === 'string' && p !== '..' && !p.startsWith('../') && !posix.isAbsolute(p);
+    if (!inside(resolved) || !inside(real)) {
+      bad(`its target ${target} resolves outside the repository`);
+      continue;
+    }
+    if (/^(vendor|\.git)(\/|$)/.test(resolved) || /^(vendor|\.git)(\/|$)/.test(real)) {
+      bad(`its target ${target} is under vendor/ or .git/`);
+      continue;
+    }
+    if (real !== resolved || !REGULAR_FILE_MODES.has(tracked.get(resolved))) {
+      bad(`its target ${target} is not a tracked regular file`);
+    }
+  }
+  return out;
 }
 
 /**
@@ -524,8 +562,10 @@ export function checkLockfile(text, yaml) {
   const anchored = (node) => {
     if (node.anchor) out.push(at(lineAt(node.range?.[0]), `anchor &${node.anchor} is not allowed in the lockfile (pnpm writes none)`));
   };
+  let aliases = 0;
   yaml.visit(parsed, {
     Alias(_, node) {
+      aliases += 1;
       out.push(at(lineAt(node.range?.[0]), `alias *${node.source} is not allowed in the lockfile (pnpm writes none)`));
     },
     Map(_, node) { anchored(node); },
@@ -538,7 +578,9 @@ export function checkLockfile(text, yaml) {
       }
     },
   });
-  const doc = parsed.toJS({ maxAliasCount: -1 });
+  // Never expand an aliased lockfile: the findings above already fail it, and expansion could be an alias bomb.
+  if (aliases > 0) return out;
+  const doc = parsed.toJS();
   const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
   // Every package entry, whatever its YAML style: integrity required, no tarball, no @ocelle/* from a registry.
   const packages = isMap(doc?.packages) ? Object.entries(doc.packages) : [];
