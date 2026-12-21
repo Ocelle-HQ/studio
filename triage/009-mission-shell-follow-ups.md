@@ -9,7 +9,9 @@ in_scope: [28, 30]
 out_of_scope: []
 semver: minor
 spec_prompt: "Harden packages/mission-shell per triage 009: an explicit ShellOptions with an exact-keys type test and an exported MountedShell type (#30); the degraded chrome rule moved into chromeOf (#30); typed intent commands so a renamed detail field fails svelte-check (#30), and binding-test samples typed by the exported detail types (#28); a decision on routeChanged push or replace (#30); the degraded banner body latched or the re-announce recorded as accepted (#30); logic tests for the via hop, partial data and the epoch guards (#30); the self-checking control removed (#28); a payload-specific stylelint plant token (#28); the openExternalLink residual risks documented (#30). Leave the picker clock to #17, the fixture alignment, the --ocelle-* plant context to #9 and the navigation model as deferred, as the record says."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T15:40:48Z
 ---
 # Triage 009: mission-shell follow-ups (typed intents, explicit options, snapshot chrome rule, test gaps)
 
