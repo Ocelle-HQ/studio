@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,8 +31,8 @@
 
 ## Notes
 
-- Two markers are open for the operator: FR-006 (receipt schema id) and FR-010 (which classes get Andy), each with a
-  recommended answer. They go to the operator before the spec gate.
+- FR-006 and FR-010 were resolved by the operator on 2026-12-21 (Q1 A: keep `ocelle-architecture-review/v1`; Q2 A: all
+  four mission classes).
 - The feature is governance tooling, so the spec names flow roles, gates and repository paths (the subject matter
   of the feature, and Studio's architectural units that Andy reviews). It names no language, library or code
   structure for the implementation.

@@ -92,8 +92,8 @@ lens is missing or whose recorded reviewer is not `architect-andy`.
    contains `architecture` alongside the class and area lenses, in round 1 and in every later round.
 2. **Given** a squad round whose `architecture` lens file is missing, malformed or names another reviewer, **When**
    the squad status runs, **Then** the round is not complete and the plan gate cannot pass on it.
-3. **Given** a class that does not get Andy, **When** a squad round opens, **Then** no `architecture` lens is listed
-   and nothing about that round changes compared with today.
+3. **Given** a mission that passed its plan gate before this feature landed, **When** its flow continues, **Then**
+   no `architecture` lens or receipt is asked of it and nothing about its rounds changes compared with today.
 4. **Given** an `architecture` lens finding, **When** refute, fix and verify run, **Then** it is handled exactly like
    any other lens finding (confirmed, refuted, duplicate, fork to the operator).
 
@@ -228,9 +228,8 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
   post-task; phase and base for phase; base for landing), the six topics and a finding list. Each finding has an id,
   severity (blocking or note), route (remediate or operator), claim, evidence and remedy; a finding routed to the
   operator is always blocking.
-- **FR-006**: The receipt schema id MUST be [NEEDS CLARIFICATION: keep 161's `ocelle-architecture-review/v1` so
-  receipts diff and re-sync cleanly against the source, or use a Studio-specific `studio-architecture-review/v1`?
-  Recommended: keep `ocelle-architecture-review/v1`.]
+- **FR-006**: The receipt schema id MUST be `ocelle-architecture-review/v1`, the same as the source, so that
+  receipts diff and re-sync cleanly against it (operator decision, 2026-12-21).
 - **FR-007**: A receipt MUST be refused when it is missing, uncommitted, differs from its committed version, is
   incomplete, names another reviewer, has the wrong stage, round or phase, is bound to another candidate, base or
   digest, has duplicate keys, ids or topics, or has an unknown topic without a blocking finding. A gap in a numbered
@@ -243,11 +242,10 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
 **Activation**
 
 - **FR-010**: Andy MUST be switched on by the approved triage record's change class, from the class configuration,
-  for these classes: [NEEDS CLARIFICATION: which change classes get Andy? Recommended: all four mission classes —
-  `feature`, `architectural`, `cross-runtime-contract`, `governance-security` — as 161 gives him to every full
-  mission; this adds a landing review to `feature`, which has none today. Alternative: only `architectural`,
-  `cross-runtime-contract` and `governance-security`.] Classes without Andy, all op classes, and missions or ops
-  that started before this feature lands MUST keep their current flow unchanged.
+  for all four mission classes: `feature`, `architectural`, `cross-runtime-contract` and `governance-security`
+  (operator decision, 2026-12-21, as in the source). `feature` therefore gains a landing review limited to Andy's
+  landing receipt. All op classes (`docs-only`, `bounded-op`, `bug-fix`), and missions or ops that passed their plan
+  gate before this feature lands, MUST keep their current flow unchanged.
 - **FR-011**: The review plan for a class with Andy MUST list his plan lens, post-task, per-phase and landing steps
   and count his calls in the minimum agent calls.
 
@@ -313,7 +311,7 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
   zero refusal cases are untested.
 - **SC-002**: For a class with Andy, 100% of the gates of FR-013 to FR-016 refuse when their Andy evidence is
   missing, stale or blocking, shown by tests or recorded runs.
-- **SC-003**: For classes and earlier work without Andy, the review plan, step list and minimum agent calls are
+- **SC-003**: For op classes and earlier work without Andy, the review plan, step list and minimum agent calls are
   identical to today's (verified by comparing the review-plan output before and after).
 - **SC-004**: The governance sync and hygiene checks pass on the final commit with no allowance added for this
   feature beyond the known operator-id finding of triage 011.
