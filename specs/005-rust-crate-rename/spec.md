@@ -31,8 +31,8 @@ gives them.
 file a second time; constitution VI requires crates to carry the `studio-` prefix.
 
 **Independent Test**: In a clean checkout, build and test the workspace using only the new package names, and search
-the Rust workspace for the old crate-owned names: the build and tests pass and the search finds nothing outside the
-excluded history.
+the repository for the checked names of FR-012: the build and tests pass and the search finds nothing outside the
+exclusions of FR-010 and the allowed forms of FR-013.
 
 **Acceptance Scenarios**:
 
@@ -43,11 +43,12 @@ excluded history.
    tests), **Then** it passes: every test present on the base commit is still present (under its renamed name where the
    rename touched it) and passes, none is newly skipped or ignored, and the new tests that the changed names require
    (User Story 2, scenarios 2 to 4, and the FR-012 check) are present and pass.
-3. **Given** the renamed workspace, **When** a host-side test depends on the core library by its new library name,
-   **Then** it compiles; **When** it uses the old library name, **Then** it does not.
-4. **Given** the repository outside the exclusions of FR-010, **When** it is searched for the crate-owned Kitty
-   names listed in FR-002 to FR-006a and FR-009, **Then** the only matches are the allowed mission references of
-   FR-013.
+3. **Given** the renamed workspace, **When** the Rust gate and the FR-012 check run, **Then** every crate, host and
+   test that uses the core or the stub library names it `studio_core` or `studio_stub` and compiles (shown by the
+   Rust gate passing), the workspace test pins the four new package names and paths, and no workspace file names
+   `kitty_core` or `kitty_stub` (shown by the FR-012 check passing). No separate compile-fail test is added.
+4. **Given** the repository outside the exclusions of FR-010, **When** it is searched for the checked names of
+   FR-012, **Then** the only matches are the allowed mission references of FR-013.
 
 ---
 
@@ -100,7 +101,7 @@ red, the clean tree is green, and the hygiene lists name only paths that exist.
    the tree, and every file that was listed under a `crates/kitty-*` path before is listed under its new path.
 3. **Given** the head of the mission branch, rebased onto or merged with a `main` that contains triage 011, **When**
    the hygiene gate runs, **Then** it passes (exit 0) with no finding; the mission does not merge before that.
-4. **Given** a crate-owned Kitty name planted in a file outside the exclusions of FR-010 and not in an allowed form
+4. **Given** a checked name of FR-012 planted in a file outside the exclusions of FR-010 and not in an allowed form
    of FR-013, **When** the gate that runs the FR-012 check runs, **Then** it fails and names the file and line; that
    gate's plant gains a leg that plants such a name, so the proof shows the check turning red.
 
@@ -142,6 +143,10 @@ records would falsify them.
   starts from `main` after op 004 (#62) has merged, and nothing else in the lane edits `crates/kitty-*` while it is
   open.
 - References to the historical *mission* name a record, not the crate; they are kept only in the forms FR-013 allows.
+- Spec Kit records (`specs/`, `ops/`, `triage/`), including this mission's own and those that land before or after
+  it, keep the names they were written with (FR-010). A record that names an old package in a command (for example
+  op 004's `repro/loop.sh`, which sets `pkg=kitty-core`) is not updated and describes the tree it was written for.
+- "Spec Kitty core" names the upstream project's repository, not the crate; it is not a checked name (FR-012).
 - Doc comments that cite the mission's contract by a bare relative path (`contracts/kitty-core-api.md`) point at a
   file that exists only inside the record; they are rewritten to cite it by its record path (FR-013).
 
@@ -158,8 +163,8 @@ records would falsify them.
   `studio-fake-service`.
 - **FR-004**: The environment variables owned by the crates MUST be renamed from the `KITTY_` prefix to the `STUDIO_`
   prefix (`KITTY_MISSION_STATUS_SERVICE` → `STUDIO_MISSION_STATUS_SERVICE`, `KITTY_SUPERVISION_TEST_HOST_ROOT` →
-  `STUDIO_SUPERVISION_TEST_HOST_ROOT`, and any other `KITTY_*` variable the crates read or set), with no fallback to
-  the old names.
+  `STUDIO_SUPERVISION_TEST_HOST_ROOT`; on the base commit these are the only `KITTY_*` variables the crates and their
+  tests read or set), with no fallback to the old names.
 - **FR-005**: The stub's selection headers MUST be `X-Studio-Stub-Example` and `X-Studio-Stub-Fixture`
   (case-insensitive as HTTP headers are), with unchanged selection semantics, and the old headers MUST NOT be
   recognised.
@@ -170,37 +175,73 @@ records would falsify them.
   test port-claim directory and the per-test and stub-test temporary directories).
 - **FR-007**: The crates' behaviour other than these names MUST NOT change: every existing test still passes with only
   the names in its inputs and expectations updated, no test is removed, skipped or weakened, and the only tests added
-  are those that prove the changed names (old names have no effect, FR-004 to FR-006) and the FR-012 check.
+  are those that prove the changed names (old names have no effect, FR-004 to FR-006) and the tests of the FR-012
+  check. No compile-fail test is added: the old library names are shown absent by the Rust gate and the FR-012 check
+  (User Story 1, scenario 3).
 - **FR-008**: The rust and hygiene gate plants and the hygiene tooling's file lists MUST name the new paths, and each
   plant MUST still turn its gate red on the mission branch.
-- **FR-009**: The README, `docs/ci.md`, the crate documentation, the placeholder hosts' documentation comments, and
-  code comments or test-support files elsewhere in the repository that name the crates, the binaries, the headers,
-  the directory, the variables or the prefixes MUST use the new names; the prose names "Kitty core" and "Kitty stub"
-  become "Studio core" and "Studio stub"; documentation that names the hosts MUST call them Ocelle Studio (desktop)
-  and Ocelle Studio (dashboard), except the mission-shell README text that documents the shell's rendered brand copy
-  (FR-010).
-- **FR-010**: The following MUST NOT change, and are excluded from the FR-012 check:
-  - `kitty-specs/`, `.kittify/`, `vendor/`;
-  - hygiene constants about `kitty-specs/` and spec-kitty (for example the patterns for `kitty-specs/` records, the
-    upstream `spec-kitty` issue lists, and the legacy-reference table in the hygiene tooling with its descriptions of
-    the historical missions and follow-ups);
-  - the hygiene allow-list entry, and its test, that quote the vendored listbox example of `vendor/` (where
-    `kitty-desktop` is a fictional folder name of the upstream example, not the crate);
-  - the screens' user-facing copy and its tests in `packages/mission-ui` (renamed screen by screen during the Ocelle
-    migration, operator ruling Q4);
-  - the mission-shell's brand copy ("kitty desktop" / "kitty dashboard") in `packages/mission-shell`, its tests, and
-    the mission-shell README lines that document it (left to the Ocelle migration, operator answer to SPEC-1-04);
-  - the names `spec-kitty` and Spec Kitty, which name the upstream project.
+- **FR-009**: Every file tracked in the repository outside the exclusions of FR-010 that names the crates, the
+  binaries, the headers, the directory, the variables or the prefixes MUST use the new names: the README,
+  `docs/ci.md`, the crate documentation, the placeholder hosts' documentation comments, and code comments, scripts,
+  configuration and test-support files (for example `.gitattributes`, `scripts/contract/generate.mjs`,
+  `packages/mission-shell/src/client/fixture.ts` and `packages/mission-shell/README.md`). The prose names "Kitty
+  core" and "Kitty stub" become "Studio core" and "Studio stub". Documentation that names the hosts ("Kitty
+  Desktop", "Kitty Dashboard") MUST call them Ocelle Studio (desktop) and Ocelle Studio (dashboard). FR-009 does not
+  apply to anything FR-010 excludes: in particular it does not apply to the Spec Kit records, the mission-ui host
+  product names or the mission-shell brand copy.
+- **FR-010**: The FR-012 check excludes exactly the following, and nothing else. Except where an item says
+  otherwise, this mission MUST NOT change them.
+  1. `kitty-specs/`, `.kittify/` and `vendor/`, entirely.
+  2. The Spec Kit records under `specs/`, `ops/` and `triage/`, entirely: this mission's own records (which its flow
+     adds to: plan, tasks, reviews and evidence) and the records of every other unit, whether they land before or
+     after this mission (for example op 004's `ops/004-supervisor-exit-race/` with its `repro/loop.sh`, and triage
+     006 and 007). This mission MUST NOT rewrite old names in the records of other units: a bound record would stop
+     matching the digest it was judged on.
+  3. In `scripts/hygiene/legacy-refs.mjs`, the legacy-reference table (`LEGACY`), whose entries 19 and 38 describe
+     the historical kitty-core mission and its follow-ups.
+  4. In `scripts/hygiene/rules.mjs` and `scripts/hygiene/hygiene.test.mjs`, the lowercase name `kitty-desktop` in the
+     hygiene allow-list entry, and its test, that quote the vendored listbox example of `vendor/` (where it is a
+     fictional folder name of the upstream example, not the crate).
+  5. In `packages/mission-ui/`, the host product names (group C of FR-012) only: the screens' copy, the shell
+     element's brand fallback, and their documentation comments, stories, tests and generated element manifest
+     (renamed screen by screen during the Ocelle migration, operator ruling Q4). The other checked names (groups A
+     and B) are checked there.
+  6. In `packages/mission-shell/src/ui/copy.ts`, `packages/mission-shell/test/shell/banners.test.ts` and
+     `packages/mission-shell/README.md`, the exact lowercase strings `kitty desktop` and `kitty dashboard` only: the
+     shell's rendered brand copy, its test and the README line that documents it (left to the Ocelle migration,
+     operator answer to SPEC-1-04). Other host product names in those files, such as "Kitty Desktop, Kitty
+     Dashboard" in the README's opening line, are renamed under FR-009.
+  7. The files that define the FR-012 check's list of checked names, the tests of that check, and the plant leg of
+     FR-012. The plan names these files by path; no other file may be added to this exclusion.
+
+  The following also MUST NOT change; they contain no checked name, so they need no exclusion: the hygiene constants
+  about `kitty-specs/` and Spec Kitty (`KITTY_RECORD` and `KITTY_FILE` in `scripts/hygiene/rules.mjs`, `SPEC_KITTY`
+  and `SPEC_KITTY_DESIGN` in `scripts/hygiene/legacy-refs.mjs`), and the names `spec-kitty` and Spec Kitty, which name
+  the upstream project.
 - **FR-011**: The README MUST state the renamed environment variable, headers and default directory and that the old
   names were removed without an alias.
-- **FR-012**: A check that runs in an existing gate MUST fail, naming the file and line, if a crate-owned Kitty name
-  (FR-002 to FR-006a, and the prose names of FR-009) appears outside the exclusions of FR-010 in any form other than
-  those FR-013 allows, so the rename cannot regress silently. That gate's plant MUST gain a leg proving the check
-  turns the gate red.
+- **FR-012**: A check that runs in an existing gate MUST fail, naming the file and line, if a checked name appears in
+  a file tracked by Git outside the exclusions of FR-010, in any form other than those FR-013 allows, so the rename
+  cannot regress silently. That gate's plant MUST gain a leg proving the check turns the gate red. The checked names
+  are exactly:
+  - **Group A (crate, binary, header, directory and prefix names, and the prose crate names)**: the word `kitty`
+    followed by a separator and then `core`, `stub` or `fake`, matched case-insensitively. The separator is one `-`,
+    one `_`, or a run of spaces and tabs that may include one line break (so wrapped prose is caught). The match may
+    be followed by anything (so `kitty-core-test-ports`, `.kitty-stub`, `X-Kitty-Stub-Example`, `kitty_core`,
+    `kitty-fake-service` and "Kitty core" all match). `kitty` must not be preceded by a letter or a digit.
+  - **Group B (environment variables)**: `KITTY_MISSION_STATUS_SERVICE` and `KITTY_SUPERVISION_TEST_HOST_ROOT`,
+    matched case-sensitively.
+  - **Group C (host product and placeholder crate names)**: the word `kitty` followed by a separator, as in group A,
+    and then `desktop` or `dashboard`, matched case-insensitively (so `kitty-desktop`, `kitty-dashboard`, "Kitty
+    Desktop", "Kitty Dashboard" and "kitty desktop" all match).
+
+  A match of group A or C whose `kitty` is immediately preceded by `spec` and one separator (case-insensitively, for
+  example "Spec Kitty core") names the upstream project and is not a checked name.
 - **FR-013**: Outside the exclusions of FR-010, a reference to the historical kitty-core mission MAY contain an old
   crate-owned name only in one of these forms, which are the only exceptions the FR-012 check accepts: (a) the
-  record path `kitty-specs/kitty-core-01M50D10` or a path below it; (b) the phrase "the kitty-core mission", the
-  description of that record given by the hygiene legacy-reference table. Any other reference to the mission (for
+  record path `kitty-specs/kitty-core-01M50D10` or a path below it; (b) the phrase "the kitty-core mission" (with
+  any run of spaces and tabs, or one line break, between its words), the description of that record given by the
+  hygiene legacy-reference table. Any other reference to the mission (for
   example "the mission-shell and kitty-core missions") MUST be reworded into one of these forms, and citations of
   the mission's contract by the bare relative path `contracts/kitty-core-api.md` MUST be rewritten to its record path
   `kitty-specs/kitty-core-01M50D10/contracts/kitty-core-api.md`.
@@ -211,6 +252,10 @@ records would falsify them.
 - **Crate-owned name**: a name defined by one of the crates and used by other code or by people: package, library,
   binary, environment variable, HTTP header, default directory, thread-name prefix, temporary-directory prefix, and
   the prose name of the crate in documentation.
+- **Checked name**: a string the FR-012 check rejects outside the FR-010 exclusions and the FR-013 forms; the closed
+  list is groups A to C of FR-012 (the crate-owned names plus the hosts' old product names).
+- **Spec Kit record**: a file under `specs/`, `ops/` or `triage/` written by the flow for one unit (a mission, op or
+  triage); it keeps the names it was written with.
 - **Gate plant**: a deliberately broken input that a gate's proof applies to a named file to show that the gate turns
   red.
 
@@ -218,8 +263,8 @@ records would falsify them.
 
 ### Measurable Outcomes
 
-- **SC-001**: A search of the repository outside the FR-010 exclusions for the crate-owned Kitty names returns 0
-  matches other than the allowed forms of FR-013, and the FR-012 check enforces it.
+- **SC-001**: A search of the files tracked by Git outside the FR-010 exclusions for the checked names of FR-012
+  returns 0 matches other than the allowed forms of FR-013, and the FR-012 check enforces it.
 - **SC-002**: On the mission branch, 100% of the tests present on the base commit are still present (matched by their
   renamed names) and pass, 0 are newly skipped or ignored, and 100% of the tests added for the changed names pass.
 - **SC-003**: Every rust and hygiene plant (100%) still turns its gate red, and every hygiene list entry (100%) names
@@ -237,7 +282,10 @@ records would falsify them.
   headers, `KITTY_` → `STUDIO_` in variables); the hosts' product name is Ocelle Studio per ADR-0089.
 - Precondition, checked before implementation starts: op 004 (`ops/004-supervisor-exit-race`, #62, the supervisor
   exit race) has merged to `main` and removed the "Known flake" paragraph (which names `kitty-core`) from
-  `docs/ci.md`. If it has not, implementation does not start; this mission does not touch that paragraph.
+  `docs/ci.md`. If it has not, implementation does not start; this mission does not touch that paragraph. At the
+  time of spec check 2, the head of op 004's branch still held the paragraph, so the precondition was not yet met:
+  if op 004 merges with the paragraph in place, the case goes back to the operator before this mission's
+  implementation starts.
 - Ordering dependency (operator answer to SPEC-1-07): this mission lands only after triage 011 (the operator-id
   hygiene change) is on `main` and the hygiene gate is green on this mission's branch. There is no exception to
   constitution VII.

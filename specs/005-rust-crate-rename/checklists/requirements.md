@@ -43,3 +43,11 @@
   copy stays for the Ocelle migration (operator answer to SPEC-1-04). Op 004 (#62) merging with the "Known flake"
   paragraph removed is a precondition checked before implementation. Commit layout and source file names moved out of
   the spec to the plan. SC-005 is now a command outcome, not a person's experience.
+- Spec check 2 fixes: the FR-012 check now has a closed list of checked names (groups A to C: crate, binary, header,
+  directory and prefix names with the prose crate names; the two `KITTY_*` variables; the hosts' old product names),
+  with case sensitivity, separators (including a wrapped line) and the "Spec Kitty" exception stated. FR-010 is a
+  closed, numbered list: the Spec Kit records (`specs/`, `ops/`, `triage/`), the legacy-reference table, the vendored
+  listbox entry and its test, the host product names in `packages/mission-ui/` (Q4), the exact mission-shell brand
+  strings (SPEC-1-04) and the check's own definition, tests and plant leg. FR-009 no longer applies to excluded files.
+  US1 scenario 3 is an outcome shown by the Rust gate and the FR-012 check, with no compile-fail test (FR-007). The op
+  004 precondition records that op 004's branch still held the "Known flake" paragraph at check 2.
