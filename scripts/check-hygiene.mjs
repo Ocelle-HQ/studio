@@ -14,6 +14,7 @@ import {
 } from './hygiene/rules.mjs';
 import { checkCargoPins } from './hygiene/cargo-pins.mjs';
 import { checkRustToolchainPin } from './hygiene/rust-toolchain.mjs';
+import { checkVendor } from './vendor/integrity.mjs';
 
 const SNAPSHOTS = 'apps/storybook/tests/visual/__snapshots__';
 const DEFAULT_STATIC = 'apps/storybook/storybook-static';
@@ -162,11 +163,10 @@ function configFindings(root, files) {
       .filter((f) => existsSync(join(root, f))).map((f) => ({ file: f, text: readFileSync(join(root, f), 'utf8') }));
     findings.push(...checkPlaywrightTag(pw, sources));
   }
-  const npmrc = readText(join(root, '.npmrc'));
-  findings.push(...(npmrc === null
-    ? [{ rule: 'npmrc-bytes', file: '.npmrc', line: 0, message: '.npmrc is missing' }]
-    : checkNpmrc(npmrc)));
+  findings.push(...checkNpmrc(readText(join(root, '.npmrc'))));
   findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml'))));
+  // The vendored ocelle-components packages are byte-for-byte what vendor/ocelle/VENDOR.json records (#8).
+  findings.push(...checkVendor(root, files));
   for (const f of files.filter((p) => p.endsWith('.sh'))) {
     const text = readText(join(root, f));
     if (text !== null) findings.push(...checkGateScripts(f, { [f]: text }));

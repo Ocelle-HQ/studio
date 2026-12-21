@@ -75,7 +75,8 @@
               "hygiene",
               "contract",
               "data-driven",
-              "rust"
+              "rust",
+              "mission-shell"
             ]
           },
           "plantedExit": {

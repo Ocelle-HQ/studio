@@ -1,10 +1,15 @@
 packages:
   - packages/*
   - apps/*
+  # The built @ocelle/tokens, @ocelle/styles and @ocelle/elements packages, vendored from ocelle-components until they
+  # are on npm (#8, #50). Their bytes are checked against vendor/ocelle/VENDOR.json (docs/ci.md, "Vendored packages").
+  - vendor/ocelle/*
+# The vendored packages name each other by exact version (`pnpm pack` rewrote their `workspace:` peer ranges, recorded in
+# VENDOR.json), so a version that matches a workspace package links to it instead of being fetched from the registry.
+linkWorkspacePackages: true
 allowBuilds:
   esbuild: true
   rs-module-lexer: true
 # Supply-chain age gate (#4): pnpm refuses any package version, direct or transitive, published less than 14 days
-# (20160 minutes) ago, the same rule the exact direct pins follow. No exclusions: @spec-kitty/* is age-gated too
-# (docs/ci.md, "Supply chain").
+# (20160 minutes) ago, the same rule the exact direct pins follow. No exclusions (docs/ci.md, "Supply chain").
 minimumReleaseAge: 20160
