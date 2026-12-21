@@ -317,3 +317,7 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: PR #47 (#41 governance) passed its re-check (APPROVE-RECOMMENDED, posted) and was squash-merged as 5af9972 under merge-when-clean. Missions now run through /ocelle-run and /ocelle-land on main. Follow-ups: #60 (changed-files-gate basename/cd bypass), and route-implementer refusing non-implementer profiles (in #52). M3 is done.
 - Dependabot opened npm PRs #56–#59 now that the install works (#56 npm group with 12 updates; #57 eslint 10; #58 stylelint 17; #59 @types/node 26). They are untriaged; the majors need care.
 - 2026-12-21 (operator): "remove the 14 day rule when fixing vulnerabilities". This supersedes "never relaxed" for security fixes only, through a verified, expiring, per-version exception (advisory id checked against OSV, exact name@version, transitive dependencies not exempt, expires at 14 days). It is implemented by op session_01PdRUzKc1GFqexiLCE839jk (branch claude/op-security-age-exception). Everything else keeps the 14-day rule.
+- 2026-12-21 operator gates:
+  - The deps chore triage was rejected as a mission and re-triaged as a bounded op (security and docs-hygiene lenses).
+  - Playwright is ignored by Dependabot and bumped by hand together with the visual.sh image tag, with a hygiene guard.
+  - The #52 triage was approved as a mission (governance-security), with the scorecard kept as a P3 story.
