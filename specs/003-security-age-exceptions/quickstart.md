@@ -12,7 +12,9 @@ pnpm hygiene                                      # no security-age-exception fi
 
 Expected: both exit 0; no request to api.osv.dev or registry.npmjs.org (no advisory lookup). The Cargo age check
 does call index.crates.io, on every run (operator decision PLAN-CI-PERF-1-002 → a, "Always on"). In CI the job summary
-says `0 entries`.
+says `0 entries`. Until triage 011 (a separate lane) is on `main` and merged into this branch, `pnpm hygiene` also
+reports `private-repo-ref` on this feature's flow records (plan Constitution Check VII); that is not a finding of this
+feature's rule.
 
 ## 2. Unit and rule tests
 
@@ -20,8 +22,8 @@ says `0 entries`.
 node --test scripts/supply-chain scripts/gate-proof/locked-fetch.test.mjs scripts/hygiene
 ```
 
-They cover every defect code in [data-model.md](data-model.md) (including `age override` and a malformed
-`evidence.osv_id`), the patched-version rule (multi-block, multi-event, unsorted events, `limit`, `last_affected`,
+They cover every defect code in [data-model.md](data-model.md) (including `age override`, `added date` and a
+malformed `evidence.osv_id`), the patched-version rule (multi-block, multi-event, unsorted events, `limit`, `last_affected`,
 `GIT`), the expiry boundary instant and the effective expiry of a parent with a later linked entry, `prune`, the
 `pnpm-workspace.yaml` line editor, the locked fetch accepting exactly an excepted young version and refusing its young
 unexcepted dependency, and the online check against a controlled advisory, registry and index source (404, withdrawn,

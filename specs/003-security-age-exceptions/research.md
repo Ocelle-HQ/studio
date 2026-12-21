@@ -229,7 +229,17 @@ cargo neither do yanked versions. Sources: the npm packument (`versions`, `time`
 (`vers`, `pubtime`, `yanked`), the same documents the publish-time check already fetches, so no new host. `add`
 refuses with this result; the online check recomputes it for every advisory entry. Evaluating at `added`, not at the
 current time, keeps an entry stable for its 14 days: a patched version that only turns 14 days old later does not
-invalidate it (open question to the operator, see `fixes-1.md`). Red tests: an old patched version on the same line
+invalidate it (operator answer of 2026-12-21 to Q7: (a) "At the added date").
+
+**Bound on `added`** (PLAN-SECURITY-1-001, verify 1): an entry can be written by hand (R-08), so `validateEntries`
+refuses ("added date") an `added` after today (UTC), before the UTC date of `published`, or, for a linked entry,
+before its parent's `added`. `published` cannot be moved either, because the online check re-reads it (`publish time
+mismatch`, R-04), and `expires` = `published` + 14 days; so `added` lies inside the entry's own 14-day life, and the
+earliest date it can claim is one the add helper could really have run on. Example: `semver@7.8.5` published
+yesterday with `added` = 2020-01-01 is refused offline ("added date"); with `added` = yesterday, 7.5.2 is years old,
+so it is refused as `fix available`. Red tests for the bound: `added` one day after today, the UTC date of
+`published` (passes), the day before it (refused), a linked entry the day before its parent's `added` (refused).
+Red tests for the rule: an old patched version on the same line
 (refused), only on another major (accepted), only a pre-release or a yanked crate (accepted), the boundary instant.
 
 ## R-12 Necessity of a linked entry (PLAN-SECURITY-1-002 → a, "Necessity check")
@@ -242,7 +252,9 @@ published at least 14 days before satisfied that declared requirement (non-pre-r
 Requirements are evaluated by a built-ins range matcher in `exceptions.mjs`: npm ranges (`^`, `~`, `x`/`*`, hyphen,
 comparators, `||`) and Cargo requirements (caret default, `~`, `=`, `<`/`>`, `*`, comma lists). A requirement it cannot
 parse (an `npm:` alias, a URL, a tag) fails closed ("not required: unsupported requirement"). `add-linked` refuses
-with this result; the online check recomputes it. A young transitive two levels below the excepted version therefore
+with this result; the online check recomputes it. The reference time is the entry's `added` date (operator answer
+Q7 (a)), bounded as in R-11 ("added date"; a linked entry also not before its parent's `added`, so it cannot claim a
+date before the parent's requirement could be read). A young transitive two levels below the excepted version therefore
 cannot be excepted; the docs say so. Red tests: direct and satisfied by an old version (refused), direct and only
 young versions satisfy (accepted), not direct (refused), unsupported requirement (refused), each range form.
 

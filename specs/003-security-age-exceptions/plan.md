@@ -65,14 +65,15 @@ time; already used by the locked fetch), `index.crates.io` (sparse index `pubtim
 | Principle | Check | Status |
 |---|---|---|
 | I–VI (screens, hosts, contracts, a11y, design system, naming) | No product code touched. | n/a |
-| VII Public-repo hygiene | New files hold package names, advisory ids and timestamps only. The new rule extends the hygiene gate; plants assemble their bad data at run time. The recorded operator id in this feature's gate records is flagged by the private-owner rule today (PLAN-DOCS-HYGIENE-1-001); the operator chose (b), a scoped relaxation, which is the separate approved triage 011, not this feature. This feature depends on it landing first and changes no record. | pass (depends on triage 011) |
+| VII Public-repo hygiene | New files hold package names, advisory ids and timestamps only. The new rule extends the hygiene gate; plants assemble their bad data at run time. The recorded operator id in this feature's gate records is flagged by the private-owner rule today (PLAN-DOCS-HYGIENE-1-001); the operator chose (b), a scoped relaxation (the operator id allowed in flow records under `specs/`, `ops/` and `triage/`), which is built and landed by a separate lane, triage 011, not this feature; it is on neither this branch nor `main` yet. This feature changes neither those records nor the hygiene rules for them. Until triage 011 is on `main` and `main` is merged into this branch, the hygiene gate on this branch stays red on those records (`private-repo-ref` at approvals.md:7, triage/003-security-age-exceptions.md:13, reviews/spec/check-1-fixes.md:3). | blocked on triage 011 (red until it is on `main` and merged in) |
 | VIII Test-first, evidence | Every behaviour (each defect code, the locked fetch, the online results, necessity, the cargo age check, the deadline, the entry listing) starts with a red test; plants prove both gates and reach the online path on the real clock (research R-06); a check that did not run is never a pass ("0 entries" is an explicit result, not a skip). Decisions cite their recorded ids. | pass |
 | IX Independent review; operator decides | Relaxing the age rule is the operator's decision of 2026-12-21; the bound is this spec, narrowed by the necessity rule and the age-override check (squad plan round 1). Approval of each entry is the operator's merge (FR-013), made visible by the gate's summary and warning per entry (FR-018); the docs say agents never merge a PR that adds or changes an entry. | pass |
 | X Signed-off commits | As usual. | pass |
 | Quality gates | New gate `supply-chain` joins the active set with its plants, proof leg, `all.needs` and the proof record enum, as the gate-structure rule requires, with a job `timeout-minutes` and a proof-leg `timeout` like every other gate. | pass |
 
-Post-design re-check (after squad plan round 1): VII now records its dependency on triage 011; otherwise no
-violation, so no Complexity Tracking.
+Post-design re-check (after squad plan round 1, fixes 2): VII is not a pass; it is blocked on triage 011, a separate
+lane, and the hygiene gate stays red on the recorded operator id until that lands on `main` and `main` is merged in.
+This feature adds no violation of its own, so no Complexity Tracking.
 
 ## Decisions carried from the spec gate
 
@@ -89,7 +90,7 @@ violation, so no Complexity Tracking.
 | SPEC-2-03 "vulnerable range" field | Field `fixes`, verified against the evidence (R-03, defect `fixes mismatch`). |
 | SPEC-2-04 duplicate entries | Defect `duplicate` (data-model). |
 | SPEC-2-05 "valid" for the locked fetch | Full offline validation except the pnpm-workspace agreement; an invalid entry grants nothing (R-07). |
-| SPEC-2-06 SC-002 count | Tests per defect code (16 codes in data-model, each red first); plants: at least one per gate, including the online check. |
+| SPEC-2-06 SC-002 count | Tests per defect code (18 codes in data-model § Defects, including `age override` and `added date`, each red first); plants: at least one per gate, including the online check. |
 | SPEC-2-07 "always safe" removal | The publish time is copied from the registry by the add helper and re-checked online (R-04), so removal at expiry is safe; the Assumption "not re-read online" is replaced. |
 | SPEC-2-08 cargo cost bound | Bound = inside the `supply-chain` job under 2 min, no credential; measured 341 ms for 63 crates, so the automated Cargo age check is added (R-05). |
 
@@ -101,10 +102,10 @@ applied to the spec and design by squad fix 1.
 | Finding | Operator choice | Where |
 |---|---|---|
 | PLAN-CI-PERF-1-002 | (a) "Always on": the Cargo age check runs on every run; "no advisory lookup" with zero entries; index.crates.io outage accepted as a risk | spec FR-009, FR-011, US1 scenario 4, SC-005, Assumptions; R-05; § Risks |
-| PLAN-DOCS-HYGIENE-1-001 | (b) scoped relaxation for the recorded operator id, done by the separate approved triage 011 | Constitution Check VII (dependency only) |
+| PLAN-DOCS-HYGIENE-1-001 | (b) scoped relaxation for the recorded operator id, built and landed by a separate lane (triage 011, not yet on `main`); this feature changes no record and no hygiene rule for them | Constitution Check VII (blocked until triage 011 is on `main` and merged in); § Risks |
 | PLAN-FRESH-1-001 | (b) "Parent lives as long": an advisory entry's effective expiry is the latest among itself and its linked entries | spec FR-008, US2 scenario 7, Edge Cases; R-14; data-model |
-| PLAN-SECURITY-1-001 | (a) "Necessity rule": `fix available` | spec Context, US2 scenario 12, FR-015; R-11 |
-| PLAN-SECURITY-1-002 | (a) "Necessity check": `not required` | spec Context, US2 scenario 13, FR-016, Edge Cases; R-12 |
+| PLAN-SECURITY-1-001 | (a) "Necessity rule": `fix available`; Q7 (a) "At the added date": judged at `added`, bounded by the offline defect `added date` | spec Context, US2 scenarios 12 and 15, FR-002, FR-015; R-11; data-model `added`, `added date` |
+| PLAN-SECURITY-1-002 | (a) "Necessity check": `not required`; Q7 (a) as above, a linked entry's `added` also not before its parent's | spec Context, US2 scenarios 13 and 15, FR-016, Edge Cases; R-12; data-model `added date` |
 | PLAN-SECURITY-1-003 | (a) "Fix in this op": `age override` | spec US2 scenario 14, FR-017; R-13 |
 | PLAN-SECURITY-1-004 | (a) "CI summary + warning"; a `.github/CODEOWNERS` entry for the exceptions file and `pnpm-workspace.yaml` is a separate, already queued change, not this feature | spec FR-012, FR-018, US4; R-15 |
 
@@ -134,7 +135,7 @@ specs/003-security-age-exceptions/
 .github/actions/node/action.yml                 # comment at line 48 (the age rule now has verified exceptions)
 .github/dependabot.yml                          # comment
 pnpm-workspace.yaml                             # comment; minimumReleaseAgeExclude only when entries exist
-Cargo.toml                                      # new comment above [workspace.dependencies]: a crate younger than 14 days needs an
+Cargo.toml                                      # new comment above the [workspace.dependencies] header (line 10): a crate younger than 14 days needs an
                                                 #   entry in .github/security-age-exceptions.json and is checked by the supply-chain gate
                                                 #   (the existing pin comment at line 11 stays)
 scripts/supply-chain/
@@ -169,9 +170,10 @@ and is imported by `.github/scripts/locked-fetch.mjs` and `scripts/check-hygiene
 All tests are Node `node --test` files under `scripts/supply-chain/` and `scripts/gate-proof/`; no Rust code changes,
 so no Rust tests.
 
-1. **Offline policy** (US1, US2 scenarios 1–10 and 14, US3 offline parts, FR-007, FR-008, FR-017): the library split
+1. **Offline policy** (US1, US2 scenarios 1–10, 14 and 15, US3 offline parts, FR-007, FR-008, FR-017): the library split
    (`exceptions.mjs`, `workspace.mjs`), sorted-event evaluation and `limit`, effective expiry, the empty file, the
-   hygiene rule with every offline defect code red first (including `age override` and a malformed `osv_id`),
+   hygiene rule with every offline defect code red first (including `age override`, `added date` and a malformed
+   `osv_id`),
    `pnpm-workspace.yaml` agreement, the locked fetch change (young excepted version accepted, its young unexcepted
    dependency refused; reads `<--root>/.github/`), the two hygiene plants.
 2. **Online gate and docs** (US2 scenarios 11–13, US3, US4, FR-009, FR-011, FR-012, FR-014 to FR-016, FR-018):
@@ -192,6 +194,9 @@ so no Rust tests.
   -002 → a).
 - **A young crate on `main` turns the new gate red.** None today (checked); Dependabot PR #46 will be red until its
   crates are 14 days old, as the rule intends.
+- **The hygiene gate on this branch is red on the recorded operator id** (`private-repo-ref` in approvals.md,
+  triage/003-security-age-exceptions.md and reviews/spec/check-1-fixes.md) until triage 011, a separate lane, is on
+  `main` and `main` is merged into this branch (PLAN-DOCS-HYGIENE-1-001 → b). This feature does not work around it.
 - **pnpm behaviour change on upgrade.** The exclusion grammar is pinned by research R-01 and a test of the derived
   items; a pnpm upgrade re-checks it.
 - **Network in proof legs.** The `supply-chain` plants that prove the online path need api.osv.dev,

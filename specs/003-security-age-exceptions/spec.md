@@ -22,7 +22,7 @@ Today the 14-day minimum release age is enforced in four places, each on its own
 | `pnpm-workspace.yaml` | `minimumReleaseAge: 20160`, with the comment "No exclusions". pnpm refuses any younger direct or transitive version. |
 | `.github/scripts/locked-fetch.mjs` | its own age check (same value, read from `pnpm-workspace.yaml`) for the jobs that run without `pnpm install`. |
 | `.github/dependabot.yml` | a 14-day `cooldown` per ecosystem; security updates are already not delayed by it. |
-| Cargo | review policy only, stated in `docs/ci.md` "Supply chain": Cargo has no release-age setting. (The one age comment in `Cargo.toml`, above `[workspace.dependencies]`, records how the pins were chosen, not a review rule.) |
+| Cargo | review policy only, stated in `docs/ci.md` "Supply chain": Cargo has no release-age setting. (The one age comment in `Cargo.toml`, on line 11 directly below the `[workspace.dependencies]` header, records how the pins were chosen, not a review rule.) |
 
 So a security fix published less than 14 days ago cannot land at all: pnpm refuses it, the locked fetch refuses it,
 and the Cargo rule says to wait. This feature adds one narrow way through, and nothing wider.
@@ -63,6 +63,12 @@ pre-release and, for cargo, not yanked. A linked entry is refused ("not required
 dependency of the parent's excepted version and, at the time the entry was added, no version at least 14 days old
 satisfied the parent version's declared requirement for it (PLAN-SECURITY-1-002 → a). Both are checked by the add
 helper and again by the online check; the offline rule cannot check them, because they need registry data.
+
+The reference time of both checks is the entry's `added` date, 00:00 UTC (operator answer of 2026-12-21 to Q7: (a)
+"At the added date"), so a valid entry stays valid for its 14 days. So that `added` cannot be backdated past the
+checks, it MUST NOT be after today, before the UTC date of the entry's `published` time, or, for a linked entry,
+before its parent's `added` ("added date"). With `expires` = `published` + 14 days and `published` re-read online,
+`added` therefore lies inside the entry's own 14-day life.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -151,6 +157,9 @@ file, makes the gate fail with its own message.
     `pnpm-workspace.yaml` (a `minimum-release-age` config key or flag, or a `pnpm_config_minimum_release_age*`
     environment variable, in a workflow, a composite action, a `package.json` script or an `.npmrc`), or a
     `minimumReleaseAge` other than 20160, **Then** the hygiene gate fails ("age override").
+15. **Given** an entry whose `added` date is after today or before the UTC date of its `published` time, or a linked
+    entry whose `added` date is before its parent's `added`, **Then** the gate fails ("added date") (Context,
+    "Necessity"; operator answer Q7 (a)).
 
 ---
 
@@ -171,8 +180,9 @@ check; the docs and the `Cargo.toml` comment name the file.
 1. **Given** a valid cargo entry, **Then** the hygiene gate and the online check pass and no pnpm exclusion is expected
    for it.
 2. **Given** a cargo entry with any defect from Story 2, **Then** the gate fails the same way.
-3. **Given** the docs and the new `Cargo.toml` comment above `[workspace.dependencies]`, **Then** both state that a
-   crate younger than 14 days is accepted only with an entry in the exceptions file.
+3. **Given** the docs and the new `Cargo.toml` comment above the `[workspace.dependencies]` header (the existing
+   comment on line 11, below the header, stays), **Then** both state that a crate younger than 14 days is accepted
+   only with an entry in the exceptions file.
 4. **Given** a valid cargo entry whose advisory id is a `RUSTSEC-YYYY-NNNN` id with no GHSA or CVE alias, **Then** the
    hygiene gate and the online check pass.
 
@@ -244,7 +254,9 @@ or that Cargo's age rule is review only, without the qualifier; every gate list 
   - A **linked entry** MUST record: ecosystem, package name, one exact version, the advisory id of its parent, the
     parent (the package and exact version of an advisory entry in the same file and ecosystem), a reason, the date
     added, the version's publish time and the expiry. It records no advisory evidence of its own.
-  - For both kinds the expiry is an RFC 3339 UTC timestamp equal to the publish time plus 14 × 24 hours.
+  - For both kinds the expiry is an RFC 3339 UTC timestamp equal to the publish time plus 14 × 24 hours, and the date
+    added is not after today, not before the UTC date of the publish time and, for a linked entry, not before its
+    parent's date added (Context, "Necessity").
 - **FR-003**: `pnpm-workspace.yaml` `minimumReleaseAgeExclude` MUST contain exactly one item per npm package that has
   entries (advisory or linked), written as `name@v` or `name@v1||v2` with the exact versions of that package's
   entries, and nothing else: no bare name, no wildcard, no range. When there are no npm entries, the key is absent or
@@ -261,7 +273,7 @@ or that Cargo's age rule is review only, without the qualifier; every gate list 
   the excepted version's lockfile closure, and it follows the same exact-version and expiry rules (operator answer of
   2026-12-21).
 - **FR-007**: A hygiene rule MUST fail the hygiene gate, naming the entry and the reason, for every defect in
-  Story 2 scenarios 1–10 and 14 and the edge cases "split exclusion", "unused entry" and "malformed file" (the
+  Story 2 scenarios 1–10, 14 and 15 and the edge cases "split exclusion", "unused entry" and "malformed file" (the
   offline defect codes of the plan's data model). It runs offline, using only the repository's files (including
   `pnpm-lock.yaml` and `Cargo.lock` for the closure check) and the evidence recorded in the entries, and reports every
   defect of an entry, not only the first.
@@ -285,8 +297,8 @@ or that Cargo's age rule is review only, without the qualifier; every gate list 
   gate fails on a planted defect, following the repository's gate-proof pattern. The online check is present and runs
   on every pull request and push (FR-009), so it always reports a result; a skipped or missing check MUST NOT count
   as success in the `all` aggregate.
-- **FR-011**: Cargo MUST follow the same file: a new `Cargo.toml` comment above `[workspace.dependencies]` and
-  `docs/ci.md` state that a crate version younger than 14 days is accepted only with a valid cargo entry; the hygiene
+- **FR-011**: Cargo MUST follow the same file: a new `Cargo.toml` comment above the `[workspace.dependencies]`
+  header (the existing comment on line 11, below the header, stays) and `docs/ci.md` state that a crate version younger than 14 days is accepted only with a valid cargo entry; the hygiene
   rule and the online check verify cargo entries the same way. The plan found an automated Cargo age check cheap
   (research R-05), so the online check checks every registry crate in `Cargo.lock` against the crates.io index, on
   every run, honouring valid cargo entries.
@@ -306,11 +318,13 @@ or that Cargo's age rule is review only, without the qualifier; every gate list 
   minutes wall time) and add no new third-party action, secret or registry credential. The online check has an
   overall deadline inside the first-feedback budget, and its job and proof leg have timeouts.
 - **FR-015**: The add helper and the online check MUST refuse an advisory entry that is not necessary (Context,
-  "Necessity", "fix available") (operator decision, PLAN-SECURITY-1-001 → a, "Necessity rule").
+  "Necessity", "fix available") (operator decision, PLAN-SECURITY-1-001 → a, "Necessity rule"), judged at the entry's
+  `added` date (operator answer Q7 (a), "At the added date"), whose bounds the offline rule checks ("added date").
 - **FR-016**: `add-linked` and the online check MUST refuse a linked entry whose package is not a direct dependency of
   the parent's excepted version, or for which a version at least 14 days old satisfied the parent version's declared
   requirement when the entry was added ("not required") (operator decision, PLAN-SECURITY-1-002 → a, "Necessity
-  check").
+  check"), judged at the entry's `added` date (operator answer Q7 (a)), whose bounds the offline rule checks ("added
+  date").
 - **FR-017**: The hygiene rule MUST fail ("age override") on any age setting outside the `minimumReleaseAge` and
   `minimumReleaseAgeExclude` keys of `pnpm-workspace.yaml`: a `minimum-release-age` / `minimumReleaseAge` config key,
   flag or `pnpm config set`, or a `pnpm_config_minimum_release_age*` / `npm_config_minimum_release_age*` environment
@@ -338,7 +352,7 @@ or that Cargo's age rule is review only, without the qualifier; every gate list 
 
 - **SC-001**: With a valid entry, a patched version younger than 14 days is accepted by every age check that covers
   its ecosystem; without one, it is refused — shown by tests on both paths.
-- **SC-002**: Each offline defect code of the plan's data model (Story 2 scenarios 1–10 and 14, the split-exclusion,
+- **SC-002**: Each offline defect code of the plan's data model (Story 2 scenarios 1–10, 14 and 15, the split-exclusion,
   unused-entry, duplicate, fixes-mismatch, withdrawn, unsupported-range and malformed cases) fails the hygiene gate
   with a message naming the entry; each has a red-first test, and at least one planted defect runs as a gate plant.
 - **SC-003**: Live-advisory mismatches (Story 2 scenarios 11–13) fail the online check, and differences that still

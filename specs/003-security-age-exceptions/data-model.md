@@ -21,7 +21,7 @@ the offline rule for meaning.
 | `version` | string | One exact semver version (`semver.valid`, no range, no tag, no `||`, no `v` prefix). |
 | `advisory` | string | `GHSA-xxxx-xxxx-xxxx` (three groups of 4 characters from GitHub's alphabet `23456789cfghjmpqrvwx`, the schema pattern), `CVE-YYYY-NNNN+` or `RUSTSEC-YYYY-NNNN`. |
 | `reason` | string | At least 20 characters. |
-| `added` | date `YYYY-MM-DD` | Not after today. |
+| `added` | date `YYYY-MM-DD` | Not after today (UTC), not before the UTC date of `published`, and for a linked entry not before its parent's `added` (`added date`). The reference time of the necessity checks (operator answer Q7 (a), research R-11). |
 | `published` | RFC 3339 UTC timestamp | The registry publish time (npm `time[version]`, crates.io index `pubtime`). |
 | `expires` | RFC 3339 UTC timestamp | Exactly `published` + 14 × 24 h. Expired when now ≥ the effective expiry (below). |
 
@@ -80,7 +80,8 @@ R-06). Every defect of an entry is reported, not only the first.
 | `unsupported range` | a range type other than `SEMVER`/`ECOSYSTEM` for the package, or a range with a `limit` event | V |
 | `not a fix` | `version` not a patched version | V |
 | `fixes mismatch` | `fixes` not an interval of the evidence, or not one that patches `version` | V |
-| `expiry` | `expires` ≠ `published` + 14 days, or `added` after today | V |
+| `expiry` | `expires` ≠ `published` + 14 days | V |
+| `added date` | `added` after today, before the UTC date of `published`, or (linked entry) before its parent's `added` (research R-11) | V |
 | `expired` | now ≥ the effective expiry ("expired: remove the entry") | V |
 | `no parent` | linked entry: no such advisory entry, or a different `advisory` | V |
 | `not in closure` | linked entry: not in the parent version's lockfile closure | V |
