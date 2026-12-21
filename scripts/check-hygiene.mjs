@@ -36,10 +36,13 @@ function parseArgs(argv) {
   return opts;
 }
 
+// Every git call in this script goes through here.
+function git(root, args) {
+  return execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 }); // NOSONAR S4036: git is resolved from PATH, the same trust boundary as the node binary that runs this script, locally and in CI
+}
+
 function listFiles(root) {
-  const out = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'], {
-    cwd: root, encoding: 'utf8', maxBuffer: 1 << 28,
-  });
+  const out = git(root, ['ls-files', '-co', '--exclude-standard', '-z']);
   return out.split('\0').filter(Boolean);
 }
 
@@ -69,7 +72,7 @@ function readText(path) {
 // Committed links from the git index (mode 120000), with the link text from the index blob and the realpath of the
 // link in the working tree (null when it does not resolve). checkSymlinks decides which ones are allowed.
 function symlinkFindings(root) {
-  const out = execFileSync('git', ['ls-files', '-s', '-z'], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const out = git(root, ['ls-files', '-s', '-z']);
   const tracked = new Map();
   const links = [];
   for (const rec of out.split('\0').filter(Boolean)) {
@@ -84,7 +87,7 @@ function symlinkFindings(root) {
   }
   const realRoot = realpathSync(root);
   const resolved = links.map(({ path, blob }) => {
-    const target = execFileSync('git', ['cat-file', 'blob', blob], { cwd: root, encoding: 'utf8' });
+    const target = git(root, ['cat-file', 'blob', blob]);
     let real = null;
     try {
       real = relative(realRoot, realpathSync(join(root, path))).split(sep).join('/');
