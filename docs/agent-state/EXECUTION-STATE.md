@@ -411,3 +411,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 014 O1 (worktree location: same-fs mktemp or hidden sibling, refuse node_modules ancestor) and O2 (crate added to Cargo.toml counts under FR-016 with scaffold assertion red) confirmed by operator. Amendment 2 enters via fix pass 2, then round 2 fresh lens. Note: ~3h gap from session restart.
 - 2026-12-21: 006 draft PR #91 (6a277f6), held for 004/005/014/011. At ~21:20 five lanes (011, 003, 012, W1-B, W1-A) blocked since ~18:00 on push permission prompts; operator asked to approve.
 - 2026-12-21: 003 phase 1 accepted by operator (decision a) via accept.sh, ac37134 on adc41cc; R1-01..04 deferred to 011/014; lane starts phase 2.
+- 2026-12-21: 012 phase 1 implemented (af32f28, 58/58 new tests); tdd-check fail only on env (#63 yaml, cargo supervisor flake). Lane told: try deps install + supported suite knob, else review then operator accept at phase gate.
