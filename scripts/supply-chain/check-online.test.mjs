@@ -259,9 +259,9 @@ test('a live record that differs but still supports the entry passes and prints 
 });
 
 const liveFailures = [
-  ['no longer lists the package', (e) => ({ affected: [block('npm', 'other', ['0', '1.2.5'])] }), 'not affected'],
-  ['no longer shows the version as patched', (e) => ({ affected: [block('npm', 'fixme', ['0', '1.2.6'])] }), 'not a fix'],
-  ['has a GIT range for the package', (e) => ({ affected: [{ package: { ecosystem: 'npm', name: 'fixme' }, ranges: [{ type: 'GIT', events: [{ introduced: '0' }, { fixed: 'abc' }] }] }] }), 'unsupported range'],
+  ['no longer lists the package', () => ({ affected: [block('npm', 'other', ['0', '1.2.5'])] }), 'not affected'],
+  ['no longer shows the version as patched', () => ({ affected: [block('npm', 'fixme', ['0', '1.2.6'])] }), 'not a fix'],
+  ['has a GIT range for the package', () => ({ affected: [{ package: { ecosystem: 'npm', name: 'fixme' }, ranges: [{ type: 'GIT', events: [{ introduced: '0' }, { fixed: 'abc' }] }] }] }), 'unsupported range'],
   ['is withdrawn', () => ({ withdrawn: '2026-12-20T00:00:00Z' }), 'withdrawn'],
   ['has another id', () => ({ id: 'GHSA-9999-9999-9999' }), 'osv id mismatch'],
 ];
