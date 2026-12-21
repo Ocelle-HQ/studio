@@ -545,11 +545,15 @@ export const GOVERNANCE_EVIDENCE_SCRIPTS = Object.freeze([
 ]);
 
 /**
- * The shell scripts the changed-files rule applies to: every .sh, as before, minus the governance evidence scripts.
- * Order follows `files`.
+ * The shell scripts the changed-files rule applies to: every .sh, minus the governance evidence scripts. A listed
+ * script is back in scope once a gate command names its path (`gateTexts`: package.json scripts, workflow and action
+ * files, and the in-scope shell scripts). Order follows `files`.
  */
-export function gateShellScripts(files) {
-  return files.filter((f) => f.endsWith('.sh')).filter((f) => !GOVERNANCE_EVIDENCE_SCRIPTS.includes(f));
+export function gateShellScripts(files, gateTexts = []) {
+  const called = gateTexts.join('\n');
+  return files
+    .filter((f) => f.endsWith('.sh'))
+    .filter((f) => !GOVERNANCE_EVIDENCE_SCRIPTS.includes(f) || called.includes(f));
 }
 
 const LINTABLE = new Set([

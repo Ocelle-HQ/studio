@@ -8,7 +8,7 @@ import { userInfo } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ALLOW_LIST, checkBaselines, checkCompositeAction, readDormant, checkGateJobNames, checkGateScripts, gateShellScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
+  ALLOW_LIST, checkBaselines, checkCompositeAction, readDormant, checkGateJobNames, checkGateScripts, gateShellScripts, GOVERNANCE_EVIDENCE_SCRIPTS, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
   checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow, checkWorkflowSecurity,
   checkWorkflowTriggers, forbiddenNames, privateRepoNames, scanText,
 } from './hygiene/rules.mjs';
@@ -167,7 +167,14 @@ function configFindings(root, files) {
     ? [{ rule: 'npmrc-bytes', file: '.npmrc', line: 0, message: '.npmrc is missing' }]
     : checkNpmrc(npmrc)));
   findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml'))));
-  for (const f of gateShellScripts(files)) {
+  // Gate commands: package.json scripts, workflow and composite-action files, and the shell scripts not on the
+  // governance evidence list. A listed script one of them names is checked like any other.
+  const gateTexts = [
+    ...manifests.flatMap(({ json }) => Object.values(json.scripts ?? {}).filter((v) => typeof v === 'string')),
+    ...files.filter((p) => /^\.github\/.*\.ya?ml$/.test(p) || (p.endsWith('.sh') && !GOVERNANCE_EVIDENCE_SCRIPTS.includes(p)))
+      .map((p) => readText(join(root, p)) ?? ''),
+  ];
+  for (const f of gateShellScripts(files, gateTexts)) {
     const text = readText(join(root, f));
     if (text !== null) findings.push(...checkGateScripts(f, { [f]: text }));
   }
