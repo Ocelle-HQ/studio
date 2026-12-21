@@ -3,12 +3,12 @@
 // Usage: check-hygiene.mjs [--root dir] [--list-allowed] [--storybook-static [dir]] [--scan-dir dir]
 //        [--record path]... [--stories-index file]
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { userInfo } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ALLOW_LIST, checkBaselines, checkCompositeAction, readDormant, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
+  ALLOW_LIST, checkBaselines, checkCompositeAction, readDormant, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkSymlinks, checkPackageJson, checkPlantFiles,
   checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow, checkWorkflowSecurity,
   checkWorkflowTriggers, forbiddenNames, privateRepoNames, scanText,
 } from './hygiene/rules.mjs';
@@ -59,10 +59,18 @@ function readText(path) {
   try {
     return readFileSync(path).toString('latin1');
   } catch (err) {
-    // A missing file, or a symlink to a directory (git lists the link itself; its target's files are listed and scanned
-    // on their own). The vendor-integrity rule still reports such a link under vendor/ocelle as an extra file.
+    // A missing file, or a symlink to a directory: the symlink rule reports every committed link (#54), and the
+    // vendor-integrity rule also reports one under vendor/ocelle as an extra file.
     if (err.code === 'ENOENT' || err.code === 'EISDIR') return null;
     throw err;
+  }
+}
+
+function isSymlink(path) {
+  try {
+    return lstatSync(path).isSymbolicLink();
+  } catch {
+    return false;
   }
 }
 
@@ -145,7 +153,7 @@ function pngFindings(root, files, storiesIndex) {
   return findings;
 }
 
-function configFindings(root, files, parseYaml) {
+function configFindings(root, files, yaml) {
   const findings = [];
   const manifests = [];
   const wsDirs = ['packages', 'apps'];
@@ -166,7 +174,7 @@ function configFindings(root, files, parseYaml) {
     findings.push(...checkPlaywrightTag(pw, sources));
   }
   findings.push(...checkNpmrc(readText(join(root, '.npmrc'))));
-  findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml')), parseYaml));
+  findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml')), yaml));
   // The vendored ocelle-components packages are byte-for-byte what vendor/ocelle/VENDOR.json records (#8).
   findings.push(...checkVendor(root, files));
   for (const f of files.filter((p) => p.endsWith('.sh'))) {
@@ -214,10 +222,11 @@ async function main() {
     findings.push(...scanFiles(built, (p) => relative(root, p), { strictCi: true, names, privateRepos }));
   } else {
     const files = listFiles(root);
+    findings.push(...checkSymlinks(files.filter((f) => isSymlink(join(root, f)))));
     findings.push(...scanFiles(files.map((f) => join(root, f)), (p) => relative(root, p), { names, privateRepos }));
     findings.push(...scanFiles(staticPaths(join(root, DEFAULT_STATIC)), (p) => relative(root, p), { names, privateRepos }));
-    const { parse: parseYaml } = await import('yaml');
-    findings.push(...configFindings(root, files, parseYaml), ...pngFindings(root, files, opts.storiesIndex));
+    const yaml = await import('yaml');
+    findings.push(...configFindings(root, files, yaml), ...pngFindings(root, files, opts.storiesIndex));
     findings.push(...await workflowFindings(root, files));
   }
   for (const rec of opts.records) {
