@@ -74,6 +74,9 @@ half of the change.
 4. **Given** the bare id in near-miss paths `Specs/001-x/spec.md`, `specs/001-x/spec.MD`, `xspecs/001-x/spec.md`,
    `docs/specs/001-x/spec.md`, `specs/1-x/spec.md`, `specs/001_X/spec.md`, `triage/011-x.markdown`, **When** the scan
    runs, **Then** each is a finding.
+5. **Given** an allowed record path such as `specs/001-x/approvals.md` holding the bare id, **When** it is scanned with
+   `check-hygiene.mjs --record` (or as part of `--scan-dir` or built output) instead of the repository scan, **Then** it
+   is a finding (FR-002).
 
 ---
 
@@ -135,9 +138,12 @@ and the gate proof keeps the exception from silently widening.
 ### Edge Cases
 
 - A line with two matches, one bare and one in reference form: the line is a finding.
-- Examples of bare contexts (FR-004 governs; this list is not exhaustive): a match at the start or end of a line, after
-  `"`, `|`, `:` or a space, before `"`, `|`, `,`, `.` at line end or a space. A trailing `.` followed by a letter or
-  digit is a host reference (finding).
+- Bare contexts (FR-004; this list is exhaustive, everything else is a reference form). Immediately before the match:
+  the line start, a space, `"`, `'`, `|`, `(`, a backtick, or exactly `human:`. Immediately after it: the line end, a
+  space, `"`, `'`, `|`, `)`, `,`, `;`, a backtick, or `.` or `:` not followed by an ASCII letter or digit. A match
+  inside a whitespace-delimited token that contains `://` is a reference form whatever its neighbours. So `org:<id>`,
+  `user:<id>`, `owner=<id>`, `<id>&#47;x`, `<id>%2Fx`, `<id>\/x`, `<id>@…` and a tab, `*` or `[` next to the id are
+  findings in records too.
 - The id in different letter case: the existing rule is case-insensitive and stays so; the allowance and the
   reference-form test apply whatever the case.
 - The `@scope/` npm form stays unmatched by the organisation pattern, as today; this change does not alter that.
@@ -159,13 +165,15 @@ and the gate proof keeps the exception from silently widening.
 - **FR-002**: A file is an allowed record file only when its repository-relative path matches, case-sensitively, one of:
   `^triage/[0-9]{3,}-[a-z0-9-]+\.md$`; `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\.md$`;
   `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/(reviews|checklists)/(?:[^/]+/)*[^/]+\.md$`. The decision uses only the path:
-  no line-text allow pattern, no frontmatter or table parsing.
+  no line-text allow pattern, no frontmatter or table parsing. The allowance applies only in the repository scan, to
+  the paths git lists; `--record`, `--scan-dir` and the built-output scan never apply it, whatever path they are given.
 - **FR-003**: Every other file, including any other subdirectory of a record directory (`contracts/`, plants, fixtures,
   scripts, data), every non-`.md` file under `specs/`, `ops/` and `triage/`, and the READMEs, MUST keep today's
   behaviour for the id.
 - **FR-004**: In every file, allowed record files included, a line MUST be a `private-repo-ref` finding when any match of
   the id on it is in a reference form: immediately followed by `/`; immediately preceded by `/`; or immediately followed
-  by `.` and an ASCII letter or digit. The plan may add forms; it may not remove these.
+  by `.` and an ASCII letter or digit. The plan may add forms; it may not remove these. The check fails closed: a match
+  is bare only between the neighbours listed in Edge Cases, and every other match is a reference form.
 - **FR-005**: The repository-name matchers (built-in names and `HYGIENE_PRIVATE_REPOS`) MUST NOT be relaxed anywhere.
 - **FR-006**: No other hygiene rule changes; on an allowed line, every other rule fires as today.
 - **FR-007**: The id MUST NOT be spelled out in any new place in source, tests, plants or docs; values are assembled from
@@ -179,7 +187,9 @@ and the gate proof keeps the exception from silently widening.
   plant-descriptor test is updated for the new plants. Plants (b) and (c) live under `ops/<n>-plant-hygiene/` with `<n>`
   three or more digits, so the plant directory matches the FR-002 record-directory pattern. A test (a unit test or a
   plant-descriptor assertion) proves that the same path as plant (b) holding only the bare `human:<id>` yields no
-  `private-repo-ref` finding (User Story 4, scenario 3).
+  `private-repo-ref` finding (User Story 4, scenario 3). Restoring a plant also removes the directories the plant
+  created (only those that did not exist before it ran, and only once empty), so a `leg` run in a working checkout
+  leaves no `ops/<n>-plant-hygiene/` behind; this is the only gate-proof harness change, pinned by a gate-proof test.
 - **FR-010**: `docs/hygiene.md` MUST document the exception: the path rule, the reference-form rule, the rationale and
   the sunset (FR-011). The pull request description repeats them.
 - **FR-011**: Sunset: the exception is removed when the organisation pattern is removed from the rules or no longer
@@ -195,7 +205,8 @@ and the gate proof keeps the exception from silently widening.
 ### Key Entities
 
 - **Allowed record file**: a markdown flow record identified by its path (FR-002).
-- **Bare occurrence**: a match of the id that is not in a reference form (FR-004); `human:<id>` is bare.
+- **Bare occurrence**: a match of the id between the bare neighbours listed in Edge Cases (FR-004); `human:<id>` is
+  bare.
 - **Reference form**: a match of the id used as an organisation, repository or host (FR-004).
 - **Record-path exception**: the documented, listed exception with scope, rationale and sunset (FR-008, FR-010, FR-011).
 

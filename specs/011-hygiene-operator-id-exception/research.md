@@ -17,24 +17,37 @@ never spelled out here.
 
 ## R2. Bare vs reference form
 
-- **Decision**: per match of a global copy of `PRIVATE_OWNER` (built from `PRIVATE_OWNER.source`, flags `gi`), a
-  reference form is: next char `/`; previous char `/` or `\`; next char `.` followed by `[A-Za-z0-9]`; next char `:`
-  followed by `[A-Za-z0-9]`. Any reference-form match makes the whole line a finding.
-- **Rationale**: FR-004's three forms cover `<id>/<name>`, every URL path (`github.com/<id>`), scp remotes
-  (`git@github.com:<id>/x`: next char `/`) and hosts (`<id>.github.io`). The spec check (SPEC-1-05) suggested GitHub's
-  `owner:branch` label and a backslash path; both are cheap and fail closed. `human:<id>` has the `:` before the
-  match, and a YAML key `<id>: x` has a space after `:`, so both stay bare. A trailing sentence `.` (end of line or
-  followed by a space) stays bare.
-- **Alternatives**: a line-level negative regex (rejected: the spec forbids a line-text allow pattern; a per-match
-  check is what decides); parsing frontmatter or table cells (rejected by the operator's widened scope).
+- **Decision** (squad round 1, PLAN-SECURITY-1-001, operator decision (b)): per match of a global copy of
+  `PRIVATE_OWNER` (built from `PRIVATE_OWNER.source`, flags `gi`), the match is bare only if the character before it
+  is the line start, a space, `"`, `'`, `|`, `(` or a backtick, or the six characters before it are exactly `human:`;
+  the character after it is the line end, a space, `"`, `'`, `|`, `)`, `,`, `;` or a backtick, or `.`/`:` not followed
+  by an ASCII letter or digit; and its whitespace-delimited token holds no `://`. Every other match is a reference
+  form, and any reference-form match makes the whole line a finding.
+- **Rationale**: the first design listed four reference forms and called everything else bare. The security lens
+  showed common organisation references that list missed (`org:<id>`, `user:<id>`, `owner=<id>`, `<id>&#47;x`,
+  `<id>%2Fx`, `<id>\/x`, `<id>@…`), against the plan's fail-closed constraint. A closed set of bare neighbours covers
+  FR-004's three forms, the two of SPEC-1-05 (`<id>:main`, `\<id>`) and every spelling nobody listed. The set covers
+  what the flow writes: frontmatter `decided_by: "human:<id>"`, table cells `| human:<id> |`, prose `by <id>.`, YAML
+  keys `<id>: x`. A trailing sentence `.` (end of line or followed by a space) stays bare.
+- **Cost**: legitimate record prose with any other neighbour (a tab, `**<id>**`, `[<id>]`, an uppercase `HUMAN:`) is
+  a finding; the author rewrites it in the bare form. The docs list the neighbours.
+- **Alternatives**: extend the denylist (fork option (a), rejected by the operator: unforeseen spellings would still
+  pass); a line-level negative regex (rejected: the spec forbids a line-text allow pattern; a per-match check is what
+  decides); parsing frontmatter or table cells (rejected by the operator's widened scope).
 
 ## R3. The path the rule sees
 
-- **Decision**: `isOperatorRecord(file)` tests the `file` argument of `scanText`, unchanged.
-- **Rationale**: `check-hygiene.mjs` lists files with `git ls-files -co --exclude-standard -z` and passes each path
-  as git prints it: repository-relative, forward slashes, no `./`. Every existing path-scoped rule (`RECORD_FILE`,
-  `EMAIL_SCOPE`, `KITTIFY_FILE`) relies on the same form. Case-variant and near-miss spellings therefore never match
-  the anchored patterns.
+- **Decision** (squad round 1, PLAN-SECURITY-1-002, operator decision (a)): `isOperatorRecord(file)` tests the `file`
+  argument of `scanText`, and the exception applies only when the caller passes `operatorRecords: true`, which only
+  the repository scan of `check-hygiene.mjs` does.
+- **Rationale**: the repository scan lists files with `git ls-files -co --exclude-standard -z` and passes each path
+  as git prints it: repository-relative, forward slashes, no `./` and no `..`. Every existing path-scoped rule
+  (`RECORD_FILE`, `EMAIL_SCOPE`, `KITTIFY_FILE`) relies on the same form. `--record` passes its argument verbatim
+  (`check-hygiene.mjs:264-267`), so `specs/001-x/reviews/../../../README.md` would match the third FR-002 pattern, and
+  a PR draft kept under a record path would get the allowance although `--record` is the documented check for text
+  bound for a PR. Restricting the exception to the git-listed scan removes both; `--scan-dir` and the built-output
+  scan never see flow records anyway.
+- **Alternatives**: keep `--record` eligible with a canonical-path check (fork option (b), rejected by the operator).
 - **Symlinks** (FR-014): `readText` uses `readFileSync`, which follows links, so a link's target text is scanned
   under the link's path. Committed links are reported by `checkSymlinks` unless their path matches a
   `SYMLINK_ALLOW_GLOBS` entry; none covers `specs/`, `ops/` or `triage/`, so a committed link at a record path is a
@@ -44,15 +57,21 @@ never spelled out here.
 ## R4. Plants and cleanup
 
 - **Decision**: three generator plants appended at the end of `gates/plants/hygiene/plant.json`; (b) and (c) under
-  `ops/999-plant-hygiene/`; generators `mkdirSync(..., { recursive: true })` then `writeFileSync`; no harness change.
-- **Rationale**: `applyPlant` runs the generator and records `o.target`; `restorePlant` removes an untracked target
-  with `rmSync(force)`. The empty directories left behind are invisible to `git status --porcelain` (the local
-  clean-after check) and to `git ls-files`, so the leg stays clean and later scans are unaffected. Appending keeps
-  the fixed indices of the descriptor test (`plants[14]`, `slice(7, 14)`, `slice(15, 17)`, `plants[17]`).
-  `999` matches FR-002's `[0-9]{3,}` and is unused.
-- **Alternatives**: teach `restorePlant` to remove created directories (rejected: widens the change into the
-  gate-proof harness, which other gates share); a lower number such as `900` (no difference; `999` is the most
-  obviously synthetic).
+  `ops/999-plant-hygiene/`; generators `mkdirSync(..., { recursive: true })` then `writeFileSync`. The harness
+  removes the directories a plant created (squad round 1, PLAN-CI-PERF-1-001, operator decision (b)):
+  `applyPlant` records the target's missing ancestor directories before a `source` or `generator` overlay, and
+  `restorePlant` removes them, deepest first, once empty.
+- **Rationale**: `restorePlant` removes an untracked target with `rmSync(force)` but left its directories. An empty
+  directory is invisible to `git status --porcelain` and `git ls-files`, but `op-new.sh` (both copies) numbers the
+  next op from the `ops/[0-9]*-*/` directories on disk, so a leftover `ops/999-plant-hygiene/` after
+  `gate-proof.mjs leg` in a working checkout would make the next op `ops/1000-<slug>`. `local` runs in a throwaway
+  worktree that `localGateRun` removes, so only `leg` was affected. Only directories that did not exist before the
+  plant ran, and only empty ones, are removed, so no other plant and no pre-existing directory is touched.
+  Appending keeps the fixed indices of the descriptor test (`plants[14]`, `slice(7, 14)`, `slice(15, 17)`,
+  `plants[17]`). `999` matches FR-002's `[0-9]{3,}` and is unused.
+- **Alternatives**: a plant that creates no numbered directory (fork option (a), rejected: needs a spec amendment of
+  US4 sc. 2 and FR-009); keep the harness and document a manual cleanup (fork option (c), rejected by the operator);
+  a lower number such as `900` (no difference; `999` is the most obviously synthetic).
 
 ## R5. Secrets
 
