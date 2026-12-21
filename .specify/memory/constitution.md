@@ -78,6 +78,12 @@ Decisions that belong to the operator stay with the operator: approving a triage
 accepted without approval, and every merge. **Agents never merge; the operator merges.** Quality and security
 standards are not relaxed without explicit operator approval.
 
+The separation of roles is procedural, not a sandbox. Agent profiles limit tools (no read-only role has Edit), but
+every profile has Write and Bash, and the review identity is the `reviewer` string in a review file's frontmatter.
+The scripts catch a review that was changed or deleted after it was committed, a stale review and a failing
+recorded `tdd-check.json`; they cannot prove which agent wrote a review. That is enforced by the procedure (the
+orchestrator spawns the reviewer profile, never the implementer) and by the operator's check before merge.
+
 ### X. Signed-off, conventional commits
 
 Every commit is signed off (`git commit -s`, DCO) and uses a conventional-commit subject. History is not rewritten
