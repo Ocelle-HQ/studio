@@ -1,0 +1,43 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "a11y",
+  "input_digest": "sha256:955b7d199f7bf824e70fd06332148105246b5a88e38d3da7d953d3e5c871d4a0",
+  "findings": [
+    {
+      "id": "PLAN-A11Y-1-001",
+      "severity": 3,
+      "title": "The banner episode is not reset when setClient replaces the client, so a degraded project switch keeps the old project's body and is never announced",
+      "evidence": [
+        "research.md § R5: the episode 'Starts when the condition enters `service-missing` or `contract-mismatch` while no episode is open' and 'Ends when the condition leaves the set (`null`, `connecting`, `reconnecting`, `live-updates-off`)'; data-model.md § Banner episode has the same two transitions and no other. Neither names `setClient`, `detach` or `attach`.",
+        "packages/mission-shell/src/controller/shell-controller.ts:227 '// ---- per-client state (FS2-01): the gate, the first-connected mark and the refused flag all reset in `attach` ----'; the episode is per-connection state but the plan does not put it there.",
+        "packages/mission-shell/src/controller/shell-controller.ts:653-664 (setClient): detach(); scheduler.setDisplayed([]); resetSession(); ... attach(next); emit(); - exactly one build after the swap, so no snapshot with a null condition separates the two clients.",
+        "packages/mission-shell/src/core/connection.ts:128-131: a presenter created with initial 'degraded: service-missing' or 'degraded: contract-mismatch' returns that condition at once; test/logic/connection.test.ts:286 and test/logic/controller.test.ts:339 create clients with such an initial state, so a degraded client handed to setClient is a supported case.",
+        "packages/mission-shell/src/core/connection.ts:30-33 vs :44-45: the with-data body adds 'Data that was already loaded stays visible.'; after setClient the new project's slots are empty, so today dataLoaded is false and the body changes (an announced text change), while under the latch the old with-data body stays.",
+        "vendor/ocelle/elements/dist/ocelle-notice.js (announce getter JSDoc): the notice 'announces its text once on insertion after parsing, on reveal and on each change' - an unchanged text on the persisting element is not announced."
+      ],
+      "claim": "With the service missing (on the desktop, every project's client is degraded the same way), a user on project A with data open opens project B. The condition is `service-missing` before and after, so the planned episode never ends: B's banner keeps A's latched 'Data that was already loaded stays visible.' although B has nothing loaded, and because the text no longer changes, screen-reader users get no announcement that the newly opened project is also unavailable. Today the body is recomputed and the change is announced, so the latch turns a correct announcement into a silent, false statement. banner-latch.test.ts as planned (R5 Proof) covers navigation and recovery only, so nothing would catch it.",
+      "remedies": [
+        "Make the episode per-client state: research.md R5 and data-model.md § Banner episode add 'ends when setClient replaces the client (detach), like the other per-client state (FS2-01)'; spec.md Edge Cases adds the project switch while degraded; banner-latch.test.ts adds a case: a degraded client with data, then setClient to a degraded client with no data, asserts the without-data body (a red test that fails if the episode outlives detach)."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-002",
+      "severity": 1,
+      "title": "\"Announced once\" is claimed as pinned by logic tests, but only the banner text is testable while the notice element is absent",
+      "evidence": [
+        "spec.md FR-006: 'The degraded banner body MUST be latched for the degraded episode: announced once, unchanged by navigation, and reset when the connection recovers, pinned by logic tests.'",
+        "plan.md § Constitution Check, IV: 'Pass | The banner latch removes a re-announcement on navigation (improvement)'.",
+        "kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md:8 'Each banner is one `sk-notice` from `@spec-kitty/elements`', a package gates/dormant.json says was removed ('removed @spec-kitty/* from every package.json and the lockfile'); its replacement, vendor/ocelle/elements/dist/ocelle-notice.js, announces the heading and body text together (text(): heading then body) and also on a politeness-changing tone change.",
+        "spec.md Edge Cases: within an episode a switch between the two degraded conditions changes title and body, which the notice announces again, so 'announced once' per episode is not literally the behaviour specified.",
+        ".specify/memory/constitution.md § VIII: 'A check that did not run is reported as not run, never as a pass.'"
+      ],
+      "claim": "A logic test on the snapshot can show only that the banner text stays the same across navigation, which is the necessary condition for no re-announcement. No active gate renders a notice, so the announcement itself is unverified, and the Constitution Check reports the a11y improvement as a pass. The wording invites a reviewer to accept the logic test as proof of announcement behaviour.",
+      "remedies": [
+        "Reword FR-006 and US2 scenario 3 to the testable property: 'the banner title and body in the snapshot stay unchanged by navigation within a degraded episode (so the notice has no text change to announce)'; have banner-latch.test.ts compare the whole `connection.copy` (title and body), not only the body; and change plan.md Constitution Check IV to say the announcement itself is verified when the banner moves to `ocelle-notice` (#9-#14), not in this mission."
+      ]
+    }
+  ]
+}
