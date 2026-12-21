@@ -46,7 +46,7 @@ FR-006).
   the driver turns. Do not add any `pub` item, and do not change `ChildGuard` or `spawner`.
   Prerequisites: T002.
   Modifies: `crates/kitty-core/src/supervisor/mod.rs`.
-- [ ] T004 [US1] Verify the fix and record the green evidence. Run the new test 500 times with the repro loop
+- [X] T004 [US1] Verify the fix and record the green evidence. Run the new test 500 times with the repro loop
   (0 failures expected) and `supervisor::tests::a_child_that_has_exited_beats_a_ready_future` 1000 times with
   `--exact` (0 failures expected). Then run `cargo fmt --check`,
   `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`. Append the counts and the
