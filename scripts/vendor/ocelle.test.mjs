@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
 import test from 'node:test';
 import { gzipSync } from 'node:zlib';
-import { compareManifests, integrity, parseArgs, readPackageTarball, requireAge, resolveWorkspaceRanges, shasumFor } from './ocelle.mjs';
+import { commitFor, compareManifests, integrity, parseArgs, readPackageTarball, requireAge, resolveWorkspaceRanges, shasumFor } from './ocelle.mjs';
 
 const REPO = resolve('/repo-root-for-tests');
 
@@ -30,6 +30,16 @@ test('vendor:ocelle args: a commit is required and the work directory must be ou
   const o = parseArgs(['--', '--commit', 'ca11119', '--check', '--work', resolve(REPO, '..', 'elsewhere')], REPO);
   assert.equal(o.commit, 'ca11119');
   assert.equal(o.check, true);
+});
+
+test('vendor:ocelle args: --check without --commit rebuilds the commit VENDOR.json records', () => {
+  const o = parseArgs(['--check'], REPO);
+  assert.equal(o.check, true);
+  assert.equal(o.commit, null);
+  assert.throws(() => parseArgs([], REPO), /--commit/);
+  assert.equal(commitFor({ commit: null, check: true }, { source: { commit: 'c'.repeat(40) } }), 'c'.repeat(40));
+  assert.equal(commitFor({ commit: 'ca11119', check: true }, { source: { commit: 'c'.repeat(40) } }), 'ca11119');
+  assert.throws(() => commitFor({ commit: null, check: true }, { source: {} }), /VENDOR.json records no commit/);
 });
 
 test('vendor:ocelle toolchain: a release younger than 14 days is refused', () => {

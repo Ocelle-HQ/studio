@@ -12,7 +12,7 @@ import { ALL_NEEDS_ENV, ALL_RUN, NON_GATE_JOBS, activePlantDirs, assemble, cover
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HOME_DIR = '/' + 'home' + '/';
 const AUTH = '_auth' + 'Token';
-const GATES = ['typecheck', 'eslint', 'stylelint', 'storybook-build', 'unit-tests', 'visual', 'manifest', 'no-io', 'hygiene', 'contract', 'data-driven', 'rust', 'mission-shell'];
+const GATES = ['typecheck', 'eslint', 'stylelint', 'storybook-build', 'unit-tests', 'visual', 'manifest', 'no-io', 'hygiene', 'contract', 'data-driven', 'rust', 'mission-shell', 'vendor'];
 const ctx = { cwd: '/w/cwd', home: HOME_DIR + 'someone', repoRoot: '/w/main', user: '' };
 
 test('sanitiser replaces a home path, cwd and the repository root', () => {
@@ -246,7 +246,7 @@ test('dormant: a listed id without a plant directory, or still with a job or mat
 test('dormant: the real list is read, every entry has a reason and a plant, and the active set is the eight gates that run honestly', async () => {
   const dormant = dormantGates(ROOT);
   assert.ok(dormant.includes('visual') && !dormant.includes('preflight') && !dormant.includes('contract'));
-  assert.deepEqual(activePlantDirs(ROOT), ['contract', 'data-driven', 'hygiene', 'manifest', 'mission-shell', 'no-io', 'rust', 'stylelint']);
+  assert.deepEqual(activePlantDirs(ROOT), ['contract', 'data-driven', 'eslint', 'hygiene', 'manifest', 'mission-shell', 'no-io', 'rust', 'stylelint', 'vendor']);
   assert.deepEqual(await coverageCheck(ROOT, null), []);
   const dir = mkdtempSync(join(tmpdir(), 'gp-dormant-'));
   try {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
@@ -197,6 +198,11 @@ test('the allow-list holds only the vendored README example: nothing else is exe
   // the same line in any other file, another user, or extra text on the line is still a finding
   assert.deepEqual(rules('vendor/ocelle/elements/dist/index.js', example), ['user-path']);
   assert.deepEqual(rules(readme, example.replace('ana/', 'bob/')), ['user-path']);
+  // only the three folders of the upstream example: kitty-desktop, ocelle-console and archive
+  for (const folder of ['kitty-desktop', 'ocelle-console']) {
+    assert.deepEqual(rules(readme, example.replace('ana/archive" disabled', `ana/${folder}"`).replace('>archive<', `>${folder}<`)), [], folder);
+  }
+  assert.deepEqual(rules(readme, example.replaceAll('archive', 'secrets')), ['user-path']);
   assert.ok(rules(readme, `${example} ${HOME}ana/.ssh`).includes('user-path'));
   const fb = `{"review_result": {"feedback_path": "${HOME}exampleuser/r/kitty-specs/m/tasks/WP01-x/review-cycle-1.md",`;
   for (const f of ['kitty-specs/m/status.events.jsonl', 'kitty-specs/m/status.json', 'kitty-specs/m/meta.json', 'docs/status.json']) {
@@ -684,6 +690,24 @@ test('untracked files are scanned', () => {
     assert.notEqual(r.status, 0);
     assert.match(r.stdout, /plant-hygiene-token/);
     assert.ok(!r.stdout.includes(alnum36));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a directory symlink in the vendor tree is a vendor-integrity finding, not a crash (#8)', () => {
+  const manifest = {
+    schema: 1,
+    source: { repository: 'https://example.invalid/ocelle-components', commit: 'c'.repeat(40) },
+    toolchain: { node: { version: '26.13.0' }, pnpm: { version: '12.16.1' } },
+    packages: { elements: { name: '@ocelle/elements', version: '0.0.0', tarball: { sha512: 'x' }, rewrites: [] } },
+    files: { 'elements/dist/a.js': createHash('sha256').update('x').digest('hex') },
+  };
+  const dir = repo({ 'vendor/ocelle/elements/dist/a.js': 'x', 'vendor/ocelle/VENDOR.json': JSON.stringify(manifest) });
+  try {
+    symlinkSync('dist', join(dir, 'vendor/ocelle/elements/dirlink'));
+    const r = run(dir);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stderr, /EISDIR|fail closed/);
+    assert.match(r.stdout, /\[vendor-integrity\] vendor\/ocelle\/elements\/dirlink: vendor-integrity: file is not recorded/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
