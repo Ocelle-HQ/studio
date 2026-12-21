@@ -62,7 +62,7 @@ export function relocationFrom(text) {
   const repo = /^https:\/\/github\.com\/([A-Za-z0-9-]+\/[A-Za-z0-9._-]+?)(?:\.git)?$/.exec(field('repository') ?? '')?.[1];
   const tag = field('tag');
   const commit = field('commit');
-  if (!repo || !/^[A-Za-z0-9][A-Za-z0-9._\/-]*$/.test(tag ?? '') || !/^[0-9a-f]{40}$/.test(commit ?? '')) return null;
+  if (!repo || !/^[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(tag ?? '') || !/^[0-9a-f]{40}$/.test(commit ?? '')) return null;
   return { repo, tag, commit };
 }
 

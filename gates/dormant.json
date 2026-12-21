@@ -1,16 +1,9 @@
 {
-  "why": "Decision 2026-12-20 (operator, #4): the imported code base is reference material and the private @spec-kitty design library it builds against no longer exists (#8), so these gates cannot run honestly. Their scripts, configs and plants stay as reference. A dormant gate has no job in ci.yml and never counts as coverage. To re-activate one, in ONE pull request: remove it from this list, add its gate job (job id = gate id, one `id: gate` step running the plant's ciCommand), add it to the proof-leg matrix, and let `all` need it. docs/ci.md, 'Dormant gates'.",
+  "why": "Decision 2026-12-20 (operator, #4): the imported code base is reference material. #8 vendored the built @ocelle/* packages and removed @spec-kitty/* from every package.json and the lockfile, so `pnpm install --frozen-lockfile` works, but packages/mission-ui still imports @spec-kitty/* and stays as it is until each screen moves to Ocelle (#9-#14). These gates cover mission-ui code paths that still need @spec-kitty/*, so they cannot pass honestly yet (the gates that do not, eslint, stylelint, no-io, data-driven and manifest, are active again). Their scripts, configs and plants stay as reference. A dormant gate has no job in ci.yml and never counts as coverage. To re-activate one, in ONE pull request: remove it from this list, add its gate job (job id = gate id, one `id: gate` step running the plant's ciCommand), add it to the proof-leg matrix, and let `all` need it. docs/ci.md, 'Dormant gates'.",
   "gates": {
-    "preflight": "Credential check for the private @spec-kitty registry, which no longer exists; removed with it in #8.",
-    "typecheck": "Needs the workspace install, which cannot run while the lockfile pins the removed @spec-kitty/* packages (#8).",
-    "eslint": "Needs the workspace install, which cannot run while the lockfile pins the removed @spec-kitty/* packages (#8).",
-    "stylelint": "Needs the workspace install, which cannot run while the lockfile pins the removed @spec-kitty/* packages (#8).",
-    "no-io": "Needs the workspace install, which cannot run while the lockfile pins the removed @spec-kitty/* packages (#8).",
-    "manifest": "Needs the workspace install, which cannot run while the lockfile pins the removed @spec-kitty/* packages (#8).",
-    "contract": "Needs a real pnpm install (two js-yaml versions side by side), which cannot run while the lockfile pins @spec-kitty/* (#8).",
-    "data-driven": "Needs the workspace install, which cannot run while the lockfile pins the removed @spec-kitty/* packages (#8).",
-    "storybook-build": "Needs the workspace install, which cannot run while the lockfile pins the removed @spec-kitty/* packages (#8).",
-    "unit-tests": "Needs the workspace install, which cannot run while the lockfile pins the removed @spec-kitty/* packages (#8).",
-    "visual": "Needs the workspace install and a Storybook build, blocked while the lockfile pins @spec-kitty/* (#8)."
+    "typecheck": "Workspace-wide: two mission-ui tests import @spec-kitty/elements/custom-elements.json, which no longer exists, until #9-#14 move them to Ocelle. mission-shell's svelte-check runs in the mission-shell gate.",
+    "storybook-build": "Storybook builds mission-ui stories, which import @spec-kitty/* until #9-#14.",
+    "unit-tests": "mission-ui's tests import @spec-kitty/*, and 12 of mission-shell's 31 browser test files mount mission-ui elements that do; they wait on #9-#14. mission-shell's Node logic project runs in the mission-shell gate.",
+    "visual": "Needs a Storybook build of mission-ui, which imports @spec-kitty/* until #9-#14."
   }
 }

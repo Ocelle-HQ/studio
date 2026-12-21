@@ -48,8 +48,10 @@ prototype.
 
 TypeScript (strict), Lit 3, Svelte 5, Storybook, Vite, pnpm workspaces. Rust (stable)
 with a Cargo workspace: Tauri 2 for Kitty Desktop, axum for Kitty Dashboard.
-`@spec-kitty/tokens`, `@spec-kitty/styles` and `@spec-kitty/elements` come from GitHub
-Packages (private, rc).
+The design library is `@ocelle/tokens`, `@ocelle/styles` and `@ocelle/elements`, vendored as
+built workspace packages under `vendor/ocelle/` until they are on npm (studio#8, studio#50).
+The former private `@spec-kitty/*` library no longer exists; mission-ui still imports it until
+each screen moves to Ocelle (studio#9 to studio#14).
 
 ## Quality gates (before merge)
 
@@ -83,8 +85,8 @@ service; both discover the installed service.
   hosts never ask spec-kitty's service to loosen its loopback, Host or Origin protections.
 - The desktop webview makes no network requests; credentials never reach a webview.
 - Fixtures contain no real user data, no absolute filesystem paths and no OS usernames.
-- No secrets or tokens are committed; installing `@spec-kitty/*` needs a `read:packages`
-  token supplied by the environment.
+- No secrets or tokens are committed; installing the workspace needs no token (everything
+  comes from the public npm registry or `vendor/ocelle/`).
 - Quality and security standards are not relaxed without explicit operator approval.
 
 ## Amendments and exceptions

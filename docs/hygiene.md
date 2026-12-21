@@ -54,8 +54,11 @@ README's gate table.
 
 ### Allow-list policy
 
-There is no allow-list today (`node scripts/check-hygiene.mjs --list-allowed` prints nothing), and the scope of each
-rule is in the rule, not in an exemption. If a test fixture really needs a path or an address, use a placeholder
+The allow-list has one entry (`node scripts/check-hygiene.mjs --list-allowed` prints it): the `ocelle-listbox` example
+lines of the vendored `vendor/ocelle/elements/README.md`, which name folders in the home directory of a fictional user, `ana`. That
+file is upstream's, pinned by `vendor/ocelle/VENDOR.json`, so it cannot be edited (#8); the entry matches only those
+exact lines of that one file, and goes away with the vendored copy (#50). Otherwise the scope of each rule is in the
+rule, not in an exemption. If a test fixture really needs a path or an address, use a placeholder
 (`/home/<user>/…`, `person@example.com`) or assemble the value at run time from fragments, as the rule tests and the
 plants do. A new allow-list entry names one file and one line pattern, says why in its `reason`, and is reviewed like
 code.

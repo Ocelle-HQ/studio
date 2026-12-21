@@ -232,7 +232,8 @@ test('drift: an upstream pin file with values that are not a plain repository, t
 });
 
 test('drift: some pinned files removed but not all is ordinary drift, exit 1', () => {
-  const { 'mission-status/schemas/Mission.json': _gone, ...rest } = UPSTREAM;
+  const rest = { ...UPSTREAM };
+  delete rest['mission-status/schemas/Mission.json'];
   const up = upstream(rest, { 'pins/read-service.source.yaml': READ_SERVICE_PIN });
   const r = run(project(pinFor(UPSTREAM)), up.url);
   outputs.push(r);

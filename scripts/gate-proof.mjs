@@ -5,7 +5,7 @@
 //   gate-proof.mjs assemble [--fragments <dir>] [--out <dir>] record + PROOF.md, schema-validated, hygiene-scanned, fail closed
 //   gate-proof.mjs [local] [--only <id>] [--out <dir>] [--ref <rev>]
 //                                                             every gate in a throwaway worktree of <rev> (default HEAD), then assemble
-// Top level imports Node built-ins only: the preflight proof leg runs before any install.
+// Top level imports Node built-ins only: the hygiene and rust proof legs run with no workspace install.
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

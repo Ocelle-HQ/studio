@@ -12,7 +12,7 @@ import { ALL_NEEDS_ENV, ALL_RUN, NON_GATE_JOBS, activePlantDirs, assemble, cover
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HOME_DIR = '/' + 'home' + '/';
 const AUTH = '_auth' + 'Token';
-const GATES = ['preflight', 'typecheck', 'eslint', 'stylelint', 'storybook-build', 'unit-tests', 'visual', 'manifest', 'no-io', 'hygiene', 'contract', 'data-driven', 'rust'];
+const GATES = ['typecheck', 'eslint', 'stylelint', 'storybook-build', 'unit-tests', 'visual', 'manifest', 'no-io', 'hygiene', 'contract', 'data-driven', 'rust', 'mission-shell', 'vendor'];
 const ctx = { cwd: '/w/cwd', home: HOME_DIR + 'someone', repoRoot: '/w/main', user: '' };
 
 test('sanitiser replaces a home path, cwd and the repository root', () => {
@@ -243,10 +243,10 @@ test('dormant: a listed id without a plant directory, or still with a job or mat
   assert.ok(p.some((m) => m.includes("dormant gate 'visual' is still in a proof-leg matrix")));
 });
 
-test('dormant: the real list is read, every entry has a reason and a plant, and the active set is hygiene and rust', async () => {
+test('dormant: the real list is read, every entry has a reason and a plant, and the active set is the eight gates that run honestly', async () => {
   const dormant = dormantGates(ROOT);
-  assert.ok(dormant.includes('visual') && dormant.includes('preflight'));
-  assert.deepEqual(activePlantDirs(ROOT), ['hygiene', 'rust']);
+  assert.ok(dormant.includes('visual') && !dormant.includes('preflight') && !dormant.includes('contract'));
+  assert.deepEqual(activePlantDirs(ROOT), ['contract', 'data-driven', 'eslint', 'hygiene', 'manifest', 'mission-shell', 'no-io', 'rust', 'stylelint', 'vendor']);
   assert.deepEqual(await coverageCheck(ROOT, null), []);
   const dir = mkdtempSync(join(tmpdir(), 'gp-dormant-'));
   try {
@@ -411,7 +411,7 @@ test('the real ci.yml, plant directories and plant ciCommands satisfy coverage',
   assert.deepEqual(await coverageCheck(ROOT, null), []);
 });
 
-test('non-preflight plants cannot override the command the proof runs', async () => {
+test('no plant can override the command the proof runs', async () => {
   const { loadPlants, commandOf } = await import('./lib.mjs');
   const dir = mkdtempSync(join(tmpdir(), 'gp-test-'));
   try {

@@ -35,3 +35,50 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+-------------------------------------------------------------------------------
+ocelle-components: @ocelle/tokens, @ocelle/styles and @ocelle/elements
+https://github.com/Ocelle-HQ/ocelle-components
+
+Files: vendor/ocelle/tokens/, vendor/ocelle/styles/ and vendor/ocelle/elements/, the built packages exactly as
+`pnpm pack` produced them from commit ca11119496b44d252a480d4ce4416746692b18ce (vendor/ocelle/VENDOR.json records the
+build and every file's sha256). Vendored until the packages are published to npm (#8, #50).
+
+Licensed under the Apache License, Version 2.0 (the same text as this repository's LICENSE; a copy also ships as
+vendor/ocelle/elements/LICENSE). The upstream NOTICE (vendor/ocelle/elements/NOTICE) reads:
+
+  ocelle-components
+  Copyright the ocelle-components authors
+
+  Licensed under the Apache License, Version 2.0; see LICENSE. This NOTICE file is the work's notice under section
+  4(d) of the licence: a redistribution of the work, or of a work derived from it, carries it. The published
+  @ocelle/elements package holds a copy.
+
+  Trademarks
+
+  "Ocelle" and the rosette mark are trademarks of their owner. The Apache-2.0 licence grants no right to use them
+  (section 6 of the licence); they may be used only to refer to Ocelle.
+
+  Third-party assets and their licences are listed in THIRD_PARTY_NOTICES.
+
+The upstream THIRD_PARTY_NOTICES ships as vendor/ocelle/elements/THIRD_PARTY_NOTICES. The two third-party parts it
+lists are repeated below.
+
+-------------------------------------------------------------------------------
+Schibsted Grotesk (variable font, weights 400 to 900)
+https://github.com/schibsted/schibsted-grotesk
+
+Files: vendor/ocelle/tokens/dist/fonts/SchibstedGrotesk-wght.woff2, unmodified, shipped by @ocelle/tokens.
+Copyright 2023 The Schibsted-Grotesk Project Authors.
+Licensed under the SIL Open Font License, Version 1.1; the licence text ships beside the font as
+vendor/ocelle/tokens/dist/fonts/OFL.txt.
+
+-------------------------------------------------------------------------------
+Lit (lit, lit-html, lit-element, @lit/reactive-element)
+https://github.com/lit/lit
+
+Files: bundled into vendor/ocelle/elements/dist/browser/ocelle-elements.js (lit 3.3.3, lit-html 3.3.3, lit-element
+4.2.2, @lit/reactive-element 2.1.2). The module build (vendor/ocelle/elements/dist/*.js) imports lit instead, and the
+workspace installs exactly one copy, lit 3.3.3, from npm for @ocelle/elements and packages/mission-ui alike.
+Copyright (c) 2017 Google LLC. All rights reserved.
+Licensed under the BSD 3-Clause License; the licence text ships as vendor/ocelle/elements/licenses/lit-BSD-3-Clause.txt.

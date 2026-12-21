@@ -1,0 +1,21 @@
+{
+  "name": "@ocelle/styles",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js",
+    "./base.css": "./dist/base.css"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@ocelle/tokens": "0.0.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build.ts"
+  }
+}
