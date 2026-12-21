@@ -369,3 +369,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: community 010 round 1 forks: F1 a (narrow vendor exclusion to vendor/ocelle, spec amended, operator aware it re-approves), F2 b.
 - 2026-12-21: 011 spec check 1 answers: Q1 neither secret contains the id; Q2 rely on symlink rule. 011 renumbering specs/001 -> specs/011.
 - 2026-12-21: age op Q7: necessity rule evaluated at the added date (a).
+- 2026-12-21: #52 squad round 1 forks: all recommended (1a 2a 3a 4b 5a 6c 7a 8a 9a 10a 11b; F-1 a: constitution text applied by the orchestrator in an operator round, reviewed by renata; F-2 a: only rust-randy lands in #52, Lilly/Sven later).
