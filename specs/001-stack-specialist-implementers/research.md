@@ -139,10 +139,14 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
   `write` refuses ("start.sha not an ancestor of HEAD").
 - `squash <feature-dir> <sha>` records the squash-merge SHA after the operator merged. It refuses a SHA that is not
   `^[0-9a-f]{40}$`, not a commit, not an ancestor of the fetched `origin/main`, or with other than one parent
-  (PLAN-SECURITY-1-005). `/ocelle-land` runs it only after an explicit operator gate (`record-gate.sh squash-record
-  approve`), on a short branch whose commits `scope-check.sh squash <base>` limits to `*/reviews/landing.json` and
-  the feature's `approvals.md`, and opens a PR that the operator merges (agents never push to `main`; option b, no
-  triage record).
+  (PLAN-SECURITY-1-005). `/ocelle-land` cuts a short branch from the fetched `origin/main` (that commit is
+  `<base>`), sets `SPECIFY_FEATURE_DIRECTORY` to the landed feature, and runs `record-gate.sh squash-record approve`
+  only after the operator answered; the gate row in the landed feature's `approvals.md` is the branch's first commit
+  (gate rows rule, spec § Words: the landed feature's own branch is already merged). It then runs `squash` and commits
+  the landing record. `scope-check.sh squash <base>` resolves the feature as `record-gate.sh` does
+  (`SPECIFY_FEATURE_DIRECTORY`, else `.specify/feature.json`) and allows exactly `<feature>/reviews/landing.json` and
+  `<feature>/approvals.md`, and nothing of any other feature. `/ocelle-land` opens a PR that the operator merges
+  (agents never push to `main`; option b, no triage record).
 - **Rationale**: base.sh records HEAD at phase start, which is the last commit of the previous phase; the half-open
   interval with the next base included assigns every first-parent non-merge commit exactly once.
 - **Alternatives**: computing ranges in the scorecard (impossible after a squash merge, SPEC-2-01); resolving S
@@ -164,9 +168,14 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
   than once on one SHA; a flaky test is a check name that failed then passed on the same SHA. Attribution maps a
   queried pre-fold SHA through the history map to its recorded commit and phase. Sorted keys, no timestamps. The PR
   number comes from the landing record. The orchestrator commits the snapshot and the regenerated scorecard only
-  after an explicit operator gate (`record-gate.sh scorecard approve`), on a branch whose commits
-  `scope-check.sh scorecard <base>` limits to the two `docs/governance/` files and the feature's `approvals.md`
-  (PLAN-SECURITY-1-005, option b).
+  after an explicit operator gate (PLAN-SECURITY-1-005, option b). The gate row goes to the `approvals.md` of the
+  feature `/ocelle-run` is running (its current feature in `.specify/feature.json`) and is committed by
+  `record-gate.sh scorecard approve` on that feature's own branch, before the scorecard branch is cut (gate rows
+  rule, spec § Words): that feature's branch is not merged, and a new `approvals.md` row on a branch from `main`
+  would collide with the feature's own file when it lands. `/ocelle-run` then cuts a short branch from the fetched
+  `origin/main` (that commit is `<base>`), runs refresh and generate there and commits the two files;
+  `scope-check.sh scorecard <base>` allows exactly `docs/governance/profile-scorecard.md` and
+  `docs/governance/remote-signals.json`, so no `approvals.md` is in that branch.
 - **Rationale**: read-only REST through `gh api` is the only GitHub access allowed in sessions; `gh api` switches to
   POST when fields are added, so the method is pinned; committed snapshot keeps generation offline.
 - **Alternatives**: Actions run attempts API (`run_attempt`) is per workflow run, not per check; kept as a later

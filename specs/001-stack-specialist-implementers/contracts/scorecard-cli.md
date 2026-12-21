@@ -35,9 +35,13 @@ the exact argv of every call, and a fixture with two runs of one check name on o
 gives `reruns: 1, flaky: 1`; a rerun on a pre-fold head SHA is attributed through the history map.
 
 Committing: the orchestrator commits the snapshot and the regenerated scorecard together only after the operator
-answered the gate `record-gate.sh scorecard approve`, on a branch whose commits pass
-`scope-check.sh scorecard <base>` (allowed: `docs/governance/profile-scorecard.md`,
-`docs/governance/remote-signals.json` and the feature's `approvals.md` row of that gate).
+answered the gate. Gate row (gate rows rule, spec § Words): `record-gate.sh scorecard approve` appends the row to the
+`approvals.md` of the feature `/ocelle-run` is running (its current feature) and commits it on that feature's own
+branch, before the scorecard branch is cut. `/ocelle-run` then cuts a short branch from the fetched `origin/main`
+(that commit is `<base>`), runs `refresh` and `generate` there, and commits the two files; the branch's commits pass
+`scope-check.sh scorecard <base>` (allowed: exactly `docs/governance/profile-scorecard.md` and
+`docs/governance/remote-signals.json`; any `approvals.md` is outside). The branch reaches `main` through a PR the
+operator merges.
 
 Scorecard layout (Markdown, deterministic order: profiles by name, Ivan first; features and phases by number):
 

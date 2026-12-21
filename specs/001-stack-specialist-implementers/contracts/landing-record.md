@@ -38,8 +38,12 @@ remap commit, like `base.sha`, so `write` after the landing fold finds S on the 
 
 Custody: `start.sha` and `landing.json` are written by the orchestrator in `/ocelle-land`; `scope-check.sh` denies
 `*/reviews/landing.json` (and, as today, `*/reviews/landing/*`) to the implement role. The `squash` update is
-committed only after the operator answered the gate `record-gate.sh squash-record approve`, on a short branch whose
-commits pass `scope-check.sh squash <base>` (allowed: `specs/*/reviews/landing.json`, `ops/*/reviews/landing.json`
-and the feature's `approvals.md` row of that gate), and reaches `main` through a PR the operator merges.
+committed only after the operator answered the gate, on a short branch cut from the fetched `origin/main` (that
+commit is `<base>`). Gate row (gate rows rule, spec § Words): with `SPECIFY_FEATURE_DIRECTORY` set to the landed
+feature, `record-gate.sh squash-record approve` appends the row to the landed feature's `approvals.md` as the
+branch's first commit, because the landed feature's own branch is already merged; the `squash` update follows. The
+branch's commits pass `scope-check.sh squash <base>`, which resolves the feature as `record-gate.sh` does and allows
+exactly `<feature>/reviews/landing.json` and `<feature>/approvals.md` (another feature's landing record or
+`approvals.md` is outside). The branch reaches `main` through a PR the operator merges.
 
 The scorecard reads `phases.*.commits`, `phases.*.count`, `followed_up`, `squash` and `pr`; nothing else.

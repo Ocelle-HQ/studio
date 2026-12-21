@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `specs/001-stack-specialist-implementers/spec.md` (approved at the spec gate,
 `approvals.md`, with SPEC-3-01 and notes SPEC-3-02/3-03 handed to the plan squad; applied in squad round 1, see
-`reviews/plan/round-1/fixes-1.md`).
+`reviews/plan/round-1/fixes-1.md` and `fixes-2.md`).
 
 ## Summary
 
@@ -225,7 +225,9 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
 7. **US7 measurement (P3)** (prerequisites: 2, 5). Red first: `landing-record.test.mjs` (two-phase fixture of
    SPEC-3-01, landing bucket, merge excluded, squash refuses a SHA not on `main` or with two parents),
    `fold-history.test.mjs` (start.sha kept and remapped), scope-check cases (implement cannot write
-   `reviews/landing.json`; roles `squash` and `scorecard`), `profile-scorecard.test.mjs` (US7 s1-s17, refresh argv
+   `reviews/landing.json`; role `squash` allows the current feature's `reviews/landing.json` and `approvals.md` and
+   refuses another feature's; role `scorecard` allows only the two `docs/governance/` files and refuses any
+   `approvals.md`), `profile-scorecard.test.mjs` (US7 s1-s17, refresh argv
    with a stub `gh`). A `tooling/speckit/bin/landing-record.mjs`, A `tooling/speckit/test/landing-record.test.mjs`,
    M `tooling/speckit/bin/fold-history.sh`, A `tooling/speckit/test/fold-history.test.mjs`, M
    `tooling/speckit/bin/scope-check.sh`, M `tooling/speckit/test/scope-check.test.mjs`, M
@@ -237,8 +239,9 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
    `.claude/skills/speckit-story-review/SKILL.md`, M `tooling/speckit/governance/classes.json`
    (`finding_categories`, `scorecard`), A `tooling/speckit/bin/profile-scorecard.mjs`, A
    `tooling/speckit/test/profile-scorecard.test.mjs`, M `.claude/skills/ocelle-land/SKILL.md` (start, write, squash
-   steps; squash behind the operator gate and the `squash` role), M `.claude/skills/ocelle-run/SKILL.md` (refresh
-   and generate behind the operator gate and the `scorecard` role), A `docs/governance/profile-scorecard.md`, A
+   steps; squash on a short branch from `origin/main`, gate row first, `squash` role), M
+   `.claude/skills/ocelle-run/SKILL.md` (gate row on the running feature's branch, then refresh and generate on a
+   short branch from `origin/main` with the `scorecard` role), A `docs/governance/profile-scorecard.md`, A
    `docs/governance/remote-signals.json` (every source "not read"), M `package.json`.
 8. **US8 candidates and guard rails (P3)** (prerequisite: 7). Red first: candidate and window cases (US8 s1, s2, s5-s7)
    and `guard-rails.test.mjs` (R12, with plants). M `tooling/speckit/bin/profile-scorecard.mjs`, M

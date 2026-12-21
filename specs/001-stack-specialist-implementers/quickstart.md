@@ -89,4 +89,6 @@ After the landing fold, `start.sha` still names a commit on the branch and `writ
 up to and including phase N+1's base commit; commits after `start.sha` are in the `landing` bucket. Run `generate`
 twice: identical file. Edit the scorecard by hand: `check` exits 1. `landing-record.mjs squash` refuses a SHA that
 is not on `origin/main` or is a merge commit. The squash update and the snapshot/scorecard commits are made only
-after the operator's gate answer and pass `scope-check.sh squash` or `scope-check.sh scorecard`.
+after the operator's gate answer and pass `scope-check.sh squash` (the landed feature's landing record and
+`approvals.md`, the gate row first) or `scope-check.sh scorecard` (the two `docs/governance/` files; the gate row is
+on the running feature's branch).

@@ -53,6 +53,12 @@ Words used below:
   records the facts the scorecard needs because the operator squash-merges: per phase, its commit count and commit
   SHAs; the landing bucket; for the feature, the squash-merge SHA on `main` and the followed-up phases (FR-028,
   FR-032).
+- **Gate rows rule**: the row of an operator gate (`record-gate.sh`) goes to the `approvals.md` of the feature the
+  gate concerns, committed on that feature's own branch while that branch is not yet merged, otherwise as the first
+  commit of the short branch that carries the gated change. For the squash-record gate (FR-032) the feature is the
+  landed feature, whose branch is merged: the row is the first commit of the squash pull request's branch. For the
+  scorecard gate (FR-030) the feature is the one `/ocelle-run` is running: the row is committed on that feature's
+  branch before the scorecard branch is cut, and the scorecard branch carries no gate row.
 - **Screen by screen**: one change renames the elements and events of one screen together, and updates every
   consumer of those names (the shell's intent table, the hosts, tests and fixtures) in the same change.
 
@@ -598,7 +604,9 @@ against FR-031.
   path. Remote signals MUST be fetched only by a separate refresh mode of the script that writes the snapshot (each
   source with its values, or marked as not read); the orchestrator runs refresh and regeneration and commits the
   snapshot and the scorecard together, after an explicit operator gate, on a branch whose commits touch only those
-  two files (operator decision on PLAN-SECURITY-1-005, option b). Check mode is not a gate: no gate (the hygiene
+  two files (operator decision on PLAN-SECURITY-1-005, option b). The gate row of that gate is recorded in the
+  `approvals.md` of the feature `/ocelle-run` is running and committed on that feature's own branch, before the
+  scorecard branch is cut, so it reaches `main` with that feature (gate rows rule, see Words). Check mode is not a gate: no gate (the hygiene
   gate, sync-check, CI including the `package.json` scripts it runs, or any status or gate script) MAY run the
   scorecard script in any mode against the repository's records or decide anything on its values; the
   orchestrator or the operator runs it on demand. The script's own tests, which run it only on temporary fixture
@@ -612,8 +620,10 @@ against FR-031.
   the landing fold (the fold keeps and remaps it). After the operator squash-merges, `/ocelle-land` MUST record the
   squash-merge SHA on `main` in the same landing record, refusing a SHA that is not on `main` or has more than one
   parent; agents never push to `main`, so that update reaches `main`, after an explicit operator gate, through a
-  pull request whose commits touch only that landing record and that the operator merges (operator decision on
-  PLAN-SECURITY-1-005, option b). The scorecard reads these committed facts only. A revert of a squash commit counts
+  pull request whose commits touch only that landing record and the landed feature's `approvals.md`, and that the
+  operator merges (operator decision on PLAN-SECURITY-1-005, option b). The gate row of that gate is recorded in the
+  landed feature's `approvals.md` and committed as the first commit of that pull request's branch, because the
+  landed feature's own branch is already merged (gate rows rule, see Words). The scorecard reads these committed facts only. A revert of a squash commit counts
   feature-level, against every phase of that pull request (FR-018).
 - **FR-020**: The scorecard MUST show n for every aggregate and compare each specialist with Ivan's baseline by showing,
   side by side for each aggregate, the specialist's value with its n and Ivan's value with its n. When either n is

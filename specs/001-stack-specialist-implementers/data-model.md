@@ -40,7 +40,7 @@ HEAD when `/ocelle-land` starts on a mission or op PR (`landing-record.mjs start
 | `phases` | `{ "N": { "commits": [sha..], "count": n } }` | `write` (range rule R8: up to and including the next base; last phase up to start.sha) |
 | `landing` | `{ "commits": [sha..], "count": n }` | `write` (first-parent non-merge commits after start.sha; no phase counts them) |
 | `followed_up` | `["<feature-dir>/phase-<N>"]` | `write`, copied from the triage record |
-| `squash` | sha or null | `squash` (after the operator merged; on `main`, one parent; operator gate) |
+| `squash` | sha or null | `squash` (after the operator merged; on `main`, one parent; operator gate, its row the first commit of the squash branch in this feature's `approvals.md`) |
 
 The implement role may not write this file (`scope-check.sh`).
 
@@ -71,7 +71,8 @@ Findings table: `| ID | Severity | Category | Lens | Where | Finding | Required 
 
 `{ "sources": { "<queried sha>": { "read": false } | { "read": true, "reruns": n, "flaky": n } } }`. Keys are the
 SHAs queried: recorded commits and pre-fold SHAs from history maps. Written only by `profile-scorecard.mjs refresh`;
-committed only after the operator gate, with the `scorecard` scope role.
+committed only after the operator gate (its row on the running feature's own branch, not in the scorecard branch),
+with the `scorecard` scope role (the two `docs/governance/` files only).
 
 ## Phase measurement (in memory; `measure` prints it as JSON)
 
