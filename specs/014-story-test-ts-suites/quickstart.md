@@ -1,13 +1,19 @@
 # Quickstart: validating 014
 
-Prerequisites: warm pnpm store and cargo cache (`pnpm install --frozen-lockfile` and `cargo fetch` once in the main checkout).
+Prerequisites: warm pnpm store and cargo cache (`pnpm install --frozen-lockfile` and `cargo fetch` once in the main
+checkout); no uncommitted changes under `tooling/speckit` or `.specify/extensions/story` (the flow reports
+`unavailable` otherwise).
 
-1. Tooling tests: `node --test tooling/speckit/test/*.test.mjs` — all pass, none skipped.
-2. #63 reproduction: `node --test tooling/speckit/test/story-test-worktree.test.mjs` — hygiene files ran 2 of 2, exit 0.
-3. Unchanged base as root: in a fresh worktree of HEAD run the configured `setup_command`, then
+1. Tooling tests in the hygiene gate: `pnpm test:scripts` — all pass.
+2. Flow-only tooling tests: `pnpm test:story-flow` — all pass, none skipped (needs the warm store and cargo).
+3. #63 reproduction: `node --test tooling/speckit/test/story-test-worktree.test.mjs` — hygiene files ran 2 of 2,
+   exit 0.
+4. Unchanged base as root: in a fresh worktree of HEAD run the configured `setup_command`, then
    `bash tooling/speckit/bin/story-test.sh` — exit 0 (or a #62 cargo failure naming the supervisor test); no SKIPPED.
-4. Selection: `node tooling/speckit/bin/story-suites.mjs --from <base> --to HEAD` for a mission-shell-only range prints
-   `"suites":["mission-shell"]`.
-5. Timing: record setup, each suite and a mission-shell-only `tdd-check` in `reviews/phase-N/` notes; budget per plan
-   (setup ≤ 5 s, focused run < 60 s).
-6. `node tooling/speckit/bin/sync-check.mjs` — exit 0.
+5. Selection: `node tooling/speckit/bin/story-suites.mjs --from <base> --to HEAD` for a mission-shell-only range
+   prints `"suites":["mission-shell"]`.
+6. Rust compile-red: the fixture-crate cases of `story-test-fixtures.test.mjs` — the accepted case is counted 1 with
+   the raw exit 2 recorded; syntax error, type mismatch, error in `src/` and no scaffold stay 2.
+7. Timing: record setup (in a worktree made by `story_run_tests_at`), each suite and a mission-shell-only
+   `tdd-check` in `reviews/phase-N/` notes; budget per plan (setup ≤ 5 s, focused run < 60 s).
+8. `node tooling/speckit/bin/sync-check.mjs` — exit 0.

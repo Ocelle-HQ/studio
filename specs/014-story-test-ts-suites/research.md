@@ -3,29 +3,53 @@
 Each entry: decision, rationale, alternatives. Measurements are in [plan.md](plan.md#technical-context).
 
 ## R-01 Where the runner comes from
-- **Decision**: the main checkout's `tooling/speckit/bin` (`STORY_TOOLING`), not the commit under test.
+- **Decision**: the main checkout's `tooling/speckit/bin` (`STORY_TOOLING`), not the commit under test, and only
+  when it is committed (R-10). `test_command` and `setup_command` carry the fallback
+  `${STORY_TOOLING:-tooling/speckit/bin}` for a hand run.
 - **Rationale**: `common.sh` already takes commands from the current configuration; a base or red commit older than
   this feature would otherwise run a runner with no mission-shell suite and no selection (mission 009's base).
 - **Alternatives**: run the worktree's copy (today; breaks old commits); vendor the runner into each commit (impossible
   for history).
 
 ## R-02 Offline install
-- **Decision**: `pnpm install --frozen-lockfile --offline` in `setup_command`; failure is exit 2.
+- **Decision**: `pnpm install --frozen-lockfile --offline --ignore-scripts --reporter=append-only` in
+  `story-setup.sh`, with the main checkout's pnpm and version switching disabled, after a `packageManager` check;
+  the worktree on the main checkout's filesystem; failure is exit 2.
 - **Rationale**: 2.2 s per worktree warm; a store miss fails with the package named; no network makes evidence
-  independent of registry state (spec open question 4).
+  independent of registry state (spec open question 4). Squad round 1 re-probes: `--reporter=silent` prints nothing
+  on a store miss (pnpm 11.18, exit 1, 0 bytes), so the append-only reporter is used; `--offline` still downloads
+  and runs the pnpm version a commit's `packageManager` names (pnpm 11.15 probe), so a different version is exit 2
+  before pnpm starts; root and workspace lifecycle scripts run despite `allowBuilds`, so `--ignore-scripts`
+  (operator fork decision 2026-12-21, PLAN-SECURITY-1-002 a); pnpm resolves `<mount>/.pnpm-store` for a project on
+  another filesystem than home, so the worktree stays on the main checkout's filesystem (operator fork decision
+  2026-12-21, PLAN-CI-PERF-1-002 b), but never inside the main checkout, whose `node_modules` would satisfy bare
+  imports by upward lookup (plan D2, open question O1). The pnpm 11 key that disables version switching is
+  verified in phase 1 and recorded here.
 - **Alternatives**: `--prefer-offline` (silently goes online); symlinking the main checkout's `node_modules` (wrong
-  for a commit with a different lockfile); `pnpm fetch` (needs network).
+  for a commit with a different lockfile); `pnpm fetch` (needs network); `--store-dir` set to the main checkout's
+  store from a `mktemp -d` worktree (copies instead of hard links across filesystems; fork option a, not chosen);
+  worktrees under the git common dir (inside the main checkout, see above).
 
 ## R-03 Base overlay and dependency manifests (SPEC-1-12)
-- **Decision**: overlay HEAD's `pnpm-lock.yaml`, `pnpm-workspace.yaml` and changed `package.json` files with the final
-  tests when the phase changed them.
-- **Rationale**: otherwise a phase that adds a package can never show its final tests red on base (always 2).
-  Manifests carry no behaviour under test.
+- **Decision** (operator fork decision 2026-12-21, squad round 1, PLAN-CORRECTNESS-1-005 a): when the phase changed
+  them, install with HEAD's `pnpm-lock.yaml`, `pnpm-workspace.yaml` and `package.json` files (a deletion at HEAD
+  overlaid as a deletion), then restore the run commit's versions before the tests run. The dependency change lands
+  before the red commit, normally in the scaffold (PLAN-CORRECTNESS-1-006).
+- **Rationale**: otherwise a phase that adds a package can never show its final tests red on base (always 2). The
+  earlier premise that manifests carry no behaviour is false: `exports` and `main` are contract
+  (CODE-BOUNDARY-003), so the tests must see the run commit's manifests.
+- **Limit**: `node_modules` follows HEAD, so a test of what is installed (not of a manifest) sees HEAD's packages on
+  base. Red commits get no overlay, so a dependency added after the red commit makes that red commit exit 2.
 - **Alternatives**: accept 2 on base for such phases (forces operator acceptance every time); overlay everything
-  outside src (too broad).
+  outside src (too broad); overlay only when the diff touches dependency fields alone (fork option b, not
+  chosen).
 
 ## R-04 Selection module
-- **Decision**: one Node module with a static mapping and a drift test against mission-shell's workspace deps.
+- **Decision**: one Node module with a static mapping and a drift test against the transitive closure of
+  mission-shell's `workspace:` dependencies. Shared inputs include every root input a suite's build or run reads
+  (`contracts/**`, `tsconfig.base.json`, `.nvmrc`). A suite is selected when it owns a changed path; a suite whose
+  tests only read a changed path is not, and CI is the regression gate (operator fork decision 2026-12-21,
+  PLAN-FRESH-1-004 b).
 - **Rationale**: testable without git worktrees; one place to review (security lens).
 - **Alternatives**: mapping in bash (hard to test); per-package `story.json` files (spreads the judges into the
   changed code, which a phase could edit).
@@ -36,21 +60,55 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
   Verified 2026-12-21: 2307 for package and relative imports, 2305 for a missing export, 2322 for a type mismatch;
   vitest import error = file `failed` with message and 0 assertions.
 - **Unresolved set (SPEC-3-01)**: 2307, 2792, 7016, 2688, 6053, 2306. Not in the set: 2305/2724 (export missing from
-  an existing module: red).
+  an existing module: red). Test-located means under mission-shell `test/**`, helpers included (operator fork
+  decision 2026-12-21, PLAN-CORRECTNESS-1-007 a).
 - **Alternatives**: exit codes alone (cannot tell type test from broken build).
 
 ## R-06 Missing package in a child with discarded stderr
-- **Decision**: `NODE_OPTIONS=--import` resolve hook that logs bare-specifier `ERR_MODULE_NOT_FOUND` to a file.
+- **Decision**: `NODE_OPTIONS=--import` hook registered with `module.registerHooks` that logs bare-specifier
+  `ERR_MODULE_NOT_FOUND` and `MODULE_NOT_FOUND` to one log file per test file.
 - **Rationale**: inherited by children; independent of what the parent does with stderr; no change to behaviour.
+  Re-probed on node v22.23.5 (squad round 1): `module.register` logs only an ESM child's miss, `registerHooks`
+  logs both the ESM and the CommonJS child's. One log per file keeps parallel files apart.
 - **Alternatives**: grep output only (misses #63's case); strace (unavailable, heavy).
 
 ## R-07 Node suite cost
-- **Decision**: run files concurrently (`nproc`), keep per-file classification, print in order; re-measure after FR-012.
-- **Rationale**: 219 s serial measured, 125 s of it one file; the budget binds mission-shell phases, but shared-input
-  phases should not take minutes per worktree.
+- **Decision** (operator fork decision 2026-12-21, squad round 1, PLAN-CI-PERF-1-003 b): split
+  `scripts/contract/**` into a `contract` suite; run the files of both suites concurrently (`nproc`), keep per-file
+  classification, print in order; re-measure after FR-012.
+- **Rationale**: 219 s serial measured, 125 s of it one file, which parallelism cannot shorten. After the split the
+  other 26 files take 49.4 s serially and 25.8 s 4 at a time; the 14 contract files take 107.5 s 4 at a time. Only
+  phases that touch shared inputs, `scripts/contract/**` or `contracts/**` pay for `contract`.
 - **Alternatives**: one `node --test` over all files (loses per-file classification); select node files by path
-  (a changed helper can affect any test).
+  (a changed helper can affect any test); keep one suite and accept its cost (fork option a, not chosen).
 
 ## R-08 Browser `unit` project
 - **Decision**: dormant, as CI (operator, SPEC-1-02); follow-up #69.
 - **Rationale**: pinned headless build 1234 absent, cdn.playwright.dev blocked, 12 of 17 files fail on `@spec-kitty/*`.
+
+## R-09 Rust compile-red on base (FR-016)
+- **Decision** (operator scope amendment 2026-12-21, relayed by the orchestrator): in the final-tests-on-base run
+  only, a cargo build failure counts as red when every error is an unresolved-item error (E0425, E0412, E0433, E0599,
+  E0432) located in an overlaid cargo test file, and the scaffold run of the same tests is assertion red. Read from
+  `cargo ... --message-format=json` `compiler-message` records.
+- **Rationale**: Rust phases (missions 005, 006) write tests against API the phase adds, so on base they cannot
+  build; their specs count compile-red as red. The scaffold condition keeps an assertion red on record for the same
+  tests, so a build failure alone never passes the check. JSON codes and spans are stable; text matching of
+  rustc's human output is not.
+- **Alternatives**: accept exit 2 on base for Rust phases (every such phase fails); count any build failure in a
+  test file (would accept syntax errors and type mismatches).
+
+## R-10 The judge is committed tooling (FR-017)
+- **Decision** (operator fork decision 2026-12-21, squad round 1, PLAN-SECURITY-1-004 b): `red.sh` and `tdd-check`
+  report `unavailable` when `git status --porcelain -- tooling/speckit .specify/extensions/story` is not empty, and
+  record `HEAD:tooling/speckit/bin`'s tree id with their evidence.
+- **Rationale**: constitution VIII asks for test output on a named commit; an uncommitted mapping or exit mapping
+  could turn a fail into a pass with no trace.
+- **Alternatives**: export HEAD's committed tooling with `git archive` and run that (fork option a, not chosen).
+
+## R-11 Where the tooling tests run
+- **Decision**: pure and stubbed tests in `test:scripts` (hygiene gate); workspace-dependent ones in
+  `test:story-flow`, named in `docs/ci.md`; a guard puts each tooling test file in exactly one list.
+- **Rationale**: the constitution runs the governance tooling's tests in the hygiene gate, which has no store or
+  cargo; `ci.yml` stays unchanged (FR-015).
+- **Alternatives**: a new CI job (changes CI, against FR-015).

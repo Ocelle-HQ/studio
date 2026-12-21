@@ -22,7 +22,8 @@ follow:
 
 1. **TypeScript and Svelte tests are invisible.** Mission 009's tests are vitest and svelte-check tests
    (`*.test.ts`) in `packages/mission-shell`. A red commit of such tests runs nothing that fails, so `red.sh`
-   records no red commit and `tdd-check` fails the phase (mission 009, analysis finding I1).
+   records no red commit and `tdd-check` fails the phase (mission 009, PR #68,
+   `specs/009-mission-shell-follow-ups`, analysis finding I1).
 2. **Worktrees have no Node dependencies (#63).** Setup runs only a Rust fetch. Test files that import a package are
    reported as skipped (19 of 41 files on the deps chore). Two hygiene tests fail outright in the worktree, because
    they start a child process that cannot load its package. The runner then counts the failure as an assertion
@@ -37,7 +38,7 @@ follow:
 | `pnpm install --frozen-lockfile --offline` | 1.9 s | ok |
 | the two #63 hygiene test files (with dependencies) | 0.4 s | 27 pass, 0 fail |
 | mission-shell vitest `logic` | 2.5 s | 14 files, 338 tests pass |
-| mission-shell vitest `unit` (browser mode) | 1.7 s | unusable: the pinned headless Chromium build is not in the shared browser cache (`/opt/pw-browsers` has build 1243, vitest asks for 1234), and the download host is blocked. With the pre-installed browser mapped in, 12 of 17 `unit` files still fail on the stale `@spec-kitty/elements` import. Dormant in CI and `gates/dormant.json` until #9-#14 (FR-002). |
+| mission-shell vitest `unit` (browser mode) | 1.7 s | unusable: the pinned headless Chromium build is not in the shared browser cache (the container's pre-installed browser cache has build 1243; vitest asks for 1234), and the download host is blocked. With the pre-installed browser mapped in, 12 of 17 `unit` files still fail on the stale `@spec-kitty/elements` import. Dormant in CI and `gates/dormant.json` until #9-#14 (FR-002). |
 | mission-shell svelte-check | 5.8 s | 0 errors, 0 warnings |
 | mission-ui vitest `unit` (browser mode, 183 files) | 2.6 s | unusable: same browser gap |
 | current runner, all suites, no setup | 190 s | exit 2: cargo built cold and could not resolve offline without `cargo fetch`; 3 `scripts/contract/*.test.mjs` files fail as `root` (see FR-012) |
@@ -82,6 +83,11 @@ evidence therefore comes from `logic` tests and type tests; the browser-mode `un
    yet, **When** `red.sh` runs, **Then** the exit is 2 (unusable), never 1, from svelte-check (FR-004) and from
    vitest (FR-003) alike, and the log names the unresolved module. A test that needs a new module gets it from the
    phase's scaffold commit, as for Rust.
+8. **Given** a red commit that changes a mission-shell test helper (a file under `packages/mission-shell/test/**`
+   that is not a `*.test.ts`, for example `test/support/*.ts`) together with a failing type test, **When** `red.sh`
+   runs, **Then** the commit counts as tests-only, and a diagnostic in the helper that is not an unresolved module or
+   package counts as test-located, so the exit is 1 (FR-004, FR-008). *Operator fork decision 2026-12-21, squad
+   round 1 (PLAN-CORRECTNESS-1-007, option a).*
 
 ---
 
@@ -119,6 +125,16 @@ cannot find a package yields exit 2.
    final tests overlaid on base in a phase that adds that package), **When** the mission-shell suite runs, **Then**
    svelte-check reports the unresolved import in the test file and the result is exit 2 (unusable), not exit 1
    (FR-004). The vitest `logic` project gives 2 for the same import (FR-003).
+8. **Given** a commit whose `packageManager` names a pnpm version other than the main checkout's, or one that is
+   not already cached, **When** setup runs, **Then** setup fails with exit 2 naming the version, and no pnpm binary
+   is downloaded or run (FR-006).
+9. **Given** a commit whose root or workspace `package.json` has a lifecycle script (for example `postinstall`),
+   **When** setup runs, **Then** the script does not run and leaves no trace (FR-006). *Operator fork decision
+   2026-12-21, squad round 1 (PLAN-SECURITY-1-002, option a).*
+10. **Given** a phase that adds a package, with the manifest and lockfile change committed before the red commit
+    (normally in the scaffold commit), **When** `tdd-check` runs, **Then** the red commit and the final tests on base
+    and on the scaffold can give exit 1. **Given** the same phase with the dependency added after the red commit,
+    **Then** the re-run red commit gives exit 2 and the check names it as unusable red evidence.
 
 ---
 
@@ -140,8 +156,9 @@ a test file no suite covers. Check which suites run in each and what exit result
    suite, and neither cargo nor the Node suite.
 2. **Given** a phase that changes `packages/mission-shell/**` and a `*.test.mjs` file elsewhere, **When**
    `tdd-check` runs, **Then** every worktree runs the mission-shell and Node suites, and not cargo.
-3. **Given** a phase that changes a shared input (a root lockfile, a root manifest or toolchain file, or
-   `tooling/speckit/**`), **When** `tdd-check` runs, **Then** all covered suites run.
+3. **Given** a phase that changes a shared input (a root lockfile, a root manifest or toolchain file,
+   `tsconfig.base.json`, `contracts/**`, or `tooling/speckit/**`), **When** `tdd-check` runs, **Then** all covered
+   suites run.
 4. **Given** a phase that changes a test file that no covered suite runs (for example under
    `packages/mission-ui` or `apps/storybook`), **When** `red.sh` or `tdd-check` runs, **Then** the result is
    unusable (exit 2) and the log names the uncovered file. A test that did not run never counts as red or green.
@@ -154,6 +171,19 @@ a test file no suite covers. Check which suites run in each and what exit result
    `red.sh` or `tdd-check` runs, **Then** the selection is empty and the result is exit 2: no suite gave evidence.
 7. **Given** an explicit suite override in the environment, **When** it would drop a suite the changed paths
    require, **Then** the run is exit 2. An override may add suites, never remove required ones.
+8. **Given** a caller's shell that has a suite restriction, a test-file filter or a `NODE_OPTIONS` preload set,
+   **When** `red.sh` or `tdd-check` runs, **Then** none of them reaches the worktree runs: the flow sets the
+   selection itself, and every selected file runs (FR-009).
+9. **Given** a phase that changes only `packages/mission-ui` sources that some `*.test.mjs` files read, **When**
+   `tdd-check` runs, **Then** it selects the mission-shell suite and not the Node suite. The selection covers the
+   phase's own tests, not regressions in suites it did not select; CI is the regression gate (FR-008). *Operator
+   fork decision 2026-12-21, squad round 1 (PLAN-FRESH-1-004, option b).*
+10. **Given** a selected suite whose root is absent in the worktree (no `Cargo.toml`, no `packages/mission-shell`,
+    no tracked test file for the suite), **When** the runner runs, **Then** that suite gives exit 2 with a log line
+    naming it, never 0 (SC-006).
+11. **Given** uncommitted changes under `tooling/speckit` or `.specify/extensions/story` in the main checkout,
+    **When** `red.sh` or `tdd-check` runs, **Then** it reports `unavailable` and records nothing as evidence
+    (FR-017).
 
 ---
 
@@ -172,6 +202,37 @@ test named in the log. No automatic rerun appears in any log.
 2. **Given** that result, **When** the operator reviews it, **Then** the existing "phase N" accept gate is the only
    way to accept it. The flow documentation says so, naming #62.
 
+### User Story 5 - A Rust phase whose tests call API the phase adds can pass `tdd-check` (Priority: P2)
+
+Rust phases (missions 005 and 006) write their final tests in a crate's `tests/` directory against API the phase
+adds. With those tests overlaid on base, the cargo suite fails to build (exit 2), so the "final tests on base" check
+fails every such phase, although their specs count compile-red as red. A narrow rule counts that build failure as red
+when the compiler shows that only the phase's new items are missing and the scaffold run proves the tests are red on
+an assertion. *Operator scope amendment 2026-12-21, relayed by the orchestrator (FR-016).*
+
+**Why this priority**: Missions 005 and 006 cannot pass `tdd-check` without it.
+
+**Independent Test**: Fixture crates with a scaffold commit (the new API with no behaviour) and final tests in
+`tests/`. Run `tdd-check` and read `final_tests_on_base_exit` and the reason recorded with it.
+
+**Acceptance Scenarios**:
+
+1. **Given** final tests in `crates/<c>/tests/` whose only compiler errors on base are unresolved items (E0425,
+   E0412, E0433, E0599 or E0432) located in those overlaid test files, and a scaffold commit on which the final tests
+   give exit 1, **When** `tdd-check` runs, **Then** the final-tests-on-base run counts as red (1), and
+   `tdd-check.json` records the runner's exit 2, the counted 1 and the reason.
+2. **Given** the same phase where an overlaid test file has a syntax error on base, **When** `tdd-check` runs,
+   **Then** the final-tests-on-base run stays exit 2.
+3. **Given** the same phase where one error on base is a type mismatch (for example E0308), alone or next to
+   unresolved-item errors, **When** `tdd-check` runs, **Then** it stays exit 2.
+4. **Given** the same phase where an error is located in a file under `src/` (or any file the phase did not
+   overlay), **When** `tdd-check` runs, **Then** it stays exit 2.
+5. **Given** the same phase without `reviews/phase-N/scaffold.sha`, or with a scaffold run that does not give exit 1,
+   **When** `tdd-check` runs, **Then** the final-tests-on-base run stays exit 2.
+6. **Given** any other run (a red commit, the scaffold run, HEAD) or any other suite, **When** it fails to build,
+   **Then** the rule does not apply and the exit is 2. Another selected suite that is unusable in the base run also
+   keeps that run at 2.
+
 ### Edge Cases
 
 - An old red commit has a lockfile from before a dependency change. If the store has its packages, the install
@@ -180,9 +241,15 @@ test named in the log. No automatic rerun appears in any log.
   install follows base's lockfile, so a test that needs a newly added package is exit 2 on base, not red, in
   vitest (FR-003) and svelte-check (FR-004) alike, even though svelte-check locates the error in the test file. This
   decides whether a phase that adds a dependency can ever pass `tdd-check`. The plan MUST decide whether the overlay
-  includes HEAD's lockfile and add a scenario for a phase that adds a package.
-- The install runs the lifecycle builds the workspace allows (`allowBuilds`: esbuild, rs-module-lexer) in a
-  worktree of an arbitrary branch commit. This is the same as a normal checkout's install; no other script may run.
+  includes HEAD's lockfile and add a scenario for a phase that adds a package. Decided: setup installs with HEAD's
+  manifests and lockfile, then the run commit's `package.json` files, `pnpm-workspace.yaml` and lockfile are
+  restored before the tests run, so the manifests under test (for example `exports`) are the run commit's (*operator
+  fork decision 2026-12-21, squad round 1, PLAN-CORRECTNESS-1-005 option a*). The dependency change is committed
+  before the red commit, normally in the scaffold commit (US2-10).
+- The install runs in a worktree of an arbitrary branch commit, so it runs no lifecycle script at all: not the
+  root's or a workspace package's own scripts, and not the dependency builds `allowBuilds` would allow (esbuild,
+  rs-module-lexer). The suites need none of them. *Operator fork decision 2026-12-21, squad round 1
+  (PLAN-SECURITY-1-002, option a).*
 - Running as the account `root` (every cloud session) makes `scripts/contract/*.test.mjs` fail on base and head
   alike today; FR-012 folds the narrow fix.
 - The browser-mode `unit` project of mission-shell does not run (FR-002). A changed `unit` test file is covered by
@@ -191,8 +258,14 @@ test named in the log. No automatic rerun appears in any log.
   `*.test.ts` file, whether the target is a package or a relative module (FR-003, FR-004, US1-7, US2-7). A red test
   that needs a module that does not exist yet gets it from the phase's scaffold commit.
 - A changed non-`*.test.mjs` file under `tooling/speckit/test/**` (a fixture or helper) is a test file covered by
-  the Node suite (FR-008).
-- A suite that runs zero tests is exit 2. An empty selection is exit 2 (US3-6).
+  the Node suite (FR-008). A changed file under `packages/mission-shell/test/**` that is not a `*.test.ts` (a helper)
+  is a test file covered by the mission-shell suite (FR-008, US1-8).
+- A suite that runs zero tests, or whose root is absent, is exit 2. An empty selection is exit 2 (US3-6, US3-10).
+- A change to a path that some suite's tests read but that suite does not own (for example mission-ui sources read
+  by `*.test.mjs` files) does not select that suite. CI catches such regressions (FR-008, US3-9).
+- A Rust final test that fails to build on base counts as red only under FR-016's narrow rule. The rule's codes
+  E0432 and E0433 also cover a crate the phase adds to a manifest; the scaffold run, which must give exit 1, has that
+  crate.
 - `red.sh` and `tdd-check` may select different suites for the same red commit (FR-008, US3-5).
 
 ## Requirements *(mandatory)*
@@ -208,24 +281,29 @@ test named in the log. No automatic rerun appears in any log.
   The browser-mode vitest `unit` project MUST stay out of the suite, as it is dormant in CI and `gates/dormant.json`
   until `packages/mission-ui` no longer imports `@spec-kitty/*` (#9-#14). A changed test file in the `unit` project
   counts as covered by svelte-check only, and the log MUST state that its runtime assertions did not run. Turning
-  `unit` on is a follow-up, together with #9-#14 (Appendix: Follow-up issue draft). *Operator decision 2026-12-21
+  `unit` on is a follow-up, together with #9-#14 (#69). *Operator decision 2026-12-21
   (SPEC-1-02, answer A).*
 - **FR-003**: A vitest run MUST map to 1 only when tests ran and at least one failed on an expectation. A
   collection, import or transform error MUST map to 2, including an import of a package or relative module that
   does not resolve.
 - **FR-004**: A svelte-check result MUST map to 2 when any diagnostic reports an unresolved module or package
   (a package import or a relative import that does not resolve), wherever it is located, including a mission-shell
-  `*.test.ts` file; when any diagnostic is located in a non-test file; or when svelte-check fails to run. Otherwise
-  it MUST map to 1 when every error or warning is located in a mission-shell `*.test.ts` file. So the same missing
-  import is 2 in svelte-check and in vitest (FR-003), and a missing package never reads as red (FR-001, US2).
-  *Recommendation, open question 2.*
+  `*.test.ts` file; when any diagnostic is located outside mission-shell `test/**`; or when svelte-check fails to run. Otherwise
+  it MUST map to 1 when every error or warning is located under mission-shell `test/**` (its `*.test.ts` files and
+  their helpers). So the same missing import is 2 in svelte-check and in vitest (FR-003), and a missing package never
+  reads as red (FR-001, US2). *Recommendation, open question 2. Test-located widened from `*.test.ts` to `test/**`:
+  operator fork decision 2026-12-21, squad round 1 (PLAN-CORRECTNESS-1-007, option a).*
 - **FR-005**: `packages/mission-ui` and `apps/storybook` tests MUST NOT join now. They are out of scope, as covered
   by FR-008. *Recommendation, open question 1.*
 - **FR-006**: `setup_command` MUST install Node dependencies offline, frozen to the worktree's lockfile, from the
-  shared pnpm store, and MUST keep the Rust fetch. A failed install MUST fail setup (exit 2). It MUST NOT fall back
-  to the network. *Recommendation, open question 4.*
+  shared pnpm store, and MUST keep the Rust fetch. A failed install MUST fail setup (exit 2), and the log MUST name
+  the missing package. It MUST NOT fall back to the network, and MUST NOT fetch, switch to or run a pnpm version
+  other than the main checkout's: a commit whose `packageManager` names another version, or one that is not cached,
+  is exit 2 (US2-8). The install MUST run no lifecycle script (US2-9; *operator fork decision 2026-12-21, squad round
+  1, PLAN-SECURITY-1-002 option a*). *Recommendation, open question 4.*
 - **FR-007**: The Node suite MUST classify a missing package as unusable (exit 2), whether the test file or a child
-  process it starts reports it, including when the child's stderr is not echoed. It MUST NOT count it as an
+  process it starts reports it, including when the child's stderr is not echoed, and whether the child loads it with
+  `import` or `require`. A missing package that the test catches (an optional import) still counts as unusable. It MUST NOT count it as an
   assertion failure. Once FR-006 holds, the existing SKIPPED path no longer applies on a clean install, and any
   SKIPPED file MUST make the run unusable. The plan chooses how a child's missing package becomes visible when its
   stderr is discarded, and MUST show that it works (fixture in SC-005).
@@ -237,13 +315,20 @@ test named in the log. No automatic rerun appears in any log.
   - The two may differ: a red commit usually changes only test files, so `red.sh` may select fewer suites than
     `tdd-check`. This is safe because `tdd-check` re-runs every red commit with its own selection and requires exit 1
     there too, so recorded red evidence is re-judged, never trusted. Each selection contains every suite that owns a
-    path changed in its range, so an affected suite is never dropped: a red test that `tdd-check`'s selection does
+    path changed in its range, so an owning suite is never dropped: a red test that `tdd-check`'s selection does
     not run cannot give exit 1 and the check fails, never passes.
+  - The selection covers the phase's own tests, not regressions in suites it did not select. A suite whose tests
+    read a changed path that the suite does not own (for example `*.test.mjs` files that read `packages/mission-ui`
+    sources) is not run; CI is the regression gate for it. *Operator fork decision 2026-12-21, squad round 1
+    (PLAN-FRESH-1-004, option b).*
   - A changed shared input selects all covered suites.
   - A "test file" is a path matched by the story config's `test_pathspec`. A changed test file that no selected
-    suite runs makes the run exit 2. Covered today: `*.test.mjs` (Node suite); `crates/*/tests/**`,
-    `apps/*/src-tauri/tests/**`, `apps/dashboard/server/tests/**` (cargo); mission-shell `test/logic/**/*.test.ts`
-    (vitest `logic`) and other mission-shell `*.test.ts` (svelte-check only, FR-002); every other file under
+    suite runs makes the run exit 2. Covered today: `*.test.mjs` (Node suite; `scripts/contract/*.test.mjs` in the
+    plan's `contract` suite); `crates/*/tests/**`, `apps/*/src-tauri/tests/**`, `apps/dashboard/server/tests/**`
+    (cargo); mission-shell `test/logic/**/*.test.ts` (vitest `logic`), other mission-shell `*.test.ts` (svelte-check
+    only, FR-002) and every other file under mission-shell `test/**` (helpers, added to `test_pathspec` as
+    `packages/mission-shell/test/**`; mission-shell suite; *operator fork decision 2026-12-21, squad round 1,
+    PLAN-CORRECTNESS-1-007 option a*); every other file under
     `tooling/speckit/test/**` (fixtures and helpers of the tooling's tests; Node suite, which runs the
     `*.test.mjs` files that use them, and `tooling/speckit/**` is a shared input anyway). Not covered, so exit 2: any
     other `*.test.ts`, `*.spec.ts` (for example `apps/storybook`), `gates/**/*.selftest.ts` and `gates/plants/**`.
@@ -253,7 +338,9 @@ test named in the log. No automatic rerun appears in any log.
     selects it.
   *Recommendation, open question 5; selection source per tool: operator answer 2026-12-21 (SPEC-1-03).*
 - **FR-009**: An environment override MAY add suites, but MUST NOT remove a suite that FR-008 requires (exit 2 if
-  it tries).
+  it tries). In a flow run (`red.sh`, `tdd-check`) the selection, test-file filters and Node preloads of the
+  caller's environment MUST NOT reach the worktree runs: the flow clears them and sets the selection itself
+  (US3-8).
 - **FR-010**: `tdd-check` MUST NOT rerun or retry any suite; this rule is permanent (constitution VIII) and does not
   lapse when #62 lands. A random cargo failure is reported as
   `fail`, and the operator's existing phase accept gate is the only interim acceptance. The flow docs MUST say this
@@ -274,16 +361,38 @@ test named in the log. No automatic rerun appears in any log.
 - **FR-013**: Every change under `tooling/speckit` MUST reach its synced copies in `.specify/` and `.claude/skills`,
   and the sync check MUST stay green. The tooling's own tests MUST live in `tooling/speckit/test`.
 - **FR-014**: The stale "#8 unblocks" remark and the story-config prose MUST describe the new suites, the install
-  and the selection.
-- **FR-015**: `pnpm test`, CI jobs and the meaning of the vitest configs MUST NOT change (#27 owns that).
+  and the selection. The whole suite block of the `story-test.sh` header MUST be rewritten (the suites, the
+  selection variables, an override that adds and a restriction that cannot drop, SKIPPED is exit 2), and the
+  `docs/development-workflow.md` known-limitation bullet "Tests that need npm packages are skipped" MUST be replaced
+  by the dormant browser `unit` project (#69) and the uncovered mission-ui and storybook tests. The flow docs and the
+  `tdd-check.sh` header MUST say that the selection covers the phase's own tests and CI is the regression gate
+  (FR-008), that a phase adding a package commits it before its red commit (US2-10), and state FR-016's rule.
+- **FR-015**: `pnpm test`, CI jobs and the meaning of the vitest configs MUST NOT change (#27 owns that). Adding
+  the tooling's own new tests to the `test:scripts` list, which the hygiene gate already runs (constitution, quality
+  gates), and naming the ones that need the workspace in a separate flow-only list, is not such a change.
+- **FR-016**: In `tdd-check`'s final-tests-on-base run only, a cargo build failure MUST count as red (1) when all of
+  these hold, and MUST stay 2 otherwise:
+  1. every compiler error is located in a test file the phase overlaid that is one of `test_pathspec`'s cargo test
+     paths (`crates/*/tests/**`, `apps/*/src-tauri/tests/**`, `apps/dashboard/server/tests/**`);
+  2. every error code is an unresolved-item code: E0425, E0412, E0433, E0599 or E0432. A syntax error, a type
+     mismatch, an error without a code or any other code keeps it at 2;
+  3. `reviews/phase-N/scaffold.sha` exists and the final-tests-on-scaffold run gives exit 1.
+  The runner's own exit stays 2 (FR-001); `tdd-check` counts it as 1 and records the raw exit, the counted exit and
+  the reason. Any other unusable suite in the same run keeps it at 2. Red commits, the scaffold run and HEAD are not
+  affected. *Operator scope amendment 2026-12-21, relayed by the orchestrator (US5).*
+- **FR-017**: The tests are judged by the main checkout's committed tooling. `red.sh` and `tdd-check` MUST report
+  `unavailable` (exit 2) when `tooling/speckit` or `.specify/extensions/story` has uncommitted changes, and MUST
+  record the tooling's tree id (`HEAD:tooling/speckit/bin`) with their evidence (US3-11). *Operator fork decision
+  2026-12-21, squad round 1 (PLAN-SECURITY-1-004, option b).*
 
 ### Key Entities
 
 - **Suite**: a named group of tests with an owned path set, a run command and an exit mapping. Suites: `node`,
-  `cargo`, `mission-shell`.
+  `contract` (`scripts/contract/*.test.mjs`, split from `node` by the plan), `cargo`, `mission-shell`.
 - **Selection**: the set of suites one run executes, derived from changed paths plus allowed additions.
 - **Run evidence**: the exit code and redacted log of one worktree run, as `red.sh` and `tdd-check.sh` already
-  record it.
+  record it, plus the tooling tree id (FR-017) and, for the final-tests-on-base run, the counted exit and reason of
+  FR-016.
 
 ## Success Criteria *(mandatory)*
 
@@ -302,10 +411,15 @@ test named in the log. No automatic rerun appears in any log.
 - **SC-005**: Every exit mapping (pass, assertion, type test, source type error, unresolved package import in a
   mission-shell test file under svelte-check and under vitest, unresolved relative import in a red type test, zero
   tests, missing package in a child including one whose stderr is discarded, store miss, uncovered test file,
-  `unit`-project test file covered by svelte-check only, empty selection, override that drops a suite) has a
-  tooling test that proves it. The `unit`-project test asserts the log line that the file's runtime assertions did
-  not run, not only the exit code.
-- **SC-006**: No path yields exit 0 or 1 for a suite that did not run.
+  `unit`-project test file covered by svelte-check only, empty selection, override that drops a suite, diagnostic
+  in a mission-shell test helper, absent suite root, missing package in a CommonJS child, lifecycle script in setup,
+  pnpm version other than the main checkout's, inherited caller environment, dirty tooling) has a tooling test that
+  proves it. The `unit`-project test asserts the log line that the file's runtime assertions did not run, not only
+  the exit code. FR-016 has a fixture crate for the accepted case and one for each refused case: a syntax error, a
+  type mismatch, an error in `src/`, and no scaffold.
+- **SC-006**: No path yields exit 0 or 1 for a suite that did not run. The one exception is FR-016's counted red in
+  `tdd-check`'s final-tests-on-base run: the runner's exit stays 2 and is recorded, and the count needs an assertion
+  red (exit 1) of the same tests on the scaffold.
 
 ## Open questions carried from triage, with recommendations
 
@@ -316,7 +430,9 @@ test named in the log. No automatic rerun appears in any log.
 2. **Type errors as red**: a svelte-check diagnostic located only in `*.test.ts` files is exit 1. Anywhere else it
    is exit 2, and an unresolved module or package is exit 2 even in a test file (FR-004). *Why*: a type test is an
    assertion about the contract, and mission 009 Phase 1 needs it. An error in source is a broken build, and a
-   missing module or package is missing evidence, not red.
+   missing module or package is missing evidence, not red. The Rust counterpart is FR-016 (operator scope amendment
+   2026-12-21): on base only, unresolved-item errors in the overlaid test files count as red when the scaffold run is
+   assertion red.
 3. **#62 until op 004**: suite selection keeps cargo out of non-Rust phases. Rust phases get no retry, before or
    after op 004. A flake is a
    visible `fail`, accepted only at the operator's phase gate (FR-010). *Why*: constitution VIII forbids a check that
@@ -338,7 +454,7 @@ test named in the log. No automatic rerun appears in any log.
   Phase 1 then gets real red evidence is a follow-up observation, not a criterion of this feature.
 - The red/green worktree remains a detached `git worktree` with the main checkout's git common dir.
 
-## Appendix: Follow-up issue draft
+## Appendix: Follow-up issue (filed as #69)
 
 **Title**: Story test suites: turn on mission-shell's browser-mode vitest `unit` project with #9-#14
 

@@ -9,13 +9,24 @@ Prints one JSON object; exit 0, or 2 on a git or usage error.
 
 | Paths | Effect |
 |---|---|
-| `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `package.json`, `.npmrc`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `tooling/speckit/**`, `.specify/extensions/story/**` | shared: all suites |
-| `**/*.test.mjs`, `scripts/**`, `tooling/speckit/test/**` | `node` |
+| `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `package.json`, `.npmrc`, `.nvmrc`, `tsconfig.base.json`, `contracts/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`, `tooling/speckit/**`, `.specify/extensions/story/**` | shared: all suites |
+| `scripts/contract/**` | `contract` |
+| other `**/*.test.mjs`, other `scripts/**`, `tooling/speckit/test/**` | `node` |
 | `crates/**`, `apps/*/src-tauri/**`, `apps/dashboard/server/**` | `cargo` |
-| `packages/mission-shell/**`, workspace deps of mission-shell (`packages/mission-ui/**`, `vendor/ocelle/**`) | `mission-shell` |
+| `packages/mission-shell/**` (including the `test/**` helpers, a `test_pathspec` entry), directories of the transitive `workspace:` dependencies of mission-shell (`packages/mission-ui/**`, `vendor/ocelle/**`) | `mission-shell` |
 | mission-shell `test/**/*.test.ts` outside `test/logic/` | also listed in `svelte_only` |
 | `test_pathspec` matches not run by a selected suite (other `*.test.ts`, `*.spec.ts`, `gates/**/*.selftest.ts`, `gates/plants/**`) | `uncovered` |
 | `<feature>/**`, `knowledge/speckit-flows/runs/**` | ignored |
 | anything else | no suite |
 
-Exported `select(paths, {testPathspec})` is the pure function the CLI wraps.
+A suite is selected only when it owns a changed path. Tests of an unselected suite that read a changed path (for
+example `*.test.mjs` files reading `packages/mission-ui`) do not run; CI is the regression gate (operator fork
+decision 2026-12-21, squad round 1, PLAN-FRESH-1-004 b).
+
+Exports:
+
+- `select(paths, {testPathspec})`: the pure function the CLI wraps.
+- `compileRed(result, overlaid)`: FR-016's conditions 1 and 2 (and the other-suites condition) over a runner result
+  file and the overlaid paths; returns `{red: boolean, reason}`. The cargo test paths (`crates/*/tests/**`,
+  `apps/*/src-tauri/tests/**`, `apps/dashboard/server/tests/**`) are defined here. `tdd-check.sh` adds the scaffold
+  condition. Rows: [exit-mapping.md](exit-mapping.md#rust-compile-red-on-base-fr-016-operator-scope-amendment-2026-12-21).
