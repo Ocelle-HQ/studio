@@ -326,3 +326,9 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - Code of Conduct: Contributor Covenant 2.1, no email; reports go through private vulnerability reporting or a moderators contact page.
   - Operator id for decide.sh (operator answer): record `MOES-Media` as the approver with a provenance note "relayed by orchestrator session session_01PdRUzLLMTUsYhrGHpfXHck", quoting the operator's answer. Sub-sessions (correctly) refuse to assert the operator id themselves, so the ORCHESTRATOR runs decide.sh / record-gate.sh with STUDIO_OPERATOR=MOES-Media on the lane's branch after the operator answers in the orchestrator's session, and puts the relay provenance and the quoted answer in the commit message. Done so far: 4ee7745 (W1-A #52 triage approved), d64bc21 (deps chore triage rejected → re-triage as bounded op).
 - Triage record numbers (to avoid collisions on main): 001 W1-A #52; 002 deps chore; 003 security age exception; 004–007 W1-B Rust lane; 008 W1-C contract; 009 W1-C shell; 010 W1-C community. Next free: 011. Each mission runs on its own branch and draft PR.
+- 2026-12-21 operator gates, W1-B Rust lane:
+  - All four triages approved: 004 flake op (lands first), 005 crate rename (mission, governance-security kept), 006 #31 follow-ups (mission), 007 #27 folded into #20.
+  - 005 also renames kitty-desktop and kitty-dashboard, so no Kitty crate names survive.
+  - Operator ruling on constitution VI: renaming the #6 screen elements and events screen by screen during the Ocelle migration is allowed. Amend VI in the next governance change (the #52 mission).
+  - The flake's root cause is a real race in supervisor race() (tokio pidfd reaper); its issue is opened by the orchestrator.
+- W1-C approvals recorded: 3872ff1 (008), 12b9c9d (009), 773c000 (010). Age-rule triage 003 approved: a7d5996.
