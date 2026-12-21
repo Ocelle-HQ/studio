@@ -36,3 +36,7 @@
   suite mirrors CI's "Gate: mission-shell" (svelte-check plus vitest `logic`); `unit` stays dormant with a follow-up
   draft in the Appendix. FR-008 states the selection source per tool, the test-file definition, the empty selection
   and the owned path sets.
+- Check 2 fixes (2026-12-21): an unresolved module or package is exit 2 wherever it is located, also in a
+  mission-shell `*.test.ts` file, in svelte-check (FR-004) and vitest (FR-003) alike; FR-001, US1 scenarios 2 and 7,
+  US2 intro and scenario 7, Edge Cases, SC-005 and open question 2 say the same. FR-008 covers the other files under
+  `tooling/speckit/test/**` by the Node suite. SC-005 requires the `unit`-project test to assert its log line.

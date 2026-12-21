@@ -67,8 +67,8 @@ evidence therefore comes from `logic` tests and type tests; the browser-mode `un
 
 1. **Given** a red commit that adds a failing vitest expectation in the mission-shell `logic` project
    (`test/logic/**`), **When** `red.sh` runs, **Then** it records the commit with exit code 1.
-2. **Given** a red commit whose only failure is a type error in a mission-shell `*.test.ts` file (a type test),
-   **When** `red.sh` runs, **Then** it records exit 1 (see FR-004).
+2. **Given** a red commit whose only failure is a type error in a mission-shell `*.test.ts` file (a type test)
+   that is not an unresolved module or package, **When** `red.sh` runs, **Then** it records exit 1 (see FR-004).
 3. **Given** a type error or a syntax error in a mission-shell source file (not a test file), **When** the suite
    runs, **Then** the exit is 2 (unusable), never 1.
 4. **Given** a mission-shell `logic` run that collects zero tests, **When** the suite runs, **Then** the exit is 2
@@ -78,14 +78,19 @@ evidence therefore comes from `logic` tests and type tests; the browser-mode `un
    whose only failure is a runtime expectation, **When** the suite runs, **Then** it is covered by svelte-check only:
    the result follows svelte-check (here 0, so `red.sh` records no red commit), and the log states that the file's
    runtime assertions did not run. Such a phase needs its red evidence from a `logic` test or a type test.
+7. **Given** a red commit whose mission-shell `*.test.ts` file imports a relative module the phase has not written
+   yet, **When** `red.sh` runs, **Then** the exit is 2 (unusable), never 1, from svelte-check (FR-004) and from
+   vitest (FR-003) alike, and the log names the unresolved module. A test that needs a new module gets it from the
+   phase's scaffold commit, as for Rust.
 
 ---
 
 ### User Story 2 - Worktrees have their Node dependencies, and a missing one never reads as red (Priority: P1)
 
 Every red/green worktree installs Node dependencies offline from the shared store before the tests run. No test file
-is skipped for a missing package. If a package is still missing at run time, including in a child process, the
-result is unusable (exit 2), never an assertion failure.
+is skipped for a missing package. If a package is still missing at run time, the result is unusable (exit 2), never
+an assertion failure: whether the Node suite, a child process, vitest or svelte-check reports it, and also when
+svelte-check locates the unresolved import in a test file.
 
 **Why this priority**: This is #63. Without it, half the Node tests never run, and two produce false red evidence.
 
@@ -110,6 +115,10 @@ cannot find a package yields exit 2.
 6. **Given** a contract-checker run under an account name that is not a shared account, **When** checked text
    contains that name, **Then** the username rule still flags it. The hygiene gate and `HYGIENE_FORBIDDEN_NAMES`
    behave exactly as before (FR-012).
+7. **Given** a mission-shell `*.test.ts` file that imports a package the worktree does not have (for example the
+   final tests overlaid on base in a phase that adds that package), **When** the mission-shell suite runs, **Then**
+   svelte-check reports the unresolved import in the test file and the result is exit 2 (unusable), not exit 1
+   (FR-004). The vitest `logic` project gives 2 for the same import (FR-003).
 
 ---
 
@@ -168,7 +177,8 @@ test named in the log. No automatic rerun appears in any log.
 - An old red commit has a lockfile from before a dependency change. If the store has its packages, the install
   succeeds. If it doesn't, the result is exit 2 with the package named (US2-3).
 - Overlay runs (final tests on base or scaffold) take the test files from HEAD but the lockfile from base. The
-  install follows base's lockfile, so a test that needs a newly added package is exit 2 on base, not red. This
+  install follows base's lockfile, so a test that needs a newly added package is exit 2 on base, not red, in
+  vitest (FR-003) and svelte-check (FR-004) alike, even though svelte-check locates the error in the test file. This
   decides whether a phase that adds a dependency can ever pass `tdd-check`. The plan MUST decide whether the overlay
   includes HEAD's lockfile and add a scenario for a phase that adds a package.
 - The install runs the lifecycle builds the workspace allows (`allowBuilds`: esbuild, rs-module-lexer) in a
@@ -177,6 +187,11 @@ test named in the log. No automatic rerun appears in any log.
   alike today; FR-012 folds the narrow fix.
 - The browser-mode `unit` project of mission-shell does not run (FR-002). A changed `unit` test file is covered by
   svelte-check only, and the log says its runtime assertions did not run (US1-6).
+- A diagnostic or error that reports an unresolved module or package is exit 2 wherever it is located, also in a
+  `*.test.ts` file, whether the target is a package or a relative module (FR-003, FR-004, US1-7, US2-7). A red test
+  that needs a module that does not exist yet gets it from the phase's scaffold commit.
+- A changed non-`*.test.mjs` file under `tooling/speckit/test/**` (a fixture or helper) is a test file covered by
+  the Node suite (FR-008).
 - A suite that runs zero tests is exit 2. An empty selection is exit 2 (US3-6).
 - `red.sh` and `tdd-check` may select different suites for the same red commit (FR-008, US3-5).
 
@@ -186,8 +201,8 @@ test named in the log. No automatic rerun appears in any log.
 
 - **FR-001**: The test command MUST keep the exit contract: 0 when every selected suite passed, 1 when at least one
   assertion failed and no suite was unusable, any other value (2) when any selected suite could not give evidence
-  (tool did not start, compile, syntax or config error, missing package, zero tests collected). Unusable outranks
-  failed.
+  (tool did not start, compile, syntax or config error, missing package or unresolved module wherever the tool
+  locates it, zero tests collected). Unusable outranks failed.
 - **FR-002**: The test command MUST add a `mission-shell` suite that mirrors CI's "Gate: mission-shell": the
   svelte-check typecheck and the vitest `logic` project of `packages/mission-shell`, each mapped onto the contract.
   The browser-mode vitest `unit` project MUST stay out of the suite, as it is dormant in CI and `gates/dormant.json`
@@ -196,10 +211,14 @@ test named in the log. No automatic rerun appears in any log.
   `unit` on is a follow-up, together with #9-#14 (Appendix: Follow-up issue draft). *Operator decision 2026-12-21
   (SPEC-1-02, answer A).*
 - **FR-003**: A vitest run MUST map to 1 only when tests ran and at least one failed on an expectation. A
-  collection, import or transform error MUST map to 2.
-- **FR-004**: A svelte-check result MUST map to 1 when every error or warning is located in a mission-shell
-  `*.test.ts` file. It MUST map to 2 when any diagnostic is located in a non-test file, or when svelte-check fails
-  to run. *Recommendation, open question 2.*
+  collection, import or transform error MUST map to 2, including an import of a package or relative module that
+  does not resolve.
+- **FR-004**: A svelte-check result MUST map to 2 when any diagnostic reports an unresolved module or package
+  (a package import or a relative import that does not resolve), wherever it is located, including a mission-shell
+  `*.test.ts` file; when any diagnostic is located in a non-test file; or when svelte-check fails to run. Otherwise
+  it MUST map to 1 when every error or warning is located in a mission-shell `*.test.ts` file. So the same missing
+  import is 2 in svelte-check and in vitest (FR-003), and a missing package never reads as red (FR-001, US2).
+  *Recommendation, open question 2.*
 - **FR-005**: `packages/mission-ui` and `apps/storybook` tests MUST NOT join now. They are out of scope, as covered
   by FR-008. *Recommendation, open question 1.*
 - **FR-006**: `setup_command` MUST install Node dependencies offline, frozen to the worktree's lockfile, from the
@@ -224,7 +243,9 @@ test named in the log. No automatic rerun appears in any log.
   - A "test file" is a path matched by the story config's `test_pathspec`. A changed test file that no selected
     suite runs makes the run exit 2. Covered today: `*.test.mjs` (Node suite); `crates/*/tests/**`,
     `apps/*/src-tauri/tests/**`, `apps/dashboard/server/tests/**` (cargo); mission-shell `test/logic/**/*.test.ts`
-    (vitest `logic`) and other mission-shell `*.test.ts` (svelte-check only, FR-002). Not covered, so exit 2: any
+    (vitest `logic`) and other mission-shell `*.test.ts` (svelte-check only, FR-002); every other file under
+    `tooling/speckit/test/**` (fixtures and helpers of the tooling's tests; Node suite, which runs the
+    `*.test.mjs` files that use them, and `tooling/speckit/**` is a shared input anyway). Not covered, so exit 2: any
     other `*.test.ts`, `*.spec.ts` (for example `apps/storybook`), `gates/**/*.selftest.ts` and `gates/plants/**`.
   - An empty selection (no owned path and no test file changed) is exit 2.
   - Each suite's owned path set is defined in the plan. The mission-shell suite owns `packages/mission-shell/**` and
@@ -278,9 +299,12 @@ test named in the log. No automatic rerun appears in any log.
   are measured in a fresh worktree and recorded in the plan with the environment named.
 - **SC-004**: A focused run (one phase's selected suites, one worktree, setup included) takes under 60 s for a
   mission-shell-only phase. The measured time for each suite is recorded with the environment named.
-- **SC-005**: Every exit mapping (pass, assertion, type test, source type error, zero tests, missing package in a
-  child including one whose stderr is discarded, store miss, uncovered test file, `unit`-project test file covered
-  by svelte-check only, empty selection, override that drops a suite) has a tooling test that proves it.
+- **SC-005**: Every exit mapping (pass, assertion, type test, source type error, unresolved package import in a
+  mission-shell test file under svelte-check and under vitest, unresolved relative import in a red type test, zero
+  tests, missing package in a child including one whose stderr is discarded, store miss, uncovered test file,
+  `unit`-project test file covered by svelte-check only, empty selection, override that drops a suite) has a
+  tooling test that proves it. The `unit`-project test asserts the log line that the file's runtime assertions did
+  not run, not only the exit code.
 - **SC-006**: No path yields exit 0 or 1 for a suite that did not run.
 
 ## Open questions carried from triage, with recommendations
@@ -290,8 +314,9 @@ test named in the log. No automatic rerun appears in any log.
    60 s budget allows, and the pinned browser build is missing from the shared cache today. A follow-up issue adds
    them, with the browser cache fixed (see the Appendix for mission-shell's `unit` project).
 2. **Type errors as red**: a svelte-check diagnostic located only in `*.test.ts` files is exit 1. Anywhere else it
-   is exit 2 (FR-004). *Why*: a type test is an assertion about the contract, and mission 009 Phase 1 needs it. An
-   error in source is a broken build, not red.
+   is exit 2, and an unresolved module or package is exit 2 even in a test file (FR-004). *Why*: a type test is an
+   assertion about the contract, and mission 009 Phase 1 needs it. An error in source is a broken build, and a
+   missing module or package is missing evidence, not red.
 3. **#62 until op 004**: suite selection keeps cargo out of non-Rust phases. Rust phases get no retry, before or
    after op 004. A flake is a
    visible `fail`, accepted only at the operator's phase gate (FR-010). *Why*: constitution VIII forbids a check that
