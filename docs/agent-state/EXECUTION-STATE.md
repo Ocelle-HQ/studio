@@ -434,3 +434,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: #93 (011) final head 0080923 (retro entries), CI 24/24; marked ready at operator's request. Operator merges. After merge: restart #66, #67, 003 landing.
 - 2026-12-21: 004 phase 1 accepted by operator at round 1 (32347a2; R1-01 = 011 dependency). #52 plan re-approved (d6efde2) + tasks approved (35e4396). #93 marked ready, awaiting operator merge.
 - 2026-12-21: Operator merged #93 (011) -> main 3b9c4e0 (merge commit). Resumed: #66 landing (HrWLX), #67 landing (GqN75), 004 landing (Je7V7, PR #65); notified 003 and 012.
+- 2026-12-21: #52 design draft PR #96 opened (35e4396). Lane holds before implementation (needs operator approval typed in its session).
