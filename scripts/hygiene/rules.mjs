@@ -174,6 +174,61 @@ export function privateRepoNames(extra = '') {
   return [...new Set(all.filter((n) => n.length >= 4))];
 }
 
+/**
+ * Rule exceptions (specs/011, constitution Governance): one rule, anchored path patterns, a scope, and a reason with
+ * the rationale and the sunset. Kept apart from ALLOW_LIST, whose entries name one file and one line pattern;
+ * `--list-allowed` prints both. The only one: the bare former organisation name, which is also the operator's id, in
+ * markdown flow records and governance approvals files, in the repository scan only (`operatorRecords`).
+ */
+export const RULE_EXCEPTIONS = Object.freeze([
+  Object.freeze({
+    rule: 'private-repo-ref',
+    filePatterns: Object.freeze([
+      /^triage\/[0-9]{3,}-[a-z0-9-]+\.md$/,
+      /^(specs|ops)\/[0-9]{3,}-[a-z0-9-]+\/[^/]+\.md$/,
+      /^(specs|ops)\/[0-9]{3,}-[a-z0-9-]+\/(reviews|checklists)\/(?:[^/]+\/)*[^/]+\.md$/,
+      /^docs\/governance\/[a-z0-9][a-z0-9-]*-approvals\.md$/,
+    ]),
+    scope: 'bare organisation-name matches only; reference forms stay findings',
+    reason: 'constitution VIII records operator decisions with the operator id, which equals the former organisation '
+      + 'name, in markdown flow records and in the governance approvals files (docs/governance/*-approvals.md); '
+      + 'constitution VII is kept by allowing only bare occurrences there, in the repository scan only; '
+      + 'sunset: removed when the organisation pattern is removed from the rules or no longer matches the recorded '
+      + 'operator id (specs/011, FR-011)',
+  }),
+]);
+
+/** True for a repository-relative path the operator-id exception covers (a markdown flow record or approvals file). */
+export function isOperatorRecord(file) {
+  return RULE_EXCEPTIONS[0].filePatterns.some((re) => re.test(file));
+}
+
+// Bare neighbours of an organisation-name match (FR-004, closed list; everything else is a reference form).
+const BARE_BEFORE = new Set([' ', '"', "'", '|', '(', '`']);
+const BARE_AFTER = new Set([' ', '"', "'", '|', ')', ',', ';', '`']);
+const OWNER_ALL = new RegExp(PRIVATE_OWNER.source, 'gi');
+
+/**
+ * True when every organisation-name match on the line is bare: line start or a listed character (or exactly
+ * `human:`) before it, line end or a listed character (or `.`/`:` not followed by a letter or digit) after it, and no
+ * `://` in its whitespace-delimited token. Fail closed: any other neighbour makes the match a reference form.
+ */
+export function onlyBareOwner(lineText) {
+  for (const m of lineText.matchAll(OWNER_ALL)) {
+    const i = m.index;
+    const end = i + m[0].length;
+    const before = i === 0 || BARE_BEFORE.has(lineText[i - 1]) || lineText.slice(Math.max(0, i - 6), i) === 'human:';
+    const next = lineText[end];
+    const after = end === lineText.length || BARE_AFTER.has(next)
+      || ((next === '.' || next === ':') && !/^[A-Za-z0-9]$/.test(lineText[end + 1] ?? ''));
+    const start = lineText.slice(0, i).search(/\S*$/);
+    const stop = lineText.slice(end).search(/\s|$/);
+    const token = lineText.slice(start, end + stop);
+    if (!before || !after || token.includes('://')) return false;
+  }
+  return true;
+}
+
 function repoNameRegex(name) {
   return new RegExp(`(?<![A-Za-z0-9_.-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_-])`, 'i');
 }
@@ -242,12 +297,15 @@ const EMAIL_SCOPE_EXTRA = [
 ];
 const KITTIFY_FILE = /^\.kittify\//;
 
-function publicRepoLineFindings(file, n, lineText, repoMatchers) {
+function publicRepoLineFindings(file, n, lineText, repoMatchers, operatorRecords = false) {
   const out = [];
   if (RECORD_FILE.test(file) && bareIssueRefs(lineText).length > 0) {
     out.push(finding('legacy-issue-ref', file, n, 'bare issue reference in a mission record; namespace it (legacy#N, spec-kitty#N, spec-kitty-design#N, studio#N); see kitty-specs/LEGACY-REFERENCES.md'));
   }
-  if (PRIVATE_OWNER.test(lineText) || repoMatchers.some((re) => re.test(lineText))) {
+  // The operator-id exception applies only in the repository scan (operatorRecords), only at a record path, and only
+  // when every organisation-name match on the line is bare; the repository-name matchers are never relaxed.
+  const ownerHit = PRIVATE_OWNER.test(lineText) && !(operatorRecords && isOperatorRecord(file) && onlyBareOwner(lineText));
+  if (ownerHit || repoMatchers.some((re) => re.test(lineText))) {
     out.push(finding('private-repo-ref', file, n, 'reference to a former private repository (value withheld)'));
   }
   for (let i = privateHostCount(lineText); i > 0; i -= 1) {
@@ -341,7 +399,8 @@ function pathFindings(file, lineNo, lineText, strictCi = false) {
  * workflow text names them. `options.names` (from `forbiddenNames`) are matched case-insensitively as whole words.
  * `options.privateRepos` (from `privateRepoNames`) replaces the built-in private repository names. The public-repository
  * rules (Studio #5) add `legacy-issue-ref`, `private-repo-ref`, `sandbox-path`, `private-host`, `credential-shape` and
- * the wider `email-address` scope.
+ * the wider `email-address` scope. `options.operatorRecords` (the repository scan of git-listed paths only, never
+ * `--record`, `--scan-dir` or built output) applies the `private-repo-ref` rule exception of RULE_EXCEPTIONS.
  */
 export function scanText(file, text, options = {}) {
   const out = [];
@@ -385,7 +444,7 @@ export function scanText(file, text, options = {}) {
       }
     }
     out.push(...kittyLineFindings(file, n, lineText));
-    out.push(...publicRepoLineFindings(file, n, lineText, repoMatchers));
+    out.push(...publicRepoLineFindings(file, n, lineText, repoMatchers, options.operatorRecords === true));
     if (!options.skipPaths) {
       for (const f of pathFindings(file, n, lineText, options.strictCi === true)) {
         if (!isAllowed(file, lineText)) out.push(f);
