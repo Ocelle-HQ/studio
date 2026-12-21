@@ -1,0 +1,97 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 2,
+  "lens": "fresh",
+  "input_digest": "sha256:017f11248fad9f9e796da97d710feae91be69571c504f614d99910a1f03b6065",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-2-001",
+      "severity": 3,
+      "title": "The vitest part of FR-018 has no resolution rule for the specifier, so the usual extensionless import is judged 'missing at HEAD' and refused",
+      "evidence": [
+        "contracts/exit-mapping.md:64 (vitest `logic` row): \"specifier relative or a path; resolved file absent at base, present at HEAD\". The TypeScript candidate list (\"extensionless→.ts/.tsx//index.ts\", \".js→.ts\") appears only in the svelte-check row (exit-mapping.md:65), in plan.md D14 \"svelte-check source of the records\" and in FR-018's svelte-check sentence (spec.md:485-487). D14 \"vitest source of the records\" gives no way to work out `resolved`.",
+        "data-model.md:21-22: each module error has one `resolved` (\"worktree-relative or null\"), with no candidates.",
+        "Probe (vitest 4, packages/mission-shell, logic project, a test importing '../../src/core/zz-nope' that does not exist): the report has the file `failed`, 0 assertions, message \"Cannot find module '../../src/core/zz-nope' imported from <repo>/packages/mission-shell/test/logic/zz-probe.test.ts\". The message gives the specifier as written and no resolved path. Also, there are no quotes around the importer, so plan.md:504's form \"imported from '<importer>'\" is wrong as well.",
+        "Probe: `grep -rhoE \"from '\\.{1,2}/[^']*'\" packages/mission-shell/test/logic` gives 84 extensionless relative imports and 4 `.json`, with none ending in `.js` or `.ts`; tsconfig.base.json:5 has \"moduleResolution\": \"Bundler\"."
+      ],
+      "claim": "For vitest, the runner can only take `resolved` from the specifier as written. Read that way, `src/core/new` (or `new.js` in the planned accepted fixture, plan.md D14 \"mission-shell accepted\") does not exist at HEAD either, because HEAD has `new.ts`. So moduleRed refuses it as \"module also missing at HEAD\". Every real mission-shell logic test imports relatively without an extension, so US6-7's accepted case cannot pass as specified. The only way it works is if the implementer quietly invents a resolution rule that the contract does not state and the refused-case fixtures do not pin down.",
+      "remedies": [
+        "Apply the svelte-check candidate list (as written, `.js`→`.ts`/`.tsx`, `.mjs`→`.mts`, `.cjs`→`.cts`, extensionless→`.ts`/`.tsx`/`/index.ts`) to vitest `logic` records as well, in FR-018 condition 2, plan.md D14 (vitest records and rule condition 2), exit-mapping.md:64 and data-model.md (`candidates[]` in place of a single `resolved` for vitest and svelte-check). Make the vitest accepted fixture use an extensionless specifier, and add a refused case where no candidate exists at HEAD. Correct the message form at plan.md:504 to the probed text."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-002",
+      "severity": 3,
+      "title": "A vitest import error always triggers the suite-level 'non-zero exit with numFailedTests 0' row, and the plan does not say how moduleRed treats it",
+      "evidence": [
+        "contracts/exit-mapping.md:13, vitest `logic` column 2: \"... a file `failed` with message and no assertions; non-zero exit with `numFailedTests` 0\". plan.md D5 step 2 reads the latter as \"unhandled errors\".",
+        "Probe (vitest 4, logic project, links.test.ts together with a test file whose relative import is missing): exit 1, numTotalTests 4, numPassedTests 4, numFailedTests 0, links.test.ts passed, zz-probe.test.ts failed with 0 assertions. The JSON report has no separate field for unhandled errors.",
+        "plan.md D14 rule condition 1 only checks per-file signals (\"every file that gave 2 has exactly the signal `module-not-found`\"), and condition 4 requires \"every other file and suite in the run gives 0 or 1\"."
+      ],
+      "claim": "In FR-018's accepted vitest case, the suite-level 'unhandled errors' condition is always true as well, because the import error itself makes the exit non-zero with numFailedTests 0. That condition is not attached to any file. Read literally, it is a second unusable signal and the accepted case is refused. If the implementer ignores it, a real unhandled error (NFR-007's setup files fail the run on any uncaught error) next to an accepted import error is counted as red. Both outcomes are wrong, and the plan does not pick a rule.",
+      "remedies": [
+        "Define the suite-level row precisely: 'non-zero exit with numFailedTests 0 and no file-level error explains it'. Record it in the result file as a suite signal `unhandled` that is separate from the per-file signals. Have moduleRed refuse whenever `unhandled` is present. Add a fixture with an accepted import error and an unhandled error in another test, which must stay 2."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-003",
+      "severity": 3,
+      "title": "The result file has no svelte-check records and no separate exits for svelte-check and vitest, and 'that file red' on the scaffold is undefined for svelte-check",
+      "evidence": [
+        "data-model.md:19-22 and plan.md:488-490: per-file entries are added only \"for the `node`, `contract` and mission-shell `logic` runs\". The suites map is keyed by suite id (`mission-shell`), with no svelte-check entry and no per-tool exit.",
+        "plan.md D14 \"svelte-check source of the records\" produces `module_errors` entries, and D14 condition 4 needs \"both svelte-check and vitest `logic` must give 0 or 1 or be accepted\". Both require data that the result file schema does not hold.",
+        "spec.md:296 and :487, exit-mapping.md:65, plan.md:524: svelte-check is accepted only when \"mission-shell exit 1 on the scaffold with that file red\" / \"the file is red in it\".",
+        "packages/mission-shell/tsconfig.json includes \"test/**/*.ts\", so svelte-check also reports TS2307 for a test/logic file on base. On the scaffold, such a logic test that is red at runtime type-checks cleanly, so it has no svelte-check diagnostic."
+      ],
+      "claim": "moduleRed has to judge svelte-check from records the result file does not contain, and it has to give vitest and svelte-check separate verdicts from one `mission-shell` exit. If 'that file red' means a svelte-check diagnostic in that file on the scaffold, the main US6-7 case is refused: a logic test that imports the new module and fails at runtime on the scaffold has a TS2307 on base and no diagnostic on the scaffold. Then the mission-shell suite stays 2, even though spec.md:287-288 says it counts as 1.",
+      "remedies": [
+        "Extend the result file schema (data-model.md, plan.md D12/D14) to `mission-shell: {exit, tools: {svelte_check: {exit, files{...}}, logic: {exit, files{...}}}}`. Define 'that file red on the scaffold' for svelte-check as 'the file has a failed vitest assertion or a test-located non-unresolved diagnostic on the scaffold, and the mission-shell suite exit is 1'. Make the US6-7 accepted fixture assert that svelte-check is accepted for a logic file that is red only at runtime on the scaffold."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-004",
+      "severity": 3,
+      "title": "FR-016's scaffold condition is the whole run's exit, so another suite's red (or another crate's failing test) stands in for 'the same tests' assertion red",
+      "evidence": [
+        "spec.md:456 (FR-016 condition 3): \"the final-tests-on-scaffold run gives exit 1\"; plan.md:426 is the same; exit-mapping.md:43 has \"scaffold run exit 1\"; contracts/story-suites.md: \"`tdd-check.sh` adds the scaffold condition\" (compileRed gets no scaffold result).",
+        "spec.md:532-534 (SC-006) and plan.md:97 (Constitution VIII): \"the count needs an assertion red (exit 1) of the same tests on the scaffold\".",
+        "tooling/speckit/extensions/story/scripts/tdd-check.sh:105-106 already fails the check whenever the scaffold run is not 1 (check_red_exit \"final tests on scaffold\"). A run-level 'scaffold exit 1' condition therefore adds no protection.",
+        "Under O5 a (plan.md D12 'Combining the rules') a base run can contain both cargo and node suites, and the scaffold run's exit is the worst over the suites."
+      ],
+      "claim": "Take a phase that changes crates and *.test.mjs files. Its Rust final tests can pass on the scaffold (they do not test the new behaviour) while a Node test is red there. The scaffold run is then 1, and the cargo build failure on base is counted as red with no assertion red of any Rust test on record. That contradicts SC-006 and the Constitution VIII note. Inside the cargo suite, exit 1 can also come from a different crate's failing test, for example the #62 kitty-core flake.",
+      "remedies": [
+        "Make FR-016 condition 3 per suite and per test: the cargo suite's own scaffold exit is 1, and at least one failing test binary on the scaffold is built from an overlaid test file (from cargo's 'Running tests/<file>.rs' lines or the JSON artifacts recorded in the result file). Pass the scaffold result into compileRed, update spec.md FR-016, plan.md D12, exit-mapping.md and story-suites.md, and add a refused fixture: Rust tests green on the scaffold next to a red Node test."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-005",
+      "severity": 2,
+      "title": "The final tests of a crate the phase adds are not compiled on base, so the cargo suite gives 0 for tests that did not run",
+      "evidence": [
+        "Cargo.toml:3: `members = [\"crates/kitty-core\", \"crates/kitty-stub\", \"apps/desktop/src-tauri\", \"apps/dashboard/server\"]` is an explicit list. A new crate's Cargo.toml and the root members entry are not test files (story-config.yml:14 test_pathspec), so the base overlay (common.sh:125-126) brings only `crates/<new>/tests/*.rs`.",
+        "plan.md D12 handles only build errors. D4's 'ran zero files' rule (plan.md:258-260) applies to the suite as a whole, and the other crates' tests still run.",
+        "tdd-check.sh:98-99: a base exit 0 is reported as \"the final tests pass against the code from before the phase: they do not test the change\".",
+        "spec.md:532 (SC-006): \"No path yields exit 0 or 1 for a suite that did not run.\""
+      ],
+      "claim": "On base, cargo never sees the overlaid tests of a new crate and returns 0, unless an unrelated test fails. So tests that did not run yield 0, against SC-006. The phase then fails with a misleading reason, and no rule (FR-016, O2) lets it pass. O2 covers only a crate added as a dependency of an existing package. A Rust phase that adds a crate with its own tests/ cannot pass tdd-check, and the spec and plan do not mention it.",
+      "remedies": [
+        "Runner/tdd-check: treat an overlaid cargo test file that belongs to no workspace member package (`cargo metadata --no-deps --offline`) as unusable (2) with a log line naming it, and document in D10 and the flow docs that such a phase records tdd-exempt.md or takes its red evidence from the scaffold run.",
+        "Operator scope decision: extend FR-016 so that an overlaid test file of a package absent at base and present at HEAD counts as red when the scaffold run of that package's tests is assertion red, with a fixture."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-006",
+      "severity": 1,
+      "title": "FR-018's 'so it exists in the scaffold too' does not follow from 'exists at HEAD'",
+      "evidence": [
+        "spec.md:472-473 (FR-018 condition 2): \"resolves to a file inside the worktree that does not exist at base and exists at HEAD (so it exists in the scaffold too)\"."
+      ],
+      "claim": "A module added in a green commit after the scaffold exists at HEAD and not in the scaffold. The rule still fails closed through condition 3, because the scaffold file gives 2 and not 1. But the parenthesis states a false invariant that an implementer could rely on, for example by skipping the scaffold check of that file.",
+      "remedies": [
+        "Replace the parenthesis with: \"(condition 3 then requires it in the scaffold too, since the file must give exit 1 there)\"."
+      ]
+    }
+  ]
+}
