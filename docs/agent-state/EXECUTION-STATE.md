@@ -292,3 +292,9 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - Each specialist keeps Ivan's test-first contract verbatim, and sync-check enforces the shared section.
   - `reviewer-renata` stays the single reviewer; each stack gets a review lens in the change classes.
   - Order: Randy first (the kitty-core flake goes to Randy), then Lilly before the #9–#14 migration, then Sven.
+- 2026-12-21 (operator): standing orchestrator duty once the specialist profiles exist. Monitor each profile's effectiveness and tune it.
+  - Evidence comes from the flow's own records: review rounds, findings by lens and category, tdd-check results, and post-merge reverts, fixes and flakes.
+  - A script-generated scorecard compares each specialist with Ivan's baseline.
+  - A recurring finding category triggers a reviewed governance change to that profile's stack section.
+  - Metrics never relax gates, lenses or bounds.
+  - Details in #52 (comment 2026-12-21). After each landed mission, refresh the scorecard and check it for recurrences.
