@@ -599,6 +599,77 @@ test('a decision record with the wrong commit subject is refused', () => {
   refused(run(d, 'execution-status', FEATURE), /subject/);
 });
 
+// ---- Merge commits (FR-007, FR-008; plan D3, D11; review phase 1 round 1, R1-01) ----
+
+/**
+ * Starts a --no-ff merge of a side branch with one commit (`sideFile` changed there, or an empty commit when it is
+ * null), lets `inMerge` change the work tree, and commits the merge with `subject`.
+ */
+function mergeWith(d, { sideFile = 'src/side.txt', inMerge = () => [], subject = "Merge branch 'side'" } = {}) {
+  git(d, 'checkout', '-q', '-b', 'side');
+  if (sideFile) commitFile(d, sideFile, 'side work\n', 'feat: side work');
+  else commit(d, 'chore: empty side commit');
+  git(d, 'checkout', '-q', 'main');
+  git(d, 'merge', '-q', '--no-ff', '--no-commit', 'side');
+  const paths = inMerge();
+  if (paths.length) git(d, 'add', '-A', '--', ...paths);
+  git(d, 'commit', '-q', '-m', subject);
+  return git(d, 'rev-parse', 'HEAD');
+}
+
+test('refuses a receipt changed inside a merge commit', () => {
+  const d = repo();
+  const { pin, body } = execReceipt(d, (x) => ({ ...x, findings: [blocker('ARCH-001')] }));
+  refused(run(d, 'execution-status', FEATURE), /blocking/);
+  const clean = encode({ ...JSON.parse(body), findings: [] });
+  mergeWith(d, { inMerge: () => { write(d, pin.file, clean); return [pin.file]; } });
+  refused(run(d, 'execution-status', FEATURE), /merge commit/);
+});
+
+test('refuses a receipt added inside a merge commit with another file', () => {
+  const d = repo();
+  const pin = ok(run(d, 'execution-input', FEATURE));
+  mergeWith(d, { inMerge: () => { write(d, pin.file, encode(receipt(d, pin))); write(d, 'src/other.txt', 'smuggled\n'); return [pin.file, 'src/other.txt']; } });
+  refused(run(d, 'execution-status', FEATURE), /merge commit/);
+});
+
+test('refuses a receipt deleted inside a merge commit', () => {
+  const d = repo();
+  const { pin } = execReceipt(d);
+  mergeWith(d, { inMerge: () => { unlinkSync(join(d, pin.file)); return [pin.file]; } });
+  refused(run(d, 'execution-status', FEATURE), /merge commit/);
+});
+
+test('refuses a decision record added inside a merge commit with another file', () => {
+  const d = repo();
+  const { body } = execReceipt(d, (x) => ({ ...x, findings: [blocker('ARCH-001', 'operator')] }));
+  refused(run(d, 'execution-status', FEATURE), /operator/, 4);
+  const path = `${FEATURE}/reviews/execution/architecture-1-decision.md`;
+  mergeWith(d, { inMerge: () => { write(d, path, decision('execution', 1, sha256(body), [['ARCH-001', 'overrule']])); return [path]; } });
+  const s = run(d, 'execution-status', FEATURE);
+  refused(s, /merge commit/);
+  assert.ok(!s.out.includes(OPERATOR_ID) && !s.err.includes(OPERATOR_ID), 'the operator id leaked to the output');
+});
+
+test('refuses a decision record added alone inside a merge commit, even under the gate subject', () => {
+  const d = repo();
+  const { body } = execReceipt(d, (x) => ({ ...x, findings: [blocker('ARCH-001', 'operator')] }));
+  const path = `${FEATURE}/reviews/execution/architecture-1-decision.md`;
+  mergeWith(d, {
+    sideFile: null,
+    subject: 'docs(gate): architecture execution 1 by the operator',
+    inMerge: () => { write(d, path, decision('execution', 1, sha256(body), [['ARCH-001', 'overrule']])); return [path]; },
+  });
+  refused(run(d, 'execution-status', FEATURE), /merge commit/);
+});
+
+test('a merge that does not touch receipts or decision records keeps a receipt valid', () => {
+  const d = repo();
+  execReceipt(d);
+  mergeWith(d);
+  assert.equal(ok(run(d, 'execution-status', FEATURE)).ready, true);
+});
+
 // ---- Timing (plan Technical Context) ----
 
 test('each status mode finishes in under 2 s on the fixture repository', () => {
