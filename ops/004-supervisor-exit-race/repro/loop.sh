@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Failure-rate loop for op 001 (#62): runs one kitty-core lib test N times, alone (--exact), and counts failures.
+# Failure-rate loop for op 004 (#62): runs one kitty-core lib test N times, alone (--exact), and counts failures.
 # Usage: loop.sh [-n RUNS] [-l HOGS] [TEST]
 #   -n RUNS  number of runs (default 1000)
 #   -l HOGS  busy-loop CPU hogs to run alongside, for a loaded machine (default 0)

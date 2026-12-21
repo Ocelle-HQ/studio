@@ -29,12 +29,12 @@ FR-006).
 - [ ] T002 [US1] Commit T001 alone (`test(op-001): ...`, signed off). Then run
   `.specify/extensions/story/scripts/red.sh 1 phase` on it. Expected: `red: true`, `tests_only: false`,
   `recorded: false`, and `red-phase.log` showing the deterministic test failing because the ready future won.
-  Run the loop from `ops/001-supervisor-exit-race/repro/` for the new test, `--exact`, 500 runs (expected 500
+  Run the loop from `ops/004-supervisor-exit-race/repro/` for the new test, `--exact`, 500 runs (expected 500
   failures). Record the commit SHA, the commands and the counts, redacted, in the results file. Write
   `tdd-exempt.md` (`kind: rust-inline`, with a `reason:` that names the SHA and the counts).
   Prerequisites: T001.
-  Adds: `ops/001-supervisor-exit-race/repro/results.md`,
-  `ops/001-supervisor-exit-race/reviews/phase-1/tdd-exempt.md`, and `red-phase.log` in the same directory
+  Adds: `ops/004-supervisor-exit-race/repro/results.md`,
+  `ops/004-supervisor-exit-race/reviews/phase-1/tdd-exempt.md`, and `red-phase.log` in the same directory
   (written by `red.sh`).
 
 ### Implementation for User Story 1
@@ -52,7 +52,7 @@ FR-006).
   `cargo clippy --workspace --all-targets -- -D warnings` and `cargo test --workspace`. Append the counts and the
   candidate SHA, redacted, to the results file.
   Prerequisites: T003.
-  Modifies: `ops/001-supervisor-exit-race/repro/results.md`.
+  Modifies: `ops/004-supervisor-exit-race/repro/results.md`.
 
 ### Documentation
 

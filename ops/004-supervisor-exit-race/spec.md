@@ -16,7 +16,7 @@ act on an answer or a timer that happened to be ready at the same time. Crash ca
 results then do not depend on scheduler timing.
 
 **Independent test**: the deterministic reproduction test in the supervisor's inline test module (plan.md), run in
-a loop with the script under `ops/001-supervisor-exit-race/repro/`.
+a loop with the script under `ops/004-supervisor-exit-race/repro/`.
 
 ### Acceptance scenarios
 

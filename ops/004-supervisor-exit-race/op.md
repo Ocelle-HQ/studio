@@ -1,5 +1,5 @@
 ---
-op: 001
+op: 004
 triage: triage/004-supervisor-exit-race.md
 issues: [62]
 class: bug-fix
@@ -9,7 +9,7 @@ semver: patch
 status: started
 ---
 
-# Op 001: The supervisor's "exit wins" race holds on Linux
+# Op 004: The supervisor's "exit wins" race holds on Linux
 
 ## Intent
 
@@ -58,7 +58,7 @@ Each check below fails before the change.
 1. **Deterministic reproduction.** A new test in the supervisor's inline test module hands `race` a child that is
    already a zombie, which the runtime's driver has not yet seen, together with `std::future::ready(())`. The test
    asserts `Raced::Exited(Ok(status))` with exit code 3. On the reproduction commit (the test without the fix), the
-   test fails in **every one of 500 runs** of the loop under `ops/001-supervisor-exit-race/repro/`. After the fix
+   test fails in **every one of 500 runs** of the loop under `ops/004-supervisor-exit-race/repro/`. After the fix
    it passes in 500 of 500. Its timing never depends on a sleep: it waits on the child's state, not on a delay.
 2. **The original test is stable.** `supervisor::tests::a_child_that_has_exited_beats_a_ready_future`, unchanged,
    passes **1000 of 1000** isolated runs (`--exact`) after the fix (before: 5/1000 failed).

@@ -14,8 +14,8 @@ deterministic inline reproduction, committed on its own, and then retire the "Kn
 |---|---|
 | `crates/kitty-core/src/supervisor/mod.rs` | `race`: a `try_wait()` check at the top of each loop iteration, and its doc comment. Inline `tests` module: a new helper and a new deterministic test. Existing tests unchanged. |
 | `docs/ci.md` | Remove the "Known flake (pre-existing, not changed here)" paragraph (around lines 199 to 203). |
-| `ops/001-supervisor-exit-race/reviews/phase-1/tdd-exempt.md` | New: `kind: rust-inline`, with the reason. |
-| `ops/001-supervisor-exit-race/repro/results.md` | New: the loop results before and after the fix (redacted). |
+| `ops/004-supervisor-exit-race/reviews/phase-1/tdd-exempt.md` | New: `kind: rust-inline`, with the reason. |
+| `ops/004-supervisor-exit-race/repro/results.md` | New: the loop results before and after the fix (redacted). |
 
 No other file changes. `race_commands` has no child, so the assumption does not apply to it. `exit_beats_match` and
 `foreign_listener` already use `try_wait()`. No other `biased` select in the workspace races a child's exit.
@@ -43,7 +43,7 @@ in `tests/` reaches `race` only through `spawn_supervisor`. There, the futures r
 check over TCP and a timer, and both turn the driver, so no test from `tests/` can hold the driver still between the
 exit and the poll. A seam for `tests/` would be new public surface, which an op may not add. The test therefore goes
 in the existing `#[cfg(all(test, target_os = "linux"))] mod tests`, and the phase records
-`ops/001-supervisor-exit-race/reviews/phase-1/tdd-exempt.md` with `kind: rust-inline` and this reason.
+`ops/004-supervisor-exit-race/reviews/phase-1/tdd-exempt.md` with `kind: rust-inline` and this reason.
 
 **The reproduction must be deterministic** (fail on every run before the fix, no sleep for timing):
 
@@ -75,9 +75,9 @@ Suggested names: helper `exited_guard_the_driver_has_not_seen()`, tests
   `.specify/extensions/story/scripts/red.sh 1 phase` on that commit. It reports `tests_only: false` (inline Rust is
   source) and `recorded: false`, and it should report `red: true`. Its log `reviews/phase-1/red-phase.log` must
   show the deterministic test failing with the message from step 6, and the live-child test passing.
-- Then run the failure-rate loop from `ops/001-supervisor-exit-race/repro/` (added separately by the orchestrator)
+- Then run the failure-rate loop from `ops/004-supervisor-exit-race/repro/` (added separately by the orchestrator)
   for the new test, `--exact`, 500 runs. The expected result is 500 failures.
-- Record the commit SHA, the command and the counts in `ops/001-supervisor-exit-race/repro/results.md`, and name
+- Record the commit SHA, the command and the counts in `ops/004-supervisor-exit-race/repro/results.md`, and name
   that SHA in `tdd-exempt.md`.
 
 **Green evidence.** After the fix, on the tested candidate:
