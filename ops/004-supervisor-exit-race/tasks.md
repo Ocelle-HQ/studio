@@ -18,7 +18,7 @@ FR-006).
 
 ### Tests (red) for User Story 1
 
-- [ ] T001 [US1] Add the deterministic reproduction to the inline `tests` module of
+- [X] T001 [US1] Add the deterministic reproduction to the inline `tests` module of
   `crates/kitty-core/src/supervisor/mod.rs`: the helper `exited_guard_the_driver_has_not_seen()` and the tests
   `an_exit_the_driver_has_not_delivered_still_beats_a_ready_future` (spec scenarios 1 and 2) and
   `a_live_child_loses_to_a_ready_future` (scenario 3). Follow plan.md "Test approach", steps 1 to 7. Use a
@@ -26,7 +26,7 @@ FR-006).
   with no `.await` and no fixed delay. Do not change `race` or the existing tests.
   Prerequisites: none.
   Modifies: `crates/kitty-core/src/supervisor/mod.rs`.
-- [ ] T002 [US1] Commit T001 alone (`test(op-001): ...`, signed off). Then run
+- [X] T002 [US1] Commit T001 alone (`test(op-001): ...`, signed off). Then run
   `.specify/extensions/story/scripts/red.sh 1 phase` on it. Expected: `red: true`, `tests_only: false`,
   `recorded: false`, and `red-phase.log` showing the deterministic test failing because the ready future won.
   Run the loop from `ops/004-supervisor-exit-race/repro/` for the new test, `--exact`, 500 runs (expected 500
