@@ -429,3 +429,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 003 phase 2 done (92ed207). Operator: T036 hygiene leg moves to Landing (a); T037 (a), orchestrator opened draft PR #92 for CI times. Operator merges #92.
 - 2026-12-21: 011 draft PR #93 opened at 781d2da (landing approved; operator merges). L1-01 -> issue #94 (operator). All 3 retrospective entries to be written by lane 011. 005 tasks gate approved, recorded fac8e83.
 - 2026-12-21: 003 #92 CI on merge shows hidden conflict with #55 yaml API. Operator: merge main at landing, not mid-phase; conflict added to Landing condition. T037 times: supply-chain 12s.
+- 2026-12-21: 014 plan approved by operator; recorded scope-amendment-1..5 (5665d2f..2c3b9df) + plan 02e63a9. Tasks + analysis next.
