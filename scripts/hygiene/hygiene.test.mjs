@@ -771,6 +771,9 @@ test('the plant descriptor names the unique label and commits no token literal',
     'sha256 differs from VENDOR.json', 'not recorded in VENDOR.json (extra file)', 'a committed .npmrc is not allowed',
     // Spec Kit sync check: a hand edit of an installed copy fails the gate (docs/development-workflow.md)
     'extension story: scripts/verdict.sh differs',
+    // security age exceptions (specs/003-security-age-exceptions, research R-06): an age setting outside
+    // pnpm-workspace.yaml, planted in a package.json script
+    ['[security-age-exception] package.json', 'age override'].join(': '),
   ]);
   // the hand-edit plant edits a vendored file in place; restoring from HEAD undoes it
   assert.equal(plants[14].overlays[0].target, 'vendor/ocelle/styles/package.json');
@@ -780,6 +783,10 @@ test('the plant descriptor names the unique label and commits no token literal',
   // the Spec Kit drift plant edits an installed copy in place; restoring from HEAD undoes it
   assert.equal(plants[17].overlays[0].target, '.specify/extensions/story/scripts/verdict.sh');
   assert.equal(plants[17].overlays[0].edits.length, 1);
+  // the age-override plant edits one root package.json script in place; restoring from HEAD undoes it
+  assert.equal(plants[18].overlays[0].target, 'package.json');
+  assert.equal(plants[18].overlays[0].edits.length, 1);
+  assert.match(plants[18].overlays[0].edits[0].replace, /--config\.minimum-release-age=0/);
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
   assert.deepEqual(rules('gates/plants/hygiene/plant.json', text), []);
   // the descriptor commits neither a token body nor an address: both are assembled when the generator runs

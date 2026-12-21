@@ -238,5 +238,21 @@
         ]
       }
     ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] package.json: age override",
+    "overlays": [
+      {
+        "target": "package.json",
+        "edits": [
+          {
+            "find": "\"storybook\": \"pnpm --filter @moes-media/storybook-app storybook\",",
+            "replace": "\"storybook\": \"pnpm --filter @moes-media/storybook-app storybook --config.minimum-release-age=0\","
+          }
+        ]
+      }
+    ]
   }
 ]
