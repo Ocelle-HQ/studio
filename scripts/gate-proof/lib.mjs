@@ -2,7 +2,7 @@
 // run with no workspace install. `ajv` and `yaml` are imported lazily, in the modes that run after the frozen install.
 import { spawn, spawnSync } from 'node:child_process';
 import {
-  copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
+  copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmdirSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -173,10 +173,27 @@ export function applyEdit(text, edit, target) {
   return text.slice(0, at) + edit.replace + text.slice(at + edit.find.length);
 }
 
-/** Apply overlays in `cwd`; returns the targets that were written so they can be restored. */
-export async function applyPlant(cwd, plantRoot, plant) {
+/**
+ * Push onto `created` every ancestor directory of `target` (repository-relative) below `cwd` that does not exist yet,
+ * so restorePlant can remove what the plant created and nothing that was there before.
+ */
+function recordMissingDirs(cwd, target, created) {
+  const missing = [];
+  for (let d = dirname(target); d !== '.' && d !== '/' && d !== ''; d = dirname(d)) {
+    if (existsSync(join(cwd, d))) break;
+    missing.unshift(d);
+  }
+  created.push(...missing);
+}
+
+/**
+ * Apply overlays in `cwd`; returns the targets that were written so they can be restored. `created` (optional)
+ * receives the directories a `source` or `generator` overlay is about to create (they did not exist before it ran).
+ */
+export async function applyPlant(cwd, plantRoot, plant, created = []) {
   const written = [];
   for (const o of plant.overlays ?? []) {
+    if (!Array.isArray(o.edits) && (o.source || o.generator)) recordMissingDirs(cwd, o.target, created);
     if (Array.isArray(o.edits)) {
       const target = join(cwd, o.target);
       if (!existsSync(target)) throw new Error(`plant target missing: ${o.target}`);
@@ -204,7 +221,7 @@ export async function applyPlant(cwd, plantRoot, plant) {
  * (for example "dubious ownership" in a container whose checkout belongs to another user) this throws rather than
  * guess, because guessing "untracked" would delete a tracked source file.
  */
-export function restorePlant(cwd, targets) {
+export function restorePlant(cwd, targets, created = []) {
   for (const t of targets) {
     const listed = git(cwd, ['--literal-pathspecs', 'ls-files', '--', t]);
     if (listed.status !== 0) throw new Error(`cannot restore ${t}: git ls-files exited ${listed.status}: ${listed.err.trim()}`);
@@ -214,6 +231,12 @@ export function restorePlant(cwd, targets) {
     }
     const back = git(cwd, ['--literal-pathspecs', 'checkout', 'HEAD', '--', t]);
     if (back.status !== 0) throw new Error(`cannot restore ${t}: git checkout exited ${back.status}: ${back.err.trim()}`);
+  }
+  // Directories the plant created, deepest first whatever the push order; only once empty, so nothing else is lost.
+  const depth = (d) => d.split('/').length;
+  for (const d of [...created].sort((a, b) => depth(b) - depth(a))) {
+    const abs = join(cwd, d);
+    if (existsSync(abs) && readdirSync(abs).length === 0) rmdirSync(abs);
   }
 }
 
@@ -237,12 +260,13 @@ export async function runLeg({ cwd, gate, ctx = {}, local = false }) {
   const planted = [];
   for (const plant of plants) {
     let written = [];
+    const created = [];
     try {
-      written = await applyPlant(cwd, plantRoot, plant);
+      written = await applyPlant(cwd, plantRoot, plant, created);
       const r = await runPrepared(plant, cwd);
       planted.push({ plant, r, matched: r.output.includes(plant.expectFailPattern) });
     } finally {
-      restorePlant(cwd, written);
+      restorePlant(cwd, written, created);
     }
   }
   for (const { plant, r, matched } of planted) {

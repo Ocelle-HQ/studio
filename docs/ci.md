@@ -15,7 +15,7 @@ credential, so every gate that only needed the install is active again:
 
 | Gate | What it checks | Needs |
 |---|---|---|
-| `hygiene` | The repository scan (paths, tokens, e-mail, identity and the other content rules). Workflow security: SHA-pinned actions in workflows and in composite actions, digest-pinned images, least-privilege permissions, no `continue-on-error`. Gate structure and the dormant list. Exact pins in `package.json`, Cargo and the toolchain. No committed `.npmrc`; the lockfile resolves every package from the default registry with integrity, and `@ocelle/*` only from `vendor/ocelle/`. The vendored files against `vendor/ocelle/VENDOR.json`. The terminology check. The script suites that need no workspace package. | Node, pnpm (runs scripts only), `yaml` and `ajv` from the locked fetch |
+| `hygiene` | The repository scan (paths, tokens, e-mail, identity and the other content rules). Workflow security: SHA-pinned actions in workflows and in composite actions, digest-pinned images, least-privilege permissions, no `continue-on-error`. Gate structure and the dormant list. Exact pins in `package.json`, Cargo and the toolchain. No committed `.npmrc`, and no committed symbolic link except a Spec Kit skill link (`.claude/skills/speckit-*/SKILL.md`, relative, to a tracked regular file inside the repository, not under `vendor/` or `.git/`); the lockfile, parsed as pnpm reads it, resolves every package from the default registry with integrity, `@ocelle/*` only from `vendor/ocelle/`, and holds no YAML anchor, alias or `<<` merge key. The vendored files against `vendor/ocelle/VENDOR.json`. The terminology check. The script suites that need no workspace package. | Node, pnpm (runs scripts only), `yaml` and `ajv` from the locked fetch |
 | `rust` | `cargo fmt --check`, `clippy -D warnings` and `cargo test` over the workspace, offline (`--frozen`) | the pinned toolchain, locked crates |
 | `contract` | The vendored Mission Status contract against its pin, generated types and fixtures fresh, fixtures valid | frozen install |
 | `mission-shell` | `svelte-check` over `packages/mission-shell` and its Node `logic` vitest project (338 tests; the shell's plants of the dormant `typecheck` and `unit-tests` gates) | frozen install |
@@ -195,12 +195,6 @@ pnpm store cache would save part of the 14 cold installs; not added yet. Before 
 
 The timeouts are budgets: the gates have 5 minutes each (`contract` 8), and the legs those above. Re-size each to about
 twice its measured p95. The hygiene leg grows with every plant.
-
-**Known flake (pre-existing, not changed here).** `kitty-core`'s
-`supervisor::tests::a_child_that_has_exited_beats_a_ready_future` is timing-sensitive. Under the load of repeated runs
-it can fail ("round 0: the ready future beat the exit"). Locally it failed in 2 of 5 rust proof legs, and it passed
-10 of 10 times on its own. When it fails in the leg's third planted run, the plant token is missing and the leg goes
-red. It needs a fix in `crates/kitty-core/src/supervisor`. Do not skip or retry it in CI.
 
 ### Rust caching
 
