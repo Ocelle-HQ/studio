@@ -14,6 +14,7 @@ import {
   checkCompositeAction, checkGateStructure, readDormant, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow,
   checkWorkflowSecurity, checkWorkflowTriggers, forbiddenNames, scanText,
 } from './rules.mjs';
+import * as hygieneRules from './rules.mjs';
 
 // Every token-, path- and credential-shaped string is assembled at run time from fragments.
 const SCRIPT = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'check-hygiene.mjs');
@@ -849,12 +850,17 @@ test('the plant descriptor names the unique label and commits no token literal',
     ].map(([rule, file]) => `[${rule}] ${file}`),
     // the vendored ocelle-components packages (#8): a hand edit, an extra file, and a committed .npmrc
     'sha256 differs from VENDOR.json', 'not recorded in VENDOR.json (extra file)', 'a committed .npmrc is not allowed',
+    // Spec Kit sync check: a hand edit of an installed copy fails the gate (docs/development-workflow.md)
+    'extension story: scripts/verdict.sh differs',
   ]);
   // the hand-edit plant edits a vendored file in place; restoring from HEAD undoes it
   assert.equal(plants[14].overlays[0].target, 'vendor/ocelle/styles/package.json');
   assert.equal(plants[14].overlays[0].edits.length, 1);
   // every generated plant writes exactly its target, which is untracked, so restoring removes it
-  for (const p of [...plants.slice(7, 14), ...plants.slice(15)]) assert.ok(p.overlays[0].generator.includes(`writeFileSync('${p.overlays[0].target}'`), p.expectFailPattern);
+  for (const p of [...plants.slice(7, 14), ...plants.slice(15, 17)]) assert.ok(p.overlays[0].generator.includes(`writeFileSync('${p.overlays[0].target}'`), p.expectFailPattern);
+  // the Spec Kit drift plant edits an installed copy in place; restoring from HEAD undoes it
+  assert.equal(plants[17].overlays[0].target, '.specify/extensions/story/scripts/verdict.sh');
+  assert.equal(plants[17].overlays[0].edits.length, 1);
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
   assert.deepEqual(rules('gates/plants/hygiene/plant.json', text), []);
   // the descriptor commits neither a token body nor an address: both are assembled when the generator runs
@@ -1040,4 +1046,79 @@ test('the committed Storybook app config disables telemetry and deletes project.
   const build = JSON.parse(readFileSync(join(root, 'apps/storybook/package.json'), 'utf8')).scripts.build;
   assert.match(build, /storybook build/);
   assert.match(build, /storybook-static\/project\.json/);
+});
+
+// changed-files-gate applies to every shell script, as on main, minus the governance evidence scripts (tooling/speckit,
+// installed under .specify/extensions), which compare commit ranges for review evidence and are excluded by an explicit
+// file list.
+const GIT_DIFF = 'git ' + 'diff --name-only HEAD';
+
+test('gateShellScripts keeps every shell script in scope except the listed evidence scripts', () => {
+  assert.equal(typeof hygieneRules.gateShellScripts, 'function', 'rules.mjs exports gateShellScripts');
+  const files = ['scripts/a.sh', 'gates/b.sh', '.github/c.sh', 'tooling/other/d.sh', 'apps/e.sh', 'f.mjs', 'tooling/speckit/bin/guard-commit.sh'];
+  assert.deepEqual(
+    hygieneRules.gateShellScripts(files),
+    ['scripts/a.sh', 'gates/b.sh', '.github/c.sh', 'tooling/other/d.sh', 'apps/e.sh'],
+  );
+});
+
+test('a listed evidence script is flagged once a gate command names it (review B2)', () => {
+  const files = ['scripts/a.sh', 'tooling/speckit/bin/scope-check.sh', 'tooling/speckit/bin/guard-commit.sh'];
+  assert.deepEqual(
+    hygieneRules.gateShellScripts(files, ['sh tooling/speckit/bin/scope-check.sh']),
+    ['scripts/a.sh', 'tooling/speckit/bin/scope-check.sh'],
+  );
+  const dir = repo({
+    'tooling/speckit/bin/scope-check.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    '.specify/extensions/story/scripts/common.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    'scripts/gate.sh': '#!/bin/sh\nbash .specify/extensions/story/scripts/common.sh\n',
+    'tooling/speckit/bin/guard-commit.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    'package.json': '{"name":"t","private":true,"scripts":{"lint:fast":"sh tooling/speckit/bin/scope-check.sh"}}\n',
+  });
+  try {
+    const out = run(dir).stdout;
+    const flagged = [...out.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
+    assert.deepEqual(flagged, ['.specify/extensions/story/scripts/common.sh', 'tooling/speckit/bin/scope-check.sh']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('the governance evidence exclusion is an explicit list of existing files', () => {
+  const list = hygieneRules.GOVERNANCE_EVIDENCE_SCRIPTS;
+  assert.ok(Array.isArray(list) && list.length > 0, 'rules.mjs exports GOVERNANCE_EVIDENCE_SCRIPTS');
+  const root = resolve(dirname(SCRIPT), '..');
+  for (const f of list) {
+    assert.match(f, /^(tooling\/speckit|\.specify\/extensions)\/[A-Za-z0-9._/-]+\.sh$/, `${f} is an exact path under the governance tooling`);
+    assert.ok(!/[*?[\]]/.test(f), `${f} is not a glob`);
+    assert.ok(readFileSync(join(root, f), 'utf8').includes('git ' + 'diff'), `${f} exists and is an evidence script`);
+  }
+});
+
+test('a gate shell script using a changed-files mode is still flagged; the evidence scripts are not', () => {
+  const dir = repo({
+    'scripts/gate.sh': `#!/bin/sh\n${GIT_DIFF} | xargs eslint\n`,
+    'gates/x.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    'tooling/lint/run.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    'package.json': '{"name":"t","private":true,"scripts":{"lint":"bash tooling/lint/run.sh"}}\n',
+    'tooling/speckit/bin/guard-commit.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    '.specify/extensions/story/scripts/common.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+  });
+  try {
+    const out = run(dir).stdout;
+    const flagged = [...out.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
+    assert.deepEqual(flagged, ['gates/x.sh', 'scripts/gate.sh', 'tooling/lint/run.sh']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a script a gate runs transitively, or from another directory, is still flagged (review B1)', () => {
+  const dir = repo({
+    'tooling/other/helper.sh': `#!/bin/sh\n${GIT_DIFF} | xargs eslint\n`,
+    'scripts/gate.sh': '#!/bin/sh\nsh tooling/other/helper.sh\n',
+    'tooling/x/diff.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    'package.json': '{"name":"t","private":true,"scripts":{"lint":"cd tooling/x && sh diff.sh"}}\n',
+  });
+  try {
+    const out = run(dir).stdout;
+    const flagged = [...out.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
+    assert.deepEqual(flagged, ['tooling/other/helper.sh', 'tooling/x/diff.sh']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

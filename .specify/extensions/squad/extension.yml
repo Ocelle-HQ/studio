@@ -1,0 +1,72 @@
+schema_version: "1.0"
+
+extension:
+  id: squad
+  name: "Studio Spec Check and Adversarial Plan Squad"
+  version: "2.0.0"
+  description: "A spec-only check after specify, and an adversarial review squad on spec and plan after the plan phase (lenses chosen by change class), with refute, operator forks, fix and verify; every status fails closed on missing, malformed or stale evidence"
+  author: Ocelle-HQ
+  repository: https://github.com/Ocelle-HQ/studio
+  license: Apache-2.0
+
+requires:
+  speckit_version: ">=1.4.8"
+  tools:
+    - name: git
+      required: true
+    - name: node
+      required: true
+
+provides:
+  commands:
+    - name: speckit.squad.spec-check
+      file: commands/speckit.squad.spec-check.md
+      description: "Check spec.md on its own: ambiguity, testability, acceptance scenarios, constitution conflicts; write a report bound to the spec's digest, change nothing"
+    - name: speckit.squad.spec-fix
+      file: commands/speckit.squad.spec-fix.md
+      description: "Resolve the blocking findings of the latest spec check in spec.md"
+    - name: speckit.squad.analyze
+      file: commands/speckit.squad.analyze.md
+      description: "Run /speckit-analyze's cross-artifact analysis unchanged and save the report as analysis-report.md"
+    - name: speckit.squad.lens
+      file: commands/speckit.squad.lens.md
+      description: "One adversarial lens on spec and plan: write findings with evidence for the current squad round, change nothing"
+    - name: speckit.squad.refute
+      file: commands/speckit.squad.refute.md
+      description: "Try to refute every lens finding of the current round; confirm, refute or mark duplicate; split fixes from forks"
+    - name: speckit.squad.fix
+      file: commands/speckit.squad.fix.md
+      description: "Apply the confirmed fixes and the operator's fork decisions to spec, plan and design artifacts"
+    - name: speckit.squad.verify
+      file: commands/speckit.squad.verify.md
+      description: "Check, finding by finding, that the squad round's fixes resolved what was confirmed"
+  scripts:
+    - name: squad-evidence
+      file: scripts/evidence.mjs
+      description: "Input digests and fail-closed status of spec checks, squad rounds and the analysis report"
+      runtimes: [bash]
+    - name: squad-spec-status
+      file: scripts/spec-status.sh
+      description: "Report the latest spec check as JSON; exit 1 on missing or invalid evidence, and on stale evidence with --final"
+      runtimes: [bash]
+    - name: squad-analysis-status
+      file: scripts/analysis-status.sh
+      description: "Report the severity counts and coverage of analysis-report.md as JSON; exit 1 on missing, inconsistent or (with --final) stale evidence"
+      runtimes: [bash]
+    - name: squad-round
+      file: scripts/round.sh
+      description: "Open the next squad round with the lenses of the feature's change class, bound to the design digest"
+      runtimes: [bash]
+    - name: squad-status
+      file: scripts/status.sh
+      description: "Report the current squad round: confirmed findings, forks, undecided forks, unresolved findings; exit 1 on missing evidence"
+      runtimes: [bash]
+    - name: squad-accept
+      file: scripts/accept.sh
+      description: "Record that the operator accepted the plan with unresolved squad findings"
+      runtimes: [bash]
+
+tags:
+  - "review"
+  - "adversarial"
+  - "workflow"

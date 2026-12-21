@@ -1,0 +1,17 @@
+installed:
+- squad
+- story
+- triage
+settings:
+  auto_execute_hooks: true
+hooks:
+  after_specify:
+  - extension: triage
+    command: speckit.triage.link
+    enabled: true
+    optional: false
+    priority: 10
+    prompt: Execute speckit.triage.link?
+    description: Link the new mission to its approved triage record; code commits
+      stay blocked until it is linked
+    condition: null

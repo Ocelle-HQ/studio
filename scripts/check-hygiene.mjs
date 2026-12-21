@@ -8,7 +8,7 @@ import { userInfo } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ALLOW_LIST, checkBaselines, checkCompositeAction, readDormant, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkSymlinks, checkPackageJson, checkPlantFiles,
+  ALLOW_LIST, checkBaselines, checkCompositeAction, readDormant, checkGateJobNames, checkGateScripts, gateShellScripts, GOVERNANCE_EVIDENCE_SCRIPTS, checkLockfile, checkNpmrc, checkSymlinks, checkPackageJson, checkPlantFiles,
   checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow, checkWorkflowSecurity,
   checkWorkflowTriggers, forbiddenNames, privateRepoNames, scanText,
 } from './hygiene/rules.mjs';
@@ -202,7 +202,14 @@ function configFindings(root, files, yaml) {
   findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml')), yaml));
   // The vendored ocelle-components packages are byte-for-byte what vendor/ocelle/VENDOR.json records (#8).
   findings.push(...checkVendor(root, files));
-  for (const f of files.filter((p) => p.endsWith('.sh'))) {
+  // Gate commands: package.json scripts, workflow and composite-action files, and the shell scripts not on the
+  // governance evidence list. A listed script one of them names is checked like any other.
+  const gateTexts = [
+    ...manifests.flatMap(({ json }) => Object.values(json.scripts ?? {}).filter((v) => typeof v === 'string')),
+    ...files.filter((p) => /^\.github\/.*\.ya?ml$/.test(p) || (p.endsWith('.sh') && !GOVERNANCE_EVIDENCE_SCRIPTS.includes(p)))
+      .map((p) => readText(join(root, p)) ?? ''),
+  ];
+  for (const f of gateShellScripts(files, gateTexts)) {
     const text = readText(join(root, f));
     if (text !== null) findings.push(...checkGateScripts(f, { [f]: text }));
   }

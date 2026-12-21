@@ -1,0 +1,112 @@
+{
+  "permissions": {
+    "allow": [
+      "Read",
+      "Edit",
+      "Write",
+      "Glob",
+      "Grep",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git show:*)",
+      "Bash(git rev-parse:*)",
+      "Bash(git ls-files:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git merge-base:*)",
+      "Bash(git cat-file:*)",
+      "Bash(git fetch:*)",
+      "Bash(.specify/scripts/bash/check-prerequisites.sh:*)",
+      "Bash(.specify/scripts/bash/setup-plan.sh:*)",
+      "Bash(.specify/scripts/bash/setup-tasks.sh:*)",
+      "Bash(.specify/scripts/bash/create-new-feature.sh:*)",
+      "Bash(.specify/scripts/bash/resolve-template.sh:*)",
+      "Bash(.specify/extensions/story/scripts/base.sh:*)",
+      "Bash(.specify/extensions/story/scripts/red.sh:*)",
+      "Bash(.specify/extensions/story/scripts/scaffold.sh:*)",
+      "Bash(.specify/extensions/story/scripts/tdd-check.sh:*)",
+      "Bash(.specify/extensions/story/scripts/verdict.sh:*)",
+      "Bash(.specify/extensions/story/scripts/units.sh:*)",
+      "Bash(.specify/extensions/story/scripts/summary.sh:*)",
+      "Bash(.specify/extensions/squad/scripts/spec-status.sh:*)",
+      "Bash(.specify/extensions/squad/scripts/status.sh:*)",
+      "Bash(.specify/extensions/squad/scripts/analysis-status.sh:*)",
+      "Bash(.specify/extensions/squad/scripts/round.sh:*)",
+      "Bash(.specify/extensions/triage/scripts/status.sh:*)",
+      "Bash(.specify/extensions/triage/scripts/link.sh:*)",
+      "Bash(.specify/extensions/triage/scripts/op-new.sh:*)",
+      "Bash(tooling/speckit/bin/scope-check.sh:*)",
+      "Bash(node tooling/speckit/bin/review-plan.mjs:*)",
+      "Bash(node tooling/speckit/bin/sync-check.mjs:*)",
+      "Bash(bash tooling/speckit/bin/story-test.sh:*)",
+      "Bash(tooling/speckit/bin/redact-sandbox-paths.sh:*)",
+      "Bash(node --test:*)",
+      "Bash(npm run hygiene:*)",
+      "Bash(cargo fmt:*)",
+      "Bash(cargo clippy:*)",
+      "Bash(cargo test:*)",
+      "Bash(cargo fetch:*)",
+      "Bash(pnpm install:*)",
+      "Bash(pnpm test:*)",
+      "Bash(pnpm run:*)",
+      "Bash(pnpm exec:*)",
+      "Bash(pnpm typecheck:*)",
+      "Bash(pnpm lint:*)"
+    ],
+    "ask": [
+      "Bash(.specify/extensions/triage/scripts/decide.sh:*)",
+      "Bash(.specify/extensions/story/scripts/accept.sh:*)",
+      "Bash(.specify/extensions/squad/scripts/accept.sh:*)",
+      "Bash(tooling/speckit/bin/record-gate.sh:*)",
+      "Bash(tooling/speckit/bin/fold-history.sh:*)",
+      "Bash(git push:*)"
+    ],
+    "deny": [
+      "Bash(git push * *:main)",
+      "Bash(git push * *:main *)",
+      "Bash(git push * *:refs/heads/main)",
+      "Bash(git push * *:refs/heads/main *)",
+      "Bash(git push --force-with-lease=main*)",
+      "Bash(git push origin main:*)",
+      "Bash(git push -u origin main:*)",
+      "Bash(git push --force-with-lease origin main:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git reset --hard:*)",
+      "Bash(git clean:*)",
+      "Bash(git config studio.operator:*)",
+      "Bash(npm publish:*)",
+      "Bash(pnpm publish:*)",
+      "Bash(cargo publish:*)",
+      "Bash(gh issue comment:*)",
+      "Bash(gh issue edit:*)",
+      "Bash(gh issue close:*)",
+      "Bash(gh pr comment:*)",
+      "Bash(gh pr merge:*)",
+      "Bash(gh pr review:*)",
+      "Bash(gh api graphql:*)",
+      "Bash(gh api *merge*)",
+      "Bash(gh api *-X DELETE*)",
+      "Bash(gh api *--method DELETE*)",
+      "Bash(gh api *-X PUT*)",
+      "Bash(gh api *--method PUT*)",
+      "Bash(gh api *pulls/*/reviews*)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/tooling/speckit/bin/guard-commit.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
