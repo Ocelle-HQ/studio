@@ -85,10 +85,12 @@ on a branch someone else owns. Pull requests go into `main`; checks are never sk
 
 ## Quality gates (before merge)
 
-Typecheck, ESLint, Stylelint, the Storybook build, unit and interaction tests, visual regression, a current
-custom-elements manifest, the no-I/O gate over `packages/*`, the token-only style rules and the hygiene gate. Svelte
-code passes `svelte-check`; Rust code passes `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test`. The
-governance tooling passes `node tooling/speckit/bin/sync-check.mjs` and its tests.
+The active gate set: every gate job in `.github/workflows/ci.yml` (today `rust` and `hygiene`), each proven by its
+plant, and the `all` aggregate. The gates listed in `gates/dormant.json` (preflight, typecheck, ESLint, Stylelint,
+no-I/O, the manifest, contract, data-driven, the Storybook build, unit tests and visual regression) are not required
+while dormant; they return one by one with their plant, as `docs/ci.md` ("Dormant gates") describes. Rust code passes
+`cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test`. The governance tooling passes
+`node tooling/speckit/bin/sync-check.mjs` and its tests, which run inside the hygiene gate.
 
 ## What this replaces
 
@@ -106,4 +108,4 @@ This constitution supersedes other development guidance in the repository where 
 through a pull request labelled as a governance-security change and need operator approval. Exceptions are recorded
 in the pull request with scope, rationale and sunset criteria, and need operator approval.
 
-**Version**: 1.0.0 | **Ratified**: pending operator approval | **Last Amended**: 2026-12-20
+**Version**: 1.0.0 | **Ratified**: pending operator approval | **Last Amended**: 2026-12-21
