@@ -321,3 +321,8 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - The deps chore triage was rejected as a mission and re-triaged as a bounded op (security and docs-hygiene lenses).
   - Playwright is ignored by Dependabot and bumped by hand together with the visual.sh image tag, with a hygiene guard.
   - The #52 triage was approved as a mission (governance-security), with the scorecard kept as a P3 story.
+- 2026-12-21 operator gates:
+  - W1-C: all three triages approved as written (001 contract #26/#51 governance-security; 002 shell #28/#30 feature; 003 community #3 governance-security).
+  - Code of Conduct: Contributor Covenant 2.1, no email; reports go through private vulnerability reporting or a moderators contact page.
+  - Operator id for decide.sh (operator answer): record `MOES-Media` as the approver with a provenance note "relayed by orchestrator session session_01PdRUzLLMTUsYhrGHpfXHck", quoting the operator's answer. Sessions may set STUDIO_OPERATOR=MOES-Media only to record a gate answer the orchestrator relayed, never on their own judgement.
+- Triage record numbers (to avoid collisions on main): 001 W1-A #52; 002 deps chore; 003 security age exception; 004–007 W1-B Rust lane; 008 W1-C contract; 009 W1-C shell; 010 W1-C community. Next free: 011. Each mission runs on its own branch and draft PR.
