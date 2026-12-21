@@ -353,3 +353,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - Orchestrator interpretations (not operator answers): C3 update refuses with exit 2 and writes no files; S1 the banner follows a change of condition, and only the data body stays latched.
 - 2026-12-21: age-exception spec gate approved (1b2218b). Q6: an OSV edit that still supports the entry passes and prints the diff.
 - 2026-12-21: shell spec gate approved (ebd471e). #52 spec answers: the VI ruling is recorded through the spec gate; /ocelle-land records per-phase facts at land time for the scorecard; review lenses follow paths.
+- 2026-12-21: spec gates approved: contract 008 (2a634da), community 010 (a5e94b5). Dependabot #57 (eslint 10) merged after rebase, 24/24 green. Retro note: spec-status sets fix_allowed only on blocking findings, so an operator-question-only check can leave [NEEDS CLARIFICATION] while --final passes.
