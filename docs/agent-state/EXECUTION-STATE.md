@@ -374,3 +374,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 009 plan gate approved (2c77d07). Research lane for #25: session_01PdRUzGqN75cLiPN1n16CUP, triage 013, branch claude/research-25-upstream; seeded with the quick-pass table (PIN.json false alarm corrected: main is rc.5).
 - 2026-12-21: 010: operator authorised redacting the id in one probe string of reviews/plan/round-1/lens-correctness.json (only if no digest covers it); 011 keeps JSON evidence flagged.
 - 2026-12-21: 013 triage approved (op, docs-only; 9e15a23). 006 spec approved with SPEC-3-01 carried into plan (bd0c819).
+- 2026-12-21: 011 spec approved (0e8dd5b). 010 lens redaction committed by the orchestrator in the operator session (e32abef) after the lane classifier refused a relayed authorisation. Deps chore PR #66 open (head 641f333; phase 1 accepted by the operator in that session), conflicts with main; the lane runs /ocelle-land; hygiene red until 011.
