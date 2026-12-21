@@ -909,6 +909,26 @@ test('gateShellScripts keeps every shell script in scope except the listed evide
   );
 });
 
+test('a listed evidence script is flagged once a gate command names it (review B2)', () => {
+  const files = ['scripts/a.sh', 'tooling/speckit/bin/scope-check.sh', 'tooling/speckit/bin/guard-commit.sh'];
+  assert.deepEqual(
+    hygieneRules.gateShellScripts(files, ['sh tooling/speckit/bin/scope-check.sh']),
+    ['scripts/a.sh', 'tooling/speckit/bin/scope-check.sh'],
+  );
+  const dir = repo({
+    'tooling/speckit/bin/scope-check.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    '.specify/extensions/story/scripts/common.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    'scripts/gate.sh': '#!/bin/sh\nbash .specify/extensions/story/scripts/common.sh\n',
+    'tooling/speckit/bin/guard-commit.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    'package.json': '{"name":"t","private":true,"scripts":{"lint:fast":"sh tooling/speckit/bin/scope-check.sh"}}\n',
+  });
+  try {
+    const out = run(dir).stdout;
+    const flagged = [...out.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
+    assert.deepEqual(flagged, ['.specify/extensions/story/scripts/common.sh', 'tooling/speckit/bin/scope-check.sh']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('the governance evidence exclusion is an explicit list of existing files', () => {
   const list = hygieneRules.GOVERNANCE_EVIDENCE_SCRIPTS;
   assert.ok(Array.isArray(list) && list.length > 0, 'rules.mjs exports GOVERNANCE_EVIDENCE_SCRIPTS');
