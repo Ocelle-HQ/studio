@@ -402,7 +402,7 @@ function shapeProblems(e) {
   if (e.kind !== 'advisory' && e.kind !== 'linked') return [`kind ${JSON.stringify(e.kind)} is not advisory or linked`];
   for (const k of Object.keys(e)) if (!KEYS[e.kind].includes(k)) problems.push(`unknown field ${k}`);
   for (const k of KEYS[e.kind]) if (!(k in e) && k !== 'advisory') problems.push(`missing field ${k}`);
-  if ('ecosystem' in e && !(e.ecosystem in OSV_ECOSYSTEM)) problems.push(`ecosystem ${JSON.stringify(e.ecosystem)} is not npm or cargo`);
+  if ('ecosystem' in e && !(isString(e.ecosystem) && Object.hasOwn(OSV_ECOSYSTEM, e.ecosystem))) problems.push(`ecosystem ${JSON.stringify(e.ecosystem)} is not npm or cargo`);
   if ('package' in e && (!isString(e.package) || (!e.package.includes('*') && !PACKAGE.test(e.package)))) problems.push('package is not a package name');
   if ('version' in e && !isString(e.version)) problems.push('version is not a string');
   if ('reason' in e && (!isString(e.reason) || e.reason.length < 20)) problems.push('reason is shorter than 20 characters');
