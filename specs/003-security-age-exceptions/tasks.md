@@ -1,0 +1,126 @@
+---
+description: "Tasks for 003 security age exceptions"
+---
+
+# Tasks: Verified, time-boxed security exceptions to the 14-day release age
+
+**Input**: Design documents from `specs/003-security-age-exceptions/` ([plan.md](plan.md), [spec.md](spec.md),
+[research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/), [quickstart.md](quickstart.md)).
+
+**Tests**: required. The constitution (Principle VIII) and the class (governance-security, `tdd: required`) make
+every behaviour start with a failing test committed on its own (red), then the implementation (green). Every test
+task below comes before the implementation task it covers. All tests are `node --test` files; no Rust code changes.
+
+**Organization**: two phases, as [plan.md](plan.md) § Phases states; each phase is one implement-and-review unit.
+Tasks carry the user story they serve.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an incomplete task)
+- **[Story]**: US1 land a young fix, US2 reject unjustified entries, US3 Cargo, US4 docs (spec.md)
+
+## Conventions
+
+- Library: `scripts/supply-chain/` (Node built-ins only; nothing there imports `yaml`), per
+  [contracts/cli.md](contracts/cli.md) § Library.
+- Fixtures: `scripts/supply-chain/fixtures/` (small lockfiles, OSV records, packuments, crates index files; synthetic
+  or copied public data, no absolute paths).
+- Every clock, fetch, timeout and output stream is injected in tests; no test waits in real time or opens a socket
+  other than to localhost (research R-10, contracts/cli.md § Network).
+- Defect codes and their messages are the ones in [data-model.md](data-model.md) § Defects; a finding names
+  `ecosystem:package@version` and the code.
+
+---
+
+## Phase 1: Offline policy
+
+**Goal**: the exceptions file exists and is empty; one offline library validates it; the hygiene gate fails on every
+offline defect and on pnpm age settings outside the file; the locked fetch honours exactly the valid npm entries.
+
+**Independent test**: `node --test scripts/supply-chain scripts/gate-proof/locked-fetch.test.mjs scripts/hygiene`
+passes; `pnpm hygiene` passes on the empty file except the known operator-id findings that depend on triage 011
+(plan.md § Constitution Check VII); the two new hygiene plants fail their gate with their own patterns.
+
+### Tests first (red)
+
+- [ ] T001 [P] [US2] Write red tests for semver precedence and the range matcher in `scripts/supply-chain/semver.test.mjs`: SemVer 2.0 ordering with pre-releases and build metadata, `semver.valid`-equivalent exactness (no range, tag, `||` or `v` prefix) per data-model.md `Entry.version`, OSV event sorting (research R-02), and the npm/Cargo requirement forms of research R-12 including an unsupported requirement
+- [ ] T002 [P] [US2] Write red tests for the patched-version rule in `scripts/supply-chain/patched.test.mjs` (spec Context "Patched version", research R-02, R-03): multi-block and multi-event ranges, unsorted events, `introduced: "0"`, `fixed` and `last_affected`, listed `versions`, a `GIT` range and a `limit` event (`unsupported range`), and the `fixes` interval check per data-model.md `Advisory entry.fixes`
+- [ ] T003 [P] [US2] Write red tests for `validateEntries` in `scripts/supply-chain/exceptions.test.mjs`, one test per offline defect code of data-model.md § Defects marked V (`malformed` including a bad `evidence.osv_id` per data-model.md `Advisory entry.evidence.osv_id`, `advisory` with GHSA/CVE/RUSTSEC shapes per data-model.md `Entry.advisory`, `version`, `duplicate`, `not affected`, `advisory mismatch` with an alias, `withdrawn`, `unsupported range`, `not a fix`, `fixes mismatch`, `expiry` per data-model.md `Entry.expires`, `added date` with the R-11 boundary cases per data-model.md `Entry.added`, `expired` at the boundary instant, `no parent`, `not in closure` for npm and cargo lockfiles, `unused entry`), the field rules of data-model.md `Entry.package`, `Entry.reason`, `Entry.published` and `Linked entry.parent`, the effective expiry of research R-14 (child published after parent), an empty list (valid) and a missing file (`malformed`)
+- [ ] T004 [P] [US2] Write red tests for `checkWorkspaceAgreement` and `checkAgeOverrides` in `scripts/supply-chain/workspace.test.mjs`: the derived items of data-model.md § Derived (`name@a||b`, semver order, scoped names split on the first `@` after the scope), every `exclusion` case, `minimumReleaseAge` ≠ 20160, and the `age override` cases of research R-13 (workflow env, composite-action flag, `package.json` script flag, `.npmrc` key, and a comment that passes)
+- [ ] T005 [P] [US1] Write red tests in `scripts/gate-proof/locked-fetch.test.mjs`: a young version with a valid unexpired npm entry is accepted and named in the success line; the same version with an expired or invalid entry, a different young version of the package, and a young transitive dependency of the excepted version without its own entry are refused with the age message; a valid linked entry admits exactly its version; the file is read from `<--root>/.github/security-age-exceptions.json`; peer-suffixed snapshot versions match on the bare version (research R-01, R-07)
+- [ ] T006 [P] [US2] Write red tests for the hygiene wiring in `scripts/hygiene/security-age-exception.test.mjs`: `scripts/check-hygiene.mjs` reports rule `security-age-exception` findings for a fixture repository with a defective entry, a disagreeing `minimumReleaseAgeExclude` and an age override, and none for the empty file
+- [ ] T007 [P] [US2] Write red tests for the plant generator in `gates/plants/supply-chain/generate-entry.test.mjs`: with `--now` at the real date, 15 days and 400 days ahead, the generated `semver@7.8.5` entry passes `validateEntries` (no `expired`, in `pnpm-lock.yaml`, consistent evidence, patched), and `--advisory GHSA-bad` yields an `advisory` finding (research R-06 § Plants)
+- [ ] T008 Commit T001–T007 alone as the red commit and prove it with the phase's red check
+
+### Implementation (green)
+
+- [ ] T009 [US2] Implement semver precedence, event sorting and the requirement matcher in `scripts/supply-chain/exceptions.mjs` (research R-02, R-09, R-12)
+- [ ] T010 [US2] Implement the patched-version rule and the `fixes` check in `scripts/supply-chain/exceptions.mjs` (spec Context, research R-02, R-03)
+- [ ] T011 [US2] Implement `validateEntries(file, lockfiles, now)` in `scripts/supply-chain/exceptions.mjs`: every V defect of data-model.md § Defects, the shape of [contracts/security-age-exceptions.schema.json](contracts/security-age-exceptions.schema.json) checked with built-ins, lockfile closure for `pnpm-lock.yaml` and `Cargo.lock`, effective expiry (research R-14), derived pnpm items
+- [ ] T012 [US2] Implement `checkWorkspaceAgreement`, `checkAgeOverrides` and `editExclusions` in `scripts/supply-chain/workspace.mjs` (contracts/cli.md § Library, research R-08, R-13); no `yaml` import
+- [ ] T013 [US1] Create `.github/security-age-exceptions.json` as `{"version": 1, "entries": []}` (FR-001)
+- [ ] T014 [US2] Call the rule from `scripts/check-hygiene.mjs`: `validateEntries` with the clock read once, then `checkWorkspaceAgreement` on `pnpm-workspace.yaml` parsed with `yaml`, then `checkAgeOverrides` (contracts/cli.md § check-hygiene)
+- [ ] T015 [US1] Change `.github/scripts/locked-fetch.mjs`: read `<--root>/.github/security-age-exceptions.json`, build the excepted `name@version` set from entries that pass `validateEntries` at `--now`, pass it to `checkPackument`, name used exceptions in the success line; integrity, other refusals and exit codes unchanged (contracts/cli.md § locked-fetch, research R-07); update its header comment (lines 11-12)
+- [ ] T016 [US2] Add `gates/plants/supply-chain/generate-entry.mjs` and `gates/plants/supply-chain/semver-evidence.json` (the recorded OSV evidence of GHSA-c2qf-rxjj-qqgw for `semver`), per research R-06 § Plants
+- [ ] T017 [US2] Add the two hygiene plants to `gates/plants/hygiene/plant.json`: the generated entry with `--advisory GHSA-bad` (pattern `security-age-exception.*advisory`) and the `package.json` age-override edit (pattern `security-age-exception.*age override`), research R-06
+- [ ] T018 Register the new tests: `scripts/supply-chain/index.js`, `scripts/hygiene/index.js`, and `test:scripts` in `package.json` (`scripts/supply-chain` and `gates/plants/supply-chain/generate-entry.test.mjs`)
+- [ ] T019 Run the phase checks: the T001–T007 tests pass, `pnpm hygiene` shows only the known operator-id findings, the hygiene proof leg (`node scripts/gate-proof.mjs leg --gate hygiene`) passes with the two new plants, and the added test time stays under 3 s (research R-10)
+
+---
+
+## Phase 2: Online gate and docs
+
+**Goal**: the `supply-chain` gate re-checks every entry online (advisory, publish time, necessity), checks the age of
+every locked crate, lists each entry as a warning, runs on every pull request and push within its time limits, and is
+proven by its plants; the helpers add and prune entries; every document states the rule.
+
+**Independent test**: `node --test scripts/supply-chain` passes (online cases against a controlled source);
+`node scripts/supply-chain/check.mjs --online` on the empty file prints `0 entries (no advisory lookup)` and the
+Cargo result; the `supply-chain` proof leg fails each plant with its pattern; CI on the pull request is green except
+the triage 011 dependency, with the measured times recorded.
+
+### Tests first (red)
+
+- [ ] T020 [P] [US2] Write red tests for the clients in `scripts/supply-chain/osv.test.mjs`: OSV, npm packument and crates index reads with injected `fetch`; 404, withdrawn, live id ≠ `evidence.osv_id`, malformed or non-OSV JSON, HTTP 5xx and network errors (exit 2), `encodeURIComponent` on the id, at most 8 concurrent requests, a stalled fetch hitting the 90 s deadline with every pending request aborted (contracts/cli.md § Network)
+- [ ] T021 [P] [US2] Write red tests for `check.mjs --online` in `scripts/supply-chain/check-online.test.mjs`: zero entries (no OSV or npm call, `0 entries (no advisory lookup)`, summary says `0 entries`); per-entry listing to the summary file and one `::warning` line each before any check (research R-15); differences printed but passing when the live record still supports the entry (spec gate Q6); `publish time mismatch`; `fix available` and `not required` at the entry's `added` date with the R-11 and R-12 cases (same line, other major, pre-release, yanked crate, direct vs not direct, unsupported requirement); every check runs with no short-circuit; exit codes 0/1/2
+- [ ] T022 [P] [US3] Write red tests for the Cargo age check in `scripts/supply-chain/cargo-age.test.mjs`: every registry crate in a fixture `Cargo.lock` at least 14 days old passes; a young crate without an entry fails; with a valid cargo entry it passes; a missing `pubtime` or a version not in the index fails closed (`not in index`); sparse-index paths for 1-, 2-, 3- and 4+-letter names (research R-05)
+- [ ] T023 [P] [US1] Write red tests for `add`, `add-linked` and `prune` in `scripts/supply-chain/check-helpers.test.mjs`: `add` builds an advisory entry from a controlled OSV record and packument (alias resolution for a CVE or RUSTSEC id), sets `added` to the clock's UTC date, refuses `not a fix`, an already 14-day-old version and `fix available`, and writes the exclusion item with `editExclusions`; `add-linked` refuses `not in closure` and `not required`; `prune` removes only entries past their effective expiry and their items; `editExclusions` refuses an unexpected `pnpm-workspace.yaml` shape (research R-08, R-14)
+- [ ] T024 [P] [US2] Write red tests for the gate structure in `scripts/hygiene/supply-chain-gate.test.mjs`: the real `.github/workflows/ci.yml` has job `supply-chain` named `Gate: supply-chain` with `timeout-minutes: 3`, no install, step `node scripts/supply-chain/check.mjs --online`, a proof-leg matrix entry with `timeout: 8`, and `supply-chain` in `all.needs`; the proof record schema enum lists `supply-chain`; `gates/plants/supply-chain/plant.json` has the three plants of research R-06 with their patterns
+- [ ] T025 Commit T020–T024 alone as the red commit and prove it with the phase's red check
+
+### Implementation (green)
+
+- [ ] T026 [US2] Implement `scripts/supply-chain/osv.mjs`: OSV, npm registry and crates index clients with injected fetch, per-request timeout, pool of 8 and the 90 s deadline (contracts/cli.md § Network)
+- [ ] T027 [US2] Implement `scripts/supply-chain/check.mjs` offline and `--online` modes: listing to `$GITHUB_STEP_SUMMARY` and `::warning` (research R-15), `validateEntries`, the per-entry online checks with necessity at `added` (research R-04, R-06, R-11, R-12), printed differences (Q6), exit codes per contracts/cli.md
+- [ ] T028 [US3] Implement the Cargo age check in `scripts/supply-chain/check.mjs` over every registry crate in `Cargo.lock`, honouring valid cargo entries (research R-05, FR-011)
+- [ ] T029 [US1] Implement `add`, `add-linked` and `prune` in `scripts/supply-chain/check.mjs` (research R-08, R-14), writing `pnpm-workspace.yaml` only through `editExclusions`
+- [ ] T030 [US2] Add the `supply-chain` job to `.github/workflows/ci.yml` (`name: 'Gate: supply-chain'`, `timeout-minutes: 3`, `permissions: contents: read`, checkout with `persist-credentials: false`, `./.github/actions/node` with no pnpm, step `node scripts/supply-chain/check.mjs --online`), its proof-leg matrix entry (`timeout: 8`, no pnpm, no fetch, no install), and `supply-chain` in `all.needs`; update the header comment (line 24)
+- [ ] T031 [US2] Add `gates/plants/supply-chain/plant.json` with the three plants of research R-06 (`fix available`, `publish time mismatch`, `not in index`) and add `supply-chain` to the gate enum of `kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json`
+- [ ] T032 [P] [US3] Add the Cargo comment above the `[workspace.dependencies]` header in `Cargo.toml` (line 10; the pin comment on line 11 stays): a crate younger than 14 days needs an entry in `.github/security-age-exceptions.json` and is checked by the supply-chain gate (FR-011)
+- [ ] T033 [P] [US4] Update the comments in `pnpm-workspace.yaml` (replace "No exclusions": exclusions only as exact items mirroring the exceptions file), `.github/dependabot.yml` (a young security fix needs an entry; the PR stays red until a maintainer adds it), `.github/actions/node/action.yml` (line 48) (FR-012)
+- [ ] T034 [US4] Update `docs/ci.md`: § Supply chain (npm and Cargo bullets, the rule in one sentence, advisory and linked entries, how to add with the helper and by hand, necessity, expiry and `prune`, the Dependabot flow, the summary and `::warning` to check before merging, that only the operator merges a PR that adds or changes an entry and agents never do, the repository settings Dependabot alerts and security updates), § Locked fetch (lines 70-73), § Lean gate set table row, § Run budget per change (jobs per run) (FR-012, SC-006)
+- [ ] T035 [US4] Update `README.md`: the install note (line 24) and § Gates (active list and table row) (FR-012, SC-006)
+- [ ] T036 Run the phase checks: all tests pass; `node scripts/supply-chain/check.mjs --online` on the empty file; the `supply-chain` and `hygiene` proof legs pass; `pnpm hygiene` shows only the known operator-id findings; no place still says "no exclusions" unqualified (SC-006)
+- [ ] T037 Record the measured times of the pull request's CI run (hygiene job, supply-chain job, both proof legs, `all` wall clock, first feedback) with the run id in `docs/ci.md` § Performance budgets (SC-005, FR-014)
+
+---
+
+## Dependencies & execution order
+
+- Phase 1 before Phase 2: the online gate, the helpers and the plants reuse `exceptions.mjs`, `workspace.mjs` and
+  the generator from Phase 1.
+- Within a phase: the red tests (T001–T007, T020–T024) come first and are committed alone (T008, T025); then the
+  implementation tasks in order; the phase checks last.
+- Stories: US1 and US2 are both P1 and share the library; US3 (Cargo) completes in Phase 2 with the age check; US4
+  (docs) is the last part of Phase 2.
+
+## Parallel opportunities
+
+- Phase 1: T001–T007 are separate test files and can be written in parallel.
+- Phase 2: T020–T024 in parallel; T032 and T033 in parallel with T026–T031.
+
+## Implementation strategy
+
+MVP: Phase 1 alone already makes a young security fix possible (pnpm exclusion verified, locked fetch honours it)
+and rejects unjustified entries offline. Phase 2 adds the live verification, necessity, the Cargo age check, the
+helpers and the docs; the feature lands only with both phases, as one pull request.
