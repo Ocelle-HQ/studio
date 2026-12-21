@@ -9,7 +9,7 @@ description: "Task list for mission 005: Rust crate rename to the studio- prefix
 contracts/names.md, quickstart.md, reviews/plan/round-1/verify-1.md, analysis-report.md and the operator's answers to
 its questions Q1–Q5)
 
-**Prerequisites**: plan.md (plan gate approved at 47aead3), spec.md (spec gate approved), the preconditions below
+**Prerequisites**: plan.md (plan gate approved at 47aead3, re-approved at 60ca6c8 after the post-gate operator decisions Q1–Q5), spec.md (spec gate approved), the preconditions below
 
 **Tests**: Required. Constitution VIII: each phase opens with a red commit of test files only (Rust red tests in
 `crates/*/tests/`; JS tests as `*.test.mjs`), then green. The red/green evidence is recorded with the story scripts
