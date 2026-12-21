@@ -8,7 +8,9 @@ in_scope: [27]
 out_of_scope: [6, 21, 31]
 semver: none
 spec_prompt: "Fold #27 into the desktop host mission (#20): its spec gains the workspace-membership check moved out of studio-core, a Cargo default-members chosen with its rust-gate decision, and a README note on which packages join Gate: unit-tests, per triage 007."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T15:43:03Z
 ---
 # Triage 007: workspace checks, default-members and pnpm -r tests fold into the desktop host (#27 → #20)
 
