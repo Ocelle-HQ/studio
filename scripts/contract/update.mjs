@@ -13,11 +13,11 @@ import { fileURLToPath } from 'node:url';
 import { LAYOUT, ROOT, buildPin, stringifyPin } from './common.mjs';
 import { generateAll } from './generate.mjs';
 import { runChecks } from './check.mjs';
-import { fetchRef, isOnUpstreamMain, readCommitFromRepo } from './remote.mjs';
+import { fetchRef, isOnUpstreamMain, readCommitFromRepo, resolveTag } from './remote.mjs';
 
 const utc = (iso) => new Date(iso).toISOString().replace('.000Z', 'Z');
 
-const USAGE = 'usage: contract:update --sha <40-hex commit sha> | contract:update --from-repo <git directory> --sha <40-hex commit sha> [--branch <label>] [--reason <text>]';
+const USAGE = 'usage: contract:update [--tag <release tag>] --sha <40-hex commit sha> | contract:update --from-repo <git directory> --sha <40-hex commit sha> [--branch <label>] [--reason <text>]';
 export const DEFAULT_BRANCH_REASON = 'the pinned commit is not on main at vendoring time; re-pin before the pull request';
 
 /** Pure: the update arguments. `--from-repo` requires `--sha`; `--sha` alone is the network path. */
@@ -32,7 +32,7 @@ export function parseUpdateArgs(argv) {
   const sha = value('--sha');
   const fromRepo = value('--from-repo');
   if (!/^[0-9a-f]{40}$/.test(sha ?? '')) throw new Error(USAGE);
-  return { sha, fromRepo, branch: value('--branch'), reason: value('--reason') };
+  return { sha, fromRepo, branch: value('--branch'), reason: value('--reason'), tag: value('--tag') };
 }
 
 /**
@@ -44,9 +44,17 @@ export async function runUpdate({ argv, root = ROOT, deps = {}, write = (t) => p
   const fetch = deps.fetchRef ?? fetchRef;
   const read = deps.readCommitFromRepo ?? readCommitFromRepo;
   const onMain = deps.isOnUpstreamMain ?? isOnUpstreamMain;
+  const tagCommit = deps.resolveTag ?? resolveTag;
   let at;
   let pinOptions;
-  if (opts.fromRepo) {
+  if (opts.tag && (opts.fromRepo || opts.branch || opts.reason)) throw new Error('--tag belongs to the network path, without --from-repo, --branch or --reason');
+  if (opts.tag) {
+    // a release tag pin: the tag must name exactly this commit upstream; no main ancestry is asked
+    const resolved = tagCommit(opts.tag);
+    if (resolved !== opts.sha) throw new Error(`${opts.tag} resolves to ${resolved ?? 'nothing'}, not ${opts.sha}`);
+    at = fetch(opts.sha);
+    pinOptions = { provenance: 'tag', tag: opts.tag };
+  } else if (opts.fromRepo) {
     at = read(opts.fromRepo, opts.sha);
     const branch = opts.branch ?? at.branchLabel?.();
     if (!branch) throw new Error('no branch label: pass --branch <label>');

@@ -1,16 +1,18 @@
-// pnpm contract:drift (the scheduled drift alert, FR-012; needs the network, not a CI gate): fetch upstream `main`
-// (HEAD) with the existing remote path, keep the files below UPSTREAM_PATHS and compare them, file by file, with the
+// pnpm contract:drift (the scheduled drift alert, FR-012; needs the network, not a CI gate): fetch upstream with the
+// existing remote path and compare the files below UPSTREAM_PATHS, file by file, with the
 // sha256 hashes of PIN.json. Exit 0 in sync, 1 drift, 2 upstream unreachable (a failed git fetch), 3 any other error,
 // 4 the pinned tree removed or relocated: every pinned file is gone upstream. That is still a failure, never "in sync";
 // the summary lists every removed file and names the new location when upstream's own pin lockfile of the extracted
-// read service (RELOCATION_PIN) records one.
+// read service (RELOCATION_PIN) records one. What is fetched follows the pin: a `tag` pin (a release of the
+// `service-v*` line) is compared with the newest release tag upstream, so commits on upstream `main` between releases
+// never alert; a `main` or `branch` pin is compared with upstream `main` (HEAD).
 // The Markdown summary goes to stdout and, when GITHUB_STEP_SUMMARY is set, to that file (never through a shell).
 // Imports: Node built-ins, common.mjs and remote.mjs only (F-41).
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { REPO, ROOT, UPSTREAM_PATHS, comparePinnedFiles, readText, LAYOUT } from './common.mjs';
-import { fetchRef } from './remote.mjs';
+import { RELEASE_TAG_PREFIX, REPO, ROOT, UPSTREAM_PATHS, comparePinnedFiles, readText, LAYOUT } from './common.mjs';
+import { fetchRef, isReleaseCandidate, latestReleaseTag } from './remote.mjs';
 
 const HEADING = '## Contract drift';
 /** Upstream's pin of the extracted read service, whose release carries the contract bundles (upstream ADR 2026-10-29-1). */
@@ -20,7 +22,7 @@ class PinError extends Error {}
 
 /** Exit code of a thrown error: 2 only when a `git fetch` command failed (network or remote), 3 for anything else. */
 export function exitCodeFor(err) {
-  const fetchFailed = typeof err?.status === 'number' && /^Command failed: git (?:\S+ )*?fetch\b/.test(String(err?.message));
+  const fetchFailed = typeof err?.status === 'number' && /^Command failed: git (?:\S+ )*?(?:fetch|ls-remote)\b/.test(String(err?.message));
   return fetchFailed ? 2 : 3;
 }
 
@@ -36,7 +38,8 @@ function readPinFiles(root) {
   const valid = files && typeof files === 'object' && !Array.isArray(files) && Object.keys(files).length > 0 &&
     Object.values(files).every((v) => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v));
   if (!valid) throw new PinError('PIN.json has no files map of sha256 hashes.');
-  return { sha: typeof pin.sha === 'string' ? pin.sha : 'unknown', files };
+  const tag = pin.provenance === 'tag' && typeof pin.tag === 'string' && pin.tag ? pin.tag : null;
+  return { sha: typeof pin.sha === 'string' ? pin.sha : 'unknown', files, tag };
 }
 
 const files = (n) => `${n} file${n === 1 ? '' : 's'}`;
@@ -63,9 +66,18 @@ export function relocationFrom(text) {
   return { repo, tag, commit };
 }
 
-/** Pure: the Markdown summary of a comparison. `relocation` matters only when the whole pinned tree was removed. */
-export function summarise({ head, pinSha, result, total, pinCount = Infinity, relocation = null }) {
-  const lines = [HEADING, '', `Upstream \`${REPO}\` HEAD \`${head}\` compared with the pinned \`${pinSha}\`.`, ''];
+/**
+ * Pure: the Markdown summary of a comparison. `relocation` matters only when the whole pinned tree was removed.
+ * `release` (`{ tag, pinTag }`) says the comparison was against the newest release tag `tag`, for a pin of `pinTag`.
+ */
+export function summarise({ head, pinSha, result, total, pinCount = Infinity, relocation = null, release = null }) {
+  const lines = release
+    ? [HEADING, '', `Upstream \`${REPO}\` release \`${release.tag}\` (\`${head}\`), the newest \`${RELEASE_TAG_PREFIX}*\` tag, `
+      + `compared with the pinned \`${release.pinTag}\` (\`${pinSha}\`).`, '']
+    : [HEADING, '', `Upstream \`${REPO}\` HEAD \`${head}\` compared with the pinned \`${pinSha}\`.`, ''];
+  if (release && release.tag !== release.pinTag && isReleaseCandidate(release.pinTag) && !isReleaseCandidate(release.tag)) {
+    lines.push(`Stable release: \`${release.tag}\` is not a release candidate, and the pin is. Re-pin to it (docs/ci.md, "Contract drift").`, '');
+  }
   const count = result.added.length + result.removed.length + result.changed.length;
   const kind = classify(result, pinCount);
   if (kind === 'in-sync') return [...lines, `In sync: ${files(total)} match PIN.json.`, ''].join('\n');
@@ -95,8 +107,18 @@ export function drift(root = ROOT) {
     return { code: 3, text: [HEADING, '', `Error: ${err.message}`, ''].join('\n') };
   }
   let head;
+  let release = null;
   try {
-    head = fetchRef('HEAD');
+    if (pin.tag) {
+      const latest = latestReleaseTag();
+      if (!latest) {
+        return { code: 3, text: [HEADING, '', `Error: upstream \`${REPO}\` has no \`${RELEASE_TAG_PREFIX}*\` release tag to compare with.`, ''].join('\n') };
+      }
+      release = { tag: latest.tag, pinTag: pin.tag };
+      head = fetchRef(`refs/tags/${latest.tag}`);
+    } else {
+      head = fetchRef('HEAD');
+    }
   } catch (err) {
     const code = exitCodeFor(err);
     const line = code === 2
@@ -118,7 +140,7 @@ export function drift(root = ROOT) {
       }
     }
     const code = { 'in-sync': 0, drift: 1, removed: 4 }[kind];
-    return { code, text: summarise({ head: head.commit, pinSha: pin.sha, result, total: Object.keys(fetched).length, pinCount, relocation }) };
+    return { code, text: summarise({ head: head.commit, pinSha: pin.sha, result, total: Object.keys(fetched).length, pinCount, relocation, release }) };
   } catch (err) {
     return { code: 3, text: [HEADING, '', `Error: ${err.message.split('\n')[0]}`, ''].join('\n') };
   } finally {

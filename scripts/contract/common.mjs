@@ -25,10 +25,15 @@ export const LAYOUT = {
 /** The two upstream directories vendored, relative to the contract repository root. */
 export const UPSTREAM_PATHS = ['contracts/mission-status', 'contracts/_shared'];
 /**
- * The upstream repository: open-kitty/spec-kitty, its maintainer's project. It moved there from spec-kitty/spec-kitty
- * (which redirects); the pinned commit is the same in both. PIN.json keeps the `repo` it was recorded with.
+ * The upstream of the contract: open-kitty/spec-kitty-events. The contract lived in open-kitty/spec-kitty (formerly
+ * spec-kitty/spec-kitty) until upstream moved it, with its history and under the same paths, to spec-kitty-events
+ * (upstream ADR 2026-10-29-1, commit a212ccdf). It is released there on the `service-v*` tag line.
  */
-export const REPO = 'open-kitty/spec-kitty';
+export const REPO = 'open-kitty/spec-kitty-events';
+/** The producer's own repository (Spec Kitty core): verify-remote reads the producer's lane weights there. */
+export const CORE_REPO = 'open-kitty/spec-kitty';
+/** The release tag line of REPO that carries the contract bundles; a tag pin names one of these tags. */
+export const RELEASE_TAG_PREFIX = 'service-v';
 
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
@@ -83,7 +88,7 @@ export function changelogTopVersionOf(changelogText) {
 }
 
 /** Build the pin record for the vendored files on disk. `retrievedAt` is informational. */
-export function buildPin({ root = ROOT, sha, committerDate, retrievedAt, provenance = 'main', branch, reason }) {
+export function buildPin({ root = ROOT, sha, committerDate, retrievedAt, provenance = 'main', branch, reason, tag }) {
   return {
     repo: REPO,
     sha,
@@ -91,6 +96,7 @@ export function buildPin({ root = ROOT, sha, committerDate, retrievedAt, provena
     retrievedAt,
     provenance,
     ...(provenance === 'branch' ? { branch, reason } : {}),
+    ...(provenance === 'tag' ? { tag } : {}),
     paths: [...UPSTREAM_PATHS],
     infoVersion: infoVersionOf(readText(root, LAYOUT.openapi)),
     changelogTopVersion: changelogTopVersionOf(readText(root, LAYOUT.changelog)),
