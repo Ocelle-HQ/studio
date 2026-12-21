@@ -86,10 +86,19 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
     for a missing area) and no member is added (PLAN-CORRECTNESS-1-007, option b, any-of variant). The
     replace-with-both variant was not taken: it would give a mission-ui-only phase the `svelte` lens, the same
     defect US4 s2 forbids for `frontend`.
-- `review-plan.mjs phase N` returns the class's `review_lenses` + the feature's approved areas (as today, with the
-  any-of rule) + every stack lens whose `area_paths` match a path of the union of the phase's tasks paths and
+- `review-plan.mjs phase N` works on the phase's path set P, the union of the phase's tasks paths and
   `git diff --name-only <base.sha>..HEAD` (PLAN-SECURITY-1-002, option a; `base.sha` of phase N, HEAD the commit
-  under review). Routing stays on the tasks paths. When `base.sha` is missing, `phase N` exits 1.
+  under review). It returns the class's `review_lenses` (always) + each of the feature's approved areas (including
+  the class's required areas, with the any-of rule) that has no `area_paths` entry or whose `area_paths` match a
+  path of P + every stack lens whose `area_paths` match a path of P. An approved area whose `area_paths` match no
+  path of P is dropped for that phase (PLAN-FRESH-2-007, option b), so a feature with areas `[frontend, lit]` gives a
+  mission-ui-only phase `lit` and not `frontend` (US4 s2, s9; `review-plan.test.mjs` case). The drop applies only to
+  `phase N`; `plan()` (squad lenses, `current`) still lists every approved area. Routing stays on the tasks paths.
+  When `base.sha` is missing, `phase N` exits 1.
+- The review procedure (`speckit.story.review.md`) always runs `review-plan.mjs phase N` and applies its lenses; a
+  passed `lenses=` only adds lenses, never replaces them. `/ocelle-run` § 4.2 and `/ocelle-land`'s review rounds of
+  phase fixes pass no `lenses=` (PLAN-FRESH-2-003), so a Rust phase of a class with empty `review_lenses` still gets
+  `rust-host` (FR-013, US4 s10).
 - **Rationale**: triage suggests `lit`/`svelte` for mission-ui and mission-shell, plan squads get them through areas,
   and phase reviews get them by path and by actual change, whatever the routed profile (operator answer SPEC-2-05).
 - **Alternatives**: keep `frontend` matching both packages and add stack lenses on top (doubles lenses, and the
@@ -137,9 +146,12 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
   `fold-history.test.mjs` folds a fixture branch with landing commits and checks that start.sha names a kept commit
   and that `write` succeeds after the fold (PLAN-CORRECTNESS-1-001). Without this, the landing fold folds S away and
   `write` refuses ("start.sha not an ancestor of HEAD").
-- `squash <feature-dir> <sha>` records the squash-merge SHA after the operator merged. It refuses a SHA that is not
+- `squash <feature-dir> <sha> <head>` records the squash-merge SHA and the pull request's merged head SHA (the
+  final candidate on which `/ocelle-land` § 4.1 waited for CI) after the operator merged. It refuses a SHA that is not
   `^[0-9a-f]{40}$`, not a commit, not an ancestor of the fetched `origin/main`, or with other than one parent
-  (PLAN-SECURITY-1-005). `/ocelle-land` cuts a short branch from the fetched `origin/main` (that commit is
+  (PLAN-SECURITY-1-005), and a `<head>` that is not `^[0-9a-f]{40}$`, not a commit, or whose tree differs from the
+  squash commit's tree (the check `/ocelle-land` § 5 already makes; PLAN-FRESH-2-006). When the trees differ,
+  `/ocelle-land` stops and reports it to the operator; it does not record a head. `/ocelle-land` cuts a short branch from the fetched `origin/main` (that commit is
   `<base>`), sets `SPECIFY_FEATURE_DIRECTORY` to the landed feature, and runs `record-gate.sh squash-record approve`
   only after the operator answered; the gate row in the landed feature's `approvals.md` is the branch's first commit
   (gate rows rule, spec § Words: the landed feature's own branch is already merged). It then runs `squash` and commits
@@ -156,9 +168,12 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
 ## R9. Remote signals (FR-018, FR-030)
 
 - **Decision**: `profile-scorecard.mjs refresh` reads, per landed feature with a recorded PR number, the check runs of
-  every head SHA of the feature: every recorded commit in its landing record, plus every old SHA on the left of its
-  `reviews/history-map.txt` that maps (directly or through later folds) to a recorded commit, because pushed heads
-  that carried CI were pre-fold SHAs (PLAN-CORRECTNESS-1-003). Each call is
+  every head SHA of the feature: every recorded commit in its landing record, the merged head SHA (`head`) of its
+  landing record, plus every old SHA on the left of its `reviews/history-map.txt` that maps (directly or through
+  later folds) to a recorded commit, because pushed heads that carried CI were pre-fold SHAs
+  (PLAN-CORRECTNESS-1-003). The merged head is always after `write` (at least the landing-record commit follows it),
+  so without it the reruns and flaky checks of the final candidate would be dropped (PLAN-FRESH-2-006); its events,
+  and those of landing-bucket commits, count in the feature's row of the "unattributed" signal rows (FR-029). Each call is
   `gh api --method GET repos/<slug>/commits/<sha>/check-runs?filter=all&per_page=100&page=<N>` through `execFile`
   with an argument array: `filter=all` so every run of a check name is listed, not only the latest
   (PLAN-CORRECTNESS-1-002); paging in the query string only, never as `-f`/`-F` fields; `<slug>` from
@@ -168,14 +183,18 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
   than once on one SHA; a flaky test is a check name that failed then passed on the same SHA. Attribution maps a
   queried pre-fold SHA through the history map to its recorded commit and phase. Sorted keys, no timestamps. The PR
   number comes from the landing record. The orchestrator commits the snapshot and the regenerated scorecard only
-  after an explicit operator gate (PLAN-SECURITY-1-005, option b). The gate row goes to the `approvals.md` of the
-  feature `/ocelle-run` is running (its current feature in `.specify/feature.json`) and is committed by
-  `record-gate.sh scorecard approve` on that feature's own branch, before the scorecard branch is cut (gate rows
-  rule, spec § Words): that feature's branch is not merged, and a new `approvals.md` row on a branch from `main`
-  would collide with the feature's own file when it lands. `/ocelle-run` then cuts a short branch from the fetched
-  `origin/main` (that commit is `<base>`), runs refresh and generate there and commits the two files;
-  `scope-check.sh scorecard <base>` allows exactly `docs/governance/profile-scorecard.md` and
-  `docs/governance/remote-signals.json`, so no `approvals.md` is in that branch.
+  after an explicit operator gate (PLAN-SECURITY-1-005, option b). The scorecard branch carries its own gate row
+  (PLAN-FRESH-2-002, option a): `/ocelle-run` cuts a short branch from the fetched `origin/main` (that commit is
+  `<base>`), runs `record-gate.sh --approvals docs/governance/scorecard-approvals.md scorecard approve` as the
+  branch's first commit (the file is created with the usual header on first use), then runs refresh and generate
+  and commits the two files. No feature's `approvals.md` gets the row: a row on a running feature's branch counts as
+  code for review freshness (`story_same_code` in the story `common.sh` excludes only `<feature>/reviews` and the
+  knowledge runs dir), so it would stale that feature's last approval and make `units.sh --require-all` fail, and it
+  would tie the scorecard to an unrelated feature. `record-gate.sh --approvals <file>` accepts only a path matching
+  `^docs/governance/[a-z0-9]+(-[a-z0-9]+)*-approvals\.md$` and then skips the current-feature lookup; without the
+  option it behaves as today. `scope-check.sh scorecard <base>` allows exactly
+  `docs/governance/profile-scorecard.md`, `docs/governance/remote-signals.json` and
+  `docs/governance/scorecard-approvals.md`; any feature's `approvals.md` is outside.
 - **Rationale**: read-only REST through `gh api` is the only GitHub access allowed in sessions; `gh api` switches to
   POST when fields are added, so the method is pinned; committed snapshot keeps generation offline.
 - **Alternatives**: Actions run attempts API (`run_attempt`) is per workflow run, not per check; kept as a later
@@ -200,12 +219,28 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
 
 - **Decision**: a profile's amendments are the commits on the checked-out history that changed the bytes of its stack
   section (Ivan: general notes section), found with `git log --format=%H -- .claude/agents/<p>.md` and comparing the
-  section text before and after each commit. FR-030 allows this history read (PLAN-CORRECTNESS-1-009, option a). A
-  phase belongs to the window of the latest amendment whose commit is an ancestor of the phase's feature's
-  squash-merge SHA (from the landing record); phases of features not yet landed belong to the current window.
-  Candidates count only phases in the current window.
-- **Rationale**: uses only committed history of the checked-out commit (FR-030).
-- **Alternatives**: a manual amendment log (could drift; option b of the fork, not chosen).
+  section text before and after each commit. FR-030 allows this history read (PLAN-CORRECTNESS-1-009, option a).
+  Each window is identified by its section hash: `sha256` of the section's bytes (from its heading line up to the
+  line before the next top-level `## ` heading or the shared-contract begin marker), computed by one shared module,
+  `bin/lib/profile-section.mjs`, used by the router and the scorecard. A profile without the section (Ivan before
+  phase 3 adds General notes) has hash `null`, the window before the section's first commit. A phase belongs to the
+  window whose section hash equals `profile_section` in its routing record (`route.json`, written at routing time,
+  R13); when several windows share that hash (a section reverted to earlier text), the latest of them. A recorded hash
+  that matches no window of the checked-out history (a section text that never reached `main`, for example changed
+  twice inside one feature) puts the phase in a row "window unknown", listed by feature and phase and counted toward
+  no candidate. Phases without a routing record are unattributed anyway (FR-021). Candidates count only phases in
+  the current window (PLAN-FRESH-2-004).
+- **Rationale**: uses only committed history of the checked-out commit (FR-030). `/ocelle-run` never merges `main`
+  during a run, so a phase is implemented with the profile text of its branch, not of `main` at squash time; an
+  amendment landing on `main` between a feature's fork and its squash would otherwise put that feature's phases in
+  the post-amendment window (US8 s5, s7, s8). A hash of the section, rather than a blob id or a fork point, still
+  matches after a squash merge, and it covers an amendment made inside a feature (this mission adds `rust-randy` in
+  phase 4).
+- **Alternatives**: a manual amendment log (could drift; option b of the fork, not chosen); windows by ancestry of
+  the squash-merge SHA (misplaces phases built before an amendment that landed between fork and squash); a recorded
+  fork point (an amendment made inside a feature reaches `main` only as the squash commit); the git blob id of the
+  whole profile file (a blob from the feature branch need not exist on `main`'s history, and a shared-contract
+  change would open a window).
 
 ## R12. Guard rails test (FR-024)
 
@@ -213,13 +248,20 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
   `record-gate.sh`, `scope-check.sh`, `guard-commit.sh`, `scripts/check-hygiene.mjs`, `scripts/hygiene/**`, every
   script under `tooling/speckit/extensions/*/scripts/` and its installed copy under `.specify/extensions/*/scripts/`,
   `.github/workflows/*.yml`, and the `package.json` scripts that a workflow runs (at least `hygiene` and
-  `test:scripts`, followed through `npm run`/`pnpm` references). It fails if any of them names
-  `tooling/speckit/bin/profile-scorecard.mjs`, `profile-scorecard.md` or `remote-signals.json`. A reference to
+  `test:scripts`, followed through `npm run`/`pnpm` references). It fails if any of them runs or imports the
+  scorecard script (names `profile-scorecard.mjs`) or reads or parses the scorecard or the snapshot (names
+  `profile-scorecard.md` or `remote-signals.json`), with one exception: `scope-check.sh`'s `scorecard` role entry
+  (the `[scorecard]=` element of its `allowed` array) may name `docs/governance/profile-scorecard.md` and
+  `docs/governance/remote-signals.json`, because a scope pattern list names the files a scorecard branch may change
+  and reads neither (FR-024, PLAN-FRESH-2-001). The test removes exactly that element before scanning
+  `scope-check.sh`; any other mention in `scope-check.sh` fails. A reference to
   `tooling/speckit/test/profile-scorecard.test.mjs` in `test:scripts` is allowed: that test runs the script only on
   temporary fixture repositories (it sets the working directory to its fixture, never the repository root)
   (PLAN-CORRECTNESS-1-008, PLAN-FRESH-1-012). Plants
-  (temporary copies) prove it fails: a mention in a workflow, and `&& node tooling/speckit/bin/profile-scorecard.mjs
-  check` appended to `package.json` `hygiene`.
+  (temporary copies) prove it fails: a mention in a workflow, `&& node tooling/speckit/bin/profile-scorecard.mjs
+  check` appended to `package.json` `hygiene`, and a line `cat docs/governance/remote-signals.json` planted in a copy
+  of `scope-check.sh`; a positive case proves that `scope-check.sh` with its `scorecard` role (as phase 7 writes it)
+  passes.
 - The test also checks that the hygiene content scan covers the scorecard and snapshot: `scanText` from
   `scripts/hygiene/rules.mjs` flags a planted sandbox path in scorecard text, and `scripts/check-hygiene.mjs` has no
   exclusion that matches `docs/governance/` (PLAN-SECURITY-1-003).
@@ -237,6 +279,25 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
   also denies `*/reviews/landing.json` to the implement role (PLAN-SECURITY-1-004). At "fix phase N" `/ocelle-run`,
   and for a landing fix of a recorded phase `/ocelle-land`, take the profile from `route.json` and never re-run the
   router (PLAN-FRESH-1-011); a phase without a record (a contributor PR) is routed as today.
+- The routing line and record carry `profile_section`: the hash of the routed profile's stack section (Ivan: general
+  notes section) in `.claude/agents/<profile>.md` as committed at HEAD (`git show HEAD:<path>`), or `null` when the
+  profile has none (R11). Record mode refuses (exit 1) when the agent file's working-tree copy differs from HEAD, so
+  the hash names the text the implementer reads. The disagreement check compares `profile` only (PLAN-FRESH-2-004).
+- One script commits the record in both flows: a new story extension script `route.sh <N>` runs
+  `route-implementer.mjs N --record`, commits `reviews/phase-N/route.json` alone (`chore(phase-N): routing record`,
+  `git commit -s`) when the record was newly written, and prints the routing line; a non-zero exit of the router is
+  its own. `/ocelle-run` § 4.1 calls it after `base.sh`. The workflow engine's `studio-story` workflow gains a
+  shell step `route` (`.specify/extensions/story/scripts/route.sh {{ inputs.phase }}`, `output_format: json`) between
+  `base` and `implement`; its `implement` and `fix` steps pass `profile={{ steps.route.output.data.profile }}` in
+  their args (PLAN-FRESH-2-005, option a). The engine has no per-step agent selection, so `speckit.story.implement`
+  and `speckit.story.fix` take an optional `profile=<p>`: when given, the command refuses unless it equals the
+  `profile` of `reviews/phase-N/route.json`, then reads `.claude/agents/<p>.md` and follows its stack (or general
+  notes) section together with the shared contract, which the command's own rules already state. The workflow
+  version is bumped (1.0.0 to 1.1.0), re-rendered to `.specify/workflows/studio-story/workflow.yml` and its registry
+  entry, and `studio-story-workflow.test.mjs` checks that the `route` step exists between `base` and `implement`,
+  runs `route.sh`, and that `implement` and `fix` pass its profile.
+- **Rationale (engine)**: the engine is documented as the same flow (`docs/development-workflow.md`); without a route
+  step its phases would get no specialist and no routing record (FR-001, FR-027).
 - **Rationale**: the record decides fix rounds and scorecard attribution (constitution IX), so only the orchestrator
   may write it; the router's own check refuses a record naming a non-implementer.
 - **Alternatives**: verdict-time checks for record edits (option b); re-running the router at fix rounds (option c).

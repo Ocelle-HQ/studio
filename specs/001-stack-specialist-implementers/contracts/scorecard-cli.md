@@ -17,11 +17,19 @@ Inputs of `measure`/`generate`/`check` (FR-030): `specs/*/`, `ops/*/` (routing r
 (`finding_categories`, `scorecard.min_sample`), `docs/governance/remote-signals.json`. No other ref, no network, no
 clock. Exit 0 ok, 1 invalid input (malformed JSON record) or check mismatch, 2 usage.
 
+Amendment windows (research R11, FR-026): each window of a profile is identified by the hash of its stack (Ivan:
+general notes) section, computed with `bin/lib/profile-section.mjs` from the history of `.claude/agents/<p>.md`. A
+phase is in the window whose hash equals `profile_section` in its `route.json` (the latest such window if several
+share it), not by the ancestry of its feature's squash-merge SHA; a hash that matches no window gives "window
+unknown". A fixture lands an amendment on `main` between a feature's fork and its squash: that feature's phases stay
+in the earlier window (US8 s8).
+
 Red-first failure: a phase counts as failed when any committed `round-k.md` of it records `tdd_check: fail` or
 `tdd_check: unavailable`. `tdd-check.json` is not read for this (it holds only the last run).
 
 `refresh` is the only mode that uses the network. Head SHAs: every recorded commit of each landed feature's landing
-record, plus every old SHA in its `reviews/history-map.txt` that maps to a recorded commit. Each SHA must match
+record (phases and landing bucket), its merged head `head` when recorded, plus every old SHA in its
+`reviews/history-map.txt` that maps to a recorded commit. Each SHA must match
 `^[0-9a-f]{40}$`. Each call, through `execFile` with an argument array:
 
 ```text
@@ -32,16 +40,20 @@ gh api --method GET repos/<scorecard.repository>/commits/<sha>/check-runs?filter
 from `classes.json` `scorecard.repository`, never from the local remote or `GH_REPO`. It writes every queried SHA; a
 SHA it could not read is `{"read": false}`. It never changes GitHub state. A test with a stub `gh` on `PATH` asserts
 the exact argv of every call, and a fixture with two runs of one check name on one SHA (one failed, one passed)
-gives `reruns: 1, flaky: 1`; a rerun on a pre-fold head SHA is attributed through the history map.
+gives `reruns: 1, flaky: 1`; a rerun on a pre-fold head SHA is attributed through the history map; a rerun on a
+landing record's `head` (the final candidate) is queried and counted in that feature's "unattributed" row, never
+dropped (US7 s18, PLAN-FRESH-2-006).
 
 Committing: the orchestrator commits the snapshot and the regenerated scorecard together only after the operator
-answered the gate. Gate row (gate rows rule, spec § Words): `record-gate.sh scorecard approve` appends the row to the
-`approvals.md` of the feature `/ocelle-run` is running (its current feature) and commits it on that feature's own
-branch, before the scorecard branch is cut. `/ocelle-run` then cuts a short branch from the fetched `origin/main`
-(that commit is `<base>`), runs `refresh` and `generate` there, and commits the two files; the branch's commits pass
-`scope-check.sh scorecard <base>` (allowed: exactly `docs/governance/profile-scorecard.md` and
-`docs/governance/remote-signals.json`; any `approvals.md` is outside). The branch reaches `main` through a PR the
-operator merges.
+answered the gate. `/ocelle-run` cuts a short branch from the fetched `origin/main` (that commit is `<base>`). Gate
+row (gate rows rule, spec § Words; PLAN-FRESH-2-002, option a): `record-gate.sh --approvals
+docs/governance/scorecard-approvals.md scorecard approve` appends the row to that file and commits it as the
+branch's first commit; no feature's `approvals.md` is touched. `/ocelle-run` then runs `refresh` and `generate` and
+commits the two files; the branch's commits pass `scope-check.sh scorecard <base>` (allowed: exactly
+`docs/governance/profile-scorecard.md`, `docs/governance/remote-signals.json` and
+`docs/governance/scorecard-approvals.md`; any feature's `approvals.md` is outside). The branch reaches `main` through
+a PR the operator merges. Naming these paths in the `scorecard` role's pattern list is not a read of the scorecard
+(FR-024; `guard-rails.test.mjs` allows exactly that element).
 
 Scorecard layout (Markdown, deterministic order: profiles by name, Ivan first; features and phases by number):
 
@@ -58,7 +70,8 @@ one for the same work.
 ## Findings by lens and category
 ## Compared with implementer-ivan
 | Aggregate | <specialist> (n) | implementer-ivan (n) |   <- "insufficient data" when either n < min_sample
-## Amendment windows
+## Amendment windows      <- per profile, one row per window (section hash, amendment commit), phases (n) per window;
+                              phases whose recorded `profile_section` matches no window listed as "window unknown"
 ## Amendment candidates
 ## Unattributed
 ## Uncategorized categories

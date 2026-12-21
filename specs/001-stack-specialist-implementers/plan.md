@@ -4,7 +4,7 @@
 
 **Input**: Feature specification from `specs/001-stack-specialist-implementers/spec.md` (approved at the spec gate,
 `approvals.md`, with SPEC-3-01 and notes SPEC-3-02/3-03 handed to the plan squad; applied in squad round 1, see
-`reviews/plan/round-1/fixes-1.md` and `fixes-2.md`).
+`reviews/plan/round-1/fixes-1.md` and `fixes-2.md`; squad round 2 in `reviews/plan/round-2/fixes-1.md`).
 
 ## Summary
 
@@ -12,13 +12,16 @@ Replace the fixed rule in `tooling/speckit/bin/route-implementer.mjs` with routi
 driven by a new governance file `tooling/speckit/governance/routing.json` (default `implementer-ivan`, the
 implementer set, configured specialists). The known root files live in a separate `root-files.json` that the router
 and `review-plan.mjs` both read through one shared module. The script refuses any non-implementer, malformed
-configuration or unsafe path token, and in an explicit `--record` mode writes `reviews/phase-N/route.json`, which
-`/ocelle-run` commits alone before delegating and which pins the profile for the phase's fix rounds and landing
-fixes; `scope-check.sh` makes it an anchor no implementer or reviewer may write. Every implementer profile gets one
+configuration or unsafe path token, and in an explicit `--record` mode writes `reviews/phase-N/route.json` (with
+the hash of the routed profile's stack section, for amendment windows), which a new story script `route.sh` commits
+alone before the phase is implemented, in `/ocelle-run` and in a new `route` step of the engine's `studio-story`
+workflow alike, and which pins the profile for the phase's fix rounds and landing fixes; `scope-check.sh` makes it an
+anchor no implementer or reviewer may write. Every implementer profile gets one
 marked shared contract section that `sync-check` compares byte for byte (with a committed plant), plus a stack
 section (specialists) or a general notes section (Ivan). Only `rust-randy` lands in this mission, with its routing
-entry (F-2). Stack review lenses (`rust-host`, new `lit`, new `svelte`) follow the phase paths and the phase's
-changed files through `review-plan.mjs phase N`; `lit` and `svelte` are also triage areas. A measurement script
+entry (F-2). Stack review lenses (`rust-host`, new `lit`, new `svelte`) and approved area lenses follow the phase
+paths and the phase's changed files through `review-plan.mjs phase N`, which the review procedure always applies;
+`lit` and `svelte` are also triage areas. A measurement script
 reads only committed records (routing records, review rounds, landing records written by `/ocelle-land`, history
 maps, a committed remote-signal snapshot) and regenerates `docs/governance/profile-scorecard.md` with sample sizes
 and amendment candidates; no gate runs it against the repository's records or decides on its values. Constitution
@@ -36,7 +39,8 @@ with `tooling/speckit/install.sh` (needs `uvx` and github.com; see research R6).
 
 **Storage**: committed files only: `routing.json`, `root-files.json`, `classes.json` additions,
 `reviews/phase-N/route.json`, `reviews/landing/start.sha`, `reviews/landing.json`,
-`docs/governance/remote-signals.json`, `docs/governance/profile-scorecard.md`.
+`docs/governance/remote-signals.json`, `docs/governance/profile-scorecard.md`, and (from the first scorecard gate,
+after this mission) `docs/governance/scorecard-approvals.md`.
 
 **Testing**: `node --test` suites under `tooling/speckit/test/`, added to `test:scripts` in `package.json` (runs in the
 hygiene gate with no workspace install, class A in CI). Fixture repositories are built in temporary directories by
@@ -83,9 +87,9 @@ records under `specs/`, `ops/` and `triage/`. Consequences:
 | IV Accessibility, visual | no | The `lit` lens carries them (it contains `frontend`'s full text). |
 | V Ocelle conventions | no | `lit` and `svelte` lenses contain `frontend`'s text (elements over CSS, tokens, no hand-rolled primitives, `studio-*` events). |
 | VI Naming | yes | FR-031 amends VI by operator ruling (spec gate record). Phase 9 changes only VI and the version line; the orchestrator applies it in an operator round and `reviewer-renata` reviews it (F-1, decided). |
-| VII Public hygiene | yes | Records hold repository-relative paths and SHAs only; the scorecard holds no clock time or host value; the refresh mode stores no tokens; the hygiene scan keeps covering the scorecard and snapshot (test). `npm run hygiene` passes on every phase except for the known operator-id findings in flow records until triage 011 is on `main` and merged (see Known dependency); it must pass in full before landing. |
+| VII Public hygiene | yes | Records hold repository-relative paths and SHAs only; the scorecard holds no clock time or host value; the refresh mode stores no tokens; the hygiene scan keeps covering the scorecard and snapshot (test). `npm run hygiene` passes on every phase except for the known operator-id findings in flow records until triage 011 is on `main` and merged (see Known dependency); it must pass in full before landing. The scorecard gate record `docs/governance/scorecard-approvals.md` will hold the operator id, outside the paths triage 011 covers: open question Q-R2-1 (no phase of this mission writes that file). |
 | VIII Test-first | yes | Every behavioural phase starts with a red commit proven by `red.sh`. Already-true behaviour (verdict rejects non-reviewers, missing agent file) gets regression tests (FR-007). Prose-only phases (phase 6 docs and skills, phase 9 constitution) record `tdd-exempt.md` with kind `docs-only`; profile structure is still tested by sync-check. No Rust code, so no `tests/` crate tests and no `rust-inline` exemption. |
-| IX Independent review | yes | `reviewer-renata` stays the only reviewer; routing refuses non-implementers, including in a routing record; `route.json` is an anchor that the implement and review roles cannot write; the scorecard is never run on the repository's records by a gate script nor decided on (test, FR-024) nor passed to the reviewer for other work (procedural, FR-025). This mission's own phases route to `implementer-ivan` (paths are `tooling/`, `.claude/`, `.specify/`, `docs/`, `package.json`); phase 9 has no implementer. |
+| IX Independent review | yes | `reviewer-renata` stays the only reviewer; routing refuses non-implementers, including in a routing record; both flows (`/ocelle-run`, engine `studio-story`) route and record through `route.sh`; phase review lenses come from `review-plan.mjs phase N`, never from the orchestrator; `route.json` is an anchor that the implement and review roles cannot write; the scorecard is never run on the repository's records by a gate script nor decided on (test, FR-024) nor passed to the reviewer for other work (procedural, FR-025). This mission's own phases route to `implementer-ivan` (paths are `tooling/`, `.claude/`, `.specify/`, `docs/`, `package.json`); phase 9 has no implementer. |
 | X Signed-off commits | yes | All commits `-s`, conventional, including the orchestrator's `route.json`, constitution, squash-record and scorecard commits. |
 | Quality gates | yes | New tests join `test:scripts`; `sync-check` stays green after each phase (installed copies re-rendered in the same phase). |
 
@@ -127,45 +131,64 @@ tooling/speckit/
 ├── bin/
 │   ├── lib/phase-paths.mjs       # NEW: tasks.md phase parser, path extraction and normalisation (FR-003),
 │   │                             #   glob matcher with `!` exclusions, root-files loader; shared
-│   ├── route-implementer.mjs     # REWRITE: routing, refusals, --record, route.json pinning
-│   ├── review-plan.mjs           # + `phase <N>` subcommand; shared matcher; any-of required areas
+│   ├── lib/profile-section.mjs   # NEW: stack / general notes section of an agent file and its sha256 (R11, R13);
+│   │                             #   shared by the router and the scorecard
+│   ├── route-implementer.mjs     # REWRITE: routing, refusals, --record, route.json pinning, profile_section
+│   ├── review-plan.mjs           # + `phase <N>` subcommand (area lenses filtered by phase paths); shared matcher;
+│   │                             #   any-of required areas
+│   ├── record-gate.sh            # + `--approvals docs/governance/<name>-approvals.md` (scorecard gate record)
 │   ├── sync-check.mjs            # + check 10: implementer profiles; implementer names accepted in check 9
 │   ├── scope-check.sh            # route.json anchor; landing.json denied to implement; roles squash, scorecard
+│   │                             #   (scorecard: the two docs/governance/ files + scorecard-approvals.md)
 │   ├── fold-history.sh           # keeps and remaps reviews/landing/start.sha
-│   ├── landing-record.mjs        # NEW: start/write/squash modes for reviews/landing.json (FR-032)
+│   ├── landing-record.mjs        # NEW: start/write/squash modes for reviews/landing.json (FR-032); squash
+│   │                             #   records the squash SHA and the PR's merged head
 │   └── profile-scorecard.mjs     # NEW: measure | generate | check | refresh (FR-016..FR-030)
+├── workflows/studio-story/workflow.yml            # + `route` step (route.sh) between base and implement;
+│                                                  #   implement and fix get its profile; version 1.1.0
 ├── extensions/
-│   ├── story/commands/speckit.story.review.md     # lenses from `review-plan.mjs phase N`; Category and Lens
-│   │                                              #   columns; scorecard not an input (FR-025)
+│   ├── story/scripts/route.sh                     # NEW: route-implementer --record, commits route.json alone
+│   ├── story/commands/speckit.story.implement.md  # + optional profile= (must equal route.json)
+│   ├── story/commands/speckit.story.fix.md        # + optional profile= (must equal route.json)
+│   ├── story/commands/speckit.story.review.md     # always applies `review-plan.mjs phase N` lenses (lenses= only
+│   │                                              #   adds); Category and Lens columns; scorecard not an input
 │   ├── squad/commands/speckit.squad.lens.md       # lens/area list names lit and svelte
 │   ├── triage/commands/speckit.triage.assess.md   # optional followed_up field (FR-028)
 │   ├── triage/scripts/status.sh                   # validate followed_up format
 │   └── {story,squad,triage}/extension.yml         # version bump in each phase that edits the extension
 └── test/
     ├── phase-paths.test.mjs         # NEW
-    ├── route-implementer.test.mjs   # REWRITE (cases of SC-001)
+    ├── route-implementer.test.mjs   # REWRITE (cases of SC-001; profile_section; route.sh commits alone)
+    ├── studio-story-workflow.test.mjs # NEW: route step between base and implement; implement/fix get its profile
+    ├── record-gate.test.mjs         # NEW: --approvals accepts only docs/governance/<name>-approvals.md
     ├── scope-check.test.mjs         # NEW: route.json anchor, landing.json, squash and scorecard roles
     ├── sync-check.test.mjs          # + implementer-profile cases, plant, file/routing-entry consistency
     ├── fixtures/contract-drift/     # NEW: the plant (a drifted rust-randy.md)
-    ├── review-plan.test.mjs         # NEW: stack lenses by path and diff (US4), lens texts, any-of areas
+    ├── review-plan.test.mjs         # NEW: stack lenses by path and diff (US4), lens texts, any-of areas, area
+    │                                #   lenses dropped when no phase path matches (areas [frontend, lit])
     ├── verdict.test.mjs             # NEW: regression, implementer reviewer rejected (FR-014)
     ├── fold-history.test.mjs        # NEW: start.sha kept and remapped
     ├── landing-record.test.mjs      # NEW: ranges incl. next base (SPEC-3-01), landing bucket, squash checks
     ├── profile-scorecard.test.mjs   # NEW: squash-merged fixture history, determinism, check, refresh (stub gh)
-    └── guard-rails.test.mjs         # NEW: no gate runs the scorecard on the repository or reads its values
+    └── guard-rails.test.mjs         # NEW: no gate runs the scorecard on the repository or reads its values;
+                                     #   scope-check's scorecard role entry is the one allowed mention
 
 .specify/extensions/{story,squad,triage}/   # re-rendered copies (install.sh), kept in sync by sync-check
+.specify/workflows/studio-story/workflow.yml, .specify/workflows/workflow-registry.json   # re-rendered (install.sh)
 .claude/skills/speckit-*/SKILL.md           # re-rendered skill copies of the edited commands
 .claude/agents/
 ├── implementer-ivan.md          # restructured: shared contract markers + General notes
 ├── rust-randy.md                # NEW
 └── triage-tara.md               # area list names lit and svelte
-.claude/skills/ocelle-run/SKILL.md      # routing, route.json commit, fix rounds from route.json, scorecard steps
-.claude/skills/ocelle-land/SKILL.md     # landing fixes from route.json; landing record start/write/squash steps
-docs/development-workflow.md            # profiles table, routing, lenses and areas, records
+.claude/skills/ocelle-run/SKILL.md      # routing via route.sh, fix rounds from route.json, no lenses= to the
+                                        #   reviewer, scorecard steps
+.claude/skills/ocelle-land/SKILL.md     # landing fixes from route.json, no lenses= to phase reviews; landing
+                                        #   record start/write/squash (with merged head) steps
+docs/development-workflow.md            # profiles table, routing (both flows), lenses and areas, records
 docs/governance/profile-scorecard.md    # NEW, generated
 docs/governance/remote-signals.json     # NEW, refresh output (initially every source "not read")
 .specify/memory/constitution.md         # VI amendment, 1.1.0 (operator round, F-1)
+docs/governance/scorecard-approvals.md  # created by record-gate.sh at the first scorecard gate (not in this mission)
 package.json                            # test:scripts gains the new suites
 ```
 
@@ -192,10 +215,24 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
    `tooling/speckit/test/phase-paths.test.mjs`, M `package.json`. No behaviour change to routing yet.
 2. **US1 + US2 routing (P1, MVP)** (prerequisite: 1). Red first: rules, refusals (including each validity rule of
    `contracts/routing-config.md` and of `root-files.json`, unsafe tokens, a `route.json` naming `reviewer-renata`),
-   `--record`, disagreement refusal; regression tests for the missing-agent refusal; scope-check tests that the
-   implement and review roles cannot write `reviews/phase-N/route.json`. M `tooling/speckit/bin/route-implementer.mjs`,
-   M `tooling/speckit/test/route-implementer.test.mjs`, M `tooling/speckit/bin/scope-check.sh`, A
-   `tooling/speckit/test/scope-check.test.mjs`, M `package.json`.
+   `--record`, disagreement refusal, `profile_section` in the line and record (hash of a fixture profile's stack
+   section; `null` without one; `--record` refuses when the agent file differs from HEAD; US1 s13), `route.sh` (commits
+   `route.json` alone and signed off, commits nothing when the record exists or the router refuses), the
+   `studio-story` workflow (`studio-story-workflow.test.mjs`: a `route` step running `route.sh` after `base` and
+   before `implement`; `implement` and `fix` pass `profile={{ steps.route.output.data.profile }}`; US1 s12);
+   regression tests for the missing-agent refusal; scope-check tests that the implement and review roles cannot
+   write `reviews/phase-N/route.json`. M `tooling/speckit/bin/route-implementer.mjs`, A
+   `tooling/speckit/bin/lib/profile-section.mjs`, M `tooling/speckit/test/route-implementer.test.mjs`, M
+   `tooling/speckit/bin/scope-check.sh`, A `tooling/speckit/test/scope-check.test.mjs`, A
+   `tooling/speckit/extensions/story/scripts/route.sh`, M
+   `tooling/speckit/extensions/story/commands/speckit.story.implement.md` and
+   `tooling/speckit/extensions/story/commands/speckit.story.fix.md` (optional `profile=`, refused unless equal to
+   `route.json`'s profile; then follow `.claude/agents/<p>.md`), M `tooling/speckit/extensions/story/extension.yml`,
+   M `tooling/speckit/workflows/studio-story/workflow.yml` (`route` step; version 1.1.0), A
+   `tooling/speckit/test/studio-story-workflow.test.mjs`, M re-rendered `.specify/extensions/story/**`,
+   `.specify/workflows/studio-story/workflow.yml`, `.specify/workflows/workflow-registry.json`,
+   `.claude/skills/speckit-story-implement/SKILL.md`, `.claude/skills/speckit-story-fix/SKILL.md`, M `package.json`
+   (PLAN-FRESH-2-004, PLAN-FRESH-2-005 option a).
 3. **US3 shared contract (P1)** (prerequisite: 1). Red first: sync-check cases (drift, missing section, frontmatter,
    headings, a specialist file without its routing entries and an entry without its file, implementer names in
    check 9). M `.claude/agents/implementer-ivan.md` (markers, General notes), M `tooling/speckit/bin/sync-check.mjs`
@@ -204,32 +241,47 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
 4. **US5 rust-randy (P2)** (prerequisites: 2, 3). Red first: routing test against the real config (a Rust-only phase
    routes to `rust-randy`). A `.claude/agents/rust-randy.md`, M `tooling/speckit/governance/routing.json` (entry in
    the same phase, FR-002, US5 s7), M `tooling/speckit/test/route-implementer.test.mjs`.
-5. **US4 stack lenses and areas (P2)** (prerequisites: 1, 4). Red first: `review-plan.test.mjs` (US4 s1-s3, s5-s8:
+5. **US4 stack lenses and areas (P2)** (prerequisites: 1, 4). Red first: `review-plan.test.mjs` (US4 s1-s3, s5-s9:
    stack lenses by tasks paths and by `git diff --name-only <base.sha>..HEAD`, cross-runtime-contract mission-ui
-   phase, `packages/new-pkg/x.ts` suggests `frontend`, each new lens text contains `frontend`'s clauses,
-   `stack_lenses` names exist in `area_paths`) and `verdict.test.mjs` (regression, FR-014). M
-   `tooling/speckit/governance/classes.json`, M `tooling/speckit/bin/review-plan.mjs`, A
+   phase, a feature with areas `[frontend, lit]` whose mission-ui-only phase gets `lit` and not `frontend`, an
+   approved area lens without `area_paths` kept, an approved area lens whose paths match a changed file kept,
+   `packages/new-pkg/x.ts` suggests `frontend`, each new lens text contains `frontend`'s clauses, `stack_lenses`
+   names exist in `area_paths`) and `verdict.test.mjs` (regression, FR-014). M
+   `tooling/speckit/governance/classes.json`, M `tooling/speckit/bin/review-plan.mjs` (`phase N` drops an approved
+   area lens whose `area_paths` match no phase path, PLAN-FRESH-2-007 option b), A
    `tooling/speckit/test/review-plan.test.mjs`, A `tooling/speckit/test/verdict.test.mjs`, M
-   `tooling/speckit/extensions/story/commands/speckit.story.review.md` (lenses from `phase N`), M
+   `tooling/speckit/extensions/story/commands/speckit.story.review.md` (always applies the lenses of
+   `review-plan.mjs phase N`; a passed `lenses=` only adds to them, PLAN-FRESH-2-003), M
    `tooling/speckit/extensions/story/extension.yml`, M
    `tooling/speckit/extensions/squad/commands/speckit.squad.lens.md`,
    M `tooling/speckit/extensions/squad/extension.yml`, M `.claude/agents/triage-tara.md`, M re-rendered
    `.specify/extensions/story/**`, `.specify/extensions/squad/**`, `.claude/skills/speckit-story-review/SKILL.md`,
-   `.claude/skills/speckit-squad-lens/SKILL.md`, M `package.json`.
+   `.claude/skills/speckit-squad-lens/SKILL.md`, M `package.json`. The hand-off text (the procedure always computes
+   the lenses) is verified by review (FR-015).
 6. **US6 docs and flow skills (P2)** (prerequisites: 2, 4, 5). Docs-only; `tdd-exempt.md` kind `docs-only`. M
    `docs/development-workflow.md` (profile table, routing, `route.json`, lenses and areas incl. the class table and
-   the lens list, removes "#52 adds stack routing"), M `.claude/skills/ocelle-run/SKILL.md` (`--record` at implement,
-   commit `route.json` alone before delegating, fix rounds from `route.json`, names only landed profiles), M
-   `.claude/skills/ocelle-land/SKILL.md` (rule 4: landing fixes of a recorded phase from `route.json`, never
-   re-routed; removes "today `implementer-ivan`"). sync-check green.
+   the lens list, removes "#52 adds stack routing"; the workflow engine routes and records through its `route` step
+   like `/ocelle-run`), M `.claude/skills/ocelle-run/SKILL.md` (§ 4.1: `$S/route.sh N` after `base.sh`, which runs
+   `--record` and commits `route.json` alone before delegating; fix rounds from `route.json`; § 4.2: "review phase
+   N" passes no `lenses=`, the review procedure computes them, PLAN-FRESH-2-003; names only landed profiles), M
+   `.claude/skills/ocelle-land/SKILL.md` (rule 4 and step 5: landing fixes of a recorded phase from `route.json`,
+   never re-routed, and their `reviewer-renata` rounds pass no `lenses=`; removes "today `implementer-ivan`").
+   sync-check green.
 7. **US7 measurement (P3)** (prerequisites: 2, 5). Red first: `landing-record.test.mjs` (two-phase fixture of
-   SPEC-3-01, landing bucket, merge excluded, squash refuses a SHA not on `main` or with two parents),
-   `fold-history.test.mjs` (start.sha kept and remapped), scope-check cases (implement cannot write
-   `reviews/landing.json`; role `squash` allows the current feature's `reviews/landing.json` and `approvals.md` and
-   refuses another feature's; role `scorecard` allows only the two `docs/governance/` files and refuses any
-   `approvals.md`), `profile-scorecard.test.mjs` (US7 s1-s17, refresh argv
-   with a stub `gh`). A `tooling/speckit/bin/landing-record.mjs`, A `tooling/speckit/test/landing-record.test.mjs`,
+   SPEC-3-01, landing bucket, merge excluded, squash refuses a SHA not on `main` or with two parents, and a `<head>`
+   that is malformed, not a commit or whose tree differs from the squash commit's; `head` recorded),
+   `fold-history.test.mjs` (start.sha kept and remapped), `record-gate.test.mjs` (`--approvals
+   docs/governance/scorecard-approvals.md` writes the header and the row there and commits only that file; any other
+   path, a `..` or a feature's `approvals.md` passed as `--approvals` is refused; without the option the row goes to
+   the current feature as today), scope-check cases (implement cannot write `reviews/landing.json`; role `squash`
+   allows the current feature's `reviews/landing.json` and `approvals.md` and refuses another feature's; role
+   `scorecard` allows exactly `docs/governance/profile-scorecard.md`, `docs/governance/remote-signals.json` and
+   `docs/governance/scorecard-approvals.md` and refuses any feature's `approvals.md`), `profile-scorecard.test.mjs`
+   (US7 s1-s18, refresh argv with a stub `gh`, including a rerun on a landing record's `head` counted in the
+   unattributed row). A `tooling/speckit/bin/landing-record.mjs`, A `tooling/speckit/test/landing-record.test.mjs`,
    M `tooling/speckit/bin/fold-history.sh`, A `tooling/speckit/test/fold-history.test.mjs`, M
+   `tooling/speckit/bin/record-gate.sh` (`--approvals`, PLAN-FRESH-2-002 option a), A
+   `tooling/speckit/test/record-gate.test.mjs`, M
    `tooling/speckit/bin/scope-check.sh`, M `tooling/speckit/test/scope-check.test.mjs`, M
    `tooling/speckit/extensions/triage/commands/speckit.triage.assess.md`, M
    `tooling/speckit/extensions/triage/scripts/status.sh`, M `tooling/speckit/extensions/triage/extension.yml`, M
@@ -239,12 +291,19 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
    `.claude/skills/speckit-story-review/SKILL.md`, M `tooling/speckit/governance/classes.json`
    (`finding_categories`, `scorecard`), A `tooling/speckit/bin/profile-scorecard.mjs`, A
    `tooling/speckit/test/profile-scorecard.test.mjs`, M `.claude/skills/ocelle-land/SKILL.md` (start, write, squash
-   steps; squash on a short branch from `origin/main`, gate row first, `squash` role), M
-   `.claude/skills/ocelle-run/SKILL.md` (gate row on the running feature's branch, then refresh and generate on a
-   short branch from `origin/main` with the `scorecard` role), A `docs/governance/profile-scorecard.md`, A
-   `docs/governance/remote-signals.json` (every source "not read"), M `package.json`.
-8. **US8 candidates and guard rails (P3)** (prerequisite: 7). Red first: candidate and window cases (US8 s1, s2, s5-s7)
-   and `guard-rails.test.mjs` (R12, with plants). M `tooling/speckit/bin/profile-scorecard.mjs`, M
+   steps; squash on a short branch from `origin/main`, gate row first, `squash <dir> <sha> <head>` with the PR's
+   merged head, `squash` role), M `.claude/skills/ocelle-run/SKILL.md` (scorecard: operator gate, then a short branch
+   from `origin/main` whose first commit is `record-gate.sh --approvals docs/governance/scorecard-approvals.md
+   scorecard approve`, then refresh and generate, `scorecard` role; no row on the running feature's branch), A
+   `docs/governance/profile-scorecard.md`, A `docs/governance/remote-signals.json` (every source "not read"), M
+   `package.json`.
+8. **US8 candidates and guard rails (P3)** (prerequisite: 7). Red first: candidate and window cases (US8 s1, s2,
+   s5-s8; windows by `route.json` `profile_section` through `bin/lib/profile-section.mjs`, with a fixture whose
+   amendment lands on `main` between a feature's fork and its squash, and a hash that matches no window) and
+   `guard-rails.test.mjs` (R12, with plants: a workflow mention, `profile-scorecard.mjs check` appended to
+   `hygiene`, a `cat docs/governance/remote-signals.json` line in a copy of `scope-check.sh`; and the positive case
+   that `scope-check.sh` with its `scorecard` role entry passes, PLAN-FRESH-2-001). M
+   `tooling/speckit/bin/profile-scorecard.mjs`, M
    `tooling/speckit/test/profile-scorecard.test.mjs`, A `tooling/speckit/test/guard-rails.test.mjs`, M
    `.claude/skills/ocelle-run/SKILL.md` ("After a run", FR-023, FR-025), M
    `tooling/speckit/extensions/story/commands/speckit.story.review.md` (FR-025), M
@@ -281,6 +340,39 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
 - Squad round 1 forks (PLAN-CORRECTNESS-1-004, -005, -006, -007, -009, PLAN-FRESH-1-005, -009, PLAN-SECURITY-1-001,
   -002, -005, PLAN-DOCS-HYGIENE-1-001) are applied as decided in `reviews/plan/round-1/refute.md`; see
   `reviews/plan/round-1/fixes-1.md`.
+- **Operator-accepted refinements of round-1 fork decisions** (operator answer relayed by the orchestrator session,
+  2026-12-21). The operator explicitly accepted these as refinements of the options chosen in
+  `reviews/plan/round-1/refute.md`; they are not drift from those decisions:
+  - Round-1 fork 3, PLAN-CORRECTNESS-1-006 option (a), named `classes.json` as the home of the root files; the plan
+    puts them in `tooling/speckit/governance/root-files.json`, read by the router and `review-plan.mjs` through
+    `bin/lib/phase-paths.mjs` (research R1, Complexity Tracking).
+  - Round-1 fork 4, PLAN-CORRECTNESS-1-007 option (b): the class's required `frontend` area is satisfied by any one of
+    `frontend`, `lit` or `svelte` (a nested any-of group in `required_areas`), and only the members the feature holds
+    become lenses (FR-012, research R5).
+  - Round-1 fork 11, PLAN-SECURITY-1-005 option (b): the squash-record and scorecard updates reach `main` through
+    explicit operator gates and pull requests whose commits pass narrow `scope-check.sh` roles (`squash`,
+    `scorecard`) (FR-030, FR-032, research R8, R9). Round 2 moved the scorecard gate's row into the scorecard branch
+    (PLAN-FRESH-2-002, below); the roles stay narrow.
+- **Squad round 2 forks** (decisions in `reviews/plan/round-2/refute.md`):
+  - PLAN-FRESH-2-002, option (a): the scorecard branch carries its own gate row in
+    `docs/governance/scorecard-approvals.md`, written by `record-gate.sh --approvals` as its first commit; no
+    feature's `approvals.md` holds it (spec § Words gate rows rule, FR-030, research R9, phase 7).
+  - PLAN-FRESH-2-005, option (a): the engine's `studio-story` workflow gains a `route` step (`route.sh`, record mode
+    and the alone-commit) whose profile its `implement` and `fix` steps use (FR-001, FR-027, research R13, phase 2).
+  - PLAN-FRESH-2-007, option (b): `review-plan.mjs phase N` drops an approved area lens whose `area_paths` match none
+    of the phase's paths; US4 s2 stays unconditional (FR-013, US4 s9, research R5, phase 5).
+
+## Open questions for the operator
+
+- **Q-R2-1: the operator id in the scorecard gate record.** `record-gate.sh` writes `human:<operator id>` into every
+  gate row, and `npm run hygiene` reports `private-repo-ref` on it. Triage 011 (Known dependency) allows it only in
+  flow records under `specs/`, `ops/` and `triage/`; `docs/governance/scorecard-approvals.md` (PLAN-FRESH-2-002,
+  option a, which gave this path as an example) is outside them, so the first scorecard branch would fail hygiene.
+  Options: (a) widen triage 011's allowance to `docs/governance/scorecard-approvals.md`; (b) keep the scorecard gate
+  record at a path triage 011 already covers (for example under `ops/`), changing the path in `record-gate.sh
+  --approvals`, the `scorecard` scope role and the artifacts; (c) another choice of the operator. No phase of this
+  mission writes the file (it is created at the first scorecard gate, after landing), so the phases can proceed; the
+  answer is needed before phase 7 fixes the accepted `--approvals` pattern and the `scorecard` role.
 
 ## Complexity Tracking
 
@@ -290,3 +382,5 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
 | Separate `root-files.json` | Router and `review-plan.mjs` must see the same phase paths (FR-003), and `review-plan.mjs` must not read routing entries | Root files in `routing.json` make `review-plan.mjs` read the routing file; in `classes.json` they make the router parse class data |
 | Committed remote-signal snapshot | FR-030: generation must be deterministic and offline | Reading the GitHub API during generation makes check mode depend on the network and time |
 | Two new `scope-check.sh` roles (`squash`, `scorecard`) | PLAN-SECURITY-1-005 (b): the post-merge landing-record and scorecard commits reach `main` without a triage record, so their file set must be enforced | A triage record per refresh adds a full flow for a generated file |
+| `record-gate.sh --approvals` and `docs/governance/scorecard-approvals.md` | PLAN-FRESH-2-002 (a): a scorecard gate row in a running feature's `approvals.md` stales that feature's last approval and ties the scorecard to an unrelated feature | Excluding `approvals.md` from review freshness (option b) changes the story extension's freshness rule for every feature |
+| Story script `route.sh` | PLAN-FRESH-2-005 (a): the engine's shell step and `/ocelle-run` must record and commit the routing record the same way | Committing by hand in `/ocelle-run` and inline shell in the workflow would give two copies of the custody rule |

@@ -21,9 +21,12 @@ A specialist's entry is added in the change that lands its profile file (FR-002)
 
 ## Routing record — `FEATURE_DIR/reviews/phase-N/route.json`
 
-`{ "paths": [..sorted], "phase": "N", "profile": "<implementer>", "rule": "stack:<p>" | "mixed" | "unmatched" }`.
-Written once by `route-implementer.mjs N --record` at `/ocelle-run`'s implement step and committed alone by the
-orchestrator before delegating; never rewritten; an anchor no implement or review role may write (research R13). A
+`{ "paths": [..sorted], "phase": "N", "profile": "<implementer>", "profile_section": "sha256:<hex>" | null,
+"rule": "stack:<p>" | "mixed" | "unmatched" }`. `profile_section` is the hash of the routed profile's stack section
+(Ivan: general notes section) as committed at HEAD, `null` when the profile has none; the scorecard assigns the
+phase to the amendment window with that hash (research R11, FR-026). Written once by
+`route-implementer.mjs N --record` through the story script `route.sh N`, at `/ocelle-run`'s implement step or the
+`studio-story` workflow's `route` step, and committed alone before the phase is implemented; never rewritten; an anchor no implement or review role may write (research R13). A
 later routing that would choose another profile, or a record naming a non-implementer, refuses (FR-027).
 
 ## Landing start — `FEATURE_DIR/reviews/landing/start.sha`
@@ -41,6 +44,7 @@ HEAD when `/ocelle-land` starts on a mission or op PR (`landing-record.mjs start
 | `landing` | `{ "commits": [sha..], "count": n }` | `write` (first-parent non-merge commits after start.sha; no phase counts them) |
 | `followed_up` | `["<feature-dir>/phase-<N>"]` | `write`, copied from the triage record |
 | `squash` | sha or null | `squash` (after the operator merged; on `main`, one parent; operator gate, its row the first commit of the squash branch in this feature's `approvals.md`) |
+| `head` | sha or null | `squash` (the PR's merged head, the final candidate CI ran on; its tree equals the squash commit's tree); refresh queries it, its events count as unattributed (PLAN-FRESH-2-006) |
 
 The implement role may not write this file (`scope-check.sh`).
 
@@ -70,13 +74,20 @@ Findings table: `| ID | Severity | Category | Lens | Where | Finding | Required 
 ## Remote-signal snapshot — `docs/governance/remote-signals.json`
 
 `{ "sources": { "<queried sha>": { "read": false } | { "read": true, "reruns": n, "flaky": n } } }`. Keys are the
-SHAs queried: recorded commits and pre-fold SHAs from history maps. Written only by `profile-scorecard.mjs refresh`;
-committed only after the operator gate (its row on the running feature's own branch, not in the scorecard branch),
-with the `scorecard` scope role (the two `docs/governance/` files only).
+SHAs queried: recorded commits, merged heads (`head`) and pre-fold SHAs from history maps. Written only by
+`profile-scorecard.mjs refresh`; committed only after the operator gate, with the `scorecard` scope role (the two
+`docs/governance/` files and the scorecard gate record only).
+
+## Scorecard gate record — `docs/governance/scorecard-approvals.md`
+
+Same layout as a feature's `approvals.md` (`| At | Gate | Choice | Operator | HEAD | Note |`), written only by
+`record-gate.sh --approvals docs/governance/scorecard-approvals.md scorecard <choice>`, as the first commit of each
+scorecard branch; HEAD is that branch's `<base>` on `origin/main`. It holds only scorecard gate rows; no feature's
+`approvals.md` holds one (gate rows rule, PLAN-FRESH-2-002 option a).
 
 ## Phase measurement (in memory; `measure` prints it as JSON)
 
-`feature, phase, profile | "unattributed", window, rounds | "accepted", findings[{id, lens | "unattributed",
+`feature, phase, profile | "unattributed", window (amendment commit | "before-first" | "unknown"), rounds | "accepted", findings[{id, lens | "unattributed",
 category, severity, text}], red_first_failed: bool, commits: n | "unknown", signals: { reverts, revert_scope:
 "phase"|"feature", follow_ups, reruns, flaky } each n | "unknown"`.
 
@@ -93,6 +104,6 @@ with quoted findings; unattributed rows; uncategorized values. See
 ## State transitions
 
 - Phase routing: none → `route.json` written and committed by the orchestrator (implement step) → read-only.
-- Landing record: none → `start.sha` (landing starts) → written (landing, `squash: null`) → squash recorded (after
-  merge, operator gate).
+- Landing record: none → `start.sha` (landing starts) → written (landing, `squash: null`, `head: null`) → squash
+  and head recorded (after merge, operator gate).
 - Snapshot source: absent → `read:false` or `read:true` (each refresh rewrites the file).

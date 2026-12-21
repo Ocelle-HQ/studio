@@ -43,10 +43,13 @@ exit 1. Restore the file.
 ## 4. Routing record
 
 ```bash
-node tooling/speckit/bin/route-implementer.mjs 2 --record   # writes reviews/phase-2/route.json
-git commit -s -m "chore(phase-2): routing record" -- specs/NNN-x/reviews/phase-2/route.json   # orchestrator, alone
-node tooling/speckit/bin/route-implementer.mjs 2            # same line, writes nothing
+.specify/extensions/story/scripts/route.sh 2               # --record, writes and commits reviews/phase-2/route.json alone
+node tooling/speckit/bin/route-implementer.mjs 2            # same profile, writes nothing
 ```
+
+The record holds `profile_section`, the hash of the routed profile's stack (Ivan: general notes) section at HEAD.
+`studio-story-workflow.test.mjs` shows that the engine's `studio-story` workflow runs `route.sh` between `base` and
+`implement` and passes its profile to `implement` and `fix`.
 
 Changing phase 2's paths so another profile would be chosen makes both calls exit 1 naming both profiles. A commit
 by the implement or review role that touches `route.json` makes `scope-check.sh implement|review <base>` exit 1.
@@ -59,7 +62,9 @@ node tooling/speckit/bin/review-plan.mjs phase 2
 
 Lists the class's review lenses plus `rust-host`, `lit` or `svelte` for each stack the phase's tasks paths or its
 changed files since `base.sha` touch, whatever the routed profile. A mission-ui-only phase of a
-`cross-runtime-contract` feature whose areas hold `lit` gets `lit`, not `frontend`.
+`cross-runtime-contract` feature whose areas hold `lit` gets `lit`, not `frontend`; so does a mission-ui-only phase
+of a feature whose areas are `frontend` and `lit` (an approved area lens whose paths match none of the phase's paths
+is dropped for that phase). The review procedure always applies these lenses; `/ocelle-run` passes no `lenses=`.
 
 ```bash
 node tooling/speckit/bin/review-plan.mjs areas <base-sha>
@@ -87,8 +92,10 @@ node tooling/speckit/bin/profile-scorecard.mjs refresh                    # netw
 
 After the landing fold, `start.sha` still names a commit on the branch and `write` succeeds. Phase N's commits run
 up to and including phase N+1's base commit; commits after `start.sha` are in the `landing` bucket. Run `generate`
-twice: identical file. Edit the scorecard by hand: `check` exits 1. `landing-record.mjs squash` refuses a SHA that
-is not on `origin/main` or is a merge commit. The squash update and the snapshot/scorecard commits are made only
-after the operator's gate answer and pass `scope-check.sh squash` (the landed feature's landing record and
-`approvals.md`, the gate row first) or `scope-check.sh scorecard` (the two `docs/governance/` files; the gate row is
-on the running feature's branch).
+twice: identical file. Edit the scorecard by hand: `check` exits 1. `landing-record.mjs squash <dir> <sha> <head>`
+refuses a SHA that is not on `origin/main` or is a merge commit, and a head whose tree differs from the squash
+commit's tree; refresh then also queries that head, and its reruns count as unattributed. The squash update and the
+snapshot/scorecard commits are made only after the operator's gate answer and pass `scope-check.sh squash` (the
+landed feature's landing record and `approvals.md`, the gate row first) or `scope-check.sh scorecard` (the two
+`docs/governance/` files and `docs/governance/scorecard-approvals.md`, whose gate row is the branch's first commit,
+written by `record-gate.sh --approvals docs/governance/scorecard-approvals.md scorecard approve`).

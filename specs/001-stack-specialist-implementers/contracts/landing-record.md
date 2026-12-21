@@ -3,13 +3,17 @@
 ```text
 node tooling/speckit/bin/landing-record.mjs start  <feature-dir>                 # writes reviews/landing/start.sha = HEAD (once)
 node tooling/speckit/bin/landing-record.mjs write  <feature-dir> --pr <number>   # after the landing fold and last merge of main
-node tooling/speckit/bin/landing-record.mjs squash <feature-dir> <sha>           # after the operator squash-merged
+node tooling/speckit/bin/landing-record.mjs squash <feature-dir> <sha> <head>    # after the operator squash-merged
 ```
 
 `<feature-dir>` is checked against `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+$` and must exist. Exit 0 ok (prints the record),
 1 missing or inconsistent records (missing `base.sha` or `start.sha`, `start.sha` not an ancestor of HEAD, base
-commits not in first-parent order, `squash` already set to another SHA; for `squash`, `<sha>` not
-`^[0-9a-f]{40}$`, not a commit, not an ancestor of the fetched `origin/main`, or with other than one parent), 2 usage.
+commits not in first-parent order, `squash` or `head` already set to another SHA; for `squash`, `<sha>` not
+`^[0-9a-f]{40}$`, not a commit, not an ancestor of the fetched `origin/main`, or with other than one parent, and
+`<head>` not `^[0-9a-f]{40}$`, not a commit, or with a tree other than `<sha>`'s tree), 2 usage. `<head>` is the
+PR's merged head (the final candidate CI ran on, after `write`, the summary, `docs(landing)` and `docs(retro)`
+commits); `/ocelle-land` § 5 already verifies that the squash holds that tree, and stops and reports to the
+operator when it does not (PLAN-FRESH-2-006).
 
 `FEATURE_DIR/reviews/landing.json`:
 
@@ -17,6 +21,7 @@ commits not in first-parent order, `squash` already set to another SHA; for `squ
 {
   "feature": "specs/001-stack-specialist-implementers",
   "followed_up": [],
+  "head": null,
   "landing": { "commits": ["<sha>"], "count": 1 },
   "phases": {
     "1": { "commits": ["<sha>", "<sha>"], "count": 2 },
@@ -46,4 +51,6 @@ branch's commits pass `scope-check.sh squash <base>`, which resolves the feature
 exactly `<feature>/reviews/landing.json` and `<feature>/approvals.md` (another feature's landing record or
 `approvals.md` is outside). The branch reaches `main` through a PR the operator merges.
 
-The scorecard reads `phases.*.commits`, `phases.*.count`, `followed_up`, `squash` and `pr`; nothing else.
+The scorecard reads `phases.*.commits`, `phases.*.count`, `landing.commits`, `followed_up`, `squash`, `head` and
+`pr`; nothing else. Refresh queries `head` with the recorded commits; CI events on `head` or on a landing-bucket
+commit belong to no phase and count in the feature's "unattributed" row (FR-029).

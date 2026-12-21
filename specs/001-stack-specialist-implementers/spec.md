@@ -51,14 +51,16 @@ Words used below:
   into the branch), belong to no phase and to no bucket.
 - **Landing record**: the committed per-feature record, `FEATURE_DIR/reviews/landing.json`, in which `/ocelle-land`
   records the facts the scorecard needs because the operator squash-merges: per phase, its commit count and commit
-  SHAs; the landing bucket; for the feature, the squash-merge SHA on `main` and the followed-up phases (FR-028,
-  FR-032).
+  SHAs; the landing bucket; for the feature, the squash-merge SHA on `main`, the pull request's merged head commit
+  and the followed-up phases (FR-028, FR-032).
 - **Gate rows rule**: the row of an operator gate (`record-gate.sh`) goes to the `approvals.md` of the feature the
   gate concerns, committed on that feature's own branch while that branch is not yet merged, otherwise as the first
   commit of the short branch that carries the gated change. For the squash-record gate (FR-032) the feature is the
-  landed feature, whose branch is merged: the row is the first commit of the squash pull request's branch. For the
-  scorecard gate (FR-030) the feature is the one `/ocelle-run` is running: the row is committed on that feature's
-  branch before the scorecard branch is cut, and the scorecard branch carries no gate row.
+  landed feature, whose branch is merged: the row is the first commit of the squash pull request's branch. The
+  scorecard gate (FR-030) concerns no feature: its row goes to a dedicated file,
+  `docs/governance/scorecard-approvals.md`, written by `record-gate.sh` with an explicit approvals file, as the first
+  commit of the scorecard branch; no feature's `approvals.md` holds it (operator decision on PLAN-FRESH-2-002,
+  option a).
 - **Screen by screen**: one change renames the elements and events of one screen together, and updates every
   consumer of those names (the shell's intent table, the hosts, tests and fixtures) in the same change.
 
@@ -110,6 +112,13 @@ each. Delivers value alone: with only this story and one specialist profile (`ru
 11. **Given** a phase path token with a `..` segment (for example `specs/../tooling/x` or `crates/../docs/x.md`), or
     one that path normalisation would change, **When** the phase is routed, **Then** the script exits non-zero,
     prints no profile and names the token.
+12. **Given** the workflow engine runs `studio-story` for phase N, **When** the phase is implemented, **Then** a
+    `route` step runs the routing script in record mode after `base` and before `implement`, commits the routing
+    record alone, and the `implement` and `fix` steps are given that profile; a non-zero exit of the `route` step
+    stops the run (operator decision on PLAN-FRESH-2-005, option a).
+13. **Given** the routing script runs in record mode, **When** it writes the routing record, **Then** the record holds
+    the hash of the routed profile's stack section (for `implementer-ivan`, its general notes section) as committed
+    at that commit, so the scorecard knows which version of the profile implemented the phase (FR-026).
 
 ---
 
@@ -204,6 +213,14 @@ and mixed, and for a mission-ui-only phase while `lit-lilly` is not configured; 
    **Then** they include `lit` and not `frontend`, and the class's required frontend area counts as satisfied.
 8. **Given** a change under a package other than `packages/mission-ui/` and `packages/mission-shell/` (for example
    `packages/new-pkg/x.ts`), **When** triage areas are suggested, **Then** `frontend` is suggested.
+9. **Given** a feature whose approved areas are `frontend` and `lit` and a phase whose paths (tasks paths and changed
+   files) are only under `packages/mission-ui/`, **When** the review lenses for that phase are computed, **Then** they
+   include `lit` and not `frontend`: an approved area lens whose area path patterns match none of the phase's paths
+   is not applied to that phase; one whose patterns match a phase path, or that has no area path patterns, is
+   (operator decision on PLAN-FRESH-2-007, option b).
+10. **Given** `/ocelle-run` or `/ocelle-land` delegates a phase review, **When** the reviewer runs the review
+    procedure, **Then** the lenses applied are those `review-plan.mjs phase N` computes; the orchestrator passes no
+    lenses, and a lens passed to the procedure is only added to them, never replaces them.
 
 ---
 
@@ -337,6 +354,10 @@ generated scorecard with an expected file. Run it twice: the output is identical
     the script runs, **Then** the phase counts as a red-first failure.
 17. **Given** a review round written before the `Lens` column existed, **When** the script runs, **Then** its
     findings count under lens "unattributed".
+18. **Given** a landing record whose squash update also recorded the pull request's merged head commit, and a CI
+    rerun or flaky test on that head commit (the final candidate, which is not a recorded commit of any phase),
+    **When** the snapshot is refreshed and the scorecard generated, **Then** the event is counted in the
+    "unattributed" row of its signal for that feature, never dropped and never under a profile.
 
 ---
 
@@ -371,6 +392,11 @@ different profiles; only the first is a candidate, with both findings quoted.
 7. **Given** category C appears in two phases routed to `rust-randy` that both come before the latest amendment of
    `rust-randy`'s stack section, and in no phase after it, **When** the script runs, **Then** no candidate is listed
    for `rust-randy` / C; phases from before and after the amendment never combine into one candidate.
+8. **Given** an amendment of `rust-randy`'s stack section that lands on `main` after a feature branched off and
+   before that feature is squash-merged, and that feature's `rust-randy` phases whose routing records hold the
+   pre-amendment stack section, **When** the script runs, **Then** those phases are in the window before the
+   amendment (shown there in the before/after split, and not counted toward a candidate after it), because a phase's
+   window follows the profile version recorded at routing time, not the date its feature landed.
 
 ---
 
@@ -446,7 +472,9 @@ against FR-031.
 
 - **FR-001**: The implementer for phase N of the current feature (mission or op) MUST be chosen only by
   `tooling/speckit/bin/route-implementer.mjs N`, from the phase paths, using one versioned routing configuration that
-  lists each specialist and its path patterns, and the default profile.
+  lists each specialist and its path patterns, and the default profile. This holds for both flows that implement
+  phases: `/ocelle-run` and the workflow engine's `studio-story` workflow, which routes in a `route` step of its own
+  (operator decision on PLAN-FRESH-2-005, option a).
 - **FR-002**: The path patterns MUST be: `rust-randy` → `crates/**`, `apps/desktop/src-tauri/**`,
   `apps/dashboard/server/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml`; `lit-lilly` →
   `packages/mission-ui/**`; `svelte-sven` → `packages/mission-shell/**`. The default is `implementer-ivan`. A
@@ -486,10 +514,15 @@ against FR-031.
   and each refusal of FR-006, then the implementation. Behaviour that already exists (the refusal of a profile with
   no agent file, FR-006; the verdict script's rejection of a non-reviewer, FR-014) MUST be covered by regression
   tests, not by a manufactured red commit.
-- **FR-027**: The routing script MUST have an explicit record mode, used only by the implement step: in record mode,
+- **FR-027**: The routing script MUST have an explicit record mode, used only by the implement step (`/ocelle-run`'s
+  implement step, or the `route` step of the `studio-story` workflow): in record mode,
   when phase N has no routing record, the script itself (not the orchestrator by hand) writes its JSON output line
-  as the phase's routing record, `FEATURE_DIR/reviews/phase-N/route.json`, next to `base.sha`; `/ocelle-run`
-  commits it alone, right after record mode and before delegating the phase. The implement and review roles MUST NOT
+  as the phase's routing record, `FEATURE_DIR/reviews/phase-N/route.json`, next to `base.sha`; the flow commits it
+  alone, right after record mode and before the phase is implemented (`/ocelle-run` before delegating; the
+  `studio-story` `route` step before its `implement` step, whose `implement` and `fix` steps are given the recorded
+  profile). The output line, and so the record, MUST also hold the hash of the routed profile's stack section (for
+  `implementer-ivan`, its general notes section) as committed at HEAD, which the amendment windows use (FR-026).
+  The implement and review roles MUST NOT
   write it (`scope-check.sh` treats it as an anchor). Without record mode the script MUST write nothing. In either
   mode, when the record exists and the routing of phase N would choose a different profile, or the record names a
   profile outside the implementer set, the script MUST exit non-zero, print no profile and name both profiles (or
@@ -528,9 +561,13 @@ against FR-031.
   lenses when the feature's areas hold only `lit` or `svelte` (operator decision on plan squad finding
   PLAN-CORRECTNESS-1-007, option b).
 - **FR-013**: The review lenses for a phase MUST be the class's review lenses plus the stack lens of every stack that
-  the phase paths or the files the phase changed (`git diff --name-only <base.sha>..HEAD`) touch, computed by
-  `review-plan.mjs`, not by the orchestrator; routing stays on the phase paths only (operator decision on
-  PLAN-SECURITY-1-002, option a). The stack lenses MUST follow these paths through the lens path patterns in the
+  the phase paths or the files the phase changed (`git diff --name-only <base.sha>..HEAD`) touch, plus each of the
+  feature's approved area lenses (including the class's required areas) that has no area path patterns or whose
+  area path patterns match one of those paths; an approved area lens whose patterns match none of them is not
+  applied to that phase (operator decision on PLAN-FRESH-2-007, option b). They are computed by
+  `review-plan.mjs phase N`, not by the orchestrator: the review procedure always applies them, and a lens passed to
+  it only adds to them; `/ocelle-run` and `/ocelle-land` pass none (PLAN-FRESH-2-003). Routing stays on the phase
+  paths only (operator decision on PLAN-SECURITY-1-002, option a). The stack lenses MUST follow these paths through the lens path patterns in the
   governance configuration, which are kept apart from the specialist
   entries of the routing configuration: they do not depend on the routed profile or on whether the stack's
   specialist is configured, so a mission-ui phase implemented by `implementer-ivan` still gets the `lit` lens
@@ -547,7 +584,11 @@ against FR-031.
   exist and point to `docs/development-workflow.md` for specialists that have not landed, so sync-check does not
   report a missing agent file (operator decision on PLAN-CORRECTNESS-1-005, option a). The lists of lenses and
   areas in `.claude/agents/triage-tara.md`, `docs/development-workflow.md` and the squad lens procedure
-  (`speckit.squad.lens.md` and its installed copies) MUST name `lit` and `svelte`. The described text is verified
+  (`speckit.squad.lens.md` and its installed copies) MUST name `lit` and `svelte`. The review procedure
+  (`speckit.story.review.md`) MUST say that it always applies the lenses of `review-plan.mjs phase N` and treats a
+  passed `lenses=` only as additions; `/ocelle-run` (review step) and `/ocelle-land` (review rounds of phase fixes)
+  MUST pass no `lenses=` (PLAN-FRESH-2-003). `docs/development-workflow.md` MUST say that the workflow engine's
+  `studio-story` workflow routes and records like `/ocelle-run` (FR-001, FR-027). The described text is verified
   by review; the sync of the installed copies is checked by sync-check. The same holds for the procedure text that
   FR-023 and FR-025 require.
 
@@ -575,7 +616,9 @@ against FR-031.
   - a CI rerun (a check that ran more than once on the same pull request head commit) and a flaky test (a check that
     failed and then passed on the same head commit with no new commit), attributed to the phase whose recorded
     commits contain that head commit, directly or through the feature's committed history map
-    (`reviews/history-map.txt`) for a head commit from before a fold.
+    (`reviews/history-map.txt`) for a head commit from before a fold. The pull request's merged head commit (the
+    final candidate, recorded in the landing record with the squash-merge SHA, FR-032) is also read; its events,
+    and those of any other head commit that maps to no phase, count in the "unattributed" row (FR-029).
 
   CI history is read through the read-only GitHub API without changing GitHub state, and only into the
   remote-signal snapshot (FR-030), which records per head commit what these definitions need.
@@ -604,9 +647,10 @@ against FR-031.
   path. Remote signals MUST be fetched only by a separate refresh mode of the script that writes the snapshot (each
   source with its values, or marked as not read); the orchestrator runs refresh and regeneration and commits the
   snapshot and the scorecard together, after an explicit operator gate, on a branch whose commits touch only those
-  two files (operator decision on PLAN-SECURITY-1-005, option b). The gate row of that gate is recorded in the
-  `approvals.md` of the feature `/ocelle-run` is running and committed on that feature's own branch, before the
-  scorecard branch is cut, so it reaches `main` with that feature (gate rows rule, see Words). Check mode is not a gate: no gate (the hygiene
+  two files and the scorecard gate record (operator decision on PLAN-SECURITY-1-005, option b). The gate row of that
+  gate is recorded by `record-gate.sh` in `docs/governance/scorecard-approvals.md` (an explicit approvals file) as
+  the first commit of the scorecard branch, so it reaches `main` with the scorecard and touches no feature's records
+  (gate rows rule, see Words; operator decision on PLAN-FRESH-2-002, option a). Check mode is not a gate: no gate (the hygiene
   gate, sync-check, CI including the `package.json` scripts it runs, or any status or gate script) MAY run the
   scorecard script in any mode against the repository's records or decide anything on its values; the
   orchestrator or the operator runs it on demand. The script's own tests, which run it only on temporary fixture
@@ -619,7 +663,8 @@ against FR-031.
   Landing-stage commits never count toward a phase. The commit recorded in `reviews/landing/start.sha` MUST survive
   the landing fold (the fold keeps and remaps it). After the operator squash-merges, `/ocelle-land` MUST record the
   squash-merge SHA on `main` in the same landing record, refusing a SHA that is not on `main` or has more than one
-  parent; agents never push to `main`, so that update reaches `main`, after an explicit operator gate, through a
+  parent, together with the pull request's merged head commit (the final candidate on which CI ran), refusing a head
+  whose tree differs from the squash commit's tree (PLAN-FRESH-2-006); agents never push to `main`, so that update reaches `main`, after an explicit operator gate, through a
   pull request whose commits touch only that landing record and the landed feature's `approvals.md`, and that the
   operator merges (operator decision on PLAN-SECURITY-1-005, option b). The gate row of that gate is recorded in the
   landed feature's `approvals.md` and committed as the first commit of that pull request's branch, because the
@@ -637,7 +682,7 @@ against FR-031.
 - **FR-022**: The script MUST list as an amendment candidate every (profile, category) seen in findings of two or
   more phases routed to that profile, quoting each finding (ID, phase, lens, text). This includes
   `implementer-ivan` (operator answer to spec check 1, question 2). Candidates MUST be computed per amendment window:
-  only phases after the profile's latest amendment (FR-026) count, so an addressed candidate is not listed again
+  only phases in the window of the profile's latest amendment (FR-026) count, so an addressed candidate is not listed again
   unless the category recurs after the amendment.
 - **FR-023**: The orchestrator procedure (`/ocelle-run`, "After a run") MUST say that a candidate leads to a new
   governance change (an issue, then triage) that amends only that profile's stack section, or for
@@ -647,15 +692,20 @@ against FR-031.
   scorecard value or remote-signal snapshot, or run the scorecard script in any mode against the repository's
   records. A test MUST check that `review-plan.mjs`, the verdict, status and gate scripts, sync-check, the hygiene
   gate, `guard-commit.sh`, the installed extension copies, the CI workflows and the `package.json` scripts they run
-  do neither. The scorecard's own tests on temporary fixture repositories and the hygiene content scan of every
-  file (including the scorecard and the snapshot) are not such reads.
+  do neither: none of them invokes or imports the scorecard script, and none reads or parses the scorecard or the
+  snapshot. The scorecard's own tests on temporary fixture repositories, the hygiene content scan of every
+  file (including the scorecard and the snapshot) and the path patterns of `scope-check.sh`'s `scorecard` role, which
+  name the files a scorecard branch may change, are not such reads (PLAN-FRESH-2-001).
 - **FR-025**: The scorecard, the remote-signal snapshot and the measurement output MUST NOT be passed to the reviewer
   as context for reviewing other work: the review procedure and `/ocelle-run` MUST say so, and the review procedure
   MUST NOT list them among its inputs. When the change under review is the scorecard, its generator or its snapshot
   (as in this mission), the reviewer reads them as the subject of the review. This rule is procedural
   (constitution IX); the operator checks it before merge.
 - **FR-026**: The scorecard MUST show phases before and after each amendment of a profile separately, identified by
-  the commit that changed the profile's stack section (for `implementer-ivan`, its general notes section).
+  the commit that changed the profile's stack section (for `implementer-ivan`, its general notes section). A phase
+  belongs to the window of the profile version it was implemented with: the version whose stack (or general notes)
+  section hash equals the one in the phase's routing record (FR-027), not the window in force when its feature
+  landed (PLAN-FRESH-2-004).
 
 **Constitution (US9, operator ruling)**
 
@@ -676,8 +726,9 @@ against FR-031.
 - **Routing configuration**: default profile, the implementer set, and per configured specialist its path patterns.
   It holds no lens: stack lenses and their path patterns are in the governance configuration (FR-013). The known
   root files are in a separate governance file read by both the routing script and `review-plan.mjs` (FR-003).
-- **Routing record**: the JSON line the routing script printed for a phase, written by the script in record mode at
-  `reviews/phase-N/route.json` in the implement step (FR-027).
+- **Routing record**: the JSON line the routing script printed for a phase, including the hash of the routed
+  profile's stack or general notes section, written by the script in record mode at `reviews/phase-N/route.json` in
+  the implement step (FR-027).
 - **Followed-up phase**: `<feature-dir>/phase-<N>`, recorded in a triage record and copied into the landing record of
   the change that follows it up (FR-028).
 - **Landing record**: see Words; written by `/ocelle-land` (FR-032).
