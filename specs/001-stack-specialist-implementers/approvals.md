@@ -6,3 +6,4 @@ Recorded by tooling/speckit/bin/record-gate.sh; one row per gate answer.
 |---|---|---|---|---|---|
 | 2026-12-21T16:15:31Z | spec | approve | human:MOES-Media | 15a432001e5203d8ee851bb837c6b4ae8d5deee7 | Approve, fix in squad (SPEC-3-01, notes 3-02/3-03); 5 defaults confirmed; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | 2026-12-21T17:22:42Z | plan | approve | human:MOES-Media | 87e16565b00aa94ddc4bfd06b787f333b5e10661 | Approve; ended at squad cap with all 39 resolved; includes 3a root-files.json refinement; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
+| 2026-12-21T22:17:29Z | plan | approve | human:MOES-Media | 3a7f8a1bdeec1e2d65d8ace081f9698f2a268e8b | re-approval after post-gate plan edits 9a029cd, d6892a2 (Q2a, Q3a); relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
