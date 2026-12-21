@@ -1,0 +1,113 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 2,
+  "lens": "fresh",
+  "input_digest": "sha256:2ca233f24cb78688609586d1f5fa3e268cc0f7d974fd31f8032bba0e2a59299b",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-2-001",
+      "severity": 3,
+      "title": "The guard-rails test forbids scope-check.sh to name profile-scorecard.md or remote-signals.json, but the new `scorecard` scope role must name exactly those files",
+      "evidence": [
+        "research.md:212-217 § R12: \"`guard-rails.test.mjs` reads `review-plan.mjs`, `route-implementer.mjs`, `sync-check.mjs`, `record-gate.sh`, `scope-check.sh`, ... It fails if any of them names `tooling/speckit/bin/profile-scorecard.mjs`, `profile-scorecard.md` or `remote-signals.json`.\"",
+        "research.md:177-178 § R9: \"`scope-check.sh scorecard <base>` allows exactly `docs/governance/profile-scorecard.md` and `docs/governance/remote-signals.json`\"; same in contracts/scorecard-cli.md:42 and plan.md:229-230 (phase 7: \"role `scorecard` allows only the two `docs/governance/` files\")",
+        "tooling/speckit/bin/scope-check.sh:15-37: each role is a literal list of glob patterns in `allowed`/`denied`, so the `scorecard` role has to spell out the two file paths (or a wider glob, which \"exactly\" excludes)",
+        "plan.md:155 and phase 8 (plan.md:246-248) add `guard-rails.test.mjs` to `test:scripts` after phase 7 has added the role"
+      ],
+      "claim": "The fix for PLAN-SECURITY-1-005 puts both forbidden file names into scope-check.sh in phase 7, and the fix for PLAN-FRESH-1-012/PLAN-CORRECTNESS-1-008 makes phase 8's guard-rails test fail whenever scope-check.sh names them. Phase 8 can then go green only by weakening one rule: drop scope-check.sh from the scan, or widen the scorecard role to a glob such as `docs/governance/*`, which would let a scorecard branch change other governance docs. Either way an approved safeguard is silently relaxed during implementation, and the test cannot be written red-first against the intended state.",
+      "remedies": [
+        "research.md R12 and FR-024: forbid only running the scorecard script or reading its values (for example a `node .../profile-scorecard.mjs` invocation, or a read/parse of the two files), not a file name in a path-pattern list. State that scope-check.sh's `scorecard` role may name the two paths, and add a guard-rails case proving that the role's pattern list passes while a planted `cat docs/governance/remote-signals.json` in scope-check.sh fails."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-002",
+      "severity": 3,
+      "title": "The scorecard gate row committed to the running feature's approvals.md makes that feature's last approved phase stale, so /ocelle-run and /ocelle-land stop",
+      "evidence": [
+        "spec.md:59-61 § Words \"Gate rows rule\": \"For the scorecard gate (FR-030) ... the row is committed on that feature's branch before the scorecard branch is cut\"; research.md:171-175 § R9; FR-030 (spec.md:607-609)",
+        ".specify/extensions/story/scripts/common.sh:101-106 `story_same_code` ignores only `$feature_rel/reviews` and the knowledge runs dir, so `<feature>/approvals.md` counts as code; verdict.sh:45-48: \"Where the phase ends: the next phase's base if it exists, else HEAD\" and `fresh` only when the reviewed head and that end are the same code",
+        "Probe (temporary git repo): commit specs/001-x/reviews/phase-1/round-1.md, note H, commit a row appended to specs/001-x/approvals.md, run `git diff --quiet H HEAD -- . \":(exclude)specs/001-x/reviews\" \":(exclude)knowledge/speckit-flows/runs\"` -> exit 1 (code differs, so the review is stale)",
+        "units.sh:43 reports \"code changed after review round\"; plan.md:249 phase 8 puts the scorecard steps in /ocelle-run \"After a run\", i.e. after the last phase; .claude/skills/ocelle-land/SKILL.md § 1: \"`$S/units.sh --require-all` must succeed\""
+      ],
+      "claim": "A scorecard gate row committed on the running feature's branch after the last phase's approval (the \"After a run\" placement) changes code as freshness sees it. The last phase's approval goes stale, `units.sh --require-all` fails, and `/ocelle-land` refuses the feature. A row committed between phases (after phase N's approval, before `base.sh N+1`) is inside phase N's range, so `base.sh N+1` refuses (units --require-phase N). The rule also ties approval of a change to `main` to an unrelated feature: if that feature is rejected or abandoned, the scorecard PR merges with no gate record on `main`. When no feature is running, the rule names no feature at all.",
+      "remedies": [
+        "Record the scorecard gate in a file the scorecard branch itself carries: let `record-gate.sh` take an explicit approvals file, allow `docs/governance/scorecard-approvals.md` (gate row as the first commit) in the `scorecard` scope role, and amend the gate rows rule, FR-030, R9, data-model.md and contracts/scorecard-cli.md.",
+        "Keep the row in the running feature but make it evidence: `story_same_code` also excludes `<feature>/approvals.md` (add a tdd/verdict test showing a gate row keeps an approval fresh), list common.sh in plan phase 7 with the story extension bump, and state what happens when no feature is running."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-003",
+      "severity": 3,
+      "title": "/ocelle-run keeps passing \"the class's review lenses\" to the reviewer, which overrides `review-plan.mjs phase N`, so stack lenses never reach orchestrated phase reviews",
+      "evidence": [
+        ".claude/skills/ocelle-run/SKILL.md:119: \"\\\"review phase N\\\" to `reviewer-renata` with the class's review lenses\"",
+        "tooling/speckit/extensions/story/commands/speckit.story.review.md:17-18: \"optionally `lenses=<a,b>`. ... Without lenses, use the `review_lenses` of ... `review-plan.mjs current`\" (passed lenses take precedence)",
+        "plan.md:221-224 phase 6 lists the /ocelle-run edits (`--record`, commit route.json, fix rounds from route.json, landed profiles only) and no change to the review step; plan.md:213 phase 5 says only \"lenses from `phase N`\" for the review procedure, without saying what happens to a passed `lenses=`",
+        "spec.md FR-013: lenses \"computed by `review-plan.mjs`, not by the orchestrator\""
+      ],
+      "claim": "In the interactive flow, which is the one this feature routes through, the orchestrator passes the class's lenses explicitly, and the procedure uses passed lenses instead of computing its own. A Rust phase of a `feature`-class mission (empty `review_lenses`) is then reviewed without `rust-host`, the lens that carries the loopback and Host/Origin checks, against US4 s1/s3/s5/s6 and FR-013. The review-plan tests in phase 5 test the script, not this hand-off, so the gap passes every planned test.",
+      "remedies": [
+        "Plan phase 6: /ocelle-run step 4.2 (and /ocelle-land steps 5-6 for phase fixes) pass no `lenses=`, or pass exactly the output of `review-plan.mjs phase N`. Plan phase 5: the review procedure always applies the `phase N` lenses and treats a passed `lenses=` only as additions. Name both in FR-015's described text."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-004",
+      "severity": 3,
+      "title": "Amendment windows by squash-merge ancestry put phases built with the pre-amendment profile into the post-amendment window",
+      "evidence": [
+        "research.md:203-206 § R11: \"A phase belongs to the window of the latest amendment whose commit is an ancestor of the phase's feature's squash-merge SHA\"",
+        ".claude/skills/ocelle-run/SKILL.md:126: \"never merge `main` during a run; `/ocelle-land` does that\", so every phase of a feature runs with the profile files as they were at the branch's fork point",
+        "spec.md US8 s5 (\"shows phases before and after the amendment separately so the operator can see whether it helped\") and s7 (\"phases from before and after the amendment never combine into one candidate\"); FR-022, FR-026"
+      ],
+      "claim": "Take an amendment of `rust-randy`'s stack section that lands on `main` after a feature branched off but before that feature is squash-merged. All of that feature's Randy phases were implemented with the old section, yet R11 places them after the amendment. Their recurring category then counts as a post-amendment recurrence (a false new candidate, US8 s7) and goes into the \"after\" split that is meant to show whether the amendment helped (US8 s5). The squash SHA measures when the feature landed, not which profile text the implementer read, and the scorecard cannot recover the latter from `main`'s history after a squash.",
+      "remedies": [
+        "Record the profile version at routing time: `route.json` (written by `--record`) gains `profile_blob`, the git blob id of `.claude/agents/<profile>.md` at that commit, and R11 assigns a phase to the window whose amendment produced that blob (or a stack-section hash computed from it). Update FR-026, data-model.md (routing record), contracts/route-cli.md and the US8 s5/s7 fixtures with an amendment landing between fork and squash."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-005",
+      "severity": 2,
+      "title": "The Spec Kit workflow engine path (`studio-story`) neither routes nor records, so engine-run phases bypass FR-001 and are always unattributed; the plan leaves the workflows unchanged",
+      "evidence": [
+        "tooling/speckit/workflows/studio-story/workflow.yml:26-36: step `base` runs base.sh, then `implement` runs `speckit.story.implement` directly; no `route-implementer.mjs` call, no `--record`, no profile",
+        "docs/development-workflow.md:109: \"Workflow engine (same flow, unattended between gates)\"; .claude/skills/ocelle-run/SKILL.md intro: \"the same flow as the Spec Kit workflows ... with the same commands, scripts and records\"",
+        "spec.md FR-001: the implementer \"MUST be chosen only by `tooling/speckit/bin/route-implementer.mjs N`\"; FR-027 record mode \"used only by the implement step\"; plan.md § Source tree and phases 1-9 list no file under `tooling/speckit/workflows/`"
+      ],
+      "claim": "After this feature, the documented engine route still implements every phase with an unrouted session. A Rust phase run through `specify workflow run` gets no specialist and no `route.json`, so the scorecard always counts it as unattributed, and the docs keep calling it \"the same flow\". FR-001's \"only\" holds just for /ocelle-run.",
+      "remedies": [
+        "Plan a `route` step in `studio-story/workflow.yml` (`route-implementer.mjs N --record` plus the alone-commit) whose profile the implement and fix command steps use, with the workflow version bump and re-render, and a sync-check or test that the step exists.",
+        "Declare the engine path out of scope for routing: amend FR-001/FR-027 and docs/development-workflow.md to say that engine-run phases are unrouted and unattributed, and that specialist routing needs /ocelle-run."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-006",
+      "severity": 2,
+      "title": "CI reruns on the final PR candidate are never queried, so they are silently dropped instead of counted as unattributed (FR-029, US7 s8)",
+      "evidence": [
+        "research.md:158-161 § R9 and contracts/scorecard-cli.md:23-24: refresh queries \"every recorded commit of each landed feature's landing record, plus every old SHA in its `reviews/history-map.txt`\"",
+        "contracts/landing-record.md and spec.md FR-032: `write` runs after the landing fold and last merge of `main`; .claude/skills/ocelle-land/SKILL.md § 3 (`summary.sh --commit`, `docs(landing):` commits), § 4.1 \"Wait for CI on the final candidate\" and § 4.2 `docs(retro)` commit all come after it, as does the commit of `landing.json` itself",
+        "spec.md FR-029: an event that cannot be tied to a phase \"MUST be counted in an \\\"unattributed\\\" row of that signal, never under a profile and never dropped\"; US7 s8 names exactly \"a CI rerun on a head commit that is not a recorded commit of any phase\""
+      ],
+      "claim": "The final candidate, the head on which /ocelle-land waits for CI and re-runs flaky checks, is always a commit after `write` (at least the landing-record commit). It is not in the landing record or in any history map, so refresh never asks GitHub about it. Its reruns and flaky checks disappear from the snapshot while the snapshot still claims the feature's CI was \"read\", contrary to FR-029.",
+      "remedies": [
+        "Have `landing-record.mjs squash` also record the PR's merged head SHA (`head`, checked to have the squash commit's tree, or taken as an operator-confirmed value), and have refresh query it. Its events count in the landing/unattributed row. Update data-model.md, contracts/landing-record.md, contracts/scorecard-cli.md and add a fixture with a rerun on the final head."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-007",
+      "severity": 2,
+      "title": "US4 s2 (\"not the `frontend` lens\") still fails whenever the feature's triage areas include `frontend`, because area lenses go to every phase",
+      "evidence": [
+        "spec.md US4 s2: a mission-ui-only phase's lenses \"include the Lit or the Svelte stack lens respectively, and not the `frontend` lens\" (unconditional)",
+        "research.md:89 § R5: \"`review-plan.mjs phase N` returns the class's `review_lenses` + the feature's approved areas (as today ...)\"; tooling/speckit/bin/review-plan.mjs:58-60: `review = [...c.review_lenses, ...allAreas]` for every phase",
+        "Round 1 fix (PLAN-CORRECTNESS-1-007, option b) covers only the class-required area; a triage-approved `frontend` area (for example a feature touching `apps/storybook/**` and `packages/mission-ui/**`, which classes.json area_paths suggest as `frontend` and `lit`) is untouched"
+      ],
+      "claim": "A feature whose approved areas hold `frontend`, for a storybook or eslint-rules change next to mission-ui work, gives its mission-ui-only phase the `frontend` lens. US4 s2 then fails, and planned review-plan tests that build only the required-area case do not catch it. The spec states an outcome the design does not deliver.",
+      "remedies": [
+        "Scope US4 s2 to the stack lenses (\"does not add `frontend` as a stack lens; area lenses approved at triage apply to every phase\") and add a review-plan test for a feature with areas `[frontend, lit]`. Alternatively, have `phase N` drop an approved area lens whose `area_paths` match none of the phase's paths, as in round 1 option (a)."
+      ]
+    }
+  ]
+}
