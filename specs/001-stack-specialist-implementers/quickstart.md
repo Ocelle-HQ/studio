@@ -16,9 +16,9 @@ or CI-run `package.json` script runs the scorecard on the repository or reads it
 covers the scorecard.
 
 `npm run hygiene`: until triage 011 (a separate governance change allowing the operator id in flow records under
-`specs/`, `ops/` and `triage/`) is on `main` and `main` is merged into the branch, it reports `private-repo-ref` on
-the operator-id lines of this feature's flow records (`approvals.md`, the triage record, spec check 2) and on no
-other line; that is the expected result (plan § Known dependency). After that merge it must pass in full; landing
+`specs/`, `ops/` and `triage/` and in `docs/governance/*-approvals.md`) is on `main` and `main` is merged into the
+branch, it reports `private-repo-ref` on the operator-id lines of this feature's flow records (`approvals.md`, the
+triage record, spec check 2) and on no other line; that is the expected result (plan § Known dependency). After that merge it must pass in full; landing
 waits for it.
 
 ## 2. Routing on a real feature

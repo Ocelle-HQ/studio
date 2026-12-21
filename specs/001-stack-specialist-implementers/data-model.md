@@ -83,7 +83,8 @@ SHAs queried: recorded commits, merged heads (`head`) and pre-fold SHAs from his
 Same layout as a feature's `approvals.md` (`| At | Gate | Choice | Operator | HEAD | Note |`), written only by
 `record-gate.sh --approvals docs/governance/scorecard-approvals.md scorecard <choice>`, as the first commit of each
 scorecard branch; HEAD is that branch's `<base>` on `origin/main`. It holds only scorecard gate rows; no feature's
-`approvals.md` holds one (gate rows rule, PLAN-FRESH-2-002 option a).
+`approvals.md` holds one (gate rows rule, PLAN-FRESH-2-002 option a). Its Operator column holds the operator id like every gate row;
+triage 011 allows it in `docs/governance/*-approvals.md` (Q-R2-1, option a; plan § Known dependency).
 
 ## Phase measurement (in memory; `measure` prints it as JSON)
 

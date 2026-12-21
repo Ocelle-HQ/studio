@@ -194,7 +194,10 @@ Each entry: decision, rationale, alternatives considered. Repository facts are c
   `^docs/governance/[a-z0-9]+(-[a-z0-9]+)*-approvals\.md$` and then skips the current-feature lookup; without the
   option it behaves as today. `scope-check.sh scorecard <base>` allows exactly
   `docs/governance/profile-scorecard.md`, `docs/governance/remote-signals.json` and
-  `docs/governance/scorecard-approvals.md`; any feature's `approvals.md` is outside.
+  `docs/governance/scorecard-approvals.md`; any feature's `approvals.md` is outside. The row's operator id is
+  allowed by triage 011, which also covers `docs/governance/*-approvals.md` (Q-R2-1, option a): a scorecard
+  branch's `npm run hygiene` must pass in full, and a `private-repo-ref` finding on that file means triage 011 is not
+  yet on `main` (plan § Known dependency).
 - **Rationale**: read-only REST through `gh api` is the only GitHub access allowed in sessions; `gh api` switches to
   POST when fields are added, so the method is pinned; committed snapshot keeps generation offline.
 - **Alternatives**: Actions run attempts API (`run_attempt`) is per workflow run, not per check; kept as a later

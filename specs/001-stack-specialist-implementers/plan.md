@@ -66,11 +66,18 @@ features and phases.
 (today `approvals.md` line 7, `triage/001-stack-specialist-implementers.md` line 13 and `reviews/spec/check-2.md`
 line 22; every later gate row adds one). The operator decided not to change these records in this mission
 (PLAN-DOCS-HYGIENE-1-001, decision c): a separate governance change, triage 011, allows the operator id in flow
-records under `specs/`, `ops/` and `triage/`. Consequences:
+records under `specs/`, `ops/` and `triage/` and in `docs/governance/*-approvals.md` (the last by operator decision
+on Q-R2-1, option a, so that the scorecard gate record `docs/governance/scorecard-approvals.md` is covered).
+Consequences:
 
 - Until triage 011 is on `main` and `main` is merged into this branch, `npm run hygiene` is red on these flow-record
   lines only. A phase's hygiene check passes when the only findings are `private-repo-ref` on operator-id lines of
   flow records under `specs/`, `ops/` or `triage/`; any other finding fails the phase.
+- The scorecard gate record `docs/governance/scorecard-approvals.md` is treated the same way: its operator-id lines
+  are a known dependency on triage 011 being on `main`. No phase of this mission writes the file; it is created on a
+  scorecard branch cut from `origin/main` after landing, and landing already waits for a full hygiene pass, so a
+  scorecard branch's `npm run hygiene` must pass in full. A `private-repo-ref` finding on that file's operator-id
+  lines means triage 011 is not on `main`; the scorecard gate then waits for it (no other finding is tolerated).
 - After the merge of `main` that brings triage 011, `npm run hygiene` must pass in full; landing waits for it
   (`/ocelle-land` rule 8 requires a passing hygiene run on the final candidate).
 - No artifact of this feature writes the operator id as free text.
@@ -87,7 +94,7 @@ records under `specs/`, `ops/` and `triage/`. Consequences:
 | IV Accessibility, visual | no | The `lit` lens carries them (it contains `frontend`'s full text). |
 | V Ocelle conventions | no | `lit` and `svelte` lenses contain `frontend`'s text (elements over CSS, tokens, no hand-rolled primitives, `studio-*` events). |
 | VI Naming | yes | FR-031 amends VI by operator ruling (spec gate record). Phase 9 changes only VI and the version line; the orchestrator applies it in an operator round and `reviewer-renata` reviews it (F-1, decided). |
-| VII Public hygiene | yes | Records hold repository-relative paths and SHAs only; the scorecard holds no clock time or host value; the refresh mode stores no tokens; the hygiene scan keeps covering the scorecard and snapshot (test). `npm run hygiene` passes on every phase except for the known operator-id findings in flow records until triage 011 is on `main` and merged (see Known dependency); it must pass in full before landing. The scorecard gate record `docs/governance/scorecard-approvals.md` will hold the operator id, outside the paths triage 011 covers: open question Q-R2-1 (no phase of this mission writes that file). |
+| VII Public hygiene | yes | Records hold repository-relative paths and SHAs only; the scorecard holds no clock time or host value; the refresh mode stores no tokens; the hygiene scan keeps covering the scorecard and snapshot (test). `npm run hygiene` passes on every phase except for the known operator-id findings in flow records until triage 011 is on `main` and merged (see Known dependency); it must pass in full before landing. The scorecard gate record `docs/governance/scorecard-approvals.md` holds the operator id; triage 011 also allows it in `docs/governance/*-approvals.md` (Q-R2-1, decided: option a), so that file is the same known dependency (no phase of this mission writes it). |
 | VIII Test-first | yes | Every behavioural phase starts with a red commit proven by `red.sh`. Already-true behaviour (verdict rejects non-reviewers, missing agent file) gets regression tests (FR-007). Prose-only phases (phase 6 docs and skills, phase 9 constitution) record `tdd-exempt.md` with kind `docs-only`; profile structure is still tested by sync-check. No Rust code, so no `tests/` crate tests and no `rust-inline` exemption. |
 | IX Independent review | yes | `reviewer-renata` stays the only reviewer; routing refuses non-implementers, including in a routing record; both flows (`/ocelle-run`, engine `studio-story`) route and record through `route.sh`; phase review lenses come from `review-plan.mjs phase N`, never from the orchestrator; `route.json` is an anchor that the implement and review roles cannot write; the scorecard is never run on the repository's records by a gate script nor decided on (test, FR-024) nor passed to the reviewer for other work (procedural, FR-025). This mission's own phases route to `implementer-ivan` (paths are `tooling/`, `.claude/`, `.specify/`, `docs/`, `package.json`); phase 9 has no implementer. |
 | X Signed-off commits | yes | All commits `-s`, conventional, including the orchestrator's `route.json`, constitution, squash-record and scorecard commits. |
@@ -353,6 +360,15 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
     explicit operator gates and pull requests whose commits pass narrow `scope-check.sh` roles (`squash`,
     `scorecard`) (FR-030, FR-032, research R8, R9). Round 2 moved the scorecard gate's row into the scorecard branch
     (PLAN-FRESH-2-002, below); the roles stay narrow.
+- **Operator-accepted refinements of round-2 fork decisions** (operator answer relayed by the orchestrator session,
+  2026-12-21). The operator confirmed these as written; they are not drift from the options chosen in
+  `reviews/plan/round-2/refute.md`:
+  - D1, PLAN-FRESH-2-005 option (a): `speckit.story.implement` and `speckit.story.fix` take an optional `profile=`,
+    and when given it must equal `route.json`'s `profile` (the command refuses otherwise); the `studio-story` engine
+    steps pass it from the `route` step (FR-001, FR-027, research R13, phase 2).
+  - D2, PLAN-FRESH-2-007 option (b): `review-plan.mjs phase N` also drops a class-required area (including a member
+    of an any-of group) whose `area_paths` match no phase path; the class's own `review_lenses` always stay
+    (FR-013, research R5, phase 5).
 - **Squad round 2 forks** (decisions in `reviews/plan/round-2/refute.md`):
   - PLAN-FRESH-2-002, option (a): the scorecard branch carries its own gate row in
     `docs/governance/scorecard-approvals.md`, written by `record-gate.sh --approvals` as its first commit; no
@@ -364,15 +380,13 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
 
 ## Open questions for the operator
 
-- **Q-R2-1: the operator id in the scorecard gate record.** `record-gate.sh` writes `human:<operator id>` into every
-  gate row, and `npm run hygiene` reports `private-repo-ref` on it. Triage 011 (Known dependency) allows it only in
-  flow records under `specs/`, `ops/` and `triage/`; `docs/governance/scorecard-approvals.md` (PLAN-FRESH-2-002,
-  option a, which gave this path as an example) is outside them, so the first scorecard branch would fail hygiene.
-  Options: (a) widen triage 011's allowance to `docs/governance/scorecard-approvals.md`; (b) keep the scorecard gate
-  record at a path triage 011 already covers (for example under `ops/`), changing the path in `record-gate.sh
-  --approvals`, the `scorecard` scope role and the artifacts; (c) another choice of the operator. No phase of this
-  mission writes the file (it is created at the first scorecard gate, after landing), so the phases can proceed; the
-  answer is needed before phase 7 fixes the accepted `--approvals` pattern and the `scorecard` role.
+None open.
+
+- **Q-R2-1: the operator id in the scorecard gate record.** Decided (operator answer relayed by the orchestrator
+  session, 2026-12-21): option (a). Triage 011, a separate governance change, also allows the operator id in
+  `docs/governance/*-approvals.md`. The scorecard gate record stays at `docs/governance/scorecard-approvals.md`; the
+  accepted `--approvals` pattern (research R9) and the `scorecard` role (phase 7) are unchanged. Its hygiene result
+  is the same known dependency on triage 011 being on `main` as the other operator-id lines (Known dependency).
 
 ## Complexity Tracking
 
