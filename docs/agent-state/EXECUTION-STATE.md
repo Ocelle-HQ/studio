@@ -377,3 +377,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 011 spec approved (0e8dd5b). 010 lens redaction committed by the orchestrator in the operator session (e32abef) after the lane classifier refused a relayed authorisation. Deps chore PR #66 open (head 641f333; phase 1 accepted by the operator in that session), conflicts with main; the lane runs /ocelle-land; hygiene red until 011.
 - 2026-12-21: gates: 003 plan (a2dd176), 005 spec (e070e8a), 013 op (fdf191a). #61 note: op-new.sh numbers from ops/ only; lane 013 seeded an empty dir to get 013.
 - 2026-12-21: 012 spec Qs: receipt id ocelle-architecture-review/v1; Andy for all four mission classes (feature gains a landing review).
+- 2026-12-21: 008 plan approved (e543169), covering the squad spec amendments.
