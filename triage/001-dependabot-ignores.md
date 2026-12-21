@@ -9,7 +9,9 @@ in_scope: [56, 59]
 out_of_scope: [57, 58, 46]
 semver: none
 spec_prompt: "Dependabot npm ignores per triage 001 (#56, #59): ignore @types/node semver-major (runtime Node 22.22.2), ignore postcss-lit 1.4.2 (its @babel/parser 8.1.5 breaks the stylelint gate), take @playwright/test out of Dependabot and bump it by hand with the scripts/visual.sh image tag and digest, document each ignore in docs/ci.md; exact pins and the 14-day release age unchanged; #56 itself untouched."
-status: proposed
+status: rejected
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T15:39:27Z
 ---
 # Triage 001: Dependabot npm ignores so the npm group PR can go green
 
