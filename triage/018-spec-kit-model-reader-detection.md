@@ -1,25 +1,42 @@
 ---
 triage: 018
 issues: [33, 34, 35]
-decision: decision-needed
-areas: [contract, frontend, rust-host, security, a11y, visual, docs-hygiene]
-target: "-"
-in_scope: [33, 34, 35]
-out_of_scope: [16, 20, 21, 36, 37, 38, 39, 40, 76, 80, 84]
+decision: mission
+class: cross-runtime-contract
+areas: [contract, frontend, rust-host, ci-perf, docs-hygiene]
+target: "spec-kit-read-model"
+in_scope: [33]
+out_of_scope: [16, 20, 21, 34, 35, 36, 37, 38, 39, 40, 76, 80, 84]
 semver: minor
-spec_prompt: "Pending the operator's answer to triage 018: the recommended route is three missions in order, 018 the Spec Kit read model, contracts/spec-kit schema and client port (#33), then 019 the Rust reader and watcher (#34) and 020 project-kind detection and client selection (#35), each after the constitution question in triage 018 is settled."
+spec_prompt: "Mission 018 (#33, triage 018): a versioned, Studio-owned Spec Kit read-model schema in contracts/spec-kit/ (project, feature list, feature detail, documents, tasks, workflow runs, change stream; a derived feature stage with its evidence and unknown kept as a value), shaped so Rust structs can serialize it, covered by its own contract check outside the vendored and pinned spec-kitty path; a client port in mission-shell (a separate SpecKitClient or a provider-neutral subset of MissionStatusClient, the choice recorded as an architectural decision) with a stub adapter on contract-shaped JSON fixtures; base fixtures from a real specify init at a pinned version, scrubbed, never copied from Studio's own specs/; no reader, parser, watcher or host code (those are 019 #34 and 020 #35, after the principle II amendment in triage 021)."
 status: proposed
 ---
-# Triage 018: Spec Kit read model, reader and project-kind detection (#33, #34, #35)
+# Triage 018: Spec Kit read model, contract and client port (#33); routing of #34 and #35
 
-Wave 2, Spec Kit lane. The work numbers 018 (#33), 019 (#34) and 020 (#35) were reserved for this triage. This record
-uses 018. It decides nothing yet about grouping: it asks the operator one question first (below) and recommends a
-grouping for after the answer.
+Wave 2, Spec Kit lane. The work numbers 018 (#33), 019 (#34) and 020 (#35) were reserved for this triage.
+
+**Revision.** The first version of this record (commit `af59dc4`) decided `decision-needed` and asked the operator
+about constitution principle II. It was never decided, so it is revised in place rather than superseded:
+
+- The record number is the mission number. A superseding record would take 019, which is reserved for #34.
+- `decide.sh` and `link.sh` act on records by status, and a proposed record has no decision to preserve. The asked
+  question and the options stay readable in `af59dc4`.
+
+**The operator's answers**, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck:
+
+1. **Option A.** Principle II is amended first, in a separate `governance-security` change. The operator is filing a
+   new issue, split out of #16's "Spec Kit exception" bullet, with its own lane: triage 021. 019 (#34) and
+   020 (#35) depend on that amendment landing.
+2. **018 (#33) starts design now.**
+
+Route: three missions. 018 = #33 goes first. 019 = #34 and 020 = #35 each depend on 018 and on the principle II
+amendment (triage 021).
 
 ## Issues read
 
 All three issues are open, have no comments and no linked pull requests. Each is a sub-issue of epic **#32** ("Epic:
-support GitHub Spec Kit projects", open, labels `epic`, `spec-kit`).
+support GitHub Spec Kit projects", open, labels `epic`, `spec-kit`). Nothing on them has changed since the first
+version of this record.
 
 - **#33** "Spec Kit: read model, contract and client port" (label `spec-kit`, no dependencies). It asks for:
   - a versioned schema in `contracts/spec-kit/`, covered by the contract gates (generate, check);
@@ -48,117 +65,121 @@ support GitHub Spec Kit projects", open, labels `epic`, `spec-kit`).
   - both hosts opening either kind;
   - a reader-specific degraded banner.
   - Its acceptance needs the desktop host to open both kinds one after the other without a restart.
-- **#32** (epic) states the architecture this record is about:
+- **#32** (epic) states the architecture behind the principle II question:
   - Spec Kit has no status service.
   - So "as an explicit exception to 'no scanner of our own', which the charter (#16) must record", Studio reads the
     repository itself, in Rust, read-only.
   - The screens still perform no I/O.
-- Orchestrator note: decide whether the three stay three missions or merge, and record any dependency on wave-1
-  designs 005, 008 and 009. Keep the record profile-neutral.
 
 ## Related work found
 
 | Ref | Kind | Relation | Reason |
 |---|---|---|---|
-| Constitution II | governing text | conflict (question below) | "The hosts read Spec Kitty state only through published contracts and documented `--json` CLI verbs, never by parsing another tool's files, worktrees or logs." #34 parses Spec Kit's files. The constitution says nothing about Spec Kit. |
-| #16 | issue (open) | blocks (governance) | Its "Spec Kit exception" bullet records the exception in `.kittify/charter`. The constitution now replaces that charter ("What this replaces"), so #16's target for this exception no longer exists. |
+| Constitution II | governing text | settled for 018; blocks 019 and 020 | "The hosts read Spec Kitty state only through published contracts and documented `--json` CLI verbs, never by parsing another tool's files, worktrees or logs." #34 parses Spec Kit's files. The operator chose option A: amend principle II first (triage 021). 018 parses nothing, so the operator let it start now. |
+| Triage 021 (reserved) | governance-security lane (not yet filed) | blocks 019 and 020 | The principle II amendment, on a new issue the operator is splitting out of #16's "Spec Kit exception" bullet. Not triaged here. |
+| #16 | issue (open) | source of 021 | Its "Spec Kit exception" bullet moves to the new issue behind triage 021. The rest of #16 stays out of scope. |
+| #34 → mission 019 (reserved) | issue (open) | downstream, deferred | Depends on 018 and on triage 021. Triaged later, once both allow. |
+| #35 → mission 020 (reserved) | issue (open) | downstream, deferred | Depends on 018 and on triage 021. Triaged later, once both allow. |
 | #32 | epic (open) | parent | Sets the order: #33 first, then #34 and #35. Screens #36–#39 start on the #33 stub. |
 | #36, #37, #38, #39 | issues (open) | downstream | Consume #33's port and stub. #36 also needs #35, and #39 also needs #34. Out of scope here. |
-| #40 | issue (open) | circular dependency | #40 depends on #34, but #34's acceptance needs "every fixture in #40". #33 also generates fixtures with the real CLI. The fixture corpus must have one owner. |
-| #20 | issue (open) | depends-on | Desktop host. `apps/desktop/src-tauri` is still a compile-only placeholder on main. #35's acceptance ("open in the desktop host") and #34's "reaches the screen" can only be proven once #20 exists. |
-| #21 | issue (open) | depends-on | Dashboard host and proxy. `apps/dashboard/server` is a placeholder. #34's dashboard API follows its rules (loopback only, Host and Origin checks, `GET` only). |
-| #84 (epic #70) | issue (open) | downstream | SET-09 provider choice for dual-marker checkouts. It says "#35 owns detection, supported routing and client selection … No dependency from #35 back to this issue". #35's "show both or ask" must leave a handoff #84 can use, without building #84's chooser. |
-| #76, #80 (epic #70) | issues (open) | adjacent | #76 discovers the `specify` CLI as a trusted, host-selected executable, and a missing `specify` must keep file viewing working. #80 exposes reader state in the dashboard. #34's "call `specify workflow status --json`" must use #76's discovery, never a repository-local binary. |
-| Mission 005 (PR #95, branch `claude/w1-design-rust-005-rename`) | design (open, approved gates) | depends-on (names) | `specs/005-rust-crate-rename/contracts/names.md`: `kitty-core` becomes `studio-core` (`studio_core`), `kitty-stub` becomes `studio-stub`, `KITTY_*` variables become `STUDIO_*`, with no alias. The hosts become `studio-desktop` and `studio-dashboard`. #34's crate builds on `studio-core` and takes a `studio-` name (constitution VI), not `speckit-reader`. #34 lands after 005. |
-| Mission 006 (branch `claude/w1-design-rust-006-core`) | design (open) | path overlap | Changes `crates/studio-core/src/{routes,forward,contract,facade,sse,status,endpoint}.rs` and `supervisor/`. If #34 reuses the core's SSE or route table, it lands after 006 or coordinates with it. |
-| Mission 008 (PR #72, branch `claude/w1-design-c-contract`) | design (open, tasks approved) | path overlap | Rewrites `scripts/contract/{common,remote,check,update,verify-remote,drift}.mjs`, adds `lane-weights.mjs`, and adds `coreSha` to `contracts/spec-kitty/PIN.json`. #33's "contract gates cover `contracts/spec-kit/`" edits `check.mjs` and `generate.mjs`, so #33 lands after 008. The new schema is ours and has no upstream pin, so it must not enter 008's pin, drift or verify-remote paths. |
-| Mission 009 (PR #68, branch `claude/w1-design-c-shell`) | design (open, tasks approved) | path overlap | Changes `packages/mission-shell`: `shell.ts`, `ui/options.ts`, `ui/mount.ts` (`MountedShell`, `setClient`), `controller/shell-controller.ts`, `controller/snapshot.ts`, `core/host.ts` and `intents/table.ts`. #33's port and #35's client selection touch the same files. Both land after 009. |
-| Mission 014 (branch `claude/tooling-story-test-suites`) | tooling (open) | precondition | 008 and 009 hold implementation until 014 is on main. Through them, this lane waits for it too. |
+| #40 | issue (open) | fixture ownership | #40 depends on #34, but #34's acceptance needs "every fixture in #40". #33 generates the base fixtures with the real CLI. 018 owns the base corpus; #40 extends it later. |
+| #20, #21 | issues (open) | none for 018 | The desktop and dashboard hosts are placeholders on main. 018 adds no host code, so neither blocks it. They matter to 019 and 020. |
+| #84, #76, #80 (epic #70) | issues (open) | adjacent | Provider choice, `specify` discovery and reader state in settings. They concern 019 and 020, not the schema and port. 018's schema keeps a place for the project kind and version that #35 and #84 build on. |
+| Mission 005 (PR #95, branch `claude/w1-design-rust-005-rename`) | design (open, approved gates) | names | `kitty-core` becomes `studio-core` with no alias. 018 adds no crate, but any Rust name its schema documents for 019 follows 005's names. |
+| Mission 008 (PR #72, branch `claude/w1-design-c-contract`) | design (open, tasks approved) | path overlap; lands before 018's implementation | Rewrites `scripts/contract/{common,remote,check,update,verify-remote,drift}.mjs`, adds `lane-weights.mjs`, and adds `coreSha` to `contracts/spec-kitty/PIN.json`. 018's contract check touches the same scripts. The new schema is Studio's own and has no upstream pin, so it must stay out of 008's pin, drift and verify-remote paths. |
+| Mission 009 (PR #68, branch `claude/w1-design-c-shell`) | design (open, tasks approved) | path overlap; lands before 018's implementation | Changes `packages/mission-shell`: `shell.ts`, `ui/options.ts`, `ui/mount.ts` (`MountedShell`, `setClient`), `controller/shell-controller.ts`, `controller/snapshot.ts`, `core/host.ts` and `intents/table.ts`. 018's port touches the same package. |
+| Mission 014 (branch `claude/tooling-story-test-suites`) | tooling (open) | precondition | 008 and 009 hold implementation until 014 is on main. Through them, 018's implementation waits for it too. Its design does not. |
 | Triage 011 (`triage/011-hygiene-operator-id-exception.md`) | op (on main) | process | Flow records of this lane follow its hygiene rule. |
-| `docs/research/025-phase-4-upstream-status.md` | research (main) | none | It covers upstream Spec Kitty and the `service-v0.1.0-rc.5` pin of the Mission Status contract. Spec Kit has no service and no pin, so nothing in it changes these issues. It does confirm that the existing contract tooling assumes a vendored, pinned upstream contract, which `contracts/spec-kit/` will not be. |
-| This repository | evidence | risk | Studio is developed with Spec Kit 1.4.8 (`docs/development-workflow.md`, `tooling/speckit/`) and still has `.kittify/`. Studio's own checkout is therefore a dual-marker project, and its `specs/` must not become the fixtures (#33 says "not like ours"). |
+| `docs/research/025-phase-4-upstream-status.md` | research (main) | none | Covers upstream Spec Kitty and its pinned contract. It confirms that the contract tooling assumes a vendored, pinned upstream contract, which `contracts/spec-kit/` will not be. |
+| This repository | evidence | risk | Studio is developed with Spec Kit 1.4.8 and still has `.kittify/`, so its own checkout is a dual-marker project. Its `specs/` must not become the fixtures (#33 says "not like ours"). |
 | `specs/`, `ops/`, `triage/` 004, 011, 013 | earlier records | none | No earlier record covers Spec Kit support. |
 
 ## Decision and class
 
-**Decision: `decision-needed`.** No class is set until the operator answers. The work is clearly mission-sized. The
-proposed classes are listed under Scope.
+**Decision: `mission`**, mission 018, target `spec-kit-read-model`, for #33 alone.
 
-**The question.** Constitution II allows the hosts to read Spec Kitty state only through published contracts and
-documented `--json` verbs, "never by parsing another tool's files". #34 is a reader that parses Spec Kit's files.
-Epic #32 calls this an exception that must be recorded, and #16 would record it in the charter, which the constitution
-has replaced. Amending the constitution or recording an exception to it belongs to the operator (constitution,
-Governance). This triage must not settle it by reading the principle narrowly. The options:
+**Class: `cross-runtime-contract`.** 018 adds a schema under `contracts/` that both runtimes share: the frontend
+through the client port and its stub, and Rust through 019's structs, which serialize the same data (constitution
+III). It also touches `scripts/contract/`.
 
-- **A. Amend the constitution first (recommended).**
-  - A separate `governance-security` change, through #16 or a new issue, adds to principle II, with operator approval:
-    Spec Kit repositories are read by one Rust reader, read-only, with no execution and no symlink escape; screens and
-    the shell still perform no I/O.
-  - Then 018, 019 and 020 proceed as below.
-  - #16 drops its charter bullet or is pointed at the constitution.
-- **B. Fold the amendment into the #34 mission.**
-  - 019 becomes class `governance-security` and carries the constitution change in its own pull request.
-  - This makes the reader mission heavier. It also ties a governance change to a feature.
-- **C. Recorded exception, no amendment.**
-  - The exception goes into the #34 pull request with scope, rationale and sunset (constitution, Governance), and needs
-    operator approval.
-  - A permanent product capability has no natural sunset, so this fits poorly.
-- **D. Literal reading.** The operator rules that principle II covers only Spec Kitty state, records that reading with
-  the approval of this record, and no text changes. Reviewers would then have no written rule for the reader's limits,
-  unless 019's spec states them.
+**Areas:**
 
-**Recommended grouping after the answer: three missions, not merged.**
+- `contract`: `contracts/spec-kit/` and `scripts/contract/`.
+- `frontend`: the port and stub adapter in `packages/mission-shell`.
+- `rust-host`: required by the class. 018 writes no Rust, but its schema must be one that Rust structs can serialize
+  without a breaking change in 019.
+- `ci-perf`: a new contract check must run as a gate that cannot be skipped and counted as passed.
+- `docs-hygiene`: the scrubbed fixtures and the recorded architectural decision.
 
-- #33 lands first and alone, because the screens (#36–#39) start on its stub. Merging it with #34 would hold the stub
-  until the reader and watcher are done, since a mission lands as one pull request.
-- #34 and #35 depend only on #33 and touch different code. #34 is `crates/` and the dashboard API. #35 is
-  `mission-shell`, `mission-ui` (the projects screen) and the hosts' open-project path. They can be planned in
-  parallel and have different blockers: #34 needs 005 and #21 for its dashboard API, and #35 needs 009 and #20.
-- Merging #34 and #35 would put two runtimes, two blockers and more than one user story into one mission, with no
-  shared design question between them.
+**Not `governance-security`:** 018 changes neither the constitution nor the flow. The principle II amendment is
+triage 021's.
 
-**Number use:** 018 is #33 (this record). 019 stays reserved for #34 and 020 for #35. Under option A or D, no number
-is released. Under option B, 019's class changes but its number stays. If the operator merges anything anyway, the
-higher numbers it frees are released.
+**Not `architectural`:** the port adds a client beside `MissionStatusClient` and moves no responsibility across the
+screen, shell, host or core boundary. If the spec chooses a provider-neutral subset that changes the shell's
+existing port, the plan must say so, and the squad's `fresh` lens covers it from the second round on.
+
+**Grouping.** Three missions, not merged:
+
+- #33 lands first and alone, because the screens (#36–#39) start on its stub.
+- #34 and #35 depend on 018 and on triage 021. They touch different runtimes and have different host blockers
+  (#21 and #20), so they stay separate.
 
 ## Scope
 
-In scope: #33, #34 and #35, as three missions once the question is answered.
+**In scope: #33, as mission 018.**
 
-| Mission | Issue | Proposed class | Areas | Must gain in its spec |
-|---|---|---|---|---|
-| 018 | #33 | `cross-runtime-contract` | contract, frontend, rust-host, docs-hygiene | The schema is Studio's own, versioned, and not vendored or pinned, so it stays out of 008's pin, drift and remote checks. A test ties every schema resource to the port. The choice between a separate `SpecKitClient` and a provider-neutral subset is recorded as an architectural decision. The schema is shaped so Rust structs can serialize it (019 adds them in the same contract). Fixture generation pins a `specify` version. The spec settles who owns the fixture corpus (#33 or #40). |
-| 019 | #34 | `cross-runtime-contract` (`governance-security` under option B) | rust-host, contract, security, ci-perf, docs-hygiene | The crate gets a `studio-` name on `studio-core` (after 005, and after 006 where it shares core modules). Rust structs and `contracts/spec-kit/` change together (constitution III). The `specify` CLI comes only from #76's trusted discovery and runs with fixed arguments, never from the repository. The limits (caps, symlinks, read-only open, no execution) each get a red test in `tests/`. The dashboard API stays within #21's rules (or a seam if #21 is not yet landed). The 250 ms p95 target is measured at the reader's change output; the on-screen part waits for a host. The cycle with #40 is broken: 019 uses 018's fixtures, and #40 extends them later. |
-| 020 | #35 | `architectural` (the shell picks between client kinds by project; a boundary other work builds on, #36 and #84) | frontend, rust-host, a11y, visual, contract | Detection runs in the host (Rust), never in the shell or a screen. The navigation table is per kind. The "both markers" behaviour gives #84 a defined handoff without building #84's chooser. The unsupported-project and reader-degraded states each get a story. Acceptance in the desktop host waits for #20; until then it is proven against the shell harness and the stub, and the record says which. |
+The spec must gain:
 
-Out of scope:
+- **Schema ownership.** The schema is Studio's own and versioned, not vendored or pinned. It gets its own contract
+  check, so it stays out of 008's pin, drift and remote checks.
+- **Port coverage.** A test ties every schema resource to the port.
+- **Architectural decision.** The choice between a separate `SpecKitClient` and a provider-neutral subset of
+  `MissionStatusClient` is recorded as an architectural decision.
+- **Fit for Rust.** The schema is shaped so that Rust structs can serialize it. 019 adds those structs in the same
+  contract.
+- **Fixtures.**
+  - Fixture generation pins a `specify` version and records its source commit.
+  - The fixtures are scrubbed with `tooling/speckit/bin/redact-sandbox-paths.sh`.
+  - The stub adapter serves contract-shaped JSON. The raw `specify init` trees are kept as input for 019's reader
+    tests, and nothing in 018 parses them at runtime.
+- **Fixture ownership.** 018 owns the base corpus, which breaks the #34/#40 cycle: 019 uses 018's fixtures, and #40
+  extends them later.
+- **Project identity.** The schema's project resource carries kind and version, so 020 and #84 can build on it.
 
-- #16: the charter rewrite, other than the Spec Kit exception routed by the question above;
+**Not in 018:**
+
+- No reader, parser, watcher, detection or host code. Any of these would read Spec Kit's files before principle II
+  allows it.
+
+**Out of scope:**
+
+- #34: mission 019, reserved, triaged once 018 and triage 021 allow;
+- #35: mission 020, reserved, triaged once 018 and triage 021 allow;
+- #16: the principle II amendment goes to the new issue behind triage 021; the rest of #16 is not this lane;
 - #20 and #21: the hosts themselves;
 - #36 to #39: the screens;
 - #40: the version range, the scheduled job and the corpus beyond 018's base fixtures;
 - #76, #80 and #84: the settings epic;
 - any change to `contracts/spec-kitty/`.
 
-Landing order (proposed): 014, then 005, 008 and 009 on main. Then 018, followed by 019 and 020 in parallel. 019 also
-waits for 006 if it uses the core's shared modules, and its dashboard part waits for #21. 020's host part waits for #20.
+**Landing order.** 018's design starts now. Its implementation lands after 014, 008 and 009 are on main, with 005's
+names in place. 019 and 020 follow 018 and triage 021.
 
 ## Risks and open questions
 
-- **The constitution question (above) blocks all three.** 018 alone is arguably not affected, since a schema and a
-  port parse nothing. The operator may let 018 start before the question is settled. That is the operator's call,
-  not this record's.
-- **Semver** is given as `minor` because the change is additive for users. 018 or 020 may change the shell's exported
-  `setClient` and `MountedShell` types after 009 has fixed them, and each mission's plan must re-check this.
-- **Fixture provenance.** A real `specify init` needs the CLI and network access, but the gates stay offline. Fixtures
-  are generated once, scrubbed with `tooling/speckit/bin/redact-sandbox-paths.sh`, and committed. The `specify`
-  version and its source commit are recorded. They must not be copied from Studio's own `specs/`.
+- **Principle II boundary in 018.** 018 must not slip a reader in through the stub or the fixture generator. The
+  stub reads committed JSON fixtures only. `specify init` runs only when fixtures are generated, never in a gate or a
+  host. The spec check and the `contract` and `rust-host` lenses verify this.
+- **Semver** is `minor` because the change is additive for users. If 018 changes the shell's exported `setClient`
+  or `MountedShell` types after 009 has fixed them, the plan must re-check the version.
+- **Fixture provenance.** A real `specify init` needs the CLI and network access, but the gates stay offline.
+  Fixtures are generated once, scrubbed and committed, with the `specify` version recorded. They must not be copied
+  from Studio's own `specs/`.
 - **Contract tooling fit.** `scripts/contract/check.mjs` and `generate.mjs` are built around one vendored, pinned
-  OpenAPI contract. Adding a second schema written by Studio may need its own check, not new branches inside the
-  pinned path. 018's plan decides this after 008 lands.
-- **Dual-marker repositories, including Studio's own checkout.** #35's "show both, or ask" and #84's chooser must not
-  both decide. 020's spec fixes a default that #84 can override.
-- **Host gaps.** Neither host exists yet (#20, #21). The acceptance items that need a host stay open until those land,
-  and must never be counted as passed from stub runs (constitution VIII).
-- **Implementer routing.** These three missions mix a contract with Rust structs, Rust and Svelte. They stay
-  profile-neutral, and the phase router picks the implementer per phase.
+  OpenAPI contract. A second schema written by Studio may need its own check, not new branches inside the pinned
+  path. 018's plan decides this against 008's version of the scripts.
+- **Design ahead of 008 and 009.** 018 is designed while 008 and 009 are still open. Its plan must be re-checked
+  against their merged versions before implementation starts.
+- **Schema fit for 019.** If 019 finds that the schema cannot carry what the reader sees, 019 changes both sides
+  together (constitution III), with a version bump.
+- **Implementer routing.** The mission stays profile-neutral, and the phase router picks the implementer per phase.
