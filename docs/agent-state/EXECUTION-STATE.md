@@ -314,3 +314,5 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - W1-B, Rust lane (flake, #31, #27, crate rename from #6): session_01PdRUzJe7V7LbMpHQWog44V, branch claude/w1-design-rust.
   - W1-C (#26, #51, #28, #30, #3): session_01PdRUzLDCqwxBoeSJ3x8Ubx, branch claude/w1-design-c.
   Operator gates (triage approval, spec approval, squad forks) are relayed through the orchestrator. Implementation starts after #47 lands.
+- 2026-12-21: PR #47 (#41 governance) passed its re-check (APPROVE-RECOMMENDED, posted) and was squash-merged as 5af9972 under merge-when-clean. Missions now run through /ocelle-run and /ocelle-land on main. Follow-ups: #60 (changed-files-gate basename/cd bypass), and route-implementer refusing non-implementer profiles (in #52). M3 is done.
+- Dependabot opened npm PRs #56–#59 now that the install works (#56 npm group with 12 updates; #57 eslint 10; #58 stylelint 17; #59 @types/node 26). They are untriaged; the majors need care.
