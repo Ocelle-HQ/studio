@@ -59,12 +59,17 @@ still compares against X.
 
 1. **Given** a pin recording core commit X, **When** core HEAD has moved past X with different lane weights,
    **Then** verify-remote compares the vendored lane weights with those at X and passes if they match X.
-2. **Given** `pnpm contract:update` re-pins the contract, **When** it writes the pin, **Then** it also records the core
-   commit the lane weights were checked against, as a full 40-hex sha.
+2. **Given** `pnpm contract:update` re-pins the contract and the lane weights in core at the core commit it is about to
+   record (core HEAD by default, or the commit given with the explicit option) equal `PRODUCER_LANE_WEIGHTS`, **When**
+   it writes the pin, **Then** it records that core commit as a full 40-hex sha.
 3. **Given** a pin without a recorded core commit, **When** verify-remote runs, **Then** it fails with a message naming
    the missing field and the re-pin command; it never falls back to core HEAD silently.
 4. **Given** core HEAD differs from the recorded core commit, **When** verify-remote runs, **Then** it reports that
    difference as information only, without failing.
+5. **Given** the lane weights in core at the core commit `pnpm contract:update` would record differ from
+   `PRODUCER_LANE_WEIGHTS`, **When** update runs, **Then** it refuses to pin: it exits 2 (its existing fail-closed
+   exit) with a `contract:update: fail closed:` message naming that core commit and each lane whose weight differs,
+   and it writes nothing: PIN.json, the vendored files, the types and the fixtures stay as they were.
 
 ---
 
@@ -83,28 +88,37 @@ and the workflow's exit-code mapping.
 **Acceptance Scenarios**:
 
 1. **Given** an rc tag pin and a newer stable release with identical bytes, **When** the scheduled drift runs,
-   **Then** the result is [NEEDS CLARIFICATION: (a) a distinct non-zero exit, so the run goes red and GitHub notifies,
-   with its own `::error` annotation and entry in the exit-code table; or (b) exit 0 with a `::warning` annotation on
-   the run page and the summary line. (a) cannot be missed but stays red until someone re-pins; (b) is quieter but
-   GitHub does not notify on warnings.]
+   **Then** drift exits 5 (stable release over an rc pin), a new code distinct from 0 to 4; the summary carries the
+   stable-release line naming the stable tag and the pinned rc tag; the workflow emits its own
+   `::error title=Contract drift (exit 5)::` annotation saying that a stable release is newer than the release-candidate
+   pin, that the contract bytes are unchanged, and that the run stays red until the contract is re-pinned to the stable
+   release with `pnpm contract:update` (docs/ci.md, "Contract drift"); the job fails red, so GitHub notifies.
 2. **Given** an rc pin and only newer release candidates, **When** drift runs, **Then** no stable-release cue appears
    (unchanged).
 3. **Given** a stable pin, **When** a newer stable release exists, **Then** behaviour is unchanged from today.
-4. **Given** drift (exit 1), unreachable (2), error (3) or removed (4), **When** a stable release also exists,
-   **Then** the existing exit code wins and the summary still carries the stable-release line.
+4. **Given** a run in which the release tags were listed (the pin is an rc tag pin and the newest release tag is
+   stable) and that ends in drift (exit 1), a failed fetch after the tag list (2), an error after the tag list (3) or
+   removed (4), **When** drift exits, **Then** the existing exit code wins over 5 and the summary still carries the
+   stable-release line. Runs that end before the release tags were listed (for example `ls-remote` itself failed)
+   have no stable release to report and are unchanged.
+5. **Given** an rc pin that stays in place over several scheduled runs while the stable release exists, **When** each
+   run ends in sync, **Then** each one exits 5, until the re-pin.
 
 ---
 
-### User Story 4 - Gate C8 rejects a malformed tag pin offline (Priority: P3)
+### User Story 4 - Gate C8 rejects a malformed pin offline (Priority: P3)
 
 A pull request changes `contracts/spec-kitty/PIN.json` to a tag pin whose `tag` is not a `service-v` release name
-(for example `v1.0`, `service-v1`, or `service-v1.0.0-beta`). Gate C8 rejects it without network access (#51 C).
+(for example `v1.0`, `service-v1`, or `service-v1.0.0-beta`), or to a pin of any provenance whose recorded Spec Kitty
+core commit is missing or malformed. Gate C8 rejects it without network access (#51 C, #51 B).
 
 **Why this priority**: A tag that is not a release name would make drift compare against the wrong lineage, but
-today C8 accepts any non-empty tag. It is a tightening of an existing gate with no current violation.
+today C8 accepts any non-empty tag; a pin without a valid core commit would make verify-remote fail later instead of
+at the gate. It is a tightening of an existing gate; the current pin gains the core commit in this mission (see
+Assumptions).
 
-**Independent Test**: Run C8's provenance check on pins with valid and invalid tag names; no network module is
-loaded.
+**Independent Test**: Run C8's provenance check on pins with valid and invalid tag names and with present, missing
+and malformed core commits, for each provenance; no network module is loaded.
 
 **Acceptance Scenarios**:
 
@@ -113,22 +127,35 @@ loaded.
    the pin-provenance token and a message naming the expected pattern.
 3. **Given** the release pattern, **When** check.mjs and remote.mjs use it, **Then** both read it from one source,
    and check.mjs still imports no network code.
-4. **Given** the contract gate's plant, **When** the gate proof runs, **Then** a planted malformed tag pin is caught.
+4. **Given** the contract gate's plant, **When** the gate proof runs, **Then** a planted malformed tag pin and a
+   planted pin with a malformed core commit are both caught.
+5. **Given** a pin of any provenance (`main`, `tag` or `branch`) with no recorded core commit, **When** C8 runs, with
+   or without `--require-main`, **Then** it fails with the `pin-provenance` token and a message naming the missing
+   field and the re-pin command.
+6. **Given** a pin of any provenance whose recorded core commit is not 40 lowercase hex characters, **When** C8 runs,
+   with or without `--require-main`, **Then** it fails with the `pin-provenance` token and a message naming the field
+   and the expected shape.
+7. **Given** the current pin after this mission's re-pin, **When** C8 runs, **Then** it passes.
 
 ---
 
 ### Edge Cases
 
-- The temporary directory cannot be removed (permissions): the original git error is still the one thrown; the
-  cleanup failure does not replace it.
+- The temporary directory cannot be removed: the original git error is still the one thrown; the cleanup failure
+  does not replace it. Permission bits do not stop removal for root in CI, so the test injects a failing removal
+  (the plan adds that seam) instead of relying on permissions.
 - A test counting leftover directories runs in parallel with other contract tests: it uses its own temporary
   directory, so other tests cannot make it flaky.
 - The recorded core commit is no longer reachable upstream (force-push): verify-remote fails with the fetch error
   (exit as today), not a silent fallback.
-- A `main` or `branch` pin: the stable-release cue does not apply; the recorded core commit applies to every
-  provenance.
+- A `main` or `branch` pin: the stable-release cue does not apply; the recorded core commit is still required on every
+  provenance, and C8 checks it for every provenance.
 - `--from-repo` re-pins (local, `provenance: branch`): they record the core commit given explicitly or fail; they never
-  reach the network.
+  reach the network. [NEEDS CLARIFICATION: the lane-weight comparison at update (User Story 2, scenario 5) needs
+  core's files at the recorded commit, which a network-free `--from-repo` re-pin does not have. Choose: (a) a
+  `--from-repo` re-pin also takes a local core repository and compares there; (b) it skips the comparison, because a
+  `branch` pin is not verifiable upstream anyway, and says so in its output; or (c) it fetches core over the network
+  for the comparison only, dropping "never reach the network".]
 - Messages and annotations never contain absolute local paths (sandbox-path hygiene rule).
 
 ## Requirements *(mandatory)*
@@ -139,35 +166,43 @@ loaded.
   the original error.
 - **FR-002**: The fix MUST keep the directory prefix `contract-remote-`, the returned shape (`commit`, file readers,
   `cleanup`) and the exit-code mapping of `exitCodeFor`.
-- **FR-003**: The pin record (`contracts/spec-kitty/PIN.json`) MUST carry the Spec Kitty core commit used for the
-  lane-weight comparison, as a full 40-hex sha.
+- **FR-003**: Every pin record (`contracts/spec-kitty/PIN.json`), of every provenance (`main`, `tag`, `branch`), MUST
+  carry the Spec Kitty core commit used for the lane-weight comparison, as a full 40-hex lowercase sha. The current
+  PIN.json gains the field in this mission.
 - **FR-004**: `pnpm contract:update` MUST record that core commit on every re-pin: by default the core HEAD it read at
-  update time, or the commit given with an explicit option.
+  update time, or the commit given with an explicit option. Before writing anything it MUST read the lane weights in
+  core at that commit and compare them with `PRODUCER_LANE_WEIGHTS`; on a mismatch it MUST refuse to pin (exit 2,
+  a `fail closed` message naming the core commit and each differing lane, no file written).
 - **FR-005**: `pnpm contract:verify-remote` MUST read the lane weights at the recorded core commit and MUST fail when
   the field is missing or malformed.
 - **FR-006**: verify-remote MUST report a core HEAD that differs from the recorded commit as information, without
   changing its exit code.
-- **FR-007**: The scheduled drift alert MUST make a stable `service-v*` release newer than an rc pin visible on the
-  run page, by the behaviour chosen in User Story 3.
-- **FR-008**: The exit-code table MUST stay consistent across the `drift.mjs` header, the workflow mapping and
-  `docs/ci.md`.
-- **FR-009**: Gate C8 MUST reject a tag pin whose `tag` does not match the release pattern
-  `service-v<major>.<minor>.<patch>[-rc.<n>]`, and MUST check the recorded core sha's shape, both offline.
+- **FR-007**: When a stable `service-v*` release is newer than an rc tag pin and no other outcome applies, the scheduled
+  drift alert MUST exit 5, a code distinct from 0 to 4, and the workflow MUST map it to its own
+  `::error title=Contract drift (exit 5)::` annotation and fail the job red, so GitHub notifies; the run stays red on
+  every scheduled run until the re-pin. Exits 1 to 4 take precedence over 5 (User Story 3, scenario 4).
+- **FR-008**: The exit-code table (0 in sync, 1 drift, 2 unreachable, 3 error, 4 removed or relocated, 5 stable release
+  over an rc pin) MUST stay consistent across the `drift.mjs` header, the workflow mapping and `docs/ci.md`.
+- **FR-009**: Gate C8 MUST, offline, reject a tag pin whose `tag` does not match the release pattern
+  `service-v<major>.<minor>.<patch>[-rc.<n>]`, and reject a pin of any provenance whose recorded core commit is
+  missing or not 40 lowercase hex characters, with the `pin-provenance` token, with or without `--require-main`.
 - **FR-010**: The release pattern MUST have one source of truth used by both C8 and the network tooling; check.mjs
   MUST NOT import network code.
-- **FR-011**: The contract gate's plant MUST include a malformed tag pin that the gate catches.
-- **FR-012**: Each requirement MUST be introduced test-first: a failing test committed before the change that makes
-  it pass; tests use local stub repositories, never the real network.
+- **FR-011**: The contract gate's plant MUST include a malformed tag pin and a pin with a malformed core commit, and
+  the gate MUST catch both.
+- **FR-012**: Each behaviour change (FR-001, FR-003 to FR-011) MUST be introduced test-first: a failing test committed
+  before the change that makes it pass; tests use local stub repositories, never the real network. FR-002 (kept
+  behaviour) is covered by the existing tests, and FR-013 (docs only) is exempt.
 - **FR-013**: `docs/ci.md` ("Contract drift") and the README re-pin procedure MUST describe the recorded core commit
-  and the stable-release cue.
+  and the stable-release cue (exit 5, red until re-pinned), and the update's lane-weight comparison and refusal.
 
 ### Key Entities
 
 - **Pin record** (`contracts/spec-kitty/PIN.json`): repo, sha, provenance (main, tag, branch), tag, file hashes;
-  gains the core commit for lane weights.
+  gains the core commit for lane weights, required on every provenance.
 - **Release tag**: a `service-v` tag of the contract repository, stable or release candidate, ordered by version.
-- **Drift result**: exit code (0 in sync, 1 drift, 2 unreachable, 3 error, 4 removed or relocated, plus any code
-  added by User Story 3), step summary and annotation.
+- **Drift result**: exit code (0 in sync, 1 drift, 2 unreachable, 3 error, 4 removed or relocated, 5 stable release
+  over an rc pin), step summary and annotation.
 
 ## Success Criteria *(mandatory)*
 
@@ -175,10 +210,13 @@ loaded.
 
 - **SC-001**: After a forced fetch failure in each of the three git steps, zero `contract-remote-*` directories
   remain.
-- **SC-002**: verify-remote gives the same result on two runs before and after an unrelated core commit lands.
-- **SC-003**: A stable release over an rc pin produces a visible run-page signal in 100% of scheduled runs until the
-  re-pin.
-- **SC-004**: C8 rejects every malformed tag in the test table and accepts the current pin; main stays green.
+- **SC-002**: verify-remote gives the same exit code and the same problem list before and after any core commit after
+  the recorded one lands, including one that changes the lane weights (only the information line about core HEAD may
+  differ).
+- **SC-003**: A stable release over an rc pin makes 100% of scheduled runs that would otherwise be in sync exit 5 and
+  fail red with the exit-5 `::error` annotation, until the re-pin.
+- **SC-004**: C8 rejects every malformed tag and every missing or malformed core commit in the test table, for every
+  provenance, and accepts the current pin; main stays green.
 - **SC-005**: The contract gate, its proof leg and the hygiene gate stay green; no new network access in any gate.
 
 ## Assumptions
@@ -188,7 +226,8 @@ loaded.
   affected (triage 008).
 - The current pin `service-v0.1.0-rc.5` matches the release pattern, so the stricter C8 does not turn main red.
 - Adding the core commit to the current PIN.json is done by re-running `pnpm contract:update` for the same contract
-  sha, in this mission, with the core commit at the time of implementation.
+  sha, in this mission, with the core commit at the time of implementation; that re-pin passes the update's
+  lane-weight comparison only while core's lane weights at that commit equal `PRODUCER_LANE_WEIGHTS`.
 - GitHub allows fetching a reachable commit sha, so a pinned core fetch works at depth 1.
 - Out of scope: renaming the `kitty` tooling, changing the contract source or pin, and the mission-shell and community
   issues (#28, #30, #3).
