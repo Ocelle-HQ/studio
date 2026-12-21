@@ -1,5 +1,5 @@
 ---
-triage: 001
+triage: 003
 issues: [4]
 decision: mission
 class: governance-security
@@ -8,10 +8,10 @@ target: "security-age-exceptions"
 in_scope: [4]
 out_of_scope: [3, 50, 54, 56]
 semver: none
-spec_prompt: "Per triage 001 and the operator decision of 2026-12-21 on #4, add verified, time-boxed security exceptions to the 14-day minimum release age: one exceptions file as the single source of truth, pnpm minimumReleaseAgeExclude and locked-fetch kept in step with it, the Cargo rule and docs referencing it, and a test-first hygiene rule with plants plus an OSV-backed CI check, never a blanket switch."
+spec_prompt: "Per triage 003 and the operator decision of 2026-12-21 on #4, add verified, time-boxed security exceptions to the 14-day minimum release age: one exceptions file as the single source of truth, pnpm minimumReleaseAgeExclude and locked-fetch kept in step with it, the Cargo rule and docs referencing it, and a test-first hygiene rule with plants plus an OSV-backed CI check, never a blanket switch."
 status: proposed
 ---
-# Triage 001: Verified, time-boxed security exceptions to the 14-day release age
+# Triage 003: Verified, time-boxed security exceptions to the 14-day release age
 
 ## Issues read
 
