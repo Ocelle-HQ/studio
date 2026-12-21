@@ -52,7 +52,7 @@
     "@vitest/browser-playwright": "4.1.11",
     "ajv": "8.20.0",
     "ajv-formats": "3.0.1",
-    "eslint": "9.39.5",
+    "eslint": "10.16.0",
     "eslint-plugin-lit": "2.3.1",
     "eslint-plugin-svelte": "3.23.0",
     "openapi-typescript": "7.13.0",
