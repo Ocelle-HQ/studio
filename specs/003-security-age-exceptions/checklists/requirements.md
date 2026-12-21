@@ -14,7 +14,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — 3 remain (FR-006, FR-009, FR-013), sent to the operator
+- [x] No [NEEDS CLARIFICATION] markers remain — FR-006, FR-009 and FR-013 answered by the operator on 2026-12-21
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -32,5 +32,8 @@
 
 ## Notes
 
-- The three open markers are operator decisions (forks a, b, d of the triage record); fork c (expired entry) has a
-  default in FR-008 and fork e (pnpm syntax) is answered in the spec's Context.
+- The operator answered on 2026-12-21 (spec check 1): FR-006 linked entries (B), FR-009 every CI run with an explicit
+  "0 entries" and fail closed (A), FR-013 approval by the operator's merge with no field (A), advisory ids GHSA, CVE
+  and RUSTSEC through OSV (A), and FR-008 an expired entry fails every CI run (A). Fork e (pnpm syntax) is answered in
+  the spec's Context; how pnpm matches peer-suffixed snapshots is carried to the plan's research.
+- "Patched version" is defined once in the Context and used by Story 1, Story 2, FR-002 and FR-009.
