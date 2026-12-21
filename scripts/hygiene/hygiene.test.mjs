@@ -10,7 +10,7 @@ import { deflateSync } from 'node:zlib';
 import * as YAML from 'yaml';
 const { parse } = YAML;
 import {
-  ALLOW_LIST, checkBaselines, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
+  ALLOW_LIST, checkBaselines, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkSymlinks, checkPlantFiles,
   checkCompositeAction, checkGateStructure, readDormant, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow,
   checkWorkflowSecurity, checkWorkflowTriggers, forbiddenNames, scanText,
 } from './rules.mjs';
@@ -325,10 +325,13 @@ test('lockfile: anchors, aliases and merge keys are refused (#54)', () => {
   assert.match(messages(repro), /anchor &bad/);
   assert.match(messages(repro), /alias \*bad/);
   assert.match(messages(repro), /merge key <</);
-  // even if the other findings were missed, the merged tarball is seen
-  assert.match(messages(repro), /acorn-jsx@5.3.2 has an explicit tarball URL/);
-  // a merge key without an alias, and an alias of a scalar, are refused too
-  assert.match(messages(lock('', "{integrity: sha512-abc, <<: {tarball: 'https://evil.example.invalid/x.tgz'}}")), /merge key <</);
+  // with an alias the lockfile is refused before it is expanded (no alias bomb reaches toJS)
+  assert.doesNotMatch(messages(repro), /has an explicit tarball URL/);
+  // a merge key without an alias is refused, and the merged tarball is still seen
+  const inline = messages(lock('', "{integrity: sha512-abc, <<: {tarball: 'https://evil.example.invalid/x.tgz'}}"));
+  assert.match(inline, /merge key <</);
+  assert.match(inline, /acorn-jsx@5.3.2 has an explicit tarball URL/);
+  // an alias of a scalar is refused too
   assert.match(messages(lock('x-i: &i sha512-abc\n', '{integrity: *i}')), /alias \*i/);
 });
 
@@ -751,18 +754,59 @@ test('a directory symlink in the vendor tree is a vendor-integrity finding, not 
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-// N9 (#54): a committed symlink is a finding wherever it is. A directory link used to make the scan fail closed (EISDIR);
-// since #53 it is read as nothing, so outside vendor/ it would pass unseen. A file link would scan its target instead.
-test('a committed symlink is a finding, inside or outside vendor/ (#54)', () => {
-  const dir = repo({ 'ok.txt': 'fine\n', 'docs/readme.md': 'fine\n' });
+// N9 (#54): a committed symlink is a finding unless it is a Spec Kit skill link (path glob) to a tracked regular file
+// inside the repository, outside vendor/ and .git/. Links come from the git index (mode 120000).
+test('symlinks: only a speckit skill link to a tracked file inside the repo is allowed (#54)', () => {
+  const tracked = new Map([
+    ['.specify/skills/plan/SKILL.md', '100644'],
+    ['.specify/skills/run/SKILL.md', '100755'],
+    ['.specify/skills', '040000'],
+    ['.specify/link.md', '120000'],
+    ['vendor/ocelle/elements/README.md', '100644'],
+  ]);
+  const ok = { path: '.claude/skills/speckit-plan/SKILL.md', target: '../../../.specify/skills/plan/SKILL.md', real: '.specify/skills/plan/SKILL.md' };
+  const msgs = (link) => checkSymlinks([link], tracked).map((f) => `${f.rule} ${f.file}: ${f.message}`).join('\n');
+  assert.deepEqual(checkSymlinks([ok], tracked), []);
+  assert.deepEqual(checkSymlinks([{ ...ok, target: '../../../.specify/skills/run/SKILL.md', real: '.specify/skills/run/SKILL.md' }], tracked), []);
+  // (1) the path must match the allow-glob
+  assert.match(msgs({ ...ok, path: 'docs/SKILL.md', target: '../.specify/skills/plan/SKILL.md' }), /symlink docs\/SKILL.md: .*allow-glob/);
+  assert.match(msgs({ ...ok, path: '.claude/skills/other/SKILL.md' }), /allow-glob/);
+  assert.match(msgs({ ...ok, path: '.claude/skills/speckit-plan/x/SKILL.md', target: '../../../../.specify/skills/plan/SKILL.md' }), /allow-glob/);
+  // (2) the target must be relative
+  assert.match(msgs({ ...ok, target: '/etc/passwd', real: null }), /absolute/);
+  // (3) it must resolve inside the repository, also after realpath
+  assert.match(msgs({ ...ok, target: '../../../../outside/SKILL.md', real: null }), /outside the repository/);
+  assert.match(msgs({ ...ok, real: null }), /outside the repository/);
+  assert.match(msgs({ ...ok, real: '../outside/SKILL.md' }), /outside the repository/);
+  // (4) the target must be a tracked regular file: not a directory, a link, untracked or dangling
+  assert.match(msgs({ ...ok, target: '../../../.specify/skills', real: '.specify/skills' }), /tracked regular file/);
+  assert.match(msgs({ ...ok, target: '../../../.specify/link.md', real: '.specify/link.md' }), /tracked regular file/);
+  assert.match(msgs({ ...ok, target: '../../../.specify/untracked.md', real: '.specify/untracked.md' }), /tracked regular file/);
+  assert.match(msgs({ ...ok, real: '.specify/elsewhere/SKILL.md' }), /tracked regular file/);
+  // (5) never into vendor/ or .git/
+  assert.match(msgs({ ...ok, target: '../../../vendor/ocelle/elements/README.md', real: 'vendor/ocelle/elements/README.md' }), /vendor\/ or \.git\//);
+  assert.match(msgs({ ...ok, target: '../../../.git/config', real: '.git/config' }), /vendor\/ or \.git\//);
+});
+
+test('the hygiene script reads links from the git index: a skill link passes, a directory link fails (#54)', () => {
+  const dir = repo({ 'ok.txt': 'fine\n', '.specify/skills/plan/SKILL.md': '# plan\n' });
+  const git = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
   try {
-    symlinkSync(tmpdir(), join(dir, 'docs/lnk'));
+    mkdirSync(join(dir, '.claude/skills/speckit-plan'), { recursive: true });
+    symlinkSync('../../../.specify/skills/plan/SKILL.md', join(dir, '.claude/skills/speckit-plan/SKILL.md'));
+    git('add', '-A');
+    // the bare test repository has other findings (no lockfile, no ci.yml); the link must add none
+    const clean = run(dir);
+    assert.doesNotMatch(clean.stdout + clean.stderr, /\[symlink\]|EISDIR|fail closed/);
+    symlinkSync(tmpdir(), join(dir, 'lnk'));
     symlinkSync('ok.txt', join(dir, 'file-lnk'));
+    git('add', '-A');
     const r = run(dir);
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.doesNotMatch(r.stderr, /EISDIR|fail closed/);
-    assert.match(r.stdout, /\[symlink\] docs\/lnk:/);
+    assert.match(r.stdout, /\[symlink\] lnk:/);
     assert.match(r.stdout, /\[symlink\] file-lnk:/);
+    assert.doesNotMatch(r.stdout, /speckit-plan/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
