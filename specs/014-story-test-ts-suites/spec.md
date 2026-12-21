@@ -37,12 +37,15 @@ follow:
 | `pnpm install --frozen-lockfile --offline` | 1.9 s | ok |
 | the two #63 hygiene test files (with dependencies) | 0.4 s | 27 pass, 0 fail |
 | mission-shell vitest `logic` | 2.5 s | 14 files, 338 tests pass |
-| mission-shell vitest `unit` (browser mode) | 1.7 s | unusable: the pinned headless Chromium build is not in the shared browser cache (`/opt/pw-browsers` has build 1243, vitest asks for 1234) |
+| mission-shell vitest `unit` (browser mode) | 1.7 s | unusable: the pinned headless Chromium build is not in the shared browser cache (`/opt/pw-browsers` has build 1243, vitest asks for 1234), and the download host is blocked. With the pre-installed browser mapped in, 12 of 17 `unit` files still fail on the stale `@spec-kitty/elements` import. Dormant in CI and `gates/dormant.json` until #9-#14 (FR-002). |
 | mission-shell svelte-check | 5.8 s | 0 errors, 0 warnings |
 | mission-ui vitest `unit` (browser mode, 183 files) | 2.6 s | unusable: same browser gap |
-| current runner, all suites, no setup | 190 s | exit 2: cargo built cold and could not resolve offline without `cargo fetch`; 3 `scripts/contract/*.test.mjs` files fail (see FR-012) |
+| current runner, all suites, no setup | 190 s | exit 2: cargo built cold and could not resolve offline without `cargo fetch`; 3 `scripts/contract/*.test.mjs` files fail as `root` (see FR-012) |
 
-The 1.9 s install assumes a warm store. A cold store (first install in a container) took 6.1 s online.
+The 1.9 s install assumes a warm store. A cold store (first install in a container) took 6.1 s online. The
+per-worktree cost of the Rust fetch is not measured yet; the plan measures it (SC-003). All timings are from one
+cloud container (Linux, shared pnpm store and cargo registry cache warm) and are recorded measurements, not
+portable limits.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -54,20 +57,27 @@ pass at HEAD. The check reports `pass` without hand-run evidence.
 
 **Why this priority**: Mission 009 is blocked on it, and every future frontend mission has the same gap.
 
-**Independent Test**: In a scratch repository fixture, commit a failing vitest test under the mission-shell layout.
-`red.sh` records it with exit 1. After a green commit, `tdd-check` reports `pass`.
+**Independent Test**: In a scratch repository fixture, commit a failing vitest test in the `logic` project under the
+mission-shell layout. `red.sh` records it with exit 1. After a green commit, `tdd-check` reports `pass`.
+
+The suite mirrors CI's "Gate: mission-shell": svelte-check plus the vitest `logic` project (FR-002). Runtime red
+evidence therefore comes from `logic` tests and type tests; the browser-mode `unit` project stays dormant.
 
 **Acceptance Scenarios**:
 
-1. **Given** a red commit that adds a failing vitest expectation in `packages/mission-shell`, **When** `red.sh`
-   runs, **Then** it records the commit with exit code 1.
+1. **Given** a red commit that adds a failing vitest expectation in the mission-shell `logic` project
+   (`test/logic/**`), **When** `red.sh` runs, **Then** it records the commit with exit code 1.
 2. **Given** a red commit whose only failure is a type error in a mission-shell `*.test.ts` file (a type test),
    **When** `red.sh` runs, **Then** it records exit 1 (see FR-004).
 3. **Given** a type error or a syntax error in a mission-shell source file (not a test file), **When** the suite
    runs, **Then** the exit is 2 (unusable), never 1.
-4. **Given** a mission-shell run that collects zero tests, or a browser that cannot start, **When** the suite runs,
-   **Then** the exit is 2 and the log says why.
+4. **Given** a mission-shell `logic` run that collects zero tests, **When** the suite runs, **Then** the exit is 2
+   and the log says why.
 5. **Given** a green HEAD on an unchanged mission-shell, **When** the suite runs, **Then** it exits 0.
+6. **Given** a changed test file in the `unit` project (a mission-shell `test/**/*.test.ts` outside `test/logic/`)
+   whose only failure is a runtime expectation, **When** the suite runs, **Then** it is covered by svelte-check only:
+   the result follows svelte-check (here 0, so `red.sh` records no red commit), and the log states that the file's
+   runtime assertions did not run. Such a phase needs its red evidence from a `logic` test or a type test.
 
 ---
 
@@ -94,6 +104,12 @@ cannot find a package yields exit 2.
    fails, the run is exit 2, and the log names the missing package. No network fallback happens.
 4. **Given** a test whose child process fails with "Cannot find package", **When** the Node suite runs it, **Then**
    the result is exit 2 (unusable), not exit 1.
+5. **Given** the account `root` (or any other shared account name the hygiene rules skip), **When** the
+   `scripts/contract/*.test.mjs` files run, **Then** they pass: fixture text containing the word "root" is not
+   flagged (FR-012).
+6. **Given** a contract-checker run under an account name that is not a shared account, **When** checked text
+   contains that name, **Then** the username rule still flags it. The hygiene gate and `HYGIENE_FORBIDDEN_NAMES`
+   behave exactly as before (FR-012).
 
 ---
 
@@ -111,21 +127,30 @@ a test file no suite covers. Check which suites run in each and what exit result
 **Acceptance Scenarios**:
 
 1. **Given** a phase that changes only `packages/mission-shell/**`, **When** `tdd-check` runs, **Then** every
-   worktree in that check runs the mission-shell suite (and the Node suite if the phase also changed `*.test.mjs`),
-   and not cargo.
-2. **Given** a phase that changes a shared input (a root lockfile, a root manifest or toolchain file, or
+   worktree in that check (red commits, base and scaffold with the final tests overlaid, HEAD) runs the mission-shell
+   suite, and neither cargo nor the Node suite.
+2. **Given** a phase that changes `packages/mission-shell/**` and a `*.test.mjs` file elsewhere, **When**
+   `tdd-check` runs, **Then** every worktree runs the mission-shell and Node suites, and not cargo.
+3. **Given** a phase that changes a shared input (a root lockfile, a root manifest or toolchain file, or
    `tooling/speckit/**`), **When** `tdd-check` runs, **Then** all covered suites run.
-3. **Given** a phase that changes a test file that no covered suite runs (for example under
+4. **Given** a phase that changes a test file that no covered suite runs (for example under
    `packages/mission-ui` or `apps/storybook`), **When** `red.sh` or `tdd-check` runs, **Then** the result is
    unusable (exit 2) and the log names the uncovered file. A test that did not run never counts as red or green.
-4. **Given** an explicit suite override in the environment, **When** it would drop a suite the changed paths
+5. **Given** a red commit that changes only mission-shell `logic` test files, and a phase HEAD that also changes a
+   Rust crate, **When** `red.sh` runs at the red commit, **Then** it selects the mission-shell suite only (from the
+   phase base to the red commit) and records exit 1. **When** `tdd-check` later runs, **Then** it re-runs that red
+   commit with its own selection (mission-shell and cargo, from the phase base to HEAD), and the red commit must
+   still give exit 1 there.
+6. **Given** a phase whose changes no suite owns and that changes no test file (for example docs only), **When**
+   `red.sh` or `tdd-check` runs, **Then** the selection is empty and the result is exit 2: no suite gave evidence.
+7. **Given** an explicit suite override in the environment, **When** it would drop a suite the changed paths
    require, **Then** the run is exit 2. An override may add suites, never remove required ones.
 
 ---
 
 ### User Story 4 - The #62 flake is visible, not hidden, until op 004 lands (Priority: P3)
 
-Until #62 is fixed, a phase that selects the Rust suite can fail at random. The flow neither hides this nor retries
+Op 004 is the Rust lane's fix for the kitty-core supervisor flake #62 (PR #65). Until it lands, a phase that selects the Rust suite can fail at random. The flow neither hides this nor retries
 quietly.
 
 **Independent Test**: Docs and a fixture: a cargo failure in the known flaky test is reported as `fail` with the
@@ -143,15 +168,17 @@ test named in the log. No automatic rerun appears in any log.
 - An old red commit has a lockfile from before a dependency change. If the store has its packages, the install
   succeeds. If it doesn't, the result is exit 2 with the package named (US2-3).
 - Overlay runs (final tests on base or scaffold) take the test files from HEAD but the lockfile from base. The
-  install follows base's lockfile, so a test that needs a newly added package is exit 2 on base, not red. The plan
-  must say whether this is acceptable or whether the overlay includes the lockfile.
+  install follows base's lockfile, so a test that needs a newly added package is exit 2 on base, not red. This
+  decides whether a phase that adds a dependency can ever pass `tdd-check`. The plan MUST decide whether the overlay
+  includes HEAD's lockfile and add a scenario for a phase that adds a package.
 - The install runs the lifecycle builds the workspace allows (`allowBuilds`: esbuild, rs-module-lexer) in a
   worktree of an arbitrary branch commit. This is the same as a normal checkout's install; no other script may run.
 - Running as the account `root` (every cloud session) makes `scripts/contract/*.test.mjs` fail on base and head
-  alike (FR-012).
-- If the headless browser pinned by the workspace's Playwright is not in the shared cache, browser-mode projects are
-  exit 2, never skipped and never a pass (FR-005).
-- A suite that runs zero tests is exit 2.
+  alike today; FR-012 folds the narrow fix.
+- The browser-mode `unit` project of mission-shell does not run (FR-002). A changed `unit` test file is covered by
+  svelte-check only, and the log says its runtime assertions did not run (US1-6).
+- A suite that runs zero tests is exit 2. An empty selection is exit 2 (US3-6).
+- `red.sh` and `tdd-check` may select different suites for the same red commit (FR-008, US3-5).
 
 ## Requirements *(mandatory)*
 
@@ -161,10 +188,15 @@ test named in the log. No automatic rerun appears in any log.
   assertion failed and no suite was unusable, any other value (2) when any selected suite could not give evidence
   (tool did not start, compile, syntax or config error, missing package, zero tests collected). Unusable outranks
   failed.
-- **FR-002**: The test command MUST add a `mission-shell` suite: the vitest `logic` and `unit` projects and the
-  svelte-check typecheck of `packages/mission-shell`, each mapped onto the contract.
+- **FR-002**: The test command MUST add a `mission-shell` suite that mirrors CI's "Gate: mission-shell": the
+  svelte-check typecheck and the vitest `logic` project of `packages/mission-shell`, each mapped onto the contract.
+  The browser-mode vitest `unit` project MUST stay out of the suite, as it is dormant in CI and `gates/dormant.json`
+  until `packages/mission-ui` no longer imports `@spec-kitty/*` (#9-#14). A changed test file in the `unit` project
+  counts as covered by svelte-check only, and the log MUST state that its runtime assertions did not run. Turning
+  `unit` on is a follow-up, together with #9-#14 (Appendix: Follow-up issue draft). *Operator decision 2026-12-21
+  (SPEC-1-02, answer A).*
 - **FR-003**: A vitest run MUST map to 1 only when tests ran and at least one failed on an expectation. A
-  collection, import, transform or browser-start error MUST map to 2.
+  collection, import or transform error MUST map to 2.
 - **FR-004**: A svelte-check result MUST map to 1 when every error or warning is located in a mission-shell
   `*.test.ts` file. It MUST map to 2 when any diagnostic is located in a non-test file, or when svelte-check fails
   to run. *Recommendation, open question 2.*
@@ -176,26 +208,48 @@ test named in the log. No automatic rerun appears in any log.
 - **FR-007**: The Node suite MUST classify a missing package as unusable (exit 2), whether the test file or a child
   process it starts reports it, including when the child's stderr is not echoed. It MUST NOT count it as an
   assertion failure. Once FR-006 holds, the existing SKIPPED path no longer applies on a clean install, and any
-  SKIPPED file MUST make the run unusable.
-- **FR-008**: The tooling MUST select suites from the paths changed between the phase base and the commit under
-  test, using a fixed path-to-suite mapping in the tooling, never a choice by the implementer. All worktrees of one
-  `tdd-check` run use the same selection. A changed shared input selects all covered suites. A changed test file
-  that no covered suite runs makes the run exit 2. *Recommendation, open question 5.*
+  SKIPPED file MUST make the run unusable. The plan chooses how a child's missing package becomes visible when its
+  stderr is discarded, and MUST show that it works (fixture in SC-005).
+- **FR-008**: The tooling MUST select suites from changed paths, using a fixed path-to-suite mapping in the
+  tooling, never a choice by the implementer:
+  - `tdd-check` computes the selection once per run, from the paths changed between the phase base and HEAD, and
+    every worktree of that run uses it (red commits, base and scaffold with the final tests overlaid, HEAD).
+  - `red.sh` at a red commit computes it from the paths changed between the phase base and that red commit.
+  - The two may differ: a red commit usually changes only test files, so `red.sh` may select fewer suites than
+    `tdd-check`. This is safe because `tdd-check` re-runs every red commit with its own selection and requires exit 1
+    there too, so recorded red evidence is re-judged, never trusted. Each selection contains every suite that owns a
+    path changed in its range, so an affected suite is never dropped: a red test that `tdd-check`'s selection does
+    not run cannot give exit 1 and the check fails, never passes.
+  - A changed shared input selects all covered suites.
+  - A "test file" is a path matched by the story config's `test_pathspec`. A changed test file that no selected
+    suite runs makes the run exit 2. Covered today: `*.test.mjs` (Node suite); `crates/*/tests/**`,
+    `apps/*/src-tauri/tests/**`, `apps/dashboard/server/tests/**` (cargo); mission-shell `test/logic/**/*.test.ts`
+    (vitest `logic`) and other mission-shell `*.test.ts` (svelte-check only, FR-002). Not covered, so exit 2: any
+    other `*.test.ts`, `*.spec.ts` (for example `apps/storybook`), `gates/**/*.selftest.ts` and `gates/plants/**`.
+  - An empty selection (no owned path and no test file changed) is exit 2.
+  - Each suite's owned path set is defined in the plan. The mission-shell suite owns `packages/mission-shell/**` and
+    the workspace packages it depends on, so a change to one of their sources (for example `packages/mission-ui`)
+    selects it.
+  *Recommendation, open question 5; selection source per tool: operator answer 2026-12-21 (SPEC-1-03).*
 - **FR-009**: An environment override MAY add suites, but MUST NOT remove a suite that FR-008 requires (exit 2 if
   it tries).
-- **FR-010**: Until #62 lands, `tdd-check` MUST NOT rerun or retry any suite. A random cargo failure is reported as
+- **FR-010**: `tdd-check` MUST NOT rerun or retry any suite; this rule is permanent (constitution VIII) and does not
+  lapse when #62 lands. A random cargo failure is reported as
   `fail`, and the operator's existing phase accept gate is the only interim acceptance. The flow docs MUST say this
   and name #62. *Recommendation, open question 3.*
 - **FR-011**: `scripts/hygiene/cargo-pins.test.mjs` and `scripts/hygiene/rust-toolchain.test.mjs` MUST pass in a
   temporary worktree. A test in `tooling/speckit/test` MUST reproduce the worktree run and assert that the Node
   suite runs them and passes.
 - **FR-012**: On an unchanged base, in a fresh worktree with the store warm, the test command MUST exit 0 for every
-  covered suite, with the #62 flake as the only exception. Running as `root`, the hygiene username rule in
-  `scripts/contract/check.mjs` flags fixture text containing the word "root", and 61 of 90 tests in
-  `scripts/contract/check.test.mjs` fail in a normal checkout too. [NEEDS CLARIFICATION: fold a narrow fix (the
-  username rule ignores the system account name `root`; `HYGIENE_FORBIDDEN_NAMES` still applies), or keep it out
-  of scope as a new issue, in which case this criterion holds only for non-root accounts? Recommendation: fold.
-  Every cloud session runs as root, so without the fix no check in those sessions can pass.]
+  covered suite, with the #62 flake as the only exception, including when running as `root`. Today the contract
+  checker's own username rule (`scripts/contract/check.mjs`) does not skip shared accounts, so running as `root` it
+  flags fixture text containing the word "root" and 3 `scripts/contract/*.test.mjs` files fail (61 of 90 tests in
+  `check.test.mjs`), in a normal checkout too. The contract checker's username rule MUST apply the same
+  shared-account exclusion as `scripts/hygiene/rules.mjs` (which already skips `root` and the other generic account
+  names); any other account name is still flagged. Nothing broader changes: the hygiene gate and
+  `HYGIENE_FORBIDDEN_NAMES` stay as they are, and the contract checker does not read `HYGIENE_FORBIDDEN_NAMES` now
+  and will not. The security lens reviews this change. *Operator decision 2026-12-21 (SPEC-1-01, answer A: fold a
+  narrow fix), as required by constitution VII and IX.*
 - **FR-013**: Every change under `tooling/speckit` MUST reach its synced copies in `.specify/` and `.claude/skills`,
   and the sync check MUST stay green. The tooling's own tests MUST live in `tooling/speckit/test`.
 - **FR-014**: The stale "#8 unblocks" remark and the story-config prose MUST describe the new suites, the install
@@ -214,16 +268,19 @@ test named in the log. No automatic rerun appears in any log.
 
 ### Measurable Outcomes
 
-- **SC-001**: A mission-shell red commit is recorded by `red.sh` with exit 1, and the matching phase passes
-  `tdd-check` without hand-run evidence (fixture, and mission 009 Phase 1 after landing).
+- **SC-001**: In a fixture, a mission-shell red commit (a failing `logic` test, and separately a type test) is
+  recorded by `red.sh` with exit 1, and the matching phase passes `tdd-check` without hand-run evidence. This
+  proves runtime red evidence for the `logic` project and type tests; it proves nothing about the dormant `unit`
+  project (FR-002).
 - **SC-002**: In a fresh worktree of an unchanged `main`, zero Node test files are skipped and the test command exits
-  0 for the covered suites (FR-012 decides whether this holds for root accounts).
-- **SC-003**: Setup (offline install plus Rust fetch) takes 5 s or less per worktree with a warm store, measured and
-  recorded in the plan.
+  0 for the covered suites, also when running as `root` (FR-012).
+- **SC-003**: Setup (offline install plus Rust fetch) takes 5 s or less per worktree with a warm store. Both parts
+  are measured in a fresh worktree and recorded in the plan with the environment named.
 - **SC-004**: A focused run (one phase's selected suites, one worktree, setup included) takes under 60 s for a
-  mission-shell-only phase. The measured time for each suite is recorded.
+  mission-shell-only phase. The measured time for each suite is recorded with the environment named.
 - **SC-005**: Every exit mapping (pass, assertion, type test, source type error, zero tests, missing package in a
-  child, store miss, uncovered test file, override that drops a suite) has a tooling test that proves it.
+  child including one whose stderr is discarded, store miss, uncovered test file, `unit`-project test file covered
+  by svelte-check only, empty selection, override that drops a suite) has a tooling test that proves it.
 - **SC-006**: No path yields exit 0 or 1 for a suite that did not run.
 
 ## Open questions carried from triage, with recommendations
@@ -231,11 +288,12 @@ test named in the log. No automatic rerun appears in any log.
 1. **mission-ui and storybook**: keep them out of scope now (FR-005). A phase that changes their test files gets
    exit 2, never a pass (FR-008). *Why*: their browser-mode `unit` and serial `perf` projects cost more than the
    60 s budget allows, and the pinned browser build is missing from the shared cache today. A follow-up issue adds
-   them, with the browser cache fixed.
+   them, with the browser cache fixed (see the Appendix for mission-shell's `unit` project).
 2. **Type errors as red**: a svelte-check diagnostic located only in `*.test.ts` files is exit 1. Anywhere else it
    is exit 2 (FR-004). *Why*: a type test is an assertion about the contract, and mission 009 Phase 1 needs it. An
    error in source is a broken build, not red.
-3. **#62 until op 004**: suite selection keeps cargo out of non-Rust phases. Rust phases get no retry. A flake is a
+3. **#62 until op 004**: suite selection keeps cargo out of non-Rust phases. Rust phases get no retry, before or
+   after op 004. A flake is a
    visible `fail`, accepted only at the operator's phase gate (FR-010). *Why*: constitution VIII forbids a check that
    did not cleanly pass from reading as a pass.
 4. **Store miss in an offline install**: exit 2 with the package named, and no network fallback (FR-006). *Why*: a
@@ -248,8 +306,22 @@ test named in the log. No automatic rerun appears in any log.
 
 - The shared pnpm store and the cargo registry cache are warm in the sessions that run the flow, and the container's
   package-registry access fills them once.
-- The browser-mode vitest `unit` project of mission-shell needs the headless Chromium build that the workspace's
-  Playwright pins. Making that build available, or pointing vitest at the pre-installed one without changing the
-  vitest config's meaning, is a plan question. Until it runs, the `unit` project is exit 2.
-- Mission 009 adopts the suite after this lands. Its own tests are not part of this work.
+- The browser-mode vitest `unit` project of mission-shell stays dormant (FR-002). It needs the headless Chromium
+  build the workspace's Playwright pins, which the shared cache lacks and the blocked download host cannot supply,
+  and most of its files import `@spec-kitty/*` until #9-#14.
+- Mission 009 adopts the suite after this lands. Its own tests are not part of this work. Whether mission 009
+  Phase 1 then gets real red evidence is a follow-up observation, not a criterion of this feature.
 - The red/green worktree remains a detached `git worktree` with the main checkout's git common dir.
+
+## Appendix: Follow-up issue draft
+
+**Title**: Story test suites: turn on mission-shell's browser-mode vitest `unit` project with #9-#14
+
+**Body**: The story flow's `mission-shell` suite (spec 014) runs svelte-check and the vitest `logic` project, as CI's
+"Gate: mission-shell" does. The browser-mode `unit` project is dormant, as in CI and `gates/dormant.json`: a changed
+`unit` test file is covered by svelte-check only, and its runtime assertions do not run. Two things block it: the
+headless Chromium build that the workspace's Playwright pins is not in the shared browser cache and its download
+host is blocked, and with a browser mapped in, 12 of 17 `unit` files still fail on the stale `@spec-kitty/elements`
+import. When #9-#14 remove `@spec-kitty/*` from `packages/mission-ui`, in one change: re-activate the `unit-tests`
+gate per `gates/dormant.json`, add the `unit` project to the story `mission-shell` suite with a browser that starts
+offline in a fresh worktree, map a browser-start error to exit 2, and record the added cost per worktree.

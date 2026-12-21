@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — one in FR-012 (root username rule), sent to the operator
+- [x] No [NEEDS CLARIFICATION] markers remain — FR-012 answered by the operator (fold the narrow shared-account fix)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details) — within the limits of a tooling feature
@@ -31,4 +31,8 @@
 
 ## Notes
 
-- FR-012 awaits the operator's answer (fold the root-username fix, or keep it out of scope).
+- Check 1 fixes (2026-12-21): FR-012 folds the narrow fix (contract checker skips the same shared accounts as the
+  hygiene rules; hygiene gate and `HYGIENE_FORBIDDEN_NAMES` unchanged; security lens reviews it). The mission-shell
+  suite mirrors CI's "Gate: mission-shell" (svelte-check plus vitest `logic`); `unit` stays dormant with a follow-up
+  draft in the Appendix. FR-008 states the selection source per tool, the test-file definition, the empty selection
+  and the owned path sets.
