@@ -9,7 +9,9 @@ in_scope: [52]
 out_of_scope: [31, 30, 9, 10, 11, 12, 13, 14]
 semver: none
 spec_prompt: "Stack-specialist implementer profiles (rust-randy, lit-lilly, svelte-sven) next to implementer-ivan, with test-first path-based routing in route-implementer.mjs, a sync-checked shared test-first contract, a review lens per stack, and a script-generated profile scorecard with a recurring-finding amendment rule and its guard rails, per #52 (body and operator comment) and triage 001"
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T15:39:16Z
 ---
 # Triage 001: Stack-specialist implementer profiles with path-based routing
 
