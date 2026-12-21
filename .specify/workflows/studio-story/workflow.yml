@@ -1,0 +1,137 @@
+schema_version: "1.0"
+workflow:
+  id: "studio-story"
+  name: "Studio One Phase: Implement, Review, Fix"
+  version: "1.0.0"
+  author: "Ocelle-HQ"
+  description: "Implements one tasks.md phase test-first, then runs red/green-checked independent review and fix rounds in batches of three; after each batch without approval the operator chooses more rounds, accept or stop"
+
+requires:
+  speckit_version: ">=1.4.8"
+  integrations:
+    any: ["claude"]
+
+inputs:
+  phase:
+    type: number
+    required: true
+    prompt: "Phase number in tasks.md (## Phase N)"
+  integration:
+    type: string
+    default: "auto"
+
+steps:
+  # Records the commit the phase starts from and refuses while the previous phase is incomplete. The phase is a number
+  # input, so nothing but digits reaches the shell.
+  - id: base
+    type: shell
+    run: ".specify/extensions/story/scripts/base.sh {{ inputs.phase }}"
+    output_format: json
+
+  # Red first: the command commits the failing tests alone and proves them red with red.sh, then implements.
+  - id: implement
+    command: speckit.story.implement
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "phase={{ inputs.phase }}"
+
+  # Batches of up to three review rounds. After a batch that ends without approval, the operator picks: more-rounds
+  # (another batch), accept (recorded) or reject (stop the run).
+  - id: batches
+    type: do-while
+    condition: "{{ steps.batch-verdict.output.data.verdict != 'approved' and steps.operator-decision.output.choice == 'more-rounds' }}"
+    max_iterations: 5
+    steps:
+      # Each command step is a fresh agent session, so the reviewer has not seen the implementer's reasoning, only
+      # the code, the spec, the constitution and the check results.
+      - id: rounds
+        type: do-while
+        condition: "{{ steps.verdict.output.data.verdict == 'changes_requested' }}"
+        max_iterations: 3
+        steps:
+          - id: tdd-check
+            type: shell
+            run: ".specify/extensions/story/scripts/tdd-check.sh {{ inputs.phase }}"
+            output_format: json
+            timeout: 3600
+
+          - id: review
+            command: speckit.story.review
+            integration: "{{ inputs.integration }}"
+            input:
+              args: "phase={{ inputs.phase }}"
+
+          # Fails the run when the review wrote no valid verdict, or a review file was deleted or rewritten.
+          - id: verdict
+            type: shell
+            run: ".specify/extensions/story/scripts/verdict.sh {{ inputs.phase }}"
+            output_format: json
+
+          - id: needs-fix
+            type: if
+            condition: "{{ steps.verdict.output.data.verdict == 'changes_requested' }}"
+            then:
+              - id: fix
+                command: speckit.story.fix
+                integration: "{{ inputs.integration }}"
+                input:
+                  args: "phase={{ inputs.phase }}"
+
+      # Re-read the verdict after the batch: after its last round the fixes have not been reviewed yet (stale).
+      - id: batch-verdict
+        type: shell
+        run: ".specify/extensions/story/scripts/verdict.sh {{ inputs.phase }}"
+        output_format: json
+
+      - id: escalate
+        type: if
+        condition: "{{ steps.batch-verdict.output.data.verdict != 'approved' or not steps.batch-verdict.output.data.fresh }}"
+        then:
+          - id: operator-decision
+            type: gate
+            message: "Phase {{ inputs.phase }} is not approved after review round {{ steps.batch-verdict.output.data.round }} ({{ steps.batch-verdict.output.data.verdict }}, fresh {{ steps.batch-verdict.output.data.fresh }}; latest review: {{ steps.batch-verdict.output.data.file }}). more-rounds: up to three more review and fix rounds. accept: accept the phase as it is (recorded). reject: stop the run."
+            options: [more-rounds, accept, reject]
+            on_reject: abort
+
+          - id: accepted
+            type: if
+            condition: "{{ steps.operator-decision.output.choice == 'accept' }}"
+            then:
+              - id: record-acceptance
+                type: shell
+                run: ".specify/extensions/story/scripts/accept.sh {{ inputs.phase }}"
+                output_format: json
+
+  # The batch cap (5 batches, 15 rounds) ends the loop even when more-rounds was chosen last time; a phase that is
+  # neither approved nor accepted then stops the run instead of passing silently.
+  - id: final-verdict
+    type: shell
+    run: ".specify/extensions/story/scripts/verdict.sh {{ inputs.phase }}"
+    output_format: json
+
+  - id: require-outcome
+    type: if
+    condition: "{{ steps.final-verdict.output.data.verdict != 'approved' and steps.operator-decision.output.choice != 'accept' }}"
+    then:
+      - id: last-decision
+        type: gate
+        message: "Phase {{ inputs.phase }} reached the limit of review rounds without approval. accept: accept it as it is (recorded). reject: stop the run."
+        options: [accept, reject]
+        on_reject: abort
+
+      - id: record-last-acceptance
+        type: shell
+        run: ".specify/extensions/story/scripts/accept.sh {{ inputs.phase }}"
+        output_format: json
+
+  # The machine completion gate: no phase advances incomplete.
+  - id: require-phase
+    type: shell
+    run: ".specify/extensions/story/scripts/units.sh --require-phase {{ inputs.phase }}"
+    output_format: json
+
+outputs:
+  verdict:
+    value: "{{ steps.final-verdict.output.data.verdict }}"
+  round:
+    value: "{{ steps.final-verdict.output.data.round }}"

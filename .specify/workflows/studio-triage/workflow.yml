@@ -1,0 +1,113 @@
+schema_version: "1.0"
+workflow:
+  id: "studio-triage"
+  name: "Studio Triage, then Mission or Op"
+  version: "1.0.0"
+  author: "Ocelle-HQ"
+  description: "triage-tara decides mission, op, fold, none or decision-needed and a change class for the given issues; the operator approves; a mission runs studio-sdd, an op is set up and runs studio-implement"
+
+requires:
+  speckit_version: ">=1.4.8"
+  integrations:
+    any: ["claude"]
+
+inputs:
+  issues:
+    type: string
+    required: true
+    prompt: "Issue numbers to triage (for example: #4 #5), optionally with a note"
+  integration:
+    type: string
+    default: "auto"
+
+steps:
+  # The issues go to the agent as command arguments only, never into a shell command.
+  - id: assess
+    command: speckit.triage.assess
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "{{ inputs.issues }}"
+
+  # Fails the run (exit 1) on a missing or malformed record, an unknown change class, or a class that does not match
+  # the decision. Nothing downstream can read a broken record as "no work".
+  - id: status
+    type: shell
+    run: ".specify/extensions/triage/scripts/status.sh"
+    output_format: json
+
+  - id: review-triage
+    type: gate
+    message: "Triage {{ steps.status.output.data.triage }} ({{ steps.status.output.data.record }}): {{ steps.status.output.data.decision }}, class {{ steps.status.output.data.class }}, areas {{ steps.status.output.data.areas }}, target {{ steps.status.output.data.target }}, in scope {{ steps.status.output.data.in_scope }}, semver {{ steps.status.output.data.semver }}. The class sets the review depth (docs/development-workflow.md). Approve to record your approval and continue; reject to record the rejection and stop."
+    options: [approve, reject]
+    on_reject: skip
+
+  - id: record-decision
+    type: if
+    condition: "{{ steps.review-triage.output.choice == 'approve' }}"
+    then:
+      - id: approved
+        type: shell
+        run: ".specify/extensions/triage/scripts/decide.sh approved"
+        output_format: json
+
+      - id: route
+        type: switch
+        expression: "{{ steps.status.output.data.decision }}"
+        cases:
+          mission:
+            - id: mission
+              type: workflow
+              workflow: "studio-sdd"
+              input:
+                spec: "{{ steps.status.output.data.spec_prompt }}"
+                integration: "{{ inputs.integration }}"
+          op:
+            # docs-only ops are scaffolded by a script (no planner call); other op classes get planner-pim.
+            - id: op-kind
+              type: if
+              condition: "{{ steps.status.output.data.class == 'docs-only' }}"
+              then:
+                - id: op-scaffold
+                  type: shell
+                  run: ".specify/extensions/triage/scripts/op-new.sh --scaffold"
+                  output_format: json
+              else:
+                - id: op-setup
+                  command: speckit.triage.op-setup
+                  integration: "{{ inputs.integration }}"
+
+            - id: review-op
+              type: gate
+              message: "Review the op under ops/ (op.md, spec.md, plan.md, tasks.md). Approve to implement it with review rounds; reject to stop."
+              options: [approve, reject]
+              on_reject: abort
+
+            - id: record-op
+              type: shell
+              run: "tooling/speckit/bin/record-gate.sh op approve"
+              output_format: json
+
+            - id: op-implement
+              type: workflow
+              workflow: "studio-implement"
+              input:
+                integration: "{{ inputs.integration }}"
+          fold:
+            - id: fold-note
+              type: gate
+              message: "Fold into {{ steps.status.output.data.target }}: amend that feature's spec with the issues in scope (the record says what it must gain), then rerun its flow. Acknowledge to finish."
+              options: [acknowledge]
+              on_reject: skip
+        default:
+          - id: no-work
+            type: shell
+            run: "echo 'No work started: the approved decision is not mission, op or fold.'"
+
+  - id: record-rejection
+    type: if
+    condition: "{{ steps.review-triage.output.choice == 'reject' }}"
+    then:
+      - id: rejected
+        type: shell
+        run: ".specify/extensions/triage/scripts/decide.sh rejected"
+        output_format: json
