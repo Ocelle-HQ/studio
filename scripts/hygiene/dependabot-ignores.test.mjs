@@ -2,13 +2,13 @@
 // the hygiene gate, the exact ignore list of the repository's .github/dependabot.yml, and regression guards on the
 // supply-chain policy the op must leave unchanged. Temporary directories come from os.tmpdir() at run time.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { parse, stringify } from 'yaml';
+import { repo as fixtureRepo } from './fixture-repo.mjs';
 import * as rules from './rules.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -75,18 +75,7 @@ test('a missing Dependabot file (null) is a finding', () => {
 
 // Group 2: end to end, the gate on a throwaway git repository.
 
-function repo(files) {
-  const dir = mkdtempSync(join(tmpdir(), 'hyg-dep-'));
-  const git = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
-  git('init', '-q');
-  mkdirSync(join(dir, 'gates/plants'), { recursive: true });
-  for (const [p, c] of Object.entries(files)) {
-    mkdirSync(dirname(join(dir, p)), { recursive: true });
-    writeFileSync(join(dir, p), c);
-  }
-  git('add', '-A');
-  return dir;
-}
+const repo = (files) => fixtureRepo('hyg-dep-', files);
 const gate = (dir) => spawnSync('node', [SCRIPT, '--root', dir], { encoding: 'utf8' });
 const pkg = JSON.stringify({ name: 'fixture', private: true, devDependencies: { [PW]: '1.62.1' } }, null, 2);
 
