@@ -133,6 +133,17 @@ the two above and runs at landing, after `main` is merged with triage 011:
 - the `hygiene` proof leg passes (T036: "the `supply-chain` and `hygiene` proof legs pass"; the `supply-chain` leg
   stays in T036)
 
+Main API conflict, a semantic conflict the merge does not flag (operator decision, relayed by the orchestrator):
+
+- `main`'s #55 (`52d32c0`) changed `configFindings(root, files, yaml)` in `scripts/check-hygiene.mjs` so that it
+  receives the whole `yaml` module.
+- This branch calls `securityAgeExceptionFindings(root, files, parseYaml)` inside `configFindings`. After `main` is
+  merged, `parseYaml` is undefined there: eslint reports `no-undef`, and `pnpm hygiene` fails closed with exit 2
+  ("parseYaml is not defined"). PR #92's first CI run, 50908245962, showed both.
+- `/ocelle-land` fixes it test-first after merging `main`: first a failing test showing that hygiene runs the
+  security-age-exception rule on the merged code, then the call passes `yaml.parse` (or an equivalent).
+- Why here: the operator chose to merge `main` at landing, not mid-run.
+
 ## Parallel opportunities
 
 - Phase 1: T001–T007 are separate test files and can be written in parallel.
