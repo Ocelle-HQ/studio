@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "ocelle-architecture-review/v1",
-  "$comment": "Architect Andy receipt, ported from ocelle-components PR 161 at 53196e3f0c44a02e12defddb05e8a98fc4751522. Studio binds execution input_digest to evidence.mjs digest tasks (sha256:<hex>). Structure only: canonical encoding, commit binding, round series and freshness are checked by architecture-evidence.mjs.",
+  "$comment": "Architect Andy receipt, ported from ocelle-components PR 161 at 53196e3f0c44a02e12defddb05e8a98fc4751522. Studio binds execution input_digest to evidence.mjs digest tasks (sha256:<hex>). round numbers the stage's own receipt series (per phase for phases), not a review round. Structure only: canonical encoding, commit binding and history, redaction, the absence of an operator id (human:), the round series, freshness and operator decision records are checked by architecture-evidence.mjs.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "reviewer", "complete", "stage", "round", "head", "topics", "findings"],

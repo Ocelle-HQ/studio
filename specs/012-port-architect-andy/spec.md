@@ -92,10 +92,18 @@ lens is missing or whose recorded reviewer is not `architect-andy`.
    contains `architecture` alongside the class and area lenses, in round 1 and in every later round.
 2. **Given** a squad round whose `architecture` lens file is missing, malformed or names another reviewer, **When**
    the squad status runs, **Then** the round is not complete and the plan gate cannot pass on it.
-3. **Given** a mission that passed its plan gate before this feature landed, **When** its flow continues, **Then**
-   no `architecture` lens or receipt is asked of it and nothing about its rounds changes compared with today.
+3. **Given** a mission that passed its plan gate before this feature landed (and is therefore named in the class
+   configuration's legacy list), **When** its flow continues, **Then** no `architecture` lens or receipt is asked of
+   it and nothing about its rounds changes compared with today.
 4. **Given** an `architecture` lens finding, **When** refute, fix and verify run, **Then** it is handled exactly like
    any other lens finding (confirmed, refuted, duplicate, fork to the operator).
+5. **Given** a mission of a class that gets Andy whose squad round 1 opened before this feature landed but which had
+   not passed its plan gate, **When** its next squad round opens, **Then** that round contains `architecture`, and
+   the post-task, phase and landing receipts are required of it like of any other mission with Andy (operator
+   decision, 2026-12-21).
+6. **Given** a mission of a class that gets Andy that is not in the legacy list, **When** the input of its latest
+   squad round lacks the Andy marker or the `architecture` lens, **Then** the squad status refuses the round; the
+   marker's absence never switches Andy off.
 
 ---
 
@@ -115,14 +123,19 @@ receipt is clean and the phase review binds its digest.
 1. **Given** an implemented phase of a mission whose class gets Andy, **When** the orchestrator prepares the phase
    review, **Then** it first obtains the next Andy phase receipt for that phase's base and current candidate, or
    reuses the committed one if it is still current.
-2. **Given** a phase review verdict of approved, **When** the Andy receipt for that round is missing, stale, has
+2. **Given** a phase review verdict of approved, **When** the Andy receipt that round binds is missing, stale, has
    blocking findings or is not bound by digest in the phase review, **Then** the phase is not approved.
 3. **Given** an Andy receipt with a finding routed to the operator, **When** the phase status runs, **Then** it
-   stops for the operator; no implementer fix loop runs on it.
+   stops for the operator; no implementer fix loop runs on it until the operator has recorded a decision on it.
 4. **Given** blocking findings routed to remediation, **When** the next fix round runs, **Then** the implementer
    fixes them test-first and Andy writes a new receipt for the new candidate.
 5. **Given** an operator who accepts a phase without an approved verdict, **When** the Andy receipt is missing,
    stale or blocking, **Then** that acceptance does not make the architecture evidence pass and the record says so.
+6. **Given** an operator architecture decision recorded for the receipt that overrules a blocking finding, **When**
+   the phase status runs, **Then** that finding no longer blocks that receipt; a finding the operator sends to
+   remediation is fixed like any other blocking finding, and a new receipt follows.
+7. **Given** an operator round between two rounds of the phase reviewer, **When** the phase status runs, **Then**
+   the operator round needs no receipt of its own and the receipt series stays without gaps.
 
 ---
 
@@ -143,6 +156,8 @@ stale (the task list changed after the receipt) or blocking.
    **Then** a committed post-task receipt bound to the current task list's digest must exist and be clean.
 2. **Given** a task list changed after Andy's receipt, **When** the tasks gate is prepared, **Then** the receipt is
    stale and a new one is required.
+3. **Given** a tasks decision other than a rejection (for example `approve` or a mistyped `accept`), **When** it is
+   recorded, **Then** the same receipt check runs first; only a rejection is recorded without it.
 
 ---
 
@@ -158,10 +173,12 @@ not the integrated main, names another candidate or has blocking findings.
 
 **Acceptance Scenarios**:
 
-1. **Given** a landing candidate that includes the current main, **When** `/ocelle-land` reaches its review step
+1. **Given** a landing candidate that includes the current main, after the landing pass's last merge of main, its
+   redaction, its documentation commits and its retrospective, **When** `/ocelle-land` reaches the architecture step
    for a class that gets Andy, **Then** it obtains the next Andy landing receipt for that candidate and that main.
 2. **Given** a landing receipt that is missing, stale or blocking, **When** the landing pass would hand off,
-   **Then** it does not recommend merge and remediates through the existing landing fold flow.
+   **Then** it does not recommend merge; a blocking finding goes through an operator round and the phase fix flow,
+   then main is merged again and the next landing receipt is taken. History is not folded across the merge.
 
 ---
 
@@ -185,20 +202,31 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
 
 ### Edge Cases
 
-- **Earlier missions and ops**: a mission already past the plan gate, or any op, keeps the flow and evidence it
-  started with; nothing is backfilled and no gate starts asking for receipts it never had.
+- **Earlier missions and ops**: a mission already past the plan gate when this feature lands, or any op, keeps the
+  flow and evidence it started with; nothing is backfilled and no gate starts asking for receipts it never had.
+  Such missions are named in a committed legacy list in the class configuration; adding to or removing from it is a
+  reviewed governance change. Every mission of an Andy class not in the list gets Andy.
+- **A mission whose squad started before the landing**: a mission of an Andy class whose squad round 1 opened before
+  this feature landed, but which had not passed its plan gate, gets Andy from its next squad round and at every
+  later stage (operator decision, 2026-12-21). Because the squad status judges the latest round, such a mission
+  opens one more squad round, with Andy's lens, before its plan gate can pass.
 - **A bounded op that turns out architectural**: triage or implementation that finds architectural impact in an op
   stops and asks for re-triage as a mission; nothing silently adds or skips Andy.
-- **A stale partial round** (a receipt written but its round not finished): stops for the operator; no receipt is
-  ever overwritten or appended at the same number.
+- **A stale partial phase round** (a phase receipt written, no phase review round bound to it yet, and the code
+  changed since): stops for the operator; no receipt is ever overwritten or appended at the same number. A stale
+  post-task or landing receipt is simply followed by the next one.
+- **Operator-routed or disputed findings**: the operator answers in an operator architecture decision record, made
+  only by the gate-recording script, per receipt: each named finding is overruled (it stops blocking that receipt)
+  or sent to remediation. Andy receives the record as an operator fact (operator decision, 2026-12-21).
 - **Reuse**: when the committed receipt for the requested stage, round and candidate is already current, it is
   reused, not rewritten.
 - **Andy unavailable or a probe he needs cannot run**: the topic is `unknown` with a blocking finding; unknown is
   never read as checked.
 - **This mission itself**: Andy does not exist until this feature lands, so this mission's own reviews run without
   him. The operator may ask for a dogfood landing receipt; it is not required.
-- **Review files changed after commit**: a receipt that differs from its committed version is refused, like every
-  other review file today.
+- **Review files changed after commit**: a receipt or decision record that differs from its committed version, or
+  that a later commit changed or deleted, is refused, like every other review file today. Receipts are redacted
+  before their first commit, so the landing redaction never needs to touch them.
 - **Review-only commits between receipt and status**: commits that only add review records for the same candidate
   do not make an otherwise current receipt stale.
 
@@ -219,7 +247,8 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
   **graph-and-inventory**, **enforcement**, **integration** — each with cited evidence; a topic MAY be
   not-applicable only with a scope reason; an unknown consequential topic MUST be blocking.
 - **FR-004**: Andy MUST receive only the stage, round, feature, phase and factual inputs; the orchestrator MUST NOT
-  pass another model's conclusion.
+  pass another model's conclusion. Committed operator architecture decision records (FR-008) are operator facts
+  and are passed to him by path.
 
 **Receipts**
 
@@ -232,12 +261,19 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
   receipts diff and re-sync cleanly against it (operator decision, 2026-12-21).
 - **FR-007**: A receipt MUST be refused when it is missing, uncommitted, differs from its committed version, is
   incomplete, names another reviewer, has the wrong stage, round or phase, is bound to another candidate, base or
-  digest, has duplicate keys, ids or topics, or has an unknown topic without a blocking finding. A gap in a numbered
-  round series MUST be refused.
-- **FR-008**: A clean receipt is one with all six topics and zero blocking findings. Only a clean, current,
-  committed receipt lets its gate pass; operator-routed findings stop for the operator.
+  digest, has duplicate keys, ids or topics, has an unknown topic without a blocking finding, holds a machine path
+  that the redaction script would change or an operator id, was not added in a commit by itself, or was changed or
+  deleted by a later commit. A gap in a numbered receipt series MUST be refused.
+- **FR-008**: A clean receipt is one with all six topics and zero blocking findings, counting a finding the
+  operator overruled for that receipt as not blocking. Only a clean, current, committed receipt lets its gate pass;
+  operator-routed findings stop for the operator until they are decided. The operator decides blocking findings of a
+  receipt in an **operator architecture decision record** beside it, created only by
+  `tooling/speckit/bin/record-gate.sh` and committed alone, naming each decided finding id with the choice
+  `overrule` or `remediate`. The operator id appears only in such Markdown flow records, never in a receipt or
+  another file (operator decision, 2026-12-21).
 - **FR-009**: A receipt MUST never be overwritten or appended at an existing number; the next review takes the next
-  number, and a current committed receipt is reused.
+  number, and a current committed receipt is reused. Receipts are numbered per stage (per phase for phases) in
+  their own series, independent of the phase review's round numbers.
 
 **Activation**
 
@@ -245,7 +281,11 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
   for all four mission classes: `feature`, `architectural`, `cross-runtime-contract` and `governance-security`
   (operator decision, 2026-12-21, as in the source). `feature` therefore gains a landing review limited to Andy's
   landing receipt. All op classes (`docs-only`, `bounded-op`, `bug-fix`), and missions or ops that passed their plan
-  gate before this feature lands, MUST keep their current flow unchanged.
+  gate before this feature lands, MUST keep their current flow unchanged; those missions are named in a committed
+  legacy list in the class configuration (operator decision, 2026-12-21). A mission whose squad round 1 opened
+  before this feature lands but which had not passed its plan gate gets Andy from its next squad round and at every
+  later stage (operator decision, 2026-12-21). Whether a mission has Andy MUST NOT depend on a marker that a later
+  edit of a squad round can remove.
 - **FR-011**: The review plan for a class with Andy MUST list his plan lens, post-task, per-phase and landing steps
   and count his calls in the minimum agent calls.
 
@@ -260,11 +300,11 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
 
 **Stages**
 
-- **FR-013**: For a class with Andy, every plan squad round MUST include an `architecture` lens written by Andy and
-  recording `architect-andy` as reviewer; the squad status MUST refuse a round whose architecture lens is missing,
-  malformed or names another reviewer. Its findings follow the usual refute, fix and verify loop.
+- **FR-013**: For a mission with Andy (FR-010), every plan squad round opened after this feature lands MUST include
+  an `architecture` lens written by Andy and recording `architect-andy` as reviewer; the squad status MUST refuse a
+  round whose architecture lens is missing, malformed or names another reviewer. Its findings follow the usual refute, fix and verify loop.
 - **FR-014**: For a class with Andy, the tasks gate MUST require a clean, current post-task receipt bound to the
-  current task list's digest.
+  current task list's digest before it records any tasks decision other than a rejection.
 - **FR-015**: For a class with Andy, each phase MUST get an Andy phase receipt for its base and candidate before the
   phase review; the phase review MUST record every blocking Andy finding and bind the receipt's digest; a phase MUST
   NOT count as approved while that receipt is missing, stale, unbound or blocking. Operator acceptance of a phase
@@ -300,8 +340,12 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
 - **Architecture lens**: Andy's plan squad lens file for one round, in the squad's usual lens format plus the
   reviewer.
 - **Finding**: id, severity, route, claim, evidence, remedy.
+- **Operator architecture decision**: the operator's answer to blocking findings of one receipt: the finding ids,
+  each `overrule` or `remediate`, the operator, the time and the HEAD; a Markdown record beside the receipt, made only
+  by the gate-recording script, committed alone, never changed.
 - **Topic assessment**: one of the six topics, assessed checked, not-applicable or unknown, with evidence.
-- **Class activation**: the class configuration entry that says whether a class gets Andy.
+- **Class activation**: the class configuration entry that says whether a class gets Andy, and the legacy list of
+  missions that passed their plan gate before this feature landed.
 
 ## Success Criteria *(mandatory)*
 
@@ -313,8 +357,10 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
   missing, stale or blocking, shown by tests or recorded runs.
 - **SC-003**: For op classes and earlier work without Andy, the review plan, step list and minimum agent calls are
   identical to today's (verified by comparing the review-plan output before and after).
-- **SC-004**: The governance sync and hygiene checks pass on the final commit with no allowance added for this
-  feature beyond the known operator-id finding of triage 011.
+- **SC-004**: The governance sync check passes on every commit of the feature, with no allowance added. Until
+  triage 011 is on main, the hygiene check's only findings are the known `private-repo-ref` findings on the operator
+  id in this feature's Markdown flow records; any other finding is a defect. The feature lands only after triage 011
+  is on main and the hygiene check exits 0 on the final candidate (constitution VII).
 - **SC-005**: A reader can find, from the review procedure alone, the governing source and the Studio scope of each
   of the six topics, and all six Studio units of FR-012.
 - **SC-006**: Re-sync against the source is mechanical outside the four adapted seams: every ported file states its
@@ -325,13 +371,13 @@ governing source, and every Studio architectural unit listed in FR-012 is named.
 - The approved scope is option (b) of triage 012; options (a) and (c) and 161's other capabilities are out of
   scope and get their own triage after 161 merges.
 - No constitution amendment is needed: principle IX already admits a class-proportional specialist reviewer. Naming
-  Andy in the constitution would be an operator decision and would collide with lane W1-A's 1.0.0 → 1.1.0
-  amendment.
+  Andy in the constitution would be an operator decision and would collide with the 1.0.0 → 1.1.0 amendment of
+  issue #52 (`specs/001-stack-specialist-implementers`, branch `claude/w1-design-52`, not on main).
 - As constitution IX says, the gates check a receipt's structure, binding and reviewer string, not which agent
   wrote it; reviewer identity is enforced by the procedure and the operator's check before merge.
-- Lane W1-A (#52) edits the same flow files; whichever lands second merges main and resolves the textual
-  conflicts. The landing order is the operator's call.
-- Until triage 011 is on main, hygiene findings on the operator id in this feature's flow records are expected and
-  are not reworded around.
+- Issue #52 edits the same flow files; whichever lands second merges main and resolves the textual conflicts. The
+  landing order is the operator's call.
+- Until triage 011 is on main, `private-repo-ref` hygiene findings on the operator id in this feature's Markdown flow
+  records are expected and are not reworded around; they block landing until triage 011 is on main.
 - `tdd-check` worktrees may skip Node tests that need installed packages (#63); the validator's tests use only
   built-in modules and `git`, and a phase that cannot run them records the gap instead of passing it.
