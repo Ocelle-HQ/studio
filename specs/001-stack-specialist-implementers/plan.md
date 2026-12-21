@@ -178,8 +178,9 @@ tooling/speckit/
     │                                #   feature records not in the diff half (areas [docs-hygiene])
     ├── verdict.test.mjs             # NEW: regression, implementer reviewer rejected (FR-014)
     ├── fold-history.test.mjs        # NEW: start.sha kept and remapped
+    ├── triage-status.test.mjs       # NEW: triage status.sh followed_up format check (FR-028)
     ├── landing-record.test.mjs      # NEW: ranges incl. next base (SPEC-3-01), landing bucket, squash checks
-    │                                #   (merge-tree head check; main advanced before the squash)
+    │                                #   (merge-tree head check; main advanced before the squash); followed_up copy
     ├── profile-scorecard.test.mjs   # NEW: squash-merged fixture history, determinism, check, refresh (stub gh)
     └── guard-rails.test.mjs         # NEW: no gate runs the scorecard on the repository or reads its values;
                                      #   scope-check's scorecard role entry is the one allowed mention
@@ -282,13 +283,16 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
    `.claude/skills/ocelle-land/SKILL.md` (rule 4 and step 5: landing fixes of a recorded phase from `route.json`,
    never re-routed, and their `reviewer-renata` rounds pass no `lenses=`; removes "today `implementer-ivan`").
    sync-check green.
-7. **US7 measurement (P3)** (prerequisites: 2, 5). Red first: `landing-record.test.mjs` (two-phase fixture of
+7. **US7 measurement (P3)** (prerequisites: 2, 5, 6; phase 7 edits the skills phase 6 rewrites). Red first:
+   `landing-record.test.mjs` (two-phase fixture of
    SPEC-3-01, landing bucket, merge excluded, squash refuses a SHA not on `main` or with two parents, and a `<head>`
    that is malformed, not a commit, or unrelated to the squash content (`git merge-tree --write-tree <sha>^ <head>`
    conflicts or writes another tree; neither SHA recorded); a fixture where `main` advances between the branch's
    last merge of `main` and the squash records both `squash` and `head`, PLAN-FRESH-3-001 option a; `head`
-   recorded),
-   `fold-history.test.mjs` (start.sha kept and remapped), `record-gate.test.mjs` (`--approvals
+   recorded; `write` copies `followed_up` from the triage record into `landing.json`, US7 s11, FR-028),
+   `fold-history.test.mjs` (start.sha kept and remapped), `triage-status.test.mjs` (the triage `status.sh` accepts a
+   record without `followed_up` and one with a valid `<feature-dir>/phase-<N>` list, and rejects a malformed value,
+   FR-028), `record-gate.test.mjs` (`--approvals
    docs/governance/scorecard-approvals.md` writes the header and the row there and commits only that file; any other
    path, a `..` or a feature's `approvals.md` passed as `--approvals` is refused; without the option the row goes to
    the current feature as today), scope-check cases (implement cannot write `reviews/landing.json`; role `squash`
@@ -297,7 +301,8 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
    `docs/governance/scorecard-approvals.md` and refuses any feature's `approvals.md`), `profile-scorecard.test.mjs`
    (US7 s1-s18, refresh argv with a stub `gh`, including a rerun on a landing record's `head` counted in the
    unattributed row). A `tooling/speckit/bin/landing-record.mjs`, A `tooling/speckit/test/landing-record.test.mjs`,
-   M `tooling/speckit/bin/fold-history.sh`, A `tooling/speckit/test/fold-history.test.mjs`, M
+   M `tooling/speckit/bin/fold-history.sh`, A `tooling/speckit/test/fold-history.test.mjs`, A
+   `tooling/speckit/test/triage-status.test.mjs`, M
    `tooling/speckit/bin/record-gate.sh` (`--approvals`, PLAN-FRESH-2-002 option a), A
    `tooling/speckit/test/record-gate.test.mjs`, M
    `tooling/speckit/bin/scope-check.sh`, M `tooling/speckit/test/scope-check.test.mjs`, M
@@ -313,8 +318,10 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
    merged head, `squash` role; § 5 verifies the squash with `git merge-tree --write-tree <sha>^ <head>` instead of
    "the squash holds the PR's final tree", PLAN-FRESH-3-001 option a), M `.claude/skills/ocelle-run/SKILL.md` (scorecard: operator gate, then a short branch
    from `origin/main` whose first commit is `record-gate.sh --approvals docs/governance/scorecard-approvals.md
-   scorecard approve`, then refresh and generate, `scorecard` role; no row on the running feature's branch), M
-   `package.json`. The scorecard is tested on fixtures only; the phase runs no `generate`, `check` or `refresh`
+   scorecard approve`, then refresh and generate, `scorecard` role; no row on the running feature's branch; a short
+   description of the landing record and its `squash` step), M `docs/development-workflow.md` (the landing record
+   and `followed_up`, the `Category` and `Lens` columns, the `squash` and `scorecard` roles and the scorecard gate,
+   FR-015), M `package.json`. The scorecard is tested on fixtures only; the phase runs no `generate`, `check` or `refresh`
    against the repository and adds neither `docs/governance/` file.
 8. **US8 candidates and guard rails (P3)** (prerequisite: 7). Red first: candidate and window cases (US8 s1, s2,
    s5-s8; windows by `route.json` `profile_section` through `bin/lib/profile-section.mjs`, with a fixture whose
@@ -327,13 +334,16 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
    `.claude/skills/ocelle-run/SKILL.md` ("After a run", FR-023, FR-025), M
    `tooling/speckit/extensions/story/commands/speckit.story.review.md` (FR-025), M
    `tooling/speckit/extensions/story/extension.yml`, M re-rendered `.specify/extensions/story/**`,
-   `.claude/skills/speckit-story-review/SKILL.md`, M `package.json`. Fixtures only, as in phase 7: no
+   `.claude/skills/speckit-story-review/SKILL.md`, M `docs/development-workflow.md` (the amendment-candidate rule
+   and its windows in the scorecard section, FR-015, FR-023), M `package.json`. Fixtures only, as in phase 7: no
    `generate`, `check` or `refresh` against the repository.
 9. **US9 constitution VI (P3)** (prerequisite: none; runs last). Operator round (F-1, decided): the orchestrator does
    not run the router and delegates to no implementer, so the phase has no `route.json` and the scorecard lists it as
-   unattributed. The orchestrator records the operator round with the exact FR-031 text approved at the plan gate,
-   applies it in a commit of its own (M `.specify/memory/constitution.md`: principle VI and the version line only),
-   records `tdd-exempt.md` kind `docs-only`, and `reviewer-renata` reviews the text against FR-031 and US9.
+   unattributed. No principle VI wording is fixed before phase 9 (A1, option a). In the phase 9 operator round the
+   orchestrator drafts wording that meets FR-031, shows it to the operator, records the operator round with the
+   wording the operator approves then, applies that wording in a commit of its own (M
+   `.specify/memory/constitution.md`: principle VI and the version line only), records `tdd-exempt.md` kind
+   `docs-only`, and `reviewer-renata` checks the applied text against FR-031 and US9.
    `scope-check.sh` is not changed for this.
 
 ## Known inputs for the plan squad (applied in round 1)
@@ -351,8 +361,13 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
 ## Fork decisions
 
 - **F-1: who edits the constitution.** Decided (operator, 2026-12-21): option (a). Phase 9 is an operator round: the
-  orchestrator applies the exact FR-031 text in a commit of its own, and `reviewer-renata` reviews it.
-  `scope-check.sh` is not changed for this.
+  orchestrator drafts principle VI wording that meets FR-031, the operator approves it in that round, the
+  orchestrator applies the approved wording in a commit of its own, and `reviewer-renata` checks it against FR-031
+  and US9. `scope-check.sh` is not changed for this.
+- **A1: when the principle VI wording is fixed.** Decided (operator answer relayed by the orchestrator session,
+  2026-12-21, analysis finding A1): option (a). No wording is fixed before phase 9; in the phase 9 operator round the
+  orchestrator drafts wording that meets FR-031, shows it to the operator, and records and applies the wording the
+  operator approves then; `reviewer-renata` then checks the applied text against FR-031 and US9.
 - **F-2: whether `lit-lilly` and `svelte-sven` land in this mission.** Decided (operator, 2026-12-21): option (a).
   Only `rust-randy` lands in this mission; each of the others lands later in its own change, together with its
   routing entry (FR-002). The sequencing is the operator's decision on this fork; it rests on no other plan.
