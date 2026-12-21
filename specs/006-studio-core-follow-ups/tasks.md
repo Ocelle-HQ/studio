@@ -313,7 +313,8 @@ fails on the phase base.
 - [ ] T041 [US5] Run `parse_bound`, `owner_scan_blocking` and `retry_drain` 100 times each under load, measure the
   slowest 4 MiB document the pre-pass admits (not asserted) over at least these admitted shapes: the staircase of
   verify-3 (about 128 lines, each indented past the previous line's indicators and carrying about 128 − i compact
-  indicators, real nesting about 8 Ki); flow nesting held at 128 and repeated to 4 MiB; 128 compact levels per line
+  indicators, real nesting about 8 Ki), repeated or padded to 4 MiB (one staircase is only about 1.4 MB, so
+  measuring it alone understates the worst case); flow nesting held at 128 and repeated to 4 MiB; 128 compact levels per line
   repeated to 4 MiB; and record each worst case against its threshold in
   `specs/006-studio-core-follow-ups/research.md` R11, one row per `parse_bound` case 1 to 4 as T030 numbers them, with
   the leftover-parse row naming the shape that gave the worst case beside its value (SC-003, SC-004, SC-006;
