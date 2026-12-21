@@ -16,6 +16,8 @@ their own (red, `.specify/extensions/story/scripts/red.sh`), then the implementa
 built-ins, `git` and `bash` in temporary repositories (research R-8). Fixtures use a synthetic operator id; the real
 operator id appears in no file this feature writes outside Markdown flow records.
 
+**Terms**: the spec's "post-task" review is the `execution` stage in the data model, the CLI and these tasks.
+
 **Organization**: four phases, as the approved plan's "Proposed phases" section sets them. A phase covers one or
 more user stories, because the gates of US3 to US5 share one implementation surface.
 
@@ -87,7 +89,8 @@ for op classes; `squadStatus` refuses a round without a valid architecture lens;
 
 - [ ] T006 [P] [US2] Create `tooling/speckit/test/review-plan.test.mjs`.
   - **Op classes:** the output for every op class equals a frozen snapshot of today's output, with no new keys (SC-003). Capture the snapshot from `main` at `753b212` and write it into the test as a literal.
-  - **Mission classes:** each one lists `architecture` in `squad_lenses_round1` and `squad_lenses_later`, lists the three `architect-andy` steps, and has the costs of the plan's "Andy's calls per class" table: 12/3/3, 14/3/3, 16/3/3, 14/3/3 with required areas only.
+  - **Mission classes:** each one lists `architecture` in `squad_lenses_round1` and `squad_lenses_later`, lists the three `architect-andy` steps, and has the costs of the plan's "Andy's calls per class" table: 12/3/3, 14/3/3, 16/3/3, 14/3/3 with required areas only. A later squad round costs 3 calls (`agents_per_later_squad_round`).
+  - **Legacy features (SC-003):** in a temporary repository, `review-plan.mjs current` for a feature listed in `architecture_legacy` prints the same class, steps and `agents_min_one_phase` as today's output for its class (no Andy lens, steps or keys), and for an unlisted feature of the same class prints the Andy values. `review-plan.mjs lenses R` for a listed feature leaves out `architecture`.
 - [ ] T007 [P] [US2] Add `squadStatus` cases to `tooling/speckit/test/architecture-gates.test.mjs` (new file, temporary repositories, plan D1 and D4; data-model.md `Squad round input.architecture_review`, `Architecture lens`). It must refuse:
   - a missing `lens-architecture.json`;
   - a lens with a reviewer other than `architect-andy`;
@@ -104,10 +107,10 @@ for op classes; `squadStatus` refuses a round without a valid architecture lens;
   - `architecture_review` on every class;
   - the `architecture` lens description;
   - `agent_cost.architecture_review: 1`;
-  - a top-level `architecture_legacy` seeded from the D1 probe. Run `git for-each-ref refs/remotes/origin` and, for each ref and `origin/main`, look for `specs/*/approvals.md` with a `plan` `approve` row. Always list `specs/012-port-architect-andy`. Record the probe's command and result in the phase's commit message. Do not add a feature the probe does not find.
-- [ ] T011 [US2] Edit `tooling/speckit/bin/review-plan.mjs` (plan D1): for classes with `architecture_review: true`, add the lens, the three `architect-andy` steps, the keys `architecture_review` and `landing_architecture_review`, and the costs. Leave op-class output byte-identical.
-- [ ] T012 [US2] Edit `tooling/speckit/extensions/squad/scripts/round.sh` (plan D1). Write `"architecture_review": <bool>` into `input.json` from `architecture-check.sh required`, and drop `architecture` from the lenses when the feature has no Andy. Fail closed when `required` exits non-zero.
-- [ ] T013 [US2] Edit `tooling/speckit/extensions/squad/scripts/evidence.mjs` `squadStatus` (plan D1, D4): judge the latest round's key and lens list against `architectureApplies`, and require `"reviewer": "architect-andy"` on `lens-architecture.json` only.
+  - a top-level `architecture_legacy` seeded from the D1 probe. Run `git for-each-ref refs/remotes/origin` and, for each ref and `origin/main`, look for `specs/*/approvals.md` with a `plan` `approve` row. Always list `specs/012-port-architect-andy`. Record the probe's command, date and result in the list's `$comment` in `classes.json` (a phase fold can drop commit messages). Do not add a feature the probe does not find.
+- [ ] T011 [US2] Edit `tooling/speckit/bin/review-plan.mjs` (plan D1): for classes with `architecture_review: true`, add the lens, the three `architect-andy` steps, the keys `architecture_review` and `landing_architecture_review`, and the costs. Leave op-class output byte-identical. `current` and `lenses R` resolve the feature against `architecture_legacy` (data-model.md `Class configuration.architecture_legacy`): a listed feature gets its class's plan without Andy, byte-identical to today's (SC-003); `plan <class>` without a feature stays class-only.
+- [ ] T012 [US2] Edit `tooling/speckit/extensions/squad/scripts/round.sh` (plan D1; data-model.md `Squad round input.architecture_review`). For a feature with Andy (`architecture-check.sh required`), write `"architecture_review": true` into `input.json`. For a feature without Andy, write no key and no `architecture` lens, so its rounds are byte-identical to today's (US2 scenario 3). Fail closed when `required` exits non-zero.
+- [ ] T013 [US2] Edit `tooling/speckit/extensions/squad/scripts/evidence.mjs` `squadStatus` (plan D1, D4): judge the latest round's key (data-model.md `Squad round input.architecture_review`) and lens list against `architectureApplies`, and require `"reviewer": "architect-andy"` (data-model.md `Architecture lens.reviewer`) on `lens-architecture.json` only.
 - [ ] T014 [P] [US6] Create `.claude/agents/architect-andy.md`, ported from the source at `53196e3f`, adapted:
   - governing sources: the constitution I-III and IX, `docs/`, `contracts/`, spec and plan, with no ADR directory (FR-012);
   - modes: `lens=architecture` plus the execution, phase and landing receipts;
@@ -122,9 +125,9 @@ for op classes; `squadStatus` refuses a round without a valid architecture lens;
   - the plan lens, plus the post-task, phase and landing procedures with the `architecture-check.sh` modes;
   - the receipt shape (contracts/architecture-receipt.schema.json);
   - redaction and decision records (plan D11).
-- [ ] T016 [US2] Edit `tooling/speckit/extensions/squad/commands/speckit.squad.lens.md`: `lens=architecture` is run by the `architect-andy` profile, reads `tooling/speckit/architecture-review.md`, and adds `"reviewer": "architect-andy"`.
+- [ ] T016 [US2] Edit `tooling/speckit/extensions/squad/commands/speckit.squad.lens.md`: `lens=architecture` is run by the `architect-andy` profile, reads `tooling/speckit/architecture-review.md`, and adds `"reviewer": "architect-andy"` (data-model.md `Architecture lens.reviewer`).
 - [ ] T017 [US6] Edit `tooling/speckit/bin/sync-check.mjs`: add `architect` to `PROFILE_ROLES`.
-- [ ] T018 [US2] Add `review-plan.test.mjs` and `architecture-gates.test.mjs` to `test:scripts` in `package.json`. Make T006 to T008 green, then run `.specify/extensions/story/scripts/tdd-check.sh 2`.
+- [ ] T018 [US2] Re-render the installed copies of the sources this phase changed (`.specify/extensions/squad/`, `.claude/skills/speckit-squad-lens/`) with `bash tooling/speckit/install.sh`, or with the renderer's exact transformation where `uvx` or the network is unavailable (research R-7), and commit source and copies together (`docs/development-workflow.md`). Add `review-plan.test.mjs` and `architecture-gates.test.mjs` to `test:scripts` in `package.json`. Make T006 to T008 green: `node tooling/speckit/bin/sync-check.mjs` exits 0 and `npm run test:scripts` passes. Then run `.specify/extensions/story/scripts/tdd-check.sh 2`.
 
 **Checkpoint**: new missions of the four classes get Andy's lens in every squad round; op classes are unchanged.
 
@@ -168,13 +171,13 @@ evidence; only `record-gate.sh` writes the operator's decision; history folds ke
   - for `tasks` with any choice except `reject`, run `architecture-check.sh execution-status` first and refuse on a non-zero exit;
   - add the `architecture <stage> <K> <ARCH-id>=<choice>[,…] [note]` mode, writing `<feature>/reviews/<stage>/architecture-K-decision.md` (data-model.md `Operator architecture decision.*`), committed alone with its subject, with the refusals of D11. Its stdout JSON names the file and ids, never the operator.
 - [ ] T026 [US3] Edit `tooling/speckit/extensions/story/scripts/verdict.sh` (plan D6):
-  - for Andy features, check the `reviewer-renata` round's `architecture_receipt` and `architecture_digest` through `architecture-check.sh`;
+  - for Andy features, check the `reviewer-renata` round's `architecture_receipt` and `architecture_digest` (data-model.md `Phase review round.architecture_receipt`, `Phase review round.architecture_digest`) through `architecture-check.sh`;
   - check the operator-round rule;
   - widen the blocking-row pattern to `(R[0-9]+-[0-9]+|ARCH-[0-9]+)`.
 - [ ] T027 [P] [US3] Edit `tooling/speckit/extensions/story/scripts/summary.sh`: the same blocking-row pattern.
 - [ ] T028 [US3] Edit `tooling/speckit/extensions/story/scripts/units.sh`: the operator-accepted branch runs `architecture-check.sh phase-status N` for Andy features and reports the problem line of plan D6.
 - [ ] T029 [P] [US3] Edit `tooling/speckit/extensions/story/commands/speckit.story.review.md` and `speckit.story.fix.md` (plan D9):
-  - the review binds `architecture_receipt` and `architecture_digest` and copies the `ARCH` blockers that are not overruled;
+  - the review binds `architecture_receipt` and `architecture_digest` (data-model.md `Phase review round.architecture_receipt`, `Phase review round.architecture_digest`) and copies the `ARCH` blockers that are not overruled;
   - the fix handles Andy's remediate findings test-first.
 - [ ] T030 [P] Edit `tooling/speckit/bin/scope-check.sh` (plan D8): the `receipts` variable with six spelled-out globs, the role `architecture`, the deny lists, and the decision-record glob in `operator` and the deny lists.
 - [ ] T031 Edit `tooling/speckit/bin/fold-history.sh` (plan D12):
@@ -183,7 +186,7 @@ evidence; only `record-gate.sh` writes the operator's decision; history folds ke
   - refuse a design fold whose range adds one (exit 2);
   - update the header comment.
 - [ ] T032 [P] Edit `.claude/settings.json`: add `Bash(tooling/speckit/bin/architecture-check.sh:*)` to `allow`, and keep `record-gate.sh` in `ask`.
-- [ ] T033 Make T019 to T023 green, then run `npm run test:scripts` and `.specify/extensions/story/scripts/tdd-check.sh 3`.
+- [ ] T033 Re-render the installed copies of the sources this phase changed (`.specify/extensions/story/`, `.claude/skills/speckit-story-review/`, `.claude/skills/speckit-story-fix/`) as in T018, and commit source and copies together. Add a timing assertion to `architecture-gates.test.mjs`: each `architecture-check.sh` status mode on the fixture repository finishes in under 2 s (plan Technical Context). Make T019 to T023 green: `node tooling/speckit/bin/sync-check.mjs` exits 0 and `npm run test:scripts` passes. Then run `.specify/extensions/story/scripts/tdd-check.sh 3`.
 
 **Checkpoint**: every gate of FR-013 to FR-016 refuses missing, stale or blocking Andy evidence (SC-002).
 
@@ -228,7 +231,7 @@ finds each Andy step in the skills and workflows (quickstart.md §1, §5).
 - [ ] T039 [P] Edit `docs/development-workflow.md`:
   - a new "Architecture review" section (classes, stages, receipts, decision records, legacy list, provenance `53196e3f`);
   - the "History folds" line names the kept receipt and decision commits.
-- [ ] T040 Re-render the installed copies (`.specify/extensions/{squad,story}/`, `.specify/workflows/studio-*/`, `.claude/skills/speckit-*`) with `bash tooling/speckit/install.sh` where `uvx` and the network are available. Otherwise copy them with the renderer's exact transformation (research R-7). Then run `node tooling/speckit/bin/sync-check.mjs` (exit 0).
+- [ ] T040 Re-render the installed copies this phase changed (`.specify/workflows/studio-*/` and any other copy `sync-check.mjs` reports) with `bash tooling/speckit/install.sh` where `uvx` and the network are available. Otherwise copy them with the renderer's exact transformation (research R-7). Then run `node tooling/speckit/bin/sync-check.mjs` (exit 0).
 - [ ] T041 Make T034 green. Run `npm run test:scripts`, `node tooling/speckit/bin/sync-check.mjs` and `git diff --stat origin/main...HEAD -- vendor packages apps crates contracts` (empty, FR-021). Then run `.specify/extensions/story/scripts/tdd-check.sh 4`.
 
 **Checkpoint**: the flow runs Andy end to end for new missions; quickstart.md steps 1–6 hold.
