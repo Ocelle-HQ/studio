@@ -61,12 +61,12 @@ rebased onto it).
 | V. Ocelle conventions | Pass | No styling change; view edit only removes a derived rule. |
 | VI. Naming | Pass | Existing `sk-*` names kept; the new exported type name `MountedShell` carries no prefix (the `routeChanged` change argument is an inline type, research R9). |
 | VII. Public-repository hygiene | Pending (dependency) | Not a Pass yet. `node scripts/check-hygiene.mjs` exits 1 on this branch with `private-repo-ref` findings, and every one of them is the bare operator id in a markdown flow record of this feature (the Operator column of `approvals.md`, the triage record's `decided_by`, review notes); the flow adds more such lines as it runs (each gate row of `approvals.md`, any `accepted_by` of an operator acceptance). The rule, not a count, decides: a finding is covered only if it is `private-repo-ref` for the bare id, occurring with no reference form, in a markdown flow-record path inside triage 011's scope; any other finding blocks. Operator decision on PLAN-DOCS-HYGIENE-1-001, option (b): such findings are covered by the hygiene exception of triage 011 (`triage/011-hygiene-operator-id-exception.md`; its spec is operator-approved at 0e8dd5b on its own branch, not on main), and the records are not reworded. Triage 011's approved scope ("Allow in flow records", spec FR-002) is decided by file path only: the bare id is accepted in markdown flow records, that is `triage/NNN-*.md`, `*.md` at the top level of `specs/NNN-*/` or `ops/NNN-*/`, and `*.md` under `reviews/` and `checklists/` of those directories; everywhere else (including `contracts/`, other subdirectories and non-markdown files) it stays a finding, and an organisation or repository reference form of the id (followed by `/`, preceded by `/`, or followed by `.` and a letter or digit) stays a finding everywhere, records included. Every current finding meets that rule (path and form checked in fixes-2.md and in the analysis at 1627a2c); no record of this feature uses a reference form. Triage 011 is approved but not landed; if its landed rule no longer covers a finding, that finding's rewording is planned then. This branch depends on triage 011 landing on main, and on main being merged into this branch, before this branch lands; a passing hygiene run on that merged commit is required then and is cited here. Issue references follow Risks ("Issue references"). |
-| VIII. Test-first | Pass (dependency: op 014) | Phases 1–3 start with a red commit (type test or logic test). Phase 4 adds tests for behaviour that already exists (no behaviour change): `tdd-exempt.md` kind `no-behaviour`, with mutation evidence recorded per test (each test fails against a named mutation). The story tooling must see this feature's tests: today `story-test.sh` (the story `test_command`) runs only `*.test.mjs` and cargo, so `red.sh` would record no red commit and `tdd-check.sh` would fail Phases 1–3 (analysis I1). Operator decision (a), relayed 2026-12-21: a separate tooling lane, op 014 (`claude/tooling-story-test-suites`), adds the mission-shell `svelte-check` and vitest `test:logic` suites to `story-test.sh` (a type-test failure counts as a test failure, exit 1) and fixes the worktree setup used by `red.sh` and `tdd-check.sh`. Implementation of this feature does not start until op 014 is on main and main is merged into this branch (tasks.md T000). How that merge is done is operator decision (a) on analysis finding I1 (2026-12-21, relayed by the orchestrator), the operator's recorded exception to the `ocelle-run` rule "never merge `main` during a run" (`.claude/skills/ocelle-run/SKILL.md` step 4.1): the lane orchestrator itself runs `git merge --signoff origin/main` (never a rebase), outside any delegated step, only after op 014 is on main, and before `base.sh 1`; no implementer agent ever merges. `ocelle-run` step 4.1 is then read as "no merge commit after the fold base": every phase fold starts at or after `reviews/phase-1/base.sha`, which follows the merge. The landing fold (`/ocelle-land` step 7) starts at `reviews/phase-1/base.sha` (or a later remap commit of a phase fold), never at the PR base, because `fold-history.sh` refuses a range that holds a merge commit. After the merge, T000 checks that `story-test.sh` runs the mission-shell suites; if it does not, stop and ask the operator. `red.sh` and its recorded `red-commits` are then the red evidence; `reviews/phase-N/evidence.md` stays a supplementary record. |
+| VIII. Test-first | Pass (dependency: mission 014) | Phases 1–3 start with a red commit (type test or logic test). Phase 4 adds tests for behaviour that already exists (no behaviour change): `tdd-exempt.md` kind `no-behaviour`, with mutation evidence recorded per test (each test fails against a named mutation). The story tooling must see this feature's tests: today `story-test.sh` (the story `test_command`) runs only `*.test.mjs` and cargo, so `red.sh` would record no red commit and `tdd-check.sh` would fail Phases 1–3 (analysis I1 (1627a2c)). Operator decision (a) on analysis I1 (1627a2c), relayed by the orchestrator 2026-12-21: a separate mission, triage 014 (mission, class `governance-security`, branch `claude/tooling-story-test-suites`), adds the mission-shell `svelte-check` and vitest `test:logic` suites to `story-test.sh` (a type-test failure counts as a test failure, exit 1) and fixes the worktree setup used by `red.sh` and `tdd-check.sh`. Implementation of this feature does not start until mission 014 is on main and main is merged into this branch (tasks.md T000). How that merge is done is operator decision (a) on analysis finding I1 (2bc88bb) (2026-12-21, relayed by the orchestrator), the operator's recorded exception to the `ocelle-run` rule "never merge `main` during a run" (`.claude/skills/ocelle-run/SKILL.md` step 4.1): the lane orchestrator itself runs `git merge --signoff origin/main` (never a rebase), outside any delegated step, only after mission 014 is on main, and before `base.sh 1`; no implementer agent ever merges. `ocelle-run` step 4.1 is then read as "no merge commit after the fold base": every phase fold starts at or after `reviews/phase-1/base.sha`, which follows the merge. The landing fold (`/ocelle-land` step 7) starts at `reviews/phase-1/base.sha` (or a later remap commit of a phase fold), never at the PR base, because `fold-history.sh` refuses a range that holds a merge commit; `/ocelle-land` does not read plan.md, so that base is also written in the PR body and the run summary (Risks "Merge of main before Phase 1"). After the merge, T000 checks that `story-test.sh` runs the mission-shell suites; if it does not, stop and ask the operator. `red.sh` and its recorded `red-commits` are then the red evidence; `reviews/phase-N/evidence.md` stays a supplementary record. |
 | IX. Independent review | Pass | Review per phase by reviewer-renata with the class lenses. |
 | X. Signed-off commits | Pass | All commits `git commit -s`, conventional. |
 
-Post-design re-check: I–VI and IX–X pass; VIII passes once op 014 is merged (its row); VII is pending on triage 011 as
-stated in its row.
+Post-design re-check: I–VI and IX–X pass; VIII passes once mission 014 is merged (its row); VII is pending on triage
+011 as stated in its row.
 
 ## Project Structure
 
@@ -151,21 +151,25 @@ FR-013 (test-first, gates green) applies to every phase.
   operator-approved (0e8dd5b, path rule unchanged) but not landed: re-check the findings against its landed rule, and
   plan the rewording of any finding it no longer covers. New flow records of this feature keep the id bare and out of
   `contracts/`. This branch does not land before that; the passing run on the merged commit is cited in row VII.
-- **Story tooling dependency (op 014)**: the story `test_command` (`tooling/speckit/bin/story-test.sh`) does not run
-  the mission-shell `svelte-check` or vitest suites today, so `red.sh` cannot record this feature's red commits and
-  `tdd-check.sh` would fail Phases 1–3 (Constitution Check VIII). Op 014 adds those suites and fixes the worktree
-  setup; it lands first. Implementation does not start until op 014 is on main and main is merged here, and the
-  merged `story-test.sh` is checked to run the mission-shell suites (tasks.md T000). If op 014 lands with a different
-  shape (for example a type error still classed as exit 2), stop and ask the operator before Phase 1.
-- **Merge of main before Phase 1 (operator decision (a) on analysis I1, 2026-12-21)**: the operator's recorded
-  exception to the `ocelle-run` rule "never merge `main` during a run". The lane orchestrator runs
-  `git merge --signoff origin/main` itself (never a rebase), outside any delegated step, only after op 014 is on
-  main, and before `base.sh 1`; no implementer agent ever merges (a delegated `implement` step would also fail
-  `scope-check.sh`, since the merge brings in files such as op 014's `triage/*` record). The merge commit then sits
-  before `reviews/phase-1/base.sha`, so phase folds are unaffected. The landing fold must start at
-  `reviews/phase-1/base.sha` (or a later remap commit of a phase fold), never at the PR base: `fold-history.sh`
-  refuses a range that holds a merge commit. If the merged `story-test.sh` does not run the mission-shell suites,
-  stop and ask the operator.
+- **Story tooling dependency (mission 014)**: the story `test_command` (`tooling/speckit/bin/story-test.sh`) does not
+  run the mission-shell `svelte-check` or vitest suites today, so `red.sh` cannot record this feature's red commits and
+  `tdd-check.sh` would fail Phases 1–3 (Constitution Check VIII). Triage 014 (mission, branch
+  `claude/tooling-story-test-suites`) adds those suites and fixes the worktree setup; it lands first. Implementation
+  does not start until mission 014 is on main and main is merged here, and the merged `story-test.sh` is checked to run
+  the mission-shell suites (tasks.md T000). If mission 014 lands with a different shape (for example a type error still
+  classed as exit 2), stop and ask the operator before Phase 1.
+- **Merge of main before Phase 1 (operator decision (a) on analysis I1 (2bc88bb), 2026-12-21)**: the operator's recorded
+  exception to the `ocelle-run` rule "never merge `main` during a run". The lane orchestrator runs `git merge --signoff
+  origin/main` itself (never a rebase), outside any delegated step, only after mission 014 is on main, and before
+  `base.sh 1`; no implementer agent ever merges (a delegated `implement` step would also fail `scope-check.sh`, since
+  the merge brings in files such as mission 014's `triage/*` record). The merge commit then sits before
+  `reviews/phase-1/base.sha`, so phase folds are unaffected. The landing fold must start at `reviews/phase-1/base.sha`
+  (or a later remap commit of a phase fold), never at the PR base: `fold-history.sh` refuses a range that holds a merge
+  commit. `/ocelle-land` does not read plan.md or tasks.md (its step 0 reads `triage.ref`, `approvals.md`, the run
+  summary and the phase reviews, and its step 7 otherwise folds from the PR base, which `fold-history.sh` rejects with
+  exit 2). So the landing-fold base (phase 1's `base.sha`, or a later remap commit of a phase fold, named by commit)
+  must also be written in the PR body and in the run summary (`summary.sh --commit`), where the landing pass reads it.
+  If the merged `story-test.sh` does not run the mission-shell suites, stop and ask the operator.
 
 ## Complexity Tracking
 
@@ -173,4 +177,5 @@ No constitution violations. Row VII is pending on a dependency (triage 011), not
 exception (bare operator id in markdown flow records under `triage/NNN-*.md` and `specs|ops/NNN-*/` top level,
 `reviews/` and `checklists/`; reference forms still findings everywhere) covers every finding that meets that rule,
 and its operator-approved spec (0e8dd5b) keeps that path rule; it may still change before it lands. Row VIII depends
-on op 014 landing first (operator decision (a)); no TDD check is relaxed or waived for Phases 1–3.
+on mission 014 landing first (operator decision (a) on analysis I1 (1627a2c)); no TDD check is relaxed or waived for
+Phases 1–3.
