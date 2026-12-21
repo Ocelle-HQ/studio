@@ -13,12 +13,17 @@ checkout); no uncommitted changes under `tooling/speckit` or `.specify/extension
 5. Selection: `node tooling/speckit/bin/story-suites.mjs --from <base> --to HEAD` for a mission-shell-only range
    prints `"suites":["mission-shell"]`.
 6. Rust compile-red: the fixture-crate cases of `story-test-fixtures.test.mjs` — the accepted case is counted 1 with
-   the raw exit 2 recorded, and so are a crate added in the scaffold (O2) and a `CARGO_BIN_EXE_<name>` error for a
-   binary the phase adds (amendment 4); syntax error, type mismatch, error in `src/`, no scaffold and a binary that
-   already exists on base stay 2.
-7. Missing relative module on base: the Node and vitest `logic` cases of `story-test-fixtures.test.mjs` — the Node
-   accepted case is counted 1 with the raw exit 2 recorded; bare package, error from a source file, module missing at
-   HEAD, no scaffold and (Node) an error in a child stay 2.
+   the raw exit 2 recorded, and so are a crate added in the scaffold (O2), a `CARGO_BIN_EXE_<name>` error for a
+   binary the phase adds (amendment 4) and the tests of a crate the phase adds (amendment 5, the base run's log
+   naming the file); syntax error, type mismatch, error in `src/`, no scaffold, a binary that already exists on base,
+   Rust tests green on the scaffold next to a red Node test, a scaffold where only a non-overlaid binary fails, and
+   the added crate whose test passes on the scaffold stay 2.
+7. Missing relative module on base: the Node, vitest `logic` and svelte-check TS2307 (O3 a) cases of
+   `story-test-fixtures.test.mjs` — the Node accepted case and the mission-shell accepted case (an extensionless
+   import, vitest `logic` and svelte-check's TS2307 both accepted, the file red on the scaffold only at runtime) are
+   counted 1 with the raw exit 2 recorded, and so is a type test accepted through svelte-check alone (`.js` to
+   `.ts`); bare package, error from a source file, module missing at HEAD (no candidate), no scaffold, (Node) an
+   error in a child and (vitest) an unhandled error next to the import error stay 2.
 8. Selection of plants: `story-suites.mjs` for a range that changes only a `gates/plants/**` file prints
    `"suites":["node"]` and no `uncovered`.
 9. Timing: record setup (in a worktree made by `story_run_tests_at`), each suite and a mission-shell-only

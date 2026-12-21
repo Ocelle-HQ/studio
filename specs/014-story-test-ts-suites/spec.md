@@ -83,7 +83,8 @@ evidence therefore comes from `logic` tests and type tests; the browser-mode `un
    yet, **When** `red.sh` runs, **Then** the exit is 2 (unusable), never 1, from svelte-check (FR-004) and from
    vitest (FR-003) alike, and the log names the unresolved module. A test that needs a new module gets it from the
    phase's scaffold commit, as for Rust. In `tdd-check`'s final-tests-on-base run only, FR-018 may count such a
-   vitest import error as red (US6).
+   vitest import error as red (US6-7), and svelte-check's TS2307 for the same import under the same conditions
+   (US6-9; *operator answer 2026-12-21, plan O3, option a*).
 8. **Given** a red commit that changes a mission-shell test helper (a file under `packages/mission-shell/test/**`
    that is not a `*.test.ts`, for example `test/support/*.ts`) together with a failing type test, **When** `red.sh`
    runs, **Then** the commit counts as tests-only, and a diagnostic in the helper that is not an unresolved module or
@@ -224,8 +225,9 @@ an assertion. *Operator scope amendment 2026-12-21, relayed by the orchestrator 
 **Acceptance Scenarios**:
 
 1. **Given** final tests in `crates/<c>/tests/` whose only compiler errors on base are unresolved items (E0425,
-   E0412, E0433, E0599 or E0432) located in those overlaid test files, and a scaffold commit on which the final tests
-   give exit 1, **When** `tdd-check` runs, **Then** the final-tests-on-base run counts as red (1), and
+   E0412, E0433, E0599 or E0432) located in those overlaid test files, and a scaffold run in which the cargo suite
+   gives exit 1 and the test binary of every test target that reported such an error fails on an assertion,
+   **When** `tdd-check` runs, **Then** the final-tests-on-base run counts as red (1), and
    `tdd-check.json` records the runner's exit 2, the counted 1 and the reason.
 2. **Given** the same phase where an overlaid test file has a syntax error on base, **When** `tdd-check` runs,
    **Then** the final-tests-on-base run stays exit 2.
@@ -233,8 +235,8 @@ an assertion. *Operator scope amendment 2026-12-21, relayed by the orchestrator 
    unresolved-item errors, **When** `tdd-check` runs, **Then** it stays exit 2.
 4. **Given** the same phase where an error is located in a file under `src/` (or any file the phase did not
    overlay), **When** `tdd-check` runs, **Then** it stays exit 2.
-5. **Given** the same phase without `reviews/phase-N/scaffold.sha`, or with a scaffold run that does not give exit 1,
-   **When** `tdd-check` runs, **Then** the final-tests-on-base run stays exit 2.
+5. **Given** the same phase without `reviews/phase-N/scaffold.sha`, or with a scaffold run in which the cargo suite
+   does not give exit 1, **When** `tdd-check` runs, **Then** the final-tests-on-base run stays exit 2.
 6. **Given** any other run (a red commit, the scaffold run, HEAD) or any other suite, **When** it fails to build,
    **Then** the rule does not apply and the exit is 2. Another selected suite that is unusable in the base run keeps
    that run at 2, unless FR-018 accepts that suite; then the run counts as 1 and `tdd-check.json` records both
@@ -246,6 +248,24 @@ an assertion. *Operator scope amendment 2026-12-21, relayed by the orchestrator 
    amendment 4, 2026-12-21, relayed by the orchestrator; source: mission 005 phase 2.*
 8. **Given** the same error for a binary that already exists on base, or any other rustc error without a code,
    **When** `tdd-check` runs, **Then** the final-tests-on-base run stays exit 2.
+9. **Given** the same phase as in scenario 1, where the phase also changes a `*.test.mjs` file, and on the scaffold
+   the Rust final tests pass while the Node test fails (the scaffold run as a whole gives exit 1), **When**
+   `tdd-check` runs, **Then** the final-tests-on-base run stays exit 2: the cargo suite's own scaffold result is not
+   an assertion red. *Operator fork decision 2026-12-21, squad round 2 (PLAN-FRESH-2-004, option b).*
+10. **Given** the same phase as in scenario 1, where on the scaffold the overlaid test files' binaries pass and only a
+    test binary not built from an overlaid file fails (for example the #62 kitty-core supervisor test), **When**
+    `tdd-check` runs, **Then** the final-tests-on-base run stays exit 2. *Operator fork decision 2026-12-21, squad
+    round 2 (PLAN-FRESH-2-004, option b).*
+11. **Given** a phase that adds a crate (its `Cargo.toml` and the root `[workspace] members` entry in the scaffold
+    commit) with final tests in its `tests/`, so that on base those overlaid test files belong to no workspace member
+    and cargo does not compile them, and a scaffold run in which the test binary built from each such file fails on
+    an assertion, **When** `tdd-check` runs, **Then** the final-tests-on-base run counts as red (1), and
+    `tdd-check.json` records the runner's exit 2, the counted 1 and the reason naming the files. *Operator scope
+    amendment 5, 2026-12-21, relayed by the orchestrator (PLAN-FRESH-2-005, option b).*
+12. **Given** the phase of scenario 11 where such a file's test binary passes on the scaffold, or there is no
+    scaffold, **When** `tdd-check` runs, **Then** the final-tests-on-base run stays exit 2. In any run where an
+    overlaid cargo test file belongs to no workspace member, the runner's cargo suite gives exit 2 with a log line
+    naming the file, never 0 (SC-006). *Operator scope amendment 5, 2026-12-21, relayed by the orchestrator.*
 
 ### User Story 6 - A Node or vitest phase whose tests import a module the phase adds can pass `tdd-check` (Priority: P2)
 
@@ -281,19 +301,24 @@ and the reason.
 6. **Given** the same phase where the error is raised in a child process the test starts, **When** `tdd-check` runs,
    **Then** it stays exit 2.
 7. **Given** an overlaid mission-shell `test/logic/**/*.test.ts` file whose only vitest error on base is an import of
-   a relative module absent at base and present at HEAD, and a scaffold run in which the same file fails on an
-   assertion, **When** `tdd-check` runs, **Then** the vitest `logic` result counts as red (1). The same four refusals
-   hold for vitest: a bare package, an error from a source file, a module also missing at HEAD, and no scaffold each
-   keep it at 2. svelte-check's TS2307 for the same import counts under the same conditions (US6-9), so the
-   mission-shell suite counts as 1.
+   a relative specifier written as the `logic` tests write it (extensionless, for example `../../src/core/new`)
+   that has a TypeScript resolution candidate (FR-018 condition 2) present at HEAD and none at base, and a scaffold
+   run in which the same file fails on an assertion, **When** `tdd-check` runs, **Then** the vitest `logic` result
+   counts as red (1). The same refusals hold for vitest: a bare package, an error from a source file, a specifier
+   with no candidate at HEAD (a module also missing at HEAD), and no scaffold each keep it at 2, and so does an
+   unhandled error anywhere in the same vitest run, next to the accepted import error. svelte-check's TS2307 for
+   the same import counts under the same conditions (US6-9), also when that file is red on the scaffold only at
+   runtime (a failed vitest assertion, no svelte-check diagnostic), so the mission-shell suite counts as 1.
 8. **Given** any other run (a red commit, the scaffold run, HEAD), **When** a test file hits the same import error,
    **Then** the rule does not apply and the exit is 2. Another file or suite that is unusable in the base run keeps
    that run at 2, unless its own rule (FR-016 or FR-018) accepts it; then the run counts as 1 and records every
    reason. *Operator answer 2026-12-21, relayed by the orchestrator (plan O5, option a).*
 9. **Given** an overlaid mission-shell test file (under `test/**`) whose svelte-check diagnostic on base is TS2307
-   for a relative specifier that resolves, with TypeScript's substitution of `.js` by `.ts`, to a file absent at base
-   and present at HEAD, every other diagnostic test-located and not in the unresolved set, and a scaffold run that
-   gives exit 1 with that file red, **When** `tdd-check` runs, **Then** the svelte-check result counts as red (1).
+   for a relative specifier with a TypeScript resolution candidate (for example `.js` substituted by `.ts`, or an
+   extensionless specifier completed with `.ts`) present at HEAD and none at base, every other diagnostic
+   test-located and not in the unresolved set, and a scaffold run in which the mission-shell suite gives exit 1 and
+   that file is red (a failed vitest assertion in it, or a test-located diagnostic in it that is not in the
+   unresolved set), **When** `tdd-check` runs, **Then** the svelte-check result counts as red (1).
    A TS2307 for a bare package, one located in a source file, one whose module is also missing at HEAD, or one with
    no scaffold keeps it at 2. *Operator answer 2026-12-21, relayed by the orchestrator (plan O3, option a).*
 
@@ -329,6 +354,10 @@ and the reason.
 - A suite that runs zero tests, or whose root is absent, is exit 2. An empty selection is exit 2 (US3-6, US3-10).
 - A change to a path that some suite's tests read but that suite does not own (for example mission-ui sources read
   by `*.test.mjs` files) does not select that suite. CI catches such regressions (FR-008, US3-9).
+- A crate the phase adds is not a workspace member on base, so cargo does not compile its overlaid tests there. The
+  runner gives exit 2 naming each such file, never 0, and FR-016 counts it as red only when the file's test binary
+  fails on an assertion on the scaffold (US5-11, US5-12). *Operator scope amendment 5, 2026-12-21, relayed by the
+  orchestrator.*
 - A Rust final test that fails to build on base counts as red only under FR-016's narrow rule. The rule's codes
   E0432 and E0433 also cover a crate the phase adds to a `Cargo.toml`: such a crate counts under FR-016 when the
   scaffold run gives an assertion red (exit 1). *Confirmed by the operator 2026-12-21, relayed by the orchestrator
@@ -453,7 +482,17 @@ and the reason.
      error, a type mismatch, any other error without a code, the `CARGO_BIN_EXE_<name>` error for a binary that
      already exists on base, or any other code keeps it at 2 (the `CARGO_BIN_EXE_<name>` case: *operator scope
      amendment 4, 2026-12-21, relayed by the orchestrator; source: mission 005 phase 2*);
-  3. `reviews/phase-N/scaffold.sha` exists and the final-tests-on-scaffold run gives exit 1.
+  3. `reviews/phase-N/scaffold.sha` exists; in the final-tests-on-scaffold run the cargo suite's own exit is 1; and,
+     per test binary, every test target that reported an error of condition 1 on base has a failing test binary in
+     that run. The runner runs cargo with `--no-fail-fast` and records the failing test binaries in its result file.
+     Another suite's red (for example a Node test) or another crate's failing test (for example #62) never stands in
+     for it. *Operator fork decision 2026-12-21, squad round 2 (PLAN-FRESH-2-004, option b).*
+  An overlaid cargo test file of a package that is not a workspace member at base (a crate the phase adds) is not
+  compiled on base: the runner's cargo suite gives exit 2 with a log line naming the file, never 0. It counts as red
+  (1) when condition 3 holds for it: the scaffold run's cargo suite gives exit 1 and the test binary built from that
+  file fails there (for a file under `tests/` that is not itself a test target, a test binary of the same package
+  fails there); otherwise it stays 2 with the file named. *Operator scope amendment 5, 2026-12-21, relayed by the
+  orchestrator (PLAN-FRESH-2-005, option b).*
   The runner's own exit stays 2 (FR-001); `tdd-check` counts it as 1 and records the raw exit, the counted exit and
   the reason. Another suite that is unusable in the same run keeps it at 2 unless that suite is accepted by its own
   rule (FR-018); the run then counts as 1 and records every reason. *Operator answer 2026-12-21, relayed by the
@@ -468,12 +507,19 @@ and the reason.
   1. the error is Node's ESM `ERR_MODULE_NOT_FOUND` in the `node` or `contract` suite, raised in the test file's own
      process (not in a child process it starts) for an import in a test file the phase overlaid; or, in the
      mission-shell vitest `logic` project, an import error reported for an overlaid `test/logic/**/*.test.ts` file
-     whose importer is that file;
-  2. the specifier is relative (`./`, `../`) or a path (`/`, `file:`), and it resolves to a file inside the worktree
-     that does not exist at base and exists at HEAD (so it exists in the scaffold too);
-  3. `reviews/phase-N/scaffold.sha` exists and, in the final-tests-on-scaffold run, the same test file gives exit 1;
-  4. the file shows no other unusable signal, and every other file and suite in the run gives 0 or 1 or is accepted
-     by its own rule (FR-016, or this rule for another file); the run then records every reason. *Operator answer
+     whose importer, made relative to the worktree, is that file;
+  2. the specifier is relative (`./`, `../`) or a path (`/`, `file:`), and resolves inside the worktree to a file
+     that does not exist at base and exists at HEAD (condition 3 then requires it in the scaffold too, since the file
+     must give exit 1 there). For Node the resolved path is the one Node reports. For vitest and svelte-check,
+     which resolve TypeScript-style (`moduleResolution: Bundler`), the specifier's candidates are: as written, and
+     `.js` to `.ts` or `.tsx`, `.mjs` to `.mts`, `.cjs` to `.cts`, extensionless to `.ts`, `.tsx` and `/index.ts`; at
+     least one candidate exists at HEAD and none at base;
+  3. `reviews/phase-N/scaffold.sha` exists and, in the final-tests-on-scaffold run, the same test file gives exit 1
+     (Node: that file's exit; vitest: that file has a failed assertion and no file-level error);
+  4. the file shows no other unusable signal, the vitest run shows no unhandled error (recorded by the runner apart
+     from the per-file results, since vitest's JSON report does not carry it), and every other file and suite in the
+     run gives 0 or 1 or is accepted by its own rule (FR-016, or this rule for another file); the run then records
+     every reason. *Operator answer
   2026-12-21, relayed by the orchestrator (plan O5, option a).* A bare package specifier, a missing package, a CommonJS
   `MODULE_NOT_FOUND`, an error raised for an import in a file the phase did not overlay (a source file), an error in a
   child process, a module that does not exist at HEAD, a missing scaffold, or anything else keeps it at 2. The runner's
@@ -483,10 +529,12 @@ and the reason.
   `logic` part: operator scope amendment 3, 2026-12-21, relayed by the orchestrator. It is as narrow as FR-016 and for
   the same reason: the scaffold run keeps an assertion red on record for the same tests (US6).* svelte-check's TS2307
   (and no other unresolved-set code) in an overlaid mission-shell test file under `test/**` counts under the same
-  conditions: the specifier is relative and resolves, with TypeScript's `.js` to `.ts` substitution allowed, to a file
-  absent at base and present at HEAD; the scaffold run gives exit 1 with that file red; every other diagnostic is
-  test-located and not in the unresolved set. *Operator answer 2026-12-21, relayed by the orchestrator (plan O3, option
-  a).*
+  conditions: the specifier is relative and has a candidate (condition 2) present at HEAD and none at base; in the
+  scaffold run the mission-shell suite gives exit 1 and that file is red, meaning it has a failed vitest assertion or
+  a test-located diagnostic that is not in the unresolved set (so a `logic` file red only at runtime on the scaffold
+  counts); every other diagnostic is test-located and not in the unresolved set. svelte-check and vitest `logic` are
+  judged and recorded as separate tools of the mission-shell suite. *Operator answer 2026-12-21, relayed by the
+  orchestrator (plan O3, option a).*
 
 ### Key Entities
 
@@ -520,18 +568,26 @@ and the reason.
   caller environment, dirty tooling, a changed `gates/plants/**` file selecting the Node suite) has a tooling test that
   proves it. The `unit`-project test asserts the log line that the file's runtime assertions did not run, not only
   the exit code. FR-016 has a fixture crate for the accepted case and one for each refused case: a syntax error, a
-  type mismatch, an error in `src/`, and no scaffold; and, for the `CARGO_BIN_EXE_<name>` error, a fixture crate for
-  the accepted case (a binary the phase adds) and for the refused case (a binary that already exists on base).
+  type mismatch, an error in `src/`, no scaffold, Rust final tests green on the scaffold next to a red Node test, and
+  a scaffold on which only a test binary not built from an overlaid file fails (PLAN-FRESH-2-004 b); for the
+  `CARGO_BIN_EXE_<name>` error, a fixture crate for the accepted case (a binary the phase adds) and for the refused
+  case (a binary that already exists on base); and, for a crate the phase adds (amendment 5), a fixture for the
+  accepted case (its test binary fails on the scaffold) and for the refused cases (its test binary passes on the
+  scaffold; no scaffold), with the runner's base exit 2 naming the file in each.
   FR-018 has a Node fixture for the accepted case and one for
   each refused case: a bare package specifier, an error from a non-test (source) file, a module that also does not
   exist at HEAD, no scaffold, and an error raised in a child process; and a vitest `logic` fixture for the accepted
-  case and for each of: a bare package, an error from a source file, a module also missing at HEAD, and no scaffold;
-  and a svelte-check TS2307 fixture for the accepted case (also one that needs the `.js` to `.ts` substitution) and
-  for each of the same four refused cases. A base run with an accepted cargo suite and an accepted Node file counts
+  case (an extensionless specifier, as the `logic` tests write it) and for each of: a bare package, an error from a
+  source file, a specifier with no candidate at HEAD, no scaffold, and an unhandled error elsewhere in the run next
+  to the accepted import error; and a svelte-check TS2307 fixture for the accepted case (also one that needs the
+  `.js` to `.ts` substitution, and one where the `logic` file is red on the scaffold only at runtime) and for each of
+  the same four refused cases. A base run with an accepted cargo suite and an accepted Node file counts
   as 1 with both reasons; the same run with a third, unaccepted unusable suite stays 2 (O5).
 - **SC-006**: No path yields exit 0 or 1 for a suite that did not run. The only exceptions are FR-016's and FR-018's
-  counted red in `tdd-check`'s final-tests-on-base run: the runner's exit stays 2 and is recorded, and the count needs
-  an assertion red (exit 1) of the same tests on the scaffold.
+  counted red in `tdd-check`'s final-tests-on-base run (FR-016 including a crate the phase adds, amendment 5): the
+  runner's exit stays 2 and is recorded, and the count needs an assertion red of the same tests on the scaffold, per
+  test binary for cargo (the binary built from each counted file fails) and per file for Node, vitest and
+  svelte-check. A cargo test file of a package that is not a workspace member is never reported as 0.
 
 ## Open questions carried from triage, with recommendations
 

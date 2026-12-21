@@ -15,17 +15,28 @@
   `STORY_TEST_NODE_FILES` (test-only, valid only with `STORY_TEST_ONLY` and never with a flow variable). Set by the
   runner per test file: `NODE_OPTIONS=--import=<hook>`, `STORY_MISSING_LOG=<one log per file>`, `STORY_MODULE_LOG=<one
   log per file>`, `STORY_TEST_FILE=<the file>`.
-- **Run result file** (`STORY_TEST_RESULT`) — `{"suites":{"<id>":{"exit":N}}}`; the cargo entry adds
-  `build_errors[]` (`code`, `files[]`; a codeless `CARGO_BIN_EXE_<name>` error has `code` null, `bin_exe` and
-  `package`) and `unattributed` on a build failure (D12); the `node`, `contract` and
-  mission-shell `logic` entries add `files{<rel file>: {exit, signals[], module_errors[]}}`, each module error with
-  `specifier`, `importer`, `resolved` (worktree-relative or null) and, for Node, `own_process` (D14).
+- **Run result file** (`STORY_TEST_RESULT`) — `{"suites":{"<id>":{"exit":N}}}`. All paths are worktree-relative;
+  a path outside the worktree is recorded as `null`.
+  - `cargo` adds, on a build failure, `build_errors[]` (`code`, `files[]`, `targets[]`: the source path of each test
+    target whose compilation reported the error; a codeless `CARGO_BIN_EXE_<name>` error has `code` null, `bin_exe`
+    and `package`) and `unattributed` (D12); after a successful build, `test_targets[]` and `failed_binaries[]`, each
+    `{package, src}` (`src` = the test target's root file; cargo runs with `--no-fail-fast`, PLAN-FRESH-2-004 b); and
+    `orphan_tests[]`, the overlaid cargo test files of no workspace member package, which make the suite 2
+    (operator scope amendment 5).
+  - `node` and `contract` add `files{<rel file>: {exit, signals[], module_errors[]}}`, each Node module error with
+    `specifier`, `importer`, `resolved` and `own_process` (D14).
+  - `mission-shell` adds `tools: {svelte_check: {exit, files{...}}, logic: {exit, unhandled[], files{...}}}`, so each
+    tool has its own exit next to the suite's (the worst of the two). Their module errors have `specifier`,
+    `importer` and `candidates[]` (the TypeScript resolution candidates, FR-018 condition 2) instead of `resolved`.
+    `logic.unhandled[]` lists the unhandled errors of the vitest run (message only), taken from a source other than
+    the JSON report, which does not carry them (D14, R-12); any entry makes `logic` 2.
 - **Run evidence** — exit code and redacted log per worktree. `tdd-check.json` adds `tooling_tree`,
   `final_tests_on_base_counted` and `final_tests_on_base_reason`; `final_tests_on_base_exit` stays the runner's raw
   exit. `red.sh`'s JSON adds `tooling_tree`; a `red-commits` line may carry a third field `tooling=<tree>`. Either
   script reports `unavailable` when the tooling has uncommitted changes.
 - **States of one suite run** — `pass` (0), `assertion` (1), `unusable` (2: not run, absent root, tool error,
-  unresolved module, missing package, zero tests, uncovered file). Combination: worst wins (2 > 1 > 0). The one
-  counted exceptions are FR-016's Rust compile-red and FR-018's missing relative module on base, judged by
+  unresolved module, missing package, zero tests, uncovered file, a cargo test file of no workspace member).
+  Combination: worst wins (2 > 1 > 0). The only counted exceptions are FR-016's Rust compile-red (including a crate
+  the phase adds, operator scope amendment 5) and FR-018's missing relative module on base, judged by
   `tdd-check`, never by the runner; each unusable suite may be accepted by its own rule, and the base run records
   every reason (O5 a).

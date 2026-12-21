@@ -106,6 +106,20 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
   metadata --no-deps --offline`), and the scaffold run is assertion red. Every other codeless error stays 2. Phase 4
   verifies that a bin with unmet `required-features` leaves the variable undefined (the refused-case fixture) and
   records the result here.
+- **Per test binary** (operator fork decision 2026-12-21, squad round 2, PLAN-FRESH-2-004 option b): the scaffold
+  condition is the cargo suite's own exit 1 and, for every test target that reported a counted error on base, a
+  failing test binary of that target on the scaffold. cargo runs with `--no-fail-fast` so every failing binary is
+  seen. *Rationale*: `tdd-check.sh` already requires the scaffold run as a whole to give 1, so a run-level condition
+  added nothing; a red Node test or another crate's failing test (#62) could stand in for Rust tests that are green
+  on the scaffold, against SC-006 and constitution VIII. *Alternative*: per suite only (option a), which leaves the
+  other-crate case open. Phase 4 verifies the `Running <src> (<executable>)` attribution against cargo's closing
+  "targets failed" summary and records it here.
+- **Crate added by the phase** (operator scope amendment 5, 2026-12-21, relayed by the orchestrator; PLAN-FRESH-2-005
+  option b): `Cargo.toml` lists its members explicitly and the overlay brings only test files, so on base a new
+  crate's `tests/*.rs` belongs to no member and is never compiled while the other crates still run. The runner
+  makes such a file 2 with its name (from `cargo metadata --no-deps --offline` members), never 0; `tdd-check` counts
+  it as red when the file's test binary fails on the scaffold. *Alternative*: always 2 with a `tdd-exempt.md` for
+  such phases (option a, not chosen).
 
 ## R-10 The judge is committed tooling (FR-017)
 - **Decision** (operator fork decision 2026-12-21, squad round 1, PLAN-SECURITY-1-004 b): `red.sh` and `tdd-check`
@@ -132,8 +146,23 @@ Each entry: decision, rationale, alternatives. Measurements are in [plan.md](pla
   they can only fail to import. The scaffold condition keeps an assertion red on record for the same tests, as in
   R-09. Restricting the importer to an overlaid test file and the target to the phase's new file keeps a broken
   source tree, a missing package or a typo (absent at HEAD too) at 2.
+- **vitest resolution** (squad round 2, PLAN-FRESH-2-001): probed on vitest 4 with a mission-shell `logic` test
+  importing a missing `../../src/core/zz-nope`, the file is `failed` with 0 assertions and the message
+  `Cannot find module '../../src/core/zz-nope' imported from <absolute importer>`: the specifier as written,
+  unquoted absolute importer, no resolved path. The `logic` tests import relatively without an extension and
+  `tsconfig.base.json` sets `moduleResolution: Bundler`, so vitest records carry TypeScript resolution candidates, as
+  svelte-check's do, and the importer is made worktree-relative.
+- **Unhandled errors** (squad round 2, PLAN-FRESH-2-002): an unhandled rejection alone gives exit 1, `success: true`
+  and every file `passed`; next to a missing-import file the JSON report equals the import error's alone. The JSON
+  report has no field for them, so the runner records `logic.unhandled[]` from a second source, and `moduleRed`
+  refuses whenever it is non-empty.
+- **Per-tool records** (squad round 2, PLAN-FRESH-2-003): mission-shell's result entry holds svelte-check and vitest
+  `logic` separately (`tools`), and svelte-check's "file red on the scaffold" includes a failed vitest assertion in
+  that file, since a `logic` file that is red only at runtime has no diagnostic there.
 - **To verify in phase 5**: which process entry `node --test`'s per-file subprocess has on Node 22.23 (for
-  `own_process`), and the exact vitest 4 import-error message forms; both recorded here.
+  `own_process`); any vitest 4 import-error message form besides the probed one (vite's "Failed to resolve import");
+  and the source of `logic.unhandled[]` (a reporter module receiving vitest's unhandled errors, or the default
+  reporter's "Unhandled Errors" section); all recorded here.
 - **Alternatives**: accept exit 2 on base (every such phase fails); count any `ERR_MODULE_NOT_FOUND` in a test file
   (would accept missing packages and typos); vitest without svelte-check (rejected by the operator, O3 a: the
   mission-shell suite would stay 2).
