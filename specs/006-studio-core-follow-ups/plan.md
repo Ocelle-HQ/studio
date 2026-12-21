@@ -247,8 +247,10 @@ locator helper introduced in phase 1 (so phase 4 only changes where the helper l
   `CoreStatus::degraded`. A distinct string would be a contract change for a later mission if the hosts need it.
   Recorded in the crate README's Known limits.
 - **Leftover parse thread** (R6): a parse that outlives its deadline keeps one blocking-pool thread busy, and
-  dropping the host's runtime waits for it. The nesting pre-pass bounds that work for every document shape; the
-  measured worst case (R11) is recorded in the crate README's Known limits.
+  dropping the host's runtime waits for it. The nesting pre-pass counts flow nesting, block indentation depth and
+  compact same-line block indicators (`- `, `? `, `: ` on one line) and refuses above 128, so it bounds that work for
+  every document shape (`parse_bound` cases 2 and 3); the measured worst case of the slowest admitted 4 MiB document
+  (R11) is recorded in the crate README's Known limits.
 - **Retry drain window** (R5): a retry that lands between the drain and the publish of `Stopped` is honoured;
   accepted by the operator (PLAN-CORRECTNESS-1-006 (a)). This is narrower than the letter of FR-006's first
   sentence; spec.md stays as approved, and the window is recorded here, in R5 and beside FR-006's coverage in

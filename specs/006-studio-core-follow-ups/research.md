@@ -109,11 +109,23 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   which refuses a BOM ("expected value at line 1 column 1") where today's JSON-then-YAML order matched it through
   `yaml_serde`; without the strip a BOM-led JSON document would become a final mismatch.
 - **Nesting pre-pass (operator decision, PLAN-RUST-HOST-1-001 (a))**: before `yaml_serde` runs, one linear pass over
-  the document refuses it as `Actual::Unparseable { detail: "nesting deeper than 128" }` when its flow-collection
-  nesting (`[`/`{` outside quoted scalars and comments) or its block indentation depth (a stack of indentation widths)
-  exceeds 128, the limit `serde_json` already has. This bounds the work for every document shape: `yaml_serde` is
-  super-linear in nesting (probe: `x: ` plus 32 Ki of `[` took 1.43 s, 4 MiB runs for hours), so without it a
-  YAML-led document would hold a blocking-pool thread for hours.
+  the document tracks a nesting depth and refuses the document as
+  `Actual::Unparseable { detail: "nesting deeper than 128" }` as soon as that depth exceeds 128, the limit
+  `serde_json` already has. Outside quoted scalars and comments, the depth at any point is the sum of three counts:
+  1. flow nesting: the open `[`/`{` collections;
+  2. block indentation: the length of a stack of indentation widths, pushed when a line is indented deeper than the
+     enclosing block and popped when it returns (a line at column 0 counts 0);
+  3. compact same-line block nesting: the block indicators `- `, `? ` and `: ` (the indicator followed by a space or
+     the line end, outside flow collections) seen so far on the current line, each one level; the count resets at
+     each line end. `- - - x` is three levels on one line, so 128 `- ` indicators on one line are admitted and 129
+     are refused, whatever the line's indentation adds.
+
+  Counting every same-line indicator over-counts some plain documents (`a: b` is one level, not zero), which only
+  moves the refusal earlier on documents already nested near 128; no realistic contract bundle comes near it.
+  Together the three counts bound the nesting of every document shape that reaches `yaml_serde`, which is what makes
+  it slow: `yaml_serde` is super-linear in nesting (probe: `x: ` plus 32 Ki of `[` took 1.43 s, 4 MiB runs for hours),
+  so without the pre-pass a YAML-led document, flow-nested or compact block-nested, would hold a blocking-pool thread
+  for hours.
 - **Deadline**: `check_contract` computes one deadline at entry (`read_timeout`, which `await_ready` already caps at
   the remaining start budget) and applies it to the fetch and to the `spawn_blocking` parse. A parse that outlives it
   is reported as `Actual::Transport(TransportFailure::Timeout)`, exactly as a fetch that outlives it. `await_ready`
@@ -128,16 +140,26 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   (the slowest 4 MiB document the pre-pass admits) is measured in phase 3 and recorded in R11; the crate README's
   "Known limits" section states it and that a host's runtime drop waits for it.
 - **Tests (`parse_bound.rs`)**, each on a runtime the test builds and ends with `shutdown_background`, so a leftover
-  parse cannot hang the test:
+  parse cannot hang the test. Cases 1 to 4 are the red cases of tasks.md T030 and carry the same numbers in R11 and
+  the quickstart `parse_bound` row:
   1. 4 MiB of `[` (JSON-led): the start check fails within budget + 100 ms as `Unparseable`, not tried as YAML
      (`yaml_serde` alone takes about 16 s on it) (SC-003).
-  2. `x: ` followed by 4 MiB of `[` (YAML-led): refused by the pre-pass as `Unparseable` within budget + 100 ms. On the
-     base commit it runs for hours; the test's own timeout makes it red.
-  3. Deadline: a document that matches the pin but is not JSON-led (the pinned bundle in YAML form, padded towards
+  2. `x: ` followed by 4 MiB of `[` (YAML-led flow nesting): refused by the pre-pass as `Unparseable`
+     (`"nesting deeper than 128"`) within budget + 100 ms. On the base commit it runs for hours; the test's own
+     timeout makes it red.
+  3. Compact same-line block nesting: a YAML-led document of 129 levels on one line (`- - - … - x`, 129 `- `
+     indicators) is refused by the pre-pass as `Unparseable` (`"nesting deeper than 128"`), and a 4 MiB document of
+     repeated `- ` indicators is refused within budget + 100 ms; in the same test function, 128 compact levels are not
+     refused by the pre-pass. On the base commit there is no pre-pass, so the 129-level line is not refused with
+     `"nesting deeper than 128"`, which makes it red.
+  4. Deadline: a document that matches the pin but is not JSON-led (the pinned bundle in YAML form, padded towards
      `DOCUMENT_CAP` with content that leaves the digest unchanged), whose parse time is measured first and is above
      the start budget the test sets. The first start attempt ends as budget spent, not as a contract mismatch, within
      budget + 100 ms. On the base commit the late parse matches and the start is ready late, which is the red.
-  4. A UTF-8 BOM followed by the pinned bundle (JSON) still matches.
+
+  Plus one unnumbered regression case, added with the green change (tasks.md T035, it passes on the base through the
+  YAML retry): a UTF-8 BOM followed by the pinned bundle (JSON) still matches. It has no timing assertion and no R11
+  row.
 
 ## R7. Ownership scan off the worker (FR-008, SPEC-1-07)
 
