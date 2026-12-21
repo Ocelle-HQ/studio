@@ -383,3 +383,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 014 triage approved as a governance-security mission (b744964).
 - 2026-12-21: 003 tasks gate approved by operator, recorded 8c02a1c (head 5a92289 verified); lane implementing. PR #66 paused until 011; lane told to note the dependency in the PR body.
 - 2026-12-21: 009/010 I1 operator decision: pre-phase merge of main by the lane (outside delegated steps) after 014 lands, before base.sh 1; landing fold starts at phase-1 base.sha. PR #66 body now notes the 011 landing dependency (head fbc4dd8); lane idle.
+- 2026-12-21: 013 R1-02 (3 operator-id hygiene findings in its flow records) accepted by operator as known dependency on 011; lane proceeds to fix round R1-01/03/04.
