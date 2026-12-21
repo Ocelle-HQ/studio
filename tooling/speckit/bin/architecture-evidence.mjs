@@ -14,13 +14,13 @@
 // Provenance: ported from Ocelle-HQ/ocelle-components tooling/speckit/bin/architecture-evidence.mjs at
 // 53196e3f0c44a02e12defddb05e8a98fc4751522. Kept: canonical JSON (no duplicate keys), the six-topic inventory, ARCH-NNN
 // finding ids, an operator route is always blocking, an unknown topic needs a blocking finding, only committed bytes
-// count, gap-free receipt series, content-equal freshness outside review-only paths, exact landing base. Adapted
-// seams (research R-1 to R-4):
+// count, gap-free receipt series, content-equal freshness outside review-only paths, exact landing base. "The source"
+// below is that file and its feature (161 in the source repository) at 53196e3f. Adapted seams (research R-1 to R-4):
 //   1. activation: architectureApplies() reads the approved triage record's class in
 //      tooling/speckit/governance/classes.json (architecture_review) and the committed architecture_legacy list,
-//      failing closed, instead of 161's execution-contract.json marker; it never reads a squad round;
+//      failing closed, instead of the source's execution-contract.json marker; it never reads a squad round;
 //   2. the execution stage binds input_digest to `evidence.mjs digest tasks` (sha256:<hex>) and is validated here
-//      instead of in 161's design-evidence.mjs;
+//      instead of in the source's design-evidence.mjs;
 //   3. receipts number per stage (per phase for phases) in their own series; a reviewer-renata round binds a phase
 //      receipt by architecture_receipt, and an unbound stale phase receipt stops for the operator (exit 3);
 //   4. Studio names; the schema id ocelle-architecture-review/v1 and the reviewer id architect-andy stay.
@@ -139,7 +139,7 @@ function judge(findings, decided = new Map()) {
   return { ready: blocking === 0, blocking, operator_required: operatorRequired, overruled, remediate };
 }
 
-/** Port of 161's architectureReview: validates a receipt and refuses it when it is not current. */
+/** Port of the source's architectureReview: validates a receipt and refuses it when it is not current. */
 export function architectureReview(bytes, expected, sameContent = (a, b) => a === b) {
   const { receipt, findings } = architectureReceipt(bytes, expected);
   const fresh = receiptCurrent(receipt, expected, sameContent);
@@ -232,6 +232,8 @@ export function architectureDecision(text, { k, digest, findings, file }) {
 
 // git from fixed system locations only, never from a PATH entry the caller controls.
 const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git', '/bin/git'].find((p) => existsSync(p));
+// bash for the redaction check, from fixed system locations for the same reason (review phase 1 round 1, R1-04).
+const BASH = ['/bin/bash', '/usr/bin/bash', '/usr/local/bin/bash', '/opt/homebrew/bin/bash'].find((p) => existsSync(p));
 
 function cli(mode, rawFeature, rawPhase) {
   check(GIT, 'git not found in /usr/bin, /usr/local/bin, /opt/homebrew/bin or /bin');
@@ -343,7 +345,8 @@ function cli(mode, rawFeature, rawPhase) {
 /** Bytes of a receipt, which must equal its committed version, its redaction, and hold no operator id. */
 function committedReceipt(root, git, file) {
   const bytes = committedText(root, git, file);
-  const p = spawnSync('bash', [REDACTOR], { cwd: root, input: bytes, encoding: 'utf8' });
+  check(BASH, 'bash not found in /bin, /usr/bin, /usr/local/bin or /opt/homebrew/bin');
+  const p = spawnSync(BASH, [REDACTOR], { cwd: root, input: bytes, encoding: 'utf8' });
   check(p.status === 0, `the redaction script failed on ${file}`);
   check(p.stdout === bytes, `${file} differs from its redact-sandbox-paths.sh output (a machine path is not redacted)`);
   check(!bytes.includes('human:'), `${file} contains an operator id (human:); receipts never name the operator`);
@@ -363,7 +366,8 @@ function committedText(root, git, file) {
 /**
  * History of every receipt and decision record of the feature (FR-007, FR-009; plan D3, D11): none uncommitted,
  * none changed or deleted by a later commit, each added by a commit that touches only it; a decision record's
- * adding commit carries record-gate.sh's subject. Reads the branch as it is, folded or not.
+ * adding commit carries record-gate.sh's subject. A merge commit that adds, changes or deletes one (against its
+ * first parent) is refused. Reads the branch as it is, folded or not.
  */
 function history(git, feature) {
   const specs = [
@@ -374,15 +378,22 @@ function history(git, feature) {
   ];
   const dirty = git('status', '--porcelain', '--untracked-files=all', '--', ...specs).trim();
   check(dirty === '', `uncommitted architecture receipt or decision record: ${dirty.split('\n')[0]}`);
-  const log = (filter) => git('log', '--no-renames', `--diff-filter=${filter}`, '--format=%x01%H%x02%s', '--name-only', '--', ...specs)
+  // A merge is judged against its first parent (--diff-merges=first-parent) and never pruned (--full-history): without
+  // these, git log shows no diff for a merge, and a receipt or decision record added, changed or deleted inside one
+  // would escape every check below (review phase 1 round 1, R1-01).
+  const log = (filter) => git('log', '--full-history', '--diff-merges=first-parent', '--no-renames', `--diff-filter=${filter}`,
+    '--format=%x01%H%x02%P%x02%s', '--name-only', '--', ...specs)
     .split('\x01').filter(Boolean).map((block) => {
       const [first, ...rest] = block.split('\n');
-      const [sha, subject] = first.split('\x02');
-      return { sha, subject, paths: rest.filter(Boolean) };
+      const [sha, parents, subject] = first.split('\x02');
+      return { sha, merge: parents.trim().split(/\s+/).length > 1, subject, paths: rest.filter(Boolean) };
     });
-  for (const c of log('D')) throw new Refusal(`${c.paths[0]} was deleted by commit ${c.sha.slice(0, 12)}; receipts and decision records are append-only`);
-  for (const c of log('M')) throw new Refusal(`${c.paths[0]} was changed by commit ${c.sha.slice(0, 12)}; receipts and decision records are never edited`);
+  const noMerge = (c, verb) => check(!c.merge,
+    `${c.paths[0]} was ${verb} by merge commit ${c.sha.slice(0, 12)}; receipts and decision records are committed alone, never in a merge`);
+  for (const c of log('D')) { noMerge(c, 'deleted'); throw new Refusal(`${c.paths[0]} was deleted by commit ${c.sha.slice(0, 12)}; receipts and decision records are append-only`); }
+  for (const c of log('M')) { noMerge(c, 'changed'); throw new Refusal(`${c.paths[0]} was changed by commit ${c.sha.slice(0, 12)}; receipts and decision records are never edited`); }
   for (const c of log('A')) {
+    noMerge(c, 'added');
     const touched = git('diff-tree', '--no-commit-id', '--root', '-r', '--name-only', '--no-renames', c.sha).split('\n').filter(Boolean);
     for (const path of c.paths) {
       check(touched.length === 1 && touched[0] === path, `${path} was not added alone: commit ${c.sha.slice(0, 12)} also changed other files`);

@@ -75,7 +75,7 @@ refusal case has its own test that fails if the case is accepted (SC-001).
   - **Decision records:** read the record (plan D11) to produce `overruled` and `remediate` lists.
   - **git:** run from a fixed system path, as `review-plan.mjs` does.
 - [X] T004 [US1] Create `tooling/speckit/bin/architecture-check.sh` (ported; header: provenance). It resolves the current feature from `.specify/feature.json` (`specs/NNN-x` or `ops/NNN-x` inside the repository) and runs `node tooling/speckit/bin/architecture-evidence.mjs <mode> <feature> [phase]`. It does not call `design-evidence.mjs`.
-- [ ] T005 [US1] Add `tooling/speckit/test/architecture-evidence.test.mjs` to `test:scripts` in `package.json`. Run `npm run test:scripts` and `node --test tooling/speckit/test/architecture-evidence.test.mjs` (green). Then run `.specify/extensions/story/scripts/tdd-check.sh 1`.
+- [X] T005 [US1] Add `tooling/speckit/test/architecture-evidence.test.mjs` to `test:scripts` in `package.json`. Run `npm run test:scripts` and `node --test tooling/speckit/test/architecture-evidence.test.mjs` (green). Then `.specify/extensions/story/scripts/tdd-check.sh 1` runs (the orchestrator runs it at flow step 4.2, not the implementer; review phase 1 round 1, R1-03).
 
 **Checkpoint**: the validator refuses every FR-007 case. Nothing in the flow calls it yet.
 
