@@ -1,0 +1,55 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:1a7e6faf520551e6077bc751387acdacece30282fdeb045cfaf77e00cd863fe0",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 3,
+      "title": "The root README's host guidance for the core goes stale; the plan only adds a new crate README",
+      "evidence": [
+        "README.md:394-397 (section 'Kitty core', renamed by 005): 'A broken pin. If the pinned contract itself cannot be parsed ... Its `Mismatch.expected` is an all-zero placeholder digest (`Digest::unavailable()`, not public), and `Mismatch.actual` is `Actual::Unparseable { detail }`.' FR-003/FR-010 and research R3 make that outcome `Actual::PinUnreadable` and add the public `Digest::is_unavailable`.",
+        "README.md:380-390: the `connection_state_hint` table lists five Status rows; research R2 adds `(Stopped, SupervisorPanicked)` -> `degraded: service-missing`, which the table does not show.",
+        "README.md:362-365: 'These enums are `#[non_exhaustive]`, so a host's `match` needs a `_ =>` arm: ...' lists the enums; data-model.md 'RouteMatch (new, routes)' adds a new `#[non_exhaustive]` enum hosts match on.",
+        "plan.md:88 '├── README.md # new: handling contract mismatches (FR-003)' and plan.md:132 'crate README section and crate docs' are the only documentation changes in the plan; contracts/rust-api.md:19 'Host guidance (goes into `crates/studio-core/README.md`)'. No phase or file in plan.md § Project Structure names the root README.md.",
+        "spec.md:110-111 and spec.md:259 (FR-003) place the host-facing text only in 'a new `crates/studio-core/README.md` section'."
+      ],
+      "claim": "The repository already documents the core's host API in the root README ('Impact for host authors', the hint table, the broken-pin paragraph). The plan writes the new guidance into a second, new file and leaves the root README saying that a broken pin is reported as `Actual::Unparseable` with a non-public digest helper, and that the hint has five cases. After this mission the public docs contradict the code and each other, which is exactly what the hosts' authors (#20, #21) read first.",
+      "remedies": [
+        "Keep FR-003's crate README and add to plan.md § Project Structure and phase 1/2 an edit of the root README's core section: the broken-pin paragraph (PinUnreadable, `Digest::is_unavailable`), the hint table row for `SupervisorPanicked`, `RouteMatch` in the wildcard-arm list, short entries for `classify` and the stream generation, each linking to the crate README for detail.",
+        "Amend FR-003 (and contracts/rust-api.md § Host guidance) so the host guidance goes into the root README's existing core section instead of a new crate README, and drop the new file from plan.md § Project Structure."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 1,
+      "title": "The plan promises README content that its own README entry and research R3 do not list",
+      "evidence": [
+        "plan.md:145 (Risks, example target): 'Recorded in the crate README.' and plan.md:151-152 (Risks, cross-user port claims): 'documented in the crate README's testing section'.",
+        "plan.md:150: 'Residual parse thread (R6): accepted and documented' and research.md:79-80 'This is recorded as an accepted residual, not hidden' name no place where it is documented.",
+        "plan.md:88 lists the new README as only 'handling contract mismatches (FR-003)'; research.md:53 'new `crates/studio-core/README.md` with a \"Handling contract mismatches\" section'; contracts/rust-api.md:19-27 lists four host-guidance bullets and no testing section."
+      ],
+      "claim": "Three documentation commitments (the filtered `--test` run needing `cargo build -p studio-core --examples`, the cross-user port-claim limit, the uncancellable parse thread) live only in the Risks list. The structure entry and the README design do not carry them, so tasks generated from the structure will miss them and the residual risks that the plan says are accepted end up undocumented.",
+      "remedies": [
+        "In plan.md § Project Structure, list the README's sections (handling contract mismatches, host guidance, testing: filtered runs and the shared port-claim directory, known limits: the residual parse thread), and give research.md R6 the location where the residual is documented (crate README 'Known limits' and the `check_contract` doc comment)."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 1,
+      "title": "Bare '#31' collides with the legacy tracker number 31 that the hygiene tooling maps elsewhere",
+      "evidence": [
+        "spec.md:1 'Feature Specification: studio-core follow-ups (#31)', spec.md:13 'Issue: #31.', and the same bare form in plan.md, research.md and data-model.md titles.",
+        "scripts/hygiene/legacy-refs.mjs:40 '31: { meaning: 'mission-shell tests follow-ups', ..., studio: 28, code: 'Studio #28' }' and :44 '38: { meaning: 'kitty-core follow-ups', ..., studio: 31, code: 'Studio #31' }': in this repository a bare #31 also means the former tracker's mission-shell follow-ups, and the code-mode rewrite turns a bare '#31' into 'Studio #28'.",
+        "triage/006-studio-core-follow-ups.md:25 writes the reference as 'Studio #31 (kitty-core follow-ups)'."
+      ],
+      "claim": "The design records cite the issue only as a bare number that the repository's own legacy table assigns to a different item. A reader tracing the follow-ups back to `kitty-specs/kitty-core-01M50D10` finds them as legacy#38, and a bare '#31' copied into code comments or the new crate README would be ambiguous, or rewritten to the wrong issue by `legacy-refs.mjs` if that file is listed in CODE_FILES.",
+      "remedies": [
+        "Write 'Studio #31' at the first mention in spec.md and plan.md (as the triage record does), and add a plan note that new code comments and the crate README cite 'Studio #31', never a bare '#31'."
+      ]
+    }
+  ]
+}

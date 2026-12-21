@@ -1,0 +1,156 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "testability",
+  "input_digest": "sha256:1a7e6faf520551e6077bc751387acdacece30282fdeb045cfaf77e00cd863fe0",
+  "findings": [
+    {
+      "id": "PLAN-TESTABILITY-1-001",
+      "severity": 3,
+      "title": "FR-007's deadline has no test that fails without it; the planned 4 MiB '[' test is satisfied by the JSON-only rule alone",
+      "evidence": [
+        "quickstart.md:26 '`--test parse_bound` | 4 MiB of `[` fails within budget + 100 ms; `{`/`[`-led documents not tried as YAML (SC-003)'",
+        "research.md:77-80 'Residual work ... JSON-shaped input now fails in `serde_json` (recursion limit 128) in milliseconds'",
+        "crates/kitty-core/src/contract.rs:150-156 digest_of tries serde_json then yaml_serde; contract.rs:264 parse runs in spawn_blocking with no deadline",
+        "probe (scratch crate, yaml_serde =0.10.7, --release): yaml_serde::from_str of '['x16384 -> 61 ms; 'x: '+'['x16384 -> 296 ms; '['x65536 -> 311 ms; 'x: '+'['x65536 -> 12.87 s (super-linear, not JSON-led)",
+        "tokio-1.54.1/src/runtime/runtime.rs:466 'Normally, dropping a runtime will block indefinitely for spawned blocking tasks'"
+      ],
+      "claim": "FR-007 has two parts: the JSON-only rule and the deadline on the parse. A document led by '[' takes the JSON-only path and fails in milliseconds, so the only planned test passes once the JSON-only rule exists, with or without the deadline. Nothing tests the deadline, which is the part that guards against YAML-led input such as 'x: [[[...', and that input is far slower (12.9 s at 64 KiB in release). A deadline test written naively would also hang: the parse keeps running on the blocking pool, and dropping a #[tokio::test] runtime waits for it. So the bound that SC-003 promises can be dropped or broken while every planned test stays green.",
+      "remedies": [
+        "Add a second parse_bound case with a document that is not JSON-led and is slow in YAML (for example 'x: ' followed by 64 KiB of '['; measure its base time first). Assert that the start check fails within budget + 100 ms with the 'took longer than the remaining start budget' detail. Run it on a runtime the test builds itself and ends with shutdown_background or shutdown_timeout, so the leftover parse thread cannot hang the test. Record in research R6 that the residual work is bounded only by DOCUMENT_CAP, not by milliseconds, for YAML-led input."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-002",
+      "severity": 3,
+      "title": "The FR-006 retry-drain test, as planned, is not deterministic: a fast-failing discovery lets the second retry be honoured legitimately",
+      "evidence": [
+        "research.md:67-68 'through `spawn_supervisor` with a discovery that fails (fast `Stopped`): send two retries back to back after observing `Stopped` ... 100 runs (SC-006)'",
+        "spec.md:271-274 FR-006 'A retry sent after a stopped state was published ... MUST always be honoured: exactly one discovery follows it'",
+        "research.md:64-66 R5 drains only in publish_stopped with try_recv; 'Retries sent after the publish land in `rx` and are honoured'",
+        "crates/kitty-core/src/supervisor/mod.rs:172 the command channel is unbounded (send is synchronous); mod.rs:371-386 stopped() honours the next queued Retry"
+      ],
+      "claim": "On a multi-thread runtime, the supervisor can take retry 1, run the fast-failing discovery and publish Stopped before the test sends retry 2. Retry 2 then arrives after a published Stopped, and FR-006 says it must be honoured, so two discoveries is correct behaviour. The test asserts exactly one, so it fails intermittently on a correct implementation. The faster the discovery fails, the more often this happens, so the SC-006 '100% of 100 runs' cannot be met by design.",
+      "remedies": [
+        "Have the test gate discovery: a counting Discovery whose locate() blocks on a std channel until the test has sent both retries, then fails, so retry 2 is queued before the next Stopped is published. Alternatively, use a current_thread runtime and send both retries without yielding. State the chosen mechanism in R5, and add the companion case for scenario 7: after the drained Stopped is observed, one further retry gives exactly one more discovery."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-003",
+      "severity": 3,
+      "title": "FR-012 claim-directory tests cannot be written against the fixed shared location without breaking parallel tests, and the 'foreign owner' and 'existing scratch name' cases need a seam the plan does not name",
+      "evidence": [
+        "quickstart.md:29 '`--test test_dirs` | existing / symlinked / foreign claim directory refused with its path named (FR-012)'",
+        "research.md:108-111 'stays `<tmp>/studio-core-test-ports`, one per user ... accepted only if `symlink_metadata` shows a directory, `uid == geteuid()` and `mode & 0o022 == 0`; otherwise the helper panics'",
+        "crates/kitty-core/tests/common/claims.rs:36-48 claim_dir() hard-codes std::env::temp_dir().join(\"kitty-core-test-ports\") and already asserts uid == geteuid()",
+        "crates/kitty-core/tests/common/mod.rs:526-532 TempDir::new derives its name internally (no way for a test to pre-create it)",
+        "spec.md:189-193 US6-1 'creation fails rather than accepting an existing directory'"
+      ],
+      "claim": "To test refusal, a test has to plant a symlink, a group-writable directory or a foreign-owned directory where the check looks. The check looks only at the one shared per-user location, which every concurrently running test binary and the fake service use. Planting a bad directory there breaks every other test, and changing TMPDIR inside a multi-threaded test binary is racy. A directory owned by another user can only be made with chown, so as root; CI runners are not root. The existing uid check already refuses a foreign owner, so that case would not be red anyway. Random scratch names cannot be pre-created, so 'fails on an existing directory' has no red test either. As planned, these tests are either vacuous or disrupt the rest of the suite.",
+      "remedies": [
+        "Factor the checks into pure functions that take the path (and, for ownership, the expected uid): for example claims::check_claim_dir(path: &Path, euid: u32) and a scratch create_fresh(path: &Path). Test them on paths under a private scratch directory: symlink, group or other write bit, a foreign uid simulated by passing a different euid, and an existing directory. The shared location then only goes through the production wrapper. Say this in R10 and in quickstart's test_dirs row."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-004",
+      "severity": 2,
+      "title": "The SPEC-3-01 binding branch (an http::Uri parse failure after is_safe_target passes) has no planned test case",
+      "evidence": [
+        "plan.md:17-18 'Any target `forward()` refuses, for any reason including an `http::Uri` parse failure, classifies as no match'",
+        "quickstart.md:20 routes_classify checks 'each edge-case shape of the spec' and targets ReadRequest::target builds; spec.md:223-238 lists no Uri-parse-failure shape",
+        "crates/kitty-core/src/forward.rs:26-43 is_safe_target admits a space or '\"' in path or query",
+        "probe (http =1.5.0): '/api/v1/project?x=a b' -> Uri parse fails; '/api/v1/pro ject' -> fails; '/api/v1/project?x=\"' -> fails; '/api/v1/project?x={' -> parses"
+      ],
+      "claim": "The plan's reason for running the pass-through test first is that it covers refusals the spec does not list, such as http::Uri parse failures. Yet the planned cases are only the spec's list and targets built by the core, and no target in that set fails the Uri parse after passing is_safe_target. A classifier that checked the prefix and is_safe_target but skipped the Uri parse would pass every planned test, even though the operator made this constraint binding.",
+      "remedies": [
+        "Add to routes_classify explicit cases that pass is_safe_target but fail the Uri parse: '/api/v1/project?x=a b', '/api/v1/missions/a b', and a '\"' in the query. Each must be NoMatch, and forward() against a closed loopback port must return InvalidParameter(\"path_and_query\") for the same target. Add these shapes to the quickstart row."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-005",
+      "severity": 2,
+      "title": "Two FR-001 assertions cannot be reached from tests/: the stream target the core builds, and the table-overlap check",
+      "evidence": [
+        "spec.md:56-58 US1-4 'the target the core builds for the change stream classifies as the stream operation'",
+        "data-model.md:13-14 'The table has no two templates that both match one path (asserted by a test over the table)'",
+        "crates/kitty-core/src/sse.rs:460 'fn stream_target(scope: &StreamScope)' is private; routes.rs:50 'fn table()' is private and routes.rs:62 read_operations() returns only kind=read entries",
+        "quickstart.md:20 names only targets 'ReadRequest::target builds and `forward` accepts'"
+      ],
+      "claim": "Red tests must go in tests/ (constitution VIII), and tests/ sees only the public API. The stream half of US1-4 needs the core's stream target, which is private, so a test in tests/ can only check a target it wrote by hand: that is a second copy of the table, the very thing US1 forbids. The 'no two templates overlap' check needs the whole table, stream entry included, which is also private. The plan does not say how either is tested, so in practice they would be skipped or moved into an inline module, which cannot be a red commit.",
+      "remedies": [
+        "Say how each is tested from tests/. For the stream target, open a stream with ContractClient::open_stream against a test server that records the request target, then classify the recorded target. For the overlap check, either expose a #[doc(hidden)] iterator over all table entries, or make the check a build-time assertion inside classify's construction, recorded as rust-inline in tdd-exempt.md. State the same for the converse property (classify gives Read or Stream implies forward does not return InvalidParameter), checked with forward() against a closed loopback port."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-006",
+      "severity": 2,
+      "title": "Red tests for FR-005, FR-008 and FR-009 are red only because hidden hooks do not compile on base; FR-005 needs no hook at all",
+      "evidence": [
+        "research.md:40-41 'a hidden `SupervisorConfig` hook that panics the machine on a chosen event ... Red tests go in `tests/`'",
+        "plan.md:59 'new or changed public API makes the red test fail to compile, which counts (FR-017)'",
+        "crates/kitty-core/tests/panic_probe.rs:12-18 'struct PanickingDiscovery ... panic!(\"deliberate panic inside the supervisor task\")' already panics the supervisor through the public Discovery",
+        "crates/kitty-core/src/supervisor/mod.rs:63-73 SupervisorConfig has only public fields today, with no panic, probe or spawn hook"
+      ],
+      "claim": "The red test for each item uses a field that does not exist on base, so its failure only proves the hook is missing; the observable behaviour (the terminal state, timer lateness, the spawn retry) is never shown failing. A green commit that adds the hook without the behaviour would compile and might pass, and the red evidence could not show the difference. For FR-005 the hook adds production surface for no reason: a panicking Discovery, PortPicker or StatusSink already panics the supervisor task through public API, so a runtime-red test is possible on base today.",
+      "remedies": [
+        "Drop the panic_on hook. Write the FR-005 red test with a panicking Discovery (as in panic_probe.rs) and a panicking PortPicker after the first Starting, asserting the terminal Stopped + SupervisorPanicked within 1 s. For FR-008 and FR-009, land the ownership_probe and spawn seams in a preparatory commit with no behaviour change, before the red commit, so that each red test compiles on its base and fails on behaviour. Record that order in the plan's phase 3."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-007",
+      "severity": 2,
+      "title": "The planned 'defaults are the production functions' test is not possible from tests/, and the spawn hook cannot delegate to the real spawner",
+      "evidence": [
+        "plan.md:146-147 'Hidden seams ... default to the production behaviour, and are covered by a test that the defaults are the production functions'",
+        "research.md:93-94 'Seam: a hidden `SupervisorConfig::spawn` hook (default `spawner::spawn_child`) so a test can fail the first call with `ETXTBSY`'",
+        "crates/kitty-core/src/supervisor/mod.rs:15-16 'pub(crate) mod process; pub(crate) mod spawner;'"
+      ],
+      "claim": "An Arc<dyn Fn> cannot be compared with a function for identity, and spawner::spawn_child and procfs::group_owns_listener are pub(crate), so a test in tests/ can neither name them nor compare against them; the planned test would be vacuous or would not exist. The FR-009 'fail once, then succeed' test needs its hook to do a real spawn the second time. It cannot call the pub(crate) spawn_child, so it would spawn with plain Command::spawn. That skips the production process-group setup, and the test's 'ready' would then run a code path production never takes.",
+      "remedies": [
+        "Make the defaults observable and reachable: expose #[doc(hidden)] pub fns for the default spawn and probe (or give the hook a 'next' delegate argument). Test them on behaviour: the default probe reports Some(true) for a listener this test's own process group holds, and the default spawn puts the child in its own process group. Do not test identity."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-008",
+      "severity": 2,
+      "title": "Readiness-race case (c) does not test a same-moment race, and waiting for a zombie races with the core's own reaping",
+      "evidence": [
+        "research.md:130-133 '(c) the launched child exits at once without listening, the test's own server ... answers the matching contract only after `/proc/<pid>/stat` shows the child as a zombie'",
+        "spec.md:203-205 US6-5 'a child that has exited wins over a matching answer received at the same moment'",
+        "crates/kitty-core/src/supervisor/mod.rs:191-209 race() polls guard.wait() first (biased) during every check and every poll sleep, so the core reaps the child as soon as it exits"
+      ],
+      "claim": "The core waits on the child all the time, so the zombie state lasts only until the core's next poll reaps it, and then /proc/<pid>/stat disappears; a test that waits to see 'Z' can miss it and hang or fail. Once the child has been reaped, race() returns Exited before any answer is received, so the case passes even without exit_beats_match. It checks exit-before-answer, not the 'same moment' tie that US6-5 names, and SC-008's 100 runs would show stability without showing the claimed rule.",
+      "remedies": [
+        "Treat 'stat shows Z, or the stat file is gone' as 'exited'. Rewrite the expected result of (c) in R10 as 'exit observed before the answer is reported as the exit', and say plainly that the simultaneous tie stays covered by op 004's unit test (spec Assumptions), rather than claiming the integration test covers it."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-009",
+      "severity": 1,
+      "title": "The real-ETXTBSY FR-009 test cannot observe 'exactly two attempts'",
+      "evidence": [
+        "research.md:94-95 'A second, real test holds the binary open for writing so every spawn fails with `ETXTBSY` and asserts \"cannot execute\" after exactly two attempts'",
+        "probe: exec of a copy of /bin/true held open with r+b on kernel 6.18 -> errno 26 'Text file busy' (the mechanism works)"
+      ],
+      "claim": "Without the spawn hook, the public API exposes no attempt count, and base already reports 'cannot execute' on the first ETXTBSY. The real test therefore passes on base and after the fix, so its 'exactly two attempts' assertion has nothing to observe.",
+      "remedies": [
+        "Assert the attempt count only in the hook-based test (count the hook's calls). Describe the real-ETXTBSY test as a regression check that persistent ETXTBSY still gives CannotExecute, with no count."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-010",
+      "severity": 1,
+      "title": "FR-013 evidence can be falsified by a stale target/release, and packaging.rs's checks are not specified",
+      "evidence": [
+        "quickstart.md:35-36 'cargo build --release --workspace' then 'ls target/release # no studio-fake-service (SC-005)'",
+        "plan.md:116 'packaging.rs # FR-013/014/015 evidence checks'"
+      ],
+      "claim": "A target directory that already holds an earlier release build still contains the old kitty/studio fake-service binary, so 'ls' reports it even when the build no longer produces it, or, after a rename, hides that it is still produced. Nothing says what packaging.rs asserts: a test cannot run a release build sensibly, so FR-013 evidence could quietly become a manifest grep.",
+      "remedies": [
+        "Use a fresh target directory for the evidence (CARGO_TARGET_DIR set to a new scratch directory, or cargo clean -p studio-core --release first), or list the build's own outputs with 'cargo build --release --workspace --message-format=json' filtered to executables. Specify packaging.rs's assertions: the manifest has no [[bin]] for the fake, and no requests-*.log after a supervised run."
+      ]
+    }
+  ]
+}

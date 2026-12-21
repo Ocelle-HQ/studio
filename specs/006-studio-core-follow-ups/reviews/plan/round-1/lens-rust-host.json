@@ -1,0 +1,151 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "rust-host",
+  "input_digest": "sha256:1a7e6faf520551e6077bc751387acdacece30282fdeb045cfaf77e00cd863fe0",
+  "findings": [
+    {
+      "id": "PLAN-RUST-HOST-1-001",
+      "severity": 3,
+      "title": "The accepted residual parse is not bounded for YAML-shaped input, and a host's runtime shutdown waits for it",
+      "evidence": [
+        "research.md R6 'Residual work (SPEC-1-10)': 'It is bounded by the input: ... JSON-shaped input now fails in serde_json (recursion limit 128) in milliseconds, and at most one leftover parse exists per start attempt'",
+        "crates/kitty-core/src/contract.rs:264 `tokio::task::spawn_blocking(move || digest_of(&body))`: the parse runs on the blocking pool and cannot be cancelled; contract.rs:150-156 retries YAML whenever JSON fails",
+        "Probe (release build, serde_json =1.0.157 preserve_order, yaml_serde =0.10.7, rustc 1.97.0, scratch crate): 4 MiB of `[` -> serde_json fails in 95 us, yaml_serde fails after 15.7 s; the same 4 MiB prefixed with `x: ` (first byte not `{`/`[`, so R6 still tries YAML) had not returned after more than 100 s when `timeout 120` killed it (exit 124)",
+        "tokio-1.54.1 src/runtime/runtime.rs:39-44: 'Blocking functions spawned through Runtime::spawn_blocking keep running until they return. The thread initiating the shutdown blocks until all spawned work has been stopped. ... The Drop implementation waits forever for this.'"
+      ],
+      "claim": "R6's JSON-only rule only helps documents whose first byte is `{` or `[`. A served document that starts with any YAML token and then nests flow collections reaches yaml_serde and keeps a blocking-pool thread busy for minutes. The deadline makes the start check return on time (SC-003 passes), but the thread lives on: one per attempt, up to MAX_ATTEMPTS per start and again on every policy restart, each holding a 4 MiB body. Because the parse runs on the host's runtime, a host that drops its runtime (desktop quit, dashboard shutdown) blocks in Runtime::drop until every leftover parse returns. Any local listener on the picked port can serve such a document (the code already plans for squatters). The plan records this residual as bounded and accepted, but it is not bounded in any useful sense.",
+      "remedies": [
+        "Bound the parse work itself, not only the wait: before calling yaml_serde, make one linear pass over the document that refuses it (Actual::Unparseable) when flow-collection nesting (`[`/`{` outside quoted scalars) or block indentation depth goes past the same limit of 128 that already applies. Add a test that `x: ` followed by 4 MiB of `[` is refused within budget + 100 ms with no parse thread left running (for example, by asserting the digest function itself returns within 100 ms). Correct the R6 residual statement and the plan's Risks entry to match."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-002",
+      "severity": 2,
+      "title": "A parse cut short by the remaining budget becomes a final contract mismatch instead of a spent budget",
+      "evidence": [
+        "research.md R6: 'a parse that outlives it is `Actual::Unparseable { detail: \"parsing the contract document took longer than the remaining start budget\" }`'",
+        "crates/kitty-core/src/supervisor/mod.rs:574-591: in await_ready only Transport(ConnectRefused|Io|Timeout) and Status 503 keep polling; every other Actual, including Unparseable, is 'a final answer' -> Attempt::Mismatch -> StartOutcome::Mismatch -> publish_stopped(ContractMismatch) (mod.rs:337-339), shown as 'degraded: contract-mismatch' (status.rs connection_state_hint)",
+        "supervisor/mod.rs:545-548: read_timeout is `left.min(timings.read_timeout)`, so near the end of the start budget the parse window is only what is left of it"
+      ],
+      "claim": "The deadline in R6 measures the remaining start budget, not something about the document. A correct service that answers 503 for most of the budget and then serves the right contract can have only milliseconds left when its 200 arrives; if parsing its document takes longer than that, R6 reports a final contract mismatch. The host is told the service is incompatible ('degraded: contract-mismatch'), the restart policy is skipped, and the gate refuses every read until a manual retry. That is the wrong verdict for what is really a spent budget, and it is the 'wrong remedy for the user' that User Story 3 is about.",
+      "remedies": [
+        "Report a parse that runs past the deadline as `Actual::Transport(TransportFailure::Timeout)`, so that await_ready keeps polling and the start ends as BudgetSpent (a crash under the restart policy). Keep Actual::Unparseable for documents that really fail to parse, including the depth refusal of PLAN-RUST-HOST-1-001. Add a test: a matching document served when less budget is left than the parse needs ends as a budget-spent crash, not a contract mismatch."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-003",
+      "severity": 2,
+      "title": "The JSON-only rule skips a UTF-8 BOM to decide the shape, but serde_json rejects the BOM, so documents that match today stop matching",
+      "evidence": [
+        "research.md R6: 'digest_of looks at the first byte after skipping ASCII whitespace and a UTF-8 BOM; `{` or `[` means JSON only (no YAML retry)'; nothing says the BOM is removed before serde_json parses",
+        "crates/kitty-core/src/contract.rs:150-156: today JSON is tried first and YAML when JSON fails",
+        "Probe (serde_json =1.0.157, yaml_serde =0.10.7): b\"\\xEF\\xBB\\xBF{\\\"openapi\\\": \\\"3.1.0\\\"}\" -> serde_json::from_slice Err(\"expected value at line 1 column 1\"); yaml_serde::from_slice Ok({\"openapi\": \"3.1.0\"})"
+      ],
+      "claim": "Today a JSON contract that starts with a BOM fails JSON, then parses as YAML and gets the same digest, so it matches. Under R6 as written, the BOM makes the shape test say JSON, the YAML retry is skipped, and serde_json rejects the BOM: the document is reported as Unparseable, a final contract mismatch. The plan tells the implementer to skip the BOM for the shape decision only, which turns a matching document into a mismatch.",
+      "remedies": [
+        "State in R6 (and test in parse_bound) that a leading UTF-8 BOM is removed from the bytes handed to serde_json when the JSON-only path is taken, and add a test that a BOM-prefixed copy of the pinned JSON bundle still matches."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-004",
+      "severity": 2,
+      "title": "As an example, the fake service is no longer built by filtered test runs, and they can run a stale copy",
+      "evidence": [
+        "crates/kitty-core/tests/supervision.rs:35 `const FAKE: &str = env!(\"CARGO_BIN_EXE_kitty-fake-service\");`: with a [[bin]], Cargo builds the binary for every integration-test build of the package, filtered or not",
+        "research.md R10 FR-013: tests locate the example 'through one helper that panics with \"build it with `cargo build -p studio-core --examples`\" when missing (for `--test` filtered runs)'; plan.md Risks 'Example target and filtered runs'",
+        "quickstart.md 'Per requirement' rows run `cargo test -p studio-core --test panic_status`, `--test retry_drain`, `--test spawn_transient`, `--test readiness_race` and others on their own; research R10 FR-015 and FR-016 change the fake's behaviour (no per-launch logs, a readiness signal file, a pid file)"
+      ],
+      "claim": "The locator only checks that the file exists. After phase 4 edits the fake, every filtered run of the red/green workflow and of the quickstart rows runs whatever example binary is left in target/: a red that fails only because the fake is old, or a green that never ran the new fake code. On a clean target the same rows panic instead of testing anything. Today's [[bin]] cannot go stale like this, so the move makes test evidence less reliable exactly in the phase that changes the fake.",
+      "remedies": [
+        "Have quickstart.md (and tasks.md, when it is written) build the example before every filtered run (`cargo build -p studio-core --examples && cargo test -p studio-core --test <name>`). Make the locator also panic when the example is older than the test executable that is looking for it (compare the two files' mtimes), naming the same build command."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-005",
+      "severity": 2,
+      "title": "The hidden SupervisorConfig hooks have no default mechanism, and the planned 'defaults are the production functions' test cannot be written",
+      "evidence": [
+        "data-model.md 'SupervisorConfig (hidden hooks, new)': '`#[doc(hidden)]` fields with production defaults: `ownership_probe` (default: the procfs scan), `spawn` (default: `spawner::spawn_child`), `panic_on` (default: never)'; plan.md Risks: 'covered by a test that the defaults are the production functions'",
+        "crates/kitty-core/src/supervisor/mod.rs:60-73: SupervisorConfig derives only Clone, has no Default and no constructor; full struct literals at src/facade.rs:236-246, tests/supervision.rs:464-474 and tests/supervision.rs:1576-1586 stop compiling when fields are added",
+        "supervisor/mod.rs:16 `pub(crate) mod spawner;` and process.rs:329-330 `#[cfg(target_os = \"linux\")] pub mod procfs`: an integration test in tests/ cannot name either default, and there is no procfs default off Linux, which the plan lists as a compile target",
+        "Probe (rustc 1.97.0): comparing two fn pointers with `==` emits `unpredictable_function_pointer_comparisons` ('on by default'; 'function pointer comparisons do not produce meaningful results'), which fails `cargo clippy ... -D warnings`; an `Arc<dyn Fn ...>` cannot be compared with a function at all"
+      ],
+      "claim": "As designed, 'production defaults' exist only as words: each literal (one in the facade, two in an existing test file the plan does not list) has to spell out every hook, and nothing stops one of them from wiring a non-production value. The covering test in Risks cannot be built: identity comparison of closures is impossible, fn-pointer equality is refused by the clippy gate and is meaningless anyway, and tests/ cannot reach the pub(crate) spawner or a non-Linux procfs scan. The seam that every phase 3 test relies on then has no proof that production uses the real behaviour.",
+      "remedies": [
+        "Put the hooks in one `#[doc(hidden)] pub hooks: SupervisorHooks` field whose `impl Default` holds the production behaviour (the procfs probe on Linux and a 'cannot tell' probe elsewhere, the spawner thread, no panic). The facade and the existing literals use `hooks: SupervisorHooks::default()`. Replace the identity test with behavioural cover: the existing foreign-listener (NotOwned) and supervision tests run with the defaults, and so prove the real scan and the real spawner."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-006",
+      "severity": 2,
+      "title": "The spawn seam makes a test that recovers from ETXTBSY spawn its child off the spawner thread",
+      "evidence": [
+        "research.md R8: 'Seam: a hidden `SupervisorConfig::spawn` hook (default `spawner::spawn_child`) so a test can fail the first call with `ETXTBSY`'",
+        "crates/kitty-core/src/supervisor/spawner.rs:3-6: '`PR_SET_PDEATHSIG` fires when the *thread* that forked the child exits ... So every child is forked from one dedicated, long-lived thread'; spawner.rs:55 `pub async fn spawn_child` sits in `pub(crate) mod spawner` (supervisor/mod.rs:16)",
+        "crates/kitty-core/src/supervisor/process.rs:105: build_command's pre_exec sets `PR_SET_PDEATHSIG` to SIGKILL"
+      ],
+      "claim": "A hook that replaces the spawner has to perform the second, successful spawn itself. A test in tests/ cannot call the pub(crate) spawner, so it ends up calling `Command::spawn` on a tokio worker thread. The PDEATHSIG set by build_command then binds the child to that worker thread, which is the failure mode the spawner thread exists to prevent: a flaky kill that looks like a crash. The 'one ETXTBSY then success -> ready' test is built on that unsafe path.",
+      "remedies": [
+        "Make the seam a fault injector consulted before the real spawn, not a replacement for it: for example `spawn_fault: Arc<dyn Fn(u32) -> Option<io::Error> + Send + Sync>` (call index -> injected error; default `None`). Every real spawn still goes through `spawner::spawn_child`."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-007",
+      "severity": 2,
+      "title": "The real ETXTBSY test holds 'the binary' open for writing, which breaks every parallel test that launches the same fake",
+      "evidence": [
+        "research.md R8: 'A second, real test holds the binary open for writing so every spawn fails with `ETXTBSY` and asserts \"cannot execute\" after exactly two attempts'; it does not say which binary",
+        "Probe (Linux 6.18): exec of a file held open for writing -> `Err(Some(26), \"Text file busy (os error 26)\")`; after the write handle is closed the same exec succeeds",
+        "crates/kitty-core/tests/supervision.rs:35 and tests/common/mod.rs: every supervision test in a test binary launches the one shared fake-service executable; libtest runs a binary's tests on parallel threads by default"
+      ],
+      "claim": "If the test opens the shared fake-service executable (the only binary the supervision tests launch) for writing, every other test running at the same time in that test binary gets ETXTBSY on its own spawn. With FR-009 that is one retry, then 'cannot execute': a failure in an unrelated test. This undermines SC-006 and SC-008, which require 100 clean runs, and phase 4 of FR-012's isolation goals.",
+      "remedies": [
+        "Specify in R8 that the test copies the fake service into its own fresh scratch directory (FR-012), points a FixedDiscovery at the copy, and holds only the copy open for writing."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-008",
+      "severity": 2,
+      "title": "Readiness-race case (c) waits for a zombie that the supervisor reaps at once",
+      "evidence": [
+        "research.md R10 FR-016 (c): 'the test's own server on the picked port answers the matching contract only after `/proc/<pid>/stat` shows the child as a zombie ... → the exit wins'; SC-008 requires 100 of 100 runs to pass",
+        "tokio-1.54.1 src/process/unix/mod.rs:113-131 and pidfd_reaper.rs: on Linux a child is reaped through a pidfd as soon as its wait future is polled after the exit",
+        "crates/kitty-core/src/supervisor/mod.rs:210-212 and 551-556: while it waits for readiness, the supervisor always races `guard.wait()` (`biased`, first arm) against the check and the poll sleep; process.rs:239 `pub async fn wait`. The existing unit test only sees `Z` because nothing waits on that child (mod.rs:664-691)"
+      ],
+      "claim": "In the integration setting the supervisor is polling `wait()` when the child exits, so the pidfd reaper reaps it within a scheduler tick. The `/proc/<pid>/stat` entry then disappears, often before the test reads a `Z`. A test that waits for `Z` times out at random, which breaks SC-008. Even when it does see `Z`, `race()` has already returned `Exited` before the test's server answers, so the case never reaches `exit_beats_match`, the tie the spec says it covers.",
+      "remedies": [
+        "Have case (c) wait for 'zombie or reaped' (`Z` in /proc/<pid>/stat, or no such entry), assert the exit outcome, and state that it covers the exit observed before an answer. The same-moment tie stays covered by the existing unit tests (supervisor/mod.rs:696-730), as the spec's Assumptions already allow."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-009",
+      "severity": 1,
+      "title": "R2 rejects a distinct panicked state on a false premise: SupervisionState is already #[non_exhaustive]",
+      "evidence": [
+        "research.md R2 Alternatives: 'a new `SupervisionState::Panicked` (breaks exhaustive matches on a non-`#[non_exhaustive]` enum, rejected)'",
+        "crates/kitty-core/src/status.rs:11-13 (lines 326-329 of the read): `#[derive(Debug, Clone, PartialEq, Eq)] #[non_exhaustive] pub enum SupervisionState {`"
+      ],
+      "claim": "The reason given for rejecting the alternative is wrong, so reviewers and the hosts are told that adding a state variant would be a breaking change when it would not be. The chosen design is still allowed by the spec ('a terminal stopped state'), but its rationale needs to be correct.",
+      "remedies": [
+        "Replace the R2 rejection reason with the real ones: the spec asks for a terminal stopped state (FR-005), and a new state would need a new or reused ConnectionState mapping as well."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-010",
+      "severity": 1,
+      "title": "The generation of the terminal panic status is undefined when the supervisor panics before it publishes anything",
+      "evidence": [
+        "research.md R2 and data-model.md DegradedReason: the watcher publishes 'the last published generation', kept by the `LastStatus` wrapper",
+        "crates/kitty-core/tests/panic_probe.rs:13-19 and 34-39: the existing panic case is a Discovery whose `locate()` panics; supervisor/mod.rs:438 calls `locate()` before the first `publish_starting` (mod.rs:456), so nothing has been published",
+        "crates/kitty-core/src/status.rs (CoreStatus.generation doc): 'Starts at 1 ... Generation 0 is reserved for `ServiceEndpoint::loopback`'; facade.rs:174-182 the hub starts at generation 1"
+      ],
+      "claim": "The most realistic panic, a host-supplied Discovery or PortPicker that panics, happens before any status is published, and then LastStatus is empty. The plan does not say what generation the terminal status carries in that case. An implementer who picks 0 would break the documented generation invariant, which hosts compare stream generations against (FR-004).",
+      "remedies": [
+        "In data-model.md, state that when nothing has been published the watcher uses generation 1 (the supervisor's initial generation, the one the facade's initial Starting carries). Cover it in panic_status with a Discovery that panics."
+      ]
+    }
+  ]
+}
