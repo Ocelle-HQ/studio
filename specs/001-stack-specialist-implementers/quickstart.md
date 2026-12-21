@@ -84,6 +84,10 @@ Change one character inside the shared-contract block of `.claude/agents/rust-ra
 
 ## 7. Landing record and scorecard
 
+Run these in a fixture repository (as `profile-scorecard.test.mjs` does), never on this mission's branch: the
+repository's `docs/governance/profile-scorecard.md` and `remote-signals.json` first appear on the first scorecard
+gate's own branch, after the operator gate (FR-030, plan § Fork decisions I1).
+
 ```bash
 node tooling/speckit/bin/landing-record.mjs start specs/NNN-x             # in /ocelle-land, when it starts
 node tooling/speckit/bin/landing-record.mjs write specs/NNN-x --pr <n>    # after the landing fold and merge of main

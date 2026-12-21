@@ -24,7 +24,9 @@ paths and the phase's changed files through `review-plan.mjs phase N`, which the
 `lit` and `svelte` are also triage areas. A measurement script
 reads only committed records (routing records, review rounds, landing records written by `/ocelle-land`, history
 maps, a committed remote-signal snapshot) and regenerates `docs/governance/profile-scorecard.md` with sample sizes
-and amendment candidates; no gate runs it against the repository's records or decides on its values. Constitution
+and amendment candidates; no gate runs it against the repository's records or decides on its values. This mission's
+branch does not create the scorecard or the snapshot: both first appear on the first scorecard gate's own branch
+(FR-030, analysis I1, operator option a). Constitution
 principle VI gains the screen-by-screen rename permission (1.1.0), applied by the orchestrator in an operator round
 (F-1).
 
@@ -38,9 +40,9 @@ scripts, `scope-check.sh` and `fold-history.sh`; Markdown for profiles, procedur
 with `tooling/speckit/install.sh` (needs `uvx` and github.com; see research R6).
 
 **Storage**: committed files only: `routing.json`, `root-files.json`, `classes.json` additions,
-`reviews/phase-N/route.json`, `reviews/landing/start.sha`, `reviews/landing.json`,
-`docs/governance/remote-signals.json`, `docs/governance/profile-scorecard.md`, and (from the first scorecard gate,
-after this mission) `docs/governance/scorecard-approvals.md`.
+`reviews/phase-N/route.json`, `reviews/landing/start.sha`, `reviews/landing.json`, and (from the first scorecard
+gate's own branch, after this mission) `docs/governance/remote-signals.json`, `docs/governance/profile-scorecard.md`
+and `docs/governance/scorecard-approvals.md`.
 
 **Testing**: `node --test` suites under `tooling/speckit/test/`, added to `test:scripts` in `package.json` (runs in the
 hygiene gate with no workspace install, class A in CI). Fixture repositories are built in temporary directories by
@@ -194,8 +196,8 @@ tooling/speckit/
 .claude/skills/ocelle-land/SKILL.md     # landing fixes from route.json, no lenses= to phase reviews; landing
                                         #   record start/write/squash (with merged head) steps
 docs/development-workflow.md            # profiles table, routing (both flows), lenses and areas, records
-docs/governance/profile-scorecard.md    # NEW, generated
-docs/governance/remote-signals.json     # NEW, refresh output (initially every source "not read")
+docs/governance/profile-scorecard.md    # written by generate on the first scorecard gate's branch (not in this mission)
+docs/governance/remote-signals.json     # written by refresh on the first scorecard gate's branch (not in this mission)
 .specify/memory/constitution.md         # VI amendment, 1.1.0 (operator round, F-1)
 docs/governance/scorecard-approvals.md  # created by record-gate.sh at the first scorecard gate (not in this mission)
 package.json                            # test:scripts gains the new suites
@@ -311,9 +313,9 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
    merged head, `squash` role; § 5 verifies the squash with `git merge-tree --write-tree <sha>^ <head>` instead of
    "the squash holds the PR's final tree", PLAN-FRESH-3-001 option a), M `.claude/skills/ocelle-run/SKILL.md` (scorecard: operator gate, then a short branch
    from `origin/main` whose first commit is `record-gate.sh --approvals docs/governance/scorecard-approvals.md
-   scorecard approve`, then refresh and generate, `scorecard` role; no row on the running feature's branch), A
-   `docs/governance/profile-scorecard.md`, A `docs/governance/remote-signals.json` (every source "not read"), M
-   `package.json`.
+   scorecard approve`, then refresh and generate, `scorecard` role; no row on the running feature's branch), M
+   `package.json`. The scorecard is tested on fixtures only; the phase runs no `generate`, `check` or `refresh`
+   against the repository and adds neither `docs/governance/` file.
 8. **US8 candidates and guard rails (P3)** (prerequisite: 7). Red first: candidate and window cases (US8 s1, s2,
    s5-s8; windows by `route.json` `profile_section` through `bin/lib/profile-section.mjs`, with a fixture whose
    amendment lands on `main` between a feature's fork and its squash, and a hash that matches no window) and
@@ -325,8 +327,8 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
    `.claude/skills/ocelle-run/SKILL.md` ("After a run", FR-023, FR-025), M
    `tooling/speckit/extensions/story/commands/speckit.story.review.md` (FR-025), M
    `tooling/speckit/extensions/story/extension.yml`, M re-rendered `.specify/extensions/story/**`,
-   `.claude/skills/speckit-story-review/SKILL.md`, M `docs/governance/profile-scorecard.md` (regenerated), M
-   `package.json`.
+   `.claude/skills/speckit-story-review/SKILL.md`, M `package.json`. Fixtures only, as in phase 7: no
+   `generate`, `check` or `refresh` against the repository.
 9. **US9 constitution VI (P3)** (prerequisite: none; runs last). Operator round (F-1, decided): the orchestrator does
    not run the router and delegates to no implementer, so the phase has no `route.json` and the scorecard lists it as
    unattributed. The orchestrator records the operator round with the exact FR-031 text approved at the plan gate,
@@ -354,6 +356,11 @@ A phase that edits an extension command bumps that extension's `extension.yml` v
 - **F-2: whether `lit-lilly` and `svelte-sven` land in this mission.** Decided (operator, 2026-12-21): option (a).
   Only `rust-randy` lands in this mission; each of the others lands later in its own change, together with its
   routing entry (FR-002). The sequencing is the operator's decision on this fork; it rests on no other plan.
+- **I1: the scorecard files on the feature branch.** Decided (operator answer relayed by the orchestrator session,
+  2026-12-21, analysis finding I1): option (a), FR-030 stays strict. This mission's branch does not create
+  `docs/governance/profile-scorecard.md` or `docs/governance/remote-signals.json`; both first appear on the first
+  scorecard gate's own branch, written by `refresh` and `generate` after the operator gate under the `scorecard`
+  role. Phases 7 and 8 test the scorecard on fixtures only.
 - Squad round 1 forks (PLAN-CORRECTNESS-1-004, -005, -006, -007, -009, PLAN-FRESH-1-005, -009, PLAN-SECURITY-1-001,
   -002, -005, PLAN-DOCS-HYGIENE-1-001) are applied as decided in `reviews/plan/round-1/refute.md`; see
   `reviews/plan/round-1/fixes-1.md`.
