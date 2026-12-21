@@ -9,7 +9,9 @@ in_scope: [97]
 out_of_scope: [63, 90, 94]
 semver: none
 spec_prompt: "Make pnpm test:scripts run every *.test.mjs in its directory entry points: import operator-id.test.mjs and gitattributes.test.mjs from scripts/hygiene/index.js, and add a guard test that fails when a *.test.mjs in any directory entry point named in test:scripts (scripts/hygiene, scripts/gate-proof, scripts/vendor) is not imported by that directory's index.js, test-first, as one op of class bounded-op (#97; directory scope widened and class set to bounded-op by the operator, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; triage 015)"
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T23:47:05Z
 ---
 # Triage 015: Directory test entry points must import every test file
 
