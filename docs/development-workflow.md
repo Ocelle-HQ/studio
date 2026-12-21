@@ -83,13 +83,15 @@ The implementer never approves its own work. `scope-check.sh <role> <base>` chec
 profile touched only what its role may. Operator decisions (`decide.sh`, `accept.sh`, `record-gate.sh`) take the
 operator id from `git config studio.operator` (or `STUDIO_OPERATOR`), never from git's `user.name`.
 `.claude/settings.json` makes each of those calls ask the human, and denies setting `studio.operator` from a session.
-Routine flow steps run without prompts: the flow's other scripts, each allowed by its exact path, and read-only
-shell commands that cannot run another program. Every `git push` asks, and any call to an operator script through
-`bash`/`sh` asks. Pushes to `main`, `HEAD`, `@`, `--all`, `--mirror`, deletes, force pushes and pushes with
-`--receive-pack` are denied (the `guard-commit.sh` hook blocks pushes to `main` too); a `--force-with-lease` push (the
-history fold) asks. `gh api` is not allowed without a prompt, and its write forms are denied. Deny rules are a
-backstop, not the boundary: git accepts abbreviated options and many refspec spellings, so the ask on `git push` is
-what keeps a person in the loop.
+Routine flow steps run without prompts: the flow's other scripts, each allowed by its exact path, and a short list
+of read-only commands (`ls`, `cat`, `head`, `tail`, `wc`, `grep`, `diff`, `git ls-tree`, ...). Commands that take
+options able to run another program or write a file (cargo, npm/pnpm scripts beyond those already listed, `rg`,
+`sed`, `sort`, `uniq`, `git grep`) are not added, and neither are git commands that discard work. Every `git push`
+asks, every `gh api` call asks, and any call to an operator script through `bash`/`sh` asks. Deny rules add a
+backstop for the common dangerous spellings (pushes to `main`, `HEAD`, `@`, `--all`, `--mirror`, deletes, force
+pushes, `--receive-pack`; `gh api` method and field flags; `.env` files), and the `guard-commit.sh` hook blocks
+pushes to `main` too. They are not exhaustive: git accepts abbreviated options and many refspec spellings, so the
+ask on `git push` is what keeps a person in the loop. A `--force-with-lease` push (the history fold) asks.
 
 ### Loop bounds
 
