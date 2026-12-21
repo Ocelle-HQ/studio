@@ -14,6 +14,12 @@ Operator decision (2026-12-21, `human:MOES-Media`, relayed by the orchestrator; 
 option (a) "Private reporting only"): the Code of Conduct is the Contributor Covenant 2.1, with no email address, and
 GitHub private vulnerability reporting is the only enforcement route; there is no moderators contact page.
 
+Operator decision (2026-12-21, plan squad round 1, fork PLAN-SECURITY-1-002, option (a)): the licence check's only
+exclusion that git does not ignore is `vendor/ocelle/`, the vendored Ocelle packages pinned by
+`vendor/ocelle/VENDOR.json` (`VENDOR_DIR` in `scripts/vendor/integrity.mjs`), matched as a path prefix from the
+repository root. Any other path under `vendor/`, and any nested `vendor/` directory, is checked. This amends FR-001,
+User Story 1, the Edge Cases, Key Entities and SC-001, and needs a fresh spec approval.
+
 ## User Scenarios & Testing *(mandatory)*
 
 The users are a first-time contributor, a security researcher, an issue reporter, and the maintainer who relies on CI
@@ -31,23 +37,27 @@ already done. It is an active-gate change, so it needs its plant.
 directory at test time (each fails); run the gate proof leg.
 
 **Scope of the check**: every `package.json` and `Cargo.toml` that git does not ignore, tracked or untracked, outside
-`vendor/`. Git-ignored paths (`node_modules/`, `target/`, `storybook-static/`, `apps/desktop/src-tauri/gen/`,
-`proof-output/` and any later ignore entry) are therefore not checked, and `vendor/` is the only excluded path that
-git does not ignore. There is no other exclusion: the check's own non-Apache test manifests are never committed under
+`vendor/ocelle/` (matched as a path prefix from the repository root). Git-ignored paths (`node_modules/`, `target/`,
+`storybook-static/`, `apps/desktop/src-tauri/gen/`, `proof-output/` and any later ignore entry) are therefore not
+checked, and `vendor/ocelle/` is the only excluded path that git does not ignore: a manifest elsewhere under
+`vendor/` (for example `vendor/other/package.json`) or in a nested `vendor/` directory (for example
+`packages/x/vendor/package.json`) is checked like any other. There is no other exclusion: the check's own non-Apache test manifests are never committed under
 the file name `package.json` or `Cargo.toml`; they are created in a temporary directory at test time, and the plant is
 stored under a non-manifest name and placed only while the proof leg runs.
 
 **Acceptance Scenarios**:
 
 1. **Given** the current tree, **When** the check runs, **Then** it passes.
-2. **Given** a `package.json` outside `vendor/` with `"license": "MIT"`, with no `license` field, or with a non-string
+2. **Given** a `package.json` outside `vendor/ocelle/` with `"license": "MIT"`, with no `license` field, or with a non-string
    value, **When** the check runs, **Then** it fails naming the file.
 3. **Given** a `Cargo.toml` member crate with its own `license` other than `Apache-2.0`, with neither a `license`
    nor workspace inheritance, or with only `license-file`, **When** the check runs, **Then** it fails naming the file;
    the workspace root's `[workspace.package] license` must be `Apache-2.0`. Workspace inheritance passes in both TOML
    forms, `license.workspace = true` and `license = { workspace = true }`.
-4. **Given** files under `vendor/` (third-party code with its own licences) and git-ignored paths such as
-   `node_modules/`, **When** the check runs, **Then** they are not checked.
+4. **Given** files under `vendor/ocelle/` (vendored third-party code with its own licences, pinned by
+   `vendor/ocelle/VENDOR.json`) and git-ignored paths such as `node_modules/`, **When** the check runs, **Then** they
+   are not checked; a `package.json` with `"license": "MIT"` at `vendor/other/package.json` or
+   `packages/x/vendor/package.json` fails naming the file.
 5. **Given** a `package.json` with `"license": "MIT"` added anywhere else, tracked or untracked, including under
    `gates/fixtures/` or `gates/plants/`, **When** the check runs, **Then** it fails naming the file.
 6. **Given** the gate the check runs in, **When** the proof leg runs, **Then** a planted manifest with another licence
@@ -149,7 +159,7 @@ workflow and structure rules read only `.github/workflows/` and `.github/actions
   `license.workspace = true`.
 - An SPDX expression (`Apache-2.0 OR MIT`) in a first-party manifest: fails; only the exact `Apache-2.0` passes.
 - New workspace members added later: the check discovers manifests by walking every file git does not ignore,
-  outside `vendor/` (see the scope under User Story 1), not from a fixed list.
+  outside `vendor/ocelle/` (see the scope under User Story 1), not from a fixed list.
 - A manifest under a test or plant directory: checked like any other; the check's test manifests live only in a
   temporary directory at test time, so the committed tree never holds a non-Apache manifest.
 - Documentation that quotes versions goes stale when a pin changes: avoided by pointing at the pin files. The same
@@ -162,7 +172,8 @@ workflow and structure rules read only `.github/workflows/` and `.github/actions
 ### Functional Requirements
 
 - **FR-001**: An active CI gate MUST fail when any first-party `package.json` or `Cargo.toml` (every such file git
-  does not ignore, tracked or untracked, outside `vendor/`; no other exclusion) has a licence other than exactly
+  does not ignore, tracked or untracked, outside `vendor/ocelle/`, matched as a path prefix from the repository root;
+  no other exclusion) has a licence other than exactly
   `Apache-2.0`, or none, allowing a crate's workspace inheritance (`license.workspace = true` or
   `license = { workspace = true }`) when the workspace licence is `Apache-2.0`. `license-file` alone does not count
   as a licence.
@@ -202,8 +213,9 @@ workflow and structure rules read only `.github/workflows/` and `.github/actions
 
 ### Key Entities
 
-- **First-party manifest**: a `package.json` or `Cargo.toml` that git does not ignore and that is not under
-  `vendor/` (vendored third-party code).
+- **First-party manifest**: a `package.json` or `Cargo.toml` that git does not ignore and whose path does not start
+  with `vendor/ocelle/` (the vendored Ocelle packages pinned by `vendor/ocelle/VENDOR.json`). A manifest elsewhere
+  under `vendor/` or in a nested `vendor/` directory is first-party for this check.
 - **Community files**: the files GitHub's community profile looks for.
 
 ## Success Criteria *(mandatory)*
@@ -212,8 +224,10 @@ workflow and structure rules read only `.github/workflows/` and `.github/actions
 
 - **SC-001**: The licence check passes on the current tree and fails on each test variant (wrong licence, missing,
   non-string value, `"private": true` with no licence, SPDX expression, crate without workspace inheritance, crate
-  with only `license-file`, a non-Apache manifest outside `vendor/` under a test or plant directory); both TOML forms
-  of workspace inheritance pass.
+  with only `license-file`, a non-Apache manifest outside `vendor/ocelle/` under a test or plant directory, a
+  non-Apache `vendor/other/package.json`, a non-Apache manifest in a nested `vendor/` directory such as
+  `packages/x/vendor/package.json`); both TOML forms of workspace inheritance pass, and a non-Apache manifest under
+  `vendor/ocelle/` is not checked.
 - **SC-002**: The files GitHub's community profile reads exist in the tree at the paths it reads them from (README,
   `LICENSE`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/`,
   `.github/pull_request_template.md`). The live community profile, read after merge, is post-merge evidence for the
@@ -232,4 +246,5 @@ workflow and structure rules read only `.github/workflows/` and `.github/actions
   licence section.
 - #4 later adds the Cargo age policy to `CONTRIBUTING.md`; this mission creates the file.
 - Which gate hosts the check (hygiene or manifest) is a plan decision; either must be active.
-- Open PR 55 also touches the hygiene gate; whichever lands second merges main.
+- PR 55 (hygiene) is merged on main; triage 011 also touches the hygiene gate. This branch merges main before it
+  lands.
