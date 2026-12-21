@@ -445,3 +445,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: Op 015 lane for #97 started: session_01PdRUzJTnsxDGCRdrfgwycz, branch claude/op-015-hygiene-index (operator request). Next free triage number: 016.
 - 2026-12-21: Operator: start wave-2 design for hosts and Spec Kit now; Ocelle base (#9/#10/#13) waits for #52. Lanes: W2 hosts session_01PdRUzKY9b4CzS4jPF6MPQ9 (triage 016 #20, 017 #21); W2 Spec Kit session_01PdRUzGZ2MN9Y3wkMF2MBmg (018 #33, 019 #34, 020 #35). Next free: 021. Assigned #20 #21 #33 #34 #35 #97 to MOES-Media.
 - 2026-12-21: #66 final head 7d7fc57 (main ed2db7f merged), CI 24/24, Sonar gate OK; orchestrator rewrote PR body (lane's draft arrived empty). Operator merges, then recreates #56. #97 -> bounded op per operator.
+- 2026-12-21: #66 body replaced with lane's corrected draft (+#97 ref). Triage 015 approved as bounded op (926780b); op setup next.
