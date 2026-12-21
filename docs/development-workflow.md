@@ -109,7 +109,7 @@ accepts the `rust-inline` exemption for `bug-fix` and the mission classes, and t
 | Workflow engine (same flow, unattended between gates) | `specify workflow run studio-triage -i issues="#N"`, `specify workflow resume <run-id>` |
 | Review plan for a class | `node tooling/speckit/bin/review-plan.mjs plan <class> [--areas a,b]` / `current` |
 | Phase status | `.specify/extensions/story/scripts/units.sh [--require-phase N \| --require-all]` |
-| Install or upgrade Spec Kit | `bash tooling/speckit/install.sh` (needs `uv`; version in `tooling/speckit/VERSION`) |
+| Install or upgrade Spec Kit | `bash tooling/speckit/install.sh` (needs `uv`; version in `tooling/speckit/VERSION`, source commit in `COMMIT`, Python dependencies in `constraints.txt`) |
 | Drift check | `node tooling/speckit/bin/sync-check.mjs` |
 | Governance tests | `node --test tooling/speckit/test/*.test.mjs` |
 

@@ -4,10 +4,11 @@
 //
 //   node tooling/speckit/bin/sync-check.mjs [--json]
 //
-// Canonical sources: tooling/speckit/{VERSION,extensions/<id>/,workflows/<id>/,governance/bounds.json}.
+// Canonical sources: tooling/speckit/{VERSION,COMMIT,constraints.txt,extensions/<id>/,workflows/<id>/,governance/bounds.json}.
 // Installed copies:  .specify/ and .claude/skills/speckit-* (written by tooling/speckit/install.sh).
 // Checks:
-//   1. VERSION equals the installed Spec Kit version (init-options.json and both integration manifests).
+//   1. VERSION equals the installed Spec Kit version (init-options.json and both integration manifests); COMMIT is a
+//      full commit sha and constraints.txt pins every dependency to name==version.
 //   2. Every file of each canonical extension is byte-identical (and has the same executable bit) in
 //      .specify/extensions/<id>/; the installed copy has no extra files except Spec Kit's renders (.specify-dev/).
 //   3. Each command of each extension has a render whose frontmatter names it, points at its source and carries
@@ -152,6 +153,17 @@ export function check(root) {
   const version = readFileSync(join(canon, 'VERSION'), 'utf8').trim();
   const init = readJson(join(spec, 'init-options.json'), problems, 'version');
   if (init && init.speckit_version !== version) problems.push(`version: installed Spec Kit is ${init.speckit_version}, tooling/speckit/VERSION is ${version}`);
+  // The source is a commit, not the mutable tag, and the Python dependencies are exact (install.sh).
+  const commit = existsSync(join(canon, 'COMMIT')) ? readFileSync(join(canon, 'COMMIT'), 'utf8').trim() : '';
+  if (!/^[0-9a-f]{40}$/.test(commit)) problems.push('pin: tooling/speckit/COMMIT must be a full 40-character commit sha');
+  if (!existsSync(join(canon, 'constraints.txt'))) problems.push('pin: tooling/speckit/constraints.txt is missing');
+  else {
+    for (const line of readFileSync(join(canon, 'constraints.txt'), 'utf8').split('\n').map((l) => l.trim())) {
+      if (line && !line.startsWith('#') && !/^[A-Za-z0-9][A-Za-z0-9._-]*==[A-Za-z0-9.+!-]+$/.test(line)) {
+        problems.push(`pin: constraints.txt line '${line}' is not name==version`);
+      }
+    }
+  }
   const manifests = {};
   for (const m of ['claude', 'speckit']) {
     manifests[m] = readJson(join(spec, `integrations/${m}.manifest.json`), problems, 'version');

@@ -5,14 +5,24 @@
 #
 #   bash tooling/speckit/install.sh            # needs uv (uvx) and network access to github.com
 #
-# The version comes from tooling/speckit/VERSION and is fetched from the upstream git tag, never from a moving
-# branch or a package index. Afterwards run `node tooling/speckit/bin/sync-check.mjs` and commit the result.
+# The version comes from tooling/speckit/VERSION; the source is the commit in tooling/speckit/COMMIT, checked to be
+# what the upstream tag v<VERSION> points at, never a moving branch, a tag alone or a package index. Its Python
+# dependencies are held to tooling/speckit/constraints.txt (exact versions). To upgrade: set VERSION, set COMMIT to
+# the tag's commit (`git ls-remote https://github.com/github/spec-kit 'refs/tags/v<VERSION>^{}'`), regenerate
+# constraints.txt from the new environment, run this script, and review the diff. Afterwards run `node tooling/speckit/bin/sync-check.mjs` and commit the result.
 set -euo pipefail
 root=$(git rev-parse --show-toplevel); cd "$root"
 ver=$(tr -d '[:space:]' < tooling/speckit/VERSION)
 [[ "$ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "install: tooling/speckit/VERSION must be x.y.z" >&2; exit 2; }
 command -v uvx >/dev/null || { echo "install: uvx not found (install uv: https://docs.astral.sh/uv/)" >&2; exit 1; }
-specify() { uvx --quiet --from "git+https://github.com/github/spec-kit@v$ver" specify "$@"; }
+commit=$(tr -d '[:space:]' < tooling/speckit/COMMIT)
+[[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "install: tooling/speckit/COMMIT must be a full commit sha" >&2; exit 2; }
+tagged=$(git ls-remote https://github.com/github/spec-kit "refs/tags/v$ver^{}" | cut -f1)
+[[ "$tagged" == "$commit" ]] || { echo "install: tag v$ver points at '${tagged:-nothing}', COMMIT is $commit" >&2; exit 1; }
+specify() {
+  uvx --quiet --constraints tooling/speckit/constraints.txt \
+    --from "git+https://github.com/github/spec-kit@$commit" specify "$@"
+}
 
 # Keep the Studio constitution: init would replace it with the template.
 keep=$(mktemp); trap 'rm -f "$keep"' EXIT
