@@ -6,3 +6,4 @@ void import('./cargo-pins.test.mjs');
 void import('./rust-toolchain.test.mjs');
 void import('./public-repo.test.mjs');
 void import('./legacy-refs.test.mjs');
+void import('./dependabot-ignores.test.mjs');
