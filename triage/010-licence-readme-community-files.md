@@ -9,7 +9,9 @@ in_scope: [3]
 out_of_scope: [4, 20]
 semver: none
 spec_prompt: "Finish #3 per triage 010: add CONTRIBUTING.md (Node, pnpm and Rust pins, the screen charter, the gates and how to run them, the 14-day age gate, conventional commits with DCO sign-off), SECURITY.md (private vulnerability reporting, the dashboard proxy and the desktop webview CSP as the security surfaces), CODE_OF_CONDUCT.md, .github/ISSUE_TEMPLATE/ (bug, feature, epic) and .github/pull_request_template.md; rewrite the README opening as what Mission Control is, its status, how to run Storybook and the hosts, and links to the epics; and add a hygiene check with a plant that fails on any package.json or Cargo.toml licence other than Apache-2.0. LICENSE, NOTICE, the licence fields and the README licence section are already done; CODEOWNERS (#4), the About screen (#20) and the GitHub settings are left out, as the record says."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T15:40:51Z
 ---
 # Triage 010: licence, README and community files
 
