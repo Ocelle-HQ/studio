@@ -22,6 +22,9 @@
 //   7. The core speckit-* skills and scripts match the sha256 recorded in the integration manifests, and no other
 //      speckit-* skill exists.
 //   8. Every loop bound in the workflows equals governance/bounds.json, so the bounds come from one file.
+//   9. The flow's own skills, /ocelle-run and /ocelle-land, exist under .claude/skills/ (studio-run and studio-land
+//      are retired); every studio-* workflow id they name is installed, and every profile they name
+//      (<role>-<name>, role from PROFILE_ROLES) has its .claude/agents/<profile>.md.
 // Exit codes: 0 in sync, 1 drift found, 2 usage or unreadable canonical sources.
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync } from 'node:fs';
@@ -86,6 +89,12 @@ function unquote(v) {
   if (/^".*"$/.test(t)) return t.slice(1, -1).replace(/\\"/g, '"');
   return t;
 }
+
+// The flow's skills (operator decision, PR #47: the same /ocelle-run and /ocelle-land as the other Ocelle repositories).
+const FLOW_SKILLS = ['ocelle-run', 'ocelle-land'];
+const RETIRED_SKILLS = ['studio-run', 'studio-land'];
+// Agent profiles are named <role>-<name>; a stack-specialist role (#52) is added here with its profile.
+const PROFILE_ROLES = ['triage', 'analyst', 'planner', 'lens', 'refuter', 'verifier', 'implementer', 'reviewer'];
 
 const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -316,6 +325,31 @@ export function check(root) {
         else if (String(bounds[key]) !== found[step]) problems.push(`bounds: ${wf} step ${step} has max_iterations ${found[step]}, governance/bounds.json ${key} is ${bounds[key]}`);
       }
       for (const step of Object.keys(found)) if (!(step in loops)) problems.push(`bounds: ${wf} step ${step} has a max_iterations that no bounds.json key governs`);
+    }
+  }
+
+  // 9. Flow skills.
+  const skillsDir = join(root, '.claude/skills');
+  const agentsDir = join(root, '.claude/agents');
+  for (const old of RETIRED_SKILLS) {
+    if (existsSync(join(skillsDir, old))) problems.push(`skills: .claude/skills/${old} is retired; the flow runs through /ocelle-run and /ocelle-land`);
+  }
+  for (const name of FLOW_SKILLS) {
+    const file = join(skillsDir, name, 'SKILL.md');
+    if (!existsSync(file)) {
+      problems.push(`skills: .claude/skills/${name}/SKILL.md is missing`);
+      continue;
+    }
+    const text = readFileSync(file, 'utf8');
+    if (splitFrontmatter(text).fm.name !== name) problems.push(`skills: .claude/skills/${name}/SKILL.md frontmatter name is not ${name}`);
+    for (const wf of new Set(text.match(/\bstudio-[a-z0-9]+(?:-[a-z0-9]+)*\b/g) ?? [])) {
+      if (!existsSync(join(spec, 'workflows', wf, 'workflow.yml')) && !existsSync(join(skillsDir, wf, 'SKILL.md'))) {
+        problems.push(`skills: ${name} names workflow ${wf}, which is not installed`);
+      }
+    }
+    const roles = PROFILE_ROLES.join('|');
+    for (const prof of new Set(text.match(new RegExp(`\\b(?:${roles})-[a-z]+\\b`, 'g')) ?? [])) {
+      if (!existsSync(join(agentsDir, `${prof}.md`))) problems.push(`skills: ${name} names profile ${prof}, which has no .claude/agents/${prof}.md`);
     }
   }
   return { problems };

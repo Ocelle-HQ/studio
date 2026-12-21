@@ -1,11 +1,11 @@
 ---
-name: studio-land
-description: Maintainer landing pass on an Ocelle Studio pull request (a mission or op PR from /studio-run, a contributor PR, or a chore). Viability triage scaled to the PR, bring the branch up to date by merging main (never a rebase), classify every red check, one fresh second-opinion review of the integrated diff, test-first folds, an evidence-preserving history fold, redaction, deliverable hygiene, then hand off for the operator to merge. Use for "land PR #N" or "run the landing pass".
+name: ocelle-land
+description: Maintainer landing pass on an Ocelle Studio pull request (a mission or op PR from /ocelle-run, a contributor PR, or a chore). Viability triage scaled to the PR, bring the branch up to date by merging main (never a rebase), classify every red check, one fresh second-opinion review of the integrated diff, test-first folds, an evidence-preserving history fold, redaction, deliverable hygiene, then hand off for the operator to merge. Use for "land PR #N" or "run the landing pass".
 argument-hint: "<PR URL or number>"
 user-invocable: true
 ---
 
-# /studio-land
+# /ocelle-land
 
 You are the **maintainer orchestrator** landing one pull request. The operator merges; you never do.
 
@@ -24,7 +24,8 @@ $ARGUMENTS
    commits by SHA; a rebase, hand squash or reword breaks it. Update a branch by merging `origin/main`
    (`git merge --signoff origin/main`), never by rebasing, and only after the fold.
 3. **Every commit is signed off** (`git commit -s`) with a conventional subject (`<type>(landing): …`).
-4. **Delegate roles to their profiles**: code to `implementer-ivan`, spec and plan changes to `planner-pim`, triage
+4. **Delegate roles to their profiles**: code to the profile `node tooling/speckit/bin/route-implementer.mjs N` prints
+   (today `implementer-ivan`), spec and plan changes to `planner-pim`, triage
    to `triage-tara`, reviews to `reviewer-renata`. Clean tree and `BASE=$(git rev-parse HEAD)` before each; after it
    `tooling/speckit/bin/scope-check.sh <role> "$BASE"` (roles `implement`, `planner`, `triage`, `review`, `landing`).
 5. **Outward actions need the operator's yes** unless already authorized for exactly that action: a push, a PR
@@ -53,10 +54,10 @@ reviews and CI runs. A mission or op PR carries `specs/NNN-*/` or `ops/NNN-*/`: 
 
 ## 1. Viability, scaled to the PR
 
-- **Mission or op PR from /studio-run**: `$S/units.sh --require-all` must succeed and `$S/units.sh` print `[]`.
+- **Mission or op PR from /ocelle-run**: `$S/units.sh --require-all` must succeed and `$S/units.sh` print `[]`.
   Independently inspect every phase's review and TDD result. An operator acceptance is not evidence that checks
   passed. Do not repair missing approvals or red records in landing: resume the independently reviewed phase flow
-  (`/studio-run resume`). Otherwise record **LAND** and go on.
+  (`/ocelle-run resume`). Otherwise record **LAND** and go on.
 - **Contributor PR, or an old or substantive PR without a triage record**: delegate to `triage-tara` with the PR
   number; its record proposes LAND, RESCOPE or CLOSE. The operator approves (`$T/decide.sh`) before any
   remediation.
@@ -76,7 +77,7 @@ reviews and CI runs. A mission or op PR carries `specs/NNN-*/` or `ops/NNN-*/`: 
 4. **Targeted local checks** for the surfaces changed: Rust `cargo fmt --check`, `cargo clippy -- -D warnings`,
    `cargo test`; the frontend gates in `package.json`; `npm run hygiene`; for governance changes
    `node tooling/speckit/bin/sync-check.mjs` and `node --test tooling/speckit/test/*.test.mjs`.
-5. **Folds, test first.** Mission or op PR: a finding becomes an operator round (rule 9), then `implementer-ivan`
+5. **Folds, test first.** Mission or op PR: a finding becomes an operator round (rule 9), then the routed implementer
    follows the story fix procedure, `$S/tdd-check.sh N`, a `reviewer-renata` round and `$S/verdict.sh N`.
    Contributor or chore PR: one fold commit per remediation, red first for a bug fix.
 6. **Second opinion, fresh**, when the class has `landing_review` (`review-plan.mjs current`) or the PR is

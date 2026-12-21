@@ -3,7 +3,7 @@
 # docs/development-workflow.md).
 # Usage: fold-history.sh <base-sha> <feature-dir> [label]   (feature-dir: specs/NNN-x or ops/NNN-x)
 #
-# /studio-run folds each phase right after its approval: base = the phase's base.sha, label = phase-N. /studio-land
+# /ocelle-run folds each phase right after its approval: base = the phase's base.sha, label = phase-N. /ocelle-land
 # folds only what came after the last phase fold (its own folds), label = landing (the default).
 #
 # Rewrites <base>..HEAD into a shorter linear history that keeps every commit the red/green evidence needs:

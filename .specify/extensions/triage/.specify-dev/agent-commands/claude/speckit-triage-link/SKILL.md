@@ -27,7 +27,7 @@ No input is needed.
 
 1. Run `.specify/extensions/triage/scripts/link.sh` from the repository root.
 2. If it fails, stop and report its error word for word: the mission has no approved triage record. Do not create
-   or edit a triage record yourself; triage and its approval go through `/studio-run` or the `studio-triage`
+   or edit a triage record yourself; triage and its approval go through `/ocelle-run` or the `studio-triage`
    workflow.
 
 ## Report

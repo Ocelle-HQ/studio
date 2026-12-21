@@ -48,7 +48,7 @@ steps:
 
   - id: review-spec
     type: gate
-    message: "Spec check {{ steps.final-status.output.data.check }} of {{ steps.final-status.output.data.cap }}: {{ steps.final-status.output.data.verdict }}, {{ steps.final-status.output.data.blocking }} blocking, {{ steps.final-status.output.data.operator_questions }} operator questions ({{ steps.final-status.output.data.file }}). Approve to plan; reject to stop. Answering operator questions means a spec fix and a fresh check: reject, answer them, and resume through /studio-run."
+    message: "Spec check {{ steps.final-status.output.data.check }} of {{ steps.final-status.output.data.cap }}: {{ steps.final-status.output.data.verdict }}, {{ steps.final-status.output.data.blocking }} blocking, {{ steps.final-status.output.data.operator_questions }} operator questions ({{ steps.final-status.output.data.file }}). Approve to plan; reject to stop. Answering operator questions means a spec fix and a fresh check: reject, answer them, and resume through /ocelle-run."
     options: [approve, reject]
     on_reject: abort
 

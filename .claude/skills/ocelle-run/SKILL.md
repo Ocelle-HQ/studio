@@ -1,15 +1,18 @@
 ---
-name: studio-run
-description: Run the Ocelle Studio development flow interactively - triage with a change class, then a mission (spec check, plan squad, tasks, analysis) or an op, then test-first implementation by phase with independent review rounds - delegating every role to its agent profile and taking every loop decision from the flow's scripts. Use when the operator asks to work on issues, start a mission or op, or continue one ("/studio-run #4", "/studio-run resume").
+name: ocelle-run
+description: Run the Ocelle Studio development flow interactively - triage with a change class, then a mission (spec check, plan squad, tasks, analysis) or an op, then test-first implementation by phase with independent review rounds - delegating every role to its agent profile and taking every loop decision from the flow's scripts. Use when the operator asks to work on issues, start a mission or op, or continue one ("/ocelle-run #4", "/ocelle-run resume").
 argument-hint: "<issue numbers> | resume"
 user-invocable: true
 ---
 
-# /studio-run
+# /ocelle-run
 
-You are the **orchestrator** of the Studio flow in this interactive session. It is the same flow as the Spec Kit
-workflows `studio-triage`, `studio-sdd` and `studio-implement` (see `docs/development-workflow.md`), with the same
-commands, scripts and records, but each role runs as a subagent and the gates are questions to the operator here.
+You are the **orchestrator** of the Studio flow in this interactive session. It is the same `/ocelle-run` as in the
+other Ocelle repositories, adapted to Studio: the same flow as the Spec Kit workflows `studio-triage`, `studio-sdd`,
+`studio-spec-check`, `studio-plan-squad`, `studio-implement` and `studio-story` (see `docs/development-workflow.md`),
+with the same commands, scripts and records, but each role runs as a subagent and the gates are questions to the
+operator here. The change classes are in `tooling/speckit/governance/classes.json`, the loop caps in
+`tooling/speckit/governance/bounds.json`, the profiles in `.claude/agents/`.
 
 ## Input
 
@@ -32,12 +35,14 @@ Issue numbers start new work at step 1. `resume` continues existing work (see "R
    | lens (one call per lens) | `lens-lotte` | `lens` |
    | refute | `refuter-rik` | `refute` |
    | verify | `verifier-vera` | `verify` |
-   | implement, fix after review | `implementer-ivan` | `implement` |
+   | implement, fix after review | from `route-implementer.mjs` (today always `implementer-ivan`) | `implement` |
    | review | `reviewer-renata` | `review` |
 
    Give each subagent only what its procedure needs (the phase number, the lens name, operator answers). Never pass
    your own view of the outcome: independence is the point. The implementer never reviews, and no profile approves
-   its own work.
+   its own work. **The implementer is chosen in one place:** `node $B/route-implementer.mjs N` prints the `profile`
+   for phase N; delegate implement and fix to exactly that profile, never to one you pick (#52 replaces its rule
+   with stack routing).
 2. **Which steps run comes from the class**, never from your judgement:
    `node tooling/speckit/bin/review-plan.mjs current` prints, for the approved triage record, whether there is a
    spec check, the squad lenses per round, the analysis, the review lenses and the minimum agent calls. A class
@@ -53,7 +58,8 @@ Issue numbers start new work at step 1. `resume` continues existing work (see "R
 5. **Caps** come from `tooling/speckit/governance/bounds.json` (`review-plan.mjs bounds`): spec checks, squad rounds,
    fix/verify passes, review rounds per batch, batches. Count from the record files, not from memory.
 6. **Gates are the operator's.** Ask with AskUserQuestion, exactly the options named below, a summary that stands
-   on its own, and the record path. Turn an open question from a profile into 2-4 concrete options. Never answer a
+   on its own, and the record path. Every question to the operator is multiple choice (AskUserQuestion always
+   offers "Other" for a free answer): turn an open question from a profile into 2-4 concrete options. Never answer a
    gate yourself, never skip one, never treat silence as approval. Record each answer right away with the script
    named for it (`decide.sh`, `record-gate.sh`, `accept.sh`); those calls ask the human for permission.
 7. **Push the feature branch after each step** with a clean tree: `git push -u origin <feature branch>`. Never push
@@ -106,23 +112,32 @@ Script locations: `S=.specify/extensions/story/scripts`, `Q=.specify/extensions/
 
 `$S/units.sh` lists the phases still open. For each, in order:
 
-1. `$S/base.sh N` (refuses while the previous phase is incomplete). Delegate "implement phase N" to
-   `implementer-ivan`; scope `implement`.
+1. `$S/base.sh N` (refuses while the previous phase is incomplete). `IMPL=$(node $B/route-implementer.mjs N)`; a
+   non-zero exit means stop. Delegate "implement phase N" to its `profile`; scope `implement`.
 2. Batches of rounds, up to the caps:
    - `$S/tdd-check.sh N` (writes `tdd-check.json`; report it, do not interpret it);
    - "review phase N" to `reviewer-renata` with the class's review lenses; scope `review`; `$S/verdict.sh N`;
-   - `changes_requested`: "fix phase N" to `implementer-ivan` (scope `implement`), next round;
+   - `changes_requested`: "fix phase N" to the same routed `profile` (scope `implement`), next round;
    - `approved` and fresh: go to 3. Stale or missing: run another review round; never synthesize an approval.
    - After a batch without approval: **gate "phase N"**: `more-rounds`, `accept`, `reject`; accept runs
      `$S/accept.sh N`. After the last batch only `accept`, `reject`.
 3. `$S/units.sh --require-phase N` must exit 0 before the next phase starts.
-4. Optionally fold the phase: `$B/fold-history.sh <latest remap commit or base.sha> <feature-dir> phase-N`, then
-   `$S/tdd-check.sh N` must still pass. A force-push of the folded branch needs the operator's explicit yes and
-   keeps the old head on the remote as `archive/<branch>-prefold-phase-N`.
+4. Optionally fold the phase, so the branch carries a few commits per phase rather than every step:
+   1. Clean tree and no merge commits on the branch (never merge `main` during a run; `/ocelle-land` does that).
+   2. `FB` = the latest fold's remap commit (`git log -1 --format=%H --grep='remap evidence SHAs after the history
+      fold'`), or the phase's `reviews/phase-N/base.sha` when there is none. Note `OLD=$(git rev-parse HEAD)`.
+   3. `$B/fold-history.sh $FB <feature-dir> phase-N`. Not ok: report its problems and stop; HEAD is back on `OLD`.
+   4. `$S/tdd-check.sh N` must report `pass` on the new SHAs; commit its outputs alone
+      (`chore(phase-N): red/green check after the fold`).
+   5. **Gate "fold phase N"**: the commit counts (before → after). Options: `force-push` (first
+      `git push origin $OLD:refs/heads/archive/<branch>-prefold-phase-N`, then
+      `git push --force-with-lease=<branch>:$OLD origin <branch>`) or `keep unfolded` (`git reset --hard $OLD`,
+      recorded as the operator's decision). Never force-push without that answer; never delete the archive branch,
+      it keeps the SHAs the review files name.
 
 When every phase is done: `$S/units.sh --require-all` must exit 0, then `$S/summary.sh --commit`. **Gate
 "feature"**: the summary path and totals. `approve` / `reject`; `$B/record-gate.sh feature approve`. The operator
-opens or marks the pull request ready and merges; `/studio-land` runs the landing pass.
+opens or marks the pull request ready and merges; `/ocelle-land` runs the landing pass.
 
 ## Resume
 
@@ -136,4 +151,4 @@ invalid evidence means a new review, not approval. A run of the Spec Kit workflo
 ## After a run
 
 Tell the operator the outcome and where the records are, and list what misbehaved and what worked, for the
-retrospective `/studio-land` runs.
+retrospective `/ocelle-land` runs.

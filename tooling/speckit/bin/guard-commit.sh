@@ -46,7 +46,7 @@ ref=""
 status=""
 [[ "$ref" =~ ^triage/[0-9]{3,}-[a-z0-9-]+\.md$ && -f "$ref" ]] && status=$(awk 'NR==1&&$0=="---"{f=1;next} f&&$0=="---"{exit} f&&/^status:/{sub(/^status:[[:space:]]*/,"");print;exit}' "$ref")
 if [[ "$status" != approved ]]; then
-  echo "Blocked: this commit changes code (${code[*]:0:5}) but the current feature (${fd:-none}) is not linked to an approved triage record (${ref:-no triage.ref or op.md triage field}). Run /studio-run first; see docs/development-workflow.md." >&2
+  echo "Blocked: this commit changes code (${code[*]:0:5}) but the current feature (${fd:-none}) is not linked to an approved triage record (${ref:-no triage.ref or op.md triage field}). Run /ocelle-run first; see docs/development-workflow.md." >&2
   exit 2
 fi
 exit 0

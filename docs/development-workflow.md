@@ -13,7 +13,7 @@ issue ─▶ triage (class + areas) ─▶ operator gate ─┬─▶ mission: s
                                                   │                    (gates: spec, plan, tasks)
                                                   └─▶ op: scaffold (docs-only) or op setup ─▶ gate: op
                          ─▶ per phase: base ─▶ red commit ─▶ green ─▶ tdd-check ─▶ independent review ─▶ fix … (bounded)
-                         ─▶ units.sh --require-all ─▶ summary ─▶ gate: feature ─▶ pull request ─▶ /studio-land ─▶ operator merges
+                         ─▶ units.sh --require-all ─▶ summary ─▶ gate: feature ─▶ pull request ─▶ /ocelle-land ─▶ operator merges
 ```
 
 1. **Triage.** `triage-tara` writes `triage/NNN-slug.md` with a decision (`mission`, `op`, `fold`, `none`,
@@ -33,7 +33,7 @@ issue ─▶ triage (class + areas) ─▶ operator gate ─┬─▶ mission: s
 5. **Completion.** `units.sh --require-phase N` must pass before the next phase, and `units.sh --require-all` before
    the summary. Completion needs every task ticked, intact review history, and either a fresh approval with a
    passing (or justified exempt) red/green check on the same code, or an operator acceptance of the latest round.
-6. **Landing.** `/studio-land` runs the landing pass. The operator merges. Agents never merge.
+6. **Landing.** `/ocelle-land` runs the landing pass. The operator merges. Agents never merge.
 
 ## Change classes
 
@@ -103,10 +103,11 @@ accepts the `rust-inline` exemption for `bug-fix` and the mission classes, and t
 
 | Purpose | Command |
 |---|---|
-| Interactive flow (subagents, gates as questions) | `/studio-run #<issue>`, `/studio-run resume` |
-| Landing pass | `/studio-land <PR>` |
+| Interactive flow (subagents, gates as questions; the same skill as the other Ocelle repositories) | `/ocelle-run #<issue>`, `/ocelle-run resume` |
+| Landing pass | `/ocelle-land <PR>` |
 | Draft agent-ready issues | `/studio-issue-writing <request>` |
 | Workflow engine (same flow, unattended between gates) | `specify workflow run studio-triage -i issues="#N"`, `specify workflow resume <run-id>` |
+| Implementer for a phase (the one routing point; #52 adds stack routing) | `node tooling/speckit/bin/route-implementer.mjs <N>` |
 | Review plan for a class | `node tooling/speckit/bin/review-plan.mjs plan <class> [--areas a,b]` / `current` |
 | Phase status | `.specify/extensions/story/scripts/units.sh [--require-phase N \| --require-all]` |
 | Install or upgrade Spec Kit | `bash tooling/speckit/install.sh` (needs `uv`; version in `tooling/speckit/VERSION`, source commit in `COMMIT`, Python dependencies in `constraints.txt`) |
@@ -136,13 +137,13 @@ content rules run. `pnpm test:scripts` includes `tooling/speckit/test/sync-check
 
 ## Recovery
 
-- **Interrupted agent step:** the records say where the flow stands. `/studio-run resume` reads them in order.
+- **Interrupted agent step:** the records say where the flow stands. `/ocelle-run resume` reads them in order.
   `base.sh` is idempotent, a red commit that was not proven red is not recorded, and a phase whose latest review is
   stale shows up in `units.sh` again.
 - **Failed workflow run:** fix the cause, then `specify workflow resume <run-id>`. It re-runs the failed step. Run
   state lives in `.specify/workflows/runs/` (ignored by git).
 - **A gate waits for the operator:** gates declare no `verdict_input`, so a non-interactive `resume` leaves them
-  paused. The operator answers in a terminal, or through `/studio-run`.
+  paused. The operator answers in a terminal, or through `/ocelle-run`.
 - **Scope violation:** the step is redone once with the files named, then escalated.
 - **Stale evidence:** any change to the inputs a report was bound to (`input_digest`) or to code after a review makes
   the status scripts report stale. With `--final`, they fail. The fix is a new check or review, never an edit of the

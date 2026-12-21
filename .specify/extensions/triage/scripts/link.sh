@@ -10,7 +10,7 @@ rec=""
 for f in $(ls -1 triage/[0-9]*-*.md 2>/dev/null | sort -r); do
   [[ "$(triage_field "$f" status)" == approved && "$(triage_field "$f" decision)" == mission ]] && { rec=$f; break; }
 done
-[[ -n "$rec" ]] || { echo "triage: no approved mission triage record; run /studio-run or the studio-triage workflow first" >&2; exit 1; }
+[[ -n "$rec" ]] || { echo "triage: no approved mission triage record; run /ocelle-run or the studio-triage workflow first" >&2; exit 1; }
 printf '%s\n' "$rec" > "$fd/triage.ref"
 git add -- "$fd/triage.ref"
 git diff --cached --quiet -- "$fd/triage.ref" || git commit -q -s -m "docs(spec): link $(basename "$fd") to $(basename "$rec" .md)" -- "$fd/triage.ref"
