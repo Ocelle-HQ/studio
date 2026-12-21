@@ -7,7 +7,8 @@ import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
-import { parse } from 'yaml';
+import * as YAML from 'yaml';
+const { parse } = YAML;
 import {
   ALLOW_LIST, checkBaselines, checkGateJobNames, checkGateScripts, checkLockfile, checkNpmrc, checkPackageJson, checkPlantFiles,
   checkCompositeAction, checkGateStructure, readDormant, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow,
@@ -286,7 +287,7 @@ test('playwright version must equal the image tag', () => {
   assert.equal(checkPlaywrightTag('1.62.1', src('1.61.0')).length, 1);
 });
 
-const checkLockfileText = (text) => checkLockfile(text, parse);
+const checkLockfileText = (text) => checkLockfile(text, YAML);
 
 test('lockfile: every package has an integrity, comes from the default registry, and @ocelle/* is the vendored workspace (#8)', () => {
   const lock = (packages, importers = OCELLE_IMPORTER) => `lockfileVersion: '9.0'\n\nimporters:\n\n${importers}\npackages:\n\n${packages}\nsnapshots:\n\n  lit@3.3.3: {}\n`;
@@ -312,6 +313,25 @@ test('lockfile: every package has an integrity, comes from the default registry,
 });
 
 // N7: the lockfile is parsed as YAML, so a flow-style package entry cannot slip past line patterns.
+// N8 (#54): pnpm's YAML reader applies `<<` merge keys and resolves aliases; the hygiene parser must not see a
+// different lockfile than pnpm does. pnpm never writes anchors, aliases or merge keys, so each one is a finding.
+test('lockfile: anchors, aliases and merge keys are refused (#54)', () => {
+  const lock = (extra, resolution) =>
+    `lockfileVersion: '9.0'\n${extra}\nimporters:\n\n  packages/a:\n    dependencies:\n      '@ocelle/elements':\n        specifier: workspace:*\n        version: link:../../vendor/ocelle/elements\n\npackages:\n\n  acorn-jsx@5.3.2:\n    resolution: ${resolution}\n\nsnapshots:\n\n  acorn-jsx@5.3.2: {}\n`;
+  const messages = (text) => checkLockfileText(text).map((f) => f.message).join('\n');
+  assert.deepEqual(checkLockfileText(lock('', '{integrity: sha512-abc}')), []);
+  // the issue's repro: a top-level anchor merged into one entry's resolution
+  const repro = lock("x-bad: &bad {tarball: 'https://evil.example.invalid/acorn-jsx.tgz'}\n", '{integrity: sha512-abc, <<: *bad}');
+  assert.match(messages(repro), /anchor &bad/);
+  assert.match(messages(repro), /alias \*bad/);
+  assert.match(messages(repro), /merge key <</);
+  // even if the other findings were missed, the merged tarball is seen
+  assert.match(messages(repro), /acorn-jsx@5.3.2 has an explicit tarball URL/);
+  // a merge key without an alias, and an alias of a scalar, are refused too
+  assert.match(messages(lock('', "{integrity: sha512-abc, <<: {tarball: 'https://evil.example.invalid/x.tgz'}}")), /merge key <</);
+  assert.match(messages(lock('x-i: &i sha512-abc\n', '{integrity: *i}')), /alias \*i/);
+});
+
 test('lockfile: flow-style package entries are checked too, and an unparsable lockfile fails closed (#8)', () => {
   const lock = (packages) =>
     `lockfileVersion: '9.0'\n\nimporters:\n\n  packages/a:\n    dependencies:\n      '@ocelle/elements':\n        specifier: workspace:*\n        version: link:../../vendor/ocelle/elements\n\npackages:\n\n${packages}\nsnapshots:\n\n  lit@3.3.3: {}\n`;
@@ -728,6 +748,21 @@ test('a directory symlink in the vendor tree is a vendor-integrity finding, not 
     assert.equal(r.status, 1, r.stdout + r.stderr);
     assert.doesNotMatch(r.stderr, /EISDIR|fail closed/);
     assert.match(r.stdout, /\[vendor-integrity\] vendor\/ocelle\/elements\/dirlink: vendor-integrity: file is not recorded/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// N9 (#54): a committed symlink is a finding wherever it is. A directory link used to make the scan fail closed (EISDIR);
+// since #53 it is read as nothing, so outside vendor/ it would pass unseen. A file link would scan its target instead.
+test('a committed symlink is a finding, inside or outside vendor/ (#54)', () => {
+  const dir = repo({ 'ok.txt': 'fine\n', 'docs/readme.md': 'fine\n' });
+  try {
+    symlinkSync(tmpdir(), join(dir, 'docs/lnk'));
+    symlinkSync('ok.txt', join(dir, 'file-lnk'));
+    const r = run(dir);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stderr, /EISDIR|fail closed/);
+    assert.match(r.stdout, /\[symlink\] docs\/lnk:/);
+    assert.match(r.stdout, /\[symlink\] file-lnk:/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
