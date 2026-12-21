@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ALLOW_LIST, checkBaselines, checkCompositeAction, readDormant, checkGateJobNames, checkGateScripts, gateShellScripts, GOVERNANCE_EVIDENCE_SCRIPTS, checkLockfile, checkNpmrc, checkSymlinks, checkPackageJson, checkPlantFiles,
   checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow, checkWorkflowSecurity,
-  checkWorkflowTriggers, forbiddenNames, privateRepoNames, scanText,
+  checkWorkflowTriggers, forbiddenNames, privateRepoNames, RULE_EXCEPTIONS, scanText,
 } from './hygiene/rules.mjs';
 import { checkCargoPins } from './hygiene/cargo-pins.mjs';
 import { checkRustToolchainPin } from './hygiene/rust-toolchain.mjs';
@@ -233,6 +233,7 @@ async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.listAllowed) {
     for (const e of ALLOW_LIST) console.log(`${e.file ?? e.filePattern.source}  ${(e.linePattern ?? e.stripPattern).source}  (${e.reason})`);
+    for (const e of RULE_EXCEPTIONS) console.log(`${e.rule}  ${e.filePatterns.map((re) => re.source).join(' | ')}  ${e.scope}  (${e.reason})`);
     return 0;
   }
   const { root } = opts;
@@ -255,7 +256,9 @@ async function main() {
   } else {
     const files = listFiles(root);
     findings.push(...symlinkFindings(root));
-    findings.push(...scanFiles(files.map((f) => join(root, f)), (p) => relative(root, p), { names, privateRepos }));
+    // Only this scan, over the paths git lists, applies the operator-id rule exception (specs/011): never the
+    // built output below, --scan-dir or --record.
+    findings.push(...scanFiles(files.map((f) => join(root, f)), (p) => relative(root, p), { names, privateRepos, operatorRecords: true }));
     findings.push(...scanFiles(staticPaths(join(root, DEFAULT_STATIC)), (p) => relative(root, p), { names, privateRepos }));
     const yaml = await import('yaml');
     findings.push(...configFindings(root, files, yaml), ...pngFindings(root, files, opts.storiesIndex));
