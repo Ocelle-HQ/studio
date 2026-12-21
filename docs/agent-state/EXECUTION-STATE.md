@@ -268,3 +268,15 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   (7464069), main run 50802235700 green. #46 held: transitive crates younger than 14 days; revisit on or after
   2027-01-01 (https://github.com/Ocelle-HQ/studio/pull/46#issuecomment-7912269976).
 - NPM_TOKEN: an **organisation** secret for the Ocelle npm org, shared with other repositories; it has expired and the operator will rotate it (2026-12-21). Do not delete it. Studio has not used it since PR 43 removed preflight. Optional: leave studio out of the secret's repository access list until a gate needs a private package again (#8).
+
+## Operator decisions 2026-12-21: Ocelle vendoring
+
+- Vendor ocelle-components into studio until `@ocelle/*` is on npm. This supersedes the brief's "do not prematurely implement the component migration" for #8. It is real pinned upstream code, not a mock package.
+  - Form: built dist (what npm would ship).
+  - Pin: ocelle-components main `ca11119`.
+  - Location: `vendor/ocelle/{tokens,styles,elements}`, with a provenance file and an integrity check.
+- Follow-up to swap the vendored copy for npm: studio #50. Decision recorded on #8.
+- The #6 rename happens during the migration, screen by screen, in the same PRs.
+- Upstream now ships pill-tag, status-indicator and metric (#13 is mostly swaps).
+- Mission M8 (vendoring, #8) is a separate sub-session, running in parallel with the PR #47 and #49 reviews.
+- NPM_TOKEN is an org secret due for rotation by the operator; it is not needed by studio.
