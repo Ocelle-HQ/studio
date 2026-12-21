@@ -895,17 +895,17 @@ test('the committed Storybook app config disables telemetry and deletes project.
   assert.match(build, /storybook-static\/project\.json/);
 });
 
-// changed-files-gate is about what gates run: package.json scripts, scripts/**, gates/**, .github/** and the shell
-// scripts those call. The governance evidence scripts (tooling/speckit, installed under .specify/extensions) compare
-// commit ranges for review evidence and are excluded by an explicit file list.
+// changed-files-gate applies to every shell script, as on main, minus the governance evidence scripts (tooling/speckit,
+// installed under .specify/extensions), which compare commit ranges for review evidence and are excluded by an explicit
+// file list.
 const GIT_DIFF = 'git ' + 'diff --name-only HEAD';
 
-test('gateShellScripts scopes the changed-files rule to what gates run', () => {
+test('gateShellScripts keeps every shell script in scope except the listed evidence scripts', () => {
   assert.equal(typeof hygieneRules.gateShellScripts, 'function', 'rules.mjs exports gateShellScripts');
-  const files = ['scripts/a.sh', 'gates/b.sh', '.github/c.sh', 'tooling/other/d.sh', 'apps/e.sh', 'tooling/speckit/bin/guard-commit.sh'];
+  const files = ['scripts/a.sh', 'gates/b.sh', '.github/c.sh', 'tooling/other/d.sh', 'apps/e.sh', 'f.mjs', 'tooling/speckit/bin/guard-commit.sh'];
   assert.deepEqual(
-    hygieneRules.gateShellScripts(files, ['bash tooling/other/d.sh && node x.mjs', 'bash tooling/speckit/bin/guard-commit.sh']),
-    ['scripts/a.sh', 'gates/b.sh', '.github/c.sh', 'tooling/other/d.sh'],
+    hygieneRules.gateShellScripts(files),
+    ['scripts/a.sh', 'gates/b.sh', '.github/c.sh', 'tooling/other/d.sh', 'apps/e.sh'],
   );
 });
 
@@ -933,5 +933,19 @@ test('a gate shell script using a changed-files mode is still flagged; the evide
     const out = run(dir).stdout;
     const flagged = [...out.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
     assert.deepEqual(flagged, ['gates/x.sh', 'scripts/gate.sh', 'tooling/lint/run.sh']);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a script a gate runs transitively, or from another directory, is still flagged (review B1)', () => {
+  const dir = repo({
+    'tooling/other/helper.sh': `#!/bin/sh\n${GIT_DIFF} | xargs eslint\n`,
+    'scripts/gate.sh': '#!/bin/sh\nsh tooling/other/helper.sh\n',
+    'tooling/x/diff.sh': `#!/bin/sh\n${GIT_DIFF}\n`,
+    'package.json': '{"name":"t","private":true,"scripts":{"lint":"cd tooling/x && sh diff.sh"}}\n',
+  });
+  try {
+    const out = run(dir).stdout;
+    const flagged = [...out.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
+    assert.deepEqual(flagged, ['tooling/other/helper.sh', 'tooling/x/diff.sh']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
