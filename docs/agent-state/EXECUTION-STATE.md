@@ -285,10 +285,10 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21 (operator): Sonar stays on SonarCloud automatic analysis (GitHub App: no workflow step, project key still Ocelle-HQ_mission-control, no coverage, not part of `all`). Move it to CI-based analysis with real coverage (Rust + TS). SONAR_TOKEN already exists as an organisation secret (operator, 2026-12-21); check that studio is on its repository access list when wiring it once the unit-test gates return after the vendoring (#8). The operator renames the project key in SonarCloud.
 - 2026-12-21: the kitty-core flake `a_child_that_has_exited_beats_a_ready_future` failed main a second time (run 50805008429, after #49); rerun requested.
 - 2026-12-21 (operator): after this wave (#47, M8 vendoring), every studio mission and op runs through the Ocelle skills, the same as the other Ocelle repos: `/ocelle-run` to drive the work and `/ocelle-land` to land the PR. Sub-sessions are told to invoke them; the orchestrator no longer writes ad-hoc mission prompts for governed changes. M3 adds `ocelle-run` and renames `studio-land` → `ocelle-land` in PR 47. The first run is the kitty-core flake op.
-- 2026-12-21 (operator): add stack-specialist implementer profiles after #47 lands, as the first governed change, run through `/ocelle-run`.
-  - The profiles: `rust-randy` (crates/**, apps/desktop/src-tauri, apps/dashboard/server), a Lit specialist (packages/mission-ui; name it in the op) and `svelte-sven` (packages/mission-shell).
+- 2026-12-21 (operator, tracked in #52): add stack-specialist implementer profiles after #47 lands, as the first governed change, run through `/ocelle-run`.
+  - The profiles: `rust-randy` (crates/**, apps/desktop/src-tauri, apps/dashboard/server), `lit-lilly` (packages/mission-ui; named by the operator) and `svelte-sven` (packages/mission-shell).
   - `implementer-ivan` stays the default, for unmatched paths and for phases that span stacks.
   - Routing is a script over the paths in the phase's tasks, not prose.
   - Each specialist keeps Ivan's test-first contract verbatim, and sync-check enforces the shared section.
   - `reviewer-renata` stays the single reviewer; each stack gets a review lens in the change classes.
-  - Order: Randy first (the kitty-core flake goes to Randy), then the Lit specialist before the #9–#14 migration, then Sven.
+  - Order: Randy first (the kitty-core flake goes to Randy), then Lilly before the #9–#14 migration, then Sven.
