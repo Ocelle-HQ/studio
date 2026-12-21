@@ -13,6 +13,16 @@
 | `coreSha` | 40 lowercase hex, every pin | required, shape checked by C8 and by verify-remote on every provenance; an ancestor of Spec Kitty core `main` (update's network path, verify-remote for main and tag pins) | **new field** |
 | `paths`, `infoVersion`, `changelogTopVersion`, `files` | — | as today | — |
 
+## Core-main ancestry outcome (`ancestryOnMain`, R4)
+
+| Outcome | verify-remote (main and tag pins) | update (network path) |
+|---|---|---|
+| core `main` fetched, `coreSha` in its history | continues | continues |
+| core `main` fetched, `coreSha` not in its history | exit 1, `coreSha <sha> is not an ancestor of Spec Kitty core main` | exit 2, `fail closed: core <sha> is not an ancestor of Spec Kitty core main`, nothing written |
+| core `main` cannot be fetched | exit 2, `fail closed: cannot fetch Spec Kitty core main` (as today for a failed fetch) | exit 2, `fail closed: cannot fetch Spec Kitty core main`, nothing written |
+
+The contract's own main ancestry check (`isOnUpstreamMain`) is unchanged.
+
 ## Release tag
 
 `service-v` + `major.minor.patch`, optional `-rc.n`; ordered by `releaseOrder` (stable after its rcs). One definition

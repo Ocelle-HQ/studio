@@ -83,8 +83,11 @@ operator fork decisions of plan squad round 1 in `reviews/plan/round-1/refute.md
     - Then, still inside that `try`, the core is read. A nested `try { … } finally { core.cleanup() }` holds three
       steps:
       - with `--core-sha`, `core.commit` must equal it;
-      - on the network path, `isOnUpstreamMain(core.commit, { url: coreRepoUrl() })` must be true. Otherwise it
-        throws `core <sha> is not an ancestor of Spec Kitty core main`, which exits 2 and writes nothing;
+      - on the network path, `ancestryOnMain(core.commit, { url: coreRepoUrl(), name: 'Spec Kitty core' })` (below)
+        must return true. When it returns false, update throws `core <sha> is not an ancestor of Spec Kitty core
+        main`. When it throws because core `main` cannot be fetched, that error (`cannot fetch Spec Kitty core main`)
+        propagates unchanged. Both exit 2 through update's existing fail-closed handler (`contract:update: fail
+        closed: …`, update.mjs L94-99) and write nothing, but only the first says "not an ancestor";
       - the lane-weight comparison.
     - Only then do the writes start.
 
@@ -93,15 +96,30 @@ operator fork decisions of plan squad round 1 in `reviews/plan/round-1/refute.md
     entry remains (#26). A test that fails before the core read never fetches core.
   - Mismatch message: `lane weights at core <sha> differ from PRODUCER_LANE_WEIGHTS: <lane> <ours> vs <theirs>, …`.
     It exits 2 and writes nothing (orchestrator interpretation of C3, recorded in check-2-fixes.md).
-  - The `--from-repo` path does not check core-main ancestry, because it must not reach the network (FR-004). Whether
-    it should check ancestry against a branch of the local core checkout is open question Q1 in plan.md.
+  - The `--from-repo` path does not check core-main ancestry, because it must not reach the network (FR-004). It does
+    not check ancestry against a branch of the local core checkout either. The operator decided this as Q1 (a)
+    (plan.md, Decisions): a `--from-repo` pin is a `branch` pin, which `--require-main` refuses and verify-remote does
+    not verify upstream, and the next network re-pin checks the core sha.
   - Argument errors (SPEC-3-02): `parseUpdateArgs` throws, and the update exits 2, when `--core-sha` is not 40
     lowercase hex, when `--core-from-repo` is given without `--from-repo`, or when only one of the two `--core-*`
     options is given on the from-repo path. `parseUpdateArgs` returns `coreSha` and `coreFromRepo` in addition to
     today's keys.
-  - `isOnUpstreamMain` already takes `{ url }`. Every call passes the url explicitly: `repoUrl()` for the contract
-    and `coreRepoUrl()` for core. The `deps.isOnUpstreamMain` seam receives the url, so a stub can tell the two
-    repositories apart.
+  - Ancestry that tells a fetch failure apart from a negative answer (PLAN-SECURITY-1-001, verify 1). Today's
+    `isOnUpstreamMain` (remote.mjs L124-135) catches every error and returns false, so an unreachable remote reads as
+    "not an ancestor". Phase 3 adds `ancestryOnMain(sha, { url, name })` to `remote.mjs`:
+    - In a fresh `contract-main-*` directory it runs `git init` and `git fetch --filter=blob:none --no-tags <url>
+      main`. If either step throws, it throws `cannot fetch <name> main`. The message holds no url, path or git
+      stderr (sandbox-path), and the git error is kept as the `cause`.
+    - Once `main` is fetched it returns `isAncestor(dir, sha, 'FETCH_HEAD')`: true, or false when the sha is not in
+      main's history (including a sha unknown to the fetched repository).
+    - Its `finally` removes the directory in every case.
+
+    `isOnUpstreamMain(sha, { url })` becomes `try { return ancestryOnMain(sha, { url, name: 'upstream' }) } catch {
+    return false }`. The contract's main ancestry check keeps today's behaviour and messages unchanged. Only core uses
+    the distinction. Every call passes the url explicitly: `repoUrl()` for the contract and `coreRepoUrl()` for core.
+    The contract check keeps the `deps.isOnUpstreamMain` seam. The core check uses a new `deps.ancestryOnMain` seam,
+    which receives `(sha, { url, name })`, so a stub can answer true or false, or throw to simulate an unreachable
+    core.
   - `deps` gains `readCore`, so that tests can stub core without a repository where that is simpler. At least one
     test runs without `readCore` against a stub core repository that holds only `progress.py` (see plan Phase 3).
 - **Core URL notice** (PLAN-SECURITY-1-002): `coreRepoUrl()` writes
@@ -124,10 +142,17 @@ operator fork decisions of plan squad round 1 in `reviews/plan/round-1/refute.md
      40 lowercase hex); re-pin with pnpm contract:update` and exits 1. A branch pin with a valid `coreSha` keeps
      today's early exit ("not verifiable upstream", exit 0, or 1 with `--require-main`).
   2. The contract checks run as today: tag resolution, or main ancestry.
-  3. `isOnUpstreamMain(pin.coreSha, { url: coreRepoUrl() })`. When it is false, verify-remote prints
-     `contract:verify-remote: coreSha <sha> is not an ancestor of Spec Kitty core main; re-pin with pnpm
-     contract:update` and exits 1. Like the contract ancestry check, this fails closed: a core that cannot be fetched
-     also counts as "not an ancestor".
+  3. `ancestryOnMain(pin.coreSha, { url: coreRepoUrl(), name: 'Spec Kitty core' })` (R4). The step has two
+     outcomes, kept apart:
+     - Core `main` was fetched and the result is false: verify-remote prints `contract:verify-remote: coreSha <sha> is
+       not an ancestor of Spec Kitty core main; re-pin with pnpm contract:update` and exits 1.
+     - Core `main` cannot be fetched (unreachable core, or no `main` branch): `ancestryOnMain` throws `cannot fetch
+       Spec Kitty core main`. verify-remote does not catch the error. It reaches the existing handler
+       (verify-remote.mjs L100-104), which prints `contract:verify-remote: fail closed: cannot fetch Spec Kitty core
+       main` and exits 2. That is today's behaviour for a failed fetch, the same exit and form as a failed core fetch
+       at L76 today. It is never reported as "not an ancestor".
+
+     Either way, no `contract-main-*` directory remains. The contract's own main ancestry check (step 2) is unchanged.
   4. The contract fetch and the byte comparison run as today. Then
      `fetchRef(pin.coreSha, { url: coreRepoUrl() })` runs in its own `try/finally`, and the lane weights are compared
      there.
@@ -191,4 +216,6 @@ operator fork decisions of plan squad round 1 in `reviews/plan/round-1/refute.md
   expected diff is `coreSha` added and `retrievedAt` changed, and nothing else: the vendored bytes, hashes,
   generated types and fixtures are unchanged. The update refuses in two cases: core HEAD is not on core `main`, or
   the lane weights at core HEAD do not match. If it refuses, stop and ask the operator: that is real producer drift,
-  not a tooling problem.
+  not a tooling problem. If core `main` cannot be fetched (`fail closed: cannot fetch Spec Kitty core main`), that is
+  a network failure, not a refusal: stop and report it, as for any unreachable upstream (plan.md, the re-pin note at
+  the end of Phases).

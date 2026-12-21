@@ -84,6 +84,12 @@ still compares against X.
 9. **Given** a `main` or `tag` pin whose recorded core commit is not an ancestor of Spec Kitty core `main` (for example
    a commit that exists in core only outside `main`), **When** verify-remote runs, **Then** it fails (exit 1) with a
    message naming the recorded core commit, even when the lane weights at that commit match.
+10. **Given** a `main` or `tag` pin with a valid recorded core commit, **When** verify-remote runs and Spec Kitty core
+    `main` cannot be fetched, **Then** it fails closed as today for a failed fetch: exit 2 with a
+    `contract:verify-remote: fail closed:` message, and not the exit-1 "not an ancestor" message.
+11. **Given** a network re-pin, **When** Spec Kitty core `main` cannot be fetched for the ancestry check, **Then**
+    update fails with exit 2 and a `contract:update: fail closed:` message that does not say "not an ancestor", and it
+    writes nothing.
 
 ---
 
@@ -165,8 +171,12 @@ and malformed core commits, for each provenance; no network module is loaded.
 - A test counting leftover directories runs in parallel with other contract tests: it uses its own temporary
   directory, so other tests cannot make it flaky.
 - The recorded core commit is no longer on core `main` (force-push): verify-remote fails because the commit is not an
-  ancestor of core `main` (exit 1, User Story 2 scenario 9); if core cannot be fetched at all, it fails as today. It
-  never falls back silently.
+  ancestor of core `main` (exit 1, User Story 2 scenario 9). That answer needs core `main` to have been fetched.
+- Core `main` cannot be fetched at all (core unreachable, or no `main` branch): this is an infrastructure error, not a
+  "not an ancestor" answer. verify-remote fails as today for a failed fetch: exit 2 with a
+  `contract:verify-remote: fail closed:` message (User Story 2 scenario 10). update fails with its existing
+  fail-closed exit 2 and a `contract:update: fail closed:` message, and writes nothing (scenario 11). Neither falls
+  back silently, and neither reports the core commit as off `main`.
 - A `main` or `branch` pin: the stable-release cue does not apply; the recorded core commit is still required on every
   provenance, and C8 checks it for every provenance.
 - `--from-repo` re-pins (local, `provenance: branch`): a `--from-repo` re-pin also takes `--core-from-repo <dir>
@@ -190,7 +200,8 @@ and malformed core commits, for each provenance; no network module is loaded.
 - **FR-004**: `pnpm contract:update` MUST record that core commit on every re-pin: by default the core HEAD it read at
   update time, or the commit given with an explicit option. Before writing anything it MUST, on the network path,
   check that the core commit is an ancestor of Spec Kitty core `main` (otherwise refuse: exit 2, a `fail closed`
-  message naming the core commit, no file written), and it MUST read the lane weights in core at that commit and
+  message naming the core commit, no file written; when core `main` cannot be fetched, fail with exit 2 and a
+  `fail closed` message that does not report the commit as off `main`, no file written), and it MUST read the lane weights in core at that commit and
   compare them with `PRODUCER_LANE_WEIGHTS`; on a mismatch it MUST refuse to pin (exit 2, a `fail closed` message
   naming the core commit and each differing lane, no file written). A `--from-repo` re-pin
   MUST take `--core-from-repo <dir> --core-sha <sha>`, record that sha and compare the lane weights in that local core
@@ -198,8 +209,9 @@ and malformed core commits, for each provenance; no network module is loaded.
   the network.
 - **FR-005**: `pnpm contract:verify-remote` MUST fail (exit 1) when the recorded core commit is missing or malformed,
   on a pin of every provenance, before any other check (including the `branch` pin's "not verifiable upstream" exit).
-  For a `main` or `tag` pin it MUST fail (exit 1) when the recorded core commit is not an ancestor of Spec Kitty core
-  `main`, and MUST read the lane weights at the recorded core commit.
+  For a `main` or `tag` pin it MUST fail (exit 1) when core `main` was fetched and the recorded core commit is not an
+  ancestor of it; when core `main` cannot be fetched it MUST fail closed as today for a failed fetch (exit 2, a
+  `fail closed` message). It MUST read the lane weights at the recorded core commit.
 - **FR-006**: verify-remote MUST report a core HEAD that differs from the recorded commit as information, without
   changing its exit code.
 - **FR-007**: When any stable `service-v*` release newer than an rc tag pin exists (whether or not it is the newest

@@ -89,7 +89,8 @@ specs/008-contract-remote-hardening/
 scripts/contract/
 ├── common.mjs            # + RELEASE_TAG pattern, releaseOrder, isReleaseCandidate, isReleaseTag (moved from remote.mjs); buildPin(coreSha)
 ├── remote.mjs            # fetchRef cleanup (try/catch, injectable rm and git runner); re-uses common's release functions;
-│                         #   coreRepoUrl() NOTICE when CONTRACT_CORE_URL is set; + readCoreFromRepo(); + remoteHead()
+│                         #   coreRepoUrl() NOTICE when CONTRACT_CORE_URL is set; + readCoreFromRepo(); + remoteHead();
+│                         #   + ancestryOnMain() (throws when main cannot be fetched); isOnUpstreamMain wraps it, unchanged
 ├── lane-weights.mjs      # NEW, network-free: PROGRESS_PY path, extractLaneWeights, compareLaneWeights (moved from verify-remote.mjs)
 ├── check.mjs             # C8: tag pattern, coreSha shape (provenanceProblems); PRODUCER_LANE_WEIGHTS comment points at coreSha
 ├── update.mjs            # --core-sha, --core-from-repo; core on core main (network path); compare weights before any write
@@ -148,7 +149,12 @@ spawned test sets a private `TMPDIR`, `GIT_ALLOW_PROTOCOL=file` and, unless it n
   - update records core HEAD by default;
   - `--core-sha`, where a `core.commit` that differs from it is refused;
   - a core commit that is not an ancestor of core `main` is refused with exit 2 and `not an ancestor of Spec Kitty
-    core main`, and the tree is unchanged. The `isOnUpstreamMain` stub receives the core url;
+    core main`, and the tree is unchanged. The `ancestryOnMain` stub receives the core url, and the contract's
+    `isOnUpstreamMain` stub does not (R4);
+  - core `main` cannot be fetched: the injected `readCore` succeeds and the `ancestryOnMain` stub throws `cannot
+    fetch Spec Kitty core main`. Update exits 2 with `contract:update: fail closed: cannot fetch Spec Kitty core
+    main`, the output does not contain `not an ancestor`, the tree is unchanged, and the core handle's `cleanup()`
+    ran;
   - a lane-weight mismatch is refused with exit 2, and the tree is unchanged;
   - `--from-repo` with `--core-from-repo` and `--core-sha` against a stub core repository that holds only
     `src/specify_cli/status/progress.py`, with no injected `readCore`. It records `coreSha`;
@@ -157,8 +163,15 @@ spawned test sets a private `TMPDIR`, `GIT_ALLOW_PROTOCOL=file` and, unless it n
   - an invalid `--core-sha`, and `--core-from-repo` without `--from-repo`, are refused;
   - `readCoreFromRepo`: an unknown sha and a missing file both throw, and neither message contains the path;
   - spawned `update.mjs` against a contract stub, with a private TMPDIR. Each of three core failures exits 2 and
-    leaves zero `contract-remote-*` and `contract-main-*` entries: an unreachable `CONTRACT_CORE_URL`, a stub core
-    whose weights differ, and `--core-sha` of a stub-core commit outside `main`. An in-process case makes the
+    leaves zero `contract-remote-*` and `contract-main-*` entries:
+    - an unreachable `CONTRACT_CORE_URL`, with `contract:update: fail closed:` and no `not an ancestor` in the
+      output;
+    - a stub core whose weights differ;
+    - `--core-sha` of a stub-core commit outside `main`.
+  - spawned `update.mjs` with a stub core that has no `main` branch, and `--core-sha` of one of its commits. The core
+    fetch by sha succeeds, but core `main` cannot be fetched. The run exits 2 with `contract:update: fail closed:
+    cannot fetch Spec Kitty core main`, without `not an ancestor`. It writes nothing, and zero `contract-remote-*` and
+    `contract-main-*` entries remain. An in-process case makes the
     injected `readCore` throw after the contract fetch and asserts that `at.cleanup()` ran.
 - **Red tests**, existing `update.test.mjs` tests changed in the red commit, because the intended behaviour breaks
   them (PLAN-CORRECTNESS-1-004):
@@ -166,6 +179,12 @@ spawned test sets a private `TMPDIR`, `GIT_ALLOW_PROTOCOL=file` and, unless it n
   - (c) (L71-73), (d) (L96) and "--branch overrides" (L139) pass `--core-from-repo` and `--core-sha` of a stub core;
   - (d) keeps its path-leak assertions and extends them to the stub core's directory name and path.
 - **Red tests**, other files:
+  - `remote.test.mjs`: `ancestryOnMain` against stub repositories with a private TMPDIR (R4):
+    - it returns true for a commit on `main`, and false for a side-branch commit and for an unknown sha;
+    - it throws `cannot fetch <name> main` for an unreachable url and for a repository without a `main` branch. The
+      message contains no url or path;
+    - zero `contract-main-*` entries remain in every case;
+    - `isOnUpstreamMain` still returns false for an unreachable url.
   - `check.test.mjs`: a missing and a malformed coreSha, on main, tag and branch pins, with and without
     `requireMain`;
   - `cli.test.mjs`: the spawn helper `run` defaults to `GIT_ALLOW_PROTOCOL=file` and a non-existent
@@ -176,11 +195,13 @@ spawned test sets a private `TMPDIR`, `GIT_ALLOW_PROTOCOL=file` and, unless it n
   - `scripts/contract/lane-weights.mjs` (new);
   - `scripts/contract/verify-remote.mjs` (imports the moved functions only);
   - `scripts/contract/update.mjs`;
-  - `scripts/contract/remote.mjs` (`readCoreFromRepo`; the `coreRepoUrl()` notice);
+  - `scripts/contract/remote.mjs` (`readCoreFromRepo`; `ancestryOnMain`, with `isOnUpstreamMain` rewritten as a
+    wrapper that keeps its behaviour; the `coreRepoUrl()` notice);
   - `scripts/contract/common.mjs` (`buildPin`);
   - `scripts/contract/check.mjs`: C8 coreSha, and the comment above `PRODUCER_LANE_WEIGHTS` at L42-45, which is
     rewritten to name PIN.json `coreSha` as the one record of the core commit (R3);
-  - `scripts/contract/update.test.mjs`, `scripts/contract/check.test.mjs`, `scripts/contract/cli.test.mjs`;
+  - `scripts/contract/update.test.mjs`, `scripts/contract/check.test.mjs`, `scripts/contract/cli.test.mjs`,
+    `scripts/contract/remote.test.mjs`;
   - `contracts/spec-kitty/PIN.json` and `gates/plants/contract/plant.json` (the coreSha plant);
   - `README.md` L583-585;
   - `docs/ci.md`, "Contract drift": the pin paragraph (L262-271) and the re-pin command in "When to re-pin"
@@ -198,7 +219,11 @@ spawned test sets a private `TMPDIR`, `GIT_ALLOW_PROTOCOL=file` and, unless it n
     `coreSha` and `pnpm contract:update`. The branch-pin case exits 0 today. A branch pin with a valid coreSha still
     exits 0 with "not verifiable upstream";
   - a coreSha on a stub-core side branch only, with matching weights, exits 1 with `not an ancestor of Spec Kitty core
-    main`.
+    main`;
+  - core `main` cannot be fetched, for a main and a tag pin with a valid coreSha. Two cases: the spawn helper's
+    default non-existent `CONTRACT_CORE_URL`, and a stub core without a `main` branch. Each exits 2 with
+    `contract:verify-remote: fail closed: cannot fetch Spec Kitty core main`, and the output does not contain `not an
+    ancestor`. Zero `contract-main-*` entries remain in a private TMPDIR.
 - **Touches**:
   - `scripts/contract/verify-remote.mjs`;
   - `scripts/contract/remote.mjs` (`remoteHead`);
@@ -236,20 +261,26 @@ network access to both upstream repositories (`pnpm contract:update --tag servic
 c4ae9879fb032518153be8c32b33fa591d7a1772`). If the implementing session cannot reach them, it stops and reports. The
 bytes, hashes and generated files must come out unchanged: only `coreSha` and `retrievedAt` may differ.
 
-## Open questions for the operator
+## Decisions
 
-- **Q1 (from PLAN-SECURITY-1-001 (a))**: a `--from-repo` re-pin must not reach the network (FR-004), so update cannot
-  check its `--core-sha` against Spec Kitty core `main` upstream. Option (a): accept this. A `--from-repo` pin is a
-  `branch` pin, which `--require-main` refuses and verify-remote does not verify upstream, and the next network re-pin
-  checks the core sha. Option (b): also require, offline, that `--core-sha` is an ancestor of the local core
-  checkout's `main` branch, and refuse with exit 2 otherwise. This plan, the spec Edge Cases and R4 are written for
-  (a) and change only if the operator picks (b).
+- **Q1 (from PLAN-SECURITY-1-001 (a)), decided (a), relayed by the orchestrator on 2026-12-21**: a `--from-repo`
+  re-pin must not reach the network (FR-004), so update does not check its `--core-sha` against Spec Kitty core
+  `main`. It does not check against the local core checkout's `main` either; option (b), which would have, was not
+  chosen. A `--from-repo` pin is a `branch` pin, which `--require-main` refuses and verify-remote does not verify
+  upstream, and the next network re-pin checks the core sha. The accepted gap is listed under Risks.
+- **Unreachable core (PLAN-SECURITY-1-001, verify 1)**: an unreachable core `main` keeps today's fail-closed
+  behaviour for a failed fetch, exit 2 with `fail closed: …`, in both verify-remote and update. "Not an ancestor"
+  applies only after core `main` was fetched: exit 1 in verify-remote, an exit-2 refusal in update. `ancestryOnMain`
+  tells the two apart (R4, R5 step 3).
 
 ## Risks
 
 - **Network for Phase 3's re-pin**: see above; the result is reviewable as a two-field PIN.json diff.
 - **Red until re-pinned**: once Phase 5 lands, the scheduled run goes red as soon as `service-v0.1.0` (or any newer
   stable) exists: that is the operator's chosen behaviour (C1 (a)).
+- **`--from-repo` core sha not checked against core `main`** (Q1 (a)): accepted. Until the next network re-pin, the
+  core sha of a `branch` pin is evidence of the comparison only. The pin cannot pass `--require-main`, and
+  verify-remote stops at "not verifiable upstream".
 - **Cost of the core-main ancestry check**: update and verify-remote each fetch core `main` history without file
   contents. These are manual commands, not gates (PLAN-SECURITY-1-001 (a)).
 - **Exit-code drift between docs**: guarded by the Phase 5 table test.
