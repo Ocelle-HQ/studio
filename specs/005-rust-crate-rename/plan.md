@@ -58,12 +58,15 @@ and `README.md`, ≈40 elsewhere; inventory in research R1).
    operator-id findings. Landing is unchanged: 005 lands only after op 004 and triage 011 are on `main`, with the
    hygiene gate fully green (exit 0, no finding) on the branch head before merge (SC-006).
 4. Mission 014 (the story-tooling test suites and tdd-check exit-code rules) is on `main` and the branch is merged
-   with it, with the scope the operator amended for this mission (analysis Q1): (i) `gates/plants/**` counts as run by
-   the Node suite, so a phase that changes a plant descriptor is not `uncovered`; (ii) in tdd-check's check 2, an
-   exit 2 on base counts as red when the scaffold check (check 3) gives an assertion red, both for a cargo build
-   failure and for a Node `ERR_MODULE_NOT_FOUND`. With 014, each story worktree installs the locked workspace
-   dependencies offline, so test files that import `yaml` (`hygiene.test.mjs`, `gate-proof.test.mjs`) run in it. If
-   014 lands without either part of that scope, the case returns to the operator before phase 1.
+   with it, with the scope the operator amended for this mission (analysis Q1 and Q4 (a)): (i) `gates/plants/**`
+   counts as run by the Node suite, so a phase that changes a plant descriptor is not `uncovered`; (ii) in
+   tdd-check's check 2, an exit 2 on base counts as red when the scaffold check (check 3) gives an assertion red, both
+   for a cargo build failure and for a Node `ERR_MODULE_NOT_FOUND`; (iii) amendment 4 (Q4 (a)): in check 2, the
+   uncoded rustc error from `env!("CARGO_BIN_EXE_<bin>")` (environment variable not defined; no error code) counts as
+   compile-red when the phase adds that binary, under the same scaffold condition (check 3 gives an assertion red).
+   With 014, each story worktree installs the locked workspace dependencies offline, so test files that import `yaml`
+   (`hygiene.test.mjs`, `gate-proof.test.mjs`) run in it. If 014 lands without any of the three parts of that scope,
+   the case returns to the operator before phase 1.
 
 ## Constitution Check
 
@@ -74,13 +77,14 @@ and `README.md`, ≈40 elsewhere; inventory in research R1).
 | III Cross-runtime contracts | No contract string changes: `ConnectionState` values, the OpenAPI document, fixtures and SSE frames are untouched. The stub headers are a dev-only selection convention, renamed per the spec. | Pass |
 | VI Naming (`studio-` prefix, not piecemeal) | All four packages and every crate-owned name renamed together (spec Assumptions; operator Q3). Screen copy under the Q4 ruling stays out of scope. | Pass |
 | VII Hygiene gate green before merge | Landing waits for op 004 and triage 011 on `main` and a fully green hygiene gate on the branch head (precondition 3, SC-006). Each phase head adds no hygiene finding beyond the operator-id findings on its base. The FR-012 check extends the same gate and, like every rule, prints the rule, file and line, never the matched value. Phase 4 evidence is redacted with `tooling/speckit/bin/redact-sandbox-paths.sh` before it is committed and adds no finding. | Pass |
-| VIII Test-first | Each phase has a red commit of test files only: the workspace test (phase 1), renamed name tests plus old-name tests, each red on the base tree or with a positive control that is (phase 2), the FR-012 check's tests including a tree test and a default-mode runner case, run by `pnpm test:scripts` (phase 3), and the hygiene plant descriptor test expecting the new leg (phase 4). Phases 2 and 3 open with a scaffold commit before the red: phase 2's renames only the two `[[bin]]` names (the red tests need `CARGO_BIN_EXE_studio-*`), phase 3's adds `crate-names.mjs` with no behaviour and its import in `scripts/hygiene/index.js`. Their check-2 red is an exit 2 on base (cargo build failure, Node `ERR_MODULE_NOT_FOUND`), counted only under the operator's compile-red rule in mission 014 (precondition 4). Two tdd-check results are accepted by the operator, recorded with the operator's id at the phase review and reported as they are, never as passed: phase 1's check 2 (the moved tests are not workspace members on base; check 1, the gate-proof anchor test and the rename-detection evidence stand in; analysis Q2) and phase 4's check 2 (every file phase 4 changes is a test file, so the overlay on base equals HEAD; structural; analysis Q3). Rust red tests are integration tests under each crate's `tests/`. No `tdd-exempt.md` needed. | Pass (with the two operator-accepted check-2 results) |
+| VIII Test-first | Each phase has a red commit of test files only: the workspace test (phase 1), renamed name tests plus old-name tests, each red on the base tree or with a positive control that is (phase 2), the FR-012 check's tests including a tree test and a default-mode runner case, run by `pnpm test:scripts` (phase 3), and the hygiene plant descriptor test expecting the new leg (phase 4). Phases 2 and 3 open with a scaffold commit before the red: phase 2's renames only the two `[[bin]]` names (the red tests need `CARGO_BIN_EXE_studio-*`), phase 3's adds `crate-names.mjs` with no behaviour and its import in `scripts/hygiene/index.js`. Their check-2 red is an exit 2 on base (phase 2: the cargo build failure from the uncoded `env!("CARGO_BIN_EXE_studio-*")` error, counted under amendment 4; phase 3: Node `ERR_MODULE_NOT_FOUND`), counted only under the operator's compile-red rule in mission 014 (precondition 4 (ii) and (iii)). Two tdd-check results are accepted by the operator at gate "phase N" with `.specify/extensions/story/scripts/accept.sh N` (N = 1 or 4; analysis Q5 (a)), offered after the first review round of that phase when the accepted check 2 is the only blocking item, recorded with the operator's id (never by the implementer) and reported as they are, never as passed; the landing pass folds phases 1 and 4 citing these acceptances: phase 1's check 2 (the moved tests are not workspace members on base; check 1, the gate-proof anchor test and the rename-detection evidence stand in; analysis Q2) and phase 4's check 2 (every file phase 4 changes is a test file, so the overlay on base equals HEAD; structural; analysis Q3). Rust red tests are integration tests under each crate's `tests/`. No `tdd-exempt.md` needed. | Pass (with the two operator-accepted check-2 results) |
 | Governance inputs (plants, hygiene lists) | Plants retargeted and re-proved (FR-008, SC-003); the hygiene plant gains one leg (FR-012). The exclusion set is closed and named by path (research R4). | Pass |
 
 Post-design re-check (after Phase 1 artifacts): unchanged, no violations, Complexity Tracking empty. Re-check after
-the cross-artifact analysis (operator answers Q1–Q3): the VIII row names the phase 2 and 3 scaffolds, their reliance on
-the compile-red rule of mission 014 (precondition 4), and the two check-2 results the operator accepts at the phase
-1 and phase 4 reviews; no principle is relaxed beyond what the operator accepted.
+the cross-artifact analysis (operator answers Q1–Q5): the VIII row names the phase 2 and 3 scaffolds, their reliance on
+the compile-red rule of mission 014 (precondition 4, amendment 4 included for phase 2's uncoded `env!` error), and
+the two check-2 results the operator accepts at gates "phase 1" and "phase 4" through `accept.sh N` after the first
+review round; no principle is relaxed beyond what the operator accepted.
 
 ## Project Structure
 
@@ -165,12 +169,15 @@ on `main`. Tasks name files and acceptance checks only; they are profile-neutral
    changes in phase 2); `use kitty_core`/`kitty_stub` → `studio_*`; `Cargo.lock` (R3); rust and hygiene plant targets;
    `CODE_FILES` paths. Moved files carry only the edits this phase needs, so rename detection holds (R2). tdd-check's
    check 2 cannot see the moved tests (on base they are not workspace members); its result is accepted by the operator
-   at the phase review, with check 1, the gate-proof anchor test and the rename-detection evidence standing in
-   (Constitution Check VIII; analysis Q2).
+   at gate "phase 1" with `.specify/extensions/story/scripts/accept.sh 1`, offered after the first review round when
+   that check 2 is the only blocking item (analysis Q5 (a); the implementer never runs it), with check 1, the
+   gate-proof anchor test and the rename-detection evidence standing in (Constitution Check VIII; analysis Q2). The
+   landing pass folds phase 1 citing that acceptance.
 2. **Owned names (US2; FR-003 to FR-006a).** Prerequisite: phase 1. Scaffold (no test file): the two `[[bin]]` names
    only (`studio-fake-service` in `crates/studio-core/Cargo.toml`, `studio-stub` in `crates/studio-stub/Cargo.toml`),
-   so the red tests can use `CARGO_BIN_EXE_studio-*`; its check-2 red is the base build failure under mission 014's
-   compile-red rule (precondition 4). Red: the existing tests' inputs and expectations
+   so the red tests can use `CARGO_BIN_EXE_studio-*`; its check-2 red is the base build failure (the uncoded
+   `env!("CARGO_BIN_EXE_studio-*")` error) under mission 014's compile-red rule as amended by amendment 4
+   (precondition 4 (iii), analysis Q4 (a)). Red: the existing tests' inputs and expectations
    switch to the new binary, variable, header, directory, prefix and fake-service names: `CARGO_BIN_EXE_studio-*`
    (core `host_exit.rs`, `status_mapping.rs`, `supervision.rs`; stub `binary.rs`, `openapi.rs`, `select.rs`,
    `supervised.rs`, `upstream_flags.rs`), the fake service's scenario and count files (`tests/common/mod.rs`,
@@ -222,7 +229,9 @@ on `main`. Tasks name files and acceptance checks only; they are profile-neutral
    to the expected `expectFailPattern` list and covers index 18 in the "every generated plant writes exactly its
    target" loop (R7); the red runs in the story worktree because mission 014 installs `yaml` there (precondition 4).
    tdd-check's check 2 is structurally blind here (every file the phase changes is a test file or evidence, so the
-   overlay on base equals HEAD); the operator accepts it at the phase review (Constitution Check VIII; analysis Q3).
+   overlay on base equals HEAD); the operator accepts it at gate "phase 4" with `.specify/extensions/story/scripts/accept.sh 4`, offered after
+   the first review round when that check 2 is the only blocking item (Constitution Check VIII; analysis Q3, Q5 (a);
+   the implementer never runs it), and the landing pass folds phase 4 citing that acceptance.
    Green: append the leg at the end of `gates/plants/hygiene/plant.json` (R7). Proof: run every
    rust and hygiene plant leg with `node scripts/gate-proof.mjs local --only hygiene` and `--only rust` (a throwaway
    worktree of `HEAD`; quickstart §5); record the base hygiene findings, the test-list comparison (SC-002), the
@@ -238,7 +247,8 @@ on `main`. Tasks name files and acceptance checks only; they are profile-neutral
 - **Concurrent edits to `crates/kitty-*`** (006, #20, #21): mitigated by precondition 2; 006's artifacts already use
   the new names.
 - **Mission 014 lands without the amended scope** (plants as Node-suite files, `ERR_MODULE_NOT_FOUND` counted as a
-  base red): tdd-check would fail phases 1 and 4 as `uncovered` and phase 3's check 2. Mitigated by precondition 4;
+  base red, amendment 4's uncoded `env!("CARGO_BIN_EXE_<bin>")` error counted as compile-red): tdd-check would fail
+  phases 1 and 4 as `uncovered`, phase 3's check 2 and phase 2's check 2. Mitigated by precondition 4;
   the case returns to the operator before phase 1.
 - **A checked name in a file the inventory missed** (generated files, new files from `main` merges): the FR-012 tree
   test and the hygiene gate catch it on every merge of `main`.

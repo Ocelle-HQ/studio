@@ -11,8 +11,11 @@ test -d ops/004-supervisor-exit-race && ! git grep -q 'Known flake' docs/ci.md &
 ```
 
 Mission 014 must be on `main` with the operator-amended scope (plan precondition 4, research R8): plant descriptors
-under `gates/plants/**` count as run by the Node suite, and an exit 2 on base (cargo build failure or Node
-`ERR_MODULE_NOT_FOUND`) counts as red in tdd-check's check 2 when the scaffold check gives an assertion red.
+under `gates/plants/**` count as run by the Node suite; an exit 2 on base (cargo build failure or Node
+`ERR_MODULE_NOT_FOUND`) counts as red in tdd-check's check 2 when the scaffold check gives an assertion red; and
+(amendment 4, analysis Q4 (a)) the uncoded rustc error from `env!("CARGO_BIN_EXE_<bin>")` counts as compile-red in
+check 2 when the phase adds that binary, under the same scaffold condition. If any of the three is missing, stop and
+return to the operator.
 
 Triage 011 is not a precondition of implementation (research R8). Record the hygiene gate's findings on `BASE`
 (rule, file and line, as printed; §5 for how to run it): until triage 011 is on `main` they are the operator-id

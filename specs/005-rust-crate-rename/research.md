@@ -216,9 +216,13 @@ on its base (the base commit, or the `main` last merged), and no `[old-crate-nam
 merge (SC-006).
 
 Mission 014 (story-tooling test suites and tdd-check exit-code rules) is a precondition of phase 1 (plan precondition
-4), with the scope the operator amended for this mission at the cross-artifact analysis (Q1): `gates/plants/**` counts
-as run by the Node suite, and an exit 2 on base (a cargo build failure or a Node `ERR_MODULE_NOT_FOUND`) counts as red
-in tdd-check's check 2 when the scaffold check gives an assertion red.
+4), with the scope the operator amended for this mission at the cross-artifact analysis (Q1, Q4 (a)):
+`gates/plants/**` counts as run by the Node suite; an exit 2 on base (a cargo build failure or a Node
+`ERR_MODULE_NOT_FOUND`) counts as red in tdd-check's check 2 when the scaffold check gives an assertion red; and
+amendment 4 counts the uncoded rustc error from `env!("CARGO_BIN_EXE_<bin>")` (environment variable not defined; no
+error code) as compile-red in check 2 when the phase adds that binary, under the same scaffold condition. The
+operator's acceptances of phase 1's and phase 4's check 2 (Q2, Q3) are recorded at gates "phase 1" and "phase 4"
+through `accept.sh N` after the first review round (Q5 (a)), and the landing pass folds those phases citing them.
 
 **Rationale**: Keeps 005 off op 004's files, so the two never collide, and gives each phase a hygiene criterion that
 can be met and still detects a new finding while 011 is pending.
