@@ -420,3 +420,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 014 O3 a (TS2307 under same conditions), O4 a (plants Node-only), O5 a (per-suite acceptance, all reasons recorded). Amendment 4 (CARGO_BIN_EXE) in fix pass 2 (fbdd81e unpushed).
 - 2026-12-21: Operator asked: assigned in-progress issues #3 #4 #6 #25 #26 #28 #30 #31 #51 #52 #62 #63 to the operator's account. Standing: assign new lane issues to the operator when work starts.
 - 2026-12-21: 011 phase 1 accepted (operator decision a), accept.sh 335f02b on 581ba2e; review found no code defect, only env (#63). Feature gate next.
+- 2026-12-21: 005 plan re-approved, recorded 60ca6c8 (head c961f5d).
