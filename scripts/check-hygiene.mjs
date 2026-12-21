@@ -167,12 +167,7 @@ function configFindings(root, files) {
     ? [{ rule: 'npmrc-bytes', file: '.npmrc', line: 0, message: '.npmrc is missing' }]
     : checkNpmrc(npmrc)));
   findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml'))));
-  // Gate commands: every package.json script and every workflow or composite-action file (their run text).
-  const gateTexts = [
-    ...manifests.flatMap(({ json }) => Object.values(json.scripts ?? {}).filter((v) => typeof v === 'string')),
-    ...files.filter((p) => /^\.github\/.*\.ya?ml$/.test(p)).map((p) => readText(join(root, p)) ?? ''),
-  ];
-  for (const f of gateShellScripts(files, gateTexts)) {
+  for (const f of gateShellScripts(files)) {
     const text = readText(join(root, f));
     if (text !== null) findings.push(...checkGateScripts(f, { [f]: text }));
   }

@@ -544,19 +544,12 @@ export const GOVERNANCE_EVIDENCE_SCRIPTS = Object.freeze([
   '.specify/extensions/triage/scripts/link.sh',
 ]);
 
-const GATE_SCRIPT_DIRS = ['scripts/', 'gates/', '.github/'];
-
 /**
- * The shell scripts the changed-files rule applies to: those under scripts/, gates/ and .github/, plus any other .sh
- * that a gate command names (package.json scripts, workflow and action text, passed in as `gateTexts`), minus the
- * governance evidence scripts. Order follows `files`.
+ * The shell scripts the changed-files rule applies to: every .sh, as before, minus the governance evidence scripts.
+ * Order follows `files`.
  */
-export function gateShellScripts(files, gateTexts = []) {
-  const called = gateTexts.join('\n');
-  return files
-    .filter((f) => f.endsWith('.sh'))
-    .filter((f) => !GOVERNANCE_EVIDENCE_SCRIPTS.includes(f))
-    .filter((f) => GATE_SCRIPT_DIRS.some((d) => f.startsWith(d)) || called.includes(f));
+export function gateShellScripts(files) {
+  return files.filter((f) => f.endsWith('.sh')).filter((f) => !GOVERNANCE_EVIDENCE_SCRIPTS.includes(f));
 }
 
 const LINTABLE = new Set([
