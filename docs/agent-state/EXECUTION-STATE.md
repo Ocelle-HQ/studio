@@ -263,3 +263,8 @@ The imported code is reference material to build from (rebuild on Ocelle compone
    (both touch hygiene rules). Note: the operator's GitHub login equals the former private organisation's name, which the
    private-repo-ref rule flags. It needs one narrow, documented allowlist entry for .github/CODEOWNERS owner lines.
 4. Ruleset: after the flake fix (the orchestrator tells the operator when).
+- Dependabot: #44 squash-merged (e740c45). Its main run 50801486381 failed on the kitty-core supervisor flake (first CI
+  occurrence, test unrelated to the actions bump); rerun of the failed job passed (attempt 2). #45 squash-merged
+  (7464069), main run 50802235700 green. #46 held: transitive crates younger than 14 days; revisit on or after
+  2027-01-01 (https://github.com/Ocelle-HQ/studio/pull/46#issuecomment-7912269976).
+- NPM_TOKEN: unused since PR 43 removed preflight; deleting it is optional least-privilege cleanup, not required.
