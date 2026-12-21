@@ -359,3 +359,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: deps chore review round 1: operator accepted manual tdd evidence (R1-01), filed #63 (tdd-check worktree tooling); R1-02 waits on 011.
 - 2026-12-21: age-exception op squad round 1 forks: F1 a (always on), F2 b (via 011), F3 b, F4 a, F5 a, F6 a, F7 a (summary + warning; CODEOWNERS PR adds the exceptions file and pnpm-workspace.yaml).
 - 2026-12-21: #52 spec gate approved (d0122dc), SPEC-3-01 fixed in the plan squad; 5 defaults confirmed.
+- 2026-12-21: op 004 approved by the operator; to be recorded after the ops/001 -> ops/004 renumber (collision with the chore ops/001). Rule: ops/specs directory number = orchestrator triage number. 011 triage 92d12ef sent back: written with the superseded field-only scope.
