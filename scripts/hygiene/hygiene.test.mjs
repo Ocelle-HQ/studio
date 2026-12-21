@@ -286,14 +286,16 @@ test('playwright version must equal the image tag', () => {
   assert.equal(checkPlaywrightTag('1.62.1', src('1.61.0')).length, 1);
 });
 
+const checkLockfileText = (text) => checkLockfile(text, parse);
+
 test('lockfile: every package has an integrity, comes from the default registry, and @ocelle/* is the vendored workspace (#8)', () => {
   const lock = (packages, importers = OCELLE_IMPORTER) => `lockfileVersion: '9.0'\n\nimporters:\n\n${importers}\npackages:\n\n${packages}\nsnapshots:\n\n  lit@3.3.3: {}\n`;
   const OCELLE_IMPORTER = "  packages/a:\n    dependencies:\n      '@ocelle/elements':\n        specifier: workspace:*\n        version: link:../../vendor/ocelle/elements\n";
   const lit = "  lit@3.3.3:\n    resolution: {integrity: sha512-abc}\n";
-  assert.deepEqual(checkLockfile(lock(lit)), []);
-  assert.equal(checkLockfile(null).length, 1);
-  assert.ok(checkLockfile('packages:\n').some((f) => f.message === 'no package entries found'));
-  const messages = (text) => checkLockfile(text).map((f) => f.message).join('\n');
+  assert.deepEqual(checkLockfileText(lock(lit)), []);
+  assert.equal(checkLockfileText(null).length, 1);
+  assert.ok(checkLockfileText('packages:\n').some((f) => f.message === 'no package entries found'));
+  const messages = (text) => checkLockfileText(text).map((f) => f.message).join('\n');
   assert.match(messages(lock("  lit@3.3.3:\n    resolution: {tarball: https://registry.npmjs.org/lit/-/lit-3.3.3.tgz}\n")), /lit@3.3.3 has no integrity/);
   for (const url of ['https://npm.pkg.github.com/download/@spec-kitty/tokens/1.1.0-rc.10/abc', 'https://evil.example/lit.tgz', 'https://registry.npmjs.org/lit/-/lit-3.3.3.tgz']) {
     assert.match(messages(lock(`  lit@3.3.3:\n    resolution: {integrity: sha512-abc, tarball: ${url}}\n`)), /explicit tarball/, url);
@@ -305,8 +307,26 @@ test('lockfile: every package has an integrity, comes from the default registry,
   assert.match(messages(lock(lit, '  .: {}\n')), /no importer links @ocelle/);
   // a vendored package links its sibling; a link that leaves vendor/ocelle is refused
   const sibling = "  vendor/ocelle/elements:\n    dependencies:\n      '@ocelle/tokens':\n        specifier: 0.0.0\n        version: link:../tokens\n";
-  assert.deepEqual(checkLockfile(lock(lit, `${OCELLE_IMPORTER}${sibling}`)), []);
+  assert.deepEqual(checkLockfileText(lock(lit, `${OCELLE_IMPORTER}${sibling}`)), []);
   assert.match(messages(lock(lit, `${OCELLE_IMPORTER}${sibling.replace('link:../tokens', 'link:../../../tokens')}`)), /not vendor\/ocelle/);
+});
+
+// N7: the lockfile is parsed as YAML, so a flow-style package entry cannot slip past line patterns.
+test('lockfile: flow-style package entries are checked too, and an unparsable lockfile fails closed (#8)', () => {
+  const lock = (packages) =>
+    `lockfileVersion: '9.0'\n\nimporters:\n\n  packages/a:\n    dependencies:\n      '@ocelle/elements':\n        specifier: workspace:*\n        version: link:../../vendor/ocelle/elements\n\npackages:\n\n${packages}\nsnapshots:\n\n  lit@3.3.3: {}\n`;
+  const lit = '  lit@3.3.3:\n    resolution: {integrity: sha512-abc}\n';
+  const messages = (text) => checkLockfileText(text).map((f) => f.message).join('\n');
+  const evil = "  evil@1.0.0: {resolution: {tarball: 'https://evil.example/x.tgz'}}\n";
+  assert.match(messages(lock(`${evil}${lit}`)), /evil@1.0.0 has no integrity/);
+  assert.match(messages(lock(`${evil}${lit}`)), /evil@1.0.0 has an explicit tarball URL/);
+  assert.match(messages(lock(`  '@ocelle/tokens@1.0.0': {resolution: {integrity: sha512-abc}}\n${lit}`)), /@ocelle\/tokens@1.0.0 resolves from a registry/);
+  assert.match(messages(lock("  git@1.0.0: {resolution: {type: git, repo: 'https://evil.example/r', commit: abc}}\n")), /git@1.0.0 has no integrity/);
+  // CRLF line endings parse the same as LF (fe290cf)
+  assert.deepEqual(checkLockfileText(lock(lit).replace(/\n/g, '\r\n')), []);
+  // a lockfile that is not YAML, or whose packages are not a mapping, is a finding, never a pass
+  assert.match(messages('packages: [\n'), /not valid YAML/);
+  assert.match(messages(lock(lit).replace(/packages:\n\n.*\n.*\n\nsnapshots/s, 'packages: [lit]\n\nsnapshots')), /no package entries found/);
 });
 
 test('workspace packages need a typecheck script', () => {
