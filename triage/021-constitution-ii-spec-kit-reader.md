@@ -9,7 +9,9 @@ in_scope: [99]
 out_of_scope: [16, 32, 34, 35, 84, 76]
 semver: none
 spec_prompt: "Amend constitution principle II so the Spec Kit reader may read Spec Kit repositories read-only while the Spec Kitty rule (published contracts and documented --json verbs only) stays as strict as it is and screens still do no I/O, with the amendment wording, its form and the constitution version chosen by the operator in an operator round from options the spec lays out (not worded by agents), and the docs that cite principle II brought in line (#99; triage 021)"
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T23:58:07Z
 ---
 # Triage 021: Amend constitution principle II for reading Spec Kit repositories
 
