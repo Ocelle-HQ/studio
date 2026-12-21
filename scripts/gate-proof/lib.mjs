@@ -1,5 +1,5 @@
-// Gate-proof harness logic (FR-015, research R8). Top level imports Node built-ins ONLY: the preflight proof leg runs
-// before any install. `ajv` and `yaml` are imported lazily, in the modes that run after the frozen install.
+// Gate-proof harness logic (FR-015, research R8). Top level imports Node built-ins ONLY: the hygiene and rust proof legs
+// run with no workspace install. `ajv` and `yaml` are imported lazily, in the modes that run after the frozen install.
 import { spawn, spawnSync } from 'node:child_process';
 import {
   copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
@@ -93,9 +93,9 @@ export const commandOf = (plant) => plant.command ?? plant.ciCommand;
 
 /**
  * plant.json holds one object or an array of them; always returned as an array. Every plant declares the gate's
- * `ciCommand` (coverage binds it to ci.yml). Only `preflight` may carry its own `command`: its real command needs a
- * network and a secret, so its plants are wrappers. Every other plant runs `ciCommand` itself, so the proof cannot
- * drift from what CI runs. An optional `prepare` command (for example a Storybook build) runs after the overlays.
+ * `ciCommand` (coverage binds it to ci.yml), and runs it itself: no plant may carry its own `command`, so the proof
+ * cannot drift from what CI runs. (The one exception, the registry-credential `preflight` gate, was removed with the
+ * private registry in #8.) An optional `prepare` command (for example a Storybook build) runs after the overlays.
  */
 export function loadPlants(root, gate) {
   const file = join(root, 'gates/plants', gate, 'plant.json');
@@ -105,7 +105,7 @@ export function loadPlants(root, gate) {
   for (const p of plants) {
     if (p.gate !== gate) throw new Error(`plant.json for '${gate}' declares gate '${p.gate}'`);
     if (!p.ciCommand || !p.expectFailPattern) throw new Error(`plant for '${gate}' needs ciCommand and expectFailPattern`);
-    if (p.command !== undefined && gate !== 'preflight') {
+    if (p.command !== undefined) {
       throw new Error(`plant for '${gate}' must not override command: the proof runs ciCommand, exactly as CI does`);
     }
   }
@@ -150,25 +150,9 @@ function git(cwd, args) {
   return { status: r.status ?? 1, out: r.stdout ?? '', err: r.stderr ?? '' };
 }
 
-/**
- * The clean run. The preflight gate's real command needs the network and a real secret, which the proof leg does
- * not have, so its clean run is the offline credential detection against a temporary HOME holding a placeholder
- * npmrc line. Every other gate's clean command is its plant's command.
- */
+/** The clean run: the plant's own command (its gate's `ciCommand`), after any `prepare`. */
 async function cleanRun(gate, plant, cwd) {
-  if (gate !== 'preflight') return runPrepared(plant, cwd);
-  const t0 = Date.now();
-  const home = mkdtempSync(join(tmpdir(), 'gp-home-'));
-  try {
-    writeFileSync(join(home, '.npmrc'), `//npm.pkg.github.com/:${AUTH_KEY}=placeholder-${process.pid}\n`);
-    const code = 'process.exit(require(process.argv[1]).hasCredential() ? 0 : 1)';
-    const r = spawnSync(process.execPath, ['-e', code, resolve(cwd, 'scripts/preflight-core.cjs')], {
-      cwd, env: { PATH: process.env.PATH, HOME: home }, encoding: 'utf8',
-    });
-    return { status: r.status ?? 1, output: `${r.stdout ?? ''}${r.stderr ?? ''}`, ms: Date.now() - t0 };
-  } finally {
-    rmSync(home, { recursive: true, force: true });
-  }
+  return runPrepared(plant, cwd);
 }
 
 /**
@@ -604,13 +588,11 @@ export async function localGateRun({ root, gate, ctx, ref = 'HEAD' }) {
     const add = git(root, ['worktree', 'add', '--detach', wt, ref]);
     if (add.status !== 0) throw new Error(`git worktree add failed: ${sanitise(add.err, ctx)}`);
     added = true;
-    if (gate !== 'preflight') {
-      const r = await run(OFFLINE_INSTALL, wt);
-      if (r.status !== 0) {
-        throw new Error('offline frozen install failed in the throwaway worktree. The pnpm store must be warm: ' +
-          'run one online `pnpm install --frozen-lockfile` in the main checkout first (needs ~/.npmrc). ' +
-          sanitise(r.output.slice(-600), { ...ctx, cwd: wt }));
-      }
+    const r = await run(OFFLINE_INSTALL, wt);
+    if (r.status !== 0) {
+      throw new Error('offline frozen install failed in the throwaway worktree. The pnpm store must be warm: ' +
+        'run one online `pnpm install --frozen-lockfile` in the main checkout first. ' +
+        sanitise(r.output.slice(-600), { ...ctx, cwd: wt }));
     }
     return await runLeg({ cwd: wt, gate, ctx: { ...ctx, cwd: wt }, local: true });
   } finally {

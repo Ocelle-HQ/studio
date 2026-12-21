@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Repository hygiene gate. Zero dependencies except `yaml`, loaded only when a workflow exists.
+// Repository hygiene gate. Zero dependencies except `yaml`, loaded for the workflows and the lockfile.
 // Usage: check-hygiene.mjs [--root dir] [--list-allowed] [--storybook-static [dir]] [--scan-dir dir]
 //        [--record path]... [--stories-index file]
 import { execFileSync } from 'node:child_process';
@@ -14,6 +14,7 @@ import {
 } from './hygiene/rules.mjs';
 import { checkCargoPins } from './hygiene/cargo-pins.mjs';
 import { checkRustToolchainPin } from './hygiene/rust-toolchain.mjs';
+import { checkVendor } from './vendor/integrity.mjs';
 
 const SNAPSHOTS = 'apps/storybook/tests/visual/__snapshots__';
 const DEFAULT_STATIC = 'apps/storybook/storybook-static';
@@ -58,7 +59,9 @@ function readText(path) {
   try {
     return readFileSync(path).toString('latin1');
   } catch (err) {
-    if (err.code === 'ENOENT') return null;
+    // A missing file, or a symlink to a directory (git lists the link itself; its target's files are listed and scanned
+    // on their own). The vendor-integrity rule still reports such a link under vendor/ocelle as an extra file.
+    if (err.code === 'ENOENT' || err.code === 'EISDIR') return null;
     throw err;
   }
 }
@@ -142,7 +145,7 @@ function pngFindings(root, files, storiesIndex) {
   return findings;
 }
 
-function configFindings(root, files) {
+function configFindings(root, files, parseYaml) {
   const findings = [];
   const manifests = [];
   const wsDirs = ['packages', 'apps'];
@@ -162,11 +165,10 @@ function configFindings(root, files) {
       .filter((f) => existsSync(join(root, f))).map((f) => ({ file: f, text: readFileSync(join(root, f), 'utf8') }));
     findings.push(...checkPlaywrightTag(pw, sources));
   }
-  const npmrc = readText(join(root, '.npmrc'));
-  findings.push(...(npmrc === null
-    ? [{ rule: 'npmrc-bytes', file: '.npmrc', line: 0, message: '.npmrc is missing' }]
-    : checkNpmrc(npmrc)));
-  findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml'))));
+  findings.push(...checkNpmrc(readText(join(root, '.npmrc'))));
+  findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml')), parseYaml));
+  // The vendored ocelle-components packages are byte-for-byte what vendor/ocelle/VENDOR.json records (#8).
+  findings.push(...checkVendor(root, files));
   // Gate commands: package.json scripts, workflow and composite-action files, and the shell scripts not on the
   // governance evidence list. A listed script one of them names is checked like any other.
   const gateTexts = [
@@ -221,7 +223,8 @@ async function main() {
     const files = listFiles(root);
     findings.push(...scanFiles(files.map((f) => join(root, f)), (p) => relative(root, p), { names, privateRepos }));
     findings.push(...scanFiles(staticPaths(join(root, DEFAULT_STATIC)), (p) => relative(root, p), { names, privateRepos }));
-    findings.push(...configFindings(root, files), ...pngFindings(root, files, opts.storiesIndex));
+    const { parse: parseYaml } = await import('yaml');
+    findings.push(...configFindings(root, files, parseYaml), ...pngFindings(root, files, opts.storiesIndex));
     findings.push(...await workflowFindings(root, files));
   }
   for (const rec of opts.records) {

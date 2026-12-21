@@ -1,9 +1,10 @@
-# Toolchain setup shared by the gate and proof jobs: pinned Node (asserted), optionally pinned pnpm (used only to run
-# package.json scripts; it never installs), and an optional locked fetch of a few public root devDependencies (exact
-# lockfile versions, lockfile integrity and the pnpm-workspace.yaml minimumReleaseAge checked:
-# .github/scripts/locked-fetch.mjs). No registry credential anywhere.
+# Toolchain setup shared by the gate and proof jobs: pinned Node (asserted), optionally pinned pnpm, and then either an
+# optional locked fetch of a few public root devDependencies (exact lockfile versions, lockfile integrity and the
+# pnpm-workspace.yaml minimumReleaseAge checked: .github/scripts/locked-fetch.mjs) or, for the gates that need the
+# workspace, `pnpm install --frozen-lockfile` from the public registry (#8: @ocelle/* are vendored workspace packages).
+# No registry credential anywhere.
 name: Set up Node
-description: Pinned Node 22.22.2, optional pinned pnpm, optional locked integrity- and age-checked fetch of public packages.
+description: Pinned Node 22.22.2, optional pinned pnpm, then an optional locked fetch of public packages or a frozen workspace install.
 inputs:
   pnpm:
     description: "'true' to set up pnpm 11.18.0 (no install)."
@@ -13,6 +14,10 @@ inputs:
     description: Space-separated root devDependencies to fetch from the public registry (empty for none).
     required: false
     default: ''
+  install:
+    description: "'true' to run `pnpm install --frozen-lockfile` (needs pnpm: 'true'; never together with fetch)."
+    required: false
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -34,3 +39,14 @@ runs:
         PACKAGES: ${{ inputs.fetch }}
       # Word splitting is intended: PACKAGES is a space-separated list.
       run: node .github/scripts/locked-fetch.mjs $PACKAGES
+    - name: Frozen workspace install
+      if: inputs.install == 'true'
+      shell: bash
+      env:
+        FETCH: ${{ inputs.fetch }}
+        PNPM: ${{ inputs.pnpm }}
+      # The lockfile, the 14-day minimumReleaseAge and the allowBuilds list in pnpm-workspace.yaml apply as written.
+      run: |
+        test "$PNPM" = 'true' || { echo 'install needs pnpm: true'; exit 1; }
+        test -z "$FETCH" || { echo 'install and fetch are exclusive'; exit 1; }
+        pnpm install --frozen-lockfile

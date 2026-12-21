@@ -91,12 +91,12 @@ on a branch someone else owns. Pull requests go into `main`; checks are never sk
 
 ## Quality gates (before merge)
 
-The active gate set: every gate job in `.github/workflows/ci.yml` (today `rust` and `hygiene`), each proven by its
-plant, and the `all` aggregate. The gates listed in `gates/dormant.json` (preflight, typecheck, ESLint, Stylelint,
-no-I/O, the manifest, contract, data-driven, the Storybook build, unit tests and visual regression) are not required
-while dormant; they return one by one with their plant, as `docs/ci.md` ("Dormant gates") describes. Rust code passes
-`cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test`. The governance tooling passes
-`node tooling/speckit/bin/sync-check.mjs` and its tests, which run inside the hygiene gate.
+The active gate set: every gate job in `.github/workflows/ci.yml`, each proven by its plant, and the `all` aggregate
+that needs them. The gates listed in `gates/dormant.json` are not required while dormant; they return one by one
+with their plant, as `docs/ci.md` ("Dormant gates") describes. Neither list is repeated here, so the constitution
+never goes stale when a gate returns. Rust code passes `cargo fmt --check`, `cargo clippy -- -D warnings` and
+`cargo test`. The governance tooling passes `node tooling/speckit/bin/sync-check.mjs` and its tests, which run inside
+the hygiene gate.
 
 ## What this replaces
 

@@ -4,8 +4,6 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
-pnpmfileChecksum: sha256-0GtzH53amftp+it59WObtV9k1X3BBuo51y2Gra2m1Zc=
-
 importers:
 
   .:
@@ -106,15 +104,15 @@ importers:
       '@moes-media/mission-ui':
         specifier: workspace:*
         version: link:../../packages/mission-ui
-      '@spec-kitty/elements':
-        specifier: 1.1.0-rc.10
-        version: 1.1.0-rc.10(@spec-kitty/styles@1.1.0-rc.10(@spec-kitty/tokens@1.1.0-rc.10))(@spec-kitty/tokens@1.1.0-rc.10)(lit@3.3.3)
-      '@spec-kitty/styles':
-        specifier: 1.1.0-rc.10
-        version: 1.1.0-rc.10(@spec-kitty/tokens@1.1.0-rc.10)
-      '@spec-kitty/tokens':
-        specifier: 1.1.0-rc.10
-        version: 1.1.0-rc.10
+      '@ocelle/elements':
+        specifier: workspace:*
+        version: link:../../vendor/ocelle/elements
+      '@ocelle/styles':
+        specifier: workspace:*
+        version: link:../../vendor/ocelle/styles
+      '@ocelle/tokens':
+        specifier: workspace:*
+        version: link:../../vendor/ocelle/tokens
       '@sveltejs/vite-plugin-svelte':
         specifier: 6.2.4
         version: 6.2.4(svelte@5.57.1(@typescript-eslint/types@8.71.0))(vite@7.3.6(@types/node@22.20.4)(yaml@2.9.1))
@@ -136,21 +134,38 @@ importers:
 
   packages/mission-ui:
     dependencies:
-      '@spec-kitty/elements':
-        specifier: 1.1.0-rc.10
-        version: 1.1.0-rc.10(@spec-kitty/styles@1.1.0-rc.10(@spec-kitty/tokens@1.1.0-rc.10))(@spec-kitty/tokens@1.1.0-rc.10)(lit@3.3.3)
-      '@spec-kitty/styles':
-        specifier: 1.1.0-rc.10
-        version: 1.1.0-rc.10(@spec-kitty/tokens@1.1.0-rc.10)
-      '@spec-kitty/tokens':
-        specifier: 1.1.0-rc.10
-        version: 1.1.0-rc.10
+      '@ocelle/elements':
+        specifier: workspace:*
+        version: link:../../vendor/ocelle/elements
+      '@ocelle/styles':
+        specifier: workspace:*
+        version: link:../../vendor/ocelle/styles
+      '@ocelle/tokens':
+        specifier: workspace:*
+        version: link:../../vendor/ocelle/tokens
       lit:
         specifier: 3.3.3
         version: 3.3.3
       markdown-it:
         specifier: 15.0.2
         version: 15.0.2
+
+  vendor/ocelle/elements:
+    dependencies:
+      '@ocelle/tokens':
+        specifier: 0.0.0
+        version: link:../tokens
+      lit:
+        specifier: 3.3.3
+        version: 3.3.3
+
+  vendor/ocelle/styles:
+    dependencies:
+      '@ocelle/tokens':
+        specifier: 0.0.0
+        version: link:../tokens
+
+  vendor/ocelle/tokens: {}
 
 packages:
 
@@ -1049,21 +1064,6 @@ packages:
     resolution: {integrity: sha512-ypfC34F3RKXvCXBglGqGMsUSMKlgwd1HX9AOAlx9RoZZ6GaI42YHVeKpzg3JG+wpBUJYTG+NNZhqbDWL8tBZkw==}
     cpu: [x64]
     os: [win32]
-
-  '@spec-kitty/elements@1.1.0-rc.10':
-    resolution: {integrity: sha512-dyTAPHJgR4qAZl2PCyY7fsSoVGpNH7VNYWbasQ+V4aJ+boJELCBJhlwp6pjwsZZoJ7WLtMz6Cf1JkXMnBYYUCw==, tarball: https://npm.pkg.github.com/download/@spec-kitty/elements/1.1.0-rc.10/515277e7a26f9bbd248f8759978f86284a5ec29e}
-    peerDependencies:
-      '@spec-kitty/styles': ^1.1.0-rc.0
-      '@spec-kitty/tokens': ^1.1.0-rc.0
-      lit: ^3.3.3
-
-  '@spec-kitty/styles@1.1.0-rc.10':
-    resolution: {integrity: sha512-CPVrSZzo359doAx+sWhwja41+RSVc+BznuRaKEpaBt8QgoREStdAjnKTMuLKS1UkI8kYkJb5LI4sIQiJDEiIKg==, tarball: https://npm.pkg.github.com/download/@spec-kitty/styles/1.1.0-rc.10/cea10b292612aed228a34c332bca652167c303ec}
-    peerDependencies:
-      '@spec-kitty/tokens': ^1.1.0-rc.0
-
-  '@spec-kitty/tokens@1.1.0-rc.10':
-    resolution: {integrity: sha512-kv96uyJaOWcbfbYPk+ebUM1WNwmY9x8lSubyCK5fy2Ln2BSg8wCMivGdXwXwUHHjMfCYHfGvibhkzwZu2TADwQ==, tarball: https://npm.pkg.github.com/download/@spec-kitty/tokens/1.1.0-rc.10/2433e8f1ea84704cdd371bd86a0fbe686a2a49a4}
 
   '@standard-schema/spec@1.1.0':
     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
@@ -3817,18 +3817,6 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.63.5':
     optional: true
-
-  '@spec-kitty/elements@1.1.0-rc.10(@spec-kitty/styles@1.1.0-rc.10(@spec-kitty/tokens@1.1.0-rc.10))(@spec-kitty/tokens@1.1.0-rc.10)(lit@3.3.3)':
-    dependencies:
-      '@spec-kitty/styles': 1.1.0-rc.10(@spec-kitty/tokens@1.1.0-rc.10)
-      '@spec-kitty/tokens': 1.1.0-rc.10
-      lit: 3.3.3
-
-  '@spec-kitty/styles@1.1.0-rc.10(@spec-kitty/tokens@1.1.0-rc.10)':
-    dependencies:
-      '@spec-kitty/tokens': 1.1.0-rc.10
-
-  '@spec-kitty/tokens@1.1.0-rc.10': {}
 
   '@standard-schema/spec@1.1.0': {}
 

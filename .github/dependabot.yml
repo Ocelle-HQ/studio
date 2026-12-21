@@ -6,8 +6,10 @@
 #   follow (and pnpm's minimumReleaseAge would refuse it anyway). Security updates are not delayed by the cooldown.
 # - Grouped and weekly, so a normal week costs at most three update pull requests (one per ecosystem; majors come
 #   separately), each one full CI run. ocelle-components' report counted 1,697 runs in one week (#4).
-# - npm: the lockfile still pins @spec-kitty/* from a registry that no longer exists, so npm updates fail until #8
-#   removes those pins (no registry credential is configured on purpose). cargo and github-actions work today.
+# - npm: no registry credential is configured on purpose; since #8 every npm package comes from the public registry.
+#   The vendored @ocelle/* packages under vendor/ocelle/ are never updated here (their bytes are pinned by VENDOR.json;
+#   `pnpm vendor:ocelle` moves them), and lit stays at the exact version the vendored @ocelle/elements pins, so the
+#   bundle keeps one lit copy (#8, #50).
 version: 2
 
 updates:
@@ -22,6 +24,10 @@ updates:
       default-days: 14
     versioning-strategy: increase
     open-pull-requests-limit: 5
+    exclude-paths:
+      - vendor/**
+    ignore:
+      - dependency-name: lit
     commit-message:
       prefix: build
       include: scope

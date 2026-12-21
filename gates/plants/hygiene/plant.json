@@ -186,6 +186,46 @@
   {
     "gate": "hygiene",
     "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "sha256 differs from VENDOR.json",
+    "overlays": [
+      {
+        "target": "vendor/ocelle/styles/package.json",
+        "edits": [
+          {
+            "find": "\"name\": \"@ocelle/styles\",",
+            "replace": "\"name\": \"@ocelle/styles\", \"plantVendorEdit\": true,"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "not recorded in VENDOR.json (extra file)",
+    "overlays": [
+      {
+        "target": "vendor/ocelle/elements/dist/plant-vendor-extra.js",
+        "generated": "a NEW UNTRACKED file inside the vendored @ocelle/elements package; proves the vendor integrity check rejects a file VENDOR.json does not record",
+        "generator": "node -e \"require('fs').writeFileSync('vendor/ocelle/elements/dist/plant-vendor-extra.js','export {};\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "a committed .npmrc is not allowed",
+    "overlays": [
+      {
+        "target": ".npmrc",
+        "generated": "a NEW UNTRACKED root .npmrc with a scope registry line; proves the workspace cannot be pointed at another registry (#8)",
+        "generator": "node -e \"require('fs').writeFileSync('.npmrc','@example:registry=https://registry.example.invalid/\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "extension story: scripts/verdict.sh differs",
     "overlays": [
       {

@@ -84,7 +84,8 @@ const SHELL_MARKUP_ELEMENTS = ['button', 'input', 'select', 'textarea', 'a', 'fo
 
 export default tseslint.config(
   {
-    // Plants are non-source overlays and target/ is build output; nothing lintable lives there. No other broad ignores.
+    // Plants are non-source overlays, target/ is build output and vendor/ is upstream's pinned build; nothing lintable of
+    // ours lives there. No other broad ignores.
     ignores: [
       'gates/plants/**',
       '**/storybook-static/**',
@@ -93,6 +94,9 @@ export default tseslint.config(
       // Cargo build output (gitignored, but ESLint does not read .gitignore): build scripts and Tauri write generated
       // .js and .ts files there.
       'target/**',
+      // The vendored @ocelle/* packages are upstream's built output, pinned byte for byte by vendor/ocelle/VENDOR.json
+      // (#8). They are linted upstream; here they are checked by the hygiene gate's vendor-integrity rule instead.
+      'vendor/**',
       // Exception E-05: openapi-typescript emits `unknown & unknown`, which the type rules reject; gate contract C2
       // regenerates and byte-compares this one file, so it is ignored by exact path and nothing else.
       'packages/mission-ui/src/contract/types.generated.ts',

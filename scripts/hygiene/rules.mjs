@@ -1,5 +1,6 @@
 // Pure hygiene rules. No I/O here: callers pass content in and get findings out.
 // Pattern sources are assembled from fragments so this file never matches its own rules.
+import { posix } from 'node:path';
 
 const HOME = '/' + 'home' + '/';
 const USERS = '/' + 'Users' + '/';
@@ -14,12 +15,21 @@ const CI_ROOTS = [
 ];
 
 /**
- * Nothing is exempt. The spec-kitty CLI writes absolute paths (`source_path` in the charter, `feedback_path` and
- * `record_path` in a mission's `status.json` and `status.events.jsonl`); in a public repository they are scrubbed
- * before commit like any other path, so the path rules apply to every tracked file, CLI state files included.
- * The list and its consumers stay so `--list-allowed` keeps working and prints nothing.
+ * One entry, nothing else exempt. The spec-kitty CLI writes absolute paths (`source_path` in the charter,
+ * `feedback_path` and `record_path` in a mission's `status.json` and `status.events.jsonl`); in a public repository
+ * they are scrubbed before commit like any other path, so the path rules apply to every tracked file, CLI state files
+ * included. The single entry below covers the three example lines of one vendored upstream file that cannot be edited
+ * (#8); `--list-allowed` prints it, and it goes away with the vendored copy (#50).
  */
-export const ALLOW_LIST = Object.freeze([]);
+export const ALLOW_LIST = Object.freeze([
+  Object.freeze({
+    // Upstream documentation, vendored byte for byte (#8): the listbox example names three folders (kitty-desktop, ocelle-console, archive) of a fictional user `ana`.
+    // The file cannot be edited (VENDOR.json pins its sha256), and the example is not a real home directory.
+    file: 'vendor/ocelle/elements/README.md',
+    linePattern: new RegExp(`^ {2}<ocelle-option value="${HOME}ana/(kitty-desktop|ocelle-console|archive)"(?: disabled)?><ocelle-icon slot="icon" name="folder"></ocelle-icon>\\1</ocelle-option>$`),
+    reason: 'vendored ocelle-components README: fictional example folders of the user "ana" in the ocelle-listbox example (#8)',
+  }),
+]);
 
 // Private-workspace markers. Assembled from fragments so this file never matches its own rules.
 // An agent scratchpad path embeds the OS user id; a three-or-more-digit `SK-` id is a private tooling-ledger reference
@@ -397,12 +407,14 @@ export function scanText(file, text, options = {}) {
   return out;
 }
 
-/** .npmrc must be byte-equal to the single scope line. */
+/**
+ * No root .npmrc (#8): the workspace installs from the public registry with no configuration, so a committed .npmrc
+ * (a scope line, a registry, anything) can only redirect or credential the install. `content` is null when absent.
+ */
 export function checkNpmrc(content) {
-  const expected = '@spec-kitty:registry=https://npm.pkg.github.com\n';
-  return content === expected
+  return content === null
     ? []
-    : [finding('npmrc-bytes', '.npmrc', 0, 'committed .npmrc is not byte-equal to the single scope line')];
+    : [finding('npmrc', '.npmrc', 0, 'a committed .npmrc is not allowed: the workspace installs from the public registry with no configuration (#8)')];
 }
 
 const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -466,39 +478,69 @@ export function checkPlaywrightTag(version, sources) {
   return out;
 }
 
-const TARBALL_PREFIX = 'https://npm.pkg.github.com/download/@spec-kitty/';
+const OCELLE_TARGET = /^vendor\/ocelle\/[a-z-]+$/;
+
+/** Where an importer's `link:` version points, relative to the repository root; null for anything but a link. */
+function linkTarget(importer, version) {
+  if (!version.startsWith('link:')) return null;
+  const target = posix.normalize(posix.join(importer === '.' ? '' : importer, version.slice('link:'.length)));
+  return target.startsWith('../') ? null : target;
+}
 
 /**
- * Every @spec-kitty/* package entry in the lockfile carries an integrity hash AND a tarball URL on the private
- * registry (a lockfile resolving the scope elsewhere would fetch the package from an unexpected host).
+ * The lockfile resolves every package from the default registry with an integrity hash, and nothing else (#8). It is
+ * parsed as YAML (`parse` is the `yaml` package's), so flow-style entries are checked like block-style ones:
+ * - every `packages:` entry carries `integrity:` and no explicit `tarball:` (a tarball URL fetches from another host);
+ * - no `@spec-kitty/*` entry remains (the private design library is gone);
+ * - `@ocelle/*` never resolves from a registry: each importer links it to the vendored copy under vendor/ocelle/,
+ *   whose bytes VENDOR.json pins (scripts/vendor/integrity.mjs).
  */
-export function checkLockfile(text) {
-  if (text === null) return [finding('lockfile', 'pnpm-lock.yaml', 0, 'pnpm-lock.yaml is missing')];
+export function checkLockfile(text, parse) {
+  const at = (line, message) => finding('lockfile', 'pnpm-lock.yaml', line, message);
+  if (text === null) return [at(0, 'pnpm-lock.yaml is missing')];
   const out = [];
   const lines = text.split('\n');
-  const entry = /^ {2}'?(@spec-kitty\/[^@']+@[^':]+)'?:\s*$/;
-  let inPackages = false;
-  let count = 0;
-  for (let i = 0; i < lines.length; i += 1) {
-    if (/^\S/.test(lines[i])) inPackages = lines[i].startsWith('packages:');
-    const m = inPackages ? entry.exec(lines[i]) : null;
-    if (!m) continue;
-    count += 1;
-    const body = [];
-    for (let j = i + 1; j < lines.length && /^ {3,}/.test(lines[j]); j += 1) body.push(lines[j]);
-    if (!body.some((l) => l.includes('integrity:'))) {
-      out.push(finding('lockfile', 'pnpm-lock.yaml', i + 1, `${m[1]} has no integrity`));
-    }
-    const tarball = /tarball:\s*([^,}\s]+)/.exec(body.join('\n'));
-    if (!tarball || !tarball[1].replace(/^['"]|['"]$/g, '').startsWith(TARBALL_PREFIX)) {
-      out.push(finding('lockfile', 'pnpm-lock.yaml', i + 1, `${m[1]} tarball is missing or not under ${TARBALL_PREFIX}`));
+  // The 1-based line of the first line that contains `needle`, for the finding's location (0 if none).
+  const lineOf = (needle) => lines.findIndex((l) => l.includes(needle)) + 1;
+  lines.forEach((l, i) => {
+    if (l.includes('@spec-kitty/')) out.push(at(i + 1, '@spec-kitty/* is still in the lockfile; the private design library is gone (#8)'));
+  });
+  let doc;
+  try {
+    doc = parse(text);
+  } catch (e) {
+    return [...out, at(0, `pnpm-lock.yaml is not valid YAML: ${String(e.message).split('\n')[0]}`)];
+  }
+  const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  // Every package entry, whatever its YAML style: integrity required, no tarball, no @ocelle/* from a registry.
+  const packages = isMap(doc?.packages) ? Object.entries(doc.packages) : [];
+  for (const [key, value] of packages) {
+    const line = lineOf(key);
+    const cut = key.indexOf('@', 1);
+    const name = cut < 0 ? key : key.slice(0, cut);
+    if (name.startsWith('@ocelle/')) out.push(at(line, `${key} resolves from a registry; @ocelle/* must be the vendored workspace packages`));
+    const resolution = isMap(value?.resolution) ? value.resolution : {};
+    if (typeof resolution.integrity !== 'string' || !/^sha\d+-/.test(resolution.integrity)) out.push(at(line, `${key} has no integrity`));
+    if ('tarball' in resolution) out.push(at(line, `${key} has an explicit tarball URL; only the default registry is allowed`));
+  }
+  if (packages.length === 0) out.push(at(0, 'no package entries found'));
+  // Every importer's @ocelle/* dependency links to vendor/ocelle/.
+  let ocelleLinks = 0;
+  for (const [importer, deps] of isMap(doc?.importers) ? Object.entries(doc.importers) : []) {
+    for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) {
+      for (const [dep, spec] of isMap(deps?.[section]) ? Object.entries(deps[section]) : []) {
+        if (!dep.startsWith('@ocelle/')) continue;
+        const version = typeof spec?.version === 'string' ? spec.version : null;
+        const target = version ? linkTarget(importer, version) : null;
+        if (target && OCELLE_TARGET.test(target)) ocelleLinks += 1;
+        else out.push(at(lineOf(dep), `${dep} is linked to ${version ?? 'nothing'}, not vendor/ocelle/`));
+      }
     }
   }
-  if (count === 0) out.push(finding('lockfile', 'pnpm-lock.yaml', 0, 'no @spec-kitty/* package entries found'));
+  if (ocelleLinks === 0) out.push(at(0, 'no importer links @ocelle/* to vendor/ocelle/'));
   return out;
 }
 
-/** Each workspace package declares a typecheck script. */
 export function checkTypecheckScripts(manifests) {
   return manifests
     .filter(({ isWorkspace }) => isWorkspace)

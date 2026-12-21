@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
@@ -122,11 +123,15 @@ test('quoted auth token key without a separator needs a quoted real value to fir
   assert.ok(flagged('c.yaml', `${q}${AUTH}${q}: realvalue123`));
 });
 
-test('any auth line in an .npmrc is rejected and the file must be byte-equal', () => {
+test('any auth line in an .npmrc is rejected, and no root .npmrc may be committed (#8)', () => {
   assert.deepEqual(rules('sub/.npmrc', `${AUTH}=<token>`), ['npmrc-auth']);
-  assert.deepEqual(checkNpmrc('@spec-kitty:registry=https://npm.pkg.github.com\n'), []);
-  assert.equal(checkNpmrc('@spec-kitty:registry=https://npm.pkg.github.com').length, 1);
-  assert.equal(checkNpmrc('@spec-kitty:registry=https://npm.pkg.github.com\nfoo=bar\n').length, 1);
+  // The workspace installs from the public registry with no configuration: no scope line, no registry, nothing.
+  assert.deepEqual(checkNpmrc(null), []);
+  for (const content of ['@spec-kitty:registry=https://npm.pkg.github.com\n', '', 'registry=https://registry.npmjs.org/\n']) {
+    const r = checkNpmrc(content);
+    assert.equal(r.length, 1, JSON.stringify(content));
+    assert.equal(r[0].rule, 'npmrc');
+  }
 });
 
 test('Bearer literal is flagged, placeholder passes', () => {
@@ -185,9 +190,21 @@ test('a name glued to a placeholder is still flagged', () => {
   assert.deepEqual(rules('a.md', `${HOME}runnerx/x`), ['user-path']);
 });
 
-test('the allow-list is empty: nothing is exempt from the path rules', () => {
-  assert.equal(ALLOW_LIST.length, 0);
-  assert.ok(Object.isFrozen(ALLOW_LIST));
+test('the allow-list holds only the vendored README example: nothing else is exempt from the path rules', () => {
+  assert.equal(ALLOW_LIST.length, 1);
+  assert.ok(Object.isFrozen(ALLOW_LIST) && ALLOW_LIST.every((e) => Object.isFrozen(e)));
+  const readme = 'vendor/ocelle/elements/README.md';
+  const example = `  <ocelle-option value="${HOME}ana/archive" disabled><ocelle-icon slot="icon" name="folder"></ocelle-icon>archive</ocelle-option>`;
+  assert.deepEqual(rules(readme, example), []);
+  // the same line in any other file, another user, or extra text on the line is still a finding
+  assert.deepEqual(rules('vendor/ocelle/elements/dist/index.js', example), ['user-path']);
+  assert.deepEqual(rules(readme, example.replace('ana/', 'bob/')), ['user-path']);
+  // only the three folders of the upstream example: kitty-desktop, ocelle-console and archive
+  for (const folder of ['kitty-desktop', 'ocelle-console']) {
+    assert.deepEqual(rules(readme, example.replace('ana/archive" disabled', `ana/${folder}"`).replace('>archive<', `>${folder}<`)), [], folder);
+  }
+  assert.deepEqual(rules(readme, example.replaceAll('archive', 'secrets')), ['user-path']);
+  assert.ok(rules(readme, `${example} ${HOME}ana/.ssh`).includes('user-path'));
   const fb = `{"review_result": {"feedback_path": "${HOME}exampleuser/r/kitty-specs/m/tasks/WP01-x/review-cycle-1.md",`;
   for (const f of ['kitty-specs/m/status.events.jsonl', 'kitty-specs/m/status.json', 'kitty-specs/m/meta.json', 'docs/status.json']) {
     assert.deepEqual(rules(f, fb), /(?:meta\.json|events\.jsonl)$/.test(f) ? ['cli-absolute-path', 'user-path'] : ['user-path'], f);
@@ -270,21 +287,47 @@ test('playwright version must equal the image tag', () => {
   assert.equal(checkPlaywrightTag('1.62.1', src('1.61.0')).length, 1);
 });
 
-test('lockfile needs integrity and a private-registry tarball for each spec-kitty package', () => {
-  const entry = (res) => `packages:\n\n  '@spec-kitty/tokens@1.1.0-rc.10':\n    resolution: {${res}}\n`;
-  const url = 'https://npm.pkg.github.com/download/@spec-kitty/tokens/1.1.0-rc.10/abc123';
-  assert.deepEqual(checkLockfile(entry(`integrity: sha512-abc, tarball: ${url}`)), []);
-  assert.deepEqual(checkLockfile(entry(`tarball: ${url}, integrity: sha512-abc`)), []);
-  assert.equal(checkLockfile(entry(`tarball: ${url}`)).length, 1);
-  assert.equal(checkLockfile(null).length, 1);
-  assert.equal(checkLockfile('packages:\n').length, 1);
-  for (const bad of ['https://registry.npmjs.org/@spec-kitty/tokens/-/tokens-1.1.0-rc.10.tgz', 'https://evil.example/download/@spec-kitty/tokens/x',
-    'http://npm.pkg.github.com/download/@spec-kitty/tokens/x', 'https://npm.pkg.github.com/download/@other/tokens/x']) {
-    const r = checkLockfile(entry(`integrity: sha512-abc, tarball: ${bad}`));
-    assert.equal(r.length, 1, bad);
-    assert.match(r[0].message, /tarball/);
+const checkLockfileText = (text) => checkLockfile(text, parse);
+
+test('lockfile: every package has an integrity, comes from the default registry, and @ocelle/* is the vendored workspace (#8)', () => {
+  const lock = (packages, importers = OCELLE_IMPORTER) => `lockfileVersion: '9.0'\n\nimporters:\n\n${importers}\npackages:\n\n${packages}\nsnapshots:\n\n  lit@3.3.3: {}\n`;
+  const OCELLE_IMPORTER = "  packages/a:\n    dependencies:\n      '@ocelle/elements':\n        specifier: workspace:*\n        version: link:../../vendor/ocelle/elements\n";
+  const lit = "  lit@3.3.3:\n    resolution: {integrity: sha512-abc}\n";
+  assert.deepEqual(checkLockfileText(lock(lit)), []);
+  assert.equal(checkLockfileText(null).length, 1);
+  assert.ok(checkLockfileText('packages:\n').some((f) => f.message === 'no package entries found'));
+  const messages = (text) => checkLockfileText(text).map((f) => f.message).join('\n');
+  assert.match(messages(lock("  lit@3.3.3:\n    resolution: {tarball: https://registry.npmjs.org/lit/-/lit-3.3.3.tgz}\n")), /lit@3.3.3 has no integrity/);
+  for (const url of ['https://npm.pkg.github.com/download/@spec-kitty/tokens/1.1.0-rc.10/abc', 'https://evil.example/lit.tgz', 'https://registry.npmjs.org/lit/-/lit-3.3.3.tgz']) {
+    assert.match(messages(lock(`  lit@3.3.3:\n    resolution: {integrity: sha512-abc, tarball: ${url}}\n`)), /explicit tarball/, url);
   }
-  assert.equal(checkLockfile(entry('integrity: sha512-abc')).length, 1);
+  assert.match(messages(lock(`${lit}  '@spec-kitty/tokens@1.1.0-rc.10':\n    resolution: {integrity: sha512-abc}\n`)), /@spec-kitty/);
+  assert.match(messages(lock(`${lit}  '@ocelle/tokens@1.0.0':\n    resolution: {integrity: sha512-abc}\n`)), /@ocelle\/tokens@1.0.0 resolves from a registry/);
+  const elsewhere = OCELLE_IMPORTER.replace('link:../../vendor/ocelle/elements', 'link:../../somewhere/elements');
+  assert.match(messages(lock(lit, elsewhere)), /@ocelle\/elements is linked to .* not vendor\/ocelle/);
+  assert.match(messages(lock(lit, '  .: {}\n')), /no importer links @ocelle/);
+  // a vendored package links its sibling; a link that leaves vendor/ocelle is refused
+  const sibling = "  vendor/ocelle/elements:\n    dependencies:\n      '@ocelle/tokens':\n        specifier: 0.0.0\n        version: link:../tokens\n";
+  assert.deepEqual(checkLockfileText(lock(lit, `${OCELLE_IMPORTER}${sibling}`)), []);
+  assert.match(messages(lock(lit, `${OCELLE_IMPORTER}${sibling.replace('link:../tokens', 'link:../../../tokens')}`)), /not vendor\/ocelle/);
+});
+
+// N7: the lockfile is parsed as YAML, so a flow-style package entry cannot slip past line patterns.
+test('lockfile: flow-style package entries are checked too, and an unparsable lockfile fails closed (#8)', () => {
+  const lock = (packages) =>
+    `lockfileVersion: '9.0'\n\nimporters:\n\n  packages/a:\n    dependencies:\n      '@ocelle/elements':\n        specifier: workspace:*\n        version: link:../../vendor/ocelle/elements\n\npackages:\n\n${packages}\nsnapshots:\n\n  lit@3.3.3: {}\n`;
+  const lit = '  lit@3.3.3:\n    resolution: {integrity: sha512-abc}\n';
+  const messages = (text) => checkLockfileText(text).map((f) => f.message).join('\n');
+  const evil = "  evil@1.0.0: {resolution: {tarball: 'https://evil.example/x.tgz'}}\n";
+  assert.match(messages(lock(`${evil}${lit}`)), /evil@1.0.0 has no integrity/);
+  assert.match(messages(lock(`${evil}${lit}`)), /evil@1.0.0 has an explicit tarball URL/);
+  assert.match(messages(lock(`  '@ocelle/tokens@1.0.0': {resolution: {integrity: sha512-abc}}\n${lit}`)), /@ocelle\/tokens@1.0.0 resolves from a registry/);
+  assert.match(messages(lock("  git@1.0.0: {resolution: {type: git, repo: 'https://evil.example/r', commit: abc}}\n")), /git@1.0.0 has no integrity/);
+  // CRLF line endings parse the same as LF (fe290cf)
+  assert.deepEqual(checkLockfileText(lock(lit).replace(/\n/g, '\r\n')), []);
+  // a lockfile that is not YAML, or whose packages are not a mapping, is a finding, never a pass
+  assert.match(messages('packages: [\n'), /not valid YAML/);
+  assert.match(messages(lock(lit).replace(/packages:\n\n.*\n.*\n\nsnapshots/s, 'packages: [lit]\n\nsnapshots')), /no package entries found/);
 });
 
 test('workspace packages need a typecheck script', () => {
@@ -441,7 +484,8 @@ test('the hygiene script leaves dormant plants out of the gate set and still rep
   const ci = readFileSync(resolve(dirname(SCRIPT), '..', '.github/workflows/ci.yml'), 'utf8');
   const dormant = readFileSync(resolve(dirname(SCRIPT), '..', 'gates/dormant.json'), 'utf8');
   const doc = parse(ci);
-  const all = [...Object.keys(JSON.parse(dormant).gates), 'hygiene', 'rust'];
+  const plantRoot = resolve(dirname(SCRIPT), '..', 'gates/plants');
+  const all = readdirSync(plantRoot, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name);
   const { dormant: ids } = readDormant('gates/dormant.json', JSON.parse(dormant), all);
   const active = all.filter((d) => !ids.includes(d));
   assert.deepEqual(checkGateStructure('ci.yml', doc, active), []);
@@ -670,6 +714,24 @@ test('untracked files are scanned', () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+test('a directory symlink in the vendor tree is a vendor-integrity finding, not a crash (#8)', () => {
+  const manifest = {
+    schema: 1,
+    source: { repository: 'https://example.invalid/ocelle-components', commit: 'c'.repeat(40) },
+    toolchain: { node: { version: '26.13.0' }, pnpm: { version: '12.16.1' } },
+    packages: { elements: { name: '@ocelle/elements', version: '0.0.0', tarball: { sha512: 'x' }, rewrites: [] } },
+    files: { 'elements/dist/a.js': createHash('sha256').update('x').digest('hex') },
+  };
+  const dir = repo({ 'vendor/ocelle/elements/dist/a.js': 'x', 'vendor/ocelle/VENDOR.json': JSON.stringify(manifest) });
+  try {
+    symlinkSync('dist', join(dir, 'vendor/ocelle/elements/dirlink'));
+    const r = run(dir);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stderr, /EISDIR|fail closed/);
+    assert.match(r.stdout, /\[vendor-integrity\] vendor\/ocelle\/elements\/dirlink: vendor-integrity: file is not recorded/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test('--storybook-static scans the built output and fails closed on a missing directory', () => {
   const dir = repo({ 'ok.txt': 'fine\n' });
   try {
@@ -705,21 +767,31 @@ test('the plant descriptor names the unique label and commits no token literal',
       ['credential-shape', 'plant-hygiene-key.txt'], ['email-address', '.kittify/plant-hygiene-record.md'],
       ['email-address', 'apps/storybook/plant-hygiene.stories.mdx'],
     ].map(([rule, file]) => `[${rule}] ${file}`),
+    // the vendored ocelle-components packages (#8): a hand edit, an extra file, and a committed .npmrc
+    'sha256 differs from VENDOR.json', 'not recorded in VENDOR.json (extra file)', 'a committed .npmrc is not allowed',
     // Spec Kit sync check: a hand edit of an installed copy fails the gate (docs/development-workflow.md)
     'extension story: scripts/verdict.sh differs',
   ]);
+  // the hand-edit plant edits a vendored file in place; restoring from HEAD undoes it
+  assert.equal(plants[14].overlays[0].target, 'vendor/ocelle/styles/package.json');
+  assert.equal(plants[14].overlays[0].edits.length, 1);
   // every generated plant writes exactly its target, which is untracked, so restoring removes it
-  for (const p of plants.slice(7, 14)) assert.ok(p.overlays[0].generator.includes(`writeFileSync('${p.overlays[0].target}'`), p.expectFailPattern);
+  for (const p of [...plants.slice(7, 14), ...plants.slice(15, 17)]) assert.ok(p.overlays[0].generator.includes(`writeFileSync('${p.overlays[0].target}'`), p.expectFailPattern);
+  // the Spec Kit drift plant edits an installed copy in place; restoring from HEAD undoes it
+  assert.equal(plants[17].overlays[0].target, '.specify/extensions/story/scripts/verdict.sh');
+  assert.equal(plants[17].overlays[0].edits.length, 1);
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
   assert.deepEqual(rules('gates/plants/hygiene/plant.json', text), []);
   // the descriptor commits neither a token body nor an address: both are assembled when the generator runs
   assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/.test(text.replaceAll("'@'", '')));
 });
 
-test('--list-allowed prints nothing', () => {
+test('--list-allowed prints the one entry, with its file and reason', () => {
   const r = spawnSync('node', [SCRIPT, '--list-allowed'], { encoding: 'utf8' });
   assert.equal(r.status, 0);
-  assert.equal(r.stdout, '');
+  const lines = r.stdout.trim().split('\n');
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^vendor\/ocelle\/elements\/README\.md .*\(vendored ocelle-components README/);
 });
 
 test('plant: the gate fails on a tracked status-file record_path, scratchpad path, ledger id and username', () => {
