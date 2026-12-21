@@ -99,3 +99,11 @@ Append these results to `repro/results.md`, redacted with `tooling/speckit/bin/r
 | X. Commits | Signed off and conventional. CI checks are not skipped or retried. |
 
 No new public surface and no design decision were found, so this stays an op.
+
+## Merge of main before Phase 1
+
+Operator directive (2026-12-21, relayed by the orchestrator): the lane merged `origin/main` into this branch at
+1eb559e (a merge, not a rebase, run by the lane itself outside any delegated step) before `base.sh 1`, to bring in
+#64's session settings. Every phase fold and the landing fold (`/ocelle-land` step 7) start at
+`reviews/phase-1/base.sha` (or a later remap commit), never at the PR base, because `fold-history.sh` refuses a range
+that holds a merge commit.
