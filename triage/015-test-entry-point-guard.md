@@ -1,14 +1,14 @@
 ---
 triage: 015
 issues: [97]
-decision: mission
-class: governance-security
+decision: op
+class: bounded-op
 areas: [security, ci-perf]
-target: "test-entry-point-guard"
+target: "-"
 in_scope: [97]
 out_of_scope: [63, 90, 94]
 semver: none
-spec_prompt: "Make pnpm test:scripts run every *.test.mjs in its directory entry points: import operator-id.test.mjs and gitattributes.test.mjs from scripts/hygiene/index.js, and add a guard test that fails when a *.test.mjs in any directory entry point named in test:scripts (scripts/hygiene, scripts/gate-proof, scripts/vendor) is not imported by that directory's index.js, test-first (#97; directory scope widened by the operator, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; triage 015)"
+spec_prompt: "Make pnpm test:scripts run every *.test.mjs in its directory entry points: import operator-id.test.mjs and gitattributes.test.mjs from scripts/hygiene/index.js, and add a guard test that fails when a *.test.mjs in any directory entry point named in test:scripts (scripts/hygiene, scripts/gate-proof, scripts/vendor) is not imported by that directory's index.js, test-first, as one op of class bounded-op (#97; directory scope widened and class set to bounded-op by the operator, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; triage 015)"
 status: proposed
 ---
 # Triage 015: Directory test entry points must import every test file
@@ -56,25 +56,27 @@ files, `.github/workflows/ci.yml` (the hygiene job step), `tooling/speckit/bin/s
 | #63 | open issue | related, out of scope | tdd-check worktrees skip Node tests and fail two hygiene tests on an unchanged base. Same suite, different runner (`story-test.sh`); not folded. |
 | #90 | open issue | unrelated | Narrows `node --test` permission allows; touches `.claude/settings.json`, not the entry points. |
 | `test:contract` | script | out of scope | Uses a shell glob (`scripts/contract/*.test.mjs`), not a directory entry point, so it has no `index.js` gap. |
-| `test:scripts:dormant`, top-level `scripts/*.test.mjs`, `tooling/speckit/test/*.test.mjs` | scripts | out of scope | Named file by file in `package.json`, not through a directory entry point. Whether every top-level test file is listed is a separate question (fork 3). |
+| `test:scripts:dormant`, top-level `scripts/*.test.mjs`, `tooling/speckit/test/*.test.mjs` | scripts | out of scope | Named file by file in `package.json`, not through a directory entry point. Whether every top-level test file is listed is a separate question (op-setup question 3). |
 | `triage/`, `specs/`, `ops/` | records | none | No spec, op or earlier triage covers this, so there is nothing to fold into. |
 
 ## Decision and class
 
-**mission, class `governance-security`.** The change is small, but it touches `scripts/hygiene/**` and changes which
-tests the hygiene CI job runs, that is, what may merge. The class table puts hygiene and CI under
-`governance-security`, and `classes.json` routes that class to a mission (`status.sh` rejects `op` for it). The
-branch is named `op-015-...`; the orchestrator may want to rename it.
+**op, class `bounded-op`.** Operator decision, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, at the
+triage gate. The first proposal of this record was a `governance-security` mission, because the change touches
+`scripts/hygiene/**` and changes which tests the hygiene CI job runs. The operator chose the lighter reading: one
+bounded change to test wiring and CI coverage, no product behaviour change, no new public surface, and no change to
+any hygiene rule, so `bounded-op` fits, and the design questions below are small enough to settle at op setup. The branch
+name `op-015-...` already matches this route.
 
-A lighter reading is possible: `bounded-op` ("one bounded change to tooling, configuration or CI with no product
-behaviour change"). It is not chosen, because the work changes the hygiene gate's coverage and the triage rule says
-to choose the heavier class when in doubt. The operator may reclassify at the triage gate.
+Routing (`review-plan.mjs plan bounded-op --areas security,ci-perf`): triage, operator gate, op setup by planner-pim,
+operator gate on the op, one implement phase by implementer-ivan, `tdd-check.sh`, phase review by reviewer-renata with
+the lenses security and ci-perf, operator gate on the feature. No spec, spec-check, squad or analyze step, and no
+landing review. TDD is required (`required-or-justified-exemption`); this op needs no exemption, the guard test is the
+red commit.
 
 Areas: `security` (`scripts/hygiene/**`), `ci-perf` (`scripts/gate-proof/**`, and the signal of the hygiene CI job:
-a test that never ran must not count as a pass). `scripts/vendor/**` maps to no area. Add `docs-hygiene` only if the
-spec decides to document the entry-point rule in `docs/`. `review-plan.mjs plan governance-security --areas
-security,ci-perf`: squad lenses in round 1 correctness, security, fresh, ci-perf; review lenses security, ci-perf;
-landing review required.
+a test that never ran must not count as a pass). `scripts/vendor/**` maps to no area. Add `docs-hygiene` only if op
+setup decides to document the entry-point rule in `docs/`.
 
 Semver `none`: test wiring and a guard test only, no product or published surface.
 
@@ -96,12 +98,14 @@ In scope, one pull request to main, test first:
 3. **Evidence.** `pnpm test:scripts` on the green commit, showing the two files' tests in the run and a test count that
    matches running the directories' `*.test.mjs` files directly.
 
-Out of scope: rewriting the entry points to discover tests automatically, unless the operator picks fork 1(b);
+Out of scope: rewriting the entry points to discover tests automatically, unless op setup picks question 1(b);
 changes to `test:contract`, `test:scripts:dormant` or file-by-file entries; #94, #63, #90; any change to hygiene rules.
 
 ## Risks and open questions
 
-Forks for the operator at the spec gate; recommendations are marked, not decided here.
+Questions for op setup (planner-pim), to be settled in the op and approved at the op gate; recommendations are
+marked, not decided here. If op setup finds that (b) or (c) of question 1 is needed, the change widens beyond one
+bounded op and comes back to the operator before it is planned.
 
 1. **Mechanism.**
    - (a) *Recommended:* keep explicit imports in each `index.js` and add the guard test. Smallest change; the explicit
@@ -128,6 +132,6 @@ Risks:
   green commit, and the ci-perf lens should check whether these spawn tests need a longer timeout or less parallelism.
   This may share a cause with #63.
 - *The guard parses source text.* A regex over `index.js` can be fooled by comments or other import spellings. The
-  spec should fix the accepted forms and test the guard against a commented-out import.
+  op should fix the accepted forms and test the guard against a commented-out import.
 - *Merge order with #94.* Whichever lands second runs the other's tests; #94's new tests start gating merges only
   after this lands.
