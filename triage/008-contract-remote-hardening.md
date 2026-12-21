@@ -9,7 +9,9 @@ in_scope: [26, 51]
 out_of_scope: [28, 30, 3]
 semver: minor
 spec_prompt: "Harden the contract tooling under scripts/contract per triage 008: fetchRef cleans up its temporary directory when git fetch or rev-parse fails (#26); the scheduled drift alert makes a stable release over an rc pin visible (#51 A); verify-remote reads the producer lane weights at a recorded core commit, not core HEAD (#51 B); gate C8 checks a tag pin's name offline against the service-v release pattern (#51 C). Each item test-first."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T15:40:44Z
 ---
 # Triage 008: Contract tooling hardening (temp-dir leak, re-pin cue, pinned lane weights, offline tag check)
 
