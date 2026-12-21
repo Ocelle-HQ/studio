@@ -166,17 +166,24 @@ which `tdd-check.sh` rejects. Helpers: `repoScan(file, text)` is `rules.scanText
 - **T-MODE** (US2 sc. 5, FR-002, PLAN-SECURITY-1-002): `plainScan('specs/011-x/approvals.md', <bare human:<id> row>)`
   and `plainScan('docs/governance/scorecard-approvals.md', <bare human:<id> row>)` each yield `private-repo-ref`.
   End to end, in a throwaway git repository (the `repo()` pattern of `hygiene.test.mjs`) holding
-  `specs/011-x/approvals.md` and `docs/governance/scorecard-approvals.md`, each with only the bare `human:<id>` row:
-  `check-hygiene.mjs --root <dir>` exits 0 (the repository scan sets the option), and
-  `check-hygiene.mjs --root <dir> --record specs/011-x/approvals.md` exits 1 and prints `[private-repo-ref] specs/011-x/approvals.md`.
+  `specs/011-x/approvals.md` and `docs/governance/scorecard-approvals.md`, each with only the bare `human:<id>` row,
+  the test asserts on stdout, as the existing `repo()` tests do, and not on the exit code (PLAN-FRESH-2-001: such a
+  repository always exits 1 on its unrelated `[lockfile]`, `[vendor-integrity]` and `[workflow-missing]` findings,
+  which the repository scan reports in every mode, `--record` included): `check-hygiene.mjs --root <dir>` prints no
+  `[private-repo-ref]` line for either file (the repository scan sets the option), and
+  `check-hygiene.mjs --root <dir> --record specs/011-x/approvals.md` prints the line
+  `[private-repo-ref] specs/011-x/approvals.md` exactly once (the `--record` pass never sets the option; the
+  repository-scan pass before it reports nothing for that file).
 - **T-REF** (US3, SC-002), through `repoScan`: in an allowed record, each of these is a finding: `<id>/<name>`,
   `github.com/<id>`, `https://github.com/<id>/x`, `git@github.com:<id>/x`, `<id>.github.io`, `<id>:main`, `\<id>`;
   the security lens's forms `org:<id>`, `user:<id>`, `https://github.com/search?q=org:<id>+x`, `?owner=<id>&repo=x`,
   `<id>&#47;x`, `<id>%2Fx`, `<id>\/x`, `<id>@users.noreply.github.com`; a match in a `scheme://` token whose
   neighbours are otherwise bare (`https://example.com/a(<id>)`); a tab before the id, `**<id>**`, `[<id>]`; a line that
   starts with a bare `human:<id>` Operator cell and has `<id>/<name>` in the Note cell; a line with one bare and one
-  reference match. The same Operator-cell-plus-reference row (`<id>/<name>`, and `https://github.com/<id>/x`) in
-  `docs/governance/scorecard-approvals.md` is a finding (US3 sc. 5).
+  reference match; the prefix in another letter case, `Human:<id>` and `HUMAN:<id>` (operator request after spec
+  check 4, SPEC-4-01: `human:` is case-sensitive, so a differently cased prefix is a `:` before the id other than
+  `human:`, a reference form). The same Operator-cell-plus-reference row (`<id>/<name>`, and
+  `https://github.com/<id>/x`) in `docs/governance/scorecard-approvals.md` is a finding (US3 sc. 5).
 - **T-OTHER** (US3 sc. 3-4, FR-005, FR-006): in an allowed record, a built-in former repository name and an
   `HYGIENE_PRIVATE_REPOS` name are findings; a line with a bare id plus a private host, a credential shape or a sandbox
   path keeps that rule's finding.
@@ -185,8 +192,10 @@ which `tdd-check.sh` rejects. Helpers: `repoScan(file, text)` is `rules.scanText
 - **T-LINK** (FR-014): `checkSymlinks([{ path: 'specs/011-x/spec.md', target: '../../docs/x.md', real: 'docs/x.md' }], tracked)`
   and the same for `triage/011-x.md` and `ops/002-y/approvals.md` each return one `symlink` finding.
 - **T-LIST** (FR-008): `rules.RULE_EXCEPTIONS` is frozen (array, entries and pattern arrays), has exactly one entry for
-  `private-repo-ref` with four patterns, the fourth with the source of the governance approvals pattern of D1, and
-  neither its `JSON.stringify` (patterns as sources) nor the `--list-allowed` output matches `PRIVATE_OWNER`.
+  `private-repo-ref` with four patterns, and the `.source` of each pattern, in order, equals the FR-002 text of that
+  pattern with each `/` written `\/` as `RegExp.prototype.source` prints it (so the capturing `(specs|ops)` and
+  `(reviews|checklists)` of FR-002, not a non-capturing variant; PLAN-FRESH-2-002), with no flags; and neither its
+  `JSON.stringify` (patterns as sources) nor the `--list-allowed` output matches `PRIVATE_OWNER`.
 - **T-PLANT-CONTROL** (US4 sc. 3, FR-009, PLAN-CI-PERF-1-002), bound to the descriptor, not to hand-written text: the
   test loads `gates/plants/hygiene/plant.json`, takes the three new plants by their `expectFailPattern`, and runs each
   generator (`sh -c`) in a fresh temporary directory. For (b) it reads the file at the plant's `target` and asserts
@@ -207,8 +216,9 @@ New gate-proof test in `scripts/gate-proof/gate-proof.test.mjs` (PLAN-CI-PERF-1-
 Existing tests changed (FR-008, SC-005), in the same red commit:
 
 - `scripts/hygiene/hygiene.test.mjs` "--list-allowed prints the one entry…": expect two lines; the first unchanged,
-  the second starting `private-repo-ref ` and naming `triage/`, `(specs|ops)/` and `docs/governance/` (compared with
-  `/` as `RegExp.prototype.source` prints it, `\/`). Retitled accordingly.
+  the second starting `private-repo-ref ` and containing the `.source` of each of the four patterns (taken from
+  `rules.RULE_EXCEPTIONS[0].filePatterns`, whose sources T-LIST pins to the FR-002 text), joined by ` | ` as D1
+  prints them. Retitled accordingly.
 - `scripts/hygiene/hygiene.test.mjs` plant descriptor test: three new `expectFailPattern` values appended at the end
   of the list (D4), so `plants[14]`, `plants.slice(7, 14)`, `plants.slice(15, 17)` and `plants[17]` keep their
   meaning; add an assertion that each new plant's generator creates its directory and writes exactly its target.
@@ -218,7 +228,9 @@ Existing tests changed (FR-008, SC-005), in the same red commit:
   optional and the return value stays the list of written targets.
 
 Red state: every test file loads (namespace import; `applyPlant` and `restorePlant` already exist). Before D1, D2 and
-D4 only these fail, on assertions (exit 1): T-ALLOW, T-MODE's repository-scan half, T-LIST, T-PLANT-CONTROL (no new
+D4 only these fail, on assertions (exit 1): T-ALLOW, T-MODE's end to end half (the `--root <dir>` run still prints a
+`[private-repo-ref]` line for both files, and the `--record` run prints the approvals line twice, once from the
+repository scan and once from the record; the two `plainScan` assertions already pass), T-LIST, T-PLANT-CONTROL (no new
 plants yet), T-RESTORE-DIRS, and the two edited existing tests. The rest pass and pin today's behaviour.
 `tdd-check.sh` records it.
 
@@ -266,7 +278,7 @@ working checkout now leaves no directory either.
 - rule table, `private-repo-ref` row (PLAN-DOCS-HYGIENE-1-004): the Rejects cell's "the bare organisation name"
   becomes "the bare organisation name outside markdown flow records and governance approvals files". The Notes cell
   adds: "the bare organisation name passes in markdown flow records (`triage/NNN-*.md`; `*.md` at the top of
-  `specs|ops/NNN-*/` and under its `reviews/` and `checklists/`) and in the governance approvals files
+  `specs/NNN-*/` or `ops/NNN-*/` and under their `reviews/` and `checklists/`) and in the governance approvals files
   (`docs/governance/<name>-approvals.md`, one level, lower-case name, `.md` only; mission #52's scorecard gate rows) in
   the repository scan only, and only between the listed bare neighbours; every other
   form (`name/…`, `…/name`, `name.host`, `name:ref`, `org:name`, `owner=name`, encoded slashes, `name@…`, URLs) stays
@@ -283,6 +295,10 @@ working checkout now leaves no directory either.
   equals the former organisation name, and the governance approvals files record operator gate answers the same way;
   VII is kept by confining the allowance to markdown records and to bare occurrences), the sunset (FR-011), the
   symlink note (committed links fail the `symlink` rule; an untracked link at a record path is a local-only gap), and that `--list-allowed` prints it.
+- rule-table cells hold no raw `|`, inside a code span or not (PLAN-FRESH-2-003): markdown-it, the repository's
+  renderer, cuts a GFM table cell at a raw pipe, so the Rejects and Notes cells above write alternatives in words
+  (`specs/NNN-*/` or `ops/NNN-*/`), and any pipe a cell must show is escaped as `\|`. Quickstart step 8 checks the
+  rendered row.
 - Redacting section (PLAN-DOCS-HYGIENE-1-002): the row "a person's name, login or actor value → `<user>`" gains the
   exception "except the operator's id in the operator-decision fields and prose of markdown flow records and of the
   governance approvals files `docs/governance/*-approvals.md` (see

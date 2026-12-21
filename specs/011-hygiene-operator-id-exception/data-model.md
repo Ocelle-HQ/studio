@@ -7,7 +7,7 @@ No persisted data. The entities are values inside `scripts/hygiene/rules.mjs`.
 | Field | Type | Value / rule |
 |---|---|---|
 | `rule` | string | `'private-repo-ref'` |
-| `filePatterns` | frozen RegExp[4] | `^triage/[0-9]{3,}-[a-z0-9-]+\.md$`; `^(?:specs\|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\.md$`; `^(?:specs\|ops)/[0-9]{3,}-[a-z0-9-]+/(?:reviews\|checklists)/(?:[^/]+/)*[^/]+\.md$`; `^docs/governance/[a-z0-9][a-z0-9-]*-approvals\.md$` (operator scope amendment 1) (all case-sensitive) |
+| `filePatterns` | frozen RegExp[4] | `^triage/[0-9]{3,}-[a-z0-9-]+\.md$`; `^(specs\|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\.md$`; `^(specs\|ops)/[0-9]{3,}-[a-z0-9-]+/(reviews\|checklists)/(?:[^/]+/)*[^/]+\.md$`; `^docs/governance/[a-z0-9][a-z0-9-]*-approvals\.md$` (operator scope amendment 1) (all case-sensitive, no flags; each `.source` is the FR-002 text, the groups capturing as written there) |
 | `scope` | string | bare organisation-name matches only; reference forms stay findings |
 | `reason` | string | rationale (constitution VII vs VIII, flow records and governance approvals files) and sunset (FR-011); never the id |
 

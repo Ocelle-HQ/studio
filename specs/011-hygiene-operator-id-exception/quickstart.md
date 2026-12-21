@@ -23,3 +23,7 @@ Prerequisite: `pnpm install --frozen-lockfile`.
    `--record` never applies the exception, so any occurrence of the id in the body is a finding.
 7. Literal check (SC-004): a case-insensitive search of `git diff main...HEAD` for the id finds it only in files under
    the allowed record paths.
+8. Rule table (D5, PLAN-FRESH-2-003): render `docs/hygiene.md` with the markdown-it the repository installs (a
+   dependency of `packages/mission-ui`, so run the render from that package directory) and check that the `private-repo-ref` row
+   of the rule table has exactly three cells and that its Notes cell ends with the allow-list policy link. Expected:
+   three cells; no rule-table cell holds a raw `|`.
