@@ -5,3 +5,4 @@ void import('./semver.test.mjs');
 void import('./patched.test.mjs');
 void import('./exceptions.test.mjs');
 void import('./workspace.test.mjs');
+void import('./plant-entry.test.mjs');

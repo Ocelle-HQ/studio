@@ -254,5 +254,17 @@
         ]
       }
     ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] .github/security-age-exceptions.json: npm:semver@7.8.5: advisory",
+    "overlays": [
+      {
+        "target": ".github/security-age-exceptions.json",
+        "generated": "the TRACKED exceptions file overwritten with the generator's run-time semver@7.8.5 entry, its advisory id replaced by GHSA-bad; the entry cannot turn expired or leave the lockfile, so the plant proves the advisory-id check at any run time (research R-06, deviation Q8); restoring from HEAD undoes it",
+        "generator": "node scripts/supply-chain/plant-entry.mjs --advisory GHSA-bad"
+      }
+    ]
   }
 ]
