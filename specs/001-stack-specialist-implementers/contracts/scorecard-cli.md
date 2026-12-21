@@ -7,14 +7,37 @@ node tooling/speckit/bin/profile-scorecard.mjs check              # exit 1 when 
 node tooling/speckit/bin/profile-scorecard.mjs refresh            # writes docs/governance/remote-signals.json (network)
 ```
 
-Inputs of `measure`/`generate`/`check` (FR-030): `specs/*/`, `ops/*/` (routing records, review rounds,
-`tdd-check.json`, `operator-accepted.md`, `reviews/landing.json`, `reviews/history-map.txt`), `triage/*.md`,
-`.claude/agents/*.md` and its history (amendment windows), `git log` of HEAD (revert messages: `This reverts commit
-<sha>`), `classes.json` (`finding_categories`, `scorecard.min_sample`), `docs/governance/remote-signals.json`. No
-other ref, no network, no clock. Exit 0 ok, 1 invalid input (malformed JSON record) or check mismatch, 2 usage.
+The script works on the repository of its working directory. Its tests run it only with a temporary fixture
+repository as the working directory; no gate runs it on the repository's records (FR-024, FR-030).
 
-`refresh` is the only mode that uses `gh api` (GET only). It writes every source; a source it could not read is
-`{"read": false}`. It never changes GitHub state.
+Inputs of `measure`/`generate`/`check` (FR-030): `specs/*/`, `ops/*/` (routing records, review rounds with their
+`tdd_check` frontmatter and findings tables, `operator-accepted.md`, `reviews/landing.json`,
+`reviews/history-map.txt`), `triage/*.md`, `.claude/agents/*.md` and its history on the checked-out commit
+(amendment windows, FR-026), `git log` of HEAD (revert messages: `This reverts commit <sha>`), `classes.json`
+(`finding_categories`, `scorecard.min_sample`), `docs/governance/remote-signals.json`. No other ref, no network, no
+clock. Exit 0 ok, 1 invalid input (malformed JSON record) or check mismatch, 2 usage.
+
+Red-first failure: a phase counts as failed when any committed `round-k.md` of it records `tdd_check: fail` or
+`tdd_check: unavailable`. `tdd-check.json` is not read for this (it holds only the last run).
+
+`refresh` is the only mode that uses the network. Head SHAs: every recorded commit of each landed feature's landing
+record, plus every old SHA in its `reviews/history-map.txt` that maps to a recorded commit. Each SHA must match
+`^[0-9a-f]{40}$`. Each call, through `execFile` with an argument array:
+
+```text
+gh api --method GET repos/<scorecard.repository>/commits/<sha>/check-runs?filter=all&per_page=100&page=<N>
+```
+
+`--method GET` is always given; paging is in the query string only (no `-f`/`-F` fields); the repository slug comes
+from `classes.json` `scorecard.repository`, never from the local remote or `GH_REPO`. It writes every queried SHA; a
+SHA it could not read is `{"read": false}`. It never changes GitHub state. A test with a stub `gh` on `PATH` asserts
+the exact argv of every call, and a fixture with two runs of one check name on one SHA (one failed, one passed)
+gives `reruns: 1, flaky: 1`; a rerun on a pre-fold head SHA is attributed through the history map.
+
+Committing: the orchestrator commits the snapshot and the regenerated scorecard together only after the operator
+answered the gate `record-gate.sh scorecard approve`, on a branch whose commits pass
+`scope-check.sh scorecard <base>` (allowed: `docs/governance/profile-scorecard.md`,
+`docs/governance/remote-signals.json` and the feature's `approvals.md` row of that gate).
 
 Scorecard layout (Markdown, deterministic order: profiles by name, Ivan first; features and phases by number):
 
@@ -23,7 +46,10 @@ Scorecard layout (Markdown, deterministic order: profiles by name, Ivan first; f
 # Implementer profile scorecard
 
 ## Per profile
-| Profile | Phases (n) | Rounds to approval (mean, n) | Accepted without approval (n) | Blocking per phase (mean, n) | Notes per phase (mean, n) | Red-first failures (n) | Commits per phase (mean, n) | Reverts (n, unknown) | Follow-ups (n) | CI reruns (n, unknown) | Flaky (n, unknown) |
+| Profile | Phases (n) | Rounds to approval (mean, n) | Accepted without approval (n) | Blocking per phase (mean, n) | Notes per phase (mean, n) | Red-first failures (n) | Commits per phase, fold-dependent (mean, n) | Reverts (n, unknown) | Follow-ups (n) | CI reruns (n, unknown) | Flaky (n, unknown) |
+
+Commits per phase count the commits left after any history fold; a folded phase shows fewer commits than an unfolded
+one for the same work.
 
 ## Findings by lens and category
 ## Compared with implementer-ivan
@@ -33,5 +59,7 @@ Scorecard layout (Markdown, deterministic order: profiles by name, Ivan first; f
 ## Unattributed
 ## Uncategorized categories
 ```
+
+Findings from rounds without a `Lens` column are shown under lens `unattributed`.
 
 Determinism: means to two decimals, `unknown` rendered literally, no dates.

@@ -10,8 +10,16 @@ node tooling/speckit/bin/sync-check.mjs
 npm run hygiene
 ```
 
-Expected: all pass. `route-implementer.test.mjs` covers every case of SC-001; `sync-check.test.mjs` proves the
-contract-drift plant fails; `guard-rails.test.mjs` proves no decision script or workflow reads the metrics.
+Expected: `test:scripts` and `sync-check` pass. `route-implementer.test.mjs` covers every case of SC-001;
+`sync-check.test.mjs` proves the contract-drift plant fails; `guard-rails.test.mjs` proves no gate script, workflow
+or CI-run `package.json` script runs the scorecard on the repository or reads its values, and that the hygiene scan
+covers the scorecard.
+
+`npm run hygiene`: until triage 011 (a separate governance change allowing the operator id in flow records under
+`specs/`, `ops/` and `triage/`) is on `main` and `main` is merged into the branch, it reports `private-repo-ref` on
+the operator-id lines of this feature's flow records (`approvals.md`, the triage record, spec check 2) and on no
+other line; that is the expected result (plan § Known dependency). After that merge it must pass in full; landing
+waits for it.
 
 ## 2. Routing on a real feature
 
@@ -23,21 +31,25 @@ node tooling/speckit/bin/route-implementer.mjs 2
 ```
 
 A phase naming `docs/` only gives `implementer-ivan` / `unmatched`; `crates/` plus `docs/` gives `mixed`; mission-ui
-paths give `implementer-ivan` / `unmatched` until `lit-lilly` is configured.
+paths give `implementer-ivan` / `unmatched` (`lit-lilly` lands in a later change); a task naming
+`crates/../docs/x.md` makes the script exit 1 naming the token.
 
 ## 3. Refusals
 
 Edit `routing.json` locally to set `"default": "reviewer-renata"`; the script exits 1 naming it and prints nothing.
-Restore the file.
+Restore the file. Removing `package.json` from `root-files.json` makes both the router and `review-plan.mjs phase 2`
+exit 1. Restore the file.
 
 ## 4. Routing record
 
 ```bash
 node tooling/speckit/bin/route-implementer.mjs 2 --record   # writes reviews/phase-2/route.json
+git commit -s -m "chore(phase-2): routing record" -- specs/NNN-x/reviews/phase-2/route.json   # orchestrator, alone
 node tooling/speckit/bin/route-implementer.mjs 2            # same line, writes nothing
 ```
 
-Changing phase 2's paths so another profile would be chosen makes both calls exit 1 naming both profiles.
+Changing phase 2's paths so another profile would be chosen makes both calls exit 1 naming both profiles. A commit
+by the implement or review role that touches `route.json` makes `scope-check.sh implement|review <base>` exit 1.
 
 ## 5. Stack lenses
 
@@ -45,21 +57,36 @@ Changing phase 2's paths so another profile would be chosen makes both calls exi
 node tooling/speckit/bin/review-plan.mjs phase 2
 ```
 
-Lists the class's review lenses plus `rust-host`, `lit` or `svelte` for each stack the phase paths touch, whatever
-the routed profile.
+Lists the class's review lenses plus `rust-host`, `lit` or `svelte` for each stack the phase's tasks paths or its
+changed files since `base.sha` touch, whatever the routed profile. A mission-ui-only phase of a
+`cross-runtime-contract` feature whose areas hold `lit` gets `lit`, not `frontend`.
+
+```bash
+node tooling/speckit/bin/review-plan.mjs areas <base-sha>
+```
+
+On a scratch commit after `<base-sha>` that adds `packages/new-pkg/x.ts` and `packages/mission-ui/src/a.ts`, the
+suggested areas include `frontend` (for the first file) and `lit` (for the second); `review-plan.test.mjs` covers
+the same case on a fixture.
 
 ## 6. Shared contract
 
 Change one character inside the shared-contract block of `.claude/agents/rust-randy.md`: `sync-check` fails naming
-`rust-randy`. Make the same change in every implementer profile: it passes. Revert.
+`rust-randy`. Make the same change in every implementer profile: it passes. Revert. Removing `rust-randy` from
+`routing.json` while its agent file exists makes `sync-check` fail. Restore.
 
 ## 7. Landing record and scorecard
 
 ```bash
-node tooling/speckit/bin/landing-record.mjs write specs/NNN-x --pr <n>    # in /ocelle-land, after the fold
+node tooling/speckit/bin/landing-record.mjs start specs/NNN-x             # in /ocelle-land, when it starts
+node tooling/speckit/bin/landing-record.mjs write specs/NNN-x --pr <n>    # after the landing fold and merge of main
 node tooling/speckit/bin/profile-scorecard.mjs generate
 node tooling/speckit/bin/profile-scorecard.mjs check                      # exit 0
-node tooling/speckit/bin/profile-scorecard.mjs refresh                    # network; then generate again
+node tooling/speckit/bin/profile-scorecard.mjs refresh                    # network (GET only); then generate again
 ```
 
-Run `generate` twice: identical file. Edit the scorecard by hand: `check` exits 1.
+After the landing fold, `start.sha` still names a commit on the branch and `write` succeeds. Phase N's commits run
+up to and including phase N+1's base commit; commits after `start.sha` are in the `landing` bucket. Run `generate`
+twice: identical file. Edit the scorecard by hand: `check` exits 1. `landing-record.mjs squash` refuses a SHA that
+is not on `origin/main` or is a merge commit. The squash update and the snapshot/scorecard commits are made only
+after the operator's gate answer and pass `scope-check.sh squash` or `scope-check.sh scorecard`.
