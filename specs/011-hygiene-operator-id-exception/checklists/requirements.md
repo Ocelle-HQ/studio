@@ -39,3 +39,6 @@
   rule, with a control test (User Story 4 scenario 3); committed symlinks at record paths fail through the existing
   `symlink` rule (FR-014) and untracked links are a stated local-only gap; the secrets assumption records the operator
   answer.
+- Check 2 fixes: SC-004 is scoped like FR-007, so the bare id in the lane's own allowed record files does not fail it;
+  FR-008 and SC-005 cover every existing single-allowed-entry test, which the plan names. Plant directory creation and
+  removal (check 2 note) is left to the plan.

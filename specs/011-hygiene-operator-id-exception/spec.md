@@ -172,7 +172,8 @@ and the gate proof keeps the exception from silently widening.
   fragments at run time, as the existing rules and plants do. The allowance reuses the existing organisation pattern
   rather than adding a second copy of the id.
 - **FR-008**: `--list-allowed` MUST print the record-path exception (rule name, path scope, reason) alongside the
-  existing entry, without printing the id. The existing test that asserts one entry is updated accordingly.
+  existing entry, without printing the id. The existing tests that assert a single allowed entry are updated
+  accordingly; the plan names them.
 - **FR-009**: The gate proof MUST gain the three plants of User Story 4, scenario 2, each an untracked file generated at
   run time from fragments, each expected to fail the hygiene gate with its own `[private-repo-ref] <file>` line. The
   plant-descriptor test is updated for the new plants. Plants (b) and (c) live under `ops/<n>-plant-hygiene/` with `<n>`
@@ -207,9 +208,12 @@ and the gate proof keeps the exception from silently widening.
   findings it produces today (at least one `private-repo-ref` per line).
 - **SC-003**: All three new plants fail the hygiene gate in the gate proof, and every existing plant still does; the
   same path as plant (b) with only the bare id yields no `private-repo-ref` finding.
-- **SC-004**: A search of the diff for the id (case-insensitive) finds zero literal occurrences.
+- **SC-004**: A case-insensitive search of the change for the id finds zero literal occurrences outside allowed record
+  files (FR-002): none in source, tests, plants, docs, config or the pull request description. Flow records that the
+  lane itself writes under allowed record paths (triage, approvals, accepted reviews) may carry the bare id, as FR-001
+  allows and FR-013 keeps unrewritten.
 - **SC-005**: Apart from FR-001, every existing hygiene test passes unchanged; the only edited existing tests are the
-  `--list-allowed` count and the plant-descriptor list.
+  single-allowed-entry assertions (FR-008) and the plant-descriptor list (FR-009).
 
 ## Assumptions
 
