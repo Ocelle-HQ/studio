@@ -371,3 +371,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: age op Q7: necessity rule evaluated at the added date (a).
 - 2026-12-21: #52 squad round 1 forks: all recommended (1a 2a 3a 4b 5a 6c 7a 8a 9a 10a 11b; F-1 a: constitution text applied by the orchestrator in an operator round, reviewed by renata; F-2 a: only rust-randy lands in #52, Lilly/Sven later).
 - 2026-12-21: 012 triage approved, option (b) Andy standalone adapted (a771f0e). Execution review/phase evidence from 161 get their own triage after 161 merges.
+- 2026-12-21: 009 plan gate approved (2c77d07). Research lane for #25: session_01PdRUzGqN75cLiPN1n16CUP, triage 013, branch claude/research-25-upstream; seeded with the quick-pass table (PIN.json false alarm corrected: main is rc.5).
