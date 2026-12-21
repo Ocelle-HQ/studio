@@ -1,78 +1,63 @@
 ---
-analyzed_at: 2026-12-21T16:55:12Z
-input_digest: sha256:d0d01d9c0ea2462d49c550f777d370bfa4aa363a7c4730e197f9ff75b62c4e9d
+analyzed_at: 2026-12-21T17:01:43Z
+input_digest: sha256:d91f756a6f615441394d5c458a61685e0f7fb083f95f41f17aa1fda78a0f7c32
 critical: 0
 high: 0
 medium: 1
-low: 3
+low: 1
 coverage: 100
 ---
 ## Specification Analysis Report
 
-This is a fresh analysis of feature `specs/009-mission-shell-follow-ups` (class `feature`), run after 0bbc54b. That
-commit addressed findings I1–I5 of the previous report (2bc88bb).
+This is a fresh analysis of feature `specs/009-mission-shell-follow-ups` (class `feature`), run at 2692f09. Since the
+previous report (4305ba3), 136d9b2 edited plan.md and tasks.md for I2, I3 and U1 and wrote
+`reviews/plan/round-1/fixes-3.md`, and 2692f09 added `reviews/plan/round-1/verify-3.md`. spec.md, research.md,
+data-model.md, quickstart.md, contracts/ and the code have not changed since 4305ba3, so the code line citations
+checked in that report still hold.
 
 Inputs: `spec.md`, `plan.md`, `tasks.md`, `research.md`, `data-model.md`, `quickstart.md`,
 `contracts/shell-surface.md` and `.specify/memory/constitution.md`.
-
-Cited code lines were checked again on the branch and match:
-
-- `snapshot.ts:304`, `:309`, `:321`, `:470-472`, `:485`
-- `shell-controller.ts:142-145`, `:163`, `:327-335`, `:363`, `:378`, `:481`, `:491`, `:669`, `:686`, `:742`
-- `MissionShell.svelte:101-105`
-- `plant.json:145-155`
-- `controller.test.ts:328`
-- `host.test.ts:115`, `:120`, `:124`
-- `sk-filter-toggle-group.ts:12`
 
 No `before_analyze` or `after_analyze` hooks are registered in `.specify/extensions.yml`.
 
 ### Previous findings
 
-All five are resolved in the artifacts.
+- **I1 (medium, plan evidence stale after the plan gate): resolved.** verify-3 re-checked all 15 round-1 findings
+  against the design artifacts at 136d9b2, with 0 unresolved. `.specify/extensions/squad/scripts/status.sh --final`
+  now exits 0 (`"fresh":true`, `"unresolved":0`, `"problems":[]`). The caller reports these operator decisions as
+  accepted:
+  - mission 014 lands first;
+  - the lane merges `main` before Phase 1, outside delegated steps;
+  - the landing fold starts from phase 1's `base.sha` or a later remap commit.
 
-- **I1 (merge of `main` in T000).** Operator decision (a) is recorded in plan.md row VIII, in Risks ("Merge of main
-  before Phase 1"), in T000 and in Dependencies. The lane orchestrator runs the merge outside any delegated step,
-  after op 014 is on main and before `base.sh 1`. The landing fold starts at `reviews/phase-1/base.sha` or at a later
-  remap commit. The decision is accepted, as relayed. Checked against the tooling:
-  - `base.sh` records HEAD when it runs (`base.sh:20`). Phase 1's `base.sha` is therefore the merge commit or a later
-    commit.
-  - `fold-history.sh:48` (no merges in `base..HEAD`) and `:50-55` (no commit of `pr-base..HEAD` on main) both pass for
-    a range that starts there.
-  - No other story or squad script rejects merge commits or measures from the merge base with main.
-  - The second merge of `main` (for triage 011, row VII) is `/ocelle-land` step 7's own merge, which follows the fold.
-    It does not conflict.
-- **I2.** T013 and R5 now load data within the episode before the condition switch. Today's code picks the with-data
-  body from `dataLoaded(input)` (`snapshot.ts:485`), so the case fails at the red commit, as T015 requires.
-- **I3.** R5 lists all three mutations and names the `setClient` and recovery cases as regression guards.
-- **I4.** The rename probes are now T010 completion proof (plan.md Phase 1, research R1). They are no longer red
-  evidence.
-- **I5.** The Phase 1 Independent test names both probes.
+  approvals.md has no tasks gate row yet. When the operator answers the tasks gate (`record-gate.sh tasks ...`), that
+  row carries the operator's id for these decisions, as Constitution VIII requires. This is a gate still to come, not a
+  finding.
+- **I2 (citations of "analysis I1"): resolved.** Every citation now names its report commit, 1627a2c for the story
+  tooling and 2bc88bb for the merge of `main`: plan.md:64, :161 and :180; tasks.md:27 and :50. No bare "analysis I1"
+  remains in any artifact.
+- **I3 ("op 014" was a mission): resolved.** The artifacts say "mission 014" or "triage 014 (mission, branch
+  `claude/tooling-story-test-suites`)". T000 checks the exit-1 rule against mission 014's spec. No "op 014" remains.
+- **U1 (landing-fold base not where `/ocelle-land` reads it): partly resolved, superseded by I4 below.** The
+  artifacts now say the base must be written where the landing pass reads it, but both places they name cannot carry
+  it.
 
-### Op 014
+### The second merge of `main`
 
-Op 014's branch (`origin/claude/tooling-story-test-suites`) is now present in this clone, but not yet on main. It holds
-only its triage record (`triage/014-story-test-ts-suites.md`, approved), so the runner's final shape cannot be
-inspected yet. The record's scope matches what T000 checks:
+As stated by the caller, the merge that brings in triage 011 is `/ocelle-land` step 7's own `git merge --signoff
+origin/main`, run after the fold (`.claude/skills/ocelle-land/SKILL.md:90-95`). The artifacts are consistent with this:
 
-- a mission-shell suite of vitest and `svelte-check`, under the 0/1/other exit contract;
-- a rule for when a type error is exit 1;
-- an offline pnpm install in `setup_command`.
+- plan.md row VII and Risks "Hygiene dependency", and tasks.md Implementation strategy step 4, require only that
+  triage 011 be on main and merged before this branch lands.
+- Step 7 folds first and merges after, so its fold range never contains that merge.
+- Step 8 and rule 8 require `npm run hygiene` to pass on the final candidate, which is the merged commit.
 
-The record also names two things that can affect this feature's runs:
-
-- the vitest `unit` (browser) project may join the suite;
-- the cargo flake #62 can make `tdd-check` fail at random unless suite selection keeps cargo out.
-
-T000 requires `story-test.sh` to exit 0 at the merged commit, and to stop and ask the operator if the shape differs.
-That covers both, so neither is a finding.
+U2 covers the one loose end: the plan says the passing run "is cited here".
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I1 | Inconsistency | MEDIUM | plan.md:64 (row VIII), :126-127 (Phases), :160-168 (Risks); research.md:23-27 (R1), :96-107 (R5); vs approvals.md:8 (plan gate at e631fbf), `reviews/plan/round-1/verify-2.md` | Since the plan gate (e631fbf), 0f58e68 and 0bbc54b have changed plan.md and research.md: the op 014 dependency, the merge exception, the Phase 1 and Phase 2 red evidence, and the R5 proof. `.specify/extensions/squad/scripts/status.sh --final` now exits 1 ("verify-2.md is stale: the design artifacts changed after it"). No plan review has checked these edits. The two operator decisions in them (op 014 first; the merge exception to `ocelle-run` 4.1) are recorded as "relayed by the orchestrator", and no record carries the operator's id (approvals.md has the spec and plan gate rows only). Constitution VIII bases acceptance on "operator decisions with the operator's id". `ocelle-run` Resume reads stale evidence as "a new review, not approval", so a resumed run would treat the plan step as incomplete. | Before or at the tasks gate, the orchestrator asks the operator to choose. (a) Run a plan verify round over the current design artifacts, so `status.sh --final` exits 0. (b) Record, in the tasks gate note (`record-gate.sh tasks approve`, which carries the operator id), that the operator accepts the post-gate plan and research edits, naming decision (a) on op 014 and decision (a) on the merge of `main`. Do not let an agent choose. |
-| I2 | Inconsistency | LOW | plan.md:64 (row VIII, "analysis I1" twice), :160; tasks.md:27, :49 | Row VIII cites "operator decision (a)" on "analysis I1" for two different findings: I1 of 1627a2c (the story tooling, which op 014 resolves) and I1 of 2bc88bb (how `main` is merged). T000 and Risks cite only "analysis I1". Triage 014 also cites "I1 option (a)" for the first. A reader cannot tell which report each citation means. | When the files are next edited, qualify each citation with the report commit, for example "analysis I1 (1627a2c)" and "analysis I1 (2bc88bb)". |
-| I3 | Inconsistency | LOW | plan.md:64, :154-168; tasks.md:13-14, :26-31, :44-63, :451; vs `triage/014-story-test-ts-suites.md` on `origin/claude/tooling-story-test-suites` (`decision: mission`, `class: governance-security`) | The artifacts call the dependency "op 014" and "a separate tooling lane". Its approved triage record classes it as a mission (class `governance-security`, with a spec check, lenses and a landing review), not an op. T000 names the branch, so the dependency it waits for is unambiguous and execution is unaffected. Only the name differs. The "documented" exit-1 rule that T000 checks will be in mission 014's spec. | When the files are next edited, write "triage 014 (mission, branch `claude/tooling-story-test-suites`)". In T000, check the exit-1 rule against mission 014's spec. |
-| U1 | Underspecification | LOW | plan.md:64, :160-168; tasks.md:57-60, :451-453; vs `.claude/skills/ocelle-land/SKILL.md:51-53` (step 0 reads), :91 (step 7 "<latest remap commit or PR base>") | The landing-fold base exception exists only in this feature's plan.md and tasks.md. `/ocelle-land` step 0 reads `triage.ref`, `approvals.md`, the run summary and the phase reviews, and step 7 says to fold from the PR base when no phase was folded. A landing pass that follows its skill as written gets `fold-history.sh` exit 2. The error message "history has merge commits; fold before merging main" points at the wrong cause. This fails safely and changes nothing, so it is low. | When the run summary is written (`summary.sh --commit`) or the PR body is drafted, record the operator's landing-fold base (phase 1's `base.sha` or a later remap commit). The landing orchestrator then reads it in step 0. |
+| I4 | Inconsistency | MEDIUM | tasks.md:60-63 (T000), :454-456 (Dependencies), :497-502 (Implementation strategy step 5); plan.md:64 (row VIII), :168-171 (Risks "Merge of main before Phase 1"); vs `.specify/extensions/story/scripts/summary.sh:1-4`, `:41-50`; `.claude/skills/ocelle-run/SKILL.md:65-67` (rule 7), `:138-140`; `.claude/skills/ocelle-land/SKILL.md:51-53` (step 0), `:91` (step 7), `:103-105` (step 3) | The U1 fix tells the lane orchestrator to write the landing-fold base "in the PR body and the run summary (`summary.sh --commit`)". Neither place works as written. (1) `summary.sh` builds `runs/<feature>.md` entirely from tasks.md and the phase records and overwrites the file on each run. It has no free-text field, and `/ocelle-land` step 3 runs it again, so a hand edit would be lost. (2) `ocelle-run` rule 7 says the lane orchestrator must "never touch GitHub" beyond pushing the branch, and the operator opens the PR (`:139-140`). So T000 tells the orchestrator to do something its run skill forbids. `/ocelle-land` step 0 would therefore not find the base. Step 7 would fold from the PR base, and `fold-history.sh` would exit 2 with "history has merge commits; fold before merging main". That fails safely and changes nothing, but the task cannot be done as written. | Put the base where step 0 already reads it and the orchestrator is allowed to write: the note of the feature gate row in approvals.md. `record-gate.sh feature approve "<note>"` takes one line, at most 200 characters, without `\|`, and the row carries the operator id. Example note: "landing fold base: reviews/phase-1/base.sha or latest remap commit". Edit T000, the Dependencies line, Implementation strategy step 5 and plan.md row VIII and Risks to name that note instead of the run summary, and leave the PR body to the operator or the landing pass (`/ocelle-land` step 3, with the operator's yes). This is a planner edit; re-run the plan verify and this analysis afterwards. |
+| U2 | Underspecification | LOW | plan.md:63 (row VII, "a passing hygiene run on that merged commit is required then and is cited here"), :153; tasks.md:495-496 (Implementation strategy step 4) | Row VII says the passing hygiene run on the commit that merges triage 011 "is cited here", in plan.md. That merge is `/ocelle-land` step 7's, after the fold. No task and no landing step edits plan.md then: `/ocelle-land` does not read plan.md, and a plan edit at landing would go to `planner-pim` and make verify-3 and this report stale. The check itself is not at risk, because `/ocelle-land` rule 8 and step 8 already require `npm run hygiene` to pass on the final candidate. Only where the run is cited is left open. | When plan.md is next edited (for example with I4), say that the passing run is cited in the landing record (the PR body or the landing hand-off with its CI run, `/ocelle-land` step 4.1), not in plan.md. |
 
 **Coverage Summary Table:**
 
@@ -98,6 +83,9 @@ That covers both, so neither is a finding.
 
 **Constrained-Field Coverage:**
 
+data-model.md has not changed since 4305ba3, and the tasks that cite it (T002, T006, T007, T012, T013, T016, T017,
+T022, T023, T025) were not touched by 136d9b2. Every row is unchanged.
+
 | Field (`Entity.field`) | Canonical Location | Implementing Task IDs | Coverage / Consistency Notes |
 |------------------------|--------------------|-----------------------|------------------------------|
 | `ShellOptions.client` | data-model.md:9 | T006 | Cited; required, matches. |
@@ -119,19 +107,19 @@ It states no field constraints. T007 cites the entity and T002 pins its shape.
 
 **Constitution Alignment Issues:** none of the artifacts conflict with a MUST principle.
 
-- **VII** stays "Pending (dependency)" on triage 011. `node scripts/check-hygiene.mjs` reports four
-  `private-repo-ref` findings: `approvals.md:7`, `approvals.md:8`, `reviews/spec/check-1-fixes.md:3` and
+- **VII** stays "Pending (dependency)" on triage 011. `node scripts/check-hygiene.mjs` reports the same four
+  `private-repo-ref` findings as before: `approvals.md:7`, `approvals.md:8`, `reviews/spec/check-1-fixes.md:3` and
   `triage/009-mission-shell-follow-ups.md:13`. Each is in a markdown flow-record path within triage 011's scope, which
   meets the rule in row VII and T036.
-- **VIII**: once op 014 is merged, `red.sh` records the red commits, and no TDD check is relaxed. The recording of
-  the operator's decisions is I1 above, a records gap rather than a conflict: the tasks gate record can carry the
-  operator id.
+- **VIII**: once mission 014 is merged, `red.sh` records the red commits, and no TDD check is relaxed. The plan
+  evidence is fresh again (`status.sh --final` exits 0). The operator id for the relayed decisions goes in the tasks
+  gate row.
 - **IX** ("every merge" is the operator's; "agents never merge"): the repository reads this as merging into `main`.
-  `guard-commit.sh:4,12-13` blocks merges through `gh`, and `/ocelle-land` step 7 has an agent run
-  `git merge --signoff origin/main` on the branch. T000's merge of `main` into the branch, by the lane orchestrator
-  under the operator's recorded exception, is therefore not a constitution conflict.
-- **Pre-existing, outside this stage**: `spec-status.sh --final` reports `check-2.md` stale. spec.md changed in
-  d1ea1da (plan squad fixes 1), before the plan gate approved at e631fbf. The tasks-stage edits did not change spec.md.
+  `/ocelle-land` step 7 has an agent run `git merge --signoff origin/main` on the branch, and rule 1's "no merge
+  exception" is about the PR merge. So T000's merge of `main` into the branch, by the lane orchestrator under the
+  operator's decision, is not a constitution conflict.
+- **Pre-existing, outside this stage**: `spec-status.sh --final` still reports `check-2.md` stale. spec.md changed in
+  d1ea1da (plan squad fixes 1), before the plan gate approved at e631fbf. No tasks-stage edit changed spec.md.
 
 **Unmapped Tasks:** none.
 
@@ -151,9 +139,12 @@ It states no field constraints. T007 cites the entity and T002 pins its shape.
 ## Next Actions
 
 - No CRITICAL or HIGH issues. `/speckit-implement` may proceed after the tasks gate and T000.
-- At the tasks gate, resolve I1. The operator either asks for a plan verify round over the current design artifacts,
-  or records in the tasks gate note that they accept the post-gate plan and research edits and their two decisions.
-- Before landing (U1): record the landing-fold base where `/ocelle-land` reads it (the run summary or the PR body).
-- When the files are next edited: I2 (qualify "analysis I1" citations with their report commit) and I3 ("op 014" is
-  mission 014).
+- At the tasks gate, the operator's row in approvals.md records their acceptance of the relayed decisions with their
+  id. The previous I1 is closed by verify-3.
+- Fix I4 before the run ends, and in any case before the feature gate. Name the feature gate note in approvals.md
+  (`record-gate.sh feature approve "<note>"`) as the place for the landing-fold base, not the run summary or the PR
+  body. That needs a planner edit of tasks.md and plan.md, then a plan verify round and a re-run of
+  `/speckit-squad-analyze`. Until then, whoever runs `/ocelle-land` has to be told the base by hand.
+- When plan.md is next edited (U2): cite the passing hygiene run on the triage 011 merge in the landing record, not in
+  plan.md.
 - Re-run `/speckit-squad-analyze` after any edit to spec, plan, design or tasks, so the report's digest stays current.
