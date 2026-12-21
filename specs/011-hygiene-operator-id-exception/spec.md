@@ -9,7 +9,8 @@
 **Input**: Triage 011 (`triage/011-hygiene-operator-id-exception.md`, approved). Operator answer "Allow in flow
 records" (2026-12-21), relayed by the orchestrator; no GitHub issue. Operator fork decisions at triage: closed
 subfolder allowlist, markdown only; JSON review evidence excluded; the exception is listed by `--list-allowed`; it ends
-when the organisation pattern no longer matches the operator id.
+when the organisation pattern no longer matches the operator id. The feature directory number equals the triage number
+(011).
 
 Throughout this spec, **the id** means the string the `private-repo-ref` rule matches as the former private
 organisation (`PRIVATE_OWNER` in `scripts/hygiene/rules.mjs`). It is also the operator's GitHub id. This spec, the
@@ -119,23 +120,33 @@ and the gate proof keeps the exception from silently widening.
 2. **Given** the gate proof (`node scripts/gate-proof.mjs local --only hygiene`), **When** it runs the new plants,
    **Then** each makes the hygiene gate fail with the expected `[private-repo-ref] <plant file>` line:
    (a) the bare id in an untracked non-record file `plant-hygiene-operator-id.txt`;
-   (b) `<id>/<name>` in the Note column of an untracked `ops/NNN-plant-hygiene/approvals.md` whose Operator cell holds an
-   allowed `human:<id>`;
-   (c) the bare id in an untracked `ops/NNN-plant-hygiene/contracts/x.md`.
-3. **Given** `docs/hygiene.md`, **When** a maintainer reads the rule table and the allow-list policy, **Then** they find
+   (b) `<id>/<name>` in the Note column of an untracked `ops/<n>-plant-hygiene/approvals.md` whose Operator cell holds
+   an allowed `human:<id>`;
+   (c) the bare id in an untracked `ops/<n>-plant-hygiene/contracts/x.md`.
+   `<n>` is a triage-style number (three or more digits, as in FR-002), so the plant directory is a record directory:
+   `ops/<n>-plant-hygiene/approvals.md` matches the FR-002 path rule and `ops/<n>-plant-hygiene/contracts/x.md` fails
+   it only because of the `contracts/` subdirectory. The plan picks a number no existing op uses.
+3. **Given** the plant file of scenario 2 (b) at the same path but holding only the bare `human:<id>` (no reference
+   form), **When** the scan runs, **Then** it reports no `private-repo-ref` finding on that path. This proves the plant
+   path is an allowed record path, so plant (b) fails only because of its reference form.
+4. **Given** `docs/hygiene.md`, **When** a maintainer reads the rule table and the allow-list policy, **Then** they find
    the exact path rule, the reference-form rule, the rationale (constitution VII and VIII) and the sunset criteria.
 
 ### Edge Cases
 
 - A line with two matches, one bare and one in reference form: the line is a finding.
-- A match at the start or end of a line, after `"`, `|`, `:` or a space, before `"`, `|`, `,`, `.` at line end or a
-  space: bare. A trailing `.` followed by a letter or digit is a host reference (finding).
+- Examples of bare contexts (FR-004 governs; this list is not exhaustive): a match at the start or end of a line, after
+  `"`, `|`, `:` or a space, before `"`, `|`, `,`, `.` at line end or a space. A trailing `.` followed by a letter or
+  digit is a host reference (finding).
 - The id in different letter case: the existing rule is case-insensitive and stays so; the allowance and the
   reference-form test apply whatever the case.
 - The `@scope/` npm form stays unmatched by the organisation pattern, as today; this change does not alter that.
-- A symlink at a record path: committed symlinks are refused by the hygiene gate (#54), and the scan must not read a
-  link's target under the link's record path. The plan confirms this against the scanner and adds a test if it is not
-  already covered.
+- A symlink at a record path: a committed symlink at a record path still fails the hygiene gate through the existing
+  `symlink` rule (#54), whose allow-list has no `specs/`, `ops/` or `triage/` entry (FR-014). The scanner is not
+  changed: it reads files by following links, so a link's target text is scanned under the link's own path. An
+  untracked link at a record path is not in the index, so the `symlink` rule does not see it, and the allowance may
+  apply to its target text in a local scan. This is a known local-only gap: CI scans a checkout of committed files,
+  where any link at a record path fails through the `symlink` rule.
 - A path given with a leading `./` or with backslashes: the allowance uses the same repository-relative, forward-slash
   path the scanner already uses for every other path-scoped rule; any other spelling is not allowed.
 
@@ -164,7 +175,10 @@ and the gate proof keeps the exception from silently widening.
   existing entry, without printing the id. The existing test that asserts one entry is updated accordingly.
 - **FR-009**: The gate proof MUST gain the three plants of User Story 4, scenario 2, each an untracked file generated at
   run time from fragments, each expected to fail the hygiene gate with its own `[private-repo-ref] <file>` line. The
-  plant-descriptor test is updated for the new plants.
+  plant-descriptor test is updated for the new plants. Plants (b) and (c) live under `ops/<n>-plant-hygiene/` with `<n>`
+  three or more digits, so the plant directory matches the FR-002 record-directory pattern. A test (a unit test or a
+  plant-descriptor assertion) proves that the same path as plant (b) holding only the bare `human:<id>` yields no
+  `private-repo-ref` finding (User Story 4, scenario 3).
 - **FR-010**: `docs/hygiene.md` MUST document the exception: the path rule, the reference-form rule, the rationale and
   the sunset (FR-011). The pull request description repeats them.
 - **FR-011**: Sunset: the exception is removed when the organisation pattern is removed from the rules or no longer
@@ -173,6 +187,9 @@ and the gate proof keeps the exception from silently widening.
   cases) precedes the rule change.
 - **FR-013**: Nothing already recorded is rewritten by this change, and no flow script (`decide.sh`, `op-new.sh`,
   `record-gate.sh`, `accept.sh`) changes.
+- **FR-014**: A committed symlink at an allowed record path MUST still fail the hygiene gate through the existing
+  `symlink` rule; a test pins this. The scanner's file reading and the `symlink` rule do not change. The untracked-link
+  case is a documented local-only gap (Edge Cases).
 
 ### Key Entities
 
@@ -188,7 +205,8 @@ and the gate proof keeps the exception from silently widening.
 - **SC-001**: Every allowed position listed in User Story 1 produces zero `private-repo-ref` findings.
 - **SC-002**: Every excluded path in User Story 2 and every reference form in User Story 3 produces exactly the
   findings it produces today (at least one `private-repo-ref` per line).
-- **SC-003**: All three new plants fail the hygiene gate in the gate proof, and every existing plant still does.
+- **SC-003**: All three new plants fail the hygiene gate in the gate proof, and every existing plant still does; the
+  same path as plant (b) with only the bare id yields no `private-repo-ref` finding.
 - **SC-004**: A search of the diff for the id (case-insensitive) finds zero literal occurrences.
 - **SC-005**: Apart from FR-001, every existing hygiene test passes unchanged; the only edited existing tests are the
   `--list-allowed` count and the plant-descriptor list.
@@ -197,8 +215,12 @@ and the gate proof keeps the exception from silently widening.
 
 - The scanner passes repository-relative, forward-slash paths to the rules (true for every existing path-scoped rule;
   the plan confirms).
-- Committed symlinks are refused by the hygiene gate (#54); the plan confirms the scanner never reads a link target
-  under the link's path.
+- Committed symlinks are refused by the hygiene gate (#54) and stay so at record paths (FR-014). The scanner does read
+  a link's target under the link's own path; only untracked links at record paths can use the allowance, and only in a
+  local scan (Edge Cases).
+- Neither repository secret `HYGIENE_FORBIDDEN_NAMES` nor `HYGIENE_PRIVATE_REPOS` contains the id, in any letter case
+  (operator answer, 2026-12-21). So the `os-username` rule and the repository-name matchers do not flag the bare id in
+  CI, and FR-005 and FR-006 stand.
 - Records in other lanes that already carry the bare id become clean once this lands; records that use a reference
   form stay findings and are corrected by their owning lanes in new commits.
 - The constitution does not change; its Governance section allows an exception with operator approval and a recorded

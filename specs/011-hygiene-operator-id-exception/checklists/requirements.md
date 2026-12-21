@@ -35,3 +35,7 @@
   path rules and the gate's commands: they are the behaviour being specified, not implementation choices. The rule's
   internal structure is left to the plan.
 - The id is never spelled out; it is referred to as "the id".
+- Check 1 fixes: plants (b) and (c) sit under a triage-style numbered `ops/` directory that matches the FR-002 record
+  rule, with a control test (User Story 4 scenario 3); committed symlinks at record paths fail through the existing
+  `symlink` rule (FR-014) and untracked links are a stated local-only gap; the secrets assumption records the operator
+  answer.
