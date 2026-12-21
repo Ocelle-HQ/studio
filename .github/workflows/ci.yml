@@ -222,7 +222,7 @@ jobs:
             fetch: ''
             install: 'false'
           - gate: contract
-            timeout: 20
+            timeout: 10
             pnpm: 'true'
             fetch: ''
             install: 'true'
