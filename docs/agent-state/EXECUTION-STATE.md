@@ -267,4 +267,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   occurrence, test unrelated to the actions bump); rerun of the failed job passed (attempt 2). #45 squash-merged
   (7464069), main run 50802235700 green. #46 held: transitive crates younger than 14 days; revisit on or after
   2027-01-01 (https://github.com/Ocelle-HQ/studio/pull/46#issuecomment-7912269976).
-- NPM_TOKEN: unused since PR 43 removed preflight; deleting it is optional least-privilege cleanup, not required.
+- NPM_TOKEN: an **organisation** secret for the Ocelle npm org, shared with other repositories; it has expired and the operator will rotate it (2026-12-21). Do not delete it. Studio has not used it since PR 43 removed preflight. Optional: leave studio out of the secret's repository access list until a gate needs a private package again (#8).
