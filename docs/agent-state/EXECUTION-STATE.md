@@ -332,3 +332,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - Operator ruling on constitution VI: renaming the #6 screen elements and events screen by screen during the Ocelle migration is allowed. Amend VI in the next governance change (the #52 mission).
   - The flake's root cause is a real race in supervisor race() (tokio pidfd reaper); its issue is opened by the orchestrator.
 - W1-C approvals recorded: 3872ff1 (008), 12b9c9d (009), 773c000 (010). Age-rule triage 003 approved: a7d5996.
+- 2026-12-21: PR #55 (#54) was squash-merged as 52d32c0 under merge-when-clean. M8 is done. Rust lane approvals recorded: 004 9c9b67b, 005 d7364cf, 006 f87ec68, 007 ce0c44b; the deps-chore bounded op 002 was approved (41c17b9). Flake issue: #62.
