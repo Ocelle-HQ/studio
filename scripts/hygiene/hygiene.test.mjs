@@ -852,6 +852,10 @@ test('the plant descriptor names the unique label and commits no token literal',
     'sha256 differs from VENDOR.json', 'not recorded in VENDOR.json (extra file)', 'a committed .npmrc is not allowed',
     // Spec Kit sync check: a hand edit of an installed copy fails the gate (docs/development-workflow.md)
     'extension story: scripts/verdict.sh differs',
+    // the operator-id exception (specs/011): a non-record file, a reference form in a record, a record subdirectory
+    ...[
+      'plant-hygiene-operator-id.txt', 'ops/999-plant-hygiene/approvals.md', 'ops/999-plant-hygiene/contracts/x.md',
+    ].map((file) => `[${['private', 'repo', 'ref'].join('-')}] ${file}`),
   ]);
   // the hand-edit plant edits a vendored file in place; restoring from HEAD undoes it
   assert.equal(plants[14].overlays[0].target, 'vendor/ocelle/styles/package.json');
@@ -861,18 +865,34 @@ test('the plant descriptor names the unique label and commits no token literal',
   // the Spec Kit drift plant edits an installed copy in place; restoring from HEAD undoes it
   assert.equal(plants[17].overlays[0].target, '.specify/extensions/story/scripts/verdict.sh');
   assert.equal(plants[17].overlays[0].edits.length, 1);
+  // the operator-id plants: one generated overlay each, which creates its directory and writes exactly its target
+  for (const p of plants.slice(18, 21)) {
+    assert.equal(p.overlays.length, 1, p.expectFailPattern);
+    const { target, generator } = p.overlays[0];
+    assert.ok(generator.includes(`writeFileSync('${target}'`), target);
+    assert.equal(generator.split('writeFileSync(').length - 1, 1, target);
+  }
+  for (const p of plants.slice(19, 21)) {
+    const { target, generator } = p.overlays[0];
+    assert.match(generator, new RegExp(`mkdirSync\\('${dirname(target)}', ?\\{ ?recursive: ?true ?\\}\\)`), target);
+  }
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
   assert.deepEqual(rules('gates/plants/hygiene/plant.json', text), []);
   // the descriptor commits neither a token body nor an address: both are assembled when the generator runs
   assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/.test(text.replaceAll("'@'", '')));
 });
 
-test('--list-allowed prints the one entry, with its file and reason', () => {
+test('--list-allowed prints the path entry and the rule exception, with their scope and reason', () => {
   const r = spawnSync('node', [SCRIPT, '--list-allowed'], { encoding: 'utf8' });
   assert.equal(r.status, 0);
   const lines = r.stdout.trim().split('\n');
-  assert.equal(lines.length, 1);
+  assert.equal(lines.length, 2);
   assert.match(lines[0], /^vendor\/ocelle\/elements\/README\.md .*\(vendored ocelle-components README/);
+  assert.ok(lines[1].startsWith('private-repo-ref '), lines[1]);
+  const [exception] = hygieneRules.RULE_EXCEPTIONS;
+  assert.ok(lines[1].includes(exception.filePatterns.map((re) => re.source).join(' | ')), lines[1]);
+  assert.ok(lines[1].includes(exception.scope), lines[1]);
+  assert.ok(lines[1].endsWith(`(${exception.reason})`), lines[1]);
 });
 
 test('plant: the gate fails on a tracked status-file record_path, scratchpad path, ledger id and username', () => {
