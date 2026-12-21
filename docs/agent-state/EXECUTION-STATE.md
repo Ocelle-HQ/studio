@@ -351,3 +351,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - C4: a local re-pin compares lane weights against a local core checkout (--core-from-repo, --core-sha) and refuses without one.
   - C5: the alarm fires when any stable release newer than the pin exists.
   - Orchestrator interpretations (not operator answers): C3 update refuses with exit 2 and writes no files; S1 the banner follows a change of condition, and only the data body stays latched.
+- 2026-12-21: age-exception spec gate approved (1b2218b). Q6: an OSV edit that still supports the entry passes and prints the diff.
