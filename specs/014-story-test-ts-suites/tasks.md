@@ -143,7 +143,7 @@ FR-017, SC-002, SC-003, SC-006 (node/contract); plan D1, D2, D6, D7, D8, D9, D13
   the story extension version per existing practice; `node tooling/speckit/bin/sync-check.mjs` exits 0. Modifies:
   `.specify/extensions/story/**`, `tooling/speckit/extensions/story/extension.yml` and the registry files
   sync-check names.
-- [ ] T019 [US2] Measure in a fresh flow worktree as `root` (quickstart): setup (install, cargo fetch), `node`,
+- [X] T019 [US2] Measure in a fresh flow worktree as `root` (quickstart): setup (install, cargo fetch), `node`,
   `contract` and `cargo` suites; record the times and environment in `reviews/phase-1/measurements.md` (SC-003).
   Modifies: `specs/014-story-test-ts-suites/reviews/phase-1/measurements.md`.
 

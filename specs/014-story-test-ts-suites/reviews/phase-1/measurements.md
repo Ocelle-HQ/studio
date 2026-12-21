@@ -92,3 +92,30 @@ entry or `-e` code), which still covers FR-007's cases: a test's own caught opti
 children with stderr discarded. A fixture pins both sides (`story-test-fixtures.test.mjs`, "an installed package's
 own caught optional import does not count; the same import by the test does"). Flagged for review: plan D6 does not
 state this importer condition.
+
+## T019: setup and suites in a fresh flow worktree (SC-003)
+
+Commit `d0a2169` (phase 1 green). Worktrees made by `story_worktree_dir`, the location rule `story_run_tests_at`
+uses (D2): `mktemp -d` under `<tmp>`, on the main checkout's device; `pnpm store path` there is the main checkout's
+(`<home>/.local/share/pnpm/store/v11`). Same environment as above; the runner and setup from the main checkout
+(`STORY_TOOLING`), `STORY_PNPM_VERSION=11.18.0`, a clean environment (no `STORY_*`, `NODE_OPTIONS`, `NODE_PATH`).
+
+| Step | Wall time | Exit |
+|---|---|---|
+| `story-setup.sh`, whole (resolve the main checkout's pnpm, check, install, cargo fetch), three fresh worktrees | 2.3 s, 2.4 s, 2.4 s | 0 |
+| of which `pnpm install --frozen-lockfile --offline --ignore-scripts --trust-lockfile`, two fresh worktrees | 1.3 s, 1.3 s | 0 |
+| of which `cargo fetch --locked --quiet`, two fresh worktrees | 0.4 s, 0.1 s | 0 |
+| `node` suite (`STORY_TEST_ONLY=node`): 30 files, 4 at a time, no SKIPPED | 29.6 s | 0 |
+| `contract` suite (`STORY_TEST_ONLY=contract`): 14 files, 4 at a time, as `root` | 140.8 s | 0 |
+| `cargo` suite (`STORY_TEST_ONLY=cargo`, shared warm target dir) | 41.1 s | 0 (no #62 failure in this run) |
+
+Setup stays within SC-003's 5 s. The `node` suite now holds 30 files (the 26 of the plan's measurement plus the four
+new tooling test files, two of which, the worktree reproduction and the fixtures, start their own worktrees and
+runners). The `contract` suite exits 0 as `root` after FR-012; its time is bounded below by `check.test.mjs`, as the
+plan says (107.5 s at design time with 3 files failing early; now every test runs). Per-check cost: a phase that
+changes shared inputs (every phase of this feature) runs all three suites in each of about four worktrees, about
+2.4 + 29.6 + 140.8 + 41.1 = 214 s per worktree, roughly 14 minutes per `tdd-check`.
+
+In the main checkout (dependencies installed, not a fresh worktree): `node --test scripts/contract/*.test.mjs` as
+`root`, 256 of 256 pass in 2 min 9 s; `pnpm test:scripts` 322 of 322 pass in 17.8 s; `pnpm test:story-flow` 13 of 13
+pass in 8.9 s.
