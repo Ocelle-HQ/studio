@@ -9,7 +9,9 @@ in_scope: [56, 59]
 out_of_scope: [57, 58, 46]
 semver: none
 spec_prompt: "Op per triage 002 (#56, #59): in the npm entry of .github/dependabot.yml ignore @types/node semver-major (runtime Node 22.22.2), ignore postcss-lit version 1.4.2 with a repro comment, ignore @playwright/test and add a hygiene guard that the ignore stays while the playwright-tag rule exists; document each ignore and the manual Playwright bump procedure in docs/ci.md; exact pins, the 14-day minimum release age and the cooldown unchanged; no Playwright bump; #56 itself untouched."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-21T15:42:26Z
 ---
 # Triage 002: Dependabot npm ignores so the npm group PR can go green (re-triage as op)
 
