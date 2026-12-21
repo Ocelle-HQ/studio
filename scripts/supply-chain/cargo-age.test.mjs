@@ -167,3 +167,13 @@ test('an index error (5xx) or malformed index file cannot be verified: exit 2', 
     assert.equal(r.code, 2, r.out);
   }
 });
+
+test('a crate whose index read failed is not counted as old: the summary says it could not be verified (R2-08)', async () => {
+  const crates = [{ name: 'serde', version: '1.0.229' }, { name: 'abc', version: '3.1.4' }];
+  const routes = { 'https://index.crates.io/se/rd/serde': new Response('', { status: 500 }),
+    'https://index.crates.io/3/a/abc': indexFile('abc', [{ vers: '3.1.4', pubtime: OLD }]) };
+  const r = await online(repo(crates), routes);
+  assert.equal(r.code, 2, r.out);
+  assert.ok(!/crates at least 14 days old/.test(r.out), r.out);
+  assert.ok(r.out.includes('supply-chain: cargo: 2 crates checked, 0 refused, 1 could not be verified'), r.out);
+});

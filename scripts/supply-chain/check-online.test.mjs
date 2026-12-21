@@ -362,6 +362,30 @@ for (const [label, spec, code] of fixCases) {
   });
 }
 
+test('fix available by the live record: recorded ranges narrower than the live record do not hide an old patched release (R2-05)', async () => {
+  // Recorded: [0, 1.2.5), so 1.2.0 looks affected. Live: [0, 1.2.0), so 1.2.0 is patched, old and on the same line.
+  const e = advisory({ affected: [block('npm', 'fixme', ['0', '1.2.5'])] });
+  const live = liveOf(e, { affected: [block('npm', 'fixme', ['0', '1.2.0'])] });
+  const routes = { ...baseRoutes(e), [osvUrl(GHSA)]: live, [npmUrl('fixme')]: packument('fixme', { '1.2.0': OLD, '1.2.5': e.published }) };
+  const r = await online({ root: repo({ entries: [e] }), routes });
+  assert.equal(r.code, 1, r.all);
+  const line = r.out.split('\n').find((l) => l.startsWith('supply-chain: npm:fixme@1.2.5: fix available'));
+  assert.ok(line, r.out);
+  assert.ok(line.includes('1.2.0') && line.includes(`live record ${GHSA}`), line);
+  assert.ok(r.out.includes('differs from the recorded evidence in affected'), r.out);
+  assert.equal(r.calls.filter((u) => u === osvUrl(GHSA)).length, 1, 'the live record is read once per run');
+});
+
+test('fix available: the recorded evidence still refuses when the live record shows no old fix', async () => {
+  // Recorded: [0, 1.2.0), so the old 1.2.0 is patched. Live: [0, 1.2.5), under which it is not.
+  const e = advisory({ affected: [block('npm', 'fixme', ['0', '1.2.0'])], fixes: { introduced: '0', fixed: '1.2.0' } });
+  const live = liveOf(e, { affected: [block('npm', 'fixme', ['0', '1.2.5'])] });
+  const routes = { ...baseRoutes(e), [osvUrl(GHSA)]: live, [npmUrl('fixme')]: packument('fixme', { '1.2.0': OLD, '1.2.5': e.published }) };
+  const r = await online({ root: repo({ entries: [e] }), routes });
+  assert.equal(r.code, 1, r.all);
+  assert.equal(r.out.split('\n').filter((l) => l.startsWith('supply-chain: npm:fixme@1.2.5: fix available')).length, 1, r.out);
+});
+
 /** A cargo advisory entry rcrate@0.4.2 (RUSTSEC, no alias) with an older patched 0.4.1 that is yanked or not. */
 async function cargoNecessity(yanked) {
   const e = advisory({
@@ -447,6 +471,47 @@ test('not required (cargo): an old unyanked version satisfied the requirement, r
   const r = await cargoLinked('^1.0.2', false);
   assert.equal(r.code, 1, r.all);
   assert.ok(r.out.includes('cargo:rdep@1.0.3: not required'), r.out);
+});
+
+// --- output neutralisation: no remote or entry string starts a line (R2-07) --------------------------------------
+
+const INJECT = '\n::error title=x::injected\r::stop-commands::tok';
+/** Every printed line is ours: a supply-chain line, a listing ::warning or empty; no CR anywhere. */
+function assertOwnLines(text) {
+  assert.ok(!text.includes('\r'), JSON.stringify(text));
+  for (const l of text.split('\n')) {
+    assert.ok(l === '' || l.startsWith('supply-chain:') || l.startsWith('::warning title=security age exception::'), `foreign line ${JSON.stringify(l)} in\n${text}`);
+  }
+}
+
+test('strings from the live record cannot print a workflow command (withdrawn, live id)', async () => {
+  const e = advisory();
+  for (const over of [{ withdrawn: `2026-12-01${INJECT}` }, { id: `GHSA-9999${INJECT}` }]) {
+    const r = await online({ root: repo({ entries: [e] }), routes: { ...baseRoutes(e), [osvUrl(GHSA)]: liveOf(e, over) } });
+    assert.equal(r.code, 1, r.all);
+    assertOwnLines(r.out);
+    assert.ok(r.out.includes('::error title=x::injected'), 'the string is still shown, on the same line');
+  }
+});
+
+test('strings from an entry cannot print a workflow command', async () => {
+  const e = { ...advisory(), package: `fixme${INJECT}`, reason: `A reason long enough to pass${INJECT}` };
+  const r = await online({ root: repo({ entries: [e] }), routes: baseRoutes(advisory()) });
+  assert.equal(r.code, 1, r.all);
+  assertOwnLines(r.out);
+});
+
+test('strings from the registry and from a helper refusal cannot print a workflow command', async () => {
+  const e = advisory();
+  const routes = { ...baseRoutes(e), [npmUrl('fixme')]: packument('fixme', { '1.0.0': OLD, '1.2.5': `${e.published}${INJECT}` }) };
+  const r = await online({ root: repo({ entries: [e] }), routes });
+  assert.notEqual(r.code, 0, r.all);
+  assertOwnLines(r.out);
+  const add = await run(['add', 'npm', 'fixme', '1.2.6', GHSA, '--reason', 'A reason long enough for the helper.'],
+    { root: repo(), routes: { [osvUrl(GHSA)]: liveOf(e, { withdrawn: `2026-12-01${INJECT}` }) } });
+  assert.equal(add.code, 1, add.all);
+  assert.ok(add.out.includes('withdrawn'), add.out);
+  assertOwnLines(add.out);
 });
 
 // --- every check runs, exit codes ---------------------------------------------------------------------------------
