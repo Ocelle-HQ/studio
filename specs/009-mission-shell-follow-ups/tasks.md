@@ -26,8 +26,9 @@ exist, and the cross-cutting checks (gates, hygiene, quickstart) are tasks insid
 - Red evidence note: on this branch today `tooling/speckit/bin/story-test.sh` (the story `test_command`) runs only
   `*.test.mjs` and cargo, not the mission-shell gate. Operator decision (a) (plan.md Constitution Check row VIII,
   Risks "Story tooling dependency"): op 014 adds the mission-shell `svelte-check` and vitest `test:logic` suites to
-  `story-test.sh` and fixes its worktree setup, and lands first; T000 merges it in before Phase 1. From then on
-  `red.sh` and the `red-commits` it records are the red evidence, and `tdd-check.sh` judges each phase.
+  `story-test.sh` and fixes its worktree setup, and lands first; in T000 the lane orchestrator merges main in before
+  Phase 1 (never an implementer agent). From then on `red.sh` and the `red-commits` it records are the red evidence,
+  and `tdd-check.sh` judges each phase.
   `evidence.md` is a supplementary record (the gate's own output, the rename checks, mutation runs). A red commit
   that `red.sh` does not record (`"recorded":false`) is not red: strengthen the tests, amend and rerun; if the
   tooling itself is at fault, stop and ask the operator.
@@ -44,12 +45,19 @@ exist, and the cross-cutting checks (gates, hygiene, quickstart) are tasks insid
 
 Not a review phase. Implementation does not start until this task is done (plan.md row VIII, Risks).
 
-- [ ] T000 Once op 014 (`claude/tooling-story-test-suites`) is on main, merge main into this branch, signed off
-  (`git merge --signoff`), editing no artifact of this feature beyond resolving the merge. At the merged commit, run
-  `tooling/speckit/bin/story-test.sh` (with the suite selection op 014 documents for the mission-shell package, if
-  any) and check that its output shows the mission-shell `svelte-check` and vitest `test:logic` suites running and
-  passing (exit 0), and that op 014 documents a failing type test as exit 1. If op 014 is not on main, or the merged
-  `story-test.sh` does not run both suites, stop and report to the operator; do not start T001. The output is
+- [ ] T000 Run by the lane orchestrator itself, outside any delegated step; no implementer agent ever merges
+  (operator decision (a) on analysis I1, 2026-12-21; plan.md row VIII and Risks "Merge of main before Phase 1"). This
+  merge is the operator's recorded exception to the `ocelle-run` rule "never merge `main` during a run". Only after
+  op 014 (`claude/tooling-story-test-suites`) is on main, and before `base.sh 1` (T001), merge it in with
+  `git merge --signoff origin/main` (never a rebase), editing no artifact of this feature beyond resolving the
+  merge. After the merge, run `tooling/speckit/bin/story-test.sh` at the merged commit (with the suite selection op
+  014 documents for the mission-shell package, if any) and check that its output shows the mission-shell
+  `svelte-check` and vitest `test:logic` suites running and passing (exit 0), and that op 014 documents a failing
+  type test as exit 1. If op 014 is not on main, or the merged `story-test.sh` does not run both suites, stop and ask
+  the operator; do not start T001. Fold base from then on: every phase fold starts at or after
+  `specs/009-mission-shell-follow-ups/reviews/phase-1/base.sha`, and the landing fold (`/ocelle-land` step 7) starts
+  at that `base.sha` (or a later remap commit of a phase fold), never at the PR base, because
+  `tooling/speckit/bin/fold-history.sh` refuses a range that holds a merge commit. The `story-test.sh` output is
   recorded later in `specs/009-mission-shell-follow-ups/reviews/phase-1/evidence.md` (T005).
   Prerequisites: none (op 014 landed on main).
   Modifies: no file by hand (merge commit of main only).
@@ -61,8 +69,9 @@ exported `MountedShell`, typed intent command details with typed field reads, ty
 binding test's self-checking control is gone (US1; US5 scenario 1; FR-001, FR-002, FR-003, FR-004, FR-010).
 
 **Independent test**: `pnpm --filter @moes-media/mission-shell typecheck` passes; a local rename of `query` in
-`SkSearchDetail` fails it in `packages/mission-shell/src/controller/shell-controller.ts` as well as in the tests
-(quickstart step 1).
+`SkSearchDetail`, and separately of `filter` in `SkFilterChangeDetail`, each fails it in
+`packages/mission-shell/src/controller/shell-controller.ts` as well as in the tests (quickstart step 1; run in T010,
+after the typing, not at the red commit).
 
 **Test-first**: yes. Red evidence (plan.md): `typecheck` fails on the `shell.MountedShell` import in `entry.test.ts`
 and on the typed-detail tests in `intent-types.test.ts`. The exact-keys and mutual-equality checks of `ShellOptions`
@@ -199,8 +208,10 @@ close in detach), `packages/mission-shell/src/ui/MissionShell.svelte`,
 - [ ] T013 [P] [US2] Create `packages/mission-shell/test/logic/banner-latch.test.ts`, comparing the whole
   `snapshot().connection.copy` (title and body) in each case (research R5; `data-model.md` Banner episode,
   `SnapshotInput.bannerDataLoaded`): degrade with nothing loaded → navigate to a destination with data → copy
-  unchanged; recover → degrade again with data → the loaded variant (US2 scenario 4); switch between
-  `service-missing` and `contract-mismatch` within an episode → copy of the new condition, same variant; client A
+  unchanged; recover → degrade again with data → the loaded variant (US2 scenario 4); degrade with nothing loaded →
+  load data during the episode (for example by navigating to a destination with data) → switch between
+  `service-missing` and `contract-mismatch` → copy of the new condition, without-data variant (the data change before
+  the switch makes this case fail at the T015 red commit); client A
   degraded with data → `setClient(B)` with B degraded and nothing loaded → the without-data variant; a host override
   (`ShellOptions.copy`) is shown as given. Read the snapshot unsubscribed as well as subscribed, so a latch updated in
   `build()` would fail.
@@ -437,7 +448,9 @@ it at `:378`, one run each); the stylelint proof leg is green with both plant en
 
 ## Dependencies
 
-- **Before Phase 1**: T000 (op 014 on main, main merged here, `story-test.sh` runs the mission-shell suites).
+- **Before Phase 1**: T000 (op 014 on main, main merged here by the lane orchestrator before `base.sh 1`,
+  `story-test.sh` runs the mission-shell suites). The landing fold starts at `reviews/phase-1/base.sha`, never at
+  the PR base.
 - **Phase order**: 1 → 2 → 3 → 4 (`base.sh N` refuses a phase while the previous one is incomplete). Phase 1 goes
   first so the compiler checks the Studio #6 rename. Phases 2 and 3 both edit
   `packages/mission-shell/src/controller/shell-controller.ts` and `packages/mission-shell/README.md`; Phases 3 and 4
@@ -474,7 +487,7 @@ Phase 4:      T030 → T031 → T032 (one file)  alongside  T033 plant.json  |  
    failures.
 2. Then Phase 2 (US2, the accessibility fix), Phase 3 (US4) and Phase 4 (US3, US5, US6), each reviewed on its own
    before the next starts.
-3. Before starting: op 014 is on main and merged here (T000), so `red.sh` and `tdd-check.sh` see this feature's
+3. Before starting: op 014 is on main and the lane orchestrator has merged main here (T000), so `red.sh` and `tdd-check.sh` see this feature's
    tests.
 4. Before landing: this branch depends on triage 011 being on main and merged here; the passing hygiene run on that
    merged commit is cited in plan.md row VII (plan Risks).

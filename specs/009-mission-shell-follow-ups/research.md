@@ -20,9 +20,11 @@ S1–S3 are quoted in `reviews/spec/check-1-fixes.md`.
 - **Proof**: `test/logic/intent-types.test.ts` holds, per typed command, a positive call and a `@ts-expect-error` call
   with a wrong field name (the pattern of `test/port-coverage.test.ts`: every `@ts-expect-error` has a positive
   twin). It is type-checked by `svelte-check`; at run time it only constructs, never calls, so it passes in `logic`.
-  The Phase 1 red evidence also includes local renames, one at a time, of `query` in `SkSearchDetail` and of `filter`
-  in `SkFilterChangeDetail`, each failing `typecheck` in `src/controller/shell-controller.ts` (not only in test
-  files); the runs are recorded with the phase evidence.
+  The phase's completion proof (tasks.md T010, after the typing of T008) also includes local renames, one at a time,
+  of `query` in `SkSearchDetail` and of `filter` in `SkFilterChangeDetail`, each failing `typecheck` in
+  `src/controller/shell-controller.ts` (not only in test files); the runs are recorded with the phase evidence. They
+  are not Phase 1 red evidence: at the red commit the controller's field reads are still untyped
+  (`text(detail: unknown, name)`), so neither rename can fail there.
 - **Alternatives**: destructure fields in the table (more edits, same guarantee); generate command types from
   `MissionUiIntents` (overreach).
 
@@ -93,10 +95,16 @@ S1–S3 are quoted in `reviews/spec/check-1-fixes.md`.
     an episode is open. A new `SnapshotInput` field carries it (data-model.md).
 - **Proof**: `test/logic/banner-latch.test.ts` compares the whole `snapshot().connection.copy` (title and body), not
   only the body: degrade with nothing loaded → navigate to a destination with data → copy unchanged; recover → degrade
-  again with data → copy is the loaded variant; switch condition within episode → copy of the new condition, same
-  variant; client A degraded with data → `setClient(B)` with B degraded and nothing loaded → copy is the without-data
-  variant (fails if the episode outlives `detach`). Mutations: compute from `dataLoaded(input)` each time → fails;
-  drop the close in `detach` → the setClient case fails.
+  again with data → copy is the loaded variant; switch condition within episode: degrade with nothing loaded, load
+  data during the episode (for example by navigating to a destination with data), then switch between
+  `service-missing` and `contract-mismatch` → copy of the new condition, without-data variant (today's code picks the
+  with-data body from `dataLoaded(input)`, so this case fails at the Phase 2 red commit); client A degraded with data
+  → `setClient(B)` with B degraded and nothing loaded → copy is the without-data variant (fails if the episode
+  outlives `detach`). The navigation and switch cases are red evidence. The `setClient` and recovery cases pass
+  against today's code (`buildSnapshot` recomputes `dataLoaded(input)` on every build, `snapshot.ts:485`): they are
+  regression guards, not red evidence, proven by mutations. Mutations (three): compute from `dataLoaded(input)` each
+  time → the navigation and switch cases fail; drop the close in `detach` (episode kept open in `detach()`) → the
+  `setClient` case fails; episode kept open when the condition leaves the degraded set → the recovery case fails.
 - **What is not verified here**: the banner renders `sk-notice` (`ConnectionBanner.svelte:22`) only in the dormant
   browser `unit` project (`gates/dormant.json`). The tests pin the snapshot text, so the notice has no text change to
   announce; that a screen reader announces it once is verified when the banner moves to Ocelle (#9–#14).
