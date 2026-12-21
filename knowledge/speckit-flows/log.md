@@ -6,6 +6,19 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2026-12-21
 
+- A gate record makes the approved phase review stale: `story_same_code` (`.specify/extensions/story/scripts/common.sh:105`)
+  excludes `reviews/` and the knowledge `runs/` but not `approvals.md`, so the feature-gate row counts as a code
+  change and `units.sh --require-all` fails at landing. Evidence: op-013-issue-25-upstream-research, round 2 fresh at
+  5ff95f2, stale after the feature gate 97183c4; review round 3 (eccaf14) was run only to refresh it. Candidate:
+  exclude the feature's `approvals.md` from the freshness diff.
+- `op-new.sh` numbers a new op from `ops/` alone, so an op whose triage number is fixed (013) got 001 unless an empty
+  `ops/012-*` directory was seeded for the run. Evidence: op-013-issue-25-upstream-research scaffold 445887a.
+  Candidate: #61 (number the op from its triage record).
+- An operator acceptance relayed by the orchestrator closes a blocking finding without any record the summary can
+  see: the run summary says "Accepted by operator: 0" although R1-02 was closed by acceptance. Evidence:
+  op-013-issue-25-upstream-research `reviews/phase-1/round-2.md` (R2-01), `round-3.md` (R3-02), run summary 5ff95f2.
+  Candidate: a scripted record for an operator acceptance of a single finding.
+
 - `tdd-check.sh` and `red.sh` run the tests in fresh worktrees without npm dependencies (`setup_command` runs only
   `cargo fetch`), so suites that import `yaml` are SKIPPED, and tests that spawn `check-hygiene.mjs` fail with empty
   output because `story-test.sh` treats "Cannot find package" as skipped only in the suite's own output, not a child
