@@ -443,3 +443,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-21: 014 gates: spec re-approval 2d0e6a9 (stale check-3 accepted by operator), plan 0dae310, tasks 1e2176f. Phase 1 (#63) next after pre-phase merge of main ed2db7f.
 - 2026-12-21: #66: duplication fixed (0.0%); Sonar Security B (S4036) -> operator: NOSONAR as precedent; fix round + review r6 running. Filed #97: hygiene index.js skips operator-id and gitattributes tests.
 - 2026-12-21: Op 015 lane for #97 started: session_01PdRUzJTnsxDGCRdrfgwycz, branch claude/op-015-hygiene-index (operator request). Next free triage number: 016.
+- 2026-12-21: Operator: start wave-2 design for hosts and Spec Kit now; Ocelle base (#9/#10/#13) waits for #52. Lanes: W2 hosts session_01PdRUzKY9b4CzS4jPF6MPQ9 (triage 016 #20, 017 #21); W2 Spec Kit session_01PdRUzGZ2MN9Y3wkMF2MBmg (018 #33, 019 #34, 020 #35). Next free: 021. Assigned #20 #21 #33 #34 #35 #97 to MOES-Media.
