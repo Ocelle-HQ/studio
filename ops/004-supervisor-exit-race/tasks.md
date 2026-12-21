@@ -26,7 +26,7 @@ FR-006).
   with no `.await` and no fixed delay. Do not change `race` or the existing tests.
   Prerequisites: none.
   Modifies: `crates/kitty-core/src/supervisor/mod.rs`.
-- [X] T002 [US1] Commit T001 alone (`test(op-001): ...`, signed off). Then run
+- [X] T002 [US1] Commit T001 alone (`test(op-004): ...`, signed off). Then run
   `.specify/extensions/story/scripts/red.sh 1 phase` on it. Expected: `red: true`, `tests_only: false`,
   `recorded: false`, and `red-phase.log` showing the deterministic test failing because the ready future won.
   Run the loop from `ops/004-supervisor-exit-race/repro/` for the new test, `--exact`, 500 runs (expected 500
