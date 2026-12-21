@@ -252,11 +252,21 @@ Revisit if the rust job passes 2 minutes.
   today (see "Dormant gates"), would confirm the baselines in the new image, and `pnpm visual` runs it locally.
 
   **Security advisory on an ignored package.** `dependabot.yml` does not affect Dependabot alerts, so an advisory
-  still raises an alert for an ignored package. It does affect Dependabot security updates: GitHub applies `ignore` to
-  security-update pull requests as well (no `target-branch` is set here). So no automatic fix pull request comes for
-  `@playwright/test`, for an `@types/node` fix that needs a new major, or for a `postcss-lit` fix that is 1.4.2. The
-  alert is resolved by hand: the manual Playwright bump above, or a pull request that bumps the package or lifts its
-  ignore. The 14-day `minimumReleaseAge` still applies, with no exclusion.
+  still raises an alert for an ignored package. Security-update pull requests, where security updates are enabled for
+  the repository, honour only the `versions` form of `ignore`: in a security-update job dependabot-core drops
+  unrestricted and `update-types` ignores (`common/lib/dependabot/config/ignore_condition.rb`, `ignored_versions`
+  starts with `return versions if security_updates_only`, called from `ignore_conditions_for` in
+  `updater/lib/dependabot/job.rb`; `dependabot/dependabot-core` at `f34ccb4`, read on 2026-12-21). So only the
+  `postcss-lit` entry holds there, and a security pull request never proposes `postcss-lit` 1.4.2. A security pull
+  request can still open for the other three:
+  - `@playwright/test`: it moves the package without the `scripts/visual.sh` image tag, so `playwright-tag` fails the
+    hygiene gate. Close it and do the manual Playwright bump above.
+  - `@types/node`, when the fix needs a new major: the runtime rule of #59 applies. Close it unless `engines.node` moves
+    to that major in the same change.
+  - `lit`: close it; lit moves only with the vendored copy (see "Vendored packages").
+
+  Otherwise the alert is resolved by hand, with a pull request that bumps the package or lifts its ignore. The 14-day
+  `minimumReleaseAge` still applies, with no exclusion.
 
 ## Running the gates locally
 
