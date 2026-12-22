@@ -17,14 +17,14 @@ directory and file-by-file test counts are equal (plan.md, "Test approach", step
 
 ### Tests (red) for User Story 1
 
-- [ ] T001 [US1] Write the guard `scripts/hygiene/entry-points.test.mjs` as plan.md "The guard" describes: the pure
+- [X] T001 [US1] Write the guard `scripts/hygiene/entry-points.test.mjs` as plan.md "The guard" describes: the pure
   functions `entryPointDirs`, `importsOf` and `entryPointGaps`; the repository test over the directories derived from
   `test:scripts` (non-empty, contains the guard's own directory, every gap listed as `<kind>: <dir>/<file>`); and the
   parser and gap tests on in-memory fixtures for spec scenarios 3 to 6 and the edge cases. Do not change
   `scripts/hygiene/index.js` or any other file.
   Prerequisites: none.
   Adds: `scripts/hygiene/entry-points.test.mjs`.
-- [ ] T002 [US1] Commit T001 alone (`test(op-015): guard that directory test entry points import every test file`,
+- [X] T002 [US1] Commit T001 alone (`test(op-015): guard that directory test entry points import every test file`,
   signed off). Run `.specify/extensions/story/scripts/red.sh 1 phase`. Expected: `tests_only: true`, `red: true`,
   `recorded: true`, and `red-phase.log` showing the guard's repository test failing with exactly
   `missing: scripts/hygiene/operator-id.test.mjs`, `missing: scripts/hygiene/gitattributes.test.mjs` and
@@ -37,7 +37,7 @@ directory and file-by-file test counts are equal (plan.md, "Test approach", step
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] In `scripts/hygiene/index.js`, append `void import('./operator-id.test.mjs');`,
+- [X] T003 [US1] In `scripts/hygiene/index.js`, append `void import('./operator-id.test.mjs');`,
   `void import('./gitattributes.test.mjs');` and `void import('./entry-points.test.mjs');` after the existing five
   imports, and add one sentence to the header comment: every `*.test.mjs` in this directory must be imported here,
   which `entry-points.test.mjs` checks. Change nothing else. Commit
