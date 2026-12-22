@@ -22,7 +22,7 @@ constitution has replaced the charter and says nothing about Spec Kit, so as wri
 
 The operator decided (2026-12-21, relayed by the orchestrator) to settle this as its own governance-security change
 before missions 019 (#34) and 020 (#35). Triage 021 (`triage/021-constitution-ii-spec-kit-reader.md`, approved)
-makes it a mission. The operator answered decision points D1 to D7 on 2026-12-22 (relayed by orchestrator
+makes it a mission. The operator answered decision points D1 to D8 on 2026-12-22 (relayed by orchestrator
 session_01PdRUzLLMTUsYhrGHpfXHck); see the decision table. **The wording of principle II is the operator's.** This
 spec sets the requirements every wording must meet. Agents do not choose the wording, and the orchestrator commits
 the operator's exact text (see FR-009).
@@ -54,11 +54,25 @@ and who relayed it; the operator's id is recorded in the flow's operator record 
 | D5 | Constitution version | (a) Amend as `1.1.0` with a new Last Amended date. (b) Fold the change into the pending ratification and keep `1.0.0`. | None: this depends on how the operator sees the pending ratification. | (b) fold into the pending `1.0.0` ratification; the version stays `1.0.0` | 2026-12-22; orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | D6 | Checks for the rule | (a) Prose only. (b) Also extend the `rust-host` review lens text in `tooling/speckit/governance/classes.json` to name the rule and the allowance. (c) A mechanical check, which belongs to #34 where the code exists. | Triage 021 fork 6: (a). The first draft of this spec offered (a) or (b), because (b) makes reviews of #34 and #35 check the rule. | (b) prose plus extending the `rust-host` lens text in `classes.json` | 2026-12-22; orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | D7 | Who words the constitution text around principle II (SPEC-1-08) | (a) The operator's verbatim text covers it too. (b) The operator gives the principle II wording verbatim; the orchestrator drafts the surrounding edits (the product-hosts scoping sentence of FR-006, the "What this replaces" paragraph and the version line of FR-007) as options for the operator's approval before commit. | None. | (b) | 2026-12-22; orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
-| D8 | Wording of principle II | Two or three draft wordings, offered as options in a further operator round, or the operator's own text. | None: agents do not choose the wording. | pending (recorded here verbatim once chosen) | pending |
+| D8 | Wording of principle II | Two or three draft wordings, offered as options in a further operator round, or the operator's own text. | None: agents do not choose the wording. | draft (A), verbatim below, inserted in principle II immediately after the sentence ending "…files, worktrees or logs." | 2026-12-22; orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 
 The operator asked for two or three draft wordings of principle II to choose from in a further operator round. Those
-drafts are options, never a decision, and are not part of this spec. Once the operator chooses, D8 holds the chosen
-text verbatim (FR-009).
+drafts were options, never a decision, and are not part of this spec. The operator chose draft (A). D8's text, verbatim
+(FR-009), inserted in principle II immediately after the sentence ending "…files, worktrees or logs.":
+
+> Spec Kit, which has no status service, is the one tool whose files a host may read: only the Spec Kit reader adapter reads, watches and calls the `specify` CLI's documented `--json` verbs for a project's `.specify/` directory and feature folders, read-only, and never executes the project's content.
+
+The operator chose (A) knowing that the D3 (ii) marker-check ruling (checking that a `.specify/` or `.kittify/` marker
+exists is not reading state; any host adapter may do it) is not stated in the constitution. That ruling lives in this
+spec's decision record (D3 (ii)) and in #35's design, and the marker-check case is answered from there (FR-001a).
+
+Surrounding edits (D7 (b)), chosen by the operator on 2026-12-22 (relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck) from the orchestrator's drafts, each recorded verbatim as decided:
+
+- Scoping sentence (FR-006), added as principle II's last sentence: "This principle binds the product hosts and their
+  adapters, not Studio's own development tooling."
+- "What this replaces" (FR-007): "(II, VII)" becomes "(II, VII; II now also allows the Spec Kit reader)".
+- Version line (FR-007): the version stays 1.0.0; Last Amended becomes the date the constitution edit is committed.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -73,7 +87,7 @@ them for changes. The reviewer does not have to rely on an issue comment or the 
 
 **Independent Test**: Read the amended principle II on its own and answer, for each case in the table under Edge
 Cases: allowed or not allowed. Every answer comes from the text alone and matches the
-operator's decisions.
+operator's decisions, except the marker-check case, which is answered from this spec's decision record (D3 (ii), D8).
 
 **Acceptance Scenarios**:
 
@@ -87,8 +101,8 @@ operator's decisions.
    documented `--json` verbs read-only, or watch the files it may read for changes, **Then** the text says yes (D3 (i)
    and (iii)).
 5. **Given** the amended constitution, **When** a reviewer asks whether a host adapter other than the reader may check
-   that a `.specify/` or `.kittify/` marker exists, **Then** the text says yes, because checking that a marker exists
-   is not reading state (D3 (ii)).
+   that a `.specify/` or `.kittify/` marker exists, **Then** this spec's decision record says yes, because checking that
+   a marker exists is not reading state (D3 (ii)); the constitution does not state this (D8).
 
 ---
 
@@ -164,8 +178,8 @@ outside history (`kitty-specs/`, `triage/`, `ops/`, `specs/` records other than 
 
 ### Edge Cases
 
-Each case must be answerable from the amended text alone. The expected answer is fixed by FR-001 to FR-005 or by the
-named decision point.
+Each case must be answerable from the amended text alone, except the marker-check case, which is answered from this
+spec's decision record (D3 (ii), D8). The expected answer is fixed by FR-001 to FR-005 or by the named decision point.
 
 | Case | Expected answer |
 |---|---|
@@ -173,7 +187,7 @@ named decision point.
 | The Spec Kit reader writes, renames, deletes or locks a file in a Spec Kit repository | not allowed |
 | The Spec Kit reader executes a script found in the repository | not allowed |
 | The Spec Kit reader runs `specify workflow status --json` | allowed: a documented `--json` verb, read-only (D3 (i)) |
-| A host adapter other than the reader checks whether `.specify/` or `.kittify/` exists | allowed: checking that a marker exists is not reading state (D3 (ii)) |
+| A host adapter other than the reader checks whether `.specify/` or `.kittify/` exists | allowed: checking that a marker exists is not reading state (D3 (ii)); answered from this spec's decision record, not the constitution (D8) |
 | The Spec Kit reader watches `.specify/` for changes | allowed (D3 (iii)) |
 | An adapter other than the Spec Kit reader parses a Spec Kit file | not allowed (D2) |
 | Any host parses `kitty-specs/`, `.kittify/`, a Spec Kitty worktree or log | not allowed (unchanged) |
@@ -190,8 +204,10 @@ named decision point.
   adapter (D2), to read a Spec Kit repository's state (its `.specify/` directory and feature folders) read-only, by
   reading its files and by calling the `specify` CLI's documented `--json` verbs read-only, and to watch those files
   for changes (D3 (i) and (iii)).
-- **FR-001a**: The text MUST make clear that checking whether a `.specify/` or `.kittify/` marker exists is not
-  reading Spec Kit or Spec Kitty state, and that any host adapter may do it (D3 (ii)).
+- **FR-001a**: Checking whether a `.specify/` or `.kittify/` marker exists is not reading Spec Kit or Spec Kitty
+  state, and any host adapter may do it (D3 (ii)). The operator chose the D8 wording knowing the constitution does not
+  state this; the ruling is recorded in this spec's decision record (D3 (ii)) and in #35's design, and a reviewer
+  answers the marker-check case from there.
 - **FR-002**: The allowance MUST be read-only: it MUST NOT permit writing, renaming, deleting or locking files in a
   Spec Kit repository, or executing anything found in it. The constitution states only this boundary; size and count
   caps and symlink limits are left to #34's spec (D4).
@@ -240,8 +256,9 @@ named decision point.
 
 ### Measurable Outcomes
 
-- **SC-001**: For all 12 cases in the Edge Cases table, a reviewer who has only the amended constitution gives the
-  expected answer.
+- **SC-001**: For the 11 cases in the Edge Cases table other than the marker check, a reviewer who has only the
+  amended constitution gives the expected answer; for the marker-check case, a reviewer who has this spec's decision
+  record (D3 (ii)) gives the expected answer.
 - **SC-002**: Principle I, and every sentence of principle II other than the Spec Kitty sentence and the new
   allowance, is unchanged in meaning; the constitution's diff shows no other principle edited.
 - **SC-003**: All eight decision points carry the operator's recorded decision with its date and relay, the operator's
