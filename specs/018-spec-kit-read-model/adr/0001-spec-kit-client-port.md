@@ -1,7 +1,7 @@
 # ADR 0001 (mission 018): a separate `SpecKitClient` port
 
-- **Status:** proposed with the plan. The plan gate accepts or replaces it, and the decision is final before tasks
-  are generated (FR-010).
+- **Status:** accepted at the plan gate on 2026-12-22 (approvals.md; relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck), before tasks were generated (FR-010).
 - **Context issue:** #33 (epic #32).
 - **Deciders:** the operator, at the plan gate.
 
