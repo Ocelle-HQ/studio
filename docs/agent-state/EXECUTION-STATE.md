@@ -491,3 +491,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: 021 T007 done (b1579db); tdd-check fail on #63 gap only; operator chose review then phase gate.
 - 2026-12-22: 021 phase 1 accepted r1 (8809b48, gate phase-1 1d491bb; #63 only). Feature gate next; operator merges.
 - 2026-12-22: 021 feature approved (dfcba03); draft PR #129 (governance-security); /ocelle-land running; operator merges.
+- 2026-12-22: 012 phase 2 accepted r2 (d45c52f; #63 only). Receipt contract: (a) phase-status vs HEAD default, --head for verdict/units; plan amendment -> re-approval before phase 3.
