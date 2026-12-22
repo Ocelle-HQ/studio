@@ -153,6 +153,17 @@ test('the Ocelle run and land skills exist and name only installed workflows and
   hasProblem(d, /skills: \.claude\/skills\/studio-run is retired; the flow runs through \/ocelle-run and \/ocelle-land/);
 });
 
+test('the architect role is registered: a flow skill naming architect-andy needs .claude/agents/architect-andy.md', () => {
+  let d = fixture();
+  rmSync(join(d, '.claude/agents/architect-andy.md'), { force: true });
+  appendFileSync(join(d, '.claude/skills/ocelle-run/SKILL.md'), '\nSend `lens=architecture` to `architect-andy`.\n');
+  hasProblem(d, /skills: ocelle-run names profile architect-andy, which has no \.claude\/agents\/architect-andy\.md/);
+  d = fixture();
+  writeFileSync(join(d, '.claude/agents/architect-andy.md'), '---\nname: architect-andy\n---\n');
+  appendFileSync(join(d, '.claude/skills/ocelle-land/SKILL.md'), '\nAsk `architect-andy` for the landing receipt.\n');
+  assert.ok(!problems(d).some((p) => /architect-andy/.test(p)), problems(d).join('\n'));
+});
+
 test('a workflow loop bound that differs from bounds.json is drift', () => {
   const d = fixture();
   const p = join(d, 'tooling/speckit/governance/bounds.json');
