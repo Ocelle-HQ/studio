@@ -16,6 +16,18 @@ modes and all #21 acceptance proven against studio-stub; no real-service wiring 
 **Triage**: `triage/017-dashboard-host-proxy.md` (mission, cross-runtime-contract, approved). Issue: #21. Parent
 epic: #18.
 
+**Plan-gate amendments** (operator fork decisions of plan squad round 1, 2026-12-22, relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck; the operator allowed these amendments without re-recording the spec gate): K1 (a)
+a seventh degraded cause, contract pin unreadable (FR-009 table, US4 Independent Test, US4-3, SC-006); K4 (a) the
+`Sec-Fetch-Site` rule (FR-004, US2 Independent Test, US2-3, Edge Cases, SC-002); K3 (a) the entry passes the shell a
+host with `openExternalLink`, `copyText` and `onWindowRefocus` (FR-015); K2 (b) a server and a bundle from different
+builds are out of scope (Assumptions); a dashboard retry control is deferred to issue #102 (Assumptions). A1 (a)
+(operator decision relayed by the same orchestrator session, 2026-12-22): the browser run of SC-001 (with US1's
+Independent Test and US1-1 to US1-3), the rendered-banner check of SC-006 (with the rendered banner of US4's
+Independent Test) and "serves the shell" of US5's Independent Test and US5-1 are deferred to the PR that re-activates
+the dormant gate `dashboard-e2e` after #9–#14; the mission is accepted without them. Each affected line is marked
+"Deferred (A1)".
+
 **Names**: this spec uses the names of mission 005 (`specs/005-rust-crate-rename/contracts/names.md`, PR #95):
 `studio-core` (`studio_core`), `studio-stub`, `studio-dashboard`, `STUDIO_MISSION_STATUS_SERVICE`,
 `X-Studio-Stub-*`. It uses mission 006's public route matcher `studio_core::classify` (PR #91). Both land before
@@ -33,19 +45,20 @@ changes. The browser talks only to the dashboard's own origin; the read service 
 
 **Independent Test**: Start the dashboard with `STUDIO_MISSION_STATUS_SERVICE` pointing at the built `studio-stub`
 and a fixture project, load the URL in a headless browser, navigate every destination and make the stub emit stream
-events: every screen shows the stub's data and changes appear without a reload.
+events: every screen shows the stub's data and changes appear without a reload. Deferred (A1): the browser run
+waits for `dashboard-e2e`.
 
 **Acceptance Scenarios**:
 
 1. **Given** the dashboard is started for a fixture project with the service override set to `studio-stub`, **When**
    the printed URL is opened, **Then** the bundle loads from that origin and the shell mounts in dashboard mode on
-   the missions route.
+   the missions route. Deferred (A1).
 2. **Given** the shell is mounted, **When** the user visits each destination, **Then** each of the nine reads is
    served through the dashboard's proxy and each screen reaches the same `ready`, `empty` or refusal view as with the
-   fixture adapter for the same data.
+   fixture adapter for the same data. Deferred (A1): the browser run.
 3. **Given** an open subscription, **When** the stub emits status-transition, mission-lifecycle and log-truncated
    events, **Then** the shell receives each as a raw `Change` of the matching kind, with the port's cursor rules, in
-   order.
+   order. Deferred (A1): the browser run.
 4. **Given** a newly opened mission-scoped stream, **When** the stub sends its first event and the dashboard relays
    it, **Then** it reaches the browser's adapter within 100 ms of the stub sending it (SC-003 states the
    measurement).
@@ -156,7 +169,8 @@ later releases none for macOS (research 025 §7).
 **Independent Test**: Start the dashboard with no binary, a file the operating system cannot run, a binary that exits
 at once, a stub with a mismatching contract, an injected unreadable contract pin, an injected supervisor panic and an
 injected macOS platform with no binary: in each case the page loads, the connection state and the banner text are
-those of the degraded-cause table (FR-009), and the server keeps running.
+those of the degraded-cause table (FR-009), and the server keeps running. Deferred (A1): the rendered banner in the
+page waits for `dashboard-e2e`.
 
 **Acceptance Scenarios**:
 
@@ -193,12 +207,13 @@ and port they choose.
 **Why this priority**: Needed to use the host, but not for the host's behaviour.
 
 **Independent Test**: Follow the README's dashboard section in a clean checkout: the commands build and start the
-dashboard against `studio-stub` and the printed URL serves the shell.
+dashboard against `studio-stub` and the printed URL serves the shell. Deferred (A1): "serves the shell" waits for
+`dashboard-e2e`.
 
 **Acceptance Scenarios**:
 
 1. **Given** the README, **When** the developer runs the documented commands, **Then** the dashboard starts for the
-   named project root, prints its loopback URL and serves the shell.
+   named project root, prints its loopback URL and serves the shell. Deferred (A1): "serves the shell".
 2. **Given** the chosen port is in use, **When** the dashboard starts, **Then** it exits non-zero with a message
    naming the port.
 
@@ -375,7 +390,7 @@ dashboard against `studio-stub` and the printed URL serves the shell.
 ### Measurable Outcomes
 
 - **SC-001**: Against `studio-stub`, all nine reads and all five `Change` kinds reach the shell in a browser test on
-  Linux CI with zero failures.
+  Linux CI with zero failures. Deferred (A1): the browser run waits for `dashboard-e2e`.
 - **SC-002**: Each security rule (non-loopback bind, foreign Host, foreign Origin, cross-site fetch metadata,
   non-contract path, wrong method, unsafe target, forbidden upstream headers) has a test, and in each refused case the stub records zero forwarded
   requests.
@@ -392,7 +407,8 @@ dashboard against `studio-stub` and the printed URL serves the shell.
   execute, crashing, contract mismatch, contract pin unreadable, supervisor panicked) gives its `connection.state` and
   its own banner text with the server still running, in seven tests; the macOS, pin-unreadable and panic rows inject
   the platform, the unreadable pin and the panic through test seams the plan states. One further test shows a core transition reaching the page with no read or stream in flight, and
-  a recovery to `connected` without a page reload (US4 scenarios 4 and 7).
+  a recovery to `connected` without a page reload (US4 scenarios 4 and 7). Deferred (A1): the check of the banner
+  rendered in the page waits for `dashboard-e2e`.
 - **SC-007**: After Ctrl-C or a termination signal, zero service processes remain, in a test on Linux.
 
 ## Assumptions
