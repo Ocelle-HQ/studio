@@ -36,7 +36,16 @@
   - the `contracts/spec-kit/` location;
   - the client port;
   - the no-I/O gate;
-  - the serializability of the schema by Rust.
+  - the Rust side of the contract (serialization-only structs and a wire-format round-trip test in the existing
+    core crate, FR-005a), which constitution III requires and the operator chose over an exception (relayed by
+    orchestrator session_01PdRUzLLMTUsYhrGHpfXHck on 2026-12-22);
+  - the fixture production rule: raw trees from a real `specify init` and the stock commands, recorded hand edits,
+    hand-authored contract-shaped JSON mapped to its tree in the provenance record, and no conversion script
+    (FR-015, FR-015a, FR-019; same relay).
+- The stage-derivation table is normative contract content (FR-003a), so the fixtures and 019's reader share one
+  rule.
+- The port's failure results and the stub's pending and failure modes (FR-012a) are in scope so the screens can build
+  their `loading` and `error` states on the stub.
 - The language, the framework, how the port is implemented and how the check is wired are left to the plan.
 - The port shape (separate client or provider-neutral subset) is deliberately deferred to an architectural decision
   record in the plan (FR-010). It is not a clarification marker.
