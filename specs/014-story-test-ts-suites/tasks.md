@@ -167,7 +167,7 @@ suite.
 
 ### Scaffold (before the red commit)
 
-- [ ] T019a [US1] Scaffold commit (before the red commit), recorded with `.specify/extensions/story/scripts/scaffold.sh
+- [X] T019a [US1] Scaffold commit (before the red commit), recorded with `.specify/extensions/story/scripts/scaffold.sh
   2`: add `:(glob)packages/mission-shell/test/**` to `test_pathspec` in
   `tooling/speckit/extensions/story/story-config.yml` (operator fork decision PLAN-CORRECTNESS-1-007 a), sync, and
   `sync-check.mjs` exits 0. Modifies: `tooling/speckit/extensions/story/story-config.yml`, `.specify/extensions/story/**`.
@@ -177,7 +177,7 @@ suite.
 
 ### Tests (red commit)
 
-- [ ] T020 [P] [US1] In `tooling/speckit/test/story-test-exit.test.mjs`, add recorded-output tests of the mapping
+- [X] T020 [P] [US1] In `tooling/speckit/test/story-test-exit.test.mjs`, add recorded-output tests of the mapping
   (contracts/exit-mapping.md): svelte-check machine-verbose lines (0 diagnostics; test-located 2322 and 2305/2724 →
   1; helper-located diagnostic under `test/**` → 1; any unresolved-set code 2307/2792/7016/2688/6053/2306 → 2;
   diagnostic in `src/` → 2; no `COMPLETED` → 2; tool exit ∉ {0,1} → 2); vitest JSON (pass; failed expectation → 1;
@@ -187,7 +187,7 @@ suite.
   script's apart from `--output`); the result file's mission-shell entries follow data-model.md and hold only
   worktree-relative paths, with an absolute path outside the worktree recorded as `null` (analysis C3). Modifies:
   `tooling/speckit/test/story-test-exit.test.mjs`.
-- [ ] T021 [P] [US1] In `tooling/speckit/test/story-test-fixtures.test.mjs`, add real-tool fixtures with the
+- [X] T021 [P] [US1] In `tooling/speckit/test/story-test-fixtures.test.mjs`, add real-tool fixtures with the
   mission-shell layout: failing `logic` expectation → 1; type test → 1; source type error → 2; source syntax error
   → 2 (US1-3); relative import that
   does not resolve → 2 in both tools with the module named; package import missing → 2; `unit`-project test file with
@@ -195,23 +195,23 @@ suite.
   and tests-only (US1-8); green → 0. The scratch fixture repository uses a copy of the repository's
   `tooling/speckit/extensions/story/story-config.yml` as changed by T019a, so its `test_pathspec` holds
   `:(glob)packages/mission-shell/test/**` and the US1-8 helper counts as a test file. Modifies: `tooling/speckit/test/story-test-fixtures.test.mjs`.
-- [ ] T022 [P] [US1] In `tooling/speckit/test/story-test-fixtures.test.mjs` (real tools, `test:story-flow`; not the
+- [X] T022 [P] [US1] In `tooling/speckit/test/story-test-fixtures.test.mjs` (real tools, `test:story-flow`; not the
   stubbed `tdd-check.test.mjs`, analysis C2), add the SC-001 flow fixtures, two separate phases: (a) `red.sh` records
   a mission-shell `logic` red commit with exit 1 and `tdd-check` reports `pass` after the green commit; (b) the same
   for a type test (a missing export, TS2305) whose only red evidence is svelte-check. Modifies:
   `tooling/speckit/test/story-test-fixtures.test.mjs`.
-- [ ] T023 [US1] Commit T020-T022 alone and run `red.sh 2 phase`; it must record exit 1.
+- [X] T023 [US1] Commit T020-T022 alone and run `red.sh 2 phase`; it must record exit 1.
 
 ### Implementation (green)
 
-- [ ] T024 [US1] In `tooling/speckit/bin/story-test.sh` (D5): `mission-shell` suite in `packages/mission-shell`
+- [X] T024 [US1] In `tooling/speckit/bin/story-test.sh` (D5): `mission-shell` suite in `packages/mission-shell`
   (absent directory → 2): svelte-check with the package's flags and `--output machine-verbose`, vitest `run --project
   logic --reporter=json --outputFile=<tmp>`, each mapped per contracts/exit-mapping.md; per-tool exits and per-file
   entries in the result file (`STORY_TEST_RESULT`) under `mission-shell.tools.svelte_check` and `.logic`, as
   data-model.md defines them, with worktree-relative paths and `null` outside the worktree; log the `svelte_only`
   line for each `STORY_TEST_SVELTE_ONLY` file; log "no tests ran" for `numTotalTests` 0. Modifies:
   `tooling/speckit/bin/story-test.sh`.
-- [ ] T025 [US1] Move the mission-shell tests to their lists (pure ones in `test:scripts`, real-tool ones in
+- [X] T025 [US1] Move the mission-shell tests to their lists (pure ones in `test:scripts`, real-tool ones in
   `test:story-flow`); `story-test-lists.test.mjs` passes. Modifies: `package.json` if needed.
 - [ ] T026 [US1] Measure a focused mission-shell run (setup plus suite) in one fresh flow worktree and a
   mission-shell-only `tdd-check`; record in `reviews/phase-2/measurements.md` (SC-004, under 60 s). Adds:

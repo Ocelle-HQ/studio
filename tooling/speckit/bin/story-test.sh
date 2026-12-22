@@ -19,12 +19,27 @@
 #             needing a missing package is SKIPPED, and a SKIPPED file is 2.
 #   cargo     cargo test --workspace --locked --offline, when Cargo.toml exists. CARGO_TARGET_DIR defaults to the main
 #             checkout's target/ (STORY_CARGO_TARGET_DIR overrides it) so worktrees do not build cold.
-# The run set by hand is every suite present (cargo with a Cargo.toml, node and contract with their tracked files).
+#   mission-shell  packages/mission-shell, as CI's "Gate: mission-shell" (plan D5, FR-002 to FR-004): svelte-check with
+#             the package typecheck script's flags and --output machine-verbose, and vitest run --project logic
+#             --reporter=json (the browser-mode `unit` project stays dormant, #69), each mapped from its machine output:
+#             svelte-check 2 on any unresolved-set code (TS2307, TS2792, TS7016, TS2688, TS6053, TS2306), a diagnostic
+#             outside packages/mission-shell/test/**, no COMPLETED line or a tool exit other than 0 and 1, else 1 on any
+#             diagnostic; vitest 2 on a missing report, zero tests, a file-level error (a file failed with a message
+#             and no assertions) or a non-zero exit with no failed test and no file-level error (recorded as
+#             unhandled), else 1 on a failed test. The suite is the worse of the two. Each STORY_TEST_SVELTE_ONLY file
+#             (newline-separated) is logged as covered by svelte-check only.
+# The run set by hand is every suite present (cargo with a Cargo.toml, node and contract with their tracked files,
+# mission-shell with packages/mission-shell).
 # An empty run set is 2, and so is a suite in the run set whose root is absent or that ran zero files.
 # Variables:
 #   STORY_TEST_REQUIRED     (flow) comma-separated suites the phase requires
 #   STORY_TEST_SUITES       adds suites; logged when honoured
 #   STORY_TEST_ONLY         (hand runs) restricts the run set; exit 2 when it drops a required suite; logged
+#   STORY_TEST_RESULT       a file the runner writes the run result to (data-model.md "Run result file"):
+#                           {"suites":{"<id>":{"exit":N}}}, mission-shell adding tools.svelte_check {exit, files,
+#                           outside} and tools.logic {exit, unhandled, files, outside}; files maps a worktree-relative
+#                           path to {exit, signals}, and a file outside the worktree is an `outside` entry with
+#                           "file": null. No absolute path is written.
 #   STORY_TEST_NODE_FILES   (tests of this runner only) space- or comma-separated files that the node and contract
 #                           suites run instead of all of theirs; needs STORY_TEST_ONLY, and is exit 2 together with
 #                           any flow variable (STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_SVELTE_ONLY,
@@ -38,7 +53,7 @@ log() { printf 'story-test: %s\n' "$*"; }
 unusable() { log "unusable: $*"; exit 2; }
 unset NODE_OPTIONS NODE_PATH NODE_TEST_CONTEXT STORY_MISSING_LOG STORY_MODULE_LOG STORY_TEST_FILE
 
-KNOWN=(node contract cargo)
+KNOWN=(node contract cargo mission-shell)
 list() { tr ', ' '\n\n' <<< "${1:-}" | sed '/^$/d'; }
 in_list() { local x; for x in "${@:2}"; do [[ "$x" == "$1" ]] && return 0; done; return 1; }
 for var in STORY_TEST_REQUIRED STORY_TEST_SUITES STORY_TEST_ONLY; do
@@ -67,6 +82,7 @@ run_set=()
 [[ -f Cargo.toml ]] && run_set+=(cargo)
 (( ${#node_files[@]} )) && run_set+=(node)
 (( ${#contract_files[@]} )) && run_set+=(contract)
+[[ -d packages/mission-shell ]] && run_set+=(mission-shell)
 for s in "${required[@]}"; do in_list "$s" "${run_set[@]}" || run_set+=("$s"); done
 if [[ -n "${STORY_TEST_SUITES:-}" ]]; then
   while IFS= read -r s; do in_list "$s" "${run_set[@]}" || run_set+=("$s"); done < <(list "$STORY_TEST_SUITES")
@@ -103,6 +119,9 @@ hook_url=$(node -e 'process.stdout.write(require("node:url").pathToFileURL(proce
   || unusable "node could not build the missing-package hook's URL"
 work=$(mktemp -d) || unusable "no temporary directory for the per-file logs"
 trap 'rm -rf "$work"' EXIT
+# Each suite's entry of the result file, in run order.
+result_suites=()
+record() { printf '%s' "$2" > "$work/result-$1.json"; result_suites+=("$1"); }
 
 # One test file, in the background: probe, then node --test with its own hook log. Writes <i>.out, <i>.code, and
 # <i>.missing (the hook's records) or <i>.skipped (the probe's list).
@@ -172,22 +191,246 @@ node_suite() {
     log "$suite: unusable: no files ran (no tracked test file of the suite)"; bump 2; sworst=2
   fi
   log "$suite: exit $sworst"
+  record "$suite" "{\"exit\":$sworst}"
 }
 
 if runs node; then node_suite node "${node_files[@]}"; fi
 if runs contract; then node_suite contract "${contract_files[@]}"; fi
 
 if runs cargo && [[ ! -f Cargo.toml ]]; then
-  log "cargo: unusable: root absent (no Cargo.toml)"; log "cargo: exit 2"; bump 2
+  log "cargo: unusable: root absent (no Cargo.toml)"; log "cargo: exit 2"; bump 2; record cargo '{"exit":2}'
 elif runs cargo; then
   common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
   export CARGO_TARGET_DIR=${STORY_CARGO_TARGET_DIR:-${common%/.git}/target}
   out=$(cargo test --workspace --locked --offline 2>&1); code=$?
   printf '%s\n' "$out"
-  if (( code == 0 )); then log "cargo: pass"
-  elif grep -qE '^error(\[E[0-9]+\])?: |could not compile' <<< "$out" && ! grep -q 'test result: FAILED' <<< "$out"; then log "cargo: unusable (build error)"; bump 2
-  elif grep -q 'test result: FAILED' <<< "$out"; then log "cargo: assertion failures"; bump 1
-  else log "cargo: unusable (exit $code)"; bump 2
+  if (( code == 0 )); then log "cargo: pass"; cexit=0
+  elif grep -qE '^error(\[E[0-9]+\])?: |could not compile' <<< "$out" && ! grep -q 'test result: FAILED' <<< "$out"; then log "cargo: unusable (build error)"; cexit=2
+  elif grep -q 'test result: FAILED' <<< "$out"; then log "cargo: assertion failures"; cexit=1
+  else log "cargo: unusable (exit $code)"; cexit=2
   fi
+  bump "$cexit"; record cargo "{\"exit\":$cexit}"
+fi
+
+# ---- mission-shell (plan D5, contracts/exit-mapping.md): svelte-check plus the vitest `logic` project ----
+# The mapping of both tools' machine output: argv is the worktree, the package directory (worktree-relative), the
+# svelte-check output file and exit ("none" when not installed), the vitest JSON report and exit ("none"), and the
+# file the suite's result-file entry is written to. Prints the log lines and exits with the suite's exit.
+read -r -d '' MS_MAP <<'JS'
+const fs = require('node:fs');
+const path = require('node:path');
+const [wt, msRel, scOut, scCodeArg, vtJson, vtCodeArg, outFile] = process.argv.slice(1);
+const log = (s) => console.log(`story-test: mission-shell: ${s}`);
+const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
+const roots = [...new Set([path.resolve(wt), real(path.resolve(wt))])];
+// A path as worktree-relative, or null when it is outside the worktree (constitution VII).
+const rel = (p) => {
+  if (!p) return null;
+  const abs = path.resolve(p);
+  for (const variant of new Set([abs, real(abs)])) {
+    for (const r of roots) {
+      const x = path.relative(r, variant);
+      if (x && !x.startsWith('..') && !path.isAbsolute(x)) return x.split(path.sep).join('/');
+    }
+  }
+  return null;
+};
+const msAbs = path.resolve(wt, msRel);
+const testPrefix = `${msRel}/test/`;
+const firstLine = (s) => String(s ?? '').split('\n')[0].trim();
+const isRelativeSpec = (s) => /^(\.{1,2}(\/|$)|\/|file:)/.test(s);
+const UNRESOLVED = new Set([2307, 2792, 7016, 2688, 6053, 2306]);
+const addSignal = (entry, s) => { if (s && !entry.signals.includes(s)) entry.signals.push(s); };
+
+function svelteCheck() {
+  const tool = { exit: 0, files: {}, outside: [] };
+  if (scCodeArg === 'none') {
+    log('svelte-check: unusable: svelte-check is not installed (no node_modules/.bin/svelte-check)');
+    tool.exit = 2;
+    return tool;
+  }
+  const code = Number(scCodeArg);
+  let text = '';
+  try { text = fs.readFileSync(scOut, 'utf8'); } catch { text = ''; }
+  const diags = [];
+  let completed = null;
+  let unparsed = 0;
+  for (const line of text.split('\n')) {
+    const j = /^\d+\s+(\{.*\})\s*$/.exec(line);
+    if (j) {
+      try { diags.push(JSON.parse(j[1])); } catch { unparsed++; }
+      continue;
+    }
+    const c = /^\d+\s+COMPLETED\s+\d+\s+FILES\s+(\d+)\s+ERRORS\s+(\d+)\s+WARNINGS/.exec(line);
+    if (c) completed = Number(c[1]) + Number(c[2]);
+  }
+  const problems = [];
+  if (code !== 0 && code !== 1) problems.push(`tool exit ${code}`);
+  if (completed === null) problems.push('no COMPLETED line in its output');
+  if (unparsed) problems.push(`${unparsed} diagnostic lines could not be parsed`);
+  if (completed !== null && completed !== diags.length) problems.push(`COMPLETED counts ${completed} diagnostics, ${diags.length} parsed`);
+  if (completed !== null && code === 1 && diags.length === 0) problems.push('tool exit 1 with no diagnostic');
+  const outside = new Map();
+  const details = new Map();
+  for (const d of diags) {
+    const name = typeof d.filename === 'string' ? d.filename : '';
+    const abs = name ? path.resolve(msAbs, name) : '';
+    const file = rel(abs);
+    const code = Number(d.code);
+    let exit = 1;
+    let signal = null;
+    if (code === 2307) {
+      exit = 2;
+      const spec = /Cannot find module '([^']+)'/.exec(d.message ?? '')?.[1];
+      signal = spec === undefined ? 'other' : isRelativeSpec(spec) ? 'module-not-found' : 'missing-package';
+    } else if (UNRESOLVED.has(code)) {
+      exit = 2;
+      signal = 'other';
+    }
+    if (file === null || !file.startsWith(testPrefix)) {
+      exit = 2;
+      signal = 'other';
+    }
+    const key = file ?? `\0${abs}`;
+    let entry;
+    if (file === null) {
+      entry = outside.get(key) ?? { file: null, exit: 0, signals: [] };
+      outside.set(key, entry);
+    } else {
+      entry = tool.files[file] ?? { exit: 0, signals: [] };
+      tool.files[file] = entry;
+    }
+    entry.exit = Math.max(entry.exit, exit);
+    if (exit === 2) addSignal(entry, signal);
+    details.set(key, [...(details.get(key) ?? []), `${d.type ?? 'ERROR'} TS${d.code} ${firstLine(d.message)}`]);
+  }
+  tool.outside = [...outside.values()];
+  for (const [key, entry] of [...Object.entries(tool.files), ...outside.entries()]) {
+    const shown = key.startsWith('\0') ? '<outside the worktree>' : key;
+    log(`svelte-check: ${shown} exit ${entry.exit} (${details.get(key).join('; ')})`);
+  }
+  const worst = Math.max(0, ...Object.values(tool.files).map((e) => e.exit), ...tool.outside.map((e) => e.exit));
+  if (problems.length) log(`svelte-check: unusable: ${problems.join('; ')}`);
+  tool.exit = problems.length ? 2 : worst;
+  return tool;
+}
+
+function vitestSignal(message) {
+  if (/Cannot find package '/.test(message)) return 'missing-package';
+  const spec = /Cannot find module '([^']+)'/.exec(message)?.[1];
+  if (spec !== undefined) return isRelativeSpec(spec) ? 'module-not-found' : 'missing-package';
+  if (/SyntaxError/.test(message)) return 'syntax';
+  return 'other';
+}
+
+function logic() {
+  const tool = { exit: 0, unhandled: [], files: {}, outside: [] };
+  if (vtCodeArg === 'none') {
+    log('logic: unusable: vitest is not installed (no node_modules/.bin/vitest)');
+    tool.exit = 2;
+    return tool;
+  }
+  const code = Number(vtCodeArg);
+  let report;
+  try {
+    report = JSON.parse(fs.readFileSync(vtJson, 'utf8'));
+  } catch {
+    log(`logic: unusable: no readable vitest JSON report (vitest exit ${code})`);
+    tool.exit = 2;
+    return tool;
+  }
+  let worst = 0;
+  let fileLevel = false;
+  for (const result of Array.isArray(report.testResults) ? report.testResults : []) {
+    const asserts = Array.isArray(result.assertionResults) ? result.assertionResults : [];
+    const failed = asserts.filter((a) => a.status === 'failed');
+    const entry = { exit: 0, signals: [] };
+    let detail = '';
+    if (result.status === 'failed' && asserts.length === 0 && String(result.message ?? '') !== '') {
+      entry.exit = 2;
+      fileLevel = true;
+      addSignal(entry, vitestSignal(String(result.message)));
+      detail = ` (file-level error: ${firstLine(result.message)})`;
+    } else if (failed.length) {
+      entry.exit = 1;
+      detail = ` (failed: ${failed.map((a) => `${a.fullName}: ${firstLine(a.failureMessages?.[0])}`).join('; ')})`;
+    }
+    const file = rel(typeof result.name === 'string' ? result.name : '');
+    if (file === null) tool.outside.push({ file: null, ...entry });
+    else tool.files[file] = entry;
+    worst = Math.max(worst, entry.exit);
+    log(`logic: ${file ?? '<outside the worktree>'} exit ${entry.exit}${detail}`);
+  }
+  const total = Number(report.numTotalTests);
+  const failedTests = Number(report.numFailedTests);
+  if (!(total > 0)) {
+    log(`logic: unusable: no tests ran (numTotalTests ${report.numTotalTests})`);
+    worst = 2;
+  }
+  if (failedTests > 0) worst = Math.max(worst, 1);
+  if (code !== 0 && !(failedTests > 0) && !fileLevel) {
+    const message = `vitest exited ${code} with no failed test and no file-level error`;
+    tool.unhandled.push(message);
+    log(`logic: unusable: ${message}`);
+  }
+  if (tool.unhandled.length) worst = 2;
+  tool.exit = worst;
+  return tool;
+}
+
+const sc = svelteCheck();
+log(`svelte-check: exit ${sc.exit}`);
+const lg = logic();
+log(`logic: exit ${lg.exit}`);
+const exit = Math.max(sc.exit, lg.exit);
+fs.writeFileSync(outFile, JSON.stringify({ exit, tools: { svelte_check: sc, logic: lg } }));
+process.exit(exit);
+JS
+
+ms_dir=packages/mission-shell
+# The package typecheck script's flags; only the output format differs (a test holds them equal).
+SVELTE_CHECK_FLAGS=(--tsconfig ./tsconfig.json --fail-on-warnings)
+# A tool of the package: its own node_modules/.bin first, then the workspace root's (as pnpm --filter runs it).
+ms_tool() {
+  local p
+  for p in "$ms_dir/node_modules/.bin/$1" "node_modules/.bin/$1"; do
+    [[ -x "$p" ]] && { printf '%s' "$PWD/$p"; return 0; }
+  done
+  return 1
+}
+if runs mission-shell && [[ ! -d "$ms_dir" ]]; then
+  log "mission-shell: unusable: root absent (no $ms_dir)"; log "mission-shell: exit 2"; bump 2; record mission-shell '{"exit":2}'
+elif runs mission-shell; then
+  while IFS= read -r f; do
+    [[ -n "$f" ]] && log "mission-shell: $f: covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)"
+  done <<< "${STORY_TEST_SVELTE_ONLY:-}"
+  sc_code=none; vt_code=none
+  if sc_bin=$(ms_tool svelte-check); then
+    log "mission-shell: svelte-check ${SVELTE_CHECK_FLAGS[*]} --output machine-verbose"
+    (cd "$ms_dir" && "$sc_bin" "${SVELTE_CHECK_FLAGS[@]}" --output machine-verbose) > "$work/svelte-check.out" 2>&1; sc_code=$?
+    cat "$work/svelte-check.out"
+  fi
+  if vt_bin=$(ms_tool vitest); then
+    log "mission-shell: vitest run --project logic --reporter=json"
+    (cd "$ms_dir" && "$vt_bin" run --project logic --reporter=json "--outputFile=$work/vitest.json") > "$work/vitest.out" 2>&1; vt_code=$?
+    cat "$work/vitest.out"
+  fi
+  node -e "$MS_MAP" "$PWD" "$ms_dir" "$work/svelte-check.out" "$sc_code" "$work/vitest.json" "$vt_code" "$work/result-mission-shell.json"
+  mexit=$?
+  (( mexit == 0 || mexit == 1 )) || mexit=2
+  [[ -f "$work/result-mission-shell.json" ]] || { log "mission-shell: unusable: the mapping wrote no result"; mexit=2; printf '{"exit":2}' > "$work/result-mission-shell.json"; }
+  log "mission-shell: exit $mexit"
+  bump "$mexit"; result_suites+=(mission-shell)
+fi
+
+# The run result file (data-model.md "Run result file"), when the caller asked for one.
+if [[ -n "${STORY_TEST_RESULT:-}" ]]; then
+  node -e '
+    const fs = require("node:fs");
+    const [out, work, ...suites] = process.argv.slice(1);
+    const result = { suites: {} };
+    for (const s of suites) result.suites[s] = JSON.parse(fs.readFileSync(`${work}/result-${s}.json`, "utf8"));
+    fs.writeFileSync(out, `${JSON.stringify(result)}\n`);
+  ' "$STORY_TEST_RESULT" "$work" "${result_suites[@]}" || { log "unusable: the result file could not be written"; bump 2; }
 fi
 exit "$worst"
