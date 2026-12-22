@@ -3,6 +3,7 @@
 // former `line.replace(/:.*$/, '')`. That regex backtracked from every `:` when a line held a line terminator other
 // than `\n` (`\r`, U+2028, U+2029), so one crafted lockfile line of 40 000 characters took seconds.
 import assert from 'node:assert/strict';
+import { performance } from 'node:perf_hooks';
 import test from 'node:test';
 import { lockfileClosure } from './exceptions.mjs';
 
