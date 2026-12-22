@@ -20,6 +20,11 @@ upstream header set provable by one test against `/__stub/last-request`.
 **Alternatives**: `axum-reverse-proxy` or `hyper-reverse-proxy` plus header stripping (rejected: denylist, new
 dependency, 14-day age gate, adds headers); a generic `tower` proxy layer (same problem).
 
+**No new crate** (clarification after the tasks analysis, finding I2; not a design change): "no new crate" means
+`Cargo.lock` gains no package entry, so error types are hand-written (no `thiserror`), `http` and `bytes` may be direct
+dependencies only as exact `[workspace.dependencies]` pins of the versions `Cargo.lock` already holds through
+`axum`/`hyper`, and `tokio`'s `test-util` feature is enabled only as a dev-dependency feature.
+
 ## D-02 Loopback bind, the command line and exit codes
 
 **Decision**: `bind.rs` exposes `bind_loopback(addr: SocketAddr) -> Result<TcpListener, BindError>`, which refuses
