@@ -1,0 +1,624 @@
+---
+
+description: "Task list for the dashboard host of Studio #21"
+---
+
+# Tasks: Dashboard host, a loopback proxy and same-origin bundle (Studio #21)
+
+**Input**: Design documents from `specs/017-dashboard-host/` (spec.md, plan.md, research.md D-01–D-20,
+data-model.md, contracts/proxy-adapter.md, contracts/status-stream.md, contracts/degraded-copy.md, quickstart.md,
+reviews/plan/round-1).
+
+**Prerequisites**: the crate rename (`specs/005-rust-crate-rename`, PR #95), the studio-core follow-ups
+(`specs/006-studio-core-follow-ups`, PR #91: `classify`, `RouteMatch`, `DegradedReason::SupervisorPanicked`,
+`Actual::PinUnreadable`) and the desktop host (`specs/016-desktop-host`, #20: its `Gate: rust` / `default-members`
+decision and its README `Gate: unit-tests` note) are on `main`, and `main` is merged into this branch before phase 1,
+so they are on the base of every phase. All paths are the post-rename ones (`studio-core`, `studio-stub`,
+`studio_core`); the placeholder crate `apps/dashboard/server` is named `studio-dashboard` after 005. If 009 (PR #68)
+is on `main` at phase 6, the entry reads `routeChanged`'s `replace` flag (FR-015, research D-15); otherwise the
+synchronous-call rule alone.
+
+**Tests**: required. Constitution VIII and FR-017: every behaviour item starts with a red test, committed alone. Rust
+red tests live in `apps/dashboard/server/tests/` and `crates/studio-stub/tests/` (an inline `#[cfg(test)]` module is
+source, not a test file). TypeScript red tests live in `apps/dashboard/web/test/`. See Notes for how TypeScript red
+evidence is recorded.
+
+**Organization**: seven phases, exactly the plan's Phases (plan § Phases), each one unit of implementation and review.
+Rust and TypeScript work are in separate phases except phase 1 (the shared fixtures, whose two readers must change
+together) and phase 7 (integration, CI and docs). Tasks are profile-neutral: they assume nothing about who implements a
+phase.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an incomplete task)
+- **[Story]**: the user story (spec.md) the task serves; a task that serves the whole phase carries every story of it
+- Every task names its files and the FR / SC / research decision it serves
+
+## Rules that hold in every phase
+
+- **Red before green.** Each phase opens with its red tests. A new public signature or manifest change a red test
+  needs is first added as one **scaffold** commit (signatures only, bodies `unimplemented!("Studio #21: ...")` or a
+  neutral value; no test file), recorded with `scaffold.sh N`, so the red tests compile and fail on their assertions:
+  `red.sh` records a red commit only on an assertion failure (exit 1) and treats a compile error as unusable (exit 2).
+  The red commit changes only test files (`test_pathspec` of `.specify/extensions/story/story-config.yml`) and the
+  feature directory; record it with `red.sh N phase`.
+- **Existing tests** are edited only mechanically; no test is removed, skipped, `#[ignore]`d or `.skip`ped.
+- **Unchanged packages**: `packages/mission-ui` and `packages/mission-shell` are not changed by any task (FR-020).
+  Every phase's review checks `git diff --stat <base>..HEAD -- packages/mission-ui packages/mission-shell` is empty.
+- **References to the issue**: new code comments and docs cite "Studio #21" (or the named issue, e.g. "Studio #102"),
+  never a bare issue number.
+- **No request value echoed**: no local answer, log line or error message carries a request value or a resolved path
+  (contracts/proxy-adapter.md §6; research D-02).
+- **Timing evidence** (latency, disconnect bound, shutdown deadline) is taken on a loaded machine (a second terminal
+  looping `cargo test --workspace -q`), and each measured worst case goes into the phase notes.
+- **Evidence** is redacted with `tooling/speckit/bin/redact-sandbox-paths.sh` before it is committed under
+  `specs/017-dashboard-host/reviews/phase-N/`. A check that did not run is reported as not run, never as a pass.
+
+---
+
+## Phase 1: Contract fixtures and both wire-format tests (Priority: P1) — User Story 1, User Story 2, User Story 3, User Story 4 (FR-016)
+
+**Goal**: the proxy-to-adapter interface is pinned in one place both runtimes read (`apps/dashboard/fixtures/`), with
+a reader on each side that loads every file and checks its shape. The behaviour each fixture pins is asserted against
+it in the phase that builds that behaviour (Notes, "Fixture tests across phases").
+
+**Independent test**: `cargo test -p studio-dashboard --test fixtures` and `pnpm --filter @ocelle/studio-dashboard-web
+exec vitest run test/unit/fixtures.test.ts` pass; both fail on the phase base.
+
+### Preconditions and scaffold
+
+- [ ] T001 [US1] [US2] [US3] [US4] Merge `main` into this branch before phase 1, then confirm the phase base has 005,
+  006 and 016: `crates/studio-core/Cargo.toml` exists and `crates/kitty-core` does not; `studio_core::classify`,
+  `RouteMatch`, `DegradedReason::SupervisorPanicked` and `Actual::PinUnreadable` exist in `crates/studio-core/src/`;
+  `apps/dashboard/server/Cargo.toml` names the package `studio-dashboard`; 016's README `Gate: unit-tests` note exists
+  in `README.md`; `.specify/extensions/story/scripts/tdd-check.sh` has the "final tests on scaffold" check. Stop and
+  report if any is missing. No repository file changes besides the merge (plan § Dependencies and landing order)
+- [ ] T002 [US1] [US2] [US3] [US4] Scaffold commit (no test file): in `apps/dashboard/server/Cargo.toml` add the
+  dependencies of plan § Technical Context (`studio-core`, `tokio`, `hyper`, `hyper-util`, `axum`, `http`,
+  `http-body-util`, `bytes`, `serde`, `serde_json`, `thiserror`), the non-default feature `test-seams`, and the
+  dev-dependencies (`studio-dashboard = { path = ".", features = ["test-seams"] }`, `studio-stub`, `serde_json`,
+  `tokio` with `test-util`) (research D-16); add `apps/dashboard/server/src/lib.rs` with no items besides a crate doc
+  comment citing Studio #21 and keep `src/main.rs` compiling; add `apps/dashboard/web/package.json` (name
+  `@ocelle/studio-dashboard-web`, private, `type: module`, scripts `build`, `typecheck` = `svelte-check --tsconfig
+  ./tsconfig.json --fail-on-warnings`, `test` = `vitest run`, `test:integration` = `vitest run --config
+  vitest.integration.config.ts`, `e2e` = `playwright test`; dependencies `@ocelle/mission-shell` and
+  `@ocelle/mission-ui` as `workspace:*`; devDependencies at the workspace's pinned versions of `typescript`, `vite`,
+  `vitest`, `svelte-check`, `@playwright/test`), `apps/dashboard/web/tsconfig.json` (strict, `resolveJsonModule`,
+  including `../fixtures/*.json` and `../../../contracts/fixtures/mission-status.routes.json`),
+  `apps/dashboard/web/vitest.config.ts` (Node environment, `test/unit/**/*.test.ts`); add `apps/dashboard/web/dist/`
+  to `.gitignore` and the ignore list of `eslint.config.mjs`; update `pnpm-lock.yaml` with
+  `pnpm install --lockfile-only` (only the new importer entry changes). Run `cargo build -p studio-dashboard` and
+  `cargo build -p studio-dashboard --features test-seams`; record `scaffold.sh 1` (research D-08, D-13, D-14, D-16)
+
+### Red tests (commit alone, then `red.sh 1 phase`)
+
+- [ ] T003 [P] [US1] [US2] [US3] [US4] Write `apps/dashboard/server/tests/fixtures.rs` with one test function per
+  fixture file (`local_answers_shape`, `status_messages_shape`, `read_outcomes_shape`, `stream_outcomes_shape`,
+  `sse_frames_shape`, `join_rule_shape`), each reading `apps/dashboard/fixtures/<file>.json` from
+  `env!("CARGO_MANIFEST_DIR")/../fixtures/` and asserting: the file parses as a JSON array; every case has a unique
+  `name`; every case has the input and expected fields of research D-13 for that file; and the required case list
+  below is present by name (FR-016, research D-13, contracts/proxy-adapter.md §7):
+  - `local-answers.json`: one case per rule of contracts/proxy-adapter.md §2 (foreign Host, two Host headers, foreign
+    Origin, cross-site `Sec-Fetch-Site` on a read, cross-site navigation to a bundle path that passes, no-match path,
+    non-`GET` with `Allow: GET`), one per not-ready row of §5 (each degraded cause including `null`, `connecting`,
+    `reconnecting`, host stop) with `X-Studio-Generation`, and the missing-bundle `404` title of §6; each expected
+    answer has data-model.md `Local answer.status`, `Local answer.marker` and `Local answer.problem`;
+  - `status-messages.json`: one case per row of the data-model.md "StatusMessage" mapping table, including the
+    macOS variant of not-found, a future `#[non_exhaustive]` reason (cause `null`) and host stop (`state: null`);
+    each expected message has data-model.md `StatusMessage.state`, `StatusMessage.cause`, `StatusMessage.macos` and
+    `StatusMessage.generation`;
+  - `read-outcomes.json`: per operation of `contracts/fixtures/mission-status.routes.json`, a `200` JSON case, one
+    case per declared refusal status, an undeclared status, a wrong content type, an unparsable body, each local
+    marker (`degraded` with each cause, `transport`, `refused`, `not-found`), matching the five mapping steps of
+    contracts/proxy-adapter.md §3;
+  - `stream-outcomes.json`: one case per outcome of contracts/proxy-adapter.md §4 "Stream outcome" (actions `open`,
+    `refused`, `backoff`, `wait-for-ready`, `reconnect-now`), plus the races of research D-06 (a `connected` status
+    before and after a local `503`; a generation message and a relay end for one restart give one `resync`);
+  - `sse-frames.json`: the cases of research D-13 (a frame split across chunks with a pause, several frames in one
+    chunk, comments, CRLF and CR line ends, `id` reset per frame, a data-less frame, an `id` containing NUL, an empty
+    `id:`, a frame over 1 MiB, an unknown event name, non-JSON `data`, a mission-scoped frame without `id`), with the
+    ones the relay also runs marked `"relay": true`;
+  - `join-rule.json`: the join rule of data-model.md `SharedStream` (cases cite `SharedStream.startCursor`,
+    `SharedStream.resumeCursor`, `SharedStream.delivered`): absent cursor, "before the first event" with the start
+    cursor and with another cursor, at the resume cursor, a stale cursor, "after `log-truncated`" (`resumeCursor:
+    null`)
+- [ ] T004 [P] [US1] [US2] [US3] [US4] Write `apps/dashboard/web/test/unit/fixtures.test.ts` with one `describe` per
+  fixture file making the same shape assertions as T003 (unique names, required fields, required case names), importing
+  each file as JSON (FR-016, research D-13)
+
+### Green
+
+- [ ] T005 [US1] [US2] [US3] [US4] Write the six files `apps/dashboard/fixtures/{local-answers,status-messages,
+  read-outcomes,stream-outcomes,sse-frames,join-rule}.json` with every case T003 requires, values taken from
+  contracts/proxy-adapter.md §2–§6, contracts/status-stream.md and data-model.md (`Local answer`, `StatusMessage`,
+  `SharedStream`); byte chunks in `sse-frames.json` as arrays of strings with an explicit `\r`/`\n`, and the over-1 MiB
+  frame as a generator descriptor (`{"repeat": "a", "count": 1048577}`) both readers expand. Both T003 and T004 pass
+  (FR-016)
+- [ ] T006 [US1] Add `apps/dashboard/fixtures/README.md`: one paragraph per file naming the readers (T003, T004 and the
+  later phases' behaviour tests), and the rule that a field changed on one side only fails one of them (research D-13)
+
+### Evidence
+
+- [ ] T007 [US1] [US2] [US3] [US4] Run `tdd-check.sh 1`, `cargo test -p studio-dashboard --test fixtures`,
+  `cargo clippy -p studio-dashboard --all-targets -- -D warnings`, `pnpm --filter @ocelle/studio-dashboard-web test`
+  and `pnpm --filter @ocelle/studio-dashboard-web typecheck`; record results (redacted) in
+  `specs/017-dashboard-host/reviews/phase-1/notes.md`, including the TypeScript red evidence of Notes (or "not run"
+  with the reason)
+
+---
+
+## Phase 2: Stub additions (Priority: P1) — User Story 2, User Story 3 (FR-017, SC-002, SC-003, SC-004)
+
+**Goal**: `studio-stub` gains the request counter, the open-stream gauge, `--stream-capacity` and `--send-log`, each
+selected at start-up, with no request value in any answer (research D-10).
+
+**Independent test**: `cargo test -p studio-stub --test stats --test send_log` passes and fails on the phase base;
+the stub's existing tests are unchanged and pass.
+
+### Scaffold
+
+- [ ] T008 [US2] [US3] Scaffold commit (no test file): in `crates/studio-stub/src/lib.rs` add the option fields
+  `stream_capacity: Option<usize>` and `send_log: bool` to the stub's options type and the routes `GET /__stub/stats`
+  and `GET /__stub/sent` answering `{"requests":0,"openStreams":0}` and `{"streams":[]}`; in
+  `crates/studio-stub/src/main.rs` parse `--stream-capacity <n>` and `--send-log` into them; record `scaffold.sh 2`
+  (research D-10)
+
+### Red tests (commit alone, then `red.sh 2 phase`)
+
+- [ ] T009 [P] [US2] [US3] Write `crates/studio-stub/tests/stats.rs` (research D-10, US2 Independent test, US3-6):
+  - the request counter increments for every request that reaches the router, including those the stub's own guard
+    refuses (foreign Host, foreign Origin), and not for `/__stub/*`;
+  - the open-stream gauge rises when a stream body starts and falls when the client drops the body (with
+    `--heartbeat-ms 100`, within 1 s) and when the stream ends;
+  - with `--stream-capacity 1`, a second concurrent stream request answers `503 application/problem+json` naming
+    `stream_capacity_reached` (the shape of `docs/research/025-phase-4-upstream-status.md` §2), and a third after the
+    first closes is accepted;
+  - no answer of `/__stub/stats` contains a request value
+- [ ] T010 [P] [US1] Write `crates/studio-stub/tests/send_log.rs`: with `--send-log`, `GET /__stub/sent` lists one entry
+  per stream response in order with `seq` and `firstFrameAtMs` (ms since the Unix epoch, within the test's own
+  before/after wall-clock bracket of the first frame's arrival); without `--send-log` the list stays empty (research
+  D-10, SC-003)
+
+### Green
+
+- [ ] T011 [US2] [US3] Implement the counter, gauge and capacity in `crates/studio-stub/src/lib.rs`: a request-counting
+  layer outermost in the router (so guard refusals count), skipping `/__stub/*`; a gauge incremented when a stream body
+  starts and decremented in the body's `Drop`; the capacity check before the stream starts (research D-10)
+- [ ] T012 [US1] Implement the send log in `crates/studio-stub/src/lib.rs`: record `SystemTime` of the first frame
+  written per stream response when `send_log` is set (research D-10)
+- [ ] T013 [P] [US2] Document the four additions in `crates/studio-stub/README.md` (options, `/__stub/stats`,
+  `/__stub/sent`), citing Studio #21
+
+### Evidence
+
+- [ ] T014 [US2] [US3] Run `tdd-check.sh 2`, `cargo test -p studio-stub`, `cargo clippy -p studio-stub --all-targets --
+  -D warnings`; record in `specs/017-dashboard-host/reviews/phase-2/notes.md`
+
+---
+
+## Phase 3: Server request rules, reads, seams and serve loop (Priority: P1) — User Story 2, User Story 4, User Story 5 (FR-001–FR-007, FR-009, FR-017)
+
+**Goal**: `studio-dashboard` binds loopback only, applies the request rules in order, forwards reads through
+`forward()` within the read limits, answers not-ready reads locally, serves the bundle directory, and exposes the
+test seams only under `test-seams`.
+
+**Independent test**: `cargo test -p studio-dashboard --test security --test forwarding --test limits --test cli
+--test serve --test fixtures` passes; each new test fails on the phase base.
+
+### Scaffold
+
+- [ ] T015 [US2] [US4] [US5] Scaffold commit (no test file) in `apps/dashboard/server/src/`: `config.rs` with
+  `pub struct Config` (fields of data-model.md `Config.project_root`, `Config.port`, `Config.web_root`,
+  `Config.read_limits`, `Config.header_read_timeout`), `ReadLimits` and `Config::from_args` returning a usage error
+  type; `bind.rs` with `pub fn bind_loopback(addr: SocketAddr) -> Result<TcpListener, BindError>` and
+  `BindError::NotLoopback`; `route.rs` with `pub enum RequestClass` (data-model.md `RequestClass`); `seams.rs` behind
+  `#[cfg(feature = "test-seams")]` with `Seams`, `Platform`, `CoreSource`, `ScriptedCore` (research D-16);
+  `guard.rs`, `proxy.rs`, `degraded.rs`, `bundle.rs`, `serve.rs` as empty modules with the function signatures the
+  later tasks fill; `lib.rs` with `pub async fn serve(config: Config, shutdown: impl Future<Output = ()>) ->
+  Result<(), ServeError>` and, under `test-seams`, `serve_with_seams(config, shutdown, seams)`, both
+  `unimplemented!("Studio #21: serve")`, plus a `Started` handle or callback reporting the bound port (needed for
+  port 0); `main.rs` calling `Config::from_args`. Record `scaffold.sh 3`
+
+### Red tests (commit alone, then `red.sh 3 phase`)
+
+- [ ] T016 [P] [US2] [US4] Write `apps/dashboard/server/tests/common/mod.rs`: start an in-process `studio-stub` on
+  port 0; start the server through `serve_with_seams` on port 0 with a `ScriptedCore` publishing `Ready { endpoint:
+  ServiceEndpoint::loopback(port) }` and a chosen `CoreStatus.generation`; a raw fake upstream (test-owned TCP listener
+  writing hand-made responses) for the limit cases; a temporary bundle directory with `index.html` and an asset; a
+  request helper that sets exact headers (Host, Origin, `Sec-Fetch-*`) and reads status, headers and body; a helper
+  that reads the stub's `/__stub/stats` (research D-05, D-10, D-16)
+- [ ] T017 [P] [US2] Write `apps/dashboard/server/tests/security.rs` (FR-003–FR-005, US2-2 to US2-6, SC-002,
+  contracts/proxy-adapter.md §1–§2, research D-03, D-04, D-08):
+  - foreign Host, two Host headers, a Host with the wrong port, `LOCALHOST:<port>` accepted (case-insensitive name);
+    foreign Origin and `Origin: null` → `403 refused`; both allowed origins pass;
+  - `Sec-Fetch-Site: cross-site` and `same-site` on a read, on `/events` and on `/__studio/status` → `403`; `none`
+    and `same-origin` pass; `cross-site` with `Sec-Fetch-Mode: navigate` and `Sec-Fetch-Dest: document` to `/`
+    passes and the same to `/api/v1/project` is refused;
+  - rule order: a request failing Host and Origin answers the Host refusal; a no-match path with `POST` answers `404`;
+  - every other `/api/v1/...` path, every unsafe target of 006's `classify` Edge Cases (`..`, `%2F`, `%5C`, `;`, `%2e`)
+    → `404 not-found`; `POST`, `PUT`, `DELETE`, `HEAD` and `OPTIONS` on a read path → `405 refused` with `Allow: GET`;
+  - bundle resolver: `/` serves `index.html`, an asset serves with its content type, `/../`, `%2e%2e`, an absolute
+    path, a backslash and a symlink out of the web root → `404`; a missing web root → the missing-bundle `404`;
+  - every refusal leaves the stub's request counter unchanged; every local answer carries
+    `application/problem+json`, `X-Studio-Dashboard` and the security headers of research D-04 and echoes no request
+    value
+- [ ] T018 [P] [US2] Write `apps/dashboard/server/tests/forwarding.rs` (FR-006, US2-5, research D-04): an allowed `GET`
+  carrying `Origin`, `Forwarded`, `X-Forwarded-For`, `Cookie`, `Authorization`, `Last-Event-ID` and
+  `Sec-Fetch-Site: same-origin` reaches the stub with the stub's `200` body; the stub's `last-request` path and query
+  equal the request's (checked first), and its header set is exactly `Host: 127.0.0.1:<service port>` plus `Accept`
+  (the browser's, or the default when absent); the relayed response has only `Content-Type`, `Content-Length`,
+  `Cache-Control` plus the security headers, and no `X-Studio-Dashboard` or `X-Studio-Generation`; a declared refusal
+  status from upstream is relayed unchanged
+- [ ] T019 [P] [US2] Write `apps/dashboard/server/tests/limits.rs` with small `Config.read_limits` against the raw fake
+  upstream (FR-007, US2-7, research D-05): a slow head → `504 transport`; an oversized `Content-Length` → `502
+  transport`; an oversized chunked body before any byte relayed → `502 transport`; a slow body after some bytes and an
+  oversized body after the first byte → the connection is aborted (the client's body read fails)
+- [ ] T020 [P] [US2] [US5] Write `apps/dashboard/server/tests/cli.rs` (FR-001, FR-002, US2-1, US5-2, research D-02,
+  D-16): `bind_loopback` refuses `0.0.0.0`, `[::1]`, `127.0.0.2` and a LAN-form address with
+  `BindError::NotLoopback` and accepts `127.0.0.1:0`; the built binary (`env!("CARGO_BIN_EXE_studio-dashboard")`)
+  with `--host 0.0.0.0`, `--bind`, `--address` and any unknown option exits 2; `--help` lists exactly
+  `--project-root`, `--port`, `--web-root`, `--help`; a missing and a non-directory `--project-root` exit 2 with a
+  message naming `--project-root` and not the path (data-model.md `Config.project_root`); a port held by a listener
+  the test opened exits 1 with a message naming the port (data-model.md `Config.port`); with `--port 0` and the stub
+  as `STUDIO_MISSION_STATUS_SERVICE` it prints `studio-dashboard: http://127.0.0.1:<port>/`
+- [ ] T021 [P] [US2] Write `apps/dashboard/server/tests/serve.rs`: with a short `Config.header_read_timeout`
+  (data-model.md `Config.header_read_timeout`), a connection that sends a partial request header is closed after the
+  timeout (research D-20)
+- [ ] T022 [US2] [US4] Add to `apps/dashboard/server/tests/fixtures.rs` the test `local_answers_served`: for every case
+  of `local-answers.json`, set the scripted core to the case's status, send the case's request and assert the exact
+  status, headers and problem body (data-model.md `Local answer.status`, `Local answer.marker`,
+  `Local answer.problem`; FR-009, FR-016)
+
+### Green
+
+- [ ] T023 [US5] Implement `apps/dashboard/server/src/config.rs` and `src/main.rs`: argument parsing of exactly the four
+  options, exit codes 0/1/2 and their messages (data-model.md `Config.project_root`, `Config.port`, `Config.web_root`;
+  `Config.read_limits` and `Config.header_read_timeout` have library defaults and no option) (FR-001, research D-02)
+- [ ] T024 [US2] Implement `apps/dashboard/server/src/bind.rs` (`bind_loopback`, FR-002) and `src/serve.rs` (own accept
+  loop, `hyper::server::conn::http1::Builder` with a Tokio timer and `header_read_timeout`, as `studio-stub`'s
+  `run_server`) (research D-20)
+- [ ] T025 [US2] Implement `apps/dashboard/server/src/guard.rs` (rules 1–3 and 5 of contracts/proxy-adapter.md §2 in
+  order, against `ServerState.bound_port` of data-model.md) and `src/route.rs` (`RequestClass` from
+  `studio_core::classify` and the path table of §1) (FR-003–FR-005, research D-03)
+- [ ] T026 [US2] Implement `apps/dashboard/server/src/proxy.rs`: reads through `studio_core`'s `forward()` to the
+  ready endpoint of `ServerState.status`, the response header allowlist, the security headers of research D-04, the
+  body cap and whole-response deadline of `Config.read_limits` with the `502`/`504`/abort branches (FR-006, FR-007,
+  research D-05)
+- [ ] T027 [US4] Implement `apps/dashboard/server/src/degraded.rs`: the local answers of contracts/proxy-adapter.md §5
+  and §6 with `X-Studio-Generation` (data-model.md `Local answer.marker`, `Local answer.problem`; `cause` only on
+  `degraded`) (FR-009)
+- [ ] T028 [US1] Implement `apps/dashboard/server/src/bundle.rs`: the path resolver of research D-08 under
+  `Config.web_root`, content types, `index.html` for `/`, the missing-bundle `404` (data-model.md `Config.web_root`)
+- [ ] T029 [US2] [US4] Implement `apps/dashboard/server/src/seams.rs` and `src/lib.rs`: `ServerState` (data-model.md
+  `ServerState.bound_port`, `ServerState.core`, `ServerState.status`, `ServerState.platform`, `ServerState.shutdown`),
+  `serve` with the real platform and a real `studio_core::Core`, `serve_with_seams` under `test-seams` only; a minimal
+  status watch fed from the core so reads know ready/not-ready (the full pump is phase 4). `main` never references a
+  seam and reads no environment variable of its own (research D-16)
+
+### Evidence
+
+- [ ] T030 [US2] [US4] [US5] Run `tdd-check.sh 3`, `cargo test -p studio-dashboard`, `cargo test --workspace`,
+  `cargo clippy --workspace --all-targets -- -D warnings`, `cargo build -p studio-dashboard` (no `test-seams`) and
+  check with `cargo tree -p studio-dashboard -e features` that `test-seams` is not enabled in the plain build; record
+  in `specs/017-dashboard-host/reviews/phase-3/notes.md`
+
+---
+
+## Phase 4: Server status stream, events relay and shutdown (Priority: P1) — User Story 1, User Story 3, User Story 4 (FR-008, FR-009, FR-010, FR-021, SC-006, SC-007)
+
+**Goal**: `/__studio/status` publishes the mapped core status; `/events` is relayed unbuffered with keep-alives only
+at frame boundaries, the 1 MiB cap, the generation rule and the disconnect bound; shutdown ends both streams and
+awaits `stop()`.
+
+**Independent test**: `cargo test -p studio-dashboard --test status --test events --test shutdown --test fixtures`
+passes; each new test fails on the phase base.
+
+### Scaffold
+
+- [ ] T031 [US1] [US3] [US4] Scaffold commit (no test file) in `apps/dashboard/server/src/`: `status.rs` with
+  `pub struct StatusMessage` (data-model.md `StatusMessage.state`, `StatusMessage.cause`, `StatusMessage.macos`,
+  `StatusMessage.generation`), `pub fn map_status(status: &CoreStatus, platform: Platform, started: bool) ->
+  StatusMessage` returning a neutral value, and the route `GET /__studio/status` answering `200` with an empty stream;
+  `events.rs` with the relay function signature; `shutdown.rs` with the per-OS signal future signature; record
+  `scaffold.sh 4`
+
+### Red tests (commit alone, then `red.sh 4 phase`)
+
+- [ ] T032 [P] [US4] Write `apps/dashboard/server/tests/status.rs` (FR-009, FR-021, US4-5, US4-6, US4-7, SC-006,
+  contracts/status-stream.md, research D-16, D-20): through the scripted core, every row of the data-model.md
+  "StatusMessage" mapping, including `Stopped(ServiceMissing(NotFound))` with `Platform { macos: true }`,
+  `Stopped(ContractMismatch(PinUnreadable))` and `Stopped(SupervisorPanicked)`, asserting the status frame and the
+  local answer of a read and of `/events` for each degraded row; the first frame at open is the current status; a
+  transition that maps to the same message sends no frame; more than 64 scripted transitions published without the pump
+  reading → the last status is published; the core's subscription closing → `state: null` and the stream ends; the
+  pump task ending unexpectedly → degraded `supervisor-panicked`; `: keep-alive` only between frames
+- [ ] T033 [P] [US3] Write `apps/dashboard/server/tests/events.rs` (FR-008, US3-6, US3-7, research D-05): response
+  headers (`text/event-stream`, `Cache-Control: no-cache`, `X-Accel-Buffering: no`, `X-Studio-Generation`, no
+  compression); a whole-frame and a split-frame upstream with a pause longer than 500 ms relay the upstream bytes plus
+  keep-alives only at boundaries; every `sse-frames.json` case marked `relay` through the relay; more than 1 MiB without
+  a boundary ends the response; dropping the client drops the upstream within 2 s (the stub's open-stream gauge, stub
+  run with `--heartbeat-ms 100`); `relay_ends_on_generation_change` (the scripted generation moves) and the core leaving
+  ready ends the response; upstream non-`200` answers (`400`, `404`, `409`, `503 stream_capacity_reached`) are relayed
+  as read responses; `Last-Event-ID` is not forwarded
+- [ ] T034 [P] [US4] Write `apps/dashboard/server/tests/shutdown.rs` (FR-010, research D-20): with a status stream and
+  an `/events` stream open, trigger the shutdown future: the status stream's last message has `state: null` and it
+  ends; `/events` ends; a request arriving during shutdown gets `503 transport`; `serve` returns `Ok` within the
+  deadline when `stop()` returns `Ok`, and an error when the scripted `stop()` reports `SupervisorPanicked` or exceeds
+  the deadline (short deadline through the library); a second trigger changes nothing
+- [ ] T035 [US3] [US4] Add to `apps/dashboard/server/tests/fixtures.rs` the tests `status_messages_produced` (every
+  `status-messages.json` case through `map_status`, data-model.md `StatusMessage.state`, `StatusMessage.cause`) and
+  `sse_frames_framing` (every `sse-frames.json` case through `studio_core::sse::FrameReader`, asserting the expected
+  `Change` sequence and stream action) (FR-016, research D-13)
+
+### Green
+
+- [ ] T036 [US4] Implement `apps/dashboard/server/src/status.rs`: the status pump of data-model.md (initial status,
+  transitions, `Lagged` → re-read, `Closed` → host stop, pump end → `supervisor-panicked`), `map_status` per the
+  mapping table independent of `connection_state_hint` for degraded and unknown statuses, `HostStatus` with the ready
+  pair, and the `/__studio/status` stream with dedup and 15 s keep-alive (FR-021, contracts/status-stream.md)
+- [ ] T037 [US3] Implement `apps/dashboard/server/src/events.rs`: the relay of research D-05 (`tokio::select!` over
+  upstream body, downstream sender and the status watch; frame-boundary tracking for all line-end forms; keep-alive
+  every 500 ms only at a boundary; 1 MiB cap; generation and ready checks; drop the upstream on disconnect) (FR-008)
+- [ ] T038 [US4] Implement `apps/dashboard/server/src/shutdown.rs` and the shutdown order in `src/lib.rs` and
+  `src/main.rs`: Unix `SIGINT`/`SIGTERM`, Windows `ctrl_c`/`ctrl_break`/`ctrl_close`; stop accepting, publish host stop,
+  end relays, answer late requests `503 transport`, await `core.stop()` under 10 s, exit 0 or 1 with one line on
+  standard error (`ServerState.shutdown` of data-model.md) (FR-010, research D-20)
+
+### Evidence
+
+- [ ] T039 [US1] [US3] [US4] Run `tdd-check.sh 4`, `cargo test -p studio-dashboard` under load (Rules), `cargo test
+  --workspace`, `cargo clippy --workspace --all-targets -- -D warnings`; record the measured disconnect and shutdown
+  worst cases in `specs/017-dashboard-host/reviews/phase-4/notes.md`. The Windows signal branch compiles in
+  `Gate: rust` only if that gate builds Windows; otherwise record it as not run
+
+---
+
+## Phase 5: HTTP adapter (Priority: P1) — User Story 1, User Story 3, User Story 4 (FR-011–FR-014, FR-016)
+
+**Goal**: `createHttpClient()` implements the whole `MissionStatusClient` port over `fetch` with no `EventSource`:
+reads, the byte-fed SSE parser, shared streams with the join rule and stream outcomes, bounded backoff, the status
+client and the connection reducer.
+
+**Independent test**: `pnpm --filter @ocelle/studio-dashboard-web test` and `typecheck` pass; each new test file fails
+on the phase base.
+
+### Scaffold
+
+- [ ] T040 [US1] [US3] [US4] Scaffold commit (no test file): `apps/dashboard/web/src/adapter/{client,routes,reads,sse,
+  streams,backoff,status,connection}.ts` exporting the functions and types the tests import, each body throwing
+  `new Error('Studio #21: not implemented')` or returning a neutral value, typed against `@ocelle/mission-shell`'s
+  `MissionStatusClient`; record `scaffold.sh 5`
+
+### Red tests (commit alone, then `red.sh 5 phase`; TypeScript red evidence per Notes)
+
+- [ ] T041 [P] [US1] Write `apps/dashboard/web/test/unit/routes.test.ts`: the table matches
+  `contracts/fixtures/mission-status.routes.json` (every operation's path template, query names, declared refusal
+  statuses); encoding percent-encodes every byte except `A-Z a-z 0-9 - . _ ~` in path and query values, including
+  `/`, `%`, space, `;` and non-ASCII (research D-13)
+- [ ] T042 [P] [US1] [US4] Write `apps/dashboard/web/test/unit/reads.test.ts`: the five mapping steps of
+  contracts/proxy-adapter.md §3 with a fake `fetch`, including `application/json; charset=utf-8`, a network error, a
+  body read failure; abort through `signal` rejects with `AbortError` and nothing else rejects (FR-011)
+- [ ] T043 [P] [US3] Write `apps/dashboard/web/test/unit/sse.test.ts`: the framing rules of contracts/proxy-adapter.md
+  §4 "Adapter framing" fed byte by byte and in arbitrary chunks, UTF-8 split across chunks, `id` per frame never carried
+  over, unknown event names ignored, the malformed cases (FR-012, US3-7, US3-9)
+- [ ] T044 [P] [US3] Write `apps/dashboard/web/test/unit/streams.test.ts` (FR-013, US3-1 to US3-5, US3-8, research D-06,
+  D-07): one connection per distinct scope (data-model.md `SharedStream.key`: empty and absent `missionId` share);
+  last listener leaving aborts (`SharedStream.listeners`, `SharedStream.phase` `closed`); the join rule
+  (`SharedStream.startCursor`, `SharedStream.resumeCursor`, `SharedStream.delivered`); every stream outcome; a reconnect
+  sends `streamCursor = resumeCursor` and omits it after `log-truncated`; exactly one `resync` per reconnect delivered
+  when the `200` arrives, whatever the number of triggers; a status message with a greater generation reconnects only
+  older streams (`SharedStream.generation`); `connected` before and after a local `503` with `X-Studio-Generation`
+  releases the waiting stream (`SharedStream.phase` `waiting`); a declared refusal gives one `refused` per listener and
+  no retry
+- [ ] T045 [P] [US3] Write `apps/dashboard/web/test/unit/backoff.test.ts` with fake timers and a mocked `Math.random`:
+  250 ms first, doubling, 10 s cap, full jitter in `[0, delay]`, reset after 30 s open or an event
+  (data-model.md `SharedStream.retry`; research D-06)
+- [ ] T046 [P] [US4] Write `apps/dashboard/web/test/unit/status.test.ts`: opens `/__studio/status` once at creation;
+  parses `status` frames; reconnects under the backoff after first contact; `onStatus` listeners run before the
+  reducer in the same task; unknown fields ignored; unknown `state`/`cause` treated as `null` cause; non-object `data`
+  ends and reconnects (contracts/status-stream.md, FR-021, research D-11, D-12)
+- [ ] T047 [P] [US4] Write `apps/dashboard/web/test/unit/connection.test.ts`: starts `connecting`; the FR-014 rules of
+  data-model.md "ConnectionReducer" (degraded wins; status stream lost after first contact or a shared stream retrying
+  while ready → `reconnecting`; `null` hint keeps the previous state until the stream ends); only changes are emitted;
+  `refused` does not touch it (FR-014)
+- [ ] T048 [US1] [US3] [US4] Add to `apps/dashboard/web/test/unit/fixtures.test.ts` the behaviour cases: every
+  `read-outcomes.json` case through `reads.ts`, every `stream-outcomes.json` case through `streams.ts`, every
+  `sse-frames.json` case through `sse.ts`, every `join-rule.json` case through the join rule, every
+  `status-messages.json` message through `status.ts` and `connection.ts` (FR-016)
+
+### Green
+
+- [ ] T049 [P] [US1] Implement `apps/dashboard/web/src/adapter/routes.ts` and `reads.ts` (FR-011, research D-13)
+- [ ] T050 [P] [US3] Implement `apps/dashboard/web/src/adapter/sse.ts` (FR-012)
+- [ ] T051 [P] [US3] Implement `apps/dashboard/web/src/adapter/backoff.ts` (research D-06)
+- [ ] T052 [US3] Implement `apps/dashboard/web/src/adapter/streams.ts` per data-model.md "SharedStream" transitions
+  (`SharedStream.key`, `SharedStream.listeners`, `SharedStream.startCursor`, `SharedStream.resumeCursor`,
+  `SharedStream.delivered`, `SharedStream.generation`, `SharedStream.phase`, `SharedStream.retry`) (FR-013)
+- [ ] T053 [US4] Implement `apps/dashboard/web/src/adapter/status.ts` and `connection.ts` (FR-014, FR-021)
+- [ ] T054 [US1] [US3] [US4] Implement `apps/dashboard/web/src/adapter/client.ts`: `createHttpClient()` wiring the
+  modules into the whole `MissionStatusClient` port with no I/O outside `fetch`; never calls `retry()` (Studio #102
+  deferred) (FR-011)
+
+### Evidence
+
+- [ ] T055 [US1] [US3] [US4] Run `tdd-check.sh 5` (see Notes), `pnpm --filter @ocelle/studio-dashboard-web test`,
+  `typecheck`, and `grep -rn EventSource apps/dashboard/web/src` (no match); record in
+  `specs/017-dashboard-host/reviews/phase-5/notes.md`
+
+---
+
+## Phase 6: Web entry, host and bundle sources (Priority: P1) — User Story 1, User Story 4 (FR-009, FR-015, FR-020, SC-006)
+
+**Goal**: the web entry registers mission-ui's elements, sets the theme and copy, mounts the shell in dashboard mode,
+routes by hash, and provides the host members. `vite build` is not run here (dormant `dashboard-e2e`, research D-17).
+
+**Independent test**: `pnpm --filter @ocelle/studio-dashboard-web test` and `typecheck` pass; the four new test files
+fail on the phase base.
+
+### Scaffold
+
+- [ ] T056 [US1] [US4] Scaffold commit (no test file): `apps/dashboard/web/src/{start,routing,copy,host}.ts` exporting
+  `start(deps)`, the routing functions, `copyFor(cause, macos)` and `createHost(...)` with neutral bodies;
+  `src/main.ts` importing the real modules and calling `start()`; `src/layout.css`; `index.html` (lang, title, linked
+  stylesheet and module script only, no inline script or style); `vite.config.ts`; record `scaffold.sh 6`
+
+### Red tests (commit alone, then `red.sh 6 phase`; TypeScript red evidence per Notes)
+
+- [ ] T057 [P] [US1] [US4] Write `apps/dashboard/web/test/unit/entry.test.ts` with injected fakes (FR-015, research
+  D-12, D-19): elements registered before mount; `mode: 'dashboard'`; the one `data-theme` value set; `setCopy` called
+  with the exact strings of contracts/degraded-copy.md before the reducer sees the status, for each cause; no call to
+  `retry()`
+- [ ] T058 [P] [US1] Write `apps/dashboard/web/test/unit/routing.test.ts`: hash route read at start (default
+  `#/missions`), written on `routeChanged` with replace/push/skip per research D-15 (the `replace` flag if 009 is on
+  `main`, else the synchronous-call rule), `hashchange` and reload restore the route (US1-5)
+- [ ] T059 [P] [US4] Write `apps/dashboard/web/test/unit/copy.test.ts`: the seven causes and `null` per data-model.md
+  "Copy" (`copyFor`) and contracts/degraded-copy.md, exact strings, the macOS variant only for `not-found` with
+  `macos: true` (SC-006 copy half)
+- [ ] T060 [P] [US1] Write `apps/dashboard/web/test/unit/host.test.ts` (research D-19, operator decision L1): scheme
+  re-check of `openExternalLink` (only the allowed schemes open); `window.open` arguments (new tab, `noopener`); the
+  dashboard's own window is never navigated; no confirmation step; `copyText` through `navigator.clipboard`;
+  `onWindowRefocus` on `focus`/`visibilitychange` with an unsubscribe
+
+### Green
+
+- [ ] T061 [P] [US4] Implement `apps/dashboard/web/src/copy.ts` (data-model.md "Copy", contracts/degraded-copy.md)
+- [ ] T062 [P] [US1] Implement `apps/dashboard/web/src/routing.ts` (FR-015, research D-15)
+- [ ] T063 [P] [US1] Implement `apps/dashboard/web/src/host.ts` (data-model.md "Host", research D-19)
+- [ ] T064 [US1] [US4] Implement `apps/dashboard/web/src/start.ts`, `src/main.ts`, `src/layout.css`, `index.html`,
+  `vite.config.ts` (FR-015, research D-08, D-12, D-19); `packages/mission-ui` and `packages/mission-shell` unchanged
+  (FR-020)
+
+### Evidence
+
+- [ ] T065 [US1] [US4] Run `tdd-check.sh 6` (see Notes), `pnpm --filter @ocelle/studio-dashboard-web test`,
+  `typecheck`; record `vite build` as not run (dormant `dashboard-e2e`, #9–#14) in
+  `specs/017-dashboard-host/reviews/phase-6/notes.md`
+
+---
+
+## Phase 7: Integration, end-to-end, CI and docs (Priority: P1) — User Story 1, User Story 2, User Story 3, User Story 4, User Story 5 (FR-017–FR-019, SC-001–SC-007)
+
+**Goal**: the acceptance items run against real binaries; `Gate: dashboard` runs them in CI with plants; the e2e and
+bundle build sit in the dormant gate `dashboard-e2e`; the README and `docs/ci.md` document it all.
+
+**Independent test**: `pnpm --filter @ocelle/studio-dashboard-web test:integration` passes against the phase 4 and 6
+builds; the gate-proof run of `dashboard` catches both plants; `cargo test --workspace` catches the rust Origin plant.
+
+### Integration and e2e tests (written before the CI wiring; red evidence per Notes)
+
+- [ ] T066 [P] [US1] [US3] [US4] Write `apps/dashboard/web/vitest.integration.config.ts` (Node environment,
+  `test/integration/**/*.test.ts`, no parallel files) and `apps/dashboard/web/test/integration/launcher.ts`: builds the
+  `/bin/sh` launcher of research D-10 in a temporary directory (exec of the built `studio-stub` with the core's
+  arguments plus the test's flags, pid and port written next to it), the crashing variant, the `--openapi` mismatch
+  variant, the non-existent path, the non-executable file and the invalid-format executable; starts
+  `target/debug/studio-dashboard` on port 0 with `STUDIO_MISSION_STATUS_SERVICE` and reads the printed URL
+- [ ] T067 [P] [US1] Write `apps/dashboard/web/test/integration/latency.test.ts` (SC-003, US1-4, research D-10):
+  `--send-log --time-scale 4`, 20 fresh adapters on a mission scope; median ≤ 100 ms, every sample ≤ 500 ms
+- [ ] T068 [P] [US3] Write `apps/dashboard/web/test/integration/streams.test.ts` (SC-004, US3-1): N = 10 listeners over
+  K = 3 scopes with differing cursors → exactly K open streams on the stub's gauge
+- [ ] T069 [P] [US3] [US4] Write `apps/dashboard/web/test/integration/recovery.test.ts` (SC-005, US4-4, US4-7, research
+  D-16): kill the service after the second event at `--time-scale 1` → `reconnecting` → `connected`, one `resync` per
+  listener, the fixture's cursor sequence delivered exactly once; a second case starts with no binary, keeps the
+  adapter open, restarts the dashboard on the same port with the launcher → `connected` without a reload
+- [ ] T070 [P] [US4] Write `apps/dashboard/web/test/integration/degraded.test.ts`: the four real-condition rows of the
+  research D-16 SC-006 table (not found, also as a non-executable file; cannot execute; crashing; contract mismatch):
+  status message, read and `/events` local answers, the server keeps running (SC-006, US4-1 to US4-3)
+- [ ] T071 [P] [US4] Write `apps/dashboard/web/test/integration/shutdown.test.ts` (SC-007, FR-010): `SIGINT` and, in a
+  second case, `SIGTERM` to the binary → exit 0 and no service process remains (launcher pid file)
+- [ ] T072 [P] [US1] [US4] Write `apps/dashboard/web/playwright.config.ts` (Chromium, the dashboard started by the
+  config against the built bundle) and `apps/dashboard/web/test/e2e/dashboard.spec.ts`: the shell in dashboard mode on
+  `#/missions`, all nine reads and all five `Change` kinds (SC-001, US1-1 to US1-3), the degraded banners of the
+  seven rows (SC-006 rendered half), the dashboard-mode check the `dashboard-e2e` plant breaks. Not run until #9–#14
+  (dormant)
+
+### CI and plants
+
+- [ ] T073 [US2] [US3] Add the `dashboard` job ("Gate: dashboard", ubuntu-24.04, timeout 8 min) to
+  `.github/workflows/ci.yml` per research D-14 (checkout, pinned Rust toolchain, the repository's node action with
+  install, `cargo build --locked -p studio-dashboard -p studio-stub` without `test-seams`, one `id: gate` step running
+  the plant's `ciCommand`); add `dashboard` to the proof matrix with the Rust toolchain condition
+  `matrix.gate == 'rust' || matrix.gate == 'dashboard'` and to `all.needs` (FR-017, FR-018)
+- [ ] T074 [P] [US3] Add `gates/plants/dashboard/plant.json` with `prepare` (the cargo build), `ciCommand` (typecheck,
+  test, test:integration) and the two overlays of research D-14 (the `sse.ts` id carry-over, the `events.rs` hold)
+- [ ] T075 [P] [US2] Add the upstream Origin overlay to `gates/plants/rust/plant.json` (caught by `tests/security.rs`
+  and `tests/forwarding.rs`) (research D-14)
+- [ ] T076 [P] [US1] Add `dashboard-e2e` to `gates/dormant.json` with the reason of research D-14 and
+  `gates/plants/dashboard-e2e/plant.json` (`prepare`: cargo build and `playwright install chromium`; `ciCommand`:
+  build and e2e; overlay: the entry mounts with `mode: 'desktop'`); no job, no matrix entry (operator decision F-1 A)
+- [ ] T077 [P] [US2] Add `dashboard` and `dashboard-e2e` to the gate enum of
+  `kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json`
+- [ ] T078 [US2] [US3] Run the gate-proof for `dashboard` and `rust` locally (`scripts/gate-proof`) and record that
+  each plant is caught and the measured leg times (redacted) in `specs/017-dashboard-host/reviews/phase-7/notes.md`;
+  set the `dashboard` proof timeout to about twice its measured leg
+
+### Docs
+
+- [ ] T079 [P] [US5] Update `docs/ci.md`: `Gate: dashboard` with budget and measured time, the rust leg re-measured,
+  `dashboard-e2e` under "Dormant gates" with its re-activation, and the `unit-tests` re-activation step of research
+  D-14 (remove `test` from Gate: dashboard's step and plant `ciCommand`, move the `sse.ts` plant to
+  `gates/plants/unit-tests/`) (FR-018)
+- [ ] T080 [P] [US5] Update `README.md` (FR-019, US5-1, US5-2, research D-08, D-09, D-18): a dashboard section with
+  building both from one checkout, running against `studio-stub` and against a service, the four options, the
+  loopback-only rule, platform limits, the missing-bundle answer until #9–#14, exit codes; add
+  `@ocelle/studio-dashboard-web` to 016's `Gate: unit-tests` note (FR-018)
+
+### Evidence
+
+- [ ] T081 [US1] [US2] [US3] [US4] [US5] Run `tdd-check.sh 7`, `cargo test --workspace`, `cargo clippy --workspace
+  --all-targets -- -D warnings`, the package's `typecheck`, `test` and `test:integration` under load (Rules),
+  `pnpm run hygiene` (or "not run" with the reason), and the README commands in a clean worktree (US5 Independent
+  test); record each SC as passed or not run (SC-001 browser run, SC-006 rendered banner and US5-1 "serves the shell"
+  are not run until `dashboard-e2e` returns) in `specs/017-dashboard-host/reviews/phase-7/notes.md`
+
+---
+
+## Dependencies and execution order
+
+- **Phase prerequisites** (plan § Phases): 1 and 2 have none; 3 needs 1 and 2; 4 needs 3; 5 needs 1; 6 needs 5; 7 needs
+  4 and 6. One valid serial order is 1 → 2 → 3 → 4 → 5 → 6 → 7; phases 5–6 can run beside 2–4 when two implementers
+  are available, since their files do not overlap (Rust under `apps/dashboard/server` and `crates/studio-stub`,
+  TypeScript under `apps/dashboard/web`).
+- **Within a phase**: scaffold → red tests (one red commit) → green → evidence.
+- **User stories**: US2 (security) is complete at the end of phase 3; US3 at the end of phase 5 (unit) and phase 7
+  (integration); US4 at the end of phase 6 (state and copy) and phase 7 (real conditions); US1's browser run and US5's
+  "serves the shell" wait on #9–#14 (dormant gate).
+
+## Parallel opportunities
+
+- Phase 1: T003 ∥ T004.
+- Phase 2: T009 ∥ T010; T013 beside T011–T012.
+- Phase 3: T016–T021 in parallel (T022 after T016); T023 ∥ T024 ∥ T028 once the red commit is in, then T025 → T026
+  → T027 → T029.
+- Phase 4: T032 ∥ T033 ∥ T034, then T035; T036 before T037 (the relay watches the status), T038 last.
+- Phase 5: T041–T047 in parallel, then T048; T049 ∥ T050 ∥ T051, then T052 → T053 → T054.
+- Phase 6: T057–T060 in parallel; T061 ∥ T062 ∥ T063, then T064.
+- Phase 7: T066–T072 in parallel (T067–T071 after T066); T074–T077 in parallel after T073; T079 ∥ T080.
+
+## Implementation strategy
+
+- **MVP**: phases 1–3 give a loopback-only proxy that forwards reads safely and answers not-ready reads locally (US2,
+  P1), testable with `curl` against the stub. Phase 4 adds the live stream and the status stream.
+- **Increments**: phases 5–6 give the browser side; phase 7 proves the whole against real binaries in CI. The browser
+  render (SC-001) arrives when #9–#14 re-activate `dashboard-e2e`.
+
+## Notes
+
+- **Fixture tests across phases.** The plan says phase 1's fixture tests are "failing until the phase named for that
+  file". A phase's review needs its own tests green, so this task list splits each fixture test in two: phase 1's
+  shape tests (T003, T004), which go green in phase 1, and the behaviour tests added in the phase that builds the
+  behaviour (local answers: T022, phase 3; status messages and SSE frames: T035, phase 4; the TypeScript side of all
+  six: T048, phase 5). Every fixture file is still read by both runtimes, and a one-sided field change still fails one
+  test (FR-016).
+- **TypeScript red evidence (open item for the analysis).** `story-config.yml`'s `test_command`
+  (`tooling/speckit/bin/story-test.sh`) runs only `node --test` over `*.test.mjs` and `cargo test`. It does not run
+  vitest `*.test.ts`, so `red.sh` and `tdd-check.sh` cannot see a TypeScript red or green for phases 1, 5, 6 and 7, and
+  the environment that ran this design had no `node_modules`. Until a decision is taken, each TypeScript red commit's
+  evidence is the redacted output of `pnpm --filter @ocelle/studio-dashboard-web exec vitest run <files>` at the red
+  commit (exit 1 on assertions) saved as `reviews/phase-N/red-ts.log`, and the review checks it. The alternatives (a
+  `vitest` suite in `story-test.sh`, or a `tdd-exempt.md` per TypeScript phase) are a tooling or operator decision
+  outside this mission's files.
+- **Scaffold per phase.** Every phase has exactly one scaffold commit (T002, T008, T015, T031, T040, T056; phase 7
+  needs none, its integration tests import the phase 5–6 modules and the binaries already built), so the red tests
+  compile and fail on assertions.
+- **Phase 7 red.** Integration tests run against behaviour built in phases 4 and 6, so they may pass on their first
+  run; one that does is recorded as an acceptance test in the phase notes (plan § Phases, item 7), not as red evidence.
