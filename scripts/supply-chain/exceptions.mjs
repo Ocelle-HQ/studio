@@ -261,6 +261,14 @@ const splitKey = (key) => {
   return at < 0 ? null : { name: key.slice(0, at), version: key.slice(at + 1) };
 };
 
+// A top-level line cut before its first `:` that has no line terminator after it (`.` stops at \r, U+2028, U+2029),
+// the result of the former `line.replace(/:.*$/, '')`, in linear time: that regex backtracked from every `:` (R5-01).
+function sectionName(line) {
+  const last = Math.max(line.lastIndexOf('\r'), line.lastIndexOf('\u2028'), line.lastIndexOf('\u2029'));
+  const colon = line.indexOf(':', last + 1);
+  return colon < 0 ? line : line.slice(0, colon);
+}
+
 /** pnpm-lock.yaml v9: the bare `name@version` package keys and the snapshot dependency edges. */
 function readPnpmLock(text) {
   const packages = new Set();
@@ -270,7 +278,7 @@ function readPnpmLock(text) {
   let sub = '';
   for (const line of text.split('\n')) {
     if (/^\S/.test(line)) {
-      section = line.replace(/:.*$/, '');
+      section = sectionName(line);
       continue;
     }
     let m;

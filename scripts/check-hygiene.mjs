@@ -249,7 +249,10 @@ function securityAgeExceptionFindings(root, files, yaml) {
   }, now);
   for (const f of result.findings) findings.push({ rule, file: EXCEPTIONS, line: 0, message: f.message });
   const wsText = readOptional(join(root, 'pnpm-workspace.yaml'));
+  // `parsed` is false only when parsing failed (reported here). A missing file and a valid document that is null (empty
+  // or comments only) are both checked: either one removes minimumReleaseAge (review round 5, R5-02).
   let workspace = null;
+  let parsed = true;
   try {
     if (wsText !== null) {
       const doc = yaml.parseDocument(wsText, { merge: true });
@@ -257,9 +260,10 @@ function securityAgeExceptionFindings(root, files, yaml) {
       workspace = doc.toJS();
     }
   } catch {
+    parsed = false;
     findings.push({ rule, file: 'pnpm-workspace.yaml', line: 0, message: 'age override: pnpm-workspace.yaml is not YAML, so minimumReleaseAge cannot be read' });
   }
-  if (wsText === null || workspace !== null) {
+  if (parsed) {
     for (const f of checkWorkspaceAgreement(workspace, result.entries)) findings.push({ rule, file: f.file, line: f.line, message: f.message });
   }
   const scanned = files.filter((f) => !f.includes('node_modules/') && (/^\.github\/(workflows|actions)\//.test(f)
