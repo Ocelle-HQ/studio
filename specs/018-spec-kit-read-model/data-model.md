@@ -104,7 +104,8 @@ unknown feature, and with a `document` resource for a known feature and an unkno
 discriminated on `encoding`:
 
 - `{ schemaVersion, encoding: 'utf-8', path, size, truncated: boolean, text: string }`. When `truncated` is true,
-  `text` holds at most 262144 UTF-8 bytes (`DOCUMENT_TEXT_CAP`, R7).
+  `text` holds at most 262144 UTF-8 bytes (`DOCUMENT_TEXT_CAP`, R7) and `size` is the original file's size. When
+  `truncated` is false, `size` equals the UTF-8 byte length of `text`.
 - `{ schemaVersion, encoding: 'binary', path, size }`
 
 ## Tasks (`getTasks`)

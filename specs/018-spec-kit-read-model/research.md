@@ -421,7 +421,8 @@ finds no headings or tasks.
 ## R13. Enforcing "nothing parses the raw trees" (FR-019, SPEC-3-03)
 
 - **Decision.** `scripts/spec-kit-contract/no-parse.mjs` does two things.
-  1. **References.** It lists tracked files (`git ls-files`), searches them as text for the path fragment
+  1. **References.** It lists tracked files (`git ls-files`) outside `contracts/spec-kit/fixtures/raw/`, which it
+     never opens, searches them as text for the path fragment
      `spec-kit/fixtures/raw`, and fails on any file outside a closed allow-list:
      - `scripts/spec-kit-contract/no-copy.mjs` and its test;
      - `scripts/spec-kit-contract/no-parse.mjs` and its test;
@@ -455,7 +456,7 @@ finds no headings or tasks.
   2. an extra `kind` in the `ChangeEvent` discriminator of the generated bundle.
 
   Each must fail and name what is missing. The tasks carry SC-003 as "2 of 2 seeded mutations are caught".
-- **Note.** The spec text says "1 of 1". This plan tightens it, and analysis checks the spec against it.
+- **Note.** The spec's SC-003 now reads "2 of 2 seeded mutations" (operator decision after analysis 1).
 
 ## R16. Paths shared with other missions, and names from 005
 

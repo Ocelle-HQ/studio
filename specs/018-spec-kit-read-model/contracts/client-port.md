@@ -65,7 +65,7 @@ interface SpecKitClient {
 ```
 
 - Parameters, success bodies and refusals all come from the generated `operations`, as in `client/port.ts`. A renamed
-  or moved parameter is a type error in the port and the stub, which `pnpm typecheck` reports.
+  or moved parameter is a type error in the port and the stub, which `pnpm --filter @moes-media/mission-shell typecheck` reports.
 - `SpecKitResult` is the port's own type. `Result<Op>` of `client/port.ts` is bound to the Mission Status reads, so it
   is not reused. `contract-mismatch` is not a Spec Kit reason: its counterparts are `malformed` and
   `unsupported-version`.
@@ -225,6 +225,7 @@ active mission-shell gate (`typecheck && test:logic`) runs that project on every
 | every read validates against its schema, over every situation of `spec-kit.fixtures.json` | US2 scenario 1, SC-002 |
 | before any `advance()`: literal reads of the base situation (the tasked feature's stage is `tasked`; its tasks have 0 checked; `listFeatures` has its literal count of features; `listWorkflowRuns` has its literal count of runs) | US2 scenario 2 |
 | the scripted sequence arrives in order, `seq` is 1 to 6, every event is valid, and after each step literal assertions written in the test hold, on every read the step alters: step 2, `getTasks` F has 1 task checked, and `getFeature` F and F's `listFeatures` summary both have `taskCount.checked` 1 and stage `implementing`; step 3, `listDocuments` F has the `research.md` entry, `getFeature` F and F's summary both have `documentCount` one higher, and `getDocumentContent` F `research.md` answers its literal content, not a 404; step 4, `listFeatures` has one more feature, with G's literal id, `getProject` has `featureCount` one higher, `getFeature` G answers G, `listDocuments` G lists only G's spec, `getDocumentContent` of that spec answers it, and `getTasks` G answers `{ state: 'absent' }`, not a 404; step 5, reads unchanged; step 6, `listWorkflowRuns` has one more run | US2 scenario 2 |
+| `getDocumentContent` of the truncated fixture document answers `truncated: true`, `text` at `DOCUMENT_TEXT_CAP` and the original `size` | R7, spec edge case "Large documents" |
 | a second `subscribe` opens with its own `reset` at `seq` 1 | R5 |
 | port coverage, plus 2 seeded mutations | US2 scenario 3, SC-003 |
 | `fail` with `'service-missing'` and with `'transport'` returns the typed unavailable failure, for every read | US2 scenario 6 |
@@ -240,7 +241,7 @@ active mission-shell gate (`typecheck && test:logic`) runs that project on every
 
 **FR-014.** The existing `MissionStatusClient` behaviour tests are unchanged. The `logic` project's tests run in the
 mission-shell gate and must pass unchanged. `test/port-coverage.test.ts` and `test/package.test.ts` sit in the browser
-`unit` project, which the dormant `unit-tests` gate would run, and `pnpm typecheck` type-checks them:
+`unit` project, which the dormant `unit-tests` gate would run, and `pnpm --filter @moes-media/mission-shell typecheck` type-checks them:
 
 - `test/port-coverage.test.ts`: its two exact key lists of the `.` and `./testing` entries (the `package entries`
   block) grow by the new exports. Nothing else in it changes.

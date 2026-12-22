@@ -37,7 +37,11 @@ phase 3.
 **Preconditions for phase 1:**
 
 - missions 014, 008, 009 and 005 are on main and merged into this branch by `/ocelle-land` (plan.md Risks);
-- `pnpm install --frozen-lockfile` has run.
+- `pnpm install --frozen-lockfile` has run;
+- mission 014's FR-016 (Rust) and FR-018 (Node and vitest), in its phases 4 and 5, are merged. They let
+  `tdd-check.sh` step 2 count a module that is missing before the phase as red when the test raises it in-process.
+  A missing module raised in a child process the test starts is not covered, so every script test here also
+  imports its script directly (analysis U6, U8).
 
 **Red and green evidence** come from mission 014's runner. `story-setup.sh` installs `node_modules` offline in
 each worktree, and `story-test.sh` runs the `node`, `contract`, `cargo` and `mission-shell` (vitest `logic` and
@@ -90,6 +94,8 @@ lines.
     fails, and so does one with `truncated: false` whose `size` differs from the byte length of `text` (data-model.md
     `DocumentContent.text`, `DocumentContent.size`, `DocumentContent.truncated`; analysis C6). ajv cannot count UTF-8
     bytes, so `check.mjs` adds this rule.
+  - Besides running `check.mjs` as a command, the file imports `check.mjs` directly, so that before the phase the
+    missing module is raised in-process (analysis U6).
 - [ ] T003 [P] [US1] Create `scripts/spec-kit-contract/rust-safe.test.mjs`: one failing schema per rejected construct
   of R9, plus a passing schema that uses every allowed construct (FR-005).
   - The rejected constructs include a boolean discriminator, matching data-model.md `Project.constitution`'s string
@@ -119,7 +125,8 @@ lines.
     lies under `contracts/spec-kit/`. `LAYOUT.typesDir` is handled as R10 states.
 - [ ] T007 Commit T002 to T006 alone: tests only, subject `test(contract): …`, signed off. Then run
   `.specify/extensions/story/scripts/red.sh 1 phase`. The result must be `red: true`, and every test file must load:
-  failures come from missing scripts or assertions, never from syntax errors.
+  the scaffold provides every module, so failures come from assertions, never from syntax errors or missing
+  modules (analysis I10).
 
 ### Green: implementation
 
@@ -286,11 +293,13 @@ proves the rust plant. quickstart.md § 2, examples class.
   `.specify/extensions/story/scripts/scaffold.sh 3`.
 - [ ] T025 [P] [US3] Create `scripts/spec-kit-contract/no-copy.test.mjs` with every case of contracts/no-copy.md
   § Tests: a scratch tree per case; name copy; body copy at ≥ 250 chars; stock checklist text not flagged; 199 chars
-  not flagged; empty corpus and empty stock set exit 2. Serves FR-017.
+  not flagged; empty corpus and empty stock set exit 2. The file also imports `no-copy.mjs` directly (analysis U6).
+  Serves FR-017.
 - [ ] T026 [P] [US3] Create `scripts/spec-kit-contract/no-parse.test.mjs` per R13 (FR-019). `no-parse` scans every
   tracked file **outside** `contracts/spec-kit/fixtures/raw/`, so it is not a third reader of the raw trees (analysis
   I3); a test asserts that it opens no file under that path. A seeded reference to the
-  raw-tree path from a file outside the closed allow-list fails, and every allow-listed file passes.
+  raw-tree path from a file outside the closed allow-list fails, and every allow-listed file passes. The file also
+  imports `no-parse.mjs` directly (analysis U6).
 - [ ] T027 [US3] Extend `scripts/spec-kit-contract/coherence.test.mjs` and `derivation.test.mjs` with the step red
   cases of R10 (data-model.md § Coherence; contracts/client-port.md § Scripted sequence):
   - a partial replacement that breaks rule 4, rule 1 or rule 2;
@@ -329,6 +338,9 @@ proves the rust plant. quickstart.md § 2, examples class.
 - [ ] T032 [US3] Hand-author the contract-shaped model documents in `contracts/spec-kit/fixtures/model/<situation>/*.yaml`
   (each situation a complete view, rule 6), and the replacement documents in `model/<base>/steps/*.yaml`.
   - Each mirrors its raw tree. No script reads the raw trees (FR-015a, FR-019).
+  - Include one truncated document: a `DocumentContent` with `truncated: true`, `text` cut at `DOCUMENT_TEXT_CAP`
+    and the original `size` (data-model.md `DocumentContent.truncated`, `DocumentContent.size`). T041 reads it
+    (analysis C12).
   - Write `contracts/spec-kit/read-model/changes.yaml` with the six steps of contracts/client-port.md § Scripted
     sequence, citing data-model.md `ChangeEvent.seq`, `ChangeEvent.kind` and `ResourceRef.type`.
 - [ ] T033 [US3] Complete `contracts/spec-kit/fixtures/PROVENANCE.md` with every item of R11 and quickstart.md § 4.
@@ -446,8 +458,9 @@ checks R13's dynamic-path caveat and SC-005.
 
   Add `stub.ts` to the shell boundary block's `ignores` in `eslint.config.mjs` (plan.md shared paths). Serves FR-012,
   FR-012a and FR-013.
-- [ ] T048 [US2] Export the port from `packages/mission-shell/src/index.ts` and `createSpecKitStub` from
-  `packages/mission-shell/src/testing.ts`, one line each. Do not change `MissionStatusClient` or its consumers
+- [ ] T048 [US2] Confirm that the two exports T039 added (the port from `packages/mission-shell/src/index.ts`,
+  `createSpecKitStub` from `packages/mission-shell/src/testing.ts`) are the only entry changes; add none (analysis
+  D1). Do not change `MissionStatusClient` or its consumers
   (FR-014).
 - [ ] T049 [P] [US2] Update the Entries table of `packages/mission-shell/README.md` and the `packages/mission-shell`
   row of the root `README.md` layout.

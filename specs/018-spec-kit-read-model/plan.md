@@ -311,7 +311,10 @@ scripts; its one Rust edit adds the fixtures class to `spec_kit_wire.rs`.
 - **A dynamically built raw-tree path slips past no-parse.** The phase-3 review checklist covers it (R13).
 - **The contract proof leg outgrows its budget.** Phase 1 measures it; a breach stops the phase for the operator
   (Technical Context).
-- **SC-003 tightened from 1 to 2 seeded mutations (R15).** Analysis checks this against the spec.
+- **SC-003 tightened from 1 to 2 seeded mutations (R15).** The spec now says 2 of 2; the operator re-approves spec
+  and plan at the tasks gate.
+- **Mission 014's runner is not merged.** Red and green evidence needs its `story-setup.sh`, its mission-shell suite
+  and its missing-module exceptions (FR-016, FR-018). Implementation does not start until 014 is on main.
 
 ## Complexity Tracking
 
