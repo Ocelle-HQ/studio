@@ -1,0 +1,125 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "rust-host",
+  "input_digest": "sha256:7a133baea7a98c74ff489b51b0ff2de8928625186ed43f87e4df9bb485ddf157",
+  "findings": [
+    {
+      "id": "PLAN-RUST-HOST-1-001",
+      "severity": 3,
+      "title": "The 1 s `: keep-alive` comment injected into the relayed /events body can split or dispatch an upstream frame",
+      "evidence": [
+        "research.md § D-05 (lines 86-91): \"the response streams the upstream body chunk by chunk ... the relay also sends its own SSE comment `: keep-alive` every 1 s while the upstream is silent\"",
+        "contracts/proxy-adapter.md § 4: \"while upstream is silent the server writes `: keep-alive\\n\\n` every 1 s\"",
+        "contracts/proxy-adapter.md § 4 adapter framing: the parser \"splits on `\\n`, `\\r\\n` or `\\r`, ignores comment lines (`:`), dispatches on an empty line\"; upstream chunk boundaries are arbitrary (spec US3-7 tests frames split across chunks)"
+      ],
+      "claim": "\"Silent\" is measured in time, not at frame boundaries. If the upstream pauses for 1 s after a partial line (for example `data: {\"a\":` with no newline yet), the comment is appended to that line and corrupts its JSON. If the pause falls between lines of one frame (after `id: 7\\n`), the comment's trailing blank line dispatches a frame with only part of its fields. The adapter then sees non-JSON data, or a mission-scoped status-transition with no `id`, ends the stream and reconnects with a `resync`. A heartbeat meant to detect disconnects then causes spurious reconnects, and SC-005 (zero lost or repeated events) becomes flaky on slow upstreams.",
+      "remedies": [
+        "State in D-05 and contracts/proxy-adapter.md § 4 that the relay tracks the SSE line and frame state of the bytes it has forwarded and injects `: keep-alive\\n\\n` only when the last forwarded bytes end a frame (`\\n\\n`, `\\r\\n\\r\\n` or `\\r\\r`) or nothing has been forwarded yet. Mid-frame, it waits for the boundary, or sends nothing and relies on the bound in PLAN-RUST-HOST-1-002. Add a Rust red test in tests/ in which a scripted upstream sends half a frame, waits 1.5 s, then sends the rest, and the browser side receives the frame intact."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-002",
+      "severity": 3,
+      "title": "No stub hook can observe the upstream-close bound (US3-6) or K upstream streams (SC-004), and the 2 s bound is at the edge of what a 1 s keep-alive can detect",
+      "evidence": [
+        "spec.md US3-6: \"the dashboard closes the upstream stream, and the stub's open-stream count drops within a bound the plan states\"; SC-004: \"the dashboard holds exactly K upstream streams\"",
+        "plan.md § Technical Context, Scale/Scope: \"one stub addition (a send log, D-10)\"; research.md D-10 adds only `--send-log` and `GET /__stub/sent`",
+        "crates/kitty-stub/src/lib.rs:603-640: the stub has no stream counter; a stream task notices a gone client only when `tx.send_data` fails, after the next heartbeat, and the default is `heartbeat_ms = 30_000` (src/main.rs:53)",
+        "Probe (python3, loopback TCP: the peer closes, then the server writes every 1 s): `write 1 ok`, `write 2 failed: [Errno 32] Broken pipe`. The first write after a close succeeds, so with a 1 s keep-alive the dashboard notices a disconnect only up to about 2 s later, before the upstream close even starts"
+      ],
+      "claim": "The plan states a bound (\"upstream stream closed within 2 s of a browser disconnect\") but nothing in the plan can observe it. The stub has no open-stream count, and the plan adds none. SC-004's \"exactly K upstream streams\" cannot be counted either. The bound itself is not achievable with margin: detection needs a second write after the close (probe), so the dashboard side alone uses close to 2 s. The stub notices the dropped upstream connection only on its own next heartbeat write. A test written to the stated bound would be either flaky or vacuous.",
+      "remedies": [
+        "Add a second stub change to D-10, FR-017 scope and plan Scale/Scope: an open-stream gauge (`GET /__stub/streams` -> `{ \"open\": n }`), decremented when the stream body is dropped (a guard in the stream task that fires on drop, not on a failed send). State that the dashboard tests run the stub with a short `--heartbeat-ms` such as 200. Restate the bound so it covers both detections, for example \"the stub's open count drops within 3 s\" with the keep-alive at 1 s, or shorten the dashboard keep-alive to 500 ms to keep 2 s. Name the test (tests/events.rs or test/integration) that asserts both US3-6 and SC-004 through the gauge."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-003",
+      "severity": 3,
+      "title": "Shutdown (FR-010) has no design: open SSE connections make a graceful serve never finish, and signal handling, Windows and the stop() error are unstated",
+      "evidence": [
+        "spec.md FR-010: \"On Ctrl-C or a termination signal the server MUST await `stop()` of its core before exiting\"; SC-007",
+        "plan.md § Phases, phase 2 lists only the word \"shutdown\"; research.md has no decision on it (grep for graceful/shutdown/SIGTERM/stop() in plan, research, data-model and contracts finds only test-list mentions)",
+        "research.md D-05: `/events` has \"no deadline\"; contracts/status-stream.md: the status stream ends only after `state: null`; plan.md § Technical Context, Target Platform: \"Linux, macOS and Windows hosts for the server\"",
+        "crates/kitty-core/src/facade.rs:284: `pub async fn stop(&self) -> Result<(), SupervisorPanicked>`"
+      ],
+      "claim": "A graceful shutdown that waits for in-flight connections (the usual `with_graceful_shutdown` pattern) never finishes while a tab holds `/events` or `/__studio/status`, because neither ever ends. If `stop()` is awaited after serving ends, the service process outlives Ctrl-C and the process hangs, which breaks FR-010 and SC-007 whenever a page is open. The plan also does not say which signals are handled (SIGTERM does not exist on Windows, a stated target), what order applies (stop the core first, end the streams, then stop accepting), how long the server waits, or what exit code follows `stop()` returning `Err(SupervisorPanicked)`.",
+      "remedies": [
+        "Add a research decision on shutdown, reflected in data-model and phase 2. On SIGINT, and SIGTERM on Unix (ctrl_c / ctrl_break on Windows): stop accepting; broadcast a shutdown to every relay and to the status stream, which sends `state: null` and ends; drop all upstream bodies; await `core.stop()` under a stated deadline above the core's `stop_grace` of 5 s; exit 0, or exit 1 with a fixed message when `stop()` returns `Err`. Add a red test in tests/ (or test/integration for the real-signal path) that holds an open `/events` and an open status stream, sends SIGTERM, and asserts that the process exits within the deadline and that no service process remains."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-004",
+      "severity": 3,
+      "title": "The test seams cannot do what the plan asks: Rust tests cannot launch studio-stub through a real core, and `#[doc(hidden)]` plus an undeclared \"feature\" does not limit the scripted core to tests",
+      "evidence": [
+        "plan.md § Technical Context, Testing: \"integration tests in `apps/dashboard/server/tests/`, each starting `studio-stub` in-process as a library and the server on port 0\"",
+        "research.md D-16: \"`CoreSource::Real` starts a `studio_core::Core`; `CoreSource::Scripted(Vec<CoreStatus>)` (`#[doc(hidden)]`, reachable only from Rust tests; ...) publishes a fixed sequence ... The integration tests in `test/integration` start the binary built with the feature off\"",
+        "crates/kitty-core/src/facade.rs:214-262: `Core::start` launches a child process found by `Discovery`; it cannot supervise an in-process stub. Core's own tests get their binary through `env!(\"CARGO_BIN_EXE_kitty-fake-service\")` (tests/supervision.rs:35), which Cargo sets only for binaries of the package under test, so studio-dashboard's tests cannot obtain studio-stub's binary path this way",
+        "data-model.md § ServerState: `status` is a `watch` of `StatusMessage`, which has no endpoint field, while the proxy needs the ready endpoint (\"The ready endpoint is re-read from the latest status\")"
+      ],
+      "claim": "As written, phase 2's forwarding and security tests have no way to put a ready core in front of the in-process stub. `Real` would need a stub binary path that Cargo does not give a sibling package's tests, so the implementer must invent a seam, and that invention is a host security surface. `#[doc(hidden)]` only hides the item from documentation: any caller, `main` included, can still construct `Scripted`. The \"feature\" that D-16 refers to is never declared, and if it were a Cargo feature, `cargo test --workspace` in Gate: rust would not enable it for the crate's own tests. A `Vec` published as a fixed sequence also cannot drive a transition at a moment the test chooses, which the generation-change relay end and the endpoint re-read (spec Edge Cases, new port) need. The proxy also cannot get its endpoint from the `StatusMessage` the data model keeps.",
+      "remedies": [
+        "Rewrite D-16 and the Testing line. `CoreSource::Scripted` becomes a test handle (a `watch::Sender<CoreStatus>` or similar) that a test drives step by step, including `Ready { endpoint: ServiceEndpoint::loopback(<in-process stub port>) }`. State how it is gated: either a non-default Cargo feature `test-seams` that tests/ enable through a dev-dependency on the crate itself with that feature, plus a check that the release binary is built without it, or a plain public, documented `serve` API whose `main` only ever passes `Real` (and stop calling it \"reachable only from Rust tests\"). Keep the full `CoreStatus`, or the ready endpoint and generation, in `ServerState` beside the `StatusMessage`. Name which tests use `Real` (test/integration against the built binaries) and which use `Scripted` (tests/)."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-005",
+      "severity": 2,
+      "title": "The plan does not carry the repository's header-read-timeout rule: plain `axum::serve` lets half-sent requests hold connections forever",
+      "evidence": [
+        "crates/kitty-stub/src/lib.rs:330-333: \"`axum::serve` gives hyper no timer, so hyper's header-read timeout never fires and a client that sends half a request header holds its connection forever (CODE-SEC-001). This loop serves through hyper directly with a Tokio timer\"",
+        "Cargo.toml (workspace): \"Already in Cargo.lock through axum: serving with them directly gives hyper a timer, so the header-read timeout works\"",
+        "plan.md § Summary: \"a small Rust server ... on axum/hyper\"; research.md D-01 to D-05 name no serve loop and no header-read timeout"
+      ],
+      "claim": "The dashboard is a long-lived loopback listener that any local process or page can reach. Without hyper's timer and `header_read_timeout`, connections that never finish their headers pile up until the server runs out of descriptors, which is the exact defect CODE-SEC-001 fixed in the stub. Nothing in the plan stops the implementer from reaching for `axum::serve`, the default in axum's docs.",
+      "remedies": [
+        "Add to D-01 or D-03 that the server serves through hyper's `http1::Builder` with a `TokioTimer` and a stated `header_read_timeout` (for example 10 s, which does not affect open streams), following `run_server` in studio-stub (reuse or mirror it), with the same accept-error handling. Add a red test in tests/security.rs: a connection that sends a partial request header is closed within the timeout."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-006",
+      "severity": 2,
+      "title": "The bundle path rule does not say whether percent-decoding comes before the component check, so encoded traversal is open",
+      "evidence": [
+        "research.md D-08: \"no path above the root (the request path is normalised and checked component by component)\"",
+        "contracts/proxy-adapter.md § 1: \"anything else | bundle | a file under `--web-root`\"; in hyper/axum, `uri().path()` is not percent-decoded",
+        "crates/kitty-core/src/forward.rs:26-43: for the API side, the repository already refuses `%2e`, `%2f`, `%5c`, `\\\\`, `;` and non-ASCII bytes explicitly"
+      ],
+      "claim": "If components are checked raw and then decoded to build the file path, `/..%2f..%2fetc/passwd` or `/%2e%2e/` passes the `..` check and escapes `--web-root`. If the path is decoded first, a `%00` or a backslash on Windows (a stated target) can still escape. The rule a security test needs is not stated, and the same server already shows the stricter pattern for API paths.",
+      "remedies": [
+        "Make D-08 exact: the bundle path is ASCII only and refused (404) if it contains `%2f`, `%5c`, `%00`, `\\\\` or `//`, or any segment equal to `.` or `..` in raw form or after decoding `%2e`. Resolve only after those checks, refuse symlinks that leave the canonicalised root, and add these cases to tests/security.rs and to fixtures/local-answers.json."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-007",
+      "severity": 2,
+      "title": "The status pump has no rule for a lagged or closed core subscription, so the proxy can freeze on a stale status",
+      "evidence": [
+        "data-model.md § ServerState: \"`status` | `watch` of the latest `StatusMessage`, updated from the core's `Subscription` (initial + every transition)\"",
+        "crates/kitty-core/src/facade.rs:27 and 89-92: the transitions are a `broadcast::Receiver<CoreStatus>` with `TRANSITION_CAPACITY: usize = 64`; a broadcast receiver returns `RecvError::Lagged` when it falls behind and `Closed` when the sender is gone",
+        "research.md D-05 and contracts/proxy-adapter.md § 5: the proxy decides between forwarding and answering locally from \"the latest status\""
+      ],
+      "claim": "The proxy's forward-or-answer-locally decision and the browser's connection state depend on one background task. If that task treats `Lagged` as the end of the stream, or panics, the watch keeps its last value forever. The dashboard then forwards to a dead endpoint, or answers `degraded` after recovery, while the status stream shows a state that no longer holds, and the plan has no supervision rule for its own task. The lens covers supervision and panics. A crash loop under a starved runtime is the case in which 64 transitions can queue up.",
+      "remedies": [
+        "State in data-model § ServerState that the status pump handles `Lagged` by re-reading `core.status()` and publishing it, and handles `Closed` as host stop (`state: null`). The pump's task is watched: if it ends unexpectedly, the server publishes a degraded `supervisor-panicked` status, the same row as a core panic, and keeps serving. Add a red test in tests/ with the scripted core: more than 64 transitions before the pump runs still end with the last status served."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-008",
+      "severity": 1,
+      "title": "The plan depends on `ChangeStream::generation`, but the /events relay goes through `forward()`, which returns no `ChangeStream`",
+      "evidence": [
+        "plan.md lines 411 and 496: \"`ChangeStream::generation` (drop streams of an older core)\" listed as a 006 dependency",
+        "research.md D-01: the server calls `forward()` \"for reads and `/api/v1/events`\"; crates/kitty-core/src/forward.rs:49-53 returns `Response<Incoming>`",
+        "research.md D-05: \"A stream is opened only on the generation current when the request arrived; if the core's generation moves on ... the relay ends the response\""
+      ],
+      "claim": "The generation the relay compares against must come from the `ServiceEndpoint` used for `forward()` (`endpoint.generation()`), with the relay watching the status for a newer generation. Citing `ChangeStream::generation` points the implementer at the wrong API (006's host guidance compares a `ChangeStream`), and D-05 does not say what the relay compares or how it learns about the change while it waits on upstream.",
+      "remedies": [
+        "Replace the `ChangeStream::generation` dependency with `ServiceEndpoint::generation()`. In D-05, state that the relay `select!`s over the upstream body, the 1 s keep-alive tick and the status watch, and ends the response when the status generation differs from the generation of the endpoint it forwarded to."
+      ]
+    }
+  ]
+}

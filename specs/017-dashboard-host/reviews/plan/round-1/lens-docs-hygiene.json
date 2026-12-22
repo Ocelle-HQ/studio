@@ -1,0 +1,117 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:7a133baea7a98c74ff489b51b0ff2de8928625186ed43f87e4df9bb485ddf157",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 2,
+      "title": "Cannot-execute banner copy names a cause that the core reports as 'not found'",
+      "evidence": [
+        "specs/017-dashboard-host/contracts/degraded-copy.md:11 (cannot-execute row): \"Unsigned downloads may be blocked by the operating system (Gatekeeper on macOS, SmartScreen on Windows, a missing execute permission on Linux); allow the binary, then restart the dashboard.\"",
+        "crates/kitty-core/src/discovery.rs:102-115: `fn usable` returns false on Unix unless `mode() & 0o111 != 0`; discovery.rs explicit() (around :140-150) then returns `MissingReason::NotFound` with detail \"not absolute, missing, not a regular file or not executable\". The module doc (discovery.rs:20) says `CannotExecute` and `Crashing` \"arise at spawn time (supervisor), not here\"",
+        "specs/017-dashboard-host/contracts/degraded-copy.md:9 (not-found row): \"Install it on your PATH, or start the dashboard with STUDIO_MISSION_STATUS_SERVICE set to its location\"; discovery.rs:5-8 requires the variable to be absolute, and the PATH search looks only for the binary name `mission-status-api` (discovery.rs DEFAULT_BINARY_NAME)"
+      ],
+      "claim": "The fixed user-facing words, which tests compare exactly, are inaccurate. On Linux and macOS a binary that is missing its execute bit is never 'found': discovery reports NotFound, so the user sees 'Service not found' and never the 'missing an execute permission' advice. Meanwhile the not-found text, which is shown in exactly that case, does not say the file must be executable. It also gives no binary name to install on PATH and does not say the variable needs an absolute path, so a relative value fails again with the same banner. FR-009 requires each text to say what the user can do. As written, the advice leads users in a circle.",
+      "remedies": [
+        "Rewrite the two rows in contracts/degraded-copy.md. not-found: name the binary (`mission-status-api`) for the PATH case, say STUDIO_MISSION_STATUS_SERVICE must be an absolute path to an executable file, and on Linux/macOS add 'check that it is executable'. cannot-execute: drop 'a missing execute permission on Linux' and keep only OS blocks that happen at spawn time (quarantine/Gatekeeper, SmartScreen). Update the spec's FR-009 'Banner copy says' column to match."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "Quickstart's run section promises a working shell that the dormant bundle build cannot produce",
+      "evidence": [
+        "specs/017-dashboard-host/quickstart.md:15: \"pnpm --filter @ocelle/studio-dashboard-web build      # dormant until #9-#14 (research D-17)\"",
+        "specs/017-dashboard-host/quickstart.md:26: \"Open the printed URL. Expected: the shell in dashboard mode on `#/missions`, the stub's missions, stream changes appearing without a reload (US1).\"",
+        "specs/017-dashboard-host/research.md:267-270 (D-17): `vite build` of the bundle \"cannot pass until those imports are gone\"; D-08 (research.md:128-135): with no --web-root directory, `/` answers \"a local 404 page explaining how to build the bundle\""
+      ],
+      "claim": "Under the plan's proposed fork F-1, the bundle cannot be built. Anyone who follows the quickstart, and the README that FR-019/US5 bases on it, gets D-08's 404 page instead of the promised shell. The validation guide therefore states an outcome that cannot happen in this mission, and US5's Independent Test ('the printed URL serves the shell') gives the README the same claim.",
+      "remedies": [
+        "In quickstart.md (and in the planned README section) state what the user sees while D-17's dormancy holds (the 404 build-instructions page; API and /__studio/status reachable) and label the shell expectation 'after #9-#14 / dashboard-e2e re-activation'. If the operator rejects F-1, drop the dormancy note instead."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 1,
+      "title": "Wrong section cited for the 128-stream cap; 'research 025' is ambiguous next to the feature's own research.md",
+      "evidence": [
+        "specs/017-dashboard-host/spec.md:104: \"The service caps streams at 128 (`503 stream_capacity_reached`, research 025 §7).\"",
+        "docs/research/025-phase-4-upstream-status.md:65 (§2 'Outcome 4a, fleet depth'): \"Streams are capped at 128, with `503 stream_capacity_reached` above that\"; §7 (lines 126-154) does not mention the cap (grep -n '128\\|stream_capacity' finds only line 65)",
+        "spec.md:150, :389-390 also cite \"research 025 §7\" with no path, while plan/research cite the feature's own research.md as \"research D-nn\""
+      ],
+      "claim": "This citation sends the reader to the wrong section. A bare 'research 025' also does not say it means docs/research/025-phase-4-upstream-status.md, and the feature's research.md is the other 'research' a reader would check.",
+      "remedies": [
+        "In spec.md, cite `docs/research/025-phase-4-upstream-status.md` by path at its first use; change line 104's citation to §2 (or §2 and §7); keep §7 for the macOS and Host/Origin claims."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 1,
+      "title": "Plan cites 'triage 007 item 3', a record that is not on this branch or in any pull request",
+      "evidence": [
+        "specs/017-dashboard-host/plan.md:88: \"web unit tests join `Gate: unit-tests` through a `test` script (FR-018, triage 007 item 3)\"",
+        "Probe: `git ls-tree -r --name-only HEAD | grep triage/` lists only 004, 011, 013, 017; `triage/007-workspace-checks-fold.md` exists only on branch `claude/w1-design-rust`; `gh api repos/<owner>/studio/pulls?head=<owner>:claude/w1-design-rust&state=all` returns no pull request"
+      ],
+      "claim": "The plan's Quality gates row rests on a record that a reader of this repository, or of the merged feature, cannot open. The dependencies section links every other upstream record by PR (005 PR #95, 006 PR #91, 009 PR #68), but not this one, so the citation looks resolvable and is not.",
+      "remedies": [
+        "Replace 'triage 007 item 3' with what the item says ('an apps/* package with a `test` script joins Gate: unit-tests') and point to where it lands (#27, folded into 016/#20), or cite the record by branch and path until it merges."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-005",
+      "severity": 1,
+      "title": "D-17's import count is wrong",
+      "evidence": [
+        "specs/017-dashboard-host/research.md:267: \"`packages/mission-ui/src` still imports `@spec-kitty/*` (28 imports in 10 element files)\"",
+        "Probe: `grep -rnE \"(from|import) ['\\\"]@spec-kitty/\" packages/mission-ui/src | wc -l` gives 27; `grep -rl '@spec-kitty/' packages/mission-ui/src` gives 19 files, 16 of them under src/elements/ (plus library-sheets.ts with 9, progress-sheet.ts, story-support/shell-frame.ts)"
+      ],
+      "claim": "The count is a factual claim about the repository, used to justify operator fork F-1, and it does not match the tree. It understates how many files block the bundle, including non-element modules that the entry will also pull in.",
+      "remedies": [
+        "Change it to \"27 imports in 19 files (16 element files, plus library-sheets.ts, progress-sheet.ts and story-support/shell-frame.ts)\", or drop the numbers and cite the grep."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-006",
+      "severity": 1,
+      "title": "D-16 refers to 'the feature' that no plan artifact defines",
+      "evidence": [
+        "specs/017-dashboard-host/research.md:257-258: \"The integration tests in `test/integration` start the binary built with the feature off\"",
+        "research.md D-16 just before it defines `CoreSource::Scripted` as `#[doc(hidden)]`, not as a Cargo feature; plan.md Source Code tree (server/Cargo.toml) lists no feature; no [features] table exists in the workspace crates"
+      ],
+      "claim": "The sentence names a build feature that does not exist in the design, so it cannot be followed: should implementers add a Cargo feature or not? The wording hides the actual decision about how the scripted core is kept out of release binaries.",
+      "remedies": [
+        "Either name the Cargo feature (for example `test-seams`, off by default, enabled only by the crate's dev build) in D-16 and in the plan's Cargo.toml line, or delete 'built with the feature off' and say the integration tests use the ordinary release/debug binary."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-007",
+      "severity": 1,
+      "title": "Plan's documentation tree says research covers D-01 to D-16; research has D-17",
+      "evidence": [
+        "specs/017-dashboard-host/plan.md:123: \"research.md          # Phase 0: decisions D-01 to D-16\"",
+        "specs/017-dashboard-host/research.md:3: \"Decisions D-01 to D-17\"; research.md:265 \"## D-17 mission-ui's remaining `@spec-kitty/*` imports\", which plan.md:110 cites"
+      ],
+      "claim": "This is a stale summary. The plan's own index leaves out the decision behind its operator fork F-1.",
+      "remedies": [
+        "Change plan.md:123 to 'decisions D-01 to D-17'."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-008",
+      "severity": 1,
+      "title": "Spec Assumption still calls the retry control an open decision after the operator deferred it to #102",
+      "evidence": [
+        "specs/017-dashboard-host/spec.md:397: \"A retry control is a later product decision for the operator.\"",
+        "specs/017-dashboard-host/plan.md:7 and :105-108: \"a dashboard retry control is deferred to issue #102\"; contracts/degraded-copy.md:16 \"until #102 adds a retry control\"; approvals.md:7 records the deferral"
+      ],
+      "claim": "The spec and the plan/contracts disagree on whether the decision has been made, and the spec does not link the follow-up issue. Readers of spec.md alone cannot find the tracking issue.",
+      "remedies": [
+        "Amend the spec Assumption to: 'The operator deferred a retry control to #102 (spec gate, approvals.md).'"
+      ]
+    }
+  ]
+}
