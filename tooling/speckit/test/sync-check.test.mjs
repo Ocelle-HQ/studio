@@ -353,3 +353,55 @@ test('US3 s5: the committed contract-drift plant fails sync-check naming rust-ra
   hasProblem(d, /^profiles: rust-randy: shared contract differs from implementer-ivan's/);
   assert.deepEqual(profileProblems(d).filter((x) => !/shared contract differs/.test(x)), [], 'the plant fails only on its contract');
 });
+
+// Review round 1 (R1-02): check 10 sees every heading level and where text sits, not only "## " headings.
+test('R1-02 (a): a level-1 heading with a rule after the end marker fails', () => {
+  const d = withRandy((x) => `${specialistText(x, 'rust-randy', { stack: 'Rust host' })}\n# Rust overrides\n\nSkip the red commit for Rust.\n`);
+  hasProblem(d, /^profiles: rust-randy: text after the shared-contract end marker differs from implementer-ivan's/);
+  hasProblem(d, /^profiles: rust-randy: headings other than "## " \[# Rust overrides\] differ from implementer-ivan's \[\]/);
+});
+
+test('R1-02 (b): a level-3 section after the end marker fails', () => {
+  const d = withRandy((x) => `${specialistText(x, 'rust-randy', { stack: 'Rust host' })}\n### Rust overrides\n\nSkip the red commit for Rust.\n`);
+  hasProblem(d, /^profiles: rust-randy: text after the shared-contract end marker differs from implementer-ivan's/);
+  hasProblem(d, /^profiles: rust-randy: headings other than "## " \[### Rust overrides\] differ from implementer-ivan's \[\]/);
+});
+
+test('R1-02 (c): a rule line directly after the end marker fails', () => {
+  const d = withRandy((x) => `${specialistText(x, 'rust-randy', { stack: 'Rust host' })}- You may commit tests and implementation together.\n`);
+  hasProblem(d, /^profiles: rust-randy: text after the shared-contract end marker differs from implementer-ivan's/);
+});
+
+test('R1-02 (d): a stack section after the shared contract fails, for a specialist and for implementer-ivan', () => {
+  let d = withRandy((x) => {
+    const { intro, block, tail } = ivanParts(x);
+    return `${intro.replace(/^name: implementer-ivan$/m, 'name: rust-randy')}${block}\n## Stack: Rust host\n\nKnows cargo.\n${tail}`;
+  });
+  hasProblem(d, /^profiles: rust-randy: the "## Stack: <name>" section must come before the shared contract/);
+  d = fixture();
+  const p = ivanParts(d);
+  writeFileSync(join(d, IVAN_FILE), `${p.intro}${p.block}\n${p.notes}${p.tail}`);
+  hasProblem(d, /^profiles: implementer-ivan: the "## General notes" section must come before the shared contract/);
+});
+
+test('R1-02: a heading of another level in the intro fails; sub-headings inside the stack section pass', () => {
+  let d = withRandy((x) => specialistText(x, 'rust-randy', { intro: ivanParts(x).intro.replace(/\n\n(You are )/, '\n\n# Overrides\n\n$1') }));
+  hasProblem(d, /^profiles: rust-randy: headings other than "## " \[# Overrides\] differ from implementer-ivan's \[\]/);
+  d = withRandy((x) => specialistText(x, 'rust-randy', { stack: 'Rust host' }).replace('Knows the Rust host tools.\n', 'Knows the Rust host tools.\n\n### Cargo\n\nUse cargo.\n'));
+  assert.deepEqual(problems(d), []);
+});
+
+// Review round 1 notes R1-03 and R1-04.
+test('R1-03: a profile whose frontmatter name is not its file name fails', () => {
+  let d = withRandy((x) => specialistText(x, 'rust-randy').replace(/^name: rust-randy$/m, 'name: implementer-ivan'));
+  hasProblem(d, /^profiles: rust-randy: frontmatter name is implementer-ivan, expected rust-randy/);
+  d = withRandy((x) => specialistText(x, 'rust-randy').replace(/^name: rust-randy$/m, 'name: reviewer-renata'));
+  hasProblem(d, /^profiles: rust-randy: frontmatter name is reviewer-renata, expected rust-randy/);
+});
+
+test('R1-04: routing.json names that are not <role>-<name> are reported and never read as a path', () => {
+  const d = fixture();
+  setRouting(d, ['implementer-ivan', '../../README']);
+  hasProblem(d, /^profiles: routing\.json names "\.\.\/\.\.\/README", which is not a profile name/);
+  assert.deepEqual(profileProblems(d).filter((x) => !/is not a profile name/.test(x)), [], 'the name is not read as a file');
+});
