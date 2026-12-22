@@ -452,3 +452,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: Triage 018 approved (4cd8752), triage 021 approved (68345c7), op 015 op gate approved (c62825c). Orchestrator commits constitution wording for 021.
 - 2026-12-22: 014 plan re-approval bc2bb57 (planner edit 4fb3317 = operator R1-01a/R1-02a). Fix pass + review r2 next.
 - 2026-12-22: 016 spec check 1 operator answers: Q1 A menu-only retry, Q2 A Apple silicon only, Q3 A installer CI on main/dispatch/related PRs, Q4 A cross-compile + Linux unit tests. #56 closed by Dependabot (deps now ignored); my recreate comment was neutralised by the safety filter (not needed).
+- 2026-12-22: 021 operator round 1: Q1 a amend, Q2 a #34 reader only, Q3 A/A/A, Q4 a boundary only, Q5 b fold into 1.0.0, Q6 b prose+rust-host lens, Q7 b orchestrator drafts surrounding edits; principle II wording: drafts first.
