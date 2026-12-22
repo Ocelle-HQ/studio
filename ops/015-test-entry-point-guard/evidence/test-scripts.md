@@ -7,9 +7,13 @@ Node: `v22.24.0`. Paths are redacted with `tooling/speckit/bin/redact-sandbox-pa
 ## Red: `node --test scripts/hygiene/entry-points.test.mjs` on `eb94f5b`
 
 Exit code 1. The repository test fails and names exactly the three unwired files; the nine parser and gap tests pass.
-`red.sh 1 phase` reported `tests_only: true`, `red: true`, `recorded: true` (log: `reviews/phase-1/red-phase.log`). That log also shows
-`hygiene.test.mjs` test 9 failing in the tdd-check worktree; that is the known worktree failure on an unchanged base
-(#63, out of scope), not part of this red.
+`red.sh 1 phase` reported `tests_only: true`, `red: true`, `recorded: true` (log: `reviews/phase-1/red-phase.log`). The
+guard's own failure is at lines 530-541 of that log. The log also shows three spawn-based hygiene tests failing in the
+tdd-check worktree, whose `node scripts/check-hygiene.mjs` cannot load the package `yaml` there:
+`cargo-pins.test.mjs` test 9 (line 417), `operator-id.test.mjs` test 6, end to end (line 760), and
+`rust-toolchain.test.mjs` test 5 (line 1029). `hygiene.test.mjs` is skipped there (line 27). None of those files
+changed in this phase; that is the known worktree failure on an unchanged base (#63, out of scope), not part of this
+red.
 
 ```text
 TAP version 13
