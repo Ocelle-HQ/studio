@@ -2,7 +2,7 @@
 // Run: node --test tooling/speckit/test/sync-check.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
@@ -190,4 +190,166 @@ test('sectionField reads a field inside its top-level block only, quoted or not'
 test('sectionLines stops at the next top-level key and keeps list items', () => {
   assert.deepEqual(sectionLines('installed:\n- a\n- b\nnext: 1\n', 'installed'), ['- a', '- b']);
   assert.deepEqual(sectionLines('x: 1\n', 'installed'), []);
+});
+
+// Check 10 (US3): every implementer profile carries implementer-ivan's marked shared contract byte for byte, the same
+// frontmatter keys and tools, the same top-level headings apart from its stack (Ivan: general notes) section, and a
+// specialist's agent file and routing.json entries land together. Specialist profiles here are built in the test from
+// the committed implementer-ivan.md, so the cases follow any amendment of the contract.
+const BEGIN = '<!-- shared-contract:begin -->';
+const END = '<!-- shared-contract:end -->';
+const IVAN_FILE = '.claude/agents/implementer-ivan.md';
+const agentFile = (d, name) => join(d, '.claude/agents', `${name}.md`);
+const PLANT = join(repo, 'tooling/speckit/test/fixtures/contract-drift/rust-randy.md');
+
+// implementer-ivan.md split around its one shared-contract block; asserts the structure phase 3 gives it.
+function ivanParts(d) {
+  const text = readFileSync(join(d, IVAN_FILE), 'utf8');
+  const lines = text.split('\n');
+  assert.equal(lines.filter((l) => l === BEGIN).length, 1, 'implementer-ivan.md has exactly one shared-contract begin marker line');
+  assert.equal(lines.filter((l) => l === END).length, 1, 'implementer-ivan.md has exactly one shared-contract end marker line');
+  const notes = text.indexOf('\n## General notes\n');
+  const begin = text.indexOf(`\n${BEGIN}\n`) + 1;
+  const end = text.indexOf(`\n${END}\n`) + 1 + END.length + 1;
+  assert.ok(notes > 0 && notes < begin, 'implementer-ivan.md has a "## General notes" section before its shared contract');
+  assert.ok(begin < end, 'the begin marker comes before the end marker');
+  return { intro: text.slice(0, notes + 1), notes: text.slice(notes + 1, begin), block: text.slice(begin, end), tail: text.slice(end) };
+}
+
+// A specialist profile: Ivan's frontmatter and intro with its own name, a stack section where Ivan has his general
+// notes, then the given (default: Ivan's) shared contract block.
+function specialistText(d, name, { block, stack = 'Fixture stack', intro } = {}) {
+  const p = ivanParts(d);
+  const head = (intro ?? p.intro).replace(/^name: implementer-ivan$/m, `name: ${name}`);
+  return `${head}## Stack: ${stack}\n\nKnows the ${stack} tools.\n\n${block ?? p.block}${p.tail}`;
+}
+
+function setRouting(d, implementers, specialists = implementers.filter((x) => x !== 'implementer-ivan')) {
+  const cfg = { default: 'implementer-ivan', implementers, specialists: specialists.map((profile) => ({ profile, patterns: ['crates/**'] })) };
+  writeFileSync(join(d, 'tooling/speckit/governance/routing.json'), `${JSON.stringify(cfg, null, 2)}\n`);
+}
+
+// A fixture with rust-randy landed: its agent file (the given text) and both routing.json entries.
+function withRandy(text) {
+  const d = fixture();
+  writeFileSync(agentFile(d, 'rust-randy'), typeof text === 'function' ? text(d) : text);
+  setRouting(d, ['implementer-ivan', 'rust-randy']);
+  return d;
+}
+const profileProblems = (d) => problems(d).filter((x) => x.startsWith('profiles:'));
+
+test('US3: implementer-ivan.md carries one marked shared contract and a general notes section outside it', () => {
+  const p = ivanParts(repo);
+  for (const h of ['## Inputs', '## Output', '## Escalate', '## Always']) assert.match(p.block, new RegExp(`^${h}$`, 'm'), `the shared contract holds ${h}`);
+  assert.doesNotMatch(p.intro + p.notes + p.tail, /^## (?:Inputs|Output|Escalate|Always)$/m, 'no contract heading outside the block');
+});
+
+test('US3 s1: identical shared contracts in every implementer profile pass', () => {
+  const d = withRandy((x) => specialistText(x, 'rust-randy', { stack: 'Rust host' }));
+  assert.deepEqual(problems(d), []);
+});
+
+test('US3 s2: a one-character drift in a specialist contract fails naming the profile', () => {
+  const d = withRandy((x) => {
+    const { block } = ivanParts(x);
+    const drifted = block.replace('git commit -s', 'git commit -S');
+    assert.notEqual(drifted, block, 'the drift changed one character');
+    return specialistText(x, 'rust-randy', { block: drifted });
+  });
+  hasProblem(d, /^profiles: rust-randy: shared contract differs from implementer-ivan's/);
+  assert.equal(profileProblems(d).length, 1, `only the drift is reported:\n${profileProblems(d).join('\n')}`);
+});
+
+test('US3 s3: an identical amendment of the contract in every implementer profile passes', () => {
+  const d = fixture();
+  const { block } = ivanParts(d);
+  const amended = block.replace(`\n${END}\n`, `- An amended rule that every implementer follows.\n\n${END}\n`);
+  assert.notEqual(amended, block);
+  const ivan = readFileSync(join(d, IVAN_FILE), 'utf8');
+  writeFileSync(join(d, IVAN_FILE), ivan.replace(block, amended));
+  writeFileSync(agentFile(d, 'rust-randy'), specialistText(d, 'rust-randy'));
+  setRouting(d, ['implementer-ivan', 'rust-randy']);
+  assert.equal(ivanParts(d).block, amended);
+  assert.deepEqual(problems(d), []);
+});
+
+test('US3 s4: a profile without exactly one shared contract section fails naming the profile', () => {
+  let d = withRandy((x) => specialistText(x, 'rust-randy').replace(`${BEGIN}\n`, '').replace(`${END}\n`, ''));
+  hasProblem(d, /^profiles: rust-randy: expected one shared-contract begin and one end marker line, found 0 and 0/);
+  d = withRandy((x) => {
+    const { block } = ivanParts(x);
+    return specialistText(x, 'rust-randy', { block: `${block}\n${block}` });
+  });
+  hasProblem(d, /^profiles: rust-randy: expected one shared-contract begin and one end marker line, found 2 and 2/);
+  d = withRandy((x) => {
+    const { block } = ivanParts(x);
+    return specialistText(x, 'rust-randy', { block: block.replace(BEGIN, 'TMP').replace(END, BEGIN).replace('TMP', END) });
+  });
+  hasProblem(d, /^profiles: rust-randy: the shared-contract end marker comes before the begin marker/);
+  d = fixture();
+  ivanParts(d);
+  writeFileSync(join(d, IVAN_FILE), readFileSync(join(d, IVAN_FILE), 'utf8').replace(`${BEGIN}\n`, ''));
+  hasProblem(d, /^profiles: implementer-ivan: expected one shared-contract begin and one end marker line, found 0 and 1/);
+});
+
+test('US3 s4: frontmatter keys or tools that differ from implementer-ivan\'s fail naming the profile', () => {
+  let d = withRandy((x) => specialistText(x, 'rust-randy').replace(/^tools: /m, 'model: opus\ntools: '));
+  hasProblem(d, /^profiles: rust-randy: frontmatter keys \[description, model, name, tools\] differ from implementer-ivan's \[description, name, tools\]/);
+  d = withRandy((x) => specialistText(x, 'rust-randy').replace(/^tools: .*$/m, 'tools: Read, Grep, Glob, Edit, Write, Bash, WebFetch'));
+  hasProblem(d, /^profiles: rust-randy: tools .* differ from implementer-ivan's/);
+  d = withRandy((x) => specialistText(x, 'rust-randy').replace(/^description: .*\n/m, ''));
+  hasProblem(d, /^profiles: rust-randy: frontmatter keys \[name, tools\] differ/);
+});
+
+test('US3 s4: top-level headings that differ from implementer-ivan\'s, apart from the stack section, fail', () => {
+  let d = withRandy((x) => specialistText(x, 'rust-randy').replace('## Stack: ', '## Extra\n\nMore.\n\n## Stack: '));
+  hasProblem(d, /^profiles: rust-randy: top-level headings \[Extra, Inputs, Output, Escalate, Always\] differ from implementer-ivan's \[Inputs, Output, Escalate, Always\]/);
+  d = withRandy((x) => specialistText(x, 'rust-randy').replace(/## Stack: .*\n/, ''));
+  hasProblem(d, /^profiles: rust-randy: needs exactly one "## Stack: <name>" section outside the shared contract/);
+  d = withRandy((x) => specialistText(x, 'rust-randy').replace(/(## Stack: .*\n)/, '$1\n## Stack: Second\n\nMore.\n'));
+  hasProblem(d, /^profiles: rust-randy: needs exactly one "## Stack: <name>" section outside the shared contract/);
+  d = fixture();
+  ivanParts(d);
+  writeFileSync(join(d, IVAN_FILE), readFileSync(join(d, IVAN_FILE), 'utf8').replace('## General notes\n', '## Notes\n'));
+  hasProblem(d, /^profiles: implementer-ivan: needs exactly one "## General notes" section outside the shared contract/);
+});
+
+test('US3: a specialist agent file without its routing entries, or an entry without its file, fails', () => {
+  let d = fixture();
+  ivanParts(d);
+  writeFileSync(agentFile(d, 'rust-randy'), specialistText(d, 'rust-randy'));
+  hasProblem(d, /^profiles: \.claude\/agents\/rust-randy\.md exists but routing\.json implementers has no rust-randy/);
+  hasProblem(d, /^profiles: \.claude\/agents\/rust-randy\.md exists but routing\.json specialists has no rust-randy/);
+  d = fixture();
+  writeFileSync(agentFile(d, 'lit-lilly'), specialistText(d, 'lit-lilly'));
+  setRouting(d, ['implementer-ivan', 'lit-lilly'], []);
+  hasProblem(d, /^profiles: \.claude\/agents\/lit-lilly\.md exists but routing\.json specialists has no lit-lilly/);
+  d = fixture();
+  setRouting(d, ['implementer-ivan', 'rust-randy']);
+  hasProblem(d, /^profiles: routing\.json implementers names rust-randy, which has no \.claude\/agents\/rust-randy\.md/);
+  hasProblem(d, /^profiles: routing\.json specialists names rust-randy, which has no \.claude\/agents\/rust-randy\.md/);
+  d = fixture();
+  rmSync(join(d, IVAN_FILE));
+  hasProblem(d, /^profiles: \.claude\/agents\/implementer-ivan\.md is missing/);
+});
+
+test('US3 s6: check 9 accepts landed implementer profiles named by the flow skills and reports a missing file', () => {
+  let d = fixture();
+  appendFileSync(join(d, '.claude/skills/ocelle-run/SKILL.md'), '\nA Rust phase goes to `rust-randy`.\n');
+  appendFileSync(join(d, '.claude/skills/ocelle-land/SKILL.md'), '\nUI phases go to lit-lilly or svelte-sven.\n');
+  hasProblem(d, /^skills: ocelle-run names profile rust-randy, which has no \.claude\/agents\/rust-randy\.md/);
+  hasProblem(d, /^skills: ocelle-land names profile lit-lilly, which has no \.claude\/agents\/lit-lilly\.md/);
+  hasProblem(d, /^skills: ocelle-land names profile svelte-sven, which has no \.claude\/agents\/svelte-sven\.md/);
+  d = withRandy((x) => specialistText(x, 'rust-randy'));
+  appendFileSync(join(d, '.claude/skills/ocelle-run/SKILL.md'), '\nA Rust phase goes to `rust-randy`.\n');
+  assert.deepEqual(problems(d), []);
+});
+
+test('US3 s5: the committed contract-drift plant fails sync-check naming rust-randy', () => {
+  assert.ok(existsSync(PLANT), 'the plant is committed');
+  const plant = readFileSync(PLANT, 'utf8');
+  const d = withRandy(plant);
+  ivanParts(d);
+  hasProblem(d, /^profiles: rust-randy: shared contract differs from implementer-ivan's/);
+  assert.deepEqual(profileProblems(d).filter((x) => !/shared contract differs/.test(x)), [], 'the plant fails only on its contract');
 });
