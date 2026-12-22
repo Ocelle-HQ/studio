@@ -20,6 +20,13 @@ installer workflow, and its runner-minute cost is stated in `docs/ci.md`; Q4 (FR
 `PATHEXT` and the macOS exit hook are proven by cross-target compilation plus Linux-runnable unit tests, and native
 runtime on macOS and Windows is recorded as "not run in CI" in the README and the review evidence.
 
+**Plan-gate amendments** (operator fork decisions of plan squad round 1, 2026-12-22, relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck; the operator allowed these amendments without re-recording the spec gate): D1 (a)
+"Open Folder…" is a native menu item that raises the native folder picker (FR-013, US3-4, Native menu); D4 (a) the
+desktop crate's macOS and Windows compile proof is a cross-target check in its gate (FR-016); D5 (b) the native menu
+offers Zoom In, Zoom Out and Actual Size (FR-014, US5-5, SC-009); D6 (a) About shows the name, version, licence name
+and a pointer to the Notices item, and `NOTICE` is read through that item (FR-014, US5, SC-009).
+
 **Triage**: `triage/016-desktop-host-tauri.md` (mission, cross-runtime-contract, approved). Issues: #20, #27 (folded
 by triage 007). Parent epic: #18.
 
@@ -87,8 +94,9 @@ unsigned and quarantined by Gatekeeper or SmartScreen), keeps crashing, or serve
 Studio pins. The app does not crash; it shows the shell's degraded banner with text that names the actual cause and
 what to do about it.
 
-**Why this priority**: #20 and #18 make degraded start an acceptance item. The pinned service release ships unsigned
-binaries and none for macOS x64 (research 025 §7), so this is the first thing many users will see.
+**Why this priority**: #20 and #18 make degraded start an acceptance item. The pinned service release's binaries are
+verified by `.sha256` checksums only (no signature or attestation was found), and it has no macOS x64 build
+(`docs/research/025-phase-4-upstream-status.md` §7), so this is the first thing many users will see.
 
 **Independent Test**: Start the app with no service binary on `PATH` and no override, then with an override pointing
 at a non-executable file, a binary that exits at once, and a stub serving a mismatching contract: each start shows the
@@ -124,16 +132,16 @@ checked on Linux by selecting the copy for an injected OS and architecture.
 
 ### User Story 3 - Switch between projects (Priority: P2)
 
-A developer moves between Spec Kitty projects: from the project picker, from the recent-projects list, or by choosing
-a folder. Each project gets its own client and its own service process; nothing from the previous project leaks into
-the next.
+A developer moves between Spec Kitty projects: from the project picker, from the recent-projects list, from the
+shell's open-project dialog, or by choosing a folder through the native menu's Open Folder… item. Each project gets
+its own client and its own service process; nothing from the previous project leaks into the next.
 
 **Why this priority**: The port has no project identity, so a project switch is the one place where client lifetime
 is decided. Getting it wrong shows one project's data under another's name.
 
 **Independent Test**: Open fixture project A, subscribe, switch to fixture project B and back to the picker: the
-first client's subscriptions are closed, its service process is stopped, the shell is remounted for B and shows only
-B's data, and returning to the picker mounts no client.
+first client's subscriptions are closed, its service process is stopped, the shell is given B's client (or
+remounted, FR-009; the plan uses `setClient`) and shows only B's data, and returning to the picker mounts no client.
 
 **Acceptance Scenarios**:
 
@@ -145,10 +153,13 @@ B's data, and returning to the picker mounts no client.
 3. **Given** the shell reports a route change synchronously during mount, `setRoute` or `setClient`, **When** the host
    records it, **Then** it replaces the current history entry instead of adding one, so Back never returns to a
    route the user did not visit.
-4. **Given** the user chooses "open folder", **When** they pick a directory in the native folder dialog, **Then** the
-   app opens it as a project; cancelling the dialog changes nothing.
-5. **Given** a project was opened before, **When** the picker lists recent projects, **Then** it is listed, and
-   opening it from the list opens that project.
+4. **Given** the user chooses the Open Folder… item of the app's native menu (by pointer or by keyboard through the
+   menu), **When** they pick a directory in the native folder dialog, **Then** the app opens it as a project;
+   cancelling the dialog changes nothing. The shell's own "open folder" dialog is served by `listFolders`
+   (scenario 6) and opens the folder it confirms.
+5. **Given** a project was opened before, **When** the picker lists recent projects, **Then** it is listed with the
+   project data last read while it was open (or as unavailable when its folder is gone), and opening it from the list
+   opens that project.
 6. **Given** the shell asks the host to list the folders of a location, **When** the host lists it, **Then** it
    answers the location and its sub-folders; for a location that cannot be read the listing fails, the shell shows
    its listing error and the app does not crash.
@@ -197,16 +208,18 @@ the third-party notices from the same menu.
 **Why this priority**: Required for distribution (#20, #3), but not for using the app.
 
 **Independent Test**: On Linux, check the About text the app builds (version equal to the package version, the
-licence name, `NOTICE`, and the fallback line when the third-party notices are absent), check the native menu
-definition (About and the three licence items present and labelled), and check that each licence item resolves to a
-file present in the built bundle. Opening and closing the OS dialog by keyboard is the OS's behaviour and is recorded
-as not run in CI.
+licence name, the line pointing to the Notices item, and the fallback line when the third-party notices are absent),
+check the native menu definition (About, the three licence items and the three zoom items present, labelled, with
+their submenu, mnemonic and accelerator), check that each licence item resolves to a file present in the built bundle,
+and check that the zoom items change the webview's zoom factor. Opening and closing the OS dialog by keyboard is the
+OS's behaviour and is recorded as not run in CI.
 
 **Acceptance Scenarios**:
 
 1. **Given** the app is running, **When** the user chooses About from the native menu, **Then** an OS About dialog
    (not a webview window and not a shell route) shows the app name, the app version, the licence name (Apache-2.0)
-   and the text of `NOTICE`.
+   and a line saying that the notices are opened through the Notices item of the same menu; the text of `NOTICE` is
+   read through that item (scenario 2), not in the About dialog.
 2. **Given** the app is running, **When** the user chooses the Licence, Notices or Third-party notices item of the
    native menu, **Then** the matching file bundled with the app (`LICENSE`, `NOTICE`, the third-party notices) opens
    read-only in the system default viewer, and the app window does not navigate.
@@ -216,6 +229,9 @@ as not run in CI.
 4. **Given** the third-party notices file is not produced yet (#3 not landed), **When** About is opened, **Then** it
    states that the third-party notices are in the source distribution, without an error, and the Third-party notices
    menu item is absent or disabled.
+5. **Given** the app is running, **When** the user chooses Zoom In, Zoom Out or Actual Size from the native menu (by
+   pointer, by keyboard through the menu or by its accelerator), **Then** the webview's zoom factor grows, shrinks or
+   returns to 1, so the text of every screen can be enlarged without a webview permission.
 
 ---
 
@@ -415,9 +431,12 @@ release build and list its outputs, and add a dummy workspace member to see whic
   enabled only while a project is open and its state is degraded, and it is labelled and reachable by keyboard
   through the native menu. There is no shell banner action and no `ShellHost` change.
 - **FR-013**: The host MUST implement the desktop `ShellHost` members: `openProject`, `listRecentProjects`,
-  `listFolders` and a native folder picker for "open folder", `copyText`, `openExternalLink` with the obligations
-  stated on `ShellHost` (re-validate the scheme, never navigate the app window, show the destination first), and
-  `onWindowRefocus`. Recent projects MUST be stored by the native side only, never in browser storage. The
+  `listFolders`, `copyText`, `openExternalLink` with the obligations stated on `ShellHost` (re-validate the scheme,
+  never navigate the app window, show the destination first), and `onWindowRefocus`. "Open folder" is also offered as
+  an Open Folder… item of the native menu that raises the native folder picker and opens the chosen folder as a
+  project (plan-gate decision D1). Recent projects MUST be stored by the native side only, never in browser storage;
+  each entry keeps the project data last read while it was open, so the picker can list and open it without
+  starting a core. The
   open-link confirmation MUST be a native OS dialog raised by the native side (not webview UI and not a shell route):
   its text contains the full destination, it has two labelled buttons (Open, Cancel), and Cancel, Escape or closing
   it declines, after which nothing is opened and no window navigates. Its keyboard operation, focus indicator and
@@ -430,16 +449,19 @@ release build and list its outputs, and add a dummy workspace member to see whic
 
 - **FR-014**: The app MUST offer About from its native menu as an OS About dialog (not a webview window and not a
   shell route) showing the app name, the version (equal to the `studio-desktop` package version), the licence name
-  (Apache-2.0) and the text of `NOTICE`. The native menu MUST also offer Licence, Notices and Third-party notices
-  items that open `LICENSE`, `NOTICE` and the third-party notices bundled with the build (#3 produces them) read-only
-  in the system default viewer; until the notices exist, About says they are in the source distribution and the
-  Third-party notices item is absent or disabled. Every menu item is labelled and reachable by keyboard through the
-  native menu; the dialog's keyboard operation, focus indicator and accessible names are the OS's own (constitution
-  IV). Because both About and the link confirmation are OS dialogs, no Studio UI element, story or visual baseline is
-  added (constitution IV, V) and no `visual` area is needed (triage 016). Tests on Linux MUST cover the About text
-  (version, licence name, `NOTICE`, the fallback line), the menu definition (items present and labelled) and that each
-  licence item resolves to a file present in the built bundle; the keyboard run on the OS dialog is recorded as not
-  run in CI.
+  (Apache-2.0) and a line pointing to the Notices item, through which `NOTICE` is read (plan-gate decision D6). The
+  native menu MUST also offer Licence, Notices and Third-party notices items that open `LICENSE`, `NOTICE` and the
+  third-party notices bundled with the build (#3 produces them) read-only in the system default viewer; until the
+  notices exist, About says they are in the source distribution and the Third-party notices item is absent or
+  disabled. The native menu MUST also offer Zoom In, Zoom Out and Actual Size, with accelerators, which change the
+  webview's zoom factor from the native side with no webview permission (plan-gate decision D5). Every menu item is
+  labelled, has a mnemonic and is reachable by keyboard through the native menu; the dialog's keyboard operation,
+  focus indicator and accessible names are the OS's own (constitution IV). Because both About and the link
+  confirmation are OS dialogs, no Studio UI element, story or visual baseline is added (constitution IV, V) and no
+  `visual` area is needed (triage 016). Tests on Linux MUST cover the About text (version, licence name, the Notices
+  pointer, the fallback line), the menu definition (items present, labelled, with submenu, mnemonic and accelerator),
+  that each licence item resolves to a file present in the built bundle and that each zoom item changes the zoom
+  factor; the keyboard runs on the OS dialog and on the native menu are recorded as not run in CI.
 - **FR-015**: On every exit path the host MUST await `stop()` of every running core before the process exits. The exit
   paths, each with its own Linux CI test, are: the menu Quit item, the last window's close, `SIGTERM` (also how a
   Linux session end reaches the app) and `SIGINT`. The macOS quit through the app's exit hook (the app menu's Quit,
@@ -448,10 +470,12 @@ release build and list its outputs, and add a dummy workspace member to see whic
 - **FR-016**: On Windows, `studio-core` MUST place the service in a Job Object so that stopping it ends its whole
   process tree, and discovery MUST resolve a name without an extension through `PATHEXT`. On other OSes their
   behaviour MUST be unchanged. These, and the macOS exit hook of FR-015, are proven by cross-target compilation
-  (FR-017 for `studio-core`, the installer builds for the desktop crate) plus unit tests that run on Linux for the
-  logic separable from the OS calls (`PATHEXT` resolution over an injected `PATHEXT` and file set, the host's exit
-  sequence). Their native runtime on macOS and Windows, including the Job Object behaviour, is not run in CI and is
-  recorded as "not run in CI" in the README and the review evidence (operator answer Q4, constitution VIII).
+  (FR-017 for `studio-core`; for the desktop crate a cross-target check for `x86_64-pc-windows-msvc` and
+  `aarch64-apple-darwin` in its gate on every change, plan-gate decision D4, plus the installer builds) plus unit
+  tests that run on Linux for the logic separable from the OS calls (`PATHEXT` resolution over an injected `PATHEXT`
+  and file set, the host's exit sequence). Their native runtime on macOS and Windows, including the Job Object
+  behaviour, is not run in CI and is recorded as "not run in CI" in the README and the review evidence (operator
+  answer Q4, constitution VIII).
 
 **Workspace, gates and installers**
 
@@ -475,7 +499,8 @@ release build and list its outputs, and add a dummy workspace member to see whic
 - **FR-022**: The README MUST state which packages run in `Gate: unit-tests`, that any `apps/*` package with a `test`
   script joins it, how to run the desktop app against `studio-stub`, and the platform limits of this mission: native
   runtime on macOS and Windows (Job Object, `PATHEXT`, the macOS exit hook) is "not run in CI", the keyboard runs on
-  the OS dialogs are not run in CI, the binaries are unsigned, and the macOS installer is Apple silicon only.
+  the OS dialogs and the keyboard operation of the native menu are not run in CI, the binaries are unsigned, and the
+  macOS installer is Apple silicon only.
 - **FR-023**: `packages/mission-ui` and `packages/mission-shell` MUST be unchanged by this mission (#18; operator
   answer Q1).
 
@@ -488,7 +513,9 @@ release build and list its outputs, and add a dummy workspace member to see whic
 - **Project session**: one open project on the native side: its `studio-core` instance, its service process and its
   open streams.
 - **Degraded copy**: the reason-specific banner texts the host passes to `setCopy`.
-- **Native menu**: the app menu holding Retry, About, Licence, Notices, Third-party notices and Quit.
+- **Native menu**: the app menu holding Open Folder…, Retry, About, Licence, Notices, Third-party notices, Zoom In,
+  Zoom Out, Actual Size and Quit, each with a submenu per OS, a mnemonic and, where the plan gives one, an
+  accelerator.
 - **Installer artifact**: an unsigned installer per OS produced by CI.
 
 ## Success Criteria *(mandatory)*
@@ -516,9 +543,10 @@ release build and list its outputs, and add a dummy workspace member to see whic
 - **SC-008**: Switching projects ten times in a row leaves exactly one running service process (the current
   project's) and shows only the current project's data.
 - **SC-009**: The About text shows a version equal to the `studio-desktop` package version, the licence name and
-  `NOTICE`, or the fallback line when the notices are absent, in tests on Linux; the native menu test fails if About,
-  Retry or a licence item is missing or unlabelled; the keyboard run on the OS About dialog is recorded as not run in
-  CI.
+  the line pointing to the Notices item, and the fallback line when the third-party notices are absent, in tests on
+  Linux; the native menu test fails if Open Folder…, About, Retry, a licence item or a zoom item is missing,
+  unlabelled, or has the wrong submenu, mnemonic or accelerator; a test fails if a zoom item does not change the zoom
+  factor; the keyboard runs on the OS About dialog and the native menu are recorded as not run in CI.
 - **SC-010**: Each `studio-core` stream outcome of FR-024 has a test that fails if the subscription closes, a change
   after the resume point is lost or repeated, or the `resync` is missing; a malformed read body yields `transport`,
   never a rejection.
@@ -534,7 +562,8 @@ release build and list its outputs, and add a dummy workspace member to see whic
   `routeChanged` with `replace`); otherwise FR-010 relies on the synchronous-call rule alone.
 - Getting the real read service onto the user's machine (fetch, verify, bundle, `java -jar` on macOS after rc.5,
   install convention, a path setting) is #22 and #79, not this mission. Discovery stays as `studio-core` has it
-  (override variable, then `PATH`); the pin stays `service-v0.1.0-rc.5` (research 025 §7).
+  (override variable, then `PATH`); the pin stays `service-v0.1.0-rc.5`
+  (`docs/research/025-phase-4-upstream-status.md` §7).
 - CI has Linux runners for runtime tests and adds no macOS or Windows test job. macOS and Windows behaviour (exit
   clean-up, Job Objects, `PATHEXT`, quarantine copy) is proven by cross-target compilation and by unit tests that run
   on Linux where the logic allows; native runtime on those OSes is recorded as "not run in CI" in the README and the

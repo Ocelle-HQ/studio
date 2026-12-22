@@ -2,66 +2,123 @@
 
 **Branch**: `claude/w2-design-hosts-016` | **Date**: 2026-12-22 | **Spec**: [spec.md](./spec.md)
 
-**Input**: Feature specification from `specs/016-desktop-host/spec.md` (spec gate approved by the operator on
-2026-12-22, design calls 1–4 confirmed, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck). Spec check 2's
-notes SPEC-2-01 to SPEC-2-06 are carried into this plan as design decisions (research R9, R10, R11, R12, R14, R15).
+**Input**: Feature specification from `specs/016-desktop-host/spec.md`, spec gate approved by the operator on
+2026-12-22 (approvals.md, spec row: About, the link confirmation and the folder-missing message are native OS dialogs
+and no new webview surface is added, FR-013/FR-014; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck). Spec
+check 2's notes SPEC-2-01 to SPEC-2-06 are carried into this plan as design decisions (research R9, R10, R11, R12,
+R14, R15). Plan squad round 1's fixes and the operator's plan-gate decisions (below) are applied.
 
 ## Summary
 
 `apps/desktop` becomes a Tauri 2 app: a native crate `studio-desktop` that owns one `studio-core` instance per open
 project and serves the webview through Tauri commands (reads) and one Tauri Channel per subscription (raw changes plus
-connection-state messages), and a web entry that registers the `mission-ui` elements, mounts the shell in desktop mode
-and implements `MissionStatusClient` over that IPC. OS-facing behaviour (About, licence files, link confirmation,
-folder picker, folder-missing message, opener) is native and reached through seams the Linux tests replace.
-`studio-core` gains the Windows Job Object and `PATHEXT` handling. The workspace gets `default-members`, a
-workspace-check crate (#27) and cross-target checks in `Gate: rust`; the desktop crate gets its own `desktop` gate (the
-only gate that compiles, lints and tests it, with a real-webview end-to-end run on Linux); a separate installer
-workflow builds unsigned installers for Linux (AppImage), macOS (`aarch64-apple-darwin`) and Windows.
+connection-state messages), and a web entry that registers the `mission-ui` elements, mounts the shell once in desktop
+mode and implements `MissionStatusClient` over that IPC. OS-facing behaviour (About, licence files, link confirmation,
+Open Folder…, folder-missing message, zoom, opener, clipboard) is native and reached through seams the Linux tests
+replace. `studio-core` gains the Windows Job Object, `PATHEXT` handling and `ChangeStream::is_live`. The workspace gets
+`default-members` without the desktop, a workspace-check crate (#27) and cross-target checks in `Gate: rust`; the
+desktop crate gets its own required `desktop` gate (the only gate that compiles, lints and tests it, including its
+macOS and Windows cross-target checks). The real-webview end-to-end run and the installer bundle step are written in
+this mission and registered as dormant gates until the Ocelle migration (#9–#14) lets `mission-ui` build.
 
 Design decisions are in [research.md](./research.md), the IPC contract in [contracts/ipc.md](./contracts/ipc.md), the
 `studio-core` delta in [contracts/rust-api.md](./contracts/rust-api.md), the gate and workflow shape in
 [contracts/ci.md](./contracts/ci.md), the types in [data-model.md](./data-model.md), the validation runs in
 [quickstart.md](./quickstart.md).
 
-**Blocking dependency found while planning (fork F1, research R2):** the web entry must register the `mission-ui`
-elements (FR-001), but 19 `mission-ui` element files still import `@spec-kitty/*`, which was removed from the
-lockfile (#8; `gates/dormant.json`). No bundle that registers those elements can be built until the Ocelle migration
-(#9–#14) lands. Phases 1–4 do not need that bundle; phases 5 and 6 do. The operator decides at the plan gate.
+**Blocking dependency (F1, decided, research R2, R22):** the web entry must register the `mission-ui` elements
+(FR-001), but 19 files under `packages/mission-ui/src` (16 under `elements/`) still import `@spec-kitty/*`, which was
+removed from the lockfile (#8; `gates/dormant.json`). No bundle that registers those elements can be built until
+#9–#14 land. Everything that does not need that bundle is gated now; the bundle and the end-to-end run are dormant
+gates.
 
 ## Technical Context
 
-**Language/Version**: Rust 1.98.1 (`rust-toolchain.toml`, edition 2021); TypeScript (workspace `tsconfig.base.json`),
-Node 22.22.2, pnpm 11.18.0.
+**Language/Version**: Rust 1.98.1 (`rust-toolchain.toml`, edition 2021, plus the targets `x86_64-pc-windows-msvc` and
+`aarch64-apple-darwin`); TypeScript (workspace `tsconfig.base.json`), Node 22.22.2, pnpm 11.18.0.
 
 **Primary Dependencies** (exact pins; the newest stable release at least 14 days old on 2026-12-22, research R4):
-`tauri =2.13.0`, `tauri-build =2.8.0`, `tauri-plugin-dialog =2.9.0`, `tauri-plugin-clipboard-manager =2.5.0`,
-`tauri-plugin-opener =2.7.3` (all native-only: no webview permission, R7); `windows-sys =0.101.0` (Windows-only
-dependency of `studio-core`); npm `@tauri-apps/api 2.13.0`, `@tauri-apps/cli 2.13.0`; CI tool `tauri-driver 2.2.0`
-(installed with `cargo install --locked --version`) and the distribution's `webkit2gtk-driver`. Existing:
-`studio-core`, `studio-stub`, `@moes-media/mission-shell`, `@moes-media/mission-ui`, Vite, vitest, Svelte plugin.
+`tauri =2.13.0` (dev-dependency with feature `test` for `mock_builder`), `tauri-build =2.8.0`,
+`tauri-plugin-dialog =2.9.0`, `tauri-plugin-clipboard-manager =2.5.0`, `tauri-plugin-opener =2.7.3` (all native-only:
+no webview permission, R7); `url` (the version Tauri resolves, if eligible); `windows-sys =0.101.0` (Windows-only
+dependency of `studio-core`, features in contracts/rust-api.md including `Win32_Security`); npm
+`@tauri-apps/api 2.13.0`, `@tauri-apps/cli 2.13.0`; CI tool `tauri-driver 2.2.0` and the distribution's
+`webkit2gtk-driver` (dormant e2e gate only). Transitive Cargo packages pass the 14-day rule by a phase-3 check (R4).
+Existing: `studio-core`, `studio-stub`, `@moes-media/mission-shell`, `@moes-media/mission-ui`, Vite, vitest, Svelte
+plugin.
 
-**Storage**: one JSON file of recent projects in the app's data directory, written atomically by the native side
-(R13). No browser storage.
+**Storage**: one JSON file of recent projects (with each project's last-seen `Project`) in the app's data directory,
+written atomically by the native side (R13). No browser storage.
 
-**Testing**: `cargo test -p studio-desktop` (unit and `tests/` integration over seams, the IPC fixture tests, the
-CSP/capability tests); `cargo test -p studio-core` (PATHEXT candidates, Linux-runnable); vitest Node project in
-`apps/desktop` (adapter, decoder, copy selection, history) reading the same `apps/desktop/ipc-fixtures/`; an
-end-to-end run of the built app under `xvfb-run` driven over W3C WebDriver through `tauri-driver` (R8).
+**Testing**: `cargo test -p studio-desktop` (integration tests in `src-tauri/tests/` over `build_app` with
+`tauri::test::mock_builder()` and recording Channels; the IPC fixture tests; CSP, navigation and capability tests;
+stream lifecycle over a scripted `ChangeSource`; sessions over the real stub) and `exit_paths` launching the built app
+under `xvfb-run` (R19); `cargo test -p studio-core` (PATHEXT resolver, reap decision table, `is_live`), Linux-runnable;
+the vitest Node project in `apps/desktop` (real adapter over a scripted IPC transport, decoder, copy selection, host
+session over a recording fake shell, history, refocus) reading the same `apps/desktop/ipc-fixtures/`; `tsc --noEmit`
+(`typecheck`) over `src`, `test` and `e2e`; the end-to-end run of the built app under `xvfb-run` over W3C WebDriver
+through `tauri-driver` (R8, dormant until #9–#14).
 
 **Target Platform**: desktop app for Linux (x86_64, AppImage), macOS (Apple silicon only), Windows (x86_64).
-Runtime tests on Linux CI only; macOS and Windows by cross-target compilation, Linux unit tests and installer builds
-("not run in CI" otherwise, operator answer Q4).
+Runtime tests on Linux CI only; macOS and Windows by cross-target compilation (`studio-core` in `Gate: rust`,
+`studio-desktop` in `Gate: desktop`), Linux unit tests and installer builds ("not run in CI" otherwise, operator answer
+Q4).
 
 **Project Type**: desktop app (Tauri 2 native crate + Vite web entry) over a shared Rust core and shared web packages.
 
-**Performance Goals**: no new runtime goal beyond the port's; the `desktop` gate targets ≤ 12 min cold and the
-installer workflow's cost is stated (R16, contracts/ci.md).
+**Performance Goals**: no new runtime goal beyond the port's. CI: `desktop` gate and proof-leg budgets set from
+measured numbers in phase 3 and recorded in `docs/ci.md` (F2 option A); estimate in contracts/ci.md (leg 30–45 min,
+on `all`'s critical path); `Gate: rust` stays inside 5 minutes; the installer workflow's cost is stated (R16).
 
-**Constraints**: the webview makes no network request (FR-007, FR-008); `Gate: rust` stays pnpm-free and inside its
-5-minute budget (FR-020); `packages/mission-ui` and `packages/mission-shell` unchanged (FR-023); no secrets; no
-absolute user paths in fixtures, tests or evidence (constitution VII).
+**Constraints**: the webview makes no network request and never navigates (FR-007, FR-008, FR-013); `Gate: rust`
+stays pnpm-free and inside its 5-minute budget (FR-020); `packages/mission-ui` and `packages/mission-shell` unchanged
+(FR-023); no secrets; no absolute user paths in fixtures, tests or evidence (constitution VII).
 
-**Scale/Scope**: one window, one open project at a time; ~10 IPC commands; 6 phases.
+**Scale/Scope**: one window, one open project at a time; 13 IPC commands; 7 phases.
+
+## Decisions at the plan gate
+
+Operator decisions of 2026-12-22, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck. The operator allowed the
+spec amendments D1, D4, D5 and D6 require without re-recording the spec gate (spec.md "Plan-gate amendments").
+
+- **F1 — `mission-ui` cannot be bundled while it imports `@spec-kitty/*`: option A as the operator worded it.** Gate
+  now everything that does not need the bundle: the `desktop` gate builds a minimal web entry (R2) and runs every
+  native, contract, adapter and host test, the exit-path tests and the cross-target checks. The end-to-end run
+  (`desktop-e2e`, phase 6) and the installer bundle step (`desktop-bundle`, phase 7) are written now and registered
+  in `gates/dormant.json` with their plants (contracts/ci.md), re-activated when #9–#14 land. Until then the criteria
+  listed in research R22 (SC-001; SC-002's request-record and listener half; SC-003's running-app half; SC-005;
+  SC-008's data half; US1 scenarios 1, 2, 6; US5-2's built-bundle check) are recorded as not run in the review
+  evidence and the README.
+- **F2 — the `desktop` gate's cost: option A.** A required `desktop` gate on every pull request with a desktop-only
+  pinned rust-cache shared by the gate and its proof leg; the budgets of the gate and its proof leg are set from
+  measured numbers in the phase that adds it (phase 3) and recorded in `docs/ci.md`, including the restated
+  "Normal PR completion" (R3, contracts/ci.md).
+- **D1 (PLAN-CORRECTNESS-1-002): option a.** A native menu item Open Folder… calls the native folder picker and opens
+  the project natively; the webview learns it through `studio_app_events`; there is no webview folder-picker command
+  (R13, R18, contracts/ipc.md).
+- **D2 (PLAN-FRONTEND-1-001): option a.** Each recent entry stores the last `Project` read while that project was open
+  and returns it as `project` (`state: 'unavailable'` for a missing folder); the row shows last-seen data (R13).
+- **D3 (PLAN-CONTRACT-1-009): option b.** `tooling/speckit/governance/classes.json` is unchanged here; the gap (the
+  IPC fixtures and the web client match no review area) is recorded in R21 and contracts/ipc.md and is closed by
+  issue #125, a separate governance-security change, before the first post-016 change to those files.
+- **D4 (PLAN-CI-PERF-1-003): option a.** `cargo check -p studio-desktop --release` for `x86_64-pc-windows-msvc` and
+  `aarch64-apple-darwin` in the `desktop` gate; phase 3 probes that Tauri checks for both targets on Linux and stops
+  for an operator decision if it does not. The installer workflow keeps its FR-021 triggers.
+- **D5 (PLAN-A11Y-1-002): option b.** Native menu items Zoom In, Zoom Out and Actual Size with accelerators, handled in
+  Rust through the webview's `set_zoom`; no webview permission (R18).
+- **D6 (PLAN-A11Y-1-005): option a.** About shows the name, version, licence name and a line pointing to the Notices
+  item; `NOTICE` is read through that item in the system viewer (R12).
+
+## Open questions for the operator
+
+- **O1 — when `desktop-installers.yml` lands.** F1 makes the installer bundle step a dormant gate, and a dormant gate
+  has no job; the installer workflow is not `ci.yml`, and with `main.ts` registering `mission-ui` every bundle build
+  fails until #9–#14, so a workflow committed now would fail on every push to `main`. Options: (a) phase 7 commits the
+  workflow file, its vitest check and its cost text in `docs/ci.md` together with the `desktop-bundle` re-activation
+  pull request; until then only the dormant gate, its plants, `check-release-binary.mjs` and the workflow's contract
+  (contracts/ci.md) land; (b) phase 7 commits the workflow now with its `build` job disabled by an `if:` condition
+  that names the dormant gate, removed at re-activation. The plan's phase 7 follows (a) until the operator answers;
+  either way SC-005 is recorded as not run until #9–#14.
 
 ## Constitution Check
 
@@ -69,20 +126,21 @@ absolute user paths in fixtures, tests or evidence (constitution VII).
 
 | Principle | Status | How |
 |---|---|---|
-| I. Screens perform no I/O | pass | All I/O is in `apps/desktop` (web entry adapter) and `apps/desktop/src-tauri`, `crates/studio-core`. `packages/*` unchanged (FR-023); the no-io gate is unaffected. |
-| II. Host and app boundaries | pass | The webview reaches the service only through native commands and Channels; CSP `connect-src` allows only Tauri's IPC origins and a test pins it (R6); capabilities grant only the app's commands to the main window and app origin, pinned exactly (R7); no credential reaches the webview. No responsibility moves across a boundary (not architectural). |
-| III. Contracts stay compatible | pass | The IPC payloads are a new cross-runtime contract (contracts/ipc.md) pinned by one fixture directory read by a Rust test and a TypeScript test (FR-006, R5). The port (`MissionStatusClient`) and `contracts/` are unchanged. |
-| IV. Accessibility, keyboard, visual | pass (with recorded limits) | No new Studio UI element, story or baseline: About, the link confirmation and the folder-missing message are OS dialogs (operator spec gate, call 1). Native menu items are labelled and keyboard-reachable, asserted by the menu-definition test; the keyboard runs on OS dialogs are recorded "not run in CI" (FR-013, FR-014). |
-| V. Ocelle design-system conventions | pass, see F1 | No Studio CSS or element is added. Fork F1's option B would need an operator exception (a temporary stand-in for `@spec-kitty/*`); option A needs none. |
+| I. Screens perform no I/O | pass | All I/O is in `apps/desktop` (web adapter) and `apps/desktop/src-tauri`, `crates/studio-core`. `packages/*` unchanged (FR-023); the no-io gate is unaffected. |
+| II. Host and app boundaries | pass | The webview reaches the service only through native commands and Channels; CSP `connect-src` allows only Tauri's IPC origins, with `form-action`, `base-uri` and `object-src` `'none'`, pinned by a test (R6); an `on_navigation` predicate keeps the window on the app's origins and new windows are denied (R6); capabilities grant only the 13 app commands to the main window and app origin, pinned exactly (R7); no credential reaches the webview. No responsibility moves across a boundary. |
+| III. Contracts stay compatible | pass, with a recorded gap | The IPC payloads are a new cross-runtime contract (contracts/ipc.md) pinned in both directions by one hand-written fixture directory read by a Rust test and a TypeScript test (FR-006, R5), with change data tied to the service contract's examples. The port (`MissionStatusClient`) and `contracts/` are unchanged. Gap: later changes to `apps/desktop/ipc-fixtures/**` and `apps/desktop/src/client/**` are not routed to the contract area until #125 (D3, R21). |
+| IV. Accessibility, keyboard, visual | pass (with recorded limits) | No new Studio UI element, story or baseline: About, the link confirmation and the folder-missing message are OS dialogs (spec gate, FR-013, FR-014). The native menu is defined per OS with submenus, mnemonics and accelerators, asserted by `tests/menu.rs` (R18); Zoom In, Zoom Out and Actual Size enlarge every screen (D5). One mounted shell with `setClient` keeps the shell's focus handling across switches (R11). `index.html` has `lang="en"` and a `<title>` (vitest). Recorded not run in CI: keyboard runs on the OS dialogs and keyboard operation of the native menu itself (FR-013, FR-014, FR-022, quickstart §7). |
+| V. Ocelle design-system conventions | pass | No Studio CSS or element is added, and no stand-in for `@spec-kitty/*` (F1 option A, no exception). |
 | VI. Naming | pass | Crate `studio-desktop`, package `@ocelle/studio-desktop` (new code uses the new scope), commands prefixed `studio_`. |
-| VII. Public-repository hygiene | pass | Fixture projects and stub scenarios use relative scratch roots; copy texts never echo variables other than the core's safe candidate path; evidence is redacted with the existing tool; no signing secret added. |
-| VIII. Test-first, evidence | pass | Every behaviour starts with a red test in `tests/` (Rust) or a vitest file, committed alone. Behaviour that cannot run on Linux CI (Job Object, macOS exit hook, OS dialog keyboard) is stated as not run, with its compile and unit evidence (FR-016, quickstart §6). |
-| IX. Independent review | pass | Class `cross-runtime-contract`: review lenses contract, frontend, rust-host, security, ci-perf, a11y, docs-hygiene. Rust and TypeScript work sit in separate phases so #52 path routing can pick an implementer; no profile is named. |
+| VII. Public-repository hygiene | pass | Fixture projects and stub scenarios use relative scratch roots; IPC fixtures use opaque relative locations; copy texts never echo variables other than the core's safe candidate path; evidence (cross-target probes, the `Cargo.lock` age list) is redacted with the existing tool; no signing secret added, and signing can run only on `main` in a protected environment (R16). |
+| VIII. Test-first, evidence | pass | Every behaviour starts with a red test in `tests/` (Rust) or a vitest file, committed alone; the IPC fixtures are committed before either side's types. Behaviour that cannot run on Linux CI (Job Object, macOS exit hook, OS dialog and native-menu keyboard) is stated as not run, with its compile and unit evidence (FR-016, quickstart §7). The dormant gates never count as coverage, and the criteria of R22 are recorded as not run until #9–#14. |
+| IX. Independent review | pass | Class `cross-runtime-contract`: review lenses contract, frontend, rust-host, security, ci-perf, a11y, docs-hygiene. Rust and TypeScript work sit in separate phases where practical so #52 path routing can pick an implementer; phase 3 holds both sides of the IPC contract because a contract change and its both-side tests belong in one phase. No profile is named. |
 | X. Signed-off, conventional commits | pass | Unchanged. |
-| Quality gates | pass | New `desktop` gate with its plant directory, proof-leg entry and `all` dependency (contracts/ci.md); `Gate: rust` command changes with new plants; the installer workflow is not a gate. |
+| Quality gates | pass | New required `desktop` gate with its plant directory, proof-leg entry (shared environment action) and `all` dependency; `Gate: rust` command changes with new plants and re-measured timing; two dormant gates (`desktop-e2e`, `desktop-bundle`) with plant directories in `gates/dormant.json`; the installer workflow is not a gate (contracts/ci.md). |
 
-**Post-design re-check**: unchanged. The design adds no I/O to `packages/*`, no network origin, no new shell or screen
-surface. The one open conflict risk is F1 option B (principle V exception), which is the operator's decision.
+**Post-design re-check**: unchanged after squad round 1. The design adds no I/O to `packages/*`, no network origin, no
+webview permission, no new shell or screen surface, and needs no principle-V exception. The one recorded gap
+(principle III review routing) is the operator's decision D3 with follow-up #125.
 
 ## Project Structure
 
@@ -92,59 +150,76 @@ surface. The one open conflict risk is F1 option B (principle V exception), whic
 specs/016-desktop-host/
 ├── spec.md
 ├── plan.md              # this file
-├── research.md          # Phase 0: decisions R1–R17
+├── research.md          # Phase 0: decisions R1–R22
 ├── data-model.md        # Phase 1: entities, state machines
 ├── quickstart.md        # Phase 1: validation runs
 ├── contracts/
 │   ├── ipc.md           # commands, Channel messages, fixtures (cross-runtime contract)
-│   ├── rust-api.md      # studio-core delta (Windows Job Object, PATHEXT)
-│   └── ci.md            # gate commands, plants, installer workflow
+│   ├── rust-api.md      # studio-core delta (Windows Job Object, PATHEXT, ChangeStream::is_live)
+│   └── ci.md            # gate commands, plants, dormant gates, installer workflow
 └── tasks.md             # /speckit-tasks (not created here)
 ```
 
 ### Source Code (repository root)
 
 ```text
-Cargo.toml                                   # default-members; workspace deps tauri*, windows-sys
+Cargo.toml                                   # default-members (no desktop); workspace deps tauri*, url, windows-sys
+rust-toolchain.toml                          # targets x86_64-pc-windows-msvc, aarch64-apple-darwin
 crates/
 ├── studio-core/
 │   ├── Cargo.toml                           # [target.'cfg(windows)'] windows-sys
-│   ├── src/discovery.rs                     # PATHEXT candidates (cfg-independent pure fn), Windows search
-│   ├── src/supervisor/process.rs            # Windows Job Object: assign on spawn, terminate on stop
-│   └── tests/*.rs                           # Linux-only suites get #![cfg(target_os = "linux")]; workspace.rs removed
-├── studio-stub/                             # test-only scenarios (malformed frame/data, unknown event, bad JSON) if missing
-└── workspace-check/                         # NEW, publish = false: tests/members.rs (moved from studio-core, #27)
+│   ├── src/discovery.rs                     # pathext_resolve (cfg-independent), Windows search
+│   ├── src/supervisor/process.rs            # Job Object owned by the child guard, suspended start, reap_actions
+│   ├── src/sse.rs                           # ChangeStream::is_live
+│   └── tests/                               # common/ Unix helpers gated; Linux-only files gated; pathext.rs,
+│                                            # reap_actions.rs new; workspace.rs removed
+├── studio-stub/                             # per-project scenarios (malformed frame/data/body, unknown event,
+│                                            # sequencing, pid-and-child)
+└── workspace-check/                         # NEW, publish = false: tests/members.rs (#27), tests/release_outputs.rs
 apps/desktop/
-├── package.json                             # @ocelle/studio-desktop: build (vite), test (vitest), e2e
-├── index.html, vite.config.ts, tsconfig.json
+├── package.json                             # @ocelle/studio-desktop: build, build:minimal, typecheck(:full), test, e2e
+├── index.html                               # lang="en", <title>; module script src/entry.ts
+├── vite.config.ts, tsconfig.json
 ├── src/
-│   ├── main.ts                              # register mission-ui elements, mount shell (mode 'desktop')
+│   ├── minimal.ts                           # entry in mode minimal: mounts nothing (active gate)
+│   ├── main.ts                              # entry in default mode: registers mission-ui, mounts the shell
+│   ├── client/wire.ts, decode.ts            # wire types, encoder, decoder (failure = malformed)
+│   ├── client/transport.ts                  # IpcTransport seam; production wrapper over @tauri-apps/api
 │   ├── client/tauri-client.ts               # MissionStatusClient over IPC
-│   ├── client/decode.ts                     # wire → port types; failure = malformed
 │   ├── host/desktop-host.ts                 # ShellHost members over commands
-│   ├── host/history.ts                      # push/replace rules (FR-010)
-│   ├── host/session.ts                      # one client per project, remount/setClient
-│   └── copy/degraded-copy.ts                # one function (cause, os, arch, detail) → BannerText
+│   ├── host/session.ts                      # one mounted shell, setClient, close on /projects (mount injected)
+│   ├── host/history.ts                      # hash routes, push/replace, popstate (FR-010)
+│   ├── host/refocus.ts                      # onWindowRefocus over visibilitychange/focus
+│   └── copy/degraded-copy.ts                # one function (cause, os, arch, detail) → ShellCopyOverrides
 ├── test/                                    # vitest Node project (reads ../ipc-fixtures)
-├── e2e/                                     # WebDriver run of the built app against studio-stub
-├── ipc-fixtures/                            # shared JSON fixtures (Rust and TS read them, no copy)
+├── e2e/                                     # WebDriver run of the built app; expected.json
+├── scripts/check-release-binary.mjs         # fails on STUDIO_DESKTOP_E2E_ in a release binary
+├── ipc-fixtures/                            # shared hand-written JSON fixtures (Rust and TS read them, no copy)
 └── src-tauri/
     ├── Cargo.toml                           # studio-desktop; feature e2e-faults (off by default)
-    ├── build.rs                             # tauri_build with the app command manifest
+    ├── build.rs                             # tauri_build with the 13-command app manifest
     ├── tauri.conf.json                      # CSP, bundle targets, resources (LICENSE, NOTICE, notices)
     ├── capabilities/main.json               # exact permission set
-    ├── src/main.rs, lib.rs                  # builder, menu, run-event exit hook, signals
-    ├── src/session.rs                       # ProjectSession: Core, streams, state sequence
-    ├── src/commands.rs                      # studio_* commands
-    ├── src/stream.rs                        # subscription task: lifecycle, backoff, resync (FR-024)
-    ├── src/native.rs                        # NativeUi seam: dialogs, opener, folder picker
-    ├── src/recent.rs                        # recent-projects store
-    ├── src/exit.rs                          # ExitCoordinator (await stop of every core)
-    └── tests/*.rs                           # fixtures, CSP, capabilities, no-event-emit, lifecycle, exit, menu
-.github/workflows/ci.yml                     # Gate: rust command; new desktop gate + proof leg + all
-.github/workflows/desktop-installers.yml     # NEW: three-OS unsigned installers (not a gate)
-gates/plants/rust/, gates/plants/desktop/    # plants (contracts/ci.md)
-docs/ci.md, README.md                        # budgets, cache policy, installer cost; unit-tests note; limits
+    ├── src/main.rs, lib.rs                  # build_app<R: Runtime>, release guard
+    ├── src/wire.rs                          # wire types
+    ├── src/session.rs                       # SessionManager, ProjectSession
+    ├── src/commands.rs                      # studio_* commands, panic containment
+    ├── src/stream.rs                        # ChangeSource seam, subscription task, supervisor (FR-024)
+    ├── src/menu.rs                          # menu table, handle_menu, zoom
+    ├── src/native.rs, link.rs               # NativeUi seam (async); WHATWG link parsing
+    ├── src/navigation.rs                    # on_navigation predicate
+    ├── src/recent.rs, folders.rs            # recent-projects store, folder listing
+    ├── src/exit.rs                          # ExitCoordinator, signals
+    ├── src/faults.rs                        # e2e-faults hooks only
+    └── tests/*.rs                           # ipc_fixtures, csp, navigation, capabilities, no_event_emit,
+                                             # stream_lifecycle, session, seams, folders, menu, exit, exit_paths,
+                                             # release_features
+.github/actions/desktop-env/action.yml       # NEW composite: toolchain, rust-cache, apt, fetch, pnpm install
+.github/workflows/ci.yml                     # Gate: rust command; desktop gate + proof leg + all
+.github/workflows/desktop-installers.yml     # NEW: three-OS unsigned installers (not a gate; landing per O1)
+gates/plants/rust/, gates/plants/desktop/    # active plants (contracts/ci.md)
+gates/plants/desktop-e2e/, gates/plants/desktop-bundle/, gates/dormant.json   # dormant gates
+docs/ci.md, README.md                        # budgets, cache, installer cost, dormant gates; unit-tests note; limits
 ```
 
 **Structure Decision**: the native crate stays at `apps/desktop/src-tauri` (existing workspace member); the web entry
@@ -153,50 +228,69 @@ check becomes its own crate under `crates/` so it keeps running in `Gate: rust` 
 
 ## Phases
 
-Each phase is one unit for `/speckit-tasks`; Rust and TypeScript are kept apart so path routing (#52) can choose.
+Each phase is one unit for `/speckit-tasks`, in implementation order. Rust red tests go in `tests/` of their crate;
+TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(test)]` modules alone.
 
-1. **Workspace and `Gate: rust` (#27, FR-017–FR-019; Rust + CI).** `crates/workspace-check` with the membership test
-   moved from `studio-core`; `default-members`; Linux-only test files gated; cross-target `cargo check` added to the
-   rust gate; rust-gate plants; README `Gate: unit-tests` note. Needs 005 and 006 on `main`.
-2. **`studio-core` on Windows (FR-016; Rust core).** `PATHEXT` candidate resolution (pure, tested on Linux), Windows
-   search; Job Object assign/terminate; compile proof in the cross-target check.
-3. **Native host (FR-001–FR-007, FR-009, FR-011–FR-015, FR-024; Rust `src-tauri` + `desktop` gate).** Sessions,
-   commands, stream lifecycle, state sequence, menu, seams, recent projects, exit coordinator, CSP and capability
-   tests, IPC fixtures written from the Rust side, `e2e-faults` feature; the `desktop` gate with its plants, built
-   against a minimal web entry (an `index.html` with no `mission-ui`) so it does not wait on F1.
-4. **Web adapter and host wiring (FR-002–FR-005, FR-010, FR-011, FR-013, FR-024; TypeScript).** Tauri client,
-   decoder, copy selection, history rules, session/remount, `ShellHost` members; vitest over the shared fixtures.
-5. **Real-webview end-to-end (FR-008, SC-001–SC-004, SC-008; TypeScript e2e + CI).** Registers `mission-ui` in the
-   web entry; the WebDriver run against `studio-stub`; webview request observation; exit-path and project-switch
-   process checks. **Blocked by F1.**
-6. **Installers and docs (FR-021, FR-022; CI + docs).** `desktop-installers.yml`, signing wired and skipped, cost in
-   `docs/ci.md`, README limits. Builds a working app only after F1; with F1 unresolved it can produce installers of
-   the minimal entry, which do not meet SC-005's intent.
+1. **Workspace and `Gate: rust` (#27, FR-017–FR-019; Rust + CI). Needs 005 and 006 on `main`.** Red commit: the new
+   `Gate: rust` command with the failing cross-target checks (R15). Then: the recorded `--keep-going` probe for both
+   targets; Unix-only helpers in `crates/studio-core/tests/common/` and the Linux-only test files gated;
+   `crates/workspace-check` (`tests/members.rs` moved from `studio-core/tests/workspace.rs`;
+   `tests/release_outputs.rs`); `default-members = ["crates/studio-core", "apps/dashboard/server"]`;
+   `rust-toolchain.toml` targets; the three
+   existing rust plants' `ciCommand` updated and four new plants; README `Gate: unit-tests` note; `docs/ci.md` rust
+   timing, leg timeout and the "Rust caching" re-evaluation from measured numbers.
+2. **`studio-core` on Windows, `is_live`, stub scenarios (FR-016, FR-024; Rust core and stub). Needs 1.** Red tests
+   `crates/studio-core/tests/pathext.rs`, `tests/reap_actions.rs`, an `is_live` case in `tests/stream.rs`, and stub
+   tests; then `pathext_resolve` and the Windows search, the Job Object owned by the child guard with the suspended
+   start, `finish()` and the probe (contracts/rust-api.md), `ChangeStream::is_live`, the stub's per-project scenarios
+   (malformed frame, data and read body, unknown event, per-request sequencing, pid-and-child). Compile proof in the
+   rust gate's cross-target checks; `crates/studio-core/README.md` host guidance.
+3. **Desktop crate, `desktop` gate and the IPC contract (FR-002–FR-007 wire, FR-020; Rust + TypeScript + CI). Needs
+   1.** Red commit: the hand-written `apps/desktop/ipc-fixtures/` (contracts/ipc.md), before either side's types.
+   Then the `studio-desktop` skeleton (`build_app`, the 13-command manifest, empty `e2e-faults` feature, release
+   guard), `src-tauri/src/wire.rs` and `tests/ipc_fixtures.rs`; `apps/desktop` package (`build`, `build:minimal`,
+   `typecheck`, `test`), `index.html` (`lang`, `<title>`), `src/minimal.ts`, `src/client/wire.ts` and `decode.ts`,
+   `test/ipc-fixtures.test.ts`, the contract event-example test and the `index.html` test; Tauri dependencies with
+   the transitive age list (R4); the cross-target feasibility probe for `studio-desktop` (D4; stop and ask if it
+   fails); `.github/actions/desktop-env`; the `desktop` job with the full `ciCommand` of contracts/ci.md, its proof-leg
+   entry and `all` dependency; plants for the wire field, clippy, the Windows-only warning and the decoder types;
+   measured gate, leg and cache numbers in `docs/ci.md` (F2). Rust and TypeScript share this phase because both sides
+   of a contract and their fixtures belong together.
+4. **Native host (FR-001 native side, FR-002–FR-007, FR-009, FR-011–FR-016, FR-024; Rust `src-tauri`). Needs 2, 3.**
+   Red tests in `src-tauri/tests/` first (stream_lifecycle, session, seams, folders, menu, exit, exit_paths, csp,
+   navigation, capabilities, no_event_emit, release_features). Then sessions with the async mutex, commands with
+   panic containment, the stream task with its seam and supervisor, state sequence and first message, menu with zoom
+   and Open Folder…, `NativeUi` (async) with link parsing and clipboard, recent projects with last-seen `Project`,
+   folders, exit coordinator and signals, CSP and navigation, capabilities, `e2e-faults` hooks; plants for CSP,
+   capability, emit, navigation, the release guard and `e2e-faults` clippy.
+5. **Web adapter and host wiring (FR-002–FR-005, FR-009–FR-011, FR-013, FR-024; TypeScript). Needs 3, 4.** Red vitest
+   files first. Then `client/transport.ts`, `tauri-client.ts` (first state, epochs and resets, pending unsubscribe,
+   stale handling), `copy/degraded-copy.ts`, `host/session.ts` (mount injected, `setClient` only, close on
+   `/projects`, `AppMessage`), `host/history.ts`, `host/refocus.ts`, `host/desktop-host.ts`, `src/main.ts` (the only
+   run-time import of the shell entry; built only by dormant gates); the port-conformance `typecheck` plant.
+6. **Real-webview end-to-end, dormant (FR-008, SC-001–SC-003, SC-008; TypeScript e2e + CI). Needs 5.**
+   `apps/desktop/e2e/` (WebDriver client, expected-test list, buffered resource observation, loopback listener,
+   degraded causes, project switches with keyboard focus, zoom), the `e2e` script with its missing-tool failures,
+   `gates/plants/desktop-e2e/`, the `desktop-e2e` entry in `gates/dormant.json`, `docs/ci.md` dormant list, the
+   not-run record (R22).
+7. **Installers and docs (FR-021, FR-022; CI + docs). Needs 3, 4.** `apps/desktop/scripts/check-release-binary.mjs`,
+   `gates/plants/desktop-bundle/` and its `gates/dormant.json` entry; the installer workflow per contracts/ci.md
+   (`build` and `sign` jobs, concurrency, shared apt list) with `test/installer-workflow.test.ts`, landing as O1
+   decides; `docs/ci.md` installer cost and run budget; README limits (not run in CI: macOS/Windows native runtime,
+   OS-dialog and native-menu keyboard runs, unsigned binaries, Apple silicon only, the R22 criteria until #9–#14),
+   how to run against `studio-stub`, the unit-tests note.
 
-Order: 1 → 2 → 3 → 4 → 5 → 6. Phases 1 and 2 touch only Rust; 3 is Rust plus its gate wiring; 4 and 5 are
-TypeScript; 6 is CI and docs.
-
-## Forks for the operator (plan gate)
-
-- **F1 (blocking for phases 5–6): `mission-ui` cannot be bundled while it imports `@spec-kitty/*` (research R2).**
-  - A. Implement phases 1–4 now; phases 5–6 start only when the Ocelle migration (#9–#14) lets `mission-ui` build.
-    The mission's feature gate waits for them. *(Recommended: no exception, honest acceptance.)*
-  - B. A temporary Vite alias in `apps/desktop` resolves `@spec-kitty/*` to empty modules so the bundle builds;
-    elements register but render their `sk-*` children as unknown elements. Needs an operator exception (constitution
-    V) with a sunset at #14; the end-to-end test asserts data reaching the elements' properties, not the rendering.
-  - C. Split: land phases 1–4 as this mission; move phases 5–6 into a follow-up mission after #14.
-- **F2: the `desktop` gate's cost (research R3, contracts/ci.md).** The gate (webkit2gtk, pnpm install, Tauri compile,
-  end-to-end) is estimated at 8–12 min cold with a target cache, beyond the 8-minute "normal PR completion" budget.
-  - A. Required gate on every pull request with a pinned `Swatinem/rust-cache` for this job only; the PR-completion
-    budget in `docs/ci.md` is raised to 12 min with the measured numbers. *(Recommended: a host that is compiled only
-    sometimes rots; ci.md's "no path filters" rule stays.)*
-  - B. Required gate, but the end-to-end step moves to the installer workflow (path-filtered), keeping the gate near
-    5 min; SC-001/SC-002 evidence then comes from the installer workflow's run.
+Order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phases 1 and 2 touch only Rust; 3 is the contract (both sides) and the gate; 4 is
+Rust; 5 and 6 are TypeScript; 7 is CI and docs.
 
 ## Complexity Tracking
 
 | Deviation | Why needed | Simpler alternative rejected because |
 |---|---|---|
 | A new gate (`desktop`) instead of extending `Gate: rust` | Tauri needs webkit2gtk and a built frontend; `Gate: rust` must stay pnpm-free and under 5 min (FR-020) | A `build.rs` placeholder `dist` in `Gate: rust` still compiles Tauri and webkit2gtk (cold ~4–6 min) and needs apt packages, breaking the budget (R3) |
-| A target cache for the `desktop` job only | Cold Tauri builds dominate the job and every plant re-runs it | `docs/ci.md` sets "revisit if the rust job passes 2 minutes"; this job does, the rust job keeps no cache |
+| A target cache for the `desktop` job and its leg only | Cold Tauri builds dominate the job and every plant re-runs it | `docs/ci.md` sets "revisit if the rust job passes 2 minutes"; this job does; size and quota share recorded |
+| A shared composite action `desktop-env` | The gate, its proof leg and the installer's Linux job need the same toolchain, apt list and install | Copies in three places drift; the proof leg would fail its clean run without the packages |
 | A new crate `crates/workspace-check` | The membership check must leave `studio-core` (#27) and keep running with Cargo | A Node script would need Cargo in a pnpm gate or a second toolchain install |
+| Two Vite modes (`minimal`, default) | The active gate needs a `frontendDist` without `mission-ui` until #9–#14 (F1) | One entry would make the active gate depend on the dormant bundle |
+| Two dormant gates (`desktop-e2e`, `desktop-bundle`) | The operator's F1 decision: written now, active when `mission-ui` builds | A non-gate job would not be proven by a plant; an active one would fail until #9–#14 |
+| `e2e-faults` hooks (fault, open, action) | SC-003 and SC-004 need the panicked state, an open project and menu Quit/window close in a launched binary | Driving GTK menus or window close from outside needs tools CI lacks; the hooks are compiled out of release builds by a guard |
