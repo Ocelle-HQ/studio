@@ -1,20 +1,21 @@
 // The runner's guards that need no workspace (plan D1, D6; contracts/exit-mapping.md "Before any suite"): the
 // test-only file filter, STORY_TEST_ONLY against the required suites, logged overrides, the caller's Node preload,
-// the configured commands' STORY_TOOLING fallback, and the spawn guard that keeps the missing-package hook in every
-// node child of a test. Fixture repositories hold plain node:test files only, so this file runs in the hygiene gate
+// the configured commands' STORY_TOOLING fallback, an empty run set or a suite with no files (2), the hook's record
+// format and its URL, and the spawn guard that keeps the missing-package hook in every node child of a test. Fixture repositories hold plain node:test files only, so this file runs in the hygiene gate
 // (test:scripts, D13).
 // Run: node --test tooling/speckit/test/story-test-exit.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { storyEnv } from './lib/story-env.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
-const RUNNER = join(root, 'tooling/speckit/bin/story-test.sh');
+const BIN = join(root, 'tooling/speckit/bin');
+const RUNNER = join(BIN, 'story-test.sh');
 const temps = [];
 after(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
@@ -40,6 +41,10 @@ function repo(files) {
 const PASSING = "import { test } from 'node:test';\ntest('passes', () => {});\n";
 // One node file and one contract file, both passing: the hand-run default runs both suites.
 const twoSuites = () => repo({ 'a.test.mjs': PASSING, 'scripts/contract/c.test.mjs': PASSING });
+// Output quoted in an assertion message is defanged, so a failure here is never read as a missing package or a
+// module error of this file by the runner that runs it.
+const DEFANG = { 'Cannot find': 'Cannot·find', ERR_MODULE_NOT_FOUND: 'ERR·MODULE·NOT·FOUND', MODULE_NOT_FOUND: 'MODULE·NOT·FOUND', SyntaxError: 'Syntax·Error', SKIPPED: 'SKIP·PED' };
+const quote = (text) => text.replace(/Cannot find|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|SyntaxError|SKIPPED/g, (m) => DEFANG[m]).slice(-4000);
 const runner = (cwd, env) => spawnSync('bash', [RUNNER], { cwd, encoding: 'utf8', env: storyEnv(env) });
 
 // ---- STORY_TEST_NODE_FILES is test-only (D1) ----
@@ -214,4 +219,74 @@ test('spawn guard: no tracked *.test.mjs starts node with an env that drops the 
   assert.ok(files.includes('scripts/gate-proof/gate-proof.test.mjs'));
   const problems = files.flatMap((f) => spawnEnvProblems(f, readFileSync(join(root, f), 'utf8')));
   assert.deepEqual(problems, []);
+});
+
+// ---- an empty run set, or a suite in it with no files, is unusable (contracts/exit-mapping.md "Before any suite";
+// phase 1 review round 1, R1-06) ----
+test('an empty run set is exit 2: STORY_TEST_ONLY naming no suite that is present', () => {
+  const d = repo({ 'a.test.mjs': PASSING });
+  const r = runner(d, { STORY_TEST_ONLY: 'contract' });
+  assert.equal(r.status, 2, quote(r.stdout));
+  assert.match(r.stdout, /story-test: unusable: .*empty run set/);
+  assert.doesNotMatch(r.stdout, /a\.test\.mjs exit/);
+});
+
+test('an empty run set is exit 2: a hand run in a repository with no suite', () => {
+  const d = repo({ 'README.md': 'no tests\n' });
+  const r = runner(d, {});
+  assert.equal(r.status, 2, quote(r.stdout));
+  assert.match(r.stdout, /story-test: unusable: .*empty run set/);
+});
+
+for (const [suite, files] of [
+  ['contract', { 'a.test.mjs': PASSING }],
+  ['node', { 'scripts/contract/c.test.mjs': PASSING }],
+  ['cargo', { 'a.test.mjs': PASSING }],
+]) {
+  test(`STORY_TEST_SUITES adding ${suite} with no ${suite === 'cargo' ? 'Cargo.toml' : 'tracked test file'} is exit 2, naming the suite`, () => {
+    const d = repo(files);
+    const r = runner(d, { STORY_TEST_SUITES: suite });
+    assert.equal(r.status, 2, quote(r.stdout));
+    assert.match(r.stdout, new RegExp(`story-test: ${suite}: .*(no files|absent|ran 0)`));
+    assert.match(r.stdout, new RegExp(`story-test: ${suite}: exit 2`));
+  });
+}
+
+// ---- the missing-package hook's record (plan D6, data-model.md "Missing-package log"; R1-02) ----
+test('hook: each miss is one JSON record {package, in_node_modules}, with no importer path', () => {
+  const d = repo({
+    'node_modules/story-fixture-lib/package.json': JSON.stringify({ name: 'story-fixture-lib', version: '1.0.0', main: 'index.js' }),
+    'node_modules/story-fixture-lib/index.js': "try { require('story-fixture-lib-absent/sub'); } catch {}\nmodule.exports = 1;\n",
+    'main.cjs': "try { require('@story-fixture/own-absent/deep'); } catch {}\nrequire('story-fixture-lib');\n",
+  });
+  const log = join(temp('story-hook-log-'), 'missing.log');
+  writeFileSync(log, '');
+  const hook = pathToFileURL(join(BIN, 'story-missing-hook.mjs')).href;
+  const r = spawnSync(process.execPath, ['main.cjs'], { cwd: d, encoding: 'utf8', env: storyEnv({ NODE_OPTIONS: `--import=${hook}`, STORY_MISSING_LOG: log }) });
+  assert.equal(r.status, 0, quote(r.stderr));
+  const text = readFileSync(log, 'utf8');
+  const parse = (l) => {
+    try {
+      return JSON.parse(l);
+    } catch {
+      return l;
+    }
+  };
+  const records = [...new Set(text.split('\n').filter(Boolean))].map(parse);
+  assert.deepEqual(records, [
+    { package: '@story-fixture/own-absent', in_node_modules: false },
+    { package: 'story-fixture-lib-absent', in_node_modules: true },
+  ]);
+  assert.equal(text.includes(d), false, 'the log holds an importer path');
+});
+
+// ---- the hook URL (R1-07) ----
+test('the hook loads from a tooling path containing #, ? and %', () => {
+  const tooling = join(temp('story-tooling-'), 'a#b?c d%e');
+  mkdirSync(tooling);
+  for (const f of ['story-test.sh', 'story-missing-hook.mjs', 'missing-deps.mjs']) cpSync(join(BIN, f), join(tooling, f));
+  const d = repo({ 'a.test.mjs': PASSING });
+  const r = spawnSync('bash', [join(tooling, 'story-test.sh')], { cwd: d, encoding: 'utf8', env: storyEnv() });
+  assert.equal(r.status, 0, quote(r.stdout));
+  assert.match(r.stdout, /story-test: node: a\.test\.mjs exit 0/);
 });

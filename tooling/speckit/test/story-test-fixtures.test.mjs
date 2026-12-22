@@ -25,7 +25,8 @@ const git = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8',
 const PNPM = execFileSync('pnpm', ['--version'], { cwd: root, encoding: 'utf8', env: storyEnv() }).trim();
 // Output quoted in an assertion message is defanged, so a failure here is never read as a missing package or a
 // module error of this file by the runner that runs it.
-const quote = (text) => text.replace(/Cannot find|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|SyntaxError|SKIPPED/g, (m) => `<${m}>`).slice(-4000);
+const DEFANG = { 'Cannot find': 'Cannot·find', ERR_MODULE_NOT_FOUND: 'ERR·MODULE·NOT·FOUND', MODULE_NOT_FOUND: 'MODULE·NOT·FOUND', SyntaxError: 'Syntax·Error', SKIPPED: 'SKIP·PED' };
+const quote = (text) => text.replace(/Cannot find|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|SyntaxError|SKIPPED/g, (m) => DEFANG[m]).slice(-4000);
 
 // A committed git repository with `files` ({path: text}).
 function repo(files, prefix = 'story-fx-') {
@@ -55,9 +56,10 @@ importers:
 `;
 
 // ---- setup (D2, FR-006) ----
-const setup = (cwd, env = {}) => spawnSync('bash', [join(BIN, 'story-setup.sh')], { cwd, encoding: 'utf8', env: storyEnv({ STORY_PNPM_VERSION: PNPM, ...env }) });
+const setup = (cwd, env = {}, timeout = undefined) => spawnSync('bash', [join(BIN, 'story-setup.sh')], { cwd, encoding: 'utf8', timeout, env: storyEnv({ STORY_PNPM_VERSION: PNPM, ...env }) });
 
-test('setup: a store miss is exit 2 and the log names the missing package', () => {
+// Fast: pnpm contacts no registry (--trust-lockfile, operator decision R1-01; without it a miss hangs for over 60 s).
+test('setup: a store miss is exit 2, fast, and the log names the missing package', () => {
   const name = 'story-fixture-absent-package';
   const d = repo({
     'package.json': JSON.stringify({ name: 'fx', private: true, packageManager: `pnpm@${PNPM}`, dependencies: { [name]: '1.0.0' } }),
@@ -85,8 +87,8 @@ snapshots:
   ${name}@1.0.0: {}
 `,
   });
-  const r = setup(d, { HTTPS_PROXY: 'http://127.0.0.1:9', https_proxy: 'http://127.0.0.1:9', npm_config_https_proxy: 'http://127.0.0.1:9' });
-  assert.equal(r.status, 2, quote(r.stdout + r.stderr));
+  const r = setup(d, { HTTPS_PROXY: 'http://127.0.0.1:9', https_proxy: 'http://127.0.0.1:9', npm_config_https_proxy: 'http://127.0.0.1:9' }, 30_000);
+  assert.equal(r.status, 2, quote(`${r.error ?? ''}\n${r.stdout}${r.stderr}`));
   assert.match(r.stdout + r.stderr, new RegExp(name));
 });
 
@@ -126,6 +128,22 @@ test('setup: a root postinstall script does not run and leaves no file', () => {
   const r = setup(d);
   assert.equal(r.status, 0, quote(r.stdout + r.stderr));
   assert.equal(existsSync(join(d, 'postinstall-ran')), false, 'the postinstall script ran');
+});
+
+// A pnpmfile is the commit's code, not a lifecycle script: --ignore-pnpmfile keeps it from running (R1-05).
+test("setup: a commit's .pnpmfile.mjs and .pnpmfile.cjs do not run and leave no file", () => {
+  const hook = (marker) => `require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'x');`;
+  const d = repo({
+    'package.json': JSON.stringify({ name: 'fx', private: true, packageManager: `pnpm@${PNPM}` }),
+    'pnpm-lock.yaml': EMPTY_LOCK,
+    '.pnpmfile.mjs': `import { writeFileSync } from 'node:fs';\nwriteFileSync('pnpmfile-mjs-ran', 'x');\nexport const hooks = { readPackage: (p) => { writeFileSync('pnpmfile-mjs-hook-ran', 'x'); return p; } };\n`,
+    '.pnpmfile.cjs': `${hook('pnpmfile-cjs-ran')}\nmodule.exports = { hooks: {} };\n`,
+  });
+  const r = setup(d);
+  for (const marker of ['pnpmfile-mjs-ran', 'pnpmfile-mjs-hook-ran', 'pnpmfile-cjs-ran']) {
+    assert.equal(existsSync(join(d, marker)), false, `the commit's pnpmfile ran (${marker})`);
+  }
+  assert.equal(r.status, 0, quote(r.stdout + r.stderr));
 });
 
 // ---- where story_run_tests_at puts the worktree (D2) ----
@@ -273,4 +291,37 @@ test('own optional require', () => {
   const own = runner(d);
   assert.equal(own.status, 2, quote(own.stdout));
   assert.match(own.stdout, /story-test: node: own\.test\.mjs exit 2 .*story-fixture-lib-optional-absent/);
+});
+
+// R1-02 (operator decision, option a): a miss inside node_modules counts when the file exits non-zero.
+const LIB = (name, body) => ({
+  [`node_modules/${name}/package.json`]: JSON.stringify({ name, version: '1.0.0', main: 'index.js' }),
+  [`node_modules/${name}/index.js`]: body,
+});
+
+test('node suite: a silent child of a failing test loads a library whose required package is missing: exit 2', () => {
+  const d = repo({
+    ...LIB('story-fixture-needy', "module.exports = require('story-fixture-needy-absent');\n"),
+    'needy.test.mjs': `import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+test('the child loads the library', () => {
+  const r = spawnSync(process.execPath, ['-e', "require('story-fixture-needy')"], { stdio: ['ignore', 'ignore', 'ignore'] });
+  assert.equal(r.status, 0);
+});
+`,
+  });
+  const r = runner(d);
+  assert.equal(r.status, 2, quote(r.stdout));
+  assert.match(r.stdout, /story-test: node: needy\.test\.mjs exit 2 .*story-fixture-needy-absent/);
+});
+
+test("node suite: a library's caught optional import in a failing test is exit 2, not 1", () => {
+  const d = repo({
+    ...LIB('story-fixture-lib', "let extra = null;\ntry { extra = require('story-fixture-lib-optional-absent'); } catch { extra = null; }\nmodule.exports = { extra };\n"),
+    'lib-failing.test.mjs': "import { test } from 'node:test';\nimport assert from 'node:assert/strict';\nimport lib from 'story-fixture-lib';\ntest('fails', () => { assert.equal(lib.extra, 'x'); });\n",
+  });
+  const r = runner(d);
+  assert.equal(r.status, 2, quote(r.stdout));
+  assert.match(r.stdout, /story-test: node: lib-failing\.test\.mjs exit 2 .*story-fixture-lib-optional-absent/);
 });
