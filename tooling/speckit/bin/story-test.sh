@@ -11,13 +11,16 @@
 #             them; plan D7)
 #             Both run their files in parallel (up to nproc), each file as its own `node --test` with its own output,
 #             missing-package log (STORY_MISSING_LOG) and classification, printed in file order. Each file runs with
-#             NODE_OPTIONS=--import=story-missing-hook.mjs, which its node children inherit; a missing package logged
-#             there (also one a test catches, or one in a child whose stderr is discarded), "Cannot find package",
-#             "Cannot find module '<bare>'", a SyntaxError or a module-not-found error is 2. A file that
-#             missing-deps.mjs reports as needing a missing package is SKIPPED, and a SKIPPED file is 2.
+#             NODE_OPTIONS=--import=story-missing-hook.mjs, which its node children inherit. A missing package that
+#             the hook logs with an importer outside node_modules (also one a test catches, or one in a child whose
+#             stderr is discarded) is 2; one logged with an importer inside node_modules (a library's own import) is
+#             2 when the file exits non-zero (operator decision R1-02). "Cannot find package", "Cannot find module
+#             '<bare>'", a SyntaxError or a module-not-found error is 2. A file that missing-deps.mjs reports as
+#             needing a missing package is SKIPPED, and a SKIPPED file is 2.
 #   cargo     cargo test --workspace --locked --offline, when Cargo.toml exists. CARGO_TARGET_DIR defaults to the main
 #             checkout's target/ (STORY_CARGO_TARGET_DIR overrides it) so worktrees do not build cold.
 # The run set by hand is every suite present (cargo with a Cargo.toml, node and contract with their tracked files).
+# An empty run set is 2, and so is a suite in the run set whose root is absent or that ran zero files.
 # Variables:
 #   STORY_TEST_REQUIRED     (flow) comma-separated suites the phase requires
 #   STORY_TEST_SUITES       adds suites; logged when honoured
@@ -79,6 +82,7 @@ if [[ -n "${STORY_TEST_ONLY:-}" ]]; then
   run_set=("${restricted[@]}")
   log "override STORY_TEST_ONLY=$STORY_TEST_ONLY honoured (restricts the run set to: ${run_set[*]:-nothing})"
 fi
+(( ${#run_set[@]} )) || unusable "empty run set (no suite to run)"
 runs() { in_list "$1" "${run_set[@]}"; }
 
 if [[ -n "${STORY_TEST_NODE_FILES+x}" ]]; then
@@ -95,12 +99,13 @@ fi
 jobs=$(nproc 2>/dev/null || getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)
 [[ "$jobs" =~ ^[1-9][0-9]*$ ]] || jobs=4
 hook=$here/story-missing-hook.mjs
-hook_url="file://$(sed -e 's/%/%25/g' -e 's/ /%20/g' -e 's/"/%22/g' <<< "$hook")"
+hook_url=$(node -e 'process.stdout.write(require("node:url").pathToFileURL(process.argv[1]).href)' "$hook") && [[ -n "$hook_url" ]] \
+  || unusable "node could not build the missing-package hook's URL"
 work=$(mktemp -d) || unusable "no temporary directory for the per-file logs"
 trap 'rm -rf "$work"' EXIT
 
 # One test file, in the background: probe, then node --test with its own hook log. Writes <i>.out, <i>.code, and
-# <i>.missing (package names) or <i>.skipped (the probe's list).
+# <i>.missing (the hook's records) or <i>.skipped (the probe's list).
 run_one() {
   local i="$1" f="$2" probe
   probe=$(node "$here/missing-deps.mjs" "$f" 2>/dev/null | tr '\n' ' ')
@@ -117,7 +122,7 @@ run_one() {
 
 # Runs one node-style suite over its files; prints each file's output and verdict in file order.
 node_suite() {
-  local suite="$1" i f code out reason missing ran=0 sworst=0 running=0
+  local suite="$1" i f code out reason missing inside ran=0 sworst=0 running=0
   shift
   local -a files=("$@")
   for i in "${!files[@]}"; do
@@ -138,10 +143,18 @@ node_suite() {
       log "$suite: $f exit 2 (skipped: missing packages $(< "$work/$suite-$i.skipped"))"
       bump 2; sworst=2; continue
     fi
-    missing=$(sort -u "$work/$suite-$i.missing" | tr '\n' ' '); missing=${missing% }
+    # Records with in_node_modules false, and any line that is no record (the hook's marker), always count; records
+    # with in_node_modules true count when the file exits non-zero.
+    missing=$( { sed -nE 's/^\{"package":"([^"]*)","in_node_modules":false\}$/\1/p' "$work/$suite-$i.missing"
+      grep -vE '^\{"package":"[^"]*","in_node_modules":(true|false)\}$' "$work/$suite-$i.missing"; } | sed '/^$/d' | sort -u | tr '\n' ' ')
+    missing=${missing% }
+    inside=$(sed -nE 's/^\{"package":"([^"]*)","in_node_modules":true\}$/\1/p' "$work/$suite-$i.missing" | sort -u | tr '\n' ' ')
+    inside=${inside% }
     reason=""
     if [[ -n "$missing" ]]; then
       reason="missing packages: $missing"
+    elif (( code != 0 )) && [[ -n "$inside" ]]; then
+      reason="missing packages, imported inside node_modules, in a failing file: $inside"
     elif (( code != 0 )) && grep -qE "SyntaxError|MODULE_NOT_FOUND|Cannot find package '|Cannot find module '[^./']" <<< "$out"; then
       reason="syntax or module error: $(grep -oE "SyntaxError|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|Cannot find package '[^']*'|Cannot find module '[^./'][^']*'" <<< "$out" | sort -u | head -n 3 | tr '\n' ' ')"
       reason=${reason% }
@@ -155,13 +168,18 @@ node_suite() {
     fi
   done
   log "$suite: ran $ran of ${#files[@]} files"
+  if (( ran == 0 )); then
+    log "$suite: unusable: no files ran (no tracked test file of the suite)"; bump 2; sworst=2
+  fi
   log "$suite: exit $sworst"
 }
 
 if runs node; then node_suite node "${node_files[@]}"; fi
 if runs contract; then node_suite contract "${contract_files[@]}"; fi
 
-if runs cargo && [[ -f Cargo.toml ]]; then
+if runs cargo && [[ ! -f Cargo.toml ]]; then
+  log "cargo: unusable: root absent (no Cargo.toml)"; log "cargo: exit 2"; bump 2
+elif runs cargo; then
   common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
   export CARGO_TARGET_DIR=${STORY_CARGO_TARGET_DIR:-${common%/.git}/target}
   out=$(cargo test --workspace --locked --offline 2>&1); code=$?

@@ -83,7 +83,7 @@ if [[ -f pnpm-lock.yaml ]]; then
   got=$(cd / && npm_config_manage_package_manager_versions=false "$pnpm_bin" --version 2>/dev/null)
   [[ "$got" == "$want" ]] || fail "pnpm ${want} not available offline (resolved ${pnpm_bin##*/} reports '${got}')"
   npm_config_manage_package_manager_versions=false "$pnpm_bin" install --frozen-lockfile --offline --ignore-scripts \
-    --trust-lockfile --reporter=append-only || fail "pnpm install failed (offline, from the shared store; see the package named above)"
+    --ignore-pnpmfile --trust-lockfile --reporter=append-only || fail "pnpm install failed (offline, from the shared store; see the package named above)"
   restore_manifests || fail "restoring the run commit's manifests failed"
 fi
 
