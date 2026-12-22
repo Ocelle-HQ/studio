@@ -47,7 +47,7 @@ directory and file-by-file test counts are equal (plan.md, "Test approach", step
 
 ### Evidence
 
-- [ ] T004 [US1] On the green commit, run the commands in plan.md "Test approach", step 3: the guard alone; the
+- [X] T004 [US1] On the green commit, run the commands in plan.md "Test approach", step 3: the guard alone; the
   directory and file-by-file `node --test` runs with equal `# tests` counts; `pnpm test:scripts` three times with
   its counts and the grep for test names from the three wired files; `pnpm hygiene`; `pnpm test:terminology`. Write
   the commands, the commit SHAs (red and green), the T002 red output and the results, redacted with
