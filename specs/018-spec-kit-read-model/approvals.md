@@ -8,3 +8,4 @@ Recorded by tooling/speckit/bin/record-gate.sh; one row per gate answer.
 | 2026-12-22T01:18:00Z | plan | approve | human:MOES-Media | 24ac917deb826e9c23410945fdca15f6820a7a60 | change-coverage table and view completeness confirmed; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | 2026-12-22T11:33:52Z | spec | approve | human:MOES-Media | 52634aa26759607f72e31c0bd0b95eaeba74bb3b | SC-003 amended to 2 of 2 seeded mutations (I8); relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | 2026-12-22T11:33:52Z | plan | approve | human:MOES-Media | 312e9a101685e4dfcee779b1103b7e50c56be69d | re-approved after SC-003 change and analysis 2 doc fixes (I8); relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
+| 2026-12-22T11:33:52Z | tasks | approve | human:MOES-Media | f6f4fb7064ca961ad860ef326ab14bc17a0e1a12 | analysis 3 0 high; C12/U9 fixed first in phase 3; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
