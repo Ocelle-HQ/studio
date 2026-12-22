@@ -445,6 +445,38 @@ test('record-gate.sh architecture refuses an uncommitted receipt', () => {
   assert.equal(head(d), before);
 });
 
+// Review phase 3 round 1, R1-02: receipt K must also pass the validator's D3 history rules (added alone, never
+// changed, never deleted), not only its format and pin.
+function refusedByHistory(d, stage, statusArgs, re) {
+  const s = andy(d, ...statusArgs);
+  assert.equal(s.code, 2, `the validator should refuse the fixture: ${s.out} ${s.err}`);
+  assert.match(s.err, re);
+  const before = head(d);
+  const r = recordGate(d, 'architecture', stage, '1', 'ARCH-001=overrule');
+  assert.equal(r.code, 2, `expected exit 2, got ${r.code}: ${r.out} ${r.err}`);
+  assert.match(r.err, re);
+  assert.ok(!r.out.includes(OPERATOR_ID), 'the operator id leaked to stdout');
+  assert.equal(head(d), before, 'a commit was made');
+  assert.equal(existsSync(join(d, FEATURE, `reviews/${stage}/architecture-1-decision.md`)), false, 'a record was written');
+  assert.equal(git(d, 'status', '--porcelain', '--untracked-files=all'), '', 'the tree is not clean');
+}
+
+test('record-gate.sh architecture refuses a receipt that was not added alone', () => {
+  const { d } = phaseRepo();
+  phaseReceipt(d, [blocker('ARCH-001', 'operator')]);
+  git(d, 'reset', '-q', '--soft', 'HEAD~1');
+  write(d, 'src/other.txt', 'committed with the receipt\n');
+  commitAll(d, 'docs(architecture): phase receipt 1 with another file');
+  refusedByHistory(d, 'phase-1', ['phase-status', FEATURE, '1'], /was not added alone/);
+});
+
+test('record-gate.sh architecture refuses a receipt changed after its commit', () => {
+  const d = storyRepo();
+  const rc = execReceipt(d, [blocker('ARCH-001', 'operator')]);
+  commitFile(d, rc.pin.file, rc.body.replace('synthetic fixture evidence', 'edited fixture evidence'), 'docs(architecture): edit receipt 1');
+  refusedByHistory(d, 'execution', ['execution-status', FEATURE], /was changed by commit/);
+});
+
 // -- verdict.sh (T020; plan D6 and its amendment) --
 
 test('verdict.sh refuses an approval without architecture_receipt and architecture_digest', () => {
