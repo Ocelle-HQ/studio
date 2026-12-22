@@ -193,3 +193,20 @@ outside a feature's branch:
 
 Tell the operator the outcome and where the records are, and list what misbehaved and what worked, for the
 retrospective `/ocelle-land` runs.
+
+**Amendment candidates.** When the operator has a scorecard generated (see [Scorecard](#scorecard-on-demand)), its
+"Amendment candidates" section lists every (profile, category) seen in findings of two or more phases routed to that
+profile, counting only the phases in the window of the profile's latest amendment. A candidate is a report, never an
+action:
+
+- It leads to a new governance change: open an issue that quotes the candidate's findings, then triage it like any
+  other change (`/ocelle-run` from step 1).
+- That change amends only the profile's stack section (`## Stack: ...`), or, for `implementer-ivan`, only its
+  general notes section (`## General notes`). It never amends the shared contract (the block between the
+  `shared-contract` markers), which is the same in every implementer profile; sync-check rejects a change to one copy.
+- The change is reviewed like any change and approved by the operator; you never approve it yourself.
+- Nothing changes automatically: no step changes a gate, lens, bound, class or profile because of a candidate.
+
+The scorecard, its snapshot (`docs/governance/remote-signals.json`) and the measurement output are never passed to a
+reviewer as context for reviewing other work. Only a change to the scorecard, its generator or its snapshot is
+reviewed with them, as the subject of that review.

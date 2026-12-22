@@ -5,7 +5,7 @@ compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: Ocelle-HQ
   source: story:commands/speckit.story.review.md
-  version: 2.3.0
+  version: 2.4.0
 user-invocable: true
 disable-model-invocation: false
 ---
@@ -111,8 +111,11 @@ none.
 
    `Category` is one value of `finding_categories` in `tooling/speckit/governance/classes.json` (`other` when none
    fits); `Lens` is the lens of `lenses` that raised the finding. Both feed the implementer profile scorecard, which
-   counts findings per profile by lens and category; neither changes the verdict. The scorecard, its remote-signal
-   snapshot and the measurement output are not inputs of this review.
+   counts findings per profile by lens and category; neither changes the verdict. The scorecard
+   (`docs/governance/profile-scorecard.md`), its remote-signal snapshot and the measurement output are not inputs of
+   this review: do not read them, and do not accept them as context from whoever started the review. Only when the
+   change under review is the scorecard, its generator or its snapshot do you read them, as the subject of the
+   review.
 
    `verdict` is `approved` only when there is no blocking finding, every check that ran passed and `tdd_check` is
    `pass` (or a justified `exempt`); otherwise `changes_requested`. `verdict.sh` rejects an approval that breaks

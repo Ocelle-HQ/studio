@@ -204,16 +204,16 @@ and areas; the review procedure always applies them.
 
 ### Tests (red first)
 
-- [ ] T059 [US8] Add candidate and window cases to `tooling/speckit/test/profile-scorecard.test.mjs`: one category in two `rust-randy` phases is a candidate (US8 s1); once each for two profiles is not (s2); windows by `route.json` `profile_section` via `lib/profile-section.mjs` (s5); `implementer-ivan` candidates (s6); phases before the latest amendment do not count (s7); an amendment landing on `main` between a feature's fork and its squash (s8); a hash that matches no window
-- [ ] T060 [P] [US8] Write `tooling/speckit/test/guard-rails.test.mjs` (R12, US8 s4): plants of a workflow mention, `profile-scorecard.mjs check` appended to `hygiene`, a `cat docs/governance/remote-signals.json` line in a copy of `scope-check.sh` each fail; the real `scope-check.sh` with its `scorecard` role entry passes (PLAN-FRESH-2-001)
+- [X] T059 [US8] Add candidate and window cases to `tooling/speckit/test/profile-scorecard.test.mjs`: one category in two `rust-randy` phases is a candidate (US8 s1); once each for two profiles is not (s2); windows by `route.json` `profile_section` via `lib/profile-section.mjs` (s5); `implementer-ivan` candidates (s6); phases before the latest amendment do not count (s7); an amendment landing on `main` between a feature's fork and its squash (s8); a hash that matches no window
+- [X] T060 [P] [US8] Write `tooling/speckit/test/guard-rails.test.mjs` (R12, US8 s4): plants of a workflow mention, `profile-scorecard.mjs check` appended to `hygiene`, a `cat docs/governance/remote-signals.json` line in a copy of `scope-check.sh` each fail; the real `scope-check.sh` with its `scorecard` role entry passes (PLAN-FRESH-2-001)
 
 ### Implementation
 
-- [ ] T061 Add `guard-rails.test.mjs` to `test:scripts` in `package.json`
-- [ ] T062 [US8] Add candidates and amendment windows to `tooling/speckit/bin/profile-scorecard.mjs`; T059-T060 green
-- [ ] T063 [US8] Update `.claude/skills/ocelle-run/SKILL.md` "After a run" (FR-023, FR-025) and `tooling/speckit/extensions/story/commands/speckit.story.review.md` (FR-025)
-- [ ] T064 [US8] Bump `tooling/speckit/extensions/story/extension.yml`, run `tooling/speckit/install.sh`; commit the re-rendered `.specify/extensions/story/**` and `.claude/skills/speckit-story-review/SKILL.md`
-- [ ] T065 [US8] Add the amendment-candidate rule and its windows to the scorecard section of `docs/development-workflow.md` (FR-015, FR-023)
+- [X] T061 Add `guard-rails.test.mjs` to `test:scripts` in `package.json`
+- [X] T062 [US8] Add candidates and amendment windows to `tooling/speckit/bin/profile-scorecard.mjs`; T059-T060 green
+- [X] T063 [US8] Update `.claude/skills/ocelle-run/SKILL.md` "After a run" (FR-023, FR-025) and `tooling/speckit/extensions/story/commands/speckit.story.review.md` (FR-025)
+- [X] T064 [US8] Bump `tooling/speckit/extensions/story/extension.yml`, run `tooling/speckit/install.sh`; commit the re-rendered `.specify/extensions/story/**` and `.claude/skills/speckit-story-review/SKILL.md`
+- [X] T065 [US8] Add the amendment-candidate rule and its windows to the scorecard section of `docs/development-workflow.md` (FR-015, FR-023)
 
 **Checkpoint**: guard rails green; sync-check green.
 

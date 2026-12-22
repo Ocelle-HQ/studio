@@ -232,6 +232,30 @@ repository's records, and no gate reads its values. A stale scorecard only means
 mode that uses the network. It makes read-only `gh api --method GET` calls for the check runs of every recorded head
 commit and writes `docs/governance/remote-signals.json`.
 
+**Amendment windows.** The scorecard shows each profile's phases before and after each amendment separately. An
+amendment is a commit, on the first-parent history of the checked-out commit, that changes the profile's stack
+section (`## Stack: ...`). For `implementer-ivan` it is a commit that changes the general notes section. The section
+is hashed by `tooling/speckit/bin/lib/profile-section.mjs`, the module the router uses for `profile_section` in
+`route.json`. Each amendment opens a window that is named by its commit and section hash. `before-first` is the window
+before the section existed (hash `null`). A phase belongs to the window whose hash equals the `profile_section` in its
+routing record. If several windows share that hash, because a section went back to earlier text, the phase belongs to
+the latest of them. So a phase stays in the window of the profile version it was implemented with, even when an
+amendment lands on `main` between its feature's fork and its squash-merge. A recorded hash that matches no window is
+listed as "window unknown", and such a phase counts toward no candidate.
+
+**Amendment candidates.** The scorecard lists as a candidate every (profile, category) seen in findings of two or more
+phases routed to that profile. It quotes each finding: feature, phase, ID, lens, severity and text. Only phases in
+the window of the profile's latest amendment count, so a category the latest amendment addressed is listed again only
+if it recurs after that amendment. `uncategorized` findings make no candidate. `implementer-ivan` has candidates like
+any specialist. A candidate is a report only. It leads to a new governance change (an issue, then triage) that amends
+only that profile's stack section, or only `implementer-ivan`'s general notes section. The change never amends the
+shared contract, and sync-check fails when one profile's copy of the contract differs. The change is reviewed like any
+other change and approved by the operator, never by the orchestrator. Nothing changes a gate, a lens, a bound or a
+class automatically. `tooling/speckit/test/guard-rails.test.mjs` checks that no gate script, hygiene module,
+extension script (canonical or installed), CI workflow or workflow-run `package.json` script runs or imports the
+scorecard script, or reads the scorecard or the snapshot. The only exception is the pattern list of
+`scope-check.sh`'s `scorecard` role, which names the files that role may change.
+
 The orchestrator runs it on demand, after an operator gate, on a short branch cut from the fetched `origin/main` (its
 `<base>`). The branch's first commit is the gate row,
 `record-gate.sh --approvals docs/governance/scorecard-approvals.md scorecard approve`. Then come `refresh` and

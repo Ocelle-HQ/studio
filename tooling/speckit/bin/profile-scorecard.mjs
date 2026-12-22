@@ -10,11 +10,20 @@
 //
 // measure, generate and check read only the checked-out content (specs/*/ and ops/*/ records: route.json, round-k.md
 // frontmatter and findings tables, operator-accepted.md, reviews/landing.json, reviews/history-map.txt), classes.json,
-// the remote-signal snapshot and the commit messages of HEAD's history (reverts). No other ref, no network, no clock.
+// the remote-signal snapshot, the commit messages of HEAD's history (reverts) and the first-parent history of HEAD's
+// .claude/agents/<profile>.md (amendment windows, FR-026). No other ref, no network, no clock.
 // Exit 0 ok, 1 invalid input or a check mismatch, 2 usage.
+//
+// Amendment windows (research R11): a window of a profile opens at each first-parent commit of HEAD that changes the
+// hash of its stack section (implementer-ivan: general notes section), computed by lib/profile-section.mjs like the
+// router's; "before-first" is the window before the section existed (hash null). A phase is in the latest window
+// whose hash equals the profile_section of its route.json, or "unknown" when none does. Amendment candidates
+// (FR-022): a (profile, category) seen in findings of two or more phases of the profile's latest window; a report
+// only, which changes nothing.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { sectionHash } from './lib/profile-section.mjs';
 
 const IVAN = 'implementer-ivan';
 const SCORECARD = 'docs/governance/profile-scorecard.md';
@@ -22,6 +31,9 @@ const SNAPSHOT = 'docs/governance/remote-signals.json';
 const CLASSES = 'tooling/speckit/governance/classes.json';
 const SHA_RE = /^[0-9a-f]{40}$/;
 const UNKNOWN = 'unknown';
+const BEFORE_FIRST = 'before-first';
+const UNCATEGORIZED = 'uncategorized';
+const HASH_RE = /^sha256:[0-9a-f]{64}$/;
 const SIGNALS = ['routing', 'reverts', 'follow_ups', 'reruns', 'flaky'];
 const USAGE = 'usage: profile-scorecard.mjs measure | generate | check | refresh';
 
@@ -137,10 +149,17 @@ function resolveMapped(map, sha) {
 function readPhase(fd, n, categories, uncategorized) {
   const dir = join(fd, 'reviews', `phase-${n}`);
   let profile = 'unattributed';
+  let section; // the recorded profile_section; undefined when there is no routing record or it records none
   if (existsSync(join(dir, 'route.json'))) {
     const r = readJson(join(dir, 'route.json'));
     if (!r || typeof r.profile !== 'string' || !/^[a-z0-9-]+$/.test(r.profile)) throw new Refusal(`${dir}/route.json has no valid profile`);
     profile = r.profile;
+    if (Object.hasOwn(r, 'profile_section')) {
+      if (r.profile_section !== null && !(typeof r.profile_section === 'string' && HASH_RE.test(r.profile_section))) {
+        throw new Refusal(`${dir}/route.json has a profile_section that is neither null nor sha256:<hex>`);
+      }
+      section = r.profile_section;
+    }
   }
   const rounds = readdirSync(dir)
     .map((f) => /^round-([0-9]+)\.md$/.exec(f))
@@ -159,7 +178,7 @@ function readPhase(fd, n, categories, uncategorized) {
     for (const row of rows) {
       const id = row.ID ?? '';
       if (!id) continue;
-      let category = 'uncategorized';
+      let category = UNCATEGORIZED;
       if (headers.includes('Category')) {
         if (categories.includes(row.Category)) category = row.Category;
         else uncategorized.push({ feature: fd, phase: String(n), id, value: row.Category || '-' });
@@ -169,7 +188,27 @@ function readPhase(fd, n, categories, uncategorized) {
     }
   }
   const roundsValue = approved ?? (existsSync(join(dir, 'operator-accepted.md')) ? 'accepted' : UNKNOWN);
-  return { profile, rounds: roundsValue, red_first_failed: red, findings };
+  return { profile, section, rounds: roundsValue, red_first_failed: red, findings };
+}
+
+// The amendment windows of a profile, oldest first: [{ id: "before-first" | commit, hash: "sha256:..." | null }].
+function amendmentWindows(profile) {
+  const file = `.claude/agents/${profile}.md`;
+  const log = spawnSync('git', ['log', '--first-parent', '--reverse', '--format=%H', 'HEAD', '--', file], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  if (log.status !== 0) throw new Refusal(`git log of ${file} failed`);
+  const windows = [{ hash: null, id: BEFORE_FIRST }];
+  for (const commit of log.stdout.split('\n').filter(Boolean)) {
+    const shown = spawnSync('git', ['show', `${commit}:${file}`], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    const hash = shown.status === 0 ? sectionHash(shown.stdout) : null;
+    if (hash !== windows.at(-1).hash) windows.push({ hash, id: commit });
+  }
+  return windows;
+}
+
+// The latest window whose hash equals the recorded one; "unknown" when none does or nothing was recorded.
+function windowOf(windows, section) {
+  if (section === undefined) return UNKNOWN;
+  return windows.findLast((w) => w.hash === section)?.id ?? UNKNOWN;
 }
 
 function revertedShas() {
@@ -199,6 +238,8 @@ function collect() {
   }
   const unattributed = [];
   const key = (fpath, n) => `${fpath}#${n}`;
+  const windows = Object.fromEntries([...new Set([IVAN, ...phases.map((ph) => ph.profile).filter((x) => x !== 'unattributed')])].map((pr) => [pr, amendmentWindows(pr)]));
+  const sections = new Map(phases.map((ph) => [key(ph.f.path, ph.n), ph.section]));
 
   // Recorded commits: phase commits, landing-bucket commits and merged heads of every landing record.
   const phaseOf = new Map();
@@ -297,14 +338,13 @@ function collect() {
         revert_scope: featureLevel.has(k) ? 'feature' : 'phase',
         reverts: landed?.squash ? (reverts.get(k) ?? 0) : UNKNOWN,
       },
-      // Amendment windows (FR-026) are not computed yet; every phase is in the "unknown" window.
-      window: UNKNOWN,
+      window: ph.profile === 'unattributed' ? UNKNOWN : windowOf(windows[ph.profile], ph.section),
     };
   });
   unattributed.sort((a, b) => SIGNALS.indexOf(a[0]) - SIGNALS.indexOf(b[0]) || byText(a[1], b[1]) || byText(a[2], b[2]));
   // Not part of the measurement JSON: how many of each phase's counted reverts are feature-level (FR-018).
   const featureReverts = new Map(measurements.map((m) => [key(m.feature, Number(m.phase)), isNum(m.signals.reverts) ? (featureLevel.get(key(m.feature, Number(m.phase))) ?? 0) : UNKNOWN]));
-  return { measurements, unattributed, uncategorized, minSample, featureReverts };
+  return { measurements, unattributed, uncategorized, minSample, featureReverts, windows, sections };
 }
 
 // ---------- rendering ----------
@@ -356,7 +396,7 @@ const COMPARED = [
   ['Flaky', 'flaky'],
 ];
 
-function render({ measurements, unattributed, uncategorized, minSample, featureReverts }) {
+function render({ measurements, unattributed, uncategorized, minSample, featureReverts, windows, sections }) {
   const attributed = measurements.filter((m) => m.profile !== 'unattributed');
   const profiles = [...new Set([IVAN, ...attributed.map((m) => m.profile)])].sort(byProfile);
   const agg = Object.fromEntries(profiles.map((p) => [p, aggregates(attributed.filter((m) => m.profile === p), featureReverts)]));
@@ -408,8 +448,47 @@ function render({ measurements, unattributed, uncategorized, minSample, featureR
   }
   out.push(`A comparison needs at least ${minSample} phases (scorecard.min_sample) on both sides; otherwise it says insufficient data.`, '');
 
-  out.push('## Amendment windows', '', 'Amendment windows are not computed by this version of the script.', '');
-  out.push('## Amendment candidates', '', 'Amendment candidates are not computed by this version of the script.', '');
+  const phaseList = (list) => (list.length ? list.map((m) => `${m.feature}#${m.phase}`).join(', ') : '-');
+  const blockingMean = (list) => mean(list.map((m) => m.findings.filter((f) => f.severity === 'blocking').length)).text;
+  out.push('## Amendment windows', '');
+  out.push("A window starts at the commit that changed the profile's stack section (implementer-ivan: its general notes section);", 'before-first is the profile before that section existed. A phase is in the window whose section hash equals the', "profile_section of its routing record, so it stays in the window it was implemented with, whenever its feature landed.", 'A recorded hash that matches no window is listed as window unknown and counts toward no candidate.', '');
+  out.push(row(['Profile', 'Window', 'Section hash', 'Phases (n)', 'Blocking per phase (mean, n)', 'Phases']), sep(6));
+  for (const pr of profiles) {
+    const mine = attributed.filter((m) => m.profile === pr);
+    for (const w of windows[pr]) {
+      const list = mine.filter((m) => m.window === w.id);
+      out.push(row([pr, w.id, w.hash ?? 'none', list.length, blockingMean(list), phaseList(list)]));
+    }
+    const lost = mine.filter((m) => m.window === UNKNOWN);
+    const recorded = (m) => sections.get(`${m.feature}#${m.phase}`) ?? 'none recorded';
+    for (const h of [...new Set(lost.map(recorded))].sort(byText)) {
+      const list = lost.filter((m) => recorded(m) === h);
+      out.push(row([pr, 'window unknown', h, list.length, blockingMean(list), phaseList(list)]));
+    }
+  }
+  out.push('');
+
+  out.push('## Amendment candidates', '');
+  out.push("A candidate is a (profile, category) seen in findings of two or more phases routed to that profile, counting only the", "phases in the window of the profile's latest amendment. It is a report only: it leads to a new governance change (an", "issue, then triage) that amends only that profile's stack section, or for implementer-ivan only its general notes section,", 'never the shared contract; that change is reviewed like any change and never self-approved. Nothing is changed automatically.', '');
+  out.push(row(['Profile', 'Category', 'Feature', 'Phase', 'Finding', 'Lens', 'Severity', 'Quote']), sep(8));
+  for (const pr of profiles) {
+    const latest = windows[pr].at(-1).id;
+    const byCategory = new Map();
+    for (const m of attributed.filter((x) => x.profile === pr && x.window === latest)) {
+      for (const f of m.findings) {
+        if (f.category === UNCATEGORIZED) continue;
+        const c = byCategory.get(f.category) ?? { phases: new Set(), quotes: [] };
+        c.phases.add(`${m.feature}#${m.phase}`);
+        c.quotes.push([pr, f.category, m.feature, m.phase, f.id, f.lens, f.severity, f.text]);
+        byCategory.set(f.category, c);
+      }
+    }
+    for (const cat of [...byCategory.keys()].sort(byText)) {
+      const c = byCategory.get(cat);
+      if (c.phases.size >= 2) for (const q of c.quotes) out.push(row(q));
+    }
+  }
+  out.push('');
 
   out.push('## Unattributed', '');
   out.push(row(['Signal', 'Feature', 'Phase or source', 'Count']), sep(4));
