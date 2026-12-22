@@ -36,7 +36,9 @@ issue ─▶ triage (class + areas) ─▶ operator gate ─┬─▶ mission: s
 5. **Completion.** `units.sh --require-phase N` must pass before the next phase, and `units.sh --require-all` before
    the summary. Completion needs every task ticked, intact review history, and either a fresh approval with a
    passing (or justified exempt) red/green check on the same code, or an operator acceptance of the latest round.
-6. **Landing.** `/ocelle-land` runs the landing pass. The operator merges. Agents never merge.
+6. **Landing.** `/ocelle-land` runs the landing pass and commits the feature's landing record. The operator merges.
+   Agents never merge. After the squash merge, the squash SHA and the merged head reach the landing record through
+   a gated pull request (see [Landing record and scorecard](#landing-record-and-scorecard)).
 
 ## Change classes
 
@@ -111,8 +113,10 @@ depends on lenses.
 | `reviewer-renata` | independent phase review | `reviews/phase-N/round-K.md` | code (no Edit tool) |
 
 The implementer never approves its own work. `scope-check.sh <role> <base>` checks after each delegation that a
-profile touched only what its role may. Operator decisions (`decide.sh`, `accept.sh`, `record-gate.sh`) take the
-operator id from `git config studio.operator` (or `STUDIO_OPERATOR`), never from git's `user.name`.
+profile touched only what its role may. Two roles check the orchestrator's own gated branches: `squash` (the landed
+feature's landing record and `approvals.md`) and `scorecard` (the scorecard, its snapshot and its gate record).
+Operator decisions (`decide.sh`, `accept.sh`, `record-gate.sh`) take the operator id from `git config studio.operator`
+(or `STUDIO_OPERATOR`), never from git's `user.name`.
 `.claude/settings.json` makes each of those calls ask the human, and denies setting `studio.operator` from a session.
 Routine flow steps run without prompts: the flow's other scripts, each allowed by its exact path (`story-test.sh`
 itself runs the cargo and Node test suites), and a short list of read-only commands (`ls`, `cat`, `head`, `tail`,
@@ -178,6 +182,63 @@ only landed profiles; this table is where the planned ones are described.
 - **Operator rounds.** A phase the plan marks as an operator round is applied by the orchestrator and reviewed by
   `reviewer-renata`. It is not routed and not run through the `studio-story` engine, so it has no `route.json`.
 
+### Landing record and scorecard
+
+The operator squash-merges, so phase commits and `base.sha` commits never reach `main`. The per-phase facts that the
+scorecard needs are recorded on the branch, in the feature's landing record `reviews/landing.json`, by
+`tooling/speckit/bin/landing-record.mjs` (contract:
+[landing-record.md](../specs/001-stack-specialist-implementers/contracts/landing-record.md)):
+
+- **`start <feature-dir>`** writes `reviews/landing/start.sha` (HEAD) once, when `/ocelle-land` starts on a mission
+  or op pull request. `fold-history.sh` keeps that commit and remaps the file like `base.sha`.
+- **`write <feature-dir> --pr <n>`** runs after the landing fold and the last merge of `main`. Phase N holds the
+  first-parent non-merge commits after its `base.sha` up to and including phase N+1's base (the last commit of phase
+  N). The last phase ends at `start.sha`. Later commits form the landing bucket, which no phase counts. Merge commits
+  and the commits they bring in are in no bucket. `write` copies `followed_up` from the feature's triage record.
+- **`squash <feature-dir> <sha> <head>`** runs after the operator merged. It records the squash-merge SHA (a
+  single-parent commit on the fetched `origin/main`) and the pull request's merged head. It accepts the head only
+  when `git merge-tree --write-tree <sha>^ <head>` succeeds without conflicts and writes the squash commit's tree. It
+  records neither SHA otherwise. The update needs an operator gate and its own pull request: a short branch cut from
+  the fetched `origin/main` (its `<base>`), whose first commit is the gate row
+  (`SPECIFY_FEATURE_DIRECTORY=<feature> record-gate.sh squash-record approve`, in the landed feature's
+  `approvals.md`), then the updated landing record. Its commits must pass `scope-check.sh squash <base>`, which
+  allows exactly that feature's `reviews/landing.json` and `approvals.md`.
+
+The implement role may not write `reviews/landing.json` (`scope-check.sh`).
+
+**Followed-up phases.** When triage traces the work to a defect of an earlier phase, the triage record names it in
+the optional `followed_up: [<feature-dir>/phase-<N>, ...]`, where `<feature-dir>` is the directory name under
+`specs/` or `ops/`. The triage `status.sh` rejects a malformed value. `/ocelle-land` copies the list into the landing
+record of the change that follows the phase up.
+
+**Finding categories and lenses.** A review round's findings table is
+`| ID | Severity | Category | Lens | Where | Finding | Required change |`. `Category` is one of
+`finding_categories` in `classes.json`, and `Lens` is the round lens that raised the finding. Rounds written before
+these columns existed count as category `uncategorized` and lens `unattributed`. An unknown category also counts as
+`uncategorized`, and the scorecard lists it. No gate or verdict script checks either column.
+
+**Scorecard.** `node tooling/speckit/bin/profile-scorecard.mjs measure | generate | check | refresh` measures each
+implemented phase. It reads the routed profile, the rounds until approval (or "accepted without approval"), the
+findings by lens and category, red-first failures (a round with `tdd_check: fail` or `unavailable`), the commit
+count from the landing record (fold-dependent), reverts, follow-ups, and CI reruns and flaky checks. It writes
+`docs/governance/profile-scorecard.md`, with n next to every aggregate and each specialist compared with
+`implementer-ivan` ("insufficient data" below `scorecard.min_sample` phases). `generate` and `check` read only
+committed records and the history of the checked-out commit. They use no other ref, no network and no clock. A signal
+whose source could not be read is `unknown`, never 0. An event that cannot be tied to a phase goes in an
+"Unattributed" row. `check` is not a gate: no gate, CI job or `package.json` script runs the scorecard on the
+repository's records, and no gate reads its values. A stale scorecard only means "regenerate". `refresh` is the only
+mode that uses the network. It makes read-only `gh api --method GET` calls for the check runs of every recorded head
+commit and writes `docs/governance/remote-signals.json`.
+
+The orchestrator runs it on demand, after an operator gate, on a short branch cut from the fetched `origin/main` (its
+`<base>`). The branch's first commit is the gate row,
+`record-gate.sh --approvals docs/governance/scorecard-approvals.md scorecard approve`. Then come `refresh` and
+`generate`, committed together. The branch's commits must pass `scope-check.sh scorecard <base>`, which allows exactly
+the scorecard, the snapshot and `docs/governance/scorecard-approvals.md`. No row goes to a running feature's
+`approvals.md`, because a row there would make that feature's last approval stale. The operator merges the branch's
+pull request. Neither file exists before the first scorecard gate. The scorecard, the snapshot and the measurement
+output are never passed to a reviewer as context for other work.
+
 ### Loop bounds
 
 [`tooling/speckit/governance/bounds.json`](../tooling/speckit/governance/bounds.json) holds the bounds: spec checks 3,
@@ -206,6 +267,8 @@ accepts the `rust-inline` exemption for `bug-fix` and the mission classes, and t
 | Review plan for a class | `node tooling/speckit/bin/review-plan.mjs plan <class> [--areas a,b]` / `current` |
 | Review lenses of phase N | `node tooling/speckit/bin/review-plan.mjs phase <N>` |
 | Phase status | `.specify/extensions/story/scripts/units.sh [--require-phase N \| --require-all]` |
+| Landing record (in `/ocelle-land`) | `node tooling/speckit/bin/landing-record.mjs start\|write\|squash <feature-dir> …` |
+| Profile scorecard (on demand, after the operator gate; never a gate) | `node tooling/speckit/bin/profile-scorecard.mjs measure\|generate\|check\|refresh` |
 | Install or upgrade Spec Kit | `bash tooling/speckit/install.sh` (needs `uv`; version in `tooling/speckit/VERSION`, source commit in `COMMIT`, Python dependencies in `constraints.txt`) |
 | Drift check | `node tooling/speckit/bin/sync-check.mjs` |
 | Governance tests | `node --test tooling/speckit/test/*.test.mjs` |

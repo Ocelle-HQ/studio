@@ -150,6 +150,13 @@ When every phase is done: `$S/units.sh --require-all` must exit 0, then `$S/summ
 "feature"**: the summary path and totals. `approve` / `reject`; `$B/record-gate.sh feature approve`. The operator
 opens or marks the pull request ready and merges; `/ocelle-land` runs the landing pass.
 
+**Landing record.** The operator squash-merges, so phase commits never reach `main`. `/ocelle-land` therefore records
+the per-phase facts on the branch in `<feature-dir>/reviews/landing.json` (`$B/landing-record.mjs start`, then
+`write` after the landing fold and the last merge of `main`): each phase's commits up to and including the next
+phase's base, the landing bucket, and the followed-up phases copied from the triage record. After the merge, its
+`squash` step records the squash SHA and the PR's merged head on a short gated branch from `origin/main` (scope role
+`squash`). You never write `landing.json` during a run: the implement role may not.
+
 ## Resume
 
 Work out where the flow stands from the records, in this order, and ask the operator to confirm before continuing:
@@ -158,6 +165,29 @@ the latest triage record (`$T/status.sh`); `.specify/feature.json` and whether t
 `tasks.md` and `$Q/analysis-status.sh`; `$S/units.sh`. A missing artifact means the step is not complete; stale or
 invalid evidence means a new review, not approval. A run of the Spec Kit workflow engine resumes with
 `specify workflow resume <run-id>`.
+
+## Scorecard (on demand)
+
+The implementer profile scorecard (`$B/profile-scorecard.mjs`) is a report for the operator, never a gate: no step of
+this flow runs it on the repository's records or decides anything on its values, and you never pass the scorecard,
+the snapshot or the measurement output to a reviewer as context for other work. Run it only when the operator asks,
+outside a feature's branch:
+
+1. **Gate "scorecard"**: ask the operator (approve / skip); it refreshes CI signals over the network (read-only
+   `gh api --method GET`). Only after the answer, and only on approve:
+2. Cut a short branch from the fetched `origin/main` (`git fetch origin main`,
+   `git switch -c scorecard/<date> origin/main`); `BASE=$(git rev-parse HEAD)`.
+3. `$B/record-gate.sh --approvals docs/governance/scorecard-approvals.md scorecard approve`: the gate row is the
+   branch's first commit. No row goes to the running feature's `approvals.md` (it would stale that feature's last
+   approval and tie the scorecard to an unrelated feature).
+4. `node $B/profile-scorecard.mjs refresh`, then `node $B/profile-scorecard.mjs generate`; commit
+   `docs/governance/remote-signals.json` and `docs/governance/profile-scorecard.md` together
+   (`docs(governance): refresh the profile scorecard`).
+5. `$B/scope-check.sh scorecard "$BASE"` must pass: the branch touches exactly those two files and
+   `docs/governance/scorecard-approvals.md`.
+6. With the operator's yes, push the branch and open its pull request. The operator merges it.
+
+`check` exits 1 when new phases landed since the last generate; that means "regenerate", not a defect.
 
 ## After a run
 

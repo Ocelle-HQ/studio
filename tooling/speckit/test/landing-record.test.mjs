@@ -296,6 +296,7 @@ test('squash refuses a head that is malformed, not a commit, conflicting or unre
 test('squash refuses to replace a recorded squash or head with another SHA', () => {
   const s = squashed();
   assert.equal(landing(s.d, 'squash', FEATURE, s.sha, s.head).status, 0);
+  git(s.d, 'commit', '-q', '-am', 'docs(landing): record the squash');
   git(s.d, 'checkout', '-q', 'main');
   commit(s.d, p('src', 'later.txt'), 'l\n', 'feat: later');
   const later = git(s.d, 'rev-parse', 'HEAD');

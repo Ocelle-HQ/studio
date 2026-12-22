@@ -11,7 +11,10 @@
 # commit folds forward into the next kept commit. A group never spans two authors. Each new commit takes the exact
 # tree, author and date of the last commit of its group; its message is the group's first feat/fix commit's message
 # (else the last commit's), with the other subjects listed in its body and the union of the group's trailers (Signed-off-by and the rest).
-# Then one commit remaps base.sha, scaffold.sha and red-commits of every phase to the new SHAs and appends a section
+# The landing start (reviews/landing/start.sha, written by landing-record.mjs start) is kept too, so the landing
+# record's last phase still ends at a commit of the folded history.
+# Then one commit remaps base.sha, scaffold.sha and red-commits of every phase and reviews/landing/start.sha to the
+# new SHAs and appends a section
 # to <feature>/reviews/history-map.txt (old -> new for every commit of the range that maps to a new one). Review files
 # keep the SHAs they were written with; the story scripts compare code by tree, so a fold does not stale them.
 #
@@ -67,6 +70,8 @@ for dir in "$feature"/reviews/phase-*; do
     while read -r _ s; do [[ -n "${s:-}" ]] || continue; add_keep "$s"; add_keep "$s^"; done < "$dir/red-commits"
   fi
 done
+start_file="$feature/reviews/landing/start.sha"
+[[ -z "$design_stage" && -f "$start_file" ]] && add_keep "$(tr -d '[:space:]' < "$start_file")"
 keep[$old_head]=1
 
 mapfile -t commits < <(git rev-list --reverse "$base..$old_head")
@@ -157,6 +162,7 @@ for dir in "$feature"/reviews/phase-*; do
     tmp=$(mktemp); while read -r l s; do [[ -n "${s:-}" ]] && echo "$l $(remap "$s")"; done < "$dir/red-commits" > "$tmp"; mv "$tmp" "$dir/red-commits"
   fi
 done
+[[ -f "$start_file" ]] && remap "$(tr -d '[:space:]' < "$start_file")" > "$start_file"
 map_file="$feature/reviews/history-map.txt"
 { [[ -s "$map_file" ]] && echo
   echo "# History fold $label of $branch: old commit -> new commit (pre-fold head kept as refs/studio/prefold/$label/$branch, $old_head)."
@@ -170,7 +176,7 @@ if ! GIT_EDITOR=true git commit -q -s -m "chore($label): remap evidence SHAs aft
   printf '{"ok":false,"old_head":"%s","problems":["the remap commit could not be signed"]}\n' "$old_head"; exit 1
 fi
 new_head=$(git rev-parse HEAD)
-outside=$(git diff --name-only "$old_head" "$new_head" | grep -v -E "^$feature/reviews/(phase-[^/]+/(base\.sha|scaffold\.sha|red-commits)|history-map\.txt)$" || true)
+outside=$(git diff --name-only "$old_head" "$new_head" | grep -v -E "^$feature/reviews/(phase-[^/]+/(base\.sha|scaffold\.sha|red-commits)|landing/start\.sha|history-map\.txt)$" || true)
 if [[ -n "$outside" ]]; then
   git reset -q --hard "$old_head"
   printf '{"ok":false,"old_head":"%s","problems":["final tree differs outside the evidence files: %s"]}\n' "$old_head" "$(echo $outside)"; exit 1

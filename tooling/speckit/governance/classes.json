@@ -127,5 +127,11 @@
     "implement": 1,
     "phase_review": 1,
     "landing_review": 1
+  },
+  "finding_categories": ["test-quality", "red-first", "contract-fidelity", "boundary-io", "security", "a11y", "visual", "docs-hygiene", "scope", "other"],
+  "scorecard": {
+    "$comment": "Read only by tooling/speckit/bin/profile-scorecard.mjs: the minimum phases per profile before a comparison with implementer-ivan is shown, and the repository whose check runs refresh reads. No gate reads these values.",
+    "min_sample": 5,
+    "repository": "Ocelle-HQ/studio"
   }
 }

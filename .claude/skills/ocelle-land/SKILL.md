@@ -34,7 +34,7 @@ $ARGUMENTS
    `implementer-ivan` (the default) and `rust-randy`; the routing rule and the specialists that have not landed yet
    are in `docs/development-workflow.md` ("Implementer routing"). Clean tree and `BASE=$(git rev-parse HEAD)`
    before each delegation; after it `tooling/speckit/bin/scope-check.sh <role> "$BASE"` (roles `implement`,
-   `planner`, `triage`, `review`, `landing`).
+   `planner`, `triage`, `review`, `landing`; your own squash-record branch uses `squash`, § 5).
 5. **Outward actions need the operator's yes** unless already authorized for exactly that action: a push, a PR
    comment or body edit, a label, a review request, ready-for-review, a branch deletion (always its own yes).
    Settings, rulesets and secrets are the operator's; never change them.
@@ -58,6 +58,11 @@ Script locations: `S=.specify/extensions/story/scripts`, `T=.specify/extensions/
 `git fetch origin main <pr-branch>`; work on the PR branch in a clean tree. Read the PR, its issues, comments,
 reviews and CI runs. A mission or op PR carries `specs/NNN-*/` or `ops/NNN-*/`: read `triage.ref` (or `op.md`'s
 `triage:`), `approvals.md`, the run summary and every phase's latest review.
+
+On a mission or op PR, start the landing record before any landing commit:
+`node $B/landing-record.mjs start <feature-dir>` writes `<feature-dir>/reviews/landing/start.sha` (HEAD, once), and
+you commit it alone (`chore(landing): record the landing start`). Every commit after it is a landing commit, which no
+phase counts; the landing fold keeps and remaps it.
 
 ## 1. Viability, scaled to the PR
 
@@ -106,6 +111,12 @@ reviews and CI runs. A mission or op PR carries `specs/NNN-*/` or `ops/NNN-*/`: 
    `$B/redact-sandbox-paths.sh --in-place <files>`, commit them alone (`chore(landing): redact sandbox paths`), and
    prove it with `$B/redact-sandbox-paths.sh --verify HEAD` and `npm run hygiene`. This commit is the one sanctioned
    change to review files; it changes no verdict, test or SHA record.
+9. **Landing record** (mission and op PRs), after the last fold and the last merge of `main`, so the SHAs are final:
+   `node $B/landing-record.mjs write <feature-dir> --pr <N>`. It writes `<feature-dir>/reviews/landing.json`: per
+   phase the first-parent non-merge commits from after its `base.sha` up to and including the next phase's base (the
+   last phase up to `start.sha`), the landing bucket after `start.sha`, and `followed_up` copied from the triage
+   record (FR-028). `squash` and `head` stay `null`. Commit it alone (`docs(landing): landing record`). A refusal
+   (exit 1) names a missing or inconsistent record: fix the record, never hand-edit `landing.json`.
 
 ## 3. Deliverable hygiene
 
@@ -128,5 +139,27 @@ flow changed and the README when a command or gate changed.
 
 ## 5. After the operator merges
 
-Verify the squash holds the PR's final tree and CI on `main` is green. Keep the folded branch and its archive on the
-remote: they hold the commits the evidence names. Ask before deleting any other branch.
+`git fetch origin main`. Take the squash commit `<sha>` on `origin/main` and the PR's merged head `<head>` (the final
+candidate of § 4.1, after the landing record, summary, `docs(landing)` and `docs(retro)` commits). Verify the squash:
+`git merge-tree --write-tree <sha>^ <head>` must succeed without conflicts and print `<sha>`'s tree
+(`git rev-parse <sha>^{tree}`). The squash is the head merged onto the `main` of merge time, so this also holds when
+`main` moved after the branch's last merge of `main`. If it fails, stop and report it to the operator; record
+neither SHA. Then verify that CI on `main` is green.
+
+**Squash record** (mission and op PRs). Ask the operator (squash-record gate: approve / skip). Only after the answer,
+and only on approve:
+
+1. Cut a short branch from the fetched `origin/main` (`git switch -c landing-record/<feature> origin/main`);
+   `BASE=$(git rev-parse HEAD)`.
+2. With `SPECIFY_FEATURE_DIRECTORY=<feature-dir>` (the landed feature, whose own branch is already merged), run
+   `$B/record-gate.sh squash-record approve`. Its row in the landed feature's `approvals.md` is the branch's first
+   commit.
+3. `node $B/landing-record.mjs squash <feature-dir> <sha> <head>`. It refuses a SHA that is not a single-parent commit
+   on `origin/main` and a head that fails the merge-tree check above, and records neither then. Commit
+   `<feature-dir>/reviews/landing.json` alone (`docs(landing): record the squash of <feature>`).
+4. `SPECIFY_FEATURE_DIRECTORY=<feature-dir> $B/scope-check.sh squash "$BASE"` must pass: the branch touches exactly
+   that feature's `reviews/landing.json` and `approvals.md`.
+5. With the operator's yes, push the branch and open its pull request. The operator merges it; you never do.
+
+Keep the folded branch and its archive on the remote: they hold the commits the evidence names. Ask before deleting
+any other branch.

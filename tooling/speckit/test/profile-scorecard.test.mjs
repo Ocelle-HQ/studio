@@ -332,7 +332,7 @@ test('generate is deterministic, uses no network and ignores other local refs; c
   // Other refs: a branch with a revert of a recorded phase commit, a tag and a remote-tracking ref.
   const head = git(d, 'rev-parse', 'HEAD');
   git(d, 'checkout', '-q', '-b', 'elsewhere');
-  commitAll(d, `Revert "x"\n\nThis reverts commit ${A.A1}.`);
+  git(d, 'commit', '-q', '--allow-empty', '-m', `Revert "x"\n\nThis reverts commit ${A.A1}.`);
   git(d, 'update-ref', 'refs/remotes/origin/main', 'HEAD');
   git(d, 'checkout', '-q', 'main');
   git(d, 'tag', 'v-other', 'elsewhere');
