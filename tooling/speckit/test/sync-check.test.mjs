@@ -237,6 +237,15 @@ function withRandy(text) {
   return d;
 }
 const profileProblems = (d) => problems(d).filter((x) => x.startsWith('profiles:'));
+// A fixture with no specialist landed: rust-randy's agent file removed and routing.json back to implementer-ivan only
+// (the repository before phase 4), so a case can add or name a specialist on its own.
+function withoutSpecialists() {
+  const d = fixture();
+  rmSync(agentFile(d, 'rust-randy'), { force: true });
+  setRouting(d, ['implementer-ivan']);
+  assert.deepEqual(profileProblems(d), [], 'the fixture without specialists passes check 10');
+  return d;
+}
 
 test('US3: implementer-ivan.md carries one marked shared contract and a general notes section outside it', () => {
   const p = ivanParts(repo);
@@ -315,16 +324,16 @@ test('US3 s4: top-level headings that differ from implementer-ivan\'s, apart fro
 });
 
 test('US3: a specialist agent file without its routing entries, or an entry without its file, fails', () => {
-  let d = fixture();
+  let d = withoutSpecialists();
   ivanParts(d);
   writeFileSync(agentFile(d, 'rust-randy'), specialistText(d, 'rust-randy'));
   hasProblem(d, /^profiles: \.claude\/agents\/rust-randy\.md exists but routing\.json implementers has no rust-randy/);
   hasProblem(d, /^profiles: \.claude\/agents\/rust-randy\.md exists but routing\.json specialists has no rust-randy/);
-  d = fixture();
+  d = withoutSpecialists();
   writeFileSync(agentFile(d, 'lit-lilly'), specialistText(d, 'lit-lilly'));
   setRouting(d, ['implementer-ivan', 'lit-lilly'], []);
   hasProblem(d, /^profiles: \.claude\/agents\/lit-lilly\.md exists but routing\.json specialists has no lit-lilly/);
-  d = fixture();
+  d = withoutSpecialists();
   setRouting(d, ['implementer-ivan', 'rust-randy']);
   hasProblem(d, /^profiles: routing\.json implementers names rust-randy, which has no \.claude\/agents\/rust-randy\.md/);
   hasProblem(d, /^profiles: routing\.json specialists names rust-randy, which has no \.claude\/agents\/rust-randy\.md/);
@@ -334,7 +343,7 @@ test('US3: a specialist agent file without its routing entries, or an entry with
 });
 
 test('US3 s6: check 9 accepts landed implementer profiles named by the flow skills and reports a missing file', () => {
-  let d = fixture();
+  let d = withoutSpecialists();
   appendFileSync(join(d, '.claude/skills/ocelle-run/SKILL.md'), '\nA Rust phase goes to `rust-randy`.\n');
   appendFileSync(join(d, '.claude/skills/ocelle-land/SKILL.md'), '\nUI phases go to lit-lilly or svelte-sven.\n');
   hasProblem(d, /^skills: ocelle-run names profile rust-randy, which has no \.claude\/agents\/rust-randy\.md/);
@@ -402,7 +411,7 @@ test('R1-03: a profile whose frontmatter name is not its file name fails', () =>
 });
 
 test('R1-04: routing.json names that are not <role>-<name> are reported and never read as a path', () => {
-  const d = fixture();
+  const d = withoutSpecialists();
   setRouting(d, ['implementer-ivan', '../../README']);
   hasProblem(d, /^profiles: routing\.json names "\.\.\/\.\.\/README", which is not a profile name/);
   assert.deepEqual(profileProblems(d).filter((x) => !/is not a profile name/.test(x)), [], 'the name is not read as a file');

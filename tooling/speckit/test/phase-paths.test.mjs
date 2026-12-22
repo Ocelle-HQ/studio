@@ -223,12 +223,13 @@ test('the repository root-files.json is valid and holds the five required root f
   assert.deepEqual(loadRootFiles(), names, 'the default file is the repository one');
 });
 
-test('the repository routing.json routes everything to implementer-ivan for now (contracts/routing-config.md)', () => {
+test('the repository routing.json is the one of contracts/routing-config.md: rust-randy with the Rust host patterns, no other specialist', () => {
   let config = null;
   try {
     config = JSON.parse(readFileSync(routingFile, 'utf8'));
   } catch {
     config = null;
   }
-  assert.deepEqual(config, { default: 'implementer-ivan', implementers: ['implementer-ivan'], specialists: [] });
+  const rust = ['crates/**', 'apps/desktop/src-tauri/**', 'apps/dashboard/server/**', 'Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml'];
+  assert.deepEqual(config, { default: 'implementer-ivan', implementers: ['implementer-ivan', 'rust-randy'], specialists: [{ profile: 'rust-randy', patterns: rust }] });
 });
