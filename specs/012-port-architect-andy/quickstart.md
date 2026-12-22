@@ -44,7 +44,9 @@ followed by N+1 with exit 0, and only an unbound, stale phase receipt gives exit
 - `record-gate.sh architecture` writes a decision record alone; an overruled finding stops blocking that receipt
   only;
 - `verdict.sh N` reports `invalid` for an approval without a bound, clean receipt, and for a round that leaves out
-  an `ARCH` blocker. It accepts an operator round between two Andy-reviewed rounds;
+  an `ARCH` blocker. It accepts an operator round between two Andy-reviewed rounds, and a round 2 that binds a
+  receipt written at HEAD after round 1 (`phase-status N` judges HEAD by default and the round's `head` with
+  `--head <sha>`, plan D6 amendment);
 - `units.sh --require-phase N` fails for an operator-accepted phase with a blocking receipt;
 - `landing-status` refuses a receipt whose base is not the included `origin/main`, and a receipt followed by a later
   merge of main or a docs commit;

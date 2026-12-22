@@ -208,7 +208,8 @@ validator. It is the one entry point that the skills, workflows and `settings.js
 - **Order:** for each review round of phase N, `/ocelle-run` runs `tdd-check.sh N`, then
   `architecture-check.sh phase-input N`. Andy writes `reviews/phase-N/architecture-J.json` (J is the next number in
   the phase's receipt series) for the phase base (`base.sha`) and the current candidate, and commits it alone. A
-  current receipt is reused instead.
+  current receipt is reused instead. `/ocelle-run` then runs `phase-status N` without `--head`, so it is judged at
+  HEAD, before Renata writes the round (amendment below).
 - **Operator route:** `phase-status N` exits 4 ("operator architecture decision required"). The orchestrator asks
   the operator, who records a decision for receipt J (D11); no fix loop runs before that. Renata's round follows.
 - **Renata's round:** a `reviewer-renata` round file (`round-K.md`) of an Andy feature gains two frontmatter fields:
@@ -221,16 +222,22 @@ validator. It is the one entry point that the skills, workflows and `settings.js
     that is not overruled; and an `approved` verdict has a J that is clean after decisions;
   - for an operator round (`reviewer: human:<id>`, `/ocelle-land` rule 9): no binding and no receipt of its own. An
     operator round leaves no gap, because receipts number separately. If such a round says `approved`,
-    `phase-status N` must exit 0 for its `head`.
+    `phase-status N --head <its head>` must exit 0.
+
+  For a `reviewer-renata` round, `verdict.sh` runs `phase-status N --head <the round's head>` and requires the
+  printed `file` and `digest` to equal `architecture_receipt` and `architecture_digest`; a blocking receipt (exit 2
+  with the status JSON) is accepted only for a round that is not `approved`.
 
   Any failure makes the verdict `invalid`.
 - **Blocking counts:** the row pattern in `verdict.sh` (line 40) and `summary.sh` (line 24) becomes
   `(R[0-9]+-[0-9]+|ARCH-[0-9]+)`, so copied `ARCH` rows count as blocking.
-- **`phase-status N`** judges the latest receipt J of the phase against the `head` of the phase's latest review
-  round (HEAD when there is none). It exits 0 when J is committed, valid, current and clean after decisions; 4 when an
-  operator-routed finding has no decision; 2 otherwise.
+- **`phase-status N [--head <sha>]`** judges the latest receipt J of the phase against HEAD, or against the
+  `--head` commit when given (contracts/cli.md); it does not read the review round files. It exits 0 when J is
+  committed, valid, current for that commit and clean after decisions; 4 when an operator-routed finding has no
+  decision; 2 otherwise, also when `--head` does not name a commit. Callers that judge a recorded round pass its
+  head: `verdict.sh` and `units.sh`.
 - **Operator acceptance (spec-check note 06).** In `units.sh`, the operator-accepted branch also runs
-  `architecture-check.sh phase-status N`. Problems are reported as
+  `architecture-check.sh phase-status N --head <head>`, with the `head` of the accepted round. Problems are reported as
   `phase N: accepted by the operator but architecture receipt <file> is <missing|stale|blocking>`.
   - That output is the record that says the acceptance did not clear Andy.
   - The phase stays incomplete, and `--require-phase` and `--require-all` fail.
@@ -333,7 +340,12 @@ are added to `test:scripts`. Fixtures use a synthetic operator id; the real one 
     choice gives exit 2; an undecided operator route gives exit 4; a record that is edited later, added with another
     file, binds another receipt digest, or names an unknown or non-blocking id is refused; no output contains the
     operator id;
-  - review-only commits keep a receipt current (D2).
+  - review-only commits keep a receipt current (D2);
+  - the judged head of `phase-status N` (amendment below): without a flag it judges HEAD, so a receipt written at
+    HEAD after review round k-1 passes although round k-1's `head` is older; `--head <sha>` judges that commit and
+    prints its full SHA; a receipt whose `head` differs from the judged commit outside review-only paths is stale
+    (exit 2); `--head` with a value that is not a commit (not hex, unknown, a tree or blob, missing) exits 2 with
+    nothing on stdout; `--head` on any other mode is a usage error (exit 2).
 - `tooling/speckit/test/architecture-gates.test.mjs`:
   - `record-gate.sh tasks approve` and `tasks accept` refuse without a clean receipt, and `reject` is recorded;
   - `record-gate.sh architecture` writes the decision record alone, refuses a second record for the same receipt,
@@ -343,8 +355,12 @@ are added to `test:scripts`. Fixtures use a synthetic operator id; the real one 
     an `ARCH` blocker;
   - `verdict.sh` accepts an operator round between two Andy-reviewed rounds, and refuses an approved operator round
     whose latest receipt is blocking;
+  - `verdict.sh` accepts a round-2 `reviewer-renata` round that binds a receipt written at HEAD after round 1 (the
+    round's `head`), and refuses a round whose bound receipt is not the one `phase-status N --head <round head>`
+    judges, or is stale for the round's `head`;
   - `summary.sh` counts `ARCH` blocking rows;
-  - `units.sh` keeps an operator-accepted phase incomplete;
+  - `units.sh` keeps an operator-accepted phase incomplete when the latest receipt is blocking or stale for the
+    accepted round's `head`, and completes it when the receipt is clean and current for that head;
   - `landing-status` refuses (SC-002) a base that is not the included `origin/main`, a receipt followed by a later
     merge of main, and a receipt followed by a docs commit;
   - `squadStatus`:
@@ -509,13 +525,29 @@ docs/development-workflow.md, package.json (test:scripts)
    including `specs/012-port-architect-andy`), `review-plan.mjs` and its test, `round.sh`, the `squadStatus` checks,
    `architect-andy.md`, `architecture-review.md` with the Studio topics, the redaction step and the decision-record
    input, the squad lens command, `sync-check.mjs` and its test.
-3. **Gates (US3, US4, US5).** `record-gate.sh` (tasks check, `architecture` mode), `verdict.sh`, `summary.sh`,
+3. **Gates (US3, US4, US5).** The `phase-status --head` option and HEAD default in `architecture-evidence.mjs` and
+   `architecture-check.sh` (amendment), `record-gate.sh` (tasks check, `architecture` mode), `verdict.sh`, `summary.sh`,
    `units.sh`, the story review and fix commands, `scope-check.sh`, `settings.json`, `fold-history.sh` (D12), the
    gate tests (with the fold tests of D10).
 4. **Orchestration and docs (FR-017 to FR-019).** `/ocelle-run` (with the step 4 fold note), `/ocelle-land` (§4
    order, step 7 and step 8 notes), the three
    workflows, `triage-tara.md`, `docs/development-workflow.md`, `package.json`, the re-rendered installed copies,
    and a green `sync-check`.
+
+## Amendment (operator, 2026-12-22, option a): judged head of `phase-status`
+
+- **Defect.** contracts/cli.md and D6 said `phase-status N` judges the latest receipt against the `head` of the
+  phase's latest review round (HEAD when none). `/ocelle-run` step 4.2 runs `phase-input N`, Andy and
+  `phase-status N` before Renata writes the next round. From round 2 on, a fresh receipt at HEAD was therefore
+  judged against round k-1's older `head` and looked stale.
+- **Decision (a).** `phase-status N` judges HEAD by default, which is what `/ocelle-run` needs before review.
+  `verdict.sh` and `units.sh` (operator-accepted branch) pass `--head <sha>` with the head of the round they judge:
+  the `reviewer-renata` round that binds the receipt, an approved operator round, or the accepted round. D6,
+  D10, contracts/cli.md and tasks T020, T024, T026, T028, T033, T035 and the new T042 and T043 carry it.
+- **Landing unchanged.** `landing-status` already judges HEAD, and D7 runs it only in the checkout of the candidate:
+  after the receipt in §4 step 2, and at the CI wait against the recorded PR head, which is the HEAD that was
+  pushed. No caller judges a landing receipt for another commit, so `landing-status` gets no `--head`.
+- Phase 1 (closed) implemented the old rule; T042 and T043 change it in phase 3, test-first.
 
 ## Complexity Tracking
 
