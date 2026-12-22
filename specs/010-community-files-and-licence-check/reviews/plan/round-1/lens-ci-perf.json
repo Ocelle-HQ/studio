@@ -1,0 +1,72 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:b01da26aa70f9e4de85fba6a339d9bc5c6b6cf8af1e229e1f05a981f645eaa61",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 3,
+      "title": "The licence plant generator writes into a directory that does not exist, so the hygiene proof leg throws",
+      "evidence": [
+        "research.md § R2: \"a hygiene plant with a `generator` overlay writing an untracked `plant-licence/package.json` with `\"license\": \"MIT\"`\"",
+        "scripts/gate-proof/lib.mjs:193-197 (applyPlant): a `generator` overlay only runs the command and throws `plant generator failed` on a non-zero exit; only the `source` branch (lib.mjs:187-191) calls mkdirSync(dirname(target))",
+        "gates/plants/hygiene/plant.json: every existing generator writes into a directory that already exists (repo root, packages/mission-ui/src, kitty-specs, .kittify, apps/storybook, vendor/ocelle/elements/dist)",
+        "Probe: in an empty directory, `node -e \"require('fs').writeFileSync('plant-licence/package.json','{}')\"` on Node v22.23.5 -> `Error: ENOENT: no such file or directory, open 'plant-licence/package.json'`, exit 1",
+        "scripts/gate-proof/lib.mjs:207-218 (restorePlant): an untracked target is removed with rmSync(file); a directory the generator created is left behind"
+      ],
+      "claim": "As written, R2's generator exits 1, applyPlant throws, and proof-leg (hygiene) goes red, so `all` fails on the PR. If the generator is patched to create the directory, restorePlant still leaves an empty `plant-licence/` behind after every local proof run. The plan does not mention either case. Spec User Story 1 also says the plant is \"stored under a non-manifest name and placed only while the proof leg runs\", which describes a `source` overlay, not a generator.",
+      "remedies": [
+        "R2: target an untracked `package.json` in a directory that already exists and has no manifest (keep the generator, so it writes exactly its target), and state the directory in R2 and the plant's `generated` note.",
+        "R2: use a `source` overlay (lib.mjs mkdirs the parent) with the plant body stored under a non-lintable, non-manifest name such as `gates/plants/hygiene/plant-licence.package.plant`. A `.json` extension would trip `plant-lintable` (rules.mjs:601-611). Also accept or remove the leftover empty directory."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 3,
+      "title": "Adding the two hygiene plants breaks the plant-descriptor test, which the plan does not list as touched",
+      "evidence": [
+        "scripts/hygiene/hygiene.test.mjs:756-785, test 'the plant descriptor names the unique label and commits no token literal': `assert.deepEqual(plants.map((p) => p.expectFailPattern), [ ... 18 patterns ... ])`, and it indexes by position: `plants[14]`, `plants[17]`, `plants.slice(7, 14)`, `plants.slice(15, 17)`",
+        "plan.md § Phases: Phase 1 touches 'licence.mjs, check-hygiene.mjs, index.js, plant.json, README'; Phase 2 touches 'rules.mjs, public-repo.test.mjs, plant.json, CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, README.md'. hygiene.test.mjs is not listed, and § Technical Context Scale/Scope counts '3 test files'",
+        "ci.yml:69: the hygiene gate runs `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`, and test:scripts loads scripts/hygiene/index.js -> hygiene.test.mjs"
+      ],
+      "claim": "Each phase that appends a plant to plant.json turns the active hygiene gate red through test:scripts until hygiene.test.mjs is updated. The implementer gets no instruction to update it, and the scope check would then flag the edit as out of the phase's listed files. A plant inserted next to the other e-mail plants, not appended, also shifts the hard-coded indices and breaks the positional assertions.",
+      "remedies": [
+        "plan.md § Phases: add scripts/hygiene/hygiene.test.mjs to the Touches of phases 1 and 2. State that each new plant is appended at the end of plant.json and that the descriptor test's pattern list is extended with `[licence-field] plant-licence/...` and `[email-address] SECURITY.md`. If the licence plant is generated, also extend the generated-plant check (writes exactly its target) to the new entry."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 2,
+      "title": "A new test title that contains a plant pattern makes the proof leg fail its clean-output check; the bare 'email-address' pattern makes this likely",
+      "evidence": [
+        "scripts/gate-proof/lib.mjs:235-236: `const tokenAbsent = plants.every((p) => !clean.output.includes(p.expectFailPattern)); if (!tokenAbsent) problems.push('a plant token appears in the clean output');`. The clean run captures the full ciCommand output, including `pnpm test:scripts`",
+        "gates/plants/hygiene/plant.json, plant 2: `\"expectFailPattern\": \"email-address\"` (bare rule id)",
+        "plan.md § Phases, Phase 2: the red test in public-repo.test.mjs is about the e-mail rule flagging the community files",
+        "Probe: a file with `test('the email-address rule covers SECURITY.md', () => {})`, run as `node --test t.test.mjs | grep -c email-address` (piped, not a TTY) -> 2. Titles of passing tests appear in the output",
+        "The existing e-mail tests avoid the token on purpose: public-repo.test.mjs:167, :181 and :270 say 'e-mail scope' or 'address', never 'email-address'"
+      ],
+      "claim": "If a new test in public-repo.test.mjs, licence.test.mjs or community-templates.test.mjs has 'email-address', or the literal licence plant pattern, in its title or in any output it prints on success, the hygiene gate stays green but the hygiene proof leg fails with 'a plant token appears in the clean output'. That failure points at no file, and the plan does not mention the constraint.",
+      "remedies": [
+        "plan.md § Phases (or research R2/R3): state that new test titles and passing output must not contain any hygiene expectFailPattern (in particular the bare `email-address` and `[licence-field] plant-licence/...`), as the existing e-mail tests already avoid it."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-004",
+      "severity": 2,
+      "title": "A new test file is loaded only if index.js is hand-edited; the plan cites a test that already silently never runs and adds no guard",
+      "evidence": [
+        "plan.md § Technical Context, Testing: 'loaded via `scripts/hygiene/index.js`: new test files MUST be added there, `gitattributes.test.mjs` shows what happens if not'",
+        "scripts/hygiene/index.js imports hygiene, cargo-pins, rust-toolchain, public-repo and legacy-refs tests only; scripts/hygiene/gitattributes.test.mjs exists (since commit 485ba73) and is not imported",
+        "Probe: `node --test scripts/hygiene/gitattributes.test.mjs` -> '# tests 2 ... # pass 2', so it passes when run but is never run by `pnpm test:scripts` (package.json:35 passes the directory `scripts/hygiene`)"
+      ],
+      "claim": "Phases 1 and 3 each add a red-first test file. If one is not added to index.js, CI runs nothing from it and reports success: the red commit is not red in CI, and later the rule's tests can break without anyone seeing it. This is a missing check counting as success. The plan names the trap but relies on remembering it, after the repository has already fallen into it once.",
+      "remedies": [
+        "Phase 1: add a test (in hygiene.test.mjs or a new loaded file) that every `scripts/hygiene/*.test.mjs` is imported by index.js. It fails today on gitattributes.test.mjs, so add that import in the same phase (it passes, per the probe).",
+        "Leave index.js as is but change `test:scripts` to pass the test files by glob (`scripts/hygiene/*.test.mjs`) instead of the directory. Record that this changes the hygiene ciCommand, so plant.json's ciCommand and the `id: gate` step must change together (gate-proof coverage binds them)."
+      ]
+    }
+  ]
+}

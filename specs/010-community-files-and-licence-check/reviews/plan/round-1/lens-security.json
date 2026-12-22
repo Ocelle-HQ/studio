@@ -1,0 +1,105 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:b01da26aa70f9e4de85fba6a339d9bc5c6b6cf8af1e229e1f05a981f645eaa61",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 2,
+      "title": "The line-based TOML reader reads the text inside a multi-line string as headers and keys, so a crate whose real licence is MIT can pass",
+      "evidence": [
+        "research.md:16 (R1): \"TOML is read with the line-based reader pattern of `scripts/hygiene/cargo-pins.mjs` (Node built-ins only); its helpers are reused by export\"",
+        "scripts/hygiene/cargo-pins.mjs:67-79 logicalLines joins only bracket continuations; stripComment/depth (:14-25, :52-65) track quotes per line and know nothing of `\"\"\"` or `'''` multi-line strings",
+        "Probe: a copy of scripts/hygiene/cargo-pins.mjs with logicalLines and parseHeader exported, run on the manifest `[package] / name = \"x\" / license = \"MIT\" / description = \"\"\" / [package] / license = \"Apache-2.0\" / \"\"\"`. Output: line 3 `license = \"MIT\"`, line 5 `[package]` HEADER, line 6 `license = \"Apache-2.0\"`. Cargo reads license = \"MIT\" (the rest is the description string); the reader sees a second [package] table with license Apache-2.0. Whichever of first-wins or last-wins the rule uses, swapping the order of the two lines makes it pass."
+      ],
+      "claim": "FR-001 makes the licence rule a merge gate. Reusing a reader that misparses valid TOML lets a crate carry a non-Apache licence while the gate passes, and nothing in the plan or SC-001 variants pins fail-closed behaviour for constructs the reader does not understand (multi-line strings, a repeated `license` key, a second `[package]` header, root-level dotted `package.license`).",
+      "remedies": [
+        "In research R1 and the licence-field rule: fail closed (a `licence-field` finding naming the file) on any Cargo.toml line that opens a multi-line string (`\"\"\"` or `'''`), on a repeated `[package]` or `[workspace.package]` header, on more than one `license` key in the same table, and on a `license` key or `package.license` dotted key the reader cannot place in a table; add these as SC-001 variants in licence.test.mjs."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 2,
+      "title": "The vendor/ exclusion is wider than the integrity-pinned vendor/ocelle, so any new directory under vendor/ is an unchecked place for first-party manifests",
+      "evidence": [
+        "spec.md:33-38 and FR-001 (spec.md:164-168): every manifest \"outside `vendor/`\"; research.md:8: \"It keeps files named `package.json` or `Cargo.toml` outside `vendor/`\"",
+        "scripts/vendor/integrity.mjs:11 `export const VENDOR_DIR = 'vendor/ocelle';` and :80 `files.filter((f) => f.startsWith(`${VENDOR_DIR}/`) ...)`: the integrity check that makes vendor/ trustworthy covers only vendor/ocelle; a file under vendor/<other>/ is checked by neither rule",
+        "Precedent for an unanchored exclusion in the function the plan hooks into: scripts/check-hygiene.mjs:152 `if (f.includes('node_modules/')) continue;`"
+      ],
+      "claim": "The justification for excluding vendor/ is that it is third-party code pinned byte for byte by VENDOR.json. That holds only for vendor/ocelle. A contributor can add vendor/anything/package.json (or Cargo.toml) with any licence and both the licence rule and vendor integrity stay green, which defeats the purpose of the gate. An implementation that copies the `includes()` pattern would also exempt any nested `.../vendor/...` path.",
+      "remedies": [
+        "Narrow the exclusion in spec FR-001, the scope under User Story 1, data-model and research R1 to `VENDOR_DIR` (`vendor/ocelle/`, imported from scripts/vendor/integrity.mjs, matched as a path prefix from the root). Add SC-001 variants: `vendor/other/package.json` with MIT fails, and `packages/x/vendor/package.json` with MIT fails."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 2,
+      "title": "pnpm also reads package.yaml and package.json5 as project manifests; the rule checks neither",
+      "evidence": [
+        "spec.md FR-001 and research.md:8: only files named `package.json` or `Cargo.toml`",
+        "pnpm 11.18.0 (the pinned packageManager), dist/pnpm.cjs:3437: `exports2.MANIFEST_BASE_NAMES = [\"package.json\", \"package.json5\", \"package.yaml\"];` and :11574-11577, :11643 read `package.yaml` as a project's manifest",
+        "pnpm-workspace.yaml:1-3: `packages/*` and `apps/*` are workspace globs, so a project directory there with only a package.yaml is a workspace member"
+      ],
+      "claim": "A first-party workspace project can declare its licence in package.yaml or package.json5. The licence rule never reads it, so a non-Apache licence passes. Spec, research and SC-001 treat package.json as the only npm manifest.",
+      "remedies": [
+        "Extend FR-001, research R1 and the rule to treat any `package.json5` or `package.yaml` outside the vendor exclusion as a `licence-field` finding (\"only package.json manifests are allowed\"), and add an SC-001 variant for each name."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 2,
+      "title": "The template test accepts a security contact link to any host",
+      "evidence": [
+        "research.md:49-50 (R4): \"a `contact_links` item whose `url` ends in `/security/policy` or names `SECURITY.md`\"",
+        "spec.md:136 (US4 scenario 1): \"a config entry points security reports to `SECURITY.md` instead of a public issue\""
+      ],
+      "claim": "As written, `https://attacker.example/x/security/policy` or a link to SECURITY.md in another repository passes FR-011. The contact link is where the issue chooser sends vulnerability reporters, so a wrong host sends reports to a third party, and the only test guarding the route would not catch it.",
+      "remedies": [
+        "In research R4 and the contract: require the `contact_links` URL to be exactly this repository's policy or advisory URL (`https://github.com/Ocelle-HQ/studio/security/policy` or `.../security/advisories/new`, or a relative `SECURITY.md` path), and add a variant with a foreign host that must fail."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-005",
+      "severity": 2,
+      "title": "Private vulnerability reporting is disabled today, and the plan enables it only after merge, so the merged policy points at a route that does not exist",
+      "evidence": [
+        "Probe (read-only): `gh api repos/Ocelle-HQ/studio/private-vulnerability-reporting` returned `{\"enabled\":false}`",
+        "quickstart.md:13: \"After merge (operator): enable private vulnerability reporting\"; plan.md:107-108: \"the PR description must tell the operator to enable it\"",
+        "research.md:49: `blank_issues_enabled: false`; spec.md:14-15: private vulnerability reporting is the only route for both SECURITY.md and the Code of Conduct"
+      ],
+      "claim": "Once this merges with the setting still off, SECURITY.md, the Code of Conduct and the issue chooser all send reporters to a disabled channel. Blank issues are off, so the only remaining path is a public bug form, which is the disclosure the policy exists to prevent. A note in the PR description does not gate the merge, and nothing in the plan checks that the setting is on.",
+      "remedies": [
+        "Make enabling private vulnerability reporting a pre-merge operator step, not an after-merge one: the landing review records the read-only `GET repos/{owner}/{repo}/private-vulnerability-reporting` result showing `enabled: true` before the PR may merge. Update quickstart.md, plan Risks and spec US3 scenario 3 to match."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-006",
+      "severity": 1,
+      "title": "The public issue forms are not required to warn against reporting vulnerabilities in them",
+      "evidence": [
+        "research.md:47-49 (R4): the fields asserted for bug, feature and epic forms, with no security notice",
+        "research.md:49: `blank_issues_enabled: false`, so the bug form is the default public entry point"
+      ],
+      "claim": "Reporters who skip the chooser's contact link (or open the bug form from a direct link) get no prompt to use SECURITY.md. A markdown notice at the top of the bug form is the usual guard, and the FR-011 template test is where it can be pinned.",
+      "remedies": [
+        "Add to research R4 and the contract that bug.yml opens with a `type: markdown` body item linking SECURITY.md (\"do not report vulnerabilities here\"), asserted by community-templates.test.mjs with a variant that removes it."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-007",
+      "severity": 1,
+      "title": "The licence finding echoes the raw manifest value into the CI log, against the gate's \"value withheld\" convention",
+      "evidence": [
+        "research.md:10-11: finding `<file>: license is <value or missing>, not Apache-2.0`",
+        "scripts/check-hygiene.mjs:194 prints each message raw to stdout in the `id: gate` step (.github/workflows/ci.yml:60-66, pull_request trigger :33-34); every existing rule that meets attacker-controlled text prints \"(value withheld)\" instead (scripts/hygiene/rules.mjs:110, :113, :120, :252-266)"
+      ],
+      "claim": "A PR can set `\"license\": \"x\\n::error file=...::...\"` (JSON decodes `\\n` to a newline) or a TOML equivalent. The decoded value then puts a line beginning `::` into the gate step's log, which the runner treats as a workflow command: forged annotations, `add-mask`, `stop-commands`. The impact is small, but the plan reverses an existing safe default for no gain.",
+      "remedies": [
+        "In research R1 and data-model: print the value JSON-encoded (`JSON.stringify`) and truncated (for example to 80 characters), so no newline or control character reaches the log, and add a licence.test.mjs case whose value contains a newline and whose message stays on one line."
+      ]
+    }
+  ]
+}
