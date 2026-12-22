@@ -239,6 +239,23 @@ const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git', '/bi
 // bash for the redaction check, from fixed system locations for the same reason (review phase 1 round 1, R1-04).
 const BASH = ['/bin/bash', '/usr/bin/bash', '/usr/local/bin/bash', '/opt/homebrew/bin/bash'].find((p) => existsSync(p));
 
+/** git from the fixed system locations, run in `root`; stdout as text. */
+function gitIn(root) {
+  check(GIT, 'git not found in /usr/bin, /usr/local/bin, /opt/homebrew/bin or /bin');
+  return (...args) => execFileSync(GIT, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+}
+
+/**
+ * The checks record-gate.sh architecture runs on receipt K before it writes a decision record (plan D11; review
+ * phase 3 round 1, R1-02 and R1-08): the feature's D3 history (as every mode below runs it), then the receipt's
+ * committed, redacted bytes. Same rules, same fixed git and bash. Throws a Refusal; returns the receipt's bytes.
+ */
+export function architectureCommittedReceipt(root, feature, file) {
+  const git = gitIn(root);
+  history(git, feature);
+  return committedReceipt(root, git, file);
+}
+
 function cli(argv) {
   check(GIT, 'git not found in /usr/bin, /usr/local/bin, /opt/homebrew/bin or /bin');
   const modes = ['required', 'execution-input', 'execution-status', 'phase-input', 'phase-status', 'landing-input', 'landing-status'];
@@ -254,7 +271,7 @@ function cli(argv) {
   }
   const top = execFileSync(GIT, ['rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const root = realpathSync(top);
-  const git = (...args) => execFileSync(GIT, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+  const git = gitIn(root);
   const resolveCommit = (ref) => { try { return git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`).trim(); } catch { return ''; } };
   // The judged commit of phase-status (plan D6 amendment): checked before anything else, so a bad value never passes.
   let judged = '';

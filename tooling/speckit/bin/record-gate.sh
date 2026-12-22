@@ -47,28 +47,22 @@ if [[ "$gate" == architecture ]]; then
   f="$fd/reviews/$stage/architecture-$k-decision.md"
   [[ ! -e "$f" && ! -L "$f" ]] && ! git cat-file -e "HEAD:$f" 2>/dev/null || refuse "$f exists; a receipt has at most one decision record"
   [[ "$(printf '%s' "$note" | "$here/redact-sandbox-paths.sh")" == "$note" ]] || refuse "the note holds a machine path; leave it out"
-  # Checks receipt K (committed, valid, redacted, no operator id) and the decisions against its findings. Prints the
-  # receipt's digest, then one "<id>\t<choice>" line per decision, in the given order.
+  # Checks receipt K and the decisions against its findings, before anything is written. The validator's own checks
+  # run first: the feature's D3 history (every receipt and decision record added alone, never changed, never deleted;
+  # review phase 3 round 1, R1-02), then K's committed, redacted bytes without an operator id, with git and bash from
+  # its fixed system locations (R1-08). Then K's format and pin. Prints the receipt's digest, then one
+  # "<id>\t<choice>" line per decision, in the given order.
   checked=$(node --input-type=module -e '
-    import { spawnSync } from "node:child_process";
-    import { execFileSync } from "node:child_process";
-    import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
-    import { resolve, sep } from "node:path";
+    import { existsSync } from "node:fs";
+    import { resolve } from "node:path";
     import { pathToFileURL } from "node:url";
-    const [receipt, stage, k, ids, validator, redactor] = process.argv.slice(1);
+    const [feature, receipt, stage, k, ids, validator] = process.argv.slice(1);
     const fail = (m) => { process.stderr.write(`record-gate: ${m}\n`); process.exit(2); };
-    const { architectureReceipt, architectureDigest } = await import(pathToFileURL(validator).href);
+    const { architectureCommittedReceipt, architectureReceipt, architectureDigest } = await import(pathToFileURL(validator).href);
     const root = process.cwd();
-    const p = resolve(root, receipt);
-    if (!existsSync(p)) fail(`receipt ${receipt} is missing`);
-    if (realpathSync(p) !== p || !lstatSync(p).isFile()) fail(`receipt ${receipt} is not a regular file in the repository`);
-    const bytes = readFileSync(p, "utf8");
-    let committed = null;
-    try { committed = execFileSync("git", ["show", `HEAD:${receipt}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 64 * 1024 * 1024 }); } catch { committed = null; }
-    if (committed !== bytes) fail(`receipt ${receipt} is uncommitted or differs from its committed bytes`);
-    if (bytes.includes("human:")) fail(`receipt ${receipt} contains an operator id (human:)`);
-    const red = spawnSync("bash", [redactor], { input: bytes, encoding: "utf8" });
-    if (red.status !== 0 || red.stdout !== bytes) fail(`receipt ${receipt} differs from its redact-sandbox-paths.sh output`);
+    if (!existsSync(resolve(root, receipt))) fail(`receipt ${receipt} is missing`);
+    let bytes;
+    try { bytes = architectureCommittedReceipt(root, feature, receipt); } catch (e) { fail(`receipt ${receipt} is refused: ${e.message.split("\n")[0]}`); }
     const expected = stage.startsWith("phase-") ? { stage: "phase", phase: Number(stage.slice(6)) } : { stage };
     let findings;
     try { ({ findings } = architectureReceipt(bytes, { ...expected, round: Number(k) })); } catch (e) { fail(`receipt ${receipt} is invalid: ${e.message}`); }
@@ -82,7 +76,7 @@ if [[ "$gate" == architecture ]]; then
     const open = [...findings.values()].filter((f) => f.route === "operator" && !decided.has(f.id)).map((f) => f.id);
     if (open.length) fail(`operator-routed finding(s) of ${receipt} left undecided: ${open.join(", ")}`);
     process.stdout.write(`${architectureDigest(bytes)}\n${[...decided].map(([id, c]) => `${id}\t${c}`).join("\n")}\n`);
-  ' "$receipt" "$stage" "$k" "$ids" "$here/architecture-evidence.mjs" "$here/redact-sandbox-paths.sh") || exit 2
+  ' "$fd" "$receipt" "$stage" "$k" "$ids" "$here/architecture-evidence.mjs") || exit 2
   digest=$(head -n 1 <<< "$checked")
   [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || refuse "could not read the digest of $receipt"
   at=$(date -u +%Y-%m-%dT%H:%M:%SZ); at_head=$(git rev-parse HEAD)
