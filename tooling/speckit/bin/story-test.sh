@@ -3,12 +3,13 @@
 # worktree it is started in and normalises exit codes to the red/green contract (specs/014 contracts/exit-mapping.md):
 #   0  every suite in the run set passed
 #   1  at least one test failed on an assertion, and no suite was unusable
-#   2  unusable: a compile or syntax error, a missing package or module, a skipped file, a tool that could not start,
-#      or a variable combination the runner refuses (below)
-# Suites (the worst suite decides; 2 > 1 > 0):
-#   node      every tracked *.test.mjs outside scripts/contract/
-#   contract  scripts/contract/*.test.mjs (the contract checker's tests, split out so other phases do not pay for
-#             them; plan D7)
+#   2  unusable: no evidence (a compile or syntax error, a missing package or module, a skipped file, zero tests, a
+#      tool that could not start, a suite whose root is absent, an uncovered test file, an empty selection), or a
+#      variable combination the runner refuses (below). Unusable outranks failed; the worst suite decides (2 > 1 > 0).
+# Suites (ids as specs/014 data-model.md "Suite"):
+#   node      every tracked *.test.mjs outside scripts/contract/; root: at least one such file
+#   contract  scripts/contract/*.test.mjs, the contract checker's tests, split out so other phases do not pay for them
+#             (plan D7); root: at least one such file
 #             Both run their files in parallel (up to nproc), each file as its own `node --test` with its own output,
 #             missing-package log (STORY_MISSING_LOG) and classification, printed in file order. Each file runs with
 #             NODE_OPTIONS=--import=story-missing-hook.mjs, which its node children inherit. A missing package that
@@ -16,30 +17,43 @@
 #             stderr is discarded) is 2; one logged with an importer inside node_modules (a library's own import) is
 #             2 when the file exits non-zero (operator decision R1-02). "Cannot find package", "Cannot find module
 #             '<bare>'", a SyntaxError or a module-not-found error is 2. A file that missing-deps.mjs reports as
-#             needing a missing package is SKIPPED, and a SKIPPED file is 2.
-#   cargo     cargo test --workspace --locked --offline, when Cargo.toml exists. CARGO_TARGET_DIR defaults to the main
-#             checkout's target/ (STORY_CARGO_TARGET_DIR overrides it) so worktrees do not build cold.
-#   mission-shell  packages/mission-shell, as CI's "Gate: mission-shell" (plan D5, FR-002 to FR-004): svelte-check with
-#             the package typecheck script's flags and --output machine-verbose, and vitest run --project logic
-#             --reporter=json (the browser-mode `unit` project stays dormant, #69), each mapped from its machine output:
-#             svelte-check 2 on any unresolved-set code (TS2307, TS2792, TS7016, TS2688, TS6053, TS2306), a diagnostic
-#             outside packages/mission-shell/test/**, no COMPLETED line, a tool exit other than 0 and 1, and (fail
-#             closed, operator decision R1-02) a tool exit 1 with no diagnostic, a COMPLETED count that disagrees with
-#             the diagnostics parsed, or a diagnostic line that cannot be parsed, else 1 on any diagnostic; vitest 2 on
-#             a missing report, zero tests, a file-level error (a file failed with a message and no failed assertion:
-#             none ran, all skipped or todo after a failing beforeAll, or a failing afterAll), a resolution error ("Cannot
-#             find package", "Cannot find module", "Failed to load url", "Failed to resolve import", ERR_MODULE_NOT_FOUND
-#             and vitest 4's other import-error wording) in a failed file's message or a failed assertion's messages
-#             (operator decision R1-01; the file gets its D14 signal, never 1), or a non-zero exit with no failed test
-#             and no file-level error (recorded as unhandled), else 1 on a failed test. The suite is the worse of the
-#             two. Each STORY_TEST_SVELTE_ONLY file (newline-separated) is logged as covered by svelte-check only.
-# The run set by hand is every suite present (cargo with a Cargo.toml, node and contract with their tracked files,
-# mission-shell with packages/mission-shell).
-# An empty run set is 2, and so is a suite in the run set whose root is absent or that ran zero files.
-# Variables:
-#   STORY_TEST_REQUIRED     (flow) comma-separated suites the phase requires
-#   STORY_TEST_SUITES       adds suites; logged when honoured
-#   STORY_TEST_ONLY         (hand runs) restricts the run set; exit 2 when it drops a required suite; logged
+#             needing a missing package is SKIPPED, and a SKIPPED file is 2: a test that did not run is never a pass.
+#   cargo     cargo test --workspace --locked --offline; root: Cargo.toml. CARGO_TARGET_DIR defaults to the main
+#             checkout's target/ (STORY_CARGO_TARGET_DIR overrides it) so worktrees do not build cold. A build error is
+#             2, "test result: FAILED" is 1. No retry: a kitty-core supervisor flake (#62) shows as 1, and tdd-check
+#             as "fail" (FR-010).
+#   mission-shell  packages/mission-shell (the root), as CI's "Gate: mission-shell" (plan D5, FR-002 to FR-004):
+#             svelte-check with the package typecheck script's flags and --output machine-verbose, and vitest run
+#             --project logic --reporter=json (the browser-mode `unit` project stays dormant, #69), each mapped from its
+#             machine output: svelte-check 2 on any unresolved-set code (TS2307, TS2792, TS7016, TS2688, TS6053,
+#             TS2306), a diagnostic outside packages/mission-shell/test/**, no COMPLETED line, a tool exit other than 0
+#             and 1, and (fail closed, operator decision R1-02) a tool exit 1 with no diagnostic, a COMPLETED count that
+#             disagrees with the diagnostics parsed, or a diagnostic line that cannot be parsed, else 1 on any
+#             diagnostic; vitest 2 on a missing report, zero tests, a file-level error (a file failed with a message and
+#             no failed assertion: none ran, all skipped or todo after a failing beforeAll, or a failing afterAll), a
+#             resolution error ("Cannot find package", "Cannot find module", "Failed to load url", "Failed to resolve
+#             import", ERR_MODULE_NOT_FOUND and vitest 4's other import-error wording) in a failed file's message or a
+#             failed assertion's messages (operator decision R1-01; the file gets its D14 signal, never 1), or a
+#             non-zero exit with no failed test and no file-level error (recorded as unhandled), else 1 on a failed
+#             test. The suite is the worse of the two. Each STORY_TEST_SVELTE_ONLY file is logged as covered by
+#             svelte-check only: its runtime assertions did not run.
+# The run set:
+#   - a flow run (red.sh, tdd-check.sh) sets STORY_TEST_REQUIRED from story-suites.mjs (plan D4): the run set is the
+#     required suites plus STORY_TEST_SUITES, and nothing else. An empty selection (STORY_TEST_REQUIRED set and empty:
+#     no suite owns a changed path) is 2, and so is a non-empty STORY_TEST_UNCOVERED, whose files are named;
+#   - a hand run (STORY_TEST_REQUIRED unset) runs every suite whose root is present, and logs each suite it leaves out;
+#   - a suite in the run set whose root is absent, or that ran zero files, is 2 with a log line naming it; an empty run
+#     set is 2. The run set is logged.
+# Variables (specs/014 data-model.md "Runner environment"):
+#   STORY_TEST_REQUIRED     (flow) comma-separated suites the phase requires; set, even empty, makes this a flow run
+#   STORY_TEST_UNCOVERED    (flow) newline-separated changed test files that no selected suite runs: exit 2
+#   STORY_TEST_SVELTE_ONLY  (flow) newline-separated mission-shell test files outside test/logic/, logged as above
+#   STORY_TEST_OVERLAY      (flow) newline-separated final test files tdd-check overlaid on the run commit
+#   STORY_TEST_SETUP_OVERLAY (flow) manifests and lockfile tdd-check took from HEAD for setup (story-setup.sh restores
+#                           the run commit's before the tests, plan D3)
+#   STORY_TEST_SUITES       adds suites (comma-separated); kept from the caller by the flow; logged when honoured
+#   STORY_TEST_ONLY         (hand runs) restricts the run set; exit 2 when it drops a required suite; logged. The flow
+#                           clears it, so it never narrows a red.sh or tdd-check run (FR-009)
 #   STORY_TEST_RESULT       a file the runner writes the run result to (data-model.md "Run result file"):
 #                           {"suites":{"<id>":{"exit":N}}}, mission-shell adding tools.svelte_check {exit, files,
 #                           outside} and tools.logic {exit, unhandled, files, outside}; files maps a worktree-relative
@@ -81,16 +95,29 @@ for f in "${all_tests[@]}"; do
   if [[ "$f" == scripts/contract/*.test.mjs && "$f" != scripts/contract/*/* ]]; then contract_files+=("$f"); else node_files+=("$f"); fi
 done
 
-# The run set: every suite present (hand-run default), plus STORY_TEST_SUITES; STORY_TEST_ONLY restricts it.
+# Changed test files that no selected suite runs (the flow's selection, plan D4): the run gives no evidence for them.
+mapfile -t uncovered < <(printf '%s\n' "${STORY_TEST_UNCOVERED:-}" | sed '/^$/d')
+if (( ${#uncovered[@]} )); then
+  for f in "${uncovered[@]}"; do log "uncovered test file: $f (no selected suite runs it)"; done
+  unusable "uncovered test files: ${#uncovered[@]} changed test files that no selected suite runs (named above)"
+fi
+
+# The run set. A flow run (STORY_TEST_REQUIRED set, even empty) runs the required suites and nothing else; a hand run
+# runs every suite present. STORY_TEST_SUITES adds suites to either; STORY_TEST_ONLY restricts it below.
 mapfile -t required < <(list "${STORY_TEST_REQUIRED:-}")
 run_set=()
-[[ -f Cargo.toml ]] && run_set+=(cargo)
-(( ${#node_files[@]} )) && run_set+=(node)
-(( ${#contract_files[@]} )) && run_set+=(contract)
-[[ -d packages/mission-shell ]] && run_set+=(mission-shell)
-for s in "${required[@]}"; do in_list "$s" "${run_set[@]}" || run_set+=("$s"); done
+if [[ -n "${STORY_TEST_REQUIRED+x}" ]]; then
+  (( ${#required[@]} )) || unusable "empty selection: no suite owns a path the phase changed, so no suite can give evidence"
+  run_set=("${required[@]}")
+else
+  if [[ -f Cargo.toml ]]; then run_set+=(cargo); else log "hand run: left out cargo (no Cargo.toml)"; fi
+  if (( ${#node_files[@]} )); then run_set+=(node); else log "hand run: left out node (no tracked *.test.mjs outside scripts/contract/)"; fi
+  if (( ${#contract_files[@]} )); then run_set+=(contract); else log "hand run: left out contract (no tracked scripts/contract/*.test.mjs)"; fi
+  if [[ -d packages/mission-shell ]]; then run_set+=(mission-shell); else log "hand run: left out mission-shell (no packages/mission-shell)"; fi
+fi
+added=()
 if [[ -n "${STORY_TEST_SUITES:-}" ]]; then
-  while IFS= read -r s; do in_list "$s" "${run_set[@]}" || run_set+=("$s"); done < <(list "$STORY_TEST_SUITES")
+  while IFS= read -r s; do in_list "$s" "${run_set[@]}" || { run_set+=("$s"); added+=("$s"); }; done < <(list "$STORY_TEST_SUITES")
   log "override STORY_TEST_SUITES=$STORY_TEST_SUITES honoured (adds suites)"
 fi
 if [[ -n "${STORY_TEST_ONLY:-}" ]]; then
@@ -104,6 +131,12 @@ if [[ -n "${STORY_TEST_ONLY:-}" ]]; then
   log "override STORY_TEST_ONLY=$STORY_TEST_ONLY honoured (restricts the run set to: ${run_set[*]:-nothing})"
 fi
 (( ${#run_set[@]} )) || unusable "empty run set (no suite to run)"
+ordered=(); for s in "${KNOWN[@]}"; do in_list "$s" "${run_set[@]}" && ordered+=("$s"); done; run_set=("${ordered[@]}")
+if [[ -n "${STORY_TEST_REQUIRED+x}" ]]; then
+  log "run set: ${run_set[*]} (required: ${required[*]}${added[*]:+; added: ${added[*]}})"
+else
+  log "run set: ${run_set[*]}"
+fi
 runs() { in_list "$1" "${run_set[@]}"; }
 
 if [[ -n "${STORY_TEST_NODE_FILES+x}" ]]; then

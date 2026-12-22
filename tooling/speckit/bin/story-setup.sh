@@ -15,8 +15,10 @@
 #      --trust-lockfile: pnpm 11 otherwise re-verifies every lockfile entry against its supply-chain policy over the
 #      network even with --offline (a store miss then asks the registry, or hangs without one); offline, only
 #      packages already in the store are linked.
-#   3. Restore the run commit's manifests when the flow overlaid HEAD's for the install (D3; a no-op until the flow
-#      passes STORY_TEST_SETUP_OVERLAY).
+#   3. Restore the run commit's manifests and lockfile when the flow overlaid HEAD's for the install (D3): each file
+#      in STORY_TEST_SETUP_OVERLAY (newline-separated, worktree-relative) goes back to the run commit's version, and is
+#      deleted when the run commit does not have it. The tests then run with HEAD's node_modules and the run commit's
+#      manifests, so a test of a manifest field (exports, main) still sees the code before the phase.
 #   4. When Cargo.toml exists: cargo fetch --locked --quiet.
 set -uo pipefail
 log() { printf 'story-setup: %s\n' "$*"; }
@@ -60,9 +62,24 @@ resolve_pnpm() {
   printf '%s' "$bin"
 }
 
-# D3 hook: restore the run commit's manifests and lockfile after an install with HEAD's. No-op until phase 3 of
-# specs/014 makes the flow pass STORY_TEST_SETUP_OVERLAY.
-restore_manifests() { :; }
+# D3: restore the run commit's manifests and lockfile after an install with HEAD's (the worktree's HEAD is the run
+# commit). A path that is absolute or climbs out of the worktree is refused.
+restore_manifests() {
+  local f
+  while IFS= read -r f; do
+    [[ -n "$f" ]] || continue
+    case "/$f/" in
+      //*|*/../*|*/./*) log "refusing setup overlay path '$f' (not worktree-relative)"; return 1 ;;
+    esac
+    if git cat-file -e "HEAD:$f" 2>/dev/null; then
+      git checkout --quiet HEAD -- "$f" || return 1
+    else
+      git rm -q -f --ignore-unmatch -- "$f" >/dev/null || return 1
+      rm -f -- "$f"
+    fi
+    log "restored the run commit's $f after the install"
+  done <<< "${STORY_TEST_SETUP_OVERLAY:-}"
+}
 
 if [[ -f pnpm-lock.yaml ]]; then
   want=${STORY_PNPM_VERSION:-}
@@ -84,8 +101,8 @@ if [[ -f pnpm-lock.yaml ]]; then
   [[ "$got" == "$want" ]] || fail "pnpm ${want} not available offline (resolved ${pnpm_bin##*/} reports '${got}')"
   npm_config_manage_package_manager_versions=false "$pnpm_bin" install --frozen-lockfile --offline --ignore-scripts \
     --ignore-pnpmfile --trust-lockfile --reporter=append-only || fail "pnpm install failed (offline, from the shared store; see the package named above)"
-  restore_manifests || fail "restoring the run commit's manifests failed"
 fi
+restore_manifests || fail "restoring the run commit's manifests failed"
 
 if [[ -f Cargo.toml ]]; then
   cargo fetch --locked --quiet || fail "cargo fetch --locked failed"

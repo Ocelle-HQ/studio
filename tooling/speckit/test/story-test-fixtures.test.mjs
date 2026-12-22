@@ -580,9 +580,9 @@ test('flow (US1-8): a red commit changing a helper under test/ with a non-unreso
 
 // ---- D3: base and scaffold runs install with HEAD's dependencies and test with the run commit's manifests ----
 // A fixture main checkout with every suite's root (a shared input such as pnpm-lock.yaml selects all four suites,
-// and a selected suite whose root is absent is exit 2): the mission-shell layout, a passing contract test, a one-crate
-// cargo workspace, and src/conf.mjs, whose parse() returns null until the phase implements it with `yaml`. At the
-// base commit `yaml` is no root dependency; the phase adds it (root package.json and lockfile importer).
+// and a selected suite whose root is absent is exit 2): the mission-shell layout, passing node and contract tests, a
+// one-crate cargo workspace, and src/conf.mjs, whose parse() returns null until the phase implements it with `yaml`.
+// At the base commit `yaml` is no root dependency; the phase adds it (root package.json and lockfile importer).
 const ROOT_YAML = '      yaml:\n        specifier: 2.9.1\n        version: 2.9.1\n';
 const D3_PASSING = "import { test } from 'node:test';\ntest('passes', () => {});\n";
 function d3Layout() {
@@ -603,6 +603,7 @@ function d3Layout() {
     'crates/fx/Cargo.toml': '[package]\nname = "fx"\nversion = "0.1.0"\nedition = "2021"\n',
     'crates/fx/src/lib.rs': 'pub fn one() -> u32 {\n    1\n}\n',
     'scripts/contract/c.test.mjs': D3_PASSING,
+    'scripts/fx.test.mjs': D3_PASSING,
     'src/conf.mjs': 'export function parse(text) {\n  void text;\n  return null;\n}\n',
   };
 }

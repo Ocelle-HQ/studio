@@ -238,54 +238,54 @@ SC-006; plan D3, D4, D10, D11.
 
 ### Tests (red commit)
 
-- [ ] T027 [P] [US3] Create `tooling/speckit/test/story-suites.test.mjs` (D4, contracts/story-suites.md): one case per
+- [X] T027 [P] [US3] Create `tooling/speckit/test/story-suites.test.mjs` (D4, contracts/story-suites.md): one case per
   shared input (including `tsconfig.base.json`, `contracts/**`, `.nvmrc`); `node`, `contract`, `cargo`,
   `mission-shell` ownership; `gates/plants/**` → `node` and `gates/**/*.selftest.ts` uncovered; other `*.test.ts`
   and `*.spec.ts` uncovered; `svelte_only`; feature dir and `knowledge/speckit-flows/runs/` ignored; empty selection;
   the transitive `workspace:` drift guard from `packages/mission-shell/package.json`. Adds:
   `tooling/speckit/test/story-suites.test.mjs`.
-- [ ] T028 [P] [US3] In `tooling/speckit/test/story-test-exit.test.mjs`: uncovered list → 2 naming files; empty run
+- [X] T028 [P] [US3] In `tooling/speckit/test/story-test-exit.test.mjs`: uncovered list → 2 naming files; empty run
   set → 2; a selected suite whose root is absent or that ran zero files → 2 (FR-001, SC-006); `STORY_TEST_SUITES`
   adds a suite to the required set (the `STORY_TEST_ONLY` case is T005's). Modifies:
   `tooling/speckit/test/story-test-exit.test.mjs`.
-- [ ] T029 [P] [US3] In `tooling/speckit/test/tdd-check.test.mjs`: one selection shared by every worktree of a check
+- [X] T029 [P] [US3] In `tooling/speckit/test/tdd-check.test.mjs`: one selection shared by every worktree of a check
   (stub runner records `STORY_TEST_REQUIRED` per run); `red.sh` selects from `base..<red sha>` and a red test outside
   `tdd-check`'s selection fails the check (US3-5); setup overlay with HEAD's lockfile/manifests restored to the run
   commit's before the tests (D3), including a deleted workspace `package.json`; #62 behaviour (US4, FR-010, analysis
   C5): a stub cargo suite whose HEAD run fails once with a named test gives `status: fail`, `head_exit` 1, the test
   name in `check-head.log`, and exactly one invocation per worktree (no rerun). Modifies:
   `tooling/speckit/test/tdd-check.test.mjs`.
-- [ ] T030 [P] [US3] In `tooling/speckit/test/story-test-fixtures.test.mjs`, the D3 fixtures: a phase that adds a
+- [X] T030 [P] [US3] In `tooling/speckit/test/story-test-fixtures.test.mjs`, the D3 fixtures: a phase that adds a
   package in its scaffold commit and a red test that uses it gives exit 1 at the red commit, on base and on the
   scaffold, and passes `tdd-check`; the same with the dependency added after the red commit gives "unusable red
   evidence"; a phase that changes an `exports` entry and a type test of it is red on base. Modifies:
   `tooling/speckit/test/story-test-fixtures.test.mjs`.
-- [ ] T031 [US3] Commit T027-T030 alone and run `red.sh 3 phase`; it must record exit 1.
+- [X] T031 [US3] Commit T027-T030 alone and run `red.sh 3 phase`; it must record exit 1.
 
 ### Implementation (green)
 
-- [ ] T032 [US3] Create `tooling/speckit/bin/story-suites.mjs` (D4): exported pure `select(paths, {testPathspec})`
+- [X] T032 [US3] Create `tooling/speckit/bin/story-suites.mjs` (D4): exported pure `select(paths, {testPathspec})`
   as contracts/story-suites.md and data-model.md "Selection" define it, and the CLI, which drops the `--feature` directory's paths before calling
   `select` (analysis I3). Adds: `tooling/speckit/bin/story-suites.mjs`.
-- [ ] T033 [US3] In `common.sh`: `story_select <from> <to>`; `story_run_tests_at` passes `STORY_TEST_REQUIRED`,
+- [X] T033 [US3] In `common.sh`: `story_select <from> <to>`; `story_run_tests_at` passes `STORY_TEST_REQUIRED`,
   `STORY_TEST_UNCOVERED`, `STORY_TEST_SVELTE_ONLY`, `STORY_TEST_SETUP_OVERLAY`, `STORY_TEST_OVERLAY` in the clean
   environment (names and meaning as data-model.md "Runner environment" and "Selection", analysis C6); setup
   overlay checkout (including deletions) before setup. Modifies:
   `tooling/speckit/extensions/story/scripts/common.sh`.
-- [ ] T034 [US3] In `tdd-check.sh` and `red.sh`: compute the selection once (`base..head`) for every worktree of the
+- [X] T034 [US3] In `tdd-check.sh` and `red.sh`: compute the selection once (`base..head`) for every worktree of the
   check, and `base.sha..<red sha>` in `red.sh`; pass the manifest list as setup overlay to the base and scaffold runs.
   Modifies: `tooling/speckit/extensions/story/scripts/tdd-check.sh`, `red.sh`.
-- [ ] T035 [US3] In `story-setup.sh`: restore the run commit's manifests and lockfile after the install (D3).
+- [X] T035 [US3] In `story-setup.sh`: restore the run commit's manifests and lockfile after the install (D3).
   Modifies: `tooling/speckit/bin/story-setup.sh`.
-- [ ] T036 [US3] In `story-test.sh`: run set `REQUIRED ∪ STORY_TEST_SUITES`; uncovered → 2; empty → 2; absent root or
+- [X] T036 [US3] In `story-test.sh`: run set `REQUIRED ∪ STORY_TEST_SUITES`; uncovered → 2; empty → 2; absent root or
   zero files → 2; hand-run default as D4; states as data-model.md "States of one suite run". Modifies: `tooling/speckit/bin/story-test.sh`.
-- [ ] T037 [US4] Docs (D10, FR-010, FR-014): rewrite `story-config.yml` comments (the `test_pathspec` entry came in
+- [X] T037 [US4] Docs (D10, FR-010, FR-014): rewrite `story-config.yml` comments (the `test_pathspec` entry came in
   T019a); rewrite the `story-test.sh` header suite block (drop
   "#8 unblocks" and "default node,cargo"); `tdd-check.sh` header (selection scope, clean tooling, `tooling_tree`, a new dependency committed before the red commit);
   `docs/development-workflow.md` (replace "Tests that need npm packages are skipped"; cargo only when selected; #62
   shows as `fail`, the phase accept gate is the only interim acceptance, no retry; dependency before the red commit;
   CI is the regression gate); `docs/ci.md` names `test:story-flow`. Modifies: those files.
-- [ ] T038 [US3] Sync (`install.sh`, extension version) and `sync-check.mjs` exits 0; `story-test-lists.test.mjs`
+- [X] T038 [US3] Sync (`install.sh`, extension version) and `sync-check.mjs` exits 0; `story-test-lists.test.mjs`
   passes. Modifies: `.specify/extensions/story/**`, `package.json` if needed.
 
 **Checkpoint**: a mission-shell-only phase is judged by the mission-shell suite alone; the #62 behaviour is

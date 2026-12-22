@@ -1,18 +1,29 @@
 # Story extension settings for Studio. One "key: value" per line; values on one line.
 #
-# test_command   Runs the test suite from the repository root. Exit 0 means pass, 1 means an assertion failed;
-#                anything else (2: a compile, load or tool error, a missing package) is unusable evidence.
-#                story-test.sh normalises the node, contract and cargo suites' exit codes to that contract. The
-#                runner comes from the main checkout's committed tooling: the flow sets STORY_TOOLING to its
-#                tooling/speckit/bin, and a hand run with the variable unset uses the worktree's own copy.
+# test_command   Runs the tests from the repository root of a worktree. Exit 0 means pass, 1 means an assertion failed;
+#                anything else (2: a compile, load or tool error, a missing package, zero tests, an uncovered test
+#                file, an empty selection) is unusable evidence. story-test.sh normalises four suites to that contract:
+#                node (every *.test.mjs outside scripts/contract/), contract (scripts/contract/*.test.mjs), cargo
+#                (cargo test --workspace) and mission-shell (svelte-check and the vitest `logic` project, as CI's "Gate:
+#                mission-shell"; the browser `unit` project stays dormant, #69). red.sh and tdd-check.sh select the
+#                suites from the paths the phase changed (story-suites.mjs) and run only those; a changed shared input
+#                (lockfile, root manifest, toolchain, tsconfig.base.json, contracts/**, the story tooling) runs all
+#                four. The selection covers the phase's own tests; CI is the regression gate. The runner comes from the
+#                main checkout's committed tooling: the flow sets STORY_TOOLING to its tooling/speckit/bin, and a hand
+#                run with the variable unset uses the worktree's own copy.
 # setup_command  Run once in each fresh worktree before test_command, from the same tooling (STORY_TOOLING):
 #                story-setup.sh installs the Node dependencies offline from the shared pnpm store (frozen lockfile,
-#                no lifecycle scripts, no pnpm version other than the main checkout's), then cargo fetch (into its
-#                shared cache, so cheap; STORY_CARGO_TARGET_DIR shares one target dir between worktrees so they do
-#                not build cold). Any failure is exit 2.
+#                no lifecycle scripts, no pnpm version other than the main checkout's). In tdd-check's runs of the
+#                final tests on base and on the scaffold it installs with HEAD's manifests and lockfile and then
+#                restores the run commit's, so a phase that adds a package commits it before its red commit (normally
+#                in the scaffold commit). Then cargo fetch (into its shared cache, so cheap; STORY_CARGO_TARGET_DIR
+#                shares one target dir between worktrees so they do not build cold). Any failure is exit 2.
 # test_pathspec  Git pathspecs, space separated, that count as test files. A red commit may change only these (and the
-#                feature's specs/ or ops/ directory). Rust: only files under a crate's tests/ directory count; an inline
-#                #[cfg(test)] module is source, so a red Rust test goes in tests/ or the phase records tdd-exempt.md.
+#                feature's specs/ or ops/ directory). packages/mission-shell/test/** includes the mission-shell test
+#                helpers, which the mission-shell suite covers. A changed test file that no selected suite runs (other
+#                *.test.ts, *.spec.ts, gates/**/*.selftest.ts) makes the run unusable. Rust: only files under a
+#                crate's tests/ directory count; an inline #[cfg(test)] module is source, so a red Rust test goes in
+#                tests/ or the phase records tdd-exempt.md.
 # knowledge_dir  The bundle that run summaries are written to (runs/<feature>.md), two levels below the root.
 test_command: bash "${STORY_TOOLING:-tooling/speckit/bin}/story-test.sh"
 setup_command: bash "${STORY_TOOLING:-tooling/speckit/bin}/story-setup.sh"

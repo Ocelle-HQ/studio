@@ -5,7 +5,7 @@ compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: Ocelle-HQ
   source: story:commands/speckit.story.fix.md
-  version: 2.1.0
+  version: 2.2.0
 user-invocable: true
 disable-model-invocation: false
 ---

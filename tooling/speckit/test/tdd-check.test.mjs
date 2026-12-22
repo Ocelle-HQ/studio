@@ -357,6 +357,8 @@ test('D3: base runs set up with HEAD\'s lockfile and manifests (a deleted worksp
     'packages/new/package.json': '{"name":"new"}\n',
   }, 'chore: dependencies', ['packages/old/package.json']);
   commitFiles(d, { 'a.test.mjs': NODE_TEST }, 'test: red');
+  const rec = json(lastLine(red(d, env).stdout));
+  assert.equal(rec.recorded, true, JSON.stringify(rec));
   commitFiles(d, { 'impl.txt': 'done\n' }, 'feat: green');
   run(d, ['1'], env);
   const base = logOf(d, 'check-final-tests-on-base.log');

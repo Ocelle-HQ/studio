@@ -16,6 +16,20 @@
 # .specify/extensions/story make the status "unavailable" with the paths in "problems", before anything runs. Every
 # record carries "tooling_tree" (HEAD:tooling/speckit/bin). red-commits lines are "<label> <sha>" with an optional
 # "tooling=<tree>" field (red.sh writes it; older two-field lines stay valid).
+# Suite selection (FR-008, story-suites.mjs): the suites are selected once, from the paths changed between base and
+# HEAD, and every worktree of the check runs with that one selection (red commits, final tests on base and on the
+# scaffold, HEAD). A suite runs when it owns a changed path; a changed shared input runs every suite. The selection
+# covers the phase's own tests, not regressions in suites the phase did not select: CI is the regression gate. A
+# changed test file no selected suite runs, or an empty selection, is unusable (exit 2). red.sh selects from base to
+# the red commit, which may run fewer suites; this check re-runs each red commit with its own selection, so a red test
+# outside it is not red here and the check fails.
+# Dependencies (D3): when the phase changed pnpm-lock.yaml, pnpm-workspace.yaml or a package.json, the runs of the
+# final tests on base and on the scaffold install with HEAD's versions of those files and then restore the run
+# commit's before the tests (STORY_TEST_SETUP_OVERLAY, story-setup.sh). Red commits run with no overlay, and
+# test_pathspec excludes manifests, so a phase that adds a package commits it before its red commit (normally in the
+# scaffold commit); a red commit whose package is missing is unusable red evidence.
+# No retry (FR-010): every worktree runs once. A random cargo failure, such as the kitty-core supervisor flake (#62),
+# is reported as "fail" with the test named in the log; the operator's phase accept gate is the only acceptance.
 # Writes reviews/phase-N/tdd-check.json and prints it, both redacted. status: pass | fail | exempt | unavailable.
 # Exits 0 whatever the status, so the story workflow goes on to the review, which reads tdd-check.json and records a
 # "fail" as a blocking finding; units.sh and summary.sh read the JSON too. Every caller must read the status, not the
@@ -72,6 +86,10 @@ if [[ -f "$dir/tdd-exempt.md" && ! -s "$dir/red-commits" ]]; then
 fi
 [[ -n "$(story_config test_command)" ]] || emit "{\"phase\":\"$phase\",\"status\":\"unavailable\",\"tooling_tree\":\"$tree\",\"problems\":[\"test_command is not set in story-config.yml\"],\"head\":\"$head\"}"
 
+if ! sel=$(story_select "$base" "$head" "$feature_rel") || ! story_use_selection "$sel"; then
+  emit "{\"phase\":\"$phase\",\"status\":\"unavailable\",\"tooling_tree\":\"$tree\",\"problems\":[\"the suite selection of base..HEAD failed (story-suites.mjs)\"],\"head\":\"$head\"}"
+fi
+
 problems=()
 check_red_exit() {
   local lane="$1" code="$2" passed="$3"
@@ -102,6 +120,9 @@ fi
 reds+=']'
 
 mapfile -t final_tests < <(story_test_changes "$base" "$head")
+# The manifests the phase changed, taken from HEAD for setup in the base and scaffold runs (D3); a final test file
+# that is also a manifest stays overlaid for the tests.
+story_setup_overlay=$(story_manifest_changes "$base" "$head" "$feature_rel" | grep -vxF -f <(printf '%s\n' "${final_tests[@]}") || true)
 if (( ${#final_tests[@]} == 0 )); then
   problems+=("the phase changed no test file")
   vs_base=null
@@ -121,6 +142,7 @@ else
   vs_scaffold=null
 fi
 
+story_setup_overlay=""
 at_head=$(story_run_tests_at "$head" "$dir/check-head.log" "")
 (( at_head == 0 )) || problems+=("tests fail at HEAD (exit $at_head)")
 

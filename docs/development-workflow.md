@@ -99,6 +99,31 @@ commit. **Red tests go in the crate's `tests/` directory, or the phase records `
 `kind: rust-inline` and the reason.** `red.sh` prints this hint when a red commit touches Rust source. `tdd-check.sh`
 accepts the `rust-inline` exemption for `bug-fix` and the mission classes, and the reviewer judges the reason.
 
+### The red/green check: suites, selection and dependencies
+
+`red.sh` and `tdd-check.sh` run `story-test.sh` in clean worktrees, with the runner and setup of the main
+checkout's committed tooling. It has four suites: `node` (every `*.test.mjs` outside `scripts/contract/`),
+`contract` (`scripts/contract/*.test.mjs`), `cargo` (`cargo test --workspace`) and `mission-shell` (svelte-check
+and the vitest `logic` project, as CI's "Gate: mission-shell"). Exit 0 is a pass, 1 an assertion failure, and 2 a
+run that gave no evidence: a compile or tool error, a missing package or module, zero tests, a test file no suite
+runs, or an empty selection.
+
+- **Selection.** The suites come from the paths the phase changed (`tooling/speckit/bin/story-suites.mjs`, the one
+  place the mapping lives). A suite runs when it owns a changed path; a changed shared input (the lockfile, a root
+  manifest or toolchain file, `tsconfig.base.json`, `contracts/**`, the story tooling) runs all four. `tdd-check`
+  selects once from base to HEAD and uses that selection in every worktree; `red.sh` selects from base to the red
+  commit, and `tdd-check` re-runs each red commit with its own selection. **The selection covers the phase's own
+  tests, not regressions in suites the phase did not select: CI is the regression gate.** Cargo therefore runs only
+  when a phase selects it.
+- **A new dependency lands before the red commit.** Worktrees install offline from the shared pnpm store, with no
+  lifecycle scripts. Red commits run with no overlay, and a red commit holds test files only, so a phase that adds a
+  package commits the manifest and lockfile change before its red commit, normally in the scaffold commit. The runs
+  of the final tests on base and on the scaffold install with HEAD's manifests and lockfile, then restore the run
+  commit's before the tests.
+- **No retry.** Every worktree runs once. The kitty-core supervisor flake (#62) can fail a phase that selects cargo
+  at random: `tdd-check` then reports `fail`, with the failing test named in the log. Until op 004 lands, the
+  operator's phase accept gate is the only way to accept such a phase; nothing reruns the suite.
+
 ## Commands
 
 | Purpose | Command |
@@ -158,8 +183,10 @@ content rules run. `pnpm test:scripts` includes `tooling/speckit/test/sync-check
 - **The workflow engine was exercised only on its shell steps, gates and resume.** A full unattended engine run with
   agent command steps (which start the `claude` CLI) was not run. The interactive path was tested: subagents with
   scripts and gates.
-- **Tests that need npm packages are skipped** by `story-test.sh` (logged as skipped) until the dependency work lands.
-  The red/green check therefore covers the Node test files that run without installed packages, plus `cargo test`.
+- **The browser-mode `unit` project of mission-shell does not run** in the red/green check, as it is dormant in CI
+  (#69). A changed `unit` test file is checked by svelte-check only, and the log says its runtime assertions did not
+  run. The mission-ui tests and the storybook tests are covered by no suite: a phase that changes one gets an unusable
+  result (exit 2) until a suite covers them.
 - **The hygiene rule `changed-files-gate`** applies to the shell scripts gates run: those under `scripts/`, `gates/`
   and `.github/`, and any `.sh` a package.json script or workflow names. The 12 governance evidence scripts
   (canonical and installed) are excluded by an explicit file list, `GOVERNANCE_EVIDENCE_SCRIPTS` in

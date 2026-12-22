@@ -89,6 +89,10 @@ still imports `@spec-kitty/*` and stays as it is until each screen moves to Ocel
 The four script suites that need workspace packages stay in `test:scripts:dormant` (`manifest-screen`,
 `stylelint-exceptions`, `bundle-budget`, `typings`) until a gate runs them.
 
+`test:story-flow` holds the story tooling's own tests that need the pnpm store, cargo or the real svelte-check and
+vitest (the worktree reproduction and the real-tool fixtures). No CI job runs it: the story flow and the quickstart of
+specs/014 run it. The story tooling's other tests are in `test:scripts`, which the hygiene gate runs.
+
 Rules, enforced by coverage and by the hygiene scan:
 
 - A dormant plant never counts as coverage. A dormant id that still has a job or a matrix entry fails.

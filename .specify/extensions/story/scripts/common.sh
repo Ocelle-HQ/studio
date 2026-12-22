@@ -118,6 +118,37 @@ story_tooling_tree() {
   git -C "$(story_repo_root)" rev-parse "HEAD:tooling/speckit/bin" 2>/dev/null || printf 'none'
 }
 
+# The suite selection of a commit range (plan D4, specs/014 contracts/story-suites.md): one JSON object
+# {"suites":[...],"uncovered":[...],"svelte_only":[...],"shared":[...]} from story-suites.mjs, the one place the
+# path-to-suite mapping lives, with the feature's own directory dropped. Usage: story_select <from> <to> [feature_rel].
+# Non-zero on a git or usage error.
+story_select() {
+  node "$(story_repo_root)/tooling/speckit/bin/story-suites.mjs" --from "$1" --to "$2" ${3:+--feature "$3"}
+}
+
+# Makes a selection (story_select's JSON) the one every later story_run_tests_at of this script passes to the runner:
+# STORY_TEST_REQUIRED (comma-separated suites), STORY_TEST_UNCOVERED and STORY_TEST_SVELTE_ONLY (newline-separated
+# paths). tdd-check.sh calls it once, so every worktree of a check runs with the same selection (FR-008).
+story_use_selection() {
+  local -a parts
+  mapfile -d '' -t parts < <(printf '%s' "$1" | node -e '
+    let s = "";
+    process.stdin.on("data", (c) => { s += c; }).on("end", () => {
+      const j = JSON.parse(s);
+      const list = (k) => { if (!Array.isArray(j[k])) throw new Error(`selection has no ${k}[]`); return j[k]; };
+      process.stdout.write([list("suites").join(","), list("uncovered").join("\n"), list("svelte_only").join("\n")].map((x) => `${x}\0`).join(""));
+    });
+  ') || return 1
+  (( ${#parts[@]} == 3 )) || return 1
+  story_sel_set=1 story_sel_required=${parts[0]} story_sel_uncovered=${parts[1]} story_sel_svelte_only=${parts[2]}
+}
+
+# The manifests and lockfile a phase changed between two commits (D3): taken from HEAD for setup only in the runs of
+# the final tests on base and on the scaffold. Newline-separated.
+story_manifest_changes() {
+  git diff --name-only --no-renames "$1" "$2" -- pnpm-lock.yaml pnpm-workspace.yaml ':(glob)**/package.json' ":(exclude)$3"
+}
+
 story_device() { stat -c %d "$1" 2>/dev/null || stat -f %d "$1"; }
 
 # A new, empty directory for a worktree, on the main checkout's filesystem (plan D2): pnpm resolves its store per
@@ -148,11 +179,16 @@ story_worktree_dir() {
 
 # Runs setup and tests in a detached worktree of a commit. Prints the test exit code, or 2 if preparation or log
 # capture fails. The output goes to the log through the redaction script.
-# $1 commit, $2 log file, $3 optional: commit whose versions of $4.. files are checked out on top.
+# $1 commit, $2 log file, $3 optional: commit whose versions of $4.. files are checked out on top (the final tests,
+# passed to the runner as STORY_TEST_OVERLAY).
 # The runner and setup come from this (the main) checkout's committed tooling (STORY_TOOLING, plan D1), with the
 # main checkout's pnpm version (STORY_PNPM_VERSION, D2). They run in a clean environment: every STORY_TEST_*
 # variable except STORY_TEST_SUITES, and STORY_MISSING_LOG, STORY_MODULE_LOG, NODE_OPTIONS and NODE_PATH, are
-# removed, so the caller's selection, test-file filters and Node preloads never reach a run (FR-009).
+# removed, so the caller's selection, test-file filters and Node preloads never reach a run (FR-009). The flow then
+# sets the selection itself (story_use_selection: STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_SVELTE_ONLY).
+# With story_setup_overlay set (newline-separated manifests, D3) and $3 given, each of those files is taken from $3
+# before setup (deleted when $3 does not have it) and named in STORY_TEST_SETUP_OVERLAY, so story-setup.sh installs
+# HEAD's dependencies and then restores the run commit's files before the tests.
 story_run_tests_at() {
   local commit="$1" log="$2" overlay="${3:-}" wt setup tests redactor root tooling pnpm_version
   local -a statuses
@@ -175,10 +211,27 @@ story_run_tests_at() {
       esac
     done < <(compgen -e)
     export STORY_TOOLING="$tooling" STORY_PNPM_VERSION="$pnpm_version"
+    if [[ -n "${story_sel_set:-}" ]]; then
+      export STORY_TEST_REQUIRED="$story_sel_required" STORY_TEST_UNCOVERED="$story_sel_uncovered" \
+        STORY_TEST_SVELTE_ONLY="$story_sel_svelte_only"
+    fi
     git worktree add --quiet --detach "$wt" "$commit" >/dev/null || exit 2
     cd "$wt" || exit 2
+    if [[ -n "$overlay" && -n "${story_setup_overlay:-}" ]]; then
+      while IFS= read -r f; do
+        [[ -n "$f" ]] || continue
+        if git cat-file -e "$overlay:$f" 2>/dev/null; then
+          git checkout --quiet "$overlay" -- "$f" || exit 2
+        else
+          git rm -q -f --ignore-unmatch -- "$f" >/dev/null || exit 2
+        fi
+      done <<< "$story_setup_overlay"
+      export STORY_TEST_SETUP_OVERLAY="$story_setup_overlay"
+      printf 'story: setup overlay from %s (restored after the install): %s\n' "$overlay" "$(tr '\n' ' ' <<< "$story_setup_overlay")"
+    fi
     if [[ -n "$overlay" && $# -gt 0 ]]; then
       git checkout --quiet "$overlay" -- "$@" || exit 2
+      export STORY_TEST_OVERLAY="$(printf '%s\n' "$@")"
     fi
     if [[ -n "$setup" ]]; then
       bash -c "$setup" || { printf 'story: setup failed (exit %d)\n' "$?" >&2; exit 2; }
