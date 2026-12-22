@@ -85,7 +85,8 @@ production wraps `@tauri-apps/api`, R11).
 
 `{ version: 1, entries: [{ key, location, openedAt, project? }] }`, ≤ 10, newest first, atomic write. `project` is
 the last `Project` read while that project was open (D2). Invalid → listing fails. Listing: `project` as stored;
-`state: "unavailable"` when the folder is missing; `openedAt` not sent.
+`state: "unavailable"` when the folder is missing; `openedAt` not sent. An entry never read successfully has no
+`project` and is listed as the shell's unopenable stub (recorded limit, spec US3-5, research R13).
 
 ## NativeUi seam (native, `src-tauri/src/native.rs`)
 

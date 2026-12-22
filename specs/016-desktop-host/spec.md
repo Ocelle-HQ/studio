@@ -22,7 +22,10 @@ runtime on macOS and Windows is recorded as "not run in CI" in the README and th
 
 **Plan-gate amendments** (operator fork decisions of plan squad round 1, 2026-12-22, relayed by orchestrator
 session_01PdRUzLLMTUsYhrGHpfXHck; the operator allowed these amendments without re-recording the spec gate): D1 (a)
-"Open Folder…" is a native menu item that raises the native folder picker (FR-013, US3-4, Native menu); D4 (a) the
+"Open Folder…" is a native menu item that raises the native folder picker (FR-013, US3-4, Native menu); D2 (a) each
+recent-projects entry keeps the project data last read while that project was open and the picker lists and opens it
+from that data; an entry whose project was never read successfully (for example one first opened while the service
+was missing) is listed without it and is a recorded limit (FR-013, US3-5); D4 (a) the
 desktop crate's macOS and Windows compile proof is a cross-target check in its gate (FR-016); D5 (b) the native menu
 offers Zoom In, Zoom Out and Actual Size (FR-014, US5-5, SC-009); D6 (a) About shows the name, version, licence name
 and a pointer to the Notices item, and `NOTICE` is read through that item (FR-014, US5, SC-009).
@@ -157,9 +160,12 @@ remounted, FR-009; the plan uses `setClient`) and shows only B's data, and retur
    menu), **When** they pick a directory in the native folder dialog, **Then** the app opens it as a project;
    cancelling the dialog changes nothing. The shell's own "open folder" dialog is served by `listFolders`
    (scenario 6) and opens the folder it confirms.
-5. **Given** a project was opened before, **When** the picker lists recent projects, **Then** it is listed with the
-   project data last read while it was open (or as unavailable when its folder is gone), and opening it from the list
-   opens that project.
+5. **Given** a project was opened before and its project data was read successfully while it was open, **When** the
+   picker lists recent projects, **Then** it is listed with the project data last read while it was open (or as
+   unavailable when its folder is gone), and opening it from the list opens that project. An entry whose project was
+   never read successfully (for example a project first opened while the service was missing) is listed without
+   that data and is not openable from the list; this is a recorded limit (plan-gate decision D2), and the project is
+   opened again through the shell's open-folder dialog or the native Open Folder… item.
 6. **Given** the shell asks the host to list the folders of a location, **When** the host lists it, **Then** it
    answers the location and its sub-folders; for a location that cannot be read the listing fails, the shell shows
    its listing error and the app does not crash.
@@ -436,7 +442,8 @@ release build and list its outputs, and add a dummy workspace member to see whic
   an Open Folder… item of the native menu that raises the native folder picker and opens the chosen folder as a
   project (plan-gate decision D1). Recent projects MUST be stored by the native side only, never in browser storage;
   each entry keeps the project data last read while it was open, so the picker can list and open it without
-  starting a core. The
+  starting a core (plan-gate decision D2; an entry never read successfully is listed without that data, a recorded
+  limit, US3-5). The
   open-link confirmation MUST be a native OS dialog raised by the native side (not webview UI and not a shell route):
   its text contains the full destination, it has two labelled buttons (Open, Cancel), and Cancel, Escape or closing
   it declines, after which nothing is opened and no window navigates. Its keyboard operation, focus indicator and

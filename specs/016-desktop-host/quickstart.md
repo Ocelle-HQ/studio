@@ -53,7 +53,8 @@ xvfb-run -a cargo test -p studio-desktop --features e2e-faults --frozen --test e
 ```
 
 Expected: every FR-024 outcome test (`stream_lifecycle`), the session tests (concurrent opens, ten switches leave one
-stub process), the seam tests (link parsing and confirmation, clipboard, folder missing, About text, licence files),
+stub process, open then `studio_close_project` leaves zero stub and child processes, recent entries listed with their
+stored `Project` and a never-read entry without it), the seam tests (link parsing and confirmation, clipboard, folder missing, About text, licence files),
 the menu tests (structure, mnemonics, accelerators, Retry, zoom, Open Folder…), CSP, navigation, capabilities,
 no-event-emit, exit-sequence tests, and the four exit-path tests (zero stub and child processes).
 
@@ -88,11 +89,15 @@ Until then this run is recorded as not run (research R22).
 Native runtime on macOS and Windows (Job Object tree kill, the suspended start and resume, `PATHEXT` on a real system,
 the macOS exit hook); the keyboard runs on the OS About, link-confirmation, folder-picker and folder-missing dialogs;
 keyboard operation of the native menu itself (its definition, mnemonics and accelerators are asserted); "read-only" of
-the installed resource directory. Until #9–#14: the criteria of research R22. Evidence instead: cross-target checks
+the installed resource directory. A lasting limit (plan-gate amendment D2, spec US3-5): a recent-projects entry whose
+project was never read successfully, for example one first opened while the service was missing, is listed without
+last-seen data and cannot be opened from the list (research R13, R22). Until #9–#14: the criteria of research R22. Evidence instead: cross-target checks
 (`studio-core` and `studio-desktop`), the installer builds when active, Linux unit tests over the seams.
 
 ## 8. Installers (phase 7)
 
-Run `desktop-installers.yml` by `workflow_dispatch` once the workflow and the `desktop-bundle` gate are active
-(open question O1). Expected: three unsigned artifacts; the `sign` job skipped (not a push to `main`); the
+Phase 7 lands only the dormant `desktop-bundle` gate, its plants and `check-release-binary.mjs`; the workflow, its
+vitest check and its `docs/ci.md` cost text land in the pull request that re-activates `desktop-bundle` (operator
+decision O1, option a), and SC-005 is recorded as not run until then. In that pull request, run
+`desktop-installers.yml` by `workflow_dispatch`. Expected: three unsigned artifacts; the `sign` job skipped (not a push to `main`); the
 release-binary check passes.

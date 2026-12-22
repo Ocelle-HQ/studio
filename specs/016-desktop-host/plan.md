@@ -19,7 +19,8 @@ replace. `studio-core` gains the Windows Job Object, `PATHEXT` handling and `Cha
 `default-members` without the desktop, a workspace-check crate (#27) and cross-target checks in `Gate: rust`; the
 desktop crate gets its own required `desktop` gate (the only gate that compiles, lints and tests it, including its
 macOS and Windows cross-target checks). The real-webview end-to-end run and the installer bundle step are written in
-this mission and registered as dormant gates until the Ocelle migration (#9–#14) lets `mission-ui` build.
+this mission and registered as dormant gates until the Ocelle migration (#9–#14) lets `mission-ui` build; the
+installer workflow itself lands with the bundle gate's re-activation (O1).
 
 Design decisions are in [research.md](./research.md), the IPC contract in [contracts/ipc.md](./contracts/ipc.md), the
 `studio-core` delta in [contracts/rust-api.md](./contracts/rust-api.md), the gate and workflow shape in
@@ -68,7 +69,8 @@ Q4).
 
 **Performance Goals**: no new runtime goal beyond the port's. CI: `desktop` gate and proof-leg budgets set from
 measured numbers in phase 3 and recorded in `docs/ci.md` (F2 option A); estimate in contracts/ci.md (leg 30–45 min,
-on `all`'s critical path); `Gate: rust` stays inside 5 minutes; the installer workflow's cost is stated (R16).
+on `all`'s critical path); `Gate: rust` stays inside 5 minutes; the installer workflow's cost is estimated in contracts/ci.md and stated in
+`docs/ci.md` by the `desktop-bundle` re-activation pull request that lands the workflow (O1, R16).
 
 **Constraints**: the webview makes no network request and never navigates (FR-007, FR-008, FR-013); `Gate: rust`
 stays pnpm-free and inside its 5-minute budget (FR-020); `packages/mission-ui` and `packages/mission-shell` unchanged
@@ -79,7 +81,7 @@ stays pnpm-free and inside its 5-minute budget (FR-020); `packages/mission-ui` a
 ## Decisions at the plan gate
 
 Operator decisions of 2026-12-22, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck. The operator allowed the
-spec amendments D1, D4, D5 and D6 require without re-recording the spec gate (spec.md "Plan-gate amendments").
+spec amendments D1, D2, D4, D5 and D6 require without re-recording the spec gate (spec.md "Plan-gate amendments").
 
 - **F1 — `mission-ui` cannot be bundled while it imports `@spec-kitty/*`: option A as the operator worded it.** Gate
   now everything that does not need the bundle: the `desktop` gate builds a minimal web entry (R2) and runs every
@@ -97,7 +99,10 @@ spec amendments D1, D4, D5 and D6 require without re-recording the spec gate (sp
   the project natively; the webview learns it through `studio_app_events`; there is no webview folder-picker command
   (R13, R18, contracts/ipc.md).
 - **D2 (PLAN-FRONTEND-1-001): option a.** Each recent entry stores the last `Project` read while that project was open
-  and returns it as `project` (`state: 'unavailable'` for a missing folder); the row shows last-seen data (R13).
+  and returns it as `project` (`state: 'unavailable'` for a missing folder); the row shows last-seen data (R13). Spec
+  FR-013 and US3-5 are amended to match (an allowed amendment): an entry whose project was never read successfully,
+  for example one first opened while the service was missing, is listed without that data and cannot be opened from
+  the list; this limit is recorded in quickstart §7, R22 and the phase-7 README limits.
 - **D3 (PLAN-CONTRACT-1-009): option b.** `tooling/speckit/governance/classes.json` is unchanged here; the gap (the
   IPC fixtures and the web client match no review area) is recorded in R21 and contracts/ipc.md and is closed by
   issue #125, a separate governance-security change, before the first post-016 change to those files.
@@ -108,17 +113,11 @@ spec amendments D1, D4, D5 and D6 require without re-recording the spec gate (sp
   Rust through the webview's `set_zoom`; no webview permission (R18).
 - **D6 (PLAN-A11Y-1-005): option a.** About shows the name, version, licence name and a line pointing to the Notices
   item; `NOTICE` is read through that item in the system viewer (R12).
-
-## Open questions for the operator
-
-- **O1 — when `desktop-installers.yml` lands.** F1 makes the installer bundle step a dormant gate, and a dormant gate
-  has no job; the installer workflow is not `ci.yml`, and with `main.ts` registering `mission-ui` every bundle build
-  fails until #9–#14, so a workflow committed now would fail on every push to `main`. Options: (a) phase 7 commits the
-  workflow file, its vitest check and its cost text in `docs/ci.md` together with the `desktop-bundle` re-activation
-  pull request; until then only the dormant gate, its plants, `check-release-binary.mjs` and the workflow's contract
-  (contracts/ci.md) land; (b) phase 7 commits the workflow now with its `build` job disabled by an `if:` condition
-  that names the dormant gate, removed at re-activation. The plan's phase 7 follows (a) until the operator answers;
-  either way SC-005 is recorded as not run until #9–#14.
+- **O1 (when `desktop-installers.yml` lands): option a.** `.github/workflows/desktop-installers.yml`, its vitest check
+  `apps/desktop/test/installer-workflow.test.ts` and the installer cost text in `docs/ci.md` land in the pull request
+  that re-activates the `desktop-bundle` dormant gate, not in this mission. Until then phase 7 lands only the dormant
+  gate, its plants, `apps/desktop/scripts/check-release-binary.mjs` and the workflow's contract (contracts/ci.md), and
+  SC-005 is recorded as not run (R16, R22).
 
 ## Constitution Check
 
@@ -216,10 +215,10 @@ apps/desktop/
                                              # release_features
 .github/actions/desktop-env/action.yml       # NEW composite: toolchain, rust-cache, apt, fetch, pnpm install
 .github/workflows/ci.yml                     # Gate: rust command; desktop gate + proof leg + all
-.github/workflows/desktop-installers.yml     # NEW: three-OS unsigned installers (not a gate; landing per O1)
+.github/workflows/desktop-installers.yml     # NOT in this mission: lands with the desktop-bundle re-activation (O1)
 gates/plants/rust/, gates/plants/desktop/    # active plants (contracts/ci.md)
 gates/plants/desktop-e2e/, gates/plants/desktop-bundle/, gates/dormant.json   # dormant gates
-docs/ci.md, README.md                        # budgets, cache, installer cost, dormant gates; unit-tests note; limits
+docs/ci.md, README.md                        # budgets, cache, dormant gates; unit-tests note; limits
 ```
 
 **Structure Decision**: the native crate stays at `apps/desktop/src-tauri` (existing workspace member); the web entry
@@ -258,7 +257,9 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    of a contract and their fixtures belong together.
 4. **Native host (FR-001 native side, FR-002–FR-007, FR-009, FR-011–FR-016, FR-024; Rust `src-tauri`). Needs 2, 3.**
    Red tests in `src-tauri/tests/` first (stream_lifecycle, session, seams, folders, menu, exit, exit_paths, csp,
-   navigation, capabilities, no_event_emit, release_features). Then sessions with the async mutex, commands with
+   navigation, capabilities, no_event_emit, release_features); `session.rs` includes open over the stub then
+   `studio_close_project` leaving zero stub and child processes (US3-2, FR-009) and the recent-entry arms (stored
+   `Project`, never read) of R13. Then sessions with the async mutex, commands with
    panic containment, the stream task with its seam and supervisor, state sequence and first message, menu with zoom
    and Open Folder…, `NativeUi` (async) with link parsing and clipboard, recent projects with last-seen `Project`,
    folders, exit coordinator and signals, CSP and navigation, capabilities, `e2e-faults` hooks; plants for CSP,
@@ -273,15 +274,18 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    degraded causes, project switches with keyboard focus, zoom), the `e2e` script with its missing-tool failures,
    `gates/plants/desktop-e2e/`, the `desktop-e2e` entry in `gates/dormant.json`, `docs/ci.md` dormant list, the
    not-run record (R22).
-7. **Installers and docs (FR-021, FR-022; CI + docs). Needs 3, 4.** `apps/desktop/scripts/check-release-binary.mjs`,
-   `gates/plants/desktop-bundle/` and its `gates/dormant.json` entry; the installer workflow per contracts/ci.md
-   (`build` and `sign` jobs, concurrency, shared apt list) with `test/installer-workflow.test.ts`, landing as O1
-   decides; `docs/ci.md` installer cost and run budget; README limits (not run in CI: macOS/Windows native runtime,
-   OS-dialog and native-menu keyboard runs, unsigned binaries, Apple silicon only, the R22 criteria until #9–#14),
-   how to run against `studio-stub`, the unit-tests note.
+7. **Installer prerequisites and docs (FR-021 partly, FR-022; CI + docs). Needs 3, 4.**
+   `apps/desktop/scripts/check-release-binary.mjs`, `gates/plants/desktop-bundle/` and its `gates/dormant.json`
+   entry, `docs/ci.md` dormant list; README limits (not run in CI: macOS/Windows native runtime, OS-dialog and
+   native-menu keyboard runs, unsigned binaries, Apple silicon only, the R22 criteria including SC-005 until #9–#14,
+   and the lasting never-read recent-entry limit of D2), how to run against `studio-stub`, the unit-tests note. Per
+   O1 (option a) this phase does not add `.github/workflows/desktop-installers.yml`,
+   `apps/desktop/test/installer-workflow.test.ts` or the installer cost and run-budget text in `docs/ci.md`; those
+   land, as contracts/ci.md specifies them, in the pull request that re-activates `desktop-bundle`.
 
 Order: 1 → 2 → 3 → 4 → 5 → 6 → 7. Phases 1 and 2 touch only Rust; 3 is the contract (both sides) and the gate; 4 is
-Rust; 5 and 6 are TypeScript; 7 is CI and docs.
+Rust; 5 and 6 are TypeScript; 7 is CI and docs (the installer workflow itself follows in the `desktop-bundle`
+re-activation pull request, O1).
 
 ## Complexity Tracking
 
@@ -289,7 +293,7 @@ Rust; 5 and 6 are TypeScript; 7 is CI and docs.
 |---|---|---|
 | A new gate (`desktop`) instead of extending `Gate: rust` | Tauri needs webkit2gtk and a built frontend; `Gate: rust` must stay pnpm-free and under 5 min (FR-020) | A `build.rs` placeholder `dist` in `Gate: rust` still compiles Tauri and webkit2gtk (cold ~4–6 min) and needs apt packages, breaking the budget (R3) |
 | A target cache for the `desktop` job and its leg only | Cold Tauri builds dominate the job and every plant re-runs it | `docs/ci.md` sets "revisit if the rust job passes 2 minutes"; this job does; size and quota share recorded |
-| A shared composite action `desktop-env` | The gate, its proof leg and the installer's Linux job need the same toolchain, apt list and install | Copies in three places drift; the proof leg would fail its clean run without the packages |
+| A shared composite action `desktop-env` | The gate, its proof leg and (from the `desktop-bundle` re-activation, O1) the installer's Linux job need the same toolchain, apt list and install | Copies in three places drift; the proof leg would fail its clean run without the packages |
 | A new crate `crates/workspace-check` | The membership check must leave `studio-core` (#27) and keep running with Cargo | A Node script would need Cargo in a pnpm gate or a second toolchain install |
 | Two Vite modes (`minimal`, default) | The active gate needs a `frontendDist` without `mission-ui` until #9–#14 (F1) | One entry would make the active gate depend on the dormant bundle |
 | Two dormant gates (`desktop-e2e`, `desktop-bundle`) | The operator's F1 decision: written now, active when `mission-ui` builds | A non-gate job would not be proven by a plant; an active one would fail until #9–#14 |

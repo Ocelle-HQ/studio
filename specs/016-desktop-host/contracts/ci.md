@@ -163,7 +163,9 @@ Jobs:
   a signing secret is outside the `sign` job or that job lacks the event/ref condition, or if the triggers differ from
   FR-021's list.
 
-When this workflow file lands relative to the `desktop-bundle` re-activation is open question O1 (plan.md).
+Landing (operator decision O1, option a, plan.md): the workflow file, this vitest case and the installer cost text in
+`docs/ci.md` land in the pull request that re-activates `desktop-bundle`. Until then this mission lands only the
+dormant gate, its plants, `check-release-binary.mjs` and this contract, and SC-005 is recorded as not run.
 
 Cost: Linux ~12 min, macOS ~15 min, Windows ~15 min, about 42 runner-minutes per run (estimate, replaced by the
 first measured run). `docs/ci.md` states runner-minutes per push to a pull request that touches `apps/desktop/**`,
@@ -172,6 +174,7 @@ per merged change (one `push` run) and that superseded pull-request runs are can
 ## `docs/ci.md` changes
 
 Gate table (`desktop`, `rust` command), dormant list (`desktop-e2e`, `desktop-bundle`), "Run budget per change" (jobs
-per run, the second workflow and its path filter, runner-minutes per push and per merged change), "Performance
+per run; the second workflow, its path filter and its runner-minutes per push and per merged change are added by the
+`desktop-bundle` re-activation pull request, O1), "Performance
 budgets" (the desktop gate and leg, measured; "Normal PR completion" restated on the `proof (desktop)` path), "Rust
 caching" (the `desktop` shared cache, its size and quota share, the rust job re-evaluated against the 2-minute line).

@@ -165,8 +165,9 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
     also starts a TCP listener on `127.0.0.1:<random>`, has the webview `fetch` it, expects a rejection, and asserts
     the listener accepted zero connections. The plant makes the web entry fetch a loopback URL.
   - **Process checks**: exit paths (SC-004) are not WebDriver tests; `src-tauri/tests/exit_paths.rs` launches the built
-    app directly (its pid is known) in the active `desktop` gate (R19). Project switching's process count (SC-008) is
-    `src-tauri/tests/session.rs` over the real core and the stub (active); the e2e asserts the data half. The stub
+    app directly (its pid is known) in the active `desktop` gate (R19). Project switching's process count (SC-008) and the
+    return to the picker (US3-2, FR-009: open over the stub, `studio_close_project`, zero stub and child processes)
+    are `src-tauri/tests/session.rs` over the real core and the stub (active); the e2e asserts the data half. The stub
     gains a test-only scenario that writes its pid and forks a child that writes its own pid under the scratch root;
     the stub is not a default member, so no release build contains it (FR-019).
 - **Rationale**: the official Tauri route for Linux WebDriver; no browser substitute counts (spec).
@@ -330,8 +331,13 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   stores the value of every `studio_read` of `getProject` for the current session that answers 200. The listing
   returns it as `project`, so the row is openable and shows the last-seen data without starting a core (FR-009). An
   entry whose folder is missing at listing time is returned with `state: "unavailable"`; one that never had a
-  successful `getProject` is returned without `project` and shows the shell's error stub (recorded limit). If the
-  folder disappears between listing and opening, the open answers `folder-missing` (R12).
+  successful `getProject` is returned without `project` and shows the shell's error stub, which cannot be opened from
+  the list (for example a project first opened only while the service was missing, US2's first run). This is the
+  recorded never-read limit of spec US3-5 (plan-gate amendment D2): it is listed in quickstart §7, R22 and the phase-7
+  README limits, and the project is opened again through the shell's open-folder dialog or Open Folder…, after which
+  a successful read stores its `Project`. `src-tauri/tests/session.rs` asserts both arms over the stub: a project
+  opened while the stub answers is listed with its stored `Project`, and one opened while the service is missing is
+  listed without `project`. If the folder disappears between listing and opening, the open answers `folder-missing` (R12).
 - **Folders**: `studio_list_folders("")` resolves to the user's home directory (never logged); a leading `parent`
   entry except at a filesystem root; sub-directories only, sorted by name, unreadable ones skipped; `valid` when the
   folder holds `.kittify/` and `kitty-specs/` (the shell's own hint text); the answered `location` is the canonical
@@ -390,9 +396,13 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
 - **macOS/Windows compile proof on every change** is the `desktop` gate's cross-target check (D4), not this
   workflow, so a `studio-core`, `Cargo.lock` or toolchain change that this workflow's path filter skips is still
   checked.
-- **Bundle dormant**: the Linux bundle step is the dormant gate `desktop-bundle` until #9–#14; when the workflow file
-  itself lands is open question O1 (plan.md).
-- **Cost** (estimate; replaced by measured numbers after the first run): Linux ~12 min, macOS ~15 min (×10 multiplier
+- **Bundle dormant**: the Linux bundle step is the dormant gate `desktop-bundle` until #9–#14. **Landing** (operator
+  decision O1, option a): the workflow file, `apps/desktop/test/installer-workflow.test.ts` and the installer cost
+  text in `docs/ci.md` land in the pull request that re-activates `desktop-bundle`, not in this mission; this
+  mission lands the dormant gate, its plants, `apps/desktop/scripts/check-release-binary.mjs` and the workflow's
+  contract (contracts/ci.md). SC-005 is recorded as not run until then (R22).
+- **Cost** (estimate, written to `docs/ci.md` by the re-activation pull request; replaced by measured numbers after the
+  first run): Linux ~12 min, macOS ~15 min (×10 multiplier
   for private repos; this repository is public, so standard runners are free), Windows ~15 min; ~42 runner-minutes per
   run. `docs/ci.md` states the runner-minutes per pull-request push that touches `apps/desktop/**` and per merged
   change, and that superseded pull-request runs are cancelled; no installer cache is added.
@@ -454,7 +464,8 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   (`superseded`), so two quick opens leave one live core. Command bodies run under `catch_unwind` (async bodies through
   a spawned task whose `JoinError::is_panic` is mapped) to the answers contracts/ipc.md lists. Tests: concurrent opens
   assert one live core (`tests/session.rs`, also over the real stub: ten switches leave one service process, SC-008's
-  process half); a panicking read double resolves `transport`; a panicking subscription task reopens with one
+  process half; open a project over the stub's pid-and-child scenario, then `studio_close_project`, and zero stub and
+  child processes remain, US3-2 and FR-009's return to the picker); a panicking read double resolves `transport`; a panicking subscription task reopens with one
   `resync`.
 
 ## R21. Contract review routing (operator decision D3, option b)
@@ -477,3 +488,7 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   "shows only the current project's data" half (the process half runs); US1's independent test and scenarios 1, 2, 6;
   US5-2's "file present in the built bundle" (asserted against the resource list in `tauri.conf.json` and the
   repository files until the bundle builds).
+- **Lasting limit recorded beside them** (not tied to #9–#14, plan-gate amendment D2): a recent-projects entry whose
+  project was never read successfully (for example a project first opened while the service was missing) is listed
+  without last-seen data and cannot be opened from the list (spec US3-5, R13). It is recorded in the README limits
+  (phase 7) and quickstart §7, and stays after the dormant gates are re-activated.
