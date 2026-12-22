@@ -1,0 +1,113 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "testability",
+  "input_digest": "sha256:32801045cdf45301fbc56c9ced98e2095c75076b1845fde82f1622c9298ae3af",
+  "findings": [
+    {
+      "id": "PLAN-TESTABILITY-1-001",
+      "severity": 4,
+      "title": "The port and stub tests are planned in a vitest project that no active CI gate runs",
+      "evidence": [
+        "plan.md:143 places the US2 tests at `packages/mission-shell/test/spec-kit/*.test.ts`; quickstart.md § 3 runs them with `pnpm --filter @moes-media/mission-shell test -- spec-kit`",
+        "packages/mission-shell/vitest.config.ts:18 the `unit` project (browser mode, Playwright Chromium) includes `test/**/*.test.ts`; vitest.config.ts:34 the `logic` project includes only `test/logic/**/*.test.ts`",
+        ".github/workflows/ci.yml:128 the mission-shell gate runs `pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic`, i.e. only the logic project",
+        "gates/dormant.json:6 `unit-tests` is dormant: 'mission-shell's Node logic project runs in the mission-shell gate'; a dormant gate 'has no job in ci.yml and never counts as coverage'",
+        "constitution VIII: 'A check that did not run is reported as not run, never as a pass'"
+      ],
+      "claim": "Every test that proves FR-011, FR-012, FR-012a, SC-002 and SC-003 (the whole test table in contracts/client-port.md § Tests, including the two seeded coverage mutations) would sit in test/spec-kit/, which only the dormant browser `unit` project collects. CI would never run them, so the red commits of phase 3 would not be red in CI and a later regression in the port or the stub would merge green. The stub and port are pure TypeScript with no DOM, so nothing requires the browser project.",
+      "remedies": [
+        "Plan the US2 tests under `packages/mission-shell/test/logic/spec-kit/*.test.ts` (the Node `logic` project the mission-shell gate runs), update plan.md Project Structure, client-port.md § Coverage and quickstart.md § 3 to `test:logic`, and add a gate-proof plant under gates/plants/mission-shell/ that breaks the stub (for example a configured failure returned as ok) so the mission-shell gate is proven to fail on it."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-002",
+      "severity": 3,
+      "title": "The derivation check recomputes the stage only from the fixture's own evidence list, so wrong or missing evidence passes",
+      "evidence": [
+        "contracts/stage-derivation.md § Invariants 1: 'The stage equals the first matching row, computed from the feature's own evidence list.'",
+        "spec.md:69-71 (US1 scenario 6) and FR-003a: 'a test MUST fail when a feature in any example or fixture carries a stage or evidence that disagrees with the table'",
+        "data-model.md § Feature list: `FeatureSummary` already carries `documentCount` and `taskCount { total, checked }`, and `FeatureDetail` carries `documents: DocumentRef[]`; data-model.md § Tasks: `getTasks` returns `groups[].tasks[].checked` and `unknown[]` — none of these is cross-checked against the evidence by any invariant"
+      ],
+      "claim": "The check is circular: a fixture whose `documents` list `tasks.md` (and whose `getTasks` fixture has checked tasks) but whose evidence omits `document-present` for `tasks` gets stage `planned`, and the check recomputes `planned` from that same incomplete list and passes. Likewise a `task-count` evidence item of `{total: 3, checked: 0}` beside `taskCount {total: 30, checked: 12}` passes. The only cross-document invariant is 4 (unknown entries). The table becomes binding on 019 through these fixtures, so fixtures with self-consistent but wrong evidence would teach 019 the wrong answer while the test stays green.",
+      "remedies": [
+        "Add invariants to stage-derivation.md and the derivation check that tie evidence to the rest of the same situation: `document-present` for spec/plan/tasks exactly when `documents[]` holds that kind; the `task-count` item equal to `taskCount` and to the counts recomputed from that feature's `getTasks` fixture (checked/total, `unknownLines` = number of `task-line` unknown entries); `FeatureSummary` in `listFeatures` equal to the summary fields of `getFeature`. List one failing-first test per invariant (evidence omitted, count mismatch, summary/detail mismatch)."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-003",
+      "severity": 3,
+      "title": "The unsupported-version and malformed failures are tested by configuring the stub to return them, so no code that detects them is tested",
+      "evidence": [
+        "contracts/client-port.md § Stub: option `fail`: 'a map from operation to 'not-found' | 'unavailable' | 'malformed' | 'unsupported-version''",
+        "contracts/client-port.md § Tests: '`fail` for each of the 4 kinds returns the typed failure, and `unsupported-version` returns no data'",
+        "research.md R2 consumer rule: 'A consumer compares the major (for 0.x, the major and the minor) with the version it was built for. On a mismatch, the port returns { ok: false, unavailable: 'unsupported-version', received } and never the data'",
+        "spec.md:114-115 (US2 scenario 6): 'the document carries an unsupported major schema version. The port reports it and does not return the document's data'"
+      ],
+      "claim": "With `fail: { getProject: 'unsupported-version' }` the stub returns the failure it was told to return; the test then asserts it got that failure and no data. That mocks the unit: the R2 version comparison (major, and for 0.x the minor, plus `received`) and the malformed detection are never executed by any test, so a port that returned the data of a `schemaVersion: \"1.0\"` document, or compared only the major in the 0.x series, would pass. The only thing these two rows can catch is a stub that ignores its own option.",
+      "remedies": [
+        "Plan a pure, I/O-free envelope check in the port module (for example `checkEnvelope(doc, builtFor)`) that implements R2 and is the only producer of `unsupported-version`; have the stub route every document through it; let the `fail` option for these two kinds inject a document (one with `schemaVersion: \"1.0\"`, one with `\"0.2\"`, one with a missing required field) instead of a result; and test it red first with those documents, asserting `received` and the absence of `value`.",
+        "Keep `fail` as a result injector, but record in the spec and plan that version and malformed detection are 019's responsibility, move US2 scenario 6's 'the port reports it' to 019, and drop the claim that this mission tests detection."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-004",
+      "severity": 3,
+      "title": "The planned oracles for schema validation, coverage comparisons 2 and 3, the fixture situations and the Rust FIELDS check are not among the generated files",
+      "evidence": [
+        "plan.md:134 generates only `contracts/fixtures/spec-kit.{examples,routes,changes}.json`; the existing generator also writes `mission-status.openapi.json` and `mission-status.fixtures.json` (scripts/contract/generate.mjs:81-87), and kitty-core embeds that bundle (crates/kitty-core/src/contract.rs:35-38)",
+        "contracts/client-port.md § Coverage: comparison 2 uses 'the `kind` const values of the schema's `ChangeEvent` branches', comparison 3 'the `type` values of `ResourceRef`'; routes.json carries operations, not schemas, and changes.json is the scripted sequence, which holds only the kinds the script uses",
+        "contracts/client-port.md § Tests: 'every read validates against its schema, over every fixture situation'; § Stub: the stub reads only `spec-kit.examples.json` and `spec-kit.changes.json`, yet takes `fixture: a situation name`; the model fixtures live in `contracts/spec-kit/fixtures/model/<situation>/*.yaml` (plan.md layout) and no generated JSON holds them",
+        "research.md:155-157: the Rust test compares `FIELDS` with 'the component schema's properties keys. It reads Studio's own openapi.yaml'; the layout (plan.md, `schemas/*.yaml`) mirrors contracts/spec-kitty/mission-status/openapi.yaml, whose entries are external `$ref: paths/...yaml` (openapi.yaml:25), so openapi.yaml alone holds no properties"
+      ],
+      "claim": "Each of these tests needs an independent source of truth at run time, and the plan names none that exists. The path of least resistance is a vacuous oracle: kinds taken from changes.json (a new schema kind that the script does not use is never seen, so the R15 mutation is only caught in-memory), `ResourceRef` types taken from the port's own list, 'every situation' taken from the stub's own situation table (a missing situation is never iterated), and a Rust FIELDS comparison that silently compares against nothing when a `$ref` is not followed. FR-011's 'names the missing resource' and SC-007's 'a field added to one side only is caught' then depend on choices made during implementation.",
+      "remedies": [
+        "Have `generate.mjs` also emit a dereferenced `contracts/fixtures/spec-kit.openapi.json` bundle and a `contracts/fixtures/spec-kit.fixtures.json` keyed `<situation>/<document>`, both byte-checked by check.mjs; name them in plan.md as the oracle of the vitest validation and coverage tests (comparisons 2 and 3 read the `ChangeEvent` and `ResourceRef` branches from the bundle, the situation list from fixtures.json) and of the Rust wire test (which reads the bundle with serde_json and fails if a struct's schema is not found)."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-005",
+      "severity": 3,
+      "title": "A Rust-only optional field or enum variant passes both the round trip and the hand-written FIELDS comparison",
+      "evidence": [
+        "research.md R9 Rust mapping: 'An optional field becomes Option<T> with skip_serializing_if = \"Option::is_none\"'",
+        "research.md:155: 'Each struct exposes const FIELDS: &[&str], and the Rust wire test compares it with the component schema's properties keys'",
+        "spec.md FR-005a: the test 'MUST fail when either side has a field the other lacks'; SC-007: 'a field added to one side only is caught'"
+      ],
+      "claim": "`FIELDS` is a hand-maintained literal beside the struct; nothing ties it to the struct's real fields. If a developer adds `pub extra: Option<String>` to a Rust struct and leaves `FIELDS` alone, every fixture still deserializes (`deny_unknown_fields` only rejects JSON keys the struct lacks), serializes back without the absent field, and `FIELDS` still equals the schema properties, so the test passes. The same holds for a new variant on a tagged enum, which no fixture contains. The schema-only direction is caught; the Rust-only direction, half of SC-007, is not.",
+      "remedies": [
+        "Derive the field set from the struct instead of a literal: for example, build a maximal instance of each struct (every `Option` set, every enum variant listed) in tests/spec_kit_wire.rs, serialize it, and compare its keys and `kind`/`state`/`type` tag values with the bundle's properties and discriminator consts, with a compile-time exhaustive `match` on each enum so a new variant forces the test to change; plan a red seeded mutation (a Rust-only `Option` field) that this test must catch."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-006",
+      "severity": 2,
+      "title": "The plan names failing tests only for no-copy; zero-document, derivation-disagreement and construct-rule failures have no stated red test or plant",
+      "evidence": [
+        "spec.md FR-009: 'The Spec Kit check MUST fail when it is not run, or when it validates zero documents'; US1 scenario 6: 'a feature whose stage disagrees makes a test fail, naming the file and the feature'; FR-005: 'A check MUST fail when a construct outside this set is added'",
+        "research.md R10 plants: '1. an example that violates the schema; 2. a construct the Rust side can't express; 3. a seeded copy' — no plant for derivation or zero documents; check.mjs, derivation.mjs and rust-safe.mjs get only 'a test file for each'",
+        "contracts/no-copy.md § Tests lists six concrete cases including 'An empty corpus exits 2'; no comparable list exists for check.mjs, derivation.mjs or rust-safe.mjs",
+        "plan.md Constitution Check VIII: 'Every FR has a failing-first test or a plant'"
+      ],
+      "claim": "The VIII row claims coverage the plan does not show. Without named cases, the tasks can produce a derivation test that only runs over the clean fixtures (passes, never red), a zero-document guard that is never exercised (an empty glob is the usual way such a check silently passes), and a construct check tested against one of the seven R9 constructs. The R10 wiring test also only runs if `test:contract` still includes `scripts/spec-kit-contract/*.test.mjs`, and no plant fails through that path.",
+      "remedies": [
+        "Add a test list to plan.md (or a contracts/ note) like no-copy.md § Tests: check.mjs exits non-zero with 'validated 0 documents' on an empty example and fixture set; derivation.mjs fails naming file, feature id, expected and found stage for one mutated fixture per table row 2-8 and for a missing required evidence item; rust-safe.mjs fails once per R9 construct (seven cases); and append a fourth plant to gates/plants/contract/plant.json that flips one fixture's stage, so the derivation check is proven through `pnpm contract:check`."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-007",
+      "severity": 2,
+      "title": "'Reads reflect each change' can be satisfied by echoing the document the script names",
+      "evidence": [
+        "contracts/client-port.md § Stub: 'After advance(), a read returns the state the change describes. The script lists, for each step, the fixture document that replaces the current one.'",
+        "contracts/client-port.md § Tests: 'reads reflect each change' (US2 scenario 2); spec.md:101 'after each event, resource reads that reflect it'"
+      ],
+      "claim": "If the test reads the replacement document from the same script entry and compares it with what the stub returns, the assertion is the stub's own lookup compared with itself: a script that names the wrong document (for example the step-2 feature still `tasked`) passes. The scripted sequence states concrete outcomes (step 1 'becomes implementing', step 3 'a new feature appears') that the test does not assert.",
+      "remedies": [
+        "State in client-port.md that the sequence test asserts literal observable outcomes per step, written in the test and not read from the script: after seq 1 `getTasks` has checked ≥ 1; after seq 2 `getFeature` stage is `{state: 'known', value: 'implementing'}`; after seq 3 `listFeatures` is one longer; after seq 4 the event is a `reset`; after seq 5 `listWorkflowRuns` differs from before. Also assert that reads before `advance()` return the initial state."
+      ]
+    }
+  ]
+}

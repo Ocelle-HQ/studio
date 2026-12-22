@@ -1,0 +1,218 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:32801045cdf45301fbc56c9ced98e2095c75076b1845fde82f1622c9298ae3af",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "The `constitution` union is discriminated on a boolean, which serde's tag, ajv's discriminator and OpenAPI cannot express",
+      "evidence": [
+        "data-model.md:24 § Project: \"`constitution` | `{ present: true, path: RelPath }` | `{ present: false }` | discriminator `present` (boolean const)\"",
+        "research.md:152 § R9 Rust mapping: \"A discriminated union becomes an enum with `#[serde(tag = \"<prop>\")]`\"; spec.md:222-224 FR-005: \"constructs that the Rust structs of FR-005a can express without custom code\"",
+        "Probe (scratch crate, serde 1.0.229 and serde_json 1.0.157 from the repository's Cargo.lock, `#[serde(tag = \"present\")]` with variants renamed \"true\"/\"false\"): deserializing {\"present\":true,...} -> Err(\"invalid type: boolean `true`, expected variant identifier\"); serializing writes \"present\":\"true\" (a string)",
+        "node_modules/.pnpm/ajv@8.20.0/node_modules/ajv/dist/vocabularies/discriminator/index.js:34 and :95-96: the tag must be `typeof == \"string\"`, else \"discriminator: \\\"<tag>\\\" values must be unique strings\""
+      ],
+      "claim": "The only non-string discriminator in the model cannot be mapped the way R9 says without a custom Deserialize/Serialize, which FR-005 forbids. The rust-safe check as specified in R9 (\"discriminator whose property is required and const in each branch\") would accept it, so the construct gate passes a schema the Rust side cannot round-trip, and the wire test of FR-005a / SC-007 fails on every project example. The schema and the R9 check disagree with FR-005.",
+      "remedies": [
+        "Make `constitution` a string-discriminated union, e.g. `{ state: 'present', path }` | `{ state: 'absent' }`, and add to R9's rust-safe rule that every discriminator `const` is a string (a plant for a boolean/number const)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "R2 calls added optional fields, enum values and resource types non-breaking, but closed shapes make every such addition a hard failure for older consumers",
+      "evidence": [
+        "research.md:33-34 § R2: \"Non-breaking means adding an optional field, an operation, an enum value, or a change-event resource type. Consumers must treat an enum value they do not know as the unknown form where the schema offers one.\"; data-model.md:21: \"`kind` | enum `spec-kit` | R6. Open for future values (non-breaking).\"",
+        "research.md:145,149,151 § R9: \"`additionalProperties` other than `false`\" fails the check; \"Every object has `additionalProperties: false`\"; \"#[serde(deny_unknown_fields, ...)]\"",
+        "spec.md:113 US2 scenario 6: \"malformed: the data does not validate against the schema\" (the port reports schema-invalid data as a failure)",
+        "Probe (same scratch crate): an internally tagged serde enum given an unknown tag value -> Err(\"unknown variant `future-kind`, expected `spec` or `other`\"); R9's mapping has no `#[serde(other)]` fallback"
+      ],
+      "claim": "FR-006 requires the schema to state what counts as breaking. As designed, a newer provider that adds an optional field fails ajv (`additionalProperties: false`) and Rust (`deny_unknown_fields`), and an added enum value or ResourceRef `type` fails both too. The port then returns `malformed`. So every change R2 classifies as non-breaking breaks an older consumer, and the 'treat unknown enum values as the unknown form' rule cannot be implemented with the R9 constructs. The version policy that 019 and the screens rely on is wrong as written.",
+      "remedies": [
+        "State in R2 and contracts/spec-kit/README.md that under the closed-shape rule every schema change, additions included, raises schemaVersion (minor in 0.x), and drop the 'non-breaking' class and the 'open for future values' note; or",
+        "Keep additive changes non-breaking and design for them: allow unknown properties on consumer-side validation (a lenient consumer schema), give every extensible enum an explicit unknown branch and map it with `#[serde(other)]` / an `Unknown` variant, and record in R9 which objects are closed."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "The derivation check recomputes the stage only from the evidence list the fixture itself asserts, so a fixture whose stage contradicts its own documents and task counts passes",
+      "evidence": [
+        "contracts/stage-derivation.md:37 § Invariants: \"1. **Stage.** The stage equals the first matching row, computed from the feature's own evidence list.\"; only invariant 4 (lines 40-42) cross-checks the evidence against other fields (unknown entries)",
+        "data-model.md § Feature list: FeatureSummary carries `documentCount` and `taskCount: { total, checked }`, and FeatureDetail carries `documents: DocumentRef[]` and `checklists`; stage-derivation.md:15 `task-count` carries its own `total`, `checked`",
+        "spec.md:69-71 US1 scenario 6: \"each feature's stage and evidence in every example and fixture agree with the table, and a feature whose stage disagrees makes a test fail\""
+      ],
+      "claim": "A FeatureDetail that lists `tasks.md` in `documents` and has taskCount {total: 30, checked: 12}, but whose evidence omits `document-present` for tasks and the `task-count`, derives `planned` from its evidence, and the check passes. The fixtures are normative inputs for 019's reader tests, so a wrong stage would be locked in by a green gate. Rows 2-5 also never fire when `tasks` is present without a `task-count` item, which nothing forbids.",
+      "remedies": [
+        "Add invariants to contracts/stage-derivation.md and the derivation check: `document-present` items for spec/plan/tasks equal the spec/plan/tasks entries of `documents` (in FeatureDetail); the `task-count` exists exactly when `tasks` is present and its total/checked equal `taskCount`; `checklist-state` items match `checklists`. Give each one a failing test."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "The stub has no JSON source for the model-fixture situations: generate.mjs emits only examples, routes and changes, and the stub cannot import YAML",
+      "evidence": [
+        "plan.md:134: \"contracts/fixtures/spec-kit.{examples,routes,changes}.json   # generated, byte-checked\"; research.md:163 § R10: \"`generate.mjs`: types, plus the examples, routes and changes JSON\"",
+        "contracts/client-port.md:59: \"The stub reads `contracts/fixtures/spec-kit.examples.json` and `spec-kit.changes.json` by JSON import\"; :64: \"`fixture`: a situation name; the default is `feature-mixed`\"; plan.md § Phases 4: \"The model fixtures added to ... the stub's situations\"",
+        "Precedent in the repository: scripts/contract/generate.mjs:82-83 writes a separate `contracts/fixtures/mission-status.fixtures.json` beside examples.json for the fixture adapter"
+      ],
+      "claim": "FR-012 and FR-015a require the stub to serve the hand-authored model fixtures (`contracts/spec-kit/fixtures/model/<situation>/*.yaml`). Constitution I keeps the stub to JSON imports, and no planned generated JSON holds those situations. Nothing defines the situation names either: `feature-mixed` does not appear in US3 scenario 5 or R11. As planned, the stub can serve examples only, and the test row \"every read validates ... over every fixture situation\" (client-port.md § Tests) has no data.",
+      "remedies": [
+        "Add a generated `contracts/fixtures/spec-kit.fixtures.json` (situation -> operation -> document) to R10's generate/check byte-compare and the plan's source tree, name the situations in R11 (matching US3 scenario 5), and have the stub import it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "`changes.yaml` is validated against `ChangeEvent`, which is closed, yet it must also name the replacement document for each step",
+      "evidence": [
+        "contracts/client-port.md:85: \"The sequence is hand-authored and validated against `ChangeEvent`\"",
+        "contracts/client-port.md:80-81: \"After `advance()`, a read returns the state the change describes. The script lists, for each step, the fixture document that replaces the current one.\"",
+        "data-model.md:128-129: ChangeEvent branches are `{ kind, seq, resource }` and `{ kind, seq, reason }`; research.md:149: \"Every object has `additionalProperties: false`\""
+      ],
+      "claim": "A step entry cannot be both a valid closed ChangeEvent and carry a replacement-document reference. Either the validation fails, or the replacement data has nowhere to live and US2 scenario 2 (\"after each event, resource reads that reflect it\") cannot be met. The file format of the script is undefined.",
+      "remedies": [
+        "Define changes.yaml as a list of steps `{ event: ChangeEvent, replaces: [{ operation, params, fixture }] }`, validate only `event` against ChangeEvent, and generate spec-kit.changes.json with the same shape; document it in client-port.md and data-model.md."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "The planned isolation test asserts that `LAYOUT` resolves only under `contracts/spec-kitty/`, which is false for the current LAYOUT",
+      "evidence": [
+        "research.md:184 § R10: \"A test asserts that `scripts/contract/common.mjs`'s `LAYOUT` resolves only under `contracts/spec-kitty/`.\"",
+        "scripts/contract/common.mjs:11-23: LAYOUT includes `typesDir: 'packages/mission-ui/src/contract'`, `types`, `fixtures`, `bulk` under packages/ and `checkScript: 'scripts/contract/check.mjs'`",
+        "scripts/contract/update.mjs:89: `git status --short -- LAYOUT.vendor LAYOUT.typesDir`, so `contract:update` reports the new `packages/mission-ui/src/contract/spec-kit.types.generated.ts` (plan.md source tree) whenever it changes"
+      ],
+      "claim": "As written, the FR-008 isolation test is red on main and cannot be made green without editing `scripts/contract/common.mjs`, which the plan puts off limits (\"Not touched: 008's files: `scripts/contract/*`\"). The test also misses the one real overlap: the vendored tooling's `typesDir` is the directory where 018 places its generated types.",
+      "remedies": [
+        "Restate the test: no LAYOUT value, and no file read by scripts/contract/*, lies under `contracts/spec-kit/`, and no LAYOUT path equals a spec-kit generated file. Either move the generated types out of `typesDir` (e.g. a `spec-kit/` subdirectory excluded from update's status) or record that `contract:update` lists it as accepted."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 2,
+      "title": "Change events and the 404 body carry no `schemaVersion`, contrary to FR-001, and the stream's `unsupported-version` failure has nothing to detect",
+      "evidence": [
+        "spec.md:202-203 FR-001: \"Every document it defines carries its schema version.\"",
+        "data-model.md:15: \"Every top-level response document has `schemaVersion`\"; data-model.md:128-129 ChangeEvent `{ kind: 'changed', seq, resource }` / `{ kind: 'reset', seq, reason }` and :146 NotFound `{ type: 'not-found', title, resource }` have no `schemaVersion`, and every object is `additionalProperties: false`",
+        "contracts/client-port.md:21: `{ kind: 'failed'; reason: 'unavailable' | 'malformed' | 'unsupported-version' }`"
+      ],
+      "claim": "The stream payloads and the refusal body are documents the schema defines, but under the closed-shape rule they cannot carry the version. A consumer therefore cannot detect a major mismatch on the stream, and the port's stream-level `unsupported-version` failure cannot be derived from the data.",
+      "remedies": [
+        "Add a required `schemaVersion` to both ChangeEvent branches and to NotFound (or define a stream hello/first event that carries it, and state that the stream is versioned by it), and test the stub's stream `unsupported-version` path against it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 2,
+      "title": "`seq` 'never restarts' conflicts with a `provider-restart` reset: a restarted provider has no counter to continue",
+      "evidence": [
+        "research.md:79 § R5: \"`seq` increases by exactly 1 per event within one stream and never restarts, a reset included.\"; research.md:82: reset reasons \"`gap`, `provider-restart` or `overflow`\"; research.md:91-92: \"Restarting the numbering at 1 after a reset was rejected\"",
+        "data-model.md:131: \"`Seq` ... increases by exactly 1 per event and never restarts (R5).\"; contracts/client-port.md:90: \"`seq` 4, `reset` with reason `provider-restart`\""
+      ],
+      "claim": "The contract binds 019's reader. A provider that restarts loses its in-memory counter, so it must either persist seq (nothing designed or stated) or restart at 1, which breaks the invariant. A consumer then treats the low seq as a gap or stale event. The scripted sequence shows a provider-restart reset continuing at seq 4, which normalizes the case the contract cannot guarantee. The rule is ambiguous about the scope of 'one stream' (one subscription, or one provider lifetime).",
+      "remedies": [
+        "Scope seq to one subscription: a new subscription (including after a provider restart) starts with a `reset` at seq 1, and a consumer re-reads on any reset. State this in R5 and data-model.md, and adjust the scripted sequence and the stub test.",
+        "Keep seq global, and require the provider to persist and resume it across restarts. State the requirement on 019 in R5."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-009",
+      "severity": 2,
+      "title": "FR-009's 'fails when not run' is guarded only by a wiring test that lives in the chain it guards",
+      "evidence": [
+        "spec.md:244 FR-009: \"The Spec Kit check MUST fail when it is not run, or when it validates zero documents.\"",
+        "research.md:172 § R10: \"`test:contract` adds `scripts/spec-kit-contract/*.test.mjs`\"; research.md:175-176: \"A wiring test asserts that `package.json`'s `contract:check` contains the three spec-kit commands\""
+      ],
+      "claim": "The wiring test is one of `scripts/spec-kit-contract/*.test.mjs` and runs only through `test:contract`. A single package.json edit that drops the spec-kit commands from `contract:check` and the glob from `test:contract` removes both the check and its guard, and CI stays green. FR-009's 'not run' case is therefore not caught.",
+      "remedies": [
+        "Have the wiring test also assert that `test:contract` includes the spec-kit test glob, and run it from a suite the change cannot remove together with the check (for example add it to `test:scripts` or the hygiene gate's script rules)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-010",
+      "severity": 1,
+      "title": "`UnknownValue` differs between R6 and data-model.md (reason set, and whether integration's unknown has a reason)",
+      "evidence": [
+        "research.md:102-104 § R6: version unknown is \"`{ state: 'unknown', reason: 'no-marker' | 'unreadable' }`\"; integration unknown is \"`{ state: 'unknown' }`\"",
+        "data-model.md:29: \"`UnknownValue`: `{ state: 'unknown', reason: 'no-marker' | 'unreadable' | 'not-recorded' }`\", used for `specKitVersion`, `integration` and feature `title`"
+      ],
+      "claim": "The two artifacts give different shapes for the same closed object. Examples written to R6 (an integration unknown without `reason`) fail the data-model schema, and the Rust struct will follow only one of them.",
+      "remedies": [
+        "Align R6 with data-model.md (one UnknownValue with a required reason drawn from the three values) and state which reasons apply to which field."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-011",
+      "severity": 1,
+      "title": "ADR 0001 says `Result` is imported from port.ts, but the existing `Result` is bound to Mission Status ops, and client-port.md redefines it without `contract-mismatch`",
+      "evidence": [
+        "adr/0001-spec-kit-client-port.md:66: \"their shared conventions (`Result`, `ConnectionState`) are imported from the existing `port.ts`, not copied\"; :58 \"adds ... to the existing unavailable reasons\"",
+        "packages/mission-shell/src/client/port.ts:47-50: `export type Result<Op extends ReadOp> = ... | { ok: false; unavailable: 'service-missing' | 'contract-mismatch' | 'transport' }` with `ReadOp` the nine Mission Status reads",
+        "contracts/client-port.md:11-16: `SpecKitResult<Op>` is a new type whose unavailable reasons are `'service-missing' | 'transport'`, `'malformed'` and `'unsupported-version'`, with no `contract-mismatch`"
+      ],
+      "claim": "`Result` cannot be imported for Spec Kit operations because its parameter is constrained to Mission Status `ReadOp`. The design copies it, and the copy drops a reason the ADR says it keeps. `ConnectionState` still has `degraded: contract-mismatch`, but SpecKitResult has no matching read failure. The ADR's consequence statement is wrong, and the drift it claims to prevent can happen.",
+      "remedies": [
+        "Correct the ADR: `SpecKitResult` is a separate type, only `ConnectionState` is imported. State explicitly whether `contract-mismatch` is kept (and how it relates to `unsupported-version`) and align client-port.md."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-012",
+      "severity": 1,
+      "title": "R8's rationale says serde_json's Map is ordered by key, but the workspace enables `preserve_order`",
+      "evidence": [
+        "research.md:128 § R8: \"object member order is ignored (the default `Map` is ordered by key)\"",
+        "Cargo.toml:15: `serde_json = { version = \"=1.0.157\", features = [\"preserve_order\"] }`",
+        "Probe (scratch crate, same versions): {\"a\":1,\"b\":2} == {\"b\":2,\"a\":1} -> true, and the keys keep insertion order [\"a\",\"b\"]"
+      ],
+      "claim": "The conclusion holds, because `Value` equality is order-insensitive under `preserve_order` too, but the stated reason is false for this workspace. A wire test that compares serialized text or iterates keys on the basis of R8 would be order-sensitive.",
+      "remedies": [
+        "Restate R8: equality is `serde_json::Value` `==`, which ignores member order (IndexMap under `preserve_order`), and the test never compares serialized text."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-013",
+      "severity": 1,
+      "title": "R5 says the Rust `u64` seq is 'checked against that range', which needs the custom code FR-005 excludes",
+      "evidence": [
+        "research.md:77-78 § R5: \"In Rust it is a `u64` that is checked against that range.\"",
+        "spec.md:222-224 FR-005: \"constructs that the Rust structs of FR-005a can express without custom code\"; research.md:154 § R9: \"An integer becomes `u32` or `u64`, as its range needs.\" (no range enforcement)"
+      ],
+      "claim": "Plain serde derive cannot enforce 1..=2^53-1 on a u64. That needs a newtype with `TryFrom` or a custom deserializer, which is custom code. The same applies to every other ranged integer. R5 and R9 disagree on whether Rust enforces ranges.",
+      "remedies": [
+        "State in R5 and R9 that range checks are the schema's (ajv) job and the Rust structs do not enforce them; or accept one documented newtype helper as an explicit exception to FR-005 and record it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-014",
+      "severity": 1,
+      "title": "The seeded-copy plant would trip the no-parse allow-list if it targets a raw-tree file",
+      "evidence": [
+        "research.md:240-247 § R13: no-parse fails on any tracked file containing `spec-kit/fixtures/raw` outside a closed allow-list that omits `gates/plants/contract/plant.json`",
+        "research.md:180 § R10 plant 3: \"a seeded copy\"; gates/plants/contract/plant.json: each plant names an overlay `target` path; contracts/no-copy.md:58 test: a paragraph \"pasted into a raw spec\""
+      ],
+      "claim": "A seeded-copy plant aimed at a raw spec (the natural target, as in the no-copy test) puts the raw path into plant.json, so `no-parse` fails on main for a file that only plants a copy. The plan does not say which target the plant uses.",
+      "remedies": [
+        "Specify that plant 3 targets a model YAML or PROVENANCE.md file (both are in the no-copy corpus); or add `gates/plants/contract/plant.json` to R13's allow-list with the reason."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-015",
+      "severity": 1,
+      "title": "The stub's `fail` map allows `not-found` for operations that declare no 404",
+      "evidence": [
+        "contracts/client-port.md:65: \"`fail`: a map from operation to `'not-found' | 'unavailable' | 'malformed' | 'unsupported-version'`\"; :13 `refusal: { status: 404; body: NotFound }  // not found (declared ops only)`",
+        "data-model.md:145: \"Reads that take a `featureId` or `path` declare a 404\", so `getProject`, `listFeatures` and `listWorkflowRuns` have none"
+      ],
+      "claim": "For the three parameterless reads, a `not-found` failure has no typed refusal, so a type-correct stub cannot return it. The test row \"`fail` for each of the 4 kinds returns the typed failure\" (client-port.md § Tests) does not say for which operations it holds.",
+      "remedies": [
+        "Type `fail` so that `not-found` is accepted only for operations with a declared 404, and state in the test table which operations each failure kind is exercised on."
+      ]
+    }
+  ]
+}
