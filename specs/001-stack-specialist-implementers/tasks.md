@@ -94,13 +94,13 @@ pins its choice in `reviews/phase-N/route.json`, committed alone by `route.sh`; 
 
 ### Tests (red first)
 
-- [ ] T020 [US3] Add cases to `tooling/speckit/test/sync-check.test.mjs`: identical contracts pass (US3 s1); a one-character drift fails naming the profile (s2); an identical amendment across all profiles passes (s3); a missing section, frontmatter or heading mismatch fails (s4); a specialist file without its routing entry and an entry without its file fail; `/ocelle-run` or `/ocelle-land` naming a profile not landed fails, landed implementer names are accepted in check 9 (s6)
-- [ ] T021 [US3] Add the plant `tooling/speckit/test/fixtures/contract-drift/rust-randy.md` and its test case in `tooling/speckit/test/sync-check.test.mjs` (US3 s5)
+- [X] T020 [US3] Add cases to `tooling/speckit/test/sync-check.test.mjs`: identical contracts pass (US3 s1); a one-character drift fails naming the profile (s2); an identical amendment across all profiles passes (s3); a missing section, frontmatter or heading mismatch fails (s4); a specialist file without its routing entry and an entry without its file fail; `/ocelle-run` or `/ocelle-land` naming a profile not landed fails, landed implementer names are accepted in check 9 (s6)
+- [X] T021 [US3] Add the plant `tooling/speckit/test/fixtures/contract-drift/rust-randy.md` and its test case in `tooling/speckit/test/sync-check.test.mjs` (US3 s5)
 
 ### Implementation
 
-- [ ] T022 [US3] Restructure `.claude/agents/implementer-ivan.md`: shared-contract markers around the test-first contract, a `General notes` section (R11)
-- [ ] T023 [US3] Add check 10 (implementer profiles: markers, identical contract, frontmatter, file/routing-entry consistency) and implementer names in check 9 to `tooling/speckit/bin/sync-check.mjs`; T020-T021 green
+- [X] T022 [US3] Restructure `.claude/agents/implementer-ivan.md`: shared-contract markers around the test-first contract, a `General notes` section (R11)
+- [X] T023 [US3] Add check 10 (implementer profiles: markers, identical contract, frontmatter, file/routing-entry consistency) and implementer names in check 9 to `tooling/speckit/bin/sync-check.mjs`; T020-T021 green
 
 **Checkpoint**: sync-check green on the repository, red on the plant.
 

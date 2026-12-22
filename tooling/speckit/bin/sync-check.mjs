@@ -24,7 +24,15 @@
 //   8. Every loop bound in the workflows equals governance/bounds.json, so the bounds come from one file.
 //   9. The flow's own skills, /ocelle-run and /ocelle-land, exist under .claude/skills/ (studio-run and studio-land
 //      are retired); every studio-* workflow id they name is installed, and every profile they name
-//      (<role>-<name>, role from PROFILE_ROLES) has its .claude/agents/<profile>.md.
+//      (<role>-<name>, role from PROFILE_ROLES, or an implementer profile name such as rust-randy) has its
+//      .claude/agents/<profile>.md.
+//  10. Implementer profiles (the fixed set IMPLEMENTER_PROFILES united with governance/routing.json's implementers and
+//      specialists): each existing .claude/agents/<p>.md has exactly one <!-- shared-contract:begin --> and one
+//      <!-- shared-contract:end --> line, begin first, and the block they enclose is byte-identical to
+//      implementer-ivan's; its frontmatter keys and tools equal implementer-ivan's; it has exactly one stack section
+//      ("## Stack: <name>"; implementer-ivan: "## General notes") outside the block, and apart from that section the
+//      same top-level headings in the same order. A specialist's agent file and its implementers and specialists
+//      entries in routing.json exist together or not at all.
 // Exit codes: 0 in sync, 1 drift found, 2 usage or unreadable canonical sources.
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync } from 'node:fs';
@@ -95,6 +103,13 @@ const FLOW_SKILLS = ['ocelle-run', 'ocelle-land'];
 const RETIRED_SKILLS = ['studio-run', 'studio-land'];
 // Agent profiles are named <role>-<name>; a stack-specialist role (#52) is added here with its profile.
 const PROFILE_ROLES = ['triage', 'analyst', 'planner', 'lens', 'refuter', 'verifier', 'implementer', 'reviewer'];
+// The implementer profiles (#52): implementer-ivan and the stack specialists, which keep their plain names (FR-010).
+// Check 10 also takes every name routing.json lists; this fixed set catches a specialist file committed without its
+// routing entry.
+export const IMPLEMENTER_PROFILES = ['implementer-ivan', 'rust-randy', 'lit-lilly', 'svelte-sven'];
+const IVAN = 'implementer-ivan';
+const CONTRACT_BEGIN = '<!-- shared-contract:begin -->';
+const CONTRACT_END = '<!-- shared-contract:end -->';
 
 const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -147,6 +162,73 @@ export function loopBounds(text) {
     }
   }
   return out;
+}
+
+// The parts of an agent profile check 10 compares: the shared-contract block (marker lines included), frontmatter,
+// top-level headings outside the block and the stack (or general notes) headings among them.
+export function profileParts(text) {
+  const lines = text.split('\n');
+  const begins = lines.flatMap((l, i) => (l === CONTRACT_BEGIN ? [i] : []));
+  const ends = lines.flatMap((l, i) => (l === CONTRACT_END ? [i] : []));
+  const one = begins.length === 1 && ends.length === 1;
+  const ordered = one && begins[0] < ends[0];
+  const block = ordered ? lines.slice(begins[0], ends[0] + 1).join('\n') : null;
+  const headings = [];
+  const outside = [];
+  lines.forEach((l, i) => {
+    const h = /^## (.*)$/.exec(l)?.[1];
+    if (h === undefined) return;
+    headings.push(h.trim());
+    if (!ordered || i < begins[0] || i > ends[0]) outside.push(h.trim());
+  });
+  const { fm } = splitFrontmatter(text);
+  return { begins: begins.length, ends: ends.length, ordered, block, fm, headings, outside };
+}
+
+const isSection = (name) => (h) => (name === IVAN ? h === 'General notes' : h.startsWith('Stack: '));
+
+// Check 10: implementer profiles against implementer-ivan's, and specialist files against routing.json.
+function checkProfiles(agentsDir, routing, problems) {
+  const implementers = Array.isArray(routing?.implementers) ? routing.implementers.filter((x) => typeof x === 'string') : [];
+  const specialists = Array.isArray(routing?.specialists) ? routing.specialists.map((x) => x?.profile).filter((x) => typeof x === 'string') : [];
+  const names = [...new Set([...IMPLEMENTER_PROFILES, ...implementers, ...specialists])];
+  const parts = {};
+  for (const p of names) {
+    const file = join(agentsDir, `${p}.md`);
+    const exists = existsSync(file);
+    if (p === IVAN) {
+      if (!exists) problems.push(`profiles: .claude/agents/${IVAN}.md is missing`);
+    } else if (exists) {
+      if (!implementers.includes(p)) problems.push(`profiles: .claude/agents/${p}.md exists but routing.json implementers has no ${p}`);
+      if (!specialists.includes(p)) problems.push(`profiles: .claude/agents/${p}.md exists but routing.json specialists has no ${p}`);
+    } else {
+      if (implementers.includes(p)) problems.push(`profiles: routing.json implementers names ${p}, which has no .claude/agents/${p}.md`);
+      if (specialists.includes(p)) problems.push(`profiles: routing.json specialists names ${p}, which has no .claude/agents/${p}.md`);
+    }
+    if (exists) parts[p] = profileParts(readFileSync(file, 'utf8'));
+  }
+  const ivan = parts[IVAN];
+  for (const [p, x] of Object.entries(parts)) {
+    if (x.begins !== 1 || x.ends !== 1) {
+      problems.push(`profiles: ${p}: expected one shared-contract begin and one end marker line, found ${x.begins} and ${x.ends}`);
+    } else if (!x.ordered) problems.push(`profiles: ${p}: the shared-contract end marker comes before the begin marker`);
+    const label = p === IVAN ? '"## General notes"' : '"## Stack: <name>"';
+    if (x.outside.filter(isSection(p)).length !== 1) problems.push(`profiles: ${p}: needs exactly one ${label} section outside the shared contract`);
+    if (p === IVAN || !ivan) continue;
+    if (x.block !== null && ivan.block !== null && x.block !== ivan.block) {
+      const a = x.block.split('\n');
+      const b = ivan.block.split('\n');
+      const at = a.findIndex((l, i) => l !== b[i]);
+      problems.push(`profiles: ${p}: shared contract differs from ${IVAN}'s at contract line ${(at < 0 ? a.length : at) + 1}`);
+    }
+    const keys = Object.keys(x.fm).sort(byCodeUnit);
+    const ivanKeys = Object.keys(ivan.fm).sort(byCodeUnit);
+    if (keys.join() !== ivanKeys.join()) problems.push(`profiles: ${p}: frontmatter keys [${keys.join(', ')}] differ from ${IVAN}'s [${ivanKeys.join(', ')}]`);
+    if ('tools' in x.fm && 'tools' in ivan.fm && x.fm.tools !== ivan.fm.tools) problems.push(`profiles: ${p}: tools "${x.fm.tools}" differ from ${IVAN}'s "${ivan.fm.tools}"`);
+    const own = x.headings.filter((h) => !isSection(p)(h));
+    const ref = ivan.headings.filter((h) => !isSection(IVAN)(h));
+    if (own.join('\n') !== ref.join('\n')) problems.push(`profiles: ${p}: top-level headings [${own.join(', ')}] differ from ${IVAN}'s [${ref.join(', ')}] (stack section excluded)`);
+  }
 }
 
 export function check(root) {
@@ -331,6 +413,10 @@ export function check(root) {
   // 9. Flow skills.
   const skillsDir = join(root, '.claude/skills');
   const agentsDir = join(root, '.claude/agents');
+  const routing = readJson(join(canon, 'governance/routing.json'), problems, 'profiles');
+  const implementerNames = [...new Set([...IMPLEMENTER_PROFILES, ...(Array.isArray(routing?.implementers) ? routing.implementers : [])])].filter(
+    (x) => typeof x === 'string' && /^[a-z]+-[a-z]+$/.test(x),
+  );
   for (const old of RETIRED_SKILLS) {
     if (existsSync(join(skillsDir, old))) problems.push(`skills: .claude/skills/${old} is retired; the flow runs through /ocelle-run and /ocelle-land`);
   }
@@ -348,10 +434,15 @@ export function check(root) {
       }
     }
     const roles = PROFILE_ROLES.join('|');
-    for (const prof of new Set(text.match(new RegExp(`\\b(?:${roles})-[a-z]+\\b`, 'g')) ?? [])) {
+    const named = new Set(text.match(new RegExp(`\\b(?:${roles})-[a-z]+\\b`, 'g')) ?? []);
+    for (const prof of implementerNames) if (new RegExp(`\\b${prof}\\b`).test(text)) named.add(prof);
+    for (const prof of named) {
       if (!existsSync(join(agentsDir, `${prof}.md`))) problems.push(`skills: ${name} names profile ${prof}, which has no .claude/agents/${prof}.md`);
     }
   }
+
+  // 10. Implementer profiles.
+  checkProfiles(agentsDir, routing, problems);
   return { problems };
 }
 
