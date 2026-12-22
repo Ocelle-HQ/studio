@@ -113,12 +113,12 @@ pins its choice in `reviews/phase-N/route.json`, committed alone by `route.sh`; 
 
 ### Tests (red first)
 
-- [ ] T024 [US5] Add real-config cases to `tooling/speckit/test/route-implementer.test.mjs`: a fixture phase naming only Rust host paths (the crates tree and the Tauri source tree) routes to `rust-randy` (US1 s1); `lit-lilly` and `svelte-sven` have no entry (US5 s5)
+- [X] T024 [US5] Add real-config cases to `tooling/speckit/test/route-implementer.test.mjs`: a fixture phase naming only Rust host paths (the crates tree and the Tauri source tree) routes to `rust-randy` (US1 s1); `lit-lilly` and `svelte-sven` have no entry (US5 s5)
 
 ### Implementation
 
-- [ ] T025 [US5] Create `.claude/agents/rust-randy.md`: Ivan's tools, inputs and outputs (US5 s1), the shared contract byte-for-byte, a stack section on cargo, clippy and the Tauri host (s2)
-- [ ] T026 [US5] Add `rust-randy` to both `implementers` and `specialists` (with its path patterns) in `tooling/speckit/governance/routing.json` in the same phase, per data-model "Routing configuration" (FR-002, US5 s7); T024 green, sync-check check 10 green
+- [X] T025 [US5] Create `.claude/agents/rust-randy.md`: Ivan's tools, inputs and outputs (US5 s1), the shared contract byte-for-byte, a stack section on cargo, clippy and the Tauri host (s2)
+- [X] T026 [US5] Add `rust-randy` to both `implementers` and `specialists` (with its path patterns) in `tooling/speckit/governance/routing.json` in the same phase, per data-model "Routing configuration" (FR-002, US5 s7); T024 green, sync-check check 10 green
 
 **Checkpoint**: quickstart § 2 routes the Rust fixture to `rust-randy`.
 
