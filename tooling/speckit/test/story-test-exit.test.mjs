@@ -788,3 +788,84 @@ test('STORY_TEST_SUITES adding mission-shell with no packages/mission-shell is e
   assert.match(r.stdout, /story-test: mission-shell: unusable: .*absent/);
   assert.match(r.stdout, /story-test: mission-shell: exit 2/);
 });
+
+// ---- the flow's selection in the runner (plan D4, contracts/exit-mapping.md "Before any suite"; FR-001, FR-008,
+// FR-009, SC-006; phase 1 review R1-06 and phase 2 review R1-06) ----
+// With STORY_TEST_REQUIRED set (a flow run), the run set is REQUIRED ∪ STORY_TEST_SUITES and nothing else: a suite
+// that is present but not selected does not run. packages/mission-shell without its tools is such a suite here: if
+// it ran, it would be exit 2 (svelte-check not installed).
+const MS_PRESENT = { 'packages/mission-shell/package.json': '{"name":"fx-mission-shell","private":true}\n' };
+const didNotRun = (out, suite) => assert.doesNotMatch(out, new RegExp(`story-test: ${suite}: (exit|ran|unusable)`), `${suite} ran: ${quote(out)}`);
+
+test('flow: an uncovered test file is exit 2, naming every uncovered file, and no suite runs', () => {
+  const d = twoSuites();
+  const files = ['apps/storybook/tests/visual/shell.spec.ts', 'packages/mission-ui/test/button.test.ts'];
+  const r = runner(d, { STORY_TEST_REQUIRED: 'node', STORY_TEST_UNCOVERED: files.join('\n') });
+  assert.equal(r.status, 2, quote(r.stdout));
+  assert.match(r.stdout, /story-test: unusable: .*uncovered/);
+  for (const f of files) assert.ok(r.stdout.split('\n').some((l) => l.startsWith('story-test: ') && l.includes(f)), `${f} is not named: ${quote(r.stdout)}`);
+  didNotRun(r.stdout, 'node');
+});
+
+test('flow: an empty selection is exit 2 and no suite runs (US3-6)', () => {
+  const d = twoSuites();
+  const r = runner(d, { STORY_TEST_REQUIRED: '' });
+  assert.equal(r.status, 2, quote(r.stdout));
+  assert.match(r.stdout, /story-test: unusable: .*empty (selection|run set)/);
+  didNotRun(r.stdout, 'node');
+  didNotRun(r.stdout, 'contract');
+});
+
+for (const [suite, files, present] of [
+  ['cargo', { 'a.test.mjs': PASSING, ...MS_PRESENT }, ['node', 'mission-shell']],
+  ['mission-shell', { 'a.test.mjs': PASSING }, ['node']],
+  ['node', { 'scripts/contract/c.test.mjs': PASSING, ...MS_PRESENT }, ['contract', 'mission-shell']],
+  ['contract', { 'a.test.mjs': PASSING, ...MS_PRESENT }, ['node', 'mission-shell']],
+]) {
+  test(`flow: required ${suite} whose root is absent is exit 2 naming it, and the unselected suites do not run (US3-10)`, () => {
+    const d = repo(files);
+    const r = runner(d, { STORY_TEST_REQUIRED: suite });
+    assert.equal(r.status, 2, quote(r.stdout));
+    assert.match(r.stdout, new RegExp(`story-test: ${suite}: .*(absent|no files|ran 0)`));
+    assert.match(r.stdout, new RegExp(`story-test: ${suite}: exit 2`));
+    for (const s of present) didNotRun(r.stdout, s);
+  });
+}
+
+test('flow: a required suite that ran zero files is exit 2 naming it, and the unselected suites do not run', () => {
+  const d = repo({ 'a.test.mjs': PASSING, ...MS_PRESENT });
+  rmSync(join(d, 'a.test.mjs'));
+  const r = runner(d, { STORY_TEST_REQUIRED: 'node' });
+  assert.equal(r.status, 2, quote(r.stdout));
+  assert.match(r.stdout, /story-test: node: ran 0 of 1 files/);
+  assert.match(r.stdout, /story-test: node: exit 2/);
+  didNotRun(r.stdout, 'mission-shell');
+});
+
+test('flow: STORY_TEST_SUITES adds a suite to the required set, is logged, and an unselected suite still does not run (FR-009)', () => {
+  const d = repo({ 'a.test.mjs': PASSING, 'scripts/contract/c.test.mjs': PASSING, ...MS_PRESENT });
+  const r = runner(d, { STORY_TEST_REQUIRED: 'node', STORY_TEST_SUITES: 'contract' });
+  assert.equal(r.status, 0, quote(r.stdout));
+  assert.match(r.stdout, /story-test: override STORY_TEST_SUITES=contract honoured/);
+  assert.match(r.stdout, /story-test: node: ran 1 of 1 files/);
+  assert.match(r.stdout, /story-test: contract: ran 1 of 1 files/);
+  didNotRun(r.stdout, 'mission-shell');
+});
+
+test('flow: the run set is logged with the required suites', () => {
+  const d = twoSuites();
+  const r = runner(d, { STORY_TEST_REQUIRED: 'contract' });
+  assert.equal(r.status, 0, quote(r.stdout));
+  assert.match(r.stdout, /story-test: run set: contract \(required: contract\)/);
+  didNotRun(r.stdout, 'node');
+});
+
+test('hand run: the default leaves out a suite whose root is absent and logs that it did (D4)', () => {
+  const d = repo({ 'a.test.mjs': PASSING });
+  const r = runner(d, {});
+  assert.equal(r.status, 0, quote(r.stdout));
+  assert.match(r.stdout, /story-test: hand run: left out cargo \(no Cargo\.toml\)/);
+  assert.match(r.stdout, /story-test: hand run: left out contract \(no tracked scripts\/contract\/\*\.test\.mjs\)/);
+  assert.match(r.stdout, /story-test: hand run: left out mission-shell \(no packages\/mission-shell\)/);
+  assert.match(r.stdout, /story-test: run set: node\b/);
+});
