@@ -28,7 +28,16 @@ from that data; an entry whose project was never read successfully (for example 
 was missing) is listed without it and is a recorded limit (FR-013, US3-5); D4 (a) the
 desktop crate's macOS and Windows compile proof is a cross-target check in its gate (FR-016); D5 (b) the native menu
 offers Zoom In, Zoom Out and Actual Size (FR-014, US5-5, SC-009); D6 (a) About shows the name, version, licence name
-and a pointer to the Notices item, and `NOTICE` is read through that item (FR-014, US5, SC-009).
+and a pointer to the Notices item, and `NOTICE` is read through that item (FR-014, US5, SC-009). F1 (A) and O1 (a),
+recorded as amendments after the tasks analysis (operator decision of 2026-12-22, relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck): FR-021, US7 scenario 4 and SC-005 (the installer workflow and its three unsigned
+installers) are deferred to the pull request that re-activates the dormant `desktop-bundle` gate, which lands the
+workflow (O1); FR-008's end-to-end run on Linux CI (and US1's independent test, which is that run), SC-001, the
+webview half of SC-002 (request record and loopback listener), the running-app part of SC-003, the data part of
+SC-008, US1 scenarios 1, 2 and 6 and US5-2's built-bundle check are deferred to the pull requests that re-activate
+the dormant gates `desktop-e2e` and `desktop-bundle` after #9–#14 (F1). This mission is accepted without them; its
+review evidence and README record them as not run. Each affected line below carries a "Deferred (F1)" or
+"Deferred (O1)" mark.
 
 **Triage**: `triage/016-desktop-host-tauri.md` (mission, cross-runtime-contract, approved). Issues: #20, #27 (folded
 by triage 007). Parent epic: #18.
@@ -53,15 +62,17 @@ app with a working client.
 set to the built `studio-stub`, open a fixture project, navigate every shell destination, then make the stub emit
 stream events, a malformed frame and a malformed read body: each screen shows the stub's data, the change appears
 without a user action, the malformed input never closes a subscription or rejects a read, and the webview makes no
-network request (FR-008).
+network request (FR-008). *Deferred (F1): this run is FR-008's end-to-end run (plan-gate amendments).*
 
 **Acceptance Scenarios**:
 
 1. **Given** the app is started with the service override pointing at `studio-stub` and a fixture project, **When**
    the project is opened, **Then** the shell mounts in desktop mode and the missions list shows the stub's missions.
+   *Deferred (F1).*
 2. **Given** an open project, **When** the user visits each of the shell's destinations, **Then** every read of the
    `MissionStatusClient` port (the nine read operations) is served through the app's native side and each screen
    reaches its `ready`, `empty` or refusal view exactly as it does with the fixture adapter for the same data.
+   *Deferred (F1).*
 3. **Given** a mission-scoped or unscoped subscription is open, **When** the stub emits status-transition,
    mission-lifecycle and log-truncated events, **Then** the shell receives each as a raw `Change` of the matching kind
    with the cursor the port defines, in order, and no view-model is built on the native side.
@@ -76,7 +87,8 @@ network request (FR-008).
    stream, switch project), **Then** the webview's own record of the requests it made lists none outside the app's
    asset and IPC origins, a request the test issues from the webview to a loopback listener started by the test is
    refused and the listener receives no connection, and the content security policy restricts `connect-src` so that
-   any network request from the webview would be refused.
+   any network request from the webview would be refused. *Deferred (F1); the CSP test of FR-007 runs in this
+   mission.*
 7. **Given** a mission-scoped subscription has delivered changes, **When** the stub ends the stream with a malformed
    frame (and, in separate runs, with event data that does not decode, and by closing the connection), **Then**
    nothing is delivered for the bad frame, the subscription stays open, the stream is reopened after the last cursor
@@ -104,7 +116,8 @@ verified by `.sha256` checksums only (no signature or attestation was found), an
 **Independent Test**: Start the app with no service binary on `PATH` and no override, then with an override pointing
 at a non-executable file, a binary that exits at once, and a stub serving a mismatching contract: each start shows the
 banner with its reason-specific text and the app stays responsive. The OS- and architecture-specific texts are
-checked on Linux by selecting the copy for an injected OS and architecture.
+checked on Linux by selecting the copy for an injected OS and architecture. *Deferred (F1): the starts of the
+running app (SC-003's running-app part); the copy selection runs in this mission.*
 
 **Acceptance Scenarios**:
 
@@ -228,7 +241,9 @@ OS's behaviour and is recorded as not run in CI.
    read through that item (scenario 2), not in the About dialog.
 2. **Given** the app is running, **When** the user chooses the Licence, Notices or Third-party notices item of the
    native menu, **Then** the matching file bundled with the app (`LICENSE`, `NOTICE`, the third-party notices) opens
-   read-only in the system default viewer, and the app window does not navigate.
+   read-only in the system default viewer, and the app window does not navigate. *Deferred (F1): the check that
+   each file is present in the built bundle; until then it is asserted against the bundle's resource list and the
+   repository files.*
 3. **Given** the About dialog is open, **When** the user uses only the keyboard, **Then** they can close it (Escape or
    its labelled button). This is the OS dialog's own behaviour and is recorded as not run in CI; the menu items that
    reach About and the licence files are labelled and reachable through the native menu by keyboard.
@@ -285,7 +300,8 @@ and both depend on the same gate decision.
 
 **Independent Test**: Run the CI workflow on the branch: the rust gate and the desktop build pass within their
 budgets, the cross-target checks pass, and the installer job uploads one unsigned installer per OS. Locally, run the
-release build and list its outputs, and add a dummy workspace member to see which check fails.
+release build and list its outputs, and add a dummy workspace member to see which check fails. *Deferred (O1): the
+installer job.*
 
 **Acceptance Scenarios**:
 
@@ -301,7 +317,7 @@ release build and list its outputs, and add a dummy workspace member to see whic
    `apps/desktop/**` or the installer workflow), **When** it finishes, **Then** it has produced an unsigned Linux
    AppImage, an unsigned macOS installer for `aarch64-apple-darwin` and an unsigned Windows installer as workflow
    artifacts, the signing steps are present and skipped when the signing secrets are absent, and no secret is added
-   by this mission.
+   by this mission. *Deferred (O1): to the `desktop-bundle` re-activation pull request.*
 5. **Given** the workspace, **When** a member is added or removed, **Then** no test in `studio-core` changes; the
    workspace-membership check lives outside the product crate and runs in a named gate whose plant proves it.
 6. **Given** the root `Cargo.toml`, **When** `cargo build --release` runs, **Then** it builds the `default-members`
@@ -411,7 +427,8 @@ release build and list its outputs, and add a dummy workspace member to see whic
   webview network activity MUST be observed by two checks that can fail: the webview's own record of the requests it
   made (its resource-timing entries, read out at the end of the run) lists none outside the app's asset and IPC
   origins, and a loopback listener the test starts receives no connection when the test issues a request to it from
-  the webview.
+  the webview. *Deferred (F1): the end-to-end run is written in this mission and runs from the `desktop-e2e`
+  re-activation pull request after #9–#14.*
 
 **Shell wiring and project lifetime**
 
@@ -478,7 +495,8 @@ release build and list its outputs, and add a dummy workspace member to see whic
   process tree, and discovery MUST resolve a name without an extension through `PATHEXT`. On other OSes their
   behaviour MUST be unchanged. These, and the macOS exit hook of FR-015, are proven by cross-target compilation
   (FR-017 for `studio-core`; for the desktop crate a cross-target check for `x86_64-pc-windows-msvc` and
-  `aarch64-apple-darwin` in its gate on every change, plan-gate decision D4, plus the installer builds) plus unit
+  `aarch64-apple-darwin` in its gate on every change, plan-gate decision D4, plus the installer builds, deferred by O1)
+  plus unit
   tests that run on Linux for the logic separable from the OS calls (`PATHEXT` resolution over an injected `PATHEXT`
   and file set, the host's exit sequence). Their native runtime on macOS and Windows, including the Job Object
   behaviour, is not run in CI and is recorded as "not run in CI" in the README and the review evidence (operator
@@ -502,7 +520,9 @@ release build and list its outputs, and add a dummy workspace member to see whic
   Signing steps MUST be wired and skipped when their secrets are absent; this mission adds no secret. The workflow
   MUST run on pushes to `main`, on `workflow_dispatch`, and on pull requests that touch `apps/desktop/**` or the
   installer workflow file, and on no other trigger; its runner-minute cost per run MUST be stated in `docs/ci.md`
-  (operator answer Q3).
+  (operator answer Q3). *Deferred (O1): the workflow, its check and its cost text land in the `desktop-bundle`
+  re-activation pull request; this mission lands the dormant gate, its plants, the release-binary check and the
+  workflow's contract.*
 - **FR-022**: The README MUST state which packages run in `Gate: unit-tests`, that any `apps/*` package with a `test`
   script joins it, how to run the desktop app against `studio-stub`, and the platform limits of this mission: native
   runtime on macOS and Windows (Job Object, `PATHEXT`, the macOS exit hook) is "not run in CI", the keyboard runs on
@@ -523,32 +543,37 @@ release build and list its outputs, and add a dummy workspace member to see whic
 - **Native menu**: the app menu holding Open Folder…, Retry, About, Licence, Notices, Third-party notices, Zoom In,
   Zoom Out, Actual Size and Quit, each with a submenu per OS, a mnemonic and, where the plan gives one, an
   accelerator.
-- **Installer artifact**: an unsigned installer per OS produced by CI.
+- **Installer artifact**: an unsigned installer per OS produced by CI (deferred by O1 to the `desktop-bundle`
+  re-activation pull request).
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
 - **SC-001**: Against `studio-stub`, all nine reads and all five `Change` kinds reach the mounted shell in the real
-  webview of the desktop app, shown by one end-to-end test run on Linux CI with zero failures.
+  webview of the desktop app, shown by one end-to-end test run on Linux CI with zero failures. *Deferred (F1).*
 - **SC-002**: During that end-to-end run, the webview's own request record lists zero requests outside the app's
   asset and IPC origins and the test's loopback listener receives zero connections from the webview; the CSP test
-  fails when any network origin is added to `connect-src`.
+  fails when any network origin is added to `connect-src`. *Deferred (F1): the webview half (request record and
+  listener); the CSP test runs in this mission.*
 - **SC-003**: Each of the six degraded texts (not found, cannot execute, crashing, contract mismatch, supervisor
   panicked, macOS x64 not found) is selected for its cause, in tests that run on Linux with the OS and architecture
   injected where the text depends on them; the five causes the Linux app can reach (not found, cannot execute,
   crashing, contract mismatch, supervisor panicked) each show their own banner text in the running app with the app
-  still responsive, in five tests, none of which crashes the app.
+  still responsive, in five tests, none of which crashes the app. *Deferred (F1): the running-app part; the
+  selection tests run in this mission.*
 - **SC-004**: After exiting through each Linux exit path of FR-015 (menu Quit, last window closed, `SIGTERM`,
   `SIGINT`), zero service processes (and zero processes they started) remain, in a test per exit path.
 - **SC-005**: One CI run produces three unsigned installers (a Linux AppImage, a macOS installer for
-  `aarch64-apple-darwin`, a Windows installer), each downloadable as a workflow artifact.
+  `aarch64-apple-darwin`, a Windows installer), each downloadable as a workflow artifact. *Deferred (O1): to the
+  `desktop-bundle` re-activation pull request.*
 - **SC-006**: `Gate: rust` stays pnpm-free and within its documented budget, and the cross-target checks pass for both
   named targets with zero warnings.
 - **SC-007**: Adding or removing a workspace member changes zero files under `crates/studio-core`, and
   `cargo build --release` produces zero test or fake-service binaries.
 - **SC-008**: Switching projects ten times in a row leaves exactly one running service process (the current
-  project's) and shows only the current project's data.
+  project's) and shows only the current project's data. *Deferred (F1): the data part; the process part runs in
+  this mission.*
 - **SC-009**: The About text shows a version equal to the `studio-desktop` package version, the licence name and
   the line pointing to the Notices item, and the fallback line when the third-party notices are absent, in tests on
   Linux; the native menu test fails if Open Folder…, About, Retry, a licence item or a zoom item is missing,
@@ -567,6 +592,13 @@ release build and list its outputs, and add a dummy workspace member to see whic
 - Mission 006 (PR #91) lands before implementation: `SupervisorPanicked`, the stream generation and the retry drain
   are used as it specifies them. Mission 009 (PR #68) is used if on `main` (explicit `ShellOptions`, `MountedShell`,
   `routeChanged` with `replace`); otherwise FR-010 relies on the synchronous-call rule alone.
+- Mission 014 (`specs/014-story-test-ts-suites`: story-runner suites selected by changed paths, with its red-on-base
+  rules for a missing new Rust item or a missing new relative module) is on `main` and in this branch before phase 1.
+  The follow-up op to 014 that adds the `apps/*` vitest suites (desktop TypeScript, dashboard web) and a desktop cargo
+  leg (default-members scope plus an opt-in `studio-desktop` and `e2e-faults` leg) is on `main` and in this branch
+  before phase 3: without it the red and green evidence of phases 3 to 5 cannot be recorded (constitution VIII), so
+  the run stops at phase 3 until it lands (decision of 2026-12-22, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck).
 - Getting the real read service onto the user's machine (fetch, verify, bundle, `java -jar` on macOS after rc.5,
   install convention, a path setting) is #22 and #79, not this mission. Discovery stays as `studio-core` has it
   (override variable, then `PATH`); the pin stays `service-v0.1.0-rc.5`

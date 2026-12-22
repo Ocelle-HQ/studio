@@ -11,8 +11,23 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
 - **Decision**: 005 (rename) and 006 (`SupervisorPanicked`, stream generation, retry drain, fake service as an
   example) are on `main` before phase 1. 009 (`ShellOptions`, `MountedShell`, `routeChanged(route, { replace })`) is
   used when on `main`; the history rule (R11) works with or without its `replace` flag. 016 lands before 017.
+- **Story runner** (decision of 2026-12-22, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): mission 014
+  (`specs/014-story-test-ts-suites`) is on `main` and in this branch before phase 1. It rewrites
+  `tooling/speckit/bin/story-test.sh` with suites selected by the paths a phase changes (`node`, `contract`, `cargo`,
+  `mission-shell`; contracts/story-suites.md of 014), makes a changed test file that no selected suite runs exit 2,
+  and in `tdd-check`'s final-tests-on-base run counts as red a build failure on new Rust items (its FR-016) and a
+  missing new relative module after a scaffold (its FR-018); red commits are not affected by either rule. The
+  follow-up op to 014 (a governance-security op of the 014 lane, after 014 lands) adds the `apps/*` vitest suites
+  (desktop TypeScript, dashboard web) and a desktop cargo leg: default-members scope, plus an opt-in `studio-desktop`
+  leg and an opt-in `e2e-faults` leg. It is on `main` and in this branch before phase 3: phases 3 to 5 record their
+  TypeScript and `studio-desktop` red and green evidence through it, and phase 4's `exit_paths` through the
+  `e2e-faults` leg. Phases 1 and 2 need 014 only; phases 6 and 7 add Node tests (`*.test.mjs`, 014's `node`
+  suite) and need the follow-up op only for the `apps/desktop` paths they also change. Neither is merged into this
+  branch during a run: a missing one stops the run at its phase (tasks T001, T031).
 - **Rationale**: phase 1 edits `default-members` and the test tree that 005 renames and 006 restructures; the stream
-  lifecycle (R9) relies on 006's generation; the Retry item relies on `SupervisorPanicked`.
+  lifecycle (R9) relies on 006's generation; the Retry item relies on `SupervisorPanicked`; without 014 and its
+  follow-up op the story runner runs no `apps/desktop` test, so `red.sh` and `tdd-check.sh` could not judge phases
+  3 to 5 (constitution VIII).
 - **Alternatives**: planning against `kitty-*` names (rejected: double edits, triage 016).
 
 ## R2. The web bundle and `mission-ui`'s `@spec-kitty/*` imports (F1, decided)
@@ -100,13 +115,14 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   fields. Change `data` passes unchanged; the TypeScript decoder checks it against the port's `Change` shape for its
   kind and treats a mismatch as `MalformedData` (R9).
 - **Fixtures**: `apps/desktop/ipc-fixtures/<message-kind>/<case>.json`, one file per case, hand-written from
-  contracts/ipc.md and committed in phase 3's red commit before either side's types; neither test can write or bless
-  a fixture. Both directions are pinned: for requests TypeScript encodes and compares, Rust deserializes and asserts
-  the resulting `ReadRequest`/`StreamScope`; for results Rust serializes and compares, TypeScript decodes and
-  re-encodes. Rejection cases are split by the side that decodes (`invalid/request/` Rust, `invalid/result/`
-  TypeScript). Change fixtures' `data` equal the contract's event examples, and the decoder runs over every event
-  example in `contracts/fixtures/mission-status.examples.json` (contracts/ipc.md "Fixtures"). Both tests read the
-  directory in place (no copy).
+  contracts/ipc.md and committed alone in phase 3 before either side's types (phase 3's red commit is the two
+  sides' fixture tests); neither test can write or bless a fixture. Both directions are pinned: for requests
+  TypeScript encodes and compares, Rust deserializes and asserts the resulting `ReadRequest`/`StreamScope`; for
+  results Rust serializes and compares, TypeScript decodes and re-encodes. Rejection cases are split by the side
+  that decodes (`invalid/request/` Rust, `invalid/result/` TypeScript). Change fixtures' `data` equal the
+  contract's event examples, and the decoder runs over every event example in
+  `contracts/fixtures/mission-status.examples.json` (contracts/ipc.md "Fixtures"). Both tests read the directory in
+  place (no copy).
 - **Rationale**: one command keeps the capability list short and the op table single-sourced (`studio-core`'s
   routes); JSON fixtures are what both runtimes read natively; a fixture generated from one side cannot catch that
   side's drift.
@@ -376,7 +392,9 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
     test file that uses them is gated with them;
   - phase 1 re-runs the probe for both targets with `--keep-going` after 005 and 006 land, records the list of files
     that become Linux-only and those that stay portable (redacted evidence), and gates only the former;
-  - phase 1's first red commit is the gate command with the failing cross-target checks.
+  - phase 1 records the failing cross-target checks with that probe before the cfg gates fix them; its red commit
+    is the workspace-check tests (`members.rs`, `release_outputs.rs`), because neither `ci.yml` nor a cross-target
+    check is a test file the story runner can record (tasks.md Notes, "Red commits and `test_pathspec`").
 - **Timing**: re-estimated at +60–90 s cold for both targets (std plus the dependency tree checked twice), replacing
   the earlier +40 s; measured in phase 1 (contracts/ci.md).
 - **Rationale**: compile proof for FR-016 and the Q4 answer.

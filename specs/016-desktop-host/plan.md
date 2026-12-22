@@ -230,12 +230,14 @@ check becomes its own crate under `crates/` so it keeps running in `Gate: rust` 
 Each phase is one unit for `/speckit-tasks`, in implementation order. Rust red tests go in `tests/` of their crate;
 TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(test)]` modules alone.
 
-1. **Workspace and `Gate: rust` (#27, FR-017–FR-019; Rust + CI). Needs 005 and 006 on `main`.** Red commit: the new
-   `Gate: rust` command with the failing cross-target checks (R15). Then: the recorded `--keep-going` probe for both
-   targets; Unix-only helpers in `crates/studio-core/tests/common/` and the Linux-only test files gated;
-   `crates/workspace-check` (`tests/members.rs` moved from `studio-core/tests/workspace.rs`;
-   `tests/release_outputs.rs`); `default-members = ["crates/studio-core", "apps/dashboard/server"]`;
-   `rust-toolchain.toml` targets; the three
+1. **Workspace and `Gate: rust` (#27, FR-017–FR-019; Rust + CI). Needs 005, 006 and 014 on `main` and in this
+   branch (R1).** First the recorded `--keep-going` probe for both targets, which records the failing cross-target
+   checks (R15). Red commit: the workspace-check tests (`tests/members.rs`, `tests/release_outputs.rs`) after a
+   scaffold commit that adds the empty `crates/workspace-check` crate (neither `ci.yml` nor a cross-target check is a
+   test the story runner can record). The phase delivers: Unix-only helpers in `crates/studio-core/tests/common/`
+   and the Linux-only test files gated; `crates/workspace-check` (`tests/members.rs` moved from
+   `studio-core/tests/workspace.rs`; `tests/release_outputs.rs`);
+   `default-members = ["crates/studio-core", "apps/dashboard/server"]`; `rust-toolchain.toml` targets; the three
    existing rust plants' `ciCommand` updated and four new plants; README `Gate: unit-tests` note; `docs/ci.md` rust
    timing, leg timeout and the "Rust caching" re-evaluation from measured numbers.
 2. **`studio-core` on Windows, `is_live`, stub scenarios (FR-016, FR-024; Rust core and stub). Needs 1.** Red tests
@@ -245,8 +247,12 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    (malformed frame, data and read body, unknown event, per-request sequencing, pid-and-child). Compile proof in the
    rust gate's cross-target checks; `crates/studio-core/README.md` host guidance.
 3. **Desktop crate, `desktop` gate and the IPC contract (FR-002–FR-007 wire, FR-020; Rust + TypeScript + CI). Needs
-   1.** Red commit: the hand-written `apps/desktop/ipc-fixtures/` (contracts/ipc.md), before either side's types.
-   Then the `studio-desktop` skeleton (`build_app`, the 13-command manifest, empty `e2e-faults` feature, release
+   1, and the follow-up op to 014 (the `apps/desktop` vitest suite and the desktop cargo leg) on `main` and in this
+   branch (R1).** First the hand-written `apps/desktop/ipc-fixtures/` (contracts/ipc.md), committed alone before
+   either side's types; then a scaffold commit (the skeleton and both sides' wire types without their wire
+   attributes); red commit: both sides' fixture tests (`src-tauri/tests/ipc_fixtures.rs`,
+   `test/ipc-fixtures.test.ts`, the contract event-example test and the `index.html` test). The phase delivers: the
+   `studio-desktop` skeleton (`build_app`, the 13-command manifest, empty `e2e-faults` feature, release
    guard), `src-tauri/src/wire.rs` and `tests/ipc_fixtures.rs`; `apps/desktop` package (`build`, `build:minimal`,
    `typecheck`, `test`), `index.html` (`lang`, `<title>`), `src/minimal.ts`, `src/client/wire.ts` and `decode.ts`,
    `test/ipc-fixtures.test.ts`, the contract event-example test and the `index.html` test; Tauri dependencies with

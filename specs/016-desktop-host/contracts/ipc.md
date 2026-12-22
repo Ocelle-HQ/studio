@@ -177,9 +177,9 @@ opens a project. The adapter applies an `opened` outcome as it applies its own `
 
 ## Fixtures
 
-`apps/desktop/ipc-fixtures/`, hand-written from this file and committed in the red commit of phase 3 before either
-side's types exist; neither test has a generate, update or bless mode (FR-006). One directory per message kind, one
-JSON file per case:
+`apps/desktop/ipc-fixtures/`, hand-written from this file and committed alone in phase 3 before either side's types
+exist (the phase's red commit is the two sides' fixture tests); neither test has a generate, update or bless mode
+(FR-006). One directory per message kind, one JSON file per case:
 
 - Requests (TypeScript encodes a typed value and compares canonical JSON with the file; Rust deserializes the file
   with `deny_unknown_fields` and asserts the resulting `ReadRequest`, `StreamScope` or argument struct):

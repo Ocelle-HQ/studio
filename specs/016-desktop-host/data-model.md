@@ -21,7 +21,8 @@ longer the latest when it holds the lock is abandoned and answers `superseded`.
 Open: (under the lock) stop and await the previous session (unsubscribe all, `stop()`), check the folder (missing →
 `show_folder_missing`, answer `folder-missing`, no core), then `Core::start`, record the recent entry, answer
 `opened`. Close: same stop, then no session. Exit: the `ExitCoordinator` stops the current session (R19, FR-015).
-On each transition to `connected` the session reads `getProject` once for the recent entry (R13).
+On each transition to `connected` the session reads `getProject` once for the recent entry, and every `studio_read`
+of `getProject` that answers `200` in the current session also stores its `Project` in that entry (R13).
 
 ## SubscriptionTask (native, `src-tauri/src/stream.rs`)
 
@@ -94,7 +95,8 @@ Async methods (R12): `confirm_open_link(&LinkPrompt) -> bool`, `show_folder_miss
 `pick_folder() -> Option<PathBuf>`, `show_about(&AboutText)`, `open_bundled(BundledFile) -> Result<(), OpenError>`,
 `open_url(&Url) -> Result<(), OpenError>`, `write_clipboard(&str) -> bool`.
 
-- `BundledFile` = `License | Notice | ThirdPartyNotices`.
+- `BundledFile` = `Licence | Notice | ThirdPartyNotices`. Spelling: code identifiers and menu labels use "licence"
+  (`BundledFile::Licence`, `AboutText.licence`, the Licence menu item); only the file keeps its name `LICENSE`.
 - `LinkPrompt { host_ascii: String, url: String }` from the parsed URL (`link.rs`).
 - `AboutText { name, version, licence: "Apache-2.0", notices_pointer: String, third_party_fallback: Option<String> }`
   (D6: no `NOTICE` text in About).
