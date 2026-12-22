@@ -20,7 +20,9 @@
   path segment (no importer path is written). A record with `in_node_modules` false always makes the file 2; one
   with `in_node_modules` true only when the file exits non-zero (*operator decision R1-02 option a*).
 - **Run result file** (`STORY_TEST_RESULT`) — `{"suites":{"<id>":{"exit":N}}}`. All paths are worktree-relative;
-  a path outside the worktree is recorded as `null`.
+  a path outside the worktree is recorded as `null`: since `files` is keyed by path, such an entry goes into the
+  tool's `outside[]` array as `{"file": null, "exit", "signals"}` (*R1-04, phase 2 review round 1*), and its exit is
+  part of the tool's exit.
   - `cargo` adds, on a build failure, `build_errors[]` (`code`, `files[]`, `targets[]`: the source path of each test
     target whose compilation reported the error; a codeless `CARGO_BIN_EXE_<name>` error has `code` null, `bin_exe`
     and `package`) and `unattributed` (D12); after a successful build, `test_targets[]` and `failed_binaries[]`, each
@@ -29,8 +31,9 @@
     (operator scope amendment 5).
   - `node` and `contract` add `files{<rel file>: {exit, signals[], module_errors[]}}`, each Node module error with
     `specifier`, `importer`, `resolved` and `own_process` (D14).
-  - `mission-shell` adds `tools: {svelte_check: {exit, files{...}}, logic: {exit, unhandled[], files{...}}}`, so each
-    tool has its own exit next to the suite's (the worst of the two). Their module errors have `specifier`,
+  - `mission-shell` adds `tools: {svelte_check: {exit, files{...}, outside[]}, logic: {exit, unhandled[], files{...},
+    outside[]}}`, so each tool has its own exit next to the suite's (the worst of the two). Phase 5's `moduleRed`
+    and `countBase` refuse any `outside` entry (the run stays 2), rather than iterate `files` only. Their module errors have `specifier`,
     `importer` and `candidates[]` (the TypeScript resolution candidates, FR-018 condition 2) instead of `resolved`.
     `logic.unhandled[]` lists the unhandled errors of the vitest run (message only), taken from a source other than
     the JSON report, which does not carry them (D14, R-12); any entry makes `logic` 2.

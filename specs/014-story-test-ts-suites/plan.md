@@ -292,6 +292,9 @@ The suite runs in `packages/mission-shell`; if that directory is absent, the sui
    - Exit 2 when any diagnostic is outside `test/**` (relative to the package: test files and their helpers, as
      `tsconfig.json` includes `test/**/*.ts`; operator fork decision PLAN-CORRECTNESS-1-007 option a), when there is
      no `COMPLETED` line, or when the tool exits with neither 0 nor 1.
+   - Exit 2 (fail closed, constitution VIII; *operator decision R1-02, phase 2 review round 1*) when the tool exits 1
+     with no diagnostic, when the `COMPLETED` line's count disagrees with the diagnostics parsed, or when a diagnostic
+     line cannot be parsed.
    - Otherwise exit 1 when there is at least one diagnostic, and 0 when there are none.
    - A missing export from a module that exists (2305, 2724) is in a test file and counts as **1**. That is mission
      009 Phase 1's red evidence (SPEC-3-01).
@@ -299,7 +302,14 @@ The suite runs in `packages/mission-shell`; if that directory is absent, the sui
    ([contracts/exit-mapping.md](contracts/exit-mapping.md)):
    - exit 2 when the report is missing or unreadable, when `numTotalTests` is 0, when a test file has status
      `failed` with a message and no assertion results (a file-level error: collection, import or transform error,
-     which covers `Cannot find module`), when the runner recorded an unhandled error (`unhandled`, D14), or when
+     which covers `Cannot find module`), when a test file has status `failed` with a message and every assertion
+     result skipped or todo (also a file-level error, for example a failing `beforeAll`), when a resolution error
+     appears in a failed assertion's `failureMessages` or in a failed file's `message` ("Cannot find package",
+     "Cannot find module", "Failed to load url", "Failed to resolve import", `ERR_MODULE_NOT_FOUND`, or vitest 4's
+     other import-error wording), which makes that file 2 with its D14 signal and never 1, as for the node suite
+     (FR-003, FR-001/US2; *operator decision R1-01 option a, phase 2 review round 1*; phase 5's FR-018 rule, D14,
+     may later count a relative-module miss under its own conditions), when the runner recorded an unhandled error
+     (`unhandled`, D14), or when
      vitest exits non-zero with `numFailedTests` 0 and no file-level error explains it (also recorded as
      `unhandled`). The JSON report has no field for unhandled errors: an unhandled rejection alone gives exit 1,
      `success: true` and every file `passed`, and next to an import error the report is the same as for the import
