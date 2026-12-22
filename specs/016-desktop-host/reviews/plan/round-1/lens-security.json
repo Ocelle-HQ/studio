@@ -1,0 +1,95 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:5c010c434731ab273584ed3eb830e0b06573a0d1a1ec47624e20a5dfa516030e",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 3,
+      "title": "The guard that keeps the e2e-faults fault injection out of shipped installers cannot work as written",
+      "evidence": [
+        "research.md:150 (R10): \"the installer workflow fails if `cargo tree -e features -p studio-desktop --release` lists `e2e-faults`\"; contracts/ci.md:44: \"A step fails if `e2e-faults` is enabled in the release feature set (R10).\"",
+        "Probe: `cargo tree --release -e features -p kitty-core` with cargo 1.98.1 (the pinned toolchain) gives `error: unexpected argument '--release' found`. cargo tree has no --release flag.",
+        "research.md R16 builds the installers with `pnpm --filter @ocelle/studio-desktop tauri build --bundles <kind>`. Features passed to `tauri build` (`--features`) never show up in a separate `cargo tree` call, which reports only the default feature set. tests/release_features.rs checks the same default set.",
+        "contracts/ci.md lists no installer-workflow plant for this check. The installer workflow is not a gate (contracts/ci.md:41), so nothing proves the check can fail."
+      ],
+      "claim": "The feature turns on a supervisor-panic path that is driven by an environment variable (STUDIO_DESKTOP_E2E_FAULT). The only release-side control is a command that either fails on every run (cargo rejects the flag) or, once someone 'fixes' it with a pipe or `|| true`, passes without checking anything. Even when it is corrected, it inspects the default feature set and not the features the actual `tauri build` invocation used. A shipped binary could then carry a test-only fault trigger, and the plan has no evidence that could catch this.",
+      "remedies": [
+        "Make the unsafe combination fail to compile and check the real artifact. Add `#[cfg(all(feature = \"e2e-faults\", not(debug_assertions)))] compile_error!(...)` in studio-desktop; the e2e build already uses `tauri build --debug` (R8), so it is unaffected. Add an installer-workflow step that fails if the built release binary contains the string `STUDIO_DESKTOP_E2E_FAULT`. Add a desktop-gate test or plant showing that a release build with `--features e2e-faults` fails. Remove the `cargo tree --release` wording from R10 and contracts/ci.md."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 3,
+      "title": "Signing steps gated only on secret presence would run with signing secrets on same-repository pull requests and on dispatches from any branch",
+      "evidence": [
+        "research.md R16 (lines 216-221): triggers include `pull_request` (paths apps/desktop/**) and `workflow_dispatch`; \"Signing steps (Apple certificate import and notarization, Windows signtool) run only when their secrets are set (`if: env.X != ''` through a step-level env)\".",
+        "contracts/ci.md:43-44: \"Signing steps present, skipped without secrets.\" No event, ref or environment condition is stated.",
+        "The same job runs `pnpm frozen install` and `tauri build` (R16), which execute PR-controlled code: build.rs, vite.config.ts and package scripts. GitHub passes repository secrets to `pull_request` runs from branches of the same repository (forks are excluded), and `workflow_dispatch` can target any branch."
+      ],
+      "claim": "This mission adds no secret, but it fixes the shape the signing wiring will have. Once the Apple and Windows signing secrets exist, any same-repository branch that touches apps/desktop/** (agent branches included) and any manual dispatch on an unreviewed branch would import the signing certificate into a job that has just run unreviewed build code. That code could read the certificate or get a malicious build signed. This changes what can be signed and released without review.",
+      "remedies": [
+        "In contracts/ci.md and R16, restrict the signing steps to `github.event_name == 'push' && github.ref == 'refs/heads/main'`, or to a dispatch from refs/heads/main. Run them in a separate job bound to a GitHub environment with required reviewers that only signs the unsigned artifact from the build job. Add a workflow test or hygiene rule that fails if a signing step lacks that condition."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 3,
+      "title": "The 14-day release-age rule is applied to the direct Tauri pins only; the several hundred transitive crates Tauri adds to Cargo.lock are unchecked",
+      "evidence": [
+        "research.md:52-58 (R4): the age rule and its re-check cover only the named direct pins (tauri, tauri-build, three plugins, windows-sys, tauri-driver).",
+        "docs/ci.md:218-219: \"Cargo has no release-age setting, so the 14-day rule applies through the Dependabot cooldown and review.\" The Dependabot cooldown applies only to Dependabot's own proposals. It does not apply to a lockfile an implementer resolves with `cargo add`/`cargo update`.",
+        "Cargo.lock currently holds 67 packages (`grep -c '^name = ' Cargo.lock`). Tauri 2 with webkit2gtk, the dialog, clipboard and opener plugins, and windows-sys pulls in hundreds more. Each one resolves to the newest semver-compatible version on the day of resolution, which can be hours old. No hygiene rule checks crate publish dates (scripts/hygiene has no crates.io age check)."
+      ],
+      "claim": "Most of the repository's Rust supply chain will be added in one phase-3 commit. Cargo resolves those crates to their newest versions, and no tool checks their age. Review cannot judge hundreds of lockfile entries. The supply-chain policy the plan cites (14 days, docs/ci.md 'Supply chain') would therefore silently not hold for nearly all of the code this mission adds.",
+      "remedies": [
+        "Add a phase-3 task and evidence: after resolution, list every new or changed Cargo.lock package with its crates.io publish date. Pin any version younger than 14 days back with `cargo update -p <crate> --precise <older>`, and record the list (redacted) in the phase evidence. Or add a hygiene/script check that runs on lockfile changes and does this automatically, with a plant."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 2,
+      "title": "No navigation or new-window guard: the 'webview makes no network request' rule relies on a CSP that does not govern top-level navigation or form submission",
+      "evidence": [
+        "research.md:87 (R6): \"the CSP is the enforcement\". The CSP sets only `default-src 'self'` and `connect-src ...` (R6). CSP `default-src` does not cover `form-action` or `base-uri`, and CSP has no directive for top-level navigation (`navigate-to` was dropped from CSP Level 3).",
+        "Tauri 2.13.0 src/manager/webview.rs:629-656 (crate source from static.crates.io): the navigation handler returns `true` (navigation allowed) unless the app set `on_navigation` or a plugin vetoes it. The plan (R6, R7, R12, plan.md Project Structure) installs no `on_navigation` or new-window handler.",
+        "The shell renders anchors with host-supplied hrefs: packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts:85 `href=${item.href}`, shell-overlays.ts:117, sk-shell-nav-item.ts:295.",
+        "spec.md FR-013 / US4 scenario 2: \"the app's own window is never navigated\"; constitution II: \"the desktop webview makes no network requests\"."
+      ],
+      "claim": "The only thing stopping a navigation of the main window to a remote origin is that the current shell never builds an off-origin href. Such a navigation would be a network request, and the remote page would be loaded in the main window. A future href bug, a `target=_blank`, or a form would load remote content without any CSP violation. Both the FR-007 test and the R8 observation would pass, because the CSP test only parses connect-src and resource timing is per document. The plan claims enforcement but has only partial enforcement.",
+      "remedies": [
+        "Add to R6/R7 and the native host phase: an `on_navigation` handler that allows only the app's own asset origins (tauri://localhost, http://tauri.localhost) and cancels all other navigations; deny new windows; CSP additions `form-action 'none'`, `base-uri 'none'`, `object-src 'none'`. Add a Rust test of the navigation predicate (remote https, file:, data: refused) and a desktop-gate plant that widens it."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-005",
+      "severity": 2,
+      "title": "The open-link confirmation shows an untrusted href verbatim, so its destination can be spoofed",
+      "evidence": [
+        "packages/mission-ui/src/elements/sk-artifact-screen/sk-artifact-screen.ts:142: \"The `href` is untrusted document content ... the host ... SHOULD show the destination to the user before opening it\". Artifact markdown comes from the opened project's files, which can be a cloned third-party repository.",
+        "research.md:174 (R12): the only assertion is that \"the dialog text contains the full href\". FR-013 and contracts/ipc.md (`studio_open_link`: \"re-validates scheme\") define validation as a scheme check only. No URL parsing or normalisation is planned, and nothing rules out control characters."
+      ],
+      "claim": "The dialog is the user's only defence against a malicious link in project content. An href such as `https://github.com@evil.example/...` (userinfo), one containing a newline or bidi override (U+202E) that rearranges the displayed text, one long enough for the OS dialog to truncate the real host, or one with leading whitespace or mixed-case scheme tricks all pass a raw scheme check and a 'text contains the href' test. Each of them makes the dialog show a trusted-looking destination while the opener goes elsewhere.",
+      "remedies": [
+        "In R12 and contracts/ipc.md: parse the href with a WHATWG URL parser (the `url` crate, already in Tauri's tree). Refuse anything that fails to parse or contains control or bidi characters. Check the parsed scheme. Show the parsed host in its ASCII/punycode form on its own line, then the serialized URL. Pass exactly that serialized URL to the opener. Add seam tests for userinfo, a bidi override, an embedded newline, an IDN host and an over-long URL."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-006",
+      "severity": 2,
+      "title": "The \"exact\" capability permission set is not enumerated and does not match the command table",
+      "evidence": [
+        "research.md:92-93 (R7): permissions are \"`allow-studio-read`, `allow-studio-subscribe`, `allow-studio-unsubscribe`, `allow-studio-connection`, `allow-studio-host-*`\".",
+        "contracts/ipc.md Commands table defines 13 commands. None is named `studio_host_*` (they are studio_open_project, studio_close_project, studio_list_recent, studio_list_folders, studio_pick_folder, studio_copy_text, studio_open_link), and `studio_platform` (ipc.md:11) and `studio_stream_reset` (ipc.md:22) are covered by no permission listed in R7.",
+        "spec.md FR-007: \"a test MUST assert the exact permission set and fail on any added permission\"."
+      ],
+      "claim": "A test can only assert an exact set if the set is written down. As written, the implementer has to invent the list. Tauri generates one `allow-<command>` identifier per command in AppManifest::commands, so a wildcard placeholder lets the implementer pick whatever set makes the test pass. Two commands are also missing, which pushes the implementer toward a broader grant to unblock them. The least-privilege claim in the Constitution Check (row II) is therefore not reviewable.",
+      "remedies": [
+        "In contracts/ipc.md and R7, list the exact `AppManifest::commands` array (the 13 command names) and the 13 `allow-studio-*` identifiers that capabilities/main.json grants. Have tests/capabilities.rs compare against that list, and add a test that build.rs's manifest list equals the `generate_handler!` list."
+      ]
+    }
+  ]
+}

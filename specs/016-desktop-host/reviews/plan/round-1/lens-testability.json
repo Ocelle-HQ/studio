@@ -1,0 +1,177 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "testability",
+  "input_digest": "sha256:5c010c434731ab273584ed3eb830e0b06573a0d1a1ec47624e20a5dfa516030e",
+  "findings": [
+    {
+      "id": "PLAN-TESTABILITY-1-001",
+      "severity": 3,
+      "title": "FR-024/SC-010 per-outcome stream tests have no planned way to produce most outcomes",
+      "evidence": [
+        "spec.md:360-372 FR-024: 'with a test per outcome' over every UnavailableReason: 'Status, ConnectRefused, Dropped, Idle, MalformedFrame, MalformedData, FrameTooLarge, BodyTooLarge, Timeout' and 'a stream dropped because its core generation is gone'",
+        "plan.md:115 studio-stub gains only 'test-only scenarios (malformed frame/data, unknown event, bad JSON) if missing'; research.md:118-138 (R9) names no seam between stream.rs and the core's ChangeStream; research.md:170-173 (R12) the only seam (NativeUi) covers dialogs, opener, folder picker",
+        "data-model.md:11 ProjectSession.core is a concrete `studio_core::Core`; the plan never says how a test sets its CoreConfig",
+        "crates/kitty-core/src/client.rs:95-96 production `read_timeout: 30 s`, `idle_limit: 90 s`; crates/kitty-core/src/sse.rs:297-317 the nine UnavailableReason variants",
+        "quickstart.md:31-32 expects 'every FR-024 outcome test' from `cargo test -p studio-desktop` with no named source for the outcomes"
+      ],
+      "claim": "Seven of the nine reasons (Status, ConnectRefused, Dropped, Idle, FrameTooLarge, BodyTooLarge, Timeout) and 'generation gone' can be produced neither by the planned stub scenarios nor through any planned seam, and Idle/Timeout take 90 s/30 s with production timings. SC-010 then either goes unmet, or the implementer writes tests that skip the stream task (mocking the unit) or call the reopen path directly, which proves no mapping. The 'test per outcome' rule cannot be written red first as planned.",
+      "remedies": [
+        "Name a change-source seam in src-tauri/src/stream.rs (a trait over open_stream and the core's status/generation, production impl over Core) and plan tests/stream_lifecycle.rs with one test per StreamItem outcome and per UnavailableReason variant plus a generation change, each asserting the subscription stays open, the resume cursor, no lost/repeated change and exactly one resync; state that ProjectSession takes injected Timings/RestartPolicy for native integration tests over studio-stub."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-002",
+      "severity": 3,
+      "title": "Exit-path and process-count tests rest on stub pid files and child processes the stub does not have",
+      "evidence": [
+        "research.md:110-111 (R8): 'Process checks (exit paths, project switching) read the stub's pid files under the scratch root, as studio-core's host_exit.rs does'",
+        "spec.md:230-231 US6 Independent Test: 'start the app against a stub that spawns a child process'; spec.md:239 'the service process (and every process it started) has exited'",
+        "crates/kitty-stub/src: no pid file and no child spawn (grep -i pid over the stub sources finds nothing); crates/kitty-core/tests/host_exit.rs:1-5 uses `kitty-fake-service`, not the stub, and the fake writes service.pid / forks a grandchild (kitty-fake-service.rs:163, :285-298)",
+        "research.md:102-105 (R8): the app is launched by tauri-driver/WebKitWebDriver; W3C WebDriver exposes no app pid, yet SIGTERM/SIGINT tests (spec.md:237-239, FR-015) need it"
+      ],
+      "claim": "As planned, SC-004 and SC-008 have no process oracle: the stub writes no pid and starts no child, so 'zero processes they started remain' is vacuously true, and the SIGTERM/SIGINT tests have no pid to signal when tauri-driver starts the app. These tests would pass without proving FR-015's tree clean-up.",
+      "remedies": [
+        "Plan a test-only stub scenario (compiled only for tests, never in release, FR-019) that writes its pid under the project's scratch root and forks a child that writes its own pid, or run the exit-path tests over the fake-service example; and run the exit-path tests by launching the built app directly (pid known) rather than through tauri-driver, with the WebDriver session used only where the webview must be driven."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-003",
+      "severity": 3,
+      "title": "Native menu actions (Quit, Retry) have no planned behaviour test, only a definition test",
+      "evidence": [
+        "spec.md:114-119 US2-6/7: Retry calls Core::retry() or, after SupervisorPanicked, restarts the core; disabled with no project or not degraded; FR-015 spec.md:443-445 'the menu Quit item' has 'its own Linux CI test'",
+        "quickstart.md:31-32 lists 'menu' tests; data-model.md:55-58 only states items and 'enabled iff'; SC-009 spec.md:519-520 tests presence/labels only",
+        "research.md:102-105 (R8) drives the app over W3C WebDriver, which reaches the webview DOM, not the GTK native menu bar"
+      ],
+      "claim": "No planned test chooses a menu item: the WebDriver e2e cannot click a native menu, and no Rust test of the menu-event handler is named. FR-012's retry-versus-restart branch, the enabled/disabled rule and the menu-Quit exit path (SC-004) would go untested or be 'tested' by calling ExitCoordinator/Core directly, which does not prove the menu wiring.",
+      "remedies": [
+        "Plan a pure menu-event handler in lib.rs (`handle_menu(id, &mut HostState)`) reached from on_menu_event, and tests/menu.rs that, over a session seam recording retry()/restart/stop, asserts: Retry -> retry() when degraded, -> stop+new core after SupervisorPanicked, disabled otherwise; Quit -> ExitCoordinator awaits every stop. For the e2e menu-Quit path, add an e2e-faults-only trigger that dispatches the Quit menu id through the same handler."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-004",
+      "severity": 3,
+      "title": "Webview request-record check has no positive control and can pass on an empty or truncated record",
+      "evidence": [
+        "research.md:106-109 (R8): at the end, `performance.getEntriesByType('resource')` read through executeScript 'must list only tauri:/ipc:/... URLs'",
+        "spec.md:389-392 FR-008: the record is 'read out at the end of the run'; contracts/ci.md:34-36 desktop plants cover CSP, capability, fixture, emit, clippy, none for the e2e observation",
+        "W3C Resource Timing: the resource timing buffer has a size limit that 'should initially be 250 or greater'; entries past the limit are not buffered unless setResourceTimingBufferSize is raised"
+      ],
+      "claim": "An 'only allowed origins' assertion over a list is satisfied by an empty list. If WebKitGTK does not record custom-scheme loads, if a remount/reload resets the timeline, or if a full session's IPC entries exceed the buffer, a real outside request would be missing and the check passes. No plant proves this check can fail, so it may be vacuous.",
+      "remedies": [
+        "Install a buffered PerformanceObserver (or raise setResourceTimingBufferSize) from the first app script, assert the record is non-empty and contains the app's own asset entries (positive control) and exactly one navigation entry, and add a desktop-gate plant that issues a webview request to an outside origin (with CSP relaxed in the plant) which must make the e2e step fail."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-005",
+      "severity": 2,
+      "title": "Adapter tests in a Node vitest project cannot construct @tauri-apps/api Channel or invoke",
+      "evidence": [
+        "plan.md:47-48: 'vitest Node project in apps/desktop (adapter, decoder, copy selection, history)'; research.md:22-23 'the adapter's tests are Node vitest over fixtures'",
+        "probe: `npm pack @tauri-apps/api@2.13.0` and grep: core.js:72 `return window.__TAURI_INTERNALS__.transformCallback(callback, once);` (used by `new Channel()` at core.js:125), core.js:341 `return window.__TAURI_INTERNALS__.invoke(cmd, args, options);`, mocks.js:6 `window.__TAURI_INTERNALS__ = ...`"
+      ],
+      "claim": "In a Node environment `window` is undefined, so the real tauri-client.ts throws on its first subscribe or read and even mockIPC fails. The plan names no transport seam, which invites tests that mock the adapter itself or mock @tauri-apps/api wholesale, so the lifecycle, dedup and stale-read behaviour would not be tested through the real adapter.",
+      "remedies": [
+        "Define an injected IPC transport for the adapter (`{ invoke, openChannel }`, the production implementation a thin wrapper over @tauri-apps/api) and state that vitest drives the real tauri-client.ts over a scripted transport fed from ipc-fixtures",
+        "Run the adapter tests in a DOM environment (happy-dom or jsdom, pinned) with @tauri-apps/api/mocks mockIPC, and say so in the plan"
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-006",
+      "severity": 2,
+      "title": "Stub scenarios cannot be 'selected at stub start-up' when studio-core launches the stub",
+      "evidence": [
+        "research.md:104-105 (R8): 'stub scenarios are selected at stub start-up'",
+        "crates/kitty-core/src/supervisor/process.rs:72-79 `launch_args` passes only `--mission-status.project-root=` and `--mission-status.port=`; process.rs:85-86 `.args(launch_args(..)).env_clear()`",
+        "crates/kitty-stub/src/main.rs: `--select`/`--openapi`/`--fixtures` are CLI flags; when supervised it reads fixtures from `<project>/.kitty-stub/fixtures` (main.rs:112-117)"
+      ],
+      "claim": "The e2e test controls only the override binary and the project folder, so the planned selection mechanism does not exist. The malformed-frame, bad-JSON, contract-mismatch and stream-fault scenarios of US1/US2/SC-003 then have no stated way to be triggered, and the implementer may test them only natively, which FR-008 says does not count.",
+      "remedies": [
+        "State that each e2e fixture project carries its scenario in the stub's per-project fixtures directory (and that the new test-only scenarios are selectable that way, including per-request sequencing for 'malformed body then valid read'), or that the override points at a test wrapper that execs the stub with flags; plan the stub test that proves the chosen mechanism."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-007",
+      "severity": 2,
+      "title": "PATHEXT Linux test covers candidate generation only, not resolution over a file set",
+      "evidence": [
+        "spec.md:243-246 US6-3: 'a unit test that runs on Linux over an injected PATHEXT and file set'; spec.md:452 FR-016 the same",
+        "contracts/rust-api.md:8-9: 'first existing regular file wins' is Windows-only behaviour; the Linux-testable item is `pathext_candidates(name, pathext) -> Vec<OsString>` with no file set"
+      ],
+      "claim": "The selection rule (in PATHEXT order, first existing regular file, directories skipped, a name that already has an extension) lives in cfg(windows) code that no Linux test runs and the cross-target check only compiles. A wrong pick passes every planned test.",
+      "remedies": [
+        "Make resolution pure and cfg-independent, e.g. `resolve_with_pathext(name, pathext, dirs, is_regular_file: impl Fn(&Path) -> bool)`, have the Windows search call it, and test it in crates/studio-core/tests/pathext.rs over an injected file set (order, directory skipped, extension already present, empty/absent PATHEXT)."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-008",
+      "severity": 2,
+      "title": "Clipboard outcomes and window refocus have no planned test path",
+      "evidence": [
+        "spec.md:175-176 US4-1: exact text on the clipboard, 'copied', else 'manual'; spec.md:155-157 US3-7: refocus listener called once per return, not after unsubscribe",
+        "research.md:170-173 (R12) NativeUi seam: dialogs, folder picker, About, opener; no clipboard. research.md:91-94 (R7): nothing from `core:event`, `core:window` or clipboard for the webview",
+        "quickstart.md:39-41 phase 4 expectations list no refocus or clipboard test"
+      ],
+      "claim": "With the clipboard outside any seam, the 'manual' fallback cannot be forced in a test and the exact-text claim needs a real X clipboard read-back. With core:event/core:window denied, the refocus source is unspecified, so US3-7 has neither a mechanism nor a test, and FR-013's onWindowRefocus could ship untested.",
+      "remedies": [
+        "Add `write_clipboard(text) -> Result<(), ClipboardError>` to the NativeUi seam with Rust tests for 'copied' (exact text recorded) and 'manual' (seam error); name the refocus source (DOM focus/visibilitychange in the web entry, or a native window event over a Channel) and plan a test asserting one call per return and none after unsubscribe."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-009",
+      "severity": 2,
+      "title": "The stale-read answer is outside the fixtures and its planned test conflicts with the contract",
+      "evidence": [
+        "contracts/ipc.md:25-26: a stale read answers `{ stale: true }`, 'resolved by the adapter as unavailable: transport and never delivered to a replaced client'",
+        "contracts/ipc.md:61-65 fixture directories list no stale case; data-model.md:38 'a read of a replaced client never resolves into the new shell (stale -> dropped)'; spec.md:297-298 'a read never resolves after its client is replaced'"
+      ],
+      "claim": "`{ stale: true }` is a wire shape neither side's fixture test pins, so it can drift (FR-006). The contract says the read resolves as transport, while the spec and data model say it never resolves, so 'stale reads dropped' (quickstart.md:41) has no single oracle and either implementation passes a loosely written test.",
+      "remedies": [
+        "Add a `read-stale` fixture directory read by both fixture tests, and fix one observable rule for a replaced client's pending read (never resolves, or resolves transport to the old caller only), asserted by a vitest test that also checks the new shell receives nothing."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-010",
+      "severity": 2,
+      "title": "SC-007's release-build claim has no executable check and the quickstart command cannot run where Gate: rust runs",
+      "evidence": [
+        "research.md:30 (R3) 'default-members without the desktop', but research.md:199 (R14) `default-members = [\"crates/studio-core\", \"apps/desktop/src-tauri\", \"apps/dashboard/server\"]`",
+        "quickstart.md:10 `cargo build --release --frozen && ls target/release`; contracts/ci.md:8-12 the Gate: rust command has no release build, and Gate: rust has no apt step or built frontend (research.md:31-32)"
+      ],
+      "claim": "With the desktop in default-members, `cargo build --release` needs webkit2gtk and a built frontend, so it cannot run in Gate: rust; no gate runs it anyway. SC-007's 'zero test or fake-service binaries' is then proven only by a metadata assertion, not by the build it names.",
+      "remedies": [
+        "Keep the desktop out of default-members (as R3 says) and add a release-build output check to Gate: rust",
+        "Keep the desktop in default-members and run the release-build output check in the desktop gate, correcting R3 and quickstart §1"
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-011",
+      "severity": 2,
+      "title": "Fork F1 option B would weaken US1's view assertions without recording them as not run",
+      "evidence": [
+        "plan.md:184-186 F1-B: 'the end-to-end test asserts data reaching the elements' properties, not the rendering'",
+        "spec.md:52-54 US1-2: 'each screen reaches its ready, empty or refusal view exactly as it does with the fixture adapter'; constitution VIII: 'A check that did not run is reported as not run, never as a pass'"
+      ],
+      "claim": "Under B, US1-2 and SC-001 would be passed on property delivery alone while the view states are unobservable, which is a pass for a check that did not run.",
+      "remedies": [
+        "State in F1-B that the US1-2 view-state assertions are recorded 'not run' until #14 and that SC-001 is accepted only for property delivery, with the view assertions added when the alias is removed."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-012",
+      "severity": 2,
+      "title": "IPC fixtures 'written from the Rust side' would make the Rust fixture test unable to fail",
+      "evidence": [
+        "plan.md:165 phase 3: 'IPC fixtures written from the Rust side'",
+        "research.md:71-73 (R5): the Rust test 'serializes each wire value built in Rust and compares it byte-for-byte ... with the file'; FR-006 spec.md:375-377 'a field added, renamed or removed on one side only MUST fail a test'"
+      ],
+      "claim": "If the fixtures are generated (or regenerated) from the Rust types, a Rust-side rename rewrites the file and the Rust comparison passes by construction, leaving drift detection to the TypeScript side only and making the Rust red test vacuous.",
+      "remedies": [
+        "State that fixtures are hand-written from contracts/ipc.md and committed in the red commit before the Rust and TypeScript types, with no generate/bless mode in either test."
+      ]
+    }
+  ]
+}
