@@ -1,0 +1,57 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:30d33056b387a9f6907673d87149fd1f060fdb31a083efc97f5b584d81a9bca0",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 3,
+      "title": "\"Documented --json verb\" is treated as a safe class, but the pinned specify CLI's --json verbs include workflow run and resume, which execute project shell steps and project Python",
+      "evidence": [
+        "spec.md:189 Edge Cases: \"The Spec Kit reader runs `specify workflow status --json` | allowed: a documented `--json` verb, read-only (D3 (i))\"; the rationale given is the verb class, and no row covers an executing --json verb",
+        "spec.md:203-206 FR-001: \"by calling the `specify` CLI's documented `--json` verbs read-only\"; spec.md:52 D3 (i) decision: \"files plus the `specify` CLI's documented `--json` verbs, read-only\"",
+        "docs/governance-validation.md:128 pins the CLI: \"uvx --from git+https://github.com/github/spec-kit@v1.4.8 specify workflow run studio-implement --json\", so `workflow run --json` is itself a documented --json verb",
+        "Source probe of spec-kit v1.4.8 (shallow clone of tag v1.4.8): src/specify_cli/workflows/command_run.py:9-18 defines `workflow run` with a documented \"--json\" option; command_resume.py:26-28 calls `_load_project_workflow_plugins_or_exit`, which (workflows/_commands.py:53-65) runs `load_custom_steps(project_root)`, and workflows/__init__.py:134-148 imports and `exec_module`s `__init__.py` packages from the project's `.specify/workflows/steps/`; workflows/step/shell/__init__.py:1,12 \"Shell step - run a local shell command\" via subprocess. This repository's .specify/workflows/studio-implement/workflow.yml:22-23 has `type: shell` / `run: \".specify/extensions/story/scripts/units.sh\"`. By contrast command_status.py:22-23 does not load project plugins",
+        "plan.md:369 G8 pins only that the rust-host lens names \"Spec Kit reader\" with \"read-only\"; plan.md:378-380 asks the lens text to say \"never executing its content\", but no guard checks it"
+      ],
+      "claim": "The operator's D8 sentence is safe if read whole (\"read-only, and never executes the project's content\"), but the spec's own restatements (D3 (i), FR-001, the Edge Cases row and its stated reason) justify a CLI call by its membership in the class \"documented --json verbs\". In the pinned CLI that class includes `workflow run --json` and `workflow resume --json`, which run the project's shell steps and import project-supplied Python step packages: executing an untrusted repository's content from a host process. SC-001 is checked only against the Edge Cases table, so a reviewer of #34 can pass the reader calling any --json verb on the strength of this spec, and the rust-host lens and G8 do not carry the no-execution limit. For a governance-security change whose point is a bounded allowance, the spec must not hand #34 a rule whose stated test (\"documented --json verb\") admits code execution.",
+      "remedies": [
+        "In spec.md, reword FR-001 and the D3 (i) gloss (not the operator's D8 text) to \"documented `--json` verbs that only report state, never ones that run, resume, install or change anything\"; add Edge Cases rows \"The Spec Kit reader runs `specify workflow run ... --json` or `specify workflow resume ... --json` | not allowed: executes the project's workflow steps and step packages (D8 'never executes')\" and change the `workflow status` row's reason to \"reports state only and loads no project code\"; in plan.md P2 require the lens text to state the no-execution limit and extend G8 to assert the lens contains \"execut\" alongside \"Spec Kit reader\" and \"read-only\"."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 3,
+      "title": "The D7 scoping sentence exempts \"development tooling\", broader than the spec's \"development flow tooling\", and can be read to release dev/test servers under crates/* from the loopback and Host/Origin rules",
+      "evidence": [
+        "spec.md:72-73 D7 text: \"This principle binds the product hosts and their adapters, not Studio's own development tooling.\"",
+        "spec.md:37-39 defines product hosts as \"the desktop host, the dashboard host and the Rust core they share\" and contrasts only \"Studio's own development flow tooling (`tooling/speckit`, `.specify/extensions`)\"; FR-006 (spec.md:222-223) likewise says \"development flow tooling\"",
+        "crates/kitty-stub/Cargo.toml:6 \"the stub is a test stand-in for the Mission Status service\"; crates/kitty-stub/src/main.rs:6 \"Binds `127.0.0.1` only\" and main.rs:222 binds Ipv4Addr::LOCALHOST; lib.rs:9 applies Host and Origin rules. It is an HTTP server under crates/* that is neither a product host nor flow tooling",
+        "constitution.md:21-24 principle II: \"I/O lives only in adapters under `apps/*` and `crates/*` ... Every host server binds `127.0.0.1` only and enforces its own Host and Origin checks\"; spec.md:218-221 FR-005 requires those rules \"unchanged in meaning\"",
+        "spec.md:184-197 Edge Cases has a row for flow tooling reading `.specify/` but none for a development or test server under crates/* or apps/* (for example kitty-stub or apps/storybook)"
+      ],
+      "claim": "Before the change, principle II's loopback-only and Host/Origin rule covered \"every host server\" with no carve-out, so a test server like kitty-stub was held to it. The operator-chosen scoping sentence exempts all \"development tooling\", a term the constitution does not define; the spec intended only the flow tooling (tooling/speckit, .specify) but neither the text nor the Edge Cases settle that crates/* and apps/* dev servers stay bound. A later change could drop kitty-stub's loopback binding or Host checks and argue it is development tooling outside principle II. That weakens the network rules FR-005 says must keep their meaning, and SC-002 exempts the D7 sentence from the unchanged-meaning check (plan.md:394-395, SPEC-2-01), so nothing in the plan catches it.",
+      "remedies": [
+        "Operator round: offer the operator the narrower wording \"not Studio's own development flow tooling (`tooling/speckit`, `.specify/`)\" for the D7 sentence, matching the spec's terms and FR-006.",
+        "Keep the D7 text and record in the spec's decision record and Edge Cases (with SC-001 covering it) that every server and adapter under `apps/*` and `crates/*`, test stand-ins such as kitty-stub included, stays bound by principle II's binding and Host/Origin rules, and that \"development tooling\" means the flow tooling of the Terms section only; add the row \"A test or development server under `crates/*` or `apps/*` binds a non-loopback address | not allowed (principle II, unchanged)\"."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 2,
+      "title": "The rust-host lens text, a review-governance string, is left to the implementer and pinned only by substring checks that a contradicting text passes",
+      "evidence": [
+        "plan.md:378-383 P2: \"The implementer writes it ... it is reviewed rather than chosen by the operator\"",
+        "plan.md:369 G8: \"`lenses[\\\"rust-host\\\"]` in `classes.json` names \\\"Spec Kitty\\\" with \\\"--json\\\" and \\\"Spec Kit reader\\\" with \\\"read-only\\\"\"",
+        "tooling/speckit/governance/classes.json:100 the security lens covers \"anything that changes what may merge\"; the rust-host lens text decides what #34 and #35 reviews check (spec.md:55 D6 (b))"
+      ],
+      "claim": "G8 passes for a lens text such as \"Spec Kitty via --json or files; any adapter, like the Spec Kit reader, may read Spec Kit read-only\", which contradicts D2 (only the reader) and omits D8's no-execution limit. The text is authored by the implementer after the squad, so no plan-phase lens sees it, and the guard meant to stop silent weakening (plan.md:306-309) does not pin it. The text steers the reviews that will judge #34 and #35, so an unpinned, unreviewed-at-plan string is a gap in what may merge.",
+      "remedies": [
+        "Write the exact rust-host lens string into plan.md P2 now, so this squad and the plan approval review it, and make G8 assert that exact string (or at minimum that it contains \"only the Spec Kit reader\", \"read-only\" and \"execut\")."
+      ]
+    }
+  ]
+}
