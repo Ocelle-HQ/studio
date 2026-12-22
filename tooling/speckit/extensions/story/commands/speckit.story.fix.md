@@ -15,6 +15,12 @@ $ARGUMENTS
 
 The input names the phase: `phase=<N>` or a bare number. If it names none, stop with an error.
 
+It may also name the routed profile: `profile=<p>` (the `studio-story` workflow passes the `profile` of its `route`
+step). When it does, read `FEATURE_DIR/reviews/phase-<N>/route.json` first: if that file is missing or its `profile`
+is not `<p>`, stop with an error and change nothing (refuse the run; never re-route or pick a profile yourself).
+Otherwise read `.claude/agents/<p>.md` and follow its stack section (`implementer-ivan`: its general notes section,
+when it has one) together with its shared contract, which states the same test-first rules as the steps below.
+
 ## Steps
 
 1. Run `.specify/extensions/story/scripts/verdict.sh <N>` and read `round`, `verdict` and `file`. If it fails, stop

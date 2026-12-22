@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: story
   name: "Studio Story Review Loop"
-  version: "2.0.0"
+  version: "2.2.0"
   description: "Implement tasks.md one phase at a time test-first (red commit proven red, then green), with an automatic red/green check and an independent review after each phase; completion gates fail closed"
   author: Ocelle-HQ
   repository: https://github.com/Ocelle-HQ/studio
@@ -40,6 +40,10 @@ provides:
     - name: story-verdict
       file: scripts/verdict.sh
       description: "Report the verdict of the latest review round of a phase as JSON; exit 1 on a missing, malformed or tampered review"
+      runtimes: [bash]
+    - name: story-route
+      file: scripts/route.sh
+      description: "Route a phase to its implementer profile and commit the routing record (reviews/phase-N/route.json) alone"
       runtimes: [bash]
     - name: story-red
       file: scripts/red.sh

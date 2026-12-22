@@ -24,10 +24,17 @@ $ARGUMENTS
    commits by SHA; a rebase, hand squash or reword breaks it. Update a branch by merging `origin/main`
    (`git merge --signoff origin/main`), never by rebasing, and only after the fold.
 3. **Every commit is signed off** (`git commit -s`) with a conventional subject (`<type>(landing): …`).
-4. **Delegate roles to their profiles**: code to the profile `node tooling/speckit/bin/route-implementer.mjs N` prints
-   (today `implementer-ivan`), spec and plan changes to `planner-pim`, triage
-   to `triage-tara`, reviews to `reviewer-renata`. Clean tree and `BASE=$(git rev-parse HEAD)` before each; after it
-   `tooling/speckit/bin/scope-check.sh <role> "$BASE"` (roles `implement`, `planner`, `triage`, `review`, `landing`).
+4. **Delegate roles to their profiles**: code to the routed implementer, spec and plan changes to `planner-pim`,
+   triage to `triage-tara`, reviews to `reviewer-renata`. The routed implementer of a phase that has a routing record
+   `reviews/phase-N/route.json` is the `profile` in that file: never re-run the router for it. Only for a phase
+   without a record (for example a contributor PR) run `node tooling/speckit/bin/route-implementer.mjs N` without
+   `--record` and delegate to the `profile` it prints; a non-zero exit is a refusal, so stop. A phase the plan marks
+   as an operator round has no record and is not routed either: you fix it with the operator's approval, as
+   `/ocelle-run` step 4.1 says. Never pick an implementer yourself. The landed implementer profiles are
+   `implementer-ivan` (the default) and `rust-randy`; the routing rule and the specialists that have not landed yet
+   are in `docs/development-workflow.md` ("Implementer routing"). Clean tree and `BASE=$(git rev-parse HEAD)`
+   before each delegation; after it `tooling/speckit/bin/scope-check.sh <role> "$BASE"` (roles `implement`,
+   `planner`, `triage`, `review`, `landing`).
 5. **Outward actions need the operator's yes** unless already authorized for exactly that action: a push, a PR
    comment or body edit, a label, a review request, ready-for-review, a branch deletion (always its own yes).
    Settings, rulesets and secrets are the operator's; never change them.
@@ -77,8 +84,10 @@ reviews and CI runs. A mission or op PR carries `specs/NNN-*/` or `ops/NNN-*/`: 
 4. **Targeted local checks** for the surfaces changed: Rust `cargo fmt --check`, `cargo clippy -- -D warnings`,
    `cargo test`; the frontend gates in `package.json`; `npm run hygiene`; for governance changes
    `node tooling/speckit/bin/sync-check.mjs` and `node --test tooling/speckit/test/*.test.mjs`.
-5. **Folds, test first.** Mission or op PR: a finding becomes an operator round (rule 9), then the routed implementer
-   follows the story fix procedure, `$S/tdd-check.sh N`, a `reviewer-renata` round and `$S/verdict.sh N`.
+5. **Folds, test first.** Mission or op PR: a finding becomes an operator round (rule 9), then the profile in the
+   phase's `route.json` follows the story fix procedure (never re-routed; rule 4), `$S/tdd-check.sh N`, a
+   `reviewer-renata` round with no `lenses=` (the review procedure applies the lenses of
+   `node $B/review-plan.mjs phase N` itself) and `$S/verdict.sh N`.
    Contributor or chore PR: one fold commit per remediation, red first for a bug fix.
 6. **Second opinion, fresh**, when the class has `landing_review` (`review-plan.mjs current`) or the PR is
    substantive without a class: one `reviewer-renata` pass over `origin/main...HEAD` with a landing brief

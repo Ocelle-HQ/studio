@@ -27,9 +27,11 @@ Then the **class** (`tooling/speckit/governance/classes.json`): op classes `docs
 mission classes `feature`, `architectural`, `cross-runtime-contract`, `governance-security`. Touching `contracts/`
 or both Rust and frontend sides of one interface is `cross-runtime-contract`; touching tooling, CI, `.claude/`,
 `.specify/`, hygiene or security boundaries is `governance-security`; moving a responsibility across the screen,
-shell, host or core boundary is `architectural`. **Areas**: the lens areas the change touches (`frontend`,
-`rust-host`, `contract`, `a11y`, `visual`, `security`, `ci-perf`, `docs-hygiene`); `review-plan.mjs areas <base>`
-suggests them from changed paths. When in doubt, choose the heavier decision and class.
+shell, host or core boundary is `architectural`. **Areas**: the lens areas the change touches (`lit` for
+`packages/mission-ui/`, `svelte` for `packages/mission-shell/`, `frontend` for other frontend paths, `rust-host`,
+`contract`, `a11y`, `visual`, `security`, `ci-perf`, `docs-hygiene`); `review-plan.mjs areas <base>` suggests them
+from changed paths. `cross-runtime-contract` needs `contract`, `rust-host` and one of `frontend`, `lit` or `svelte`.
+When in doubt, choose the heavier decision and class.
 
 ## Output
 

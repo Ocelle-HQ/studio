@@ -7,10 +7,12 @@
 set -euo pipefail
 role=${1:-}; base=${2:-}
 F='specs/*'; O='ops/*'
-# Evidence that only its own role writes: review verdicts, operator records and the red/green anchors.
+# Evidence that only its own role writes: review verdicts, operator records and the red/green anchors. The routing
+# record (route.json) is written only by the orchestrator's route.sh, so the implement role may not write it either.
 verdicts="$F/reviews/phase-*/round-[0-9].md $F/reviews/phase-*/round-[0-9][0-9].md $O/reviews/phase-*/round-[0-9].md $O/reviews/phase-*/round-[0-9][0-9].md"
 operator="*/operator-accepted.md triage/*"
-anchors="*/reviews/phase-*/base.sha */reviews/phase-*/scaffold.sha */reviews/phase-*/red-commits */reviews/phase-*/tdd-exempt.md */reviews/phase-*/round-*-fixes.md"
+anchors="*/reviews/phase-*/base.sha */reviews/phase-*/scaffold.sha */reviews/phase-*/red-commits */reviews/phase-*/tdd-exempt.md */reviews/phase-*/round-*-fixes.md */reviews/phase-*/route.json"
+route_record="*/reviews/phase-*/route.json"
 declare -A allowed=(
   [triage]='triage/*'
   [review]="$F/reviews/phase-* $O/reviews/phase-*"
@@ -33,7 +35,7 @@ declare -A denied=(
   [refute]=''
   [verify]=''
   [planner]="$verdicts $operator */reviews/plan/round-*/lens-*.json */reviews/plan/round-*/refute.md */reviews/plan/round-*/verify-*.md */reviews/plan/round-*/input.json */reviews/spec/check-[0-9].md */reviews/spec/check-[0-9][0-9].md */reviews/phase-*"
-  [implement]="$verdicts $operator */reviews/plan/* */reviews/spec/* */reviews/landing/* */analysis-report.md */reviews/phase-*/tdd-check.json .specify/memory/constitution.md"
+  [implement]="$verdicts $operator $route_record */reviews/plan/* */reviews/spec/* */reviews/landing/* */analysis-report.md */reviews/phase-*/tdd-check.json .specify/memory/constitution.md"
 )
 [[ -n "$role" && -n "${allowed[$role]+x}" ]] || { echo "scope-check: role must be one of: ${!allowed[*]}" >&2; exit 2; }
 [[ "$base" =~ ^[0-9a-f]{7,64}$ ]] && git cat-file -e "$base^{commit}" 2>/dev/null || { echo "scope-check: base must be a commit sha" >&2; exit 2; }

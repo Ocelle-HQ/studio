@@ -35,14 +35,16 @@ Issue numbers start new work at step 1. `resume` continues existing work (see "R
    | lens (one call per lens) | `lens-lotte` | `lens` |
    | refute | `refuter-rik` | `refute` |
    | verify | `verifier-vera` | `verify` |
-   | implement, fix after review | from `route-implementer.mjs` (today always `implementer-ivan`) | `implement` |
+   | implement, fix after review | the routed profile in `reviews/phase-N/route.json` | `implement` |
    | review | `reviewer-renata` | `review` |
 
    Give each subagent only what its procedure needs (the phase number, the lens name, operator answers). Never pass
    your own view of the outcome: independence is the point. The implementer never reviews, and no profile approves
-   its own work. **The implementer is chosen in one place:** `node $B/route-implementer.mjs N` prints the `profile`
-   for phase N; delegate implement and fix to exactly that profile, never to one you pick (#52 replaces its rule
-   with stack routing).
+   its own work. **The implementer is chosen in one place:** `$S/route.sh N` runs `route-implementer.mjs N --record`,
+   which routes phase N from its paths and writes `reviews/phase-N/route.json`; delegate implement and fix to
+   exactly the `profile` it records, never to one you pick. The landed implementer profiles are `implementer-ivan`
+   (the default) and `rust-randy` (phases whose paths are all Rust); the routing rule, the paths each profile owns
+   and the specialists that have not landed yet are in `docs/development-workflow.md` ("Implementer routing").
 2. **Which steps run comes from the class**, never from your judgement:
    `node tooling/speckit/bin/review-plan.mjs current` prints, for the approved triage record, whether there is a
    spec check, the squad lenses per round, the analysis, the review lenses and the minimum agent calls. A class
@@ -112,12 +114,21 @@ Script locations: `S=.specify/extensions/story/scripts`, `Q=.specify/extensions/
 
 `$S/units.sh` lists the phases still open. For each, in order:
 
-1. `$S/base.sh N` (refuses while the previous phase is incomplete). `IMPL=$(node $B/route-implementer.mjs N)`; a
-   non-zero exit means stop. Delegate "implement phase N" to its `profile`; scope `implement`.
+1. `$S/base.sh N` (refuses while the previous phase is incomplete). Then `IMPL=$($S/route.sh N)`: it routes the
+   phase, writes `reviews/phase-N/route.json` and commits it alone (`chore(phase-N): routing record`), or leaves an
+   existing record as it is. A non-zero exit is a refusal: stop and report its reason, never pick a profile
+   yourself. Delegate "implement phase N" to the `profile` in `route.json`; scope `implement`.
+   **Operator rounds:** a phase the plan marks as an operator round (for example a constitution amendment) has no
+   implementer and is not routed: no `route.sh`, no `route.json`, and never a run of the `studio-story` engine. You
+   draft the change its tasks name, show it to the operator, record the operator round with the approved text,
+   and apply it in a commit of its own; then step 2 reviews it with `reviewer-renata`. A `changes_requested` on it
+   is resolved the same way, by you with the operator's approval, never by an implementer.
 2. Batches of rounds, up to the caps:
    - `$S/tdd-check.sh N` (writes `tdd-check.json`; report it, do not interpret it);
-   - "review phase N" to `reviewer-renata` with the class's review lenses; scope `review`; `$S/verdict.sh N`;
-   - `changes_requested`: "fix phase N" to the same routed `profile` (scope `implement`), next round;
+   - "review phase N" to `reviewer-renata`, with no `lenses=`: the review procedure applies the lenses of
+     `node $B/review-plan.mjs phase N` itself; scope `review`; `$S/verdict.sh N`;
+   - `changes_requested`: "fix phase N" to the `profile` in `reviews/phase-N/route.json` (scope `implement`), next
+     round; never re-run the router for a fix;
    - `approved` and fresh: go to 3. Stale or missing: run another review round; never synthesize an approval.
    - After a batch without approval: **gate "phase N"**: `more-rounds`, `accept`, `reject`; accept runs
      `$S/accept.sh N`. After the last batch only `accept`, `reject`.

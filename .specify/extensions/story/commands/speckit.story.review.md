@@ -15,7 +15,14 @@ $ARGUMENTS
 ```
 
 The input names the phase: `phase=<N>` or a bare number, and optionally `lenses=<a,b>`. If it names no phase, stop
-with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/bin/review-plan.mjs current`.
+with an error.
+
+**Lenses.** Always run `node tooling/speckit/bin/review-plan.mjs phase <N>` and apply every lens in its `lenses`: the
+class's review lenses, the stack lens (`rust-host`, `lit`, `svelte`) of every stack the phase's tasks paths or its
+changed files since `base.sha` touch, whatever profile implemented it, and each approved area lens that has no area
+paths or whose area paths match one of those paths. If it exits non-zero, stop with an error and report its
+`problems`. A `lenses=` input only adds lenses to that list; it never replaces or removes one. Orchestrators pass
+none.
 
 ## Steps
 
@@ -52,7 +59,8 @@ with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/
      outputs silently dropped. For a new or changed validator or gate, challenge its boundary with valid and invalid
      cases of your own in a disposable worktree (never commit them). A green check that implements a weaker rule is
      a blocking finding. Do not invent requirements; escalate a genuine design conflict.
-   - **Constitution and lenses:** each principle that applies, and each lens from the input or the class.
+   - **Constitution and lenses:** each principle that applies, and each lens of `review-plan.mjs phase <N>` plus any
+     added by `lenses=`.
    - **Checks:** run the project's checks that exist for what changed (for Rust `cargo fmt --check`,
      `cargo clippy -- -D warnings`, `cargo test`; for the hygiene gate `npm run hygiene` (the repository-root `check-hygiene.mjs`); the
      script suites with `node --test`). Record the exact candidate SHA each check ran on. A check that could not
@@ -74,7 +82,7 @@ with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/
    base: <base sha>
    head: <HEAD sha>
    tdd_check: pass | fail | exempt | unavailable
-   lenses: [<lenses applied>]
+   lenses: [<every lens applied>]
    ---
 
    # Phase <N> review, round <k>

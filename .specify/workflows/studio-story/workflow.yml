@@ -2,7 +2,7 @@ schema_version: "1.0"
 workflow:
   id: "studio-story"
   name: "Studio One Phase: Implement, Review, Fix"
-  version: "1.0.0"
+  version: "1.1.0"
   author: "Ocelle-HQ"
   description: "Implements one tasks.md phase test-first, then runs red/green-checked independent review and fix rounds in batches of three; after each batch without approval the operator chooses more rounds, accept or stop"
 
@@ -28,12 +28,19 @@ steps:
     run: ".specify/extensions/story/scripts/base.sh {{ inputs.phase }}"
     output_format: json
 
+  # The one routing point (FR-001, FR-027): route-implementer.mjs --record writes reviews/phase-N/route.json and
+  # route.sh commits it alone; the implement and fix steps get its profile. A refusal (non-zero exit) stops the run.
+  - id: route
+    type: shell
+    run: ".specify/extensions/story/scripts/route.sh {{ inputs.phase }}"
+    output_format: json
+
   # Red first: the command commits the failing tests alone and proves them red with red.sh, then implements.
   - id: implement
     command: speckit.story.implement
     integration: "{{ inputs.integration }}"
     input:
-      args: "phase={{ inputs.phase }}"
+      args: "phase={{ inputs.phase }} profile={{ steps.route.output.data.profile }}"
 
   # Batches of up to three review rounds. After a batch that ends without approval, the operator picks: more-rounds
   # (another batch), accept (recorded) or reject (stop the run).
@@ -75,7 +82,7 @@ steps:
                 command: speckit.story.fix
                 integration: "{{ inputs.integration }}"
                 input:
-                  args: "phase={{ inputs.phase }}"
+                  args: "phase={{ inputs.phase }} profile={{ steps.route.output.data.profile }}"
 
       # Re-read the verdict after the batch: after its last round the fixes have not been reviewed yet (stale).
       - id: batch-verdict

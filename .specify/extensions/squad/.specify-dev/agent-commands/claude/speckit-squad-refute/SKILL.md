@@ -5,7 +5,7 @@ compatibility: Requires spec-kit project structure with .specify/ directory
 metadata:
   author: Ocelle-HQ
   source: squad:commands/speckit.squad.refute.md
-  version: 2.0.0
+  version: 2.1.0
 user-invocable: true
 disable-model-invocation: false
 ---
