@@ -494,3 +494,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: 012 phase 2 accepted r2 (d45c52f; #63 only). Receipt contract: (a) phase-status vs HEAD default, --head for verdict/units; plan amendment -> re-approval before phase 3.
 - 2026-12-22: #52 phase 5 accepted r1 (e3f3675, pre-approved absent). 012 plan re-approved (e76f488) for receipt fix; phase 3 next.
 - 2026-12-22: 003 Sonar (a): behaviour-preserving fixes in fix round 5 with R5-02 + :273. 014 ph2 R2-01 (a): contract amend, replan, accept r2. #129 landing approved (c3bfe04); L1-01 -> #130; retro writing; body patched; operator merges.
+- 2026-12-22: #129 ready for review (81a2923, CI 24/24, mergeable clean); waiting on operator merge. 021 lane done.
