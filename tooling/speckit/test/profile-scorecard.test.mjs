@@ -474,3 +474,155 @@ test('the script works only on its working directory: the tests never create or 
   }
   assert.match(pkg.scripts['test:scripts'], /tooling\/speckit\/test\/profile-scorecard\.test\.mjs/, 'its fixture tests run in CI');
 });
+
+// ---------- amendment windows and candidates (US8 s1, s2, s4-s8, FR-022, FR-026, research R11) ----------
+
+// The router's section hash, so the fixture's routing records hold exactly what route.json would (FR-027).
+const { sectionHash } = await import(new URL('../bin/lib/profile-section.mjs', import.meta.url));
+const AGENTS = (name) => p('.claude', 'agents', `${name}.md`);
+const agentFile = (name, heading, body) =>
+  `---\nname: ${name}\n---\n\nYou are ${name}.\n\n${body === null ? '' : `## ${heading}\n\n${body}\n\n`}<!-- shared-contract:begin -->\n\n## Inputs\n\nShared.\n\n<!-- shared-contract:end -->\n`;
+const ivanFile = (notes) => agentFile(IVAN, 'General notes', notes);
+const randyFile = (stack) => agentFile(RANDY, 'Stack: Rust', stack);
+const routeWith = (profile, n, hash) => json({ paths: ['x'], phase: String(n), profile, profile_section: hash, rule: 'unmatched' });
+const UNKNOWN_HASH = `sha256:${'f'.repeat(64)}`;
+
+// One approved round whose findings table has the given rows: [id, severity, category, lens, finding].
+function phaseRecords(d, feature, n, profile, hash, findings) {
+  write(d, p(feature, 'reviews', `phase-${n}`, 'route.json'), routeWith(profile, n, hash));
+  const rows = findings.map(([id, sev, cat, lens, text]) => `| ${id} | ${sev} | ${cat} | ${lens} | x:1 | ${text} | Fix |`);
+  write(d, p(feature, 'reviews', `phase-${n}`, 'round-1.md'), round({ phase: n, k: 1, verdict: 'approved', tdd: 'pass', lenses: ['security'], table: [NEW_HEAD, ...rows].join('\n') }));
+}
+
+// A squash-merged main with amendments of both profiles:
+//   c0  Ivan without general notes (hash null: the "before-first" window); no rust-randy yet
+//   c1  Ivan's general notes G1 and rust-randy's stack section S1
+//   001-a (squash) rust-randy phases 1, 2 on S1 (boundary-io twice); Ivan phases 3, 4 on G1 (docs-hygiene twice),
+//         phase 5 on the null hash (docs-hygiene once more, before the first window); security once for each profile
+//   002-b forks after c1 and records S1; c2 (rust-randy's amendment S2) lands on main before 002-b is squash-merged
+//   003-c rust-randy phases 1, 2 on S2: test-quality twice, an unknown category twice
+//   004-d rust-randy phases 1, 2 with a hash that matches no window: a11y twice
+function windowFixture() {
+  const d = tmp('windows-');
+  git(d, 'init', '-q', '-b', 'main');
+  git(d, 'config', 'user.name', 'T');
+  git(d, 'config', 'user.email', 't@example.invalid');
+  git(d, 'config', 'commit.gpgsign', 'false');
+  write(d, p('tooling', 'speckit', 'governance', 'classes.json'), json({ classes: {}, finding_categories: CATEGORIES, scorecard: { min_sample: 5, repository: SLUG } }));
+  write(d, AGENTS(IVAN), ivanFile(null));
+  commitAll(d, 'chore: root');
+  const G1 = ivanFile('Ivan notes, first version.');
+  const S1 = randyFile('Rust rules, first version.');
+  const S2 = randyFile('Rust rules, amended: inject the clock.');
+  write(d, AGENTS(IVAN), G1);
+  write(d, AGENTS(RANDY), S1);
+  const c1 = commitAll(d, 'docs(agents): rust-randy and Ivan general notes (#1)');
+
+  phaseRecords(d, F1, 1, RANDY, sectionHash(S1), [['R1-01', 'blocking', 'boundary-io', 'rust-host', 'Reads the clock'], ['R1-02', 'note', 'security', 'security', 'Logs a token name']]);
+  phaseRecords(d, F1, 2, RANDY, sectionHash(S1), [['R1-01', 'note', 'boundary-io', 'rust-host', 'Writes to stdout']]);
+  phaseRecords(d, F1, 3, IVAN, sectionHash(G1), [['R1-01', 'blocking', 'security', 'security', 'Shell injection'], ['R1-02', 'note', 'docs-hygiene', 'docs-hygiene', 'Stale link']]);
+  phaseRecords(d, F1, 4, IVAN, sectionHash(G1), [['R1-01', 'blocking', 'docs-hygiene', 'docs-hygiene', 'Missing heading']]);
+  phaseRecords(d, F1, 5, IVAN, null, [['R1-01', 'note', 'docs-hygiene', 'docs-hygiene', 'Old wording']]);
+  commitAll(d, 'feat: 001-a (#2)');
+
+  git(d, 'checkout', '-q', '-b', 'feat-b');
+  phaseRecords(d, F2, 1, RANDY, sectionHash(S1), [['R1-01', 'blocking', 'scope', 'rust-host', 'Touches another crate']]);
+  phaseRecords(d, F2, 2, RANDY, sectionHash(S1), [['R1-01', 'note', 'scope', 'rust-host', 'Edits a lockfile']]);
+  commitAll(d, 'feat(002-b): phases 1 and 2');
+  git(d, 'checkout', '-q', 'main');
+  write(d, AGENTS(RANDY), S2);
+  const c2 = commitAll(d, 'docs(agents): amend rust-randy (#3)');
+  git(d, 'merge', '-q', '--squash', 'feat-b');
+  commitAll(d, 'feat: 002-b (#4)');
+
+  const F3W = p('specs', '003-c');
+  phaseRecords(d, F3W, 1, RANDY, sectionHash(S2), [['R1-01', 'blocking', 'test-quality', 'rust-host', 'Asserts on a mock'], ['R1-02', 'note', 'bogus-cat', 'rust-host', 'Odd']]);
+  phaseRecords(d, F3W, 2, RANDY, sectionHash(S2), [['R1-01', 'note', 'test-quality', 'rust-host', 'Snapshot only'], ['R1-02', 'note', 'bogus-cat', 'rust-host', 'Odd again']]);
+  commitAll(d, 'feat: 003-c (#5)');
+  phaseRecords(d, F4, 1, RANDY, UNKNOWN_HASH, [['R1-01', 'blocking', 'a11y', 'rust-host', 'No label']]);
+  phaseRecords(d, F4, 2, RANDY, UNKNOWN_HASH, [['R1-01', 'note', 'a11y', 'rust-host', 'No role']]);
+  commitAll(d, 'feat: 004-d (#6)');
+  return { d, c1, c2, F3W, hashes: { G1: sectionHash(G1), S1: sectionHash(S1), S2: sectionHash(S2) } };
+}
+
+test('each phase is in the window of the profile version recorded at routing time, not of its landing (US8 s5, s8, FR-026)', () => {
+  const { d, c1, c2, F3W } = windowFixture();
+  const list = measure(d);
+  const w = (f, n) => find(list, f, n).window;
+  assert.deepEqual([w(F1, 1), w(F1, 2)], [c1, c1], 'rust-randy phases on S1 are in the window opened by c1');
+  assert.deepEqual([w(F1, 3), w(F1, 4)], [c1, c1], "Ivan's phases on G1 are in the window opened by c1");
+  assert.equal(w(F1, 5), 'before-first', 'a phase routed before Ivan had general notes');
+  assert.deepEqual([w(F2, 1), w(F2, 2)], [c1, c1], 'an amendment landing between fork and squash does not move the feature (s8)');
+  assert.deepEqual([w(F3W, 1), w(F3W, 2)], [c2, c2], 'phases routed after the amendment');
+  assert.deepEqual([w(F4, 1), w(F4, 2)], ['unknown', 'unknown'], 'a hash that matches no window');
+});
+
+test('the scorecard lists every window per profile with its phases, before and after each amendment separately (US8 s5, s8)', () => {
+  const { d, c1, c2, F3W, hashes } = windowFixture();
+  assert.deepEqual(tableRows(section(generated(d), 'Amendment windows')), [
+    '| Profile | Window | Section hash | Phases (n) | Blocking per phase (mean, n) | Phases |',
+    `| ${IVAN} | before-first | none | 1 | 0.00 (n=1) | ${F1}#5 |`,
+    `| ${IVAN} | ${c1} | ${hashes.G1} | 2 | 1.00 (n=2) | ${F1}#3, ${F1}#4 |`,
+    `| ${RANDY} | before-first | none | 0 | unknown (n=0) | - |`,
+    `| ${RANDY} | ${c1} | ${hashes.S1} | 4 | 0.50 (n=4) | ${F1}#1, ${F1}#2, ${F2}#1, ${F2}#2 |`,
+    `| ${RANDY} | ${c2} | ${hashes.S2} | 2 | 0.50 (n=2) | ${F3W}#1, ${F3W}#2 |`,
+    `| ${RANDY} | window unknown | ${UNKNOWN_HASH} | 2 | 0.50 (n=2) | ${F4}#1, ${F4}#2 |`,
+  ]);
+});
+
+test('amendment candidates: one category in two phases of one profile in its latest window, every finding quoted (US8 s1, s2, s6, s7, FR-022)', () => {
+  const { d, F3W } = windowFixture();
+  const text = section(generated(d), 'Amendment candidates');
+  assert.deepEqual(tableRows(text), [
+    '| Profile | Category | Feature | Phase | Finding | Lens | Severity | Quote |',
+    // s6: implementer-ivan is a candidate too; phase 5 (before-first window) is not quoted.
+    `| ${IVAN} | docs-hygiene | ${F1} | 3 | R1-02 | docs-hygiene | note | Stale link |`,
+    `| ${IVAN} | docs-hygiene | ${F1} | 4 | R1-01 | docs-hygiene | blocking | Missing heading |`,
+    // s1: blocking and non-blocking findings of two rust-randy phases after the amendment.
+    `| ${RANDY} | test-quality | ${F3W} | 1 | R1-01 | rust-host | blocking | Asserts on a mock |`,
+    `| ${RANDY} | test-quality | ${F3W} | 2 | R1-01 | rust-host | note | Snapshot only |`,
+  ]);
+  // Not candidates: security once per profile (s2); boundary-io only before the latest amendment (s7); scope in a
+  // feature that forked before the amendment and landed after it (s8); a11y in the unknown window; uncategorized.
+  for (const c of ['security', 'boundary-io', 'scope', 'a11y', 'uncategorized']) assert.ok(!tableRows(text).some((r) => r.includes(` | ${c} | `)), c);
+  assert.match(text, /report only/, 'the section says a candidate is a report only');
+  assert.match(text, /general notes section/, "Ivan's candidates amend his general notes section");
+  assert.match(text, /never the shared contract/);
+});
+
+test('without a later amendment the same recurrence is a candidate: the window, not the landing order, decides (US8 s7)', () => {
+  const { d, c1 } = windowFixture();
+  // Revert rust-randy's section to S1 text: a new window c3 shares S1's hash, and phases recorded with that hash
+  // belong to the latest window with it (R11), so boundary-io and scope now recur in the current window.
+  write(d, AGENTS(RANDY), randyFile('Rust rules, first version.'));
+  const c3 = commitAll(d, 'docs(agents): revert the rust-randy amendment (#7)');
+  const list = measure(d);
+  assert.equal(find(list, F1, 1).window, c3, 'the latest window with the recorded hash');
+  assert.notEqual(c3, c1);
+  const rows = tableRows(section(generated(d), 'Amendment candidates'));
+  assert.ok(rows.some((r) => r.startsWith(`| ${RANDY} | boundary-io | ${F1} | 1 | R1-01 |`)), rows.join('\n'));
+  assert.ok(rows.some((r) => r.startsWith(`| ${RANDY} | scope | ${F2} | 2 | R1-01 |`)), rows.join('\n'));
+  assert.ok(!rows.some((r) => r.includes(' | test-quality | ')), 'S2 phases are no longer in the latest window');
+});
+
+test('a candidate changes nothing: generate writes only the scorecard, measure and check write nothing (US8 s4)', () => {
+  const { d } = windowFixture();
+  const tracked = git(d, 'ls-files', '-s');
+  assert.equal(card(d, ['measure']).status, 0);
+  assert.equal(git(d, 'status', '--porcelain', '--untracked-files=all'), '');
+  generated(d);
+  assert.equal(git(d, 'status', '--porcelain', '--untracked-files=all'), `?? ${SCORECARD}`);
+  assert.equal(card(d, ['check']).status, 0);
+  assert.equal(git(d, 'status', '--porcelain', '--untracked-files=all'), `?? ${SCORECARD}`);
+  assert.equal(git(d, 'ls-files', '-s'), tracked, 'no gate, lens, bound or class file changed');
+  assert.ok(tableRows(section(readFileSync(join(d, SCORECARD), 'utf8'), 'Amendment candidates')).length > 1, 'the fixture has candidates');
+});
+
+test('a routing record whose profile_section is not null or a sha256 hash is invalid input (exit 1)', () => {
+  const { d } = windowFixture();
+  write(d, p(F1, 'reviews', 'phase-1', 'route.json'), routeWith(RANDY, 1, 'md5:abc'));
+  commitAll(d, 'break a hash');
+  const r = card(d, ['measure']);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /profile_section/);
+});
