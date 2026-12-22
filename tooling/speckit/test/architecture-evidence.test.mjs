@@ -821,3 +821,129 @@ test('architecture-check.sh refuses a feature outside specs/ or ops/', () => {
   assert.equal(p.status, 2);
   assert.match(p.stderr, /feature/);
 });
+
+// ---- Judged head of phase-status N (plan D6 amendment, D10; contracts/cli.md; T042) ----
+
+const checkRun = (d, ...args) => {
+  const p = spawnSync('bash', [CHECK, ...args], { cwd: d, encoding: 'utf8', env });
+  let json = null;
+  try { json = JSON.parse(p.stdout.trim().split('\n').at(-1)); } catch { json = null; }
+  return { code: p.status, out: p.stdout, err: p.stderr, json };
+};
+
+/** A usage or commit refusal: exit 2 and nothing on stdout. */
+function refusedSilently(r, what) {
+  assert.equal(r.code, 2, `${what}: expected exit 2, got ${r.code}: ${r.out} ${r.err}`);
+  assert.equal(r.out, '', `${what}: expected nothing on stdout, got ${r.out}`);
+}
+
+/**
+ * Receipt 1 for the phase's first candidate H1, bound by a reviewer-renata round 1 at H1, then a code fix (H2).
+ * Returns the fixture with H1 and receipt 1's body.
+ */
+function reviewedThenFixed() {
+  const { d, base } = phaseRepo();
+  const { pin, body } = phaseReceipt(d);
+  round(d, 1, { reviewer: 'reviewer-renata', verdict: 'changes_requested', head: pin.head, base, architecture_receipt: 'architecture-1.json', architecture_digest: sha256(body) });
+  commitFile(d, 'src/app.txt', 'version 3\n', 'fix: review round 1');
+  return { d, base, h1: pin.head, body };
+}
+
+test('phase-status without --head judges HEAD: a receipt written at HEAD after an older round passes', () => {
+  const { d, h1 } = reviewedThenFixed();
+  const { pin: second, body: body2 } = phaseReceipt(d);
+  assert.equal(second.round, 2);
+  assert.notEqual(second.head, h1);
+  const s = ok(run(d, 'phase-status', FEATURE, '1'));
+  assert.equal(s.file, `${FEATURE}/reviews/phase-1/architecture-2.json`);
+  assert.equal(s.digest, sha256(body2));
+  assert.equal(s.head, git(d, 'rev-parse', 'HEAD'));
+  assert.equal(s.ready, true);
+});
+
+test('phase-status without --head refuses as stale a receipt for an older round head followed by a code commit', () => {
+  const { d } = reviewedThenFixed();
+  const s = run(d, 'phase-status', FEATURE, '1');
+  refused(s, /stale/);
+});
+
+test('phase-status --head <sha> judges that commit and prints its full SHA, also for a 7-character prefix', () => {
+  const { d, base, h1, body } = reviewedThenFixed();
+  // A later operator round at the fixed code: no lookup of the latest round's head may decide the judged commit.
+  round(d, 2, { reviewer: OPERATOR, verdict: 'changes_requested', head: git(d, 'rev-parse', 'HEAD'), base });
+  for (const sha of [h1, h1.slice(0, 7)]) {
+    const s = ok(run(d, 'phase-status', FEATURE, '1', '--head', sha));
+    assert.equal(s.head, h1, `--head ${sha}`);
+    assert.equal(s.file, `${FEATURE}/reviews/phase-1/architecture-1.json`);
+    assert.equal(s.digest, sha256(body));
+    assert.ok(!s.head.includes(OPERATOR_ID));
+  }
+});
+
+test('phase-status --head <sha> refuses a receipt that is stale for the judged commit', () => {
+  const { d } = phaseRepo();
+  const older = git(d, 'rev-parse', 'HEAD');
+  commitFile(d, 'src/app.txt', 'version 3\n', 'feat: more phase work');
+  phaseReceipt(d);
+  assert.equal(ok(run(d, 'phase-status', FEATURE, '1')).ready, true);
+  refused(run(d, 'phase-status', FEATURE, '1', '--head', older), /stale/);
+});
+
+test('phase-status --head <sha> keeps a receipt current when the judged commit differs only in review-only paths', () => {
+  const { d } = phaseRepo();
+  phaseReceipt(d);
+  const reviewOnly = commitFile(d, `${FEATURE}/reviews/phase-1/tdd-check.json`, '{"status":"pass"}\n', 'docs(review): tdd check');
+  commitFile(d, 'src/app.txt', 'version 3\n', 'feat: code after the review');
+  refused(run(d, 'phase-status', FEATURE, '1'), /stale/);
+  const s = ok(run(d, 'phase-status', FEATURE, '1', '--head', reviewOnly));
+  assert.equal(s.head, reviewOnly);
+  assert.equal(s.ready, true);
+});
+
+test('phase-status --head refuses a value that is not a commit, with nothing on stdout', () => {
+  const { d } = phaseRepo();
+  phaseReceipt(d);
+  const head = git(d, 'rev-parse', 'HEAD');
+  assert.equal(ok(run(d, 'phase-status', FEATURE, '1')).ready, true);
+  const tree = git(d, 'rev-parse', 'HEAD^{tree}');
+  const blob = git(d, 'rev-parse', 'HEAD:src/app.txt');
+  const cases = {
+    'not hex': ['--head', 'zzzzzzz'],
+    'a ref name': ['--head', 'HEAD'],
+    'upper-case hex': ['--head', head.toUpperCase()],
+    'a 6-character prefix': ['--head', head.slice(0, 6)],
+    'an unknown sha': ['--head', 'deadbeef'.repeat(5)],
+    'a tree': ['--head', tree],
+    'a blob': ['--head', blob],
+    'no value': ['--head'],
+    'an extra argument': ['--head', head, 'extra'],
+  };
+  for (const [what, extra] of Object.entries(cases)) refusedSilently(run(d, 'phase-status', FEATURE, '1', ...extra), what);
+});
+
+test('--head on any mode other than phase-status is a usage error (exit 2)', () => {
+  const { d } = phaseRepo();
+  execReceipt(d);
+  phaseReceipt(d);
+  const pin = ok(run(d, 'landing-input', FEATURE));
+  commitFile(d, pin.file, encode(receipt(d, pin)));
+  const head = git(d, 'rev-parse', 'HEAD');
+  const modes = [['required', FEATURE], ['execution-input', FEATURE], ['execution-status', FEATURE], ['phase-input', FEATURE, '1'],
+    ['landing-input', FEATURE], ['landing-status', FEATURE]];
+  for (const args of modes) {
+    assert.equal(run(d, ...args).code, 0, `${args[0]} without --head`);
+    refusedSilently(run(d, ...args, '--head', head), `${args[0]} --head`);
+  }
+});
+
+test('architecture-check.sh phase-status 1 --head <sha> forwards the option', () => {
+  const { d, h1 } = reviewedThenFixed();
+  const direct = run(d, 'phase-status', FEATURE, '1', '--head', h1);
+  const wrapped = checkRun(d, 'phase-status', '1', '--head', h1);
+  assert.equal(direct.code, 0, direct.err);
+  assert.equal(wrapped.code, 0, wrapped.err);
+  assert.equal(wrapped.out, direct.out);
+  assert.equal(wrapped.json.head, h1);
+  refusedSilently(checkRun(d, 'phase-status', '1', '--head', 'zzzzzzz'), 'wrapper, not hex');
+  refusedSilently(checkRun(d, 'execution-status', '--head', h1), 'wrapper, other mode');
+});
