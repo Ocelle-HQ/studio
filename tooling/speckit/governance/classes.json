@@ -1,5 +1,5 @@
 {
-  "$comment": "Change classes of the Studio flow and the review depth each one gets. triage-tara proposes a class and the areas a change touches; the operator approves both with the triage record. review-plan.mjs turns class + areas into the concrete steps, agents and lenses. Counts are minimums: a confirmed finding, a changes_requested verdict or a fork adds calls, bounded by governance/bounds.json.",
+  "$comment": "Change classes of the Studio flow and the review depth each one gets. triage-tara proposes a class and the areas a change touches; the operator approves both with the triage record. review-plan.mjs turns class + areas into the concrete steps, agents and lenses. Counts are minimums: a confirmed finding, a changes_requested verdict or a fork adds calls, bounded by governance/bounds.json. A nested array in required_areas is an any-of group: one member among the areas satisfies it. stack_lenses names the lenses review-plan.mjs phase N applies to a phase whose paths match the lens's area_paths; a leading ! in area_paths excludes.",
   "classes": {
     "docs-only": {
       "route": "op",
@@ -68,7 +68,7 @@
       "tdd": "required",
       "spec_check": true,
       "squad_lenses": ["correctness", "testability", "contract"],
-      "required_areas": ["contract", "rust-host", "frontend"],
+      "required_areas": ["contract", "rust-host", ["frontend", "lit", "svelte"]],
       "analyze": true,
       "phase_review": true,
       "landing_review": true,
@@ -93,6 +93,8 @@
     "testability": "Every requirement can be tested red first by a test that can fail; nothing invites vacuous tests.",
     "fresh": "No assigned lens: find what the others missed; in later rounds, attack the previous round's fixes.",
     "frontend": "Lit and Svelte: screens perform no I/O, data in through properties, intents out through studio-* events, Ocelle elements and tokens, no hand-rolled primitives.",
+    "lit": "Lit and Svelte: screens perform no I/O, data in through properties, intents out through studio-* events, Ocelle elements and tokens, no hand-rolled primitives. Lit (packages/mission-ui): no I/O in screens or pattern elements, properties in and events out (bubbles, composed) with every event and payload asserted by a test, accessibility basics (keyboard path, visible focus, accessible names), a story per view state and visual baselines that would fail on a regression.",
+    "svelte": "Lit and Svelte: screens perform no I/O, data in through properties, intents out through studio-* events, Ocelle elements and tokens, no hand-rolled primitives. Svelte (packages/mission-shell): Svelte 5 runes, svelte-check clean, the intent table maps every studio-* event the screens send, no I/O in the shell, which reaches the hosts only through the client port.",
     "rust-host": "Rust and Tauri/axum hosts: loopback binding, Host and Origin checks, supervision and panics, error paths; red tests live in tests/.",
     "contract": "Rust and frontend contract compatibility: schema and generated types agree, both sides are tested against the same fixtures, versioning and drift are handled.",
     "a11y": "Keyboard paths, focus management, ARIA patterns, target sizes, reduced motion, WCAG 2.2 AA in both themes.",
@@ -101,8 +103,11 @@
     "ci-perf": "CI cost and signal: required checks, skipped or missing gates never counting as success, sum versus wall time, cache use.",
     "docs-hygiene": "Public-repo hygiene of prose: no private references, sandbox paths, personal data or bare legacy issue numbers; plain, accurate wording."
   },
+  "stack_lenses": ["rust-host", "lit", "svelte"],
   "area_paths": [
-    { "area": "frontend", "patterns": ["packages/**", "apps/storybook/**", "eslint-rules/**", "stylelint.config.mjs", "eslint*.mjs"] },
+    { "area": "frontend", "patterns": ["packages/**", "!packages/mission-ui/**", "!packages/mission-shell/**", "apps/storybook/**", "eslint-rules/**", "stylelint.config.mjs", "eslint*.mjs"] },
+    { "area": "lit", "patterns": ["packages/mission-ui/**"] },
+    { "area": "svelte", "patterns": ["packages/mission-shell/**"] },
     { "area": "a11y", "patterns": ["packages/**", "apps/storybook/**"] },
     { "area": "visual", "patterns": ["apps/storybook/**", "packages/**/*.stories.ts"] },
     { "area": "rust-host", "patterns": ["crates/**", "apps/desktop/src-tauri/**", "apps/dashboard/server/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"] },

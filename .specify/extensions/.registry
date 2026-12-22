@@ -15,12 +15,12 @@
         ]
       },
       "registered_skills": [],
-      "installed_at": "2026-12-22T00:15:05.316323+00:00"
+      "installed_at": "2026-12-22T11:46:20.319312+00:00"
     },
     "squad": {
-      "version": "2.0.0",
+      "version": "2.1.0",
       "source": "local",
-      "manifest_hash": "sha256:797fb91eced8c15f1a28d8d66845859ee6bfc9afe456089e5f178f7b85befb98",
+      "manifest_hash": "sha256:61cf388f6fa4a56e797d3f7738a6324f16e3c1729819012a3cd1be876f501d01",
       "enabled": true,
       "priority": 10,
       "registered_commands": {
@@ -35,12 +35,12 @@
         ]
       },
       "registered_skills": [],
-      "installed_at": "2026-12-22T00:15:06.292181+00:00"
+      "installed_at": "2026-12-22T11:46:21.756699+00:00"
     },
     "story": {
-      "version": "2.1.0",
+      "version": "2.2.0",
       "source": "local",
-      "manifest_hash": "sha256:f2babfcf83115532025ec3cd85caf25f72b5be262db628407eb2dc03dba09f39",
+      "manifest_hash": "sha256:408863e94b808457c85faeacb86d361d1131ed08f7ff5edabb6e93539c6d5da1",
       "enabled": true,
       "priority": 10,
       "registered_commands": {
@@ -51,7 +51,7 @@
         ]
       },
       "registered_skills": [],
-      "installed_at": "2026-12-22T00:15:07.253987+00:00"
+      "installed_at": "2026-12-22T11:46:23.021404+00:00"
     }
   }
 }

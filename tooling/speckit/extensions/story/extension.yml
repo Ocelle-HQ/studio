@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: story
   name: "Studio Story Review Loop"
-  version: "2.1.0"
+  version: "2.2.0"
   description: "Implement tasks.md one phase at a time test-first (red commit proven red, then green), with an automatic red/green check and an independent review after each phase; completion gates fail closed"
   author: Ocelle-HQ
   repository: https://github.com/Ocelle-HQ/studio
