@@ -104,12 +104,14 @@ an assertion: the red commit is valid red (exit 1, not a crash). G1, G4, G5 and 
 clause). The implementer copies it into `classes.json`, and G8 asserts it character for character:
 
 ```text
-Rust and Tauri/axum hosts: loopback binding, Host and Origin checks, supervision and panics, error paths; red tests live in tests/. Principle II read rules: hosts read Spec Kitty state only through published contracts and documented --json CLI verbs, never by parsing kitty-specs/, .kittify/, Spec Kitty worktrees or logs; only the Spec Kit reader adapter reads a Spec Kit project's .specify/ directory and feature folders, read-only, and never executes the project's content; any other adapter may only check that a .specify/ or .kittify/ marker exists. At the reader's spawn site, check that it calls only specify --json verbs that report state (never workflow run or workflow resume) and that it sets the child's environment and working directory itself (SPECIFY_INIT_DIR is set or cleared, never inherited).
+Rust and Tauri/axum hosts: loopback binding, Host and Origin checks, supervision and panics, error paths; red tests live in tests/. Principle II read rules: hosts read Spec Kitty state only through published contracts and documented --json CLI verbs, never by parsing kitty-specs/, .kittify/, Spec Kitty worktrees or logs; only the Spec Kit reader adapter reads a Spec Kit project's .specify/ directory and feature folders, read-only, and never executes the project's content; no other adapter reads Spec Kit files; checking that a .specify/ or .kittify/ marker exists is not reading state, and any adapter may do it. At the reader's spawn site, check that it calls only specify --json verbs that report state (never workflow run or workflow resume) and that it sets the child's environment and working directory itself (SPECIFY_INIT_DIR is set or cleared, never inherited).
 ```
 
 It covers the Spec Kitty rule, "only the Spec Kit reader", read-only, no execution, the marker check (D3 (ii)) and
-the spawn-site checks: in Spec Kit v1.4.8, `workflow run` and `workflow resume` run a project's shell steps and step
-packages, and the CLI resolves its project from `SPECIFY_INIT_DIR` before the working directory. The string is flow
+the spawn-site checks. The "no other adapter" clause names Spec Kit files only, so it never narrows the Spec Kitty
+route of the first clause, and the marker check is open to any adapter, whichever marker it looks for (FR-001a). The
+spawn-site checks exist because in Spec Kit v1.4.8 `workflow run` and `workflow resume` run a project's shell steps
+and step packages, and the CLI resolves its project from `SPECIFY_INIT_DIR` before the working directory. The string is flow
 configuration, not constitution text, so it is fixed here and reviewed with the plan rather than chosen by the
 operator (D6 chose that it exists, not its words); the phase review's security and docs-hygiene lenses check it
 against the constitution.

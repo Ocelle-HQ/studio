@@ -9,7 +9,7 @@ No runtime data. The change touches these documents and entries:
 | "What this replaces" | same file, `## What this replaces` | "(II, VII)" → "(II, VII; II now also allows the Spec Kit reader)" | G6 |
 | Version line | same file, last line | Last Amended → commit date; version stays `1.0.0` | G7 (date only); the version is checked once in quickstart step 3 and the phase review |
 | Principle headings | same file, `### I.` to `### X.` | none (ten) | G9 |
-| `rust-host` lens | `tooling/speckit/governance/classes.json`, `lenses["rust-host"]` | becomes the exact string of plan.md P2 (Spec Kitty rule, Spec Kit allowance, spawn-site checks) | G8 |
+| `rust-host` lens | `tooling/speckit/governance/classes.json`, `lenses["rust-host"]` | becomes the exact string of plan.md P2 (Spec Kitty rule, Spec Kit allowance, "no other adapter" limited to Spec Kit files, marker check open to any adapter, spawn-site checks) | G8 |
 | Guard test | `tooling/speckit/test/constitution-ii.test.mjs` | new | itself |
 | `test:scripts` | `package.json` | runs the guard; added by the implementer's green commit, not the red commit | CI |
 

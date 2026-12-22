@@ -199,8 +199,10 @@ At the mission base it finds, outside this mission, `.claude/skills/speckit-conv
 2. **Given** the amended constitution, **When** a contributor reads the version line, **Then** it still reads `1.0.0`
    (D5).
 3. **Given** the amended constitution, **When** a contributor reads the `rust-host` lens in `classes.json`, **Then** it
-   is the exact text of plan.md P2, which names the Spec Kitty rule and the Spec Kit allowance; the guard's G8 checks
-   this, and the flow's sync check still passes as a gate.
+   is the exact text of plan.md P2, which names the Spec Kitty rule and the Spec Kit allowance, limits "no other
+   adapter" to Spec Kit files (so the Spec Kitty route through contracts and `--json` verbs stays open to every host)
+   and lets any adapter check a `.specify/` or `.kittify/` marker (D3 (ii)); the guard's G8 checks this, and the
+   flow's sync check still passes as a gate.
 4. **Given** the repository at the mission's final commit, **When** the search of the Independent Test runs, **Then**
    it finds no citation that disagrees with the amendment.
 
@@ -262,9 +264,10 @@ spec's decision record (D3 (ii), D8). The expected answer is fixed by FR-001 to 
   not read `classes.json`.
 - **FR-009**: The wording of principle II MUST be the operator's, recorded verbatim in this spec's decision record
   (D8) before it is committed. Agents MUST NOT draft wording as a decision; draft wordings are only options in an
-  operator round. The surrounding edits (the product-hosts scoping sentence of FR-006, the "What this replaces"
-  paragraph and the version line of FR-007) are drafted by the orchestrator as options and MUST be approved by the
-  operator before they are committed (D7). Each operator answer MUST be recorded with its date and who relayed it in
+  operator round. The product-hosts scoping sentence of FR-006 is the operator's own text, recorded verbatim in D7
+  (PLAN-RUST-HOST-1-001, option b1). The other surrounding edits (the "What this replaces" paragraph and the version
+  line of FR-007) are drafted by the orchestrator as options and MUST be approved by the operator before they are
+  committed (D7). Each operator answer MUST be recorded with its date and who relayed it in
   the decision record, and with the operator's id in the flow's operator record (constitution VIII). The
   orchestrator, not the implementer, commits the edit to `.specify/memory/constitution.md` (the flow's scope check
   denies that file to the implementer role).
