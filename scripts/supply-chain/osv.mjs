@@ -56,8 +56,10 @@ export function createPool({ fetch = globalThis.fetch, limit = POOL_SIZE, reques
   }, deadlineMs));
 
   const next = () => {
-    // One pass per queued job at most: `left` counts the queue down as each pass shifts it (SonarCloud S2189).
-    for (let left = queue.length; left > 0 && running < limit && !expired; left -= 1) {
+    // One pass per queued job at most: `left` bounds the passes, `queue.length` keeps the loop independent of the
+    // pool's invariant, and the deadline is checked in the body (SonarCloud S2189).
+    for (let left = queue.length; left > 0 && queue.length > 0 && running < limit; left -= 1) {
+      if (expired) break;
       const job = queue.shift();
       running += 1;
       job.start().finally(() => {
