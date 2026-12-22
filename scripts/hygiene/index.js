@@ -10,3 +10,4 @@ void import('./legacy-refs.test.mjs');
 void import('./operator-id.test.mjs');
 void import('./gitattributes.test.mjs');
 void import('./entry-points.test.mjs');
+void import('./dependabot-ignores.test.mjs');
