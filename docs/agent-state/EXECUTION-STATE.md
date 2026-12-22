@@ -490,3 +490,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: 021 T006 constitution commit 3883a52 (principle II amended; guard 9/9; hygiene 0). T007 + tdd-check + review next.
 - 2026-12-22: 021 T007 done (b1579db); tdd-check fail on #63 gap only; operator chose review then phase gate.
 - 2026-12-22: 021 phase 1 accepted r1 (8809b48, gate phase-1 1d491bb; #63 only). Feature gate next; operator merges.
+- 2026-12-22: 021 feature approved (dfcba03); draft PR #129 (governance-security); /ocelle-land running; operator merges.
