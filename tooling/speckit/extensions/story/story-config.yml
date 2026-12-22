@@ -16,5 +16,5 @@
 # knowledge_dir  The bundle that run summaries are written to (runs/<feature>.md), two levels below the root.
 test_command: bash "${STORY_TOOLING:-tooling/speckit/bin}/story-test.sh"
 setup_command: bash "${STORY_TOOLING:-tooling/speckit/bin}/story-setup.sh"
-test_pathspec: ":(glob)**/*.test.mjs :(glob)**/*.test.ts :(glob)**/*.spec.ts :(glob)crates/*/tests/** :(glob)apps/*/src-tauri/tests/** :(glob)apps/dashboard/server/tests/** :(glob)tooling/speckit/test/** :(glob)gates/**/*.selftest.ts :(glob)gates/plants/**"
+test_pathspec: ":(glob)**/*.test.mjs :(glob)**/*.test.ts :(glob)**/*.spec.ts :(glob)crates/*/tests/** :(glob)apps/*/src-tauri/tests/** :(glob)apps/dashboard/server/tests/** :(glob)tooling/speckit/test/** :(glob)gates/**/*.selftest.ts :(glob)gates/plants/** :(glob)packages/mission-shell/test/**"
 knowledge_dir: "knowledge/speckit-flows"
