@@ -15,13 +15,16 @@
 //   5. The rule (FR-004): stack:<p> when every path matches the one specialist p; unmatched when none matches one
 //      (or there is no path); mixed otherwise. unmatched and mixed choose the default.
 //   6. The chosen profile has .claude/agents/<p>.md.
-//   7. An existing reviews/phase-N/route.json must be readable, name an implementer and name the chosen profile.
+//   7. reviews/phase-N/route.json must resolve inside the feature directory (no symlinked reviews, phase directory or
+//      record pointing elsewhere); an existing one must be readable, name an implementer and name the chosen profile.
 //   8. profile_section: the hash of the profile's stack (or general notes) section at HEAD (lib/profile-section.mjs).
 //   9. --record: refused while the agent file differs from HEAD; writes route.json (exactly the printed line) when it
 //      does not exist yet. An existing record is never rewritten. Without --record nothing is written.
+// Every git the router runs (the HEAD tree listing and git show) is the one resolved from the fixed locations below,
+// never one found on PATH; a missing git is its own refusal. route.sh, which commits the record, uses the caller's git.
 // Exit codes: 0 routed, 1 refused, 2 usage.
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PhasePathError, loadRootFiles, matchesPatterns, phasePaths, topLevelDirs } from './lib/phase-paths.mjs';
@@ -106,11 +109,12 @@ function loadRouting(root) {
   return data;
 }
 
-// git from fixed system locations only, never from a PATH entry the caller controls.
-const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git', '/bin/git'].find((p) => existsSync(p));
-function git(root, args) {
-  if (!GIT) refuse('git not found in /usr/bin, /usr/local/bin, /opt/homebrew/bin or /bin');
-  return execFileSync(GIT, args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+// The router's git: the first of these fixed system locations that exists, never a PATH entry the caller controls.
+export const GIT_LOCATIONS = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git', '/bin/git'];
+const GIT = GIT_LOCATIONS.find((p) => existsSync(p)) ?? null;
+const requireGit = (gitBin) => gitBin || refuse(`git not found in ${GIT_LOCATIONS.map(dirname).join(', ')}`);
+function git(gitBin, root, args) {
+  return execFileSync(requireGit(gitBin), args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
 // The current feature directory, repository-relative.
@@ -136,21 +140,47 @@ function currentFeature(root) {
   return fd;
 }
 
-// The agent file at HEAD, or null when HEAD does not hold it.
-function agentAtHead(root, rel) {
+// The agent file at HEAD, or null when HEAD does not hold it. A missing git is not "not at HEAD": it is refused.
+function agentAtHead(gitBin, root, rel) {
   try {
-    return git(root, ['show', `HEAD:${rel}`]);
-  } catch {
+    return git(gitBin, root, ['show', `HEAD:${rel}`]);
+  } catch (e) {
+    if (e instanceof Refusal) throw e;
     return null;
+  }
+}
+
+// Refuses unless the record's real path is inside the feature directory: the deepest existing part of the record
+// path (route.json itself, its phase directory or reviews/) is resolved, so a symlink anywhere below the feature
+// directory, dangling or not, cannot send the record elsewhere.
+function confineRecord(root, fd, recordRel) {
+  const featureReal = realpathSync(join(root, fd));
+  let probe = join(root, recordRel);
+  for (;;) {
+    try {
+      lstatSync(probe);
+      break;
+    } catch {
+      probe = dirname(probe);
+    }
+  }
+  let real = null;
+  try {
+    real = realpathSync(probe);
+  } catch {
+    real = null;
+  }
+  if (real === null || (real !== featureReal && !real.startsWith(featureReal + sep))) {
+    refuse(`${recordRel} resolves outside ${fd}; a symlinked record path is refused`);
   }
 }
 
 /**
  * Routes phase N of the current feature. Returns { line, result, recordFile, written } or throws Refusal.
  * @param {string} phase  a positive integer as a string
- * @param {{ record?: boolean, root?: string }} [opts]
+ * @param {{ record?: boolean, root?: string, gitBin?: string | null }} [opts]  gitBin: the git to run (tests; null = missing)
  */
-export function route(phase, { record = false, root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..') } = {}) {
+export function route(phase, { record = false, root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..'), gitBin = GIT } = {}) {
   const config = loadRouting(root);
   let rootFiles;
   try {
@@ -167,7 +197,7 @@ export function route(phase, { record = false, root = resolve(dirname(fileURLToP
   }
   let paths;
   try {
-    paths = phasePaths(tasks, phase, { rootFiles, topLevelDirs: topLevelDirs(root) });
+    paths = phasePaths(tasks, phase, { rootFiles, topLevelDirs: topLevelDirs(root, requireGit(gitBin)) });
   } catch (e) {
     if (e instanceof PhasePathError) refuse(`phase ${phase}: ${e.message}`);
     throw e;
@@ -193,6 +223,7 @@ export function route(phase, { record = false, root = resolve(dirname(fileURLToP
 
   const recordRel = `${fd}/reviews/phase-${phase}/route.json`;
   const recordFile = join(root, recordRel);
+  confineRecord(root, fd, recordRel);
   const exists = existsSync(recordFile);
   if (exists) {
     let recorded;
@@ -207,7 +238,7 @@ export function route(phase, { record = false, root = resolve(dirname(fileURLToP
     if (rp !== profile) refuse(`${recordRel} records profile ${rp}, but phase ${phase} now routes to ${profile}`);
   }
 
-  const head = agentAtHead(root, agentRel);
+  const head = agentAtHead(gitBin, root, agentRel);
   if (record && (head === null || !head.equals(readFileSync(join(root, agentRel))))) {
     refuse(`--record: ${agentRel} differs from HEAD; commit it before routing is recorded`);
   }
@@ -216,7 +247,7 @@ export function route(phase, { record = false, root = resolve(dirname(fileURLToP
   let written = false;
   if (record && !exists) {
     mkdirSync(dirname(recordFile), { recursive: true });
-    writeFileSync(recordFile, line);
+    writeFileSync(recordFile, line, { flag: 'wx' });
     written = true;
   }
   return { line, result, recordFile: recordRel, written };

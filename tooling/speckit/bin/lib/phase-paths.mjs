@@ -104,9 +104,10 @@ export function phasePaths(text, phase, opts) {
   return lines === null ? null : extractPaths(lines, opts);
 }
 
-// The top-level directories tracked at HEAD, so the result does not depend on untracked files.
-export function topLevelDirs(root = REPO_ROOT) {
-  return execFileSync('git', ['ls-tree', '-d', '--name-only', 'HEAD'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+// The top-level directories tracked at HEAD, so the result does not depend on untracked files. gitBin: the git to
+// run; the router passes its git from fixed locations.
+export function topLevelDirs(root = REPO_ROOT, gitBin = 'git') {
+  return execFileSync(gitBin, ['ls-tree', '-d', '--name-only', 'HEAD'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
 }
 
 const escape = (s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
