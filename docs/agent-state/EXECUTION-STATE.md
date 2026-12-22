@@ -456,3 +456,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: 018 spec check 1 operator answers: Q1 A serde structs in core crate + round-trip test, Q2 A hand-authored mapped fixtures, no conversion script.
 - 2026-12-22: #52 phase 1 accepted at round 2 (acc72f0; operator confirmed here). Phase 2 next.
 - 2026-12-22: 021 D8 = draft A (one sentence; marker ruling stays in spec/#35), Q9 a scope sentence, Q10 a, Q11 b commit date (1.0.0). Op 015 phase 1: operator pre-approved accept after review r2 if only #63 gap remains.
+- 2026-12-22: 017 spec approved (e53f7a8), design calls 1-3 confirmed; dashboard retry deferred to #102.
