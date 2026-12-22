@@ -168,7 +168,8 @@ const nextOf = (p) => (p.minor === null ? ver(p.major + 1, 0, 0, ['0']) : ver(p.
 
 /** Comparators [{op, v}] of one simple requirement: `^1.2`, `~1`, `>=1.0`, `=1.2.3`, `1.x`, `1.2.3`. */
 function comparators(token, req, caretDefault) {
-  const m = /^(\^|~>?|>=|<=|>|<|=)?\s*(.+)$/.exec(token);
+  // `\s*(\S.*|<one blank>)$` matches what `\s*(.+)$` matched, without trying every split of the blanks (S8786).
+  const m = /^(\^|~>?|>=|<=|>|<|=)?\s*(\S.*|[^\S\n\r\u2028\u2029])$/.exec(token);
   if (!m) throw unsupportedRequirement(req);
   const op = m[1] ?? (caretDefault ? '^' : '');
   const p = partial(m[2], req);
@@ -255,19 +256,18 @@ export function satisfies(version, requirement, ecosystem) {
 // Lockfile readers (no YAML or TOML package: both files have one fixed shape)
 
 const unquote = (s) => s.trim().replace(/^'(.*)'$/, '$1').replace(/^"(.*)"$/, '$1');
-const bare = (v) => String(v).replace(/\(.*$/, '').trim();
+// `s` cut before its first `at` that has no line terminator after it (`.` stops at \n, \r, U+2028, U+2029): what
+// `s.replace(/<at>.*$/, '')` gives, in linear time, since that regex backtracks from every `at` (R5-01, S8786).
+function cutBefore(s, at) {
+  const last = Math.max(s.lastIndexOf('\n'), s.lastIndexOf('\r'), s.lastIndexOf('\u2028'), s.lastIndexOf('\u2029'));
+  const i = s.indexOf(at, last + 1);
+  return i < 0 ? s : s.slice(0, i);
+}
+const bare = (v) => cutBefore(String(v), '(').trim();
 const splitKey = (key) => {
   const at = key.indexOf('@', 1);
   return at < 0 ? null : { name: key.slice(0, at), version: key.slice(at + 1) };
 };
-
-// A top-level line cut before its first `:` that has no line terminator after it (`.` stops at \r, U+2028, U+2029),
-// the result of the former `line.replace(/:.*$/, '')`, in linear time: that regex backtracked from every `:` (R5-01).
-function sectionName(line) {
-  const last = Math.max(line.lastIndexOf('\r'), line.lastIndexOf('\u2028'), line.lastIndexOf('\u2029'));
-  const colon = line.indexOf(':', last + 1);
-  return colon < 0 ? line : line.slice(0, colon);
-}
 
 /** pnpm-lock.yaml v9: the bare `name@version` package keys and the snapshot dependency edges. */
 function readPnpmLock(text) {
@@ -278,7 +278,7 @@ function readPnpmLock(text) {
   let sub = '';
   for (const line of text.split('\n')) {
     if (/^\S/.test(line)) {
-      section = sectionName(line);
+      section = cutBefore(line, ':');
       continue;
     }
     let m;
@@ -497,7 +497,7 @@ export function validateEntries(file, lockfiles, now) {
     findings.push({ code: 'malformed', entry: null, message: `malformed: ${detail}` });
     return { entries: [], findings, valid: [] };
   };
-  if (file === null || file === undefined) return fileDefect('the exceptions file is missing');
+  if (file === null) return fileDefect('the exceptions file is missing');
   let doc;
   try {
     doc = JSON.parse(file);

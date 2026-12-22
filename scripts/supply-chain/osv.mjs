@@ -56,7 +56,8 @@ export function createPool({ fetch = globalThis.fetch, limit = POOL_SIZE, reques
   }, deadlineMs));
 
   const next = () => {
-    while (running < limit && queue.length && !expired) {
+    // One pass per queued job at most: `left` counts the queue down as each pass shifts it (SonarCloud S2189).
+    for (let left = queue.length; left > 0 && running < limit && !expired; left -= 1) {
       const job = queue.shift();
       running += 1;
       job.start().finally(() => {
@@ -93,7 +94,7 @@ export function createPool({ fetch = globalThis.fetch, limit = POOL_SIZE, reques
           answer.catch(() => {}); // the race below reports the failure once
           resolve(await Promise.race([answer, stopped]));
         } catch (err) {
-          if (failed) reject(failed);
+          if (failed) reject(failed instanceof Error ? failed : new Unverifiable(String(failed)));
           else reject(err instanceof Unverifiable ? err : new Unverifiable(`network error: ${url}: ${err?.message ?? err}`));
         } finally {
           timers.clearTimeout(timer);

@@ -129,7 +129,7 @@ function registry(ctx, ecosystem, name) {
         versions: lines.map((l) => ({
           version: l.vers,
           time: l.pubtime,
-          published: isString(l.pubtime) ? Date.parse(l.pubtime) : NaN,
+          published: isString(l.pubtime) ? Date.parse(l.pubtime) : Number.NaN,
           yanked: l.yanked === true,
           deps: (Array.isArray(l.deps) ? l.deps : []).filter((d) => isObject(d) && d.kind !== 'dev')
             .map((d) => [isString(d.package) ? d.package : d.name, d.req]),
@@ -230,7 +230,7 @@ function listEntries(file, summaryPath, out) {
   const entries = doc.entries;
   const rows = entries.map((e) => {
     const o = isObject(e) ? e : {};
-    const expiry = isObject(e) ? effectiveExpiry(e, entries) : NaN;
+    const expiry = isObject(e) ? effectiveExpiry(e, entries) : Number.NaN;
     return [String(o.kind ?? '?'), `${o.ecosystem ?? '?'}:${o.package ?? '?'}@${o.version ?? '?'}`, String(o.advisory ?? '?'), Number.isFinite(expiry) ? utc(expiry) : 'unknown'];
   });
   for (const [kind, id, adv, expiry] of rows) {
@@ -320,7 +320,14 @@ async function checkLiveRecord(ctx, r, e) {
     r.refuse(`${id}: advisory mismatch: ${e.advisory} is neither the live id ${record.id} nor one of its aliases`);
     supported = false;
   }
-  const sorted = (a) => JSON.stringify([...a].sort());
+  // The default sort order (UTF-16 code units of each element as a string), written out (SonarCloud S2871).
+  const byString = (x, y) => {
+    const a = String(x);
+    const b = String(y);
+    if (a < b) return -1;
+    return a > b ? 1 : 0;
+  };
+  const sorted = (a) => JSON.stringify([...a].sort(byString));
   const recorded = blocksFor({ affected: ev.affected }, e.ecosystem, e.package);
   const differs = [
     sorted(aliases) !== sorted(ev.aliases) && 'aliases',
