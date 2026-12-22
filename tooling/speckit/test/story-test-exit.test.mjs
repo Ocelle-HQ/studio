@@ -499,6 +499,29 @@ test('mission-shell: svelte-check exiting with neither 0 nor 1 is exit 2, saying
   assert.match(out, /story-test: mission-shell: svelte-check: unusable: .*exit 3/);
 });
 
+// The three fail-closed rows (operator decision R1-02, phase 2 review round 1). Each output trips only its own rule:
+// without it the case would read 0 or 1.
+const START = (d) => `1797900200379 START ${JSON.stringify(join(d, MS))}`;
+const COMPLETED = (errors) => `1797900200381 COMPLETED 241 FILES ${errors} ERRORS 0 WARNINGS ${errors ? 1 : 0} FILES_WITH_PROBLEMS`;
+for (const [name, lines, code, said] of [
+  ['tool exit 1 with no diagnostic', () => [COMPLETED(0)], 1, /tool exit 1 with no diagnostic/],
+  ['a COMPLETED count that disagrees with the diagnostics parsed', () => [diag('test/types.test.ts', 2322), COMPLETED(2)], 1, /COMPLETED counts 2 diagnostics, 1 parsed/],
+  ['a diagnostic line that cannot be parsed', () => ['1797900200380 {"type":"ERROR","filename":"test/types.test.ts",}', '1797900200380 {not json}', COMPLETED(0)], 0, /2 diagnostic lines could not be parsed/],
+]) {
+  test(`mission-shell: svelte-check with ${name} is exit 2, saying so`, () => {
+    const d = msRepo();
+    const data = stubs(d);
+    writeFileSync(join(data, 'sc.out'), `${[START(d), ...lines()].join('\n')}\n`);
+    writeFileSync(join(data, 'sc.code'), String(code));
+    const { r, out, result } = msRun(d);
+    assert.equal(r.status, 2, out);
+    assert.equal(tools(result)?.svelte_check?.exit, 2);
+    assert.match(out, /story-test: mission-shell: svelte-check: unusable: /);
+    assert.match(out, said);
+    assert.match(out, /story-test: mission-shell: svelte-check: exit 2/);
+  });
+}
+
 test('mission-shell: svelte-check not installed is exit 2, naming the tool', () => {
   const d = msRepo();
   stubs(d, { svelteCheck: false });
@@ -730,6 +753,32 @@ test('mission-shell: result file paths are worktree-relative, and a path outside
   }
   assert.equal(text.includes(d), false, 'the result file holds the worktree path');
   assert.equal(text.includes(elsewhere), false, 'the result file holds a path outside the worktree');
+});
+
+// R1-04 (phase 2 review round 1): data-model.md "Run result file" names each tool's outside[] entry as
+// {"file": null, "exit", "signals"}, and its exit is part of the tool's exit.
+test('mission-shell: an outside[] entry has exactly file null, exit and signals, and its 2 is the tool exit', () => {
+  const d = msRepo();
+  const elsewhere = temp('story-elsewhere-');
+  stubs(d, {
+    diags: [diag(join(elsewhere, 'outside.d.ts'), 2322)],
+    report: [...LOGIC_PASS, { name: join(elsewhere, 'other.test.ts'), status: 'failed', message: 'Transform failed.', assertions: [] }],
+  });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  for (const tool of ['svelte_check', 'logic']) {
+    const t = tools(result)?.[tool];
+    assert.ok(Array.isArray(t?.outside), `${tool}.outside is not an array`);
+    assert.equal(t.outside.length, 1, `${tool}: ${JSON.stringify(t)}`);
+    assert.deepEqual(Object.keys(t.outside[0]).sort(), ['exit', 'file', 'signals'], tool);
+    assert.equal(t.outside[0].file, null, tool);
+    assert.deepEqual(t.outside[0].signals, ['other'], tool);
+    assert.equal(t.outside[0].exit, 2, tool);
+    assert.equal(t.exit, 2, `${tool}: the outside entry's 2 is not the tool exit`);
+    assert.deepEqual(Object.keys(t.files), tool === 'logic' ? [`${MS_TEST}/logic/a.test.ts`] : [], tool);
+  }
+  assert.match(out, /story-test: mission-shell: svelte-check: <outside the worktree> exit 2/);
+  assert.match(out, /story-test: mission-shell: logic: <outside the worktree> exit 2/);
 });
 
 test('STORY_TEST_SUITES adding mission-shell with no packages/mission-shell is exit 2, naming the suite', () => {

@@ -23,11 +23,16 @@
 #             the package typecheck script's flags and --output machine-verbose, and vitest run --project logic
 #             --reporter=json (the browser-mode `unit` project stays dormant, #69), each mapped from its machine output:
 #             svelte-check 2 on any unresolved-set code (TS2307, TS2792, TS7016, TS2688, TS6053, TS2306), a diagnostic
-#             outside packages/mission-shell/test/**, no COMPLETED line or a tool exit other than 0 and 1, else 1 on any
-#             diagnostic; vitest 2 on a missing report, zero tests, a file-level error (a file failed with a message
-#             and no assertions) or a non-zero exit with no failed test and no file-level error (recorded as
-#             unhandled), else 1 on a failed test. The suite is the worse of the two. Each STORY_TEST_SVELTE_ONLY file
-#             (newline-separated) is logged as covered by svelte-check only.
+#             outside packages/mission-shell/test/**, no COMPLETED line, a tool exit other than 0 and 1, and (fail
+#             closed, operator decision R1-02) a tool exit 1 with no diagnostic, a COMPLETED count that disagrees with
+#             the diagnostics parsed, or a diagnostic line that cannot be parsed, else 1 on any diagnostic; vitest 2 on
+#             a missing report, zero tests, a file-level error (a file failed with a message and no failed assertion:
+#             none ran, all skipped or todo after a failing beforeAll, or a failing afterAll), a resolution error ("Cannot
+#             find package", "Cannot find module", "Failed to load url", "Failed to resolve import", ERR_MODULE_NOT_FOUND
+#             and vitest 4's other import-error wording) in a failed file's message or a failed assertion's messages
+#             (operator decision R1-01; the file gets its D14 signal, never 1), or a non-zero exit with no failed test
+#             and no file-level error (recorded as unhandled), else 1 on a failed test. The suite is the worse of the
+#             two. Each STORY_TEST_SVELTE_ONLY file (newline-separated) is logged as covered by svelte-check only.
 # The run set by hand is every suite present (cargo with a Cargo.toml, node and contract with their tracked files,
 # mission-shell with packages/mission-shell).
 # An empty run set is 2, and so is a suite in the run set whose root is absent or that ran zero files.
@@ -315,10 +320,32 @@ function svelteCheck() {
   return tool;
 }
 
+// A package or module that did not resolve, in the wordings vitest 4 and vite 7 print (operator decision R1-01 option a):
+// null when the message carries none, else the D14 signal. A specifier that cannot be parsed, or a resolution failure
+// that is not a missing module, gets `other`.
+const RESOLUTION = [
+  [/Cannot find package '([^']+)'/, 'missing-package'],
+  [/Cannot find module '([^']+)'/],
+  [/Cannot find module (\S+) imported from /],
+  [/Failed to load url (\S+)/],
+  [/Failed to resolve import "([^"]+)"/],
+  [/Failed to resolve module specifier "[^"]*"/, 'other'],
+  [/Directory import '[^']*' is not supported/, 'other'],
+  [/ERR_MODULE_NOT_FOUND|Cannot find module/, 'other'],
+];
+function resolutionSignal(message) {
+  for (const [re, fixed] of RESOLUTION) {
+    const m = re.exec(message);
+    if (!m) continue;
+    if (fixed) return fixed;
+    return isRelativeSpec(m[1]) ? 'module-not-found' : 'missing-package';
+  }
+  return null;
+}
+
 function vitestSignal(message) {
-  if (/Cannot find package '/.test(message)) return 'missing-package';
-  const spec = /Cannot find module '([^']+)'/.exec(message)?.[1];
-  if (spec !== undefined) return isRelativeSpec(spec) ? 'module-not-found' : 'missing-package';
+  const resolution = resolutionSignal(message);
+  if (resolution) return resolution;
   if (/SyntaxError/.test(message)) return 'syntax';
   return 'other';
 }
@@ -346,11 +373,21 @@ function logic() {
     const failed = asserts.filter((a) => a.status === 'failed');
     const entry = { exit: 0, signals: [] };
     let detail = '';
-    if (result.status === 'failed' && asserts.length === 0 && String(result.message ?? '') !== '') {
+    const message = String(result.message ?? '');
+    // A failed file with a message is a file-level error when no assertion failed (none ran, every one skipped or
+    // todo after a failing beforeAll, or a failing afterAll after they passed; R1-01, R1-07), or when its message is
+    // a resolution error. A resolution error in a failed assertion's messages makes the file 2 as well, never 1.
+    const resolved = failed.flatMap((a) => (Array.isArray(a.failureMessages) ? a.failureMessages : [])
+      .map(String).filter((m) => resolutionSignal(m)).map((m) => [a, m]));
+    if (result.status === 'failed' && message !== '' && (failed.length === 0 || resolutionSignal(message))) {
       entry.exit = 2;
       fileLevel = true;
-      addSignal(entry, vitestSignal(String(result.message)));
-      detail = ` (file-level error: ${firstLine(result.message)})`;
+      addSignal(entry, vitestSignal(message));
+      detail = ` (file-level error: ${firstLine(message)})`;
+    } else if (resolved.length) {
+      entry.exit = 2;
+      for (const [, m] of resolved) addSignal(entry, resolutionSignal(m));
+      detail = ` (resolution error: ${resolved.map(([a, m]) => `${a.fullName}: ${firstLine(m)}`).join('; ')})`;
     } else if (failed.length) {
       entry.exit = 1;
       detail = ` (failed: ${failed.map((a) => `${a.fullName}: ${firstLine(a.failureMessages?.[0])}`).join('; ')})`;
