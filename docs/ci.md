@@ -207,7 +207,7 @@ checks API), with the empty exceptions file:
 |---|---|---|---|---|---|
 | `Gate: supply-chain` | 21:54:23Z | 21:54:35Z | 12 s | success | 3 min |
 | `Gate: proof (supply-chain)` | 21:54:22Z | 21:54:34Z | 12 s (3 plants) | success | 8 min |
-| `Gate: hygiene` | 21:54:22Z | 21:54:43Z | pending | crashed, exit 2 (not a measured run) | 5 min |
+| `Gate: hygiene` | 21:54:22Z | 21:54:43Z | not measured (see below) | crashed, exit 2 | 5 min |
 
 Both `supply-chain` jobs stay well inside their budgets, and at 12 s the gate is the first feedback of that run. The run
 had 24 jobs, as above. The run as a whole was red for reasons outside this gate. `Gate: hygiene` did not run to
@@ -215,9 +215,22 @@ completion: it ended with exit 2 when a rule crashed on `parseYaml is not define
 `scripts/check-hygiene.mjs` and `main`'s `configFindings` API on the pull request's merge ref (a findings failure would
 be exit 1), so its 21 s are not a hygiene time. `Gate: eslint` still fails on the merge ref for the same conflict
 (`scripts/check-hygiene.mjs:224 'parseYaml' is not defined`); it is fixed at landing, when `main` is merged (tasks.md
-§ Landing condition). The jobs after them were cancelled. These are pending the next green run: the hygiene job time,
-the `all` wall clock, the job-minutes, and the hygiene proof leg (`proof (hygiene)` failed in that run, so its time is
-not a passing leg's). Re-measure after the landing merge with `main`.
+§ Landing condition). The jobs after them were cancelled, and `proof (hygiene)` failed, so its time is not a passing
+leg's.
+
+After the landing merge with `main` and the fix of that conflict, run 51049836905 (PR #92 at `a754fc4`, pull request
+event on the merge with `main`; times from the checks API) passed all 24 `ci.yml` jobs:
+
+| Job | Started | Done | Time | Result | Timeout |
+|---|---|---|---|---|---|
+| `Gate: hygiene` | 11:49:05Z | 11:49:35Z | 30 s | success | 5 min |
+| `Gate: proof (hygiene)` | 11:49:05Z | 11:50:50Z | 105 s (23 plants) | success | 10 min |
+| `Gate: all` | 11:49:02Z (run start) | 11:54:44Z | 342 s (5 min 42 s) wall clock | success | |
+
+The 24 jobs took 1686 s together, about 28.1 job-minutes. In the same run `supply-chain` took 15 s and its proof leg
+13 s. The longest job was `proof (contract)` at 310 s, then `proof (eslint)` at 255 s. The `all` wall clock is inside
+the 8-minute budget, and the hygiene leg, at 105 s for 23 plants (84 s for 17 in run 50823081041), is well inside its
+10 minutes.
 
 ### Rust caching
 

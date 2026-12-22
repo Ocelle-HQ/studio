@@ -101,7 +101,7 @@ the triage 011 dependency, with the measured times recorded.
 - [X] T034 [US4] Update `docs/ci.md`: § Supply chain (npm and Cargo bullets, the rule in one sentence, advisory and linked entries, how to add with the helper and by hand, necessity, expiry and `prune`, the Dependabot flow, the summary and `::warning` to check before merging, that only the operator merges a PR that adds or changes an entry and agents never do, the repository settings Dependabot alerts and security updates), § Locked fetch (lines 70-73), § Lean gate set table row, § Run budget per change (jobs per run) (FR-012, SC-006)
 - [X] T035 [US4] Update `README.md`: the install note (line 24) and § Gates (active list and table row) (FR-012, SC-006)
 - [X] T036 Run the phase checks: all tests pass; `node scripts/supply-chain/check.mjs --online` on the empty file; the `supply-chain` proof leg passes; `pnpm hygiene` shows only the known operator-id findings; no place still says "no exclusions" unqualified, none says Cargo relies on "review only", and every gate list and job count in `docs/ci.md` and `README.md` includes `supply-chain` (SC-006); with the empty file the locked fetch installs the same packages and versions as on `main` (SC-005). The hygiene proof leg check depends on triage 011 and is moved to § Landing condition (operator decision (a)). Evidence: on `507338e`, `node --test scripts/supply-chain scripts/gate-proof scripts/hygiene` passes 398/398 and `pnpm test:scripts` 495/495; `check.mjs --online` exits 0 ("0 entries (no advisory lookup)", 63 crates at least 14 days old); `gate-proof.mjs leg --gate supply-chain` is proven locally and `Gate: proof (supply-chain)` passed in run 50908245962 (PR #92 at `92ed207`); `pnpm hygiene` reports 6 `private-repo-ref` findings, all the recorded operator id in flow records under `specs/003-security-age-exceptions/` and `triage/`; no "no exclusions" outside `specs/`, the only "review only" hits are unrelated contract text; `docs/ci.md` and `README.md` list `supply-chain` and give 24 jobs (11 gates), which run 50908245962 had; `locked-fetch.mjs yaml ajv` on this head and on the `main` merge base installs the same 6 packages, byte for byte, and `pnpm-lock.yaml` is unchanged
-- [X] T037 Record the measured times of the pull request's CI run (re-measure after the landing merge) (hygiene job, supply-chain job, both proof legs, `all` wall clock, first feedback) with the run id in `docs/ci.md` § Performance budgets (SC-005, FR-014). Recorded from run 50908245962 (PR #92 at `92ed207`): supply-chain job 12 s, its proof leg 12 s, first feedback 12 s. The hygiene job did not run to completion: it crashed with exit 2 on `parseYaml is not defined` (the `main` `configFindings` API conflict on the merge ref, § Landing condition), so its 21 s are not a hygiene time (review R2-06). The hygiene proof leg failed and the run was red, so the hygiene job time, the `all` wall clock and the hygiene leg time are pending the next green run after the landing merge (`docs/ci.md` § Performance budgets)
+- [X] T037 Record the measured times of the pull request's CI run (re-measure after the landing merge) (hygiene job, supply-chain job, both proof legs, `all` wall clock, first feedback) with the run id in `docs/ci.md` § Performance budgets (SC-005, FR-014). Recorded from run 50908245962 (PR #92 at `92ed207`): supply-chain job 12 s, its proof leg 12 s, first feedback 12 s. The hygiene job did not run to completion: it crashed with exit 2 on `parseYaml is not defined` (the `main` `configFindings` API conflict on the merge ref, § Landing condition), so its 21 s are not a hygiene time (review R2-06). Re-measured after the landing merge in run 51049836905 (PR #92 at `a754fc4`, all 24 jobs green; times from the checks API): hygiene job 30 s, hygiene proof leg 105 s (23 plants), `all` wall clock 342 s (5 min 42 s, run start 11:49:02Z to `Gate: all` done 11:54:44Z), 1686 s over the 24 jobs, about 28.1 job-minutes (`docs/ci.md` § Performance budgets; review round 4, L-03)
 
 ---
 
@@ -124,14 +124,14 @@ a rebase) after triage 011 lands, and the pull request is ready for the operator
 Phase 1 checks moved here from T019 (review findings R1-03 and R1-04; operator's phase-1 accept, `ac37134`). They
 run at landing, after `main` is merged with triage 011:
 
-- `pnpm hygiene` shows only the known operator-id findings
-- the hygiene proof leg (`node scripts/gate-proof.mjs leg --gate hygiene`) passes with the two new plants
+- [X] `pnpm hygiene` shows only the known operator-id findings. Met at landing (review round 4, L-02): on `808abfc` (the merge with `main` at `a5862e2` plus the L-01 fix) `pnpm hygiene` reports 0 findings, the operator-id findings now covered by triage 011's exception; `Gate: hygiene` passed in run 51049836905 (PR #92 at `a754fc4`)
+- [X] the hygiene proof leg (`node scripts/gate-proof.mjs leg --gate hygiene`) passes with the two new plants. Met at landing (review round 4, L-02): on `808abfc` `node scripts/gate-proof.mjs leg --gate hygiene` is proven with all 23 plants matched, including the two of this feature and `main`'s three operator-id plants; `Gate: proof (hygiene)` passed in run 51049836905 (PR #92 at `a754fc4`)
 
 Phase 2 check moved here from T036 (operator decision (a), relayed by the orchestrator). It depends on triage 011 like
 the two above and runs at landing, after `main` is merged with triage 011:
 
-- the `hygiene` proof leg passes (T036: "the `supply-chain` and `hygiene` proof legs pass"; the `supply-chain` leg
-  stays in T036)
+- [X] the `hygiene` proof leg passes (T036: "the `supply-chain` and `hygiene` proof legs pass"; the `supply-chain` leg
+  stays in T036). Met at landing (review round 4, L-02): on `808abfc` `node scripts/gate-proof.mjs leg --gate hygiene` is proven with all 23 plants matched, including the two of this feature and `main`'s three operator-id plants; `Gate: proof (hygiene)` passed in run 51049836905 (PR #92 at `a754fc4`)
 
 Main API conflict, a semantic conflict the merge does not flag (operator decision, relayed by the orchestrator):
 
@@ -143,6 +143,11 @@ Main API conflict, a semantic conflict the merge does not flag (operator decisio
 - `/ocelle-land` fixes it test-first after merging `main`: first a failing test showing that hygiene runs the
   security-age-exception rule on the merged code, then the call passes `yaml.parse` (or an equivalent).
 - Why here: the operator chose to merge `main` at landing, not mid-run.
+- [X] Fixed at landing (review round 4, L-01): red commit `d12e6e7` (`scripts/hygiene/security-age-exception.test.mjs`,
+  red-fix-4.log and red-fix-4-checkout.log), fix `808abfc`. The rule takes `main`'s `yaml` module and parses
+  `pnpm-workspace.yaml` as `checkLockfile` parses the lockfile: `parseDocument` with `<<` merge keys resolved, a
+  document with errors reported as not YAML. `pnpm lint` passes, and `Gate: eslint` and `Gate: hygiene` passed in run
+  51049836905 (PR #92 at `a754fc4`).
 
 ## Parallel opportunities
 
