@@ -480,3 +480,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: Hosts A1 a: 016/017 specs amended to defer F1/O1 criteria to dormant-gate re-activation PRs after #9-#14.
 - 2026-12-22: 021 squad r1: F1 b (orchestrator commits constitution mid-phase-1, before tdd-check/review); F2 b1 scope sentence now: "The read rules above bind the product hosts and their adapters, not Studio's own development flow tooling."
 - 2026-12-22: #52 phase 3 accepted r2 (90e96ce), pre-approved operator absent; only covered tdd gap. Phase 4 next.
+- 2026-12-22: 018 I2 a: SC-003 amended to 2 of 2 seeded mutations. Tasks 51/4 phases; analysis 2 running.
