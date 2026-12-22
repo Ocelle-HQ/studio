@@ -10,3 +10,4 @@ void import('./osv.test.mjs');
 void import('./check-online.test.mjs');
 void import('./cargo-age.test.mjs');
 void import('./check-helpers.test.mjs');
+void import('./pnpm-lock-reader.test.mjs');

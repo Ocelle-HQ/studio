@@ -55,7 +55,7 @@ function repo({ entries = [], workspace = WORKSPACE, pkg = PACKAGE, exceptions }
   const put = (p, c) => { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), c); };
   execFileSync('git', ['init', '-q'], { cwd: dir, stdio: 'ignore' });
   put('pnpm-lock.yaml', LOCK);
-  put('pnpm-workspace.yaml', workspace);
+  if (workspace !== null) put('pnpm-workspace.yaml', workspace);
   put('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
   if (exceptions !== null) put('.github/security-age-exceptions.json', exceptions ?? `${JSON.stringify({ version: 1, entries }, null, 2)}\n`);
   execFileSync('git', ['add', '-A'], { cwd: dir, stdio: 'ignore' });
@@ -169,4 +169,17 @@ test('a pnpm-workspace.yaml that is not YAML is a finding of the rule, not a fai
     const lines = ruleLines(dir);
     assert.ok(lines.some((l) => l.includes('pnpm-workspace.yaml: age override: pnpm-workspace.yaml is not YAML')), lines.join('\n'));
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Review round 5 (R5-02): an empty or comment-only pnpm-workspace.yaml is valid YAML that parses to null. It removes the
+// 14-day floor, so the agreement runs on it as on a missing file: only a parse failure skips it (that one is reported).
+test('an empty, comment-only or missing pnpm-workspace.yaml is an age override (minimumReleaseAge missing)', () => {
+  const expected = 'FINDING [security-age-exception] pnpm-workspace.yaml: age override: minimumReleaseAge is undefined, not 20160';
+  for (const workspace of ['', '\n', '# minimumReleaseAge: 20160\n', '---\n# only a comment\n', null]) {
+    const dir = repo({ workspace });
+    try {
+      const lines = ruleLines(dir);
+      assert.ok(lines.includes(expected), `${JSON.stringify(workspace)}\n${lines.join('\n')}`);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
 });
