@@ -149,63 +149,63 @@ evidence; only `record-gate.sh` writes the operator's decision; history folds ke
 
 ### Tests (red first)
 
-- [ ] T019 [US4] Add `record-gate.sh` cases to `tooling/speckit/test/architecture-gates.test.mjs` (plan D5, D11):
+- [X] T019 [US4] Add `record-gate.sh` cases to `tooling/speckit/test/architecture-gates.test.mjs` (plan D5, D11):
   - `tasks approve` and `tasks accept` refuse without a clean, current execution receipt, and `tasks reject` is recorded;
   - `architecture <stage> <K> <ARCH-id>=<choice>` writes the decision record alone with subject `docs(gate): architecture <stage> <K> by the operator`;
   - it refuses a second record, an id that is not a blocking finding of K, a duplicate id, a record leaving an operator-routed id undecided, and a note with a path the redactor would change;
   - stdout never contains the operator id.
-- [ ] T020 [US3] Add `verdict.sh`, `summary.sh` and `units.sh` cases to `tooling/speckit/test/architecture-gates.test.mjs` (plan D6 and its amendment; data-model.md `Phase review round.architecture_receipt`, `Phase review round.architecture_digest`). Prerequisites: none in this phase. Paths: modifies `tooling/speckit/test/architecture-gates.test.mjs`.
+- [X] T020 [US3] Add `verdict.sh`, `summary.sh` and `units.sh` cases to `tooling/speckit/test/architecture-gates.test.mjs` (plan D6 and its amendment; data-model.md `Phase review round.architecture_receipt`, `Phase review round.architecture_digest`). Prerequisites: none in this phase. Paths: modifies `tooling/speckit/test/architecture-gates.test.mjs`.
   - **`verdict.sh` refuses** an approval without the two fields, a digest mismatch, a receipt not current for the round's head, a blocking receipt, a round whose `architecture_receipt` is not the receipt `phase-status N --head <round head>` judges, and a `changes_requested` round that leaves out an `ARCH` blocker that is not overruled.
   - **Round 2 at HEAD (amendment):** after a `changes_requested` round 1 and a code fix, a receipt written at HEAD and bound by a `reviewer-renata` round 2 whose `head` is that HEAD gives a valid verdict, although round 1's `head` is older.
   - **Operator rounds:** an operator round between two Andy rounds is accepted. An approved operator round whose latest receipt is blocking, or stale for the operator round's `head`, is refused.
   - **Counting:** `summary.sh` counts `ARCH` blocking rows.
   - **Acceptance:** `units.sh --require-phase N` keeps an operator-accepted phase incomplete and prints `phase N: accepted by the operator but architecture receipt <file> is <state>` when the latest receipt is blocking or stale for the accepted round's `head`, and completes the phase when the receipt is clean and current for that head.
-- [ ] T021 [US5] Add landing cases (plan D7). `landing-status` refuses:
+- [X] T021 [US5] Add landing cases (plan D7). `landing-status` refuses:
   - a receipt followed by a later merge of `origin/main`;
   - a receipt followed by a non-review docs commit.
-- [ ] T022 [P] Add `scope-check.sh` cases (plan D8):
+- [X] T022 [P] Add `scope-check.sh` cases (plan D8):
   - role `architecture` accepts all six receipt globs;
   - `review`, `implement`, `planner` and `landing` refuse a receipt;
   - every role refuses `*/reviews/*/architecture-*-decision.md`.
-- [ ] T023 [P] Add `fold-history.sh` cases (plan D12, one author):
+- [X] T023 [P] Add `fold-history.sh` cases (plan D12, one author):
   - a phase fold over a receipt commit and its decision-record commit keeps both as single-file commits, keeps the record's subject, and gives the same `phase-status 1`, `verdict.sh 1` and `units.sh --require-phase 1` results;
   - a landing fold over an execution receipt and its record does the same for `execution-status`;
   - a `design-tasks` fold whose range adds a receipt exits 2 with HEAD unchanged.
-- [ ] T042 [US3] Add `phase-status` judged-head cases to `tooling/speckit/test/architecture-evidence.test.mjs` (plan D6 amendment, D10; contracts/cli.md "Judged head of `phase-status N`"). Prerequisites: none in this phase (phase 1 is complete). Paths: modifies `tooling/speckit/test/architecture-evidence.test.mjs`. Cases, in temporary repositories:
+- [X] T042 [US3] Add `phase-status` judged-head cases to `tooling/speckit/test/architecture-evidence.test.mjs` (plan D6 amendment, D10; contracts/cli.md "Judged head of `phase-status N`"). Prerequisites: none in this phase (phase 1 is complete). Paths: modifies `tooling/speckit/test/architecture-evidence.test.mjs`. Cases, in temporary repositories:
   - **Default HEAD:** a phase with a review round whose `head` is an older commit, followed by a code commit and a receipt written for HEAD: `phase-status 1` without a flag exits 0 and prints HEAD's full SHA as `head`. A receipt for the older commit, followed by a code commit, makes `phase-status 1` exit 2 with `stale`.
   - **`--head <sha>`:** with the receipt written for an earlier round's head and later code commits, `phase-status 1 --head <that head>` exits 0 and prints the full SHA of that commit, also when `<sha>` is a 7-character prefix.
   - **Stale for the judged head:** `phase-status 1 --head <sha>` exits 2 with `stale` when the receipt's `head` differs from `<sha>` outside review-only paths, and exits 0 when they differ only in `<feature>/reviews/**`.
   - **Not a commit:** `--head` with a non-hex value, an unknown SHA, a tree SHA, a blob SHA, and no value each exit 2 with nothing on stdout.
   - **Other modes:** `--head` on `execution-status`, `phase-input 1` and `landing-status` is a usage error (exit 2).
   - **Wrapper:** `tooling/speckit/bin/architecture-check.sh phase-status 1 --head <sha>` forwards the option (same result as the direct call).
-- [ ] T024 Run `.specify/extensions/story/scripts/red.sh 3` to commit T019 to T023 and T042 as the red commit. Prerequisites: T019, T020, T021, T022, T023, T042. Paths: none added (commits the test files of those tasks).
+- [X] T024 Run `.specify/extensions/story/scripts/red.sh 3` to commit T019 to T023 and T042 as the red commit. Prerequisites: T019, T020, T021, T022, T023, T042. Paths: none added (commits the test files of those tasks).
 
 ### Implementation
 
-- [ ] T043 [US3] Change `phase-status` to the judged head of the amendment (plan D6 amendment; contracts/cli.md). Prerequisites: T024. Paths: modifies `tooling/speckit/bin/architecture-evidence.mjs` and `tooling/speckit/bin/architecture-check.sh`.
+- [X] T043 [US3] Change `phase-status` to the judged head of the amendment (plan D6 amendment; contracts/cli.md). Prerequisites: T024. Paths: modifies `tooling/speckit/bin/architecture-evidence.mjs` and `tooling/speckit/bin/architecture-check.sh`.
   - `architecture-evidence.mjs`: parse an optional `--head <sha>` after the phase argument, accepted only for `phase-status` (any other mode: usage error, exit 2). The candidate is the commit `git rev-parse --verify <sha>^{commit}` resolves for a 7 to 64 lowercase hex `<sha>`, else HEAD; a value that is not such a commit exits 2 with nothing on stdout. Remove the lookup of the latest round's `head`. Update the header usage lines.
   - `architecture-check.sh`: forward `--head <sha>` to the validator unchanged, and update its usage comment.
   - Make T042 green; the phase 1 cases stay green.
-- [ ] T025 [US4] Edit `tooling/speckit/bin/record-gate.sh` (plan D5, D11):
+- [X] T025 [US4] Edit `tooling/speckit/bin/record-gate.sh` (plan D5, D11):
   - for `tasks` with any choice except `reject`, run `architecture-check.sh execution-status` first and refuse on a non-zero exit;
   - add the `architecture <stage> <K> <ARCH-id>=<choice>[,…] [note]` mode, writing `<feature>/reviews/<stage>/architecture-K-decision.md` (data-model.md `Operator architecture decision.*`), committed alone with its subject, with the refusals of D11. Its stdout JSON names the file and ids, never the operator.
-- [ ] T026 [US3] Edit `tooling/speckit/extensions/story/scripts/verdict.sh` (plan D6 and its amendment). Prerequisites: T043. Paths: modifies `tooling/speckit/extensions/story/scripts/verdict.sh`.
+- [X] T026 [US3] Edit `tooling/speckit/extensions/story/scripts/verdict.sh` (plan D6 and its amendment). Prerequisites: T043. Paths: modifies `tooling/speckit/extensions/story/scripts/verdict.sh`.
   - for Andy features, check the `reviewer-renata` round's `architecture_receipt` and `architecture_digest` (data-model.md `Phase review round.architecture_receipt`, `Phase review round.architecture_digest`) through `architecture-check.sh phase-status N --head <the round's head>`: the printed `file` and `digest` must equal the two fields, and a blocking receipt (exit 2 with the status JSON) is accepted only when the round is not `approved`;
   - check the operator-round rule: an `approved` operator round needs `architecture-check.sh phase-status N --head <its head>` to exit 0;
   - widen the blocking-row pattern to `(R[0-9]+-[0-9]+|ARCH-[0-9]+)`.
-- [ ] T027 [P] [US3] Edit `tooling/speckit/extensions/story/scripts/summary.sh`: the same blocking-row pattern.
-- [ ] T028 [US3] Edit `tooling/speckit/extensions/story/scripts/units.sh`: the operator-accepted branch runs `architecture-check.sh phase-status N --head <head>`, with the `head` of the accepted round (`accepted_round`), for Andy features and reports the problem line of plan D6. Prerequisites: T043. Paths: modifies `tooling/speckit/extensions/story/scripts/units.sh`.
-- [ ] T029 [P] [US3] Edit `tooling/speckit/extensions/story/commands/speckit.story.review.md` and `speckit.story.fix.md` (plan D9):
+- [X] T027 [P] [US3] Edit `tooling/speckit/extensions/story/scripts/summary.sh`: the same blocking-row pattern.
+- [X] T028 [US3] Edit `tooling/speckit/extensions/story/scripts/units.sh`: the operator-accepted branch runs `architecture-check.sh phase-status N --head <head>`, with the `head` of the accepted round (`accepted_round`), for Andy features and reports the problem line of plan D6. Prerequisites: T043. Paths: modifies `tooling/speckit/extensions/story/scripts/units.sh`.
+- [X] T029 [P] [US3] Edit `tooling/speckit/extensions/story/commands/speckit.story.review.md` and `speckit.story.fix.md` (plan D9):
   - the review binds `architecture_receipt` and `architecture_digest` (data-model.md `Phase review round.architecture_receipt`, `Phase review round.architecture_digest`) and copies the `ARCH` blockers that are not overruled;
   - the fix handles Andy's remediate findings test-first.
-- [ ] T030 [P] Edit `tooling/speckit/bin/scope-check.sh` (plan D8): the `receipts` variable with six spelled-out globs, the role `architecture`, the deny lists, and the decision-record glob in `operator` and the deny lists.
-- [ ] T031 Edit `tooling/speckit/bin/fold-history.sh` (plan D12):
+- [X] T030 [P] Edit `tooling/speckit/bin/scope-check.sh` (plan D8): the `receipts` variable with six spelled-out globs, the role `architecture`, the deny lists, and the decision-record glob in `operator` and the deny lists.
+- [X] T031 Edit `tooling/speckit/bin/fold-history.sh` (plan D12):
   - keep receipt and decision-record adding commits and their parents;
   - verify the paths and subject of each one after the fold (exit 1 and restore otherwise);
   - refuse a design fold whose range adds one (exit 2);
   - update the header comment.
-- [ ] T032 [P] Edit `.claude/settings.json`: add `Bash(tooling/speckit/bin/architecture-check.sh:*)` to `allow`, and keep `record-gate.sh` in `ask`.
-- [ ] T033 Re-render the installed copies of the sources this phase changed (`.specify/extensions/story/`, `.claude/skills/speckit-story-review/`, `.claude/skills/speckit-story-fix/`) as in T018, and commit source and copies together. Make T019 to T023 and T042 green: `node tooling/speckit/bin/sync-check.mjs` exits 0 and `npm run test:scripts` passes. Then run `.specify/extensions/story/scripts/tdd-check.sh 3`.
+- [X] T032 [P] Edit `.claude/settings.json`: add `Bash(tooling/speckit/bin/architecture-check.sh:*)` to `allow`, and keep `record-gate.sh` in `ask`.
+- [X] T033 Re-render the installed copies of the sources this phase changed (`.specify/extensions/story/`, `.claude/skills/speckit-story-review/`, `.claude/skills/speckit-story-fix/`) as in T018, and commit source and copies together. Make T019 to T023 and T042 green: `node tooling/speckit/bin/sync-check.mjs` exits 0 and `npm run test:scripts` passes. Then run `.specify/extensions/story/scripts/tdd-check.sh 3`.
 
 **Checkpoint**: every gate of FR-013 to FR-016 refuses missing, stale or blocking Andy evidence (SC-002).
 

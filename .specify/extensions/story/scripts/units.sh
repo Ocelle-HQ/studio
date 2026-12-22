@@ -5,8 +5,11 @@
 #        units.sh --require-all      exit 0 only when every phase is complete; prints {"ok":..,"phases":[..],"problems":[..]}
 # A phase is complete when every task is ticked, its review history is intact, and either its latest review approves
 # it and is still fresh (no code changed after it) with a tdd-check.json of pass or exempt for that same code, or the
-# operator accepted exactly its latest round. Run --require-phase before a fold and --require-all before the summary
-# and landing; never infer completion from a missing or stale record.
+# operator accepted exactly its latest round. For a feature with Architect Andy an operator acceptance also needs the
+# phase's latest receipt to be clean and current for the accepted round's head (plan D6); otherwise the problem reads
+# "phase N: accepted by the operator but architecture receipt <file> is <missing|stale|blocking>". Run --require-phase
+# before a fold and --require-all before the summary and landing; never infer completion from a missing or stale
+# record.
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 mode=units; want=""
 case "${1:-}" in
@@ -21,6 +24,34 @@ tasks="$feature_dir/tasks.md"
 cd "$root" || exit 1
 here=$(dirname "${BASH_SOURCE[0]}")
 
+# An operator acceptance does not clear Architect Andy (plan D6, spec-check note 06): for a feature with Andy, the
+# phase's latest receipt must pass `phase-status N --head <the accepted round's head>`. $1 phase, $2 dir, $3 round.
+andy_acceptance() {
+  local phase=$1 dir=$2 round=$3 andy rhead file state n latest=0
+  if ! andy=$(story_andy_applies "$feature_rel"); then
+    echo "phase $phase: cannot decide whether $feature_rel has Architect Andy (architecture-check.sh required failed)"
+    return
+  fi
+  [[ "$andy" == yes ]] || return 0
+  rhead=$(story_field "$dir/round-$round.md" head)
+  story_andy_status "$feature_rel" "$phase" "$rhead"
+  (( andy_code == 0 )) && return 0
+  file=$(story_json_string "$andy_out" file)
+  if [[ -z "$file" ]]; then
+    for n in "$dir"/architecture-*.json; do
+      n=${n##*/architecture-}; n=${n%.json}
+      [[ "$n" =~ ^[0-9]+$ ]] && (( n > latest )) && latest=$n
+    done
+    file="$dir/architecture-$(( latest > 0 ? latest : 1 )).json"
+  fi
+  if [[ -n "$andy_out" ]]; then state=blocking
+  elif [[ "$andy_err" == 'architecture receipt missing'* ]]; then state=missing
+  elif [[ "$andy_err" == *stale* ]]; then state=stale
+  else state="invalid ($andy_err)"
+  fi
+  echo "phase $phase: accepted by the operator but architecture receipt $file is $state"
+}
+
 # Problems of one phase, one per line; empty when complete. $1 phase, $2 open, $3 total.
 phase_problems() {
   local phase=$1 open=$2 total=$3 dir v round acc tj tdd thead rhead
@@ -33,6 +64,7 @@ phase_problems() {
   if [[ -f "$acc" && "$(story_field "$acc" accepted_round)" == "$round" && "$(story_field "$acc" accepted_by)" =~ ^human:[A-Za-z0-9._-]+$ ]]; then
     while IFS= read -r p; do [[ -n "$p" ]] && echo "$p"; done < <(story_review_integrity "$feature_rel" "$phase")
     [[ -f "$dir/tdd-check.json" ]] || echo "phase $phase was accepted by the operator but has no tdd-check.json"
+    andy_acceptance "$phase" "$dir" "$round"
     return
   fi
   if [[ "$v" != *'"ok":true'* ]]; then

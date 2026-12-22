@@ -37,6 +37,7 @@
       "Bash(.specify/extensions/triage/scripts/link.sh:*)",
       "Bash(.specify/extensions/triage/scripts/op-new.sh:*)",
       "Bash(tooling/speckit/bin/scope-check.sh:*)",
+      "Bash(tooling/speckit/bin/architecture-check.sh:*)",
       "Bash(node tooling/speckit/bin/review-plan.mjs:*)",
       "Bash(node tooling/speckit/bin/sync-check.mjs:*)",
       "Bash(bash tooling/speckit/bin/story-test.sh:*)",

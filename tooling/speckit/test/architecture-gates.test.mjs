@@ -601,12 +601,16 @@ test('units.sh judges an operator-accepted phase\'s receipt at the accepted roun
   const u = units(d);
   assert.equal(u.code, 1, u.out);
   assert.ok(u.json.problems.includes(`phase 1: accepted by the operator but architecture receipt ${PHASE_DIR}/architecture-1.json is stale`), u.out);
-  // A receipt that is current for the accepted round's head completes the phase.
-  phaseReceipt(d);
-  const done = units(d);
+  // A receipt that is clean and current for the accepted round's head completes the phase, judged at that head and
+  // not at HEAD: a later code commit does not change it.
+  const c = phaseRepo();
+  const rc = phaseReceipt(c.d);
+  reviewRound(c.d, 1, { reviewer: OPERATOR, verdict: 'changes_requested', head: rc.pin.head, base: c.base });
+  accept(c.d, 1);
+  commitFile(c.d, 'src/app.txt', 'version 2\n', 'fix: after the acceptance');
+  const done = units(c.d);
   assert.equal(done.code, 0, done.out);
   assert.equal(done.json.ok, true);
-  // ...although HEAD moved on in review-only paths, and only the accepted round's head is judged.
   assert.deepEqual(done.json.problems, []);
 });
 

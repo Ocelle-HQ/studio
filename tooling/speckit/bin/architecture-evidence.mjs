@@ -1,10 +1,14 @@
 #!/usr/bin/env node
-// Architect Andy receipt validator (spec US1, FR-005 to FR-011; plan D1, D2, D3, D11; contracts/cli.md).
+// Architect Andy receipt validator (spec US1, FR-005 to FR-011; plan D1, D2, D3, D6, D11; contracts/cli.md).
 //
 //   architecture-evidence.mjs required          <feature>
 //   architecture-evidence.mjs execution-input   <feature>     architecture-evidence.mjs execution-status <feature>
-//   architecture-evidence.mjs phase-input       <feature> N   architecture-evidence.mjs phase-status     <feature> N
+//   architecture-evidence.mjs phase-input       <feature> N   architecture-evidence.mjs phase-status     <feature> N [--head <sha>]
 //   architecture-evidence.mjs landing-input     <feature>     architecture-evidence.mjs landing-status   <feature>
+//
+// phase-status judges the phase's latest receipt against HEAD, or against the commit --head names (7 to 64 lower-case
+// hex that resolves to a commit; plan D6 amendment). It never reads the phase's review round files. --head on any
+// other mode, or a value that is not a commit, is a usage error: exit 2, nothing on stdout.
 //
 // Prints one JSON object on stdout; errors go to stderr as "architecture-evidence: <message>". Exit 0 ok, 2 refused
 // (missing, stale, invalid, blocking, usage), 3 stale partial phase round (operator recovery), 4 operator
@@ -235,13 +239,31 @@ const GIT = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git', '/bi
 // bash for the redaction check, from fixed system locations for the same reason (review phase 1 round 1, R1-04).
 const BASH = ['/bin/bash', '/usr/bin/bash', '/usr/local/bin/bash', '/opt/homebrew/bin/bash'].find((p) => existsSync(p));
 
-function cli(mode, rawFeature, rawPhase) {
+function cli(argv) {
   check(GIT, 'git not found in /usr/bin, /usr/local/bin, /opt/homebrew/bin or /bin');
   const modes = ['required', 'execution-input', 'execution-status', 'phase-input', 'phase-status', 'landing-input', 'landing-status'];
-  check(modes.includes(mode), `usage: architecture-evidence.mjs ${modes.join('|')} <feature> [phase]`);
+  const usage = `usage: architecture-evidence.mjs ${modes.join('|')} <feature> [phase] (phase-status only: [--head <sha>])`;
+  const [mode, rawFeature, ...rest] = argv;
+  check(modes.includes(mode), usage);
+  const rawPhase = mode.startsWith('phase-') ? rest.shift() : undefined;
+  // The only option is --head <sha>, and only for phase-status (contracts/cli.md); anything else is a usage error.
+  let rawHead;
+  if (rest.length) {
+    check(mode === 'phase-status' && rest.length === 2 && rest[0] === '--head', usage);
+    rawHead = rest[1];
+  }
   const top = execFileSync(GIT, ['rev-parse', '--show-toplevel'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   const root = realpathSync(top);
   const git = (...args) => execFileSync(GIT, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+  const resolveCommit = (ref) => { try { return git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`).trim(); } catch { return ''; } };
+  // The judged commit of phase-status (plan D6 amendment): checked before anything else, so a bad value never passes.
+  let judged = '';
+  if (rawHead !== undefined) {
+    check(/^[0-9a-f]{7,64}$/.test(rawHead), `--head '${rawHead}' is not 7 to 64 lower-case hex characters`);
+    judged = resolveCommit(rawHead);
+    // startsWith: the value names an object by its hex, never a branch or tag that happens to look like hex.
+    check(SHA_RE.test(judged) && judged.startsWith(rawHead), `--head ${rawHead} does not name a commit`);
+  }
   const feature = String(rawFeature ?? '').replace(/\/+$/, '');
   check(FEATURE_RE.test(feature), `invalid architecture feature path '${feature}'`);
   const full = join(root, feature);
@@ -273,9 +295,8 @@ function cli(mode, rawFeature, rawPhase) {
 
   const head = git('rev-parse', 'HEAD').trim();
   const same = (a, b) => sameArchitectureContent(git, feature, a, b);
-  const resolveCommit = (ref) => { try { return git('rev-parse', '--verify', '--quiet', `${ref}^{commit}`).trim(); } catch { return ''; } };
   const expected = { stage };
-  let candidate = head;
+  const candidate = judged || head;
   if (stage === 'execution') {
     expected.input_digest = inputDigest(full, 'tasks').digest;
   } else if (stage === 'phase') {
@@ -284,15 +305,6 @@ function cli(mode, rawFeature, rawPhase) {
     check(/^[0-9a-f]{7,64}$/.test(raw), `${dir}/base.sha is missing; run base.sh ${phase} first`);
     expected.base = resolveCommit(raw);
     check(SHA_RE.test(expected.base), `${dir}/base.sha does not name a commit`);
-    if (!isInput) {
-      const rounds = names.map((n) => /^round-([1-9][0-9]*)\.md$/.exec(n)).filter(Boolean).map((m) => Number(m[1]));
-      if (rounds.length) {
-        const last = `${dir}/round-${Math.max(...rounds)}.md`;
-        const roundHead = String(frontmatter(readFileSync(join(root, last), 'utf8'))?.head ?? '');
-        candidate = /^[0-9a-f]{7,64}$/.test(roundHead) ? resolveCommit(roundHead) : '';
-        check(SHA_RE.test(candidate), `${last}: head '${roundHead}' is not a commit`);
-      }
-    }
   } else {
     expected.base = resolveCommit('refs/remotes/origin/main');
     check(SHA_RE.test(expected.base), 'origin/main is missing; fetch it first');
@@ -412,7 +424,7 @@ function history(git, feature) {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const { result } = cli(process.argv[2], process.argv[3], process.argv[4]);
+    const { result } = cli(process.argv.slice(2));
     process.stdout.write(`${JSON.stringify(result)}\n`);
   } catch (error) {
     if (error instanceof Refusal && error.result) process.stdout.write(`${JSON.stringify(error.result)}\n`);

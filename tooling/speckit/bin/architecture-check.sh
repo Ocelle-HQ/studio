@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
-# Architect Andy status entry point (contracts/cli.md). Usage: architecture-check.sh <mode> [phase]
-#   modes: required | execution-input | execution-status | phase-input N | phase-status N | landing-input | landing-status
+# Architect Andy status entry point (contracts/cli.md). Usage: architecture-check.sh <mode> [phase] [--head <sha>]
+#   modes: required | execution-input | execution-status | phase-input N | phase-status N [--head <sha>] |
+#          landing-input | landing-status
 # Resolves the current feature from .specify/feature.json (specs/NNN-x or ops/NNN-x inside the repository) and runs
-# architecture-evidence.mjs <mode> <feature> [phase] beside this script. Exit codes are the validator's: 0 ok,
-# 2 refused, 3 stale partial phase round (operator recovery), 4 operator architecture decision required.
+# architecture-evidence.mjs <mode> <feature> [phase] [--head <sha>] beside this script, forwarding every argument after
+# the mode unchanged; the validator accepts --head only for phase-status (plan D6 amendment) and refuses the rest.
+# Exit codes are the validator's: 0 ok, 2 refused or a usage error, 3 stale partial phase round (operator recovery),
+# 4 operator architecture decision required.
 #
 # Provenance: ported from Ocelle-HQ/ocelle-components tooling/speckit/bin/architecture-check.sh at
 # 53196e3f0c44a02e12defddb05e8a98fc4751522. Adapted seams: the feature comes from .specify/feature.json, not from
@@ -26,4 +29,6 @@ feature=${feature%/}; feature=${feature#"$root"/}
 [[ -d "$root/$feature" && "$(cd "$root/$feature" && pwd -P)" == "$(cd "$root" && pwd -P)/$feature" ]] \
   || fail "feature directory $feature is not inside the repository"
 cd "$root"
-exec node "$here/architecture-evidence.mjs" "${1:-}" "$feature" ${2:+"$2"}
+mode=${1:-}
+(( $# )) && shift
+exec node "$here/architecture-evidence.mjs" "$mode" "$feature" "$@"

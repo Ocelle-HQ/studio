@@ -21,7 +21,7 @@ while IFS=$'\t' read -r phase title open total; do
   accepted=no; [[ -f "$dir/operator-accepted.md" ]] && accepted=yes
   blocking=""; disputed=0
   for ((k = 1; k <= round; k++)); do
-    n=$(grep -cE '^\|[[:space:]]*R[0-9]+-[0-9]+[[:space:]]*\|[[:space:]]*blocking' "$dir/round-$k.md" 2>/dev/null || true)
+    n=$(grep -cE '^\|[[:space:]]*(R[0-9]+-[0-9]+|ARCH-[0-9]+)[[:space:]]*\|[[:space:]]*blocking' "$dir/round-$k.md" 2>/dev/null || true)
     blocking+="${blocking:+, }${n:-0}"; t_blocking=$((t_blocking + ${n:-0}))
     d=$(grep -ciE '^\|.*\|[[:space:]]*disputed' "$dir/round-$k-fixes.md" 2>/dev/null || true); disputed=$((disputed + ${d:-0}))
   done

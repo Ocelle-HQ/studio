@@ -180,3 +180,86 @@ story_review_integrity() {
   done
   return 0
 }
+
+# Architect Andy (plan D1, D6 and its amendment). The validator is tooling/speckit/bin/architecture-evidence.mjs, the
+# program architecture-check.sh runs; it is called here with this feature's directory, so the receipts judged are
+# always those of the feature whose reviews are judged.
+story_andy() { node "$(story_repo_root)/tooling/speckit/bin/architecture-evidence.mjs" "$@"; }
+
+# Prints yes or no: does the feature ($1, relative) have Architect Andy? Fails when that cannot be decided.
+story_andy_applies() {
+  local out
+  out=$(story_andy required "$1" 2>/dev/null) || return 1
+  case "$out" in
+    '{"applicable":true}') echo yes ;;
+    '{"applicable":false}') echo no ;;
+    *) return 1 ;;
+  esac
+}
+
+# Runs `phase-status <phase> --head <head>` for feature $1, phase $2, head $3. Sets andy_code (exit code), andy_out
+# (the status JSON, empty for a refusal) and andy_err (the first stderr line, without the program's prefix).
+story_andy_status() {
+  local errf
+  errf=$(mktemp)
+  andy_code=0
+  andy_out=$(story_andy phase-status "$1" "$2" --head "$3" 2> "$errf") || andy_code=$?
+  andy_err=$(head -n 1 "$errf"); andy_err=${andy_err#architecture-evidence: }
+  rm -f -- "$errf"
+}
+
+# A string field of a one-line JSON object ($1), or empty.
+story_json_string() { sed -n "s/.*\"$2\":\"\([^\"]*\)\".*/\1/p" <<< "$1" | head -n 1; }
+
+# The ids of the blocking findings of receipt $1 that the status JSON $2 does not list as overruled, one per line.
+story_andy_blocking_ids() {
+  node -e '
+    const fs = require("node:fs");
+    const receipt = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+    const overruled = JSON.parse(process.argv[2]).overruled ?? [];
+    for (const f of receipt.findings) if (f.severity === "blocking" && !overruled.includes(f.id)) console.log(f.id);
+  ' "$1" "$2"
+}
+
+# Andy problems of a phase review round (plan D6 and its amendment), one per line; empty when it is fine.
+# $1 feature (relative), $2 phase, $3 round file, $4 its verdict, $5 its reviewer, $6 its head.
+#   - A reviewer-renata round binds architecture_receipt and architecture_digest; phase-status --head <its head> must
+#     print that receipt and digest. A blocking receipt (exit 2 with the status JSON) is accepted only when the round
+#     is not approved, and the round has one blocking row per blocking ARCH id that is not overruled. An operator
+#     decision still due (exit 4), a stale, missing or invalid receipt is a problem.
+#   - An operator round binds nothing; an approved one needs phase-status --head <its head> to exit 0.
+story_andy_round_problems() {
+  local feature_rel=$1 phase=$2 file=$3 verdict=$4 rv=$5 head=$6 dir ar ad jfile jdigest id
+  dir="$feature_rel/reviews/phase-$phase"
+  if [[ "$rv" == reviewer-renata ]]; then
+    ar=$(story_field "$file" architecture_receipt); ad=$(story_field "$file" architecture_digest)
+    [[ "$ar" =~ ^architecture-[1-9][0-9]*\.json$ ]] || { echo "$file: architecture_receipt '$ar' is missing or not architecture-J.json (Architect Andy feature)"; return 0; }
+    [[ "$ad" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "$file: architecture_digest '$ad' is missing or not sha256:<hex> (Architect Andy feature)"; return 0; }
+    [[ "$head" =~ ^[0-9a-f]{7,64}$ ]] || return 0
+    story_andy_status "$feature_rel" "$phase" "$head"
+    if [[ -z "$andy_out" ]]; then
+      echo "$file: architecture receipt $ar is not usable for the round's head $head: $andy_err"
+      return 0
+    fi
+    jfile=$(story_json_string "$andy_out" file); jdigest=$(story_json_string "$andy_out" digest)
+    if [[ "$jfile" != "$dir/$ar" ]]; then
+      echo "$file: binds architecture_receipt $ar, but phase-status --head $head judges ${jfile##*/}"
+      return 0
+    fi
+    [[ "$jdigest" == "$ad" ]] || echo "$file: architecture_digest $ad is not the committed digest of $ar ($jdigest)"
+    case "$andy_code" in
+      0) ;;
+      4) echo "$file: $ar needs an operator architecture decision first ($andy_err)" ;;
+      *) [[ "$verdict" != approved ]] || echo "$file: approved with a blocking architecture receipt $ar ($andy_err)" ;;
+    esac
+    while IFS= read -r id; do
+      [[ "$id" =~ ^ARCH-[0-9]+$ ]] || continue
+      grep -qE "^\|[[:space:]]*$id[[:space:]]*\|[[:space:]]*blocking[[:space:]]*\|" "$file" \
+        || echo "$file: blocking architecture finding $id of $ar has no blocking row"
+    done < <(story_andy_blocking_ids "$jfile" "$andy_out")
+  elif [[ "$verdict" == approved ]]; then
+    story_andy_status "$feature_rel" "$phase" "$head"
+    (( andy_code == 0 )) || echo "$file: an approved operator round needs a clean architecture receipt current for its head $head: $andy_err"
+  fi
+  return 0
+}
