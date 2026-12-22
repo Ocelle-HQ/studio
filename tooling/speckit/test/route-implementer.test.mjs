@@ -1,8 +1,9 @@
 // The router (contracts/route-cli.md, contracts/routing-config.md): the implementer of a phase is chosen from the
 // phase paths against the configured specialists (FR-001..FR-006), every invalid configuration or non-implementer
 // profile is refused (US2), record mode pins the choice in reviews/phase-N/route.json (FR-027) and the story script
-// route.sh commits that record alone. Every case runs on a fixture repository with a fixture routing configuration and
-// fixture features, so the real configuration and the real feature are never read.
+// route.sh commits that record alone. Every case runs on a fixture repository with fixture features, so the real
+// feature is never read. The routing configuration is a fixture, except in the real-config cases (T024, US5), which
+// copy the committed routing.json, root-files.json and implementer profiles into the fixture repository.
 // Fixture paths are built in this file from segments, so its prose names no phase path (tasks.md header, I2).
 // Run: node --test tooling/speckit/test/route-implementer.test.mjs
 import assert from 'node:assert/strict';
@@ -516,4 +517,98 @@ test('route.sh refuses a phase that is not a number with exit 2', () => {
   const r = routeSh(d, 'x');
   assert.equal(r.status, 2, r.stderr);
   assert.equal(r.stdout, '');
+});
+
+// --- T024: the real routing configuration and profiles (US1 s1, US5 s1, s2, s5, s7) ---
+
+const REAL_ROUTING = p('tooling', 'speckit', 'governance', 'routing.json');
+const REAL_ROOT_FILES = p('tooling', 'speckit', 'governance', 'root-files.json');
+const realAgentFile = (name) => join(root, '.claude', 'agents', `${name}.md`);
+// The committed implementer profiles that exist, copied as they are.
+const realAgents = () => Object.fromEntries([IVAN, RANDY, LILLY, SVEN].filter((n) => existsSync(realAgentFile(n))).map((n) => [n, readFileSync(realAgentFile(n), 'utf8')]));
+const realFixture = (phases) => fixture({ routing: readFileSync(join(root, REAL_ROUTING), 'utf8'), rootFiles: readFileSync(join(root, REAL_ROOT_FILES), 'utf8'), agents: realAgents(), phases });
+
+function realProfile(name) {
+  assert.ok(existsSync(realAgentFile(name)), `.claude/agents/${name}.md exists`);
+  return readFileSync(realAgentFile(name), 'utf8');
+}
+
+test('US1 s1 (real config): a phase naming only crates and Tauri source paths routes to rust-randy, hashed by its stack section', async () => {
+  const { sectionHash } = await sectionLib();
+  const d = realFixture({ 1: [task(1, DOC)], 2: [task(2, CRATE_SRC, TAURI), task(3, CRATE_TEST)] });
+  const r = router(d, '2');
+  assert.equal(r.status, 0, `exit 0 expected, stderr: ${r.stderr}`);
+  const out = parsed(r.stdout);
+  assert.ok(out, `one JSON line expected: ${r.stdout}`);
+  assert.equal(out.profile, RANDY);
+  assert.equal(out.rule, `stack:${RANDY}`);
+  assert.deepEqual(out.paths, [TAURI, CRATE_SRC, CRATE_TEST].sort());
+  const section = sectionHash(realProfile(RANDY));
+  assert.match(String(section), /^sha256:[0-9a-f]{64}$/, 'rust-randy has a stack section');
+  assert.equal(r.stdout, line({ paths: out.paths, phase: '2', profile: RANDY, profile_section: section, rule: `stack:${RANDY}` }));
+});
+
+test('US1 s1 (real config): the dashboard server tree and the Rust root files route to rust-randy', () => {
+  const server = p('apps', 'dashboard', 'server', 'src', 'main.rs');
+  const d = realFixture({ 3: [task(1, server, 'Cargo.toml'), task(2, 'rust-toolchain.toml', 'Cargo.lock')] });
+  const out = parsed(router(d, '3').stdout);
+  assert.equal(out?.profile, RANDY);
+  assert.equal(out?.rule, `stack:${RANDY}`);
+});
+
+test('US5 s5, s7 (real config): rust-randy is an implementer and a specialist with the Rust host patterns; lit-lilly and svelte-sven have no entry', () => {
+  const config = JSON.parse(readFileSync(join(root, REAL_ROUTING), 'utf8'));
+  assert.equal(config.default, IVAN);
+  assert.deepEqual(config.implementers, [IVAN, RANDY]);
+  assert.deepEqual(config.specialists, [{ profile: RANDY, patterns: RUST }]);
+  for (const name of [LILLY, SVEN]) {
+    assert.ok(!config.implementers.includes(name), `${name} is not an implementer`);
+    assert.ok(!config.specialists.some((s) => s.profile === name), `${name} has no specialist entry`);
+    assert.ok(!existsSync(realAgentFile(name)), `${name} has no profile yet`);
+  }
+});
+
+test('US5 s5 (real config): mission-ui or mission-shell paths are unmatched and go to implementer-ivan; with a Rust path the phase is mixed', async () => {
+  const { sectionHash } = await sectionLib();
+  const ivanSection = sectionHash(realProfile(IVAN));
+  const d = realFixture({ 1: [task(1, UI_FILE)], 2: [task(2, SHELL_FILE)], 3: [task(3, UI_FILE, SHELL_FILE)], 4: [task(4, CRATE_SRC, UI_FILE)], 5: [task(5, TAURI), task(6, SHELL_FILE)] });
+  routes(d, 1, { paths: [UI_FILE], profile: IVAN, profile_section: ivanSection, rule: 'unmatched' });
+  routes(d, 2, { paths: [SHELL_FILE], profile: IVAN, profile_section: ivanSection, rule: 'unmatched' });
+  routes(d, 3, { paths: [UI_FILE, SHELL_FILE].sort(), profile: IVAN, profile_section: ivanSection, rule: 'unmatched' });
+  routes(d, 4, { paths: [CRATE_SRC, UI_FILE].sort(), profile: IVAN, profile_section: ivanSection, rule: 'mixed' });
+  routes(d, 5, { paths: [TAURI, SHELL_FILE].sort(), profile: IVAN, profile_section: ivanSection, rule: 'mixed' });
+});
+
+const syncUrl = pathToFileURL(join(root, 'tooling/speckit/bin/sync-check.mjs')).href;
+
+test('US5 s1, s7 (real profile): rust-randy has implementer-ivan\'s tools, procedures and shared contract, and check 10 passes on the repository', async () => {
+  const randy = realProfile(RANDY);
+  const ivan = realProfile(IVAN);
+  const contract = (text) => {
+    const begin = text.indexOf('<!-- shared-contract:begin -->');
+    const end = text.indexOf('<!-- shared-contract:end -->');
+    assert.ok(begin >= 0 && end > begin, 'one shared-contract block');
+    return text.slice(begin, end);
+  };
+  const tools = (text) => /^tools: (.*)$/m.exec(text)?.[1];
+  assert.match(randy, /^---\nname: rust-randy\n/);
+  assert.equal(tools(randy), tools(ivan));
+  assert.equal(tools(randy), 'Read, Grep, Glob, Edit, Write, Bash');
+  assert.equal(contract(randy), contract(ivan), 'the shared contract byte for byte');
+  for (const procedure of ['speckit-story-implement', 'speckit-story-fix']) assert.ok(randy.includes(procedure), `names ${procedure}`);
+  assert.ok(!randy.includes('speckit-story-review'), 'never the reviewer\'s procedure (FR-011)');
+  const sync = await import(syncUrl).catch(() => null);
+  assert.ok(sync, 'tooling/speckit/bin/sync-check.mjs loads');
+  const { problems } = sync.check(root);
+  assert.deepEqual(problems.filter((x) => x.startsWith('profiles:')), []);
+});
+
+test('US5 s2 (real profile): rust-randy\'s stack section covers cargo, clippy, the pinned toolchain, tokio tests, the host boundaries and red tests in tests/', async () => {
+  const { profileSection } = await sectionLib();
+  const section = profileSection(realProfile(RANDY));
+  assert.ok(section, 'rust-randy has a stack section');
+  assert.match(section, /^## Stack: /);
+  for (const needle of [/cargo fmt/, /cargo clippy/, /-D warnings/, /cargo test/, /rust-toolchain\.toml/, /tokio/, /Tauri/, /loopback/, /127\.0\.0\.1/, /Host and Origin/, /`tests\/`/]) {
+    assert.match(section, needle);
+  }
 });
