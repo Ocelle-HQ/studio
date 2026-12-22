@@ -258,7 +258,7 @@ test('studio-story (installed) runs Andy\'s phase step after tdd-check and befor
 
 test('/ocelle-run routes Andy: role row, lens fan-out, post-task step, per-round phase step, fold note, independence', () => {
   const s = read('.claude/skills/ocelle-run/SKILL.md');
-  assert.match(s, /^\|[^\n]*\| `architect-andy` \| `architecture`(, `lens`)? \|$/m, 'role table row for Andy');
+  assert.match(s, /^ {3}\|[^\n]*\| `architect-andy` \| `architecture`(, `lens`)? \|$/m, 'role table row for Andy');
   assert.match(section(s, '## 2. Mission'), /lens=architecture[^\n]*`architect-andy`/);
   const tasks = s.slice(at(s, '6. **Tasks.**'), at(s, '## 3. Op'));
   assert.ok(at(tasks, 'architecture-check.sh execution-input') < at(tasks, 'architecture-check.sh execution-status'));
@@ -274,7 +274,7 @@ test('/ocelle-run routes Andy: role row, lens fan-out, post-task step, per-round
   assert.match(impl, /record-gate\.sh architecture phase-N/);
   const fold = impl.slice(at(impl, 'Optionally fold the phase'));
   assert.match(fold, /receipt[^\n]*decision-record commits|decision-record commits[^\n]*receipt/);
-  assert.match(s, /`architect-andy`[^.]*only the stage, the round, the feature, the phase and the paths of the committed decision records/);
+  assert.match(s, /`architect-andy`[^.]*only\s+the\s+stage,\s+the\s+round,\s+the\s+feature,\s+the\s+phase\s+and\s+the\s+paths\s+of\s+the\s+committed\s+decision\s+records/);
 });
 
 test('/ocelle-land takes the Andy landing receipt after the retrospective and before CI, and checks it at handoff', () => {

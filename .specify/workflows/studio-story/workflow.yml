@@ -55,6 +55,59 @@ steps:
             output_format: json
             timeout: 3600
 
+          # Architect Andy's phase receipt (plan D6), every round, after tdd-check and before the review. For a feature
+          # without Andy architecture-check.sh prints {"applicable":false} and exits 0, so these steps pass through.
+          # phase-input exits 3 for a stale partial round and 2 for another refusal: both fail the run, and the
+          # operator recovers before any receipt is overwritten. reused: true means the committed receipt is current.
+          - id: architecture-input
+            type: shell
+            run: "tooling/speckit/bin/architecture-check.sh phase-input {{ inputs.phase }}"
+            output_format: json
+
+          - id: architecture
+            type: if
+            condition: "{{ steps.architecture-input.output.data.applicable and not steps.architecture-input.output.data.reused }}"
+            then:
+              # FR-004: Andy gets only the stage, the round, the feature, the phase and the decision-record paths.
+              - id: architect
+                type: prompt
+                integration: "{{ inputs.integration }}"
+                prompt: "Delegate to a subagent with the `architect-andy` agent profile (.claude/agents/architect-andy.md) and return its report. Give it only this: mode=architecture phase={{ inputs.phase }}, round {{ steps.architecture-input.output.data.round }}, the feature in .specify/feature.json, operator decision records: [{{ steps.architecture-input.output.data.decisions | join(', ') }}]. Pass nothing else, and do not judge the receipt yourself."
+
+          # Judged at HEAD (no head flag), before the reviewer writes the round (plan amendment, option a). Exit 4: a
+          # blocking finding is routed to the operator, who records a decision first. Exit 2 with the status JSON on
+          # stdout is a blocking receipt: the reviewer copies its ARCH blockers into the round and the fix loop
+          # remediates them. Exit 2 with nothing on stdout is a refusal and stops the run.
+          - id: architecture-status
+            type: shell
+            run: "tooling/speckit/bin/architecture-check.sh phase-status {{ inputs.phase }}"
+            continue_on_error: true
+
+          - id: architecture-operator
+            type: if
+            condition: "{{ steps.architecture-status.output.exit_code == 4 }}"
+            then:
+              - id: architecture-decision
+                type: gate
+                message: "Phase {{ inputs.phase }}: Architect Andy's receipt has blocking findings routed to the operator (run tooling/speckit/bin/architecture-check.sh phase-status {{ inputs.phase }} to see them). Record the decision with tooling/speckit/bin/record-gate.sh architecture phase-{{ inputs.phase }} <K> <ARCH-id>=<overrule|remediate>[,...] [note], where K is the receipt's number, then choose decided. reject stops the run."
+                options: [decided, reject]
+                on_reject: abort
+
+          - id: architecture-recheck
+            type: shell
+            run: "tooling/speckit/bin/architecture-check.sh phase-status {{ inputs.phase }}"
+            continue_on_error: true
+
+          # Still operator-required, or refused: run the status once more without continue_on_error, so the run fails
+          # with its message.
+          - id: architecture-refused
+            type: if
+            condition: "{{ steps.architecture-recheck.output.exit_code == 4 or (steps.architecture-recheck.output.exit_code != 0 and steps.architecture-recheck.output.stdout == '') }}"
+            then:
+              - id: architecture-stop
+                type: shell
+                run: "tooling/speckit/bin/architecture-check.sh phase-status {{ inputs.phase }}"
+
           - id: review
             command: speckit.story.review
             integration: "{{ inputs.integration }}"

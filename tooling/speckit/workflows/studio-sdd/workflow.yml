@@ -85,6 +85,50 @@ steps:
     run: ".specify/extensions/squad/scripts/analysis-status.sh --final"
     output_format: json
 
+  # Architect Andy's post-task receipt (plan D5), bound to the tasks digest, before the tasks gate. For a feature
+  # without Andy (an op class is never here; a class without Andy, or a feature in classes.json architecture_legacy)
+  # architecture-check.sh prints {"applicable":false} and exits 0, so these steps pass through. execution-input needs a
+  # clean tree; its exit 2 (a refusal) fails the run. Its file is the only path Andy may write; reused: true means the
+  # committed receipt is already current and Andy is not called.
+  - id: architecture-input
+    type: shell
+    run: "tooling/speckit/bin/architecture-check.sh execution-input"
+    output_format: json
+
+  - id: architecture
+    type: if
+    condition: "{{ steps.architecture-input.output.data.applicable and not steps.architecture-input.output.data.reused }}"
+    then:
+      # FR-004: Andy gets only the stage, the round, the feature and the paths of the committed decision records.
+      - id: architect
+        type: prompt
+        integration: "{{ inputs.integration }}"
+        prompt: "Delegate to a subagent with the `architect-andy` agent profile (.claude/agents/architect-andy.md) and return its report. Give it only this: mode=architecture-execution, round {{ steps.architecture-input.output.data.round }}, the feature in .specify/feature.json, operator decision records: [{{ steps.architecture-input.output.data.decisions | join(', ') }}]. Pass nothing else, and do not judge the receipt yourself."
+
+  # Exit 0: no Andy, or a current, committed, clean receipt. Exit 4: a blocking finding is routed to the operator.
+  - id: architecture-status
+    type: shell
+    run: "tooling/speckit/bin/architecture-check.sh execution-status"
+    continue_on_error: true
+
+  - id: architecture-operator
+    type: if
+    condition: "{{ steps.architecture-status.output.exit_code == 4 }}"
+    then:
+      - id: architecture-decision
+        type: gate
+        message: "Architect Andy's post-task receipt has blocking findings routed to the operator (run tooling/speckit/bin/architecture-check.sh execution-status to see them). Record the decision with tooling/speckit/bin/record-gate.sh architecture execution <K> <ARCH-id>=<overrule|remediate>[,...] [note], where K is the receipt's number, then choose decided. reject stops the run."
+        options: [decided, reject]
+        on_reject: abort
+
+  # Must exit 0 before the tasks gate (record-gate.sh tasks checks it again). Exit 2 stops the run: a remediate
+  # finding goes to Planner Pim for a tasks fix, after which execution-input gives the next receipt (/ocelle-run 2.6);
+  # an operator finding left undecided, a stale or a refused receipt is never passed.
+  - id: architecture-ready
+    type: shell
+    run: "tooling/speckit/bin/architecture-check.sh execution-status"
+    output_format: json
+
   - id: review-tasks
     type: gate
     message: "Review tasks.md and {{ steps.analysis-status.output.data.file }}: {{ steps.analysis-status.output.data.critical }} critical, {{ steps.analysis-status.output.data.high }} high, {{ steps.analysis-status.output.data.medium }} medium, {{ steps.analysis-status.output.data.low }} low, coverage {{ steps.analysis-status.output.data.coverage }}%. Resolve critical findings before approving. Each '## Phase N' becomes one implement-review-fix unit."

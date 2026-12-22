@@ -31,6 +31,13 @@ shell, host or core boundary is `architectural`. **Areas**: the lens areas the c
 `rust-host`, `contract`, `a11y`, `visual`, `security`, `ci-perf`, `docs-hygiene`); `review-plan.mjs areas <base>`
 suggests them from changed paths. When in doubt, choose the heavier decision and class.
 
+**Re-triage:** an op found to have architectural impact stops being an op: re-triage it as a mission (FR-018).
+Architectural impact means it moves a responsibility across the screen, shell, host or core boundary, changes a
+dependency direction between Studio's units (`crates/`, the `apps/` hosts, `packages/mission-ui`,
+`packages/mission-shell`, `contracts/`, `vendor/ocelle`), or changes a contract. This holds when you triage the issue
+and when an op in progress (its setup, a review or a landing pass) reports such impact: write a new record that
+decides `mission` with a mission class. Ops never get Architect Andy's reviews, so an op must not carry that change.
+
 ## Output
 
 `triage/<NNN>-<slug>.md` (NNN one more than the highest), committed alone:

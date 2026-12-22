@@ -220,7 +220,7 @@ finds each Andy step in the skills and workflows (quickstart.md §1, §5).
 
 ### Tests (red first)
 
-- [ ] T034 Extend `tooling/speckit/test/sync-check.test.mjs` or `architecture-gates.test.mjs`. These tests fail until the orchestration and workflow edits are rendered:
+- [X] T034 Extend `tooling/speckit/test/sync-check.test.mjs` or `architecture-gates.test.mjs`. These tests fail until the orchestration and workflow edits are rendered:
   - each of `.specify/workflows/studio-{sdd,plan-squad,story}/workflow.yml` and `.claude/skills/ocelle-{run,land}/SKILL.md` names `architect-andy` and the `architecture-check.sh` mode its stage uses;
   - `.claude/agents/triage-tara.md` contains the FR-018 re-triage rule.
 
@@ -228,29 +228,29 @@ finds each Andy step in the skills and workflows (quickstart.md §1, §5).
 
 ### Implementation
 
-- [ ] T035 Edit `.claude/skills/ocelle-run/SKILL.md` (plan D9):
+- [X] T035 Edit `.claude/skills/ocelle-run/SKILL.md` (plan D9):
   - an Andy row in the role table;
   - step 2.4 routes `lens=architecture` to `architect-andy`;
   - step 2.6 gets the post-task step and the operator stop;
   - step 4.2 gets the per-round phase step (`phase-input`, Andy, `phase-status` without `--head`, judged at HEAD before Renata writes the round; operator stop on exit 3 or 4);
   - the step 4 fold note (D12);
   - the independence rule (FR-004): give Andy only stage, round, feature, phase and decision-record paths.
-- [ ] T036 Edit `.claude/skills/ocelle-land/SKILL.md` (plan D7):
+- [X] T036 Edit `.claude/skills/ocelle-land/SKILL.md` (plan D7):
   - the §4 order (retrospective first for every PR, then the Andy landing receipt, then CI and the second `landing-status`);
   - the blocking-finding loop;
   - the step 7 fold note, the step 8 note (receipts and decision records are never redacted) and the handoff check;
   - the legacy-list re-probe for 012.
-- [ ] T037 [P] Edit `tooling/speckit/workflows/studio-plan-squad/workflow.yml`, `studio-sdd/workflow.yml` and `studio-story/workflow.yml` (plan D9):
+- [X] T037 [P] Edit `tooling/speckit/workflows/studio-plan-squad/workflow.yml`, `studio-sdd/workflow.yml` and `studio-story/workflow.yml` (plan D9):
   - the architecture lens goes to the architect profile;
   - the post-task step comes before `review-tasks`;
   - Andy's phase step comes before review, with the operator stop.
 
   Keep `max_iterations` equal to `bounds.json`.
-- [ ] T038 [P] Edit `.claude/agents/triage-tara.md` (FR-018): architectural impact found in an op means re-triage as a mission.
-- [ ] T039 [P] Edit `docs/development-workflow.md`:
+- [X] T038 [P] Edit `.claude/agents/triage-tara.md` (FR-018): architectural impact found in an op means re-triage as a mission.
+- [X] T039 [P] Edit `docs/development-workflow.md`:
   - a new "Architecture review" section (classes, stages, receipts, decision records, legacy list, provenance `53196e3f`);
   - the "History folds" line names the kept receipt and decision commits.
-- [ ] T040 Re-render the installed copies this phase changed (`.specify/workflows/studio-*/` and any other copy `sync-check.mjs` reports) with `bash tooling/speckit/install.sh` where `uvx` and the network are available. Otherwise copy them with the renderer's exact transformation (research R-7). Then run `node tooling/speckit/bin/sync-check.mjs` (exit 0).
+- [X] T040 Re-render the installed copies this phase changed (`.specify/workflows/studio-*/` and any other copy `sync-check.mjs` reports) with `bash tooling/speckit/install.sh` where `uvx` and the network are available. Otherwise copy them with the renderer's exact transformation (research R-7). Then run `node tooling/speckit/bin/sync-check.mjs` (exit 0).
 - [ ] T041 Make T034 green. Run `npm run test:scripts`, `node tooling/speckit/bin/sync-check.mjs` and `git diff --stat origin/main...HEAD -- vendor packages apps crates contracts` (empty, FR-021), and time each `architecture-check.sh` status mode on this repository (under 2 s; record the times in the phase's review evidence). Then run `.specify/extensions/story/scripts/tdd-check.sh 4`.
 
 **Checkpoint**: the flow runs Andy end to end for new missions; quickstart.md steps 1–6 hold.

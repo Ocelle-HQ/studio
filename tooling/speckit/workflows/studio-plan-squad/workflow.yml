@@ -29,17 +29,18 @@ steps:
         run: ".specify/extensions/squad/scripts/round.sh"
         output_format: json
 
-      # Each lens is a separate, fresh agent session; they run in parallel and do not commit.
+      # Each lens is a separate, fresh agent session in its own profile; they run in parallel and do not commit.
+      # round.sh lists the architecture lens only for a feature with Architect Andy (architecture-check.sh required,
+      # plan D1). lens=architecture goes to the architect-andy profile, every other lens to lens-lotte (plan D4).
       - id: lenses
         type: fan-out
         items: "{{ steps.round.output.data.lenses }}"
         max_concurrency: 4
         step:
           id: lens
-          command: speckit.squad.lens
+          type: prompt
           integration: "{{ inputs.integration }}"
-          input:
-            args: "lens={{ item }}"
+          prompt: "Delegate one squad lens to a subagent and return its report. For lens=architecture use the `architect-andy` agent profile (.claude/agents/architect-andy.md); for every other lens use the `lens-lotte` profile. Give it only this: run /speckit-squad-lens with lens={{ item }}. Pass nothing else, and do not review the lens yourself."
 
       - id: refute
         command: speckit.squad.refute

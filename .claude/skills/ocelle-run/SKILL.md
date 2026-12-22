@@ -33,14 +33,18 @@ Issue numbers start new work at step 1. `resume` continues existing work (see "R
    | spec check, analysis after tasks | `analyst-anouk` | `spec-check`, `analyze` |
    | spec fix, squad fix, op setup | `planner-pim` | `planner` |
    | lens (one call per lens) | `lens-lotte` | `lens` |
+   | architecture lens, post-task, phase and landing receipts | `architect-andy` | `architecture`, `lens` |
    | refute | `refuter-rik` | `refute` |
    | verify | `verifier-vera` | `verify` |
    | implement, fix after review | from `route-implementer.mjs` (today always `implementer-ivan`) | `implement` |
    | review | `reviewer-renata` | `review` |
 
    Give each subagent only what its procedure needs (the phase number, the lens name, operator answers). Never pass
-   your own view of the outcome: independence is the point. The implementer never reviews, and no profile approves
-   its own work. **The implementer is chosen in one place:** `node $B/route-implementer.mjs N` prints the `profile`
+   your own view of the outcome: independence is the point.
+   **Give `architect-andy` only the stage, the round, the feature, the phase and the paths of the committed decision
+   records** (the `decisions` an `*-input` mode prints; FR-004): never a finding, a summary, another profile's report
+   or your reading of a receipt. The implementer never reviews, and no profile approves its own work.
+   **The implementer is chosen in one place:** `node $B/route-implementer.mjs N` prints the `profile`
    for phase N; delegate implement and fix to exactly that profile, never to one you pick (#52 replaces its rule
    with stack routing).
 2. **Which steps run comes from the class**, never from your judgement:
@@ -52,9 +56,9 @@ Issue numbers start new work at step 1. `resume` continues existing work (see "R
    conditional so you can read its JSON on exit 1. Exit 2: stop. If `ok` is false, delegate the same step once more,
    naming the files outside its role; still false: stop and ask the operator.
 4. **Loop decisions come from scripts:** the JSON of the triage `status.sh`, `spec-status.sh`, the squad `status.sh`,
-   `analysis-status.sh`, `units.sh`, `tdd-check.sh` and `verdict.sh`. These fail closed: a non-zero exit or JSON you
-   do not expect means stop and tell the operator, never "nothing to do". Missing, stale or malformed evidence is
-   never approval.
+   `analysis-status.sh`, `architecture-check.sh`, `units.sh`, `tdd-check.sh` and `verdict.sh`. These fail closed: a
+   non-zero exit or JSON you do not expect means stop and tell the operator, never "nothing to do". Missing, stale or
+   malformed evidence is never approval.
 5. **Caps** come from `tooling/speckit/governance/bounds.json` (`review-plan.mjs bounds`): spec checks, squad rounds,
    fix/verify passes, review rounds per batch, batches. Count from the record files, not from memory.
 6. **Gates are the operator's.** Ask with AskUserQuestion, exactly the options named below, a summary that stands
@@ -90,7 +94,9 @@ Script locations: `S=.specify/extensions/story/scripts`, `Q=.specify/extensions/
 3. **Plan.** `/speckit-plan` with the spec prompt.
 4. **Plan squad** (when the class has squad lenses), rounds up to the cap:
    1. `$Q/round.sh` opens the round and lists its lenses (class lenses plus approved areas).
-   2. One `lens-lotte` call per lens **in one message, in parallel** (`lens=<name>`); then scope `lens`.
+   2. One call per lens **in one message, in parallel** (`lens=<name>`): `lens=architecture` goes to `architect-andy`,
+      every other lens to `lens-lotte`; then scope `lens`. `round.sh` lists `architecture` only when the feature has
+      Architect Andy (`$B/architecture-check.sh required`: its class, minus `architecture_legacy` in `classes.json`).
    3. "refute" to `refuter-rik`; scope `refute`; `$Q/status.sh`.
    4. **Gate "forks"** while `undecided > 0`: ask per fork; write each chosen letter into its Decision cell and commit
       `refute.md` alone (`docs(plan): operator fork decisions, squad round <R>`).
@@ -99,8 +105,22 @@ Script locations: `S=.specify/extensions/story/scripts`, `Q=.specify/extensions/
       `unresolved > 0`: **gate "squad batch"**: `more-rounds`, `accept`, `reject`; accept runs `$Q/accept.sh`.
 5. `$Q/status.sh --final` must exit 0. **Gate "plan"**: `approve` / `reject`; `$B/record-gate.sh plan approve`.
 6. **Tasks.** `/speckit-tasks`. Then "analysis" to `analyst-anouk` (scope `analyze`) when the class has it;
-   `$Q/analysis-status.sh --final` must exit 0. **Gate "tasks"**: `approve` / `reject`;
-   `$B/record-gate.sh tasks approve`. Then 4.
+   `$Q/analysis-status.sh --final` must exit 0.
+   **Post-task architecture receipt** (plan D5). `$B/architecture-check.sh execution-input` (clean tree; exit 2:
+   stop). `{"applicable":false}`: skip to the gate. `reused: true`: the committed receipt is current, no call.
+   Otherwise delegate `mode=architecture-execution` with its `round` and `decisions` to `architect-andy`; scope
+   `architecture`. Then `$B/architecture-check.sh execution-status`:
+   - exit 0: go on to the gate;
+   - exit 4: **stop for the operator**. Show the receipt's operator-routed findings and ask per finding: `overrule` /
+     `remediate`. Record the answers with
+     `$B/record-gate.sh architecture execution <K> <ARCH-id>=<overrule|remediate>[,…] [note]` (K is the receipt's
+     number), then run `execution-status` again;
+   - exit 2 with its JSON and `blocking > 0` (a remediate finding): "tasks fix" to `planner-pim` with the receipt
+     path (scope `planner`), then the analysis again as above; the changed `tasks.md` makes `execution-input` give
+     the next receipt, which Andy writes. Exit 2 without JSON: stop.
+
+   **Gate "tasks"**: `approve` / `reject`; `$B/record-gate.sh tasks approve` (it runs `execution-status` itself and
+   refuses every choice but `reject` without a current, clean receipt). Then 4.
 
 ## 3. Op
 
@@ -116,6 +136,16 @@ Script locations: `S=.specify/extensions/story/scripts`, `Q=.specify/extensions/
    non-zero exit means stop. Delegate "implement phase N" to its `profile`; scope `implement`.
 2. Batches of rounds, up to the caps:
    - `$S/tdd-check.sh N` (writes `tdd-check.json`; report it, do not interpret it);
+   - **Architecture phase receipt** (plan D6), every round, for a feature with Andy:
+     `$B/architecture-check.sh phase-input N` (clean tree). `{"applicable":false}`: skip. `reused: true`: no call.
+     Otherwise delegate `mode=architecture phase=N` with its `round` and `decisions` to `architect-andy`; scope
+     `architecture`. Then `$B/architecture-check.sh phase-status N`, without `--head`: it judges the receipt at HEAD,
+     before Renata writes the round (`verdict.sh` and `units.sh` pass the round's head later). On exit 3 or 4, stop
+     for the operator: exit 3 is a stale partial round (`phase-input`), which the operator recovers, never you; exit
+     4 needs a decision record, asked per finding (`overrule` / `remediate`) and recorded with
+     `$B/record-gate.sh architecture phase-N <K> <ARCH-id>=<overrule|remediate>[,…] [note]`, then `phase-status N`
+     again. Exit 2 with its JSON is a blocking receipt: Renata's round binds it and copies its blockers, and the fix
+     loop remediates them. Exit 2 without JSON: stop;
    - "review phase N" to `reviewer-renata` with the class's review lenses; scope `review`; `$S/verdict.sh N`;
    - `changes_requested`: "fix phase N" to the same routed `profile` (scope `implement`), next round;
    - `approved` and fresh: go to 3. Stale or missing: run another review round; never synthesize an approval.
@@ -127,6 +157,8 @@ Script locations: `S=.specify/extensions/story/scripts`, `Q=.specify/extensions/
    2. `FB` = the latest fold's remap commit (`git log -1 --format=%H --grep='remap evidence SHAs after the history
       fold'`), or the phase's `reviews/phase-N/base.sha` when there is none. Note `OLD=$(git rev-parse HEAD)`.
    3. `$B/fold-history.sh $FB <feature-dir> phase-N`. Not ok: report its problems and stop; HEAD is back on `OLD`.
+      The fold keeps the architecture receipt and decision-record commits, each by itself with its message (plan
+      D12), so `architecture-check.sh` gives the same answers on the folded branch.
    4. `$S/tdd-check.sh N` must report `pass` on the new SHAs; commit its outputs alone
       (`chore(phase-N): red/green check after the fold`).
    5. **Gate "fold phase N"**: the commit counts (before → after). Options: `force-push` (first
@@ -144,7 +176,8 @@ opens or marks the pull request ready and merges; `/ocelle-land` runs the landin
 Work out where the flow stands from the records, in this order, and ask the operator to confirm before continuing:
 the latest triage record (`$T/status.sh`); `.specify/feature.json` and whether the feature is in `specs/` or `ops/`;
 `triage.ref`; `approvals.md`; `$Q/spec-status.sh`; `plan.md`; `$Q/status.sh` and any `operator-accepted.md`;
-`tasks.md` and `$Q/analysis-status.sh`; `$S/units.sh`. A missing artifact means the step is not complete; stale or
+`tasks.md`, `$Q/analysis-status.sh` and `$B/architecture-check.sh execution-status`; `$S/units.sh` and, for the open
+phase, `$B/architecture-check.sh phase-status N`. A missing artifact means the step is not complete; stale or
 invalid evidence means a new review, not approval. A run of the Spec Kit workflow engine resumes with
 `specify workflow resume <run-id>`.
 
