@@ -196,7 +196,8 @@ checked by `coherence.mjs` (data-model.md § Coherence, The change script's step
 
 - each replacement's read is one the step's event covers (data-model.md § Change stream, Reads a change covers);
 - the view after the step (the base situation with the replacements of every step so far) satisfies coherence rules 1
-  to 4 and the derivation invariants.
+  to 4, the completeness rule 6 and the derivation invariants. Rule 6 makes the view serve every per-feature read of
+  each listed feature and the content of each listed document, so a listed feature or document never answers a 404.
 
 So the stub's view never contradicts itself between operations, after any step.
 
@@ -207,10 +208,10 @@ with the reads each step replaces:
 2. `seq` 2, `changed` `tasks` F: one task of F becomes checked, so F's stage becomes `implementing` (derivation row 3).
    Replaces `getTasks` F, `getFeature` F (`taskCount`, `task-count` evidence, stage) and `listFeatures` (F's summary);
 3. `seq` 3, `changed` `documents` F: a `research.md` document is added to F. Replaces `listDocuments` F, `getFeature`
-   F (`documents`, `documentCount`) and `listFeatures` (F's summary);
+   F (`documents`, `documentCount`) and `listFeatures` (F's summary), and adds `getDocumentContent` F `research.md`;
 4. `seq` 4, `changed` `feature-list`: a new spec-only feature G appears. Replaces `listFeatures` (G's summary added)
-   and `getProject` (`featureCount` + 1), and adds `getFeature` G, `listDocuments` G and `getDocumentContent` of G's
-   spec;
+   and `getProject` (`featureCount` + 1), and adds `getFeature` G, `listDocuments` G, `getTasks` G
+   (`{ state: 'absent' }`) and `getDocumentContent` of G's spec;
 5. `seq` 5, `reset`, reason `overflow`: the provider lost watcher events (no replacement);
 6. `seq` 6, `changed` `workflow-runs`: one run that names no feature is added. Replaces `listWorkflowRuns` only.
 
@@ -223,12 +224,12 @@ active mission-shell gate (`typecheck && test:logic`) runs that project on every
 |---|---|
 | every read validates against its schema, over every situation of `spec-kit.fixtures.json` | US2 scenario 1, SC-002 |
 | before any `advance()`: literal reads of the base situation (the tasked feature's stage is `tasked`; its tasks have 0 checked; `listFeatures` has its literal count of features; `listWorkflowRuns` has its literal count of runs) | US2 scenario 2 |
-| the scripted sequence arrives in order, `seq` is 1 to 6, every event is valid, and after each step literal assertions written in the test hold, on every read the step alters: step 2, `getTasks` F has 1 task checked, and `getFeature` F and F's `listFeatures` summary both have `taskCount.checked` 1 and stage `implementing`; step 3, `listDocuments` F has the `research.md` entry, and `getFeature` F and F's summary both have `documentCount` one higher; step 4, `listFeatures` has one more feature, with G's literal id, `getProject` has `featureCount` one higher, and `getFeature` G answers G; step 5, reads unchanged; step 6, `listWorkflowRuns` has one more run | US2 scenario 2 |
+| the scripted sequence arrives in order, `seq` is 1 to 6, every event is valid, and after each step literal assertions written in the test hold, on every read the step alters: step 2, `getTasks` F has 1 task checked, and `getFeature` F and F's `listFeatures` summary both have `taskCount.checked` 1 and stage `implementing`; step 3, `listDocuments` F has the `research.md` entry, `getFeature` F and F's summary both have `documentCount` one higher, and `getDocumentContent` F `research.md` answers its literal content, not a 404; step 4, `listFeatures` has one more feature, with G's literal id, `getProject` has `featureCount` one higher, `getFeature` G answers G, `listDocuments` G lists only G's spec, `getDocumentContent` of that spec answers it, and `getTasks` G answers `{ state: 'absent' }`, not a 404; step 5, reads unchanged; step 6, `listWorkflowRuns` has one more run | US2 scenario 2 |
 | a second `subscribe` opens with its own `reset` at `seq` 1 | R5 |
 | port coverage, plus 2 seeded mutations | US2 scenario 3, SC-003 |
 | `fail` with `'service-missing'` and with `'transport'` returns the typed unavailable failure, for every read | US2 scenario 6 |
 | `fail` with `'not-found'` on each of the 4 reads that declare a 404 returns the declared refusal; a type test shows `'not-found'` is rejected on the other 3 | US2 scenario 6 |
-| an id or path absent from the situation answers the declared 404 with the right `resource` | US2 scenario 6 |
+| an id or path absent from the situation answers the declared 404 with the right `resource`; every feature id and document path the view lists answers its read, never a 404 (coherence rule 6), in the base situation and after each step | US2 scenario 6 |
 | `fail` with `{ unsupportedVersion: '1.0' }` and `{ unsupportedVersion: '0.2' }` returns `unsupported-version` with that `received` and no `value`; `'malformed'` (missing `schemaVersion`) returns `malformed` and no `value`; the connection state becomes `degraded: contract-mismatch` | US2 scenario 6, R2 |
 | `checkEnvelope` red cases: not an object, missing `schemaVersion`, `"1.0"`, `"0.2"`, `"0.1"` accepted | R2 |
 | `fail` as a function: `getFeature` for one feature id fails while another loads, in the same stub | US2 scenario 6, FR-012a |

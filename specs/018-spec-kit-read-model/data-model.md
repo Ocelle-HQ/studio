@@ -185,7 +185,7 @@ consumer reads all of them again; a provider that changes any other read must em
 | `project` | `getProject` |
 | `feature-list` | `listFeatures`, `getProject` (`featureCount`), and every read of each feature added or removed |
 | `feature` F | `getFeature` F, `listFeatures` (F's summary) |
-| `documents` F | `listDocuments` F, `getFeature` F (`documents`, `documentCount`, evidence, stage), `listFeatures` |
+| `documents` F | `listDocuments` F, `getFeature` F (`documents`, `documentCount`, evidence, stage), `listFeatures`, and `getDocumentContent` F path for each document added or removed |
 | `document` F, path | `getDocumentContent` F path, and every read that `documents` F and `tasks` F cover (an edit can change the title, the evidence, the tasks) |
 | `tasks` F | `getTasks` F, `getFeature` F (`taskCount`, `task-count` evidence, stage), `listFeatures` |
 | `workflow-runs` | `listWorkflowRuns`, and `getFeature` and `listFeatures` for each feature a changed run names (`workflow-run` evidence) |
@@ -209,8 +209,8 @@ responses. See [contracts/client-port.md](contracts/client-port.md).
 The operations of one view describe one project, so their documents must agree. A **view** is the set of documents the
 stub serves at one moment: a situation of the fixtures, or, for the change script, its base situation with the
 replacements of steps 1 to n applied in order (the view after step n). The coherence check (R10) applies rules 1 to 4
-to every situation of the fixtures and to the view after every step of the change script, and rule 5 to every example
-and fixture, the replacement documents included:
+and rule 6 to every situation of the fixtures and to the view after every step of the change script, and rule 5 to
+every example and fixture, the replacement documents included:
 
 1. Each `listFeatures` summary equals the `FeatureSummary` fields of the same feature's `getFeature` detail.
 2. `featureCount` of `getProject` equals the length of `features`.
@@ -219,9 +219,19 @@ and fixture, the replacement documents included:
    tasks and of checked tasks over the `getTasks` groups. With `getTasks` `absent`, `taskCount` is `{ 0, 0 }` and there
    is no `task-count` item.
 5. Every `UnknownValue` reason is in its field's set (table above).
+6. The view is complete, and serves nothing beyond what it lists:
+   - for each feature in `listFeatures`, the view serves `getFeature`, `listDocuments` and `getTasks` of that feature
+     (`getTasks` is `absent` for a feature with no tasks document, never missing);
+   - for each document that a feature's `listDocuments` lists, the view serves `getDocumentContent` of that feature
+     and path;
+   - the view serves no `getFeature`, `listDocuments`, `getTasks` or `getDocumentContent` for a feature id that is not
+     in `listFeatures`, and no `getDocumentContent` for a path its feature does not list.
+
+   So the declared 404 (§ Errors) answers exactly the ids and paths the view does not list, and a listed feature or
+   document never answers it.
 
 A failure names the situation (for a script view, the base situation and the step's `seq`), the feature id, the two
-operations and the field.
+operations and the field; for rule 6, the missing or extra read with its parameters.
 
 The derivation check ([contracts/stage-derivation.md](contracts/stage-derivation.md), invariants 1 to 8) also runs on
 every `getFeature` document of every post-step view.
@@ -230,8 +240,12 @@ every `getFeature` document of every post-step view.
 
 - every replacement's read is one the step's event covers (§ Change stream, Reads a change covers); a reset covers
   every read but carries no replacement;
-- the view after the step satisfies rules 1 to 4 and the derivation invariants. A step that replaces only part of what
-  its change alters (for example `getTasks` without `getFeature` and `listFeatures`) fails rule 1 or rule 4.
+- the view after the step satisfies rules 1 to 4, rule 6 and the derivation invariants. A step that replaces only
+  part of what its change alters fails: `getTasks` without `getFeature` and `listFeatures` fails rule 1 or rule 4; a
+  feature added without its `getTasks`, or a document listed without its `getDocumentContent`, fails rule 6.
+
+A replacement replaces or adds a read; it never removes one. A step that removes a feature or a document would leave
+its reads served and fail rule 6, so the change script has no such step.
 
 ## Operations: the coverage set (FR-011)
 

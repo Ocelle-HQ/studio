@@ -261,9 +261,9 @@ corpus, because the stub serves the generated fixtures JSON and its change scrip
    - `changes.yaml` and the generated fixtures and changes JSON.
    - `no-copy` and `no-parse`, with their red cases, and plant 4 (seeded copy).
    - The ESLint raw-tree ignore. Stylelint already covers only `packages/*/src`.
-   - The model fixtures added to the contract check, the derivation check, the coherence check (all five rules, per
-     situation; rules 1 to 4 and the derivation invariants on the view after every step of `changes.yaml`, with the
-     step red cases of R10), and the Rust wire test's fixtures class.
+   - The model fixtures added to the contract check, the derivation check, the coherence check (all six rules, per
+     situation; rules 1 to 4, rule 6 and the derivation invariants on the view after every step of `changes.yaml`,
+     with the step red cases of R10), and the Rust wire test's fixtures class.
    - Docs made untrue here: `README.md`'s `contracts/fixtures/` table gains the fixtures and changes JSON.
    - Covers FR-015 to FR-019, SC-004 to SC-007 (fixtures) and the manual SC-005 check.
    - Paths: `contracts/spec-kit/fixtures/**`, `contracts/spec-kit/read-model/changes.yaml`,

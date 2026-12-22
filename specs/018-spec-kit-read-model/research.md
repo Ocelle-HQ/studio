@@ -263,12 +263,19 @@ Operator decision on PLAN-CORRECTNESS-1-008, option (a), relayed by orchestrator
       - `documentCount` off by one;
       - `listDocuments` not equal to `documents`;
       - `taskCount` not equal to the `getTasks` recount;
-      - a `no-marker` reason on `integration`.
+      - a `no-marker` reason on `integration`;
+      - rule 6, completeness: a listed feature with no `getTasks` read; a listed feature with no `getFeature` read; a
+        listed document with no `getDocumentContent` read; a `getTasks` read for a feature id not in `listFeatures`;
+        a `getDocumentContent` read for a path its feature does not list.
     - `coherence.test.mjs`, the change script's steps (data-model.md § Coherence, The change script's steps), each
       failure naming the step's `seq`:
       - a `changed` `tasks` step that replaces only `getTasks` (the view after it breaks rule 4);
       - a `changed` `documents` step that replaces `listDocuments` and `getFeature` but not `listFeatures` (rule 1);
       - a `changed` `feature-list` step that replaces only `listFeatures` (rule 2);
+      - a `changed` `feature-list` step that adds a feature's `getFeature` and `listDocuments` but not its `getTasks`
+        (rule 6);
+      - a `changed` `documents` step that adds a document to `listDocuments` without its `getDocumentContent`
+        (rule 6);
       - a replacement whose read the step's event does not cover (a `changed` `workflow-runs` step replacing
         `getTasks`);
       - a step whose replacements leave a `getFeature` document whose stage no longer derives from its evidence.
@@ -345,6 +352,9 @@ Operator decision on PLAN-CORRECTNESS-1-008, option (a), relayed by orchestrator
   - Raw trees live in `contracts/spec-kit/fixtures/raw/<situation>/`.
   - Hand-authored contract-shaped documents live in `contracts/spec-kit/fixtures/model/<situation>/*.yaml`. The
     change script's replacement documents live in `contracts/spec-kit/fixtures/model/<base situation>/steps/`.
+    - Each situation is a complete view (data-model.md § Coherence, rule 6): for each listed feature a `getFeature`,
+      `listDocuments` and `getTasks` document (`absent` when it has no tasks document), and a `getDocumentContent`
+      document for each listed document.
     - `generate.mjs` writes all of them as `contracts/fixtures/spec-kit.fixtures.json`:
       `{ count, situations: { <name>: [{ op, params, document }] }, replacements: { <id>: { op, params, document } } }`.
     - It is byte-checked like the other generated files.
