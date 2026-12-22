@@ -15,7 +15,7 @@ credential, so every gate that only needed the install is active again:
 
 | Gate | What it checks | Needs |
 |---|---|---|
-| `hygiene` | The repository scan (paths, tokens, e-mail, identity and the other content rules). Workflow security: SHA-pinned actions in workflows and in composite actions, digest-pinned images, least-privilege permissions, no `continue-on-error`. Gate structure and the dormant list. Exact pins in `package.json`, Cargo and the toolchain. No committed `.npmrc`; the lockfile resolves every package from the default registry with integrity, and `@ocelle/*` only from `vendor/ocelle/`. The vendored files against `vendor/ocelle/VENDOR.json`. The terminology check. The script suites that need no workspace package. | Node, pnpm (runs scripts only), `yaml` and `ajv` from the locked fetch |
+| `hygiene` | The repository scan (paths, tokens, e-mail, identity and the other content rules). Workflow security: SHA-pinned actions in workflows and in composite actions, digest-pinned images, least-privilege permissions, no `continue-on-error`. Gate structure and the dormant list. Exact pins in `package.json`, Cargo and the toolchain. No committed `.npmrc`, and no committed symbolic link except a Spec Kit skill link (`.claude/skills/speckit-*/SKILL.md`, relative, to a tracked regular file inside the repository, not under `vendor/` or `.git/`); the lockfile, parsed as pnpm reads it, resolves every package from the default registry with integrity, `@ocelle/*` only from `vendor/ocelle/`, and holds no YAML anchor, alias or `<<` merge key. The vendored files against `vendor/ocelle/VENDOR.json`. The terminology check. The script suites that need no workspace package. | Node, pnpm (runs scripts only), `yaml` and `ajv` from the locked fetch |
 | `rust` | `cargo fmt --check`, `clippy -D warnings` and `cargo test` over the workspace, offline (`--frozen`) | the pinned toolchain, locked crates |
 | `contract` | The vendored Mission Status contract against its pin, generated types and fixtures fresh, fixtures valid | frozen install |
 | `mission-shell` | `svelte-check` over `packages/mission-shell` and its Node `logic` vitest project (338 tests; the shell's plants of the dormant `typecheck` and `unit-tests` gates) | frozen install |
@@ -142,9 +142,9 @@ them for the npm packages.
 - **Licences.** Apache-2.0 (ocelle-components, with its NOTICE), OFL-1.1 (Schibsted Grotesk) and BSD-3-Clause (Lit, in
   the browser bundle): `NOTICE`. One `lit` copy, 3.3.3, serves `@ocelle/elements` and mission-ui.
 - **lit moves only with the vendored copy.** `@ocelle/elements` pins lit exactly. mission-ui and storybook pin the same
-  version, and Dependabot ignores lit. A lit bump happens only through `pnpm vendor:ocelle` (when upstream's pin moves),
-  or with #50, and the same pull request moves mission-ui's and storybook's pins, so the bundle never holds two
-  copies.
+  version, and Dependabot ignores lit (see "Supply chain"). A lit bump happens only through `pnpm vendor:ocelle`
+  (when upstream's pin moves), or with #50, and the same pull request moves mission-ui's and storybook's pins, so the
+  bundle never holds two copies.
 - **Hygiene allow-list.** The vendored `elements/README.md` documents an `ocelle-listbox` with folders of a fictional
   user, `ana`, under a home directory. The bytes cannot change, so one allow-list entry exempts exactly those lines of that file
   (`docs/hygiene.md`, "Allow-list policy").
@@ -219,12 +219,6 @@ be exit 1), so its 21 s are not a hygiene time. `Gate: eslint` still fails on th
 the `all` wall clock, the job-minutes, and the hygiene proof leg (`proof (hygiene)` failed in that run, so its time is
 not a passing leg's). Re-measure after the landing merge with `main`.
 
-**Known flake (pre-existing, not changed here).** `kitty-core`'s
-`supervisor::tests::a_child_that_has_exited_beats_a_ready_future` is timing-sensitive. Under the load of repeated runs
-it can fail ("round 0: the ready future beat the exit"). Locally it failed in 2 of 5 rust proof legs, and it passed
-10 of 10 times on its own. When it fails in the leg's third planted run, the plant token is missing and the leg goes
-red. It needs a fix in `crates/kitty-core/src/supervisor`. Do not skip or retry it in CI.
-
 ### Rust caching
 
 **Decision: no target cache** (research R-02), re-evaluated with numbers:
@@ -253,7 +247,47 @@ Revisit if the rust job passes 2 minutes.
   hygiene gate fails otherwise; its plant `is not pinned to a 40-hex SHA` proves this for workflows, and unit tests
   cover composite actions. Images are digest-pinned.
 - **Dependabot.** npm, cargo and github-actions (composite actions included): weekly, grouped, 14-day cooldown, exact
-  pins kept. No registry credential is configured. Security updates are not delayed by the cooldown.
+  pins kept. No registry credential is configured. Security updates are not delayed by the cooldown. The npm entry ignores four packages, each for a reason and until a
+  condition (#56, #59):
+  - `lit`: moves only with the vendored copy (see "Vendored packages", #8, #50). Lift when lit is no longer pinned by
+    the vendored `@ocelle/elements`.
+  - `@types/node`, semver-major updates only: the runtime is Node 22.22.2 (`engines.node` in `package.json`), and a
+    newer major declares APIs it lacks (#59). Minor and patch updates still come. Lift in the pull request that moves
+    `engines.node` to a newer major.
+  - `postcss-lit`, version 1.4.2 only: 1.4.2 (2026-12-05) moved `@babel/parser` from `^7.16.2` to `^8.0.7`, which
+    resolves to 8.1.5, and the stylelint gate then fails with `SyntaxError: Unexpected token '>' (218:47)`, parsing a
+    TypeScript file as JSX. Upstream has no issue for it (43081j/postcss-lit#49 is related but older). A later release
+    is proposed again; remove the entry once a newer release has been accepted or 1.4.2 is out of range. No ignore or
+    override of `@babel/parser` is used.
+  - `@playwright/test`: its version must equal the Playwright image tag in `scripts/visual.sh` (hygiene rule
+    `playwright-tag`), and Dependabot cannot edit that script, so every Dependabot bump would be red. The hygiene rule
+    `dependabot-playwright-ignore` fails the gate unless the npm entry ignores `@playwright/test` with no `versions`
+    or `update-types`; it runs wherever `playwright-tag` runs, so the ignore can go when `playwright-tag` goes.
+
+  **Manual Playwright bump.** One pull request moves `@playwright/test` in `package.json`, `pnpm-lock.yaml`, and the
+  `scripts/visual.sh` image tag and digest together. The npm version and the image are each at least 14 days old:
+  pnpm's `minimumReleaseAge` enforces the npm side, and the image's publication date is checked by hand. The
+  `@vitest/browser-playwright` 4.1.11 peer range for `playwright` is `*`, so it does not constrain the bump. `pnpm
+  hygiene` (`playwright-tag`, `dependabot-playwright-ignore`) confirms the versions match; the `visual` gate, dormant
+  today (see "Dormant gates"), would confirm the baselines in the new image, and `pnpm visual` runs it locally.
+
+  **Security advisory on an ignored package.** `dependabot.yml` does not affect Dependabot alerts, so an advisory
+  still raises an alert for an ignored package. Security-update pull requests, where security updates are enabled for
+  the repository, honour only the `versions` form of `ignore`: in a security-update job dependabot-core drops
+  unrestricted and `update-types` ignores (`common/lib/dependabot/config/ignore_condition.rb`, `ignored_versions`
+  starts with `return versions if security_updates_only`, called from `ignore_conditions_for` in
+  `updater/lib/dependabot/job.rb`; `dependabot/dependabot-core` at `f34ccb4`, read on 2026-12-21). So only the
+  `postcss-lit` entry holds there, and a security pull request never proposes `postcss-lit` 1.4.2. A security pull
+  request can still open for the other three:
+  - `@playwright/test`: it moves the package without the `scripts/visual.sh` image tag, so `playwright-tag` fails the
+    hygiene gate. Close it and do the manual Playwright bump above.
+  - `@types/node`, when the fix needs a new major: the runtime rule of #59 applies. Close it unless `engines.node` moves
+    to that major in the same change.
+  - `lit`: close it; lit moves only with the vendored copy (see "Vendored packages").
+
+  Otherwise the alert is resolved by hand, with a pull request that bumps the package or lifts its ignore. The 14-day
+  `minimumReleaseAge` still applies; only a security fix may skip it, through an entry in
+  `.github/security-age-exceptions.json` (see "Security age exceptions").
 
 ### Security age exceptions
 

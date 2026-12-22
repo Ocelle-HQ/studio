@@ -13,6 +13,9 @@
 #   The vendored @ocelle/* packages under vendor/ocelle/ are never updated here (their bytes are pinned by VENDOR.json;
 #   `pnpm vendor:ocelle` moves them), and lit stays at the exact version the vendored @ocelle/elements pins, so the
 #   bundle keeps one lit copy (#8, #50).
+# - npm also skips @types/node majors (the runtime is Node 22.22.2, #59), postcss-lit 1.4.2 only (it breaks the
+#   stylelint gate) and @playwright/test (bumped by hand with the scripts/visual.sh image). Each ignore says why and
+#   when it can be lifted; docs/ci.md, "Supply chain", has the same and the manual Playwright bump procedure.
 version: 2
 
 updates:
@@ -31,6 +34,19 @@ updates:
       - vendor/**
     ignore:
       - dependency-name: lit
+      # The runtime is Node 22.22.2 (package.json engines.node); a newer @types/node major declares APIs it lacks (#59).
+      # Lift together with the move of engines.node to a newer major.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # postcss-lit 1.4.2 (2026-12-05) moved @babel/parser from ^7.16.2 to ^8.0.7, which resolves to 8.1.5; the
+      # stylelint gate then fails with "SyntaxError: Unexpected token '>' (218:47)", parsing a TypeScript file as JSX.
+      # Upstream has no issue for it (43081j/postcss-lit#49 is related but older). Only 1.4.2 is skipped, so a later
+      # release is proposed again; remove this entry once a newer release is accepted or 1.4.2 is out of range.
+      - dependency-name: postcss-lit
+        versions: ['1.4.2']
+      # Bumped by hand together with the scripts/visual.sh image, which Dependabot cannot edit (docs/ci.md). The hygiene
+      # rule dependabot-playwright-ignore keeps this entry, unrestricted, while the playwright-tag rule exists.
+      - dependency-name: '@playwright/test'
     commit-message:
       prefix: build
       include: scope

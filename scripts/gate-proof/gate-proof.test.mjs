@@ -530,7 +530,10 @@ function scratchRepo(files) {
     assert.equal(r.status, 0, `git ${args.join(' ')}: ${r.stderr}`);
   };
   git('init', '-q');
-  for (const [name, text] of Object.entries(files)) writeFileSync(join(dir, name), text);
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), text);
+  }
   git('add', '--', ...Object.keys(files));
   git('commit', '-q', '-m', 'base');
   return dir;
@@ -571,6 +574,59 @@ test('restorePlant throws and keeps the file when git cannot say whether it is t
     writeFileSync(join(dir, 'tracked.ts'), 'planted\n');
     assert.throws(() => restorePlant(dir, ['tracked.ts']), /cannot restore tracked\.ts/);
     assert.ok(existsSync(join(dir, 'tracked.ts')), 'the file must survive a git failure');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// --- plant-created directories ---------------------------------------------------------------------------------
+
+const dirPlant = () => ({
+  gate: 'x',
+  overlays: [
+    { target: 'ops/999-p/approvals.md', generator: "mkdir -p ops/999-p && printf 'a\\n' > ops/999-p/approvals.md" },
+    { target: 'ops/999-p/contracts/x.md', generator: "mkdir -p ops/999-p/contracts && printf 'c\\n' > ops/999-p/contracts/x.md" },
+    { target: 'ops/001-a/new.md', generator: "printf 'n\\n' > ops/001-a/new.md" },
+  ],
+});
+const porcelain = (dir) => {
+  const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith('GIT_')));
+  const r = spawnSync('git', ['status', '--porcelain'], { cwd: dir, env, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  return r.stdout;
+};
+
+test('restoring a plant removes the directories it created, deepest first, and keeps those that existed', async () => {
+  const { applyPlant } = await import('./lib.mjs');
+  const dir = scratchRepo({ 'ops/001-a/x.md': 'tracked\n' });
+  try {
+    const created = [];
+    const written = await applyPlant(dir, dir, dirPlant(), created);
+    assert.deepEqual(written, ['ops/999-p/approvals.md', 'ops/999-p/contracts/x.md', 'ops/001-a/new.md']);
+    assert.deepEqual(created, ['ops/999-p', 'ops/999-p/contracts']);
+    restorePlant(dir, written, created);
+    assert.equal(existsSync(join(dir, 'ops/999-p')), false);
+    assert.ok(existsSync(join(dir, 'ops/001-a/x.md')));
+    assert.ok(existsSync(join(dir, 'ops')));
+    assert.equal(porcelain(dir), '');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('restoring a plant keeps a created directory that is not empty, and the file in it', async () => {
+  const { applyPlant } = await import('./lib.mjs');
+  const dir = scratchRepo({ 'ops/001-a/x.md': 'tracked\n' });
+  try {
+    const created = [];
+    const written = await applyPlant(dir, dir, dirPlant(), created);
+    assert.deepEqual(created, ['ops/999-p', 'ops/999-p/contracts']);
+    writeFileSync(join(dir, 'ops/999-p/keep.txt'), 'extra\n');
+    restorePlant(dir, written, created);
+    assert.equal(existsSync(join(dir, 'ops/999-p/contracts')), false);
+    assert.equal(readFileSync(join(dir, 'ops/999-p/keep.txt'), 'utf8'), 'extra\n');
+    assert.equal(existsSync(join(dir, 'ops/999-p/approvals.md')), false);
+    assert.equal(porcelain(dir), '?? ops/999-p/\n');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
