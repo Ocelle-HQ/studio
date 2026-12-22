@@ -26,6 +26,26 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 - The operator moved a triage at its gate from a governance-security mission to bounded-op, so the triage step ran
   twice. Evidence: triage/015-test-entry-point-guard.md, d6e3107 (mission), ee1f854 (op), approved at 926780b.
 
+- A constitution edit cannot run through the story flow: `scope-check.sh` denies `.specify/memory/constitution.md`
+  to the implementer, and `studio-story` goes from implement straight to `tdd-check`, so the phase was run by hand
+  with an orchestrator commit between them. Evidence: 021-constitution-ii-spec-kit-reader,
+  `reviews/plan/round-1/refute.md` (PLAN-CORRECTNESS-1-002, operator option b), constitution commit 3883a52.
+  Candidate: an optional orchestrator-commit step in `studio-story` between implement and `tdd-check`.
+- `tdd-check.sh` still fails at HEAD on the three hygiene tests that spawn `check-hygiene.mjs` (cargo-pins,
+  operator-id, rust-toolchain) because its worktree has no `yaml`; the phase was accepted by the operator.
+  Evidence: 021-constitution-ii-spec-kit-reader `reviews/phase-1/check-head.log` and `tdd-check.json` (763793c),
+  review round 1 R1-01 (3708278), acceptance 8809b48. Candidate: #63 / mission 014.
+- `record-gate.sh` refuses a gate name with a space, so the phase gate suggested as "phase 1" was recorded as
+  `phase-1`. Evidence: 021-constitution-ii-spec-kit-reader `approvals.md`, 1d491bb. Candidate: `/ocelle-run` names
+  phase gates `phase-N`, or the script accepts spaces.
+- The plan squad caught two weakenings before any code: the first scoping sentence put dev and test servers outside
+  the 127.0.0.1 and Host/Origin rules, and documented `specify workflow run/resume --json` verbs execute project
+  steps. Evidence: 021-constitution-ii-spec-kit-reader `reviews/plan/round-1/lens-rust-host.json`,
+  `lens-security.json`, `refute.md` (PLAN-RUST-HOST-1-001, PLAN-SECURITY-1-001).
+- A guard that pins kept sentences but not the whole principle passes an inserted sentence that weakens the rule.
+  Evidence: 021-constitution-ii-spec-kit-reader `reviews/landing/round-1.md` (L1-01, c3bfe04). Candidate: the
+  follow-up issue the operator asked for (pin principle II's full normalized text).
+
 ## 2026-12-21
 
 - A gate record makes the approved phase review stale: `story_same_code` (`.specify/extensions/story/scripts/common.sh:105`)
