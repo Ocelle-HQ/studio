@@ -1,12 +1,14 @@
 // The runner's guards that need no workspace (plan D1, D6; contracts/exit-mapping.md "Before any suite"): the
 // test-only file filter, STORY_TEST_ONLY against the required suites, logged overrides, the caller's Node preload,
 // the configured commands' STORY_TOOLING fallback, an empty run set or a suite with no files (2), the hook's record
-// format and its URL, and the spawn guard that keeps the missing-package hook in every node child of a test. Fixture repositories hold plain node:test files only, so this file runs in the hygiene gate
-// (test:scripts, D13).
+// format and its URL, and the spawn guard that keeps the missing-package hook in every node child of a test; and the
+// mission-shell suite's exit mapping (plan D5, contracts/exit-mapping.md) fed recorded svelte-check machine-verbose
+// lines and vitest JSON reports by stub tools. Fixture repositories hold plain node:test files and stub tools only,
+// so this file runs in the hygiene gate (test:scripts, D13).
 // Run: node --test tooling/speckit/test/story-test-exit.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
@@ -289,4 +291,358 @@ test('the hook loads from a tooling path containing #, ? and %', () => {
   const r = spawnSync('bash', [join(tooling, 'story-test.sh')], { cwd: d, encoding: 'utf8', env: storyEnv() });
   assert.equal(r.status, 0, quote(r.stdout));
   assert.match(r.stdout, /story-test: node: a\.test\.mjs exit 0/);
+});
+
+// ---- the mission-shell suite's exit mapping (plan D5, contracts/exit-mapping.md, data-model.md "Run result file")
+// Stub svelte-check and vitest in the fixture's node_modules/.bin replay recorded machine output: svelte-check's
+// machine-verbose lines (as probed on svelte-check 4 in a mission-shell layout) and vitest 4's JSON report, written
+// to the --outputFile the runner passes. Each stub records its working directory and arguments.
+const MS = 'packages/mission-shell';
+const MS_TEST = `${MS}/test`;
+const TYPECHECK = JSON.parse(readFileSync(join(root, MS, 'package.json'), 'utf8')).scripts.typecheck;
+const SVELTE_ONLY_LINE = 'covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)';
+// Output and result text are matched after defanging, so a failure here never prints a phrase the runner that runs
+// this file reads as a missing package or a module error.
+const defang = (text) => text.replace(/Cannot find|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|SyntaxError|SKIPPED/g, (m) => DEFANG[m]);
+
+const SC_STUB = `#!/usr/bin/env bash
+data="$(cd "$(dirname "$0")/../.stub" && pwd)"
+{ pwd; printf '%s\\n' "$@"; } > "$data/sc.args"
+cat "$data/sc.out"
+exit "$(cat "$data/sc.code")"
+`;
+const VT_STUB = `#!/usr/bin/env bash
+data="$(cd "$(dirname "$0")/../.stub" && pwd)"
+{ pwd; printf '%s\\n' "$@"; } > "$data/vt.args"
+out=""
+for a in "$@"; do case "$a" in --outputFile=*) out="\${a#--outputFile=}" ;; esac; done
+if [ -f "$data/vt.json" ] && [ -n "$out" ]; then cp "$data/vt.json" "$out"; fi
+exit "$(cat "$data/vt.code")"
+`;
+
+// A fixture repository with the mission-shell layout and no other suite (the hand-run default runs mission-shell).
+function msRepo(files = {}) {
+  return repo({
+    '.gitignore': 'node_modules/\n',
+    [`${MS}/package.json`]: JSON.stringify({ name: 'fx-mission-shell', private: true, scripts: { typecheck: TYPECHECK } }),
+    [`${MS}/src/core/math.ts`]: 'export const add = (a: number, b: number): number => a + b;\n',
+    ...files,
+  });
+}
+
+// One svelte-check machine-verbose diagnostic line; `file` is relative to the package, as svelte-check prints it.
+const diag = (file, code, message = 'Type error.', type = 'ERROR') =>
+  `1797900200380 ${JSON.stringify({ type, filename: file, start: { line: 0, character: 6 }, end: { line: 0, character: 7 }, message, code })}`;
+const scOutput = (d, diags, { completed = true } = {}) => {
+  const errors = diags.filter((l) => l.includes('"type":"ERROR"')).length;
+  const lines = [`1797900200379 START ${JSON.stringify(join(d, MS))}`, ...diags];
+  if (completed) lines.push(`1797900200381 COMPLETED 241 FILES ${errors} ERRORS ${diags.length - errors} WARNINGS ${new Set(diags.map((l) => JSON.parse(l.slice(l.indexOf('{'))).filename)).size} FILES_WITH_PROBLEMS`);
+  return `${lines.join('\n')}\n`;
+};
+// A vitest 4 JSON report; each file is {file (package-relative, or `name` absolute), status, message, assertions[]}.
+const vtReport = (d, files) => {
+  const all = files.flatMap((f) => f.assertions ?? []);
+  const failedFiles = files.filter((f) => f.status === 'failed').length;
+  return JSON.stringify({
+    numTotalTestSuites: files.length, numPassedTestSuites: files.length - failedFiles, numFailedTestSuites: failedFiles,
+    numPendingTestSuites: 0, numTotalTests: all.length, numPassedTests: all.filter((s) => s === 'passed').length,
+    numFailedTests: all.filter((s) => s === 'failed').length, numPendingTests: 0, numTodoTests: 0, startTime: 1797900200946,
+    success: failedFiles === 0 && all.length > 0,
+    testResults: files.map((f) => ({
+      assertionResults: (f.assertions ?? []).map((status, i) => ({
+        ancestorTitles: [], fullName: `case ${i}`, status, title: `case ${i}`, duration: 1,
+        failureMessages: status === 'failed' ? [`AssertionError: expected 3 to be 4 // Object.is equality\n    at ${join(d, MS, f.file ?? 'x')}:3:40`] : [], meta: {}, tags: [],
+      })),
+      startTime: 1797900201108, endTime: 1797900201115, status: f.status ?? 'passed', message: f.message ?? '', name: f.name ?? join(d, MS, f.file),
+    })),
+  });
+};
+const LOGIC_PASS = [{ file: 'test/logic/a.test.ts', assertions: ['passed', 'passed'] }];
+
+// Installs the stub tools: `diags` (svelte-check lines), `scCode`, `completed`; `report` (vitest files, or null for
+// no report), `vtCode`; `svelteCheck: false` leaves svelte-check out.
+function stubs(d, { diags = [], scCode, completed = true, report = LOGIC_PASS, vtCode, svelteCheck = true } = {}) {
+  const bin = join(d, 'node_modules/.bin');
+  const data = join(d, 'node_modules/.stub');
+  mkdirSync(bin, { recursive: true });
+  mkdirSync(data, { recursive: true });
+  if (svelteCheck) {
+    writeFileSync(join(bin, 'svelte-check'), SC_STUB);
+    chmodSync(join(bin, 'svelte-check'), 0o755);
+  }
+  writeFileSync(join(bin, 'vitest'), VT_STUB);
+  chmodSync(join(bin, 'vitest'), 0o755);
+  writeFileSync(join(data, 'sc.out'), scOutput(d, diags, { completed }));
+  writeFileSync(join(data, 'sc.code'), String(scCode ?? (diags.length ? 1 : 0)));
+  if (report) writeFileSync(join(data, 'vt.json'), vtReport(d, report));
+  const failing = (report ?? []).some((f) => f.status === 'failed');
+  writeFileSync(join(data, 'vt.code'), String(vtCode ?? (failing || !report ? 1 : 0)));
+  return data;
+}
+
+// Runs the runner with a result file; returns {r, out (defanged stdout), result (parsed), text (result file text)}.
+function msRun(d, env = {}) {
+  const file = join(temp('story-result-'), 'result.json');
+  const r = runner(d, { STORY_TEST_RESULT: file, ...env });
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  let result = null;
+  try {
+    result = JSON.parse(text);
+  } catch {
+    result = null;
+  }
+  return { r, out: defang(r.stdout), result, text };
+}
+const ms = (result) => result?.suites?.['mission-shell'];
+const tools = (result) => ms(result)?.tools;
+
+test('mission-shell: no diagnostics and a passing logic run give exit 0, and the result file records both tools', () => {
+  const d = msRepo();
+  stubs(d);
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 0, out);
+  assert.match(out, /story-test: mission-shell: exit 0/);
+  assert.deepEqual(result, {
+    suites: {
+      'mission-shell': {
+        exit: 0,
+        tools: {
+          svelte_check: { exit: 0, files: {}, outside: [] },
+          logic: { exit: 0, unhandled: [], files: { [`${MS_TEST}/logic/a.test.ts`]: { exit: 0, signals: [] } }, outside: [] },
+        },
+      },
+    },
+  });
+});
+
+for (const [name, lines, file] of [
+  ['a test-located type mismatch (2322)', [diag('test/types.test.ts', 2322, "Type 'number' is not assignable to type 'string'.")], 'types.test.ts'],
+  ['a missing export from an existing module (2305 and 2724)', [
+    diag('test/types.test.ts', 2305, "Module '\"../src/core/math\"' has no exported member 'sub'."),
+    diag('test/types.test.ts', 2724, "'\"../src/core/math\"' has no exported member named 'ad'. Did you mean 'add'?"),
+  ], 'types.test.ts'],
+  ['a diagnostic in a helper under test/', [diag('test/support/helper.ts', 2322, "Type 'string' is not assignable to type 'number'.")], 'support/helper.ts'],
+]) {
+  test(`mission-shell: svelte-check with ${name} is exit 1`, () => {
+    const d = msRepo();
+    stubs(d, { diags: lines });
+    const { r, out, result } = msRun(d);
+    assert.equal(r.status, 1, out);
+    assert.equal(tools(result)?.svelte_check?.exit, 1, out);
+    assert.deepEqual(tools(result)?.svelte_check?.files, { [`${MS_TEST}/${file}`]: { exit: 1, signals: [] } });
+    assert.equal(ms(result)?.exit, 1);
+    assert.match(out, new RegExp(`story-test: mission-shell: svelte-check: ${MS_TEST}/${file.replace(/[.]/g, '\\.')} exit 1`));
+  });
+}
+
+for (const code of [2307, 2792, 7016, 2688, 6053, 2306]) {
+  test(`mission-shell: svelte-check code ${code} (unresolved set) in a test file is exit 2`, () => {
+    const d = msRepo();
+    stubs(d, { diags: [diag('test/logic/a.test.ts', code, `Unresolved ${code}.`)] });
+    const { r, out, result } = msRun(d);
+    assert.equal(r.status, 2, out);
+    assert.equal(tools(result)?.svelte_check?.exit, 2, out);
+    assert.equal(tools(result)?.svelte_check?.files?.[`${MS_TEST}/logic/a.test.ts`]?.exit, 2);
+    assert.equal(ms(result)?.exit, 2);
+  });
+}
+
+test('mission-shell: svelte-check 2307 records module-not-found for a relative specifier and missing-package for a bare one', () => {
+  const d = msRepo();
+  stubs(d, {
+    diags: [
+      diag('test/logic/a.test.ts', 2307, "Cannot find module '../../src/core/nope' or its corresponding type declarations."),
+      diag('test/logic/b.test.ts', 2307, "Cannot find module 'story-absent-pkg' or its corresponding type declarations."),
+    ],
+  });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(tools(result)?.svelte_check?.files, {
+    [`${MS_TEST}/logic/a.test.ts`]: { exit: 2, signals: ['module-not-found'] },
+    [`${MS_TEST}/logic/b.test.ts`]: { exit: 2, signals: ['missing-package'] },
+  });
+  assert.match(out, /svelte-check: packages\/mission-shell\/test\/logic\/a\.test\.ts exit 2 .*\.\.\/\.\.\/src\/core\/nope/);
+});
+
+for (const [name, file, code] of [
+  ['a source file (a type error)', 'src/core/math.ts', 2322],
+  ['a source file (a syntax error)', 'src/core/math.ts', 1109],
+  ['the package tsconfig.json (a warning)', 'tsconfig.json', 100001],
+]) {
+  test(`mission-shell: a svelte-check diagnostic in ${name} is exit 2`, () => {
+    const d = msRepo();
+    stubs(d, { diags: [diag(file, code, 'Located outside test.', code === 100001 ? 'WARNING' : 'ERROR')] });
+    const { r, out, result } = msRun(d);
+    assert.equal(r.status, 2, out);
+    assert.deepEqual(tools(result)?.svelte_check?.files, { [`${MS}/${file}`]: { exit: 2, signals: ['other'] } });
+    assert.match(out, new RegExp(`svelte-check: ${MS}/${file.replace(/[.]/g, '\\.')} exit 2`));
+  });
+}
+
+test('mission-shell: svelte-check output with no COMPLETED line is exit 2, saying so', () => {
+  const d = msRepo();
+  stubs(d, { completed: false, scCode: 0 });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.svelte_check?.exit, 2);
+  assert.match(out, /story-test: mission-shell: svelte-check: unusable: .*no COMPLETED/);
+});
+
+test('mission-shell: svelte-check exiting with neither 0 nor 1 is exit 2, saying so', () => {
+  const d = msRepo();
+  stubs(d, { scCode: 3 });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.svelte_check?.exit, 2);
+  assert.match(out, /story-test: mission-shell: svelte-check: unusable: .*exit 3/);
+});
+
+test('mission-shell: svelte-check not installed is exit 2, naming the tool', () => {
+  const d = msRepo();
+  stubs(d, { svelteCheck: false });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.svelte_check?.exit, 2);
+  assert.match(out, /story-test: mission-shell: svelte-check: unusable: .*not installed/);
+});
+
+test('mission-shell: a failed logic expectation is exit 1, the file recorded with exit 1', () => {
+  const d = msRepo();
+  stubs(d, { report: [...LOGIC_PASS, { file: 'test/logic/b.test.ts', status: 'failed', assertions: ['passed', 'failed'] }] });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 1, out);
+  assert.equal(tools(result)?.logic?.exit, 1);
+  assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 1, signals: [] });
+  assert.match(out, /story-test: mission-shell: logic: packages\/mission-shell\/test\/logic\/b\.test\.ts exit 1/);
+});
+
+test('mission-shell: a logic file that failed with a message and no assertions is exit 2, naming the module', () => {
+  const d = msRepo();
+  const importer = join(d, MS, 'test/logic/b.test.ts');
+  stubs(d, {
+    report: [...LOGIC_PASS, { file: 'test/logic/b.test.ts', status: 'failed', message: `Cannot find module '../../src/core/nope' imported from ${importer}`, assertions: [] }],
+    vtCode: 1,
+  });
+  const { r, out, result, text } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.logic?.exit, 2);
+  assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 2, signals: ['module-not-found'] });
+  assert.match(out, /logic: packages\/mission-shell\/test\/logic\/b\.test\.ts exit 2 .*\.\.\/\.\.\/src\/core\/nope/);
+  assert.equal(text.includes(d), false, 'the result file holds an absolute path');
+});
+
+test('mission-shell: a logic file failing on a missing package is exit 2 with missing-package', () => {
+  const d = msRepo();
+  stubs(d, {
+    report: [{ file: 'test/logic/b.test.ts', status: 'failed', message: `Cannot find package 'story-absent-pkg' imported from ${join(d, MS, 'test/logic/b.test.ts')}`, assertions: [] }],
+    vtCode: 1,
+  });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 2, signals: ['missing-package'] });
+});
+
+test('mission-shell: a logic run with zero tests is exit 2, and the log says no tests ran', () => {
+  const d = msRepo();
+  stubs(d, { report: [], vtCode: 1 });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.logic?.exit, 2);
+  assert.match(out, /story-test: mission-shell: logic: unusable: no tests ran/);
+});
+
+test('mission-shell: a missing vitest report is exit 2, saying so', () => {
+  const d = msRepo();
+  stubs(d, { report: null, vtCode: 1 });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.logic?.exit, 2);
+  assert.match(out, /story-test: mission-shell: logic: unusable: .*report/);
+});
+
+test('mission-shell: vitest exiting non-zero with no failed test and no file-level error is exit 2, recorded as unhandled', () => {
+  const d = msRepo();
+  stubs(d, { vtCode: 1 });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.logic?.exit, 2);
+  assert.equal(tools(result)?.logic?.unhandled?.length, 1, JSON.stringify(tools(result)?.logic));
+  assert.equal(typeof tools(result)?.logic?.unhandled?.[0], 'string');
+});
+
+for (const [sc, vt, want] of [[1, 0, 1], [0, 1, 1], [1, 2, 2], [2, 1, 2], [2, 0, 2], [0, 2, 2]]) {
+  test(`mission-shell: svelte-check ${sc} and logic ${vt} give the suite ${want} (worst of the two), each tool recorded`, () => {
+    const d = msRepo();
+    const diags = { 0: [], 1: [diag('test/types.test.ts', 2322)], 2: [diag('src/core/math.ts', 2322)] }[sc];
+    const report = {
+      0: LOGIC_PASS,
+      1: [{ file: 'test/logic/a.test.ts', status: 'failed', assertions: ['failed'] }],
+      2: [...LOGIC_PASS, { file: 'test/logic/b.test.ts', status: 'failed', message: 'Transform failed.', assertions: [] }],
+    }[vt];
+    stubs(d, { diags, report });
+    const { r, out, result } = msRun(d);
+    assert.equal(r.status, want, out);
+    assert.equal(ms(result)?.exit, want);
+    assert.equal(tools(result)?.svelte_check?.exit, sc);
+    assert.equal(tools(result)?.logic?.exit, vt);
+    assert.match(out, new RegExp(`story-test: mission-shell: exit ${want}`));
+  });
+}
+
+test('mission-shell: each STORY_TEST_SVELTE_ONLY file logs that its runtime assertions did not run', () => {
+  const d = msRepo();
+  stubs(d);
+  const files = [`${MS_TEST}/stream.test.ts`, `${MS_TEST}/shell/view.test.ts`];
+  const r = runner(d, { STORY_TEST_SVELTE_ONLY: files.join('\n') });
+  assert.equal(r.status, 0, defang(r.stdout));
+  for (const f of files) assert.ok(r.stdout.split('\n').includes(`story-test: mission-shell: ${f}: ${SVELTE_ONLY_LINE}`), `${f}: ${defang(r.stdout)}`);
+});
+
+test("mission-shell: the runner's svelte-check flags are the package typecheck script's, apart from --output", () => {
+  const d = msRepo();
+  const data = stubs(d);
+  const r = runner(d, {});
+  assert.equal(r.status, 0, defang(r.stdout));
+  const [cwd, ...args] = readFileSync(join(data, 'sc.args'), 'utf8').trim().split('\n');
+  const script = TYPECHECK.split(/\s+/);
+  assert.equal(script[0], 'svelte-check');
+  const want = [];
+  for (let i = 1; i < script.length; i++) {
+    if (script[i] === '--output') i++;
+    else if (!script[i].startsWith('--output=')) want.push(script[i]);
+  }
+  assert.deepEqual(args, [...want, '--output', 'machine-verbose']);
+  assert.equal(cwd, join(d, MS));
+  const [vcwd, ...vargs] = readFileSync(join(data, 'vt.args'), 'utf8').trim().split('\n');
+  assert.equal(vcwd, join(d, MS));
+  assert.deepEqual(vargs.slice(0, 4), ['run', '--project', 'logic', '--reporter=json']);
+  assert.match(vargs[4] ?? '', /^--outputFile=.+/);
+  assert.equal(vargs.length, 5);
+});
+
+test('mission-shell: result file paths are worktree-relative, and a path outside the worktree is recorded as null', () => {
+  const d = msRepo();
+  const elsewhere = temp('story-elsewhere-');
+  stubs(d, {
+    diags: [diag(join(elsewhere, 'outside.d.ts'), 2322), diag('test/types.test.ts', 2322)],
+    report: [...LOGIC_PASS, { name: join(elsewhere, 'other.test.ts'), status: 'failed', assertions: ['failed'] }],
+  });
+  const { r, out, result, text } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(tools(result)?.svelte_check?.outside, [{ file: null, exit: 2, signals: ['other'] }]);
+  assert.deepEqual(tools(result)?.svelte_check?.files, { [`${MS_TEST}/types.test.ts`]: { exit: 1, signals: [] } });
+  assert.deepEqual(tools(result)?.logic?.outside, [{ file: null, exit: 1, signals: [] }]);
+  for (const key of [...Object.keys(tools(result)?.svelte_check?.files ?? {}), ...Object.keys(tools(result)?.logic?.files ?? {})]) {
+    assert.doesNotMatch(key, /^\/|^\.\./, `not worktree-relative: ${key}`);
+  }
+  assert.equal(text.includes(d), false, 'the result file holds the worktree path');
+  assert.equal(text.includes(elsewhere), false, 'the result file holds a path outside the worktree');
+});
+
+test('STORY_TEST_SUITES adding mission-shell with no packages/mission-shell is exit 2, naming the suite', () => {
+  const d = repo({ 'a.test.mjs': PASSING });
+  const r = runner(d, { STORY_TEST_SUITES: 'mission-shell' });
+  assert.equal(r.status, 2, quote(r.stdout));
+  assert.match(r.stdout, /story-test: mission-shell: unusable: .*absent/);
+  assert.match(r.stdout, /story-test: mission-shell: exit 2/);
 });

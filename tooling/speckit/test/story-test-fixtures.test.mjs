@@ -1,5 +1,7 @@
-// Fixtures with real tools (pnpm, node, git): the setup step (plan D2, FR-006) and missing packages in the Node
-// suite, including in child processes (D6, FR-007). Needs the warm pnpm store, so it is in test:story-flow (D13).
+// Fixtures with real tools (pnpm, node, git): the setup step (plan D2, FR-006), missing packages in the Node suite,
+// including in child processes (D6, FR-007), and the mission-shell suite with real svelte-check and vitest in a
+// mission-shell layout, alone and through red.sh and tdd-check (D5, US1, SC-001, SC-005). Needs the warm pnpm store,
+// so it is in test:story-flow (D13).
 // Run: node --test tooling/speckit/test/story-test-fixtures.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -324,4 +326,220 @@ test("node suite: a library's caught optional import in a failing test is exit 2
   const r = runner(d);
   assert.equal(r.status, 2, quote(r.stdout));
   assert.match(r.stdout, /story-test: node: lib-failing\.test\.mjs exit 2 .*story-fixture-lib-optional-absent/);
+});
+
+// ---- the mission-shell suite with real tools (plan D5, US1, SC-005) ----
+// A scratch repository with the mission-shell layout: the repository's root manifests, lockfile and workspace file,
+// every lockfile importer's package.json (so the frozen offline install of story-setup.sh links the real
+// svelte-check and vitest from the store), mission-shell's own tsconfig, svelte and vitest configs and setup files,
+// and a small source tree with one passing logic test. Output and result text are matched after defanging, so a
+// failure here never prints a phrase the runner that runs this file reads as a missing package or a module error.
+const MS = 'packages/mission-shell';
+const SVELTE_ONLY_LINE = 'covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)';
+const defang = (text) => text.replace(/Cannot find|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|SyntaxError|SKIPPED/g, (m) => DEFANG[m]);
+const lockImporters = () => {
+  const text = readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8');
+  const block = text.slice(text.indexOf('\nimporters:\n'), text.indexOf('\npackages:\n'));
+  return [...block.matchAll(/^ {2}(\S[^:]*):/gm)].map((m) => m[1]);
+};
+function msLayout() {
+  const files = {};
+  const copy = (p) => { files[p] = readFileSync(join(root, p), 'utf8'); };
+  for (const p of ['package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'tsconfig.base.json']) copy(p);
+  for (const imp of lockImporters()) copy(imp === '.' ? 'package.json' : `${imp}/package.json`);
+  for (const p of ['tsconfig.json', 'svelte.config.js', 'vitest.config.ts', 'test/setup/node.ts', 'test/setup/browser.ts']) copy(`${MS}/${p}`);
+  return {
+    ...files,
+    '.gitignore': 'node_modules/\n',
+    [`${MS}/src/core/math.ts`]: 'export function add(a: number, b: number): number {\n  return a + b;\n}\n\nexport function clamp(x: number, lo: number, hi: number): number {\n  void lo;\n  void hi;\n  return x;\n}\n',
+    [`${MS}/src/Hello.svelte`]: '<script lang="ts">\n  let { name }: { name: string } = $props();\n</script>\n\n<p>{name}</p>\n',
+    [`${MS}/test/logic/add.test.ts`]: "import { expect, it } from 'vitest';\nimport { add } from '../../src/core/math';\n\nit('adds', () => {\n  expect(add(1, 2)).toBe(3);\n});\n",
+  };
+}
+
+let installed = null;
+// One installed mission-shell fixture for the runner cases; each case writes its files and removes them afterwards.
+function msFixture() {
+  if (installed) return installed;
+  const d = repo(msLayout(), 'story-ms-');
+  const s = setup(d);
+  assert.equal(s.status, 0, defang(s.stdout + s.stderr).slice(-4000));
+  installed = d;
+  return d;
+}
+function msCase(files, env = {}) {
+  const d = msFixture();
+  for (const [p, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(d, p)), { recursive: true });
+    writeFileSync(join(d, p), text);
+  }
+  const file = join(temp('story-result-'), 'result.json');
+  try {
+    const r = spawnSync('bash', [join(BIN, 'story-test.sh')], { cwd: d, encoding: 'utf8', env: storyEnv({ STORY_TEST_RESULT: file, ...env }) });
+    let result = null;
+    try {
+      result = JSON.parse(readFileSync(file, 'utf8'));
+    } catch {
+      result = null;
+    }
+    return { r, out: defang(r.stdout), result };
+  } finally {
+    for (const p of Object.keys(files)) rmSync(join(d, p), { force: true });
+    git(d, 'checkout', '-q', '--', '.');
+  }
+}
+const msTools = (result) => result?.suites?.['mission-shell']?.tools;
+
+test('mission-shell: a failing logic expectation is exit 1', () => {
+  const { r, out, result } = msCase({
+    [`${MS}/test/logic/clamp.test.ts`]: "import { expect, it } from 'vitest';\nimport { clamp } from '../../src/core/math';\n\nit('clamps', () => {\n  expect(clamp(5, 0, 3)).toBe(3);\n});\n",
+  });
+  assert.equal(r.status, 1, out.slice(-4000));
+  assert.equal(msTools(result)?.logic?.exit, 1);
+  assert.equal(msTools(result)?.svelte_check?.exit, 0);
+  assert.match(out, /story-test: mission-shell: logic: packages\/mission-shell\/test\/logic\/clamp\.test\.ts exit 1/);
+});
+
+test('mission-shell: a type test is exit 1', () => {
+  const { r, out, result } = msCase({
+    [`${MS}/test/types.test.ts`]: "import { add } from '../src/core/math';\n\nconst text: string = add(1, 2);\nvoid text;\n",
+  });
+  assert.equal(r.status, 1, out.slice(-4000));
+  assert.equal(msTools(result)?.svelte_check?.exit, 1);
+  assert.equal(msTools(result)?.logic?.exit, 0);
+  assert.match(out, /story-test: mission-shell: svelte-check: packages\/mission-shell\/test\/types\.test\.ts exit 1/);
+});
+
+for (const [name, text] of [
+  ['type error', "export const wrong: number = 'x';\n"],
+  ['syntax error', 'export const broken = (;\n'],
+]) {
+  test(`mission-shell: a source ${name} is exit 2`, () => {
+    const { r, out, result } = msCase({ [`${MS}/src/core/bad.ts`]: text });
+    assert.equal(r.status, 2, out.slice(-4000));
+    assert.equal(msTools(result)?.svelte_check?.exit, 2);
+    assert.match(out, /story-test: mission-shell: svelte-check: packages\/mission-shell\/src\/core\/bad\.ts exit 2/);
+  });
+}
+
+test('mission-shell: a relative import that does not resolve is exit 2 in both tools, naming the module', () => {
+  const { r, out, result } = msCase({
+    [`${MS}/test/logic/nope.test.ts`]: "import { expect, it } from 'vitest';\nimport { nope } from '../../src/core/nope';\n\nit('nope', () => {\n  expect(nope).toBe(1);\n});\n",
+  });
+  assert.equal(r.status, 2, out.slice(-4000));
+  assert.equal(msTools(result)?.svelte_check?.exit, 2);
+  assert.equal(msTools(result)?.logic?.exit, 2);
+  assert.match(out, /svelte-check: packages\/mission-shell\/test\/logic\/nope\.test\.ts exit 2 .*src\/core\/nope/);
+  assert.match(out, /logic: packages\/mission-shell\/test\/logic\/nope\.test\.ts exit 2 .*src\/core\/nope/);
+});
+
+test('mission-shell: a package import that is not installed is exit 2 in both tools', () => {
+  const { r, out, result } = msCase({
+    [`${MS}/test/logic/pkg.test.ts`]: "import { expect, it } from 'vitest';\nimport absent from 'story-fixture-absent-pkg';\n\nit('pkg', () => {\n  expect(absent).toBe(1);\n});\n",
+  });
+  assert.equal(r.status, 2, out.slice(-4000));
+  assert.equal(msTools(result)?.svelte_check?.exit, 2);
+  assert.equal(msTools(result)?.logic?.exit, 2);
+  assert.match(out, /story-fixture-absent-pkg/);
+});
+
+test('mission-shell: a unit-project test file with a runtime-only failure is exit 0, and the log says it did not run (SC-005)', () => {
+  const file = `${MS}/test/unit.test.ts`;
+  const { r, out, result } = msCase({
+    [file]: "import { expect, it } from 'vitest';\nimport { add } from '../src/core/math';\n\nit('fails only at run time', () => {\n  expect(add(1, 2)).toBe(4);\n});\n",
+  }, { STORY_TEST_SVELTE_ONLY: file });
+  assert.equal(r.status, 0, out.slice(-4000));
+  assert.equal(msTools(result)?.svelte_check?.exit, 0);
+  assert.ok(r.stdout.split('\n').includes(`story-test: mission-shell: ${file}: ${SVELTE_ONLY_LINE}`), out.slice(-4000));
+});
+
+test('mission-shell: an unchanged green layout is exit 0', () => {
+  const { r, out, result } = msCase({});
+  assert.equal(r.status, 0, out.slice(-4000));
+  assert.equal(result?.suites?.['mission-shell']?.exit, 0);
+  assert.match(out, /story-test: mission-shell: exit 0/);
+});
+
+// ---- red.sh and tdd-check with the mission-shell suite (SC-001, US1-8) ----
+// A fixture main checkout: the mission-shell layout, the installed story extension with the repository's own
+// story-config.yml (test_pathspec with packages/mission-shell/test/**, the real test and setup commands), and an op
+// whose phase 1 starts at the base commit.
+function msFlowRepo() {
+  const d = repo(msLayout(), 'story-msflow-');
+  for (const p of ['.specify/scripts', '.specify/extensions/story', 'tooling/speckit/bin']) cpSync(join(root, p), join(d, p), { recursive: true });
+  cpSync(join(root, 'tooling/speckit/extensions/story/story-config.yml'), join(d, '.specify/extensions/story/story-config.yml'));
+  mkdirSync(join(d, 'ops/001-a'), { recursive: true });
+  writeFileSync(join(d, '.specify/feature.json'), '{"feature_directory": "ops/001-a"}\n');
+  writeFileSync(join(d, 'ops/001-a/tasks.md'), '# Tasks\n');
+  writeFileSync(join(d, 'ops/001-a/plan.md'), '# Plan\n');
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'story extension');
+  const base = git(d, 'rev-parse', 'HEAD').trim();
+  mkdirSync(join(d, 'ops/001-a/reviews/phase-1'), { recursive: true });
+  writeFileSync(join(d, 'ops/001-a/reviews/phase-1/base.sha'), `${base}\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: phase 1 base');
+  return d;
+}
+const commitFiles = (d, files, message) => {
+  for (const [p, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(d, p)), { recursive: true });
+    writeFileSync(join(d, p), text);
+  }
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', message);
+};
+const lastJson = (text) => {
+  try {
+    return JSON.parse(text.trim().split('\n').pop() ?? '');
+  } catch {
+    return { unparsed: defang(text).slice(-2000) };
+  }
+};
+const redSh = (d) => spawnSync('bash', ['.specify/extensions/story/scripts/red.sh', '1', 'phase'], { cwd: d, encoding: 'utf8', env: storyEnv() });
+const tddCheck = (d) => spawnSync('bash', ['.specify/extensions/story/scripts/tdd-check.sh', '1'], { cwd: d, encoding: 'utf8', env: storyEnv() });
+const phaseLog = (d, name) => {
+  const p = join(d, 'ops/001-a/reviews/phase-1', name);
+  return existsSync(p) ? defang(readFileSync(p, 'utf8')) : '';
+};
+const GREEN_MATH = 'export function add(a: number, b: number): number {\n  return a + b;\n}\n\nexport function clamp(x: number, lo: number, hi: number): number {\n  return Math.min(hi, Math.max(lo, x));\n}\n\nexport function sub(a: number, b: number): number {\n  return a - b;\n}\n';
+
+for (const [name, red, evidence] of [
+  ['a failing logic expectation', {
+    [`${MS}/test/logic/clamp.test.ts`]: "import { expect, it } from 'vitest';\nimport { clamp } from '../../src/core/math';\n\nit('clamps', () => {\n  expect(clamp(5, 0, 3)).toBe(3);\n});\n",
+  }, /logic: packages\/mission-shell\/test\/logic\/clamp\.test\.ts exit 1/],
+  ['a type test whose only red evidence is svelte-check (a missing export, 2305)', {
+    [`${MS}/test/sub.test.ts`]: "import { sub } from '../src/core/math';\n\nconst n: number = sub(3, 1);\nvoid n;\n",
+  }, /svelte-check: packages\/mission-shell\/test\/sub\.test\.ts exit 1/],
+]) {
+  test(`flow (SC-001): red.sh records ${name} with exit 1, and tdd-check passes after the green commit`, () => {
+    const d = msFlowRepo();
+    commitFiles(d, red, 'test: red');
+    const rr = redSh(d);
+    const rec = lastJson(rr.stdout);
+    assert.equal(rec.exit_code, 1, `${JSON.stringify(rec)}\n${phaseLog(d, 'red-phase.log').slice(-4000)}`);
+    assert.equal(rec.tests_only, true);
+    assert.equal(rec.recorded, true);
+    assert.match(phaseLog(d, 'red-phase.log'), evidence);
+    commitFiles(d, { [`${MS}/src/core/math.ts`]: GREEN_MATH }, 'feat: green');
+    const tc = tddCheck(d);
+    const rep = lastJson(tc.stdout);
+    assert.equal(rep.status, 'pass', `${JSON.stringify(rep)}\n${phaseLog(d, 'check-head.log').slice(-3000)}`);
+    assert.equal(rep.final_tests_on_base_exit, 1);
+    assert.equal(rep.head_exit, 0);
+  });
+}
+
+test('flow (US1-8): a red commit changing a helper under test/ with a non-unresolved diagnostic is tests-only and exit 1', () => {
+  const d = msFlowRepo();
+  commitFiles(d, {
+    [`${MS}/test/support/range.ts`]: "import type { Range } from '../../src/core/math';\n\nexport const unit: Range = { lo: 0, hi: 1 };\n",
+    [`${MS}/test/range.test.ts`]: "import { unit } from './support/range';\n\nconst width: number = unit.hi - unit.lo;\nvoid width;\n",
+  }, 'test: red with a helper');
+  const rr = redSh(d);
+  const rec = lastJson(rr.stdout);
+  assert.equal(rec.tests_only, true, JSON.stringify(rec));
+  assert.equal(rec.exit_code, 1, `${JSON.stringify(rec)}\n${phaseLog(d, 'red-phase.log').slice(-4000)}`);
+  assert.equal(rec.recorded, true);
+  assert.match(phaseLog(d, 'red-phase.log'), /svelte-check: packages\/mission-shell\/test\/support\/range\.ts exit 1/);
 });
