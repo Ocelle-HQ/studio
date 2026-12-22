@@ -474,3 +474,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: PR #104 (op 015, #97) merged by orchestrator (operator-authorised), main 512e97a; CI 24/24 on eafa11e; #97 closed; branch kept.
 - 2026-12-22: Plan gates approved: 017 6abbac3, 018 140dcfe (change-coverage + completeness confirmed), 016 385a037 (D1/D2/D4/D5/D6 amendments). #52: operator confirmed pre-approval of phase 3-8 accepts when only tdd gap remains (note 'pre-approved by the operator, absent'); stops on real blockers/scope/phase 9.
 - 2026-12-22: 012 phase 1 accepted r3 (da18352); only #63 gap; R3-02 cli.md to follow. Phase 2 next.
+- 2026-12-22: Hosts T1: follow-up governance-security op after 014 (run by 014 lane) adds apps/* vitest + desktop cargo leg to 014's suite mapping; lands before 016 ph3 / 017 ph1. Triage number assigned when 014 lands.
