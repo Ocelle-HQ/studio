@@ -112,8 +112,8 @@ touch it.
 
 ### Copy (copy.ts)
 
-`copyFor(cause, macos): ShellCopyOverrides` — `serviceMissing` text for the five service-missing causes (macOS text
-when `cause === 'not-found' && macos`), `contractMismatch` text for `contract-mismatch` and for `pin-unreadable`
+`copyFor(cause, macos): ShellCopyOverrides` — `serviceMissing` text for the four service-missing causes (five rows
+with the macOS variant: macOS text when `cause === 'not-found' && macos`), `contractMismatch` text for `contract-mismatch` and for `pin-unreadable`
 (each its own text), and no override for `null` (contracts/degraded-copy.md).
 
 ### Host (host.ts)
