@@ -133,7 +133,8 @@ recorded source, the fixtures drift silently and nobody can reproduce them.
 
 **Independent Test**: Read the provenance record and confirm that it names the pinned version, the source commit,
 the agent, the command sequence with its arguments, every hand edit and the JSON-to-tree mapping. Run the hygiene
-gate over the corpus and see it pass. Search the corpus and find none of Studio's own feature names or paths.
+gate over the corpus and see it pass. Run the no-copy check over the corpus and see it pass; then copy one of
+Studio's own feature directories into a scratch copy of the corpus and see the check fail, naming the copied file.
 
 **Acceptance Scenarios**:
 
@@ -148,11 +149,13 @@ gate over the corpus and see it pass. Search the corpus and find none of Studio'
    - the scrub step applied.
 2. **Given** the corpus, **When** the hygiene gate runs, **Then** it passes: no absolute home, user or temporary
    paths, no OS usernames, no tokens.
-3. **Given** the corpus, **When** it is compared with this repository's own `specs/`, `ops/` and `triage/` trees,
-   **Then** no feature directory, feature name or document body was copied from them.
+3. **Given** the corpus, **When** the no-copy check compares it, as plain text, with this repository's own
+   `specs/`, `ops/` and `triage/` trees, **Then** it finds no feature directory, feature name or document body
+   copied from them and passes. **Given** a corpus with such a copy, **Then** the check fails, naming the copied
+   file and its source.
 4. **Given** the raw generated project trees, **When** any code or tooling in this mission runs, including the
    gates, the tests and any generation-time script, **Then** nothing parses them or reads them as Spec Kit content;
-   only the hygiene gate scans them, as plain text. No script converts them to JSON. They are stored as input
+   only the hygiene gate and the no-copy check scan them, as plain text. No script converts them to JSON. They are stored as input
    for 019's reader tests. The stub serves only the hand-authored contract-shaped JSON, and the contract gate
    validates that JSON against the schema.
 5. **Given** the corpus, **When** it is inspected, **Then** it covers at least these situations:
@@ -274,11 +277,13 @@ gate over the corpus and see it pass. Search the corpus and find none of Studio'
   (FR-007).
 - **FR-016**: The corpus MUST be scrubbed with the repository's redaction step and MUST pass the hygiene gate.
 - **FR-017**: The corpus MUST NOT contain feature directories, feature names or document bodies copied from this
-  repository's own `specs/`, `ops/` or `triage/`.
+  repository's own `specs/`, `ops/` or `triage/`. A no-copy check, run with the gates, MUST compare the corpus with
+  those trees as plain text, without parsing either side as Spec Kit content, and MUST fail, naming the copied file
+  and its source, when it finds such a copy. A test MUST show it failing on a seeded copy.
 - **FR-018**: The corpus MUST cover the situations listed in User Story 3, scenario 5.
 - **FR-019**: The raw generated trees MUST be stored for 019's reader tests. No code or tooling in this mission,
-  including gates, tests and generation-time scripts, MAY parse them or read them as Spec Kit content. The hygiene
-  gate scanning them as plain text is the only exception.
+  including gates, tests and generation-time scripts, MAY parse them or read them as Spec Kit content. The only
+  exceptions are two plain-text scans: the hygiene gate (FR-016) and the no-copy check (FR-017).
 
 **Out of scope**
 
