@@ -18,8 +18,8 @@ seven resource reads and a change stream. It also adds:
 
 A new script directory, `scripts/spec-kit-contract/`, holds the generation and the check. The check:
 
-- validates every example and hand-authored model fixture;
-- applies the construct and derivation checks;
+- validates every example, hand-authored model fixture and change-script step;
+- applies the construct, derivation and cross-operation coherence checks;
 - runs a plain-text no-copy check and a no-parse check;
 - counts the documents it validates, and fails at zero.
 
@@ -29,13 +29,14 @@ workflow change.
 Further changes:
 
 - **Port and stub.** A separate `SpecKitClient` port (ADR 0001) and a timer-free stub with failure, hold and stream
-  controls live in `packages/mission-shell/src/client/spec-kit/`.
-- **Rust side.** Serialization-only structs in the core crate, with a wire round-trip test, complete the Rust side
-  that constitution III requires.
+  controls live in `packages/mission-shell/src/client/spec-kit/`. The stub is exported only from `./testing`, and its
+  tests run in the mission-shell `logic` project.
+- **Rust side.** Serialization-only structs in the core crate, with a wire round-trip test over generated JSON only,
+  complete the Rust side that constitution III requires.
 - **Fixtures.**
-  - The base corpus is generated outside the repository with Spec Kit 1.4.8 (`generic` integration, `--no-git`),
-    scrubbed and committed as raw trees.
-  - Hand-authored model YAML mirrors those trees.
+  - The base corpus is generated outside the repository with Spec Kit 1.4.8 (`generic` integration, the 1.4.8
+    command line in R11), scrubbed and committed as raw trees. `NOTICE` records the Spec Kit files they contain.
+  - Hand-authored model YAML mirrors those trees, and is generated into a byte-checked fixtures JSON.
   - `PROVENANCE.md` maps each model file to its raw tree.
   - Nothing parses the raw trees.
 
@@ -47,18 +48,33 @@ Further changes:
 - **Primary Dependencies:** all are already present. No dependency is added; the lockfile does not change.
   - `openapi-typescript` 7.13.0, `ajv` 8.20.0 with `ajv-formats` 3.0.1, `yaml` 2.9.1 and
     `@apidevtools/json-schema-ref-parser`;
-  - `serde`, `serde_json` and `yaml_serde` in the core crate.
+  - `serde` and `serde_json` in the core crate. The wire test reads generated JSON only, so it needs no YAML
+    parser (R9).
 - **Storage:** none. The contract files, the fixtures and the generated JSON are committed.
 - **Testing:**
   - `node:test` for the scripts;
-  - `vitest` for mission-shell;
+  - `vitest` for mission-shell, in its Node `logic` project (the one the mission-shell gate runs);
   - `cargo test` for the core crate;
-  - gate-proof plants for the contract gate.
+  - gate-proof plants for the contract, rust and mission-shell gates.
 - **Target Platform:** both hosts later (019 and 020). In this mission, the shell package and the core crate as
   libraries.
 - **Project Type:** a pnpm and Cargo monorepo. Packages, scripts, contracts and crates.
-- **Performance Goals:** `pnpm contract:check` grows by at most 5 s on CI. The corpus is small: six situations, a
-  few hundred KiB. The no-copy window hashing is linear in total text size.
+- **Performance Goals,** each measured on the pull request's CI run against `docs/ci.md` § Performance budgets
+  (run 50823081041):
+  - The contract gate step grows by at most 20 s, from 163 s. That step is `pnpm contract:check && pnpm
+    test:contract` and includes the new script suites. `no-copy.test.mjs` runs on small scratch trees, except for one
+    clean-corpus case.
+  - The contract proof leg grows by at most 70 s, from 374 s. It gains four plants, and each planted run stops inside
+    `contract:check` before `test:contract`. Its clean run also carries the gate-step growth.
+  - The mission-shell leg gains one plant, and the rust leg one plant. Neither is on the critical path.
+  - `all` stays under 8 min (480 s). The critical path today is `proof (contract)` → `proof` → `all`, about 400 s,
+    so 70 s is the leg's share of the 80 s headroom.
+  - Phase 1, which adds three of the four contract plants, measures the leg on the branch's CI run. Phase 4
+    records the final gate, leg and `all` figures in `docs/ci.md`. If any measurement exceeds a budget above, the
+    phase stops and the operator decides; this plan does not pick a mitigation in advance.
+  - **Corpus size.** One empty 1.4.8 tree is about 356 KiB and 30 files, so six raw trees exceed 2 MiB before
+    feature documents. PROVENANCE.md records the measured total. The no-copy window hashing is linear in total text
+    size.
 - **Constraints:**
   - Constitution I: the port and the stub perform no I/O.
   - Constitution II: no Spec Kit file is parsed (FR-019).
@@ -69,8 +85,8 @@ Further changes:
 - **Scale/Scope:**
   - 8 operations, about 25 component schemas;
   - 6 fixture situations;
-  - 1 scripted change sequence of 5 events;
-  - 3 or 4 implementation phases (see "Phases").
+  - 1 scripted change sequence of 6 events;
+  - 4 implementation phases (see "Phases").
 
 No item is marked NEEDS CLARIFICATION. The spec check notes SPEC-1-07, SPEC-1-09, SPEC-1-10, SPEC-2-02 to SPEC-2-08
 and SPEC-3-01 to SPEC-3-04 are settled in [research.md](research.md), R5 to R15.
@@ -81,20 +97,24 @@ and SPEC-3-01 to SPEC-3-04 are settled in [research.md](research.md), R5 to R15.
 |---|---|---|
 | I. Screens perform no I/O | Pass | The port and the stub get their data by JSON import and are stepped by calls, with no timers (R5). The no-I/O gate covers `packages/*/src` (FR-013). |
 | II. Explicit host and app boundaries | Pass | No reader, no host code and no file access to Spec Kit content. The raw trees are read only as plain text by the hygiene gate and the no-copy check. The no-parse check enforces this (R13). Reading Spec Kit files waits for triage 021. |
-| III. Rust and frontend contracts stay compatible | Pass | The serialization-only structs and the wire round-trip test against the same examples and fixtures, plus the field-set comparison (R8, R9), satisfy it without an exception (operator answer Q1 A). |
+| III. Rust and frontend contracts stay compatible | Pass | The serialization-only structs and the wire round-trip test against the same examples and fixtures, plus a field-set comparison derived from serde, with a per-class zero floor (R8, R9), satisfy it without an exception (operator answer Q1 A). Integer ranges are checked by ajv in the gate, not by the structs (R9, operator decision on PLAN-CONTRACT-1-008). |
 | IV. Accessibility, keyboard and visual regression | N/A | No screen or story in this mission. The stub enables later stories. |
 | V. Design-system conventions | N/A | No UI. |
 | VI. Naming | Pass | Package scopes are unchanged. Rust names follow 005 (`studio-core`, `studio_core::spec_kit`), and no crate is added. The TypeScript names are `SpecKitClient` and `createSpecKitStub`. No `ocelle-` prefix is used. |
-| VII. Public-repository hygiene | Pass | Generation happens in a scratch directory outside the repository. `redact-sandbox-paths.sh` runs before the commit. `pnpm hygiene` scans the corpus, and the no-copy check keeps Studio's own records out (FR-016, FR-017). |
-| VIII. Test-first, evidence-based acceptance | Pass | Every FR has a failing-first test or a plant. SC-005 is the one manual check, named in the review checklist (R11). |
+| VII. Public-repository hygiene | Pass | Generation happens in a scratch directory outside the repository. `redact-sandbox-paths.sh` runs before the commit. `pnpm hygiene` scans the corpus, the no-copy check keeps Studio's own records out (FR-016, FR-017), the no-parse entry allow-list keeps agent-local state out, and `NOTICE` records the third-party Spec Kit files (R11). |
+| VIII. Test-first, evidence-based acceptance | Pass | Every FR has a failing-first test or a plant, listed as red cases in R10, stage-derivation.md and no-copy.md. Every test runs in an active CI gate: the scripts in `contract`, the Rust test in `rust`, and the port and stub tests in the mission-shell `logic` project. A plant proves each of the three. SC-005 is the one manual check, named in the review checklist (R11). |
 | IX. Independent review | Pass | Phase reviews with the class lenses contract, frontend, rust-host, ci-perf and docs-hygiene. |
 | X. Signed-off, conventional commits | Pass | Flow rule. |
 
 **Architectural?** No. ADR 0001 adds a port beside the existing one and moves no responsibility across the screen,
 shell, host or core boundary. If the operator picks option 2 at the plan gate instead, the class question reopens.
 
-**Re-check after Phase 1 design:** unchanged. The data model keeps every union discriminated with a `const` per
-branch. The `Stage` union was split on `state` for this reason.
+**Re-check after Phase 1 design:** unchanged. The data model keeps every union discriminated with a string `const`
+per branch. The `Stage` union was split on `state` for this reason, and `constitution` and `Tasks` use string `state`
+tags.
+
+**Re-check after plan squad round 1:** unchanged in status. Rows III, VII and VIII now name the mechanisms the round
+added, and no exception is introduced.
 
 ## Project Structure
 
@@ -104,7 +124,7 @@ branch. The `Stage` union was split on `state` for this reason.
 specs/018-spec-kit-read-model/
 ├── spec.md, checklists/, reviews/spec/      # approved
 ├── plan.md                                  # this file
-├── research.md                              # R1–R16
+├── research.md                              # R1–R17
 ├── adr/0001-spec-kit-client-port.md         # FR-010 decision
 ├── data-model.md                            # component schemas
 ├── contracts/
@@ -124,31 +144,44 @@ contracts/spec-kit/
 │   ├── openapi.yaml                         # 8 operations, info.version 0.1.0
 │   ├── schemas/*.yaml                       # component schemas (data-model.md)
 │   ├── examples/*.yaml                      # ≥1 per schema; one truncated document
-│   ├── changes.yaml                         # scripted sequence (client-port.md)
+│   ├── changes.yaml                         # change script envelope (client-port.md), phase 3
 │   ├── stage-derivation.md / .yaml          # normative table, human + machine form
 │   └── CHANGELOG.md
 └── fixtures/
-    ├── PROVENANCE.md                        # FR-015, FR-015a mapping
+    ├── PROVENANCE.md                        # FR-015, FR-015a mapping, entries, sizes, NOTICE pointer
     ├── raw/<situation>/                     # scrubbed `specify init` trees (never parsed)
     └── model/<situation>/*.yaml             # hand-authored contract-shaped documents
-contracts/fixtures/spec-kit.{examples,routes,changes}.json   # generated, byte-checked
+        └── <base>/steps/*.yaml              # the change script's replacement documents
+contracts/fixtures/spec-kit.openapi.json     # generated dereferenced bundle, byte-checked (Rust and coverage oracle)
+contracts/fixtures/spec-kit.{examples,routes}.json      # generated, byte-checked, with `count`
+contracts/fixtures/spec-kit.{fixtures,changes}.json     # generated, byte-checked, with `count` (phase 3)
 
 scripts/spec-kit-contract/
-├── generate.mjs, check.mjs, rust-safe.mjs, derivation.mjs, no-copy.mjs, no-parse.mjs
-└── *.test.mjs                               # one per script + wiring.test.mjs
+├── generate.mjs, check.mjs, rust-safe.mjs, derivation.mjs, coherence.mjs, no-copy.mjs, no-parse.mjs
+└── *.test.mjs                               # one per script + wiring.test.mjs + layout.test.mjs
 
-packages/mission-ui/src/contract/spec-kit.types.generated.ts   # generated
+packages/mission-ui/src/contract/spec-kit.types.generated.ts   # generated types
+packages/mission-shell/src/contract/spec-kit.generated.ts      # generated runtime constants (R17)
+packages/mission-shell/src/contract/spec-kit-port.ts           # the port's own lists (R17)
 packages/mission-shell/src/client/spec-kit/{port.ts,stub.ts,index.ts}
-packages/mission-shell/src/index.ts           # + one export line (shared with 009)
-packages/mission-shell/test/spec-kit/*.test.ts
+packages/mission-shell/src/index.ts           # + one export line, the port only (shared with 009)
+packages/mission-shell/src/testing.ts         # + one export line, createSpecKitStub (shared with 009)
+packages/mission-shell/test/logic/spec-kit/*.test.ts            # run by the `logic` project in CI
+packages/mission-shell/test/port-coverage.test.ts               # entry key lists grow (browser project)
+packages/mission-shell/README.md                                # Entries table
 
 crates/studio-core/src/spec_kit.rs            # (kitty-core until 005 lands) serde structs only
 crates/studio-core/src/lib.rs                 # + `pub mod spec_kit;`
 crates/studio-core/tests/spec_kit_wire.rs
 
 package.json                                  # contract:generate / contract:check / test:contract chain
-gates/plants/contract/plant.json              # + 3 plants (append; shared with 008)
-eslint.config.mjs                             # ignore contracts/spec-kit/fixtures/raw/**
+gates/plants/contract/plant.json              # + 4 plants (append; shared with 008)
+gates/plants/rust/plant.json                  # + 1 plant (append; targets move with 005)
+gates/plants/mission-shell/plant.json         # + 1 plant (append; shared with 009)
+eslint.config.mjs                             # ignore raw trees; stub.ts in the boundary ignores
+NOTICE                                        # Spec Kit section
+README.md                                     # contracts/fixtures/ contents; mission-shell layout row
+docs/ci.md                                    # contract gate row; performance table figures
 ```
 
 **Structure decision.** The new contract and its scripts sit beside the vendored ones and never inside them. The
@@ -160,18 +193,29 @@ module in the existing core crate.
 | Path | Shared with | 018's change | Order |
 |---|---|---|---|
 | `package.json` (scripts) | none listed by 008 or 009 | three script values chained | 018 rebases its line edits at landing |
-| `gates/plants/contract/plant.json` | 008 | appends three plants | after 008 |
+| `gates/plants/contract/plant.json` | 008 | appends four plants | after 008 |
+| `gates/plants/rust/plant.json` | 005 (targets renamed) | appends one plant | after 005 |
+| `gates/plants/mission-shell/plant.json` | 009 (package-wide) | appends one plant | after 009 |
 | `packages/mission-shell/src/index.ts` | 009 (package-wide) | one export line | after 009 |
-| `packages/mission-ui/src/contract/` | 009 (package-wide) | new generated file only | after 009 |
+| `packages/mission-shell/src/testing.ts` | 009 (package-wide) | one export line | after 009 |
+| `packages/mission-shell/src/contract/` | 009 (package-wide) | two new files only | after 009 |
+| `packages/mission-shell/test/port-coverage.test.ts` | 009 (package-wide) | the two entry key lists | after 009 |
+| `packages/mission-shell/README.md` | 009 (package-wide) | the Entries table rows of `.` and `./testing` | after 009 |
+| `packages/mission-ui/src/contract/` | 009 (package-wide); `LAYOUT.typesDir` of `scripts/contract/` (R10) | new generated file only | after 009 |
 | `crates/<core>/src/lib.rs` | 005 (rename), 006 (modules) | one `pub mod` line | after 005; independent of 006's modules |
-| `eslint.config.mjs` | none known | one ignore glob | — |
+| `eslint.config.mjs` | none known | one ignore glob; one entry in the shell boundary block's `ignores` | — |
+| `docs/ci.md` | 008 (contract gate) | the `contract` gate row; performance table rows | after 008 |
+| `README.md` | none known | the `contracts/fixtures/` paragraph and table; the `packages/mission-shell` layout row | — |
+| `NOTICE` | none known | a Spec Kit section | — |
 
 **Not touched:**
 
 - 008's files: `scripts/contract/*`, `contracts/spec-kitty/**` (including `PIN.json`) and the
   `.github/workflows/*.yml` workflows;
 - 009's files: `shell.ts`, `ui/*`, `controller/*`, `core/host.ts` and `intents/table.ts`;
-- 008 and 009 both: `scripts/check-hygiene.mjs` and `scripts/hygiene/rules.mjs`.
+- 008 and 009 both: `scripts/check-hygiene.mjs` and `scripts/hygiene/rules.mjs`;
+- `eslint.data-driven.config.mjs` and its self-test (R17);
+- `packages/mission-shell/test/package.test.ts`: no subpath is added to the `exports` map.
 
 **Rust names from 005:**
 
@@ -183,34 +227,76 @@ There is no new crate, header or environment variable. 019 builds its reader on 
 
 ## Phases (input to /speckit-tasks)
 
-The order follows the dependencies. Every phase is test-first (constitution VIII).
+The order follows the dependencies. Every phase is test-first (constitution VIII). The port and stub come after the
+corpus, because the stub serves the generated fixtures JSON and its change script references fixture documents.
 
 1. **Contract and gate (US1, P1).**
-   - The schema, the examples, `changes.yaml`, the derivation table and CHANGELOG.
-   - `generate`, `check`, `rust-safe` and `derivation` scripts, with tests, the wiring test and plants.
-   - The generated types and JSON.
+   - The schema, the examples, the derivation table and CHANGELOG.
+   - `generate`, `check`, `rust-safe`, `derivation` and `coherence`, with the red cases of R10, the wiring test, the
+     layout test, and plants 1 to 3 (schema violation, construct, stage flip). Over the examples, `coherence` applies
+     its per-document rule (data-model.md § Coherence, rule 5); its red cases use in-test situations.
+   - The generated types, runtime constants, bundle, examples and routes JSON.
+   - Docs made untrue here: the `contract` row of `docs/ci.md`, and the `contracts/fixtures/` paragraph and table of
+     `README.md`.
    - Covers FR-001 to FR-009 (FR-003a included), SC-001, SC-004 and SC-006 (contract part).
+   - Paths: `contracts/spec-kit/README.md`, `contracts/spec-kit/read-model/**` (not `changes.yaml`),
+     `scripts/spec-kit-contract/{generate,check,rust-safe,derivation,coherence}.mjs` and their tests,
+     `scripts/spec-kit-contract/{wiring,layout}.test.mjs`, `contracts/fixtures/spec-kit.{openapi,examples,routes}.json`,
+     `packages/mission-ui/src/contract/spec-kit.types.generated.ts`,
+     `packages/mission-shell/src/contract/spec-kit.generated.ts`, `package.json`,
+     `gates/plants/contract/plant.json`, `docs/ci.md`, `README.md`.
 2. **Rust side (US1, constitution III).**
-   - The `spec_kit` module with the serialization-only structs and the `FIELDS` constants.
-   - The `spec_kit_wire` test over the examples. The model fixtures join it in phase 4.
+   - The `spec_kit` module with the serialization-only structs and variant structs (R9).
+   - The `spec_kit_wire` test over the bundle and the examples JSON: round trip, the field set from serde, the
+     per-class zero floor, and its red tests. The fixtures class joins in phase 3.
+   - The rust plant (a Rust-only `Option` field).
    - Covers FR-005a and SC-007 (examples).
-3. **Port and stub (US2, P2).**
-   - ADR 0001 applied: `SpecKitClient`, the stub with `fail`, `hold`, `stream`, `skipSeq`, `advance` and `drain`.
-   - The coverage test with two seeded mutations.
-   - The no-I/O gate.
-   - Covers FR-010 to FR-014, SC-002 and SC-003.
-4. **Fixture corpus (US3, P3).**
-   - The raw trees from Spec Kit 1.4.8, scrubbed; the hand edits; the model YAML; `PROVENANCE.md`.
-   - The no-copy and no-parse checks, with tests and plants.
-   - The ESLint ignore. Stylelint already covers only `packages/*/src`.
-   - The model fixtures added to the contract check, the derivation check, the Rust wire test and the stub's
-     situations.
+   - Red tests sit in `tests/spec_kit_wire.rs`; the structs have no inline tests.
+   - Paths: `crates/<core>/src/spec_kit.rs`, `crates/<core>/src/lib.rs`, `crates/<core>/tests/spec_kit_wire.rs`,
+     `gates/plants/rust/plant.json`.
+3. **Fixture corpus (US3, P3).**
+   - The raw trees from Spec Kit 1.4.8, scrubbed; the hand edits; the model YAML and the replacement documents;
+     `PROVENANCE.md`; the `NOTICE` section.
+   - `changes.yaml` and the generated fixtures and changes JSON.
+   - `no-copy` and `no-parse`, with their red cases, and plant 4 (seeded copy).
+   - The ESLint raw-tree ignore. Stylelint already covers only `packages/*/src`.
+   - The model fixtures added to the contract check, the derivation check, the coherence check (all five rules, per
+     situation), and the Rust wire test's fixtures class.
+   - Docs made untrue here: `README.md`'s `contracts/fixtures/` table gains the fixtures and changes JSON.
    - Covers FR-015 to FR-019, SC-004 to SC-007 (fixtures) and the manual SC-005 check.
+   - Paths: `contracts/spec-kit/fixtures/**`, `contracts/spec-kit/read-model/changes.yaml`,
+     `contracts/fixtures/spec-kit.{fixtures,changes}.json`,
+     `scripts/spec-kit-contract/{no-copy,no-parse}.mjs` and their tests,
+     `scripts/spec-kit-contract/{check,generate,coherence}.mjs`, `scripts/spec-kit-contract/wiring.test.mjs`,
+     `package.json`, `gates/plants/contract/plant.json`, `eslint.config.mjs`, `NOTICE`, `README.md`,
+     `crates/<core>/tests/spec_kit_wire.rs`.
+4. **Port and stub (US2, P2).**
+   - ADR 0001 applied: `SpecKitClient`, `checkEnvelope`, `createSeqTracker`, the port's lists, and the stub with
+     `fail` (per operation or per request), `hold`, `stream`, `skipSeq`, `advance` and `drain`.
+   - The tests of [contracts/client-port.md](contracts/client-port.md) § Tests, under `test/logic/spec-kit/`, with
+     the coverage test and its two seeded mutations.
+   - The mission-shell plant: an anchored edit of `contracts/fixtures/spec-kit.routes.json` that adds the
+     operation id `plantExtraOperation`. The coverage test fails and names it (`expectFailPattern`
+     `plantExtraOperation`). The edit leaves the JSON's type valid, so `typecheck` passes and the failure comes from
+     `test:logic`. This proves the `logic` project runs the spec-kit tests in CI. A removed entry of
+     `SPEC_KIT_CLIENT_OPERATIONS` is not used, because `typecheck` would catch it first.
+   - The no-I/O and data-driven gates.
+   - Docs and tests made untrue here: the entry key lists in `test/port-coverage.test.ts`; the Entries table of
+     `packages/mission-shell/README.md`; the `packages/mission-shell` row of the root `README.md` layout, which names
+     only the `MissionStatusClient` port.
+   - The measured performance figures in `docs/ci.md` (Technical Context).
+   - Covers FR-010 to FR-014, SC-002 and SC-003.
+   - Paths: `packages/mission-shell/src/contract/spec-kit-port.ts`,
+     `packages/mission-shell/src/client/spec-kit/{port,stub,index}.ts`, `packages/mission-shell/src/index.ts`,
+     `packages/mission-shell/src/testing.ts`, `packages/mission-shell/test/logic/spec-kit/*.test.ts`,
+     `packages/mission-shell/test/port-coverage.test.ts`, `packages/mission-shell/README.md`, `eslint.config.mjs`,
+     `gates/plants/mission-shell/plant.json`, `docs/ci.md`, `README.md`.
 
 **Review lenses:** contract, frontend, rust-host, ci-perf and docs-hygiene.
 
 The tasks stay profile-neutral, and the implementer comes from `route-implementer.mjs`. Phase 2 is Rust only and
-phase 3 is TypeScript only, so a stack-routed implementer can take each (#52).
+phase 4 is TypeScript only, so a stack-routed implementer can take each (#52). Phase 3 is mostly corpus and Node
+scripts; its one Rust edit adds the fixtures class to `spec_kit_wire.rs`.
 
 ## Risks
 
@@ -219,7 +305,9 @@ phase 3 is TypeScript only, so a stack-routed implementer can take each (#52).
 - **005 not on main when implementation starts.** The plan names both crate names. The tasks use `<core>`, resolved
   at phase start.
 - **The agent run is not byte-reproducible.** SC-005 is defined by situations, not bytes, and is manual (R11).
-- **A dynamically built raw-tree path slips past no-parse.** The phase-4 review checklist covers it (R13).
+- **A dynamically built raw-tree path slips past no-parse.** The phase-3 review checklist covers it (R13).
+- **The contract proof leg outgrows its budget.** Phase 1 measures it; a breach stops the phase for the operator
+  (Technical Context).
 - **SC-003 tightened from 1 to 2 seeded mutations (R15).** Analysis checks this against the spec.
 
 ## Complexity Tracking

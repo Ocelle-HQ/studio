@@ -3,102 +3,230 @@
 The decision is in [ADR 0001](../adr/0001-spec-kit-client-port.md). The port lives in
 `packages/mission-shell/src/client/spec-kit/`.
 
+## Where each piece lives
+
+| Piece | Path | Entry |
+|---|---|---|
+| Generated types (`operations`, `components`) | `packages/mission-ui/src/contract/spec-kit.types.generated.ts` | deep import, as `client/port.ts` does |
+| Generated runtime constants: the supported `schemaVersion` (`"0.1"`) and the schema's value lists the port uses | `packages/mission-shell/src/contract/spec-kit.generated.ts` | internal |
+| The port's own vocabulary: `SPEC_KIT_CLIENT_OPERATIONS`, `SPEC_KIT_READ_OPS`, `SPEC_KIT_NOT_FOUND_OPS`, `SPEC_KIT_CHANGE_KINDS`, `SPEC_KIT_RESOURCE_TYPES`, `SPEC_KIT_FAILURE_KINDS` | `packages/mission-shell/src/contract/spec-kit-port.ts` | `.` |
+| Port types, `checkEnvelope`, `createSeqTracker` | `packages/mission-shell/src/client/spec-kit/port.ts` | `.` |
+| Stub | `packages/mission-shell/src/client/spec-kit/stub.ts` | `./testing` only |
+
+`client/spec-kit/` holds no string literal of the Spec Kit vocabulary (resource names, stages, change kinds, failure
+kinds). It compares against the named constants of `src/contract/`, which the data-driven gate's `ALLOW_LIST` already
+covers (`**/src/contract/**`). The data-driven gate is not changed (plan decision on PLAN-FRONTEND-1-004, option a).
+
+The port's own lists are written by hand, not generated: FR-011's coverage test compares them with the schema, and a
+list generated from the schema would compare the schema with itself.
+
 ## Port
 
 ```ts
+import type { components, operations } from '@moes-media/mission-ui/src/contract/spec-kit.types.generated';
+import type { ConnectionState } from '../port';   // the only type imported from the Mission Status port
+
 type SpecKitReadOp = 'getProject' | 'listFeatures' | 'getFeature' | 'listDocuments' | 'getDocumentContent' | 'getTasks' | 'listWorkflowRuns';
 
-type SpecKitResult<Op> =
-  | { ok: true; value: Ok<Op> }
-  | { ok: false; refusal: { status: 404; body: NotFound } }            // not found (declared ops only)
-  | { ok: false; unavailable: 'service-missing' | 'transport' }         // unavailable
-  | { ok: false; unavailable: 'malformed'; detail: string }             // data fails the schema
-  | { ok: false; unavailable: 'unsupported-version'; received: string };// R2
+type SpecKitParams<Op extends SpecKitReadOp> = operations[Op]['parameters'];
+type SpecKitOk<Op extends SpecKitReadOp> = operations[Op]['responses'][200]['content']['application/json'];
+
+/** Every declared application/problem+json refusal of the operation, mirroring `Refusal<Op>` of client/port.ts.
+ *  `never` for an operation that declares none, so `not-found` exists only where the schema declares a 404. */
+type SpecKitRefusal<Op extends SpecKitReadOp> = /* mapped over Exclude<keyof operations[Op]['responses'], 200 | 'default'> */;
+
+/** The reads that declare a 404: getFeature, listDocuments, getDocumentContent, getTasks (derived, not listed). */
+type SpecKitNotFoundOp = { [Op in SpecKitReadOp]: [SpecKitRefusal<Op>] extends [never] ? never : Op }[SpecKitReadOp];
+
+type SpecKitResult<Op extends SpecKitReadOp> =
+  | { ok: true; value: SpecKitOk<Op> }
+  | { ok: false; refusal: SpecKitRefusal<Op> }                         // never where no 404 is declared
+  | { ok: false; unavailable: 'service-missing' | 'transport' }
+  | { ok: false; unavailable: 'malformed'; detail: string }             // produced by checkEnvelope
+  | { ok: false; unavailable: 'unsupported-version'; received: string };// produced by checkEnvelope, R2
 
 type SpecKitChange =
-  | { kind: 'changed'; seq: number; resource: ResourceRef }
-  | { kind: 'reset'; seq: number; reason: 'gap' | 'provider-restart' | 'overflow' }
-  | { kind: 'failed'; reason: 'unavailable' | 'malformed' | 'unsupported-version' }; // the stream ends after it
+  | components['schemas']['ChangeEvent']                                // generated: changed, reset
+  | { kind: 'failed'; reason: 'unavailable' | 'malformed' | 'unsupported-version'; received?: string }; // port only; the stream ends after it
 
 interface SpecKitClient {
-  getProject(): Promise<SpecKitResult<'getProject'>>;
-  listFeatures(): Promise<SpecKitResult<'listFeatures'>>;
-  getFeature(p: { featureId: string }): Promise<SpecKitResult<'getFeature'>>;
-  listDocuments(p: { featureId: string }): Promise<SpecKitResult<'listDocuments'>>;
-  getDocumentContent(p: { featureId: string; path: string }): Promise<SpecKitResult<'getDocumentContent'>>;
-  getTasks(p: { featureId: string }): Promise<SpecKitResult<'getTasks'>>;
-  listWorkflowRuns(): Promise<SpecKitResult<'listWorkflowRuns'>>;
+  getProject(p: SpecKitParams<'getProject'>): Promise<SpecKitResult<'getProject'>>;
+  listFeatures(p: SpecKitParams<'listFeatures'>): Promise<SpecKitResult<'listFeatures'>>;
+  getFeature(p: SpecKitParams<'getFeature'>): Promise<SpecKitResult<'getFeature'>>;
+  listDocuments(p: SpecKitParams<'listDocuments'>): Promise<SpecKitResult<'listDocuments'>>;
+  getDocumentContent(p: SpecKitParams<'getDocumentContent'>): Promise<SpecKitResult<'getDocumentContent'>>;
+  getTasks(p: SpecKitParams<'getTasks'>): Promise<SpecKitResult<'getTasks'>>;
+  listWorkflowRuns(p: SpecKitParams<'listWorkflowRuns'>): Promise<SpecKitResult<'listWorkflowRuns'>>;
   subscribe(listener: (c: SpecKitChange) => void): () => void;   // streamChanges
   readonly connection: { readonly state: ConnectionState; onChange(l: (s: ConnectionState) => void): () => void };
 }
 ```
 
-- `Ok<Op>` comes from the generated `operations` of `spec-kit.types.generated.ts`.
-- `ConnectionState` is imported from the existing `client/port.ts`, not copied.
+- Parameters, success bodies and refusals all come from the generated `operations`, as in `client/port.ts`. A renamed
+  or moved parameter is a type error in the port and the stub, which `pnpm typecheck` reports.
+- `SpecKitResult` is the port's own type. `Result<Op>` of `client/port.ts` is bound to the Mission Status reads, so it
+  is not reused. `contract-mismatch` is not a Spec Kit reason: its counterparts are `malformed` and
+  `unsupported-version`.
 - A read never rejects.
 
-Every reachable value of `SPEC_KIT_CLIENT_OPERATIONS`, `SPEC_KIT_READ_OPS` and `SPEC_KIT_CHANGE_KINDS` is a runtime
-list, and a type test asserts that each equals its union.
+**Connection state.** `ConnectionState` is imported from `client/port.ts`. An adapter, the stub included, sets it as
+follows:
+
+| Result | Connection state afterwards |
+|---|---|
+| `ok`, or a declared refusal | `connected` |
+| `unavailable: 'service-missing'` | `degraded: service-missing` |
+| `unavailable: 'transport'` | `reconnecting` |
+| `unavailable: 'malformed'`, `unavailable: 'unsupported-version'`, or a stream `failed` with either reason | `degraded: contract-mismatch` |
+
+The stub starts in `connected`.
+
+**Runtime lists.** `SPEC_KIT_CLIENT_OPERATIONS` (method to `operationId`, `subscribe` to `streamChanges`),
+`SPEC_KIT_READ_OPS`, `SPEC_KIT_NOT_FOUND_OPS`, `SPEC_KIT_CHANGE_KINDS` (including `failed`),
+`SPEC_KIT_RESOURCE_TYPES` and `SPEC_KIT_FAILURE_KINDS` are runtime lists in `src/contract/spec-kit-port.ts`. A type
+test asserts that each equals its union: `SpecKitReadOp`, `SpecKitNotFoundOp`, `SpecKitChange['kind']`, the
+`ResourceRef['type']` union, and the failure kinds of the stub's `fail` option.
+
+### Envelope check
+
+```ts
+function checkEnvelope(doc: unknown):
+  | { ok: true }
+  | { ok: false; unavailable: 'malformed'; detail: string }
+  | { ok: false; unavailable: 'unsupported-version'; received: string };
+```
+
+`checkEnvelope` is a pure function in `client/spec-kit/port.ts`. It is the only producer of `malformed` and `unsupported-version` in
+this mission:
+
+- not a plain object, or `schemaVersion` missing or not a string of the form `<digits>.<digits>`: `malformed`, with a
+  `detail` that names the field;
+- `schemaVersion` other than the generated supported version: `unsupported-version`, with `received` set to it. The
+  comparison is exact on `major.minor`, because every 0.x change is breaking (R2).
+
+The stub sends every document it serves, every refusal body and every change event through it. Full schema validation
+of a document is the providing adapter's job (019 validates before serving, R9); it reports through the same
+`malformed` result.
+
+### Sequence tracker
+
+`createSeqTracker(): { accept(event: components['schemas']['ChangeEvent']): { reread: boolean } }` is a pure
+function in `client/spec-kit/port.ts`, the consumer rule of R5 as code. `accept` answers `reread: true` for a
+`reset`, and for a `changed` whose `seq` is not the previous `seq` + 1; otherwise `reread: false`. The first event of a
+subscription is a `reset` at `seq` 1.
 
 ## Coverage (FR-011, SC-003)
 
-`test/spec-kit/port-coverage.test.ts` makes three comparisons:
+`packages/mission-shell/test/logic/spec-kit/port-coverage.test.ts` makes three comparisons. Its oracles are generated
+files, never hand lists:
 
-1. `operationCoverage(Object.values(SPEC_KIT_CLIENT_OPERATIONS), routes.operationIds)`, using the existing function;
-2. the `kind` const values of the schema's `ChangeEvent` branches against `SPEC_KIT_CHANGE_KINDS`, minus the
-   port-only kind `failed`;
-3. the `type` values of `ResourceRef` against the port's resource list.
+1. `operationCoverage(Object.values(SPEC_KIT_CLIENT_OPERATIONS), routes.operationIds)`, using the existing function,
+   with `contracts/fixtures/spec-kit.routes.json`;
+2. the `kind` const values of every `ChangeEvent` branch in the generated bundle
+   `contracts/fixtures/spec-kit.openapi.json` against `SPEC_KIT_CHANGE_KINDS`, minus the port-only kind `failed`;
+3. the `type` const values of every `ResourceRef` branch in the same bundle against `SPEC_KIT_RESOURCE_TYPES`.
 
-Seeded mutations, from R15, run on in-memory copies:
+The situation list the stub tests iterate is `Object.keys(fixtures.situations)` of
+`contracts/fixtures/spec-kit.fixtures.json`.
+
+Seeded mutations, from R15, run on in-memory copies of the generated JSON:
 
 - an extra route must fail and name the operation;
-- an extra event kind must fail and name the kind.
+- an extra `ChangeEvent` branch with a new `kind` must fail and name the kind.
 
 ## Stub: `createSpecKitStub(options)` (FR-012, FR-012a)
 
-The stub reads `contracts/fixtures/spec-kit.examples.json` and `spec-kit.changes.json` by JSON import, and does no
-I/O.
+Exported only from `@moes-media/mission-shell/testing` (`src/testing.ts`), never from `.`. The stub imports
+`contracts/fixtures/spec-kit.fixtures.json` and `contracts/fixtures/spec-kit.changes.json` by JSON import, and does no
+I/O. `src/client/spec-kit/stub.ts` is added to the ignores of the shell's import-boundary block in
+`eslint.config.mjs`, beside `client/fixture.ts`.
 
 Options:
 
-- `fixture`: a situation name; the default is `feature-mixed`;
-- `fail`: a map from operation to `'not-found' | 'unavailable' | 'malformed' | 'unsupported-version'`;
+- `fixture`: a situation name. Its type is `keyof typeof fixtures.situations`, and its default is the change script's
+  `base` situation (`changes.base`), so no situation name is written in the stub.
+- `fail`: per operation, either a failure or a function of the request params:
+  `{ [Op in SpecKitReadOp]?: StubFailure<Op> | ((p: SpecKitParams<Op>) => StubFailure<Op> | undefined) }`.
+  A function lets one request fail beside another that loads, for example one feature failing while the next loads.
+  `undefined` serves the fixture.
+  - `StubFailure<Op>` is `'service-missing'` or `'transport'` (the two unavailable reasons), `'malformed'`,
+    `{ unsupportedVersion: string }`, or `'not-found'` only when `Op` is a `SpecKitNotFoundOp`.
+    `fail: { getProject: 'not-found' }` is a type error.
+  - `'malformed'` and `{ unsupportedVersion }` do not inject a result: the stub serves the fixture document with
+    `schemaVersion` removed, or set to the given string, and `checkEnvelope` produces the failure.
 - `hold`: a set of operations to keep pending;
 - `stream`: `'script'` (the default) or `'break'`;
 - `skipSeq`: a seq number to skip, which exercises gap detection.
 
+Without `fail`, an id or path that is not in the situation answers the declared 404 refusal, with the `resource` that
+data-model.md § Errors names (US2 scenario 6).
+
 Handle:
 
 - `release(op)`: settles every held request for that operation;
-- `advance()`: emits the next scripted change, applies it to the stub's view, and returns it, or returns `undefined`
-  at the end;
+- `advance()`: emits the next scripted change, applies its replacements to the stub's view, and returns it, or returns
+  `undefined` at the end;
 - `drain()`: emits all remaining changes;
 - `breakStream(reason)`: emits one `failed` change and then nothing.
 
-The stub has no timers and no scheduler, and the no-I/O gate covers it.
+Each `subscribe` starts its own sequence: the script's first event is the opening `reset` at `seq` 1 (R5).
 
-After `advance()`, a read returns the state the change describes. The script lists, for each step, the fixture
-document that replaces the current one.
+The stub has no timers and no scheduler, and the no-I/O gate covers it.
 
 ## Scripted sequence: `contracts/spec-kit/read-model/changes.yaml`
 
-The sequence is hand-authored and validated against `ChangeEvent`:
+The file is a **script envelope**, not a wire document. It sits outside the OpenAPI components and the construct rule:
 
-1. `seq` 1, `tasks` of a tasked feature changes, so it becomes implementing;
-2. `seq` 2, `feature` changes (its stage, the same feature);
-3. `seq` 3, `feature-list` changes (a new feature appears);
-4. `seq` 4, `reset` with reason `provider-restart`;
-5. `seq` 5, `workflow-runs` changes.
+```yaml
+base: <situation name>          # a key of spec-kit.fixtures.json `situations`
+steps:
+  - event: <ChangeEvent>        # validated against the ChangeEvent component
+    replace: [<replacement id>] # keys of spec-kit.fixtures.json `replacements`; may be empty
+```
+
+`check.mjs` validates the envelope shape, each `event` against `ChangeEvent`, and that `base` and every replacement id
+exist in the fixtures JSON. A replacement is `{ op, params, document }`: after the step, the stub answers that read
+with that document. Each replacement's operation must belong to the resource the step's event names. `generate.mjs`
+writes the envelope as `contracts/fixtures/spec-kit.changes.json`.
+
+The base situation is `tasks-in-progress`. The sequence:
+
+1. `seq` 1, `reset`, reason `opened`: every subscription opens with it;
+2. `seq` 2, `changed` `tasks` of the tasked feature: one task becomes checked;
+3. `seq` 3, `changed` `feature` of the same feature: its stage becomes `implementing`;
+4. `seq` 4, `changed` `feature-list`: a new feature appears;
+5. `seq` 5, `reset`, reason `overflow`: the provider lost watcher events (no replacement);
+6. `seq` 6, `changed` `workflow-runs`: one run is added.
 
 ## Tests (each maps to a scenario)
 
+All of them live in `packages/mission-shell/test/logic/spec-kit/`, so the Node `logic` project runs them, and the
+active mission-shell gate (`typecheck && test:logic`) runs that project on every pull request.
+
 | Test | Covers |
 |---|---|
-| every read validates against its schema, over every fixture situation | US2 scenario 1, SC-002 |
-| the scripted sequence arrives in order, `seq` is +1, every event is valid, and reads reflect each change | US2 scenario 2 |
+| every read validates against its schema, over every situation of `spec-kit.fixtures.json` | US2 scenario 1, SC-002 |
+| before any `advance()`: literal reads of the base situation (the tasked feature's stage is `tasked`; its tasks have 0 checked; `listFeatures` has its literal count of features; `listWorkflowRuns` has its literal count of runs) | US2 scenario 2 |
+| the scripted sequence arrives in order, `seq` is 1 to 6, every event is valid, and after each step a literal assertion written in the test holds: step 2, 1 task checked; step 3, stage `implementing`; step 4, one more feature, with the new id; step 5, reads unchanged; step 6, one more run | US2 scenario 2 |
+| a second `subscribe` opens with its own `reset` at `seq` 1 | R5 |
 | port coverage, plus 2 seeded mutations | US2 scenario 3, SC-003 |
-| `fail` for each of the 4 kinds returns the typed failure, and `unsupported-version` returns no data | US2 scenario 6 |
+| `fail` with `'service-missing'` and with `'transport'` returns the typed unavailable failure, for every read | US2 scenario 6 |
+| `fail` with `'not-found'` on each of the 4 reads that declare a 404 returns the declared refusal; a type test shows `'not-found'` is rejected on the other 3 | US2 scenario 6 |
+| an id or path absent from the situation answers the declared 404 with the right `resource` | US2 scenario 6 |
+| `fail` with `{ unsupportedVersion: '1.0' }` and `{ unsupportedVersion: '0.2' }` returns `unsupported-version` with that `received` and no `value`; `'malformed'` (missing `schemaVersion`) returns `malformed` and no `value`; the connection state becomes `degraded: contract-mismatch` | US2 scenario 6, R2 |
+| `checkEnvelope` red cases: not an object, missing `schemaVersion`, `"1.0"`, `"0.2"`, `"0.1"` accepted | R2 |
+| `fail` as a function: `getFeature` for one feature id fails while another loads, in the same stub | US2 scenario 6, FR-012a |
 | a held request stays pending until `release` | US2 scenario 7 |
 | `stream: 'break'` delivers `failed` and then nothing | US2 scenario 8 |
-| `skipSeq` lets a consumer helper detect the gap | R5 |
-| the existing `MissionStatusClient` tests still pass, unchanged | FR-014 |
+| `skipSeq`: `createSeqTracker().accept` answers `reread: true` on the event after the skipped number, and on every `reset` | R5 |
+| entry surface: `.` exposes the port and its lists and no stub; `./testing` exposes `createSpecKitStub` | FR-012, CODE-BOUNDARY-003 |
+
+**FR-014.** The existing `MissionStatusClient` behaviour tests are unchanged. The `logic` project's tests run in the
+mission-shell gate and must pass unchanged. `test/port-coverage.test.ts` and `test/package.test.ts` sit in the browser
+`unit` project, which the dormant `unit-tests` gate would run, and `pnpm typecheck` type-checks them:
+
+- `test/port-coverage.test.ts`: its two exact key lists of the `.` and `./testing` entries (the `package entries`
+  block) grow by the new exports. Nothing else in it changes.
+- `test/package.test.ts`: unchanged, because no new subpath is added to the `exports` map.
+
+The mission-shell gate-proof plant (plan, phase 4) proves that the spec-kit tests run in CI.

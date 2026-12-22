@@ -4,29 +4,50 @@ These are the component schemas of `contracts/spec-kit/read-model/openapi.yaml`,
 
 - every object has `additionalProperties: false`;
 - optional means "may be absent", and nothing is ever `null`;
-- every union has a required `const` discriminator;
+- every union has a required discriminator whose value is a **string** `const` in each branch (never a boolean or a
+  number: ajv's `discriminator` keyword and serde's internal tags both need string tags);
 - every integer has a range.
+
+Integer ranges are checked by ajv in the contract gate. The Rust structs check shape only (R9), and 019's provider
+validates a document against the schema before it serves it.
 
 `Count` is an integer from 0 to 1000000. `Size` is an integer from 0 to 9007199254740991. `RelPath` is a string
 from 1 to 1024 characters, relative to the project root, `/`-separated, with no `..` segment and no leading `/`.
 
-## Envelope
+## Version field
 
-Every top-level response document has `schemaVersion` (string, pattern `^0\.[0-9]+$`, required) next to its payload.
+`schemaVersion` (string, pattern `^0\.[0-9]+$`, required) is carried by:
+
+- every top-level response document, next to its payload;
+- every `ChangeEvent`, in both branches;
+- the `NotFound` refusal body.
+
+So every document the contract defines carries its version (FR-001), and the port can detect an unsupported version on
+a read, on a refusal and on the stream. While the major is 0, every schema change raises the minor (R2), and a
+consumer accepts only the exact `major.minor` it was built for.
 
 ## Project (`getProject`)
 
 | Field | Type | Notes |
 |---|---|---|
-| `kind` | enum `spec-kit` | R6. Open for future values (non-breaking). |
-| `specKitVersion` | `KnownString` \| `UnknownValue` | discriminator `state` |
-| `integration` | `KnownString` \| `UnknownValue` | discriminator `state` |
-| `constitution` | `{ present: true, path: RelPath }` \| `{ present: false }` | discriminator `present` (boolean const) |
+| `kind` | enum `spec-kit` | R6. A new value is a schema change (R2). |
+| `specKitVersion` | `KnownString` \| `UnknownValue` | discriminator `state`; unknown reasons `no-marker` or `unreadable` |
+| `integration` | `KnownString` \| `UnknownValue` | discriminator `state`; unknown reasons `not-recorded` or `unreadable` |
+| `constitution` | `{ state: 'present', path: RelPath }` \| `{ state: 'absent' }` | discriminator `state` (string const) |
 | `featureDirectory` | `RelPath` | normally `specs` |
-| `featureCount` | `Count` | |
+| `featureCount` | `Count` | equals the length of `listFeatures`'s `features` (coherence, below) |
 
 - `KnownString`: `{ state: 'known', value: string(1..128) }`
 - `UnknownValue`: `{ state: 'unknown', reason: 'no-marker' | 'unreadable' | 'not-recorded' }`
+
+`UnknownValue` is one shared component. The reasons that apply to each field are fixed here, and the coherence check
+(R10) rejects a reason outside a field's set:
+
+| Field | Reasons | Meaning |
+|---|---|---|
+| `specKitVersion` | `no-marker`, `unreadable` | no version marker file; the marker exists but cannot be read |
+| `integration` | `not-recorded`, `unreadable` | the init options record no integration; they cannot be read |
+| `FeatureSummary.title` | `not-recorded`, `unreadable` | the spec has no first heading; the spec cannot be read |
 
 ## Feature list (`listFeatures`) and feature (`getFeature`)
 
@@ -42,19 +63,19 @@ Every top-level response document has `schemaVersion` (string, pattern `^0\.[0-9
 | `taskCount` | `{ total: Count, checked: Count }` |
 
 `listFeatures` returns `{ schemaVersion, features: FeatureSummary[] }`. The list is ordered by `id` ascending, and
-may be empty (situation: no features).
+may be empty (situation `empty-project`).
 
-`getFeature(featureId)` returns `FeatureDetail`: every field of `FeatureSummary`, plus:
+`getFeature(featureId)` returns `FeatureDetail`: `schemaVersion`, every field of `FeatureSummary`, plus:
 
 - `documents: DocumentRef[]`;
 - `unknown: UnknownEntry[]`;
 - `checklists: ChecklistSummary[]`.
 
-It answers 404 `not-found` for an unknown id.
+It answers 404 `NotFound` with a `feature` resource for an unknown id.
 
 ## Stage and evidence (FR-003, FR-003a)
 
-`Stage` is discriminated on `state`, with a `const` in each branch (R9):
+`Stage` is discriminated on `state`, with a string `const` in each branch (R9):
 
 - `{ state: 'known', value: 'specified' | 'clarified' | 'planned' | 'tasked' | 'implementing' | 'done', evidence: Evidence[] (minItems 1) }`
 - `{ state: 'unknown', evidence: Evidence[] }`
@@ -75,17 +96,27 @@ when `state` is `known`, and as `unknown` otherwise.
 | `path` | `RelPath` |
 | `size` | `Size` |
 
-`getDocumentContent(featureId, path)` returns `DocumentContent`. It answers 404 for an unknown feature or path. The
-content is one of:
+`listDocuments(featureId)` returns `{ schemaVersion, documents: DocumentRef[] }`, equal to the feature's
+`FeatureDetail.documents` (coherence, below). It answers 404 with a `feature` resource for an unknown feature.
 
-- `{ encoding: 'utf-8', path, size, truncated: boolean, text: string }`. When `truncated` is true, `text` holds at
-  most 262144 UTF-8 bytes (`DOCUMENT_TEXT_CAP`, R7).
-- `{ encoding: 'binary', path, size }`
+`getDocumentContent(featureId, path)` returns `DocumentContent`. It answers 404 with a `feature` resource for an
+unknown feature, and with a `document` resource for a known feature and an unknown path. The content is one of,
+discriminated on `encoding`:
+
+- `{ schemaVersion, encoding: 'utf-8', path, size, truncated: boolean, text: string }`. When `truncated` is true,
+  `text` holds at most 262144 UTF-8 bytes (`DOCUMENT_TEXT_CAP`, R7).
+- `{ schemaVersion, encoding: 'binary', path, size }`
 
 ## Tasks (`getTasks`)
 
-`getTasks(featureId)` returns `{ schemaVersion, path: RelPath, groups: TaskGroup[], unknown: UnknownEntry[] }`, or
-404 when the feature has no tasks document.
+`getTasks(featureId)` returns `Tasks`, discriminated on `state` (string const):
+
+- `{ schemaVersion, state: 'present', path: RelPath, groups: TaskGroup[], unknown: UnknownEntry[] }`: the feature has
+  a tasks document;
+- `{ schemaVersion, state: 'absent' }`: the feature exists and has no tasks document (situation `spec-only`). This is a
+  success, not a refusal.
+
+It answers 404 with a `feature` resource for an unknown feature only.
 
 - `TaskGroup`: `{ title: string(0..512), line: Count, tasks: Task[] }`. The groups are the document's headings, in
   order, and a group with an empty title holds the tasks before the first heading.
@@ -125,10 +156,15 @@ an entry in the array, never a missing field.
 
 A `ChangeEvent` is discriminated on `kind`:
 
-- `{ kind: 'changed', seq: Seq, resource: ResourceRef }`
-- `{ kind: 'reset', seq: Seq, reason: 'gap' | 'provider-restart' | 'overflow' }`
+- `{ schemaVersion, kind: 'changed', seq: Seq, resource: ResourceRef }`
+- `{ schemaVersion, kind: 'reset', seq: Seq, reason: 'opened' | 'gap' | 'provider-restart' | 'overflow' }`
 
-`Seq` is an integer from 1 to 9007199254740991. It increases by exactly 1 per event and never restarts (R5).
+`Seq` is an integer from 1 to 9007199254740991. Its scope is **one subscription** (R5):
+
+- every subscription, a new one after a provider restart included, opens with a `reset` at `seq` 1. Its reason is
+  `opened`, or `provider-restart` when the subscription replaces one that the provider's restart ended;
+- within a subscription, `seq` increases by exactly 1 per event and never restarts;
+- a consumer reads everything again on any `reset`, and treats any `seq` other than previous + 1 as a gap.
 
 `ResourceRef` is discriminated on `type`:
 
@@ -142,11 +178,32 @@ A `ChangeEvent` is discriminated on `kind`:
 
 ## Errors
 
-Reads that take a `featureId` or `path` declare a 404 `application/problem+json` body:
-`{ type: 'not-found', title: string, resource: ResourceRef }`.
+Exactly four reads declare a 404 `application/problem+json` body: `getFeature`, `listDocuments`,
+`getDocumentContent` and `getTasks`. `getProject`, `listFeatures`, `listWorkflowRuns` and `streamChanges` declare no
+refusal. The body is `NotFound`:
+
+`{ schemaVersion, type: 'not-found', title: string(1..256), resource: ResourceRef }`
+
+`resource` is `{ type: 'feature', featureId }` for an unknown feature, and `{ type: 'document', featureId, path }` for
+an unknown path of a known feature. No other value is valid, and the check enforces it on the examples.
 
 All other failures (unavailable, malformed, unsupported version) belong to the port (FR-012a). They are not wire
 responses. See [contracts/client-port.md](contracts/client-port.md).
+
+## Coherence across operations (one situation)
+
+The operations of one situation describe one project, so their documents must agree. The coherence check (R10) applies
+rules 1 to 4 to every situation of the fixtures, and rule 5 to every example and fixture:
+
+1. Each `listFeatures` summary equals the `FeatureSummary` fields of the same feature's `getFeature` detail.
+2. `featureCount` of `getProject` equals the length of `features`.
+3. `documentCount` equals the length of `documents`, and `listDocuments` returns the same list as the detail.
+4. `taskCount.total` and `taskCount.checked` equal the feature's `task-count` evidence item, and equal the count of all
+   tasks and of checked tasks over the `getTasks` groups. With `getTasks` `absent`, `taskCount` is `{ 0, 0 }` and there
+   is no `task-count` item.
+5. Every `UnknownValue` reason is in its field's set (table above).
+
+A failure names the situation, the feature id, the two operations and the field.
 
 ## Operations: the coverage set (FR-011)
 

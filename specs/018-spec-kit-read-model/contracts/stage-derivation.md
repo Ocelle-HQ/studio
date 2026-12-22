@@ -42,4 +42,36 @@ example and fixture.
    `unknownLines` = 0.
 5. **Informational kinds.** `checklist-state` and `workflow-run` items may appear with any stage and change none.
 
-A failure names the file, the feature id, the expected stage and the stage found.
+Invariants 1 to 5 recompute the stage from the evidence list, so on their own they cannot see evidence that a fixture
+left out. A fixture that drops its tasks evidence would derive `planned` and pass. The following invariants tie the
+evidence list to the rest of the feature's own `FeatureDetail`, so the list is complete:
+
+6. **Documents.** For each `document-present` item there is a `documents` entry with the same `path` and the same
+   `kind` (`spec`, `plan` or `tasks`). For each `documents` entry of kind `spec`, `plan` or `tasks` that is the
+   feature directory's `spec.md`, `plan.md` or `tasks.md`, there is a `document-present` item.
+7. **Task count.** A `task-count` item is present exactly when a `tasks` document is present, and its `total` and
+   `checked` equal the feature's `taskCount`.
+8. **Checklists.** Each `checklists` entry has one `checklist-state` item with the same `path`, `total` and `checked`,
+   and there is no other `checklist-state` item.
+
+Invariant 7 compares against `taskCount`. Agreement of `taskCount` with the `getTasks` recount and with the
+`listFeatures` summary is cross-operation coherence: [data-model.md](../data-model.md) § Coherence.
+
+A failure names the file, the feature id, the invariant, and for invariant 1 the expected stage and the stage found.
+
+## Red cases
+
+`scripts/spec-kit-contract/derivation.test.mjs` holds one failing case for each of these, written as a mutation of a
+valid feature:
+
+- each row 1 to 8: the stage changed to a wrong value;
+- each row 2 to 8: one required evidence item removed;
+- a known stage with an empty evidence list;
+- an unknown entry with no `unknown-content` item;
+- invariant 6: a `document-present` item with no `documents` entry, and a `plan.md` entry with no `document-present`
+  item;
+- invariant 7: the `task-count` item removed while `tasks.md` is present (the case above that would otherwise derive
+  `planned`), and a `task-count` whose `checked` differs from `taskCount`;
+- invariant 8: a checklist with no `checklist-state` item, and one with different counts.
+
+A stage-flip gate-proof plant (R10) proves the check runs in the gate.

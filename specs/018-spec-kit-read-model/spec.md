@@ -333,10 +333,10 @@ Studio's own feature directories into a scratch copy of the corpus and see the c
 - **SC-005**: Following the provenance record alone (commands with their arguments, then the recorded hand edits)
   reproduces the same set of fixture situations, not necessarily the same bytes, since the slash commands are run by
   an agent.
-- **SC-007**: 100% of the Spec Kit examples and fixtures round-trip through the Rust structs, and a field added to
-  one side only is caught.
 - **SC-006**: The hygiene gate and the no-I/O gate pass on every commit of this mission. The vendored spec-kitty
   checks report no Spec Kit files.
+- **SC-007**: 100% of the Spec Kit examples and fixtures round-trip through the Rust structs, and a field added to
+  one side only is caught.
 
 ## Assumptions
 

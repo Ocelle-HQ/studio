@@ -36,7 +36,7 @@ Mission 009 is changing several of them.
 1. **A separate `SpecKitClient`** in `packages/mission-shell/src/client/spec-kit/`. It is typed from the generated
    Spec Kit operations and follows the same conventions as `MissionStatusClient`:
    - a read never rejects;
-   - a `Result` is ok, refusal or unavailable;
+   - a result is ok, refusal or unavailable;
    - a `Change` union carries `kind` as discriminator;
    - the same `connection` object.
 2. **A provider-neutral subset.** Extract the shared reads (project, list, detail, documents, stream) into a generic
@@ -54,17 +54,22 @@ Mission 009 is changing several of them.
 - **Port coverage.** The coverage test reuses `operationCoverage` from `client/coverage.ts` unchanged, with the Spec
   Kit routes and `SPEC_KIT_CLIENT_OPERATIONS`.
 - **What it adds beside the existing port:**
-  - a closed `SpecKitChange` union: `changed`, `reset`, `failed`;
-  - a `SpecKitResult` that adds `unavailable: 'unsupported-version'` and `malformed` to the existing unavailable
-    reasons;
-  - not-found as a declared refusal (404) on the reads that take an identifier.
+  - a closed `SpecKitChange` union: the generated `ChangeEvent` (`changed`, `reset`) plus the port-only `failed`;
+  - its own `SpecKitResult`, with the unavailable reasons `service-missing`, `transport`, `malformed` and
+    `unsupported-version`. `contract-mismatch` is not used: `malformed` and `unsupported-version` are its Spec Kit
+    counterparts, and both move the connection to `degraded: contract-mismatch`;
+  - `SpecKitParams` and `SpecKitRefusal` derived from the generated Spec Kit `operations`, as `Params` and `Refusal`
+    are in `port.ts`, so not-found exists only on the four reads that declare a 404.
 - **Choosing a client.** The shell gets no provider switch in this mission. 020 (#35) decides how the shell picks a
   client by project kind, at mount or `setClient`, and that is the place where a shared shape could later be
   extracted, if the screens show it is worth it.
 - **Shared screens.** If they want one component for both providers, they adapt in the shell controller. They do
   not get it from a shared port type.
-- **Cost.** Two ports have similar shapes, and their shared conventions (`Result`, `ConnectionState`) are imported
-  from the existing `port.ts`, not copied. So the conventions can't drift, while the operations stay separate.
+- **Cost.** Two ports have similar shapes. Only `ConnectionState` is imported from the existing `port.ts`. `Result`
+  cannot be: it is bound to the Mission Status reads (`Result<Op extends ReadOp>`). `SpecKitResult` follows the same
+  convention (ok, refusal, unavailable) but is its own type, so the two can drift. Its parameters, bodies, refusals and
+  change events are derived from the generated Spec Kit types, so it cannot drift from the Spec Kit contract.
+  [contracts/client-port.md](../contracts/client-port.md) records which connection state each failure produces.
 
 ## Why not option 2
 
