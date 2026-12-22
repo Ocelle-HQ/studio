@@ -57,7 +57,7 @@ change the contract to make the finding go away.
 | `packages/mission-ui` | Lit screens and pattern elements: data in through properties, intents out as events, no I/O. | Constitution I |
 | `packages/mission-shell` | The Svelte shell: no I/O, depends only on a client port. | Constitution I, II |
 | `contracts/` | The vendored contract with its fixtures and the generated types on both sides (Rust structs, `packages/*/src/contract`). A change updates both sides, the fixtures and the wire-format tests together. | Constitution III, `contracts/` |
-| `vendor/ocelle` | Vendored Ocelle elements, styles and tokens (`vendor/VENDOR.json`). Never edited in place; updated only by re-vendoring. | `docs/`, constitution V |
+| `vendor/ocelle` | Vendored Ocelle elements, styles and tokens (`vendor/ocelle/VENDOR.json`). Never edited in place; updated only by re-vendoring. | `docs/`, constitution V |
 
 ## The six topics
 
@@ -84,7 +84,7 @@ earlier findings and regressions and does not repeat settled ones.
    a disposable copy when the claim is consequential. Check exception and suppression scope. Sources: `docs/ci.md`,
    `docs/hygiene.md`, constitution VIII.
 6. **integration.** Build, test and packaging on the actual toolchain, consequences for other missions, and drift
-   against upstream pins (`contracts/spec-kitty/PIN.json`, `vendor/VENDOR.json`). Record what you observed and which
+   against upstream pins (`contracts/spec-kitty/PIN.json`, `vendor/ocelle/VENDOR.json`). Record what you observed and which
    probe you could not run. Sources: `docs/ci.md`, the plan.
 
 ## Plan lens

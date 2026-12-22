@@ -121,7 +121,7 @@ const MISSION = ['correctness', 'testability'];
 test('squadStatus refuses an Andy feature whose latest round has no architecture lens file', () => {
   let d = repo();
   round(d, 1, { lenses: MISSION, key: true });
-  refused(d, /architecture/);
+  refused(d, /input\.json does not list the architecture lens; this feature has Architect Andy/);
   d = repo();
   round(d, 1, { lenses: [...MISSION, 'architecture'], key: true, lensFiles: MISSION });
   refused(d, /lens-architecture\.json/);
@@ -162,7 +162,7 @@ test('squadStatus refuses an Andy feature whose latest round has no architecture
 test('squadStatus refuses a listed legacy feature whose latest round lists architecture or sets the key true', () => {
   let d = repo({ legacy: [FEATURE] });
   round(d, 1, { lenses: [...MISSION, 'architecture'] });
-  refused(d, /architecture/);
+  refused(d, /input\.json lists the architecture lens, but this feature has no Architect Andy/);
   d = repo({ legacy: [FEATURE] });
   round(d, 1, { lenses: MISSION, key: true });
   refused(d, /architecture_review/);
