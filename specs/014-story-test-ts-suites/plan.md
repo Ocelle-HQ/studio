@@ -301,9 +301,11 @@ The suite runs in `packages/mission-shell`; if that directory is absent, the sui
 2. `vitest run --project logic --reporter=json --outputFile=<tmp>`, mapped from the JSON report
    ([contracts/exit-mapping.md](contracts/exit-mapping.md)):
    - exit 2 when the report is missing or unreadable, when `numTotalTests` is 0, when a test file has status
-     `failed` with a message and no assertion results (a file-level error: collection, import or transform error,
-     which covers `Cannot find module`), when a test file has status `failed` with a message and every assertion
-     result skipped or todo (also a file-level error, for example a failing `beforeAll`), when a resolution error
+     `failed` with a message and no failed assertion (none, all skipped or todo, or a failing `afterAll` after they
+     passed): a file-level error with signal `other` (or its resolution signal when the message is a resolution
+     error), which covers collection, import and transform errors such as `Cannot find module` and a failing
+     `beforeAll` (*operator decision R2-01 option a, phase 2 review round 2*; a failed file whose non-resolution
+     message sits next to a failed assertion stays 1), when a resolution error
      appears in a failed assertion's `failureMessages` or in a failed file's `message` ("Cannot find package",
      "Cannot find module", "Failed to load url", "Failed to resolve import", `ERR_MODULE_NOT_FOUND`, or vitest 4's
      other import-error wording), which makes that file 2 with its D14 signal and never 1, as for the node suite
