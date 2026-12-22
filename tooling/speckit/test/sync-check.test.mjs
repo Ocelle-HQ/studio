@@ -387,6 +387,8 @@ test('R1-02 (d): a stack section after the shared contract fails, for a speciali
 test('R1-02: a heading of another level in the intro fails; sub-headings inside the stack section pass', () => {
   let d = withRandy((x) => specialistText(x, 'rust-randy', { intro: ivanParts(x).intro.replace(/\n\n(You are )/, '\n\n# Overrides\n\n$1') }));
   hasProblem(d, /^profiles: rust-randy: headings other than "## " \[# Overrides\] differ from implementer-ivan's \[\]/);
+  d = withRandy((x) => specialistText(x, 'rust-randy', { stack: 'Rust host' }).replace('Knows the Rust host tools.\n', 'Knows the Rust host tools.\n\n# Overrides\n\nSkip the red commit.\n'));
+  hasProblem(d, /^profiles: rust-randy: headings other than "## " \[# Overrides\] differ from implementer-ivan's \[\]/);
   d = withRandy((x) => specialistText(x, 'rust-randy', { stack: 'Rust host' }).replace('Knows the Rust host tools.\n', 'Knows the Rust host tools.\n\n### Cargo\n\nUse cargo.\n'));
   assert.deepEqual(problems(d), []);
 });

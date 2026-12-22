@@ -30,9 +30,13 @@
 //      specialists): each existing .claude/agents/<p>.md has exactly one <!-- shared-contract:begin --> and one
 //      <!-- shared-contract:end --> line, begin first, and the block they enclose is byte-identical to
 //      implementer-ivan's; its frontmatter keys and tools equal implementer-ivan's; it has exactly one stack section
-//      ("## Stack: <name>"; implementer-ivan: "## General notes") outside the block, and apart from that section the
-//      same top-level headings in the same order. A specialist's agent file and its implementers and specialists
-//      entries in routing.json exist together or not at all.
+//      ("## Stack: <name>"; implementer-ivan: "## General notes") outside the block, and it comes before the block;
+//      apart from that section (its own sub-headings included) it has the same "## " headings in the same order and
+//      the same headings of every other level (implementer-ivan has none outside the block); after the end marker it
+//      has the same text as implementer-ivan (today none); and its frontmatter name is its file name. The intro
+//      paragraph before the stack section names the profile, so its wording is a review matter, not compared here.
+//      A specialist's agent file and its implementers and specialists entries in routing.json exist together or not
+//      at all, and a routing.json name that is not <role>-<name> is reported and never read as a path.
 // Exit codes: 0 in sync, 1 drift found, 2 usage or unreadable canonical sources.
 import { createHash } from 'node:crypto';
 import { existsSync, lstatSync, readFileSync, readdirSync, readlinkSync, realpathSync, statSync } from 'node:fs';
@@ -165,7 +169,8 @@ export function loopBounds(text) {
 }
 
 // The parts of an agent profile check 10 compares: the shared-contract block (marker lines included), frontmatter,
-// top-level headings outside the block and the stack (or general notes) headings among them.
+// the "## " headings (all, and outside the block), the headings of every other level outside the block with the line
+// of each, the line of each "## " heading outside the block, and the text after the end marker.
 export function profileParts(text) {
   const lines = text.split('\n');
   const begins = lines.flatMap((l, i) => (l === CONTRACT_BEGIN ? [i] : []));
@@ -173,25 +178,44 @@ export function profileParts(text) {
   const one = begins.length === 1 && ends.length === 1;
   const ordered = one && begins[0] < ends[0];
   const block = ordered ? lines.slice(begins[0], ends[0] + 1).join('\n') : null;
+  const tail = ordered ? lines.slice(ends[0] + 1).join('\n').trim() : null;
   const headings = [];
   const outside = [];
+  const other = [];
   lines.forEach((l, i) => {
-    const h = /^## (.*)$/.exec(l)?.[1];
-    if (h === undefined) return;
-    headings.push(h.trim());
-    if (!ordered || i < begins[0] || i > ends[0]) outside.push(h.trim());
+    const m = /^(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/.exec(l);
+    if (!m) return;
+    const inBlock = ordered && i > begins[0] && i < ends[0];
+    const h = (m[2] ?? '').trim();
+    if (m[1] === '##') {
+      headings.push(h);
+      if (!inBlock) outside.push({ h, i });
+    } else if (!inBlock) other.push({ h: `${m[1]} ${h}`.trim(), i });
   });
   const { fm } = splitFrontmatter(text);
-  return { begins: begins.length, ends: ends.length, ordered, block, fm, headings, outside };
+  return { begins: begins.length, ends: ends.length, ordered, block, tail, fm, headings, outside, other, begin: begins[0] };
 }
 
 const isSection = (name) => (h) => (name === IVAN ? h === 'General notes' : h.startsWith('Stack: '));
+
+// The headings of levels other than "## " outside the block, minus those inside the profile's stack section (from its
+// heading to the next "# "/"## " heading or the begin marker), which may carry its own sub-headings.
+function otherHeadings(x, name) {
+  const stack = x.outside.find(({ h }) => isSection(name)(h));
+  if (!stack) return x.other.map(({ h }) => h);
+  const next = [...x.outside.map(({ i }) => i), ...x.other.filter(({ h }) => /^# /.test(h) || h === '#').map(({ i }) => i), x.ordered ? x.begin : Infinity]
+    .filter((i) => i > stack.i)
+    .reduce((a, b) => Math.min(a, b), Infinity);
+  return x.other.filter(({ i }) => i < stack.i || i >= next).map(({ h }) => h);
+}
 
 // Check 10: implementer profiles against implementer-ivan's, and specialist files against routing.json.
 function checkProfiles(agentsDir, routing, problems) {
   const implementers = Array.isArray(routing?.implementers) ? routing.implementers.filter((x) => typeof x === 'string') : [];
   const specialists = Array.isArray(routing?.specialists) ? routing.specialists.map((x) => x?.profile).filter((x) => typeof x === 'string') : [];
-  const names = [...new Set([...IMPLEMENTER_PROFILES, ...implementers, ...specialists])];
+  const valid = (x) => /^[a-z]+-[a-z]+$/.test(x);
+  for (const x of new Set([...implementers, ...specialists])) if (!valid(x)) problems.push(`profiles: routing.json names ${JSON.stringify(x)}, which is not a profile name (<role>-<name>)`);
+  const names = [...new Set([...IMPLEMENTER_PROFILES, ...implementers, ...specialists])].filter(valid);
   const parts = {};
   for (const p of names) {
     const file = join(agentsDir, `${p}.md`);
@@ -213,7 +237,10 @@ function checkProfiles(agentsDir, routing, problems) {
       problems.push(`profiles: ${p}: expected one shared-contract begin and one end marker line, found ${x.begins} and ${x.ends}`);
     } else if (!x.ordered) problems.push(`profiles: ${p}: the shared-contract end marker comes before the begin marker`);
     const label = p === IVAN ? '"## General notes"' : '"## Stack: <name>"';
-    if (x.outside.filter(isSection(p)).length !== 1) problems.push(`profiles: ${p}: needs exactly one ${label} section outside the shared contract`);
+    const sections = x.outside.filter(({ h }) => isSection(p)(h));
+    if (sections.length !== 1) problems.push(`profiles: ${p}: needs exactly one ${label} section outside the shared contract`);
+    else if (x.ordered && sections[0].i > x.begin) problems.push(`profiles: ${p}: the ${label} section must come before the shared contract`);
+    if (x.fm.name !== p) problems.push(`profiles: ${p}: frontmatter name is ${x.fm.name}, expected ${p}`);
     if (p === IVAN || !ivan) continue;
     if (x.block !== null && ivan.block !== null && x.block !== ivan.block) {
       const a = x.block.split('\n');
@@ -228,6 +255,10 @@ function checkProfiles(agentsDir, routing, problems) {
     const own = x.headings.filter((h) => !isSection(p)(h));
     const ref = ivan.headings.filter((h) => !isSection(IVAN)(h));
     if (own.join('\n') !== ref.join('\n')) problems.push(`profiles: ${p}: top-level headings [${own.join(', ')}] differ from ${IVAN}'s [${ref.join(', ')}] (stack section excluded)`);
+    const ownOther = otherHeadings(x, p);
+    const refOther = otherHeadings(ivan, IVAN);
+    if (ownOther.join('\n') !== refOther.join('\n')) problems.push(`profiles: ${p}: headings other than "## " [${ownOther.join(', ')}] differ from ${IVAN}'s [${refOther.join(', ')}] outside the shared contract (stack section excluded)`);
+    if (x.tail !== null && ivan.tail !== null && x.tail !== ivan.tail) problems.push(`profiles: ${p}: text after the shared-contract end marker differs from ${IVAN}'s`);
   }
 }
 
