@@ -326,8 +326,8 @@ Studio's own feature directories into a scratch copy of the corpus and see the c
 - **SC-002**: A test in the mission-shell package obtains every resource, the change stream, each failure result
   and the pending state through the stub, with no reader and no host loaded: 100% of the schema's resources and
   failure kinds are exercised.
-- **SC-003**: Adding a resource to the schema without exposing it on the port makes the test suite fail: 1 of 1
-  seeded mutations is caught.
+- **SC-003**: Adding a resource or a change-event kind to the schema without exposing it on the port makes the
+  test suite fail: 2 of 2 seeded mutations (a resource and a change-event kind) are caught.
 - **SC-004**: Every known stage in the examples and fixtures has at least one evidence item and agrees with the
   derivation table. Zero stages are emitted without evidence.
 - **SC-005**: Following the provenance record alone (commands with their arguments, then the recorded hand edits)
