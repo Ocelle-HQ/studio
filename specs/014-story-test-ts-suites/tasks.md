@@ -213,7 +213,7 @@ suite.
   `tooling/speckit/bin/story-test.sh`.
 - [X] T025 [US1] Move the mission-shell tests to their lists (pure ones in `test:scripts`, real-tool ones in
   `test:story-flow`); `story-test-lists.test.mjs` passes. Modifies: `package.json` if needed.
-- [ ] T026 [US1] Measure a focused mission-shell run (setup plus suite) in one fresh flow worktree and a
+- [X] T026 [US1] Measure a focused mission-shell run (setup plus suite) in one fresh flow worktree and a
   mission-shell-only `tdd-check`; record in `reviews/phase-2/measurements.md` (SC-004, under 60 s). Adds:
   `specs/014-story-test-ts-suites/reviews/phase-2/measurements.md`.
 
