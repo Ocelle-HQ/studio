@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain — two remain (FR-012 retry surface, FR-021 macOS targets) for the operator
+- [x] No [NEEDS CLARIFICATION] markers remain — FR-012 and FR-021 answered by the operator (spec check 1, Q1 to Q4)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details) — see Notes
@@ -35,5 +35,12 @@
   (`MissionStatusClient`) and named CI gates; the issue (#20), the triage record and the constitution (II, III) fix
   those, so naming them is scope, not leaked design. How the gate coexists with Tauri (FR-020), the payload encoding
   and the test harness are left to the plan.
-- The two clarification markers are operator decisions raised in triage 016 ("Risks and open questions"); they go to
-  the operator with the spec check's questions.
+- The two clarification markers and the two further operator questions of spec check 1 were answered by the operator
+  on 2026-12-22 (Input line): retry is a native menu item only, the macOS installer is Apple silicon only, the
+  installer workflow triggers and its cost in `docs/ci.md`, and macOS and Windows native runtime recorded as "not run
+  in CI".
+- The About dialog and the open-link confirmation are OS dialogs raised by the native side (triage 016: "native
+  About", no `visual` area). Their keyboard behaviour is the OS's; their content and the decline path are tested on
+  Linux through a seam, and the keyboard runs on the OS dialogs are recorded as not run in CI (FR-013, FR-014).
+- The stream outcomes of `studio-core` are mapped to the port's "Subscription lifecycle" in FR-024; FR-008 requires
+  the end-to-end run to use the real webview with the shell mounted.

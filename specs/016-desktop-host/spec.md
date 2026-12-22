@@ -11,7 +11,14 @@ Tauri adapter of MissionStatusClient over commands plus Channels carrying raw Ch
 shell mount in desktop mode with one client per project, desktop-only intents, reason-specific degraded copy, native
 About with licence and notices, exit-hook clean-up, the Gate: rust decision for Tauri with the #27 workspace items
 folded in by triage 007, cross-target checks and unsigned installer CI for Linux, macOS and Windows, all against
-studio-stub; no real-service wiring (#22)."
+studio-stub; no real-service wiring (#22)." Operator answers to spec check 1 (2026-12-22, relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck): Q1 (FR-012) A, retry is a native menu item only (`Core::retry()`, or a restart of
+the project's core after `SupervisorPanicked`), no shell change, `packages/mission-shell` stays unchanged (FR-023);
+Q2 (FR-021) A, the macOS installer targets Apple silicon only (`aarch64-apple-darwin`); Q3 (FR-021) A, the installer
+workflow runs on pushes to `main`, on `workflow_dispatch` and on pull requests touching `apps/desktop/**` or the
+installer workflow, and its runner-minute cost is stated in `docs/ci.md`; Q4 (FR-016, US6) A, the Windows Job Object,
+`PATHEXT` and the macOS exit hook are proven by cross-target compilation plus Linux-runnable unit tests, and native
+runtime on macOS and Windows is recorded as "not run in CI" in the README and the review evidence.
 
 **Triage**: `triage/016-desktop-host-tauri.md` (mission, cross-runtime-contract, approved). Issues: #20, #27 (folded
 by triage 007). Parent epic: #18.
@@ -32,9 +39,11 @@ side, which runs and talks to the read service.
 **Why this priority**: This is the desktop host's reason to exist (#20, #18). Every other story builds on a running
 app with a working client.
 
-**Independent Test**: Start the app with `STUDIO_MISSION_STATUS_SERVICE` set to the built `studio-stub`, open a
-fixture project, navigate every shell destination, then make the stub emit stream events: each screen shows the
-stub's data, and the change appears without a user action.
+**Independent Test**: On Linux, start the built app (real webview, shell mounted) with `STUDIO_MISSION_STATUS_SERVICE`
+set to the built `studio-stub`, open a fixture project, navigate every shell destination, then make the stub emit
+stream events, a malformed frame and a malformed read body: each screen shows the stub's data, the change appears
+without a user action, the malformed input never closes a subscription or rejects a read, and the webview makes no
+network request (FR-008).
 
 **Acceptance Scenarios**:
 
@@ -46,14 +55,28 @@ stub's data, and the change appears without a user action.
 3. **Given** a mission-scoped or unscoped subscription is open, **When** the stub emits status-transition,
    mission-lifecycle and log-truncated events, **Then** the shell receives each as a raw `Change` of the matching kind
    with the cursor the port defines, in order, and no view-model is built on the native side.
-4. **Given** a subscription is open, **When** the stream is refused (400, 409 or 404 as the contract declares),
-   **Then** the shell receives exactly one `refused` change with the refusal's status and body and nothing after it.
+4. **Given** a subscription is open, **When** the stream is refused (400, 409 or 404 as the contract declares), at
+   the start or when the stream is reopened, **Then** the shell receives exactly one `refused` change with the
+   refusal's status and body and nothing after it, and the stream is not reopened.
 5. **Given** a subscription is open, **When** the service connection drops and is re-established, **Then** each open
    subscription receives exactly one `resync` change before any further event, and the connection state passes
-   through `reconnecting` back to `connected`.
-6. **Given** the app is running, **When** the webview's network activity is observed for a full session (open,
-   navigate, stream, switch project), **Then** the webview makes no network request, and its content security policy
-   restricts `connect-src` so that any network request from the webview would be refused.
+   through `reconnecting` back to `connected`; `connection.onChange` listeners hear `connected` before the
+   subscription hears its `resync`.
+6. **Given** the built app runs with its real webview on Linux CI, **When** a full session runs (open, navigate,
+   stream, switch project), **Then** the webview's own record of the requests it made lists none outside the app's
+   asset and IPC origins, a request the test issues from the webview to a loopback listener started by the test is
+   refused and the listener receives no connection, and the content security policy restricts `connect-src` so that
+   any network request from the webview would be refused.
+7. **Given** a mission-scoped subscription has delivered changes, **When** the stub ends the stream with a malformed
+   frame (and, in separate runs, with event data that does not decode, and by closing the connection), **Then**
+   nothing is delivered for the bad frame, the subscription stays open, the stream is reopened after the last cursor
+   delivered, the subscription receives exactly one `resync` before any further change, and the later changes arrive
+   in order with none lost or repeated.
+8. **Given** an open subscription, **When** the stub emits an event kind the contract does not declare, **Then**
+   nothing is delivered for it, the subscription stays open and later changes arrive.
+9. **Given** an open project, **When** the stub answers a read with `200` and a body that is not valid JSON, **Then**
+   the read resolves `{ ok: false, unavailable: 'transport' }` without rejecting, the screen shows its error view, and
+   the next read with a valid answer resolves normally.
 
 ---
 
@@ -69,7 +92,8 @@ binaries and none for macOS x64 (research 025 §7), so this is the first thing m
 
 **Independent Test**: Start the app with no service binary on `PATH` and no override, then with an override pointing
 at a non-executable file, a binary that exits at once, and a stub serving a mismatching contract: each start shows the
-banner with its reason-specific text and the app stays responsive.
+banner with its reason-specific text and the app stays responsive. The OS- and architecture-specific texts are
+checked on Linux by selecting the copy for an injected OS and architecture.
 
 **Acceptance Scenarios**:
 
@@ -81,13 +105,20 @@ banner with its reason-specific text and the app stays responsive.
    SmartScreen on Windows, missing execute permission on Linux) and how to allow it.
 3. **Given** the service is killed at every launch, **When** the core gives up (three launches per start, five failed
    starts), **Then** the state is `degraded: service-missing` with the crashing text.
-4. **Given** the app runs on macOS on an x64 machine and no override is set, **When** the service is not found,
-   **Then** the not-found text states that the pinned service release has no native macOS x64 binary.
+4. **Given** the app runs on macOS on an x64 machine (only a build from source can, since the macOS installer is
+   Apple silicon only, FR-021) and no override is set, **When** the service is not found, **Then** the not-found text
+   states that the pinned service release has no native macOS x64 binary.
 5. **Given** the service serves a contract whose digest differs from the pin, **When** the app starts, **Then** the
    state becomes `degraded: contract-mismatch` with the contract-mismatch text, and no read is served from the
    mismatching service.
-6. **Given** a degraded state, **When** the user asks to retry, **Then** the core retries discovery and launch and the
-   connection state leaves the degraded state if the cause is gone. How the user asks is FR-012.
+6. **Given** a project is open and its state is degraded, **When** the user chooses the Retry item of the app's
+   native menu (by pointer or by keyboard through the menu), **Then** the host calls `Core::retry()` on that
+   project's core (or, after `SupervisorPanicked`, stops that core and starts a new one for the same project), and
+   the connection state leaves the degraded state if the cause is gone. No shell banner action exists (FR-012).
+7. **Given** no project is open, or the open project's state is not degraded, **When** the user opens the native
+   menu, **Then** the Retry item is disabled.
+8. **Given** the degraded state reaches the shell, **When** the banner first shows, **Then** it already shows the
+   host's reason-specific text, never the shell's generic text first.
 
 ---
 
@@ -118,6 +149,12 @@ B's data, and returning to the picker mounts no client.
    app opens it as a project; cancelling the dialog changes nothing.
 5. **Given** a project was opened before, **When** the picker lists recent projects, **Then** it is listed, and
    opening it from the list opens that project.
+6. **Given** the shell asks the host to list the folders of a location, **When** the host lists it, **Then** it
+   answers the location and its sub-folders; for a location that cannot be read the listing fails, the shell shows
+   its listing error and the app does not crash.
+7. **Given** the shell has registered a window-refocus listener, **When** the app window becomes focused or visible
+   again after losing focus or being hidden, **Then** the listener is called once for that return, and after the
+   shell unsubscribes it is not called again.
 
 ---
 
@@ -129,39 +166,56 @@ issue, a pull request). The app does both natively and never navigates its own w
 **Why this priority**: These are the desktop-only intents #20 names; without them screen intents do nothing.
 
 **Independent Test**: Trigger the copy-command and open-link intents from a screen: the clipboard holds the exact
-text, the link opens in the system browser after the destination is shown, and a non-http(s)/mailto link is refused.
+text, the link opens in the system browser only after the destination is shown and confirmed, declining opens
+nothing, and a non-http(s)/mailto link is refused. The confirmation is a native OS dialog reached through a seam that
+the Linux tests replace with a scripted answer (FR-013).
 
 **Acceptance Scenarios**:
 
 1. **Given** a screen emits a copy-command intent, **When** the host handles it, **Then** the exact text is on the
    system clipboard and the shell is told `copied`; if the clipboard cannot be written the shell is told `manual`.
 2. **Given** a screen emits an open-link intent with an http, https or mailto href, **When** the host handles it,
-   **Then** it re-checks the scheme case-insensitively, shows the destination to the user and opens it in the system
-   default handler only after the user confirms; the app's own window is never navigated.
-3. **Given** an open-link intent whose href has any other scheme, **When** the host handles it, **Then** nothing is
-   opened.
+   **Then** it re-checks the scheme case-insensitively, shows a native confirmation dialog whose text contains the
+   full destination, and opens the href in the system default handler exactly once only after the user confirms; the
+   app's own window is never navigated.
+3. **Given** the confirmation is shown, **When** the user declines (the Cancel button, Escape, or closing the dialog),
+   **Then** nothing is opened, the app window does not navigate, and a later open-link intent asks again.
+4. **Given** the confirmation is shown, **When** the user uses only the keyboard, **Then** they can reach and choose
+   either labelled button (Open, Cancel). This is the OS dialog's own keyboard behaviour: the Linux test asserts the
+   dialog's text and its two labelled buttons through the seam, and the keyboard run on the OS dialog is recorded as
+   not run in CI.
+5. **Given** an open-link intent whose href has any other scheme, **When** the host handles it, **Then** no
+   confirmation is shown and nothing is opened.
 
 ---
 
 ### User Story 5 - See the version, licence and notices (Priority: P3)
 
-A user opens About from the app menu and reads the app version, the Apache-2.0 licence and the third-party notices.
+A user opens About from the app menu and reads the app version and the licence, and opens the licence, `NOTICE` and
+the third-party notices from the same menu.
 
 **Why this priority**: Required for distribution (#20, #3), but not for using the app.
 
-**Independent Test**: Open About from the menu by keyboard: the dialog shows the version equal to the package
-version, the licence text and the notices, and closes with Escape.
+**Independent Test**: On Linux, check the About text the app builds (version equal to the package version, the
+licence name, `NOTICE`, and the fallback line when the third-party notices are absent), check the native menu
+definition (About and the three licence items present and labelled), and check that each licence item resolves to a
+file present in the built bundle. Opening and closing the OS dialog by keyboard is the OS's behaviour and is recorded
+as not run in CI.
 
 **Acceptance Scenarios**:
 
-1. **Given** the app is running, **When** the user chooses About from the native menu, **Then** a native dialog (not a
-   shell route) shows the app version, the Apache-2.0 licence (`LICENSE`), `NOTICE` and the third-party notices
-   bundled with the build.
-2. **Given** the About dialog is open, **When** the user uses only the keyboard, **Then** every control in it is
-   reachable, has an accessible name and a visible focus indicator, and Escape closes it.
-3. **Given** the third-party notices file is not produced yet (#3 not landed), **When** About is opened, **Then** it
-   shows `LICENSE` and `NOTICE` and states that the third-party notices are in the source distribution, without an
-   error.
+1. **Given** the app is running, **When** the user chooses About from the native menu, **Then** an OS About dialog
+   (not a webview window and not a shell route) shows the app name, the app version, the licence name (Apache-2.0)
+   and the text of `NOTICE`.
+2. **Given** the app is running, **When** the user chooses the Licence, Notices or Third-party notices item of the
+   native menu, **Then** the matching file bundled with the app (`LICENSE`, `NOTICE`, the third-party notices) opens
+   read-only in the system default viewer, and the app window does not navigate.
+3. **Given** the About dialog is open, **When** the user uses only the keyboard, **Then** they can close it (Escape or
+   its labelled button). This is the OS dialog's own behaviour and is recorded as not run in CI; the menu items that
+   reach About and the licence files are labelled and reachable through the native menu by keyboard.
+4. **Given** the third-party notices file is not produced yet (#3 not landed), **When** About is opened, **Then** it
+   states that the third-party notices are in the source distribution, without an error, and the Third-party notices
+   menu item is absent or disabled.
 
 ---
 
@@ -173,28 +227,36 @@ on Linux, macOS or Windows.
 **Why this priority**: An orphaned service keeps a port and a project lock; #20's core notes name the gaps on macOS
 (no parent-death signal, Tauri exits with `std::process::exit`) and Windows (`stop()` kills only the leader).
 
-**Independent Test**: On Linux in CI, start the app against a stub that spawns a child process, quit through each exit
-path and assert no stub or child process remains. On macOS and Windows, the clean-up code compiles in the
-cross-target check and is covered by the tests the plan names for those targets.
+**Independent Test**: On Linux in CI, start the app against a stub that spawns a child process, quit through each
+Linux exit path of FR-015 and assert no stub or child process remains. On macOS and Windows, the clean-up and
+discovery code is proven by cross-target compilation and by unit tests that run on Linux; native runtime on those
+OSes is recorded as "not run in CI" in the README and the review evidence (operator answer Q4).
 
 **Acceptance Scenarios**:
 
-1. **Given** a project is open and its service is running, **When** the user quits through the menu, the window
-   close button or the OS quit request, **Then** the host awaits the core's `stop()` before the process exits, and
-   the service process (and every process it started) has exited.
+1. **Given** a project is open and its service is running on Linux, **When** the app exits through the menu Quit
+   item, the last window's close, `SIGTERM` or `SIGINT` (each a separate test), **Then** the host awaits the core's
+   `stop()` before the process exits, and the service process (and every process it started) has exited.
 2. **Given** the service on Windows starts child processes, **When** the core stops it, **Then** the whole process
-   tree ends, not only the leader.
+   tree ends, not only the leader. Proven by cross-target compilation; the Job Object behaviour at runtime is
+   recorded as not run in CI.
 3. **Given** the service override or the `PATH` search on Windows names a binary without its extension, **When**
-   discovery runs, **Then** it finds the binary through the `PATHEXT` extensions in their order.
+   discovery runs, **Then** it finds the binary through the `PATHEXT` extensions in their order. Proven by
+   cross-target compilation and by a unit test that runs on Linux over an injected `PATHEXT` and file set; native
+   runtime is recorded as not run in CI.
+4. **Given** a project is open on macOS, **When** the app quits through its exit hook (the app menu's Quit, the Dock,
+   logout), **Then** the host awaits `stop()` of every core before the process exits. Proven by compilation of the
+   macOS build and by a unit test that runs on Linux over the host's exit sequence; native runtime is recorded as not
+   run in CI.
 
 ---
 
 ### User Story 7 - Maintainers get installers and a workspace that builds on purpose (Priority: P2)
 
 A maintainer pushes a change and CI checks that the desktop host builds, that `studio-core` compiles for Windows and
-Apple targets, and produces unsigned installers for Linux (AppImage first), macOS and Windows. Adding a crate to the
-workspace no longer edits `studio-core`'s tests; `cargo build --release` builds only what ships; the README says
-which packages run in the unit-test gate.
+Apple targets, and produces unsigned installers for Linux (AppImage), macOS (Apple silicon) and Windows. Adding a
+crate to the workspace no longer edits `studio-core`'s tests; `cargo build --release` builds only what ships; the
+README says which packages run in the unit-test gate.
 
 **Why this priority**: #20's acceptance needs installers; #27 (folded in by triage 007) needs the workspace items,
 and both depend on the same gate decision.
@@ -213,9 +275,11 @@ release build and list its outputs, and add a dummy workspace member to see whic
 3. **Given** CI runs, **When** the cross-target check runs, **Then** `studio-core` checks warning-free for
    `x86_64-pc-windows-msvc` and `aarch64-apple-darwin`, and its Linux-only test suites are gated so that
    `--all-targets` builds on those targets.
-4. **Given** the installer workflow runs, **When** it finishes, **Then** it has produced an unsigned Linux AppImage, a
-   macOS installer and a Windows installer as workflow artifacts, the signing steps are present and skipped when the
-   signing secrets are absent, and no secret is added by this mission.
+4. **Given** the installer workflow runs (on a push to `main`, on `workflow_dispatch`, or on a pull request touching
+   `apps/desktop/**` or the installer workflow), **When** it finishes, **Then** it has produced an unsigned Linux
+   AppImage, an unsigned macOS installer for `aarch64-apple-darwin` and an unsigned Windows installer as workflow
+   artifacts, the signing steps are present and skipped when the signing secrets are absent, and no secret is added
+   by this mission.
 5. **Given** the workspace, **When** a member is added or removed, **Then** no test in `studio-core` changes; the
    workspace-membership check lives outside the product crate and runs in a named gate whose plant proves it.
 6. **Given** the root `Cargo.toml`, **When** `cargo build --release` runs, **Then** it builds the `default-members`
@@ -232,19 +296,36 @@ release build and list its outputs, and add a dummy workspace member to see whic
 - The same project is opened twice in a row: no second service process is left running.
 - A project switch happens while reads are in flight: results of the old client are dropped and never reach the new
   shell; a read never resolves after its client is replaced.
-- A stream from an older core generation arrives after a retry or restart: it is dropped (006's stream generation).
+- A stream from an older core generation arrives after a retry or restart: it is dropped (006's stream generation),
+  and the subscription's stream is reopened against the current core (FR-024).
 - The core's supervisor panics (`DegradedReason::SupervisorPanicked`, mission 006): the state is
-  `degraded: service-missing`, and retry restarts the host's core for that project rather than calling `retry()` on
-  the dead one.
+  `degraded: service-missing`, and the Retry menu item restarts the host's core for that project rather than calling
+  `retry()` on the dead one.
 - The connection state hint repeats the same value: only changes are forwarded to the client's `onChange` listeners.
 - A Channel message arrives for a subscription the webview has already unsubscribed: it is ignored, and the native
   side closes the upstream stream.
-- The window is closed while a folder dialog or About is open: exit clean-up still runs.
+- The core's change stream ends without a refusal (any `UnavailableReason`: a non-stream answer, connection refused,
+  dropped, idle, malformed frame, malformed data, frame too large, body too large, timeout): the subscription stays
+  open and the stream is reopened (FR-024); a scoped stream resumes after the last cursor delivered.
+- A change's data does not decode into the port's `Change` for its kind: handled as malformed data (FR-024).
+- The core reports an undeclared event kind (`Diagnostic(UnknownEvent)`): nothing is delivered and the subscription
+  continues.
+- A reopened stream is refused (for example a stale cursor): exactly one `refused`, then the subscription ends.
+- A scoped stream drops after delivering `log-truncated`: its stored cursor was dropped, so it is reopened without a
+  cursor (port "Subscription lifecycle").
+- The window is closed while a folder dialog, the link confirmation or About is open: exit clean-up still runs.
 - The app is quit during the core's start-up (discovery, launch or contract check still running): `stop()` still ends
   any process already started.
-- A read's payload is very large (artifact content): it reaches the webview intact; a transport failure becomes
-  `{ ok: false, unavailable: 'transport' }`, never a rejection.
+- A read's body is large (artifact content): a body up to `studio-core`'s body cap (16 MiB) reaches the webview with
+  the same decoded value, and the test uses a body close to the cap; a body over the cap, a `200` whose body is not
+  valid JSON, or any other transport failure becomes `{ ok: false, unavailable: 'transport' }`, never a rejection.
 - The OS clipboard is unavailable (headless Linux session): copy reports `manual`.
+- A recent project's folder was moved or deleted: it is still listed; opening it starts no core, the host shows a
+  native message that the folder is missing, the picker stays shown, and the app does not crash.
+- A folder in a `listFolders` location cannot be read: it is left out of the listing; a location that cannot be read
+  at all makes the listing fail (US3 scenario 6).
+- The recent-projects store is corrupt or unreadable: listing recent projects fails so the shell shows its listing
+  error (`ProjectsListing { ok: false }`), the app does not crash, and opening a folder still works.
 
 ## Requirements *(mandatory)*
 
@@ -259,26 +340,56 @@ release build and list its outputs, and add a dummy workspace member to see whic
 - **FR-002**: The desktop adapter MUST implement the whole `MissionStatusClient` port (nine reads, `subscribe`,
   `connection`) in `apps/desktop`, with no I/O in `packages/*` (constitution I, II). Reads MUST go through native
   commands; each open subscription MUST be served through its own Tauri Channel. The plain Tauri event system MUST
-  NOT carry stream data.
+  NOT carry stream data, and a check that can fail (the plan names it) MUST fail if stream data is sent through it.
 - **FR-003**: Each read MUST resolve to exactly the port's `Result` shapes: a `200` body as `{ ok: true, value }`; a
   declared problem status as `{ ok: false, refusal: { status, body } }`; service missing or contract mismatch as
   `{ ok: false, unavailable: 'service-missing' | 'contract-mismatch' }`; any other failure (default problem, undeclared
-  status, timeout, IPC error) as `{ ok: false, unavailable: 'transport' }`. A read MUST NOT reject except with an
-  `AbortError` when the caller aborted it.
+  status, timeout, IPC error, a `200` or declared problem body that is not valid JSON, a body over `studio-core`'s
+  body cap) as `{ ok: false, unavailable: 'transport' }`. A read MUST NOT reject except with an `AbortError` when the
+  caller aborted it.
 - **FR-004**: Channel messages MUST carry the port's raw `Change` values (`status-transition`, `mission-lifecycle`,
   `log-truncated`, `refused`, `resync`) with the port's cursor rules, and connection-state changes. They MUST NOT carry
   view-models or derived screen state; the shell owns the refresh policy.
 - **FR-005**: The adapter's `connection.state` MUST start as `connecting` and MUST follow `studio-core`'s
   `connection_state_hint`, forwarding a state only when it differs from the last one forwarded.
+- **FR-024**: Each subscription MUST follow the port's "Subscription lifecycle"
+  (`kitty-specs/phase0-bootstrap-01M4V5KK/contracts/client-port.md`): it stays open across state changes until it is
+  unsubscribed or ended by `refused`; a mission-scoped subscription resumes after the last cursor it delivered and
+  drops that cursor after delivering `log-truncated`; an unscoped one reopens live; one `resync` is delivered after
+  each reconnect and before any further change, never on first contact; `connection.onChange` listeners hear a state
+  change before the subscription hears its `resync`. Each outcome of `studio-core`'s change stream MUST map as
+  follows, with a test per outcome that fails if the subscription closes, a change after the resume point is lost or
+  repeated, or the `resync` is missing:
+  - a change: the `Change` of the matching kind; a change whose data does not decode into the port's `Change` for its
+    kind is handled as `MalformedData`;
+  - a diagnostic (`UnknownEvent`): nothing is delivered and the subscription continues;
+  - a declared refusal: exactly one `refused` change with its status and body; the subscription ends and its stream
+    is not reopened;
+  - an end without a refusal (every `UnavailableReason`: `Status`, `ConnectRefused`, `Dropped`, `Idle`,
+    `MalformedFrame`, `MalformedData`, `FrameTooLarge`, `BodyTooLarge`, `Timeout`, and any reason added later), or a
+    stream dropped because its core generation is gone: nothing is delivered for it, the subscription stays open, and
+    the adapter reopens the stream against the current core once the core is ready, with a bounded backoff the plan
+    states. The reopen counts as a reconnect for that subscription (one `resync` first).
+
+  The connection state follows only `connection_state_hint` (FR-005): one stream ending does not change it.
 - **FR-006**: The command and Channel payloads MUST be pinned on both sides: a Rust test serializes each payload kind
   from shared fixtures and a TypeScript test decodes the same fixtures into the port's types; a field added, renamed
-  or removed on one side only MUST fail a test (constitution III). The payload contract is documented in the
-  feature's `contracts/`.
+  or removed on one side only MUST fail a test (constitution III). The shared fixtures live in one directory,
+  `apps/desktop/ipc-fixtures/`, which both runtimes' tests read with no copy. The payload contract is documented in
+  the feature's `contracts/`.
 - **FR-007**: The webview MUST make no network request. The app's content security policy MUST restrict
   `connect-src` to the IPC origins Tauri needs and nothing else, and a test MUST assert the policy and fail on any
-  added network origin. Tauri capabilities MUST grant the webview only the commands and plugins this spec uses.
-- **FR-008**: The adapter MUST be tested against `studio-stub`: an end-to-end test drives the running app (or its
-  native side with the real adapter) through every read and a stream with each `Change` kind, through Channels.
+  added network origin. Tauri capabilities MUST grant the webview only the commands and plugins this spec uses, to
+  the main window and the app's own origin only (no remote URL); a test MUST assert the exact permission set and fail
+  on any added permission, any other window or origin, or any permission that lets the webview emit events.
+- **FR-008**: The adapter MUST be tested end-to-end against `studio-stub` on Linux CI with the real webview: the
+  built app with its real frontend runs, the shell is mounted in desktop mode, and an automation driver (the plan
+  names it) drives the shell through every read and a stream with each `Change` kind, through commands and Channels.
+  Tests of the native side alone may be added but do not count for SC-001, SC-002 or US1 scenario 6. During that run
+  webview network activity MUST be observed by two checks that can fail: the webview's own record of the requests it
+  made (its resource-timing entries, read out at the end of the run) lists none outside the app's asset and IPC
+  origins, and a loopback listener the test starts receives no connection when the test issues a request to it from
+  the webview.
 
 **Shell wiring and project lifetime**
 
@@ -288,32 +399,59 @@ release build and list its outputs, and add a dummy workspace member to see whic
 - **FR-010**: The host MUST record routes the shell reports. A `routeChanged` that fires synchronously inside mount,
   `setRoute` or `setClient`, or that the shell marks as a replace (mission 009's `replace` flag, when present), MUST
   replace the current history entry; any other MUST push one.
-- **FR-011**: The host MUST provide reason-specific degraded copy through `setCopy` after mount: separate texts for
+- **FR-011**: The host MUST provide reason-specific degraded copy through `setCopy` after mount and before any
+  degraded state reaches the shell, so the shell's generic text never shows first: separate texts for
   `MissingReason::NotFound`, `CannotExecute` (with the current OS's quarantine explanation) and `Crashing`, for the
   contract mismatch, for `SupervisorPanicked`, and for macOS x64 where the pinned service release has no native
-  binary. The copy MUST NOT echo environment variables other than the candidate path `studio-core` already reports
-  as safe, and MUST contain no absolute user paths of the developer's machine in fixtures or tests (constitution VII).
-- **FR-012**: The user MUST be able to retry from a degraded state without restarting the app, which calls
-  `Core::retry()` (or restarts the project's core after `SupervisorPanicked`). The retry is offered as
-  [NEEDS CLARIFICATION: a native menu item only (no shell change), or an additive optional `ShellHost.retryService`
-  with a banner action in `packages/mission-shell` (a shell contract change, a new view state with its story and
-  visual baseline, area `visual` added)?].
+  binary. Where retrying can help, the text names the Retry menu item (FR-012). Each text MUST be valid whether or not
+  data is already loaded (the override replaces the banner text in both cases), and a long candidate path wraps in
+  the shell's banner (shell-owned, no shell change). The OS- and architecture-specific texts MUST be chosen by one
+  function of the OS and architecture, tested on Linux for Linux, macOS (`aarch64`, `x86_64`) and Windows. The copy
+  MUST NOT echo environment variables other than the candidate path `studio-core` already reports as safe, and MUST
+  contain no absolute user paths of the developer's machine in fixtures or tests (constitution VII).
+- **FR-012**: The user MUST be able to retry from a degraded state without restarting the app, through a Retry item
+  in the app's native menu only (operator answer Q1). The item acts on the open project: it calls `Core::retry()` on
+  that project's core, or after `SupervisorPanicked` stops that core and starts a new one for the same project. It is
+  enabled only while a project is open and its state is degraded, and it is labelled and reachable by keyboard
+  through the native menu. There is no shell banner action and no `ShellHost` change.
 - **FR-013**: The host MUST implement the desktop `ShellHost` members: `openProject`, `listRecentProjects`,
   `listFolders` and a native folder picker for "open folder", `copyText`, `openExternalLink` with the obligations
   stated on `ShellHost` (re-validate the scheme, never navigate the app window, show the destination first), and
-  `onWindowRefocus`. Recent projects MUST be stored by the native side only, never in browser storage.
+  `onWindowRefocus`. Recent projects MUST be stored by the native side only, never in browser storage. The
+  open-link confirmation MUST be a native OS dialog raised by the native side (not webview UI and not a shell route):
+  its text contains the full destination, it has two labelled buttons (Open, Cancel), and Cancel, Escape or closing
+  it declines, after which nothing is opened and no window navigates. Its keyboard operation, focus indicator and
+  accessible names are the OS dialog's own (constitution IV). The native side MUST reach the dialog and the system
+  opener through a seam that tests replace with a scripted answer, so that Linux tests assert the text shown, the
+  labelled buttons, the decline path and the confirm path (the href opened exactly once); the keyboard run on the OS
+  dialog is recorded as not run in CI (constitution VIII).
 
 **About and clean-up**
 
-- **FR-014**: The app MUST offer About from its native menu as a native dialog showing the version (equal to the
-  `studio-desktop` package version), `LICENSE`, `NOTICE` and the third-party notices the build bundles (#3 produces
-  them; until then the dialog says where they are). It MUST be operable by keyboard with accessible names and a
-  visible focus indicator (constitution IV).
-- **FR-015**: On every exit path (menu quit, last window closed, OS quit or session end) the host MUST await
-  `stop()` of every running core before the process exits.
+- **FR-014**: The app MUST offer About from its native menu as an OS About dialog (not a webview window and not a
+  shell route) showing the app name, the version (equal to the `studio-desktop` package version), the licence name
+  (Apache-2.0) and the text of `NOTICE`. The native menu MUST also offer Licence, Notices and Third-party notices
+  items that open `LICENSE`, `NOTICE` and the third-party notices bundled with the build (#3 produces them) read-only
+  in the system default viewer; until the notices exist, About says they are in the source distribution and the
+  Third-party notices item is absent or disabled. Every menu item is labelled and reachable by keyboard through the
+  native menu; the dialog's keyboard operation, focus indicator and accessible names are the OS's own (constitution
+  IV). Because both About and the link confirmation are OS dialogs, no Studio UI element, story or visual baseline is
+  added (constitution IV, V) and no `visual` area is needed (triage 016). Tests on Linux MUST cover the About text
+  (version, licence name, `NOTICE`, the fallback line), the menu definition (items present and labelled) and that each
+  licence item resolves to a file present in the built bundle; the keyboard run on the OS dialog is recorded as not
+  run in CI.
+- **FR-015**: On every exit path the host MUST await `stop()` of every running core before the process exits. The exit
+  paths, each with its own Linux CI test, are: the menu Quit item, the last window's close, `SIGTERM` (also how a
+  Linux session end reaches the app) and `SIGINT`. The macOS quit through the app's exit hook (the app menu's Quit,
+  the Dock, logout) and Windows session end are proven as FR-016 states. `SIGKILL` is excluded: the host cannot run
+  code on it.
 - **FR-016**: On Windows, `studio-core` MUST place the service in a Job Object so that stopping it ends its whole
   process tree, and discovery MUST resolve a name without an extension through `PATHEXT`. On other OSes their
-  behaviour MUST be unchanged.
+  behaviour MUST be unchanged. These, and the macOS exit hook of FR-015, are proven by cross-target compilation
+  (FR-017 for `studio-core`, the installer builds for the desktop crate) plus unit tests that run on Linux for the
+  logic separable from the OS calls (`PATHEXT` resolution over an injected `PATHEXT` and file set, the host's exit
+  sequence). Their native runtime on macOS and Windows, including the Job Object behaviour, is not run in CI and is
+  recorded as "not run in CI" in the README and the review evidence (operator answer Q4, constitution VIII).
 
 **Workspace, gates and installers**
 
@@ -328,17 +466,18 @@ release build and list its outputs, and add a dummy workspace member to see whic
   placeholder `dist` in `Gate: rust`, or `default-members` without the desktop plus a separate desktop gate. Either
   way `Gate: rust` stays pnpm-free and within its budget, the desktop crate is compiled, linted and tested in exactly
   one gate, every new gate has a plant, and the cache policy for each Rust job is stated in `docs/ci.md`.
-- **FR-021**: A CI workflow MUST build unsigned installers for Linux (AppImage first), macOS and Windows and upload
-  them as workflow artifacts. Signing steps MUST be wired and skipped when their secrets are absent; this mission adds
-  no secret. When the workflow runs (every pull request, `main` only, or on demand) MUST be stated in `docs/ci.md`
-  with its runner-minute cost. The macOS installer targets
-  [NEEDS CLARIFICATION: Apple silicon only (`aarch64-apple-darwin`, matching the pinned service's only native macOS
-  binary), or a universal build including x64 (an x64 app whose service has no native binary)?].
+- **FR-021**: A CI workflow MUST build unsigned installers for Linux (an AppImage only, in this mission), macOS (Apple
+  silicon only, `aarch64-apple-darwin`; operator answer Q2) and Windows, and upload them as workflow artifacts.
+  Signing steps MUST be wired and skipped when their secrets are absent; this mission adds no secret. The workflow
+  MUST run on pushes to `main`, on `workflow_dispatch`, and on pull requests that touch `apps/desktop/**` or the
+  installer workflow file, and on no other trigger; its runner-minute cost per run MUST be stated in `docs/ci.md`
+  (operator answer Q3).
 - **FR-022**: The README MUST state which packages run in `Gate: unit-tests`, that any `apps/*` package with a `test`
-  script joins it, how to run the desktop app against `studio-stub`, and the platform limits of this mission (no
-  macOS or Windows runtime test in CI, unsigned binaries).
-- **FR-023**: `packages/mission-ui` MUST be unchanged by this mission (#18). `packages/mission-shell` MUST be
-  unchanged except for what FR-012's answer requires.
+  script joins it, how to run the desktop app against `studio-stub`, and the platform limits of this mission: native
+  runtime on macOS and Windows (Job Object, `PATHEXT`, the macOS exit hook) is "not run in CI", the keyboard runs on
+  the OS dialogs are not run in CI, the binaries are unsigned, and the macOS installer is Apple silicon only.
+- **FR-023**: `packages/mission-ui` and `packages/mission-shell` MUST be unchanged by this mission (#18; operator
+  answer Q1).
 
 ### Key Entities
 
@@ -349,29 +488,42 @@ release build and list its outputs, and add a dummy workspace member to see whic
 - **Project session**: one open project on the native side: its `studio-core` instance, its service process and its
   open streams.
 - **Degraded copy**: the reason-specific banner texts the host passes to `setCopy`.
+- **Native menu**: the app menu holding Retry, About, Licence, Notices, Third-party notices and Quit.
 - **Installer artifact**: an unsigned installer per OS produced by CI.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: Against `studio-stub`, all nine reads and all five `Change` kinds reach the shell through the desktop
-  app, shown by one end-to-end test run on Linux CI with zero failures.
-- **SC-002**: During that end-to-end run the webview makes zero network requests, and the CSP test fails when any
-  network origin is added to `connect-src`.
-- **SC-003**: Each of the five degraded causes (not found, cannot execute, crashing, contract mismatch, supervisor
-  panicked) leads to its own banner text with the app still responsive, in five tests, none of which crashes the app.
-- **SC-004**: After quitting through each exit path on Linux, zero service processes (and zero processes they
-  started) remain, in a test per exit path.
-- **SC-005**: One CI run produces three unsigned installers (Linux AppImage, macOS, Windows), each downloadable as a
-  workflow artifact.
+- **SC-001**: Against `studio-stub`, all nine reads and all five `Change` kinds reach the mounted shell in the real
+  webview of the desktop app, shown by one end-to-end test run on Linux CI with zero failures.
+- **SC-002**: During that end-to-end run, the webview's own request record lists zero requests outside the app's
+  asset and IPC origins and the test's loopback listener receives zero connections from the webview; the CSP test
+  fails when any network origin is added to `connect-src`.
+- **SC-003**: Each of the six degraded texts (not found, cannot execute, crashing, contract mismatch, supervisor
+  panicked, macOS x64 not found) is selected for its cause, in tests that run on Linux with the OS and architecture
+  injected where the text depends on them; the five causes the Linux app can reach (not found, cannot execute,
+  crashing, contract mismatch, supervisor panicked) each show their own banner text in the running app with the app
+  still responsive, in five tests, none of which crashes the app.
+- **SC-004**: After exiting through each Linux exit path of FR-015 (menu Quit, last window closed, `SIGTERM`,
+  `SIGINT`), zero service processes (and zero processes they started) remain, in a test per exit path.
+- **SC-005**: One CI run produces three unsigned installers (a Linux AppImage, a macOS installer for
+  `aarch64-apple-darwin`, a Windows installer), each downloadable as a workflow artifact.
 - **SC-006**: `Gate: rust` stays pnpm-free and within its documented budget, and the cross-target checks pass for both
   named targets with zero warnings.
 - **SC-007**: Adding or removing a workspace member changes zero files under `crates/studio-core`, and
   `cargo build --release` produces zero test or fake-service binaries.
 - **SC-008**: Switching projects ten times in a row leaves exactly one running service process (the current
   project's) and shows only the current project's data.
-- **SC-009**: About is reachable and closable by keyboard alone, and shows a version equal to the package version.
+- **SC-009**: The About text shows a version equal to the `studio-desktop` package version, the licence name and
+  `NOTICE`, or the fallback line when the notices are absent, in tests on Linux; the native menu test fails if About,
+  Retry or a licence item is missing or unlabelled; the keyboard run on the OS About dialog is recorded as not run in
+  CI.
+- **SC-010**: Each `studio-core` stream outcome of FR-024 has a test that fails if the subscription closes, a change
+  after the resume point is lost or repeated, or the `resync` is missing; a malformed read body yields `transport`,
+  never a rejection.
+- **SC-011**: Through the confirmation seam, declining an open-link confirmation opens nothing and confirming opens
+  the exact href once, in tests on Linux; an href of any other scheme shows no confirmation.
 
 ## Assumptions
 
@@ -383,14 +535,18 @@ release build and list its outputs, and add a dummy workspace member to see whic
 - Getting the real read service onto the user's machine (fetch, verify, bundle, `java -jar` on macOS after rc.5,
   install convention, a path setting) is #22 and #79, not this mission. Discovery stays as `studio-core` has it
   (override variable, then `PATH`); the pin stays `service-v0.1.0-rc.5` (research 025 §7).
-- CI has Linux runners for runtime tests. macOS and Windows behaviour (exit clean-up, Job Objects, `PATHEXT`,
-  quarantine copy) is proven by cross-target compilation and by unit tests that run on Linux where the logic allows;
-  runtime on those OSes is not tested in CI, and the README says so.
+- CI has Linux runners for runtime tests and adds no macOS or Windows test job. macOS and Windows behaviour (exit
+  clean-up, Job Objects, `PATHEXT`, quarantine copy) is proven by cross-target compilation and by unit tests that run
+  on Linux where the logic allows; native runtime on those OSes is recorded as "not run in CI" in the README and the
+  review evidence (operator answer Q4).
+- If `studio-stub` cannot yet serve a malformed frame, undecodable event data, an undeclared event kind or a read
+  body that is not valid JSON, the plan adds them as test-only stub scenarios; no such scenario ships in a release
+  build (FR-019).
 - Ocelle tokens, fonts, `font-src` and engine minimums are #15. This mission sets only `connect-src` and what Tauri
   needs to load its own assets.
 - The third-party notices are produced by #3 (triage 010, PR #74); this mission displays them if present.
 - Settings, trusted tool paths and first-launch flows (#70, #79, #85) build on this host later.
 - Landing order with mission 017 (#21, dashboard host): this mission lands first; its gate and `default-members`
-  decision is the one 017 inherits.
+  decision is the one 017 inherits. With no `ShellHost` change (FR-012), 017 inherits no new shell member.
 - The implementer profile is not named here; phases keep Rust (`apps/desktop/src-tauri`, `crates/*`) and TypeScript
   work apart where practical so path routing (#52) can choose.
