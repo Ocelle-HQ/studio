@@ -443,6 +443,40 @@ test('mission-shell: a package import that is not installed is exit 2 in both to
   assert.match(out, /story-fixture-absent-pkg/);
 });
 
+// R1-01 (operator decision option a, phase 2 review round 1): a specifier the type checker does not see (a cast) gets
+// past svelte-check, so vitest's report alone must give 2, also next to a real assertion failure.
+const REAL_FAIL_TEST = "import { expect, it } from 'vitest';\n\nit('fails on an expectation', () => {\n  expect(1).toBe(2);\n});\n";
+for (const [name, specifier, signal] of [
+  ['a package that is not installed', 'story-fixture-absent-pkg', 'missing-package'],
+  ['a relative module that does not exist', '../../src/core/story-absent', 'module-not-found'],
+]) {
+  test(`mission-shell: a dynamic import of ${name} in a test body is exit 2 with ${signal}, not 1`, () => {
+    const file = `${MS}/test/logic/dyn.test.ts`;
+    const { r, out, result } = msCase({
+      [file]: `import { expect, it } from 'vitest';\n\nit('imports at run time', async () => {\n  const mod: unknown = await import('${specifier}' as string);\n  expect(mod).toBeTruthy();\n});\n`,
+      [`${MS}/test/logic/real.test.ts`]: REAL_FAIL_TEST,
+    });
+    assert.equal(r.status, 2, out.slice(-4000));
+    assert.equal(msTools(result)?.svelte_check?.exit, 0);
+    assert.equal(msTools(result)?.logic?.exit, 2);
+    assert.deepEqual(msTools(result)?.logic?.files?.[file], { exit: 2, signals: [signal] });
+    assert.deepEqual(msTools(result)?.logic?.files?.[`${MS}/test/logic/real.test.ts`], { exit: 1, signals: [] });
+  });
+}
+
+test('mission-shell: a beforeAll importing a missing package, next to a real assertion failure, is exit 2, not 1', () => {
+  const file = `${MS}/test/logic/hook.test.ts`;
+  const { r, out, result } = msCase({
+    [file]: "import { beforeAll, expect, it } from 'vitest';\n\nbeforeAll(async () => {\n  await import('story-fixture-absent-pkg' as string);\n});\n\nit('runs after the hook', () => {\n  expect(1).toBe(1);\n});\n",
+    [`${MS}/test/logic/real.test.ts`]: REAL_FAIL_TEST,
+  });
+  assert.equal(r.status, 2, out.slice(-4000));
+  assert.equal(msTools(result)?.logic?.exit, 2);
+  assert.deepEqual(msTools(result)?.logic?.files?.[file], { exit: 2, signals: ['missing-package'] });
+  assert.deepEqual(msTools(result)?.logic?.files?.[`${MS}/test/logic/real.test.ts`], { exit: 1, signals: [] });
+  assert.deepEqual(msTools(result)?.logic?.unhandled, []);
+});
+
 test('mission-shell: a unit-project test file with a runtime-only failure is exit 0, and the log says it did not run (SC-005)', () => {
   const file = `${MS}/test/unit.test.ts`;
   const { r, out, result } = msCase({

@@ -340,8 +340,10 @@ const scOutput = (d, diags, { completed = true } = {}) => {
   return `${lines.join('\n')}\n`;
 };
 // A vitest 4 JSON report; each file is {file (package-relative, or `name` absolute), status, message, assertions[]}.
+// An assertion is its status, or {status, failure} to give a failed assertion its own failure message.
 const vtReport = (d, files) => {
-  const all = files.flatMap((f) => f.assertions ?? []);
+  const st = (a) => (typeof a === 'string' ? a : a.status);
+  const all = files.flatMap((f) => (f.assertions ?? []).map(st));
   const failedFiles = files.filter((f) => f.status === 'failed').length;
   return JSON.stringify({
     numTotalTestSuites: files.length, numPassedTestSuites: files.length - failedFiles, numFailedTestSuites: failedFiles,
@@ -349,9 +351,9 @@ const vtReport = (d, files) => {
     numFailedTests: all.filter((s) => s === 'failed').length, numPendingTests: 0, numTodoTests: 0, startTime: 1797900200946,
     success: failedFiles === 0 && all.length > 0,
     testResults: files.map((f) => ({
-      assertionResults: (f.assertions ?? []).map((status, i) => ({
-        ancestorTitles: [], fullName: `case ${i}`, status, title: `case ${i}`, duration: 1,
-        failureMessages: status === 'failed' ? [`AssertionError: expected 3 to be 4 // Object.is equality\n    at ${join(d, MS, f.file ?? 'x')}:3:40`] : [], meta: {}, tags: [],
+      assertionResults: (f.assertions ?? []).map((a, i) => ({
+        ancestorTitles: [], fullName: `case ${i}`, status: st(a), title: `case ${i}`, duration: 1,
+        failureMessages: st(a) === 'failed' ? [a.failure ?? `AssertionError: expected 3 to be 4 // Object.is equality\n    at ${join(d, MS, f.file ?? 'x')}:3:40`] : [], meta: {}, tags: [],
       })),
       startTime: 1797900201108, endTime: 1797900201115, status: f.status ?? 'passed', message: f.message ?? '', name: f.name ?? join(d, MS, f.file),
     })),
@@ -568,6 +570,97 @@ test('mission-shell: vitest exiting non-zero with no failed test and no file-lev
   assert.equal(tools(result)?.logic?.exit, 2);
   assert.equal(tools(result)?.logic?.unhandled?.length, 1, JSON.stringify(tools(result)?.logic));
   assert.equal(typeof tools(result)?.logic?.unhandled?.[0], 'string');
+});
+
+// ---- vitest resolution errors and hook errors (operator decision R1-01 option a, R1-07; phase 2 review round 1).
+// Each case sits next to a file with a real assertion failure, so without the rule the run reads 1. The failure
+// texts are the forms vitest 4.1 and vite 7 print (probed with real tools for the first three; the rest are the
+// wordings in their sources).
+const REAL_FAIL = { file: 'test/logic/real.test.ts', status: 'failed', assertions: ['failed'] };
+const B = 'test/logic/b.test.ts';
+// Built in two parts, so missing-deps.mjs does not read the recorded text as a static import of this file.
+const RESOLVE_IMPORT = 'Failed to resolve ' + 'import';
+for (const [name, failure, signal] of [
+  ['Cannot find package (a dynamic import of a package in a test body)', (imp) => `Error: Cannot find package 'story-absent-pkg' imported from ${imp}\n    at reviveInvokeError (x.js:1:1)`, 'missing-package'],
+  ["vitest 4's Cannot find module with the specifier as vite rewrote it", (imp) => `Error: Cannot find module '/src/core/nope' imported from ${imp}\n    at reviveInvokeError (x.js:1:1)`, 'module-not-found'],
+  ["vitest 4's unquoted Cannot find module wording", (imp) => `Error: Cannot find module ../../src/core/nope imported from ${imp}`, 'module-not-found'],
+  ["vite's Failed to load url", (imp) => `Error: Failed to load url /src/core/nope (resolved id: /src/core/nope) in ${imp}. Does the file exist?`, 'module-not-found'],
+  ["vite's Failed to resolve import of a relative module", () => `Error: ${RESOLVE_IMPORT} "../../src/core/nope" from "${B}". Does the file exist?`, 'module-not-found'],
+  ["vite's Failed to resolve import of a package", () => `Error: ${RESOLVE_IMPORT} "story-absent-pkg" from "${B}". Does the file exist?`, 'missing-package'],
+  ['a module-not-found error code with no specifier to parse', () => 'Error [ERR_MODULE_NOT_FOUND]: the module did not load', 'other'],
+  ["vitest 4's Failed to resolve module specifier", (imp) => `TypeError: Failed to resolve module specifier "x:y" from "${imp}": Invalid relative URL or base scheme is not hierarchical.`, 'other'],
+]) {
+  test(`mission-shell: a failed logic assertion carrying ${name} is exit 2 with ${signal}, never 1`, () => {
+    const d = msRepo();
+    const importer = join(d, MS, B);
+    stubs(d, { report: [REAL_FAIL, { file: B, status: 'failed', assertions: ['passed', { status: 'failed', failure: failure(importer) }] }] });
+    const { r, out, result, text } = msRun(d);
+    assert.equal(r.status, 2, out);
+    assert.equal(tools(result)?.logic?.exit, 2);
+    assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 2, signals: [signal] });
+    assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/real.test.ts`], { exit: 1, signals: [] });
+    assert.deepEqual(tools(result)?.logic?.unhandled, []);
+    assert.match(out, /story-test: mission-shell: logic: packages\/mission-shell\/test\/logic\/b\.test\.ts exit 2 \(resolution error/);
+    assert.equal(text.includes(d), false, 'the result file holds an absolute path');
+  });
+}
+
+for (const [name, assertions] of [
+  ['every assertion skipped (a failing beforeAll)', ['skipped', 'skipped']],
+  ['its assertions skipped or todo', ['skipped', 'todo']],
+  ['its assertions passed (a failing afterAll)', ['passed']],
+]) {
+  test(`mission-shell: a failed logic file whose message is a resolution error and ${name} is exit 2 next to a real failure`, () => {
+    const d = msRepo();
+    const importer = join(d, MS, B);
+    stubs(d, { report: [REAL_FAIL, { file: B, status: 'failed', message: `Cannot find package 'story-absent-pkg' imported from ${importer}`, assertions }] });
+    const { r, out, result } = msRun(d);
+    assert.equal(r.status, 2, out);
+    assert.equal(tools(result)?.logic?.exit, 2);
+    assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 2, signals: ['missing-package'] });
+    assert.deepEqual(tools(result)?.logic?.unhandled, []);
+    assert.match(out, /logic: packages\/mission-shell\/test\/logic\/b\.test\.ts exit 2 \(file-level error: .*story-absent-pkg/);
+  });
+}
+
+test('mission-shell: a failed logic file with a failed assertion and a resolution error in its message is exit 2', () => {
+  const d = msRepo();
+  stubs(d, { report: [{ file: B, status: 'failed', message: `Cannot find module '../../src/core/nope' imported from ${join(d, MS, B)}`, assertions: ['failed'] }] });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 2, signals: ['module-not-found'] });
+});
+
+// R1-07: a hook error alone is a file-level error with its own signal, not an unhandled error.
+for (const [name, assertions] of [['a failing beforeAll (assertions skipped)', ['skipped']], ['a failing afterAll (assertions passed)', ['passed']]]) {
+  test(`mission-shell: ${name} alone is exit 2 as a file-level error with signal other, and unhandled stays empty`, () => {
+    const d = msRepo();
+    stubs(d, { report: [...LOGIC_PASS, { file: B, status: 'failed', message: 'Error: hook broke', assertions }], vtCode: 1 });
+    const { r, out, result } = msRun(d);
+    assert.equal(r.status, 2, out);
+    assert.equal(tools(result)?.logic?.exit, 2);
+    assert.deepEqual(tools(result)?.logic?.unhandled, []);
+    assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 2, signals: ['other'] });
+    assert.match(out, /logic: packages\/mission-shell\/test\/logic\/b\.test\.ts exit 2 \(file-level error: Error: hook broke\)/);
+    assert.doesNotMatch(out, /logic: unusable: vitest exited/);
+  });
+}
+
+test('mission-shell: a failing beforeAll next to a real assertion failure is exit 2, not 1', () => {
+  const d = msRepo();
+  stubs(d, { report: [REAL_FAIL, { file: B, status: 'failed', message: 'Error: hook broke', assertions: ['skipped'] }] });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 2, signals: ['other'] });
+  assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/real.test.ts`], { exit: 1, signals: [] });
+});
+
+test('mission-shell: a failed assertion next to a non-resolution file message (afterAll) stays exit 1', () => {
+  const d = msRepo();
+  stubs(d, { report: [{ file: B, status: 'failed', message: 'Error: after broke', assertions: ['passed', 'failed'] }] });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 1, out);
+  assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 1, signals: [] });
 });
 
 for (const [sc, vt, want] of [[1, 0, 1], [0, 1, 1], [1, 2, 2], [2, 1, 2], [2, 0, 2], [0, 2, 2]]) {
