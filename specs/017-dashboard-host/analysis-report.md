@@ -1,10 +1,10 @@
 ---
-analyzed_at: 2026-12-22T01:38:05Z
-input_digest: sha256:bd98a14cf873ada48e91cfbcdc0bf07b9ce4ea9742977411b2dc1cc0998145dc
+analyzed_at: 2026-12-22T01:43:28Z
+input_digest: sha256:9ef36d28d813493f885ed9f71cdfefa45c99f244a40f1a864c104eacced757f3
 critical: 0
 high: 0
 medium: 1
-low: 3
+low: 1
 coverage: 100
 ---
 
@@ -12,35 +12,37 @@ coverage: 100
 
 Feature: `specs/017-dashboard-host` (Studio #21). Artifacts analysed: spec.md, plan.md, tasks.md, data-model.md,
 research.md, contracts/{proxy-adapter,status-stream,degraded-copy}.md and quickstart.md, against
-`.specify/memory/constitution.md`. This run follows 43ea0e3 (tasks after analysis) and 947dce5 (the spec's plan-gate
-amendments and the A1 deferrals). No `before_analyze` or `after_analyze` hook is registered in
-`.specify/extensions.yml`. The operator-approved deferrals marked "Deferred (A1)" are treated as covered by their
-record: SC-001's browser run, SC-006's rendered banner, US1's Independent Test and US1-1 to US1-3, US4's rendered
-banner, and US5's "serves the shell". The prerequisite that phase 1 waits for missions 005, 006 and 014 and for the
-014 follow-up op to land on `main` is known and accepted, so it is not a finding.
+`.specify/memory/constitution.md`. This run follows 8e5422c (tasks after the second analysis, 90da4f4). No
+`before_analyze` or `after_analyze` hook is registered in `.specify/extensions.yml`. The operator-approved deferrals
+marked "Deferred (A1)" are treated as covered by their record: SC-001's browser run, SC-006's rendered banner, US1's
+Independent Test and US1-1 to US1-3, US4's rendered banner, US5's "serves the shell", and FR-017's browser run. The
+prerequisite that phase 1 waits for missions 005, 006 and 014 and for the 014 follow-up op to land on `main` is known
+and accepted, so it is not a finding. The U1 fix was checked against mission 014's model (branch
+`claude/tooling-story-test-suites`, `specs/014-story-test-ts-suites/spec.md` FR-001, FR-002, FR-008, FR-018 and
+`contracts/story-suites.md`).
 
-**Prior findings (c3c1f44), now resolved:**
+**Prior findings (90da4f4), now resolved:**
 
-- I1: T002 and T040 now use `@moes-media/mission-shell` and `@moes-media/mission-ui`.
-- I2: `thiserror` is dropped. `http 1.5.0` and `bytes 1.12.1` get exact workspace pins at the versions `Cargo.lock`
-  already holds (verified). `test-util` is enabled for dev only. Research D-01 records this.
-- U1: operator decision T1 makes the 014 suites the source of TypeScript evidence.
-- E1: T027 now cites `Local answer.status`.
-- U2: phase 7 now has a red commit, T082.
-- C1: the `/events` exemption cases are in T033.
-- C2: the Host, Origin and `Sec-Fetch-Site` edge cases are in T003 and T017.
-- C3: the read after a restart on a new port is tested in T018.
-- F1: T060 now spells out the host members.
-- F3: T066 resolves the binaries from `CARGO_TARGET_DIR`.
+- U1 (phase 7): `vitest.integration.config.ts` is now in phase 6's scaffold (T056), so it is on phase 7's base.
+  `launcher.ts` is a test file by T001 (b), so `tdd-check.sh 7` overlays it from HEAD, matching 014's handling of
+  mission-shell `test/**` helpers through a `test_pathspec` entry (014 FR-008). The dormant e2e spec is collected by
+  neither vitest config and covered by the typecheck only (T001 (c3), T072, tsconfig `test/**` in T002), matching
+  014 FR-002's handling of mission-shell's dormant `unit` project. T001 (c1) asks the leg to build both binaries in
+  every worktree. The Notes' reasoning that a phase 7 scaffold would not help agrees with 014: a missing config is a
+  config error (FR-001, exit 2), and FR-018 condition 3 needs the same file assertion red on the scaffold. Phase 7's
+  final-tests-on-base run is now specified to come out 1 (T081). One edge of the same mechanism remains; see U1 below.
+- F1: plan.md now lists the `http`/`bytes` pins and the root `Cargo.toml`/`Cargo.lock` in phase 1, the shape/behaviour
+  split of the fixture tests, T082's gate-proof red in phase 7, the integration config in phase 6, and 014 (T1) in
+  "Dependencies and landing order".
+- F2: FR-017's browser item now carries "Deferred (A1): the browser run".
 
-Prior F2 (stale plan text) remains and is folded into F1 below.
+Prior U2 is unchanged in the artifacts and remains below; the orchestrator reports it will be closed by the tasks-gate
+record naming A1 and T1.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| U1 | Underspecification | MEDIUM | tasks.md:L568-572, L586-594 (T066), L611-612 (T072), L647-652 (T081), L713-725 (Notes); tasks.md:L81-97 (T001 (a)-(c)); `.specify/extensions/story/story-config.yml`:L14 (`test_pathspec`); `specs/014-story-test-ts-suites/spec.md` US6-5, US6-7 (branch `claude/tooling-story-test-suites`) | T081 expects `tdd-check.sh 7` to report `pass`. Its final-tests-on-base run puts phase 7's test files on top of the code from before phase 7. Several files those tests need are added in phase 7 itself and fall outside `test_pathspec`, so they are missing on base: `apps/dashboard/web/vitest.integration.config.ts` always, and `test/integration/launcher.ts` unless rule (b) counts it as a test file. Phase 7 has no scaffold, and 014 keeps a missing-module base run at exit 2 when there is no scaffold ("no scaffold each keep it at 2"). One unusable suite keeps the whole run at 2, even though T082's `node` suite gives 1. T001's rule (a) names only phases 1, 5 and 6. Rule (c) asks only that `test/integration/**` and `test/e2e/**/*.spec.ts` are not `uncovered`. Neither says how the base run treats a missing integration config, a missing launcher, or binaries that are not built. Neither says how the dormant `dashboard-e2e` spec, which matches `**/*.spec.ts` and cannot pass before #9–#14, is kept from both failing at HEAD and being `uncovered`. | Extend T001 (c) so it confirms the follow-up op's rule for phase 7's integration and e2e files in the final-tests-on-base run and at HEAD, and stops if that rule gives exit 2. Alternatively, move `vitest.integration.config.ts` and `launcher.ts` into phase 6 (scaffold or green) so they are on phase 7's base, and state how the dormant e2e spec is excluded from the dashboard web suite. |
-| F1 | Inconsistency | LOW | plan.md:L49-55 (Primary Dependencies), L112-136 (Dependencies and landing order), L229-237 (phase 1), L268-279 (phase 7); tasks.md:L21-28, L98-131 (T002), L574-582 (T082), L689-694 (Notes) | The plan text was not updated after the tasks changes. It says the Rust deps are "the workspace pins already in `Cargo.toml`", but T002 adds `http` and `bytes` pins to the root `Cargo.toml` (research D-01 records this). Phase 1's file list omits the root `Cargo.toml` and `Cargo.lock`. Phase 1's red sentence ("failing until the phase named for that file") does not match the tasks' split into shape tests and behaviour tests. Phase 7's red is still "the integration tests", but the tasks use T082 (`scripts/gate-proof/gate-proof.test.mjs`, absent from the plan's phase 7 file list). The 014 prerequisite (operator decision T1) is missing from "Dependencies and landing order". The tasks' Prerequisites and Notes explain each point, so execution is not affected. | Optionally align plan.md's Technical Context, the phase 1 and phase 7 entries, and the landing order with the tasks at the next plan edit. |
-| F2 | Inconsistency | LOW | spec.md:L25-29 (A1 record), L364-367 (FR-017); tasks.md:L608-612 (T072) | A1 says "Each affected line is marked 'Deferred (A1)'". FR-017 still lists "end-to-end in a browser" without that mark, and its browser run is exactly what A1 defers. FR-017 asks only that the item be a test, and T072 writes it, so FR-017 is met as worded. Only the deferral record's marking is incomplete. | Optionally add "Deferred (A1): the browser run" to FR-017's browser item. |
-| U2 | Underspecification | LOW | spec.md:L19-29; tasks.md:L21-28; specs/017-dashboard-host/approvals.md:L7-8; constitution VIII | A1 (deferral of the browser-run acceptance items) and T1 (014 as the TypeScript evidence source) are recorded as relayed by an orchestrator session. approvals.md's only rows (spec, plan) predate 43ea0e3 and 947dce5. Constitution VIII judges acceptance on "operator decisions with the operator's id", and A1 changes what acceptance needs. This is not a conflict yet, because the tasks gate is still to be recorded. | When the tasks gate is recorded, name A1 and T1 in its note, so the deferral and the evidence decision are bound to an operator id before phase 7's acceptance relies on them. |
+| U1 | Underspecification | MEDIUM | tasks.md:L94-105 (T001 (c1)-(c2)), L514 (T055), L528-541 (T056), L574-577 (T065), L589-604 (T082 before T066-T071); plan.md:L278-283; `specs/014-story-test-ts-suites/spec.md` FR-001 ("config error", "zero tests collected" are exit 2), L354 ("A suite that runs zero tests ... is exit 2") | T001 (c2) confirms only the case where `vitest.integration.config.ts` exists and `test/integration/` holds no `*.test.ts` file. It does not ask how the dashboard web suite treats the integration leg when the config itself is absent: at HEAD and base of phases 1 and 5 (the suite is selected there: phase 1 touches shared inputs, phase 5 changes `apps/dashboard/web/**`), and in phase 6's final-tests-on-base run, where T056's scaffold adds the config but the base lacks it and the overlay carries only test files. Under 014's model a missing config is a config error (exit 2). If the op runs the leg whenever the dashboard web suite is selected, or decides by the config's presence, then `tdd-check.sh 6` (T065) and possibly T007/T055 come out 2. T001 would not have caught that in advance. The same no-integration-test condition also holds in phase 7's T082 red-commit worktree, which `tdd-check.sh 7` re-runs with its own selection. (c2)'s wording covers that case but names only phase 6. Either way the result is an operator stop, not a false pass. | Extend T001 (c2) to confirm that the integration leg gives no exit 2 when there is no `test/integration/**/*.test.ts`, whether or not `vitest.integration.config.ts` exists. For example, the leg runs only when such a file is present. Name the affected worktrees: phases 1 and 5, phase 6 base, and phase 7's red commit. |
+| U2 | Underspecification | LOW | spec.md:L19-29; tasks.md:L21-28, L723-724; specs/017-dashboard-host/approvals.md:L7-8; constitution VIII | A1 (deferral of the browser-run acceptance items) and T1 (014 as the TypeScript evidence source) are recorded as relayed by an orchestrator session. approvals.md's only rows (spec, plan) predate both. Constitution VIII judges acceptance on "operator decisions with the operator's id", and A1 changes what acceptance needs. This is not a conflict yet, because the tasks gate is still to be recorded. | When the tasks gate is recorded, name A1 and T1 in its note (as planned), so the deferral and the evidence decision are bound to an operator id before phase 7's acceptance relies on them. |
 
 **Coverage Summary Table:**
 
@@ -62,7 +64,7 @@ Prior F2 (stale plan text) remains and is folded into F1 below.
 | FR-014 connection state | Yes | T047, T053 | |
 | FR-015 web entry, routing, copy, host members | Yes | T057, T058, T060, T062, T063, T064 | |
 | FR-016 shared fixtures, both runtimes | Yes | T002, T003, T004, T005, T006, T022, T035, T048 | |
-| FR-017 #21 acceptance against stub | Yes | T009, T010, T017-T020, T066-T072, T082 | browser item: T072, run Deferred (A1) (F2) |
+| FR-017 #21 acceptance against stub | Yes | T009, T010, T017-T020, T066-T072, T082 | browser item: T072, run Deferred (A1), now marked in FR-017 |
 | FR-018 gates | Yes | T073, T074, T079, T080, T082 | |
 | FR-019 README | Yes | T080 | |
 | FR-020 mission-ui/mission-shell unchanged | Yes | Rules, T002, T040, T064 | |
@@ -111,12 +113,14 @@ constraint contradicts data-model.md.
 **Constitution Alignment Issues:** none found.
 
 - I, II, III, V, VI, VII and X hold in the plan and tasks.
-- VI: the package names now follow the existing `@moes-media/*` names, which this mission does not rename.
+- VI: the package names follow the existing `@moes-media/*` names, which this mission does not rename.
 - IV: operator decision L1 knowingly does not follow the shell README's SHOULD for external links. That README is not
   the constitution.
 - VIII: every phase has a red commit or a planned one. T082 is the only planned edit of an existing test, and it
-  removes no assertion. On recording A1 and T1 with an operator id, see U2. On the tooling risk in phase 7's evidence
-  run, see U1. Neither is a principle conflict.
+  removes no assertion. Moving the complete integration config into T056's scaffold adds no behaviour and no test
+  file. It is test configuration like phase 1's `vitest.config.ts` in T002, so the scaffold rule of
+  `.specify/extensions/story/scripts/scaffold.sh` holds. On recording A1 and T1 with an operator id, see U2. On the
+  tooling edge in the TypeScript evidence runs, see U1. Neither is a principle conflict.
 
 **Unmapped Tasks:** none. T001 (preconditions) serves every phase. T006 serves FR-016. T082 serves FR-017 and FR-018.
 
@@ -136,7 +140,7 @@ absent in this worktree. This analysis records nothing as passing for them.
 
 - There are no CRITICAL or HIGH findings, so `/speckit-implement` may proceed once the tasks gate is approved and the
   phase 1 prerequisites (005, 006, 014 and the 014 follow-up op on `main`) are met.
-- Before phase 7 starts (better, inside T001): settle U1. Have T001 (c) confirm the follow-up op's rule for phase 7's
-  integration files and the dormant e2e spec, or move `vitest.integration.config.ts` and `launcher.ts` into phase 6.
-- When recording the tasks gate: name A1 and T1 in the gate note (U2).
-- LOW findings F1 and F2 are optional wording alignments in plan.md and spec.md.
+- U1 (MEDIUM): extend T001 (c2) to cover the config-absent case and name the affected worktrees (manual edit of
+  tasks.md). Otherwise, accept that an op that differs will surface as an operator stop at T007, T055 or T065
+  rather than at T001.
+- When recording the tasks gate, name A1 and T1 in the gate note (U2).
