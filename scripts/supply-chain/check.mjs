@@ -402,15 +402,16 @@ async function cargoAgeCheck(ctx, r, cargoLock, valid, now) {
   let exceptions = 0;
   await Promise.all(crates.map((c) => guarded(r, `cargo:${c.name}@${c.version}`, async () => {
     const id = `cargo:${c.name}@${c.version}`;
-    const info = await registry(ctx, 'cargo', c.name).catch((err) => {
-      if (err instanceof Unverifiable) unverified += 1;
-      throw err;
-    });
+    // The source check comes first: a crate from another registry is refused without sending its name to crates.io.
     if (!CRATES_IO_SOURCES.has(c.source)) {
       failed += 1;
       r.refuse(`${id}: not in index: source ${c.source} is not crates.io`);
       return;
     }
+    const info = await registry(ctx, 'cargo', c.name).catch((err) => {
+      if (err instanceof Unverifiable) unverified += 1;
+      throw err;
+    });
     const v = info.versions.find((x) => x.version === c.version);
     if (!v || !Number.isFinite(v.published)) {
       failed += 1;
