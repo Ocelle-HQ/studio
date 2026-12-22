@@ -231,7 +231,8 @@ licence name, the line pointing to the Notices item, and the fallback line when 
 check the native menu definition (About, the three licence items and the three zoom items present, labelled, with
 their submenu, mnemonic and accelerator), check that each licence item resolves to a file present in the built bundle,
 and check that the zoom items change the webview's zoom factor. Opening and closing the OS dialog by keyboard is the
-OS's behaviour and is recorded as not run in CI.
+OS's behaviour and is recorded as not run in CI. *Deferred (F1): the built-bundle part; until then asserted against
+the resource list and the repository files.*
 
 **Acceptance Scenarios**:
 
@@ -485,7 +486,8 @@ installer job.*
   `visual` area is needed (triage 016). Tests on Linux MUST cover the About text (version, licence name, the Notices
   pointer, the fallback line), the menu definition (items present, labelled, with submenu, mnemonic and accelerator),
   that each licence item resolves to a file present in the built bundle and that each zoom item changes the zoom
-  factor; the keyboard runs on the OS dialog and on the native menu are recorded as not run in CI.
+  factor; the keyboard runs on the OS dialog and on the native menu are recorded as not run in CI. *Deferred (F1):
+  the built-bundle part; until then asserted against the resource list and the repository files.*
 - **FR-015**: On every exit path the host MUST await `stop()` of every running core before the process exits. The exit
   paths, each with its own Linux CI test, are: the menu Quit item, the last window's close, `SIGTERM` (also how a
   Linux session end reaches the app) and `SIGINT`. The macOS quit through the app's exit hook (the app menu's Quit,

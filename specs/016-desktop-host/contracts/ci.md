@@ -70,7 +70,10 @@ cargo fmt -p studio-desktop --check
 - `build:minimal` builds the web entry in Vite mode `minimal` (`index.html` plus `src/minimal.ts`, no `mission-shell`
   or `mission-ui` import), which is what `frontendDist` holds in this gate (R2).
 - `typecheck` is `tsc --noEmit` over `src`, `test` and `e2e` except `src/main.ts`, the one module whose run-time
-  imports reach `mission-ui`; `typecheck:full` includes it and runs in the dormant `desktop-bundle` gate. Type-only
+  imports reach `mission-ui`; `typecheck:full` includes it (with the ambient `*.svelte` declaration
+  `apps/desktop/src/svelte-modules.d.ts`, R2). Phase 5, which adds `src/main.ts`, replaces `typecheck` by
+  `typecheck:full` in this `ciCommand` (the gate step and every plant), so FR-001's web entry is typechecked by the
+  active gate; the dormant `desktop-bundle` gate runs `typecheck:full` too. Type-only
   imports of the shell's `ShellHost` reach `mission-ui`'s root index, whose element files import `@spec-kitty/*`; the
   script (`apps/desktop/scripts/typecheck.mjs`) therefore fails on every diagnostic in an `apps/desktop` file and on
   every diagnostic elsewhere except an unresolved `@spec-kitty/*` module inside `packages/mission-ui` (the dormant
@@ -95,11 +98,12 @@ Plants (`gates/plants/desktop/`), with the phase that adds each:
 | the navigation predicate widened to any `https:` URL | `cargo test` (`navigation`) | `plant_navigation_desktop` | 4 |
 | `e2e-faults` added to `default` features | cross-target `--release` check (`compile_error!`) | `e2e-faults must not be enabled in a release build` | 4 |
 | a clippy warning inside `#[cfg(feature = "e2e-faults")]` code | second clippy | `plant_faults_clippy_desktop` | 4 |
-| `tauri-client.ts` no longer conforming to `MissionStatusClient` | `typecheck` | `plant_port_desktop` | 5 |
+| `tauri-client.ts` no longer conforming to `MissionStatusClient` | `typecheck:full` | `plant_port_desktop` | 5 |
+| `src/main.ts` passing the shell mount a `mode` that is not a `ShellMode` | `typecheck:full` | `plant_entry_desktop` | 5 |
 
 Budgets: set from measured numbers in phase 3 (gate) and re-measured as each phase adds plants, each about 2× the
 measured p95, recorded in `docs/ci.md`'s gate and budget tables. Estimate to be replaced: the gate step 8–12 min cold
-and 4–6 min with the cache; the proof leg runs the clean run plus eleven planted runs, each recompiling only
+and 4–6 min with the cache; the proof leg runs the clean run plus twelve planted runs, each recompiling only
 `studio-desktop` (about 1.5–3 min each), so about 30–35 min with the cache and 40–45 min cold. The leg is on `all`'s
 critical path (`all` needs `proof`, which needs every leg), so the measured leg sets the "Normal PR completion" row
 of `docs/ci.md`, which phase 3 restates with the numbers (the 8-minute target no longer holds; the operator chose

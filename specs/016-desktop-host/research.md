@@ -49,8 +49,15 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   - `src/main.ts` is the only module with a run-time import of `@moes-media/mission-shell/shell`; every other module
     (`host/session.ts` among them) imports the shell's types only and takes the mount function as a parameter, so
     the adapter and host logic run in the Node vitest project now (R11);
-  - the active `typecheck` script (`tsc --noEmit` over `src`, `test`, `e2e`) excludes `src/main.ts`; `typecheck:full`
-    includes it and runs in the dormant `desktop-bundle` gate.
+  - the `typecheck` script (`tsc --noEmit` over `src`, `test`, `e2e`) excludes `src/main.ts`; `typecheck:full`
+    includes it. The active `desktop` gate runs `typecheck` in phases 3 and 4 and `typecheck:full` from phase 5, when
+    `src/main.ts` exists, so FR-001's web entry is typechecked by an active gate (analysis U3); the dormant
+    `desktop-bundle` gate runs `typecheck:full` too. Typechecking needs no bundle: `tsc` follows the run-time import
+    into `mission-shell` and `mission-ui` as it already does for the type-only imports, the script tolerates only an
+    unresolved `@spec-kitty/*` module inside `packages/mission-ui`, and an ambient `*.svelte` module declaration in
+    `apps/desktop/src/svelte-modules.d.ts` resolves the shell's `.svelte` imports for `tsc` (the `mission-shell` gate's
+    `svelte-check` checks those files). Phase 5 confirms this with a probe; a diagnostic the script does not tolerate
+    stops the phase and goes to the operator (tasks T089).
 - **Rationale**: keeps the mission moving without an exception to principle V and without a fake acceptance.
 - **Alternatives**: alias stand-in (F1-B, needs an exception, not chosen); a follow-up mission for phases 6–7 (F1-C,
   not chosen); dropping element registration (violates FR-001).
@@ -327,9 +334,11 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   of the Help menu; `NOTICE` (84 lines) is read through that item in the system viewer, not in the dialog. Tests
   assert the version equals the crate version, the licence name, the pointer and the fallback line.
 - **Licence files** (SPEC-2-05): `open_bundled(kind)` resolves the resource path inside the app's resource directory;
-  the test asserts the path is inside that directory, the file exists in the built bundle's resources and its bytes
-  equal the repository's `LICENSE`/`NOTICE`/notices. "Read-only" is a property of the installed resource directory
-  and is not tested (quickstart §6).
+  the test (T056) asserts the path is inside that directory, the file is listed in `tauri.conf.json`'s resource list
+  and the repository file it names exists with the bytes of `LICENSE`/`NOTICE`/notices (R22). The check that the
+  file is present in the built bundle's resources is deferred by the spec's plan-gate amendment F1 until
+  `desktop-bundle` is re-activated, and is recorded as not run until then (R22). "Read-only" is a property of the
+  installed resource directory and is not tested (quickstart §7).
 - **Test app**: tests build the app through the same `build_app<R: Runtime>(builder, deps)` function `main.rs` uses,
   with `tauri::test::mock_builder()` (dev-dependency `tauri` with feature `test`); test Channels record their
   messages. Only `exit_paths.rs` starts the real binary (R19).
@@ -456,7 +465,7 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   About and the licence items call the `NativeUi` seam. `tests/menu.rs` asserts per item: submenu, label, mnemonic,
   accelerator, enabled state, and the action over the seams.
 - **Not run in CI**: keyboard operation of the native menu itself (opening it with the keyboard, moving through it) is
-  the OS's; it is recorded in quickstart §6 and the README limits (FR-022). The definition is asserted.
+  the OS's; it is recorded in quickstart §7 and the README limits (FR-022). The definition is asserted.
 
 ## R19. Exit coordination (FR-015, FR-016)
 
@@ -497,15 +506,18 @@ Each entry: **Decision**, **Rationale**, **Alternatives considered**. Names are 
   contracts/ipc.md, and issue #125 adds the area patterns as a separate governance-security change before the first
   post-016 change to those files. This mission's own IPC work is reviewed by the contract lens through its class.
 
-## R22. Dormant gates and criteria not run until #9–#14 (F1)
+## R22. Dormant gates and criteria not run until #9–#14 (F1), with the O1 deferral beside them
 
 - **Decision**: `desktop-e2e` (phase 6) and `desktop-bundle` (phase 7) are added to `gates/dormant.json` with reasons
   and plant directories; they have no job and never count as coverage (`docs/ci.md` "Dormant gates"). Until they are
   re-activated, these are recorded as **not run** in the review evidence and the README: SC-001; SC-002's request-record
-  and listener half (the CSP-test half runs); SC-003's running-app half (the selection half runs); SC-005; SC-008's
+  and listener half (the CSP-test half runs); SC-003's running-app half (the selection half runs); SC-008's
   "shows only the current project's data" half (the process half runs); US1's independent test and scenarios 1, 2, 6;
   US5-2's "file present in the built bundle" (asserted against the resource list in `tauri.conf.json` and the
   repository files until the bundle builds).
+- **Recorded beside them, deferred by O1, not F1**: FR-021, US7 scenario 4 and SC-005 (the installer workflow and its
+  three unsigned installers) land in the pull request that re-activates `desktop-bundle` (spec plan-gate amendment
+  O1); they are recorded as not run in the same places.
 - **Lasting limit recorded beside them** (not tied to #9–#14, plan-gate amendment D2): a recent-projects entry whose
   project was never read successfully (for example a project first opened while the service was missing) is listed
   without last-seen data and cannot be opened from the list (spec US3-5, R13). It is recorded in the README limits

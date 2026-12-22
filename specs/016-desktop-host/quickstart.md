@@ -61,7 +61,7 @@ no-event-emit, exit-sequence tests, and the four exit-path tests (zero stub and 
 ## 5. Web adapter (phase 5)
 
 ```bash
-pnpm --filter @ocelle/studio-desktop typecheck
+pnpm --filter @ocelle/studio-desktop typecheck:full
 pnpm --filter @ocelle/studio-desktop test
 ```
 
@@ -69,7 +69,8 @@ Expected: the real `tauri-client.ts` over a scripted transport: fixture round-tr
 handling, epoch drops and resets, unsubscribe before the id, stale reads never resolved; copy selection for linux,
 macos/aarch64, macos/x86_64, windows; `session.ts` over a recording fake shell (`setClient` only, close on
 `/projects`); history push/replace, hash start route and `popstate`; refocus once per return. No test imports the
-shell's run-time entry.
+shell's run-time entry; `typecheck:full` typechecks `src/main.ts`, the web entry (FR-001), with no diagnostic but an
+unresolved `@spec-kitty/*` module inside `packages/mission-ui`.
 
 ## 6. End-to-end (phase 6; dormant gate `desktop-e2e` until #9–#14)
 

@@ -117,4 +117,6 @@ the webview's `set_zoom` (bounded 0.5–3.0).
 
 ## Installer artifact
 
-Per OS: file name (contracts/ci.md), unsigned, uploaded by the installer workflow's `build` job.
+Per OS: file name (contracts/ci.md), unsigned, uploaded by the installer workflow's `build` job. *Deferred (O1):
+the installer workflow and its artifacts land in the pull request that re-activates `desktop-bundle` (spec
+plan-gate amendment O1; FR-021, SC-005); this mission adds neither.*

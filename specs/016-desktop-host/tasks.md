@@ -410,8 +410,12 @@ navigation and exact capabilities.
   non-canonical paths (a `..` segment and a symlink under the scratch root) gives the same session root and one
   recent entry with one `key` (data-model.md `SessionManager.root`, canonical); over the real stub, the same project
   opened twice in a row leaves exactly one stub process; a folder over the stub that is not a Spec Kitty project (no
-  `.kittify/`, no `kitty-specs/`) answers `opened`, and its reads and subscription answer as the stub reports such a
-  folder under contracts/ipc.md (a refusal or `unavailable`), never a panic answer; stop-all issued while an open is
+  `.kittify/`, no `kitty-specs/`, no stub scenario, so the stub serves its default workspace fixtures, research R8)
+  answers `opened` (contracts/ipc.md `OpenOutcome`: `failed` only for an unknown key or an unreadable location;
+  data-model.md "SessionManager" Open), and `studio_read` of `getProject` answers `{ ok: true, value }`
+  (contracts/ipc.md `ReadResultWire`, row "`Answer` 200, body JSON"), never a panic answer and no crash; the stub
+  has no notion of a non-project folder, so a real service's refusal of it maps through the row "declared problem
+  status, body JSON" (`refusal`), tested with the other rows of that mapping; stop-all issued while an open is
   inside `Core::start` (issued as soon as the pid-and-child scenario's pid file appears, before the open answers)
   waits for that open under the session lock and leaves zero stub and child processes (spec Edge Cases; FR-009,
   FR-015)
@@ -540,7 +544,7 @@ navigation and exact capabilities.
 switches, applies reason-specific degraded copy before any degraded state, records history and refocus, and
 implements the desktop `ShellHost` members.
 
-**Independent test**: `pnpm --filter @ocelle/studio-desktop typecheck` and `test` pass; the real `tauri-client.ts`
+**Independent test**: `pnpm --filter @ocelle/studio-desktop typecheck:full` and `test` pass; the real `tauri-client.ts`
 runs over a scripted transport fed from `ipc-fixtures`; no test imports the shell's run-time entry (quickstart §5).
 
 ### Preconditions and scaffold
@@ -607,13 +611,25 @@ runs over a scripted transport fed from `ipc-fixtures`; no test imports the shel
 - [ ] T088 [US3] [US4] Implement `host/desktop-host.ts` (the desktop `ShellHost` members over the commands) (FR-013)
 - [ ] T089 [US1] Write `src/main.ts`: the only module with a run-time import of `@moes-media/mission-shell/shell`;
   registers the `mission-ui` elements, reads `studio_platform` once, opens `studio_app_events`, mounts the shell in
-  desktop mode through `host/session.ts`; it is excluded from `typecheck` and built only by the dormant gates (FR-001,
-  F1, research R2)
-- [ ] T090 [US1] Add the phase-5 plant `plant_port_desktop` (`tauri-client.ts` no longer conforming to
-  `MissionStatusClient`, fails at `typecheck`) to `gates/plants/desktop/plant.json`; run the gate's proof and
-  coverage; re-measure and update the budgets in `docs/ci.md` and `ci.yml` if the leg moved past them
+  desktop mode through `host/session.ts`; it is built only by the dormant gates and typechecked by `typecheck:full`.
+  Add `apps/desktop/src/svelte-modules.d.ts` (ambient `*.svelte` module declaration, research R2). Probe: run
+  `pnpm --filter @ocelle/studio-desktop typecheck:full` and record in `reviews/phase-5/evidence.md` that its only
+  tolerated diagnostics are unresolved `@spec-kitty/*` modules inside `packages/mission-ui`. If it reports any other
+  diagnostic outside `apps/desktop`, stop and put the question to the operator (keep `src/main.ts` out of the active
+  gate and record FR-001's web entry as Deferred (F1) in T100 and T105, or another remedy); do not choose (FR-001,
+  F1, research R2, analysis U3). Prerequisites: T085, T087, T088. Paths: adds `apps/desktop/src/main.ts`,
+  `apps/desktop/src/svelte-modules.d.ts`
+- [ ] T090 [US1] In the `desktop` gate's `ciCommand` replace `pnpm --filter @ocelle/studio-desktop typecheck` by
+  `pnpm --filter @ocelle/studio-desktop typecheck:full`, in the gate step of `.github/workflows/ci.yml` and in every
+  entry of `gates/plants/desktop/plant.json` alike (contracts/ci.md, analysis U3). Add the phase-5 plants
+  `plant_port_desktop` (`tauri-client.ts` no longer conforming to `MissionStatusClient`) and `plant_entry_desktop`
+  (`src/main.ts` passing the shell mount a `mode` that is not a `ShellMode`), both failing at `typecheck:full`, to
+  `gates/plants/desktop/plant.json` with their overlay sources under `gates/plants/desktop/`; run the gate's proof
+  and coverage; re-measure and update the budgets in `docs/ci.md` and `ci.yml` if the leg moved past them.
+  Prerequisites: T089. Paths: modifies `.github/workflows/ci.yml`, `gates/plants/desktop/plant.json`, `docs/ci.md`;
+  adds the two overlay sources under `gates/plants/desktop/`
 - [ ] T091 [US1] [US2] [US3] [US4] Write `reviews/phase-5/evidence.md` (redacted): quickstart §5 output, the gate
-  command passing, plant results
+  command passing (with `typecheck:full`), the T089 probe, plant results
 
 **Checkpoint**: every adapter and host rule is tested in Node now; only the bundled run waits on #9–#14.
 

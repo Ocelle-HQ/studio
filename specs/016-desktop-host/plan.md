@@ -82,15 +82,18 @@ stays pnpm-free and inside its 5-minute budget (FR-020); `packages/mission-ui` a
 
 Operator decisions of 2026-12-22, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck. The operator allowed the
 spec amendments D1, D2, D4, D5 and D6 require without re-recording the spec gate (spec.md "Plan-gate amendments").
+The same list also records amendment A1, the F1/O1 deferral (operator decision of 2026-12-22, recorded after the
+first tasks analysis, its findings I1 and I2): F1's criteria (research R22) and O1's FR-021, US7 scenario 4 and
+SC-005.
 
 - **F1 — `mission-ui` cannot be bundled while it imports `@spec-kitty/*`: option A as the operator worded it.** Gate
   now everything that does not need the bundle: the `desktop` gate builds a minimal web entry (R2) and runs every
   native, contract, adapter and host test, the exit-path tests and the cross-target checks. The end-to-end run
   (`desktop-e2e`, phase 6) and the installer bundle step (`desktop-bundle`, phase 7) are written now and registered
   in `gates/dormant.json` with their plants (contracts/ci.md), re-activated when #9–#14 land. Until then the criteria
-  listed in research R22 (SC-001; SC-002's request-record and listener half; SC-003's running-app half; SC-005;
-  SC-008's data half; US1 scenarios 1, 2, 6; US5-2's built-bundle check) are recorded as not run in the review
-  evidence and the README.
+  listed in research R22 (SC-001; SC-002's request-record and listener half; SC-003's running-app half; SC-008's
+  data half; US1 scenarios 1, 2, 6; US5-2's built-bundle check) are recorded as not run in the review evidence and
+  the README. SC-005 (the three unsigned installers) is deferred by O1, not F1, and is recorded beside them.
 - **F2 — the `desktop` gate's cost: option A.** A required `desktop` gate on every pull request with a desktop-only
   pinned rust-cache shared by the gate and its proof leg; the budgets of the gate and its proof leg are set from
   measured numbers in the phase that adds it (phase 3) and recorded in `docs/ci.md`, including the restated
@@ -274,7 +277,8 @@ TypeScript red tests in `apps/desktop/test/`. No phase relies on inline `#[cfg(t
    files first. Then `client/transport.ts`, `tauri-client.ts` (first state, epochs and resets, pending unsubscribe,
    stale handling), `copy/degraded-copy.ts`, `host/session.ts` (mount injected, `setClient` only, close on
    `/projects`, `AppMessage`), `host/history.ts`, `host/refocus.ts`, `host/desktop-host.ts`, `src/main.ts` (the only
-   run-time import of the shell entry; built only by dormant gates); the port-conformance `typecheck` plant.
+   run-time import of the shell entry; built only by dormant gates, typechecked by the active `desktop` gate, which
+   switches to `typecheck:full` in this phase, R2); the port-conformance and entry `typecheck:full` plants.
 6. **Real-webview end-to-end, dormant (FR-008, SC-001–SC-003, SC-008; TypeScript e2e + CI). Needs 5.**
    `apps/desktop/e2e/` (WebDriver client, expected-test list, buffered resource observation, loopback listener,
    degraded causes, project switches with keyboard focus, zoom), the `e2e` script with its missing-tool failures,
