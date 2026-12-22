@@ -482,3 +482,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: #52 phase 3 accepted r2 (90e96ce), pre-approved operator absent; only covered tdd gap. Phase 4 next.
 - 2026-12-22: 018 I2 a: SC-003 amended to 2 of 2 seeded mutations. Tasks 51/4 phases; analysis 2 running.
 - 2026-12-22: 021 plan approved (a9df123) incl. rust-host lens text (spawn-site: no workflow run/resume; env/cwd set) and marker clause.
+- 2026-12-22: op 003 phase 2 accepted r3 (8a3d9f9) per operator's prior condition (only R2-01..04). Feature gate next; operator merges #92.
