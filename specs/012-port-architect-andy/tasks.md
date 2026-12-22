@@ -92,31 +92,31 @@ for op classes; `squadStatus` refuses a round without a valid architecture lens;
 
 ### Tests (red first)
 
-- [ ] T006 [P] [US2] Create `tooling/speckit/test/review-plan.test.mjs`.
+- [X] T006 [P] [US2] Create `tooling/speckit/test/review-plan.test.mjs`.
   - **Op classes:** the output for every op class equals a frozen snapshot of today's output, with no new keys (SC-003). Capture the snapshot from `main` at `753b212` and write it into the test as a literal.
   - **Mission classes:** each one lists `architecture` in `squad_lenses_round1` and `squad_lenses_later`, lists the three `architect-andy` steps, and has the costs of the plan's "Andy's calls per class" table: 12/3/3, 14/3/3, 16/3/3, 14/3/3 with required areas only. A later squad round costs 3 calls (`agents_per_later_squad_round`).
   - **Legacy features (SC-003):** in a temporary repository, `review-plan.mjs current` for a feature listed in `architecture_legacy` prints the same class, steps and `agents_min_one_phase` as today's output for its class (no Andy lens, steps or keys), and for an unlisted feature of the same class prints the Andy values. `review-plan.mjs lenses R` for a listed feature leaves out `architecture`. A malformed or duplicate `architecture_legacy` entry makes `current` and `lenses R` exit 1.
-- [ ] T007 [P] [US2] Add `squadStatus` cases to `tooling/speckit/test/architecture-gates.test.mjs` (new file, temporary repositories, plan D1 and D4; data-model.md `Squad round input.architecture_review`, `Architecture lens`). It must refuse:
+- [X] T007 [P] [US2] Add `squadStatus` cases to `tooling/speckit/test/architecture-gates.test.mjs` (new file, temporary repositories, plan D1 and D4; data-model.md `Squad round input.architecture_review`, `Architecture lens`). It must refuse:
   - a missing `lens-architecture.json`;
   - a lens with a reviewer other than `architect-andy`;
   - an Andy feature whose latest round has no key or `false`, tested with one round and with two rounds;
   - a listed legacy feature whose latest round lists `architecture`.
 
   It must accept "legacy round 1, new round 2": an unlisted feature with a key-less round 1 gets key `true` and the lens from `round.sh` in round 2, and passes. A listed one gets no key and no lens, and its `input.json` has exactly today's fields.
-- [ ] T008 [P] [US6] Extend `tooling/speckit/test/sync-check.test.mjs`: the `architect` role is registered, and a skill naming `architect-andy` without `.claude/agents/architect-andy.md` fails.
-- [ ] T009 [US2] Run `.specify/extensions/story/scripts/red.sh 2` to commit T006 to T008 as the red commit.
+- [X] T008 [P] [US6] Extend `tooling/speckit/test/sync-check.test.mjs`: the `architect` role is registered, and a skill naming `architect-andy` without `.claude/agents/architect-andy.md` fails.
+- [X] T009 [US2] Run `.specify/extensions/story/scripts/red.sh 2` to commit T006 to T008 as the red commit.
 
 ### Implementation
 
-- [ ] T010 [US2] Edit `tooling/speckit/governance/classes.json` (plan D1; data-model.md `Class configuration.*`):
+- [X] T010 [US2] Edit `tooling/speckit/governance/classes.json` (plan D1; data-model.md `Class configuration.*`):
   - `architecture_review` on every class;
   - the `architecture` lens description;
   - `agent_cost.architecture_review: 1`;
   - a top-level `architecture_legacy` seeded from the D1 probe. Run `git for-each-ref refs/remotes/origin` and, for each ref and `origin/main`, look for `specs/*/approvals.md` with a `plan` `approve` row. Always list `specs/012-port-architect-andy`. Record the probe's command, date and result in a sibling top-level key `architecture_legacy_comment` (a string) in `classes.json`, not inside the list (a phase fold can drop commit messages). Do not add a feature the probe does not find.
-- [ ] T011 [US2] Edit `tooling/speckit/bin/review-plan.mjs` (plan D1): for classes with `architecture_review: true`, add the lens, the three `architect-andy` steps, the keys `architecture_review` and `landing_architecture_review`, and the costs. Leave op-class output byte-identical. `current` and `lenses R` resolve the feature against `architecture_legacy` (data-model.md `Class configuration.architecture_legacy`): a listed feature gets its class's plan without Andy, byte-identical to today's (SC-003); `plan <class>` without a feature stays class-only. The listed/unlisted decision uses the same rule as `architectureApplies` (import it, or share one function), so a malformed or duplicate `architecture_legacy` entry makes `current` and `lenses R` exit 1 (fail closed), as the gates do.
-- [ ] T012 [US2] Edit `tooling/speckit/extensions/squad/scripts/round.sh` (plan D1; data-model.md `Squad round input.architecture_review`). For a feature with Andy (`architecture-check.sh required`), write `"architecture_review": true` into `input.json`. For a feature without Andy, write no key and no `architecture` lens, so its rounds are byte-identical to today's (US2 scenario 3). Fail closed when `required` exits non-zero.
-- [ ] T013 [US2] Edit `tooling/speckit/extensions/squad/scripts/evidence.mjs` `squadStatus` (plan D1, D4): judge the latest round's key (data-model.md `Squad round input.architecture_review`) and lens list against `architectureApplies`, and require `"reviewer": "architect-andy"` (data-model.md `Architecture lens.reviewer`) on `lens-architecture.json` only.
-- [ ] T014 [P] [US6] Create `.claude/agents/architect-andy.md`, ported from the source at `53196e3f`, adapted:
+- [X] T011 [US2] Edit `tooling/speckit/bin/review-plan.mjs` (plan D1): for classes with `architecture_review: true`, add the lens, the three `architect-andy` steps, the keys `architecture_review` and `landing_architecture_review`, and the costs. Leave op-class output byte-identical. `current` and `lenses R` resolve the feature against `architecture_legacy` (data-model.md `Class configuration.architecture_legacy`): a listed feature gets its class's plan without Andy, byte-identical to today's (SC-003); `plan <class>` without a feature stays class-only. The listed/unlisted decision uses the same rule as `architectureApplies` (import it, or share one function), so a malformed or duplicate `architecture_legacy` entry makes `current` and `lenses R` exit 1 (fail closed), as the gates do.
+- [X] T012 [US2] Edit `tooling/speckit/extensions/squad/scripts/round.sh` (plan D1; data-model.md `Squad round input.architecture_review`). For a feature with Andy (`architecture-check.sh required`), write `"architecture_review": true` into `input.json`. For a feature without Andy, write no key and no `architecture` lens, so its rounds are byte-identical to today's (US2 scenario 3). Fail closed when `required` exits non-zero.
+- [X] T013 [US2] Edit `tooling/speckit/extensions/squad/scripts/evidence.mjs` `squadStatus` (plan D1, D4): judge the latest round's key (data-model.md `Squad round input.architecture_review`) and lens list against `architectureApplies`, and require `"reviewer": "architect-andy"` (data-model.md `Architecture lens.reviewer`) on `lens-architecture.json` only.
+- [X] T014 [P] [US6] Create `.claude/agents/architect-andy.md`, ported from the source at `53196e3f`, adapted:
   - governing sources: the constitution I-III and IX, `docs/`, `contracts/`, spec and plan, with no ADR directory (FR-012);
   - modes: `lens=architecture` plus the execution, phase and landing receipts;
   - redaction through `tooling/speckit/bin/redact-sandbox-paths.sh` before each commit;
@@ -124,15 +124,15 @@ for op classes; `squadStatus` refuses a round without a valid architecture lens;
   - Renata and Vera keep their roles.
 
   Header: provenance.
-- [ ] T015 [P] [US6] Create `tooling/speckit/architecture-review.md`, ported from the source's `tooling/speckit/architecture-review.md` at `53196e3f` (header: provenance and adapted seams 1–4). Content:
+- [X] T015 [P] [US6] Create `tooling/speckit/architecture-review.md`, ported from the source's `tooling/speckit/architecture-review.md` at `53196e3f` (header: provenance and adapted seams 1–4). Content:
   - activation by class and legacy list;
   - the six topics, each with its Studio scope and governing source. Name `crates/` (core → hosts direction), the `apps/desktop` and `apps/dashboard` hosts and `apps/storybook`, `packages/mission-ui` (Lit, no I/O), `packages/mission-shell` (Svelte, client port only), `contracts/` (vendored contract, fixtures, generated types on both sides) and `vendor/ocelle` (vendored, never edited in place) (FR-012, SC-005);
   - the plan lens, plus the post-task, phase and landing procedures with the `architecture-check.sh` modes;
   - the receipt shape (contracts/architecture-receipt.schema.json);
   - redaction and decision records (plan D11).
-- [ ] T016 [US2] Edit `tooling/speckit/extensions/squad/commands/speckit.squad.lens.md`: `lens=architecture` is run by the `architect-andy` profile, reads `tooling/speckit/architecture-review.md`, and adds `"reviewer": "architect-andy"` (data-model.md `Architecture lens.reviewer`).
-- [ ] T017 [US6] Edit `tooling/speckit/bin/sync-check.mjs`: add `architect` to `PROFILE_ROLES`.
-- [ ] T018 [US2] Re-render the installed copies of the sources this phase changed (`.specify/extensions/squad/`, `.claude/skills/speckit-squad-lens/`) with `bash tooling/speckit/install.sh`, or with the renderer's exact transformation where `uvx` or the network is unavailable (research R-7), and commit source and copies together (`docs/development-workflow.md`). Add `review-plan.test.mjs` and `architecture-gates.test.mjs` to `test:scripts` in `package.json`. Make T006 to T008 green: `node tooling/speckit/bin/sync-check.mjs` exits 0 and `npm run test:scripts` passes. Then run `.specify/extensions/story/scripts/tdd-check.sh 2`.
+- [X] T016 [US2] Edit `tooling/speckit/extensions/squad/commands/speckit.squad.lens.md`: `lens=architecture` is run by the `architect-andy` profile, reads `tooling/speckit/architecture-review.md`, and adds `"reviewer": "architect-andy"` (data-model.md `Architecture lens.reviewer`).
+- [X] T017 [US6] Edit `tooling/speckit/bin/sync-check.mjs`: add `architect` to `PROFILE_ROLES`.
+- [X] T018 [US2] Re-render the installed copies of the sources this phase changed (`.specify/extensions/squad/`, `.claude/skills/speckit-squad-lens/`) with `bash tooling/speckit/install.sh`, or with the renderer's exact transformation where `uvx` or the network is unavailable (research R-7), and commit source and copies together (`docs/development-workflow.md`). Add `review-plan.test.mjs` and `architecture-gates.test.mjs` to `test:scripts` in `package.json`. Make T006 to T008 green: `node tooling/speckit/bin/sync-check.mjs` exits 0 and `npm run test:scripts` passes. Then run `.specify/extensions/story/scripts/tdd-check.sh 2`.
 
 **Checkpoint**: new missions of the four classes get Andy's lens in every squad round; op classes are unchanged.
 

@@ -15,12 +15,21 @@
 // It takes no path from its arguments and starts no process. The feature directory comes from
 // SPECIFY_FEATURE_DIRECTORY or .specify/feature.json (Spec Kit's own order) and must be specs/NNN-x or ops/NNN-x
 // inside the repository; the repository root is the nearest parent holding .specify/.
+//
+// Architect Andy (plan D1, D4): squad-status asks architectureApplies() of the repository's
+// tooling/speckit/bin/architecture-evidence.mjs (loaded by path from the root, so the installed copy of this file
+// finds it too) whether the feature has Andy, and judges the latest round against it. With Andy, the round's
+// input.json must carry "architecture_review": true and list the architecture lens, and lens-architecture.json must
+// carry "reviewer": "architect-andy". Without Andy, the key, if present, must be false and architecture must not be
+// listed. Earlier rounds are not judged. An undecidable feature (unreadable classes.json, malformed legacy list) is a
+// problem, never "no Andy".
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 
 // The default string order (UTF-16 code units), written out: digests depend on it.
 const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 import { dirname, join, resolve, sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const FEATURE_RE = /^(specs|ops)\/[0-9]{3,}-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const ID_RE = /^(PLAN|SPEC)-[A-Z0-9-]+$/;
@@ -154,8 +163,26 @@ export function specStatus(root, fd, { final = false } = {}) {
   return { ok: problems.length === 0, ...base, verdict: problems.length ? 'invalid' : verdict, fresh, blocking, operator_questions: questions, fix_allowed: blocking > 0 && k < cap, problems };
 }
 
-/** Latest plan squad round: reviews/plan/round-R/{input.json, lens-*.json, refute.md, verify-K.md}. */
-export function squadStatus(root, fd, { final = false } = {}) {
+/**
+ * Whether the feature has Architect Andy, from architectureApplies() in the repository's architecture-evidence.mjs:
+ * { applies: boolean } or { error: string }. Never throws.
+ */
+export async function architectureFor(root, fd) {
+  try {
+    const mod = await import(pathToFileURL(join(root, 'tooling', 'speckit', 'bin', 'architecture-evidence.mjs')).href);
+    const applies = mod.architectureApplies(root, fd.rel);
+    if (typeof applies !== 'boolean') return { error: 'architectureApplies gave no boolean' };
+    return { applies };
+  } catch (err) {
+    return { error: String(err?.message ?? err).split('\n')[0] };
+  }
+}
+
+/**
+ * Latest plan squad round: reviews/plan/round-R/{input.json, lens-*.json, refute.md, verify-K.md}. `architecture` is
+ * the result of architectureFor(); without it the round cannot be judged and is refused.
+ */
+export function squadStatus(root, fd, { final = false, architecture } = {}) {
   const base = join(fd.abs, 'reviews', 'plan');
   const r = latest(base, 'round-', '');
   const b = bounds(root);
@@ -171,6 +198,16 @@ export function squadStatus(root, fd, { final = false } = {}) {
     return { ok: false, ...res, problems: [`${dirRel}/input.json is missing or not JSON (round.sh writes it)`] };
   }
   if (!Array.isArray(input.lenses) || !input.lenses.length) problems.push(`${dirRel}/input.json lists no lenses`);
+  const lensList = Array.isArray(input.lenses) ? input.lenses : [];
+  if (typeof architecture?.applies !== 'boolean') {
+    problems.push(`cannot decide whether ${fd.rel} has Architect Andy: ${architecture?.error ?? 'applicability was not checked'}`);
+  } else if (architecture.applies) {
+    if (input.architecture_review !== true) problems.push(`${dirRel}/input.json: architecture_review is ${JSON.stringify(input.architecture_review)}, not true; this feature has Architect Andy (open a new round with round.sh)`);
+    if (!lensList.includes('architecture')) problems.push(`${dirRel}/input.json does not list the architecture lens; this feature has Architect Andy`);
+  } else {
+    if ('architecture_review' in input && input.architecture_review !== false) problems.push(`${dirRel}/input.json: architecture_review is ${JSON.stringify(input.architecture_review)}, but this feature has no Architect Andy`);
+    if (lensList.includes('architecture')) problems.push(`${dirRel}/input.json lists the architecture lens, but this feature has no Architect Andy`);
+  }
   const ids = new Map();
   for (const lens of input.lenses ?? []) {
     const f = `lens-${lens}.json`;
@@ -186,6 +223,7 @@ export function squadStatus(root, fd, { final = false } = {}) {
     if (doc.round !== r) problems.push(`${f}: round ${doc.round} is not ${r}`);
     if (doc.lens !== lens) problems.push(`${f}: lens '${doc.lens}' is not '${lens}'`);
     if (doc.input_digest !== input.input_digest) problems.push(`${f}: input_digest differs from the round's (${input.input_digest}); the lens read other artifacts`);
+    if (lens === 'architecture' && doc.reviewer !== 'architect-andy') problems.push(`${f}: reviewer ${JSON.stringify(doc.reviewer)} is not architect-andy`);
     if (!Array.isArray(doc.findings)) problems.push(`${f}: findings is not a list`);
     for (const fi of doc.findings ?? []) {
       if (!ID_RE.test(fi?.id ?? '')) problems.push(`${f}: finding id '${fi?.id}' is not PLAN-...`);
@@ -281,7 +319,7 @@ export function analysisStatus(root, fd, { final = false } = {}) {
   return { ok: problems.length === 0, ...res, problems };
 }
 
-function main(argv) {
+async function main(argv) {
   const [cmd, arg] = argv;
   const final = argv.includes('--final');
   let root;
@@ -300,7 +338,7 @@ function main(argv) {
       process.stdout.write(`${JSON.stringify({ ok: true, kind: arg, feature: fd.rel, ...digest(fd.abs, arg) })}\n`);
       return 0;
     case 'spec-status': res = specStatus(root, fd, { final }); break;
-    case 'squad-status': res = squadStatus(root, fd, { final }); break;
+    case 'squad-status': res = squadStatus(root, fd, { final, architecture: await architectureFor(root, fd) }); break;
     case 'analysis-status': res = analysisStatus(root, fd, { final }); break;
     default: break;
   }
@@ -312,4 +350,6 @@ function main(argv) {
   return res.ok ? 0 : 1;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) process.exitCode = main(process.argv.slice(2));
+if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
+  main(process.argv.slice(2)).then((code) => { process.exitCode = code; });
+}

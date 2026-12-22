@@ -68,10 +68,10 @@ function designDigest(d) {
   return JSON.parse(execFileSync(process.execPath, [EVIDENCE, 'digest', 'design'], { cwd: d, encoding: 'utf8', env })).digest;
 }
 
-/** A lens file of round r; the architecture lens carries `reviewer` unless it is undefined. */
+/** A lens file of round r; the architecture lens carries `reviewer` (architect-andy by default) unless it is null. */
 function lensFile(d, r, lens, digest, { reviewer = 'architect-andy' } = {}) {
   const doc = { schema: 'review-findings/v1', complete: true, phase: 'plan', round: r, lens, input_digest: digest, findings: [] };
-  if (lens === 'architecture' && reviewer !== undefined) doc.reviewer = reviewer;
+  if (lens === 'architecture' && reviewer !== null) doc.reviewer = reviewer;
   write(d, `${FEATURE}/reviews/plan/round-${r}/lens-${lens}.json`, `${JSON.stringify(doc, null, 2)}\n`);
 }
 
@@ -132,7 +132,7 @@ test('squadStatus requires "reviewer": "architect-andy" on lens-architecture.jso
   round(d, 1, { lenses: [...MISSION, 'architecture'], key: true, reviewer: 'lens-lotte' });
   refused(d, /lens-architecture\.json.*architect-andy/);
   d = repo();
-  round(d, 1, { lenses: [...MISSION, 'architecture'], key: true, reviewer: undefined });
+  round(d, 1, { lenses: [...MISSION, 'architecture'], key: true, reviewer: null });
   refused(d, /lens-architecture\.json.*architect-andy/);
   d = repo();
   round(d, 1, { lenses: [...MISSION, 'architecture'], key: true });
