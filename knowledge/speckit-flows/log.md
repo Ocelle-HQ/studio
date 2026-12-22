@@ -4,6 +4,28 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-22
+
+- The #63 worktree gap recurred: in the `tdd-check.sh` worktree the spawn-based hygiene tests (cargo-pins #9,
+  operator-id #6, rust-toolchain #5) fail with empty output because `check-hygiene.mjs` cannot load `yaml`. It cost a
+  fix round and a second review round that could not clear it before the operator accepted the phase. Evidence:
+  op-015-test-entry-point-guard phase 1, review rounds 4b95032 and 8b3e6a3, fix 0d6d5be, acceptance ca874d6;
+  cargo-pins #9 also fails at base c62825c. Candidate: #63; until then, take a failure that reproduces at the
+  phase base straight to the phase gate instead of a fix round.
+- `op-new.sh` still numbers a new op from `ops/` alone, so op 015 (triage 015) was created by hand and
+  `.specify/feature.json` pointed at it manually. Evidence: op-015-test-entry-point-guard setup e54c3ac. Candidate:
+  #61.
+- The op-setup procedure copies the triage record's `decided_by` into `op.md`'s `accountable`, which writes the
+  operator id into a record a lane must keep free of it. op 015 wrote a pointer to the triage record instead.
+  Evidence: `ops/015-test-entry-point-guard/op.md` at e54c3ac. Candidate: have the procedure write a pointer to the
+  triage record's `decided_by` instead of its value.
+- `redact-sandbox-paths.sh --verify A..B` proves that each commit only redacts, so it exits 1 on regenerated
+  tdd-check logs and new review files that hold no sandbox path. Evidence: op-015-test-entry-point-guard,
+  `--verify 36ff4da..HEAD` in review round 2 (8b3e6a3); `pnpm hygiene` 0 findings on 425e862. Candidate: a scan-only
+  mode that reports paths without requiring a redaction-only diff.
+- The operator moved a triage at its gate from a governance-security mission to bounded-op, so the triage step ran
+  twice. Evidence: triage/015-test-entry-point-guard.md, d6e3107 (mission), ee1f854 (op), approved at 926780b.
+
 ## 2026-12-21
 
 - A gate record makes the approved phase review stale: `story_same_code` (`.specify/extensions/story/scripts/common.sh:105`)

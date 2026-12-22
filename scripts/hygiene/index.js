@@ -1,9 +1,13 @@
 'use strict';
 // Node 22 treats a directory argument to `node --test` as a module to load; this entry point makes
 // `node --test scripts/hygiene/` run the suite. `void`: a failing import is reported by node:test itself.
+// Every `*.test.mjs` in this directory must be imported here, which `entry-points.test.mjs` checks.
 void import('./hygiene.test.mjs');
 void import('./cargo-pins.test.mjs');
 void import('./rust-toolchain.test.mjs');
 void import('./public-repo.test.mjs');
 void import('./legacy-refs.test.mjs');
+void import('./operator-id.test.mjs');
+void import('./gitattributes.test.mjs');
+void import('./entry-points.test.mjs');
 void import('./dependabot-ignores.test.mjs');
