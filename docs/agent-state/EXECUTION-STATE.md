@@ -458,3 +458,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: 021 D8 = draft A (one sentence; marker ruling stays in spec/#35), Q9 a scope sentence, Q10 a, Q11 b commit date (1.0.0). Op 015 phase 1: operator pre-approved accept after review r2 if only #63 gap remains.
 - 2026-12-22: 017 spec approved (e53f7a8), design calls 1-3 confirmed; dashboard retry deferred to #102.
 - 2026-12-22: 018 spec approved (acf7e5a): FR-003a normative stage rules, FR-017 no-copy gate.
+- 2026-12-22: 016 spec approved (c560067): native OS About/link dialogs, real-webview e2e on Linux, transport rules.
