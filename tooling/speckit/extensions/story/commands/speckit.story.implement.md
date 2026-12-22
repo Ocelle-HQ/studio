@@ -17,6 +17,12 @@ $ARGUMENTS
 The input names the phase: `phase=<N>` or a bare number. If it names none, stop with an error: this command
 never picks a phase itself.
 
+It may also name the routed profile: `profile=<p>` (the `studio-story` workflow passes the `profile` of its `route`
+step). When it does, read `FEATURE_DIR/reviews/phase-<N>/route.json` first: if that file is missing or its `profile`
+is not `<p>`, stop with an error and change nothing (refuse the run; never re-route or pick a profile yourself).
+Otherwise read `.claude/agents/<p>.md` and follow its stack section (`implementer-ivan`: its general notes section,
+when it has one) together with its shared contract, which states the same test-first rules as the steps below.
+
 ## Steps
 
 1. Run `.specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks` from the repository
