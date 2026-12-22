@@ -19,7 +19,8 @@ seven resource reads and a change stream. It also adds:
 A new script directory, `scripts/spec-kit-contract/`, holds the generation and the check. The check:
 
 - validates every example, hand-authored model fixture and change-script step;
-- applies the construct, derivation and cross-operation coherence checks;
+- applies the construct, derivation and cross-operation coherence checks, the last two to every situation and to
+  the view after every change-script step;
 - runs a plain-text no-copy check and a no-parse check;
 - counts the documents it validates, and fails at zero.
 
@@ -161,8 +162,8 @@ scripts/spec-kit-contract/
 └── *.test.mjs                               # one per script + wiring.test.mjs + layout.test.mjs
 
 packages/mission-ui/src/contract/spec-kit.types.generated.ts   # generated types
-packages/mission-shell/src/contract/spec-kit.generated.ts      # generated runtime constants (R17)
-packages/mission-shell/src/contract/spec-kit-port.ts           # the port's own lists (R17)
+packages/mission-shell/src/contract/spec-kit.generated.ts      # schema-derived lists, generated (R17)
+packages/mission-shell/src/contract/spec-kit-port.ts           # the port's own lists, hand-written (R17)
 packages/mission-shell/src/client/spec-kit/{port.ts,stub.ts,index.ts}
 packages/mission-shell/src/index.ts           # + one export line, the port only (shared with 009)
 packages/mission-shell/src/testing.ts         # + one export line, createSpecKitStub (shared with 009)
@@ -261,7 +262,8 @@ corpus, because the stub serves the generated fixtures JSON and its change scrip
    - `no-copy` and `no-parse`, with their red cases, and plant 4 (seeded copy).
    - The ESLint raw-tree ignore. Stylelint already covers only `packages/*/src`.
    - The model fixtures added to the contract check, the derivation check, the coherence check (all five rules, per
-     situation), and the Rust wire test's fixtures class.
+     situation; rules 1 to 4 and the derivation invariants on the view after every step of `changes.yaml`, with the
+     step red cases of R10), and the Rust wire test's fixtures class.
    - Docs made untrue here: `README.md`'s `contracts/fixtures/` table gains the fixtures and changes JSON.
    - Covers FR-015 to FR-019, SC-004 to SC-007 (fixtures) and the manual SC-005 check.
    - Paths: `contracts/spec-kit/fixtures/**`, `contracts/spec-kit/read-model/changes.yaml`,
@@ -271,7 +273,8 @@ corpus, because the stub serves the generated fixtures JSON and its change scrip
      `package.json`, `gates/plants/contract/plant.json`, `eslint.config.mjs`, `NOTICE`, `README.md`,
      `crates/<core>/tests/spec_kit_wire.rs`.
 4. **Port and stub (US2, P2).**
-   - ADR 0001 applied: `SpecKitClient`, `checkEnvelope`, `createSeqTracker`, the port's lists, and the stub with
+   - ADR 0001 applied: `SpecKitClient`, `checkEnvelope`, `createSeqTracker`, the port's lists (written by hand in
+     `src/contract/spec-kit-port.ts`, never generated: research R17), and the stub with
      `fail` (per operation or per request), `hold`, `stream`, `skipSeq`, `advance` and `drain`.
    - The tests of [contracts/client-port.md](contracts/client-port.md) § Tests, under `test/logic/spec-kit/`, with
      the coverage test and its two seeded mutations.

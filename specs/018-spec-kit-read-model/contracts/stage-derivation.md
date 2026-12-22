@@ -57,6 +57,9 @@ evidence list to the rest of the feature's own `FeatureDetail`, so the list is c
 Invariant 7 compares against `taskCount`. Agreement of `taskCount` with the `getTasks` recount and with the
 `listFeatures` summary is cross-operation coherence: [data-model.md](../data-model.md) § Coherence.
 
+The check applies invariants 1 to 8 to every example and fixture, the change script's replacement documents included,
+and to every `getFeature` document of the view after each step of the change script (data-model.md § Coherence).
+
 A failure names the file, the feature id, the invariant, and for invariant 1 the expected stage and the stage found.
 
 ## Red cases

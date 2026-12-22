@@ -17,8 +17,10 @@ The decision is in [ADR 0001](../adr/0001-spec-kit-client-port.md). The port liv
 kinds). It compares against the named constants of `src/contract/`, which the data-driven gate's `ALLOW_LIST` already
 covers (`**/src/contract/**`). The data-driven gate is not changed (plan decision on PLAN-FRONTEND-1-004, option a).
 
-The port's own lists are written by hand, not generated: FR-011's coverage test compares them with the schema, and a
-list generated from the schema would compare the schema with itself.
+**Which lists are generated** (operator clarification of fork F6, research R17): schema-derived lists are generated,
+into `spec-kit.generated.ts`. The port's own lists stay hand-written in the allow-listed `spec-kit-port.ts`, as the
+independent side of the FR-011 coverage test: the test compares them with the schema, and a list generated from the
+schema would compare the schema with itself.
 
 ## Port
 
@@ -186,17 +188,31 @@ steps:
 
 `check.mjs` validates the envelope shape, each `event` against `ChangeEvent`, and that `base` and every replacement id
 exist in the fixtures JSON. A replacement is `{ op, params, document }`: after the step, the stub answers that read
-with that document. Each replacement's operation must belong to the resource the step's event names. `generate.mjs`
-writes the envelope as `contracts/fixtures/spec-kit.changes.json`.
+with that document; for a read the view did not serve before (a new feature), it adds it. `generate.mjs` writes the
+envelope as `contracts/fixtures/spec-kit.changes.json`.
 
-The base situation is `tasks-in-progress`. The sequence:
+A step replaces **every read its change alters**, not only the read of the resource its event names. Two rules, both
+checked by `coherence.mjs` (data-model.md § Coherence, The change script's steps):
 
-1. `seq` 1, `reset`, reason `opened`: every subscription opens with it;
-2. `seq` 2, `changed` `tasks` of the tasked feature: one task becomes checked;
-3. `seq` 3, `changed` `feature` of the same feature: its stage becomes `implementing`;
-4. `seq` 4, `changed` `feature-list`: a new feature appears;
+- each replacement's read is one the step's event covers (data-model.md § Change stream, Reads a change covers);
+- the view after the step (the base situation with the replacements of every step so far) satisfies coherence rules 1
+  to 4 and the derivation invariants.
+
+So the stub's view never contradicts itself between operations, after any step.
+
+The base situation is `tasks-in-progress`; F is its tasked feature (stage `tasked`, 0 tasks checked). The sequence,
+with the reads each step replaces:
+
+1. `seq` 1, `reset`, reason `opened`: every subscription opens with it (no replacement);
+2. `seq` 2, `changed` `tasks` F: one task of F becomes checked, so F's stage becomes `implementing` (derivation row 3).
+   Replaces `getTasks` F, `getFeature` F (`taskCount`, `task-count` evidence, stage) and `listFeatures` (F's summary);
+3. `seq` 3, `changed` `documents` F: a `research.md` document is added to F. Replaces `listDocuments` F, `getFeature`
+   F (`documents`, `documentCount`) and `listFeatures` (F's summary);
+4. `seq` 4, `changed` `feature-list`: a new spec-only feature G appears. Replaces `listFeatures` (G's summary added)
+   and `getProject` (`featureCount` + 1), and adds `getFeature` G, `listDocuments` G and `getDocumentContent` of G's
+   spec;
 5. `seq` 5, `reset`, reason `overflow`: the provider lost watcher events (no replacement);
-6. `seq` 6, `changed` `workflow-runs`: one run is added.
+6. `seq` 6, `changed` `workflow-runs`: one run that names no feature is added. Replaces `listWorkflowRuns` only.
 
 ## Tests (each maps to a scenario)
 
@@ -207,7 +223,7 @@ active mission-shell gate (`typecheck && test:logic`) runs that project on every
 |---|---|
 | every read validates against its schema, over every situation of `spec-kit.fixtures.json` | US2 scenario 1, SC-002 |
 | before any `advance()`: literal reads of the base situation (the tasked feature's stage is `tasked`; its tasks have 0 checked; `listFeatures` has its literal count of features; `listWorkflowRuns` has its literal count of runs) | US2 scenario 2 |
-| the scripted sequence arrives in order, `seq` is 1 to 6, every event is valid, and after each step a literal assertion written in the test holds: step 2, 1 task checked; step 3, stage `implementing`; step 4, one more feature, with the new id; step 5, reads unchanged; step 6, one more run | US2 scenario 2 |
+| the scripted sequence arrives in order, `seq` is 1 to 6, every event is valid, and after each step literal assertions written in the test hold, on every read the step alters: step 2, `getTasks` F has 1 task checked, and `getFeature` F and F's `listFeatures` summary both have `taskCount.checked` 1 and stage `implementing`; step 3, `listDocuments` F has the `research.md` entry, and `getFeature` F and F's summary both have `documentCount` one higher; step 4, `listFeatures` has one more feature, with G's literal id, `getProject` has `featureCount` one higher, and `getFeature` G answers G; step 5, reads unchanged; step 6, `listWorkflowRuns` has one more run | US2 scenario 2 |
 | a second `subscribe` opens with its own `reset` at `seq` 1 | R5 |
 | port coverage, plus 2 seeded mutations | US2 scenario 3, SC-003 |
 | `fail` with `'service-missing'` and with `'transport'` returns the typed unavailable failure, for every read | US2 scenario 6 |

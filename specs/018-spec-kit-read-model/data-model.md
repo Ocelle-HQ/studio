@@ -176,6 +176,20 @@ A `ChangeEvent` is discriminated on `kind`:
 - `{ type: 'tasks', featureId }`
 - `{ type: 'workflow-runs' }`
 
+**Reads a change covers.** A `changed` event names the resource whose files changed. Because reads share fields
+(§ Coherence), one change can alter more than the read of that resource. The event covers every read below, and a
+consumer reads all of them again; a provider that changes any other read must emit another event for it.
+
+| `resource.type` | Reads the event covers |
+|---|---|
+| `project` | `getProject` |
+| `feature-list` | `listFeatures`, `getProject` (`featureCount`), and every read of each feature added or removed |
+| `feature` F | `getFeature` F, `listFeatures` (F's summary) |
+| `documents` F | `listDocuments` F, `getFeature` F (`documents`, `documentCount`, evidence, stage), `listFeatures` |
+| `document` F, path | `getDocumentContent` F path, and every read that `documents` F and `tasks` F cover (an edit can change the title, the evidence, the tasks) |
+| `tasks` F | `getTasks` F, `getFeature` F (`taskCount`, `task-count` evidence, stage), `listFeatures` |
+| `workflow-runs` | `listWorkflowRuns`, and `getFeature` and `listFeatures` for each feature a changed run names (`workflow-run` evidence) |
+
 ## Errors
 
 Exactly four reads declare a 404 `application/problem+json` body: `getFeature`, `listDocuments`,
@@ -190,10 +204,13 @@ an unknown path of a known feature. No other value is valid, and the check enfor
 All other failures (unavailable, malformed, unsupported version) belong to the port (FR-012a). They are not wire
 responses. See [contracts/client-port.md](contracts/client-port.md).
 
-## Coherence across operations (one situation)
+## Coherence across operations (one view)
 
-The operations of one situation describe one project, so their documents must agree. The coherence check (R10) applies
-rules 1 to 4 to every situation of the fixtures, and rule 5 to every example and fixture:
+The operations of one view describe one project, so their documents must agree. A **view** is the set of documents the
+stub serves at one moment: a situation of the fixtures, or, for the change script, its base situation with the
+replacements of steps 1 to n applied in order (the view after step n). The coherence check (R10) applies rules 1 to 4
+to every situation of the fixtures and to the view after every step of the change script, and rule 5 to every example
+and fixture, the replacement documents included:
 
 1. Each `listFeatures` summary equals the `FeatureSummary` fields of the same feature's `getFeature` detail.
 2. `featureCount` of `getProject` equals the length of `features`.
@@ -203,7 +220,18 @@ rules 1 to 4 to every situation of the fixtures, and rule 5 to every example and
    is no `task-count` item.
 5. Every `UnknownValue` reason is in its field's set (table above).
 
-A failure names the situation, the feature id, the two operations and the field.
+A failure names the situation (for a script view, the base situation and the step's `seq`), the feature id, the two
+operations and the field.
+
+The derivation check ([contracts/stage-derivation.md](contracts/stage-derivation.md), invariants 1 to 8) also runs on
+every `getFeature` document of every post-step view.
+
+**The change script's steps.** Each step of `changes.yaml` (client-port.md § Scripted sequence) is checked twice:
+
+- every replacement's read is one the step's event covers (§ Change stream, Reads a change covers); a reset covers
+  every read but carries no replacement;
+- the view after the step satisfies rules 1 to 4 and the derivation invariants. A step that replaces only part of what
+  its change alters (for example `getTasks` without `getFeature` and `listFeatures`) fails rule 1 or rule 4.
 
 ## Operations: the coverage set (FR-011)
 

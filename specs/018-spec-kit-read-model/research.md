@@ -103,6 +103,8 @@ Operator decision on PLAN-CORRECTNESS-1-008, option (a), relayed by orchestrator
   - Each event carries `schemaVersion` (R2).
   - A consumer reads everything again on any `reset`, and treats `seq` ≠ previous + 1 as a gap, which it handles like
     a reset. `createSeqTracker` in the port module is this rule as code (contracts/client-port.md).
+  - A `changed` event covers every read its change can alter, not only the read of the resource it names
+    (data-model.md § Change stream, Reads a change covers); a consumer reads all of them again.
   - The stub moves through its scripted sequence only when the test calls `advance()` (one event) or `drain()` (all
     remaining events). It never schedules anything: no timers and no scheduler (FR-013). Each `subscribe` gets its own
     sequence, starting with the opening `reset`.
@@ -262,6 +264,14 @@ Operator decision on PLAN-CORRECTNESS-1-008, option (a), relayed by orchestrator
       - `listDocuments` not equal to `documents`;
       - `taskCount` not equal to the `getTasks` recount;
       - a `no-marker` reason on `integration`.
+    - `coherence.test.mjs`, the change script's steps (data-model.md § Coherence, The change script's steps), each
+      failure naming the step's `seq`:
+      - a `changed` `tasks` step that replaces only `getTasks` (the view after it breaks rule 4);
+      - a `changed` `documents` step that replaces `listDocuments` and `getFeature` but not `listFeatures` (rule 1);
+      - a `changed` `feature-list` step that replaces only `listFeatures` (rule 2);
+      - a replacement whose read the step's event does not cover (a `changed` `workflow-runs` step replacing
+        `getTasks`);
+      - a step whose replacements leave a `getFeature` document whose stage no longer derives from its evidence.
     - `no-copy.test.mjs` and `no-parse.test.mjs`: [contracts/no-copy.md](contracts/no-copy.md) § Tests and R13.
   - `package.json` chains the existing scripts:
     - `contract:generate` = existing `&& node scripts/spec-kit-contract/generate.mjs`
@@ -479,8 +489,18 @@ finds no headings or tasks.
 ## R17. Data-driven gate and the Spec Kit port (FR-013)
 
 Operator decision on PLAN-FRONTEND-1-004, option (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck on
-2026-12-22.
+2026-12-22. Operator clarification of fork F6, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck on 2026-12-22:
+"a, confirmed. Schema-derived lists are generated. The port's own lists stay hand-written in the allow-listed
+src/contract/spec-kit-port.ts, as the independent side of the FR-011 coverage test."
 
+- **Rule.** Two kinds of Spec Kit runtime list exist, and each has one home:
+  - **Schema-derived lists are generated.** Every runtime value list whose source is the schema (the supported
+    `schemaVersion` and the schema's value lists the port uses) is written by `generate.mjs` into
+    `packages/mission-shell/src/contract/spec-kit.generated.ts` and byte-checked. None of them is written by hand.
+  - **The port's own lists are hand-written.** The lists the port declares (named below) are written by hand in
+    `packages/mission-shell/src/contract/spec-kit-port.ts`, which `ALLOW_LIST` covers. They are the independent side
+    of the FR-011 coverage test, whose other side is generated from the schema. None of them is generated.
+  - No Spec Kit vocabulary list lives anywhere else.
 - **Decision.**
   - `packages/mission-shell/src/client/spec-kit/` holds no Spec Kit vocabulary literal. It compares against named
     constants from `packages/mission-shell/src/contract/`, a path that `ALLOW_LIST` of
@@ -490,7 +510,7 @@ Operator decision on PLAN-FRONTEND-1-004, option (a), relayed by orchestrator se
   - The port's own lists (`SPEC_KIT_CLIENT_OPERATIONS`, `SPEC_KIT_CHANGE_KINDS` with `failed`,
     `SPEC_KIT_RESOURCE_TYPES`, `SPEC_KIT_FAILURE_KINDS`, `SPEC_KIT_READ_OPS`, `SPEC_KIT_NOT_FOUND_OPS`) are written by
     hand in `src/contract/spec-kit-port.ts`. Generating them would make FR-011's coverage test compare the schema with
-    itself.
+    itself, so it could never fail.
   - `pnpm lint:data-driven` runs in the quickstart and in the phase-4 checks.
 - **Rationale.** The gate guards vocabulary in screen and shell sources. Keeping it unchanged, and keeping vocabulary
   in the path it already allows, needs no recorded exception.
