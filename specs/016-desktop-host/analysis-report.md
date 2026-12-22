@@ -1,80 +1,105 @@
 ---
-analyzed_at: 2026-12-22T01:40:13Z
-input_digest: sha256:9c65de3cb1929e896060d15ef4b781a43ee1c8af109b8675a1ce8522f8cdafb2
+analyzed_at: 2026-12-22T01:46:07Z
+input_digest: sha256:7e33e0ca17c6cf957cbbe68e7f4a29ef7049e364d7c1eb6dabc5610a60c4b9fd
 critical: 0
 high: 0
-medium: 1
-low: 7
+medium: 0
+low: 5
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature `specs/016-desktop-host`, analysed at 3ab34da. Inputs: spec.md (with its plan-gate amendments D1, D2, D4,
-D5 and D6, and the F1 and O1 deferrals recorded after the first analysis), plan.md (decisions F1, F2, D1 to D6 and O1),
-research.md (R1 to R22), data-model.md, contracts/ipc.md, contracts/rust-api.md, contracts/ci.md, quickstart.md,
-tasks.md (T001 to T108) and `.specify/memory/constitution.md`. `.specify/extensions.yml` parses and registers no
-`before_analyze` or `after_analyze` hook.
+Feature `specs/016-desktop-host`, analysed at 5d35066. Inputs: spec.md (plan-gate amendments D1, D2, D4, D5, D6 and
+the F1/O1 deferral), plan.md, research.md (R1 to R22), data-model.md, contracts/ipc.md, contracts/rust-api.md,
+contracts/ci.md, quickstart.md, tasks.md (T001 to T108) and `.specify/memory/constitution.md`. Also read for the U3
+check: `gates/dormant.json`, `docs/ci.md` ("Gate structure" and "Dormant gates"), `gates/plants/mission-shell/plant.json`
+(plant format) and `packages/mission-shell/src/shell.ts`, `ui/mount.ts`, `core/routes.ts`. `.specify/extensions.yml`
+parses and registers no `before_analyze` or `after_analyze` hook.
 
-This is the second analysis. The first one (435c8cf: 0 critical, 6 high, 5 medium, 7 low, 97.1%) is resolved as
+This is the third analysis. The second one (a51dd16: 0 critical, 0 high, 1 medium, 7 low, 100%) is resolved as
 follows:
 
-- I1 and I2 (F1 and O1 not in the spec): resolved. spec.md now records them as plan-gate amendments, and the affected
-  lines carry "Deferred (F1)" or "Deferred (O1)" marks. Two lines still lack the mark (I1 below).
-- U1 and I3 (story runner, mission 014): resolved as the operator decided. The spec Assumptions, R1 and the tasks
-  Prerequisites name 014 before phase 1 and its follow-up op before phase 3. T031 stops the run if the op is missing.
-- U2: resolved. T001 fetches `origin/main` and checks it without merging.
-- I4: resolved. plan.md phases 1 and 3, R5, R15 and contracts/ipc.md now match the tasks' red commits.
-- C1, C2 and C3: resolved. T085, T068 and T064 cite the `Entity.field` names, and T055 asserts that the root is
-  canonical.
-- E1: resolved. T054, T055 and T059 cover the five edge cases.
-- A1: resolved. T097 defines "responsive" with measurable bounds: a 2 s IPC call, a 2 s picker render, and the
-  process still running.
-- LOW findings: I5, U3, I7, U4, U5 and I8 are resolved. I6 remains as a tasks Note (I3 below).
+- I1 (MEDIUM): resolved. FR-014 (spec.md:486-490) and the US5 independent test (spec.md:229-235) carry the F1 mark;
+  R12 now asserts against `tauri.conf.json`'s resource list and the repository files and defers the built-bundle
+  check (research.md:336-341), matching R22 and T056.
+- I2: resolved. plan.md's F1 bullet and R22 attribute SC-005 to O1; plan.md:85-87 names the F1/O1 deferral among the
+  amendments; data-model.md "Installer artifact" carries the O1 note.
+- U1: resolved. T055 names one expected outcome for a non-project folder (no scenario, so the stub's default
+  examples, `opened` and `{ ok: true, value }`), and routes a real service's refusal through the
+  `refusal` row of contracts/ipc.md's mapping. The stub serves a route's default example when nothing is selected
+  (`crates/kitty-stub/src/lib.rs`), so the expectation holds.
+- U3: resolved (see "U3 consistency" below).
+- I4: resolved. R12 and R18 refer to quickstart §7.
+- I3, G1 and U2: carried over unchanged, left on purpose for the tasks gate.
 
-The operator approved the deferred criteria (FR-021, US7-4 and SC-005 under O1; FR-008, SC-001, half of SC-002, the
-running-app part of SC-003, the data part of SC-008, US1-1, US1-2, US1-6 and US5-2's built-bundle check under F1).
-This report counts them as covered by that record and not as gaps. Only places where the record is inconsistent are
-reported.
+The F1/O1 deferrals are operator-approved and count as covered by that record, not as gaps.
+
+### U3 consistency (FR-001's web entry under an active gate)
+
+Checked across every artifact that names `typecheck`, `typecheck:full` or `src/main.ts`:
+
+- contracts/ci.md:72-80: phase 5 replaces `typecheck` by `typecheck:full` in the `desktop` gate's `ciCommand`, in the
+  gate step and every plant alike; the ambient `*.svelte` declaration is `apps/desktop/src/svelte-modules.d.ts`. The
+  plant table adds `plant_entry_desktop` and moves `plant_port_desktop` to `typecheck:full`; there are now 12 plant
+  rows, and the budget text says "twelve planted runs". Consistent.
+- research R2 (research.md:52-60): `typecheck` in phases 3 and 4, `typecheck:full` from phase 5; the probe and the
+  stop-for-the-operator rule. Consistent with contracts/ci.md and T089.
+- plan.md:279-281 (phase 5): typechecked by the active gate, which switches in this phase; both plants named.
+  Consistent.
+- quickstart.md §5 (lines 64, 72): runs `typecheck:full` and states the one tolerated diagnostic class. Consistent.
+- tasks.md: the phase-5 independent test runs `typecheck:full` (547); T089 adds `svelte-modules.d.ts`, runs the probe,
+  records it in `reviews/phase-5/evidence.md`, and stops for the operator on any other diagnostic outside
+  `apps/desktop` without choosing a remedy (612-621); T090 switches the `ciCommand` in `ci.yml` and in every
+  `plant.json` entry together and adds both plants with overlay sources (622-630); T091 records the probe and the
+  `typecheck:full` run (631-632). Consistent, and T090 depends on T089, so a failed probe stops before the switch.
+- `gates/dormant.json`: no conflict. The dormant `typecheck` gate is the workspace-wide one, dormant because two
+  `mission-ui` tests import a removed `@spec-kitty/elements` file. The desktop script checks `apps/desktop` sources
+  only, follows imports into `mission-shell` and `mission-ui`, and tolerates nothing but an unresolved `@spec-kitty/*`
+  module inside `packages/mission-ui` (the tolerance already in force since phase 3 for the type-only imports). It does
+  not claim `mission-ui` coverage and does not touch the dormant list; the dormant `desktop-bundle` gate keeps
+  `typecheck:full` as its first step (contracts/ci.md:138, T104).
+- Plant rules (`docs/ci.md`: one `id: gate` step whose `run` equals the plant's `ciCommand`; every plant fails with
+  its text on the proof leg): T090 changes the gate step and every plant entry in one task, and the new path is proven
+  by `plant_entry_desktop`. `ShellMode` (`'desktop' | 'dashboard'`, `core/routes.ts`) is exported from
+  `@moes-media/mission-shell/shell`, so the plant's failure is expressible. Consistent.
+- Residual wording only: I5 below.
 
 No finding conflicts with a constitution MUST.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I1 | Inconsistency | MEDIUM | spec.md:485-488 (FR-014 last sentence), 229-234 (US5 independent test); research.md:329-332 (R12 "Licence files"); spec.md:36-40 (amendment) | The F1 amendment defers "US5-2's built-bundle check" and says "each affected line below carries a mark". Two more lines state the same check without a mark: FR-014 ("Tests on Linux MUST cover ... that each licence item resolves to a file present in the built bundle") and US5's independent test. R12 also still says the test asserts that "the file exists in the built bundle's resources". T056 asserts against `tauri.conf.json`'s resource list and the repository files (R22). As written, FR-014 binds a check that the amendment defers. | Add "*Deferred (F1): the built-bundle part; until then asserted against the resource list and the repository files.*" to FR-014 and to the US5 independent test (an editorial completion of the recorded amendment), and align R12 with R22. |
-| I2 | Inconsistency | LOW | plan.md:83-84, 86-93 (F1 bullet); research.md:500-507 (R22 heading "(F1)"); data-model.md:118-120 ("Installer artifact"); spec.md:33-36 | spec.md places SC-005 under O1. plan.md's F1 bullet and R22 (headed "F1") list SC-005 among the F1 criteria. plan.md:83-84 still names only D1, D2, D4, D5 and D6 as spec amendments. data-model.md's "Installer artifact" has no O1 deferral note. | Attribute SC-005 to O1 in plan.md F1 and R22. Name F1 and O1 among the amendments in plan.md:83-84. Add "(deferred by O1)" to data-model.md "Installer artifact". |
-| I3 | Inconsistency | LOW | spec.md:481-482 (FR-014), 543-545 (Native menu entity), 579-580 (SC-009); research.md:441-446 (R18); tasks.md:435-441 (T058), 798-801 (Notes "Mnemonics") | Carried over from I6 and still unresolved. The spec says every menu item has a mnemonic, but macOS menus have none. R18, T058 and T069 give mnemonics on Linux and Windows only. The tasks Note records the gap and leaves the spec unchanged. The requirement cannot be met on macOS as written. The design's behaviour is the only feasible one, and the menu test asserts it. | Optionally record "a mnemonic where the OS supports one (Linux, Windows)" as a wording amendment at the tasks gate. Otherwise keep the Note as the record. |
-| G1 | Underspecification | LOW | approvals.md:5-8; spec.md:31-40 (F1/O1 amendment), 595-601 (014 Assumption); research.md R1 | Constitution VIII judges acceptance on "operator decisions with the operator's id". The two operator decisions made after the plan gate are not yet in approvals.md: the F1/O1 spec amendment and the 014/follow-up-op prerequisite. They are recorded as "relayed by orchestrator session_…". The plan row (91934d4) allows only the D1, D2, D4, D5 and D6 amendments. This is pending, not a violation: the tasks gate records the next row. | When the tasks gate is recorded (`record-gate.sh`), its note should name the F1/O1 spec amendment and the 014 follow-up-op prerequisite, so both carry the operator's id. |
-| U1 | Underspecification | LOW | tasks.md:412-414 (T055, non-project folder); spec.md:332-333 (Edge Cases) | T055 asserts that a folder that is not a Spec Kitty project "answers as the stub reports such a folder ... (a refusal or `unavailable`)". The stub takes its answers from per-project fixture files (R8, T021) and has no notion of "not a Spec Kitty project", so the assertion does not name one expected outcome. The spec edge case is equally open ("refuses or reports it the way the contract defines"). | In T055, set up the folder with a named stub scenario, or with none, and assert the one answer that results. The test's guarantee stays "never a panic answer, no crash". |
-| U2 | Underspecification | LOW | tasks.md:14-18, 236-245 (T031); research.md R1; spec.md:597-601 | The follow-up op to 014 is described by its behaviour only: `apps/*` vitest suites and a desktop cargo leg with opt-in `studio-desktop` and `e2e-faults` legs. It has no op directory or issue number yet (`ops/` holds 004 and 013 only). T031 verifies the behaviour, which is enough to stop correctly. The operator accepted this (T1). | Once the op exists, add its id or issue number to the tasks Prerequisites and T031, so the phase-3 evidence can cite it. |
-| U3 | Underspecification | LOW | spec.md:374-377 (FR-001); tasks.md:608-611 (T089); contracts/ci.md ("typecheck" bullet) | FR-001's web half (the entry registers the `mission-ui` elements and mounts the shell in desktop mode) is implemented only in `src/main.ts`. Under F1 that file is excluded from `typecheck` and built only by the dormant gates, and it has no red test of its own. `host/session.ts` is tested with an injected `mount` (T081). FR-001 carries no deferral mark, though US1-1, which observes that behaviour, is deferred. | Add FR-001's web entry to the T100/T105 not-run record. Optionally mark FR-001 "built and typechecked by `desktop-bundle` (F1)". |
-| I4 | Inconsistency | LOW | research.md:332 (R12), 459 (R18) | Both refer to "quickstart §6" for the not-run record, but the not-run section is quickstart §7 (§6 is the end-to-end run). | Change both references to quickstart §7. |
+| I3 | Inconsistency | LOW | spec.md:475-490 (FR-014), 545 (Native menu entity), 579 (SC-009); research.md R18; tasks.md:440 (T058), 814-817 (Notes "Mnemonics") | Carried over and intentionally left for the tasks gate. The spec says every menu item has a mnemonic; macOS menus have none. R18, T058 and T069 give mnemonics on Linux and Windows only, the only feasible behaviour, and the tasks Note records the gap. | At the tasks gate, record "a mnemonic where the OS supports one (Linux, Windows)" as a wording amendment, or keep the Note as the record. |
+| G1 | Underspecification | LOW | approvals.md:7-8; spec.md:31-40 (F1/O1 amendment); spec Assumptions (014); research.md R1 | Carried over and intentionally left for the tasks gate. Principle VIII judges acceptance on operator decisions with the operator's id. The F1/O1 amendment and the 014 follow-up-op prerequisite are recorded as "relayed by orchestrator", not yet in approvals.md; the plan row (91934d4) names only D1, D2, D4, D5 and D6. Pending, not a violation. | The tasks-gate note (`record-gate.sh`) should name the F1/O1 amendment and the 014 follow-up-op prerequisite. |
+| U2 | Underspecification | LOW | tasks.md:16-18 (Prerequisites), 236 (T031); research.md R1 | Carried over and intentionally left for the tasks gate. The follow-up op to 014 is described by behaviour only, with no op id or issue number yet. T031 verifies the behaviour, which is enough to stop correctly. | Add the op's id or issue number to the Prerequisites and T031 once it exists. |
+| I5 | Inconsistency | LOW | plan.md:59-60 (Technical Context, Testing); contracts/ci.md:54-60 (`ciCommand` block), 94 (`plant_types_desktop` row); tasks.md:691 (T100) | After the U3 change, three places still name only `typecheck` for the `desktop` gate: the plan's Testing line ("`tsc --noEmit` (`typecheck`) over `src`, `test` and `e2e`"); the `ciCommand` block "set in full in phase 3", which shows `typecheck` with the phase-5 switch stated only in the bullet below it; and the `plant_types_desktop` row, whose "Fails at" is `typecheck` although from phase 5 the plant runs under `typecheck:full`. T100 (phase 6) confirms that `typecheck` covers `e2e/`, while the gate then runs `typecheck:full`. None changes what is built or tested: the bullet and T090 are explicit, and both scripts cover `e2e/`. | Name `typecheck:full` from phase 5 in plan.md's Testing line, mark the `ciCommand` block "(phases 3–4; `typecheck:full` from phase 5)", write "`typecheck` (`typecheck:full` from phase 5)" in the `plant_types_desktop` row, and let T100 confirm `typecheck:full`. |
+| I6 | Inconsistency | LOW | plan.md:85-87; spec.md:31-40 | plan.md labels the F1/O1 deferral "amendment A1". The spec, research R22, data-model.md and tasks.md call it "plan-gate amendment F1" or "O1" and never use "A1". It is the same decision under two names. | Either drop "A1" from plan.md ("the F1/O1 deferral") or add the label to the spec amendment paragraph, so the tasks-gate note can cite one name. |
 
 **Coverage Summary Table:**
 
 | Requirement Key | Has Task? | Task IDs | Notes |
 |-----------------|-----------|----------|-------|
-| FR-001 tauri-app-registers-elements-mounts-desktop | Yes | T033, T036, T064, T081, T089 | `main.ts` built only by dormant gates (U3) |
-| FR-002 full-port-over-commands-and-channels | Yes | T042, T043, T062, T066, T079, T085 | no-event-emit check T062, plant T074 |
-| FR-003 read-result-shapes | Yes | T055, T066, T079, T085 | 16 MiB body and malformed body in T055 |
+| FR-001 tauri-app-registers-elements-mounts-desktop | Yes | T033, T036, T064, T081, T089, T090 | web entry typechecked by the active gate from phase 5, plant `plant_entry_desktop`; running observation is US1-1 (Deferred F1) |
+| FR-002 full-port-over-commands-and-channels | Yes | T042, T043, T062, T066, T079, T085, T090 | port plant at `typecheck:full` |
+| FR-003 read-result-shapes | Yes | T055, T066, T079, T085 | |
 | FR-004 channel-carries-raw-changes | Yes | T054, T065, T079 | |
 | FR-005 connection-state-follows-hint | Yes | T055, T079, T085 | |
 | FR-006 ipc-payloads-pinned-both-sides | Yes | T032, T037, T038, T039, T042, T043, T048 | |
 | FR-007 csp-and-exact-capabilities | Yes | T061, T062, T071, T074 | |
-| FR-008 real-webview-e2e-on-linux-ci | Yes | T093 to T100 | Deferred (F1); written now, dormant gate |
+| FR-008 real-webview-e2e-on-linux-ci | Yes | T093 to T100 | Deferred (F1); dormant gate written now |
 | FR-009 one-client-and-core-per-project | Yes | T055, T064, T081, T087 | |
 | FR-010 history-push-replace | Yes | T082, T087 | |
 | FR-011 reason-specific-degraded-copy | Yes | T080, T081, T086 | |
 | FR-012 retry-native-menu-only | Yes | T055, T058, T069 | |
 | FR-013 desktop-shellhost-members | Yes | T055, T056, T057, T058, T066, T067, T068, T082, T083, T088 | |
-| FR-014 about-licence-zoom-menu | Yes | T056, T058, T068, T069, T073 | built-bundle mark missing (I1); mnemonic wording (I3) |
+| FR-014 about-licence-zoom-menu | Yes | T056, T058, T068, T069, T073 | built-bundle part Deferred (F1), marked; mnemonic wording (I3) |
 | FR-015 exit-paths-await-stop | Yes | T059, T060, T064, T070, T072 | |
-| FR-016 job-object-pathext-exit-hook-proof | Yes | T017 to T019, T023 to T026, T029, T030, T034, T047, T059 | runtime not run in CI, recorded (T030, T076, T105) |
+| FR-016 job-object-pathext-exit-hook-proof | Yes | T017 to T019, T023 to T026, T029, T030, T034, T047, T059 | runtime on macOS/Windows recorded not run |
 | FR-017 studio-core-cross-target-warning-free | Yes | T002, T008, T009, T010 | |
 | FR-018 workspace-check-out-of-studio-core | Yes | T003, T004, T011, T012 | |
 | FR-019 default-members-no-test-binaries | Yes | T005, T007, T015, T028 | |
-| FR-020 tauri-gate-decision | Yes | T010, T014, T046, T047, T049 | interval accepted in T010 |
-| FR-021 unsigned-installers-workflow | Yes | T073, T103, T104, T106 | Deferred (O1); dormant gate and contract land now |
+| FR-020 tauri-gate-decision | Yes | T010, T014, T046, T047, T049 | |
+| FR-021 unsigned-installers-workflow | Yes | T073, T103, T104, T106 | Deferred (O1) |
 | FR-022 readme-gates-and-limits | Yes | T013, T105 | |
 | FR-023 shell-packages-unchanged | Yes | T107 | |
 | FR-024 subscription-lifecycle | Yes | T020, T027, T054, T065, T079, T085 | |
@@ -82,7 +107,7 @@ No finding conflicts with a constitution MUST.
 | SC-002 zero-outside-requests-and-csp | Yes | T061, T096 | CSP half active; webview half Deferred (F1) |
 | SC-003 six-degraded-texts | Yes | T080, T097 | selection active; running-app part Deferred (F1) |
 | SC-004 no-process-after-each-exit-path | Yes | T060 | |
-| SC-005 three-unsigned-installers | Yes | T104, T106 | Deferred (O1); covered by the deferral record |
+| SC-005 three-unsigned-installers | Yes | T104, T106 | Deferred (O1) |
 | SC-006 rust-gate-budget-and-cross-target | Yes | T010, T012, T014 | |
 | SC-007 workspace-member-change-no-core-edit | Yes | T004, T005, T015 | |
 | SC-008 ten-switches-one-process | Yes | T055, T098 | process half active; data part Deferred (F1) |
@@ -91,6 +116,8 @@ No finding conflicts with a constitution MUST.
 | SC-011 link-confirmation-seam | Yes | T056 | |
 
 **Constrained-Field Coverage:**
+
+Unchanged by 5d35066 (data-model.md changed only in "Installer artifact", which has no constrained fields).
 
 | Field (`Entity.field`) | Canonical Location | Implementing Task IDs | Coverage / Consistency Notes |
 |------------------------|--------------------|-----------------------|------------------------------|
@@ -106,9 +133,9 @@ No finding conflicts with a constitution MUST.
 | `SubscriptionTask.backoff_step` | data-model.md:29, 47 | T065 (test T054) | covered; 250 ms to 5 s and the 30 s reset match |
 | `SubscriptionTask.outage` | data-model.md:29 | T065 | covered |
 | `DesktopClient.replaced` | data-model.md:61-62 | T085 (test T079) | covered; consistent |
-| `DesktopClient.lastSeq` | data-model.md:58-59 | T085 (test T079) | covered; "greater seq and different state" matches |
+| `DesktopClient.lastSeq` | data-model.md:58-59 | T085 (test T079) | covered; consistent |
 | `DesktopClient.pendingUnsubscribe` | data-model.md:66-67 | T085 (test T079) | covered; consistent |
-| `DesktopClient.expectedEpoch` | data-model.md:68-70 | T085 (test T079) | covered; "epoch + 1 after a reset" matches |
+| `DesktopClient.expectedEpoch` | data-model.md:68-70 | T085 (test T079) | covered; consistent |
 | `DesktopClient.lastDeliveredCursor` | data-model.md:66-69 | T085 (test T079) | covered; consistent |
 | `RecentProjects.version` | data-model.md:87 | T067 (test T057) | covered; "version 1" matches |
 | `RecentProjects.entries` | data-model.md:87-90 | T067 (tests T055, T057) | covered; "at most 10, newest first" matches |
@@ -116,45 +143,44 @@ No finding conflicts with a constitution MUST.
 | `AboutText.name`, `.version`, `.licence`, `.notices_pointer`, `.third_party_fallback` | data-model.md:101-102 | T068 (test T056) | covered; `Apache-2.0` matches |
 | `ExitCoordinator.exiting` | data-model.md:115 | T070 (test T059) | covered; consistent |
 | `ExitCoordinator.stopped` | data-model.md:115 | T070 | covered |
-| `NativeMenu` (zoom bound 0.5 to 3.0, Retry enabled rule) | data-model.md:104-111 | T069 (test T058) | section citation, and data-model.md names no fields; T058's 1.1x step, 0.5 to 3.0 bound and Actual Size 1.0 match R18 |
+| `NativeMenu` (zoom bound 0.5 to 3.0, Retry enabled rule) | data-model.md:104-111 | T069 (test T058) | section citation; data-model.md names no fields; values match R18 |
 
 **Constitution Alignment Issues:** none. Notes for the operator's tasks gate:
 
-- Principle VIII (operator decisions with the operator's id): the F1/O1 spec amendment and the 014 follow-up-op
-  prerequisite should be named in the tasks-gate row (G1).
-- Principle VIII (red evidence): phases 3 to 5 depend on the follow-up op to 014. T031 stops the run if the op is
-  missing and claims no evidence, which complies.
-- Quality gates: `desktop-e2e` and `desktop-bundle` are dormant and never count as coverage (T100, T105, Notes). The
-  principle III review-routing gap is operator decision D3 (follow-up #125).
+- Principle VIII (operator decisions with the operator's id): G1. The tasks-gate row should name the F1/O1 amendment
+  and the 014 follow-up-op prerequisite.
+- Principle VIII (a check that did not run is reported as not run): T089's probe records its result, and a failure
+  stops for the operator instead of passing; the deferred criteria stay in the T100/T105/T108 not-run records.
+- Principle IX (quality standards not relaxed without operator approval): the U3 change tightens the active gate. The
+  tolerated diagnostic class is the one already in force since phase 3, and any other diagnostic goes to the
+  operator (T089).
+- Quality gates: `desktop-e2e` and `desktop-bundle` stay dormant and never count as coverage; the new
+  `typecheck:full` step is proven by `plant_entry_desktop`.
 
-**Unmapped Tasks:** none. Each task names its FR, SC or decision. T001, T016, T031, T051, T077, T092 and T101
-(preconditions) and T015, T030, T050, T076, T091, T100 and T108 (evidence) serve the stories of their phases.
+**Unmapped Tasks:** none. Preconditions (T001, T016, T031, T051, T077, T092, T101) and evidence tasks (T015, T030,
+T050, T076, T091, T100, T108) serve the stories of their phases.
 
 **Metrics:**
 
 - Total requirements: 35 (24 FR, 11 SC; every SC needs buildable work)
 - Total tasks: 108 (T001 to T108)
-- Coverage: 100% (35 of 35 requirements with at least one task; the deferred criteria count through the F1/O1
-  deferral record)
+- Coverage: 100% (35 of 35 requirements with at least one task; deferred criteria count through the operator-approved
+  F1/O1 record)
 - Ambiguity count: 0
 - Duplication count: 0
 - Critical issues count: 0
 
 **Checks not run:** the pnpm hygiene gate (`npm run hygiene`) was not run because `node_modules` is absent in this
-checkout. This report is documentation only.
+checkout. The T089 typecheck probe is a phase-5 implementation step and was not run here. This report is
+documentation only.
 
 ### Next Actions
 
-- No CRITICAL or HIGH issue. The tasks gate can proceed, and `/speckit-implement` may start once its prerequisites are
-  met.
-- MEDIUM: complete the F1 marks on FR-014 and the US5 independent test, and align R12 with R22 (I1). This is an
-  editorial completion of the amendment the operator already approved.
-- LOW: attribute SC-005 to O1 in plan.md and R22, and add the deferral note to data-model.md (I2). Decide on the
-  mnemonic wording (I3). Name the F1/O1 amendment and the 014 follow-up op in the tasks-gate note (G1). Fix T055's
-  non-project expectation (U1). Add the op id when it exists (U2). Add FR-001's web entry to the not-run record (U3).
-  Fix the quickstart §6 references (I4).
-- Known and accepted: phase 1 waits until 005, 006 and 014 are on `origin/main` and in this branch, and T001 stops
-  until then. Phase 3 waits on the follow-up op to 014 (T031).
-- Suggested commands: edit spec.md for I1 (the marks) and, optionally, I3. Edit plan.md, research.md and
-  data-model.md for I1, I2 and I4. Edit tasks.md for U1, U2 and U3. Then re-run `/speckit-squad-analyze` if any
-  artifact changed.
+- No CRITICAL, HIGH or MEDIUM issue. The tasks gate can proceed, and `/speckit-implement` may start once its
+  prerequisites (005, 006, 014 on `origin/main`; the 014 follow-up op before phase 3) are met.
+- At the tasks gate: decide the mnemonic wording (I3); name the F1/O1 amendment and the 014 follow-up-op prerequisite
+  in the gate note (G1); add the op id when it exists (U2).
+- Optional editorial clean-up: finish the `typecheck` to `typecheck:full` wording in plan.md, contracts/ci.md and T100
+  (I5); use one name for the F1/O1 deferral (I6). Neither changes what the gates run.
+- Suggested commands: edit plan.md, contracts/ci.md and tasks.md for I5 and I6 if wanted, then re-run
+  `/speckit-squad-analyze`.
