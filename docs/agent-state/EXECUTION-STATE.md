@@ -462,3 +462,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: 021 spec approved (39891b7). Plan + squad next.
 - 2026-12-22: op 015 phase 1 accepted at round 2 (ca874d6) per operator's pre-approved condition (only #63 gap).
 - 2026-12-22: Hosts F-1 operator A: bundle build + browser/webview E2E written now as dormant gates (re-activate after #9-#14); SCs recorded not run.
+- 2026-12-22: op 015 feature approved (a74c061); draft PR #104; /ocelle-land running; operator authorised orchestrator merge after clean landing + green CI.
