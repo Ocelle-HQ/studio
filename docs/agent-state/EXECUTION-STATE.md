@@ -478,3 +478,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: 014 ph2 r1: R1-01 a (close vitest missing-dep gap; D5+contract amend -> plan re-approval -> fix); R1-03 hygiene deferral extended to all gate/acceptance records (3e50484).
 - 2026-12-22: 014 plan re-approved (e254868) for ph2 R1-01/02/04 amendment; fix pass + review r2 next.
 - 2026-12-22: Hosts A1 a: 016/017 specs amended to defer F1/O1 criteria to dormant-gate re-activation PRs after #9-#14.
+- 2026-12-22: 021 squad r1: F1 b (orchestrator commits constitution mid-phase-1, before tdd-check/review); F2 b1 scope sentence now: "The read rules above bind the product hosts and their adapters, not Studio's own development flow tooling."
