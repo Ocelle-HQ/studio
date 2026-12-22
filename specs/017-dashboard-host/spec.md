@@ -63,10 +63,10 @@ only the contract's read paths, and sends the service only the headers it allows
 **Why this priority**: Constitution II requires every host server to bind loopback only and enforce its own Host and
 Origin checks; #21's acceptance lists each rule.
 
-**Independent Test**: Start the dashboard against the stub, send requests with foreign Host, foreign Origin, a
-non-contract path, a non-GET method and hostile headers, then read `/__stub/last-request`: each foreign request is
-refused with the stated status and never reaches the stub; each allowed one reaches it with exactly the allowed
-headers.
+**Independent Test**: Start the dashboard against the stub, send requests with foreign Host, foreign Origin, cross-site
+fetch metadata, a non-contract path, a non-GET method and hostile headers, then read the stub's request record: each
+foreign request is refused with the stated status and never reaches the stub; each allowed one reaches it with exactly
+the allowed headers.
 
 **Acceptance Scenarios**:
 
@@ -78,7 +78,11 @@ headers.
    (the host name compared case-insensitively, so `LOCALHOST:<port>` is allowed), **When** it arrives, **Then** the
    dashboard answers 403 and forwards nothing.
 3. **Given** a request with an Origin that is not the dashboard's own origin (either allowed Host form), **When** it
-   arrives, **Then** the dashboard answers 403 and forwards nothing. A `GET` with no Origin is allowed.
+   arrives, **Then** the dashboard answers 403 and forwards nothing. A `GET` with no Origin is allowed if it passes
+   the fetch metadata rule: **Given** a request with `Sec-Fetch-Site` other than `same-origin` or `none` (for example
+   a no-cors subresource request from another site, which carries no Origin), **When** it arrives, **Then** the
+   dashboard answers 403 and forwards nothing, unless it is a top-level navigation (`Sec-Fetch-Mode: navigate`,
+   `Sec-Fetch-Dest: document`) to a bundle path, which is served.
 4. **Given** a request for a path under the API prefix that is not one of the contract's read or stream paths
    (classified as no match), **When** it arrives, **Then** the dashboard answers 404 locally; a contract path with any
    method other than `GET` (or `HEAD`, if the plan keeps it) is answered 405; neither is forwarded.
@@ -101,7 +105,7 @@ what it shows, and never opens more upstream streams than it needs.
 
 **Why this priority**: `EventSource` cannot express a refused stream or controlled resume (#21), and browsers cap
 HTTP/1.1 connections per origin at about six, so a naive adapter starves reads. The service caps streams at 128
-(`503 stream_capacity_reached`, research 025 §7).
+(`503 stream_capacity_reached`, `docs/research/025-phase-4-upstream-status.md` §2).
 
 **Independent Test**: Open several listeners on the same and different scopes, then restart the stub, refuse a stream
 and drop the connection: the number of upstream streams equals the number of distinct scopes, each listener gets
@@ -149,10 +153,10 @@ The dashboard starts, serves the bundle and the shell shows a degraded banner wi
 **Why this priority**: #18's roll-up acceptance for both hosts; the pinned service has no native macOS x64 binary and
 later releases none for macOS (research 025 §7).
 
-**Independent Test**: Start the dashboard with no binary, a non-executable file, a binary that exits at once, a
-stub with a mismatching contract, an injected supervisor panic and an injected macOS platform with no binary: in each
-case the page loads, the connection state and the banner text are those of the degraded-cause table (FR-009), and
-the server keeps running.
+**Independent Test**: Start the dashboard with no binary, a file the operating system cannot run, a binary that exits
+at once, a stub with a mismatching contract, an injected unreadable contract pin, an injected supervisor panic and an
+injected macOS platform with no binary: in each case the page loads, the connection state and the banner text are
+those of the degraded-cause table (FR-009), and the server keeps running.
 
 **Acceptance Scenarios**:
 
@@ -162,7 +166,10 @@ the server keeps running.
    text, which includes the OS quarantine explanation for an unsigned binary. **Given** the binary keeps crashing,
    **When** the core gives up, **Then** the banner shows the crashing text (without the quarantine explanation).
 3. **Given** the service's contract digest differs from the pin, **When** the dashboard starts, **Then** the state is
-   `degraded: contract-mismatch`, and the proxy forwards no read to that service.
+   `degraded: contract-mismatch`, and the proxy forwards no read to that service. **Given** the dashboard cannot read
+   its own contract pin (injected through the test seam the plan states), **When** it starts, **Then** the state is
+   `degraded: contract-mismatch` and the banner shows the damaged-installation text (reinstall or rebuild the
+   dashboard), not the incompatible-service text.
 4. **Given** the page is open and connected, **When** the service crashes once and the core restarts it within its
    policy, **Then** the state goes to `reconnecting` and back to `connected` without a page reload, each open
    subscription receives one `resync`, and reads succeed. **Given** a degraded state whose cause is then removed
@@ -200,6 +207,9 @@ dashboard against `studio-stub` and the printed URL serves the shell.
 - A Host header with the right name but a different port, a trailing dot or `[::1]`: refused with 403 (the bind is
   IPv4 loopback only). A host name differing only in case (`LOCALHOST:<port>`) is allowed (FR-003); a test covers it.
 - An Origin of `null` or a `file://` page: refused with 403.
+- A request from another site's page with no Origin (a no-cors image or script request) carries `Sec-Fetch-Site:
+  cross-site` in current browsers: refused with 403 (FR-004). A link from another site that opens the dashboard's page
+  is a top-level navigation and is served.
 - Requests for the bundle (`/`, assets) and for the host status stream obey the same Host check; an Origin check
   applies to every request that carries one.
 - A request with a method other than `GET` (or `HEAD`, if the plan keeps it) to a bundle path or the host status
@@ -244,8 +254,11 @@ dashboard against `studio-stub` and the printed URL serves the shell.
   so); no other form (another port, a trailing dot, `[::1]`, another name) is allowed. Any other Host, or none, MUST
   get 403.
 - **FR-004**: Every request that carries an Origin MUST have the server's own origin (`http://` plus either allowed
-  Host form, host name compared as in FR-003); any other Origin, including `null`, MUST get 403. A `GET` without an
-  Origin is allowed. The Host check comes first, then the Origin check, then the path and method rules.
+  Host form, host name compared as in FR-003); any other Origin, including `null`, MUST get 403. Every request that
+  carries `Sec-Fetch-Site` MUST carry exactly one, with the value `same-origin` or `none`, else get 403, except a
+  top-level navigation (`Sec-Fetch-Mode: navigate` and `Sec-Fetch-Dest: document`) to a bundle path. A `GET` without
+  an Origin is allowed if it passes that rule; a request without `Sec-Fetch-Site` passes it. The Host check comes
+  first, then the Origin check, then the `Sec-Fetch-Site` rule, then the path and method rules.
 - **FR-005**: Under the API prefix the server MUST forward only requests that `studio_core::classify` reports as a
   read or the stream; a no-match path MUST get 404 locally and a method other than `GET` on a contract path MUST get
   405 locally (the plan decides `HEAD`). Targets `forward()` refuses MUST be answered locally and never forwarded.
@@ -269,11 +282,12 @@ dashboard against `studio-stub` and the printed URL serves the shell.
 
   | Core cause | Read answer | `connection.state` | Banner copy says |
   |------------|-------------|--------------------|------------------|
-  | service not found | `unavailable: 'service-missing'` | `degraded: service-missing` | no service binary was found; how to install one or point `STUDIO_MISSION_STATUS_SERVICE` at it |
+  | service not found (including a file without execute permission on Linux and macOS) | `unavailable: 'service-missing'` | `degraded: service-missing` | no runnable service binary was found; put `mission-status-api` on the PATH or point `STUDIO_MISSION_STATUS_SERVICE` at its absolute path, with execute permission on Linux and macOS |
   | service not found, host is macOS | `unavailable: 'service-missing'` | `degraded: service-missing` | the service may publish no native binary for macOS; see the README's platform limits |
-  | cannot execute | `unavailable: 'service-missing'` | `degraded: service-missing` | the binary was found but cannot be run, with the OS quarantine explanation for an unsigned binary |
+  | cannot execute (found and executable, but starting it fails) | `unavailable: 'service-missing'` | `degraded: service-missing` | the binary was found but cannot be run, with the OS quarantine explanation for an unsigned binary and the case of a file that is not a program for this system |
   | crashing (the core gave up) | `unavailable: 'service-missing'` | `degraded: service-missing` | the service kept stopping and the dashboard stopped restarting it; restart the dashboard |
   | contract mismatch | `unavailable: 'contract-mismatch'` | `degraded: contract-mismatch` | the service speaks another contract version than this dashboard |
+  | contract pin unreadable (the dashboard cannot read its own pin) | `unavailable: 'contract-mismatch'` | `degraded: contract-mismatch` | the dashboard's installation is damaged; reinstall or rebuild the dashboard |
   | supervisor panicked | `unavailable: 'service-missing'` | `degraded: service-missing` | the dashboard hit an internal fault and cannot recover; restart the dashboard |
   | starting, crashed or backing off (not degraded) | `unavailable: 'transport'` | `connecting` before the first ready or stopped state, `reconnecting` after | the shell's own connecting or reconnecting copy (no `setCopy`) |
 
@@ -319,7 +333,11 @@ dashboard against `studio-stub` and the printed URL serves the shell.
   `setRoute` or `setClient` (or flagged `replace` by mission 009, when present), skip a route equal to the current
   one, and set the degraded copy of the FR-009 table through `setCopy` whenever the cause reported by the host status
   stream changes. The macOS copy is shown when the cause is "service not found" and the host status stream reports a
-  macOS host, on any architecture; in every other case the cause's own copy is shown.
+  macOS host, on any architecture; in every other case the cause's own copy is shown. The entry MUST pass the shell a
+  host with `openExternalLink` (re-checks that the scheme is `http`, `https` or `mailto`, case-insensitively, and
+  opens the link in a new browsing context without opener or referrer, never in its own window), `copyText` (the
+  Clipboard API, reporting `manual` when it is absent or fails) and `onWindowRefocus` (fires when the page becomes
+  visible again or the window regains focus), each covered by a unit test.
 - **FR-016**: The proxy-to-adapter interface (forwarded paths and refusals, the 403/404/405 local answers, the degraded
   answers of the FR-009 table, the host status stream and its messages, the stream's SSE framing, the handling of an
   unknown event name and of a malformed frame or body, the refusal body, `503 stream_capacity_reached`, resume and the
@@ -358,8 +376,8 @@ dashboard against `studio-stub` and the printed URL serves the shell.
 
 - **SC-001**: Against `studio-stub`, all nine reads and all five `Change` kinds reach the shell in a browser test on
   Linux CI with zero failures.
-- **SC-002**: Each security rule (non-loopback bind, foreign Host, foreign Origin, non-contract path, wrong method,
-  unsafe target, forbidden upstream headers) has a test, and in each refused case the stub records zero forwarded
+- **SC-002**: Each security rule (non-loopback bind, foreign Host, foreign Origin, cross-site fetch metadata,
+  non-contract path, wrong method, unsafe target, forbidden upstream headers) has a test, and in each refused case the stub records zero forwarded
   requests.
 - **SC-003**: The first event of a stream reaches the adapter within 100 ms of the stub sending it, measured from a
   timestamp the stub records at send to a timestamp the test records at receipt on the same machine. Each sample is
@@ -370,10 +388,10 @@ dashboard against `studio-stub` and the printed URL serves the shell.
   upstream streams, for at least N = 10 and K = 3, including listeners that join a scope with differing cursors.
 - **SC-005**: Across a forced reconnect of a mission-scoped stream, zero events are lost or repeated for the listeners
   open before it, and every open listener receives exactly one `resync`.
-- **SC-006**: Each of the six rows of the FR-009 degraded-cause table (not found, not found on macOS, cannot execute,
-  crashing, contract mismatch, supervisor panicked) gives its `connection.state` and its own banner text with the
-  server still running, in six tests; the macOS and panic rows inject the platform and the panic through test seams
-  the plan states. One further test shows a core transition reaching the page with no read or stream in flight, and
+- **SC-006**: Each of the seven rows of the FR-009 degraded-cause table (not found, not found on macOS, cannot
+  execute, crashing, contract mismatch, contract pin unreadable, supervisor panicked) gives its `connection.state` and
+  its own banner text with the server still running, in seven tests; the macOS, pin-unreadable and panic rows inject
+  the platform, the unreadable pin and the panic through test seams the plan states. One further test shows a core transition reaching the page with no read or stream in flight, and
   a recovery to `connected` without a page reload (US4 scenarios 4 and 7).
 - **SC-007**: After Ctrl-C or a termination signal, zero service processes remain, in a test on Linux.
 
@@ -394,6 +412,9 @@ dashboard against `studio-stub` and the printed URL serves the shell.
 - The default port and whether the dashboard opens a browser itself are left to the plan; the README states them.
 - The dashboard never calls the core's `retry()` on its own and offers no retry control in this mission: a degraded
   (stopped) core recovers by restarting the dashboard; the core's own restarts within its policy recover without
-  one. A retry control is a later product decision for the operator.
+  one. A retry control is deferred to issue #102 (operator decision recorded at the spec gate).
+- The dashboard server and its bundle are built from one checkout and run together; a server and a bundle from
+  different builds (version skew) are out of scope, with no version check (operator decision at the plan gate, research
+  D-18).
 - The implementer profile is not named here; phases keep the Rust server and the TypeScript adapter apart where
   practical so path routing (#52) can choose.

@@ -6,47 +6,73 @@
 
 | Field | Type | Rule |
 |---|---|---|
-| `project_root` | path | required; must exist and be a directory, else exit 2 with a message naming it (FR-001) |
+| `project_root` | path | required; must exist and be a directory, else exit 2 with a message naming `--project-root` (FR-001) |
 | `port` | `u16` | default `6280`; `0` = OS choice; in use → exit 1 naming the port |
-| `web_root` | path | default `web` next to the executable; missing → `/` answers a local 404 page (D-08) |
+| `web_root` | path | default `web` next to the executable; missing → bundle paths answer the missing-bundle `404` (D-08) |
+| `read_limits` | `ReadLimits { body_cap, deadline }` | library field, defaults 16 MiB and 30 s; no command-line option (D-05) |
+| `header_read_timeout` | duration | library field, default 10 s; no command-line option (D-20) |
 
 No address field exists (FR-002). Unknown options exit 2.
 
 ### RequestClass (route.rs)
 
-`Bundle(path)` · `Status` · `Read { operation_id }` · `Stream` · `NoMatch`. Decided after the Host and Origin checks;
-`NoMatch` and a non-`GET` method are answered locally (contracts/proxy-adapter.md §2).
+`Bundle(path)` · `Status` · `Read { operation_id }` · `Stream` · `NoMatch`. Decided after the Host, Origin and fetch
+metadata checks; `NoMatch` and a non-`GET` method are answered locally (contracts/proxy-adapter.md §2). The fetch
+metadata rule reads the class only for its bundle-navigation exception.
 
 ### ServerState
 
 | Field | Meaning |
 |---|---|
 | `bound_port` | the listening port; used by the Host and Origin allowlists |
-| `core` | `CoreSource` (real `studio_core::Core`, or scripted in tests, D-16) |
-| `status` | `watch` of the latest `StatusMessage`, updated from the core's `Subscription` (initial + every transition) |
+| `core` | `CoreSource` (real `studio_core::Core`, or, with the `test-seams` feature only, scripted, D-16) |
+| `status` | `watch` of the latest `HostStatus`, published by the status pump (below) |
 | `platform` | `{ macos: bool }` |
+| `shutdown` | `watch` that every relay and status stream selects on (D-20) |
 
-The ready endpoint is re-read from the latest status on every transition (FR-009); a request uses the endpoint and
-generation current when it arrives.
+`HostStatus` = the `StatusMessage` plus `ready: Option<(ServiceEndpoint, u64)>`, the ready endpoint and its
+`CoreStatus.generation` (present only when the core is ready). A request uses the pair current when it arrives; the
+`/events` relay ends when the watched generation differs from the one it opened on (D-05).
+
+### Status pump
+
+Reads the core's `Subscription` (initial status, then every transition from a `broadcast` of capacity 64) and
+publishes `HostStatus`. On `Lagged`: re-read `core.status()` and publish it. On `Closed`: publish host stop. If the
+pump task ends unexpectedly the server publishes degraded `supervisor-panicked` (D-20).
 
 ### StatusMessage (contracts/status-stream.md)
 
 | Field | Type | From |
 |---|---|---|
-| `state` | `"connecting" \| "connected" \| "reconnecting" \| "degraded: service-missing" \| "degraded: contract-mismatch" \| null` | `connection_state_hint(&status)` (`null` = host stop) |
-| `cause` | `"not-found" \| "cannot-execute" \| "crashing" \| "contract-mismatch" \| "supervisor-panicked" \| null` | `DegradedReason` / `MissingReason` when `state` is degraded, else `null` |
+| `state` | `"connecting" \| "connected" \| "reconnecting" \| "degraded: service-missing" \| "degraded: contract-mismatch" \| null` | rules below; `null` only for host stop |
+| `cause` | `"not-found" \| "cannot-execute" \| "crashing" \| "contract-mismatch" \| "pin-unreadable" \| "supervisor-panicked" \| null` | `DegradedReason` / `MissingReason` when `state` is degraded, else `null` |
 | `macos` | `bool` | `platform.macos` |
 | `generation` | `u64` | `CoreStatus.generation` |
 
-Mapping (FR-009 table): `ServiceMissing(NotFound)` → `not-found`; `ServiceMissing(CannotExecute)` →
-`cannot-execute`; `ServiceMissing(Crashing)` → `crashing`; `ContractMismatch(_)` → `contract-mismatch`;
-`SupervisorPanicked` → `supervisor-panicked`; any future `#[non_exhaustive]` variant → cause `null` with the hint's state (the shell's default
-degraded copy).
+Mapping (FR-009 table):
+
+| Core status | `state` | `cause` |
+|---|---|---|
+| `Stopped`, `ServiceMissing(NotFound)` | `degraded: service-missing` | `not-found` |
+| `Stopped`, `ServiceMissing(CannotExecute)` | `degraded: service-missing` | `cannot-execute` |
+| `Stopped`, `ServiceMissing(Crashing)` | `degraded: service-missing` | `crashing` |
+| `Stopped`, `ContractMismatch(PinUnreadable)` (006's `Actual::PinUnreadable`) | `degraded: contract-mismatch` | `pin-unreadable` |
+| `Stopped`, any other `ContractMismatch(_)` | `degraded: contract-mismatch` | `contract-mismatch` |
+| `Stopped`, `SupervisorPanicked` | `degraded: service-missing` | `supervisor-panicked` |
+| `Stopped`, any future `#[non_exhaustive]` reason | `degraded: service-missing` | `null` (the shell's default degraded copy) |
+| any other status the hint maps | `connection_state_hint(&status)` | `null` |
+| any other status the hint does not map (a future supervision state) | `reconnecting` if the core has left its initial start, else `connecting` | `null` |
+| host stop (shutdown or pump `Closed`) | `null` | `null` |
+
+The server maps degraded and unknown statuses itself, independently of `connection_state_hint` (which returns `None`
+for host stop and for every unmapped combination), so `state: null` means host stop and nothing else.
+`status-messages.json` has a case for each row.
 
 ### Local answer
 
 `{ status, marker: "refused" | "not-found" | "degraded" | "transport", problem: { type, status, title, cause? } }`,
-always `application/problem+json` with `X-Studio-Dashboard: <marker>`. `cause` only on `degraded`.
+always `application/problem+json` with `X-Studio-Dashboard: <marker>`. `cause` only on `degraded`. Not-ready answers
+(`degraded`, and `transport` while not ready or stopping) also carry `X-Studio-Generation: <n>`.
 
 ## Browser side (TypeScript, `@ocelle/studio-dashboard-web`)
 
@@ -57,17 +83,24 @@ always `application/problem+json` with `X-Studio-Dashboard: <marker>`. `cause` o
 | `key` | `missionId ?? ''` (empty and absent are the one unscoped scope) |
 | `listeners` | set of `(change) => void` |
 | `startCursor` | cursor of the first listener (mission scope only) |
-| `lastCursor` | cursor of the last delivered event, `null` after `log-truncated` (port rule) |
-| `phase` | `opening` → `open` → (`backoff` → `opening`)* → `refused` \| `closed` |
+| `resumeCursor` | `startCursor`, then the `id` of each delivered event; `null` after `log-truncated` (port rule) |
+| `delivered` | whether the stream has delivered any event since it was opened (kept across reconnects) |
+| `generation` | `X-Studio-Generation` of the current connection's `200`, or `null` while not connected |
+| `phase` | `opening` → `open` → (`backoff` \| `waiting`) → `opening` … → `refused` \| `closed` |
 | `retry` | backoff state (D-06) |
 
-Transitions: first listener → `opening`; `200` → `open`; frame → deliver; end/transport failure/malformed frame →
-`backoff` (or wait for a `connected` status when the core is not ready), then `opening` with `streamCursor =
-lastCursor`, then one `resync` to every listener before further events; refusal with a problem body → one `refused`
-per listener → `refused` (no retry); last listener leaves → abort → `closed`.
+Transitions (outcomes per contracts/proxy-adapter.md §4): first listener → `opening`; `200` → `open`, record
+`generation`, and if this is a reconnect deliver one `resync` to every listener before further events; frame →
+deliver, update `resumeCursor` and `delivered`; end, transport failure, malformed frame, or a status message with a
+greater generation than `generation` → `backoff` (triggers while already `backoff`/`waiting`/`opening` are no-ops);
+local not-ready answer with generation `g` → `waiting` until the adapter's latest status is `connected` with
+`generation >= g` (checked at once and on each status message), then `opening`; reconnect sends `streamCursor =
+resumeCursor` (omitted when `null`); declared refusal with a problem body → one `refused` per listener → `refused` (no
+retry); last listener leaves → abort → `closed`.
 
-Join rule: a listener joining an `open`/`backoff` stream with cursor `c`: if `c` is absent or `c === (lastCursor ??
-startCursor)` → later events only; otherwise one `resync` first.
+Join rule (D-07): a listener joining a non-`closed`, non-`refused` stream with cursor `c` gets later events only if
+`c` is absent, or `!delivered && c === startCursor`, or `delivered && resumeCursor !== null && c === resumeCursor`;
+otherwise one `resync` first.
 
 ### ConnectionReducer (connection.ts)
 
@@ -79,5 +112,11 @@ touch it.
 
 ### Copy (copy.ts)
 
-`copyFor(cause, macos): ShellCopyOverrides` — `serviceMissing` text for the five service-missing rows (macOS text when
-`cause === 'not-found' && macos`), `contractMismatch` text for the mismatch row (contracts/degraded-copy.md).
+`copyFor(cause, macos): ShellCopyOverrides` — `serviceMissing` text for the five service-missing causes (macOS text
+when `cause === 'not-found' && macos`), `contractMismatch` text for `contract-mismatch` and for `pin-unreadable`
+(each its own text), and no override for `null` (contracts/degraded-copy.md).
+
+### Host (host.ts)
+
+`createHost({ window, navigator, document, onRouteChanged }): ShellHost` with `routeChanged`, `openExternalLink`,
+`copyText` and `onWindowRefocus` (research D-19).
