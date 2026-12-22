@@ -154,10 +154,10 @@ and areas; the review procedure always applies them.
 **Goal**: the docs and both flow skills describe routing, `route.json`, lenses and areas, naming only landed profiles.
 **Prerequisites**: phases 2, 4, 5. Docs-only: record `reviews/phase-6/tdd-exempt.md` with kind `docs-only`.
 
-- [ ] T036 [P] [US6] Update `docs/development-workflow.md`: profile table (US6 s1), routing in both flows incl. the engine's `route` step, `route.json`, lenses and areas incl. the class table and lens list; remove "#52 adds stack routing" (s2)
-- [ ] T037 [P] [US6] Update `.claude/skills/ocelle-run/SKILL.md`: § 4.1 runs `$S/route.sh N` after `base.sh` before delegating, fix rounds from `route.json`; a phase the plan marks as an operator round (phase 9 here, F-1a) is applied by the orchestrator, not routed and not run through the `studio-story` engine, so it gets no `route.json` (analysis I4); § 4.2 "review phase N" passes no `lenses=`; names only landed profiles (US6 s2, s3)
-- [ ] T038 [P] [US6] Update `.claude/skills/ocelle-land/SKILL.md`: rule 4 and step 5 take landing fixes of a recorded phase from `route.json`, never re-routed; their `reviewer-renata` rounds pass no `lenses=`; remove "today `implementer-ivan`" (US6 s2, s3)
-- [ ] T039 [US6] Write `specs/001-stack-specialist-implementers/reviews/phase-6/tdd-exempt.md` (kind `docs-only`); run sync-check and the hygiene scan, both green
+- [X] T036 [P] [US6] Update `docs/development-workflow.md`: profile table (US6 s1), routing in both flows incl. the engine's `route` step, `route.json`, lenses and areas incl. the class table and lens list; remove "#52 adds stack routing" (s2)
+- [X] T037 [P] [US6] Update `.claude/skills/ocelle-run/SKILL.md`: § 4.1 runs `$S/route.sh N` after `base.sh` before delegating, fix rounds from `route.json`; a phase the plan marks as an operator round (phase 9 here, F-1a) is applied by the orchestrator, not routed and not run through the `studio-story` engine, so it gets no `route.json` (analysis I4); § 4.2 "review phase N" passes no `lenses=`; names only landed profiles (US6 s2, s3)
+- [X] T038 [P] [US6] Update `.claude/skills/ocelle-land/SKILL.md`: rule 4 and step 5 take landing fixes of a recorded phase from `route.json`, never re-routed; their `reviewer-renata` rounds pass no `lenses=`; remove "today `implementer-ivan`" (US6 s2, s3)
+- [X] T039 [US6] Write `specs/001-stack-specialist-implementers/reviews/phase-6/tdd-exempt.md` (kind `docs-only`); run sync-check and the hygiene scan, both green
 
 **Checkpoint**: sync-check and hygiene green.
 

@@ -12,7 +12,7 @@ whose canonical sources live in [`tooling/speckit/`](../tooling/speckit). This f
 issue ─▶ triage (class + areas) ─▶ operator gate ─┬─▶ mission: specify ─▶ spec check ─▶ plan ─▶ plan squad ─▶ tasks ─▶ analysis
                                                   │                    (gates: spec, plan, tasks)
                                                   └─▶ op: scaffold (docs-only) or op setup ─▶ gate: op
-                         ─▶ per phase: base ─▶ red commit ─▶ green ─▶ tdd-check ─▶ independent review ─▶ fix … (bounded)
+                         ─▶ per phase: base ─▶ route ─▶ red commit ─▶ green ─▶ tdd-check ─▶ independent review ─▶ fix … (bounded)
                          ─▶ units.sh --require-all ─▶ summary ─▶ gate: feature ─▶ pull request ─▶ /ocelle-land ─▶ operator merges
 ```
 
@@ -27,9 +27,12 @@ issue ─▶ triage (class + areas) ─▶ operator gate ─┬─▶ mission: s
 3. **Ops.** A `docs-only` op is scaffolded by a script (`op-new.sh --scaffold`, no agent). Other ops are set up by
    `planner-pim`.
 4. **Implementation**, one `tasks.md` phase at a time. `base.sh N` refuses to start a phase while the previous one is
-   incomplete. The implementer commits the failing tests alone and proves them red (`red.sh`), then implements.
-   `tdd-check.sh` re-checks red and green in clean worktrees. `reviewer-renata` reviews in a fresh session.
-   `verdict.sh` validates the verdict against the evidence. Fixes run test-first and go back to review.
+   incomplete. `route.sh N` then routes the phase to its implementer from the phase paths and commits the routing
+   record `reviews/phase-N/route.json` alone (see [Implementer routing](#implementer-routing)). The routed
+   implementer commits the failing tests alone and proves them red (`red.sh`), then implements. `tdd-check.sh`
+   re-checks red and green in clean worktrees. `reviewer-renata` reviews in a fresh session, with the lenses
+   `review-plan.mjs phase N` computes. `verdict.sh` validates the verdict against the evidence. Fixes run test-first,
+   by the profile in `route.json`, and go back to review.
 5. **Completion.** `units.sh --require-phase N` must pass before the next phase, and `units.sh --require-all` before
    the summary. Completion needs every task ticked, intact review history, and either a fresh approval with a
    passing (or justified exempt) red/green check on the same code, or an operator acceptance of the latest round.
@@ -40,7 +43,7 @@ issue ─▶ triage (class + areas) ─▶ operator gate ─┬─▶ mission: s
 The class decides which steps run and how many independent agents look at the work. It is data
 ([`tooling/speckit/governance/classes.json`](../tooling/speckit/governance/classes.json)), read by
 `review-plan.mjs`, `round.sh`, `tdd-check.sh` and the review command, not prose. Areas add specialist lenses: a lens
-runs only when the class or the approved areas select it.
+runs only when the class, the approved areas or, in a phase review, the phase's paths select it.
 
 | Class | Route | Spec check | Squad lenses (round 1) | Analysis | Phase review lenses | Landing review | TDD | Min. agent calls, one phase |
 |---|---|---|---|---|---|---|---|---|
@@ -49,11 +52,13 @@ runs only when the class or the approved areas select it.
 | `bug-fix` | op | – | – | – | + areas | – | required (red test reproduces the defect) | 4 |
 | `feature` | mission | yes | correctness, testability + areas | yes | + areas | – | required | 8 |
 | `architectural` | mission | yes | correctness, testability, fresh + areas | yes | + areas | yes | required | 10 |
-| `cross-runtime-contract` | mission | yes | correctness, testability, contract, rust-host, frontend | yes | contract, rust-host, frontend | yes | required | 12 |
+| `cross-runtime-contract` | mission | yes | correctness, testability, contract, rust-host, one of frontend / lit / svelte | yes | contract, rust-host, one of frontend / lit / svelte | yes | required | 12 |
 | `governance-security` | mission | yes | correctness, security, fresh | yes | security | yes | required | 10 |
 
-`cross-runtime-contract` requires the areas `contract`, `rust-host` and `frontend`, and `governance-security`
-requires `security`. Missing required areas are an error.
+`cross-runtime-contract` requires the areas `contract`, `rust-host` and one of `frontend`, `lit` or `svelte` (an
+any-of group in `required_areas`), and `governance-security` requires `security`. Missing required areas are an
+error. The "Phase review lenses" column is the class's part; each phase adds the lenses its paths select (see
+[Lenses and areas](#lenses-and-areas)).
 
 The counts come from `node tooling/speckit/bin/review-plan.mjs plan <class> [--areas a,b]`. A count is the minimum
 for one phase with a clean first review (triage, design agents, one lens call per lens, implementer and reviewer).
@@ -61,10 +66,35 @@ Each extra phase adds 2 calls (implementer and reviewer), each review/fix round 
 adds 2, and each later squad round adds 2 (refuter plus the `fresh` lens). The measured counts in the fixture
 validation are in [`governance-validation.md`](governance-validation.md).
 
-**Specialist lenses** (`frontend`, `rust-host`, `contract`, `a11y`, `visual`, `security`, `ci-perf`,
-`docs-hygiene`) are not always-on agents. A squad lens is one `lens-lotte` call with that lens. A phase-review lens is
-a checklist that the one `reviewer-renata` call applies. `review-plan.mjs areas <base-sha>` suggests areas from the
-changed paths.
+### Lenses and areas
+
+**Specialist lenses** (`frontend`, `lit`, `svelte`, `rust-host`, `contract`, `a11y`, `visual`, `security`,
+`ci-perf`, `docs-hygiene`) are not always-on agents. A squad lens is one `lens-lotte` call with that lens. A
+phase-review lens is a checklist that the one `reviewer-renata` call applies. Each specialist lens is also a triage
+**area**, with path patterns in `area_paths` of `classes.json`; `review-plan.mjs areas <base-sha>` suggests areas
+from the changed paths, and the approved areas become squad lenses.
+
+The **stack lenses** are `rust-host` (Rust crates and hosts), `lit` (`packages/mission-ui/**`) and `svelte`
+(`packages/mission-shell/**`), listed in `stack_lenses`. The `lit` and `svelte` texts contain the whole `frontend`
+text plus their stack's additions. `frontend` covers the other frontend paths (other packages, including packages
+added later, Storybook, the lint configuration); its patterns exclude the two packages, so a change there gets `lit`
+or `svelte` instead, in triage suggestions, squad lenses and phase reviews alike. A class that requires `frontend`
+counts any one of `frontend`, `lit` or `svelte` among the areas.
+
+The lenses of one phase review come from `node tooling/speckit/bin/review-plan.mjs phase <N>`, never from the
+orchestrator:
+
+- the class's review lenses;
+- the stack lens of every stack that the phase's `tasks.md` paths or the files the phase changed
+  (`git diff --name-only <base.sha>..HEAD`, without the feature records under `specs/` and `ops/`) touch;
+- each approved area lens that has no path patterns or whose patterns match one of those paths. An approved area
+  lens whose patterns match none of them is not applied to that phase (`dropped_areas` in the output), so a
+  mission-ui-only phase of a feature with the areas `frontend` and `lit` gets `lit` and not `frontend`.
+
+The review procedure always applies these lenses; a `lenses=` input only adds to them, and `/ocelle-run` and
+`/ocelle-land` pass none. Stack lenses follow the paths, not the routed profile: a mission-ui phase that
+`implementer-ivan` implements still gets the `lit` lens. Lenses never depend on `routing.json`, and routing never
+depends on lenses.
 
 ## Roles
 
@@ -76,7 +106,8 @@ changed paths.
 | `lens-lotte` | one squad lens | `reviews/plan/round-R/lens-<name>.json` | commits |
 | `refuter-rik` | refutes lens findings | `refute.md` | artifacts |
 | `verifier-vera` | verifies squad fixes | `verify-K.md` | artifacts |
-| `implementer-ivan` | test-first implementation and fixes | code, tests, task ticks | verdicts, `tdd-check.json` |
+| `implementer-ivan` | test-first implementation and fixes; the default implementer | code, tests, task ticks | verdicts, `tdd-check.json`, `route.json` |
+| `rust-randy` | the same, for phases whose paths are all Rust (see [Implementer routing](#implementer-routing)) | code, tests, task ticks | verdicts, `tdd-check.json`, `route.json` |
 | `reviewer-renata` | independent phase review | `reviews/phase-N/round-K.md` | code (no Edit tool) |
 
 The implementer never approves its own work. `scope-check.sh <role> <base>` checks after each delegation that a
@@ -95,6 +126,57 @@ agent. Deny rules add a backstop for common dangerous spellings (pushes to `main
 deletes, force pushes, `--receive-pack`; `gh api` method and field flags; `.env` files), and the `guard-commit.sh`
 hook blocks pushes to `main` too. Neither is exhaustive: git accepts abbreviated options and many refspec spellings.
 A `--force-with-lease` push (the history fold) asks.
+
+### Implementer routing
+
+The implementer of phase N is chosen in one place: `node tooling/speckit/bin/route-implementer.mjs N`, from the
+phase paths and the routing configuration
+[`tooling/speckit/governance/routing.json`](../tooling/speckit/governance/routing.json). No orchestrator, workflow
+or profile picks one itself.
+
+| Profile | Landed | Phase paths it is routed |
+|---|---|---|
+| `implementer-ivan` | yes (the default) | every phase no configured specialist owns: tooling, documentation, configuration, mixed or unmatched paths |
+| `rust-randy` | yes | `crates/**`, `apps/desktop/src-tauri/**`, `apps/dashboard/server/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` |
+| `lit-lilly` | no (planned) | `packages/mission-ui/**` once it lands; until then those phases go to `implementer-ivan` |
+| `svelte-sven` | no (planned) | `packages/mission-shell/**` once it lands; until then those phases go to `implementer-ivan` |
+
+A specialist is routed to only once its profile has landed: its agent file `.claude/agents/<profile>.md`, its
+`implementers` entry and its `specialists` entry (with its patterns) in `routing.json` land in one change, and
+`sync-check.mjs` fails when one of them is there without the others. Every implementer profile carries the same
+shared contract (the test-first rules between the `shared-contract` markers, byte-identical to `implementer-ivan`'s,
+checked by `sync-check.mjs`) plus one stack section (`implementer-ivan`: its general notes). The flow's skills name
+only landed profiles; this table is where the planned ones are described.
+
+- **Phase paths** are the repository paths named in the phase's task lines of `tasks.md`: backticked tokens, and
+  tokens after "in" or "at" that start with a top-level directory or are a root file listed in
+  [`root-files.json`](../tooling/speckit/governance/root-files.json). Paths under `specs/` and `ops/` are ignored.
+- **Rule**, on those paths: `stack:<profile>` when at least one path remains and every path matches the patterns of
+  the same configured specialist; `unmatched` when no path matches a configured specialist (including a phase with no
+  path left); `mixed` otherwise (two specialists, or a specialist's paths plus paths no specialist owns).
+  `unmatched` and `mixed` go to the default, `implementer-ivan`.
+- **Refusal** (exit 1, no profile printed, the reason on stderr): an invalid `routing.json` or `root-files.json`; a
+  default or entry naming a profile outside the implementer set (`implementer-ivan`, `rust-randy`, `lit-lilly`,
+  `svelte-sven`), so `reviewer-renata` or any other non-implementer is never routed; a specialist named twice; a path
+  matched by two specialists; a path token with a `..` segment or changed by normalisation; a chosen profile without
+  an agent file; a missing feature or phase; an existing `route.json` that is unreadable, names a non-implementer or
+  names a different profile than the routing would choose. A refusal stops the flow.
+- **Routing record.** At "implement phase N", right after `base.sh N`,
+  `.specify/extensions/story/scripts/route.sh N` runs the router with `--record`: it writes
+  `reviews/phase-N/route.json` (the router's one JSON line: `phase`, `profile`, `rule`, `paths` and
+  `profile_section`, the hash of the routed profile's stack section at HEAD) and commits it alone,
+  `chore(phase-N): routing record`, before the phase is implemented. When the record already exists nothing is
+  written or committed. `--record` also refuses while the routed profile's agent file has uncommitted changes.
+  `scope-check.sh` treats `route.json` as an anchor: the implement and review roles may not write it.
+- **Both flows route the same way.** `/ocelle-run` runs `route.sh N` in its implement step. The workflow engine's
+  `studio-story` workflow runs it in its `route` step, after `base` and before `implement`, and passes
+  `profile=<the recorded profile>` to its `implement` and `fix` steps; `/speckit-story-implement` and
+  `/speckit-story-fix` refuse a `profile=` that differs from `route.json`.
+- **Fix rounds** go to the profile in `route.json`; the router is not re-run for them. `/ocelle-land` takes a
+  landing fix's profile for a recorded phase from `route.json` too, and runs the router without `--record` only for
+  a phase that has no record (for example a contributor PR). Without `--record` the router writes nothing.
+- **Operator rounds.** A phase the plan marks as an operator round is applied by the orchestrator and reviewed by
+  `reviewer-renata`. It is not routed and not run through the `studio-story` engine, so it has no `route.json`.
 
 ### Loop bounds
 
@@ -119,8 +201,10 @@ accepts the `rust-inline` exemption for `bug-fix` and the mission classes, and t
 | Landing pass | `/ocelle-land <PR>` |
 | Draft agent-ready issues | `/studio-issue-writing <request>` |
 | Workflow engine (same flow, unattended between gates) | `specify workflow run studio-triage -i issues="#N"`, `specify workflow resume <run-id>` |
-| Implementer for a phase (the one routing point; #52 adds stack routing) | `node tooling/speckit/bin/route-implementer.mjs <N>` |
+| Implementer for a phase (the one routing point; a preview, writes nothing) | `node tooling/speckit/bin/route-implementer.mjs <N>` |
+| Route phase N and commit its routing record (the implement step of both flows) | `.specify/extensions/story/scripts/route.sh <N>` |
 | Review plan for a class | `node tooling/speckit/bin/review-plan.mjs plan <class> [--areas a,b]` / `current` |
+| Review lenses of phase N | `node tooling/speckit/bin/review-plan.mjs phase <N>` |
 | Phase status | `.specify/extensions/story/scripts/units.sh [--require-phase N \| --require-all]` |
 | Install or upgrade Spec Kit | `bash tooling/speckit/install.sh` (needs `uv`; version in `tooling/speckit/VERSION`, source commit in `COMMIT`, Python dependencies in `constraints.txt`) |
 | Drift check | `node tooling/speckit/bin/sync-check.mjs` |
