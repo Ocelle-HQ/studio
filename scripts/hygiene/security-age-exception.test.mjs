@@ -138,3 +138,35 @@ test('the invalid-entry hygiene plant: its generator command makes the rule prin
     assert.ok(!lines.some((l) => l.includes(': expired')), lines.join('\n'));
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// Landing round 4 (L-01): main's #55 hands configFindings the whole `yaml` module. The rule must still run on the
+// merged code, and it reads pnpm-workspace.yaml as the lockfile rule reads pnpm-lock.yaml: `<<` merge keys resolved
+// as pnpm's reader resolves them, so an exclusion or an age value hidden behind a merge key is checked like a written one.
+test('an age override in pnpm-workspace.yaml is reported, not a fail closed, on the merged hygiene API', () => {
+  const dir = repo({ workspace: WORKSPACE.replace('20160', '0') });
+  try {
+    const lines = ruleLines(dir);
+    assert.ok(lines.some((l) => l === 'FINDING [security-age-exception] pnpm-workspace.yaml: age override: minimumReleaseAge is 0, not 20160'), lines.join('\n'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('an exclusion or an age value behind a << merge key is checked like a written one', () => {
+  const hidden = repo({ workspace: `${WORKSPACE}<<: {minimumReleaseAgeExclude: ['other@1.0.0']}\n` });
+  const lowered = repo({ workspace: 'packages:\n  - packages/*\n<<: {minimumReleaseAge: 0}\n' });
+  try {
+    const lines = ruleLines(hidden);
+    assert.ok(lines.some((l) => l.startsWith("FINDING [security-age-exception] pnpm-workspace.yaml: exclusion: item 'other@1.0.0' matches no npm entry")), lines.join('\n'));
+    const low = ruleLines(lowered);
+    assert.ok(low.some((l) => l.includes('pnpm-workspace.yaml: age override: minimumReleaseAge is 0, not 20160')), low.join('\n'));
+  } finally {
+    for (const d of [hidden, lowered]) rmSync(d, { recursive: true, force: true });
+  }
+});
+
+test('a pnpm-workspace.yaml that is not YAML is a finding of the rule, not a fail closed', () => {
+  const dir = repo({ workspace: 'packages: [\n' });
+  try {
+    const lines = ruleLines(dir);
+    assert.ok(lines.some((l) => l.includes('pnpm-workspace.yaml: age override: pnpm-workspace.yaml is not YAML')), lines.join('\n'));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
