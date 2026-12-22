@@ -229,14 +229,17 @@ function configFindings(root, files, yaml) {
   if (existsSync(join(root, 'Cargo.toml'))) findings.push(...checkCargoPins(root));
   // The toolchain is an exact x.y.z release, never a floating channel (NFR-003, CODE-TEST-005).
   findings.push(...checkRustToolchainPin(root));
-  findings.push(...securityAgeExceptionFindings(root, files, parseYaml));
+  findings.push(...securityAgeExceptionFindings(root, files, yaml));
   return findings;
 }
 
 // Security age exceptions (specs/003-security-age-exceptions, contracts/cli.md § check-hygiene): the offline rule over
-// .github/security-age-exceptions.json, then its agreement with pnpm-workspace.yaml (parsed here with `yaml`; the
-// library never imports it), then age settings anywhere else. The clock is read once per run.
-function securityAgeExceptionFindings(root, files, parseYaml) {
+// .github/security-age-exceptions.json, then its agreement with pnpm-workspace.yaml (parsed here with `yaml`, the
+// module configFindings receives; the library never imports it), then age settings anywhere else. The workspace is
+// parsed as checkLockfile parses pnpm-lock.yaml: parseDocument with `<<` merge keys resolved as pnpm's reader resolves
+// them, so a value behind a merge key is checked like a written one, and a document with errors is not YAML. The clock
+// is read once per run.
+function securityAgeExceptionFindings(root, files, yaml) {
   const now = Date.now();
   const rule = 'security-age-exception';
   const findings = [];
@@ -248,7 +251,11 @@ function securityAgeExceptionFindings(root, files, parseYaml) {
   const wsText = readOptional(join(root, 'pnpm-workspace.yaml'));
   let workspace = null;
   try {
-    workspace = wsText === null ? null : parseYaml(wsText);
+    if (wsText !== null) {
+      const doc = yaml.parseDocument(wsText, { merge: true });
+      if (doc.errors.length > 0) throw doc.errors[0];
+      workspace = doc.toJS();
+    }
   } catch {
     findings.push({ rule, file: 'pnpm-workspace.yaml', line: 0, message: 'age override: pnpm-workspace.yaml is not YAML, so minimumReleaseAge cannot be read' });
   }
