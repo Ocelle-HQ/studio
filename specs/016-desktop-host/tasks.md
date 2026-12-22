@@ -1,0 +1,734 @@
+---
+
+description: "Task list for the desktop host, a Tauri 2 app over studio-core (Studio #20, #27)"
+---
+
+# Tasks: Desktop host, a Tauri 2 app over studio-core (Studio #20, #27)
+
+**Input**: Design documents from `specs/016-desktop-host/` (spec.md with its plan-gate amendments, plan.md with the
+operator decisions F1, F2, D1–D6 and O1, research.md R1–R22, data-model.md, contracts/ipc.md, contracts/rust-api.md,
+contracts/ci.md, quickstart.md, reviews/plan/round-1).
+
+**Prerequisites**: missions 005 (crate rename), 006 (`studio-core` follow-ups) and 014 (story-test TypeScript suites,
+with its "build failure of the final tests on base counts as red" rule) are on `main`, and `main` is merged into this
+branch before phase 1 (T001). Every path is the post-005 one (`crates/studio-core`, `crates/studio-stub`,
+`apps/desktop/src-tauri` as package `studio-desktop`, `<project-root>/.studio-stub/fixtures`,
+`STUDIO_MISSION_STATUS_SERVICE`). The story runner must cover `apps/desktop` from phase 3 on (Notes, "Story runner
+coverage"): T031 stops the run if it does not.
+
+**Tests**: required (class `cross-runtime-contract`, constitution VIII). Each phase starts with red tests committed
+alone: Rust tests in the crate's `tests/` directory (never an inline `#[cfg(test)]` module alone), TypeScript tests
+in `apps/desktop/test/` (vitest Node project), Node tests as `*.test.mjs`. Behaviour that Linux CI cannot run is
+recorded as not run with its compile and unit evidence (quickstart §7, research R22).
+
+**Organization**: seven phases, exactly the plan's Phases, each one unit of implementation and review. A phase
+serves several user stories; each task carries the stories it serves. Tasks are profile-neutral: they assume
+nothing about who implements a phase.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an incomplete task)
+- **[Story]**: the user story (spec.md) the task serves; a task that serves the whole phase carries every story of it
+- Every task names its files and the FR / SC / decision it serves
+
+## Rules that hold in every phase
+
+- **Base, scaffold, red, green.** Each phase starts with `base.sh N`. Where the red tests need new public items, a
+  **scaffold** commit adds them first (signatures, types, empty or neutral bodies, no test file) and is recorded with
+  `scaffold.sh N`, so the red tests compile and fail on their assertions (`red.sh` records only exit 1; a compile
+  error is exit 2). The red commit changes only paths matched by `test_pathspec` (and this feature directory) and is
+  recorded with `red.sh N phase`. Green commits follow. `tdd-check.sh N` runs before the review.
+- **Existing tests** are edited only mechanically (cfg gates, renamed paths, the moved workspace test); no test is
+  removed, skipped or `#[ignore]`d.
+- **References to the issue**: new code comments, the READMEs and `docs/ci.md` cite "Studio #20" (or "Studio #27"
+  for the workspace items), never a bare issue number.
+- **Pins** (research R4): every new Cargo and npm dependency is an exact pin of the newest stable release at least
+  14 days old on its phase's date; the versions of plan.md "Technical Context" are the expected ones, and a newer
+  eligible release is recorded with its date. `scripts/hygiene/cargo-pins.test.mjs` must still pass.
+- **Hygiene** (constitution VII): no absolute user paths in fixtures, tests or evidence; scratch roots come from the
+  tests' temp helpers; evidence under `specs/016-desktop-host/reviews/phase-N/` is redacted with
+  `tooling/speckit/bin/redact-sandbox-paths.sh`. A check that did not run is reported as not run, never as passed.
+- **Unchanged packages** (FR-023): no commit touches `packages/mission-ui` or `packages/mission-shell`.
+  `tooling/speckit/governance/classes.json` is also unchanged (decision D3; the routing gap is #125).
+- **Commits**: conventional, signed off (DCO), one red commit per phase (plus `fix-<round>` reds in review fixes).
+
+---
+
+## Phase 1: Workspace and `Gate: rust` (Priority: P2) — User Story 7 (FR-017, FR-018, FR-019, FR-020, FR-022 part, #27)
+
+**Goal**: the workspace builds on purpose: `default-members` without the desktop, the membership check out of
+`studio-core`, `studio-core` checked warning-free for Windows and Apple silicon, and `Gate: rust` running all of it
+pnpm-free within its budget.
+
+**Independent test**: `cargo test -p workspace-check --frozen` passes and fails when a member is removed or a
+`[[bin]]` is added to a default member; the exact `Gate: rust` command of contracts/ci.md passes; its seven plants
+fail as declared (quickstart §1).
+
+### Preconditions, probe and scaffold
+
+- [ ] T001 [US7] Merge `main` into this branch, then confirm the phase base: `crates/studio-core/Cargo.toml` exists
+  and `crates/kitty-core` does not (005); `SupervisorPanicked` and the stream generation exist in
+  `crates/studio-core/src` (006); `tooling/speckit/bin/story-test.sh` counts a build failure of the final tests on
+  base as red (014). Stop and report if any is missing. No repository file changes besides the merge (research R1)
+- [ ] T002 [US7] Run `base.sh 1`. Then, with both targets added locally (`rustup target add x86_64-pc-windows-msvc
+  aarch64-apple-darwin`), run the probe of research R15 for each target:
+  `RUSTFLAGS='-D warnings' cargo check -p studio-core --all-targets --frozen --keep-going --target <t>`, and write
+  `specs/016-desktop-host/reviews/phase-1/cross-target-probe.md` (redacted): every failing file with its cause, the
+  list of test files that become Linux-only (or `unix`-only) and the list that stays portable. T009 gates exactly
+  the first list (FR-017)
+- [ ] T003 [US7] Scaffold commit (no test file): add `crates/workspace-check/Cargo.toml` (`publish = false`, workspace
+  edition and licence, no dependencies) with an empty `crates/workspace-check/src/lib.rs` holding only a crate doc
+  comment ("Workspace checks, Studio #27"), and add `"crates/workspace-check"` to the root `Cargo.toml` `members`.
+  Commit `chore(016): phase 1 scaffold — workspace-check crate`, then run `scaffold.sh 1` (research R14)
+
+### Red tests (one commit)
+
+- [ ] T004 [P] [US7] Move `crates/studio-core/tests/workspace.rs` to `crates/workspace-check/tests/members.rs` with
+  `git mv`, and update its expected members to exactly `studio-core`, `studio-stub`, `studio-desktop`,
+  `studio-dashboard`, `workspace-check` (and their paths); keep every assertion the file had (FR-018, SC-007)
+- [ ] T005 [P] [US7] Add `crates/workspace-check/tests/release_outputs.rs`: run `cargo metadata --frozen --no-deps
+  --format-version 1` (the cargo from `CARGO` or `PATH`), and assert that `workspace_default_members` equals exactly
+  `crates/studio-core` and `apps/dashboard/server`, that `studio-desktop` is not among them, and that the `bin`
+  targets of the default members are exactly the dashboard server's product binary (no stub, fake-service, test or
+  desktop binary) (FR-019, SC-007, research R14)
+- [ ] T006 [US7] Commit T004–T005 alone, signed off: `test(016): phase 1 red — workspace members and release
+  outputs`. Run `red.sh 1 phase`; it must report `"red":true` with `release_outputs` failing on the missing
+  `default-members`
+
+### Green
+
+- [ ] T007 [US7] In the root `Cargo.toml` set `default-members = ["crates/studio-core", "apps/dashboard/server"]`
+  (FR-019, FR-020, research R3, R14)
+- [ ] T008 [P] [US7] In `rust-toolchain.toml` add `targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin"]` with
+  a comment citing Studio #20 (cross-target `check` only, no linker); confirm
+  `scripts/hygiene/rust-toolchain.test.mjs` and `node scripts/hygiene` checks still pass (research R15)
+- [ ] T009 [US7] Gate the Unix-only helpers in `crates/studio-core/tests/common/` (`claims.rs` and the Linux-only
+  helpers of `mod.rs`) with `#[cfg(target_os = "linux")]` or `#[cfg(unix)]` as each needs, and gate each test file of
+  T002's Linux-only list with a file-level `#![cfg(...)]`; only attributes change, no assertion (FR-017)
+- [ ] T010 [US7] In `.github/workflows/ci.yml` set the `rust` job's gate step to the exact `Gate: rust` command of
+  contracts/ci.md (fmt, the two `studio-core` cross-target checks, clippy and test with `--exclude studio-desktop`);
+  the toolchain step installs both targets from `rust-toolchain.toml`; the job stays pnpm-free with no apt step
+  (FR-017, FR-020, SC-006)
+- [ ] T011 [US7] In `gates/plants/rust/plant.json` change the three existing plants' `ciCommand` to that exact
+  string, and add the four plants of contracts/ci.md: a member missing from the expected list
+  (`plant_member_rust`), a `[[bin]]` added to a default member (`plant_release_bin_rust`), a Windows-only warning in
+  `studio-core` (`plant_windows_rust`), a `studio-core` test file using `std::os::unix` without its `cfg` gate
+  (`plant_unix_test_rust`); add the plant source files under `gates/plants/rust/` (FR-018, FR-020)
+- [ ] T012 [US7] Run the `Gate: rust` command and the rust gate's proof (clean run, then each of the seven plants,
+  with the proof leg's runner, `docs/ci.md` "Gate proof"); every plant fails with its pattern. Run
+  `node scripts/gate-proof.mjs coverage` (FR-018, FR-020)
+- [ ] T013 [P] [US7] In `README.md` (testing section) state which packages run in `Gate: unit-tests` and that any
+  `apps/*` package with a `test` script joins it (FR-022 first half, US7-7)
+- [ ] T014 [US7] Measure the rust job and its proof leg (clean run plus seven plants, at least three runs); in
+  `docs/ci.md` record the new rust gate command, the measured timings, the leg timeout re-sized to about 2× the
+  measured p95 (and set it in `ci.yml`'s proof-leg matrix), and the "Rust caching" re-evaluation against the
+  2-minute line with the numbers (contracts/ci.md, SC-006)
+- [ ] T015 [US7] Write `specs/016-desktop-host/reviews/phase-1/evidence.md` (redacted): quickstart §1 output
+  (`cargo test -p workspace-check`, `cargo build --release --frozen && ls target/release` listing with no stub,
+  fake-service or desktop binary), both cross-target checks clean, the measured numbers of T014, the plant results of
+  T012 (SC-006, SC-007)
+
+**Checkpoint**: `Gate: rust` is the new command, green, inside its budget, and proven by seven plants.
+
+---
+
+## Phase 2: `studio-core` on Windows, `is_live`, stub scenarios (Priority: P2) — User Story 6, User Story 1, User Story 3 (FR-016, FR-024)
+
+**Goal**: `studio-core` ends the whole service tree on Windows (Job Object) and resolves `PATHEXT`; a host can tell
+a live stream from an ended one; the stub offers every scenario the host tests need, selected per project.
+
+**Independent test**: `pathext`, `reap_actions`, the `is_live` case of `stream` and the stub scenario tests pass and
+fail on the phase base; the Windows cross-target check is clean (quickstart §2).
+
+### Preconditions and scaffold
+
+- [ ] T016 [US6] [US1] [US3] Run `units.sh --require-phase 1` (exit 0), then `base.sh 2`
+- [ ] T017 [US6] [US1] Scaffold commit (no test file), per contracts/rust-api.md: in
+  `crates/studio-core/src/discovery.rs` add `#[doc(hidden)] pub fn pathext_resolve(dirs: &[PathBuf], name: &OsStr,
+  pathext: Option<&OsStr>, is_regular_file: &dyn Fn(&Path) -> bool) -> Option<PathBuf>` returning `None`; in
+  `crates/studio-core/src/supervisor/process.rs` add `#[doc(hidden)] pub enum OsKind`, `#[doc(hidden)] pub struct
+  ReapActions` (its fields named after the decision table's actions) and `#[doc(hidden)] pub fn reap_actions(os:
+  OsKind, leader_exited: bool, group_alive: bool) -> ReapActions` returning `ReapActions::default()`, exported where
+  the tests reach them; in `crates/studio-core/src/sse.rs` add `pub fn is_live(&self) -> bool` on `ChangeStream`
+  returning `false`. Commit `chore(016): phase 2 scaffold`, then `scaffold.sh 2`
+
+### Red tests (one commit)
+
+- [ ] T018 [P] [US6] Add `crates/studio-core/tests/pathext.rs` (portable, runs on Linux): candidates are tried in
+  `PATHEXT` order; a directory named like a candidate is skipped; a name that already has an extension is tried
+  as-is first; an empty or absent `PATHEXT` uses `.COM;.EXE;.BAT;.CMD`; the first existing regular file across `dirs`
+  wins; an injected `is_regular_file` over an in-memory file set (FR-016, contracts/rust-api.md)
+- [ ] T019 [P] [US6] Add `crates/studio-core/tests/reap_actions.rs`: the whole stop/finish decision table for each
+  `OsKind` × `leader_exited` × `group_alive` (on Windows: terminate the job in `stop()` and in `finish()`, the "group
+  still exists" probe from the job's active-process count; on Linux and macOS: today's actions unchanged)
+  (FR-016)
+- [ ] T020 [P] [US1] Add to `crates/studio-core/tests/stream.rs` a case where a stream opened with a 200
+  event-stream head is live before any item arrives (`is_live()` true) and `ChangeStream::ended(_)` is not (FR-024,
+  research R9 "open ok")
+- [ ] T021 [P] [US1] [US3] [US6] Add `crates/studio-stub/tests/scenarios.rs`: with only the project root and port
+  passed (as the core launches it after `env_clear()`), the stub selects its scenario from
+  `<project-root>/.studio-stub/fixtures`, for each scenario the host tests need: a malformed stream frame, malformed
+  change data, a malformed read body, an unknown event kind, per-request sequencing (a malformed body on the first
+  read, a valid one on the next), and pid-and-child (the stub writes its pid and forks a child that writes its own
+  pid under the scratch root). Scratch roots from the tests' temp helpers (research R8)
+- [ ] T022 [US6] [US1] [US3] Commit T018–T021 alone, signed off: `test(016): phase 2 red — PATHEXT, reap table,
+  is_live, stub scenarios`. Run `red.sh 2 phase`; it must report `"red":true`
+
+### Green
+
+- [ ] T023 [US6] Implement `pathext_resolve` in `crates/studio-core/src/discovery.rs` (cfg-independent) and the
+  Windows search that calls it with the real file check for a configured path or a `PATH` name without an
+  extension; other OSes unchanged (FR-016)
+- [ ] T024 [US6] Add `windows-sys = "=0.101.0"` under `[target.'cfg(windows)'.dependencies]` in
+  `crates/studio-core/Cargo.toml` with the features of contracts/rust-api.md (`Win32_Foundation`, `Win32_Security`,
+  `Win32_System_JobObjects`, `Win32_System_Threading`, `Win32_System_Diagnostics_ToolHelp`); update `Cargo.lock`;
+  record its publish date and every new transitive package's in `reviews/phase-2/cargo-lock-ages.md` (research R4)
+- [ ] T025 [US6] Implement `reap_actions` (pure) and make `stop()` and `finish()` in
+  `crates/studio-core/src/supervisor/process.rs` follow it (FR-016)
+- [ ] T026 [US6] Implement the Windows Job Object in `crates/studio-core/src/supervisor/process.rs` (cfg(windows)):
+  spawn the service with `CREATE_SUSPENDED`, create a Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, assign
+  the process, resume its main thread through a thread snapshot; the job handle is owned by the child guard (drop
+  closes it); `stop()` terminates the job then waits for the leader; `finish()` terminates the job; the group-alive
+  probe reads the job's active-process count. Linux and macOS spawn and kill paths unchanged (FR-016,
+  contracts/rust-api.md)
+- [ ] T027 [P] [US1] Implement `ChangeStream::is_live` in `crates/studio-core/src/sse.rs`: true when opened with a 200
+  event-stream head, false for `ChangeStream::ended(_)` (FR-024)
+- [ ] T028 [P] [US1] [US3] [US6] Implement the stub scenarios of T021 in `crates/studio-stub/src/` (scenario files in
+  the per-project fixtures directory, per-request sequencing, the pid-and-child scenario as test-only behaviour of a
+  crate that is not a default member, FR-019) and document them in the stub's crate docs (research R8)
+- [ ] T029 [P] [US6] Add host guidance to `crates/studio-core/README.md` (contracts/rust-api.md): on macOS await
+  `stop()` in the exit hook; on Windows the job ends the tree; a macOS GUI host should prefer
+  `STUDIO_MISSION_STATUS_SERVICE` (minimal `PATH`); `ChangeStream::is_live` tells whether a reopen succeeded; the
+  residual risk (Job Object runtime not run in CI)
+- [ ] T030 [US6] [US1] [US3] Run the `Gate: rust` command and write `reviews/phase-2/evidence.md` (redacted):
+  quickstart §2 output, both cross-target checks clean (the Job Object code compiles for Windows), and the not-run
+  record: Job Object tree kill, suspended start and resume, `PATHEXT` on a real Windows system (FR-016, quickstart §7)
+
+**Checkpoint**: `studio-core` is Windows-complete by compile proof and Linux unit tests; the stub serves every
+scenario of phases 4 and 6.
+
+---
+
+## Phase 3: Desktop crate, `desktop` gate and the IPC contract (Priority: P1) — User Story 1, User Story 7 (FR-002–FR-007 wire, FR-006, FR-020, F2, D4)
+
+**Goal**: `studio-desktop` is a Tauri 2 crate with its 13-command manifest; both sides of the IPC contract are typed
+and pinned by one hand-written fixture directory; the required `desktop` gate compiles, lints and tests the crate,
+including its macOS and Windows cross-target checks, inside measured budgets.
+
+**Independent test**: `cargo test -p studio-desktop --test ipc_fixtures` and `pnpm --filter @ocelle/studio-desktop
+test` pass, and a field added on one side fails one of them; the `desktop` gate command passes and its four phase-3
+plants fail as declared (quickstart §3).
+
+### Preconditions, fixtures, dependencies and scaffold
+
+- [ ] T031 [US1] [US7] Run `units.sh --require-phase 2` (exit 0), then `base.sh 3`. Confirm the story runner covers
+  this phase (Notes, "Story runner coverage"): `tooling/speckit/bin/story-test.sh` must run the `apps/desktop` vitest
+  project for `apps/desktop/test/**` and build `studio-desktop` (webkit2gtk packages present, `build:minimal` run
+  before cargo). If it does not, stop and report: that change is under `tooling/speckit/` (class
+  governance-security) and is the operator's decision, not this mission's
+- [ ] T032 [US1] Hand-write `apps/desktop/ipc-fixtures/` from contracts/ipc.md "Fixtures", one directory per message
+  kind and one JSON file per case: the request directories (`req-open-project` key and location, `req-list-folders`
+  a location and `""`, `req-copy-text`, `req-open-link`, `req-read` one per `ReadOp` including one number and one
+  boolean parameter, `req-subscribe` scoped, scoped with cursor, unscoped, empty mission, cursor without mission,
+  `req-unsubscribe`, `req-stream-reset`, `req-connection`), the result directories (`platform`, `open-outcome` four
+  arms, `projects-listing` with `project`, `unavailable` and `ok: false`, `folders-listing` with a parent, at a root
+  and `ok: false`, `copy-text`, `subscribe-result` id and stale, `connection-result` null and stale, `read-ok`,
+  `read-refusal`, `read-unavailable` three values, `read-stale`, `state` first message and each cause,
+  `change-status-transition`, `change-mission-lifecycle`, `change-log-truncated`, `change-refused` including
+  `cursor_without_mission`, `change-resync`, `app-project-opened`), `invalid/request/` (unknown field, missing field,
+  wrong `op`, a number where the op declares a string) and `invalid/result/` (unknown field, missing field, wrong
+  kind, `log-truncated` with a string cursor, `stale` with `ok: true`). The `data` of every change fixture equals an
+  event example of `contracts/fixtures/mission-status.examples.json`; locations are opaque relative strings; integers
+  below 2^53. Commit alone, before either side's types: `test(016): phase 3 IPC fixtures` (FR-006, research R5)
+- [ ] T033 [US1] [US7] Add the Rust dependencies, exact pins (plan.md "Technical Context", research R4): root
+  `Cargo.toml` `[workspace.dependencies]` `tauri =2.13.0`, `tauri-build =2.8.0`, `tauri-plugin-dialog =2.9.0`,
+  `tauri-plugin-clipboard-manager =2.5.0`, `tauri-plugin-opener =2.7.3`, `url` (the version Tauri resolves, if
+  eligible); `apps/desktop/src-tauri/Cargo.toml` uses them, has `tauri` with feature `test` as a dev-dependency,
+  `studio-core` as a dependency and `[features] e2e-faults = []` (off by default). Update `Cargo.lock` and write
+  `reviews/phase-3/cargo-lock-ages.md`: every new `Cargo.lock` package with its publish date, each at least 14 days
+  old (research R4)
+- [ ] T034 [US7] Cross-target feasibility probe (decision D4): with T033 in place, run `RUSTFLAGS='-D warnings' cargo
+  check -p studio-desktop --release --frozen --target x86_64-pc-windows-msvc` and `--target aarch64-apple-darwin` on
+  Linux and record the result in `reviews/phase-3/cross-target-probe.md` (redacted). If either cannot check on Linux,
+  stop and report: the operator decides (plan.md D4)
+- [ ] T035 [US1] [US7] Add the npm side: `apps/desktop/package.json` (`@ocelle/studio-desktop`, private, scripts
+  `build`, `build:minimal`, `typecheck`, `typecheck:full`, `test`; `@tauri-apps/api 2.13.0`, `@tauri-apps/cli
+  2.13.0`, and the workspace's Vite, vitest and TypeScript versions; `@moes-media/mission-shell` and
+  `@moes-media/mission-ui` as workspace dependencies for types), add `apps/desktop` to `pnpm-workspace.yaml`, update
+  `pnpm-lock.yaml` frozen-installable (research R2, R4)
+- [ ] T036 [US1] [US7] Scaffold commit (no test file; T033 and T035 go in it): in `apps/desktop/src-tauri/`,
+  `build.rs` (`tauri_build` with the app manifest listing exactly the 13 commands of contracts/ipc.md),
+  `tauri.conf.json` (product name, version from the crate, window `main` with its title, `frontendDist` `../dist`,
+  no CSP yet), `src/main.rs` calling `build_app`, `src/lib.rs` with `pub fn build_app<R: Runtime>(builder:
+  tauri::Builder<R>, deps) -> tauri::Builder<R>` registering the 13 commands with `generate_handler!`,
+  `src/commands.rs` with the 13 command signatures of contracts/ipc.md and `unimplemented!("Studio #20: phase 4")`
+  bodies, and `src/wire.rs` with every wire type of contracts/ipc.md (fields and `serde` derives, but without the
+  wire attributes: no `rename_all`, `tag`, `deny_unknown_fields`); in `apps/desktop/`, `index.html` (module script
+  `src/entry.ts`, no `lang`, no `<title>`), `vite.config.ts` (mode `minimal` aliases `src/entry.ts` to
+  `src/minimal.ts`, the default mode to `src/main.ts`), `vitest.config.ts` (Node project over `test/`),
+  `tsconfig.json`, `src/minimal.ts` (mounts nothing), `src/client/wire.ts` (the wire types; encoder functions throwing
+  `Error('Studio #20: phase 3')`) and `src/client/decode.ts` (decoder functions throwing the same). Commit
+  `chore(016): phase 3 scaffold — desktop crate and web entry`, then `scaffold.sh 3`
+
+### Red tests (one commit)
+
+- [ ] T037 [P] [US1] Add `apps/desktop/src-tauri/tests/ipc_fixtures.rs` (reads `../ipc-fixtures` in place): for
+  requests, deserialize each file with the request types and assert the resulting `ReadRequest`, `StreamScope` or
+  argument struct; for results, serialize a value built in Rust and compare canonical JSON with the file; every
+  `invalid/request/` file is rejected; a fixture file not covered by this side (all but `invalid/result/`) and a
+  directory with no case fail the test (FR-006, contracts/ipc.md "Fixtures")
+- [ ] T038 [P] [US1] Add `apps/desktop/test/ipc-fixtures.test.ts`: for requests, encode a typed value and compare
+  canonical JSON with the file; for results, decode the file into the port or `mission-ui` type, assert the value and
+  re-encode it; every `invalid/result/` file is rejected; the same coverage rule as T037 for this side (FR-006)
+- [ ] T039 [P] [US1] Add `apps/desktop/test/contract-events.test.ts`: the `data` of every change fixture equals an
+  event example of `contracts/fixtures/mission-status.examples.json`, and the per-kind decoder accepts every event
+  example of that file (contracts/ipc.md "Fixtures")
+- [ ] T040 [P] [US1] Add `apps/desktop/test/index-html.test.ts`: `index.html` has `lang="en"` and a `<title>` equal
+  to the main window's title in `src-tauri/tauri.conf.json` (constitution IV, quickstart §3)
+- [ ] T041 [US1] Commit T037–T040 alone, signed off: `test(016): phase 3 red — IPC contract both sides`. Run
+  `red.sh 3 phase`; it must report `"red":true`
+
+### Green
+
+- [ ] T042 [US1] Complete `apps/desktop/src-tauri/src/wire.rs` per contracts/ipc.md: camelCase field names,
+  `deny_unknown_fields` on every request type, the tagged result and Channel message enums (`ReadResultWire`,
+  `ChannelMessage`, `AppMessage`, `OpenOutcome`), the `params` encoding and the mappings to `ReadRequest` and
+  `StreamScope` (FR-002–FR-006)
+- [ ] T043 [US1] Implement `apps/desktop/src/client/wire.ts` (types, encoder) and `src/client/decode.ts` (decoder:
+  unknown or missing fields rejected, a failure is malformed; change `data` checked against the port's `Change` shape
+  for its kind), with the listing types checked against `mission-ui`'s `ProjectEntry` and `FolderEntry` through
+  type-only imports (FR-002–FR-006, research R5)
+- [ ] T044 [US7] Add `apps/desktop/scripts/typecheck.mjs` per contracts/ci.md: `tsc --noEmit` over `src`, `test` and
+  `e2e` except `src/main.ts` (`typecheck`), and including it (`typecheck:full`); fail on every diagnostic in an
+  `apps/desktop` file and on every diagnostic elsewhere except an unresolved `@spec-kitty/*` module inside
+  `packages/mission-ui`. Probe that `ProjectEntry` and `FolderEntry` resolve fully and record it in
+  `reviews/phase-3/evidence.md` (research R2, F1)
+- [ ] T045 [P] [US1] Give `apps/desktop/index.html` `lang="en"` and the window's `<title>`
+- [ ] T046 [P] [US7] Add `.github/actions/desktop-env/action.yml` per contracts/ci.md: the pinned toolchain,
+  `Swatinem/rust-cache` pinned to a 40-hex SHA with `shared-key: desktop`, `cache-all-crates: false`,
+  `save-if: github.ref == 'refs/heads/main'`; the apt list `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`,
+  `librsvg2-dev`, `xvfb` (checked against `ubuntu-24.04` and `ubuntu-22.04` names); with input `e2e: 'true'` also
+  `webkit2gtk-driver` and `cargo install --locked tauri-driver --version 2.2.0`; `cargo fetch --locked`; the frozen
+  pnpm install through `./.github/actions/node` (F2, research R3)
+- [ ] T047 [US7] In `.github/workflows/ci.yml` add the `desktop` job (job id = gate id, one `id: gate` step running
+  the full `desktop` `ciCommand` of contracts/ci.md, `uses: ./.github/actions/desktop-env`, initial timeout 20 min);
+  add `desktop` to the proof-leg matrix (initial timeout 60 min) with the toolchain and fetch conditions
+  `matrix.gate == 'rust' || matrix.gate == 'desktop'` and the `desktop-env` step `if: matrix.gate == 'desktop'`; let
+  `all` need `desktop` (FR-020, F2, D4)
+- [ ] T048 [US7] Add `gates/plants/desktop/plant.json` (every `ciCommand` equal to the gate step's) with the four
+  phase-3 plants of contracts/ci.md and their sources: a field added to one side's wire type
+  (`plant_wire_field_desktop`), a clippy warning (`plant_clippy_desktop`), a Windows-only warning
+  (`plant_windows_desktop`), a decoder output type no longer matching `ProjectEntry` (`plant_types_desktop`); run
+  `node scripts/gate-proof.mjs coverage` and the gate's proof (FR-020)
+- [ ] T049 [US7] Measure the `desktop` gate (cold and with the cache), its proof leg (clean run plus four plants) and
+  the compressed size of the `desktop` cache entry (at least three runs); in `docs/ci.md` add the gate to the gate
+  table, its budget and the leg's (each about 2× the measured p95, also set as the job and leg timeouts in `ci.yml`),
+  restate "Normal PR completion" on the `proof (desktop)` path, and add to "Rust caching" the `desktop` shared cache,
+  its size, its share of the 10 GB quota and the rationale (F2 option A, contracts/ci.md)
+- [ ] T050 [US1] [US7] Complete `reviews/phase-3/evidence.md` (redacted): quickstart §3 output, the exact gate
+  command passing, the plant results, the numbers of T049, links to the age list (T033) and the probe (T034)
+
+**Checkpoint**: the IPC contract is pinned in both directions; `desktop` is a required, proven gate.
+
+---
+
+## Phase 4: Native host (Priority: P1) — User Stories 1–6 (FR-001 native side, FR-002–FR-007, FR-009, FR-011–FR-016, FR-024; D1, D2, D5, D6)
+
+**Goal**: the native side serves the webview: sessions, commands, supervised subscriptions with the FR-024
+lifecycle, the native menu with Retry, zoom and Open Folder…, the `NativeUi` seam (link confirmation, clipboard,
+folder missing, About, licence files), recent projects with last-seen data, folders, the exit coordinator, CSP,
+navigation and exact capabilities.
+
+**Independent test**: `xvfb-run -a cargo test -p studio-desktop --frozen` and the `exit_paths` run with
+`e2e-faults` pass, and each fails on the phase base (quickstart §4).
+
+### Preconditions and scaffold
+
+- [ ] T051 [US1] [US2] [US3] [US4] [US5] [US6] Run `units.sh --require-phase 3` (exit 0), then `base.sh 4`
+- [ ] T052 [US1] [US2] [US3] [US4] [US5] [US6] Scaffold commit (no test file), in `apps/desktop/src-tauri/src/`:
+  `session.rs` (`SessionManager`, `ProjectSession`, the session seam the menu and exit use; bodies `unimplemented!`
+  or neutral), `stream.rs` (`ChangeSource` trait, `StreamTimings`, `SubscriptionTask`, the supervisor entry),
+  `menu.rs` (the item table type, `MenuAction`, `handle_menu` returning a no-op action), `native.rs` (`NativeUi`
+  async trait, `LinkPrompt`, `AboutText`, `BundledFile`, `OpenError`), `link.rs` (parse function returning a refusal),
+  `navigation.rs` (predicate returning `true`), `recent.rs`, `folders.rs`, `exit.rs` (`ExitCoordinator`),
+  `faults.rs` (empty, `#[cfg(feature = "e2e-faults")]`); `capabilities/main.json` with `windows: ["main"]` and no
+  permission; `build_app` takes its seams as `deps`. Commit `chore(016): phase 4 scaffold — native host modules`,
+  then `scaffold.sh 4`
+
+### Red tests (one commit)
+
+- [ ] T053 [P] [US1] [US3] [US6] Add test helpers in `apps/desktop/src-tauri/tests/common/mod.rs`: the
+  `mock_builder()` app through `build_app`, recording Channels, a scripted `ChangeSource`, a recording `NativeUi`, a
+  recording session seam, fixture projects under a scratch root with stub scenarios (phase 2), and the stub binary
+  locator (research R12)
+- [ ] T054 [P] [US1] Add `tests/stream_lifecycle.rs` over the scripted source (research R9): one test per
+  `UnavailableReason` (`Status`, `ConnectRefused`, `Dropped`, `Idle`, `MalformedFrame`, `MalformedData`,
+  `FrameTooLarge`, `BodyTooLarge`, `Timeout`), a generation change, a diagnostic (nothing delivered), a declared
+  refusal at start and on reopen (one `refused`, then ended), each `StreamOpenError` (`EmptyMission` opens unscoped,
+  `CursorWithoutMission` one `refused` 400, `NotReady` and `ContractMismatch` wait for `Ready`), a non-JSON refusal
+  body (end without refusal), a quiet unscoped reopen (live, no item, one `resync`), a reopen failing repeatedly (one
+  `resync`; backoff 250 ms → 5 s steady, data-model.md `SubscriptionTask.backoff_step` reset only after a change or
+  30 s live), a malformed event at a fixed position (bounded reopen rate), a reset interleaved with in-flight
+  changes and with an outage (data-model.md `SubscriptionTask.epoch`, `SubscriptionTask.last_cursor`), cursor rules
+  after `log-truncated`, a task panic (reopens with one `resync`), the first-message rule and the `connected` state
+  before `resync`. Each fails if the subscription closes, a change after the resume point is lost or repeated, or the
+  `resync` is missing; change `data` reaches the Channel unchanged (FR-004, FR-024, SC-010)
+- [ ] T055 [P] [US3] [US1] Add `tests/session.rs`: concurrent opens leave one live core and the loser answers
+  `superseded` (data-model.md `SessionManager.id`); over the real stub, ten switches leave exactly one service
+  process (SC-008 process half); open over the pid-and-child scenario then `studio_close_project` leaves zero stub and
+  child processes (US3-2, FR-009); a stale `session` gets the stale answers of contracts/ipc.md for `studio_read`,
+  `studio_subscribe`, `studio_connection`; a panicking read answers `transport` and every other command its declared
+  panic answer (research R20); a read body near the 16 MiB cap round-trips and a malformed body answers `transport`
+  (FR-003, SC-010); state messages carry a session-wide `seq` and a new one only on change (data-model.md
+  `SessionManager.seq`, `SessionManager.current_state`); a project opened while the stub answers is listed with its
+  stored `Project`, and one opened while the service is missing is listed without `project` (D2, data-model.md
+  `RecentProjects.entries`); a missing folder calls `show_folder_missing` once, starts no core and answers
+  `folder-missing`; Retry calls `retry()` when degraded and restarts the core after `SupervisorPanicked`
+  (data-model.md `SessionManager.core`, FR-012)
+- [ ] T056 [P] [US4] [US5] Add `tests/seams.rs` over the recording `NativeUi`: link decline opens nothing; confirm
+  opens the serialised URL exactly once; the prompt shows the ASCII host on its own line then the full URL
+  (data-model.md `LinkPrompt.host_ascii`, `LinkPrompt.url`); userinfo shows the real host; a bidi override, a
+  control character, an unparsable href and every scheme but `http`, `https`, `mailto` never reach the dialog; a very
+  long URL is shown whole (FR-013, SC-011); `studio_copy_text` answers `copied` and `manual` (US4-1); About text has
+  the crate version, `Apache-2.0`, the Notices pointer and the fallback line when the third-party notices are absent
+  (data-model.md `AboutText.version`, `AboutText.licence`, `AboutText.notices_pointer`,
+  `AboutText.third_party_fallback`; FR-014, SC-009, D6); each `BundledFile` resolves inside the resource directory
+  and its bytes equal the repository's `LICENSE`, `NOTICE` and notices, against `tauri.conf.json`'s resource list
+  (US5-2, research R22)
+- [ ] T057 [P] [US3] Add `tests/folders.rs`, one test per rule of research R13 over a scratch tree: `""` resolves to
+  the home directory; a leading `parent` entry except at a root; sub-directories only, sorted by name; unreadable ones
+  skipped; `valid` for `.kittify/` plus `kitty-specs/`; the answered `location` is canonical; an unreadable location
+  fails; and `recent.rs`: at most 10 entries, newest first, version 1, atomic write, an invalid store makes the
+  listing fail and leaves the file, a missing folder is listed `unavailable` (data-model.md `RecentProjects.entries`,
+  `RecentProjects.version`; FR-013, US3-5, US3-6)
+- [ ] T058 [P] [US2] [US5] [US3] Add `tests/menu.rs`: per OS from the one table, each item's submenu, label,
+  mnemonic (Linux, Windows) and accelerator of research R18; Third-party notices absent when the notices file is not
+  bundled; Retry enabled only while a session is open and degraded, recomputed on every state change; each action
+  over the seams (Open Folder… → `pick_folder`, a chosen folder opened natively and announced as `AppMessage
+  project-opened`, cancel changes nothing; About and the licence items → `NativeUi`; Quit → exit path); Zoom In,
+  Zoom Out, Actual Size set the zoom factor (1.1× steps, bounded 0.5–3.0, Actual Size 1.0) over the mock runtime
+  (data-model.md `NativeMenu`; FR-012, FR-014, SC-009, D1, D5)
+- [ ] T059 [P] [US6] Add `tests/exit.rs` over the mock runtime and the recording session seam: `ExitRequested`
+  (prevented once, stop all, then exit), `RunEvent::Exit` without a prior `ExitRequested` (blocks on stop-all, 10 s
+  bound), a signal and menu Quit each await every stop before exit; a second `ExitRequested` while exiting is not
+  prevented (data-model.md `ExitCoordinator.exiting`; FR-015, FR-016)
+- [ ] T060 [P] [US6] Add `tests/exit_paths.rs` (`#![cfg(feature = "e2e-faults")]`): launch the built binary under
+  `xvfb-run` with `STUDIO_DESKTOP_E2E_OPEN` on a fixture project over the stub's pid-and-child scenario and
+  `STUDIO_MISSION_STATUS_SERVICE` set to the built stub; one test each for menu Quit
+  (`STUDIO_DESKTOP_E2E_ACTION=quit-menu`), last-window close (`close-window`), `SIGTERM` and `SIGINT`; each asserts
+  zero stub and child processes after exit (FR-015, SC-004, research R19)
+- [ ] T061 [P] [US1] Add `tests/csp.rs` (parses the shipped `tauri.conf.json`: `connect-src` exactly `ipc:
+  http://ipc.localhost`, `form-action`, `base-uri`, `object-src` `'none'`, no `http:`, `https:`, `ws:`, `wss:`, `*`
+  or other host; `freezePrototype: true`; no `dangerousDisableAssetCspModification`) and `tests/navigation.rs` (the
+  predicate allows `tauri://localhost` and `http://tauri.localhost` and refuses http, https, mailto, file, data,
+  javascript and other hosts; new windows are denied) (FR-007, FR-013, SC-002 CSP half, research R6)
+- [ ] T062 [P] [US1] Add `tests/capabilities.rs` (the `build.rs` manifest list, the `generate_handler!` list and the
+  contracts/ipc.md table are equal; `capabilities/main.json` grants exactly the 13 permissions to window `main`, no
+  `remote`, no `core:event:*`, `core:window:*`, `core:webview:*`, dialog, clipboard or opener permission),
+  `tests/no_event_emit.rs` (scans `src-tauri/src` for `emit`, `emit_to`, `emit_filter`, `Emitter`) and
+  `tests/release_features.rs` (`e2e-faults` is not in `default`) (FR-007, research R7, R10)
+- [ ] T063 [US1] [US2] [US3] [US4] [US5] [US6] Commit T053–T062 alone, signed off: `test(016): phase 4 red — native
+  host`. Run `red.sh 4 phase`; it must report `"red":true`. Because `exit_paths` needs `e2e-faults`, also run
+  `xvfb-run -a cargo test -p studio-desktop --features e2e-faults --frozen --test exit_paths` at the red commit and
+  keep its log as `reviews/phase-4/red-exit-paths.log` (Notes)
+
+### Green
+
+- [ ] T064 [US3] [US1] Implement `src/session.rs` (data-model.md "SessionManager and ProjectSession"; research R20):
+  one async mutex over open, close and exit; the ticket and `superseded`; open = stop and await the previous
+  session, folder check, `Core::start` with `CoreConfig::discovery` replaced only under `e2e-faults`, record the
+  recent entry, answer `opened`; close; the `seq` and `current_state` rules; on each transition to `connected` read
+  `getProject` once and store it in the recent entry, and store every 200 `getProject` read of the current session
+  (data-model.md `SessionManager.id`, `.seq`, `.current_state`, `.core`, `.subscriptions`, `.connections`; FR-009,
+  FR-012, D2)
+- [ ] T065 [US1] Implement `src/stream.rs` (data-model.md "SubscriptionTask"; research R9): the `ChangeSource`
+  production wrapper over `studio_core::Core`, the state machine, `is_live` as open ok, the ready wait, backoff with
+  `StreamTimings`, one `resync` per outage, epochs and `studio_stream_reset`, cursor rules, the panic-catching
+  supervisor holding the Channel (data-model.md `SubscriptionTask.epoch`, `.last_cursor`, `.backoff_step`,
+  `.outage`; FR-024)
+- [ ] T066 [US1] [US3] [US4] Implement the 13 commands in `src/commands.rs` per contracts/ipc.md (arguments,
+  answers, stale session, the `ReadOutcome` and `StreamOpenError` mappings), with panic containment to the declared
+  answers (research R20); `studio_open_project`, `studio_open_link` and menu handlers async, never blocking the main
+  thread (FR-002–FR-005, FR-013)
+- [ ] T067 [P] [US3] Implement `src/recent.rs` (`recent-projects.json` in `app_data_dir`, data-model.md
+  `RecentProjects.version`, `RecentProjects.entries`; `key` a hash of the canonical path, never logged) and
+  `src/folders.rs` (research R13) (FR-013, D2)
+- [ ] T068 [P] [US4] [US5] Implement `src/link.rs` (WHATWG parsing with `url`, refusals, `LinkPrompt`) and
+  `src/native.rs` (production `NativeUi`: dialogs through `tauri-plugin-dialog`'s callback API completing a
+  `oneshot`, `tauri-plugin-opener`, `tauri-plugin-clipboard-manager`; `open_bundled` from the resource directory;
+  `AboutText` per D6) (data-model.md "NativeUi seam"; FR-013, FR-014, research R12)
+- [ ] T069 [P] [US2] [US5] [US3] Implement `src/menu.rs` from one table per OS with `handle_menu(id, &state) ->
+  MenuAction` pure, Retry's enabled state recomputed on every state change, zoom through the main webview's
+  `set_zoom` (data-model.md "NativeMenu"), Open Folder… per R13 announcing on the `studio_app_events` Channel
+  (FR-012, FR-014, D1, D5, research R18)
+- [ ] T070 [P] [US6] Implement `src/exit.rs` (data-model.md "ExitCoordinator": `ExitCoordinator.exiting`,
+  `ExitCoordinator.stopped`; `ExitRequested`, `RunEvent::Exit` with the 10 s bound, SIGTERM and SIGINT through a
+  signal task, menu Quit) and wire it in `build_app`'s run loop (FR-015, research R19)
+- [ ] T071 [US1] Set `app.security` in `apps/desktop/src-tauri/tauri.conf.json` (CSP of research R6,
+  `freezePrototype: true`), implement `src/navigation.rs` and build the main window with its `on_navigation`
+  predicate and a new-window handler that denies every request; set `capabilities/main.json` to exactly the 13
+  permissions (FR-007, FR-013, research R6, R7)
+- [ ] T072 [US1] [US6] Implement `src/faults.rs` under `e2e-faults` only (`STUDIO_DESKTOP_E2E_FAULT=supervisor-panic`
+  through a panicking `Discovery`, `STUDIO_DESKTOP_E2E_OPEN`, `STUDIO_DESKTOP_E2E_ACTION=quit-menu | close-window`
+  dispatched through `handle_menu` and the window API once `connected`) and add the release guard
+  `#[cfg(all(feature = "e2e-faults", not(debug_assertions)))] compile_error!("e2e-faults must not be enabled in a
+  release build");` to `src/lib.rs` (research R10)
+- [ ] T073 [P] [US5] In `tauri.conf.json` add the bundle resources `LICENSE`, `NOTICE` and the third-party notices
+  file when present (#3), and the bundle targets (AppImage, `.dmg`, NSIS) (FR-014, FR-021)
+- [ ] T074 [US1] [US6] Add the six phase-4 plants of contracts/ci.md to `gates/plants/desktop/plant.json` with their
+  sources: an added `connect-src` origin (`plant_csp_desktop`), an added capability permission
+  (`plant_capability_desktop`), an `emit` call (`plant_emit_desktop`), the navigation predicate widened to any
+  `https:` URL (`plant_navigation_desktop`), `e2e-faults` in `default` (pattern `e2e-faults must not be enabled in a
+  release build`), a clippy warning inside `#[cfg(feature = "e2e-faults")]` code (`plant_faults_clippy_desktop`); run
+  the gate's proof and `node scripts/gate-proof.mjs coverage`
+- [ ] T075 [US1] [US6] Re-measure the `desktop` gate and leg (ten plants now) and update their budgets and timeouts in
+  `docs/ci.md` and `ci.yml` (about 2× the measured p95; contracts/ci.md "Budgets")
+- [ ] T076 [US1] [US2] [US3] [US4] [US5] [US6] Write `reviews/phase-4/evidence.md` (redacted): quickstart §4 output,
+  the exact gate command passing, plant results, numbers, and the not-run record: keyboard runs on the OS About,
+  link-confirmation, folder-picker and folder-missing dialogs; keyboard operation of the native menu; the macOS exit
+  hook and Windows session end at run time (FR-013, FR-014, FR-016, quickstart §7)
+
+**Checkpoint**: the native host is complete and gated; everything but the webview's rendering is tested on Linux.
+
+---
+
+## Phase 5: Web adapter and host wiring (Priority: P1) — User Stories 1–4 (FR-001 web side, FR-002–FR-005, FR-009–FR-011, FR-013, FR-024)
+
+**Goal**: the web entry implements `MissionStatusClient` over the IPC, keeps one mounted shell with `setClient` on
+switches, applies reason-specific degraded copy before any degraded state, records history and refocus, and
+implements the desktop `ShellHost` members.
+
+**Independent test**: `pnpm --filter @ocelle/studio-desktop typecheck` and `test` pass; the real `tauri-client.ts`
+runs over a scripted transport fed from `ipc-fixtures`; no test imports the shell's run-time entry (quickstart §5).
+
+### Preconditions and scaffold
+
+- [ ] T077 [US1] [US2] [US3] [US4] Run `units.sh --require-phase 4` (exit 0), then `base.sh 5`
+- [ ] T078 [US1] [US2] [US3] [US4] Scaffold commit (no test file), in `apps/desktop/src/`: `client/transport.ts`
+  (`IpcTransport` with `invoke` and `openChannel`; the production wrapper over `@tauri-apps/api`),
+  `client/tauri-client.ts` (a `MissionStatusClient` class whose members throw `Error('Studio #20: phase 5')`),
+  `copy/degraded-copy.ts` (`degradedCopy(cause, os, arch, detail)` returning `{}`), `host/session.ts` (takes `mount`
+  as a parameter, type-only shell imports, members throwing), `host/history.ts`, `host/refocus.ts`,
+  `host/desktop-host.ts` (signatures, members throwing). Commit `chore(016): phase 5 scaffold — web adapter
+  modules`, then `scaffold.sh 5`
+
+### Red tests (one commit)
+
+- [ ] T079 [P] [US1] [US3] Add `apps/desktop/test/tauri-client.test.ts` (the real client over a scripted transport
+  fed from `ipc-fixtures`; research R11): every read fixture round-trips to the port's `Result`; a decode failure
+  answers `transport`; `connection.state` starts `connecting` and the first state message moves it, with no
+  subscription; a state is forwarded only for a greater `seq` and a different state; a change with an older epoch is
+  dropped; malformed `data` calls `studio_stream_reset { id, epoch, cursor: lastDeliveredCursor }` and expects
+  `epoch + 1`; an unsubscribe before `{ id }` sends `studio_unsubscribe` on arrival and delivers nothing, and a
+  `{ stale: true }` answer clears it; messages after an unsubscribe are ignored; a replaced client's reads never
+  resolve and its Channel messages are ignored; an aborted read rejects with `AbortError` (data-model.md
+  "DesktopClient": `DesktopClient.replaced`; FR-002–FR-005, FR-024)
+- [ ] T080 [P] [US2] Add `apps/desktop/test/degraded-copy.test.ts`: the six texts of FR-011 (not found,
+  cannot execute with the OS's quarantine explanation, crashing, contract mismatch, supervisor panicked, macOS x64
+  not found with the rc.5 note) for `linux`, `macos`/`aarch64`, `macos`/`x86_64` and `windows`; texts where retrying
+  helps name "File › Retry"; the macOS not-found text points to `STUDIO_MISSION_STATUS_SERVICE` (research R17); no
+  text echoes anything but the core's safe candidate path; no absolute user path in fixtures (FR-011, SC-003
+  selection half)
+- [ ] T081 [P] [US3] [US2] Add `apps/desktop/test/session.test.ts` over a recording fake `MountedShell`: one mount at
+  start with no client on the start route; an open marks the old client replaced, then `setClient(new,
+  '/missions')`; never `destroy()`; `routeChanged('/projects')` with a project open calls `setClient(null)` and then
+  `studio_close_project`; an `AppMessage project-opened` is applied as the host's own open; `setCopy` runs before a
+  state is forwarded whenever the copy key `(cause, os, arch, detail)` changed, including a cause change under the
+  same state (FR-009, FR-011, US3-1, US3-2, D1)
+- [ ] T082 [P] [US1] Add `apps/desktop/test/history.test.ts` over a fake `History`/`Location`: start route from
+  `location.hash` (`/projects` when empty); replace inside mount, `setRoute` and `setClient` or with `replace: true`,
+  else push; an equal route is not pushed; `popstate` calls `setRoute`; Back and Forward round-trip (FR-010) — and
+  `apps/desktop/test/refocus.test.ts` over a fake event target: one call per return from a loss even when both events
+  fire, none without a loss, none after unsubscribe (FR-013 `onWindowRefocus`)
+- [ ] T083 [P] [US3] [US4] Add `apps/desktop/test/desktop-host.test.ts`: the `ShellHost` members over a scripted
+  transport: `openProject` per `OpenOutcome` arm; `listRecentProjects` and `listFolders` decode the listings
+  (including `ok: false`); `copyText` answers per `copied`/`manual`; `openExternalLink` re-validates the scheme and
+  calls `studio_open_link` once without navigating; no browser storage is used (FR-013, US4)
+- [ ] T084 [US1] [US2] [US3] [US4] Commit T079–T083 alone, signed off: `test(016): phase 5 red — web adapter and
+  host`. Run `red.sh 5 phase`; it must report `"red":true`
+
+### Green
+
+- [ ] T085 [US1] Implement `client/transport.ts` and `client/tauri-client.ts` per data-model.md "DesktopClient" and
+  research R11 (FR-002–FR-005, FR-024)
+- [ ] T086 [P] [US2] Implement `copy/degraded-copy.ts` (one function of `(cause, os, arch, detail)`, research R11,
+  R17, R18) (FR-011)
+- [ ] T087 [US3] [US2] Implement `host/session.ts`, `host/history.ts` and `host/refocus.ts` per data-model.md "Web
+  host" (FR-009, FR-010, FR-011, FR-013)
+- [ ] T088 [US3] [US4] Implement `host/desktop-host.ts` (the desktop `ShellHost` members over the commands) (FR-013)
+- [ ] T089 [US1] Write `src/main.ts`: the only module with a run-time import of `@moes-media/mission-shell/shell`;
+  registers the `mission-ui` elements, reads `studio_platform` once, opens `studio_app_events`, mounts the shell in
+  desktop mode through `host/session.ts`; it is excluded from `typecheck` and built only by the dormant gates (FR-001,
+  F1, research R2)
+- [ ] T090 [US1] Add the phase-5 plant `plant_port_desktop` (`tauri-client.ts` no longer conforming to
+  `MissionStatusClient`, fails at `typecheck`) to `gates/plants/desktop/plant.json`; run the gate's proof and
+  coverage; re-measure and update the budgets in `docs/ci.md` and `ci.yml` if the leg moved past them
+- [ ] T091 [US1] [US2] [US3] [US4] Write `reviews/phase-5/evidence.md` (redacted): quickstart §5 output, the gate
+  command passing, plant results
+
+**Checkpoint**: every adapter and host rule is tested in Node now; only the bundled run waits on #9–#14.
+
+---
+
+## Phase 6: Real-webview end-to-end, dormant (Priority: P1) — User Stories 1, 2, 3, 5 (FR-008, SC-001–SC-003, SC-008; F1)
+
+**Goal**: the end-to-end run of the built app in the real webview is written, runnable as soon as `mission-ui`
+builds, and registered as the dormant gate `desktop-e2e` with its plant.
+
+**Independent test**: `apps/desktop/e2e/run.test.mjs` passes and fails on the phase base; `node
+scripts/gate-proof.mjs coverage` accepts the dormant entry; the run itself is recorded as not run until #9–#14
+(quickstart §6, research R22).
+
+### Preconditions and red tests
+
+- [ ] T092 [US1] [US2] [US3] [US5] Run `units.sh --require-phase 5` (exit 0), then `base.sh 6`
+- [ ] T093 [US1] Add `apps/desktop/e2e/run.test.mjs` (Node suite): over injected `PATH`, environment and scratch
+  directories, the launcher `apps/desktop/e2e/run.mjs` exits non-zero with a reason naming what is missing when
+  `tauri-driver`, `WebKitWebDriver`, the display (`xvfb-run`) or the stub binary is absent, and when a test listed in
+  `e2e/expected.json` is missing from the run's results or skipped; it exits 0 only when every listed test passed
+  (FR-008, research R8). Commit alone, signed off: `test(016): phase 6 red — e2e launcher`; run `red.sh 6 phase`
+  (it fails on the absent `run.mjs` as a module-not-found red under 014's rule, or on its assertions after a
+  scaffold; if `red.sh` reports exit 2, add a scaffold `run.mjs` exporting the launcher with a body that exits 0,
+  record it with `scaffold.sh 6` before the red commit, and redo the red commit)
+
+### Green
+
+- [ ] T094 [US1] Implement `apps/desktop/e2e/run.mjs` and the `e2e` script in `apps/desktop/package.json`: build the
+  full web entry and `tauri build --debug --no-bundle --features e2e-faults`, start `tauri-driver` under `xvfb-run`
+  with `STUDIO_MISSION_STATUS_SERVICE` set to the built stub, run the e2e specs with a separate vitest config
+  `apps/desktop/vitest.e2e.config.ts` (excluded from `test`), compare results with `expected.json` (research R8)
+- [ ] T095 [P] [US1] Add `apps/desktop/e2e/webdriver.ts` (a small fetch-based W3C WebDriver client, no new npm
+  dependency) and, in `apps/desktop/src-tauri/src/faults.rs` under `e2e-faults` only, the initialization script that
+  raises the resource-timing buffer and installs a buffered `PerformanceObserver` (research R8)
+- [ ] T096 [P] [US1] Add `apps/desktop/e2e/specs/reads-and-changes.e2e.ts` (all nine reads and five `Change` kinds
+  reach the mounted shell, SC-001, US1-1, US1-2) and `apps/desktop/e2e/specs/requests.e2e.ts` (the buffered record is
+  non-empty, holds the app's assets and exactly one navigation, and lists only `tauri:`, `ipc:`,
+  `http://tauri.localhost`, `http://ipc.localhost` URLs; a loopback listener on `127.0.0.1:<random>` that the webview
+  `fetch`es sees zero connections and the fetch rejects; SC-002, FR-007)
+- [ ] T097 [P] [US2] Add `apps/desktop/e2e/specs/degraded.e2e.ts`: after opening a project, each of the five causes the
+  Linux app reaches (not found, cannot execute, crashing, contract mismatch, supervisor panicked through
+  `STUDIO_DESKTOP_E2E_FAULT`) shows its own banner text with the app still responsive (SC-003 running half, US1-6)
+- [ ] T098 [P] [US3] [US5] Add `apps/desktop/e2e/specs/switching.e2e.ts` (ten switches show only the current project's
+  data, SC-008 data half; a keyboard-only switch keeps focus in the shell, US3-1) and
+  `apps/desktop/e2e/specs/zoom.e2e.ts` (a zoom item through `STUDIO_DESKTOP_E2E_ACTION` changes the zoom factor, D5);
+  list every spec's tests in `apps/desktop/e2e/expected.json`
+- [ ] T099 [US1] Add `gates/plants/desktop-e2e/plant.json` (`ciCommand` of contracts/ci.md: build the stub, then `pnpm
+  --filter @ocelle/studio-desktop e2e`; the plant makes the web entry `fetch` a loopback URL at start,
+  `plant_e2e_outside_request`) and the `desktop-e2e` entry in `gates/dormant.json` with its reason (needs the
+  `mission-ui` bundle, `@spec-kitty/*` until #9–#14); add it to `docs/ci.md` "Dormant gates" with the re-activation
+  steps (job using `desktop-env` with `e2e: 'true'`, proof-leg entry, `all` dependency); run `node
+  scripts/gate-proof.mjs coverage` (F1, contracts/ci.md)
+- [ ] T100 [US1] [US2] [US3] [US5] Confirm `pnpm --filter @ocelle/studio-desktop typecheck` covers `e2e/` and passes;
+  write `reviews/phase-6/evidence.md` (redacted) with the not-run record of research R22: SC-001; SC-002's
+  request-record and listener half; SC-003's running-app half; SC-008's data half; US1's independent test and
+  scenarios 1, 2, 6
+
+**Checkpoint**: the end-to-end run exists, typechecks and is proven by a plant the day it is re-activated.
+
+---
+
+## Phase 7: Installer prerequisites and docs (Priority: P2) — User Story 7, User Story 5 (FR-021 part, FR-022, FR-023; O1)
+
+**Goal**: the release-binary check and the dormant `desktop-bundle` gate exist; the README states how to run the app
+against `studio-stub` and every limit of this mission. Per O1 the installer workflow itself lands with the
+`desktop-bundle` re-activation.
+
+**Independent test**: `apps/desktop/scripts/check-release-binary.test.mjs` passes and fails on the phase base;
+coverage accepts the dormant entry; the README lists every limit of quickstart §7 (quickstart §8).
+
+### Preconditions and red tests
+
+- [ ] T101 [US7] [US5] Run `units.sh --require-phase 6` (exit 0), then `base.sh 7`
+- [ ] T102 [US7] Add `apps/desktop/scripts/check-release-binary.test.mjs` (Node suite, scratch files): a file
+  containing `STUDIO_DESKTOP_E2E_` makes the check exit non-zero and name the string; a file without it exits 0; a
+  missing binary path exits non-zero (research R10). Commit alone, signed off: `test(016): phase 7 red — release
+  binary check`; run `red.sh 7 phase` (same scaffold fallback as T093 if it reports exit 2)
+
+### Green
+
+- [ ] T103 [US7] Implement `apps/desktop/scripts/check-release-binary.mjs` (the release binary path from Tauri's
+  target directory, or an argument) (research R10, R16)
+- [ ] T104 [US7] Add `gates/plants/desktop-bundle/plant.json` (`ciCommand` of contracts/ci.md: `typecheck:full`,
+  `build`, `tauri build --bundles appimage`, the release-binary check) with its two plants (`e2e-faults` enabled in
+  the release build, failing at the `compile_error!`; the guard removed and the feature enabled,
+  `plant_release_binary_desktop`) and the `desktop-bundle` entry in `gates/dormant.json`; add it to `docs/ci.md`
+  "Dormant gates"; run `node scripts/gate-proof.mjs coverage` (F1, O1)
+- [ ] T105 [P] [US7] [US5] In `README.md` add how to run the desktop app against `studio-stub` (build the stub, set
+  `STUDIO_MISSION_STATUS_SERVICE` to `target/debug/studio-stub`, start the app), confirm the `Gate: unit-tests` note
+  of T013, and list the limits: native runtime on macOS and Windows (Job Object, `PATHEXT`, the macOS exit hook) not
+  run in CI; keyboard runs on the OS dialogs and keyboard operation of the native menu not run in CI; unsigned
+  binaries; macOS installer Apple silicon only; the R22 criteria (including SC-005 and US5-2's built-bundle check)
+  not run until #9–#14; the lasting never-read recent-entry limit of D2 (FR-022, quickstart §7, research R22)
+- [ ] T106 [US7] Confirm the O1 boundary: this branch adds no `.github/workflows/desktop-installers.yml`, no
+  `apps/desktop/test/installer-workflow.test.ts` and no installer cost text in `docs/ci.md`; contracts/ci.md keeps
+  their specification for the re-activation pull request (O1, FR-021)
+- [ ] T107 [US7] Confirm FR-023 and D3: `git diff --stat <phase-1 base>..HEAD -- packages/mission-ui
+  packages/mission-shell tooling/speckit/governance/classes.json` is empty, and record it
+- [ ] T108 [US7] [US5] Run both gate commands (`rust`, `desktop`) and `node scripts/gate-proof.mjs coverage` on the
+  phase head; write `reviews/phase-7/evidence.md` (redacted): outputs, T106 and T107 results, and the mission's
+  complete not-run list (quickstart §7, research R22)
+
+**Checkpoint**: the mission's deliverables are in place; the bundle, the end-to-end run and the installers wait on
+#9–#14 behind proven dormant gates.
+
+---
+
+## Dependencies and execution order
+
+- **Phases are sequential** (plan § Phases): 1 → 2 → 3 → 4 → 5 → 6 → 7. Phase 3 needs 1 (workspace and toolchain
+  targets) and, through the order, 2; phase 4 needs 2 (`is_live`, stub scenarios) and 3 (crate, wire types, gate);
+  phase 5 needs 3 and 4 (the commands it calls); phase 6 needs 5; phase 7 needs 3 and 4.
+- **Within a phase**: preconditions → (fixtures, phase 3) → scaffold → red commit → green → plants → measurements →
+  evidence. In phase 3 the fixtures commit (T032) precedes every type (T036). In phase 4 the `src/lib.rs` edits
+  (T070, T071, T072) run in that order.
+- **User stories**: US7 is phases 1, 3 (gate) and 7; US6 is phases 2 and 4; US1 runs through phases 2–6; US2, US3 and
+  US4 are phases 4 and 5 (and 6 for US2, US3); US5 is phases 4, 6 and 7. No story is complete before phase 5 (P1
+  stories) or phase 7 (US7's installer half, and that half's SC-005 waits on #9–#14).
+
+## Parallel opportunities
+
+- Phase 1: T004 ∥ T005 (red); T008 ∥ T013 alongside T007, T009–T011.
+- Phase 2: T018 ∥ T019 ∥ T020 ∥ T021 (red); T027 ∥ T028 ∥ T029 alongside the supervisor chain T023 → T024 → T025 →
+  T026.
+- Phase 3: T037 ∥ T038 ∥ T039 ∥ T040 (red); T045 ∥ T046 alongside T042–T044.
+- Phase 4: T053–T062 all in parallel (red, separate files); T067 ∥ T068 ∥ T069 ∥ T070 ∥ T073 after T064–T066.
+- Phase 5: T079–T083 in parallel (red); T086 alongside T085, then T087 ∥ T088.
+- Phase 6: T095 ∥ T096 ∥ T097 ∥ T098 after T094.
+- Phase 7: T105 alongside T103–T104.
+
+## Implementation strategy
+
+- **MVP**: phases 1–5 together deliver the P1 stories (US1 browse, US2 degraded start) in a running app whose every
+  rule is tested on Linux, but the bundled run waits on #9–#14 (F1). The first reviewable increment is phase 1 (US7's
+  workspace half, #27), which other missions can consume on its own.
+- **Increments**: phase 2 makes `studio-core` Windows-complete; phase 3 is the contract and the gate; phase 4 the
+  native host; phase 5 the web side; phases 6 and 7 add the dormant gates and the docs.
+
+## Notes
+
+- **Story runner coverage (blocking from phase 3; for the analysis and the operator).** The story runner
+  (`tooling/speckit/bin/story-test.sh`, with mission 014) runs `*.test.mjs` files, the mission-shell suites and
+  `cargo test --workspace`. After 014, an `apps/desktop/test/*.test.ts` file is a test file that no suite runs, which
+  is exit 2 (014 FR-008), so `red.sh` and `tdd-check.sh` cannot judge phases 3 and 5's TypeScript tests. From phase 3
+  on, `cargo test --workspace` also compiles `studio-desktop`, which needs the webkit2gtk packages and a built
+  `frontendDist` (`build:minimal`) in the story worktree; phase 4's `exit_paths` also needs `--features e2e-faults`
+  and `xvfb-run`. Adding an `apps/desktop` suite (vitest Node project, `build:minimal` before cargo, `xvfb-run`) is a
+  change under `tooling/speckit/`, class governance-security, outside this mission's class (as decision D3 kept
+  `classes.json` out). T031 therefore stops before phase 3 unless that coverage is on `main`; the operator decides
+  whether it is a separate op or another route. Phases 1 and 2 are unaffected (Rust tests under `crates/*/tests/`).
+- **Red commits and `test_pathspec`.** The plan's phase 1 red commit is "the new `Gate: rust` command with the failing
+  cross-target checks", and its phase 3 red commit "the hand-written `apps/desktop/ipc-fixtures/`". Neither
+  `.github/workflows/ci.yml` nor `apps/desktop/ipc-fixtures/**` is a test file under `test_pathspec`, and the story
+  runner runs no cross-target check, so `red.sh` could not record either. The tasks keep the plan's intent with
+  recordable evidence: phase 1's red commit is the workspace-check tests (T004–T006), and the failing cross-target
+  checks are recorded by the probe (T002) before the cfg gates fix them (T009); phase 3 commits the fixtures alone
+  before either side's types (T032), and its red commit is both sides' fixture tests (T037–T041).
+- **`exit_paths` red evidence.** `exit_paths.rs` is compiled only with `e2e-faults`, which the story runner's
+  `cargo test --workspace` does not enable; its red log at the phase 4 red commit is kept by T063 and checked by the
+  review alongside `tdd-check.sh 4`.
+- **Dormant gates never count as coverage** (`docs/ci.md` "Dormant gates"). The criteria of research R22 stay "not
+  run" in every phase's evidence and the README until #9–#14 land and `desktop-e2e` and `desktop-bundle` are
+  re-activated, each in one pull request; the installer workflow, its vitest check and its cost text land in the
+  `desktop-bundle` re-activation pull request (O1).
+- **Review routing gap** (D3): later changes to `apps/desktop/ipc-fixtures/**` and `apps/desktop/src/client/**` are
+  not routed to the contract lens until #125; this mission's own changes are reviewed through its class.
