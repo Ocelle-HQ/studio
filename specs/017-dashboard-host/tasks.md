@@ -90,11 +90,22 @@ exec vitest run test/unit/fixtures.test.ts` pass; both fail on the phase base.
   that suite counts (a) the final-tests-on-base run of a phase whose tests import modules or files the phase's
   scaffold adds (phases 1, 5, 6; 014 FR-018 for mission-shell `logic`), including phase 1, where
   `apps/dashboard/web` itself is absent on base, (b) the helpers under `apps/dashboard/web/test/**` that are not
-  `*.test.ts` (test files, as mission-shell's `test/**` helpers are in 014), and (c) `test/integration/**/*.test.ts`
-  and `test/e2e/**/*.spec.ts` (phase 7; 014 reports any test file no selected suite runs as `uncovered`, exit 2).
-  Stop and report to the operator if any is missing, or if a rule makes a run that `tdd-check.sh` needs as an
-  assertion red (exit 1) or as a pass (exit 0) come out unusable (exit 2); do not work around it in this mission. No
-  repository file changes besides the merge (plan § Dependencies and landing order)
+  `*.test.ts` (test files, as mission-shell's `test/**` helpers are in 014, through a `test_pathspec` entry), and
+  (c) `test/integration/**/*.test.ts` and `test/e2e/**/*.spec.ts` (phase 7; 014 reports any test file no selected
+  suite runs as `uncovered`, exit 2). For (c), confirm each of these in the op's documented rules: (c1) which leg runs
+  the integration tests, with `vitest.integration.config.ts` (on phase 7's base from phase 6, T056) and
+  `test/integration/launcher.ts` (a test file by (b), so overlaid from HEAD in the final-tests-on-base run), and that
+  the leg builds `studio-dashboard` and `studio-stub` in every worktree it runs in (the red commit, base and scaffold
+  with the final tests overlaid, HEAD) before it runs them, or else how it covers those files without running them;
+  (c2) that a run selecting the dashboard web suite while `test/integration/` holds no `*.test.ts` file (phase 6, after
+  T056) is not exit 2 for zero tests collected; (c3) how the dormant `test/e2e/**/*.spec.ts` is kept both from
+  failing at HEAD and from being `uncovered`: neither vitest config collects it and Playwright is not run, and the
+  package typecheck covers it with a log line saying its runtime assertions did not run, as 014 FR-002 does for
+  mission-shell's dormant browser-mode `unit` project. Phase 7's final-tests-on-base run must then come out exit 1
+  (T082's `node` red; the integration tests 0 or 1; the e2e spec covered by the typecheck). Stop and report to the
+  operator if any is missing, or if a rule makes a run that `tdd-check.sh` needs as an assertion red (exit 1) or as a
+  pass (exit 0) come out unusable (exit 2); do not work around it in this mission. No repository file changes besides
+  the merge (plan § Dependencies and landing order)
 - [ ] T002 [US1] [US2] [US3] [US4] Scaffold commit (no test file): in `apps/dashboard/server/Cargo.toml` add the
   dependencies of plan § Technical Context (`studio-core` by path; `tokio`, `hyper`, `hyper-util`, `axum`, `http`,
   `http-body-util`, `bytes`, `serde`, `serde_json` as `workspace = true`), the non-default feature
@@ -116,7 +127,8 @@ exec vitest run test/unit/fixtures.test.ts` pass; both fail on the phase base.
   `packages/mission-ui/package.json` carry, which this mission does not rename (FR-020, constitution VI; plan
   § Technical Context); devDependencies at the workspace's pinned versions of `typescript`, `vite`,
   `vitest`, `svelte-check`, `@playwright/test`), `apps/dashboard/web/tsconfig.json` (strict, `resolveJsonModule`,
-  including `../fixtures/*.json` and `../../../contracts/fixtures/mission-status.routes.json`),
+  including `src/**`, `test/**` (so the typecheck covers the unit, integration and dormant e2e test files, T001
+  (c3)), `../fixtures/*.json` and `../../../contracts/fixtures/mission-status.routes.json`),
   `apps/dashboard/web/vitest.config.ts` (Node environment, `test/unit/**/*.test.ts`); add `apps/dashboard/web/dist/`
   to `.gitignore` and the ignore list of `eslint.config.mjs`; update `pnpm-lock.yaml` with
   `pnpm install --lockfile-only` (only the new importer entry changes); add the six fixture files
@@ -518,7 +530,15 @@ fail on the phase base.
 - [ ] T056 [US1] [US4] Scaffold commit (no test file): `apps/dashboard/web/src/{start,routing,copy,host}.ts` exporting
   `start(deps)`, the routing functions, `copyFor(cause, macos)` and `createHost(...)` with neutral bodies;
   `src/main.ts` importing the real modules and calling `start()`; `src/layout.css`; `index.html` (lang, title, linked
-  stylesheet and module script only, no inline script or style); `vite.config.ts`; record `scaffold.sh 6`
+  stylesheet and module script only, no inline script or style); `vite.config.ts`; and
+  `apps/dashboard/web/vitest.integration.config.ts` (complete, not a stub: Node environment,
+  `test/integration/**/*.test.ts`, no parallel files), which phase 7's integration tests need and which is not a test
+  file, so it must be on phase 7's base for `tdd-check.sh 7`'s final-tests-on-base run (014 has no rule that counts a
+  missing config, and no scaffold could make the integration tests count: they pass on a phase 7 scaffold, since
+  their behaviour is built in phases 4 and 6; Notes, "Phase 7 red"); record `scaffold.sh 6`. Prerequisites: T055.
+  Paths: adds `apps/dashboard/web/src/{start,routing,copy,host,main}.ts`, `apps/dashboard/web/src/layout.css`,
+  `apps/dashboard/web/index.html`, `apps/dashboard/web/vite.config.ts`,
+  `apps/dashboard/web/vitest.integration.config.ts`
 
 ### Red tests (commit alone, then `red.sh 6 phase`; run by the dashboard web suite, Notes)
 
@@ -553,7 +573,8 @@ fail on the phase base.
 
 - [ ] T065 [US1] [US4] Run `tdd-check.sh 6` (status `pass` from the dashboard web suite, Notes),
   `pnpm --filter @ocelle/studio-dashboard-web test`, `typecheck`; record `vite build` as not run (dormant
-  `dashboard-e2e`, #9–#14) in `specs/017-dashboard-host/reviews/phase-6/notes.md`
+  `dashboard-e2e`, #9–#14) and that `vitest.integration.config.ts` has no test file to run until phase 7 (the
+  suite's handling of that per T001 (c2)) in `specs/017-dashboard-host/reviews/phase-6/notes.md`
 
 ---
 
@@ -569,7 +590,8 @@ builds; the gate-proof run of `dashboard` catches both plants; `cargo test --wor
 
 Phase 7 adds no product behaviour (the server and web sources are done in phases 4 and 6), but it adds a CI gate, a
 dormant gate and their plants, which `scripts/gate-proof/gate-proof.test.mjs` pins. Its red is that test's pinned gate
-set, which fails before T073–T077 and passes after them. No scaffold: the red test needs no new signature.
+set, which fails before T073–T077 and passes after them. No scaffold: the red test needs no new signature, and the
+integration config the phase's integration tests need is already on the phase base (T056, phase 6; T001 (c1)).
 
 - [ ] T082 [US2] [US3] Red commit, test file only (prerequisites: none in this phase; T001 confirmed on `main` that
   014's mapping gives `scripts/**` `*.test.mjs` to the `node` suite): in `scripts/gate-proof/gate-proof.test.mjs`
@@ -583,8 +605,9 @@ set, which fails before T073–T077 and passes after them. No scaffold: the red 
 
 ### Integration and e2e tests (acceptance tests against phases 4 and 6; Notes, "Phase 7 red")
 
-- [ ] T066 [P] [US1] [US3] [US4] Write `apps/dashboard/web/vitest.integration.config.ts` (Node environment,
-  `test/integration/**/*.test.ts`, no parallel files) and `apps/dashboard/web/test/integration/launcher.ts`: builds the
+- [ ] T066 [P] [US1] [US3] [US4] Write `apps/dashboard/web/test/integration/launcher.ts` (prerequisites: T082; adds that
+  file only; a test file by T001 (b), so `tdd-check.sh 7` overlays it from HEAD on the phase base; the integration
+  config it runs under is on the phase base from T056): builds the
   `/bin/sh` launcher of research D-10 in a temporary directory (exec of the built `studio-stub` with the core's
   arguments plus the test's flags, pid and port written next to it), the crashing variant, the `--openapi` mismatch
   variant, the non-existent path, the non-executable file and the invalid-format executable; starts the built
@@ -609,7 +632,9 @@ set, which fails before T073–T077 and passes after them. No scaffold: the red 
   config against the built bundle) and `apps/dashboard/web/test/e2e/dashboard.spec.ts`: the shell in dashboard mode on
   `#/missions`, all nine reads and all five `Change` kinds (SC-001, US1-1 to US1-3), the degraded banners of the
   seven rows (SC-006 rendered half), the dashboard-mode check the `dashboard-e2e` plant breaks. Not run until #9–#14
-  (dormant)
+  (dormant): neither `vitest.config.ts` (`test/unit/**`) nor `vitest.integration.config.ts` (`test/integration/**`)
+  collects it, and the package typecheck alone covers it (T001 (c3)), so it neither fails at HEAD nor is `uncovered`.
+  Paths: adds `apps/dashboard/web/playwright.config.ts`, `apps/dashboard/web/test/e2e/dashboard.spec.ts`
 
 ### CI and plants
 
@@ -645,7 +670,10 @@ set, which fails before T073–T077 and passes after them. No scaffold: the red 
 ### Evidence
 
 - [ ] T081 [US1] [US2] [US3] [US4] [US5] Run `tdd-check.sh 7` (status `pass`: the red commit of T082 and the final
-  tests on base, under the suites 014 and its follow-up op select), `cargo test --workspace`, `cargo clippy --workspace
+  tests on base, under the suites 014 and its follow-up op select; the final-tests-on-base run comes out 1 from
+  T082's `node` red, with the integration tests 0 or 1 on the phase 6 config and the binaries the leg builds, and
+  the dormant e2e spec covered by the typecheck only, T001 (c); an exit 2 there is a stop for the operator, not a
+  workaround), `cargo test --workspace`, `cargo clippy --workspace
   --all-targets -- -D warnings`, the package's `typecheck`, `test` and `test:integration` under load (Rules),
   `pnpm run hygiene` (or "not run" with the reason), and the README commands in a clean worktree (US5 Independent
   test); record each SC as passed or not run (SC-001 browser run, SC-006 rendered banner and US5-1 "serves the shell"
@@ -673,9 +701,9 @@ set, which fails before T073–T077 and passes after them. No scaffold: the red 
   → T027 → T029.
 - Phase 4: T032 ∥ T033 ∥ T034, then T035; T036 before T037 (the relay watches the status), T038 last.
 - Phase 5: T041–T047 in parallel, then T048; T049 ∥ T050 ∥ T051, then T052 → T053 → T054.
-- Phase 6: T057–T060 in parallel; T061 ∥ T062 ∥ T063, then T064.
-- Phase 7: T082 first, alone (the red commit); then T066–T072 in parallel (T067–T071 after T066); T074–T077 in
-  parallel after T073; T079 ∥ T080.
+- Phase 6: T056 (scaffold, with the integration config) first; T057–T060 in parallel; T061 ∥ T062 ∥ T063, then T064.
+- Phase 7: T082 first, alone (the red commit); then T066–T072 in parallel (T067–T071 after T066, the launcher);
+  T074–T077 in parallel after T073; T079 ∥ T080.
 
 ## Implementation strategy
 
@@ -686,8 +714,8 @@ set, which fails before T073–T077 and passes after them. No scaffold: the red 
 
 ## Notes
 
-- **Fixture tests across phases.** The plan says phase 1's fixture tests are "failing until the phase named for that
-  file". A phase's review needs its own tests green, so this task list splits each fixture test in two: phase 1's
+- **Fixture tests across phases.** A phase's review needs its own tests green, so this task list (and plan § Phases,
+  item 1) splits each fixture test in two: phase 1's
   shape tests (T003, T004), which go green in phase 1, and the behaviour tests added in the phase that builds the
   behaviour (local answers: T022, phase 3; status messages and SSE frames: T035, phase 4; the TypeScript side of all
   six: T048, phase 5). Every fixture file is still read by both runtimes, and a one-sided field change still fails one
@@ -712,12 +740,17 @@ set, which fails before T073–T077 and passes after them. No scaffold: the red 
     suite runs in its checks (T007 records which).
   - What the tasks rely on the follow-up op for, checked by T001 and not worked around here: the suite's command and
     exit mapping, its counting of modules the scaffold adds when the final tests run on base (phase 1, where the
-    package itself is absent on base; phases 5 and 6), test helpers under `apps/dashboard/web/test/**`, and
-    `test/integration/**` and `test/e2e/**/*.spec.ts` not being `uncovered` (phase 7). If the op on `main` differs,
-    T001 stops and the question goes to the operator.
+    package itself is absent on base; phases 5 and 6), test helpers under `apps/dashboard/web/test/**` as test files
+    (so T066's launcher is overlaid from HEAD), and, for phase 7, a leg that runs `test/integration/**` with the
+    binaries built in each worktree and the dormant `test/e2e/**/*.spec.ts` covered by the typecheck only (as 014
+    FR-002 covers mission-shell's dormant `unit` project), so that neither is `uncovered` and the e2e spec never
+    fails at HEAD (T001 (c1)–(c3)). If the op on `main` differs, T001 stops and the question goes to the operator.
 - **Scaffold per phase.** Phases 1–6 have exactly one scaffold commit each (T002, T008, T015, T031, T040, T056), so the
   red tests compile and fail on assertions. Phase 7 needs none: its red test (T082) needs no new signature, and its
-  integration tests import the phase 5–6 modules and the binaries already built.
+  integration tests import the phase 5–6 modules and the binaries already built. The one non-test file they need,
+  `vitest.integration.config.ts`, is in phase 6's scaffold (T056) so it is on phase 7's base: a phase 7 scaffold
+  would not help, because 014 keeps a missing config at exit 2 and its FR-018 counts a missing module as red only
+  when the same file is assertion red on the scaffold, which these acceptance tests are not.
 - **Phase 7 red.** The phase's red commit is T082 (the pinned gate set of `scripts/gate-proof/gate-proof.test.mjs`,
   `node` suite), recorded with `red.sh 7 phase`; it fails on the phase base and passes after T073–T077. The
   integration and e2e tests (T066–T072) run against behaviour built in phases 4 and 6, so they may pass on their first

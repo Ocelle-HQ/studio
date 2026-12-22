@@ -14,8 +14,9 @@ and SC-006, FR-015) are made in the spec without re-recording the spec gate, as 
 **Names**: post-005 names throughout (`studio-core`/`studio_core`, `studio-stub`, `studio-dashboard`,
 `STUDIO_MISSION_STATUS_SERVICE`, `X-Studio-Stub-*`) and mission 006's API (`studio_core::classify`, `RouteMatch`,
 `DegradedReason::SupervisorPanicked`, `Actual::PinUnreadable`). From the core as it is: `ContractClient::forward`,
-`ServiceEndpoint::generation()`, `CoreStatus.generation`, `studio_core::sse::FrameReader`. Missions 005, 006 and 016
-land before this mission's first code commit; see "Dependencies and landing order".
+`ServiceEndpoint::generation()`, `CoreStatus.generation`, `studio_core::sse::FrameReader`. Missions 005, 006, 016 and
+014 (with its apps/desktop suites follow-up op) land before this mission's first code commit; see "Dependencies and
+landing order".
 
 ## Summary
 
@@ -46,13 +47,16 @@ Playwright end-to-end test form the dormant gate `dashboard-e2e` until #9 to #14
 **Language/Version**: Rust (workspace toolchain, `rust-toolchain.toml`, edition 2021) for `apps/dashboard/server`;
 TypeScript (repository `tsconfig.base.json`) on Node 22.22.2 / pnpm 11.18.0 for `apps/dashboard/web`.
 
-**Primary Dependencies**: Rust: `studio-core` (path) and the workspace pins already in `Cargo.toml` (`axum =0.8.9`,
+**Primary Dependencies**: Rust: `studio-core` (path), the workspace pins already in `Cargo.toml` (`axum =0.8.9`,
 `hyper =1.13.0`, `hyper-util =0.1.21`, `tokio =1.54.1`, `http-body-util =0.1.5`, `tower =0.5.3`, `serde`,
-`serde_json`); no new crate (research D-01, D-09). Feature `test-seams` (non-default, research D-16). Dev: `studio-stub`
-(path, as a library) and `studio-dashboard` itself with `test-seams`. TypeScript: the workspace's `vite`,
-`@sveltejs/vite-plugin-svelte 6.2.4`, `svelte 5.57.1`, `svelte-check` (as `packages/mission-shell` pins it), `lit
-3.3.3`, `vitest 4.1.11`, `@playwright/test 1.62.1` (exact pins already in the lockfile); `@moes-media/mission-shell`,
-`@moes-media/mission-ui` (`workspace:*`). No new npm dependency.
+`serde_json`), and `http` and `bytes`, which phase 1 adds to `[workspace.dependencies]` in the root `Cargo.toml` as
+exact pins of the versions `Cargo.lock` already holds through `axum`/`hyper` (today `=1.5.0` and `=1.12.1`); no new
+crate, meaning `Cargo.lock` gains no package entry, error types are hand-written (no `thiserror`), and `tokio`'s
+`test-util` is a dev-dependency feature only (research D-01 "No new crate", D-09). Feature `test-seams` (non-default,
+research D-16). Dev: `studio-stub` (path, as a library) and `studio-dashboard` itself with `test-seams`.
+TypeScript: the workspace's `vite`, `@sveltejs/vite-plugin-svelte 6.2.4`, `svelte 5.57.1`, `svelte-check` (as
+`packages/mission-shell` pins it), `lit 3.3.3`, `vitest 4.1.11`, `@playwright/test 1.62.1` (exact pins already in the
+lockfile); `@moes-media/mission-shell`, `@moes-media/mission-ui` (`workspace:*`). No new npm dependency.
 
 **Storage**: N/A. The bundle directory is read at run time; nothing is written.
 
@@ -111,6 +115,12 @@ feature-gated seam and a seventh degraded cause; no principle changes its result
 
 ## Dependencies and landing order
 
+- **014 (`specs/014-story-test-ts-suites`, branch `claude/tooling-story-test-suites`) and its apps/desktop suites
+  follow-up op** (operator decision T1, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck on 2026-12-22): both
+  on `main` before phase 1. 014 makes `story-test.sh` run vitest suites selected by changed paths under the 0/1/2 exit
+  contract; the follow-up op adds the dashboard web suite. TypeScript red and green evidence comes from that suite
+  through `red.sh` and `tdd-check.sh`; tasks T001 checks the op's rules (scaffold-added modules on base, test helpers
+  as test files, the integration leg and the dormant e2e spec) and stops for the operator if they differ.
 - **005 (PR #95)**: names. **006 (PR #91)**: `classify`/`RouteMatch` (path filter, FR-005), `SupervisorPanicked`
   (FR-009 panic row), `Actual::PinUnreadable` (FR-009 pin-unreadable row; today the supervisor reports an unreadable
   pin as cannot-execute). The relay compares `CoreStatus.generation` (equal to the forwarded endpoint's
@@ -230,11 +240,15 @@ both sides' fixture tests in one phase. Every phase starts with its red tests.
    `apps/dashboard/fixtures/{local-answers,status-messages,read-outcomes,stream-outcomes,sse-frames,join-rule}.json`,
    `apps/dashboard/server/tests/fixtures.rs`, `apps/dashboard/server/src/lib.rs`, `apps/dashboard/web/package.json`,
    `apps/dashboard/web/tsconfig.json`, `apps/dashboard/web/vitest.config.ts`,
-   `apps/dashboard/web/test/unit/fixtures.test.ts`; modifies `apps/dashboard/server/Cargo.toml` (dependencies,
-   `test-seams` feature, self dev-dependency), `.gitignore` and `eslint.config.mjs` (`apps/dashboard/web/dist/`),
-   `pnpm-lock.yaml`. Red: both fixture tests, one test per fixture file, failing until the phase named for that file
-   (local answers: 3; status messages and SSE frames: 4; read outcomes, stream outcomes, join rule and the TS side of SSE
-   frames: 5).
+   `apps/dashboard/web/test/unit/fixtures.test.ts`; modifies the root `Cargo.toml` (`http`, `bytes` workspace pins),
+   `Cargo.lock` (the `studio-dashboard` dependency list only), `apps/dashboard/server/Cargo.toml` (dependencies,
+   `test-seams` feature, self dev-dependency), `apps/dashboard/server/src/main.rs` (only if needed to compile),
+   `.gitignore` and `eslint.config.mjs` (`apps/dashboard/web/dist/`), `pnpm-lock.yaml`. A scaffold adds the manifests,
+   configs and the six fixture files as empty arrays first. Red: both fixture readers' shape tests, one per fixture
+   file (parses as an array, unique names, the fields of D-13, the required cases by name), failing on the scaffold's
+   empty files and green in this phase. The behaviour each fixture pins is asserted against it in the phase that
+   builds it (local answers: 3; status messages and SSE frames through `FrameReader`: 4; the TypeScript side of all
+   six: 5).
 2. **Stub additions** (Rust, `crates/studio-stub`). Prerequisites: none. Modifies `crates/studio-stub/src/lib.rs`,
    `crates/studio-stub/src/main.rs`; adds `crates/studio-stub/tests/stats.rs` (request counter including
    guard-refused requests, open-stream gauge decremented on body drop, `--stream-capacity` answering `503
@@ -264,19 +278,26 @@ both sides' fixture tests in one phase. Every phase starts with its red tests.
    `test/unit/entry.test.ts` (registration before mount, `mode: 'dashboard'`, theme, `setCopy` before the reducer
    with the exact strings), `test/unit/routing.test.ts`, `test/unit/copy.test.ts` (seven causes and `null`),
    `test/unit/host.test.ts` (scheme re-check, `window.open` arguments, own window never navigated, no confirm step;
-   D-19). Red: those four test files. `vite build` is not run here (dormant, D-17); `typecheck` is.
-7. **Integration, end-to-end, CI and docs**. Prerequisites: 4, 6. Adds `apps/dashboard/web/vitest.integration.config.ts`,
+   D-19), and `apps/dashboard/web/vitest.integration.config.ts` (in the scaffold, so it is on phase 7's base when
+   `tdd-check` runs phase 7's integration tests there). Red: those four test files. `vite build` is not run here
+   (dormant, D-17); `typecheck` is.
+7. **Integration, end-to-end, CI and docs**. Prerequisites: 4, 6. Adds
    `apps/dashboard/web/test/integration/launcher.ts`, `latency.test.ts`, `streams.test.ts` (SC-004: N = 10, K = 3,
    differing cursors), `recovery.test.ts` (SC-005, US4-4, US4-7), `degraded.test.ts` (the four real-condition rows of
    D-16), `shutdown.test.ts` (SC-007), `apps/dashboard/web/playwright.config.ts`,
    `apps/dashboard/web/test/e2e/dashboard.spec.ts`, `gates/plants/dashboard/plant.json`,
-   `gates/plants/dashboard-e2e/plant.json`; modifies `.github/workflows/ci.yml`, `gates/plants/rust/plant.json`,
+   `gates/plants/dashboard-e2e/plant.json`; modifies `scripts/gate-proof/gate-proof.test.mjs` (the pinned gate set),
+   `.github/workflows/ci.yml`, `gates/plants/rust/plant.json`,
    `gates/dormant.json`, `kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json`,
    `docs/ci.md` (Gate: dashboard, budgets, the rust leg re-measured, `dashboard-e2e`, the `unit-tests` re-activation
    step of D-14), `README.md` (FR-019: running against the stub and a service, options, loopback-only rule, platform
-   limits, the missing-bundle answer until #9 to #14, one checkout for server and bundle). Red: the integration tests
-   are written before the CI wiring and run against the phase 4 and 6 builds; one that passes on its first run is
-   recorded as an acceptance test in the phase notes. The e2e is written but runs only in the dormant gate.
+   limits, the missing-bundle answer until #9 to #14, one checkout for server and bundle). Red: the pinned gate set of
+   `scripts/gate-proof/gate-proof.test.mjs` (`dashboard` among the active plant directories, `dashboard-e2e` among the
+   dormant gates; `node` suite), committed alone before the CI wiring, plants, dormant entry and schema enum that make
+   it pass; no assertion is removed. No scaffold: the red test needs no new signature. The integration tests run
+   against the phase 4 and 6 builds and are recorded as acceptance tests in the phase notes, not as red evidence. The
+   e2e is written but runs only in the dormant gate; no vitest config collects it and the package typecheck alone
+   covers it.
 
 ## Complexity Tracking
 

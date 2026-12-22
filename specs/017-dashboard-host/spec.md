@@ -363,8 +363,8 @@ dashboard against `studio-stub` and the printed URL serves the shell. Deferred (
 
 - **FR-017**: Every #21 acceptance item MUST be a test against `studio-stub`: non-loopback bind refused; foreign Host
   and foreign Origin each 403; upstream headers asserted through `/__stub/last-request`; non-contract path and method
-  refused; first-event latency (SC-003); end-to-end in a browser. Stub scenarios MUST be selected at stub start-up,
-  not through stub headers. Stub code changes only where a test needs one.
+  refused; first-event latency (SC-003); end-to-end in a browser (Deferred (A1): the browser run). Stub scenarios
+  MUST be selected at stub start-up, not through stub headers. Stub code changes only where a test needs one.
 - **FR-018**: The dashboard web package's relation to `Gate: unit-tests` MUST be decided on purpose: its unit tests
   join the gate through a `test` script, as the README note from mission 016 describes. The server crate MUST build
   and test in the Rust gate shape mission 016 sets (`default-members`, `Gate: rust`), within the gates' budgets.
