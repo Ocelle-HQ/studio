@@ -54,6 +54,10 @@ test('a record with a valid followed_up list is accepted and reports the list', 
     ['[001-stack-specialist-implementers/phase-2]', ['001-stack-specialist-implementers/phase-2']],
     ['[001-a/phase-2, 0012-b-c/phase-10]', ['001-a/phase-2', '0012-b-c/phase-10']],
     ['[]', []],
+    // The same syntax landing-record write reads (R1-04): surrounding quotes are stripped, an empty value is no list.
+    ['"[001-a/phase-2]"', ['001-a/phase-2']],
+    ['"[]"', []],
+    ['', []],
   ]) {
     const r = status(value);
     assert.equal(r.status, 0, `${value}: ${r.text}`);

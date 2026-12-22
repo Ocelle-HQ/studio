@@ -7,7 +7,7 @@
 // Run: node --test tooling/speckit/test/landing-record.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
@@ -162,6 +162,41 @@ test('write without a followed_up in the triage record writes an empty list', ()
   const r = landing(f.d, 'write', FEATURE, '--pr', '7');
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.deepEqual(readRecord(f.d).followed_up, []);
+});
+
+test('write reads followed_up as triage status.sh does: surrounding quotes stripped, an empty value is no list (R1-04)', () => {
+  const f = twoPhaseBranch();
+  for (const [value, list] of [
+    ['"[001-a/phase-1]"', ['001-a/phase-1']],
+    ['"[001-a/phase-1, 002-b-c/phase-10]"', ['001-a/phase-1', '002-b-c/phase-10']],
+    ['"[]"', []],
+    ['', []],
+  ]) {
+    write(f.d, p('triage', '005-a.md'), `---\ntriage: 005\ndecision: mission\nfollowed_up: ${value}\nstatus: approved\n---\n`);
+    const r = landing(f.d, 'write', FEATURE, '--pr', '42');
+    assert.equal(r.status, 0, `${value}: ${r.stdout}${r.stderr}`);
+    assert.deepEqual(readRecord(f.d).followed_up, list, value);
+  }
+});
+
+// The producer (triage status.sh) and the consumer (landing-record write) accept exactly the same followed_up values,
+// so a triage record that passes triage never stops /ocelle-land.
+test('triage status.sh and landing-record write agree on every followed_up value (R1-04)', () => {
+  const f = twoPhaseBranch();
+  const scripts = p('tooling', 'speckit', 'extensions', 'triage', 'scripts');
+  mkdirSync(join(f.d, scripts), { recursive: true });
+  for (const name of ['status.sh', 'common.sh']) cpSync(join(root, scripts, name), join(f.d, scripts, name));
+  for (const value of [
+    '[001-a/phase-1]', '"[001-a/phase-1]"', '[]', '"[]"', '', '""', '[001-a/phase-1, 002-b/phase-2]',
+    '001-a/phase-1', '"001-a/phase-1"', '[001-a/phase-x]', '[specs/001-a/phase-1]', '[001-a/phase-1,,]', '"[001-a]"',
+  ]) {
+    write(f.d, p('triage', '005-a.md'), `---\ntriage: 005\ndecision: none\nclass: -\nareas: []\nfollowed_up: ${value}\nstatus: approved\nspec_prompt: "-"\n---\n`);
+    const st = spawnSync('bash', [join(f.d, scripts, 'status.sh')], { cwd: f.d, encoding: 'utf8' });
+    const out = parsed(st.stdout);
+    const w = landing(f.d, 'write', FEATURE, '--pr', '42');
+    assert.equal(w.status === 0, out?.ok === true, `${value}: status ${st.stdout} / write ${w.status} ${w.stderr}`);
+    if (w.status === 0) assert.deepEqual(readRecord(f.d).followed_up, out.followed_up, value);
+  }
 });
 
 test('write refuses missing or inconsistent records and writes nothing', () => {

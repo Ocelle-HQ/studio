@@ -291,29 +291,61 @@ test('the per-profile table shows n next to every aggregate, Ivan first, commits
   const rows = tableRows(section(text, 'Per profile'));
   assert.deepEqual(rows, [
     '| Profile | Phases (n) | Rounds to approval (mean, n) | Accepted without approval (n) | Blocking per phase (mean, n) | Notes per phase (mean, n) | Red-first failures (n) | Commits per phase, fold-dependent (mean, n) | Reverts (n, unknown) | Follow-ups (n) | CI reruns (n, unknown) | Flaky (n, unknown) |',
-    `| ${IVAN} | 2 | 1.50 (n=2) | 0 (n=2) | 0.50 (n=2) | 1.00 (n=2) | 1 (n=2) | 1.50 (n=2) | 2 (n=2, unknown=0) | 1 (n=2, unknown=0) | 3 (n=2, unknown=0) | 1 (n=2, unknown=0) |`,
-    `| ${RANDY} | 2 | 1.00 (n=1) | 1 (n=2) | 0.50 (n=2) | 0.00 (n=2) | 1 (n=2) | 2.00 (n=2) | 2 (n=1, unknown=1) | 0 (n=2, unknown=0) | 0 (n=1, unknown=1) | 0 (n=1, unknown=1) |`,
+    `| ${IVAN} | 2 | 1.50 (n=2) | 0 (n=2) | 0.50 (n=2) | 1.00 (n=2) | 1 (n=2) | 1.50 (n=2) | 2 (n=2, unknown=0, feature-level=2) | 1 (n=2, unknown=0) | 3 (n=2, unknown=0) | 1 (n=2, unknown=0) |`,
+    `| ${RANDY} | 2 | 1.00 (n=1) | 1 (n=2) | 0.50 (n=2) | 0.00 (n=2) | 1 (n=2) | 2.00 (n=2) | 2 (n=1, unknown=1, feature-level=1) | 0 (n=2, unknown=0) | 0 (n=1, unknown=1) | 0 (n=1, unknown=1) |`,
   ]);
   assert.match(section(text, 'Per profile'), /fold-dependent/);
 });
 
-test('a comparison below the minimum sample says insufficient data; at or above it shows the values (US7 s2, FR-020)', () => {
+test('a revert of a squash-merge SHA is shown as feature-level on the scorecard, a revert of a phase commit is not (US7 s13, FR-018)', () => {
+  const text = generated(fixture().d);
+  const rows = tableRows(section(text, 'Per profile'));
+  const reverts = (profile) => rows.find((r) => r.startsWith(`| ${profile} |`)).split(' | ')[8];
+  // One revert of the 001-a squash counts once against each of its three phases; rust-randy's phase 3 also has a
+  // revert of its own commit, which is not feature-level.
+  assert.equal(reverts(IVAN), '2 (n=2, unknown=0, feature-level=2)');
+  assert.equal(reverts(RANDY), '2 (n=1, unknown=1, feature-level=1)');
+  assert.ok(section(text, 'Per profile').includes('feature-level=k: k of the counted reverts come from one revert of a feature\'s squash-merge commit, which counts once against every phase of that pull request.'), section(text, 'Per profile'));
+  const { d } = fixture();
+  commitAll(d, `Revert "feat: a phase 1 commit"\n\nThis reverts commit ${A.A1}.`);
+  const after = tableRows(section(generated(d), 'Per profile'));
+  assert.equal(after.find((r) => r.startsWith(`| ${IVAN} |`)).split(' | ')[8], '3 (n=2, unknown=0, feature-level=2)', 'a phase-commit revert adds no feature-level count');
+});
+
+test('a comparison below the minimum sample says insufficient data; at or above it shows the values, for every aggregate (US7 s2, FR-020, SC-005)', () => {
   const few = tableRows(section(generated(fixture({ minSample: 5 }).d), `Compared with ${IVAN}`));
   assert.deepEqual(few, [
     `| Aggregate | ${RANDY} (n) | ${IVAN} (n) |`,
     '| Rounds to approval (mean) | insufficient data | 1.50 (n=2) |',
+    '| Accepted without approval | insufficient data | 0 (n=2) |',
     '| Blocking per phase (mean) | insufficient data | 0.50 (n=2) |',
     '| Notes per phase (mean) | insufficient data | 1.00 (n=2) |',
     '| Red-first failures | insufficient data | 1 (n=2) |',
     '| Commits per phase, fold-dependent (mean) | insufficient data | 1.50 (n=2) |',
+    '| Reverts | insufficient data | 2 (n=2, unknown=0, feature-level=2) |',
+    '| Follow-ups | insufficient data | 1 (n=2, unknown=0) |',
+    '| CI reruns | insufficient data | 3 (n=2, unknown=0) |',
+    '| Flaky | insufficient data | 1 (n=2, unknown=0) |',
   ]);
   const enough = tableRows(section(generated(fixture({ minSample: 1 }).d), `Compared with ${IVAN}`));
   assert.deepEqual(enough.slice(1), [
     '| Rounds to approval (mean) | 1.00 (n=1) | 1.50 (n=2) |',
+    '| Accepted without approval | 1 (n=2) | 0 (n=2) |',
     '| Blocking per phase (mean) | 0.50 (n=2) | 0.50 (n=2) |',
     '| Notes per phase (mean) | 0.00 (n=2) | 1.00 (n=2) |',
     '| Red-first failures | 1 (n=2) | 1 (n=2) |',
     '| Commits per phase, fold-dependent (mean) | 2.00 (n=2) | 1.50 (n=2) |',
+    '| Reverts | 2 (n=1, unknown=1, feature-level=1) | 2 (n=2, unknown=0, feature-level=2) |',
+    '| Follow-ups | 0 (n=2, unknown=0) | 1 (n=2, unknown=0) |',
+    '| CI reruns | 0 (n=1, unknown=1) | 3 (n=2, unknown=0) |',
+    '| Flaky | 0 (n=1, unknown=1) | 1 (n=2, unknown=0) |',
+  ]);
+  // The rule applies per aggregate: with a minimum of 2, the aggregates where rust-randy has only one known value
+  // say insufficient data and the others show the value.
+  const mixed = tableRows(section(generated(fixture({ minSample: 2 }).d), `Compared with ${IVAN}`));
+  assert.deepEqual(mixed.slice(1).map((r) => r.split(' | ')[1]), [
+    'insufficient data', '1 (n=2)', '0.50 (n=2)', '0.00 (n=2)', '1 (n=2)', '2.00 (n=2)',
+    'insufficient data', '0 (n=2, unknown=0)', 'insufficient data', 'insufficient data',
   ]);
 });
 
