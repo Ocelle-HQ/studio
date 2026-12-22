@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
@@ -373,6 +373,76 @@ test('profile_section is read at HEAD; --record refuses while the agent file dif
   routes(d, 1, { paths: [CRATE_SRC], profile: RANDY, profile_section: RANDY_SECTION, rule: `stack:${RANDY}` });
   refuses(router(d, '1', '--record'), `${RANDY}.md`);
   assert.ok(!existsSync(recordFile(d, 1)));
+});
+
+// --- Review round 1 notes R1-02, R1-03, R1-04: git resolution and record confinement ---
+
+const routerUrl = pathToFileURL(join(root, 'tooling/speckit/bin/route-implementer.mjs')).href;
+
+test('R1-02: the router never runs a git from PATH: a failing git first on PATH does not change the routing', () => {
+  const d = fixture({ phases: { 1: [task(1, CRATE_SRC)] } });
+  const bin = mkdtempSync(join(tmpdir(), 'route-path-'));
+  temps.push(bin);
+  writeFileSync(join(bin, 'git'), '#!/bin/sh\necho "fake git" >&2\nexit 1\n', { mode: 0o755 });
+  const r = spawnSync(process.execPath, ['tooling/speckit/bin/route-implementer.mjs', '1'], { cwd: d, encoding: 'utf8', env: { ...process.env, PATH: bin } });
+  assert.equal(r.status, 0, `exit 0 expected, stderr: ${r.stderr}`);
+  assert.equal(r.stdout, line({ paths: [CRATE_SRC], phase: '1', profile: RANDY, profile_section: RANDY_SECTION, rule: `stack:${RANDY}` }));
+});
+
+test('R1-03: a missing git is its own refusal in either mode, never profile_section null or "differs from HEAD"', async () => {
+  const { route, Refusal } = await import(routerUrl);
+  const d = fixture({ phases: { 1: [task(1, CRATE_SRC)] } });
+  for (const record of [false, true]) {
+    assert.throws(
+      () => route('1', { root: d, record, gitBin: null }),
+      (e) => e instanceof Refusal && /git not found/.test(e.message) && !/differs from HEAD/.test(e.message),
+      `record=${record}: refused because git is missing`,
+    );
+  }
+  assert.ok(!existsSync(recordFile(d, 1)), 'nothing is written');
+});
+
+function outsideDir() {
+  const o = mkdtempSync(join(tmpdir(), 'route-outside-'));
+  temps.push(o);
+  return o;
+}
+
+test('R1-04: a symlinked reviews/phase-N or reviews directory pointing outside the feature is refused, nothing written there', () => {
+  for (const link of [join('reviews', 'phase-1'), 'reviews']) {
+    const d = fixture({ phases: { 1: [task(1, CRATE_SRC)] } });
+    const out = outsideDir();
+    if (link !== 'reviews') mkdirSync(join(d, FEATURE, 'reviews'), { recursive: true });
+    else mkdirSync(join(out, 'phase-1'));
+    symlinkSync(out, join(d, FEATURE, link));
+    refuses(router(d, '1', '--record'), 'route.json', 'outside');
+    refuses(router(d, '1'), 'route.json', 'outside');
+    assert.ok(!existsSync(join(out, 'route.json')) && !existsSync(join(out, 'phase-1', 'route.json')), `${link}: nothing written outside`);
+  }
+});
+
+test('R1-04: a route.json that is a symlink outside the feature (existing or dangling) is refused, nothing written', () => {
+  const d = fixture({ phases: { 1: [task(1, CRATE_SRC)] } });
+  const out = outsideDir();
+  const rec = line({ paths: [CRATE_SRC], phase: '1', profile: RANDY, profile_section: RANDY_SECTION, rule: `stack:${RANDY}` });
+  writeFileSync(join(out, 'route.json'), rec);
+  mkdirSync(dirname(recordFile(d, 1)), { recursive: true });
+  symlinkSync(join(out, 'route.json'), recordFile(d, 1));
+  refuses(router(d, '1'), 'route.json', 'outside');
+  refuses(router(d, '1', '--record'), 'route.json', 'outside');
+  const d2 = fixture({ phases: { 1: [task(1, CRATE_SRC)] } });
+  const out2 = outsideDir();
+  mkdirSync(dirname(recordFile(d2, 1)), { recursive: true });
+  symlinkSync(join(out2, 'route.json'), recordFile(d2, 1));
+  refuses(router(d2, '1', '--record'), 'route.json', 'outside');
+  assert.ok(!existsSync(join(out2, 'route.json')), 'a dangling link is not followed');
+});
+
+test('R1-04: a real reviews/phase-N directory inside the feature still records', () => {
+  const d = fixture({ phases: { 1: [task(1, CRATE_SRC)] } });
+  mkdirSync(dirname(recordFile(d, 1)), { recursive: true });
+  const r = routes(d, 1, { paths: [CRATE_SRC], profile: RANDY, profile_section: RANDY_SECTION, rule: `stack:${RANDY}` }, '--record');
+  assert.equal(readFileSync(recordFile(d, 1), 'utf8'), r.stdout);
 });
 
 // --- profile-section.mjs (R11, R13): the section bounds the hash covers ---
