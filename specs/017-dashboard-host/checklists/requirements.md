@@ -36,3 +36,9 @@
   those, so naming them is scope, not leaked design. The proxy library choice, limits values, reconnect policy
   and the test harness are left to the plan.
 - No clarification markers: open points from triage 017 (100 ms test form, default port) are stated as measurable requirements or left to the plan.
+- Spec check 1 fixes: the Host rule is case-insensitive in FR-003 and the edge cases alike; every degraded cause has
+  one row (read answer, connection state, copy) in the FR-009 table, tested in SC-006; core transitions reach the
+  adapter through a host status stream (FR-021, FR-014); scope identity and the late-join rule are in FR-013; the
+  malformed-body and malformed-frame outcomes are in FR-011 and FR-012; the macOS copy has a trigger (FR-015). The
+  host status stream and the degraded-copy table are part of the proxy-to-adapter contract (FR-016), so naming them
+  is scope. A retry control for a degraded core is out of scope (Assumptions), left to the operator.
