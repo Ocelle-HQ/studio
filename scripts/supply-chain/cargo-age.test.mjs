@@ -19,6 +19,7 @@ function cargoLock(pkgs) {
   for (const p of pkgs) {
     t += `\n[[package]]\nname = "${p.name}"\nversion = "${p.version}"\n`;
     if (p.source === 'git') t += 'source = "git+https://example.invalid/repo#0000000"\n';
+    else if (p.source?.startsWith('registry+')) t += `source = "${p.source}"\nchecksum = "00"\n`;
     else if (p.source !== 'path') t += 'source = "registry+https://github.com/rust-lang/crates.io-index"\nchecksum = "00"\n';
     if (p.deps?.length) t += `dependencies = [\n${p.deps.map((d) => ` "${d}",\n`).join('')}]\n`;
   }
@@ -68,7 +69,7 @@ async function online(root, routes, now = NOW) {
   const calls = [];
   const fetch = async (url) => {
     calls.push(String(url));
-    const r = routes[String(url)];
+    const r = typeof routes === 'function' ? routes(String(url)) : routes[String(url)];
     if (r === undefined) return new Response('', { status: 404 });
     if (r instanceof Response) return r;
     return new Response(typeof r === 'string' ? r : JSON.stringify(r), { status: 200 });
@@ -176,4 +177,14 @@ test('a crate whose index read failed is not counted as old: the summary says it
   assert.equal(r.code, 2, r.out);
   assert.ok(!/crates at least 14 days old/.test(r.out), r.out);
   assert.ok(r.out.includes('supply-chain: cargo: 2 crates checked, 0 refused, 1 could not be verified'), r.out);
+});
+
+test('a crate from another registry is refused without a crates.io lookup, even when every index answers 500 (R2-12)', async () => {
+  const crates = [{ name: 'internal-secret-crate', version: '1.0.0', source: 'registry+https://my-corp.example/index' }];
+  const r = await online(repo(crates), () => new Response('', { status: 500 }));
+  assert.equal(r.code, 1, r.out);
+  assert.ok(r.out.includes('supply-chain: cargo:internal-secret-crate@1.0.0: not in index: source registry+https://my-corp.example/index is not crates.io'), r.out);
+  assert.ok(!r.calls.some((u) => u.startsWith('https://index.crates.io/')), r.calls.join('\n'));
+  assert.ok(!r.out.includes('could not verify'), r.out);
+  assert.ok(r.out.includes('supply-chain: cargo: 1 crates checked, 1 refused'), r.out);
 });
