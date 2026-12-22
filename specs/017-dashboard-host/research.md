@@ -527,12 +527,18 @@ passes to `mountShell`, with `routeChanged` (D-15) and three more members:
   event; returns a function that removes both listeners.
 
 `test/unit/host.test.ts` (Node, injected `window`/`navigator`/`document` fakes) covers each member: a `javascript:` and
-a mixed-case `HTTPS:` href, the `window.open` arguments, clipboard success, rejection and absence, both refocus events
-and the removal.
+a mixed-case `HTTPS:` href, the `window.open` arguments for an `http`, `https` and `mailto` href, that the fake
+window's own location is never assigned or navigated (for allowed and refused hrefs alike) and that no `confirm` or
+other prompt is called before `window.open`, clipboard success, rejection and absence, both refocus events and the
+removal.
 
-Open question for the operator (not decided here): the shell README says a host **SHOULD** show the destination before
-opening an external link. This plan opens the link directly in a new tab (whose address bar shows the destination);
-whether a confirmation step is wanted is left to the operator.
+**Destination before opening** (operator decision L1, option a, relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck on 2026-12-22): `openExternalLink` opens an `http`, `https` or `mailto` link in a new
+tab (`noopener,noreferrer`) right after the case-insensitive scheme re-check, with no confirmation step, and never
+navigates the dashboard's own window. The shell README's **SHOULD** (a host shows the destination before opening an
+external link) is knowingly not followed: a new browser tab shows the full URL in its address bar before any page
+content, and a confirm step would add a new UI surface to a mission with no accessibility or visual area
+(constitution IV row of the plan).
 
 **Host prerequisites** (`packages/mission-shell/README.md` "Host prerequisites"): `index.html` sets no theme; the entry
 sets `document.documentElement.dataset.theme = 'light'` before mounting (the only value until #15 brings tokens and
@@ -543,7 +549,8 @@ CSP of D-04 holds.
 **Rationale**: FR-015 as amended; without the members `sk-open-link` opens nothing, copy always reports manual and
 refocus never refreshes in the dashboard.
 
-**Alternatives**: pass none and record the omission (fork K3 option b, not chosen).
+**Alternatives**: pass none and record the omission (fork K3 option b, not chosen); a confirmation step showing the
+destination before an external link opens (the shell README's SHOULD, not chosen under decision L1).
 
 ## D-20 Serve loop and shutdown
 

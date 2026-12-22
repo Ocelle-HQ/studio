@@ -119,4 +119,5 @@ with the macOS variant: macOS text when `cause === 'not-found' && macos`), `cont
 ### Host (host.ts)
 
 `createHost({ window, navigator, document, onRouteChanged }): ShellHost` with `routeChanged`, `openExternalLink`,
-`copyText` and `onWindowRefocus` (research D-19).
+`copyText` and `onWindowRefocus` (research D-19). `openExternalLink` opens an allowed link in a new tab with no
+confirmation step and never navigates the dashboard's own window (operator decision L1).
