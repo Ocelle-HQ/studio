@@ -86,8 +86,11 @@ function followedUp(fd) {
   else if (existsSync(join(fd, 'op.md'))) ref = frontmatter(readFileSync(join(fd, 'op.md'), 'utf8'), 'triage')?.replace(/^"|"$/g, '');
   if (!ref) return [];
   if (!/^triage\/[0-9]+-[a-z0-9-]+\.md$/.test(ref) || !existsSync(ref)) throw new Refusal(`triage record '${ref}' of ${fd} is missing`);
-  const value = frontmatter(readFileSync(ref, 'utf8'), 'followed_up');
-  if (value === undefined) return [];
+  // Read the value the way triage status.sh does (triage_field): one leading and one trailing double quote are
+  // stripped, and an empty value is no list, so a record that passes triage is never refused here.
+  const raw = frontmatter(readFileSync(ref, 'utf8'), 'followed_up');
+  const value = raw?.replace(/^"/, '').replace(/"$/, '').trim();
+  if (value === undefined || value === '') return [];
   const m = /^\[(.*)\]$/.exec(value);
   const items = m ? (m[1].trim() === '' ? [] : m[1].split(',').map((s) => s.trim())) : null;
   if (!items || items.some((s) => !FOLLOWED_RE.test(s))) throw new Refusal(`${ref}: followed_up '${value}' is not a list of <feature-dir>/phase-<N>`);

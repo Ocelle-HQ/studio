@@ -220,9 +220,11 @@ these columns existed count as category `uncategorized` and lens `unattributed`.
 **Scorecard.** `node tooling/speckit/bin/profile-scorecard.mjs measure | generate | check | refresh` measures each
 implemented phase. It reads the routed profile, the rounds until approval (or "accepted without approval"), the
 findings by lens and category, red-first failures (a round with `tdd_check: fail` or `unavailable`), the commit
-count from the landing record (fold-dependent), reverts, follow-ups, and CI reruns and flaky checks. It writes
-`docs/governance/profile-scorecard.md`, with n next to every aggregate and each specialist compared with
-`implementer-ivan` ("insufficient data" below `scorecard.min_sample` phases). `generate` and `check` read only
+count from the landing record (fold-dependent), reverts, follow-ups, and CI reruns and flaky checks. A revert of a
+feature's squash-merge commit counts once against every phase of that pull request and is shown as feature-level
+(`feature-level=k` in the Reverts cell). It writes `docs/governance/profile-scorecard.md`, with n next to every
+aggregate and each specialist compared with `implementer-ivan` on every aggregate ("insufficient data" when either
+side has fewer than `scorecard.min_sample` known values). `generate` and `check` read only
 committed records and the history of the checked-out commit. They use no other ref, no network and no clock. A signal
 whose source could not be read is `unknown`, never 0. An event that cannot be tied to a phase goes in an
 "Unattributed" row. `check` is not a gate: no gate, CI job or `package.json` script runs the scorecard on the

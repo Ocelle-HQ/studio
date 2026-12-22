@@ -40,6 +40,11 @@ const CATEGORIES = ['test-quality', 'red-first', 'contract-fidelity', 'boundary-
 const fake = (name) => createHash('sha256').update(name).digest('hex').slice(0, 40);
 const A = Object.fromEntries(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'L1', 'H1', 'P1', 'P2', 'C1', 'D1', 'X1', 'X2', 'X3'].map((k) => [k, fake(k)]));
 
+// This repository's scorecard and snapshot: content, or null when absent. Read when the file loads and compared at
+// the end, so a fixture run that wrote here is caught whether or not the files exist on this branch.
+const repositoryFiles = () => Object.fromEntries([SCORECARD, SNAPSHOT].map((rel) => [rel, existsSync(join(root, rel)) ? readFileSync(join(root, rel), 'utf8') : null]));
+const AT_LOAD = repositoryFiles();
+
 function git(cwd, ...args) {
   return execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1' } }).trim();
 }
@@ -448,12 +453,20 @@ test('invalid input and usage: a malformed JSON record exits 1, an unknown mode 
   assert.equal(card(d, ['generate']).status, 1);
 });
 
-test('the script works only on its working directory: this repository gets no scorecard and no gate script runs it (US7 s12, FR-024)', () => {
-  const { d } = fixture();
-  generated(d);
-  assert.ok(existsSync(join(d, SCORECARD)));
-  assert.ok(!existsSync(join(root, SCORECARD)), 'no scorecard in this repository');
-  assert.ok(!existsSync(join(root, SNAPSHOT)), 'no snapshot in this repository');
+test('the script works only on its working directory: the tests never create or change this repository\'s scorecard or snapshot, and no gate script runs it (US7 s12, FR-024)', () => {
+  // The files may exist here (they reach main through the scorecard gate branch, FR-030); only a change is a defect.
+  const before = repositoryFiles();
+  const { d } = fixture({ snapshot: false });
+  const gh = stubGh({ [A.A1]: [[{ name: 'ci', conclusion: 'success' }]] });
+  const env = { PATH: `${gh.bin}${delimiter}${process.env.PATH}` };
+  for (const mode of ['refresh', 'generate', 'check', 'measure']) {
+    const r = card(d, [mode], env);
+    assert.equal(r.status, 0, `${mode}: ${r.stdout}${r.stderr}`);
+  }
+  assert.ok(existsSync(join(d, SCORECARD)), 'the fixture got the scorecard');
+  assert.ok(existsSync(join(d, SNAPSHOT)), 'the fixture got the snapshot');
+  assert.deepEqual(repositoryFiles(), before, 'this case left the repository files as they were');
+  assert.deepEqual(repositoryFiles(), AT_LOAD, 'no case of this file created or changed them');
   const pkg = parsed(readFileSync(join(root, 'package.json'), 'utf8'));
   for (const [name, cmd] of Object.entries(pkg.scripts)) {
     const rest = cmd.replaceAll(p('tooling', 'speckit', 'test', 'profile-scorecard.test.mjs'), '');
