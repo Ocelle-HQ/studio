@@ -465,3 +465,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: op 015 feature approved (a74c061); draft PR #104; /ocelle-land running; operator authorised orchestrator merge after clean landing + green CI.
 - 2026-12-22: Rule: every wave-1 lane merges origin/main before phase 1 (required). Gate is 014 on main; the merge also brings a5d234a (#65 flake fix). Missing today: 005 #95, 006 #91, 008 #72, 009 #68, 010 #74, 003, 014 (003/014 get it at landing). #52 and 015 already have it.
 - 2026-12-22: 017 squad r1 forks: K1a K2b K3a K4a K5a; no spec re-gate. 018 squad r1 forks: F1a F2a F3a F4a F5a F6a F7b F8a.
+- 2026-12-22: 014 phase 1 accepted r2 (9110418): #62 only tdd failure (a5d234a at landing), hygiene deferral to land recorded; R2-03 -> #123. Phase 2 next.
