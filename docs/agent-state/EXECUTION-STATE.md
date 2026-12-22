@@ -471,3 +471,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: PR #104 landed locally at 425e862 (LAND); body patched; operator: write 5 retro entries now; I merge after CI green on new head.
 - 2026-12-22: #52 phase 2 accepted r2 (5c53da6; operator confirmed here). Phase 3 next.
 - 2026-12-22: 017 L1 a (new tab, SHOULD knowingly not followed); 016 O1 a (installers workflow lands with desktop-bundle re-activation); 018 F6 clarified a (port lists hand-written as coverage oracle).
+- 2026-12-22: PR #104 (op 015, #97) merged by orchestrator (operator-authorised), main 512e97a; CI 24/24 on eafa11e; #97 closed; branch kept.
