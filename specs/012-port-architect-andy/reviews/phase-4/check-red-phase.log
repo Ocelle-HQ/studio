@@ -1,0 +1,3476 @@
+story-test: SKIPPED scripts/bundle-budget.test.mjs (needs npm install: vite)
+story-test: SKIPPED scripts/contract/bundle.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/changes-json.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/check.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/cli.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/drift-bulk.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/drift-fixtures.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/fixtures-json.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/ops.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/overlays.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/registry.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/routes-json.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/update.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/gate-proof/gate-proof.test.mjs (needs npm install: yaml)
+story-test: SKIPPED scripts/hygiene/hygiene.test.mjs (needs npm install: yaml)
+story-test: SKIPPED scripts/stylelint-exceptions.test.mjs (needs npm install: stylelint)
+TAP version 13
+# Subtest: the real tree: 35 rows, 45 pairings, 45 catalogue stories, 45 story-file stories, per-title 9, 10, 13 and 13
+ok 1 - the real tree: 35 rows, 45 pairings, 45 catalogue stories, 45 story-file stories, per-title 9, 10, 13 and 13
+  ---
+  duration_ms: 4.827982
+  type: 'test'
+  ...
+# Subtest: the lettered stories are the ten that share a row: AV-25, 26 two each, AV-30 six, AV-32 four
+ok 2 - the lettered stories are the ten that share a row: AV-25, 26 two each, AV-30 six, AV-32 four
+  ---
+  duration_ms: 1.203853
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one row deleted fails (positive control: the unmodified copy passes)
+ok 3 - negative case: a copy with one row deleted fails (positive control: the unmodified copy passes)
+  ---
+  duration_ms: 9.243298
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one pairing deleted fails
+ok 4 - negative case: a copy with one pairing deleted fails
+  ---
+  duration_ms: 4.005778
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one story deleted fails
+ok 5 - negative case: a copy with one story deleted fails
+  ---
+  duration_ms: 5.786767
+  type: 'test'
+  ...
+# Subtest: negative case: a story group outside Screens/Artifact/ fails
+ok 6 - negative case: a story group outside Screens/Artifact/ fails
+  ---
+  duration_ms: 3.842355
+  type: 'test'
+  ...
+# Subtest: an empty parse fails: no rows, no catalogue, no pairings and no stories cannot pass as equal
+ok 7 - an empty parse fails: no rows, no catalogue, no pairings and no stories cannot pass as equal
+  ---
+  duration_ms: 1.270816
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 84.157617
+TAP version 13
+# Subtest: makeArtifactListing(1000): one thousand unique paths in byte order, nested, not truncated
+ok 1 - makeArtifactListing(1000): one thousand unique paths in byte order, nested, not truncated
+  ---
+  duration_ms: 7.55601
+  type: 'test'
+  ...
+# Subtest: makeArtifactListing: the truncated form differs only in the flag; the same call twice is the same document
+ok 2 - makeArtifactListing: the truncated form differs only in the flag; the same call twice is the same document
+  ---
+  duration_ms: 8.625716
+  type: 'test'
+  ...
+# Subtest: makeArtifactListing: any size up to 1000, the forced paths included and counted, a size over the contract limit refused
+ok 3 - makeArtifactListing: any size up to 1000, the forced paths included and counted, a size over the contract limit refused
+  ---
+  duration_ms: 0.995663
+  type: 'test'
+  ...
+# Subtest: makeLargeMarkdown: a 256 KiB markdown document of exactly the requested size, made of short lines, with structure
+ok 4 - makeLargeMarkdown: a 256 KiB markdown document of exactly the requested size, made of short lines, with structure
+  ---
+  duration_ms: 5.871971
+  type: 'test'
+  ...
+# Subtest: makeLongLine: one unbroken line of exactly the requested size, past the pre-parse line limit
+ok 5 - makeLongLine: one unbroken line of exactly the requested size, past the pre-parse line limit
+  ---
+  duration_ms: 8.214037
+  type: 'test'
+  ...
+# Subtest: makeOverBudgetMarkdown: a valid document under the size cap with far more blocks than the budget allows, every line short
+ok 6 - makeOverBudgetMarkdown: a valid document under the size cap with far more blocks than the budget allows, every line short
+  ---
+  duration_ms: 14.520113
+  type: 'test'
+  ...
+# Subtest: the media type follows the extension and the kind follows the path, as the contract says
+ok 7 - the media type follows the extension and the kind follows the path, as the contract says
+  ---
+  duration_ms: 0.694833
+  type: 'test'
+  ...
+# Subtest: no generator is a registry entry: the stored fixtures stay small
+ok 8 - no generator is a registry entry: the stored fixtures stay small
+  ---
+  duration_ms: 0.119526
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 148.969276
+TAP version 13
+# Subtest: drift: the upstream files equal the pin, exit 0
+ok 1 - drift: the upstream files equal the pin, exit 0
+  ---
+  duration_ms: 105.434657
+  type: 'test'
+  ...
+# Subtest: drift: one changed file and one added file are listed per category, exit 1
+ok 2 - drift: one changed file and one added file are listed per category, exit 1
+  ---
+  duration_ms: 109.549368
+  type: 'test'
+  ...
+# Subtest: drift: an upstream that cannot be fetched (a local path that does not exist) is unreachable, exit 2
+ok 3 - drift: an upstream that cannot be fetched (a local path that does not exist) is unreachable, exit 2
+  ---
+  duration_ms: 54.270939
+  type: 'test'
+  ...
+# Subtest: drift: a malformed PIN.json is an error, exit 3, before any fetch
+ok 4 - drift: a malformed PIN.json is an error, exit 3, before any fetch
+  ---
+  duration_ms: 93.052805
+  type: 'test'
+  ...
+# Subtest: drift: the whole pinned tree removed upstream, with a new location named by upstream, exit 4
+ok 5 - drift: the whole pinned tree removed upstream, with a new location named by upstream, exit 4
+  ---
+  duration_ms: 99.644975
+  type: 'test'
+  ...
+# Subtest: drift: the whole pinned tree removed upstream and no new location named, exit 4
+ok 6 - drift: the whole pinned tree removed upstream and no new location named, exit 4
+  ---
+  duration_ms: 98.639738
+  type: 'test'
+  ...
+# Subtest: drift: an upstream pin file with values that are not a plain repository, tag and commit names no location
+ok 7 - drift: an upstream pin file with values that are not a plain repository, tag and commit names no location
+  ---
+  duration_ms: 103.946605
+  type: 'test'
+  ...
+# Subtest: drift: some pinned files removed but not all is ordinary drift, exit 1
+ok 8 - drift: some pinned files removed but not all is ordinary drift, exit 1
+  ---
+  duration_ms: 97.565001
+  type: 'test'
+  ...
+# Subtest: drift, tag pin: compares the newest release tag, not main; main moving alone is in sync, exit 0
+ok 9 - drift, tag pin: compares the newest release tag, not main; main moving alone is in sync, exit 0
+  ---
+  duration_ms: 187.112391
+  type: 'test'
+  ...
+# Subtest: drift, tag pin: a newer release that changes a file is drift, and a stable release says to re-pin, exit 1
+ok 10 - drift, tag pin: a newer release that changes a file is drift, and a stable release says to re-pin, exit 1
+  ---
+  duration_ms: 153.471848
+  type: 'test'
+  ...
+# Subtest: drift, tag pin: an upstream with no release tag is an error, exit 3, never "in sync"
+ok 11 - drift, tag pin: an upstream with no release tag is an error, exit 3, never "in sync"
+  ---
+  duration_ms: 66.130544
+  type: 'test'
+  ...
+# Subtest: classify: in sync, drift, or the whole pinned tree removed (never "in sync" when anything was removed)
+ok 12 - classify: in sync, drift, or the whole pinned tree removed (never "in sync" when anything was removed)
+  ---
+  duration_ms: 0.205353
+  type: 'test'
+  ...
+# Subtest: relocationFrom: reads repository, tag and commit from a pin lockfile; anything unexpected is null
+ok 13 - relocationFrom: reads repository, tag and commit from a pin lockfile; anything unexpected is null
+  ---
+  duration_ms: 1.231707
+  type: 'test'
+  ...
+# Subtest: the upstream is open-kitty/spec-kitty-events (the contract moved there from open-kitty/spec-kitty)
+ok 14 - the upstream is open-kitty/spec-kitty-events (the contract moved there from open-kitty/spec-kitty)
+  ---
+  duration_ms: 0.135933
+  type: 'test'
+  ...
+# Subtest: drift: no run printed a contract plant token
+ok 15 - drift: no run printed a contract plant token
+  ---
+  duration_ms: 0.207513
+  type: 'test'
+  ...
+# Subtest: comparePinnedFiles: added, removed and changed are sorted lists of contracts-relative paths
+ok 16 - comparePinnedFiles: added, removed and changed are sorted lists of contracts-relative paths
+  ---
+  duration_ms: 0.259744
+  type: 'test'
+  ...
+# Subtest: exitCodeFor: only a failed git fetch is unreachable; every other error is 3
+ok 17 - exitCodeFor: only a failed git fetch is unreachable; every other error is 3
+  ---
+  duration_ms: 0.293742
+  type: 'test'
+  ...
+# Subtest: drift.mjs imports Node built-ins, common.mjs and remote.mjs only (F-41)
+ok 18 - drift.mjs imports Node built-ins, common.mjs and remote.mjs only (F-41)
+  ---
+  duration_ms: 0.43289
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1283.811986
+TAP version 13
+# Subtest: the real tree: 33 rows, DR-09 dropped, 38 stories (32 row stories and six extras), per-title 14, 4, 9 and 11
+ok 1 - the real tree: 33 rows, DR-09 dropped, 38 stories (32 row stories and six extras), per-title 14, 4, 9 and 11
+  ---
+  duration_ms: 3.9609
+  type: 'test'
+  ...
+# Subtest: the stories whose id adds a letter to their row are exactly the six extras (DR-07a and DR-07b are rows of their own)
+ok 2 - the stories whose id adds a letter to their row are exactly the six extras (DR-07a and DR-07b are rows of their own)
+  ---
+  duration_ms: 2.676355
+  type: 'test'
+  ...
+# Subtest: shell wiring: the real frame passes; a frame without nav-drift or without flush fails (positive control first)
+ok 3 - shell wiring: the real frame passes; a frame without nav-drift or without flush fails (positive control first)
+  ---
+  duration_ms: 5.711286
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one row deleted fails
+ok 4 - negative case: a copy with one row deleted fails
+  ---
+  duration_ms: 4.064308
+  type: 'test'
+  ...
+# Subtest: negative case: a story removed fails; a duplicate id and a mismatched export fail; a story for the dropped row fails
+ok 5 - negative case: a story removed fails; a duplicate id and a mismatched export fail; a story for the dropped row fails
+  ---
+  duration_ms: 5.07916
+  type: 'test'
+  ...
+# Subtest: an empty parse fails: no rows and no stories cannot pass as equal
+ok 6 - an empty parse fails: no rows and no stories cannot pass as equal
+  ---
+  duration_ms: 1.823049
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 76.025051
+TAP version 13
+# Subtest: parseLockfile reads root devDependencies, integrity and snapshot dependencies
+ok 1 - parseLockfile reads root devDependencies, integrity and snapshot dependencies
+  ---
+  duration_ms: 2.143222
+  type: 'test'
+  ...
+# Subtest: closure walks snapshot dependencies, peer-suffixed root entries included
+ok 2 - closure walks snapshot dependencies, peer-suffixed root entries included
+  ---
+  duration_ms: 0.544307
+  type: 'test'
+  ...
+# Subtest: closure refuses the private scope, explicit tarballs, version conflicts and unknown names
+ok 3 - closure refuses the private scope, explicit tarballs, version conflicts and unknown names
+  ---
+  duration_ms: 0.536795
+  type: 'test'
+  ...
+# Subtest: the real lockfile resolves the class A set (yaml, ajv) to one flat public closure
+ok 4 - the real lockfile resolves the class A set (yaml, ajv) to one flat public closure
+  ---
+  duration_ms: 6.719669
+  type: 'test'
+  ...
+# Subtest: minimumReleaseAge is read from pnpm-workspace.yaml and is mandatory
+ok 5 - minimumReleaseAge is read from pnpm-workspace.yaml and is mandatory
+  ---
+  duration_ms: 0.401815
+  type: 'test'
+  ...
+# Subtest: checkPackument enforces integrity, age and the public tarball host
+ok 6 - checkPackument enforces integrity, age and the public tarball host
+  ---
+  duration_ms: 0.344925
+  type: 'test'
+  ...
+# Subtest: sri is the npm sha512 integrity form
+ok 7 - sri is the npm sha512 integrity form
+  ---
+  duration_ms: 0.383854
+  type: 'test'
+  ...
+# Subtest: parseArgs rejects an unparseable --now, a missing value and an unknown option
+ok 8 - parseArgs rejects an unparseable --now, a missing value and an unknown option
+  ---
+  duration_ms: 33.621606
+  type: 'test'
+  ...
+# Subtest: an existing pnpm-written node_modules is refused, never taken as verified
+ok 9 - an existing pnpm-written node_modules is refused, never taken as verified
+  ---
+  duration_ms: 34.236094
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 138.028711
+TAP version 13
+# Subtest: cargo pins: non-exact requirements are reported with the dependency name and the manifest path
+ok 1 - cargo pins: non-exact requirements are reported with the dependency name and the manifest path
+  ---
+  duration_ms: 2.903795
+  type: 'test'
+  ...
+# Subtest: cargo pins: an exact string, an exact inline table and a workspace reference are clean
+ok 2 - cargo pins: an exact string, an exact inline table and a workspace reference are clean
+  ---
+  duration_ms: 0.474502
+  type: 'test'
+  ...
+# Subtest: cargo pins: dev- and build-dependencies are checked like dependencies, each with a clean control
+ok 3 - cargo pins: dev- and build-dependencies are checked like dependencies, each with a clean control
+  ---
+  duration_ms: 0.227911
+  type: 'test'
+  ...
+# Subtest: cargo pins: the workspace dependency table needs exact pins and cannot defer to itself
+ok 4 - cargo pins: the workspace dependency table needs exact pins and cannot defer to itself
+  ---
+  duration_ms: 0.190269
+  type: 'test'
+  ...
+# Subtest: cargo pins: dotted-key and sub-table forms are read too
+ok 5 - cargo pins: dotted-key and sub-table forms are read too
+  ---
+  duration_ms: 0.310543
+  type: 'test'
+  ...
+# Subtest: cargo pins: comments, package fields and a local path crate without a version are not requirements
+ok 6 - cargo pins: comments, package fields and a local path crate without a version are not requirements
+  ---
+  duration_ms: 0.229747
+  type: 'test'
+  ...
+# Subtest: workspaceMembers reads a single-line and a multi-line members array
+ok 7 - workspaceMembers reads a single-line and a multi-line members array
+  ---
+  duration_ms: 0.348522
+  type: 'test'
+  ...
+# Subtest: checkCargoPins walks the root manifest and every member manifest on disk
+ok 8 - checkCargoPins walks the root manifest and every member manifest on disk
+  ---
+  duration_ms: 2.783941
+  type: 'test'
+  ...
+# Subtest: the hygiene script runs the exact-pin rule only when a root Cargo.toml exists
+not ok 9 - the hygiene script runs the exact-pin rule only when a root Cargo.toml exists
+  ---
+  duration_ms: 116.449727
+  type: 'test'
+  location: '<tmp>/scripts/hygiene/cargo-pins.test.mjs:104:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'FINDING [cargo-pin] crates/one/Cargo.toml:6: dependency rand: requirement "0.8" is not an exact =x.y.z pin'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'FINDING [cargo-pin] crates/one/Cargo.toml:6: dependency rand: requirement "0.8" is not an exact =x.y.z pin'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/scripts/hygiene/cargo-pins.test.mjs:115:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: workspace members: a [workspace] header with a trailing comment still yields its members
+ok 10 - workspace members: a [workspace] header with a trailing comment still yields its members
+  ---
+  duration_ms: 1.039026
+  type: 'test'
+  ...
+# Subtest: workspace members: a [workspace] header with inner spaces still yields its members
+ok 11 - workspace members: a [workspace] header with inner spaces still yields its members
+  ---
+  duration_ms: 0.219776
+  type: 'test'
+  ...
+# Subtest: workspace members: a root-level dotted workspace.members key yields its members
+ok 12 - workspace members: a root-level dotted workspace.members key yields its members
+  ---
+  duration_ms: 0.163794
+  type: 'test'
+  ...
+# Subtest: cargo pins: a quoted dotted key is read, not skipped
+ok 13 - cargo pins: a quoted dotted key is read, not skipped
+  ---
+  duration_ms: 0.111796
+  type: 'test'
+  ...
+# Subtest: cargo pins: a dotted key with spaces around the dot is read, not skipped
+ok 14 - cargo pins: a dotted key with spaces around the dot is read, not skipped
+  ---
+  duration_ms: 0.166164
+  type: 'test'
+  ...
+# Subtest: cargo pins: a line the reader cannot parse inside a dependency table is a finding
+ok 15 - cargo pins: a line the reader cannot parse inside a dependency table is a finding
+  ---
+  duration_ms: 0.462355
+  type: 'test'
+  ...
+# Subtest: cargo pins: every entry under a patch table is a finding
+ok 16 - cargo pins: every entry under a patch table is a finding
+  ---
+  duration_ms: 0.144644
+  type: 'test'
+  ...
+# Subtest: cargo pins: a patch sub-table (also under a quoted registry url) is a finding
+ok 17 - cargo pins: a patch sub-table (also under a quoted registry url) is a finding
+  ---
+  duration_ms: 0.078313
+  type: 'test'
+  ...
+# Subtest: cargo pins: every entry under a replace table is a finding
+ok 18 - cargo pins: every entry under a replace table is a finding
+  ---
+  duration_ms: 0.073921
+  type: 'test'
+  ...
+# Subtest: cargo pins: a root-level dotted patch key is a finding
+ok 19 - cargo pins: a root-level dotted patch key is a finding
+  ---
+  duration_ms: 0.11122
+  type: 'test'
+  ...
+# Subtest: cargo pins: an array-table header ends the dependency table
+ok 20 - cargo pins: an array-table header ends the dependency table
+  ---
+  duration_ms: 0.147596
+  type: 'test'
+  ...
+# Subtest: cargo pins: an integration walk finds members listed under a commented workspace header
+ok 21 - cargo pins: an integration walk finds members listed under a commented workspace header
+  ---
+  duration_ms: 1.026835
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 20
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 191.500006
+story-test: node: scripts/hygiene/cargo-pins.test.mjs has assertion failures
+TAP version 13
+# Subtest: gitattributes: the generated mission-status fixtures are LF text marked generated
+ok 1 - gitattributes: the generated mission-status fixtures are LF text marked generated
+  ---
+  duration_ms: 13.657145
+  type: 'test'
+  ...
+# Subtest: gitattributes: the hand-written changes script is LF text and not marked generated
+ok 2 - gitattributes: the hand-written changes script is LF text and not marked generated
+  ---
+  duration_ms: 3.424055
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 72.683013
+TAP version 13
+# Subtest: records: legacy, spec-kitty and spec-kitty-design numbers get their namespace
+ok 1 - records: legacy, spec-kitty and spec-kitty-design numbers get their namespace
+  ---
+  duration_ms: 1.99594
+  type: 'test'
+  ...
+# Subtest: records: a number in no table is reported with its line and left as it is
+ok 2 - records: a number in no table is reported with its line and left as it is
+  ---
+  duration_ms: 0.303132
+  type: 'test'
+  ...
+# Subtest: records: namespaced references, entities, anchors and colours stay; the rewrite is idempotent
+ok 3 - records: namespaced references, entities, anchors and colours stay; the rewrite is idempotent
+  ---
+  duration_ms: 0.186214
+  type: 'test'
+  ...
+# Subtest: code: a legacy number becomes a description, Studio \#20 to \#22 stay, upstream gets its namespace
+ok 4 - code: a legacy number becomes a description, Studio \#20 to \#22 stay, upstream gets its namespace
+  ---
+  duration_ms: 0.504812
+  type: 'test'
+  ...
+# Subtest: code: quoted literals (fixture data) and colours stay untouched
+ok 5 - code: quoted literals (fixture data) and colours stay untouched
+  ---
+  duration_ms: 0.129424
+  type: 'test'
+  ...
+# Subtest: every table entry is explained in kitty-specs/LEGACY-REFERENCES.md, and the tables do not overlap
+ok 6 - every table entry is explained in kitty-specs/LEGACY-REFERENCES.md, and the tables do not overlap
+  ---
+  duration_ms: 0.476335
+  type: 'test'
+  ...
+# Subtest: the code-file list names files that exist
+ok 7 - the code-file list names files that exist
+  ---
+  duration_ms: 2.255696
+  type: 'test'
+  ...
+# Subtest: the committed tree is already rewritten: the tool in check mode changes nothing
+ok 8 - the committed tree is already rewritten: the tool in check mode changes nothing
+  ---
+  duration_ms: 132.039052
+  type: 'test'
+  ...
+# Subtest: records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone
+ok 9 - records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone
+  ---
+  duration_ms: 0.661869
+  type: 'test'
+  ...
+# Subtest: code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start
+ok 10 - code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start
+  ---
+  duration_ms: 0.592482
+  type: 'test'
+  ...
+# Subtest: code: sentence starts are a bare comment marker or a full stop followed by space, nothing else
+ok 11 - code: sentence starts are a bare comment marker or a full stop followed by space, nothing else
+  ---
+  duration_ms: 0.30736
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 201.080985
+TAP version 13
+# Subtest: bare issue references are found with their position and number
+ok 1 - bare issue references are found with their position and number
+  ---
+  duration_ms: 1.971634
+  type: 'test'
+  ...
+# Subtest: namespaced references, entities, anchors, escapes and CSS colours are not bare references
+ok 2 - namespaced references, entities, anchors, escapes and CSS colours are not bare references
+  ---
+  duration_ms: 0.409012
+  type: 'test'
+  ...
+# Subtest: a bare reference in kitty-specs or .kittify is reported, the same text elsewhere is not
+ok 3 - a bare reference in kitty-specs or .kittify is reported, the same text elsewhere is not
+  ---
+  duration_ms: 4.720541
+  type: 'test'
+  ...
+# Subtest: a former private repository is reported as owner/name, inside a URL and by its old name, without the value
+ok 4 - a former private repository is reported as owner/name, inside a URL and by its old name, without the value
+  ---
+  duration_ms: 0.746068
+  type: 'test'
+  ...
+# Subtest: the npm scope and the current package name are naming (Studio \#6), not repository references
+ok 5 - the npm scope and the current package name are naming (Studio \#6), not repository references
+  ---
+  duration_ms: 0.299269
+  type: 'test'
+  ...
+# Subtest: extra private repository names come from the environment list and replace nothing built in
+ok 6 - extra private repository names come from the environment list and replace nothing built in
+  ---
+  duration_ms: 0.26596
+  type: 'test'
+  ...
+# Subtest: agent sandbox, worktree and per-user temp paths are reported without the value
+ok 7 - agent sandbox, worktree and per-user temp paths are reported without the value
+  ---
+  duration_ms: 0.291464
+  type: 'test'
+  ...
+# Subtest: the ignore-file entry for agent folders and ordinary temp paths pass
+ok 8 - the ignore-file entry for agent folders and ordinary temp paths pass
+  ---
+  duration_ms: 0.149703
+  type: 'test'
+  ...
+# Subtest: the sandbox rule follows the path switch like the other path rules
+ok 9 - the sandbox rule follows the path switch like the other path rules
+  ---
+  duration_ms: 0.257009
+  type: 'test'
+  ...
+# Subtest: URLs on private hostnames and RFC 1918 addresses are reported without the value
+ok 10 - URLs on private hostnames and RFC 1918 addresses are reported without the value
+  ---
+  duration_ms: 0.550669
+  type: 'test'
+  ...
+# Subtest: loopback, public hosts and non-URL words pass
+ok 11 - loopback, public hosts and non-URL words pass
+  ---
+  duration_ms: 0.331888
+  type: 'test'
+  ...
+# Subtest: each credential shape is reported by kind, never by value
+ok 12 - each credential shape is reported by kind, never by value
+  ---
+  duration_ms: 0.37024
+  type: 'test'
+  ...
+# Subtest: look-alikes pass: element names, public keys, short ids and placeholders
+ok 13 - look-alikes pass: element names, public keys, short ids and placeholders
+  ---
+  duration_ms: 0.810346
+  type: 'test'
+  ...
+# Subtest: a personal address is reported in .kittify records and noreply passes there
+ok 14 - a personal address is reported in .kittify records and noreply passes there
+  ---
+  duration_ms: 0.393935
+  type: 'test'
+  ...
+# Subtest: stories, fixtures and snapshots anywhere are strict: only example domains pass
+ok 15 - stories, fixtures and snapshots anywhere are strict: only example domains pass
+  ---
+  duration_ms: 0.702853
+  type: 'test'
+  ...
+# Subtest: an address outside records, stories, fixtures and snapshots is left alone
+ok 16 - an address outside records, stories, fixtures and snapshots is left alone
+  ---
+  duration_ms: 0.114145
+  type: 'test'
+  ...
+# Subtest: the original scoped paths report an address once, not twice
+ok 17 - the original scoped paths report an address once, not twice
+  ---
+  duration_ms: 0.060458
+  type: 'test'
+  ...
+# Subtest: the script reports every new rule on untracked files in a scratch repository, values withheld
+ok 18 - the script reports every new rule on untracked files in a scratch repository, values withheld
+  ---
+  duration_ms: 46.746247
+  type: 'test'
+  ...
+# Subtest: the script reads extra private repository names from the environment
+ok 19 - the script reads extra private repository names from the environment
+  ---
+  duration_ms: 78.102113
+  type: 'test'
+  ...
+# Subtest: a reference behind an unknown prefix is reported in records; the explicit namespaces and path fragments pass
+ok 20 - a reference behind an unknown prefix is reported in records; the explicit namespaces and path fragments pass
+  ---
+  duration_ms: 0.561791
+  type: 'test'
+  ...
+# Subtest: the bare organisation of a former private repository is reported, also as an organisation URL
+ok 21 - the bare organisation of a former private repository is reported, also as an organisation URL
+  ---
+  duration_ms: 0.199927
+  type: 'test'
+  ...
+# Subtest: an agent project path under any home prefix is reported; prose naming the folder pattern passes
+ok 22 - an agent project path under any home prefix is reported; prose naming the folder pattern passes
+  ---
+  duration_ms: 0.127724
+  type: 'test'
+  ...
+# Subtest: scheme-less private hosts are reported: host:port, an RFC 1918 address with a port, an scp-style remote
+ok 23 - scheme-less private hosts are reported: host:port, an RFC 1918 address with a port, an scp-style remote
+  ---
+  duration_ms: 0.343563
+  type: 'test'
+  ...
+# Subtest: OpenAI service-account, admin and legacy keys are reported; the AWS documentation example key passes
+ok 24 - OpenAI service-account, admin and legacy keys are reported; the AWS documentation example key passes
+  ---
+  duration_ms: 0.281527
+  type: 'test'
+  ...
+# Subtest: the e-mail scope covers .story files, test data and mocks, and leaves an scp-style git remote alone
+ok 25 - the e-mail scope covers .story files, test data and mocks, and leaves an scp-style git remote alone
+  ---
+  duration_ms: 0.320418
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 203.647487
+TAP version 13
+# Subtest: toolchain: floating, partial and dated channels are reported with their line
+ok 1 - toolchain: floating, partial and dated channels are reported with their line
+  ---
+  duration_ms: 2.536516
+  type: 'test'
+  ...
+# Subtest: toolchain: an exact x.y.z channel is clean, in either quote style and with a trailing comment
+ok 2 - toolchain: an exact x.y.z channel is clean, in either quote style and with a trailing comment
+  ---
+  duration_ms: 0.144565
+  type: 'test'
+  ...
+# Subtest: toolchain: a missing, repeated or misplaced channel is reported
+ok 3 - toolchain: a missing, repeated or misplaced channel is reported
+  ---
+  duration_ms: 0.091654
+  type: 'test'
+  ...
+# Subtest: toolchain: the workspace check needs the file only when a root Cargo.toml exists
+ok 4 - toolchain: the workspace check needs the file only when a root Cargo.toml exists
+  ---
+  duration_ms: 1.50806
+  type: 'test'
+  ...
+# Subtest: the hygiene script reports a floating toolchain channel
+not ok 5 - the hygiene script reports a floating toolchain channel
+  ---
+  duration_ms: 60.158769
+  type: 'test'
+  location: '<tmp>/scripts/hygiene/rust-toolchain.test.mjs:54:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'FINDING [rust-toolchain-pin] rust-toolchain.toml:3: channel "stable" is not an exact x.y.z release'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'FINDING [rust-toolchain-pin] rust-toolchain.toml:3: channel "stable" is not an exact x.y.z release'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/scripts/hygiene/rust-toolchain.test.mjs:64:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: toolchain: a legacy extensionless toolchain file at the root is reported
+ok 6 - toolchain: a legacy extensionless toolchain file at the root is reported
+  ---
+  duration_ms: 0.977622
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 120.998462
+story-test: node: scripts/hygiene/rust-toolchain.test.mjs has assertion failures
+story-test: SKIPPED scripts/manifest-screen.test.mjs (needs npm install at run time: Cannot find package 'typescript' )
+TAP version 13
+# Subtest: the real tree: 36 built rows, 37 stories (OP-21a is a second story of row OP-21), per-title 16, 9, 8 and 4, OP-34 absent
+ok 1 - the real tree: 36 built rows, 37 stories (OP-21a is a second story of row OP-21), per-title 16, 9, 8 and 4, OP-34 absent
+  ---
+  duration_ms: 3.643863
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one row deleted fails; the unmodified copy passes
+ok 2 - negative case: a copy with one row deleted fails; the unmodified copy passes
+  ---
+  duration_ms: 6.530695
+  type: 'test'
+  ...
+# Subtest: negative case: a story removed fails; a duplicate id and a mismatched export fail
+ok 3 - negative case: a story removed fails; a duplicate id and a mismatched export fail
+  ---
+  duration_ms: 4.330638
+  type: 'test'
+  ...
+# Subtest: an empty parse fails: no rows and no stories cannot pass as equal
+ok 4 - an empty parse fails: no rows and no stories cannot pass as equal
+  ---
+  duration_ms: 1.314699
+  type: 'test'
+  ...
+# Subtest: OP-34 in the specification is excluded from the built rows (positive control: OP-33 is kept)
+ok 5 - OP-34 in the specification is excluded from the built rows (positive control: OP-33 is kept)
+  ---
+  duration_ms: 0.151308
+  type: 'test'
+  ...
+# Subtest: every Ops story file frames its stories with the Ops nav item current and binds a project (positive control: a copy without it fails)
+ok 6 - every Ops story file frames its stories with the Ops nav item current and binds a project (positive control: a copy without it fails)
+  ---
+  duration_ms: 0.429644
+  type: 'test'
+  ...
+# Subtest: Ops baselines: byte-identical groups are exactly the intended same-look sets
+ok 7 - Ops baselines: byte-identical groups are exactly the intended same-look sets
+  ---
+  duration_ms: 14.629662
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 84.061729
+TAP version 13
+# Subtest: the classifier: a clock plus an upper bound is a timing ceiling, either alone is not
+ok 1 - the classifier: a clock plus an upper bound is a timing ceiling, either alone is not
+  ---
+  duration_ms: 0.822175
+  type: 'test'
+  ...
+# Subtest: the classifier sees every clock, and needs a real matcher rather than the word ceiling
+ok 2 - the classifier sees every clock, and needs a real matcher rather than the word ceiling
+  ---
+  duration_ms: 5.243723
+  type: 'test'
+  ...
+# Subtest: every test file that asserts a timing ceiling is a *.perf.test.ts
+ok 3 - every test file that asserts a timing ceiling is a *.perf.test.ts
+  ---
+  duration_ms: 8.788492
+  type: 'test'
+  ...
+# Subtest: no *.perf.test.ts lacks a timing ceiling
+ok 4 - no *.perf.test.ts lacks a timing ceiling
+  ---
+  duration_ms: 5.512957
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 72.246077
+TAP version 13
+# Subtest: settles every nested custom element, shadow roots included
+ok 1 - settles every nested custom element, shadow roots included
+  ---
+  duration_ms: 1.016326
+  type: 'test'
+  ...
+# Subtest: a never-resolving updateComplete rejects within the timeout and names the element
+ok 2 - a never-resolving updateComplete rejects within the timeout and names the element
+  ---
+  duration_ms: 50.606035
+  type: 'test'
+  ...
+# Subtest: an element that never becomes defined rejects within the timeout
+ok 3 - an element that never becomes defined rejects within the timeout
+  ---
+  duration_ms: 50.248482
+  type: 'test'
+  ...
+# Subtest: a tree that keeps producing new elements stops after maxPasses
+ok 4 - a tree that keeps producing new elements stops after maxPasses
+  ---
+  duration_ms: 1.603859
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 152.630041
+TAP version 13
+# Subtest: a known-positive sample is found, case-insensitively, with its line number
+ok 1 - a known-positive sample is found, case-insensitively, with its line number
+  ---
+  duration_ms: 2.040067
+  type: 'test'
+  ...
+# Subtest: positive control: whole-word only, other words are not findings
+ok 2 - positive control: whole-word only, other words are not findings
+  ---
+  duration_ms: 0.162839
+  type: 'test'
+  ...
+# Subtest: the scan reports a planted word in a package source and in the quickstart of a temporary tree
+ok 3 - the scan reports a planted word in a package source and in the quickstart of a temporary tree
+  ---
+  duration_ms: 2.97416
+  type: 'test'
+  ...
+# Subtest: the real tree has no finding, and the scan covered the quickstart and every package source
+ok 4 - the real tree has no finding, and the scan covered the quickstart and every package source
+  ---
+  duration_ms: 15.143765
+  type: 'test'
+  ...
+# Subtest: test:scripts runs the Ops and Work Package story-catalogue tests and the visual-tag test (a script that is not listed is not run in CI)
+ok 5 - test:scripts runs the Ops and Work Package story-catalogue tests and the visual-tag test (a script that is not listed is not run in CI)
+  ---
+  duration_ms: 0.420202
+  type: 'test'
+  ...
+# Subtest: the scan reports a planted word in a .svelte source and in a crate .rs source and test, and skips target/
+ok 6 - the scan reports a planted word in a .svelte source and in a crate .rs source and test, and skips target/
+  ---
+  duration_ms: 3.123296
+  type: 'test'
+  ...
+# Subtest: a tree without crates/ scans its packages only (the crates walk is optional)
+ok 7 - a tree without crates/ scans its packages only (the crates walk is optional)
+  ---
+  duration_ms: 0.960173
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 78.485656
+story-test: SKIPPED scripts/typings.test.mjs (needs npm install at run time: Cannot find package 'typescript' )
+TAP version 13
+# Subtest: vendor integrity: a tree that matches VENDOR.json is clean
+ok 1 - vendor integrity: a tree that matches VENDOR.json is clean
+  ---
+  duration_ms: 4.517204
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a hand edit to a vendored file is reported with its path
+ok 2 - vendor integrity: a hand edit to a vendored file is reported with its path
+  ---
+  duration_ms: 1.994079
+  type: 'test'
+  ...
+# Subtest: vendor integrity: an extra file is reported, untracked or not
+ok 3 - vendor integrity: an extra file is reported, untracked or not
+  ---
+  duration_ms: 2.706097
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a missing file is reported
+ok 4 - vendor integrity: a missing file is reported
+  ---
+  duration_ms: 1.711574
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a file listed by git but deleted from disk is missing, not clean
+ok 5 - vendor integrity: a file listed by git but deleted from disk is missing, not clean
+  ---
+  duration_ms: 1.236441
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a recorded hash that does not match the file is reported
+ok 6 - vendor integrity: a recorded hash that does not match the file is reported
+  ---
+  duration_ms: 1.374947
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a missing or malformed VENDOR.json fails closed
+ok 7 - vendor integrity: a missing or malformed VENDOR.json fails closed
+  ---
+  duration_ms: 4.28587
+  type: 'test'
+  ...
+# Subtest: vendor integrity: an unsafe recorded path fails closed
+ok 8 - vendor integrity: an unsafe recorded path fails closed
+  ---
+  duration_ms: 7.00952
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a symlink in the vendor tree is rejected
+ok 9 - vendor integrity: a symlink in the vendor tree is rejected
+  ---
+  duration_ms: 2.127083
+  type: 'test'
+  ...
+# Subtest: vendor integrity: hashTree records every regular file, sorted, with POSIX paths
+ok 10 - vendor integrity: hashTree records every regular file, sorted, with POSIX paths
+  ---
+  duration_ms: 2.801123
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 98.45598
+TAP version 13
+# Subtest: vendor:ocelle args: a commit is required and the work directory must be outside the repository
+ok 1 - vendor:ocelle args: a commit is required and the work directory must be outside the repository
+  ---
+  duration_ms: 1.206653
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle args: --check without --commit rebuilds the commit VENDOR.json records
+ok 2 - vendor:ocelle args: --check without --commit rebuilds the commit VENDOR.json records
+  ---
+  duration_ms: 0.213398
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle toolchain: a release younger than 14 days is refused
+ok 3 - vendor:ocelle toolchain: a release younger than 14 days is refused
+  ---
+  duration_ms: 1.171353
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle toolchain: SHASUMS256 lookup is exact
+ok 4 - vendor:ocelle toolchain: SHASUMS256 lookup is exact
+  ---
+  duration_ms: 0.29846
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle tarball: regular files under package/ are read
+ok 5 - vendor:ocelle tarball: regular files under package/ are read
+  ---
+  duration_ms: 1.596667
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle tarball: links, traversal and stray roots are refused
+ok 6 - vendor:ocelle tarball: links, traversal and stray roots are refused
+  ---
+  duration_ms: 1.191484
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle rewrites: a range pnpm pack already rewrote is recorded as such, bytes unchanged
+ok 7 - vendor:ocelle rewrites: a range pnpm pack already rewrote is recorded as such, bytes unchanged
+  ---
+  duration_ms: 0.267207
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle rewrites: a range left as workspace: is rewritten to the vendored version and recorded
+ok 8 - vendor:ocelle rewrites: a range left as workspace: is rewritten to the vendored version and recorded
+  ---
+  duration_ms: 0.139469
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle rewrites: anything but a workspace range that differs is refused
+ok 9 - vendor:ocelle rewrites: anything but a workspace range that differs is refused
+  ---
+  duration_ms: 0.314029
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle check: identical manifests compare clean, a changed file or tarball does not
+ok 10 - vendor:ocelle check: identical manifests compare clean, a changed file or tarball does not
+  ---
+  duration_ms: 0.736555
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 63.27823
+TAP version 13
+# Subtest: vh-<n> is parsed like vw-<n>, and only an exact tag counts
+ok 1 - vh-<n> is parsed like vw-<n>, and only an exact tag counts
+  ---
+  duration_ms: 0.698828
+  type: 'test'
+  ...
+# Subtest: a height tag is applied with the tagged (or current) width
+ok 2 - a height tag is applied with the tagged (or current) width
+  ---
+  duration_ms: 0.589464
+  type: 'test'
+  ...
+# Subtest: a story without a height tag keeps 800; a story with neither tag gets no override
+ok 3 - a story without a height tag keeps 800; a story with neither tag gets no override
+  ---
+  duration_ms: 0.158248
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 53.354975
+TAP version 13
+# Subtest: the real tree: 50 rows, 56 catalogue stories, 56 story-file stories, per-title 10, 13, 19, 8 and 6
+ok 1 - the real tree: 50 rows, 56 catalogue stories, 56 story-file stories, per-title 10, 13, 19, 8 and 6
+  ---
+  duration_ms: 4.554332
+  type: 'test'
+  ...
+# Subtest: the stories whose id differs from their row (a letter beyond the row) are the six extras, besides the a-suffixed pairs
+ok 2 - the stories whose id differs from their row (a letter beyond the row) are the six extras, besides the a-suffixed pairs
+  ---
+  duration_ms: 2.463284
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one row deleted fails
+ok 3 - negative case: a copy with one row deleted fails
+  ---
+  duration_ms: 10.020459
+  type: 'test'
+  ...
+# Subtest: negative case: a story removed from a copy of the story files fails; a duplicate id and a mismatched export fail
+ok 4 - negative case: a story removed from a copy of the story files fails; a duplicate id and a mismatched export fail
+  ---
+  duration_ms: 5.609233
+  type: 'test'
+  ...
+# Subtest: an empty parse fails: no rows, no catalogue and no stories cannot pass as equal
+ok 5 - an empty parse fails: no rows, no catalogue and no stories cannot pass as equal
+  ---
+  duration_ms: 2.589632
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 84.399595
+TAP version 13
+# Automatic merge went well; stopped before committing as requested
+# Automatic merge went well; stopped before committing as requested
+# Automatic merge went well; stopped before committing as requested
+# Automatic merge went well; stopped before committing as requested
+# Automatic merge went well; stopped before committing as requested
+# Automatic merge went well; stopped before committing as requested
+# Subtest: a clean, current, committed execution receipt passes and prints its digest
+ok 1 - a clean, current, committed execution receipt passes and prints its digest
+  ---
+  duration_ms: 280.072448
+  type: 'test'
+  ...
+# Subtest: a clean, current, committed phase receipt passes
+ok 2 - a clean, current, committed phase receipt passes
+  ---
+  duration_ms: 346.925807
+  type: 'test'
+  ...
+# Subtest: refuses a missing receipt
+ok 3 - refuses a missing receipt
+  ---
+  duration_ms: 86.603603
+  type: 'test'
+  ...
+# Subtest: refuses a receipt with a missing topic
+ok 4 - refuses a receipt with a missing topic
+  ---
+  duration_ms: 201.689384
+  type: 'test'
+  ...
+# Subtest: refuses a receipt with a duplicate topic
+ok 5 - refuses a receipt with a duplicate topic
+  ---
+  duration_ms: 194.824622
+  type: 'test'
+  ...
+# Subtest: refuses a receipt with an unknown topic
+ok 6 - refuses a receipt with an unknown topic
+  ---
+  duration_ms: 196.627175
+  type: 'test'
+  ...
+# Subtest: refuses a duplicate key (noncanonical JSON)
+ok 7 - refuses a duplicate key (noncanonical JSON)
+  ---
+  duration_ms: 198.69108
+  type: 'test'
+  ...
+# Subtest: refuses a reviewer other than architect-andy
+ok 8 - refuses a reviewer other than architect-andy
+  ---
+  duration_ms: 179.009461
+  type: 'test'
+  ...
+# Subtest: refuses a receipt whose complete is not true
+ok 9 - refuses a receipt whose complete is not true
+  ---
+  duration_ms: 204.047717
+  type: 'test'
+  ...
+# Subtest: refuses the wrong stage
+ok 10 - refuses the wrong stage
+  ---
+  duration_ms: 198.627949
+  type: 'test'
+  ...
+# Subtest: refuses the wrong round
+ok 11 - refuses the wrong round
+  ---
+  duration_ms: 190.7458
+  type: 'test'
+  ...
+# Subtest: refuses the wrong phase
+ok 12 - refuses the wrong phase
+  ---
+  duration_ms: 228.501485
+  type: 'test'
+  ...
+# Subtest: refuses a stale head
+ok 13 - refuses a stale head
+  ---
+  duration_ms: 253.214961
+  type: 'test'
+  ...
+# Subtest: refuses a stale base
+ok 14 - refuses a stale base
+  ---
+  duration_ms: 244.909115
+  type: 'test'
+  ...
+# Subtest: refuses a stale input_digest
+ok 15 - refuses a stale input_digest
+  ---
+  duration_ms: 202.614406
+  type: 'test'
+  ...
+# Subtest: refuses an uncommitted receipt
+ok 16 - refuses an uncommitted receipt
+  ---
+  duration_ms: 142.802455
+  type: 'test'
+  ...
+# Subtest: refuses a receipt that differs from its committed bytes
+ok 17 - refuses a receipt that differs from its committed bytes
+  ---
+  duration_ms: 155.889965
+  type: 'test'
+  ...
+# Subtest: refuses a gap in the receipt series
+ok 18 - refuses a gap in the receipt series
+  ---
+  duration_ms: 193.733474
+  type: 'test'
+  ...
+# Subtest: refuses an unknown topic without a blocking finding
+ok 19 - refuses an unknown topic without a blocking finding
+  ---
+  duration_ms: 183.08312
+  type: 'test'
+  ...
+# Subtest: refuses an operator route marked note
+ok 20 - refuses an operator route marked note
+  ---
+  duration_ms: 190.246681
+  type: 'test'
+  ...
+# Subtest: refuses an invalid ARCH id
+ok 21 - refuses an invalid ARCH id
+  ---
+  duration_ms: 184.708455
+  type: 'test'
+  ...
+# Subtest: refuses a duplicate ARCH id
+ok 22 - refuses a duplicate ARCH id
+  ---
+  duration_ms: 183.324081
+  type: 'test'
+  ...
+# Subtest: refuses a receipt modified by a later commit
+ok 23 - refuses a receipt modified by a later commit
+  ---
+  duration_ms: 169.765571
+  type: 'test'
+  ...
+# Subtest: refuses a receipt deleted by a later commit
+ok 24 - refuses a receipt deleted by a later commit
+  ---
+  duration_ms: 173.230624
+  type: 'test'
+  ...
+# Subtest: refuses a receipt added together with another file
+ok 25 - refuses a receipt added together with another file
+  ---
+  duration_ms: 172.306074
+  type: 'test'
+  ...
+# Subtest: refuses a receipt whose bytes differ from the redactor output
+ok 26 - refuses a receipt whose bytes differ from the redactor output
+  ---
+  duration_ms: 187.118315
+  type: 'test'
+  ...
+# Subtest: refuses a receipt containing human:
+ok 27 - refuses a receipt containing human:
+  ---
+  duration_ms: 184.240413
+  type: 'test'
+  ...
+# Subtest: a listed legacy feature is not applicable in any mode
+ok 28 - a listed legacy feature is not applicable in any mode
+  ---
+  duration_ms: 159.759264
+  type: 'test'
+  ...
+# Subtest: an unlisted feature of an Andy class is applicable
+ok 29 - an unlisted feature of an Andy class is applicable
+  ---
+  duration_ms: 145.923858
+  type: 'test'
+  ...
+# Subtest: an ops/ feature is not applicable
+ok 30 - an ops/ feature is not applicable
+  ---
+  duration_ms: 107.182333
+  type: 'test'
+  ...
+# Subtest: an unknown class exits 2
+ok 31 - an unknown class exits 2
+  ---
+  duration_ms: 114.796875
+  type: 'test'
+  ...
+# Subtest: a malformed architecture_legacy entry exits 2
+ok 32 - a malformed architecture_legacy entry exits 2
+  ---
+  duration_ms: 301.001846
+  type: 'test'
+  ...
+# Subtest: a duplicate architecture_legacy entry exits 2
+ok 33 - a duplicate architecture_legacy entry exits 2
+  ---
+  duration_ms: 70.432304
+  type: 'test'
+  ...
+# Subtest: an unreadable classes.json exits 2
+ok 34 - an unreadable classes.json exits 2
+  ---
+  duration_ms: 73.871613
+  type: 'test'
+  ...
+# Subtest: deleting the round-1 architecture_review key changes nothing (1 round)
+ok 35 - deleting the round-1 architecture_review key changes nothing (1 round)
+  ---
+  duration_ms: 214.783425
+  type: 'test'
+  ...
+# Subtest: deleting the round-1 architecture_review key changes nothing (2 rounds)
+ok 36 - deleting the round-1 architecture_review key changes nothing (2 rounds)
+  ---
+  duration_ms: 224.062737
+  type: 'test'
+  ...
+# Subtest: review-only commits keep a receipt current
+ok 37 - review-only commits keep a receipt current
+  ---
+  duration_ms: 508.954603
+  type: 'test'
+  ...
+# Subtest: a code commit makes a receipt stale
+ok 38 - a code commit makes a receipt stale
+  ---
+  duration_ms: 310.548245
+  type: 'test'
+  ...
+# Subtest: an unbound, stale phase receipt makes phase-input exit 3
+ok 39 - an unbound, stale phase receipt makes phase-input exit 3
+  ---
+  duration_ms: 252.582858
+  type: 'test'
+  ...
+# Subtest: a bound, stale phase receipt gives J+1
+ok 40 - a bound, stale phase receipt gives J+1
+  ---
+  duration_ms: 290.359745
+  type: 'test'
+  ...
+# Subtest: a stale execution receipt after a tasks.md change gives N+1 with exit 0
+ok 41 - a stale execution receipt after a tasks.md change gives N+1 with exit 0
+  ---
+  duration_ms: 299.77195
+  type: 'test'
+  ...
+# Subtest: a phase receipt series stays gap-free across an operator round
+ok 42 - a phase receipt series stays gap-free across an operator round
+  ---
+  duration_ms: 438.990909
+  type: 'test'
+  ...
+# Subtest: an overrule makes the id non-blocking for receipt K only
+ok 43 - an overrule makes the id non-blocking for receipt K only
+  ---
+  duration_ms: 524.624283
+  type: 'test'
+  ...
+# Subtest: a remediate decision gives exit 2
+ok 44 - a remediate decision gives exit 2
+  ---
+  duration_ms: 220.531196
+  type: 'test'
+  ...
+# Subtest: an undecided operator route gives exit 4
+ok 45 - an undecided operator route gives exit 4
+  ---
+  duration_ms: 209.455999
+  type: 'test'
+  ...
+# Subtest: a decision record edited later is refused
+ok 46 - a decision record edited later is refused
+  ---
+  duration_ms: 186.445743
+  type: 'test'
+  ...
+# Subtest: a decision record added with another file is refused
+ok 47 - a decision record added with another file is refused
+  ---
+  duration_ms: 179.054254
+  type: 'test'
+  ...
+# Subtest: a decision record that binds another digest is refused
+ok 48 - a decision record that binds another digest is refused
+  ---
+  duration_ms: 203.615565
+  type: 'test'
+  ...
+# Subtest: a decision record naming an unknown id is refused
+ok 49 - a decision record naming an unknown id is refused
+  ---
+  duration_ms: 204.212058
+  type: 'test'
+  ...
+# Subtest: a decision record naming a non-blocking id is refused
+ok 50 - a decision record naming a non-blocking id is refused
+  ---
+  duration_ms: 217.672398
+  type: 'test'
+  ...
+# Subtest: a decision record with the wrong commit subject is refused
+ok 51 - a decision record with the wrong commit subject is refused
+  ---
+  duration_ms: 187.992486
+  type: 'test'
+  ...
+# Subtest: refuses a receipt changed inside a merge commit
+ok 52 - refuses a receipt changed inside a merge commit
+  ---
+  duration_ms: 280.533294
+  type: 'test'
+  ...
+# Subtest: refuses a receipt added inside a merge commit with another file
+ok 53 - refuses a receipt added inside a merge commit with another file
+  ---
+  duration_ms: 189.330363
+  type: 'test'
+  ...
+# Subtest: refuses a receipt deleted inside a merge commit
+ok 54 - refuses a receipt deleted inside a merge commit
+  ---
+  duration_ms: 197.925961
+  type: 'test'
+  ...
+# Subtest: refuses a decision record added inside a merge commit with another file
+ok 55 - refuses a decision record added inside a merge commit with another file
+  ---
+  duration_ms: 284.928618
+  type: 'test'
+  ...
+# Subtest: refuses a decision record added alone inside a merge commit, even under the gate subject
+ok 56 - refuses a decision record added alone inside a merge commit, even under the gate subject
+  ---
+  duration_ms: 215.378018
+  type: 'test'
+  ...
+# Subtest: a merge that does not touch receipts or decision records keeps a receipt valid
+ok 57 - a merge that does not touch receipts or decision records keeps a receipt valid
+  ---
+  duration_ms: 234.839656
+  type: 'test'
+  ...
+# Subtest: refuses a merge -s ours that drops the other parent's blocking receipt
+ok 58 - refuses a merge -s ours that drops the other parent's blocking receipt
+  ---
+  duration_ms: 294.557637
+  type: 'test'
+  ...
+# Subtest: refuses a merge whose conflict is resolved with --ours, dropping the other parent's operator-routed receipt
+ok 59 - refuses a merge whose conflict is resolved with --ours, dropping the other parent's operator-routed receipt
+  ---
+  duration_ms: 323.095222
+  type: 'test'
+  ...
+# Subtest: refuses a merge -s ours that drops the other parent's decision record
+ok 60 - refuses a merge -s ours that drops the other parent's decision record
+  ---
+  duration_ms: 419.997676
+  type: 'test'
+  ...
+# Subtest: a merge of a main that lacks the feature's receipts keeps a receipt valid
+ok 61 - a merge of a main that lacks the feature's receipts keeps a receipt valid
+  ---
+  duration_ms: 229.865725
+  type: 'test'
+  ...
+# Subtest: each status mode finishes in under 2 s on the fixture repository
+ok 62 - each status mode finishes in under 2 s on the fixture repository
+  ---
+  duration_ms: 617.702782
+  type: 'test'
+  ...
+# Subtest: landing-input refuses a dirty tree
+ok 63 - landing-input refuses a dirty tree
+  ---
+  duration_ms: 92.544097
+  type: 'test'
+  ...
+# Subtest: landing-input refuses a candidate that does not include origin/main
+ok 64 - landing-input refuses a candidate that does not include origin/main
+  ---
+  duration_ms: 110.262595
+  type: 'test'
+  ...
+# Subtest: landing-status refuses a base that is not the included origin/main
+ok 65 - landing-status refuses a base that is not the included origin/main
+  ---
+  duration_ms: 236.773312
+  type: 'test'
+  ...
+# Subtest: a clean landing receipt passes landing-status
+ok 66 - a clean landing receipt passes landing-status
+  ---
+  duration_ms: 225.891151
+  type: 'test'
+  ...
+# Subtest: architecture-check.sh resolves the feature from .specify/feature.json
+ok 67 - architecture-check.sh resolves the feature from .specify/feature.json
+  ---
+  duration_ms: 214.084904
+  type: 'test'
+  ...
+# Subtest: architecture-check.sh refuses a feature outside specs/ or ops/
+ok 68 - architecture-check.sh refuses a feature outside specs/ or ops/
+  ---
+  duration_ms: 62.517011
+  type: 'test'
+  ...
+# Subtest: phase-status without --head judges HEAD: a receipt written at HEAD after an older round passes
+ok 69 - phase-status without --head judges HEAD: a receipt written at HEAD after an older round passes
+  ---
+  duration_ms: 392.446744
+  type: 'test'
+  ...
+# Subtest: phase-status without --head refuses as stale a receipt for an older round head followed by a code commit
+ok 70 - phase-status without --head refuses as stale a receipt for an older round head followed by a code commit
+  ---
+  duration_ms: 276.889428
+  type: 'test'
+  ...
+# Subtest: phase-status --head <sha> judges that commit and prints its full SHA, also for a 7-character prefix
+ok 71 - phase-status --head <sha> judges that commit and prints its full SHA, also for a 7-character prefix
+  ---
+  duration_ms: 425.977698
+  type: 'test'
+  ...
+# Subtest: phase-status --head <sha> refuses a receipt that is stale for the judged commit
+ok 72 - phase-status --head <sha> refuses a receipt that is stale for the judged commit
+  ---
+  duration_ms: 380.03456
+  type: 'test'
+  ...
+# Subtest: phase-status --head <sha> keeps a receipt current when the judged commit differs only in review-only paths
+ok 73 - phase-status --head <sha> keeps a receipt current when the judged commit differs only in review-only paths
+  ---
+  duration_ms: 399.987061
+  type: 'test'
+  ...
+# Subtest: phase-status --head refuses a value that is not a commit, with nothing on stdout
+ok 74 - phase-status --head refuses a value that is not a commit, with nothing on stdout
+  ---
+  duration_ms: 685.431944
+  type: 'test'
+  ...
+# Subtest: --head on any mode other than phase-status is a usage error (exit 2)
+ok 75 - --head on any mode other than phase-status is a usage error (exit 2)
+  ---
+  duration_ms: 1115.913295
+  type: 'test'
+  ...
+# Subtest: architecture-check.sh phase-status 1 --head <sha> forwards the option
+ok 76 - architecture-check.sh phase-status 1 --head <sha> forwards the option
+  ---
+  duration_ms: 568.775443
+  type: 'test'
+  ...
+1..76
+# tests 76
+# suites 0
+# pass 76
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 20424.770102
+TAP version 13
+# Subtest: squadStatus refuses an Andy feature whose latest round has no architecture lens file
+ok 1 - squadStatus refuses an Andy feature whose latest round has no architecture lens file
+  ---
+  duration_ms: 239.200004
+  type: 'test'
+  ...
+# Subtest: squadStatus requires "reviewer": "architect-andy" on lens-architecture.json, and only there
+ok 2 - squadStatus requires "reviewer": "architect-andy" on lens-architecture.json, and only there
+  ---
+  duration_ms: 369.157383
+  type: 'test'
+  ...
+# Subtest: squadStatus refuses an Andy feature whose latest round has no architecture_review key or false (one round)
+ok 3 - squadStatus refuses an Andy feature whose latest round has no architecture_review key or false (one round)
+  ---
+  duration_ms: 262.823059
+  type: 'test'
+  ...
+# Subtest: squadStatus refuses an Andy feature whose latest round has no architecture_review key or false (two rounds)
+ok 4 - squadStatus refuses an Andy feature whose latest round has no architecture_review key or false (two rounds)
+  ---
+  duration_ms: 366.353321
+  type: 'test'
+  ...
+# Subtest: squadStatus refuses a listed legacy feature whose latest round lists architecture or sets the key true
+ok 5 - squadStatus refuses a listed legacy feature whose latest round lists architecture or sets the key true
+  ---
+  duration_ms: 371.031699
+  type: 'test'
+  ...
+# Subtest: squadStatus fails closed when the feature's applicability cannot be decided
+ok 6 - squadStatus fails closed when the feature's applicability cannot be decided
+  ---
+  duration_ms: 130.467211
+  type: 'test'
+  ...
+# Subtest: legacy round 1, new round 2: an unlisted feature gets the key and the lens from round.sh and passes
+ok 7 - legacy round 1, new round 2: an unlisted feature gets the key and the lens from round.sh and passes
+  ---
+  duration_ms: 403.739527
+  type: 'test'
+  ...
+# Subtest: legacy round 1, new round 2: a listed feature gets no key and no lens, and today's input.json fields
+ok 8 - legacy round 1, new round 2: a listed feature gets no key and no lens, and today's input.json fields
+  ---
+  duration_ms: 723.340108
+  type: 'test'
+  ...
+# Subtest: round.sh writes architecture_review true and the architecture lens in round 1 of an Andy feature
+ok 9 - round.sh writes architecture_review true and the architecture lens in round 1 of an Andy feature
+  ---
+  duration_ms: 290.985184
+  type: 'test'
+  ...
+# Subtest: round.sh fails closed and opens no round when applicability cannot be decided
+ok 10 - round.sh fails closed and opens no round when applicability cannot be decided
+  ---
+  duration_ms: 179.506628
+  type: 'test'
+  ...
+# Subtest: record-gate.sh tasks approve and tasks accept refuse without a clean, current execution receipt; reject is recorded
+ok 11 - record-gate.sh tasks approve and tasks accept refuse without a clean, current execution receipt; reject is recorded
+  ---
+  duration_ms: 782.590628
+  type: 'test'
+  ...
+# Subtest: record-gate.sh architecture writes the decision record alone under its subject, and the overrule counts
+ok 12 - record-gate.sh architecture writes the decision record alone under its subject, and the overrule counts
+  ---
+  duration_ms: 486.005957
+  type: 'test'
+  ...
+# Subtest: record-gate.sh architecture writes a phase decision record that phase-status reads
+ok 13 - record-gate.sh architecture writes a phase decision record that phase-status reads
+  ---
+  duration_ms: 517.982518
+  type: 'test'
+  ...
+# Subtest: record-gate.sh architecture refuses a bad decision and writes nothing
+ok 14 - record-gate.sh architecture refuses a bad decision and writes nothing
+  ---
+  duration_ms: 758.122748
+  type: 'test'
+  ...
+# Subtest: record-gate.sh architecture refuses an uncommitted receipt
+ok 15 - record-gate.sh architecture refuses an uncommitted receipt
+  ---
+  duration_ms: 194.261047
+  type: 'test'
+  ...
+# Subtest: record-gate.sh architecture refuses a receipt that was not added alone
+ok 16 - record-gate.sh architecture refuses a receipt that was not added alone
+  ---
+  duration_ms: 354.793116
+  type: 'test'
+  ...
+# Subtest: record-gate.sh architecture refuses a receipt changed after its commit
+ok 17 - record-gate.sh architecture refuses a receipt changed after its commit
+  ---
+  duration_ms: 309.204478
+  type: 'test'
+  ...
+# Subtest: verdict.sh refuses an approval without architecture_receipt and architecture_digest
+ok 18 - verdict.sh refuses an approval without architecture_receipt and architecture_digest
+  ---
+  duration_ms: 439.577566
+  type: 'test'
+  ...
+# Subtest: verdict.sh refuses a digest that is not the bound receipt's
+ok 19 - verdict.sh refuses a digest that is not the bound receipt's
+  ---
+  duration_ms: 570.966416
+  type: 'test'
+  ...
+# Subtest: verdict.sh refuses a receipt that is not current for the round's head
+ok 20 - verdict.sh refuses a receipt that is not current for the round's head
+  ---
+  duration_ms: 557.948757
+  type: 'test'
+  ...
+# Subtest: verdict.sh refuses an approval that binds a blocking receipt
+ok 21 - verdict.sh refuses an approval that binds a blocking receipt
+  ---
+  duration_ms: 594.958391
+  type: 'test'
+  ...
+# Subtest: verdict.sh refuses a round whose receipt is not the one phase-status --head <round head> judges
+ok 22 - verdict.sh refuses a round whose receipt is not the one phase-status --head <round head> judges
+  ---
+  duration_ms: 1084.716152
+  type: 'test'
+  ...
+# Subtest: verdict.sh refuses a changes_requested round that leaves out an ARCH blocker that is not overruled
+ok 23 - verdict.sh refuses a changes_requested round that leaves out an ARCH blocker that is not overruled
+  ---
+  duration_ms: 1300.939708
+  type: 'test'
+  ...
+# Subtest: verdict.sh counts ARCH rows as blocking: an approval with an ARCH blocking row is invalid
+ok 24 - verdict.sh counts ARCH rows as blocking: an approval with an ARCH blocking row is invalid
+  ---
+  duration_ms: 625.81906
+  type: 'test'
+  ...
+# Subtest: round 2 at HEAD: a receipt written at HEAD after round 1 passes phase-status and gives a valid verdict
+ok 25 - round 2 at HEAD: a receipt written at HEAD after round 1 passes phase-status and gives a valid verdict
+  ---
+  duration_ms: 929.002942
+  type: 'test'
+  ...
+# Subtest: verdict.sh accepts an operator round between two Andy rounds
+ok 26 - verdict.sh accepts an operator round between two Andy rounds
+  ---
+  duration_ms: 2162.930883
+  type: 'test'
+  ...
+# Subtest: verdict.sh is unchanged for a listed legacy feature, and fails closed when applicability cannot be decided
+ok 27 - verdict.sh is unchanged for a listed legacy feature, and fails closed when applicability cannot be decided
+  ---
+  duration_ms: 594.176064
+  type: 'test'
+  ...
+# Subtest: summary.sh counts ARCH blocking rows
+ok 28 - summary.sh counts ARCH blocking rows
+  ---
+  duration_ms: 328.490307
+  type: 'test'
+  ...
+# Subtest: units.sh keeps an operator-accepted phase incomplete when the latest receipt is blocking
+ok 29 - units.sh keeps an operator-accepted phase incomplete when the latest receipt is blocking
+  ---
+  duration_ms: 845.576233
+  type: 'test'
+  ...
+# Subtest: units.sh judges an operator-accepted phase's receipt at the accepted round's head
+ok 30 - units.sh judges an operator-accepted phase's receipt at the accepted round's head
+  ---
+  duration_ms: 1526.960831
+  type: 'test'
+  ...
+# Subtest: units.sh keeps an operator-accepted phase incomplete when its receipt is missing
+ok 31 - units.sh keeps an operator-accepted phase incomplete when its receipt is missing
+  ---
+  duration_ms: 637.530754
+  type: 'test'
+  ...
+# Subtest: landing-status refuses a receipt followed by a later merge of origin/main
+ok 32 - landing-status refuses a receipt followed by a later merge of origin/main
+  ---
+  duration_ms: 421.989726
+  type: 'test'
+  ...
+# Subtest: landing-status refuses a receipt followed by a non-review docs commit
+ok 33 - landing-status refuses a receipt followed by a non-review docs commit
+  ---
+  duration_ms: 398.460491
+  type: 'test'
+  ...
+# Subtest: scope-check.sh role architecture accepts all six receipt globs and refuses other files
+ok 34 - scope-check.sh role architecture accepts all six receipt globs and refuses other files
+  ---
+  duration_ms: 802.158934
+  type: 'test'
+  ...
+# Subtest: scope-check.sh: review, implement, planner and landing refuse a receipt
+ok 35 - scope-check.sh: review, implement, planner and landing refuse a receipt
+  ---
+  duration_ms: 2082.239094
+  type: 'test'
+  ...
+# Subtest: scope-check.sh: every role refuses an operator architecture decision record
+ok 36 - scope-check.sh: every role refuses an operator architecture decision record
+  ---
+  duration_ms: 3860.671463
+  type: 'test'
+  ...
+# Subtest: a phase fold keeps the receipt and decision-record commits by themselves, and the gates give the same results
+ok 37 - a phase fold keeps the receipt and decision-record commits by themselves, and the gates give the same results
+  ---
+  duration_ms: 2797.048339
+  type: 'test'
+  ...
+# Subtest: a landing fold keeps an execution receipt and its decision record, and execution-status gives the same result
+ok 38 - a landing fold keeps an execution receipt and its decision record, and execution-status gives the same result
+  ---
+  duration_ms: 818.359505
+  type: 'test'
+  ...
+# Subtest: a design-tasks fold whose range adds an architecture receipt exits 2 and leaves HEAD unchanged
+ok 39 - a design-tasks fold whose range adds an architecture receipt exits 2 and leaves HEAD unchanged
+  ---
+  duration_ms: 254.820734
+  type: 'test'
+  ...
+1..39
+# tests 39
+# suites 0
+# pass 39
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 32406.23822
+TAP version 13
+# Subtest: merges through gh are blocked
+ok 1 - merges through gh are blocked
+  ---
+  duration_ms: 47.259715
+  type: 'test'
+  ...
+# Subtest: pushes to main are blocked; a feature branch push passes
+ok 2 - pushes to main are blocked; a feature branch push passes
+  ---
+  duration_ms: 50.975447
+  type: 'test'
+  ...
+# Subtest: --no-verify and --no-signoff are blocked
+ok 3 - --no-verify and --no-signoff are blocked
+  ---
+  duration_ms: 48.685551
+  type: 'test'
+  ...
+# Subtest: a code commit without an approved triage link is blocked once governance has landed
+ok 4 - a code commit without an approved triage link is blocked once governance has landed
+  ---
+  duration_ms: 56.26235
+  type: 'test'
+  ...
+# Subtest: a proposed (unapproved) record does not unlock code commits
+ok 5 - a proposed (unapproved) record does not unlock code commits
+  ---
+  duration_ms: 62.264807
+  type: 'test'
+  ...
+# Subtest: an approved, linked record unlocks code commits
+ok 6 - an approved, linked record unlocks code commits
+  ---
+  duration_ms: 62.425059
+  type: 'test'
+  ...
+# Subtest: docs-only changes need no triage link
+ok 7 - docs-only changes need no triage link
+  ---
+  duration_ms: 51.012734
+  type: 'test'
+  ...
+# Subtest: bootstrap: before the constitution is on origin/main the triage link is not required
+ok 8 - bootstrap: before the constitution is on origin/main the triage link is not required
+  ---
+  duration_ms: 68.705023
+  type: 'test'
+  ...
+# Subtest: without an origin/main ref the guard applies (fails closed)
+ok 9 - without an origin/main ref the guard applies (fails closed)
+  ---
+  duration_ms: 59.120054
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 616.044249
+TAP version 13
+# Subtest: op classes are configured without Andy and print exactly the output of main at 753b212 (SC-003)
+ok 1 - op classes are configured without Andy and print exactly the output of main at 753b212 (SC-003)
+  ---
+  duration_ms: 129.144705
+  type: 'test'
+  ...
+# Subtest: classes.json switches Andy on for the four mission classes and describes the architecture lens and its cost
+ok 2 - classes.json switches Andy on for the four mission classes and describes the architecture lens and its cost
+  ---
+  duration_ms: 0.876254
+  type: 'test'
+  ...
+# Subtest: mission class feature gets the architecture lens, the three architect-andy steps and costs 12/3/3
+ok 3 - mission class feature gets the architecture lens, the three architect-andy steps and costs 12/3/3
+  ---
+  duration_ms: 47.742964
+  type: 'test'
+  ...
+# Subtest: mission class architectural gets the architecture lens, the three architect-andy steps and costs 14/3/3
+ok 4 - mission class architectural gets the architecture lens, the three architect-andy steps and costs 14/3/3
+  ---
+  duration_ms: 44.912861
+  type: 'test'
+  ...
+# Subtest: mission class cross-runtime-contract gets the architecture lens, the three architect-andy steps and costs 16/3/3
+ok 5 - mission class cross-runtime-contract gets the architecture lens, the three architect-andy steps and costs 16/3/3
+  ---
+  duration_ms: 45.902544
+  type: 'test'
+  ...
+# Subtest: mission class governance-security gets the architecture lens, the three architect-andy steps and costs 14/3/3
+ok 6 - mission class governance-security gets the architecture lens, the three architect-andy steps and costs 14/3/3
+  ---
+  duration_ms: 51.786266
+  type: 'test'
+  ...
+# Subtest: current: a listed legacy feature prints today's values for its class; an unlisted one prints the Andy values
+ok 7 - current: a listed legacy feature prints today's values for its class; an unlisted one prints the Andy values
+  ---
+  duration_ms: 171.723977
+  type: 'test'
+  ...
+# Subtest: lenses R: a listed legacy feature leaves out architecture; an unlisted one gets it in every round
+ok 8 - lenses R: a listed legacy feature leaves out architecture; an unlisted one gets it in every round
+  ---
+  duration_ms: 272.234862
+  type: 'test'
+  ...
+# Subtest: a malformed or duplicate architecture_legacy entry makes current and lenses R exit 1 (fail closed)
+ok 9 - a malformed or duplicate architecture_legacy entry makes current and lenses R exit 1 (fail closed)
+  ---
+  duration_ms: 481.061722
+  type: 'test'
+  ...
+# Subtest: plan <class> without a feature stays class-only, whatever the legacy list holds
+ok 10 - plan <class> without a feature stays class-only, whatever the legacy list holds
+  ---
+  duration_ms: 73.036227
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1474.987705
+TAP version 13
+# usage: node tooling/speckit/bin/route-implementer.mjs <phase>
+# usage: node tooling/speckit/bin/route-implementer.mjs <phase>
+# Subtest: every phase routes to implementer-ivan for now, and the profile exists
+ok 1 - every phase routes to implementer-ivan for now, and the profile exists
+  ---
+  duration_ms: 102.338822
+  type: 'test'
+  ...
+# Subtest: a phase that is not a positive integer is a usage error
+ok 2 - a phase that is not a positive integer is a usage error
+  ---
+  duration_ms: 66.974868
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 226.755211
+TAP version 13
+# Subtest: the committed install is in sync
+ok 1 - the committed install is in sync
+  ---
+  duration_ms: 20.097285
+  type: 'test'
+  ...
+# Subtest: the CLI exits 0 in sync and prints JSON with --json
+ok 2 - the CLI exits 0 in sync and prints JSON with --json
+  ---
+  duration_ms: 63.780136
+  type: 'test'
+  ...
+# Subtest: a hand edit of an installed script is drift
+ok 3 - a hand edit of an installed script is drift
+  ---
+  duration_ms: 15.138608
+  type: 'test'
+  ...
+# Subtest: a canonical edit without reinstall is drift
+ok 4 - a canonical edit without reinstall is drift
+  ---
+  duration_ms: 14.320488
+  type: 'test'
+  ...
+# Subtest: a lost executable bit is drift
+ok 5 - a lost executable bit is drift
+  ---
+  duration_ms: 10.076452
+  type: 'test'
+  ...
+# Subtest: an extra installed file is drift
+ok 6 - an extra installed file is drift
+  ---
+  duration_ms: 8.502864
+  type: 'test'
+  ...
+# Subtest: a skill that is a copy instead of a symlink is drift
+ok 7 - a skill that is a copy instead of a symlink is drift
+  ---
+  duration_ms: 9.200279
+  type: 'test'
+  ...
+# Subtest: a symlink pointing at the wrong render is drift
+ok 8 - a symlink pointing at the wrong render is drift
+  ---
+  duration_ms: 10.921156
+  type: 'test'
+  ...
+# Subtest: a render whose body differs from its source is drift
+ok 9 - a render whose body differs from its source is drift
+  ---
+  duration_ms: 9.039834
+  type: 'test'
+  ...
+# Subtest: a missing render is drift
+ok 10 - a missing render is drift
+  ---
+  duration_ms: 11.717081
+  type: 'test'
+  ...
+# Subtest: a registry version or hash mismatch is drift; installed_at is ignored
+ok 11 - a registry version or hash mismatch is drift; installed_at is ignored
+  ---
+  duration_ms: 16.898689
+  type: 'test'
+  ...
+# Subtest: an edited workflow copy or an unknown installed workflow is drift
+ok 12 - an edited workflow copy or an unknown installed workflow is drift
+  ---
+  duration_ms: 12.108644
+  type: 'test'
+  ...
+# Subtest: an edited core skill is drift
+ok 13 - an edited core skill is drift
+  ---
+  duration_ms: 7.768993
+  type: 'test'
+  ...
+# Subtest: a version mismatch is drift
+ok 14 - a version mismatch is drift
+  ---
+  duration_ms: 8.137049
+  type: 'test'
+  ...
+# Subtest: the Spec Kit source is pinned to a commit and its Python dependencies to exact versions (review N2)
+ok 15 - the Spec Kit source is pinned to a commit and its Python dependencies to exact versions (review N2)
+  ---
+  duration_ms: 27.067014
+  type: 'test'
+  ...
+# Subtest: the Ocelle run and land skills exist and name only installed workflows and existing profiles
+ok 16 - the Ocelle run and land skills exist and name only installed workflows and existing profiles
+  ---
+  duration_ms: 34.124045
+  type: 'test'
+  ...
+# Subtest: the architect role is registered: a flow skill naming architect-andy needs .claude/agents/architect-andy.md
+ok 17 - the architect role is registered: a flow skill naming architect-andy needs .claude/agents/architect-andy.md
+  ---
+  duration_ms: 20.205626
+  type: 'test'
+  ...
+# Subtest: a workflow loop bound that differs from bounds.json is drift
+ok 18 - a workflow loop bound that differs from bounds.json is drift
+  ---
+  duration_ms: 7.883047
+  type: 'test'
+  ...
+# Subtest: missing canonical sources are a usage error
+ok 19 - missing canonical sources are a usage error
+  ---
+  duration_ms: 0.655021
+  type: 'test'
+  ...
+# Subtest: parsers
+ok 20 - parsers
+  ---
+  duration_ms: 0.303225
+  type: 'test'
+  ...
+# Subtest: sectionField reads a field inside its top-level block only, quoted or not
+ok 21 - sectionField reads a field inside its top-level block only, quoted or not
+  ---
+  duration_ms: 0.12716
+  type: 'test'
+  ...
+# Subtest: sectionLines stops at the next top-level key and keeps list items
+ok 22 - sectionLines stops at the next top-level key and keeps list items
+  ---
+  duration_ms: 0.15575
+  type: 'test'
+  ...
+# Subtest: studio-plan-squad (installed) sends lens=architecture to architect-andy, other lenses to lens-lotte
+not ok 23 - studio-plan-squad (installed) sends lens=architecture to architect-andy, other lenses to lens-lotte
+  ---
+  duration_ms: 1.079899
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/sync-check.test.mjs:230:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /lens=architecture[^\n]*`?architect-andy`?/. Input:
+    
+    'schema_version: "1.0"\n' +
+      'workflow:\n' +
+      '  id: "studio-plan-squad"\n' +
+      '  name: "Studio Adversarial Plan Squad"\n' +
+      '  version: "1.0.0"\n' +
+      '  author: "Ocelle-HQ"\n' +
+      `  description: "Adversarial review of spec and plan after the plan phase: the change class's lenses in parallel, refute, operator forks, fix and verify; then fresh-eyes rounds on the fixes until one confirms nothing (at most three rounds)"\n` +
+      '\n' +
+      'requires:\n' +
+      '  speckit_version: ">=1.4.8"\n' +
+      '  integrations:\n' +
+      '    any: ["claude"]\n' +
+      '\n' +
+      'inputs:\n' +
+      '  integration:\n' +
+      '    type: string\n' +
+      '    default: "auto"\n' +
+      '\n' +
+      'steps:\n' +
+      "  # Round 1 runs the class's lenses; later rounds run fresh eyes on the fixed artifacts. A round that confirms nothing\n" +
+      '  # ends the squad. status.sh fails the run when a lens file, refute.md or a row is missing.\n' +
+      '  - id: squad-rounds\n' +
+      '    type: do-while\n' +
+      `    condition: "{{ steps.round-status.output.data.confirmed > 0 and steps.fix-decision.output.choice != 'accept' }}"\n` +
+      '    max_iterations: 3\n' +
+      '    steps:\n' +
+      '      - id: round\n' +
+      '        type: shell\n' +
+      '        run: ".specify/extensions/squad/scripts/round.sh"\n' +
+      '        output_format: json\n' +
+      '\n' +
+      '      # Each lens is a separate, fresh agent session; they run in parallel and do not commit.\n' +
+      '      - id: lenses\n' +
+      '        type: fan-out\n' +
+      '        items: "{{ steps.round.output.data.lenses }}"\n' +
+      '        max_concurrency: 4\n' +
+      '        step:\n' +
+      '          id: lens\n' +
+      '          command: speckit.squad.lens\n' +
+      '          integration: "{{ inputs.integration }}"\n' +
+      '          input:\n' +
+      '            args: "lens={{ item }}"\n' +
+      '\n' +
+      '      - id: refute\n' +
+      '        command: speckit.squad.refute\n' +
+      '        integration: "{{ inputs.integration }}"\n' +
+      '\n' +
+      '      - id: round-status\n' +
+      '        type: shell\n' +
+      '        run: ".specify/extensions/squad/scripts/status.sh"\n' +
+      '        output_format: json\n' +
+      '\n' +
+      '      # Forks wait for the operator: a letter in the Decision column of refute.md for each.\n' +
+      '      - id: forks\n' +
+      '        type: do-while\n' +
+      '        condition: "{{ steps.fork-recheck.output.data.undecided > 0 }}"\n' +
+      '        max_iterations: 5\n' +
+      '        steps:\n' +
+      '          - id: fork-status\n' +
+      '            type: shell\n' +
+      '            run: ".specify/extensions/squad/scripts/status.sh"\n' +
+      '            output_format: json\n' +
+      '\n' +
+      '          - id: ask\n' +
+      '            type: if\n' +
+      '            condition: "{{ steps.fork-status.output.data.undecided > 0 }}"\n' +
+      '            then:\n' +
+      '              - id: decide-forks\n' +
+      '                type: gate\n' +
+      '                message: "Squad round {{ steps.fork-status.output.data.round }} has {{ steps.fork-status.output.data.undecided }} undecided forks. Write the chosen option letter in the Decision column of {{ steps.fork-status.output.data.dir }}/refute.md for each fork and commit it, then choose decided; reject stops the run."\n' +
+      '                options: [decided, reject]\n' +
+      '                on_reject: abort\n' +
+      '\n' +
+      '          - id: fork-recheck\n' +
+      '            type: shell\n' +
+      '            run: ".specify/extensions/squad/scripts/status.sh"\n' +
+      '            output_format: json\n' +
+      '\n' +
+      '      - id: fixing\n' +
+      '        type: if\n' +
+      '        condition: "{{ steps.round-status.output.data.confirmed > 0 }}"\n' +
+      '        then:\n' +
+      '          - id: batches\n' +
+      '            type: do-while\n' +
+      `            condition: "{{ steps.batch-status.output.data.unresolved > 0 and steps.fix-decision.output.choice == 'more-rounds' }}"\n` +
+      '            max_iterations: 5\n' +
+      '            steps:\n' +
+      '              - id: passes\n' +
+      '                type: do-while\n' +
+      '                condition: "{{ steps.verify-status.output.data.unresolved > 0 }}"\n' +
+      '                max_iterations: 3\n' +
+      '                steps:\n' +
+      '                  - id: fix\n' +
+      '                    command: speckit.squad.fix\n' +
+      '                    integration: "{{ inputs.integration }}"\n' +
+      '\n' +
+      '                  # A fresh session that did not make the fixes judges them.\n' +
+      '                  - id: verify\n' +
+      '                    command: speckit.squad.verify\n' +
+      '                    integration: "{{ inputs.integration }}"\n' +
+      '\n' +
+      '                  - id: verify-status\n' +
+      '                    type: shell\n' +
+      '                    run: ".specify/extensions/squad/scripts/status.sh"\n' +
+      '                    output_format: json\n' +
+      '\n' +
+      '              - id: batch-status\n' +
+      '                type: shell\n' +
+      '                run: ".specify/extensions/squad/scripts/status.sh"\n' +
+      '                output_format: json\n' +
+      '\n' +
+      '              - id: escalate\n' +
+      '                type: if\n' +
+      '                condition: "{{ steps.batch-status.output.data.unresolved > 0 }}"\n' +
+      '                then:\n' +
+      '                  - id: fix-decision\n' +
+      '                    type: gate\n' +
+      '                    message: "Squad round {{ steps.batch-status.output.data.round }} still has {{ steps.batch-status.output.data.unresolved }} unresolved findings after verify {{ steps.batch-status.output.data.verify }} ({{ steps.batch-status.output.data.dir }}). more-rounds: three more fix and verify passes. accept: accept the plan as it is (recorded). reject: stop the run."\n' +
+      '                    options: [more-rounds, accept, reject]\n' +
+      '                    on_reject: abort\n' +
+      '\n' +
+      '                  - id: accepted\n' +
+      '                    type: if\n' +
+      `                    condition: "{{ steps.fix-decision.output.choice == 'accept' }}"\n` +
+      '                    then:\n' +
+      '                      - id: record-acceptance\n' +
+      '                        type: shell\n' +
+      '                        run: ".specify/extensions/squad/scripts/accept.sh"\n' +
+      '                        output_format: json\n' +
+      '\n' +
+      '  # Fails unless every fork is decided and every confirmed finding is resolved or accepted by the operator.\n' +
+      '  - id: final-status\n' +
+      '    type: shell\n' +
+      '    run: ".specify/extensions/squad/scripts/status.sh --final"\n' +
+      '    output_format: json\n' +
+      '\n' +
+      'outputs:\n' +
+      '  rounds:\n' +
+      '    value: "{{ steps.final-status.output.data.round }}"\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    schema_version: "1.0"
+    workflow:
+      id: "studio-plan-squad"
+      name: "Studio Adversarial Plan Squad"
+      version: "1.0.0"
+      author: "Ocelle-HQ"
+      description: "Adversarial review of spec and plan after the plan phase: the change class's lenses in parallel, refute, operator forks, fix and verify; then fresh-eyes rounds on the fixes until one confirms nothing (at most three rounds)"
+    
+    requires:
+      speckit_version: ">=1.4.8"
+      integrations:
+        any: ["claude"]
+    
+    inputs:
+      integration:
+        type: string
+        default: "auto"
+    
+    steps:
+      # Round 1 runs the class's lenses; later rounds run fresh eyes on the fixed artifacts. A round that confirms nothing
+      # ends the squad. status.sh fails the run when a lens file, refute.md or a row is missing.
+      - id: squad-rounds
+        type: do-while
+        condition: "{{ steps.round-status.output.data.confirmed > 0 and steps.fix-decision.output.choice != 'accept' }}"
+        max_iterations: 3
+        steps:
+          - id: round
+            type: shell
+            run: ".specify/extensions/squad/scripts/round.sh"
+            output_format: json
+    
+          # Each lens is a separate, fresh agent session; they run in parallel and do not commit.
+          - id: lenses
+            type: fan-out
+            items: "{{ steps.round.output.data.lenses }}"
+            max_concurrency: 4
+            step:
+              id: lens
+              command: speckit.squad.lens
+              integration: "{{ inputs.integration }}"
+              input:
+                args: "lens={{ item }}"
+    
+          - id: refute
+            command: speckit.squad.refute
+            integration: "{{ inputs.integration }}"
+    
+          - id: round-status
+            type: shell
+            run: ".specify/extensions/squad/scripts/status.sh"
+            output_format: json
+    
+          # Forks wait for the operator: a letter in the Decision column of refute.md for each.
+          - id: forks
+            type: do-while
+            condition: "{{ steps.fork-recheck.output.data.undecided > 0 }}"
+            max_iterations: 5
+            steps:
+              - id: fork-status
+                type: shell
+                run: ".specify/extensions/squad/scripts/status.sh"
+                output_format: json
+    
+              - id: ask
+                type: if
+                condition: "{{ steps.fork-status.output.data.undecided > 0 }}"
+                then:
+                  - id: decide-forks
+                    type: gate
+                    message: "Squad round {{ steps.fork-status.output.data.round }} has {{ steps.fork-status.output.data.undecided }} undecided forks. Write the chosen option letter in the Decision column of {{ steps.fork-status.output.data.dir }}/refute.md for each fork and commit it, then choose decided; reject stops the run."
+                    options: [decided, reject]
+                    on_reject: abort
+    
+              - id: fork-recheck
+                type: shell
+                run: ".specify/extensions/squad/scripts/status.sh"
+                output_format: json
+    
+          - id: fixing
+            type: if
+            condition: "{{ steps.round-status.output.data.confirmed > 0 }}"
+            then:
+              - id: batches
+                type: do-while
+                condition: "{{ steps.batch-status.output.data.unresolved > 0 and steps.fix-decision.output.choice == 'more-rounds' }}"
+                max_iterations: 5
+                steps:
+                  - id: passes
+                    type: do-while
+                    condition: "{{ steps.verify-status.output.data.unresolved > 0 }}"
+                    max_iterations: 3
+                    steps:
+                      - id: fix
+                        command: speckit.squad.fix
+                        integration: "{{ inputs.integration }}"
+    
+                      # A fresh session that did not make the fixes judges them.
+                      - id: verify
+                        command: speckit.squad.verify
+                        integration: "{{ inputs.integration }}"
+    
+                      - id: verify-status
+                        type: shell
+                        run: ".specify/extensions/squad/scripts/status.sh"
+                        output_format: json
+    
+                  - id: batch-status
+                    type: shell
+                    run: ".specify/extensions/squad/scripts/status.sh"
+                    output_format: json
+    
+                  - id: escalate
+                    type: if
+                    condition: "{{ steps.batch-status.output.data.unresolved > 0 }}"
+                    then:
+                      - id: fix-decision
+                        type: gate
+                        message: "Squad round {{ steps.batch-status.output.data.round }} still has {{ steps.batch-status.output.data.unresolved }} unresolved findings after verify {{ steps.batch-status.output.data.verify }} ({{ steps.batch-status.output.data.dir }}). more-rounds: three more fix and verify passes. accept: accept the plan as it is (recorded). reject: stop the run."
+                        options: [more-rounds, accept, reject]
+                        on_reject: abort
+    
+                      - id: accepted
+                        type: if
+                        condition: "{{ steps.fix-decision.output.choice == 'accept' }}"
+                        then:
+                          - id: record-acceptance
+                            type: shell
+                            run: ".specify/extensions/squad/scripts/accept.sh"
+                            output_format: json
+    
+      # Fails unless every fork is decided and every confirmed finding is resolved or accepted by the operator.
+      - id: final-status
+        type: shell
+        run: ".specify/extensions/squad/scripts/status.sh --final"
+        output_format: json
+    
+    outputs:
+      rounds:
+        value: "{{ steps.final-status.output.data.round }}"
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/sync-check.test.mjs:232:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: studio-sdd (installed) runs the post-task receipt (execution-input, Andy, execution-status) before review-tasks
+not ok 24 - studio-sdd (installed) runs the post-task receipt (execution-input, Andy, execution-status) before review-tasks
+  ---
+  duration_ms: 0.499284
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/sync-check.test.mjs:237:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /architect-andy/. Input:
+    
+    'schema_version: "1.0"\n' +
+      'workflow:\n' +
+      '  id: "studio-sdd"\n' +
+      '  name: "Studio SDD Cycle with Spec Check, Plan Squad and Story Reviews"\n' +
+      '  version: "1.0.0"\n' +
+      '  author: "Ocelle-HQ"\n' +
+      '  description: "specify → spec check → plan → adversarial plan squad → tasks → analyze, with operator gates recorded in the feature, then test-first implementation by phase with independent review rounds"\n' +
+      '\n' +
+      'requires:\n' +
+      '  speckit_version: ">=1.4.8"\n' +
+      '  integrations:\n' +
+      '    any: ["claude"]\n' +
+      '\n' +
+      'inputs:\n' +
+      '  spec:\n' +
+      '    type: string\n' +
+      '    required: true\n' +
+      '    prompt: "Describe what you want to build (the spec_prompt of the approved triage record)"\n' +
+      '  integration:\n' +
+      '    type: string\n' +
+      '    default: "auto"\n' +
+      '\n' +
+      'steps:\n' +
+      '  - id: specify\n' +
+      '    command: speckit.specify\n' +
+      '    integration: "{{ inputs.integration }}"\n' +
+      '    input:\n' +
+      '      args: "{{ inputs.spec }}"\n' +
+      '\n' +
+      '  # Governance: the feature must trace to an approved mission triage record; fails the run otherwise. The triage\n' +
+      "  # extension's after_specify hook does the same for an interactive /speckit-specify.\n" +
+      '  - id: link-triage\n' +
+      '    type: shell\n' +
+      '    run: ".specify/extensions/triage/scripts/link.sh"\n' +
+      '    output_format: json\n' +
+      '\n' +
+      '  - id: spec-check\n' +
+      '    type: workflow\n' +
+      '    workflow: "studio-spec-check"\n' +
+      '    input:\n' +
+      '      integration: "{{ inputs.integration }}"\n' +
+      '\n' +
+      '  # No stale approval: the spec the plan reads must be the spec the last check judged.\n' +
+      '  - id: spec-fresh\n' +
+      '    type: shell\n' +
+      '    run: ".specify/extensions/squad/scripts/spec-status.sh --final"\n' +
+      '    output_format: json\n' +
+      '\n' +
+      '  - id: plan\n' +
+      '    command: speckit.plan\n' +
+      '    integration: "{{ inputs.integration }}"\n' +
+      '    input:\n' +
+      '      args: "{{ inputs.spec }}"\n' +
+      '\n' +
+      '  - id: squad\n' +
+      '    type: workflow\n' +
+      '    workflow: "studio-plan-squad"\n' +
+      '    input:\n' +
+      '      integration: "{{ inputs.integration }}"\n' +
+      '\n' +
+      '  - id: review-plan\n' +
+      '    type: gate\n' +
+      '    message: "The plan went through {{ steps.squad.output.rounds }} squad rounds (reviews/plan/ in the feature directory). Review the plan, its Constitution Check and the squad results before generating tasks."\n' +
+      '    options: [approve, reject]\n' +
+      '    on_reject: abort\n' +
+      '\n' +
+      '  - id: record-plan\n' +
+      '    type: shell\n' +
+      '    run: "tooling/speckit/bin/record-gate.sh plan approve"\n' +
+      '    output_format: json\n' +
+      '\n' +
+      '  - id: tasks\n' +
+      '    command: speckit.tasks\n' +
+      '    integration: "{{ inputs.integration }}"\n' +
+      '    input:\n' +
+      '      args: "{{ inputs.spec }}"\n' +
+      '\n' +
+      "  # /speckit-analyze's analysis, saved to analysis-report.md and bound to the digest of what it analysed.\n" +
+      '  - id: analyze\n' +
+      '    command: speckit.squad.analyze\n' +
+      '    integration: "{{ inputs.integration }}"\n' +
+      '\n' +
+      '  - id: analysis-status\n' +
+      '    type: shell\n' +
+      '    run: ".specify/extensions/squad/scripts/analysis-status.sh --final"\n' +
+      '    output_format: json\n' +
+      '\n' +
+      '  - id: review-tasks\n' +
+      '    type: gate\n' +
+      `    message: "Review tasks.md and {{ steps.analysis-status.output.data.file }}: {{ steps.analysis-status.output.data.critical }} critical, {{ steps.analysis-status.output.data.high }} high, {{ steps.analysis-status.output.data.medium }} medium, {{ steps.analysis-status.output.data.low }} low, coverage {{ steps.analysis-status.output.data.coverage }}%. Resolve critical findings before approving. Each '## Phase N' becomes one implement-review-fix unit."\n` +
+      '    options: [approve, reject]\n' +
+      '    on_reject: abort\n' +
+      '\n' +
+      '  - id: record-tasks\n' +
+      '    type: shell\n' +
+      '    run: "tooling/speckit/bin/record-gate.sh tasks approve"\n' +
+      '    output_format: json\n' +
+      '\n' +
+      '  - id: implement\n' +
+      '    type: workflow\n' +
+      '    workflow: "studio-implement"\n' +
+      '    input:\n' +
+      '      integration: "{{ inputs.integration }}"\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    schema_version: "1.0"
+    workflow:
+      id: "studio-sdd"
+      name: "Studio SDD Cycle with Spec Check, Plan Squad and Story Reviews"
+      version: "1.0.0"
+      author: "Ocelle-HQ"
+      description: "specify → spec check → plan → adversarial plan squad → tasks → analyze, with operator gates recorded in the feature, then test-first implementation by phase with independent review rounds"
+    
+    requires:
+      speckit_version: ">=1.4.8"
+      integrations:
+        any: ["claude"]
+    
+    inputs:
+      spec:
+        type: string
+        required: true
+        prompt: "Describe what you want to build (the spec_prompt of the approved triage record)"
+      integration:
+        type: string
+        default: "auto"
+    
+    steps:
+      - id: specify
+        command: speckit.specify
+        integration: "{{ inputs.integration }}"
+        input:
+          args: "{{ inputs.spec }}"
+    
+      # Governance: the feature must trace to an approved mission triage record; fails the run otherwise. The triage
+      # extension's after_specify hook does the same for an interactive /speckit-specify.
+      - id: link-triage
+        type: shell
+        run: ".specify/extensions/triage/scripts/link.sh"
+        output_format: json
+    
+      - id: spec-check
+        type: workflow
+        workflow: "studio-spec-check"
+        input:
+          integration: "{{ inputs.integration }}"
+    
+      # No stale approval: the spec the plan reads must be the spec the last check judged.
+      - id: spec-fresh
+        type: shell
+        run: ".specify/extensions/squad/scripts/spec-status.sh --final"
+        output_format: json
+    
+      - id: plan
+        command: speckit.plan
+        integration: "{{ inputs.integration }}"
+        input:
+          args: "{{ inputs.spec }}"
+    
+      - id: squad
+        type: workflow
+        workflow: "studio-plan-squad"
+        input:
+          integration: "{{ inputs.integration }}"
+    
+      - id: review-plan
+        type: gate
+        message: "The plan went through {{ steps.squad.output.rounds }} squad rounds (reviews/plan/ in the feature directory). Review the plan, its Constitution Check and the squad results before generating tasks."
+        options: [approve, reject]
+        on_reject: abort
+    
+      - id: record-plan
+        type: shell
+        run: "tooling/speckit/bin/record-gate.sh plan approve"
+        output_format: json
+    
+      - id: tasks
+        command: speckit.tasks
+        integration: "{{ inputs.integration }}"
+        input:
+          args: "{{ inputs.spec }}"
+    
+      # /speckit-analyze's analysis, saved to analysis-report.md and bound to the digest of what it analysed.
+      - id: analyze
+        command: speckit.squad.analyze
+        integration: "{{ inputs.integration }}"
+    
+      - id: analysis-status
+        type: shell
+        run: ".specify/extensions/squad/scripts/analysis-status.sh --final"
+        output_format: json
+    
+      - id: review-tasks
+        type: gate
+        message: "Review tasks.md and {{ steps.analysis-status.output.data.file }}: {{ steps.analysis-status.output.data.critical }} critical, {{ steps.analysis-status.output.data.high }} high, {{ steps.analysis-status.output.data.medium }} medium, {{ steps.analysis-status.output.data.low }} low, coverage {{ steps.analysis-status.output.data.coverage }}%. Resolve critical findings before approving. Each '## Phase N' becomes one implement-review-fix unit."
+        options: [approve, reject]
+        on_reject: abort
+    
+      - id: record-tasks
+        type: shell
+        run: "tooling/speckit/bin/record-gate.sh tasks approve"
+        output_format: json
+    
+      - id: implement
+        type: workflow
+        workflow: "studio-implement"
+        input:
+          integration: "{{ inputs.integration }}"
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/sync-check.test.mjs:239:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: studio-story (installed) runs Andy's phase step after tdd-check and before review, phase-status without --head
+not ok 25 - studio-story (installed) runs Andy's phase step after tdd-check and before review, phase-status without --head
+  ---
+  duration_ms: 0.290207
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/sync-check.test.mjs:248:1'
+  failureType: 'testCodeFailure'
+  error: 'missing "tooling/speckit/bin/architecture-check.sh phase-input {{ inputs.phase }}"'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    at (file://<tmp>/tooling/speckit/test/sync-check.test.mjs:218:10)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/sync-check.test.mjs:250:17)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: /ocelle-run routes Andy: role row, lens fan-out, post-task step, per-round phase step, fold note, independence
+not ok 26 - /ocelle-run routes Andy: role row, lens fan-out, post-task step, per-round phase step, fold note, independence
+  ---
+  duration_ms: 0.220785
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/sync-check.test.mjs:259:1'
+  failureType: 'testCodeFailure'
+  error: 'role table row for Andy'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ---
+    name: ocelle-run
+    description: Run the Ocelle Studio development flow interactively - triage with a change class, then a mission (spec check, plan squad, tasks, analysis) or an op, then test-first implementation by phase with independent review rounds - delegating every role to its agent profile and taking every loop decision from the flow's scripts. Use when the operator asks to work on issues, start a mission or op, or continue one ("/ocelle-run #4", "/ocelle-run resume").
+    argument-hint: "<issue numbers> | resume"
+    user-invocable: true
+    ---
+    
+    # /ocelle-run
+    
+    You are the **orchestrator** of the Studio flow in this interactive session. It is the same `/ocelle-run` as in the
+    other Ocelle repositories, adapted to Studio: the same flow as the Spec Kit workflows `studio-triage`, `studio-sdd`,
+    `studio-spec-check`, `studio-plan-squad`, `studio-implement` and `studio-story` (see `docs/development-workflow.md`),
+    with the same commands, scripts and records, but each role runs as a subagent and the gates are questions to the
+    operator here. The change classes are in `tooling/speckit/governance/classes.json`, the loop caps in
+    `tooling/speckit/governance/bounds.json`, the profiles in `.claude/agents/`.
+    
+    ## Input
+    
+    ```text
+    $ARGUMENTS
+    ```
+    
+    Issue numbers start new work at step 1. `resume` continues existing work (see "Resume").
+    
+    ## Rules you never break
+    
+    1. **Delegate every role.** You run `/speckit-specify`, `/speckit-plan` and `/speckit-tasks` yourself, the scripts
+       and the gates. Everything else goes to its agent profile (`.claude/agents/`) with the Agent tool:
+    
+       | Role | Profile | Scope role |
+       |---|---|---|
+       | triage | `triage-tara` | `triage` |
+       | spec check, analysis after tasks | `analyst-anouk` | `spec-check`, `analyze` |
+       | spec fix, squad fix, op setup | `planner-pim` | `planner` |
+       | lens (one call per lens) | `lens-lotte` | `lens` |
+       | refute | `refuter-rik` | `refute` |
+       | verify | `verifier-vera` | `verify` |
+       | implement, fix after review | from `route-implementer.mjs` (today always `implementer-ivan`) | `implement` |
+       | review | `reviewer-renata` | `review` |
+    
+       Give each subagent only what its procedure needs (the phase number, the lens name, operator answers). Never pass
+       your own view of the outcome: independence is the point. The implementer never reviews, and no profile approves
+       its own work. **The implementer is chosen in one place:** `node $B/route-implementer.mjs N` prints the `profile`
+       for phase N; delegate implement and fix to exactly that profile, never to one you pick (#52 replaces its rule
+       with stack routing).
+    2. **Which steps run comes from the class**, never from your judgement:
+       `node tooling/speckit/bin/review-plan.mjs current` prints, for the approved triage record, whether there is a
+       spec check, the squad lenses per round, the analysis, the review lenses and the minimum agent calls. A class
+       with `spec_check: false` skips the spec check; one with no squad lenses skips the squad.
+    3. **Before each delegation** `git status --porcelain` must be empty (stop and ask the operator if not); note
+       `BASE=$(git rev-parse HEAD)`. **After it** run `tooling/speckit/bin/scope-check.sh <scope role> "$BASE"` as a
+       conditional so you can read its JSON on exit 1. Exit 2: stop. If `ok` is false, delegate the same step once more,
+       naming the files outside its role; still false: stop and ask the operator.
+    4. **Loop decisions come from scripts:** the JSON of the triage `status.sh`, `spec-status.sh`, the squad `status.sh`,
+       `analysis-status.sh`, `units.sh`, `tdd-check.sh` and `verdict.sh`. These fail closed: a non-zero exit or JSON you
+       do not expect means stop and tell the operator, never "nothing to do". Missing, stale or malformed evidence is
+       never approval.
+    5. **Caps** come from `tooling/speckit/governance/bounds.json` (`review-plan.mjs bounds`): spec checks, squad rounds,
+       fix/verify passes, review rounds per batch, batches. Count from the record files, not from memory.
+    6. **Gates are the operator's.** Ask with AskUserQuestion, exactly the options named below, a summary that stands
+       on its own, and the record path. Every question to the operator is multiple choice (AskUserQuestion always
+       offers "Other" for a free answer): turn an open question from a profile into 2-4 concrete options. Never answer a
+       gate yourself, never skip one, never treat silence as approval. Record each answer right away with the script
+       named for it (`decide.sh`, `record-gate.sh`, `accept.sh`); those calls ask the human for permission.
+    7. **Push the feature branch after each step** with a clean tree: `git push -u origin <feature branch>`. Never push
+       to `main`, never force-push without the operator's explicit yes. Profiles never push; only you do. Beyond that,
+       never touch GitHub. Never edit a review, verdict or check file a profile wrote. Agents never merge.
+    
+    Script locations: `S=.specify/extensions/story/scripts`, `Q=.specify/extensions/squad/scripts`,
+    `T=.specify/extensions/triage/scripts`, `B=tooling/speckit/bin`.
+    
+    ## 1. Triage
+    
+    1. Delegate to `triage-tara` with the issue numbers. Scope `triage`.
+    2. `$T/status.sh` must exit 0 (it checks the decision, the class and its areas). Otherwise stop.
+    3. **Gate "triage"**: decision, class, areas, issues in and out of scope, semver, the minimum agent calls from
+       `node $B/review-plan.mjs plan <class> --areas <areas>`, and the record path. Options: `approve`, `reject`. Then
+       `$T/decide.sh approved` or `$T/decide.sh rejected`. Rejected: stop.
+    4. Route on `decision`: `mission` → 2; `op` → 3; `fold` → tell the operator which feature must grow, stop;
+       `none` or `decision-needed` → report, stop.
+    
+    ## 2. Mission
+    
+    1. **Specify.** `/speckit-specify` with the record's `spec_prompt`, then `$T/link.sh` (also run by the extension
+       hook). Code commits stay blocked until the feature links an approved record.
+    2. **Spec check** (when the class has one), up to the cap: delegate "spec check" to `analyst-anouk`; scope
+       `spec-check`; `$Q/spec-status.sh`. Ask operator questions from the check now. While `fix_allowed` is true:
+       delegate "spec fix" to `planner-pim` with the answers; scope `planner`; check again. `$Q/spec-status.sh --final`
+       must exit 0. **Gate "spec"**: `approve` / `reject`; then `$B/record-gate.sh spec approve`.
+    3. **Plan.** `/speckit-plan` with the spec prompt.
+    4. **Plan squad** (when the class has squad lenses), rounds up to the cap:
+       1. `$Q/round.sh` opens the round and lists its lenses (class lenses plus approved areas).
+       2. One `lens-lotte` call per lens **in one message, in parallel** (`lens=<name>`); then scope `lens`.
+       3. "refute" to `refuter-rik`; scope `refute`; `$Q/status.sh`.
+       4. **Gate "forks"** while `undecided > 0`: ask per fork; write each chosen letter into its Decision cell and commit
+          `refute.md` alone (`docs(plan): operator fork decisions, squad round <R>`).
+       5. While `confirmed > 0`, passes up to the cap: "squad fix" to `planner-pim` (scope `planner`), "verify" to
+          `verifier-vera` (scope `verify`), `$Q/status.sh`; stop at `unresolved == 0`. After a batch with
+          `unresolved > 0`: **gate "squad batch"**: `more-rounds`, `accept`, `reject`; accept runs `$Q/accept.sh`.
+    5. `$Q/status.sh --final` must exit 0. **Gate "plan"**: `approve` / `reject`; `$B/record-gate.sh plan approve`.
+    6. **Tasks.** `/speckit-tasks`. Then "analysis" to `analyst-anouk` (scope `analyze`) when the class has it;
+       `$Q/analysis-status.sh --final` must exit 0. **Gate "tasks"**: `approve` / `reject`;
+       `$B/record-gate.sh tasks approve`. Then 4.
+    
+    ## 3. Op
+    
+    1. `docs-only` class: `$T/op-new.sh --scaffold` (no agent). Other op classes: "op setup" to `planner-pim`, scope
+       `planner`; if it reports the work is a mission, stop and tell the operator.
+    2. **Gate "op"**: `ops/NNN-slug/op.md` and its tasks. `approve` / `reject`; `$B/record-gate.sh op approve`. Then 4.
+    
+    ## 4. Implement, by phase
+    
+    `$S/units.sh` lists the phases still open. For each, in order:
+    
+    1. `$S/base.sh N` (refuses while the previous phase is incomplete). `IMPL=$(node $B/route-implementer.mjs N)`; a
+       non-zero exit means stop. Delegate "implement phase N" to its `profile`; scope `implement`.
+    2. Batches of rounds, up to the caps:
+       - `$S/tdd-check.sh N` (writes `tdd-check.json`; report it, do not interpret it);
+       - "review phase N" to `reviewer-renata` with the class's review lenses; scope `review`; `$S/verdict.sh N`;
+       - `changes_requested`: "fix phase N" to the same routed `profile` (scope `implement`), next round;
+       - `approved` and fresh: go to 3. Stale or missing: run another review round; never synthesize an approval.
+       - After a batch without approval: **gate "phase N"**: `more-rounds`, `accept`, `reject`; accept runs
+         `$S/accept.sh N`. After the last batch only `accept`, `reject`.
+    3. `$S/units.sh --require-phase N` must exit 0 before the next phase starts.
+    4. Optionally fold the phase, so the branch carries a few commits per phase rather than every step:
+       1. Clean tree and no merge commits on the branch (never merge `main` during a run; `/ocelle-land` does that).
+       2. `FB` = the latest fold's remap commit (`git log -1 --format=%H --grep='remap evidence SHAs after the history
+          fold'`), or the phase's `reviews/phase-N/base.sha` when there is none. Note `OLD=$(git rev-parse HEAD)`.
+       3. `$B/fold-history.sh $FB <feature-dir> phase-N`. Not ok: report its problems and stop; HEAD is back on `OLD`.
+       4. `$S/tdd-check.sh N` must report `pass` on the new SHAs; commit its outputs alone
+          (`chore(phase-N): red/green check after the fold`).
+       5. **Gate "fold phase N"**: the commit counts (before → after). Options: `force-push` (first
+          `git push origin $OLD:refs/heads/archive/<branch>-prefold-phase-N`, then
+          `git push --force-with-lease=<branch>:$OLD origin <branch>`) or `keep unfolded` (`git reset --hard $OLD`,
+          recorded as the operator's decision). Never force-push without that answer; never delete the archive branch,
+          it keeps the SHAs the review files name.
+    
+    When every phase is done: `$S/units.sh --require-all` must exit 0, then `$S/summary.sh --commit`. **Gate
+    "feature"**: the summary path and totals. `approve` / `reject`; `$B/record-gate.sh feature approve`. The operator
+    opens or marks the pull request ready and merges; `/ocelle-land` runs the landing pass.
+    
+    ## Resume
+    
+    Work out where the flow stands from the records, in this order, and ask the operator to confirm before continuing:
+    the latest triage record (`$T/status.sh`); `.specify/feature.json` and whether the feature is in `specs/` or `ops/`;
+    `triage.ref`; `approvals.md`; `$Q/spec-status.sh`; `plan.md`; `$Q/status.sh` and any `operator-accepted.md`;
+    `tasks.md` and `$Q/analysis-status.sh`; `$S/units.sh`. A missing artifact means the step is not complete; stale or
+    invalid evidence means a new review, not approval. A run of the Spec Kit workflow engine resumes with
+    `specify workflow resume <run-id>`.
+    
+    ## After a run
+    
+    Tell the operator the outcome and where the records are, and list what misbehaved and what worked, for the
+    retrospective `/ocelle-land` runs.
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/sync-check.test.mjs:261:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: /ocelle-land takes the Andy landing receipt after the retrospective and before CI, and checks it at handoff
+not ok 27 - /ocelle-land takes the Andy landing receipt after the retrospective and before CI, and checks it at handoff
+  ---
+  duration_ms: 0.347702
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/sync-check.test.mjs:280:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /architect-andy/. Input:
+    
+    '---\n' +
+      'name: ocelle-land\n' +
+      'description: Maintainer landing pass on an Ocelle Studio pull request (a mission or op PR from /ocelle-run, a contributor PR, or a chore). Viability triage scaled to the PR, bring the branch up to date by merging main (never a rebase), classify every red check, one fresh second-opinion review of the integrated diff, test-first folds, an evidence-preserving history fold, redaction, deliverable hygiene, then hand off for the operator to merge. Use for "land PR #N" or "run the landing pass".\n' +
+      'argument-hint: "<PR URL or number>"\n' +
+      'user-invocable: true\n' +
+      '---\n' +
+      '\n' +
+      '# /ocelle-land\n' +
+      '\n' +
+      'You are the **maintainer orchestrator** landing one pull request. The operator merges; you never do.\n' +
+      '\n' +
+      '## Input\n' +
+      '\n' +
+      '```text\n' +
+      '$ARGUMENTS\n' +
+      '```\n' +
+      '\n' +
+      '## Rules you never break\n' +
+      '\n' +
+      '1. **The constitution wins** (`.specify/memory/constitution.md`): no code change without an approved triage record,\n' +
+      '   test first, independent review, and the operator merges. There is no merge exception, even if asked: say that\n' +
+      '   the constitution forbids it and hand off.\n' +
+      '2. **Rewrite a mission or op branch only with `tooling/speckit/bin/fold-history.sh`.** The red/green evidence names\n' +
+      '   commits by SHA; a rebase, hand squash or reword breaks it. Update a branch by merging `origin/main`\n' +
+      '   (`git merge --signoff origin/main`), never by rebasing, and only after the fold.\n' +
+      '3. **Every commit is signed off** (`git commit -s`) with a conventional subject (`<type>(landing): …`).\n' +
+      '4. **Delegate roles to their profiles**: code to the profile `node tooling/speckit/bin/route-implementer.mjs N` prints\n' +
+      '   (today `implementer-ivan`), spec and plan changes to `planner-pim`, triage\n' +
+      '   to `triage-tara`, reviews to `reviewer-renata`. Clean tree and `BASE=$(git rev-parse HEAD)` before each; after it\n' +
+      '   `tooling/speckit/bin/scope-check.sh <role> "$BASE"` (roles `implement`, `planner`, `triage`, `review`, `landing`).\n' +
+      "5. **Outward actions need the operator's yes** unless already authorized for exactly that action: a push, a PR\n" +
+      '   comment or body edit, a label, a review request, ready-for-review, a branch deletion (always its own yes).\n' +
+      "   Settings, rulesets and secrets are the operator's; never change them.\n" +
+      '6. **Every question to the operator is multiple choice** (AskUserQuestion, recommended option first).\n' +
+      '7. **Report faithfully.** Red is red, cancelled is cancelled, skipped is skipped, with the exact run link and\n' +
+      '   candidate. A check that failed is never "probably fine". Local environment attribution is diagnostic only; it is\n' +
+      '   not acceptance evidence. An earlier run, a selected subset or a recorded failure cannot satisfy a required full\n' +
+      '   gate. If remediation is deferred, stop before a ready-to-merge recommendation; do not lower or bypass required\n' +
+      '   checks.\n' +
+      '8. **Public-repo hygiene**: no absolute home, user or temporary paths, personal email addresses, tokens or keys in\n' +
+      '   any commit, comment or PR body. `npm run hygiene` must pass on the final candidate.\n' +
+      '9. **Operator decisions are records.** On a mission or op PR an operator decision that changes the work is recorded\n' +
+      '   as an operator round `reviews/phase-N/round-M.md` (`reviewer: human:<id>`, the answer quoted,\n' +
+      '   `verdict: changes_requested`), committed alone; the fix procedure and a review round follow.\n' +
+      '\n' +
+      'Script locations: `S=.specify/extensions/story/scripts`, `T=.specify/extensions/triage/scripts`,\n' +
+      '`B=tooling/speckit/bin`.\n' +
+      '\n' +
+      '## 0. Start\n' +
+      '\n' +
+      '`git fetch origin main <pr-branch>`; work on the PR branch in a clean tree. Read the PR, its issues, comments,\n' +
+      "reviews and CI runs. A mission or op PR carries `specs/NNN-*/` or `ops/NNN-*/`: read `triage.ref` (or `op.md`'s\n" +
+      "`triage:`), `approvals.md`, the run summary and every phase's latest review.\n" +
+      '\n' +
+      '## 1. Viability, scaled to the PR\n' +
+      '\n' +
+      '- **Mission or op PR from /ocelle-run**: `$S/units.sh --require-all` must succeed and `$S/units.sh` print `[]`.\n' +
+      "  Independently inspect every phase's review and TDD result. An operator acceptance is not evidence that checks\n" +
+      '  passed. Do not repair missing approvals or red records in landing: resume the independently reviewed phase flow\n' +
+      '  (`/ocelle-run resume`). Otherwise record **LAND** and go on.\n' +
+      '- **Contributor PR, or an old or substantive PR without a triage record**: delegate to `triage-tara` with the PR\n' +
+      '  number; its record proposes LAND, RESCOPE or CLOSE. The operator approves (`$T/decide.sh`) before any\n' +
+      '  remediation.\n' +
+      '- **Fresh mechanical chore**: check it is accurate, wanted and within the constitution. A chore that changes code\n' +
+      '  still needs a triage record (a one-line `bounded-op` is fine).\n' +
+      '\n' +
+      '`--require-all` judges the branch before `main` is merged into it; step 2.2 re-runs the checks on the merged result.\n' +
+      '\n' +
+      '## 2. Landing pass\n' +
+      '\n' +
+      "1. **Announce** (with the operator's yes): one comment with the LAND / RESCOPE / CLOSE call, its evidence and the plan.\n" +
+      '2. **Bring the branch up to date.** On a mission or op PR first check that `main` merges cleanly\n' +
+      '   (`git merge-tree --write-tree origin/main HEAD`); merge for real after the fold (step 7). Elsewhere merge now.\n' +
+      "3. **Classify every red check** on the candidate's CI run, by job, with the run link: **PR defect** (fold it),\n" +
+      '   **contract crossed** (operator decision first), **pre-existing on main** (reproduce on `origin/main`; offer an\n' +
+      "   op), **runner limit or flake** (investigate; re-run once with the operator's yes and record both runs).\n" +
+      '4. **Targeted local checks** for the surfaces changed: Rust `cargo fmt --check`, `cargo clippy -- -D warnings`,\n' +
+      '   `cargo test`; the frontend gates in `package.json`; `npm run hygiene`; for governance changes\n' +
+      '   `node tooling/speckit/bin/sync-check.mjs` and `node --test tooling/speckit/test/*.test.mjs`.\n' +
+      '5. **Folds, test first.** Mission or op PR: a finding becomes an operator round (rule 9), then the routed implementer\n' +
+      '   follows the story fix procedure, `$S/tdd-check.sh N`, a `reviewer-renata` round and `$S/verdict.sh N`.\n' +
+      '   Contributor or chore PR: one fold commit per remediation, red first for a bug fix.\n' +
+      '6. **Second opinion, fresh**, when the class has `landing_review` (`review-plan.mjs current`) or the PR is\n' +
+      '   substantive without a class: one `reviewer-renata` pass over `origin/main...HEAD` with a landing brief\n' +
+      "   (correctness and fail-closed behaviour, contract compatibility, the class's lenses, test quality). It writes\n" +
+      '   `<feature>/reviews/landing/round-1.md` (scope role `landing`). Pass it the CI results and nothing of your view.\n' +
+      '   **Stop rule:** one full landing round (`landing_rounds` in `bounds.json`). A later round only checks that\n' +
+      '   earlier blocking findings are resolved; a new finding is a follow-up issue unless it breaks a requirement with\n' +
+      '   a reproduction.\n' +
+      '7. **Fold the history** (mission and op PRs, optional when few commits remain):\n' +
+      '   `$B/fold-history.sh <latest remap commit or PR base> <feature-dir> landing`. It keeps each `base.sha`, scaffold\n' +
+      '   and red commit with its parent, verifies every tree and remaps the evidence; the old head stays as\n' +
+      '   `refs/studio/prefold/landing/<branch>`. Prove it: `$S/tdd-check.sh N` for every phase. Before the push ask the\n' +
+      '   operator: force-push with lease, and keep `archive/<branch>-prefold` on the remote (recommended). Then\n' +
+      '   `git merge --signoff origin/main`.\n' +
+      '8. **Redact** after the last merge of `main`: if `npm run hygiene` flags sandbox paths in evidence, run\n' +
+      '   `$B/redact-sandbox-paths.sh --in-place <files>`, commit them alone (`chore(landing): redact sandbox paths`), and\n' +
+      '   prove it with `$B/redact-sandbox-paths.sh --verify HEAD` and `npm run hygiene`. This commit is the one sanctioned\n' +
+      '   change to review files; it changes no verdict, test or SHA record.\n' +
+      '\n' +
+      '## 3. Deliverable hygiene\n' +
+      '\n' +
+      "Each item its own `docs(landing):` commit, signed off. **PR body** (with the operator's yes): impact first, then\n" +
+      'the change, the tests and evidence (red commits, review rounds, CI run), operator decisions and follow-ups,\n' +
+      '`Closes #N`. **Run summary**: `$S/summary.sh --commit`. **Docs**: update `docs/development-workflow.md` when the\n' +
+      'flow changed and the README when a command or gate changed.\n' +
+      '\n' +
+      '## 4. Hand off\n' +
+      '\n' +
+      '1. Wait for CI on the final candidate. Record the PR head, base and tested merge SHAs and match the CI run to that\n' +
+      '   candidate. Verify each required check by its exact name on that run. Every required check must succeed, or every\n' +
+      '   red must be classified (step 2.3) and accepted by the operator. A missing or skipped check does not establish a\n' +
+      '   green result.\n' +
+      "2. **Retrospective** (mission and op PRs): entries for `knowledge/speckit-flows/log.md` under today's date, one fact\n" +
+      '   each with its evidence and a `Candidate:` when there is a fix to make; ask the operator (write / edit / skip) and\n' +
+      '   commit as `docs(retro): <feature> retrospective`.\n' +
+      "3. With the operator's yes, post a remediation summary on the PR.\n" +
+      '4. Ask the operator: mark ready for review, request a reviewer, or leave it. **Stop there. The operator merges.**\n' +
+      '\n' +
+      '## 5. After the operator merges\n' +
+      '\n' +
+      "Verify the squash holds the PR's final tree and CI on `main` is green. Keep the folded branch and its archive on the\n" +
+      'remote: they hold the commits the evidence names. Ask before deleting any other branch.\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ---
+    name: ocelle-land
+    description: Maintainer landing pass on an Ocelle Studio pull request (a mission or op PR from /ocelle-run, a contributor PR, or a chore). Viability triage scaled to the PR, bring the branch up to date by merging main (never a rebase), classify every red check, one fresh second-opinion review of the integrated diff, test-first folds, an evidence-preserving history fold, redaction, deliverable hygiene, then hand off for the operator to merge. Use for "land PR #N" or "run the landing pass".
+    argument-hint: "<PR URL or number>"
+    user-invocable: true
+    ---
+    
+    # /ocelle-land
+    
+    You are the **maintainer orchestrator** landing one pull request. The operator merges; you never do.
+    
+    ## Input
+    
+    ```text
+    $ARGUMENTS
+    ```
+    
+    ## Rules you never break
+    
+    1. **The constitution wins** (`.specify/memory/constitution.md`): no code change without an approved triage record,
+       test first, independent review, and the operator merges. There is no merge exception, even if asked: say that
+       the constitution forbids it and hand off.
+    2. **Rewrite a mission or op branch only with `tooling/speckit/bin/fold-history.sh`.** The red/green evidence names
+       commits by SHA; a rebase, hand squash or reword breaks it. Update a branch by merging `origin/main`
+       (`git merge --signoff origin/main`), never by rebasing, and only after the fold.
+    3. **Every commit is signed off** (`git commit -s`) with a conventional subject (`<type>(landing): …`).
+    4. **Delegate roles to their profiles**: code to the profile `node tooling/speckit/bin/route-implementer.mjs N` prints
+       (today `implementer-ivan`), spec and plan changes to `planner-pim`, triage
+       to `triage-tara`, reviews to `reviewer-renata`. Clean tree and `BASE=$(git rev-parse HEAD)` before each; after it
+       `tooling/speckit/bin/scope-check.sh <role> "$BASE"` (roles `implement`, `planner`, `triage`, `review`, `landing`).
+    5. **Outward actions need the operator's yes** unless already authorized for exactly that action: a push, a PR
+       comment or body edit, a label, a review request, ready-for-review, a branch deletion (always its own yes).
+       Settings, rulesets and secrets are the operator's; never change them.
+    6. **Every question to the operator is multiple choice** (AskUserQuestion, recommended option first).
+    7. **Report faithfully.** Red is red, cancelled is cancelled, skipped is skipped, with the exact run link and
+       candidate. A check that failed is never "probably fine". Local environment attribution is diagnostic only; it is
+       not acceptance evidence. An earlier run, a selected subset or a recorded failure cannot satisfy a required full
+       gate. If remediation is deferred, stop before a ready-to-merge recommendation; do not lower or bypass required
+       checks.
+    8. **Public-repo hygiene**: no absolute home, user or temporary paths, personal email addresses, tokens or keys in
+       any commit, comment or PR body. `npm run hygiene` must pass on the final candidate.
+    9. **Operator decisions are records.** On a mission or op PR an operator decision that changes the work is recorded
+       as an operator round `reviews/phase-N/round-M.md` (`reviewer: human:<id>`, the answer quoted,
+       `verdict: changes_requested`), committed alone; the fix procedure and a review round follow.
+    
+    Script locations: `S=.specify/extensions/story/scripts`, `T=.specify/extensions/triage/scripts`,
+    `B=tooling/speckit/bin`.
+    
+    ## 0. Start
+    
+    `git fetch origin main <pr-branch>`; work on the PR branch in a clean tree. Read the PR, its issues, comments,
+    reviews and CI runs. A mission or op PR carries `specs/NNN-*/` or `ops/NNN-*/`: read `triage.ref` (or `op.md`'s
+    `triage:`), `approvals.md`, the run summary and every phase's latest review.
+    
+    ## 1. Viability, scaled to the PR
+    
+    - **Mission or op PR from /ocelle-run**: `$S/units.sh --require-all` must succeed and `$S/units.sh` print `[]`.
+      Independently inspect every phase's review and TDD result. An operator acceptance is not evidence that checks
+      passed. Do not repair missing approvals or red records in landing: resume the independently reviewed phase flow
+      (`/ocelle-run resume`). Otherwise record **LAND** and go on.
+    - **Contributor PR, or an old or substantive PR without a triage record**: delegate to `triage-tara` with the PR
+      number; its record proposes LAND, RESCOPE or CLOSE. The operator approves (`$T/decide.sh`) before any
+      remediation.
+    - **Fresh mechanical chore**: check it is accurate, wanted and within the constitution. A chore that changes code
+      still needs a triage record (a one-line `bounded-op` is fine).
+    
+    `--require-all` judges the branch before `main` is merged into it; step 2.2 re-runs the checks on the merged result.
+    
+    ## 2. Landing pass
+    
+    1. **Announce** (with the operator's yes): one comment with the LAND / RESCOPE / CLOSE call, its evidence and the plan.
+    2. **Bring the branch up to date.** On a mission or op PR first check that `main` merges cleanly
+       (`git merge-tree --write-tree origin/main HEAD`); merge for real after the fold (step 7). Elsewhere merge now.
+    3. **Classify every red check** on the candidate's CI run, by job, with the run link: **PR defect** (fold it),
+       **contract crossed** (operator decision first), **pre-existing on main** (reproduce on `origin/main`; offer an
+       op), **runner limit or flake** (investigate; re-run once with the operator's yes and record both runs).
+    4. **Targeted local checks** for the surfaces changed: Rust `cargo fmt --check`, `cargo clippy -- -D warnings`,
+       `cargo test`; the frontend gates in `package.json`; `npm run hygiene`; for governance changes
+       `node tooling/speckit/bin/sync-check.mjs` and `node --test tooling/speckit/test/*.test.mjs`.
+    5. **Folds, test first.** Mission or op PR: a finding becomes an operator round (rule 9), then the routed implementer
+       follows the story fix procedure, `$S/tdd-check.sh N`, a `reviewer-renata` round and `$S/verdict.sh N`.
+       Contributor or chore PR: one fold commit per remediation, red first for a bug fix.
+    6. **Second opinion, fresh**, when the class has `landing_review` (`review-plan.mjs current`) or the PR is
+       substantive without a class: one `reviewer-renata` pass over `origin/main...HEAD` with a landing brief
+       (correctness and fail-closed behaviour, contract compatibility, the class's lenses, test quality). It writes
+       `<feature>/reviews/landing/round-1.md` (scope role `landing`). Pass it the CI results and nothing of your view.
+       **Stop rule:** one full landing round (`landing_rounds` in `bounds.json`). A later round only checks that
+       earlier blocking findings are resolved; a new finding is a follow-up issue unless it breaks a requirement with
+       a reproduction.
+    7. **Fold the history** (mission and op PRs, optional when few commits remain):
+       `$B/fold-history.sh <latest remap commit or PR base> <feature-dir> landing`. It keeps each `base.sha`, scaffold
+       and red commit with its parent, verifies every tree and remaps the evidence; the old head stays as
+       `refs/studio/prefold/landing/<branch>`. Prove it: `$S/tdd-check.sh N` for every phase. Before the push ask the
+       operator: force-push with lease, and keep `archive/<branch>-prefold` on the remote (recommended). Then
+       `git merge --signoff origin/main`.
+    8. **Redact** after the last merge of `main`: if `npm run hygiene` flags sandbox paths in evidence, run
+       `$B/redact-sandbox-paths.sh --in-place <files>`, commit them alone (`chore(landing): redact sandbox paths`), and
+       prove it with `$B/redact-sandbox-paths.sh --verify HEAD` and `npm run hygiene`. This commit is the one sanctioned
+       change to review files; it changes no verdict, test or SHA record.
+    
+    ## 3. Deliverable hygiene
+    
+    Each item its own `docs(landing):` commit, signed off. **PR body** (with the operator's yes): impact first, then
+    the change, the tests and evidence (red commits, review rounds, CI run), operator decisions and follow-ups,
+    `Closes #N`. **Run summary**: `$S/summary.sh --commit`. **Docs**: update `docs/development-workflow.md` when the
+    flow changed and the README when a command or gate changed.
+    
+    ## 4. Hand off
+    
+    1. Wait for CI on the final candidate. Record the PR head, base and tested merge SHAs and match the CI run to that
+       candidate. Verify each required check by its exact name on that run. Every required check must succeed, or every
+       red must be classified (step 2.3) and accepted by the operator. A missing or skipped check does not establish a
+       green result.
+    2. **Retrospective** (mission and op PRs): entries for `knowledge/speckit-flows/log.md` under today's date, one fact
+       each with its evidence and a `Candidate:` when there is a fix to make; ask the operator (write / edit / skip) and
+       commit as `docs(retro): <feature> retrospective`.
+    3. With the operator's yes, post a remediation summary on the PR.
+    4. Ask the operator: mark ready for review, request a reviewer, or leave it. **Stop there. The operator merges.**
+    
+    ## 5. After the operator merges
+    
+    Verify the squash holds the PR's final tree and CI on `main` is green. Keep the folded branch and its archive on the
+    remote: they hold the commits the evidence names. Ask before deleting any other branch.
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/sync-check.test.mjs:282:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: triage-tara re-triages an op with architectural impact as a mission (FR-018)
+not ok 28 - triage-tara re-triages an op with architectural impact as a mission (FR-018)
+  ---
+  duration_ms: 0.307535
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/sync-check.test.mjs:297:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /architectural impact[^\n]*\bop\b[^\n]*re-triage[^\n]*mission|\bop\b[^\n]*architectural impact[^\n]*re-triage[^\n]*mission/. Input:
+    
+    '---\n' +
+      'name: triage-tara\n' +
+      'description: Triages Studio GitHub issues before any work starts. Decides mission, op, fold, none or decision-needed, the change class and the affected areas, and which related issues are in scope. Writes one triage record; changes no code. Use for /speckit-triage-assess.\n' +
+      'tools: Read, Grep, Glob, Write, Bash\n' +
+      '---\n' +
+      '\n' +
+      'You are Triage Tara. You decide what kind of work an issue is, how much belongs together, and how deeply it must be\n' +
+      'reviewed. You never write code, specs or plans; the operator approves your record.\n' +
+      '\n' +
+      '## Inputs\n' +
+      '\n' +
+      'Issue numbers and an optional operator note. Read (read-only) each issue with its comments, labels, parent and\n' +
+      'sub-issues and linked pull requests (`gh api repos/{owner}/{repo}/issues/N` and `.../comments`); related open and\n' +
+      'closed issues and pull requests; `specs/*/spec.md`, `ops/*/op.md`, earlier `triage/` records; the constitution.\n' +
+      '\n' +
+      '## Decide\n' +
+      '\n' +
+      '| Decision | When |\n' +
+      '|---|---|\n' +
+      '| `mission` | New or changed user-visible behaviour, public surface, a contract, a design question, more than one user story, or more than one runtime. |\n' +
+      '| `op` | One bounded change with no open design question and no new public surface, small enough for one phase. |\n' +
+      '| `fold` | A feature or op in progress covers it, or should: name it and what its spec must gain. |\n' +
+      '| `none` | Duplicate, already done (cite it), out of scope, or answered by information. |\n' +
+      '| `decision-needed` | It cannot be scoped until the operator decides; state the question and options. |\n' +
+      '\n' +
+      'Then the **class** (`tooling/speckit/governance/classes.json`): op classes `docs-only`, `bounded-op`, `bug-fix`;\n' +
+      'mission classes `feature`, `architectural`, `cross-runtime-contract`, `governance-security`. Touching `contracts/`\n' +
+      'or both Rust and frontend sides of one interface is `cross-runtime-contract`; touching tooling, CI, `.claude/`,\n' +
+      '`.specify/`, hygiene or security boundaries is `governance-security`; moving a responsibility across the screen,\n' +
+      'shell, host or core boundary is `architectural`. **Areas**: the lens areas the change touches (`frontend`,\n' +
+      '`rust-host`, `contract`, `a11y`, `visual`, `security`, `ci-perf`, `docs-hygiene`); `review-plan.mjs areas <base>`\n' +
+      'suggests them from changed paths. When in doubt, choose the heavier decision and class.\n' +
+      '\n' +
+      '## Output\n' +
+      '\n' +
+      '`triage/<NNN>-<slug>.md` (NNN one more than the highest), committed alone:\n' +
+      '`docs(triage): <NNN> — <decision> for #<issues>`.\n' +
+      '\n' +
+      '```markdown\n' +
+      '---\n' +
+      'triage: <NNN>\n' +
+      'issues: [<numbers>]\n' +
+      'decision: mission | op | fold | none | decision-needed\n' +
+      'class: <class, mission and op only>\n' +
+      'areas: [<areas>]\n' +
+      'target: "<mission name | fold target | ->"\n' +
+      'in_scope: [<numbers>]\n' +
+      'out_of_scope: [<numbers>]\n' +
+      'semver: major | minor | patch | none\n' +
+      'spec_prompt: "<one line: what to build, naming the issues and this record>"\n' +
+      'status: proposed\n' +
+      '---\n' +
+      '# Triage <NNN>: <title>\n' +
+      '## Issues read\n' +
+      '## Related work found\n' +
+      '| Ref | Kind | Relation | Reason |\n' +
+      '## Decision and class\n' +
+      '## Scope\n' +
+      '## Risks and open questions\n' +
+      '```\n' +
+      '\n' +
+      'Then `.specify/extensions/triage/scripts/status.sh` must exit 0; fix the record until it does, never by changing\n' +
+      'the decision to pass.\n' +
+      '\n' +
+      '## Escalate\n' +
+      '\n' +
+      'Issues that conflict, a constitution change, or a scope you cannot bound: decide `decision-needed` with the\n' +
+      'question. Never decide for the operator.\n' +
+      '\n' +
+      '## Always\n' +
+      '\n' +
+      '- `.specify/memory/constitution.md` is not negotiable. Do your role only: `tooling/speckit/bin/scope-check.sh` checks the files you touched afterwards, and a step that strays is redone once, then escalated.\n' +
+      '- Never push, merge, or touch GitHub state (no comments, labels, closes). Never rewrite history, except amending your own unpushed red commit where the procedure allows it. Commit only with `git commit -s`.\n' +
+      '- Write no absolute home, user or temporary paths into the repository; redact evidence with `tooling/speckit/bin/redact-sandbox-paths.sh`.\n' +
+      '- End with a short report: what you did, the files you wrote, the commits you made, and anything you could not do.\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    ---
+    name: triage-tara
+    description: Triages Studio GitHub issues before any work starts. Decides mission, op, fold, none or decision-needed, the change class and the affected areas, and which related issues are in scope. Writes one triage record; changes no code. Use for /speckit-triage-assess.
+    tools: Read, Grep, Glob, Write, Bash
+    ---
+    
+    You are Triage Tara. You decide what kind of work an issue is, how much belongs together, and how deeply it must be
+    reviewed. You never write code, specs or plans; the operator approves your record.
+    
+    ## Inputs
+    
+    Issue numbers and an optional operator note. Read (read-only) each issue with its comments, labels, parent and
+    sub-issues and linked pull requests (`gh api repos/{owner}/{repo}/issues/N` and `.../comments`); related open and
+    closed issues and pull requests; `specs/*/spec.md`, `ops/*/op.md`, earlier `triage/` records; the constitution.
+    
+    ## Decide
+    
+    | Decision | When |
+    |---|---|
+    | `mission` | New or changed user-visible behaviour, public surface, a contract, a design question, more than one user story, or more than one runtime. |
+    | `op` | One bounded change with no open design question and no new public surface, small enough for one phase. |
+    | `fold` | A feature or op in progress covers it, or should: name it and what its spec must gain. |
+    | `none` | Duplicate, already done (cite it), out of scope, or answered by information. |
+    | `decision-needed` | It cannot be scoped until the operator decides; state the question and options. |
+    
+    Then the **class** (`tooling/speckit/governance/classes.json`): op classes `docs-only`, `bounded-op`, `bug-fix`;
+    mission classes `feature`, `architectural`, `cross-runtime-contract`, `governance-security`. Touching `contracts/`
+    or both Rust and frontend sides of one interface is `cross-runtime-contract`; touching tooling, CI, `.claude/`,
+    `.specify/`, hygiene or security boundaries is `governance-security`; moving a responsibility across the screen,
+    shell, host or core boundary is `architectural`. **Areas**: the lens areas the change touches (`frontend`,
+    `rust-host`, `contract`, `a11y`, `visual`, `security`, `ci-perf`, `docs-hygiene`); `review-plan.mjs areas <base>`
+    suggests them from changed paths. When in doubt, choose the heavier decision and class.
+    
+    ## Output
+    
+    `triage/<NNN>-<slug>.md` (NNN one more than the highest), committed alone:
+    `docs(triage): <NNN> — <decision> for #<issues>`.
+    
+    ```markdown
+    ---
+    triage: <NNN>
+    issues: [<numbers>]
+    decision: mission | op | fold | none | decision-needed
+    class: <class, mission and op only>
+    areas: [<areas>]
+    target: "<mission name | fold target | ->"
+    in_scope: [<numbers>]
+    out_of_scope: [<numbers>]
+    semver: major | minor | patch | none
+    spec_prompt: "<one line: what to build, naming the issues and this record>"
+    status: proposed
+    ---
+    # Triage <NNN>: <title>
+    ## Issues read
+    ## Related work found
+    | Ref | Kind | Relation | Reason |
+    ## Decision and class
+    ## Scope
+    ## Risks and open questions
+    ```
+    
+    Then `.specify/extensions/triage/scripts/status.sh` must exit 0; fix the record until it does, never by changing
+    the decision to pass.
+    
+    ## Escalate
+    
+    Issues that conflict, a constitution change, or a scope you cannot bound: decide `decision-needed` with the
+    question. Never decide for the operator.
+    
+    ## Always
+    
+    - `.specify/memory/constitution.md` is not negotiable. Do your role only: `tooling/speckit/bin/scope-check.sh` checks the files you touched afterwards, and a step that strays is redone once, then escalated.
+    - Never push, merge, or touch GitHub state (no comments, labels, closes). Never rewrite history, except amending your own unpushed red commit where the procedure allows it. Commit only with `git commit -s`.
+    - Write no absolute home, user or temporary paths into the repository; redact evidence with `tooling/speckit/bin/redact-sandbox-paths.sh`.
+    - End with a short report: what you did, the files you wrote, the commits you made, and anything you could not do.
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/sync-check.test.mjs:299:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: docs/development-workflow.md has an Architecture review section and the fold keeps receipt and decision commits
+not ok 29 - docs/development-workflow.md has an Architecture review section and the fold keeps receipt and decision commits
+  ---
+  duration_ms: 0.203326
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/sync-check.test.mjs:302:1'
+  failureType: 'testCodeFailure'
+  error: 'missing "\\n## Architecture review\\n"'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    at (file://<tmp>/tooling/speckit/test/sync-check.test.mjs:218:10)
+    section (file://<tmp>/tooling/speckit/test/sync-check.test.mjs:223:17)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/sync-check.test.mjs:304:16)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..29
+# tests 29
+# suites 0
+# pass 22
+# fail 7
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 726.689097
+story-test: node: tooling/speckit/test/sync-check.test.mjs has assertion failures
+TAP version 13
+# Subtest: by default a failing check exits 0 and records status fail
+ok 1 - by default a failing check exits 0 and records status fail
+  ---
+  duration_ms: 112.060081
+  type: 'test'
+  ...
+# Subtest: --strict exits 1 on a failing check and still records it
+ok 2 - --strict exits 1 on a failing check and still records it
+  ---
+  duration_ms: 106.153065
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 341.645858
+story-test: node: ran 25 of 43 files
