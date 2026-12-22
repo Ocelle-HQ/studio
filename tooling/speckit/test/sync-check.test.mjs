@@ -202,3 +202,108 @@ test('sectionLines stops at the next top-level key and keeps list items', () => 
   assert.deepEqual(sectionLines('installed:\n- a\n- b\nnext: 1\n', 'installed'), ['- a', '- b']);
   assert.deepEqual(sectionLines('x: 1\n', 'installed'), []);
 });
+
+// Architect Andy in the flow (plan D7, D9; FR-017, FR-018): the rendered workflows, the flow skills and triage run
+// his steps with the architecture-check.sh mode each stage uses. These read the repository as committed.
+const read = (p) => readFileSync(join(repo, p), 'utf8');
+// Offset of a workflow step `- id: <id>` (exact id), failing when the step is missing.
+function stepAt(text, id) {
+  const i = text.search(new RegExp(`^\\s*- id: ${id}\\s*$`, 'm'));
+  assert.ok(i >= 0, `no step ${id}`);
+  return i;
+}
+// Offset of a literal, failing when it is missing.
+function at(text, needle, from = 0) {
+  const i = text.indexOf(needle, from);
+  assert.ok(i >= 0, `missing ${JSON.stringify(needle)}`);
+  return i;
+}
+// The text from a heading line to the next heading of the same or a higher level.
+function section(text, heading) {
+  const start = at(text, `\n${heading}\n`) + 1;
+  const level = /^#+/.exec(heading)[0].length;
+  const rest = text.slice(start + heading.length);
+  const end = rest.search(new RegExp(`\\n#{1,${level}} `));
+  return heading + (end < 0 ? rest : rest.slice(0, end));
+}
+
+test('studio-plan-squad (installed) sends lens=architecture to architect-andy, other lenses to lens-lotte', () => {
+  const wf = read('.specify/workflows/studio-plan-squad/workflow.yml');
+  assert.match(wf, /lens=architecture[^\n]*`?architect-andy`?/);
+  assert.match(wf, /lens-lotte/);
+  assert.match(wf, /architecture-check\.sh required/);
+});
+
+test('studio-sdd (installed) runs the post-task receipt (execution-input, Andy, execution-status) before review-tasks', () => {
+  const wf = read('.specify/workflows/studio-sdd/workflow.yml');
+  assert.match(wf, /architect-andy/);
+  const input = at(wf, 'tooling/speckit/bin/architecture-check.sh execution-input');
+  const andy = at(wf, 'architect-andy', input);
+  const status = at(wf, 'tooling/speckit/bin/architecture-check.sh execution-status', andy);
+  assert.ok(stepAt(wf, 'analysis-status') < input, 'the post-task step follows the analysis');
+  assert.ok(status < stepAt(wf, 'review-tasks'), 'the post-task step comes before review-tasks');
+  assert.match(wf.slice(status, stepAt(wf, 'review-tasks')), /type: gate[\s\S]*record-gate\.sh architecture execution/);
+});
+
+test('studio-story (installed) runs Andy\'s phase step after tdd-check and before review, phase-status without --head', () => {
+  const wf = read('.specify/workflows/studio-story/workflow.yml');
+  const input = at(wf, 'tooling/speckit/bin/architecture-check.sh phase-input {{ inputs.phase }}');
+  const andy = at(wf, 'architect-andy', input);
+  const status = at(wf, 'tooling/speckit/bin/architecture-check.sh phase-status {{ inputs.phase }}', andy);
+  assert.ok(stepAt(wf, 'tdd-check') < input, 'phase-input follows tdd-check');
+  assert.ok(status < stepAt(wf, 'review'), 'phase-status comes before the review');
+  assert.doesNotMatch(wf, /--head/, 'the workflow judges the receipt at HEAD (plan amendment, option a)');
+  assert.match(wf.slice(status, stepAt(wf, 'review')), /type: gate[\s\S]*record-gate\.sh architecture phase-\{\{ inputs\.phase \}\}/);
+});
+
+test('/ocelle-run routes Andy: role row, lens fan-out, post-task step, per-round phase step, fold note, independence', () => {
+  const s = read('.claude/skills/ocelle-run/SKILL.md');
+  assert.match(s, /^\|[^\n]*\| `architect-andy` \| `architecture`(, `lens`)? \|$/m, 'role table row for Andy');
+  assert.match(section(s, '## 2. Mission'), /lens=architecture[^\n]*`architect-andy`/);
+  const tasks = s.slice(at(s, '6. **Tasks.**'), at(s, '## 3. Op'));
+  assert.ok(at(tasks, 'architecture-check.sh execution-input') < at(tasks, 'architecture-check.sh execution-status'));
+  assert.ok(at(tasks, 'architecture-check.sh execution-status') < at(tasks, 'record-gate.sh tasks approve'));
+  assert.match(tasks, /record-gate\.sh architecture execution/);
+  const impl = section(s, '## 4. Implement, by phase');
+  const tdd = at(impl, '$S/tdd-check.sh N');
+  const input = at(impl, '$B/architecture-check.sh phase-input N', tdd);
+  const status = at(impl, '$B/architecture-check.sh phase-status N', input);
+  assert.ok(status < at(impl, '"review phase N"', status), 'phase-status runs before Renata\'s round');
+  assert.doesNotMatch(impl.slice(input, at(impl, '"review phase N"', status)), /phase-status N --head/);
+  assert.match(impl, /exit 3 or 4/);
+  assert.match(impl, /record-gate\.sh architecture phase-N/);
+  const fold = impl.slice(at(impl, 'Optionally fold the phase'));
+  assert.match(fold, /receipt[^\n]*decision-record commits|decision-record commits[^\n]*receipt/);
+  assert.match(s, /`architect-andy`[^.]*only the stage, the round, the feature, the phase and the paths of the committed decision records/);
+});
+
+test('/ocelle-land takes the Andy landing receipt after the retrospective and before CI, and checks it at handoff', () => {
+  const s = read('.claude/skills/ocelle-land/SKILL.md');
+  assert.match(s, /architect-andy/);
+  const hand = section(s, '## 4. Hand off');
+  const retro = at(hand, '**Retrospective**');
+  const input = at(hand, '$B/architecture-check.sh landing-input', retro);
+  const status = at(hand, '$B/architecture-check.sh landing-status', input);
+  const ci = at(hand, 'Wait for CI', status);
+  assert.ok(at(hand, 'landing-status', ci) > ci, 'landing-status runs again at the CI wait');
+  assert.match(hand, /record-gate\.sh architecture landing/);
+  assert.match(hand, /operator round[\s\S]*phase fix[\s\S]*git merge --signoff origin\/main[\s\S]*landing-input/);
+  const land = section(s, '## 2. Landing pass');
+  assert.match(land.slice(at(land, '7. **Fold the history**')), /receipt and decision-record commits/);
+  assert.match(land.slice(at(land, '8. **Redact**')), /never[^.]*architecture-\*\.json[^.]*decision records/);
+  assert.match(s, /architecture_legacy[\s\S]{0,400}012-port-architect-andy|012-port-architect-andy[\s\S]{0,400}architecture_legacy/);
+});
+
+test('triage-tara re-triages an op with architectural impact as a mission (FR-018)', () => {
+  const t = read('.claude/agents/triage-tara.md');
+  assert.match(t, /architectural impact[^\n]*\bop\b[^\n]*re-triage[^\n]*mission|\bop\b[^\n]*architectural impact[^\n]*re-triage[^\n]*mission/);
+});
+
+test('docs/development-workflow.md has an Architecture review section and the fold keeps receipt and decision commits', () => {
+  const doc = read('docs/development-workflow.md');
+  const arch = section(doc, '## Architecture review');
+  for (const word of ['architect-andy', 'architecture_legacy', '53196e3f', 'record-gate.sh architecture', 'execution', 'phase', 'landing']) {
+    assert.ok(arch.includes(word), `the section names ${word}`);
+  }
+  assert.match(doc, /\*\*History folds:\*\*[^\n]*(\n[^\n-][^\n]*)*receipt[^\n]*(\n[^\n-][^\n]*)*decision-record/);
+});
