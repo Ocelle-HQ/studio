@@ -33,5 +33,7 @@
 
 - This is a governance change, so file paths (`.specify/memory/constitution.md`, `classes.json`) and tool names are
   the subject of the rule, not implementation details.
-- The six decision points (D1 to D6) are deliberately open: the operator decides them in the operator round. They
-  are not [NEEDS CLARIFICATION] markers, and the spec gate needs them all decided.
+- Decision points D1 to D7 were answered by the operator on 2026-12-22 (relayed by the orchestrator) and are
+  recorded in the spec. D8, the verbatim wording of principle II, stays pending until the operator chooses from draft
+  wordings in a further operator round. It is not a [NEEDS CLARIFICATION] marker, and the spec gate needs it decided.
+- Edge-case answers that depended on D2 to D4 now state the decided answer.
