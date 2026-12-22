@@ -17,8 +17,9 @@ principle II brought in line (#99; triage 021)"
 Principle II of `.specify/memory/constitution.md` says today: "The hosts read Spec Kitty state only through
 published contracts and documented `--json` CLI verbs, never by parsing another tool's files, worktrees or logs."
 Spec Kit (a different tool from Spec Kitty) has no status service, so the planned Spec Kit reader (#34) has to read
-a Spec Kit repository's files. Epic #32 expected the old charter (#16) to record that as an exception. The
-constitution has replaced the charter and says nothing about Spec Kit, so as written, #34 would break principle II.
+a Spec Kit repository's files. Epic #32 expected the old charter (#16) to record that as an exception. Before
+this amendment, the constitution, which replaced the charter, said nothing about Spec Kit, so as written then, #34
+would have broken principle II.
 
 The operator decided (2026-12-21, relayed by the orchestrator) to settle this as its own governance-security change
 before missions 019 (#34) and 020 (#35). Triage 021 (`triage/021-constitution-ii-spec-kit-reader.md`, approved)
@@ -37,6 +38,8 @@ Terms used below:
 - **Product hosts**: the desktop host, the dashboard host and the Rust core they share. They are not Studio's own
   development flow tooling (`tooling/speckit`, `.specify/extensions`), which reads this repository's `.specify/` to
   run the flow.
+- **Feature folders** (in the D8 wording): a Spec Kit project's feature folders, `specs/<NNN-name>/` by default. The
+  term never covers Spec Kitty's `kitty-specs/`, which stays under the unchanged Spec Kitty sentence (US2 scenario 2).
 
 ## Decision points (operator round)
 
@@ -53,7 +56,7 @@ and who relayed it; the operator's id is recorded in the flow's operator record 
 | D4 | How many of #34's limits go into the constitution | (a) Read-only and no execution of repository content only; the rest (size and count caps, no symlink out of the repository) is left to #34's spec. (b) The constitution lists every limit. | (a): the constitution states the boundary, and the mission that owns the code states the mechanics. | (a) the constitution states the boundary only (read-only, no execution of repository content); size and count caps and symlink limits are left to #34's spec | 2026-12-22; orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | D5 | Constitution version | (a) Amend as `1.1.0` with a new Last Amended date. (b) Fold the change into the pending ratification and keep `1.0.0`. | None: this depends on how the operator sees the pending ratification. | (b) fold into the pending `1.0.0` ratification; the version stays `1.0.0` | 2026-12-22; orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | D6 | Checks for the rule | (a) Prose only. (b) Also extend the `rust-host` review lens text in `tooling/speckit/governance/classes.json` to name the rule and the allowance. (c) A mechanical check, which belongs to #34 where the code exists. | Triage 021 fork 6: (a). The first draft of this spec offered (a) or (b), because (b) makes reviews of #34 and #35 check the rule. | (b) prose plus extending the `rust-host` lens text in `classes.json` | 2026-12-22; orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
-| D7 | Who words the constitution text around principle II (SPEC-1-08) | (a) The operator's verbatim text covers it too. (b) The operator gives the principle II wording verbatim; the orchestrator drafts the surrounding edits (the product-hosts scoping sentence of FR-006, the "What this replaces" paragraph and the version line of FR-007) as options for the operator's approval before commit. | None. | (b) | 2026-12-22; orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
+| D7 | Who words the constitution text around principle II (SPEC-1-08) | (a) The operator's verbatim text covers it too. (b) The operator gives the principle II wording verbatim; the orchestrator drafts the surrounding edits (the product-hosts scoping sentence of FR-006, the "What this replaces" paragraph and the version line of FR-007) as options for the operator's approval before commit. | None. | (b); the scoping sentence was later replaced by the operator's own text, verbatim below (plan squad round 1, fork PLAN-RUST-HOST-1-001, option b1) | 2026-12-22; orchestrator session_01PdRUzLLMTUsYhrGHpfXHck (both answers) |
 | D8 | Wording of principle II | Two or three draft wordings, offered as options in a further operator round, or the operator's own text. | None: agents do not choose the wording. | draft (A), verbatim below, inserted in principle II immediately after the sentence ending "…files, worktrees or logs." | 2026-12-22; orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 
 The operator asked for two or three draft wordings of principle II to choose from in a further operator round. Those
@@ -67,10 +70,16 @@ exists is not reading state; any host adapter may do it) is not stated in the co
 spec's decision record (D3 (ii)) and in #35's design, and the marker-check case is answered from there (FR-001a).
 
 Surrounding edits (D7 (b)), chosen by the operator on 2026-12-22 (relayed by orchestrator
-session_01PdRUzLLMTUsYhrGHpfXHck) from the orchestrator's drafts, each recorded verbatim as decided:
+session_01PdRUzLLMTUsYhrGHpfXHck) from the orchestrator's drafts, each recorded verbatim as decided. The scoping
+sentence is the operator's own text from the plan squad's fork decision (PLAN-RUST-HOST-1-001, option b1, 2026-12-22,
+relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck); it replaces the earlier scoping sentence, which is no
+longer part of the decision. It scopes only the read rules: the binding and Host/Origin rules of principle II keep
+their reach over every host server.
 
-- Scoping sentence (FR-006), added as principle II's last sentence: "This principle binds the product hosts and their
-  adapters, not Studio's own development tooling."
+- Scoping sentence (FR-006), added as principle II's last sentence, verbatim:
+
+  > The read rules above bind the product hosts and their adapters, not Studio's own development flow tooling.
+
 - "What this replaces" (FR-007): "(II, VII)" becomes "(II, VII; II now also allows the Spec Kit reader)".
 - Version line (FR-007): the version stays 1.0.0; Last Amended becomes the date the constitution edit is committed.
 
@@ -123,7 +132,8 @@ change was allowed before, and the Spec Kit allowance names Spec Kit state only.
 1. **Given** the amended constitution, **When** a reviewer asks whether a host may parse files under `kitty-specs/`
    or `.kittify/`, a Spec Kitty worktree or its logs, **Then** the text says no, as it does today.
 2. **Given** the amended constitution, **When** a reviewer reads the Spec Kit allowance, **Then** it names Spec Kit
-   (`.specify/` and its feature folders) and cannot be read as including Spec Kitty paths, whatever the similar names.
+   (`.specify/` and its feature folders, as defined under Terms) and cannot be read as including Spec Kitty paths,
+   such as `kitty-specs/`, whatever the similar names.
 3. **Given** the amended constitution, **When** a reviewer compares the rest of principle II (I/O only in adapters
    under `apps/*` and `crates/*`, loopback binding, Host and Origin checks, no network requests from the desktop
    webview, no credentials in a webview, the architectural-change sentence), **Then** it is unchanged.
@@ -139,8 +149,8 @@ repository's `.specify/` to run the flow, is neither covered by the allowance no
 **Why this priority**: #99 requires that screens still do no I/O, and a rule that seemed to forbid the flow tooling
 would conflict with the flow that applies the constitution.
 
-**Independent Test**: Principle I is byte-identical before and after. The amended principle II names the product hosts
-and their adapters only.
+**Independent Test**: Principle I is byte-identical before and after. The amended principle II scopes its read rules to
+the product hosts and their adapters, and leaves its binding and Host/Origin rules over every host server.
 
 **Acceptance Scenarios**:
 
@@ -149,7 +159,8 @@ and their adapters only.
 2. **Given** the amended constitution, **When** a reviewer asks whether a screen or the shell may read Spec Kit
    files, **Then** the text says no.
 3. **Given** the amended constitution, **When** a reviewer asks whether the allowance governs Studio's own flow
-   tooling, **Then** the text makes clear that principle II binds the product hosts, not the development flow.
+   tooling, **Then** the text makes clear that principle II's read rules bind the product hosts and their adapters, not
+   the development flow tooling.
 
 ---
 
@@ -160,10 +171,26 @@ the `rust-host` review lens (D6). After this change, none of them contradicts th
 
 **Why this priority**: stale citations mislead reviewers, but they do not block #34 by themselves.
 
-**Independent Test**: A case-insensitive search at the mission's final commit for the patterns "principle II",
-"(II)", "published contracts", "`--json` CLI verbs", "another tool's files", "Spec Kit exception" and "host boundary",
-outside history (`kitty-specs/`, `triage/`, `ops/`, `specs/` records other than this mission, and the superseded
-`.kittify/charter/`), finds only text that agrees with the amendment.
+**Independent Test**: The search below, run from the repository root at the mission's final commit, finds only text
+that agrees with the amendment. It is case-sensitive, so licence "(ii)" clauses do not match. It leaves out history
+(`kitty-specs/`, `triage/`, `ops/`, `specs/` records other than this mission, this mission's `reviews/`, which quote
+the text they reviewed, and the superseded `.kittify/charter/`) and vendored code with its own wording (`vendor/`,
+`LICENSE` files).
+
+```sh
+P=(-e '\(II[,)]' -e '[Pp]rinciple II([^I]|$)' -e '[Cc]onstitution II([^I]|$)' -e 'host boundar' \
+   -e 'published contracts' -e '`--json` CLI verbs' -e "another tool's files" -e 'Spec Kit exception' \
+   -e 'I/O is allowed only')
+git grep -nE "${P[@]}" -- . ':!kitty-specs/' ':!triage/' ':!ops/' ':!specs/' ':!.kittify/charter/' ':!vendor/' \
+  ':(glob,exclude)**/LICENSE*'
+git grep -nE "${P[@]}" -- specs/021-constitution-ii-spec-kit-reader \
+  ':!specs/021-constitution-ii-spec-kit-reader/reviews/'
+```
+
+At the mission base it finds, outside this mission, `.claude/skills/speckit-converge/SKILL.md:225`,
+`.claude/skills/studio-issue-writing/SKILL.md:28,45`, `.specify/memory/constitution.md:12,22,105` and
+`README.md:258` ("I/O is allowed only under `apps/*` and `crates/*`"). The final-commit check judges each hit, and
+`README.md:258` against the D7 scoping sentence in particular.
 
 **Acceptance Scenarios**:
 
@@ -171,8 +198,9 @@ outside history (`kitty-specs/`, `triage/`, `ops/`, `specs/` records other than 
    the charter's host-boundary rule carries over unchanged where the amendment changed it.
 2. **Given** the amended constitution, **When** a contributor reads the version line, **Then** it still reads `1.0.0`
    (D5).
-3. **Given** the amended constitution, **When** a contributor reads the `rust-host` lens in `classes.json`, **Then** it names the
-   Spec Kitty rule and the Spec Kit allowance, and the flow's sync check still passes.
+3. **Given** the amended constitution, **When** a contributor reads the `rust-host` lens in `classes.json`, **Then** it
+   is the exact text of plan.md P2, which names the Spec Kitty rule and the Spec Kit allowance; the guard's G8 checks
+   this, and the flow's sync check still passes as a gate.
 4. **Given** the repository at the mission's final commit, **When** the search of the Independent Test runs, **Then**
    it finds no citation that disagrees with the amendment.
 
@@ -186,14 +214,16 @@ spec's decision record (D3 (ii), D8). The expected answer is fixed by FR-001 to 
 | The Spec Kit reader opens `.specify/feature.json` or a file in a feature folder to read it | allowed |
 | The Spec Kit reader writes, renames, deletes or locks a file in a Spec Kit repository | not allowed |
 | The Spec Kit reader executes a script found in the repository | not allowed |
-| The Spec Kit reader runs `specify workflow status --json` | allowed: a documented `--json` verb, read-only (D3 (i)) |
+| The Spec Kit reader runs `specify workflow status --json` | allowed: a documented `--json` verb that reports state only and loads no project code (D3 (i)) |
+| The Spec Kit reader runs `specify workflow run ... --json` or `specify workflow resume ... --json` | not allowed: these run the project's shell steps and step packages (D8 "never executes the project's content") |
 | A host adapter other than the reader checks whether `.specify/` or `.kittify/` exists | allowed: checking that a marker exists is not reading state (D3 (ii)); answered from this spec's decision record, not the constitution (D8) |
 | The Spec Kit reader watches `.specify/` for changes | allowed (D3 (iii)) |
 | An adapter other than the Spec Kit reader parses a Spec Kit file | not allowed (D2) |
 | Any host parses `kitty-specs/`, `.kittify/`, a Spec Kitty worktree or log | not allowed (unchanged) |
 | A screen or the shell reads any file | not allowed (principle I, unchanged) |
 | A repository holds both `.specify/` and `.kittify/` | each tool's state is read only by its own route: Spec Kit by the reader, Spec Kitty only through contracts and `--json` verbs |
-| Studio's flow tooling reads this repository's `.specify/` | outside principle II (binds the product hosts only) |
+| Studio's flow tooling reads this repository's `.specify/` | outside principle II's read rules (the D7 scoping sentence binds them to the product hosts and their adapters) |
+| A development or test server under `apps/*` or `crates/*` (such as `crates/kitty-stub`) binds a non-loopback address or skips Host and Origin checks | not allowed: the D7 scoping sentence scopes only the read rules; the binding and Host/Origin rules stay universal (operator decision on PLAN-RUST-HOST-1-001) |
 | The reader follows a symlink out of the repository | not settled by the constitution beyond read-only and no execution; #34's spec sets the limit (D4) |
 
 ## Requirements *(mandatory)*
@@ -202,8 +232,8 @@ spec's decision record (D3 (ii), D8). The expected answer is fixed by FR-001 to 
 
 - **FR-001**: After this change, the text of principle II (D1) MUST allow the Spec Kit reader of #34, and no other
   adapter (D2), to read a Spec Kit repository's state (its `.specify/` directory and feature folders) read-only, by
-  reading its files and by calling the `specify` CLI's documented `--json` verbs read-only, and to watch those files
-  for changes (D3 (i) and (iii)).
+  reading its files and by calling the `specify` CLI's documented `--json` verbs that only report state, never ones
+  that run, resume, install or change anything, and to watch those files for changes (D3 (i) and (iii)).
 - **FR-001a**: Checking whether a `.specify/` or `.kittify/` marker exists is not reading Spec Kit or Spec Kitty
   state, and any host adapter may do it (D3 (ii)). The operator chose the D8 wording knowing the constitution does not
   state this; the ruling is recorded in this spec's decision record (D3 (ii)) and in #35's design, and a reviewer
@@ -219,14 +249,17 @@ spec's decision record (D3 (ii), D8). The expected answer is fixed by FR-001 to 
   and Origin checks, no network requests from the desktop webview, no credentials in a webview, the architectural-
   change sentence) MUST be unchanged in meaning. Wording around it may change only as far as the operator's chosen
   text requires.
-- **FR-006**: The amended text MUST make clear that principle II binds the product hosts and their adapters, so the
-  allowance neither covers nor forbids Studio's own development flow tooling.
+- **FR-006**: The amended text MUST make clear that principle II's read rules (the Spec Kitty sentence and the Spec
+  Kit allowance) bind the product hosts and their adapters, so the allowance neither covers nor forbids Studio's own
+  development flow tooling. The operator's D7 scoping sentence does this: "The read rules above bind the product hosts and their adapters, not Studio's own development flow tooling." The
+  binding and Host/Origin rules are not scoped by it and keep their reach over every host server.
 - **FR-007**: The constitution's "What this replaces" paragraph and its version and Last Amended line MUST agree with
   the amendment. The version stays `1.0.0`: the change is folded into the pending ratification (D5).
 - **FR-008**: Every citation of principle II or of its host-boundary wording outside history (see User Story 4) MUST
   agree with the amendment at the mission's final commit. The `rust-host` lens text in
-  `tooling/speckit/governance/classes.json` MUST name the Spec Kitty rule and the Spec Kit allowance, and
-  `node tooling/speckit/bin/sync-check.mjs` and its tests MUST pass.
+  `tooling/speckit/governance/classes.json` MUST name the Spec Kitty rule and the Spec Kit allowance; the guard's G8
+  (plan.md P1) checks the lens text. `node tooling/speckit/bin/sync-check.mjs` and its tests MUST still pass; they do
+  not read `classes.json`.
 - **FR-009**: The wording of principle II MUST be the operator's, recorded verbatim in this spec's decision record
   (D8) before it is committed. Agents MUST NOT draft wording as a decision; draft wordings are only options in an
   operator round. The surrounding edits (the product-hosts scoping sentence of FR-006, the "What this replaces"
@@ -256,11 +289,12 @@ spec's decision record (D3 (ii), D8). The expected answer is fixed by FR-001 to 
 
 ### Measurable Outcomes
 
-- **SC-001**: For the 11 cases in the Edge Cases table other than the marker check, a reviewer who has only the
+- **SC-001**: For the 13 cases in the Edge Cases table other than the marker check, a reviewer who has only the
   amended constitution gives the expected answer; for the marker-check case, a reviewer who has this spec's decision
   record (D3 (ii)) gives the expected answer.
-- **SC-002**: Principle I, and every sentence of principle II other than the Spec Kitty sentence and the new
-  allowance, is unchanged in meaning; the constitution's diff shows no other principle edited.
+- **SC-002**: Principle I, and every sentence of principle II other than the Spec Kitty sentence, the new allowance
+  and the D7 scoping sentence, is unchanged in meaning, and wording around them changes only as far as the operator's
+  chosen text requires (FR-005); the constitution's diff shows no other principle edited.
 - **SC-003**: All eight decision points carry the operator's recorded decision with its date and relay, the operator's
   id is in the flow's operator record for each gate that accepted them, the committed principle II wording matches
   the operator's text in D8 character for character, and the committed surrounding edits match the text the operator
@@ -273,12 +307,14 @@ spec's decision record (D3 (ii), D8). The expected answer is fixed by FR-001 to 
 
 - Spec Kit has no status service and no plan for one (#32, #34), so a reader of its files is the only route to its
   state.
-- No file under `docs/` cites principle II at the mission base (a search at `fabdea9` found only the constitution
-  itself, history records and an example citation format in `.claude/skills/speckit-converge/SKILL.md`). The search
-  is repeated at the final commit (FR-008).
+- No file under `docs/` cites principle II at the mission base. User Story 4's search at `fabdea9` finds, outside
+  history and this mission, the constitution itself, an example citation format in
+  `.claude/skills/speckit-converge/SKILL.md`, "host boundaries" in `.claude/skills/studio-issue-writing/SKILL.md` and
+  the I/O sentence in `README.md`. The search is repeated at the final commit (FR-008).
 - The superseded `.kittify/charter/charter.md` keeps its old wording; removing `.kittify/` belongs to #16 or the
   change that owns it.
 - Stale text in #32 ("the charter (#16) must record") and #16 is GitHub state, left to the operator.
-- Prose has no behaviour to test, so the phase records `tdd-exempt.md` with the reason. The `rust-host` lens text
-  (D6 (b)) is checked by the sync check's existing tests, not a new red test.
+- The phase is test-first without `tdd-exempt.md`: a guard test (plan.md P1) is the red commit. It pins the amended
+  constitution text and, in G8, the `rust-host` lens text (D6 (b)). The sync check does not read `classes.json`, so
+  it is only a gate that must still pass.
 - Missions 019 (#34) and 020 (#35) wait for this change to land on `main`; mission 018 (#33) does not.

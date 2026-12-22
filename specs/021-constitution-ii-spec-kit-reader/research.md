@@ -12,7 +12,8 @@
 ## R2. Test-first for a prose amendment
 
 - **Decision**: a guard test (`tooling/speckit/test/constitution-ii.test.mjs`) pins the amended text and the lens
-  entry, and is the phase's red commit. No `tdd-exempt.md`.
+  entry, and is the phase's red commit on its own (its `package.json` entry comes with the green commit). No
+  `tdd-exempt.md`; the sync check does not read `classes.json`, so G8 is the lens text's only check.
 - **Rationale**: constitution VIII asks for a red test where behaviour changes. The lens text changes what reviews
   check (behaviour of the flow), and the guard makes a later silent weakening of the Spec Kitty rule or of the
   allowance fail in CI, which serves FR-003 and #99's "stays as strict as it is". `tdd-check.sh` exemption kind
@@ -33,17 +34,22 @@
 ## R4. Docs that cite principle II at the mission base
 
 - **Decision**: no doc changes expected; the search is repeated at the final commit.
-- **Rationale**: a search at `fabdea9` for "principle II", "Constitution II", "(II", "published contracts",
-  "`--json` CLI verbs", "another tool's files" found only the constitution itself, history records (`triage/`,
-  `ops/004…`), and `.claude/skills/speckit-converge/SKILL.md:225`, which uses "Constitution II" as an example citation
-  format. `README.md` mentions the Mission Status service but not the rule.
+- **Rationale**: User Story 4's exact search command (`spec.md`), run at `fabdea9`, finds outside history and this
+  mission: `.specify/memory/constitution.md:12,22,105` (the constitution itself, "(II, VII)" included),
+  `.claude/skills/speckit-converge/SKILL.md:225` ("Constitution II" as an example citation format),
+  `.claude/skills/studio-issue-writing/SKILL.md:28,45` ("host boundaries", naming the topic only) and `README.md:258`
+  ("I/O is allowed only under `apps/*` and `crates/*`", which restates principle II's first sentence). None of them
+  disagrees with the amendment: the D7 scoping sentence scopes only the read rules, so README's I/O sentence keeps its
+  meaning. An earlier search with another pattern set missed these hits; case-insensitive patterns also matched
+  "(ii)" in `LICENSE` files and "constitution II" in vendored code, which the command now leaves out (case-sensitive
+  patterns; `vendor/` and `LICENSE` files excluded).
 - **Alternatives considered**: adding a docs page on the host read rules (not asked for; would duplicate the
   constitution).
 
 ## R5. "Feature folders" in the D8 wording
 
 - **Decision**: read in context as a Spec Kit project's feature folders (`specs/<NNN-name>/` by default); the spec
-  states this (SPEC-2-03, squad fix), and the constitution wording stays the operator's.
+  states this in its Terms (SPEC-2-03, squad fix), and the constitution wording stays the operator's.
 - **Rationale**: the D8 sentence opens with "Spec Kit … is the one tool whose files a host may read" and names "a
   project's `.specify/` directory and feature folders", so the folders are the Spec Kit project's. Spec Kitty's
   `kitty-specs/` stays under the unchanged Spec Kitty sentence that precedes it.
