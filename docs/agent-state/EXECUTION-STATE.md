@@ -468,3 +468,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-22: 014 phase 1 accepted r2 (9110418): #62 only tdd failure (a5d234a at landing), hygiene deferral to land recorded; R2-03 -> #123. Phase 2 next.
 - 2026-12-22: #52 standing tdd-gap-phases-2-8 accept recorded (548c40c; operator re-confirmed here). Phase 2 r1 notes R1-02..04 fixed at 7534afd.
 - 2026-12-22: 016 squad r1 forks: D1a D2a D3b(#125) D4a D5b D6a D7A; no spec re-gate. 017 forks recorded e4065ac.
+- 2026-12-22: PR #104 landed locally at 425e862 (LAND); body patched; operator: write 5 retro entries now; I merge after CI green on new head.
