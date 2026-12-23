@@ -6,8 +6,9 @@
 // and their shared lib modules, check-hygiene.mjs and every hygiene module, every extension script and its installed
 // copy, the CI workflows, and the package.json scripts a workflow runs (followed through pnpm and npm run). Allowed:
 // scope-check.sh's `scorecard` role element (a scope pattern list names the files a scorecard branch may change and
-// reads neither), and the scorecard's own fixture tests in test:scripts. Plants are temporary copies of the guarded
-// files. Fixture paths are built from segments.
+// reads neither) may name exactly the scorecard and snapshot paths, as tokens of one single-quoted literal (R1-01);
+// the rest of that element is scanned like any other line. Also allowed: the scorecard's own fixture tests in
+// test:scripts. Plants are temporary copies of the guarded files. Fixture paths are built from segments.
 // Run: node --test tooling/speckit/test/guard-rails.test.mjs
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -75,15 +76,25 @@ function workflowScripts(base) {
   return { scripts, names: [...seen].sort() };
 }
 
-// scope-check.sh without exactly its `[scorecard]=` element of the `allowed` array; null when that element is not
-// there exactly once.
+// The `[scorecard]=` element of scope-check.sh's `allowed` array must be one single-quoted literal: no quote, `$`,
+// backtick or backslash inside it, nothing after it. Only its exact path tokens of the scorecard and the snapshot are
+// excepted; everything else on the line stays in the text the names are scanned in.
+const LITERAL_ELEMENT = /^(\s*\[scorecard\]=)'([^'$`\\]*)'\s*$/;
+const EXCEPTED_TOKENS = new Set([SCORECARD, SNAPSHOT]);
+
+// scope-check.sh with the two excepted path tokens removed from its `[scorecard]=` element, as { text }; or
+// { problem } when the element is not there exactly once or is not one single-quoted literal.
 function withoutScorecardRole(text) {
   const lines = text.split('\n');
   const start = lines.findIndex((l) => /^declare -A allowed=\($/.test(l));
   const end = start < 0 ? -1 : lines.findIndex((l, i) => i > start && l === ')');
-  if (start < 0 || end < 0) return null;
-  const hits = lines.map((l, i) => (i > start && i < end && /^\s*\[scorecard\]=/.test(l) ? i : -1)).filter((i) => i >= 0);
-  return hits.length === 1 ? lines.filter((_, i) => i !== hits[0]).join('\n') : null;
+  const hits = start < 0 || end < 0 ? [] : lines.map((l, i) => (i > start && i < end && /^\s*\[scorecard\]=/.test(l) ? i : -1)).filter((i) => i >= 0);
+  if (hits.length !== 1) return { problem: 'no single [scorecard]= element in allowed' };
+  const m = LITERAL_ELEMENT.exec(lines[hits[0]]);
+  if (!m) return { problem: 'the [scorecard]= element is not one single-quoted literal' };
+  const rest = m[2].split(/\s+/).filter((t) => t && !EXCEPTED_TOKENS.has(t));
+  lines[hits[0]] = `${m[1]}'${rest.join(' ')}'`;
+  return { text: lines.join('\n') };
 }
 
 // Every mention of a scorecard name in the guarded files and workflow scripts under base, as "where: name".
@@ -92,11 +103,12 @@ function violations(base) {
   for (const rel of guardedFiles(base)) {
     let text = readFileSync(join(base, rel), 'utf8');
     if (rel === SCOPE_CHECK) {
-      text = withoutScorecardRole(text);
-      if (text === null) {
-        out.push(`${rel}: no single [scorecard]= element in allowed`);
+      const role = withoutScorecardRole(text);
+      if (role.problem) {
+        out.push(`${rel}: ${role.problem}`);
         continue;
       }
+      text = role.text;
     }
     for (const name of NAMES) if (text.includes(name)) out.push(`${rel}: ${name}`);
   }
@@ -136,11 +148,14 @@ test('no guarded script, workflow or workflow-run package.json script runs, impo
 
 test('the real scope-check.sh passes with its scorecard role entry, which names the scorecard files (PLAN-FRESH-2-001)', () => {
   const text = readFileSync(join(root, SCOPE_CHECK), 'utf8');
-  const element = text.split('\n').find((l) => /^\s*\[scorecard\]='docs/.test(l));
-  assert.ok(element?.includes(SCORECARD) && element.includes(SNAPSHOT), 'the exception is used, not vacuous');
-  const rest = withoutScorecardRole(text);
-  assert.ok(rest !== null, 'exactly one scorecard element in allowed');
-  assert.ok(!NAMES.some((n) => rest.includes(n)), 'no other mention');
+  const element = text.split('\n').find((l) => /^\s*\[scorecard\]=/.test(l));
+  const literal = LITERAL_ELEMENT.exec(element ?? '');
+  assert.ok(literal, 'the element is one single-quoted literal');
+  const tokens = literal[2].split(/\s+/).filter(Boolean);
+  assert.ok(tokens.includes(SCORECARD) && tokens.includes(SNAPSHOT), 'the exception is used, not vacuous');
+  const role = withoutScorecardRole(text);
+  assert.ok(role.text !== undefined, `exactly one literal scorecard element in allowed: ${role.problem}`);
+  assert.ok(!NAMES.some((n) => role.text.includes(n)), 'no other mention');
   assert.ok(!violations(root).some((v) => v.startsWith(SCOPE_CHECK)));
 });
 

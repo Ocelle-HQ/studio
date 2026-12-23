@@ -254,7 +254,9 @@ other change and approved by the operator, never by the orchestrator. Nothing ch
 class automatically. `tooling/speckit/test/guard-rails.test.mjs` checks that no gate script, hygiene module,
 extension script (canonical or installed), CI workflow or workflow-run `package.json` script runs or imports the
 scorecard script, or reads the scorecard or the snapshot. The only exception is the pattern list of
-`scope-check.sh`'s `scorecard` role, which names the files that role may change.
+`scope-check.sh`'s `scorecard` role, which names the files that role may change. That element must be one
+single-quoted literal, and only its exact scorecard and snapshot path tokens are excepted; the rest of it is checked
+like any other line.
 
 The orchestrator runs it on demand, after an operator gate, on a short branch cut from the fetched `origin/main` (its
 `<base>`). The branch's first commit is the gate row,
