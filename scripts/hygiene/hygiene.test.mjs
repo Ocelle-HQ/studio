@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import test from 'node:test';
@@ -14,6 +14,7 @@ import {
   checkCompositeAction, checkGateStructure, readDormant, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow,
   checkWorkflowSecurity, checkWorkflowTriggers, forbiddenNames, scanText,
 } from './rules.mjs';
+import { repo as fixtureRepo } from './fixture-repo.mjs';
 import * as hygieneRules from './rules.mjs';
 
 // Every token-, path- and credential-shaped string is assembled at run time from fragments.
@@ -712,18 +713,7 @@ test('baselines map 1:1 to story ids', () => {
 });
 
 // End to end against a throwaway git repository.
-function repo(files) {
-  const dir = mkdtempSync(join(tmpdir(), 'hyg-'));
-  const git = (...a) => execFileSync('git', a, { cwd: dir, stdio: 'ignore' });
-  git('init', '-q');
-  mkdirSync(join(dir, 'gates/plants'), { recursive: true });
-  for (const [p, c] of Object.entries(files)) {
-    mkdirSync(dirname(join(dir, p)), { recursive: true });
-    writeFileSync(join(dir, p), c);
-  }
-  git('add', '-A');
-  return dir;
-}
+const repo = (files) => fixtureRepo('hyg-', files);
 const run = (dir, ...args) => spawnSync('node', [SCRIPT, '--root', dir, ...args], { encoding: 'utf8' });
 
 test('untracked files are scanned', () => {
