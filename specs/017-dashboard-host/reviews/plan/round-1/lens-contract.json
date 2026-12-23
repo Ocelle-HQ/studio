@@ -1,0 +1,172 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "contract",
+  "input_digest": "sha256:7a133baea7a98c74ff489b51b0ff2de8928625186ed43f87e4df9bb485ddf157",
+  "findings": [
+    {
+      "id": "PLAN-CONTRACT-1-001",
+      "severity": 3,
+      "title": "The /events relay injects keep-alive comments into a chunk-by-chunk byte relay, so a comment can land inside an upstream frame; the relay's framing is pinned by no shared fixture",
+      "evidence": [
+        "research.md D-05 (line 86): 'the response streams the upstream body chunk by chunk' and (line 90): 'the relay also sends its own SSE comment `: keep-alive` every **1 s** while the upstream is silent'",
+        "contracts/proxy-adapter.md:54: 'while upstream is silent the server writes `: keep-alive\\n\\n` every 1 s'",
+        "research.md D-13 (line 215): the Rust test `tests/fixtures.rs` 'checks the server's side of the first two' fixtures (local-answers, status-messages); `sse-frames.json` is read by the TypeScript test only",
+        "crates/kitty-core/src/sse.rs:220-227 dispatch(): an empty line dispatches whatever fields were collected; a comment line is skipped but its trailing blank line still dispatches"
+      ],
+      "claim": "Upstream chunk boundaries are not frame boundaries. If upstream has written 'event: status-transition\\ndata: {...}\\n' and pauses for 1 s before 'id: 7\\n\\n', the injected ': keep-alive\\n\\n' dispatches the frame without its id; mid-line it corrupts the data JSON. FR-012 then makes the adapter end and reconnect the stream, so a slow upstream writer causes spurious resyncs (SC-005 counts exactly one per forced reconnect). Because the relay's output is not checked against any fixture both runtimes read, the server can change the bytes it emits without failing a test (FR-016, constitution III).",
+      "remedies": [
+        "Specify in contracts/proxy-adapter.md §4 that the relay injects `: keep-alive` only at a frame boundary (the bytes relayed so far end in an empty line: '\\n\\n', '\\r\\n\\r\\n' or '\\r\\r', or nothing was relayed yet), and otherwise waits for the next boundary. Add `sse-frames.json` cases with a split frame and a pause between the chunks. Make the Rust side read them: a relay test feeds the chunks through the relay with an idle gap and asserts that the output, parsed with `studio_core`'s `FrameReader`, gives the expected frames."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-002",
+      "severity": 3,
+      "title": "The stream refusal rule ('refusal with a problem body') is not bound to streamEvents' declared statuses or to the dashboard marker, so it contradicts the port's Refusal<'streamEvents'> type",
+      "evidence": [
+        "contracts/proxy-adapter.md:62: 'Refusal with a problem body → one `refused` change per listener, no retry; `503 stream_capacity_reached` and refusals without a problem body → backoff'",
+        "contracts/fixtures/mission-status.routes.json: streamEvents refusals {'Problem': [404], 'StreamRefusal': [400, 409]}; packages/mission-ui/src/contract/types.generated.ts:2064-2067: 400, 404, 409 and `default: Problem`",
+        "packages/mission-shell/src/client/port.ts:83: `{ kind: 'refused'; cursor: null; refusal: Refusal<'streamEvents'> }`; port.ts:42-44: 'the `default` Problem, any undeclared status ... is ... transport'",
+        "contracts/proxy-adapter.md §3 orders the marker rules first for reads (lines 40-41), but §4 has no marker rule for /events; only §5 covers `degraded`/`transport`, so a local `403 refused` or `404 not-found` problem on /events matches 'refusal with a problem body'"
+      ],
+      "claim": "An upstream 500 or 503 with application/problem+json (the contract's `default` Problem), or a dashboard-local 403/404 problem, is a 'refusal with a problem body' under §4. It would become a terminal `refused` change whose status is not one the port's type allows, and the scope would never retry. A dashboard-local 404 `not-found` cannot be told from the contract's 404 'unknown Mission'. The read mapping avoids this by checking the marker first and then 'a status the operation declares'; the stream mapping does neither. sse-frames/read-outcomes fixtures written to this text would pin the wrong behaviour on the TS side.",
+      "remedies": [
+        "Rewrite §4's adapter rules as an ordered mapping like §3: (1) `X-Studio-Dashboard: degraded|transport` → wait for a connected status (§5); (2) any other marker → transport (backoff); (3) 200 text/event-stream → open; (4) status in streamEvents' declared refusals (400, 404, 409, from the route table) with application/problem+json and an object body → one `refused`; (5) anything else, including 503 stream_capacity_reached and any 5xx problem → backoff, `reconnecting`. Add stream-response cases to `read-outcomes.json` (or a `stream-outcomes.json`) for a local 404 marker, an upstream 500 problem and 503 capacity."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-003",
+      "severity": 3,
+      "title": "Two independent reconnect triggers on a core restart (the relay ends on a generation change, and a status message with a new generation forces every stream to reconnect) are not deduplicated, so a stream can get two resyncs for one restart",
+      "evidence": [
+        "contracts/proxy-adapter.md:55: the server '...ends the response when the core's generation changes'",
+        "contracts/status-stream.md:24-25: 'If `generation` differs from the last one seen, every open shared stream reconnects with one `resync`.'",
+        "research.md D-06 (line 106): shared streams 'wait for a `connected` status and then reconnect at once'; data-model.md SharedStream transitions: '(or wait for a `connected` status when the core is not ready)'",
+        "crates/kitty-core/src/status.rs:35-37: generation 'Starts at 1; every launch publishes a `Starting` with the next number', so every crash-restart changes it",
+        "spec.md US4-4 and SC-005: 'each open subscription receives one `resync`' / 'every open listener receives exactly one `resync`'"
+      ],
+      "claim": "The status stream and /events use separate connections, and nothing orders them. After a restart, a shared stream whose relay ended can back off and reopen on the new generation before the status frame with that generation arrives. The status-stream rule then reconnects it again, giving a second resync. The opposite race is also open: a /events request answered with the local 503 `transport` just before the transition, whose response reaches the adapter after the `connected` frame, will 'wait for a connected status' that has already arrived, and the stream stalls. The relay response does not say which generation it serves, so the adapter cannot tell whether a stream is already current.",
+      "remedies": [
+        "Add the generation to the contract: the /events relay response carries a header (for example `X-Studio-Generation: <n>`, on the response allowlist as a server-set header), and every local 503 carries the generation it was decided on. The adapter records each shared stream's generation and reconnects on a status message only when the stream's generation is older. 'Wait for connected' is defined against the adapter's latest status, not the next message: proceed at once if the latest status already says connected with a generation newer than the refused one. Pin both races in `join-rule.json`, or in a new stream-lifecycle fixture, with a one-resync assertion."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-004",
+      "severity": 2,
+      "title": "The adapter's SSE parser rules are looser than studio-core's FrameReader and are not pinned to it; 'uses the last id:' reads as WHATWG last-event-ID carry-over, which hides the missing id that FR-012 must detect",
+      "evidence": [
+        "contracts/proxy-adapter.md:58-59: 'the parser is byte-fed, UTF-8, splits on `\\n`, `\\r\\n` or `\\r`, ignores comment lines (`:`), dispatches on an empty line, uses the last `id:`'",
+        "crates/kitty-core/src/sse.rs:220-227: the id is reset to `IdField::Unset` at every dispatch (per frame, no carry-over); a frame is dispatched only if it had a `data` line; sse.rs:211: an `id` containing NUL is ignored; sse.rs:212: an empty `id:` clears; sse.rs:28: `FRAME_CAP = 1024 * 1024` → `FrameError::TooLarge`; sse.rs:438: no `event:` means `message`",
+        "spec.md FR-012: a mission-scoped 'status-transition or mission-lifecycle frame without an id ... MUST end that upstream stream'"
+      ],
+      "claim": "A parser written to the WHATWG algorithm, which the words 'uses the last id:' suggest, keeps the last event ID across frames. A later frame without `id:` then inherits the previous cursor and is never detected as missing one, and the adapter could resume from a cursor that event never carried. The contract also leaves out data-less frames, an empty `id:`, NUL in an id, a BOM, invalid UTF-8 and a frame size cap. /events has no body cap (FR-007 exempts it), so the TS parser can buffer without limit. The core already has a tested parser for the same wire; the two can diverge silently.",
+      "remedies": [
+        "State the FrameReader rules in contracts/proxy-adapter.md §4: the id is per frame and not carried over; an empty `id:` and a NUL-bearing id count as no id; a frame without `data` is not dispatched; one leading BOM is skipped; invalid UTF-8 or more than 1 MiB since the last boundary ends the stream (reconnect). Add those cases to `sse-frames.json` and have a Rust test run every case through `studio_core`'s `FrameReader`, so both parsers are pinned to one corpus."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-005",
+      "severity": 2,
+      "title": "The adapter's route templates, parameter encoding and per-operation declared refusal statuses have no named source; they must come from the gate-checked route table the core and `classify` use",
+      "evidence": [
+        "contracts/proxy-adapter.md:43-44: read mapping rule 4: 'a status the operation declares'; the plan names no runtime source for it (plan.md Project Structure: `reads.ts  # fetch → Result (FR-011)`)",
+        "contracts/fixtures/mission-status.routes.json: per operation `path` and `refusals` (for example getArtifactContent [400, 404, 413, 415, 422, 500], listOpsInvocations {OpsRefusal: [500], PageCursorRefusal: [400]})",
+        "crates/kitty-core/src/routes.rs:22-25 embeds that file and routes.rs:14-18 encodes every byte except ALPHA, DIGIT, '-', '.', '_', '~'; the port's generated types (packages/mission-shell/src/client/port.ts:32) are type-only and give no runtime list"
+      ],
+      "claim": "Unless the plan says so, reads.ts will hold a hand-written table of nine paths and their declared statuses. If that table drifts from the contract, a declared refusal is resolved as `transport`, or the reverse. If its encoding differs from the core's, `classify`/`forward()` refuses a target (a `.`/`..` segment value, `%2F` in a path segment) as NoMatch; the adapter sees the dashboard's 404 `not-found`, maps it to `transport`, and the cause is hidden. That is cross-runtime drift with no test that fails.",
+      "remedies": [
+        "Specify in contracts/proxy-adapter.md and plan.md that the adapter imports `contracts/fixtures/mission-status.routes.json` (path templates and `refusals`) at build time, encodes path and query values with the same unreserved set as `studio_core::routes` (encodeURIComponent plus `!'()*`), and that `read-outcomes.json` has a case per declared status of each read. Add a TS unit test asserting the table it uses equals the route table's read entries."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-006",
+      "severity": 2,
+      "title": "`state: null` means 'host stopping' in the status contract, but `connection_state_hint` also returns None for impossible and future status combinations; unknown state, null state and degraded-with-null-cause have no defined adapter or local-answer behaviour",
+      "evidence": [
+        "data-model.md:36: `state` ... `null` from `connection_state_hint(&status)` '(`null` = host stop)'; contracts/status-stream.md:16-17: '`state: null` means the host is stopping; the stream then ends.'",
+        "crates/kitty-core/src/status.rs:51 and :72-73: `connection_state_hint` returns `Option`; '// A host stop (no reason), and every combination that cannot occur.' → `None`; `SupervisionState` and `DegradedReason` are `#[non_exhaustive]` (status.rs:12, :23)",
+        "data-model.md:43: 'any future `#[non_exhaustive]` variant → cause `null` with the hint's state' (the hint for such a variant is `None`)",
+        "contracts/status-stream.md:30-31: 'an unknown `state` or `cause` value is treated as `null` cause with the shell's default copy' (silent on what the connection state becomes); contracts/proxy-adapter.md §5 has rows only for degraded-with-cause and connecting/reconnecting"
+      ],
+      "claim": "A future core variant, or a combination the hint does not cover (for example `Stopped` with `DegradedReason::None` when the host did not stop), is sent as `state: null`. The adapter reads that as 'host is stopping' and keeps its previous state, possibly `connected`, while the server answers reads locally. §5 gives no local answer for a null state, and the adapter mapping has no read result for `degraded` with a null cause. The wire value means two things, and the two sides can each pick a different one.",
+      "remedies": [
+        "Split the meanings in the status contract: add an explicit `stopping: true` (or `state: \"stopping\"`) for a host stop, and make the server map a `None` hint otherwise to a defined state (for example `reconnecting` with cause null). Add a §5 row for each of: stopping, unknown/None hint, degraded with null cause (marker `degraded`, adapter → `unavailable: 'service-missing'` or 'contract-mismatch' from `state`). Define the adapter's `connection.state` for an unknown `state` string. Add these cases to `status-messages.json` and `local-answers.json`."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-007",
+      "severity": 2,
+      "title": "Every `ContractMismatch(_)` maps to cause `contract-mismatch` and its 'install the service version' copy, but mission 006 adds `Actual::PinUnreadable` and tells hosts to treat it as a broken installation",
+      "evidence": [
+        "data-model.md:42: '`ContractMismatch(_)` → `contract-mismatch`'",
+        "contracts/degraded-copy.md, contract-mismatch row: 'The Mission Status service speaks a different contract version than this dashboard. Install the service version the README names, then restart the dashboard.'",
+        "mission 006 `specs/006-studio-core-follow-ups/contracts/rust-api.md` (branch claude/w1-design-rust-006-core), table: '`Actual::PinUnreadable { detail: String }` | new variant'; Host guidance: 'Match `Actual` with a wildcard arm; treat `PinUnreadable` as \"this installation is broken\" (reinstall), not as an incompatible service.'",
+        "crates/kitty-core/src/contract.rs:227-230: `Mismatch { expected, actual: Actual }` is the payload of `DegradedReason::ContractMismatch`"
+      ],
+      "claim": "The plan depends on 006 (plan 'Dependencies and landing order') but goes against the host guidance in 006's API contract. When the dashboard's own embedded pin cannot be read, the user is told that the service is incompatible and to install another service version, which will not help. The status message has no cause value for this case, so the adapter and the copy cannot tell it apart without a contract change.",
+      "remedies": [
+        "Add a cause `pin-unreadable` (state `degraded: contract-mismatch`, read result `unavailable: 'contract-mismatch'`) mapped from `ContractMismatch(Mismatch { actual: Actual::PinUnreadable { .. }, .. })`, with its own copy row in contracts/degraded-copy.md ('this dashboard installation is damaged; rebuild or reinstall it'), and fixture cases in `status-messages.json`.",
+        "Keep one `contract-mismatch` cause, but reword its copy to cover both cases, and record the 006 guidance as consciously not followed in research.md."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-008",
+      "severity": 2,
+      "title": "The join rule `c === (lastCursor ?? startCursor)` falls back to the start cursor after a `log-truncated` event, so a late joiner with a stale cursor skips its resync",
+      "evidence": [
+        "data-model.md:57-60 SharedStream: '`lastCursor` | cursor of the last delivered event, `null` after `log-truncated` (port rule)'",
+        "data-model.md:69-70: 'Join rule: ... if `c` is absent or `c === (lastCursor ?? startCursor)` → later events only; otherwise one `resync` first.'",
+        "spec.md FR-013: 'if it gave a cursor other than the one the stream last delivered (or started from, before any event), it first receives one `resync`'; packages/mission-shell/src/client/port.ts:82: log-truncated has `cursor: null`"
+      ],
+      "claim": "`??` makes 'no event delivered yet' the same as 'the last event was log-truncated (cursor null)'. After events and then a truncation, a listener joining with the stream's original start cursor is treated as up to date. It gets no resync even though events and a truncation happened since that cursor, which is the silent loss FR-013's join rule exists to prevent. `join-rule.json` written from data-model.md would pin the bug on the TS side.",
+      "remedies": [
+        "Track 'has delivered any event' separately from `lastCursor` in data-model.md: a joiner gets later events only if `c` is absent, or no event has been delivered and `c === startCursor`, or an event has been delivered and `c === lastCursor` (a non-null cursor). Otherwise one `resync` first, so after a `log-truncated` any cursor gets a resync. Add join-rule cases for 'after log-truncated'."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-009",
+      "severity": 2,
+      "title": "The bundle and the server are built and deployed separately, but no part of the proxy-adapter or status contract carries a version, so a stale bundle with a newer server (or the reverse) is never detected",
+      "evidence": [
+        "research.md D-08 (line 131): 'The server serves files from `--web-root <dir>` (default: the directory `web` next to the executable)'; the bundle is built by Vite into a gitignored `dist`",
+        "quickstart.md 'Run against the stub': `target/debug/studio-dashboard ... --web-root apps/dashboard/web/dist` (two independently built outputs)",
+        "contracts/status-stream.md:11 status frame fields: state, cause, macos, generation (no protocol version); contracts/status-stream.md:30: 'Unknown fields are ignored'; contracts/proxy-adapter.md §6 local problem bodies carry no version",
+        "tooling/speckit/governance/classes.json lens `contract`: 'versioning and drift are handled'"
+      ],
+      "claim": "The shared fixtures catch drift between the two sources at test time only. At run time, D-08 lets any `dist` from an earlier checkout be served by any server build. A renamed cause, marker or status field then fails silently: unknown values fall back to default copy or `transport`, with no sign that the two halves do not match. The plan does not record a decision on how version skew is handled.",
+      "remedies": [
+        "Add a `protocol` integer to the status message and to the bundle (a constant in the adapter, pinned by `status-messages.json`). On a mismatch the adapter reports `degraded: contract-mismatch`, or the entry shows a fixed 'rebuild the dashboard bundle' copy. Record the rule in contracts/status-stream.md.",
+        "Record in research.md that skew is out of scope because the bundle and server are always built together from one checkout, and have the server refuse to start when `--web-root` has no build stamp matching its own version."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-010",
+      "severity": 1,
+      "title": "The plan cites `ChangeStream::generation` for dropping old streams, but the relay uses `forward()`, which returns a raw hyper response; the generation has to come from the forwarded endpoint",
+      "evidence": [
+        "plan.md:12 and plan.md:97: '`ChangeStream::generation` (drop streams of an older core)'",
+        "research.md D-01: the server calls `ContractClient::forward(path_and_query, accept)` for reads and `/api/v1/events`; crates/kitty-core/src/forward.rs:49-53: `forward` returns `Result<Response<Incoming>, TransportFailure>`, not a `ChangeStream`",
+        "crates/kitty-core/src/endpoint.rs:57: `ServiceEndpoint::generation(&self) -> u64` already exists; crates/kitty-core/src/facade.rs:292: `Core::ready_endpoint()`"
+      ],
+      "claim": "The core-to-host API dependency is named wrongly. An implementer following plan.md would look for a `ChangeStream` on the relay path, where none exists. The generation check of FR-009 and D-05 has to use the `ServiceEndpoint` the request was forwarded through.",
+      "remedies": [
+        "In plan.md 'Dependencies and landing order' and research.md D-05, name `ServiceEndpoint::generation()` of the endpoint taken from `Core::ready_endpoint()` at request time as the relay's generation, compared with `CoreStatus.generation` from the status watch. Drop `ChangeStream::generation` from the list of dependencies this feature uses."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-011",
+      "severity": 1,
+      "title": "research.md D-03 lists three local-answer markers; the contract and data model have four (`transport` is missing)",
+      "evidence": [
+        "research.md:49: 'Every local answer carries `X-Studio-Dashboard: <kind>` (`refused`, `degraded`, `not-found`)'",
+        "contracts/proxy-adapter.md §5-§6 and data-model.md:48: `marker: \"refused\" | \"not-found\" | \"degraded\" | \"transport\"`"
+      ],
+      "claim": "The decision record and the contract disagree on the closed set of marker values that both runtimes must share, which invites a fixture or enum built from the wrong list.",
+      "remedies": [
+        "Add `transport` to research.md D-03's list, or point D-03 at contracts/proxy-adapter.md §6 as the single list."
+      ]
+    }
+  ]
+}
