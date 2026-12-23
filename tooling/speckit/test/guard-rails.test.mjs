@@ -202,3 +202,33 @@ test('the hygiene content scan covers the scorecard and the snapshot: a planted 
   }
   assert.ok(!readFileSync(join(root, 'scripts', 'check-hygiene.mjs'), 'utf8').includes(p('docs', 'governance')), 'check-hygiene.mjs excludes nothing under docs/governance');
 });
+
+// Review round 1 (R1-01): the exception covers only the two path tokens of a single-quoted literal element.
+const plantElement = (value) => {
+  const d = copy();
+  const text = readFileSync(join(d, SCOPE_CHECK), 'utf8');
+  const next = text.replace(/^(\s*)\[scorecard\]=.*$/m, (_, indent) => `${indent}[scorecard]=${value}`);
+  assert.notEqual(next, text, 'the plant changed the element');
+  writeFileSync(join(d, SCOPE_CHECK), next);
+  return d;
+};
+const NOT_LITERAL = `${SCOPE_CHECK}: the [scorecard]= element is not one single-quoted literal`;
+
+test('plant: a command substitution inside the scorecard element of scope-check.sh fails (R1-01)', () => {
+  const d = plantElement(`'${SCORECARD} ${SNAPSHOT}'"$(node ${p(BIN, 'profile-scorecard.mjs')} check >/dev/null)"`);
+  assert.deepEqual(violations(d), [NOT_LITERAL]);
+  const bare = plantElement(`'${SCORECARD} ${SNAPSHOT}'$(true)`);
+  assert.deepEqual(violations(bare), [NOT_LITERAL], 'a substitution that names nothing fails too');
+});
+
+test('plant: a profile-scorecard.mjs mention inside the single-quoted scorecard element fails (R1-01)', () => {
+  const d = plantElement(`'${SCORECARD} ${SNAPSHOT} ${p(BIN, 'profile-scorecard.mjs')}'`);
+  assert.deepEqual(violations(d), [`${SCOPE_CHECK}: ${NAMES[0]}`]);
+  const suffixed = plantElement(`'${SCORECARD}.bak ${SNAPSHOT}'`);
+  assert.deepEqual(violations(suffixed), [`${SCOPE_CHECK}: ${NAMES[1]}`], 'only the exact path tokens are excepted');
+});
+
+test('plant: a double-quoted scorecard element fails (R1-01)', () => {
+  const d = plantElement(`"${SCORECARD} ${SNAPSHOT}"`);
+  assert.deepEqual(violations(d), [NOT_LITERAL]);
+});
