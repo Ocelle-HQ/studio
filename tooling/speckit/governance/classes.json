@@ -132,7 +132,7 @@
     "landing_review": 1,
     "architecture_review": 1
   },
-  "architecture_legacy_comment": "Features that passed their plan gate before Architect Andy landed keep their flow without Andy (plan D1, FR-010). Seeded in phase 2 of specs/012-port-architect-andy on 2026-12-22 by this probe: for each ref of `git for-each-ref refs/remotes/origin` (37 refs, origin/main at 512e97a included), list specs/*/approvals.md and keep the directory when a row has gate `plan` and choice `approve`. Result: 13 directories, the ones below; specs/012-port-architect-andy is always listed (bootstrapping). Every other specs/ feature of a class with architecture_review gets Andy. A change to this list is a governance edit in a reviewed mission or op; the landing pass of 012 repeats the probe.",
+  "architecture_legacy_comment": "Features that passed their plan gate before Architect Andy landed keep their flow without Andy (plan D1, FR-010). Seeded in phase 2 of specs/012-port-architect-andy on 2026-12-22 by this probe: for each ref of `git for-each-ref refs/remotes/origin` (37 refs, origin/main at 512e97a included), list specs/*/approvals.md and keep the directory when a row has gate `plan` and choice `approve`. The seed found 13 directories. The landing re-probe of 012 (phase 2 review round 3, OP-01, on 2026-12-23, origin/main and every remote branch) added specs/021-constitution-ii-spec-kit-reader, whose plan approval predates Andy. Result: 14 directories, the ones below; specs/012-port-architect-andy is always listed (bootstrapping). Every other specs/ feature of a class with architecture_review gets Andy. A change to this list is a governance edit in a reviewed mission or op; the landing pass of 012 repeats the probe.",
   "architecture_legacy": [
     "specs/001-stack-specialist-implementers",
     "specs/003-security-age-exceptions",
@@ -146,6 +146,7 @@
     "specs/014-story-test-ts-suites",
     "specs/016-desktop-host",
     "specs/017-dashboard-host",
-    "specs/018-spec-kit-read-model"
+    "specs/018-spec-kit-read-model",
+    "specs/021-constitution-ii-spec-kit-reader"
   ]
 }
