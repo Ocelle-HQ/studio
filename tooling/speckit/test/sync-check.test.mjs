@@ -307,3 +307,59 @@ test('docs/development-workflow.md has an Architecture review section and the fo
   }
   assert.match(doc, /\*\*History folds:\*\*[^\n]*(\n[^\n-][^\n]*)*receipt[^\n]*(\n[^\n-][^\n]*)*decision-record/);
 });
+
+// FR-017 (phase 4 review round 1, R1-03): every workflow step that delegates to Architect Andy is followed by the
+// scope check for his role, against the HEAD recorded right before the delegation, so a file he writes outside his
+// role fails the run. The workflows' steps as {id, indent, start, body}; a step ends at the next line indented no
+// deeper than its `- id:` line.
+function workflowSteps(text) {
+  const lines = text.split('\n');
+  const out = [];
+  let offset = 0;
+  const starts = lines.map((l) => { const o = offset; offset += l.length + 1; return o; });
+  lines.forEach((line, n) => {
+    const m = /^(\s*)- id: (\S+)\s*$/.exec(line);
+    if (!m) return;
+    const indent = m[1].length;
+    let end = n + 1;
+    while (end < lines.length && (lines[end].trim() === '' || /^\s*/.exec(lines[end])[0].length > indent)) end++;
+    out.push({ id: m[2], indent, start: starts[n], body: lines.slice(n, end).join('\n') });
+  });
+  return out;
+}
+// Asserts: a shell step records HEAD after `before` and ahead of Andy's step `andy`, and a shell step after `andy`
+// and ahead of `next`, in the same step list, runs scope-check.sh <role> against that recorded sha and fails the run
+// on a non-zero exit (no continue_on_error).
+function assertScopeChecked(wf, role, before, andy, next) {
+  const steps = workflowSteps(wf);
+  const byId = (id) => { const s = steps.find((x) => x.id === id); assert.ok(s, `no step ${id}`); return s; };
+  const andyStep = byId(andy);
+  const scopes = steps.filter((s) => new RegExp(`scope-check\\.sh ${role} "\\$BASE"`).test(s.body) && s.indent === andyStep.indent);
+  assert.equal(scopes.length, 1, `one scope-check.sh ${role} step beside ${andy}`);
+  const scope = scopes[0];
+  assert.match(scope.body, /type: shell/);
+  assert.doesNotMatch(scope.body, /continue_on_error/, 'a scope violation fails the run');
+  const ref = /\n\s+BASE: "\{\{ steps\.([\w-]+)\.output\.data\.sha \}\}"/.exec(scope.body);
+  assert.ok(ref, `the ${role} scope check binds BASE to a recorded sha through env`);
+  const base = byId(ref[1]);
+  assert.match(base.body, /type: shell/);
+  assert.match(base.body, /git rev-parse HEAD/);
+  assert.match(base.body, /output_format: json/);
+  assert.equal(base.indent, andyStep.indent, 'HEAD is recorded in the same step list as Andy\'s step');
+  assert.ok(byId(before).start < base.start, `HEAD is recorded after ${before}`);
+  assert.ok(base.start < andyStep.start, `HEAD is recorded before ${andy}`);
+  assert.ok(andyStep.start < scope.start, `the scope check follows ${andy}`);
+  assert.ok(scope.start < byId(next).start, `the scope check comes before ${next}`);
+}
+
+test('studio-sdd (installed) scope-checks Andy\'s post-task step with role architecture (FR-017)', () => {
+  assertScopeChecked(read('.specify/workflows/studio-sdd/workflow.yml'), 'architecture', 'architecture-input', 'architect', 'architecture-status');
+});
+
+test('studio-story (installed) scope-checks Andy\'s phase step with role architecture (FR-017)', () => {
+  assertScopeChecked(read('.specify/workflows/studio-story/workflow.yml'), 'architecture', 'architecture-input', 'architect', 'architecture-status');
+});
+
+test('studio-plan-squad (installed) scope-checks the lens fan-out, Andy\'s lens file included, with role lens (FR-017)', () => {
+  assertScopeChecked(read('.specify/workflows/studio-plan-squad/workflow.yml'), 'lens', 'round', 'lenses', 'refute');
+});
