@@ -1,0 +1,316 @@
+# Research: studio-core follow-ups (Studio #31)
+
+All paths are the post-rename ones (`crates/studio-core`, `crates/studio-stub`, `studio-fake-service`, `studio_core`),
+per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crates/kitty-core`) at the branch base.
+
+## R1. Route classification (FR-001, binding constraint SPEC-3-01)
+
+- **Decision**: a new `routes::classify(target: &str) -> RouteMatch` (re-exported at the crate root). It first applies
+  the pass-through's own acceptance test, extracted from `ContractClient::forward` into one `pub(crate) fn
+  pass_through_accepts(target: &str) -> bool`: the `/api/v1/` prefix, `is_safe_target`, and a successful parse as an
+  `http::Uri` (the same parse `Request::builder().uri()` does in `forward`). Any refusal, for any reason, is
+  `RouteMatch::NoMatch` (operator spec gate, SPEC-3-01). `forward` calls the same function, so the two can never
+  disagree; its observable behaviour is unchanged (same refusals, same `InvalidParameter("path_and_query")`).
+  Only then is the query string cut off and the path matched segment by segment against the embedded table: a literal
+  segment matches its exact text, a `{name}` segment any one non-empty segment, compared as sent.
+- **Rationale**: one table (`table()` in `routes.rs`) serves `ReadRequest::target`, the stream target and the
+  classifier, so SC-007 holds by construction. Running the pass-through test first is the only way to make
+  "refused ⇒ no match" true for refusals the spec does not enumerate (http::Uri parse failures, the 65534-byte limit).
+- **Table access for tests**: `table()` stays private and `read_operations()` yields only read entries, so
+  `routes` gains a `#[doc(hidden)] pub fn all_operations() -> impl Iterator<Item = &'static RouteEntry>` over every
+  entry. `routes_classify.rs` uses it for the overlap check (no two templates match one path) and to classify a
+  built target of every entry, so the red tests stay in `tests/` with no `tdd-exempt.md`.
+- **Tests (`routes_classify.rs`)**: every read entry's built target, with and without query pairs; the edge-case
+  shapes of the spec; targets that reach the `http::Uri` parse branch (SPEC-3-01): `/api/v1/project?x=a b`,
+  `/api/v1/missions/a b` and `/api/v1/project?x="` pass `is_safe_target` but fail the `Uri` parse, so they classify as
+  `NoMatch`, and `forward` of each against a closed loopback port returns `InvalidParameter("path_and_query")`
+  (refused before any connect); `/api/v1/project?x={` parses and classifies as the project read. The stream target
+  is not reachable from `tests/` (`stream_target` in `sse.rs` is private), so the test opens a stream with
+  `ContractClient::open` against a test server that records the request target, then classifies the recorded target
+  and expects `RouteMatch::Stream`.
+- **Alternatives**: a regex per route (a second representation of the table, rejected); enumerating the http::Uri
+  refusals in the classifier (drifts with the `http` version, rejected).
+
+## R2. Terminal status after a supervisor panic (FR-005, SPEC-2-04)
+
+- **Decision**: `spawn_supervisor` runs the state machine as an inner task and a small watcher task that awaits its
+  `JoinHandle`. On `Err(e) if e.is_panic()` the watcher publishes one terminal status through the same sink:
+  `state: Stopped`, `degraded: DegradedReason::SupervisorPanicked` (new variant; `DegradedReason` is already
+  `#[non_exhaustive]`), the last published `generation`, `attempt: 0`, `left_initial_start: true`. The last
+  published status is kept by a thin sink wrapper (`LastStatus`) shared with the watcher. `LastStatus` starts at the
+  machine's initial generation 1 (`spawn_supervisor` sets `generation: 1`), so a panic before the first publish (a
+  host `Discovery` panicking in `locate()`, which runs before the first `Starting`) publishes generation 1; generation
+  0 stays reserved for `ServiceEndpoint::loopback`. `SupervisorHandle` holds the
+  watcher's handle; aborting it (on drop) aborts the inner task through an abort-on-drop guard, so A-05 is unchanged.
+  `join()` maps "inner task panicked" to `SupervisorPanicked` as today.
+- **Hint value**: `connection_state_hint` maps `(Stopped, SupervisorPanicked)` to `"degraded: service-missing"`. The
+  `ConnectionState` strings are a contract with `packages/mission-shell/src/client/port.ts` (constitution III); a new
+  string would make this a cross-runtime contract change. "service-missing" is the closest existing meaning (the
+  service cannot be supervised any more and a retry cannot fix it).
+- **Retry and stop after the panic**: the command channel's receiver is dropped with the panicked task, so
+  `SupervisorHandle::retry` is a no-op (send fails silently, as today) and `stop()` returns `SupervisorPanicked`, as
+  today (US2 scenario 2). `Core::retry` still sends only from `Stopped`; it sends into a closed channel and nothing runs.
+- **Bound (SC-002)**: the watcher publishes as soon as the runtime polls the finished `JoinHandle`; the test asserts
+  ≤ 1 s over 100 runs.
+- **Tests, no seam**: the public API already panics the supervisor. `panic_status.rs` is its own test binary with a
+  panic counter (as `tests/panic_probe.rs` does) and covers (1) a `Discovery` that panics in `locate()`, before any
+  publish: terminal status with generation 1; (2) a `PortPicker` that panics in `pick()`, which runs after the first
+  `Starting`: terminal status with the last published generation. On the base commit the status freezes, which is the
+  behavioural red. Both assert the terminal state within 1 s, the hint value, that a later retry runs no discovery and
+  that `stop()` returns `SupervisorPanicked`; a quit still publishes today's status.
+- **Alternatives**: `catch_unwind` inside the machine (does not cover a panic in a nested task, and unwinding through
+  a half-updated machine is worse than a clean terminal publish); a panic hook in `SupervisorConfig` (unnecessary
+  surface: a panicking `Discovery` or `PortPicker` reaches the same path through public API, rejected); a new
+  `SupervisionState::Panicked` (rejected: the spec asks for a terminal *stopped* state (FR-005); `Core::retry`, the
+  gate and `connection_state_hint` already treat `Stopped` as the end state; and a new state would need its own
+  `ConnectionState` mapping, which is a contract question. `SupervisionState` is `#[non_exhaustive]`, so adding a
+  variant would not break hosts; that is not the reason).
+
+## R3. Pin unreadable (FR-002, FR-003, FR-010)
+
+- **Decision**: `Digest::is_unavailable(&self) -> bool` (true only for `Digest::unavailable()`, the all-zero
+  placeholder). New `Actual::PinUnreadable { detail: String }` (`Actual` is `#[non_exhaustive]`). The facade's
+  `unreadable_pin` uses it instead of `Unparseable`. The supervisor maps `CheckOutcome::PinUnparseable` to
+  `StartOutcome::Mismatch(Mismatch { expected: Digest::unavailable(), actual: Actual::PinUnreadable { .. } })`, the
+  same status the facade publishes, instead of `ServiceMissing(CannotExecute)`.
+- **Docs**: new `crates/studio-core/README.md` with a "Handling contract mismatches" section, plus the crate-level doc
+  comment in `lib.rs`. The root `README.md` core section's "A broken pin" paragraph, which today names
+  `Actual::Unparseable` and a non-public `Digest::unavailable()`, is rewritten for `Actual::PinUnreadable` and
+  `Digest::is_unavailable` and links to the crate README. The contract's `CHANGELOG.md` is untouched (constitution
+  III: the contract does not change).
+
+## R4. Stream generation (FR-004)
+
+- **Decision**: `ChangeStream` gains a private `endpoint: ServiceEndpoint` set by `ContractClient::open` (live and
+  `ended` streams alike) and two accessors `endpoint()` and `generation()`. The core's current generation is already
+  `CoreStatus::generation`; no new core accessor.
+
+## R5. Retry drain (FR-006)
+
+- **Decision**: `Machine::publish_stopped` first drains the command queue with `try_recv`, dropping `Cmd::Retry` and
+  keeping `Stop`/`Quit` in order (re-queued in a local `VecDeque` the `stopped()` loop reads before `rx`). Retries sent
+  after the publish land in `rx` and are honoured by `stopped()`.
+- **Accepted window (operator decision, PLAN-CORRECTNESS-1-006 (a))**: a retry that lands after the `try_recv` drain
+  and before `sink.publish` was queued before the publish but is honoured. This is narrower than the letter of
+  FR-006's first sentence; it is accepted because no host can have observed that `Stopped` yet, so scenario 7 holds,
+  and closing it would need retries tagged with the observed stopped sequence. Not hidden: recorded here and in the
+  plan's Risks.
+- **Test (deterministic)**: through `spawn_supervisor` with a counting `Discovery` whose `locate()` fails at once on
+  its first call and, on later calls, blocks on a `std::sync` channel until the test has sent both retries, then
+  fails. After observing the first `Stopped` the test sends two retries back to back and then releases the gate: the
+  supervisor takes retry 1 and blocks in `locate()`, so retry 2 is surely queued before the next `Stopped` is
+  published and is drained. Expect exactly one more discovery. Companion case (scenario 7): after observing that
+  drained `Stopped`, one further retry gives exactly one more discovery. 100 runs (SC-006), under load (quickstart).
+
+## R6. Parse bound (FR-007, SPEC-1-10)
+
+- **Shape rule**: `digest_of` looks at the first byte after skipping ASCII whitespace and a UTF-8 BOM; `{` or `[`
+  means JSON only (no YAML retry). On that path a leading UTF-8 BOM is stripped from the bytes given to `serde_json`,
+  which refuses a BOM ("expected value at line 1 column 1") where today's JSON-then-YAML order matched it through
+  `yaml_serde`; without the strip a BOM-led JSON document would become a final mismatch.
+- **Nesting pre-pass (operator decision, PLAN-RUST-HOST-1-001 (a))**: before `yaml_serde` runs, one linear pass over
+  the document tracks a nesting depth and refuses the document as
+  `Actual::Unparseable { detail: "nesting deeper than 128" }` as soon as that depth exceeds 128, the limit
+  `serde_json` already has. Outside quoted scalars and comments, the depth at any point is the sum of three counts:
+  1. flow nesting: the open `[`/`{` collections;
+  2. block indentation: the length of a stack of indentation widths, pushed when a line is indented deeper than the
+     enclosing block and popped when it returns (a line at column 0 counts 0);
+  3. compact same-line block nesting: the block indicators `- `, `? ` and `: ` (the indicator followed by a space or
+     the line end, outside flow collections) seen so far on the current line, each one level; the count resets at
+     each line end. `- - - x` is three levels on one line, so on a line at column 0 with no other block indicator,
+     128 `- ` indicators are admitted; 129 are refused wherever the line starts (an indented line, or one after a
+     `key: ` on the same line, adds to the count, so fewer indicators already reach the refusal there).
+
+  Counting every same-line indicator over-counts some plain documents (`a: b` is one level, not zero), which only
+  moves the refusal earlier on documents already nested near 128; no realistic contract bundle comes near it.
+  The sum is a conservative counter, a lower bound on true YAML depth, not the depth itself: compact levels opened on
+  one line still hold on the lines indented beneath them, but each such line adds only one count (one indentation-stack
+  push). An admitted document can therefore nest deeper than 128; the "staircase" of verify-3 (about 128 lines, each
+  indented past the previous line's indicators and carrying about 128 − i of them) has a count at or below 128 and a
+  real nesting of about 8 Ki, and fits within `DOCUMENT_CAP`. The counter thus bounds real nesting to about 8 Ki within
+  4 MiB, not to 128, which keeps `yaml_serde` in the probe's sub-second range (4 Ki ≈ 35 ms, 16 Ki ≈ 432 ms). Bounding
+  the nesting of every document shape that reaches `yaml_serde` is what matters, because nesting is what makes it
+  slow: `yaml_serde` is super-linear in nesting (probe: `x: ` plus 32 Ki of `[` took 1.43 s, 4 MiB runs for hours),
+  so without the pre-pass a YAML-led document, flow-nested or compact block-nested, would hold a blocking-pool thread
+  for hours.
+- **Deadline**: `check_contract` computes one deadline at entry (`read_timeout`, which `await_ready` already caps at
+  the remaining start budget) and applies it to the fetch and to the `spawn_blocking` parse. A parse that outlives it
+  is reported as `Actual::Transport(TransportFailure::Timeout)`, exactly as a fetch that outlives it. `await_ready`
+  treats that as not ready yet and keeps polling until the budget is spent, so the attempt ends as `BudgetSpent`, a
+  crash under the policy. `Actual::Unparseable` keeps its meaning: the served document could not be parsed (including
+  a pre-pass refusal), a final mismatch. Reporting a late parse as `Unparseable` would turn a slow but valid document
+  into a final mismatch, which the spec's "nothing existing changes meaning" forbids.
+- **Leftover work (SPEC-1-10)**: a blocking-pool thread cannot be cancelled, so a parse cut off by the deadline keeps
+  running, and tokio's `Runtime` drop waits for it. Its work is now bounded for every shape: the document is capped at
+  `DOCUMENT_CAP` (4 MiB); JSON-led input fails in `serde_json` at depth 128; other input passes the linear pre-pass
+  before `yaml_serde` sees it. At most one leftover parse exists per check (one per readiness poll). The worst case
+  (the slowest 4 MiB document the pre-pass admits) is measured in phase 3 over at least these admitted shapes: the
+  staircase (about 128 lines with compact indicators carried onto deeper-indented lines, real nesting about 8 Ki,
+  repeated or padded to 4 MiB); flow nesting held at 128 and repeated to 4 MiB; and 128 compact levels per line
+  repeated to 4 MiB. R11 records the worst value and the shape that gave it; the crate README's
+  "Known limits" section states it and that a host's runtime drop waits for it.
+- **Tests (`parse_bound.rs`)**, each on a runtime the test builds and ends with `shutdown_background`, so a leftover
+  parse cannot hang the test. Cases 1 to 4 are the red cases of tasks.md T030 and carry the same numbers in R11 and
+  the quickstart `parse_bound` row:
+  1. 4 MiB of `[` (JSON-led): the start check fails within budget + 100 ms as `Unparseable`, not tried as YAML
+     (`yaml_serde` alone takes about 16 s on it) (SC-003).
+  2. `x: ` followed by 4 MiB of `[` (YAML-led flow nesting): refused by the pre-pass as `Unparseable`
+     (`"nesting deeper than 128"`) within budget + 100 ms. On the base commit it runs for hours; the test's own
+     timeout makes it red.
+  3. Compact same-line block nesting: a YAML-led document of 129 levels on one line (`- - - … - x`, 129 `- `
+     indicators) is refused by the pre-pass as `Unparseable` (`"nesting deeper than 128"`), and a 4 MiB document of
+     repeated `- ` indicators is refused within budget + 100 ms; in the same test function, 128 compact levels are not
+     refused by the pre-pass. On the base commit there is no pre-pass, so the 129-level line is not refused with
+     `"nesting deeper than 128"`, which makes it red.
+  4. Deadline: a document that matches the pin but is not JSON-led (the pinned bundle in YAML form, padded towards
+     `DOCUMENT_CAP` with content that leaves the digest unchanged), whose parse time is measured first and is above
+     the start budget the test sets. The first start attempt ends as budget spent, not as a contract mismatch, within
+     budget + 100 ms. On the base commit the late parse matches and the start is ready late, which is the red.
+
+  Plus one unnumbered regression case, added with the green change (tasks.md T035, it passes on the base through the
+  YAML retry): a UTF-8 BOM followed by the pinned bundle (JSON) still matches. It has no timing assertion and no R11
+  row.
+
+## R7. Ownership scan off the worker (FR-008, SPEC-1-07)
+
+- **Decision**: `match_verdict` stays synchronous with its exit guard (`FnOnce(&mut ChildGuard) -> Option<Attempt>`),
+  so the existing unit test `the_exit_guard_alone_refuses_a_match_from_an_exited_child` and the other unit tests
+  spec Assumptions keep stay as they are. Only when the exit guard passes does the caller run the async owner check:
+  the probe runs in `spawn_blocking`, and after it returns the child's exit is checked again, as `foreign_listener`
+  does today, before the match is accepted. `foreign_listener` becomes `async` the same way.
+- **Seam**: `SupervisorHooks::ownership_probe: Arc<dyn Fn(i32, u16) -> Option<bool> + Send + Sync>` (`None` = cannot
+  tell). `SupervisorHooks::default()` uses the procfs scan on Linux and returns `None` elsewhere (there is no scan off
+  Linux).
+- **Test**: the test injects a probe that blocks 300 ms and asserts an unrelated timer on a current-thread runtime
+  fires ≤ 50 ms late (SC-004). `tdd-exempt.md` is not needed: the test is in `tests/`.
+- **Re-check**: op 004 (#62) changes this code path; the implementer re-reads `match_verdict`, `owner_check` and
+  `foreign_listener` on the tree after op 004 before phase 3 and records any difference from this design in the
+  phase's notes.
+
+## R8. Transient spawn retry (FR-009, SPEC-1-08)
+
+- **Decision**: in `start()`, a spawn error whose `raw_os_error()` is `ETXTBSY` or `EAGAIN` is retried once,
+  immediately, with a fresh `Command`; any other error, or a second transient one, keeps today's
+  `ServiceMissing(CannotExecute)`.
+- **Seam**: a fault injector consulted before each real spawn, not a replacement for the spawner:
+  `SupervisorHooks::spawn_fault: Arc<dyn Fn(u32) -> Option<std::io::Error> + Send + Sync>`, called with the attempt
+  number within the start (1, then 2); `Some(e)` makes that attempt fail with `e`, `None` goes on to the real spawn.
+  The default always returns `None`. Every real spawn therefore still goes through the long-lived spawner thread,
+  which `PR_SET_PDEATHSIG` needs (the signal is bound to the forking thread); a hook that replaced
+  `spawner::spawn_child` (which is `pub(crate)`) would have to spawn on a tokio thread and could kill the child
+  spuriously.
+- **Tests (`spawn_transient.rs`)**: the attempt count is observable only through the injector (spawn errors return
+  `ServiceMissing(CannotExecute)` from `start()` without `note_failure`), so only the hook tests count attempts:
+  `ETXTBSY` on attempt 1 → ready, injector called twice; `EAGAIN` on attempt 1 → ready; transient errors on attempts
+  1 and 2 → cannot execute, injector called exactly twice (no third attempt); a non-transient error (`EACCES`) on
+  attempt 1 → cannot execute, injector called once. A second, real test is a regression check, not a red test (the
+  base commit already reports "cannot execute" for it): it copies the fake service into its own fresh scratch
+  directory (FR-012 helper), points a `FixedDiscovery` at the copy and holds only the copy open for writing, so every
+  spawn of the copy fails with `ETXTBSY`, and asserts "cannot execute". It never opens the shared fake for writing:
+  other tests launch that one in parallel and would get `ETXTBSY` themselves.
+
+## R9. Port 0 (FR-011)
+
+- **Decision**: `ServiceEndpoint::loopback(port) -> Result<ServiceEndpoint, EndpointError>` returning the existing
+  `EndpointError::ZeroPort` for 0. There are 11 calls in the workspace: 9 in the core's integration tests, 1 unit test
+  (`endpoint.rs`, `generation_zero_is_loopback_only`) and 1 production caller, `TryFrom<SocketAddr>` in `endpoint.rs`,
+  which already refuses port 0 and so moves to a private infallible constructor. Two doc comments mention it
+  (`endpoint.rs`, `status.rs`). None are in `crates/studio-stub` or `apps/`. All are updated in the same commit.
+  Semver: **major** for this item (operator answer to SPEC-1-04); the plan's semver line records it and supersedes
+  the triage record's `minor`.
+
+## R10. Test and packaging hygiene (FR-012 to FR-016)
+
+- **Scratch directories (FR-012)**: no new dependency (`tempfile` would need a new exact pin under the supply-chain
+  policy). `create_fresh(path)` creates with `DirBuilder::new().mode(0o700).create()` (fails on an existing path); the
+  scratch helper names the path with `std::collections::hash_map::RandomState` (randomly keyed SipHash over pid, time
+  and a counter) and calls `create_fresh`. `test_dirs.rs` asserts the name is unpredictable as far as a test can:
+  two directories created back to back get different names, neither contains the process id, and each carries a
+  random component of at least 64 bits (16 hex digits); that the key is per process and not time-derived is a review
+  check of the helper.
+- **Phase 4 scaffold (analysis C2, I4)**: `check_claim_dir` and `create_fresh` live in `examples/support/claims.rs`,
+  which the phase 4 scaffold commit adds with a copy (not a move) of the existing claim code of
+  `tests/common/claims.rs` beside the two `unimplemented!` signatures; nothing in the scaffold commit references it.
+  The green step implements the two functions, deletes `tests/common/claims.rs` and points the fake service and the
+  tests at the new file, adding no public item the tests use. The "final tests on scaffold" check overlays only
+  files under `crates/*/tests/**`, so HEAD's `tests/common/mod.rs` and integration tests are compiled against the
+  scaffold's `examples/support/claims.rs`; because it already holds `claim_listener`, `claim_path`, `release_port`,
+  `unique_port` and `ClaimingPorts`, they compile and fail on assertions or panics (the stubs; the locator finding
+  no example-built fake). So the red tests compile on the scaffold and the scaffold check gives an assertion red
+  for phase 4 too.
+- **Port-claim directory (FR-012, SPEC-3-02)**: `<tmp>/studio-core-test-ports-<euid>`, one per user: the effective
+  uid is part of the name, so a directory another user created in a shared `/tmp` never blocks this user. Created
+  with mode 0700 by `check_claim_dir` when missing (an `AlreadyExists` race with another process falls through to
+  the check). The checks are a function that takes the path and the expected uid, `check_claim_dir(path, euid)`:
+  an existing directory is accepted only if `symlink_metadata` shows a directory (not a symbolic link), its uid equals
+  `euid` and `mode & 0o022 == 0`; otherwise the helper panics with a message naming the path. The shared location
+  calls it with `geteuid()`. **Cross-user note**: two users on one machine get no shared claim location, so they can
+  race for the same port. The fake service uses the same claim code (it is not test-only code in that sense) and gets
+  the same checks.
+- **Claim and scratch tests (`test_dirs.rs`)**: they never touch the shared location (planting a symlink there would
+  break every concurrent test binary, and a foreign owner needs root). They call `check_claim_dir` and `create_fresh`
+  on paths under their own private scratch directory: a symbolic link, a regular file, a group-writable and an
+  other-writable directory, a foreign owner simulated by passing a different `euid`, and `create_fresh` on an existing
+  directory; each is refused with the path named. Called on a missing path, `check_claim_dir` itself creates
+  the directory (`DirBuilder::new().mode(0o700).create()`) and then checks it; a conforming existing one is reused.
+  No other public function creates the claim directory (analysis U4).
+- **Fake service out of release builds (FR-013)**: move it from `[[bin]]` to an `[[example]]`
+  (`examples/studio-fake-service/main.rs`). `cargo build --release` builds no examples; `cargo test` builds them. Tests
+  locate it next to their own executable (`<target>/<profile>/examples/studio-fake-service`) through one helper. The
+  locator is valid only after an example build at the same revision: it panics, with a message naming
+  `cargo build -p studio-core --examples`, when the fake is missing or when it is older than any file under the
+  crate's `src/` or `examples/` directories (a stale fake from an earlier build). The comparison is with the fake's
+  sources, not with the test executable: when only a test file changes, cargo rebuilds the test but not the
+  up-to-date example, so "older than the test executable" would refuse a correct fake. **Known limit (operator
+  decision (a) on analysis I1)**: the crate's `Cargo.toml` and the workspace `Cargo.lock` are not compared. A
+  comment-only manifest edit or a lockfile change outside studio-core's dependency graph does not make cargo relink
+  the example, so refusing a fake older than those files would refuse a correct fake with no remedy that clears it.
+  The gap: after a manifest- or lockfile-only change, a filtered run can use a fake built before the change; the full
+  `cargo test --workspace` (CI) rebuilds the examples and is not affected. The crate README's Testing section states
+  it. Compatible with any
+  `default-members` #20 adds (triage 007): examples are never part of a default build. The #20 spec is cited here once
+  it exists (review check, not a test).
+  - Alternatives: `required-features` on the bin (needs `--features` in the CI rust gate, a CI change outside this
+    class); a separate test-support crate (still built by `cargo build --release` until #20 adds `default-members`).
+- **Layout (FR-014)**: the claim code of `tests/common/claims.rs` is copied to `examples/support/claims.rs` by the
+  phase 4 scaffold (T043); the green step deletes the old file (T047); the example uses it as a module and the
+  integration tests include it with `#[path = "../examples/support/claims.rs"]` (tests depend on support, never the
+  reverse).
+- **Unread logs (FR-015)**: the fake stops writing `requests-<n>.log`; `requests.log`, which tests read, stays.
+- **Packaging checks (`packaging.rs`)**: the crate manifest declares no `[[bin]]` for the fake service (and an
+  `[[example]]` for it); after a supervised run the fake's working directory holds no `requests-*.log`. The SC-005
+  release listing is taken from a fresh target directory (quickstart), because cargo never deletes stale artifacts
+  such as an earlier `kitty-fake-service`.
+- **Readiness race (FR-016)**: three integration tests through `Core::start` with a real child and an injected
+  `PortPicker` (already public), each using a mode the fake service already has, so the fake needs no new mode
+  (analysis U2): (a) `ready`: the fake answers the matching contract at once → `Ready`; (b) `never-ready`: the fake
+  writes its launch record and never binds the port, so readiness never comes, with a short start budget →
+  `BudgetSpent` (then the policy's give-up); (c) `exit-at-start`: the launched child exits at once without listening;
+  the test's own server on the picked port answers the matching contract only after it has seen the child exit:
+  `/proc/<pid>/stat` shows `Z`, or there is no `/proc/<pid>` entry any more because the supervisor's `wait()` already
+  reaped it (pid from the `launch-<n>.json` record the fake writes before exiting) → the outcome is the exit. Each
+  runs 100 times without failure (SC-008), under load. Op 004's unit test is not duplicated.
+- **Scope of (c) (operator decision, PLAN-CORRECTNESS-1-003 (a))**: through `Core::start` the supervisor races the
+  child's `wait()` first during every check and pause, so no public-path test can make an exit and a matching answer
+  arrive at the same moment. The integration test covers "exit seen before the answer"; the same-moment tie stays with
+  the existing unit tests of `supervisor/mod.rs` (spec Assumptions keep them). The operator confirmed this reading of
+  User Story 6 scenario 5.
+
+## R11. Timing evidence (constitution VIII)
+
+`docs/ci.md` (Known flake) records a timing test that passed 10 of 10 alone and failed 2 of 5 proof legs under load,
+and CI runs one gate with no retry. Each timing assertion's repeat evidence is therefore taken alongside a concurrent
+full gate (quickstart), and its measured worst case is recorded here by the phase that adds it, against its threshold,
+so review can see the margin.
+
+| Assertion | Test | Threshold | Measured worst case under load |
+|---|---|---|---|
+| terminal status after a panic (SC-002) | `panic_status` | 1 s | phase 1 |
+| JSON-led 4 MiB refusal (SC-003) | `parse_bound` 1 | budget + 100 ms | phase 3 |
+| YAML-led pre-pass refusal | `parse_bound` 2 | budget + 100 ms | phase 3 |
+| compact same-line block nesting (4 MiB of `- `) refused by the pre-pass | `parse_bound` 3 | budget + 100 ms | phase 3 |
+| late matching parse → budget spent | `parse_bound` 4 | budget + 100 ms | phase 3 |
+| timer lateness during the scan (SC-004) | `owner_scan_blocking` | 50 ms | phase 3 |
+| leftover parse, slowest admitted 4 MiB document; shapes measured: staircase (≈128 lines, compact indicators carried onto deeper-indented lines, real nesting ≈8 Ki), flow nesting held at 128 repeated to 4 MiB, 128 compact levels per line repeated to 4 MiB; record the worst shape beside the value | measured, not asserted | none (README known limit) | phase 3 |
+| readiness race (SC-008) | `readiness_race` | 100 of 100 runs | phase 4 |
+| retry drain (SC-006) | `retry_drain` | 100 of 100 runs | phase 3 |

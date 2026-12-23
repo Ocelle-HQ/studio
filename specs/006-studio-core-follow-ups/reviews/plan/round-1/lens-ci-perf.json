@@ -1,0 +1,84 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:1a7e6faf520551e6077bc751387acdacece30282fdeb045cfaf77e00cd863fe0",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 3,
+      "title": "The persistent-ETXTBSY test holds the shared fake-service binary open for writing, which breaks every concurrent spawn of it",
+      "evidence": [
+        "research.md § R8: \"A second, real test holds the binary open for writing so every spawn fails with `ETXTBSY` and asserts \\\"cannot execute\\\" after exactly two attempts.\"",
+        "research.md § R10 (FR-013): tests \"locate it next to their own executable (`<target>/<profile>/examples/studio-fake-service`) through one helper\": every test in every binary spawns the same file",
+        "plan.md § Source Code: `tests/spawn_transient.rs # FR-009` holds both R8 tests; the hook test's second attempt spawns the real fake, and libtest runs the tests of one binary on parallel threads (the gate runs plain `cargo test --workspace --frozen`, .github/workflows/ci.yml:90)",
+        "Probe on this kernel (6.18): copy of /bin/sleep opened O_WRONLY, then exec -> ETXTBSY; the copy running, then open O_WRONLY -> ETXTBSY. So while the write handle is held, any other test's fake spawn fails twice and, after the FR-009 single retry, is reported \"cannot execute\"; and if any fake is running when the test opens the file, the test's own setup fails",
+        "spec.md § User Story 6, Independent Test: \"run the tests twice in parallel on one machine\": two runs in one checkout share the same example binary"
+      ],
+      "claim": "As written, the real ETXTBSY test poisons the one fake-service binary that all integration tests spawn, so the required rust gate (and the rust proof leg, which runs the gate command again) goes red depending on test scheduling. A failure in an earlier test binary also stops `cargo test` before the planted test runs, the same way the known flake in docs/ci.md:199-203 does.",
+      "remedies": [
+        "In research.md § R8 and the FR-009 task: the real test copies the fake-service binary (or any executable) into its own fresh scratch directory (FR-012) and holds that copy open for writing, and points the test's `Discovery` at the copy; the shared example binary is never opened for writing."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 2,
+      "title": "Readiness-race test (b) waits for the restart policy's give-up under the default policy: at least about 17 s per run, about 30 min for SC-008",
+      "evidence": [
+        "research.md § R10, Readiness race: \"(b) the fake withholds readiness ... with a short start budget → `BudgetSpent` (then the policy's give-up)\"; \"Each runs 100 times without failure (SC-008)\"",
+        "crates/kitty-core/src/supervisor/policy.rs:121-131: default delays 0.5 s, 1 s, 2 s, 4 s and `give_up_at: 5`; crates/kitty-core/src/supervisor/mod.rs:336 sends `StartOutcome::Failed` (which `BudgetSpent` produces, mod.rs:508-523) to `crashed()`, i.e. the policy",
+        "crates/kitty-core/tests/common/mod.rs:779: the test rig uses `RestartPolicy::default()`; crates/kitty-core/src/facade.rs:63 the default sleeper is the real `TokioSleeper`; existing give-up tests shorten it with `rig.policy.give_up_at = 1` (tests/supervision.rs:823, 1055, 1132, 1158)"
+      ],
+      "claim": "With the default policy the give-up costs five start budgets plus 7.5 s of real backoff, a wall-clock floor of about 17.5 s on the rust gate's test step (every run, twice in the rust proof leg) and about 30 minutes for the 100 repeats SC-008 asks for. The plan sets a short start budget but says nothing about the policy, so the obvious implementation pays this cost.",
+      "remedies": [
+        "In research.md § R10 (b): the test sets `policy.give_up_at = 1` (as the existing give-up tests do) or asserts on the first `BudgetSpent` cause without waiting for the give-up; record the expected per-run time of each readiness-race test."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 2,
+      "title": "After phase 4 the quickstart's filtered repeat loops either fail or silently run a stale fake service",
+      "evidence": [
+        "quickstart.md § Per requirement: `for i in $(seq 100); do cargo test -q -p studio-core --test panic_status || echo FAIL; done`, \"100× `--test retry_drain`\", \"100× `--test readiness_race`\", with no example build step",
+        "plan.md § Risks: \"`cargo test -p studio-core --test x` does not build examples; the locator fails with a message naming `cargo build -p studio-core --examples`\"; research.md § R10: the helper \"panics ... when missing\", i.e. it checks presence only",
+        "Probe (cargo 1.97.0, scratch crate with `examples/fake/main.rs`): `cargo test -q` builds target/debug/examples/fake; after removing target, `cargo test -q --test x` leaves target/debug/examples empty"
+      ],
+      "claim": "The SC-002, SC-006 and SC-008 evidence is produced by these loops. On a clean target they fail with the locator panic (100 FAIL lines that are not test failures); on a target with an older example build they pass against an out-of-date fake service, so the evidence does not prove the code under review. Each loop also pays a cargo invocation per iteration.",
+      "remedies": [
+        "In quickstart.md: build once with `cargo build -p studio-core --examples && cargo test -p studio-core --test <x> --no-run`, then run the printed test executable 100 times; state in research.md § R10 that the locator is only valid after a build of the examples at the same revision (or have it compare the example's mtime with the test executable's and refuse an older one)."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-004",
+      "severity": 2,
+      "title": "The repeat-run evidence for the new timing-sensitive tests is taken on an idle machine, not under the load in which the gate's existing timing test flakes",
+      "evidence": [
+        "plan.md § Technical Context, Testing: \"repeat loops for SC-002, SC-006, SC-008\"; quickstart.md runs each loop as one filtered test binary on its own",
+        "spec.md § SC-004: \"fires no more than 50 ms late\"; SC-003: \"within the start budget plus 100 ms\"; SC-002: \"within 1 second in 100% of 100 test runs\"",
+        "docs/ci.md:199-203: \"`supervisor::tests::a_child_that_has_exited_beats_a_ready_future` is timing-sensitive. Under the load of repeated runs it can fail ... it failed in 2 of 5 rust proof legs, and it passed 10 of 10 times on its own ... Do not skip or retry it in CI.\"",
+        ".github/workflows/ci.yml:90: one required gate command, no retry; the rust proof leg runs the same command again (gates/plants/rust/plant.json `ciCommand`)"
+      ],
+      "claim": "The plan adds several wall-clock assertions (50 ms lateness, budget + 100 ms, 1 s, readiness races) to the single required rust gate, and proves their stability the way the existing flaky test was proved stable (alone, 10 of 10), which the repository has already shown does not predict CI behaviour. A flake here turns the required gate and the proof leg red with no retry allowed.",
+      "remedies": [
+        "In quickstart.md and the phase tasks: take the SC-002/SC-004/SC-006/SC-008 repeat evidence with the full gate command (`cargo test --workspace --frozen`) in a loop, or each loop run alongside a concurrent `cargo test --workspace` on a 4-CPU machine, and record each timing assertion's measured worst case against its threshold in research.md."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-005",
+      "severity": 2,
+      "title": "The plan claims macOS and Windows compile targets but no gate or evidence step checks them, while it adds platform-split code",
+      "evidence": [
+        "plan.md § Technical Context: \"**Target Platform**: Linux (CI), macOS and Windows compile targets\"",
+        ".github/workflows/ci.yml: every job `runs-on: ubuntu-24.04`, and no `--target` appears in .github/ or docs/ci.md (grep)",
+        "research.md § R8: \"a spawn error whose `raw_os_error()` is `ETXTBSY` or `EAGAIN`\" (unix errno values; crates/kitty-core/Cargo.toml has `libc` only under `[target.'cfg(unix)'.dependencies]`); § R7 makes `owner_check` async around a Linux-only scan; § R10 puts `DirBuilder::mode`, `geteuid` and `symlink_metadata` uid checks in `examples/support/claims.rs`, which `cargo test` builds on every platform as part of the example"
+      ],
+      "claim": "Non-Linux compilation is asserted as a property of the result but has no check, so it counts as success without having run. FR-009 and FR-012 introduce exactly the unix-only code that breaks a Windows build if one `cfg` is missed, and nothing in the plan would notice.",
+      "remedies": [
+        "Add to quickstart.md a cross-check step, for example `rustup target add x86_64-pc-windows-msvc aarch64-apple-darwin` then `cargo check -p studio-core --all-targets --target <each>`, with its output recorded in the phase 2 and 3 evidence, and state in research.md R8 and R10 the `cfg` gating of each unix-only item.",
+        "Change plan.md § Technical Context to say non-Linux targets are not verified by this mission, and leave the check to the CI work that adds those targets."
+      ]
+    }
+  ]
+}
