@@ -512,3 +512,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-23: 012 phase 2 re-accepted r4 (5b4c0aa; OP-01 done, R4-01 #63, R4-02 base test-set artifact from main merge). Landing review next; orchestrator merges #136.
 - 2026-12-23: #136 landing approved (df0a0ae) but SonarCloud gate red: 3 bugs (S9383 evidence.mjs:354, S1751 architecture-evidence.mjs:425/426) + S8786 regex :284. Sent to lane for landing fix; merge after green.
 - 2026-12-23: #136 (012 Andy) merged by orchestrator (8b6969c) at 7a2a451, CI 26/26 incl Sonar; landing r2 approved. 012 lane done. Note: Andy now active for new missions; in-flight missions past plan are in architecture_legacy.
+- 2026-12-23: #52 phase 8 accepted r2 (e6f6afc, pre-approved absent; R1-01 security fixed). Lane merges main, then stops at phase 9 (R2-02 guarded-set scope open).
