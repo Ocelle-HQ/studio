@@ -123,6 +123,17 @@ runs, or an empty selection.
 - **No retry.** Every worktree runs once. The kitty-core supervisor flake (#62) can fail a phase that selects cargo
   at random: `tdd-check` then reports `fail`, with the failing test named in the log. Until op 004 lands, the
   operator's phase accept gate is the only way to accept such a phase; nothing reruns the suite.
+- **Rust final tests that do not build on base** (FR-016). Final tests in `tests/` that use API the phase adds fail
+  to build on base, and the cargo suite gives 2 there. `tdd-check` counts that base run as red (1) only when every
+  build error is an unresolved item (E0425, E0412, E0433, E0599 or E0432) or rustc's `CARGO_BIN_EXE_<name>` error
+  for a binary the phase adds, every error sits in an overlaid test file under a crate's `tests/`, the phase has a
+  scaffold commit, and on the scaffold the test binary of every test target that reported an error fails on an
+  assertion; the final tests of a crate the phase adds (no workspace member on base, so they did not run there)
+  count under the same scaffold condition. A syntax error, a type mismatch, an error in `src/`, no scaffold, or a
+  scaffold on which only another binary fails (#62) keeps the run at 2. Any other unusable suite in the same run
+  keeps it at 2 as well, unless its own rule accepts it. `tdd-check.json` keeps the raw exit as
+  `final_tests_on_base_exit` and records `final_tests_on_base_counted` and `final_tests_on_base_reason`. Red
+  commits, the scaffold and HEAD are judged by their raw exit.
 
 ## Commands
 

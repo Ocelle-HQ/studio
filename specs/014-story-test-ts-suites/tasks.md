@@ -312,7 +312,7 @@ the test target's own binary assertion-red on the scaffold; tests of a crate tha
 
 ### Tests (red commit)
 
-- [ ] T039 [P] [US5] In `tooling/speckit/test/story-suites.test.mjs`, pure `compileRed(base, scaffold, overlaid,
+- [X] T039 [P] [US5] In `tooling/speckit/test/story-suites.test.mjs`, pure `compileRed(base, scaffold, overlaid,
   added)` cases per D12 and contracts/story-suites.md: accepted (unresolved-item codes in overlaid tests, own binary
   failing on the scaffold); refused (syntax error, type mismatch E0308, error in `src/`, other code, no scaffold,
   scaffold binary green next to a red Node test, only a non-overlaid binary failing on the scaffold, doc-test
@@ -320,12 +320,12 @@ the test target's own binary assertion-red on the scaffold; tests of a crate tha
   binary missing at HEAD refused, other codeless errors refused; orphan tests of an added crate accepted when its
   binary fails on the scaffold, refused when it passes or there is no scaffold. Modifies:
   `tooling/speckit/test/story-suites.test.mjs`.
-- [ ] T040 [P] [US5] In `tooling/speckit/test/story-test-exit.test.mjs`: from recorded cargo output, `Running <src>
+- [X] T040 [P] [US5] In `tooling/speckit/test/story-test-exit.test.mjs`: from recorded cargo output, `Running <src>
   (<exe>)` attribution to `failed_binaries[]`, build errors with `targets[]`, and an orphan overlaid test gives 2 with
   the file named, never 0; every path the runner writes to the result file's cargo entries is worktree-relative, and
   an absolute path outside the worktree in the recorded output is written as `null` (analysis C7). Modifies:
   `tooling/speckit/test/story-test-exit.test.mjs`.
-- [ ] T041 [P] [US5] In `tooling/speckit/test/story-test-fixtures.test.mjs`, the fixture-crate `tdd-check` runs: the
+- [X] T041 [P] [US5] In `tooling/speckit/test/story-test-fixtures.test.mjs`, the fixture-crate `tdd-check` runs: the
   accepted case; each refused case (syntax error, type mismatch, error in `src/`, no scaffold); crate added in the
   scaffold (O2); binary the phase adds (amendment 4) and its refused case (an existing binary with
   `required-features` the test build does not enable; if Cargo still defines the variable, record that under "R-09"
@@ -333,30 +333,30 @@ the test target's own binary assertion-red on the scaffold; tests of a crate tha
   rely on the pure test); per-binary refused cases (PLAN-FRESH-2-004 b); crate the phase adds (amendment 5) with its
   refused cases. Modifies: `tooling/speckit/test/story-test-fixtures.test.mjs`. Adds (only when it records the
   `required-features` result): `specs/014-story-test-ts-suites/reviews/phase-4/measurements.md`.
-- [ ] T041a [P] [US5] In `tooling/speckit/test/tdd-check.test.mjs` with the stub runner (D13, analysis C8 and CA1):
+- [X] T041a [P] [US5] In `tooling/speckit/test/tdd-check.test.mjs` with the stub runner (D13, analysis C8 and CA1):
   `tdd-check.sh`'s D12 wiring in the hygiene-gate suite: a stub base result file with an accepted compile-red and a
   red scaffold gives `pass` with `final_tests_on_base_*` set as data-model.md defines; a refused case gives `fail`
   with its reason. The stub supplies the `cargo metadata` data T045 reads (bin targets and workspace members at base
   and HEAD) as recorded JSON files the test writes, served by a stub `cargo` on `PATH` (or named by a stub
   environment variable the stub runner reads); no real cargo runs. No absolute path (the worktree or temp root) appears anywhere in `tdd-check.json`. Modifies:
   `tooling/speckit/test/tdd-check.test.mjs`.
-- [ ] T042 [US5] Commit T039-T041a alone and run `red.sh 4 phase`; it must record exit 1.
+- [X] T042 [US5] Commit T039-T041a alone and run `red.sh 4 phase`; it must record exit 1.
 
 ### Implementation (green)
 
-- [ ] T043 [US5] In `story-test.sh`: cargo with `--message-format=json` and `--no-fail-fast`; record build errors
+- [X] T043 [US5] In `story-test.sh`: cargo with `--message-format=json` and `--no-fail-fast`; record build errors
   (code, file, `targets[]`, and the `bin_exe` entry for the codeless `CARGO_BIN_EXE_<name>` error),
   `test_targets[]`, `failed_binaries[]`, `orphan_tests[]` (members from `cargo metadata --no-deps --offline`) in the
   result file, as data-model.md defines them, worktree-relative paths only; orphan overlaid tests → 2 with the file
   named. Modifies: `tooling/speckit/bin/story-test.sh`.
-- [ ] T044 [US5] In `story-suites.mjs`: `compileRed` and the shared `countBase(base, scaffold, verdicts)` (O5: each
+- [X] T044 [US5] In `story-suites.mjs`: `compileRed` and the shared `countBase(base, scaffold, verdicts)` (O5: each
   unusable suite accepted by its own rule, every reason recorded). Modifies: `tooling/speckit/bin/story-suites.mjs`.
-- [ ] T045 [US5] In `tdd-check.sh`: pass `STORY_TEST_RESULT` per run; added binaries and packages from `cargo
+- [X] T045 [US5] In `tdd-check.sh`: pass `STORY_TEST_RESULT` per run; added binaries and packages from `cargo
   metadata` in the base and HEAD worktrees; apply `countBase` to the final-tests-on-base exit; record the counted
   exit and reasons in `tdd-check.json` as the `final_tests_on_base_*` fields data-model.md defines, with
   worktree-relative paths only (tested by T041a). Modifies: `tooling/speckit/extensions/story/scripts/tdd-check.sh`,
   `common.sh` if needed.
-- [ ] T046 [US5] Record the phase-4 checks under "R-09" in `reviews/phase-4/measurements.md` (attribution against
+- [X] T046 [US5] Record the phase-4 checks under "R-09" in `reviews/phase-4/measurements.md` (attribution against
   cargo's "targets failed" summary; the `required-features` result); docs per D10 for D12's rule in
   `docs/development-workflow.md` and the `tdd-check.sh` header (FR-014, analysis U3); sync and `sync-check.mjs`.
   Adds (when T041 did not): `specs/014-story-test-ts-suites/reviews/phase-4/measurements.md`; otherwise Modifies it.

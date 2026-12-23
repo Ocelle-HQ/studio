@@ -18,10 +18,16 @@
 #             2 when the file exits non-zero (operator decision R1-02). "Cannot find package", "Cannot find module
 #             '<bare>'", a SyntaxError or a module-not-found error is 2. A file that missing-deps.mjs reports as
 #             needing a missing package is SKIPPED, and a SKIPPED file is 2: a test that did not run is never a pass.
-#   cargo     cargo test --workspace --locked --offline; root: Cargo.toml. CARGO_TARGET_DIR defaults to the main
-#             checkout's target/ (STORY_CARGO_TARGET_DIR overrides it) so worktrees do not build cold. A build error is
-#             2, "test result: FAILED" is 1. No retry: a kitty-core supervisor flake (#62) shows as 1, and tdd-check
-#             as "fail" (FR-010).
+#   cargo     cargo test --workspace --locked --offline --no-run --message-format=json (the build), then, when it
+#             built, cargo test --workspace --locked --offline --no-fail-fast; root: Cargo.toml. CARGO_TARGET_DIR
+#             defaults to the main checkout's target/ (STORY_CARGO_TARGET_DIR overrides it) so worktrees do not build
+#             cold. A build error is 2, with every error recorded from the compiler's JSON (plan D12); "test result:
+#             FAILED" is 1, each failing test binary (target.kind test) attributed through the "Running <src>
+#             (<executable>)" line before it (a doc-test or lib unit-test failure adds no entry); any other non-zero
+#             run is 2. An overlaid cargo test file that lies in no workspace member package (cargo metadata
+#             --no-deps --offline) did not run: 2, with the log line "cargo: <file>: not in a workspace member
+#             package; its tests did not run" (operator scope amendment 5). No retry: a kitty-core supervisor flake
+#             (#62) shows as 1, and tdd-check as "fail" (FR-010).
 #   mission-shell  packages/mission-shell (the root), as CI's "Gate: mission-shell" (plan D5, FR-002 to FR-004):
 #             svelte-check with the package typecheck script's flags and --output machine-verbose, and vitest run
 #             --project logic --reporter=json (the browser-mode `unit` project stays dormant, #69), each mapped from its
@@ -58,7 +64,11 @@
 #                           {"suites":{"<id>":{"exit":N}}}, mission-shell adding tools.svelte_check {exit, files,
 #                           outside} and tools.logic {exit, unhandled, files, outside}; files maps a worktree-relative
 #                           path to {exit, signals}, and a file outside the worktree is an `outside` entry with
-#                           "file": null. No absolute path is written.
+#                           "file": null. cargo adds, after a failed build, build_errors[] ({code, files, targets}, or
+#                           {code: null, bin_exe, package, files, targets} for rustc's CARGO_BIN_EXE_<name> error),
+#                           after a successful one test_targets[] and failed_binaries[] ({package, src}), and always
+#                           unattributed (errors without a code or primary span, and failures nothing explains) and
+#                           orphan_tests[]. No absolute path is written: a path outside the worktree is null.
 #   STORY_TEST_NODE_FILES   (tests of this runner only) space- or comma-separated files that the node and contract
 #                           suites run instead of all of theirs; needs STORY_TEST_ONLY, and is exit 2 together with
 #                           any flow variable (STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_SVELTE_ONLY,
@@ -235,19 +245,189 @@ node_suite() {
 if runs node; then node_suite node "${node_files[@]}"; fi
 if runs contract; then node_suite contract "${contract_files[@]}"; fi
 
+# ---- cargo (plan D12, contracts/exit-mapping.md cargo row) ----
+# The mapping of cargo's machine output: argv is the worktree, the directory with cargo-build.json (the --no-run
+# build's JSON lines), cargo-build.err, cargo-test.out, cargo-meta.json and cargo-meta.err, the build exit, the test
+# run's exit ("none" when the build failed), the metadata exit, and the file the suite's result-file entry is written
+# to. Reads STORY_TEST_OVERLAY. Prints the output and log lines and exits with the suite's exit.
+read -r -d '' CARGO_MAP <<'JS'
+const fs = require('node:fs');
+const path = require('node:path');
+const [wt, work, buildCodeArg, testCodeArg, metaCodeArg, outFile] = process.argv.slice(1);
+const log = (s) => console.log(`story-test: cargo: ${s}`);
+const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return ''; } };
+const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
+const roots = [...new Set([path.resolve(wt), real(path.resolve(wt))])];
+// A path as worktree-relative, or null when it is outside the worktree (constitution VII, analysis C7).
+const rel = (p) => {
+  if (typeof p !== 'string' || p === '') return null;
+  const abs = path.resolve(wt, p);
+  for (const variant of new Set([abs, real(abs)])) {
+    for (const r of roots) {
+      const x = path.relative(r, variant);
+      if (x && !x.startsWith('..') && !path.isAbsolute(x)) return x.split(path.sep).join('/');
+    }
+  }
+  return null;
+};
+const jsonLines = (text) => text.split('\n').flatMap((l) => { try { return l.trim().startsWith('{') ? [JSON.parse(l)] : []; } catch { return []; } });
+const CARGO_TESTS = [/^crates\/[^/]+\/tests\//, /^apps\/[^/]+\/src-tauri\/tests\//, /^apps\/dashboard\/server\/tests\//];
+const buildCode = Number(buildCodeArg);
+const metaOk = metaCodeArg === '0';
+
+// Workspace members (cargo metadata --no-deps): package names by id, and member directories.
+let meta = null;
+if (metaOk) { try { meta = JSON.parse(read(`${work}/cargo-meta.json`)); } catch { meta = null; } }
+const byId = new Map();
+const memberDirs = [];
+if (meta) {
+  const members = new Set(Array.isArray(meta.workspace_members) ? meta.workspace_members : []);
+  for (const p of Array.isArray(meta.packages) ? meta.packages : []) {
+    byId.set(p.id, p.name);
+    if (members.has(p.id)) { const dir = rel(path.dirname(String(p.manifest_path ?? ''))); if (dir !== null) memberDirs.push(dir); }
+  }
+}
+// The package name of a package id: from the metadata, else from the id itself (`path+file://<dir>#[name@]version`,
+// or the older `name version (source)`).
+const pkgName = (id) => {
+  if (byId.has(id)) return byId.get(id);
+  const s = String(id ?? '');
+  let m = /^(\S+) \S+ \(/.exec(s);
+  if (m) return m[1];
+  m = /#([^@#]+)@[^#@]+$/.exec(s);
+  if (m) return m[1];
+  m = /\/([^/#]+)#[^#]*$/.exec(s);
+  return m ? m[1] : null;
+};
+
+const entry = { exit: 0 };
+let unattributed = 0;
+const problems = [];
+
+// The overlaid cargo test files in no workspace member package (operator scope amendment 5).
+const overlay = String(process.env.STORY_TEST_OVERLAY ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+const overlaidTests = overlay.filter((f) => CARGO_TESTS.some((re) => re.test(f)));
+const orphans = [];
+if (overlay.length) {
+  if (!meta) {
+    const why = read(`${work}/cargo-meta.err`).split('\n').find((l) => l.trim()) ?? `exit ${metaCodeArg}`;
+    log(`unusable: cargo metadata failed (${why.trim()}), so the overlaid cargo test files cannot be checked against the workspace members`);
+    problems.push('cargo metadata failed');
+    unattributed++;
+  } else {
+    for (const f of overlaidTests) {
+      if (!memberDirs.some((d) => f.startsWith(`${d}/`))) {
+        orphans.push(f);
+        log(`${f}: not in a workspace member package; its tests did not run`);
+      }
+    }
+  }
+}
+
+const records = jsonLines(read(`${work}/cargo-build.json`));
+for (const r of records) {
+  if (r.reason === 'compiler-message' && typeof r.message?.rendered === 'string') process.stdout.write(r.message.rendered.endsWith('\n') ? r.message.rendered : `${r.message.rendered}\n`);
+}
+const buildErr = read(`${work}/cargo-build.err`);
+if (buildErr) process.stdout.write(buildErr.endsWith('\n') ? buildErr : `${buildErr}\n`);
+
+const BIN_EXE = /^environment variable `CARGO_BIN_EXE_([^`]+)` not defined( at compile time)?$/;
+if (buildCode !== 0) {
+  // Build errors (plan D12): one per error-level message, keyed by its code, text and primary spans, so the same error
+  // reported while compiling several test targets (a module under tests/ they share) is one error with every target.
+  const errors = new Map();
+  for (const r of records) {
+    const m = r.reason === 'compiler-message' ? r.message : null;
+    if (!m || m.level !== 'error') continue;
+    const spans = Array.isArray(m.spans) ? m.spans : [];
+    const code = typeof m.code?.code === 'string' ? m.code.code : null;
+    if (code === null && spans.length === 0 && /^aborting due to/.test(String(m.message))) continue;
+    const primary = spans.filter((s) => s.is_primary);
+    const binExe = code === null ? BIN_EXE.exec(String(m.message)) : null;
+    if (!primary.length || (code === null && !binExe)) { unattributed++; continue; }
+    const files = [...new Set(primary.map((s) => rel(s.file_name)))];
+    const key = JSON.stringify([code, String(m.message), primary.map((s) => [s.file_name, s.byte_start, s.byte_end])]);
+    let e = errors.get(key);
+    if (!e) {
+      e = binExe ? { code: null, bin_exe: binExe[1], package: pkgName(r.package_id), files, targets: [] } : { code, files, targets: [] };
+      errors.set(key, e);
+    }
+    const target = rel(r.target?.src_path);
+    if (!e.targets.includes(target)) e.targets.push(target);
+  }
+  // A failed build that no compiler message explains (cargo itself failed: a manifest, the lockfile, the network).
+  if (errors.size === 0 && unattributed === 0) unattributed = 1;
+  for (const e of errors.values()) log(`build error ${e.code ?? `CARGO_BIN_EXE_${e.bin_exe} (no code)`} in ${e.files.map((f) => f ?? '<outside the worktree>').join(', ')} (test targets: ${e.targets.map((t) => t ?? '<outside the worktree>').join(', ')})`);
+  if (unattributed) log(`${unattributed} build error(s) without a code or a primary span, or a failure no compiler message explains`);
+  log('unusable (build error)');
+  entry.exit = 2;
+  entry.build_errors = [...errors.values()];
+} else {
+  // The test binaries (target.kind test) and their executables, from the --no-run build.
+  const targets = [];
+  for (const r of records) {
+    if (r.reason !== 'compiler-artifact' || !Array.isArray(r.target?.kind) || !r.target.kind.includes('test') || !r.executable) continue;
+    const src = rel(r.target.src_path);
+    if (targets.some((t) => t.src === src && t.exe === path.basename(r.executable))) continue;
+    targets.push({ package: pkgName(r.package_id), src, exe: path.basename(r.executable) });
+  }
+  const out = read(`${work}/cargo-test.out`);
+  if (out) process.stdout.write(out.endsWith('\n') ? out : `${out}\n`);
+  // Each `test result: FAILED` belongs to the binary of the `Running <src> (<executable>)` line before it; a failure
+  // after `Doc-tests` (or one the runner cannot place) adds no entry.
+  const failed = [];
+  let current = null;
+  let anyFailed = false;
+  for (const line of out.split('\n')) {
+    const run = /^\s*Running (?:unittests )?(.+?) \((.+)\)\s*$/.exec(line);
+    if (run) { current = targets.find((t) => t.exe === path.basename(run[2].trim())) ?? null; continue; }
+    if (/^\s*Doc-tests /.test(line)) { current = null; continue; }
+    if (/^test result: FAILED\./.test(line)) {
+      anyFailed = true;
+      if (current && !failed.includes(current)) failed.push(current);
+    }
+  }
+  const testCode = Number(testCodeArg);
+  if (testCode === 0) {
+    log('pass');
+  } else if (anyFailed) {
+    for (const t of failed) log(`failed test binary ${t.src ?? '<outside the worktree>'} (${t.package})`);
+    log('assertion failures');
+    entry.exit = 1;
+  } else {
+    log(`unusable (exit ${testCodeArg})`);
+    unattributed++;
+    entry.exit = 2;
+  }
+  entry.test_targets = targets.map(({ package: p, src }) => ({ package: p, src }));
+  entry.failed_binaries = failed.map(({ package: p, src }) => ({ package: p, src }));
+}
+if (orphans.length || problems.length) entry.exit = 2;
+entry.unattributed = unattributed;
+entry.orphan_tests = orphans;
+log(`exit ${entry.exit}`);
+fs.writeFileSync(outFile, JSON.stringify(entry));
+process.exit(entry.exit);
+JS
+
 if runs cargo && [[ ! -f Cargo.toml ]]; then
   log "cargo: unusable: root absent (no Cargo.toml)"; log "cargo: exit 2"; bump 2; record cargo '{"exit":2}'
 elif runs cargo; then
   common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
   export CARGO_TARGET_DIR=${STORY_CARGO_TARGET_DIR:-${common%/.git}/target}
-  out=$(cargo test --workspace --locked --offline 2>&1); code=$?
-  printf '%s\n' "$out"
-  if (( code == 0 )); then log "cargo: pass"; cexit=0
-  elif grep -qE '^error(\[E[0-9]+\])?: |could not compile' <<< "$out" && ! grep -q 'test result: FAILED' <<< "$out"; then log "cargo: unusable (build error)"; cexit=2
-  elif grep -q 'test result: FAILED' <<< "$out"; then log "cargo: assertion failures"; cexit=1
-  else log "cargo: unusable (exit $code)"; cexit=2
+  log "cargo: cargo test --workspace --locked --offline --no-run --message-format=json"
+  cargo test --workspace --locked --offline --no-run --message-format=json > "$work/cargo-build.json" 2> "$work/cargo-build.err"; bcode=$?
+  cargo metadata --no-deps --offline --format-version 1 > "$work/cargo-meta.json" 2> "$work/cargo-meta.err"; mcode=$?
+  tcode=none
+  if (( bcode == 0 )); then
+    log "cargo: cargo test --workspace --locked --offline --no-fail-fast"
+    cargo test --workspace --locked --offline --no-fail-fast > "$work/cargo-test.out" 2>&1; tcode=$?
   fi
-  bump "$cexit"; record cargo "{\"exit\":$cexit}"
+  node -e "$CARGO_MAP" "$PWD" "$work" "$bcode" "$tcode" "$mcode" "$work/result-cargo.json"
+  cexit=$?
+  (( cexit == 0 || cexit == 1 )) || cexit=2
+  [[ -f "$work/result-cargo.json" ]] || { log "cargo: unusable: the mapping wrote no result"; cexit=2; printf '{"exit":2}' > "$work/result-cargo.json"; }
+  bump "$cexit"; result_suites+=(cargo)
 fi
 
 # ---- mission-shell (plan D5, contracts/exit-mapping.md): svelte-check plus the vitest `logic` project ----

@@ -30,6 +30,18 @@
 # scaffold commit); a red commit whose package is missing is unusable red evidence.
 # No retry (FR-010): every worktree runs once. A random cargo failure, such as the kitty-core supervisor flake (#62),
 # is reported as "fail" with the test named in the log; the operator's phase accept gate is the only acceptance.
+# Rust compile-red on base (FR-016, plan D12): every run writes a result file (STORY_TEST_RESULT, outside the
+# worktree). A raw exit 2 of the final tests on base counts as red (1) only when story-suites.mjs accepts it: for the
+# cargo suite, compileRed (every build error an unresolved item E0425, E0412, E0433, E0599 or E0432, or rustc's
+# CARGO_BIN_EXE_<name> error for a bin target cargo metadata shows at HEAD and not at base; every error in an
+# overlaid file under crates/*/tests/, apps/*/src-tauri/tests/ or apps/dashboard/server/tests/; no error without a
+# code or primary span; scaffold.sha present, the scaffold's own cargo suite 1 and the test binary of every target
+# of an error failing there; overlaid tests of a crate the phase adds, which base does not compile, only with their
+# binary failing on the scaffold), and over all suites countBase (every suite that gave 2 accepted by its own rule,
+# every other 0 or 1, no result entry outside the worktree). Anything else stays 2. tdd-check.json keeps the raw
+# exit as final_tests_on_base_exit and adds final_tests_on_base_counted and final_tests_on_base_reason
+# (worktree-relative paths only; a path outside the worktree is shown as null). The scaffold runs before the base
+# run is judged. Red commits, the scaffold and HEAD are judged by their raw exit.
 # Writes reviews/phase-N/tdd-check.json and prints it, both redacted. status: pass | fail | exempt | unavailable.
 # Exits 0 whatever the status, so the story workflow goes on to the review, which reads tdd-check.json and records a
 # "fail" as a blocking finding; units.sh and summary.sh read the JSON too. Every caller must read the status, not the
@@ -90,6 +102,10 @@ if ! sel=$(story_select "$base" "$head" "$feature_rel") || ! story_use_selection
   emit "{\"phase\":\"$phase\",\"status\":\"unavailable\",\"tooling_tree\":\"$tree\",\"problems\":[\"the suite selection of base..HEAD failed (story-suites.mjs)\"],\"head\":\"$head\"}"
 fi
 
+# The runner's result files (STORY_TEST_RESULT, plan D12), one per run, outside every worktree; removed on exit.
+results=$(mktemp -d) || emit "{\"phase\":\"$phase\",\"status\":\"unavailable\",\"tooling_tree\":\"$tree\",\"problems\":[\"no temporary directory for the run result files\"],\"head\":\"$head\"}"
+trap 'rm -rf "$results"' EXIT
+
 problems=()
 check_red_exit() {
   local lane="$1" code="$2" passed="$3"
@@ -107,6 +123,7 @@ if [[ -s "$dir/red-commits" ]]; then
     [[ "$label" =~ ^(phase|fix-[0-9]+)$ && "$sha" =~ ^[0-9a-f]{40,64}$ && ( -z "$rest" || "$rest" =~ ^tooling=([0-9a-f]{40,64}|none)$ ) ]] \
       || { problems+=("red-commits: malformed line '$label $sha${rest:+ $rest}'"); continue; }
     non_test=$(story_non_test_changes "$sha^" "$sha" "$feature_rel" | tr '\n' ' ')
+    story_result_file="$results/red-$label.json"
     code=$(story_run_tests_at "$sha" "$dir/check-red-$label.log" "")
     [[ -z "$non_test" ]] || problems+=("red commit $label ($sha) changes non-test files: $non_test")
     check_red_exit "red commit $label ($sha)" "$code" "red commit $label ($sha): tests pass, so they were not red"
@@ -127,13 +144,15 @@ if (( ${#final_tests[@]} == 0 )); then
   problems+=("the phase changed no test file")
   vs_base=null
 else
+  story_result_file="$results/base.json"
   vs_base=$(story_run_tests_at "$base" "$dir/check-final-tests-on-base.log" "$head" "${final_tests[@]}")
-  check_red_exit "final tests on base" "$vs_base" "the final tests pass against the code from before the phase: they do not test the change"
 fi
 
+scaffold_result=""
 if [[ -f "$dir/scaffold.sha" ]]; then
   scaffold=$(tr -d '[:space:]' < "$dir/scaffold.sha")
   if (( ${#final_tests[@]} > 0 )); then
+    story_result_file="$results/scaffold.json"; scaffold_result=$story_result_file
     vs_scaffold=$(story_run_tests_at "$scaffold" "$dir/check-final-tests-on-scaffold.log" "$head" "${final_tests[@]}")
     check_red_exit "final tests on scaffold" "$vs_scaffold" "the final tests pass against the scaffold (no behaviour): they do not test the change"
   fi
@@ -142,10 +161,65 @@ else
   vs_scaffold=null
 fi
 
+# The counted exit of the final tests on base (FR-016, plan D12): a raw 2 is judged by story-suites.mjs's compileRed
+# (the cargo suite) and countBase (every suite; O5 a) over the base and scaffold result files, the overlaid paths and
+# the bin targets and member packages cargo metadata shows at HEAD and not at base. Every other exit counts as itself.
+counted=$vs_base; reason=null
+if [[ "$vs_base" == 2 ]]; then
+  members_base=""; members_head=""
+  if [[ ",$story_sel_required," == *,cargo,* ]] && node -e 'const r = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8")); process.exit(r?.suites?.cargo?.exit === 2 ? 0 : 1)' "$results/base.json" 2>/dev/null; then
+    members_base=$(story_cargo_members "$base") || members_base=""
+    members_head=$(story_cargo_members "$head") || members_head=""
+  fi
+  # The module path goes in the environment: with node -e, argv[1] is the first argument, and story-suites.mjs runs its
+  # CLI when argv[1] is the module itself.
+  judged=$(STORY_JUDGE_MODULE="$root/tooling/speckit/bin/story-suites.mjs" STORY_JUDGE_OVERLAY="$(printf '%s\n' "${final_tests[@]}")" node --input-type=module -e '
+    import { readFileSync } from "node:fs";
+    import { pathToFileURL } from "node:url";
+    const [baseFile, scaffoldFile, membersBase, membersHead, required] = process.argv.slice(1);
+    const { compileRed, countBase } = await import(pathToFileURL(process.env.STORY_JUDGE_MODULE).href);
+    const read = (f) => { if (!f) return null; try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
+    const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
+    const base = read(baseFile);
+    const scaffold = scaffoldFile ? read(scaffoldFile) : null;
+    const overlaid = (process.env.STORY_JUDGE_OVERLAY ?? "").split("\n").filter(Boolean);
+    const verdicts = {};
+    if (base?.suites?.cargo?.exit === 2) {
+      const [mb, mh] = [parse(membersBase), parse(membersHead)];
+      const added = { bins: [], packages: [] };
+      if (mb && mh) {
+        added.bins = mh.bins.filter((b) => !mb.bins.some((x) => x.package === b.package && x.name === b.name));
+        added.packages = mh.members.filter((p) => p.dir && !mb.members.some((x) => x.name === p.name && x.dir === p.dir));
+      }
+      verdicts.cargo = compileRed(base, scaffold, overlaid, added);
+      if (!verdicts.cargo.accepted && !(mb && mh)) verdicts.cargo.reason += " (cargo metadata could not be read at base or HEAD)";
+    }
+    const missing = required.split(",").filter((s) => s && base?.suites && !base.suites[s]);
+    const res = missing.length
+      ? { exit: 2, reasons: [`the base run result file has no entry for the selected suite(s) ${missing.join(", ")}`] }
+      : countBase(base, scaffold, verdicts);
+    process.stdout.write(`${res.exit}\n${JSON.stringify(res.reasons.join("; "))}\n`);
+  ' "$results/base.json" "$scaffold_result" "$members_base" "$members_head" "$story_sel_required") || judged=""
+  if [[ "$judged" =~ ^[12]$'\n'\" ]]; then
+    counted=${judged%%$'\n'*}; reason=${judged#*$'\n'}
+  else
+    counted=2; reason='"the count of the final-tests-on-base run failed (story-suites.mjs)"'
+  fi
+fi
+if [[ "$vs_base" != null ]]; then
+  case "$counted" in
+    0) problems+=("the final tests pass against the code from before the phase: they do not test the change") ;;
+    1) ;;
+    *) problems+=("final tests on base: unusable red evidence (exit $counted, expected assertion exit 1)$([[ "$reason" == null ]] || printf ': %s' "$(node -e 'process.stdout.write(JSON.parse(process.argv[1]))' "$reason")")") ;;
+  esac
+fi
+
 story_setup_overlay=""
+story_result_file="$results/head.json"
 at_head=$(story_run_tests_at "$head" "$dir/check-head.log" "")
+story_result_file=""
 (( at_head == 0 )) || problems+=("tests fail at HEAD (exit $at_head)")
 
 status=pass; (( ${#problems[@]} == 0 )) || status=fail
 plist=''; for p in "${problems[@]}"; do plist+="${plist:+,}\"$(story_json_escape "$p")\""; done
-emit "{\"phase\":\"$phase\",\"status\":\"$status\",\"class\":\"$cls\",\"tooling_tree\":\"$tree\",\"base\":\"$base\",\"head\":\"$head\",\"red_commits\":$reds,\"final_tests_on_base_exit\":$vs_base,\"final_tests_on_scaffold_exit\":${vs_scaffold:-null},\"head_exit\":$at_head,\"problems\":[$plist]}"
+emit "{\"phase\":\"$phase\",\"status\":\"$status\",\"class\":\"$cls\",\"tooling_tree\":\"$tree\",\"base\":\"$base\",\"head\":\"$head\",\"red_commits\":$reds,\"final_tests_on_base_exit\":$vs_base,\"final_tests_on_base_counted\":$counted,\"final_tests_on_base_reason\":$reason,\"final_tests_on_scaffold_exit\":${vs_scaffold:-null},\"head_exit\":$at_head,\"problems\":[$plist]}"

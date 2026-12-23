@@ -177,6 +177,36 @@ story_worktree_dir() {
   printf '%s' "$wt"
 }
 
+# The bin targets and workspace member packages of a commit, from `cargo metadata --no-deps --offline` in a detached
+# worktree of it (plan D12, FR-016: `added` of compileRed): one JSON object {"bins":[{package,name}],
+# "members":[{name,dir}]}, every dir worktree-relative. Non-zero when the commit has no readable cargo workspace.
+story_cargo_members() {
+  local commit="$1" wt out code=0
+  wt=$(story_worktree_dir 2>/dev/null) || return 1
+  if ! git worktree add --quiet --detach "$wt" "$commit" >/dev/null 2>&1; then rm -rf "$wt"; return 1; fi
+  out=$(cd "$wt" && cargo metadata --no-deps --offline --format-version 1 2>/dev/null | node -e '
+    const path = require("node:path"); const fs = require("node:fs");
+    const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
+    const wt = real(process.argv[1]);
+    let s = ""; process.stdin.on("data", (c) => { s += c; }).on("end", () => {
+      const m = JSON.parse(s);
+      const members = new Set(m.workspace_members || []);
+      const out = { bins: [], members: [] };
+      for (const p of m.packages || []) {
+        if (!members.has(p.id)) continue;
+        const x = path.relative(wt, real(path.dirname(path.resolve(wt, String(p.manifest_path)))));
+        const dir = x && !x.startsWith("..") && !path.isAbsolute(x) ? x.split(path.sep).join("/") : null;
+        out.members.push({ name: p.name, dir });
+        for (const t of p.targets || []) if ((t.kind || []).includes("bin")) out.bins.push({ package: p.name, name: t.name });
+      }
+      process.stdout.write(JSON.stringify(out));
+    });
+  ' "$wt") || code=$?
+  git worktree remove --force "$wt" >/dev/null 2>&1 || rm -rf "$wt"
+  (( code == 0 )) || return 1
+  printf '%s' "$out"
+}
+
 # Runs setup and tests in a detached worktree of a commit. Prints the test exit code, or 2 if preparation or log
 # capture fails. The output goes to the log through the redaction script.
 # $1 commit, $2 log file, $3 optional: commit whose versions of $4.. files are checked out on top (the final tests,
@@ -186,6 +216,8 @@ story_worktree_dir() {
 # variable except STORY_TEST_SUITES, and STORY_MISSING_LOG, STORY_MODULE_LOG, NODE_OPTIONS and NODE_PATH, are
 # removed, so the caller's selection, test-file filters and Node preloads never reach a run (FR-009). The flow then
 # sets the selection itself (story_use_selection: STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_SVELTE_ONLY).
+# With story_result_file set (a path outside the worktree), the runner writes its run result file there
+# (STORY_TEST_RESULT, data-model.md "Run result file"; plan D12); any earlier file of that name is removed first.
 # With story_setup_overlay set (newline-separated manifests, D3) and $3 given, each of those files is taken from $3
 # before setup (deleted when $3 does not have it) and named in STORY_TEST_SETUP_OVERLAY, so story-setup.sh installs
 # HEAD's dependencies and then restores the run commit's files before the tests.
@@ -211,6 +243,10 @@ story_run_tests_at() {
       esac
     done < <(compgen -e)
     export STORY_TOOLING="$tooling" STORY_PNPM_VERSION="$pnpm_version"
+    if [[ -n "${story_result_file:-}" ]]; then
+      rm -f -- "$story_result_file"
+      export STORY_TEST_RESULT="$story_result_file"
+    fi
     if [[ -n "${story_sel_set:-}" ]]; then
       export STORY_TEST_REQUIRED="$story_sel_required" STORY_TEST_UNCOVERED="$story_sel_uncovered" \
         STORY_TEST_SVELTE_ONLY="$story_sel_svelte_only"
