@@ -182,6 +182,16 @@ test('squadStatus fails closed when the feature\'s applicability cannot be decid
   refused(d, /architecture_legacy/);
 });
 
+test('evidence.mjs exits 2 with a one-line error, not an unhandled rejection, when squad-status throws', () => {
+  const d = repo();
+  round(d, 1, { lenses: [...MISSION, 'architecture'], key: true });
+  rmSync(join(d, 'tooling/speckit/governance/bounds.json'));
+  const s = squadStatus(d);
+  assert.equal(s.code, 2, `expected exit 2: ${s.out} ${s.err}`);
+  assert.equal(s.out, '');
+  assert.equal(s.err, 'evidence: tooling/speckit/governance/bounds.json is missing\n');
+});
+
 test('legacy round 1, new round 2: an unlisted feature gets the key and the lens from round.sh and passes', () => {
   const d = repo();
   round(d, 1, { lenses: MISSION });
