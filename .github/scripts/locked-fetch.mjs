@@ -9,7 +9,10 @@
 //   - refuses anything that is not a plain registry.npmjs.org package (any explicit tarball, any @spec-kitty/* scope),
 //   - refuses a closure that needs two versions of one name (it installs flat),
 //   - reads the registry metadata and refuses a version younger than pnpm-workspace.yaml `minimumReleaseAge` (the same
-//     age policy pnpm enforces; 14 days) or one whose published integrity differs from the lockfile,
+//     age policy pnpm enforces; 14 days) unless .github/security-age-exceptions.json (under --root) has a valid,
+//     unexpired npm entry for that exact name and version (scripts/supply-chain/exceptions.mjs, the same offline rule
+//     the hygiene gate runs; an invalid file or entry grants nothing), or one whose published integrity differs from
+//     the lockfile,
 //   - downloads the tarball, checks its bytes against the lockfile sha512 integrity, and extracts it to
 //     node_modules/<name>.
 // Nothing is resolved: what runs is exactly what the lockfile pins, with the same integrity and age checks pnpm makes.
@@ -20,8 +23,10 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { validateEntries } from '../../scripts/supply-chain/exceptions.mjs';
 
 const REGISTRY = 'https://registry.npmjs.org';
+const EXCEPTIONS = '.github/security-age-exceptions.json';
 const DAY_MINUTES = 24 * 60;
 
 export class Refusal extends Error {}
@@ -129,15 +134,18 @@ export function minimumReleaseAge(workspaceText) {
   return Number(m[1]);
 }
 
-/** Age and integrity policy against one registry packument. Returns the tarball URL. */
-export function checkPackument(name, version, packument, lockIntegrity, minMinutes, now) {
+/**
+ * Age and integrity policy against one registry packument. Returns the tarball URL. `excepted` is the set of
+ * `name@version` (registry name, bare version) that valid, unexpired security age exceptions allow to be younger.
+ */
+export function checkPackument(name, version, packument, lockIntegrity, minMinutes, now, excepted = new Set()) {
   const meta = packument?.versions?.[version];
   if (!meta) throw new Refusal(`${name}@${version} is not on ${REGISTRY}`);
   if (meta.dist?.integrity !== lockIntegrity) throw new Refusal(`${name}@${version}: registry integrity differs from pnpm-lock.yaml`);
   const published = Date.parse(packument.time?.[version] ?? '');
   if (!Number.isFinite(published)) throw new Refusal(`${name}@${version}: registry gives no publish time`);
   const ageMinutes = (now - published) / 60000;
-  if (ageMinutes < minMinutes) {
+  if (ageMinutes < minMinutes && !excepted.has(`${name}@${version}`)) {
     throw new Refusal(`${name}@${version} is ${(ageMinutes / DAY_MINUTES).toFixed(1)} days old; minimumReleaseAge is ${minMinutes / DAY_MINUTES} days`);
   }
   if (!String(meta.dist?.tarball ?? '').startsWith(`${REGISTRY}/`)) throw new Refusal(`${name}@${version}: tarball is not on ${REGISTRY}`);
@@ -152,8 +160,37 @@ async function get(url, as) {
   return as === 'json' ? res.json() : Buffer.from(await res.arrayBuffer());
 }
 
-async function install(root, name, version, integrity, minMinutes, now) {
-  const tarball = checkPackument(name, version, await get(`${REGISTRY}/${name.replace('/', '%2f')}`, 'json'), integrity, minMinutes, now);
+/**
+ * The security age exceptions under `root` (research R-07): the `name@version` of every npm entry that passes
+ * `validateEntries` at `now`, and why each other npm entry, or the file itself, grants nothing.
+ */
+export function readExceptions(root, now) {
+  const read = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), 'utf8') : null);
+  const file = read(EXCEPTIONS);
+  const result = validateEntries(file, { pnpmLock: read('pnpm-lock.yaml'), cargoLock: read('Cargo.lock') }, now);
+  const excepted = new Set(result.valid.filter((e) => e.ecosystem === 'npm').map((e) => `${e.package}@${e.version}`));
+  const problems = new Map();
+  for (const f of result.findings) {
+    if (f.entry === null) {
+      if (file !== null) problems.set('*', `${EXCEPTIONS} grants nothing: ${f.message}`);
+    } else if (f.entry.startsWith('npm:')) {
+      const key = f.entry.slice(4);
+      problems.set(key, `${problems.has(key) ? `${problems.get(key)}; ` : `its security age exception is not valid: `}${f.message.slice(f.entry.length + 2)}`);
+    }
+  }
+  return { excepted, problems };
+}
+
+async function install(root, name, version, integrity, minMinutes, now, exceptions) {
+  const { excepted, problems } = exceptions;
+  let tarball;
+  try {
+    tarball = checkPackument(name, version, await get(`${REGISTRY}/${name.replace('/', '%2f')}`, 'json'), integrity, minMinutes, now, excepted);
+  } catch (err) {
+    const why = problems.get(`${name}@${version}`) ?? problems.get('*');
+    if (err instanceof Refusal && why && / days old; /.test(err.message)) throw new Refusal(`${err.message} (${why})`);
+    throw err;
+  }
   const bytes = await get(tarball, 'buffer');
   if (sri(bytes) !== integrity) throw new Refusal(`${name}@${version}: downloaded bytes do not match the lockfile integrity`);
   const dir = join(root, 'node_modules', name);
@@ -203,9 +240,14 @@ async function main(argv) {
     const lock = parseLockfile(readFileSync(join(root, 'pnpm-lock.yaml'), 'utf8'));
     const minMinutes = minimumReleaseAge(readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8'));
     const set = closure(lock, names);
+    const exceptions = readExceptions(root, now);
     await Promise.all([...set].map(([name, version]) =>
-      install(root, name, version, lock.packages.get(`${name}@${version}`).integrity, minMinutes, now)));
-    process.stdout.write(`locked-fetch: ${[...set].map(([n, v]) => `${n}@${v}`).join(', ')} (integrity and ${minMinutes / DAY_MINUTES}-day age verified)\n`);
+      install(root, name, version, lock.packages.get(`${name}@${version}`).integrity, minMinutes, now, exceptions)));
+    // Name every exception the closure used; an excepted version that is old enough anyway needs none, but is named
+    // too, since its entry is in force.
+    const used = [...set].map(([n, v]) => `${n}@${v}`).filter((id) => exceptions.excepted.has(id));
+    const note = used.length ? `; security age exception${used.length > 1 ? 's' : ''} for ${used.join(', ')}` : '';
+    process.stdout.write(`locked-fetch: ${[...set].map(([n, v]) => `${n}@${v}`).join(', ')} (integrity and ${minMinutes / DAY_MINUTES}-day age verified${note})\n`);
     return 0;
   } catch (err) {
     process.stderr.write(`locked-fetch: ${err instanceof Refusal ? 'refused' : 'error'}: ${err.message}\n`);

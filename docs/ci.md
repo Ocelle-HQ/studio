@@ -25,13 +25,14 @@ credential, so every gate that only needed the install is active again:
 | `data-driven` | `pnpm lint:data-driven && pnpm test:data-driven` | frozen install |
 | `manifest` | `pnpm manifest:check` (mission-ui's own custom-elements manifest and the shell's element typings) | frozen install |
 | `vendor` | `pnpm vendor:check`: rebuilds `@ocelle/*` from the commit `VENDOR.json` records with upstream's toolchain and compares with `vendor/ocelle/` (below) | Node and pnpm; the script fetches and verifies Node 26.13.0 and pnpm 12.16.1 |
+| `supply-chain` | `node scripts/supply-chain/check.mjs --online`: lists every security age exception in the job summary and as a warning, re-checks each against api.osv.dev and its registry, and checks that every crate in `Cargo.lock` is at least 14 days old (index.crates.io) unless an entry covers it ("Supply chain", below) | Node only (built-ins); api.osv.dev, registry.npmjs.org and index.crates.io, no credential |
 
 `mission-shell` is a new gate id: the workspace-wide `typecheck` and `unit-tests` gates cannot pass while
 `packages/mission-ui` imports `@spec-kitty/*` (it stays as it is until #9 to #14), but mission-shell's own typecheck and
 its Node logic tests pass honestly (its browser tests do not: 12 of 31 files mount mission-ui elements). Its plants: two
 type errors in a Svelte component, and three logic plants (an intent mapping, the drift screen's copy command and the
 missions refresh policy). `vendor` is new too. The proof-record schema's gate enum is widened by `mission-shell` and
-`vendor` (the same kind of change as exception X-1).
+`vendor` (the same kind of change as exception X-1), and by `supply-chain` (security age exceptions, specs/003).
 
 "Every PR runs the full gate set" (#4) means the full set of gates defined at the time. Every PR runs every active gate
 and its proof leg. No job holds a registry credential.
@@ -39,7 +40,7 @@ and its proof leg. No job holds a registry credential.
 ## Architecture
 
 ```
-hygiene, rust, vendor ──────────────────────────────────────┐   (no install)
+hygiene, rust, vendor, supply-chain ────────────────────────┐   (no install)
 contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest ┤   (frozen install)
 proof-leg (matrix: one leg per active gate) ─► proof ───────┤
                                                             └─► all   (if: always(); the one required check)
@@ -67,7 +68,10 @@ It checks that:
 
 - the versions and the dependency closure are exactly those in `pnpm-lock.yaml`;
 - nothing comes from an explicit tarball (or the former `@spec-kitty` scope), and no package needs two versions;
-- every version is at least `minimumReleaseAge` (14 days) old;
+- every version is at least `minimumReleaseAge` (14 days) old, unless `.github/security-age-exceptions.json` has a
+  valid, unexpired npm entry for that exact name and version ("Supply chain", below). It validates the file with the
+  same offline rule as the hygiene gate; an invalid file or entry grants nothing, and a young dependency of an excepted
+  version still needs its own entry;
 - the registry's integrity matches the lockfile, and the downloaded bytes match the lockfile sha512.
 
 It runs no install scripts. It is not a mock and does not relax the policy: what runs is exactly what the lockfile
@@ -138,9 +142,9 @@ them for the npm packages.
 - **Licences.** Apache-2.0 (ocelle-components, with its NOTICE), OFL-1.1 (Schibsted Grotesk) and BSD-3-Clause (Lit, in
   the browser bundle): `NOTICE`. One `lit` copy, 3.3.3, serves `@ocelle/elements` and mission-ui.
 - **lit moves only with the vendored copy.** `@ocelle/elements` pins lit exactly. mission-ui and storybook pin the same
-  version, and Dependabot ignores lit. A lit bump happens only through `pnpm vendor:ocelle` (when upstream's pin moves),
-  or with #50, and the same pull request moves mission-ui's and storybook's pins, so the bundle never holds two
-  copies.
+  version, and Dependabot ignores lit (see "Supply chain"). A lit bump happens only through `pnpm vendor:ocelle`
+  (when upstream's pin moves), or with #50, and the same pull request moves mission-ui's and storybook's pins, so the
+  bundle never holds two copies.
 - **Hygiene allow-list.** The vendored `elements/README.md` documents an `ocelle-listbox` with folders of a fictional
   user, `ana`, under a home directory. The bytes cannot change, so one allow-list entry exempts exactly those lines of that file
   (`docs/hygiene.md`, "Allow-list policy").
@@ -152,7 +156,7 @@ them for the npm packages.
 | Workflows on a pull request | 1 (`CI`) | 1 + 4 shadow workflows (869 runs in the week) |
 | Runs per push to a PR | 1. A newer push cancels the superseded run (`concurrency`, PRs only) | several |
 | Runs per merged change | the pushes to the PR, + 1 push run on `main` | |
-| Jobs per run | 18: 8 gates, 8 proof legs, `proof`, `all` | |
+| Jobs per run | 24: 11 gates, 11 proof legs, `proof`, `all` | |
 | Skipped jobs | none (no path filters, no shadow workflows, no credential-gated jobs) | 973 of 1,697 runs skipped |
 | Installs per run | 12 frozen installs from the public registry (6 gates, 6 legs), no cache | |
 | Scheduled | `Contract drift`: 7 runs a week, 1 job, no install | |
@@ -193,14 +197,40 @@ one long-lived process would reuse TypeScript state between runs. The contract g
 pnpm store cache would save part of the 14 cold installs; not added yet. Before #8 the run was 6 jobs, 102 s and about
 3.9 job-minutes (run 50682034395), with only `hygiene` and `rust` active.
 
-The timeouts are budgets: the gates have 5 minutes each (`contract` 8), and the legs those above. Re-size each to about
-twice its measured p95. The hygiene leg grows with every plant.
+The timeouts are budgets: the gates have 5 minutes each (`contract` 8, `supply-chain` 3), and the legs those above.
+Re-size each to about twice its measured p95. The hygiene leg grows with every plant.
 
-**Known flake (pre-existing, not changed here).** `kitty-core`'s
-`supervisor::tests::a_child_that_has_exited_beats_a_ready_future` is timing-sensitive. Under the load of repeated runs
-it can fail ("round 0: the ready future beat the exit"). Locally it failed in 2 of 5 rust proof legs, and it passed
-10 of 10 times on its own. When it fails in the leg's third planted run, the plant token is missing and the leg goes
-red. It needs a fix in `crates/kitty-core/src/supervisor`. Do not skip or retry it in CI.
+**`supply-chain` (specs/003).** Run 50908245962 (PR #92 at `92ed207`, the first run with the gate; times from the
+checks API), with the empty exceptions file:
+
+| Job | Started | Done | Time | Result | Timeout |
+|---|---|---|---|---|---|
+| `Gate: supply-chain` | 21:54:23Z | 21:54:35Z | 12 s | success | 3 min |
+| `Gate: proof (supply-chain)` | 21:54:22Z | 21:54:34Z | 12 s (3 plants) | success | 8 min |
+| `Gate: hygiene` | 21:54:22Z | 21:54:43Z | not measured (see below) | crashed, exit 2 | 5 min |
+
+Both `supply-chain` jobs stay well inside their budgets, and at 12 s the gate is the first feedback of that run. The run
+had 24 jobs, as above. The run as a whole was red for reasons outside this gate. `Gate: hygiene` did not run to
+completion: it ended with exit 2 when a rule crashed on `parseYaml is not defined`, the conflict between this branch's
+`scripts/check-hygiene.mjs` and `main`'s `configFindings` API on the pull request's merge ref (a findings failure would
+be exit 1), so its 21 s are not a hygiene time. `Gate: eslint` still fails on the merge ref for the same conflict
+(`scripts/check-hygiene.mjs:224 'parseYaml' is not defined`); it is fixed at landing, when `main` is merged (tasks.md
+§ Landing condition). The jobs after them were cancelled, and `proof (hygiene)` failed, so its time is not a passing
+leg's.
+
+After the landing merge with `main` and the fix of that conflict, run 51049836905 (PR #92 at `a754fc4`, pull request
+event on the merge with `main`; times from the checks API) passed all 24 `ci.yml` jobs:
+
+| Job | Started | Done | Time | Result | Timeout |
+|---|---|---|---|---|---|
+| `Gate: hygiene` | 11:49:05Z | 11:49:35Z | 30 s | success | 5 min |
+| `Gate: proof (hygiene)` | 11:49:05Z | 11:50:50Z | 105 s (23 plants) | success | 10 min |
+| `Gate: all` | 11:49:02Z (run start) | 11:54:44Z | 342 s (5 min 42 s) wall clock | success | |
+
+The 24 jobs took 1686 s together, about 28.1 job-minutes. In the same run `supply-chain` took 15 s and its proof leg
+13 s. The longest job was `proof (contract)` at 310 s, then `proof (eslint)` at 255 s. The `all` wall clock is inside
+the 8-minute budget, and the hygiene leg, at 105 s for 23 plants (84 s for 17 in run 50823081041), is well inside its
+10 minutes.
 
 ### Rust caching
 
@@ -217,17 +247,127 @@ Revisit if the rust job passes 2 minutes.
 
 - **npm.** Exact pins are enforced by the hygiene gate (`workspace:*` for workspace packages). `pnpm-workspace.yaml`
   sets `minimumReleaseAge: 20160` (14 days) for every direct and transitive version, so `pnpm install` refuses anything
-  younger, with no exclusion. The locked fetch applies the same rule. #8 removed `@spec-kitty/*` from the lockfile:
-  pnpm could not even read those entries (HTTP 401 on the dead registry), so they were deleted and pnpm re-resolved
-  the lockfile against the new manifests; every other entry kept its version. The vendored `@ocelle/*` packages are
+  younger. The only exclusions are the exact items of security age exceptions (below). The locked fetch applies the
+  same rule. #8 removed `@spec-kitty/*` from the lockfile: pnpm could not even read those entries (HTTP 401 on the dead
+  registry), so they were deleted and pnpm re-resolved the lockfile against the new manifests; every other entry kept
+  its version. The vendored `@ocelle/*` packages are
   workspace links, not registry entries; their own build used upstream's policy (`minimumReleaseAge` 7 days, strict).
 - **Cargo.** Exact `=x.y.z` requirements and an exact toolchain, both enforced by the hygiene gate. Cargo has no
-  release-age setting, so the 14-day rule applies through the Dependabot cooldown and review.
+  release-age setting, so the `supply-chain` gate enforces the 14-day rule: on every run it reads the `pubtime` of
+  every registry crate in `Cargo.lock` from index.crates.io and fails on a crate younger than 14 days without a valid
+  cargo entry ("too young"), or one the index does not have ("not in index"). The Dependabot cooldown applies too.
 - **Actions.** Every `uses:` in the workflows and in `.github/actions/*/action.yml` is pinned to a 40-hex SHA. The
   hygiene gate fails otherwise; its plant `is not pinned to a 40-hex SHA` proves this for workflows, and unit tests
   cover composite actions. Images are digest-pinned.
 - **Dependabot.** npm, cargo and github-actions (composite actions included): weekly, grouped, 14-day cooldown, exact
-  pins kept. No registry credential is configured.
+  pins kept. No registry credential is configured. Security updates are not delayed by the cooldown. The npm entry ignores four packages, each for a reason and until a
+  condition (#56, #59):
+  - `lit`: moves only with the vendored copy (see "Vendored packages", #8, #50). Lift when lit is no longer pinned by
+    the vendored `@ocelle/elements`.
+  - `@types/node`, semver-major updates only: the runtime is Node 22.22.2 (`engines.node` in `package.json`), and a
+    newer major declares APIs it lacks (#59). Minor and patch updates still come. Lift in the pull request that moves
+    `engines.node` to a newer major.
+  - `postcss-lit`, version 1.4.2 only: 1.4.2 (2026-12-05) moved `@babel/parser` from `^7.16.2` to `^8.0.7`, which
+    resolves to 8.1.5, and the stylelint gate then fails with `SyntaxError: Unexpected token '>' (218:47)`, parsing a
+    TypeScript file as JSX. Upstream has no issue for it (43081j/postcss-lit#49 is related but older). A later release
+    is proposed again; remove the entry once a newer release has been accepted or 1.4.2 is out of range. No ignore or
+    override of `@babel/parser` is used.
+  - `@playwright/test`: its version must equal the Playwright image tag in `scripts/visual.sh` (hygiene rule
+    `playwright-tag`), and Dependabot cannot edit that script, so every Dependabot bump would be red. The hygiene rule
+    `dependabot-playwright-ignore` fails the gate unless the npm entry ignores `@playwright/test` with no `versions`
+    or `update-types`; it runs wherever `playwright-tag` runs, so the ignore can go when `playwright-tag` goes.
+
+  **Manual Playwright bump.** One pull request moves `@playwright/test` in `package.json`, `pnpm-lock.yaml`, and the
+  `scripts/visual.sh` image tag and digest together. The npm version and the image are each at least 14 days old:
+  pnpm's `minimumReleaseAge` enforces the npm side, and the image's publication date is checked by hand. The
+  `@vitest/browser-playwright` 4.1.11 peer range for `playwright` is `*`, so it does not constrain the bump. `pnpm
+  hygiene` (`playwright-tag`, `dependabot-playwright-ignore`) confirms the versions match; the `visual` gate, dormant
+  today (see "Dormant gates"), would confirm the baselines in the new image, and `pnpm visual` runs it locally.
+
+  **Security advisory on an ignored package.** `dependabot.yml` does not affect Dependabot alerts, so an advisory
+  still raises an alert for an ignored package. Security-update pull requests, where security updates are enabled for
+  the repository, honour only the `versions` form of `ignore`: in a security-update job dependabot-core drops
+  unrestricted and `update-types` ignores (`common/lib/dependabot/config/ignore_condition.rb`, `ignored_versions`
+  starts with `return versions if security_updates_only`, called from `ignore_conditions_for` in
+  `updater/lib/dependabot/job.rb`; `dependabot/dependabot-core` at `f34ccb4`, read on 2026-12-21). So only the
+  `postcss-lit` entry holds there, and a security pull request never proposes `postcss-lit` 1.4.2. A security pull
+  request can still open for the other three:
+  - `@playwright/test`: it moves the package without the `scripts/visual.sh` image tag, so `playwright-tag` fails the
+    hygiene gate. Close it and do the manual Playwright bump above.
+  - `@types/node`, when the fix needs a new major: the runtime rule of #59 applies. Close it unless `engines.node` moves
+    to that major in the same change.
+  - `lit`: close it; lit moves only with the vendored copy (see "Vendored packages").
+
+  Otherwise the alert is resolved by hand, with a pull request that bumps the package or lifts its ignore. The 14-day
+  `minimumReleaseAge` still applies; only a security fix may skip it, through an entry in
+  `.github/security-age-exceptions.json` (see "Security age exceptions").
+
+### Security age exceptions
+
+**The rule:** a security fix may skip the 14-day age rule only through a verified, expiring entry in
+`.github/security-age-exceptions.json`, and nothing else may. The file's normal state is
+`{"version": 1, "entries": []}`. Each entry names one ecosystem (`npm` or `cargo`), one package and one exact version.
+The schema is `specs/003-security-age-exceptions/contracts/security-age-exceptions.schema.json`, and the field rules are
+in that spec's `data-model.md`.
+
+- **Advisory entry.** It is for a patched version of a published advisory (`GHSA-…`, `CVE-…` or `RUSTSEC-…`, looked up
+  through api.osv.dev). It records the advisory, the interval the version fixes (`fixes`), a reason, the date added,
+  the registry publish time, the expiry (publish time + 14 days), and the evidence copied from the OSV record: its id,
+  aliases, modification time, withdrawn flag, and the affected ranges and versions for that package. The version must
+  be patched: no recorded range or listed version affects it, and a fix is at or below it.
+- **Linked entry.** It is for a young version that a fix pulls in. It names its parent advisory entry and has the
+  parent's advisory. It must be in the parent version's lockfile closure, and a direct dependency of it.
+- **Necessity.** An exception is only for a fix that cannot be had any other way, judged at the entry's `added` date.
+  An advisory entry is refused ("fix available") when a patched release at least 14 days old existed then on the same
+  line (same major, or same major and minor for `0.x`; pre-releases and yanked crates do not count). The online gate
+  judges this on the recorded evidence and on the live OSV record, and refuses when either shows such a fix: a
+  recorded range narrowed by hand cannot hide an old patched release that the live record shows. A linked entry
+  is refused ("not required") when it is not a direct dependency of the parent version, or when a version at least
+  14 days old already satisfied the parent's requirement. A young transitive dependency two levels down therefore
+  cannot be excepted: wait for it, or pin an older version of the dependency in between.
+- **pnpm.** For each npm package with entries, `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` holds exactly one
+  item, `name@v` or `name@v1||v2`, directly after `minimumReleaseAge`. pnpm then accepts exactly those versions, and
+  their dependencies keep the age rule. Cargo entries need no item.
+- **Who checks what.** The hygiene gate (rule `security-age-exception`) validates the file offline on every run. It
+  checks shape, evidence, patched version, parent and closure, duplicates, unused entries and expiry. It also checks
+  that the exclusion items match the entries, and fails ("age override") on any other age setting (an environment
+  variable, a `--config` flag, an `.npmrc` key, or a `minimumReleaseAge` other than 20160). The locked fetch honours
+  only valid, unexpired npm entries. The `supply-chain` gate re-reads every entry online: the OSV record (missing,
+  withdrawn, another id, no longer listing the package or the version as patched all fail), the registry publish time
+  and necessity (on the recorded and the live ranges). It prints differences of the live record that still support
+  the entry, and they do not fail it.
+  With no entries it makes no advisory lookup and reports "0 entries (no advisory lookup)". It fails closed when a
+  service is unreachable, answers an error or does not answer within 90 s.
+
+**Adding an entry.** On the pull request that moves to the fix:
+
+```bash
+node scripts/supply-chain/check.mjs add npm <package> <version> <GHSA-…|CVE-…> --reason "<why, at least 20 characters>"
+node scripts/supply-chain/check.mjs add cargo <crate> <version> <RUSTSEC-…|GHSA-…> --reason "…"
+node scripts/supply-chain/check.mjs add-linked npm <package> <version> --parent <package>@<version> --reason "…"
+```
+
+`add` fetches the OSV record (a CVE or RUSTSEC id that OSV serves only as an alias is resolved by package) and the
+registry publish time. It refuses a version that is not patched, one already 14 days old (no entry needed) and an
+unnecessary one. It writes the entry and, for npm, the exclusion item. `add-linked` also refuses a version outside the
+parent's lockfile closure. An entry can be written by hand too; the gates verify it either way. Then run
+`pnpm install` and commit the file, `pnpm-workspace.yaml` and the lockfile together.
+
+**Removing an entry.** An entry expires when its version turns 14 days old (an advisory entry not before its linked
+entries). From then on the hygiene gate fails ("expired: remove the entry") on every run. Removing it is always safe,
+because the version is then old enough. `node scripts/supply-chain/check.mjs prune` removes every entry past its expiry,
+together with its exclusion item. An entry whose version left the lockfile fails as "unused entry".
+
+**Dependabot.** A Dependabot security update to a version younger than 14 days cannot add the entry or the exclusion
+item, so its pull request stays red. A maintainer adds both to its branch with `add`, and the gates then go green.
+
+**Before merging.** The `supply-chain` gate lists every entry in its job summary and as a warning annotation
+("security age exception": kind, `ecosystem:package@version`, advisory, effective expiry), on every run, including a
+failing one. The operator looks for these before merging. A pull request that adds or changes an entry is approved by
+its merge, which is the operator's alone: agents never merge a pull request that adds or changes an exception entry.
+
+**Repository settings (operator).** Dependabot alerts and Dependabot security updates (Settings, "Code security").
+Without them nothing proposes fixes automatically, but the manual path above still works.
 
 ## Running the gates locally
 
@@ -238,6 +378,7 @@ pnpm contract:check && pnpm test:contract                                       
 pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic   # Gate: mission-shell
 pnpm lint                                                                       # Gate: eslint
 pnpm vendor:check                                                               # Gate: vendor
+node scripts/supply-chain/check.mjs --online                                    # Gate: supply-chain
 cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen   # Gate: rust
 node scripts/gate-proof.mjs leg --gate hygiene --out proof-output/fragments    # one proof leg (commit first: it restores from HEAD)
 node scripts/gate-proof.mjs coverage

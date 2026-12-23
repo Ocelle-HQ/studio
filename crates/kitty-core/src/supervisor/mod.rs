@@ -199,7 +199,12 @@ enum Raced<T> {
     Done(T),
 }
 
-/// Runs `fut`, but lets the child's exit win (`biased`) and hands back any stop or quit command.
+/// Runs `fut`, but lets the child's exit win and hands back any stop or quit command.
+///
+/// The exit is checked synchronously (`try_wait`) before every `select!`, because on Linux tokio's pidfd reaper
+/// reports `Pending` for a child that has already exited until the I/O driver has turned since the exit; `biased`
+/// alone would then let a ready `fut` win (#62). The `biased` `select!` still catches an exit that happens while
+/// it is pending.
 async fn race<T>(
     guard: &mut ChildGuard,
     rx: &mut mpsc::UnboundedReceiver<Cmd>,
@@ -207,6 +212,11 @@ async fn race<T>(
 ) -> Raced<T> {
     tokio::pin!(fut);
     loop {
+        match guard.try_wait() {
+            Ok(Some(status)) => return Raced::Exited(Ok(status)),
+            Err(e) => return Raced::Exited(Err(e)),
+            Ok(None) => {}
+        }
         tokio::select! {
             biased;
             exit = guard.wait() => return Raced::Exited(exit),
@@ -689,6 +699,81 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(2)).await;
         }
         ChildGuard::new(child, OutputCapture::new().begin_child())
+    }
+
+    /// `sh` blocked on `read` until its stdin closes, then exiting with status 3. Stdout and stderr are null, so
+    /// `ChildGuard::new` starts no drain tasks. Blocked, the child cannot exit while the spawn awaits.
+    async fn child_blocked_on_stdin() -> tokio::process::Child {
+        let mut command = tokio::process::Command::new("sh");
+        command
+            .args(["-c", "read _; exit 3"])
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null());
+        spawner::spawn_child(&Handle::current(), command)
+            .await
+            .expect("sh starts")
+    }
+
+    /// #62: a guard over a child that has exited with status 3 (a zombie nothing has waited for) whose exit the
+    /// runtime's I/O driver has not delivered yet. Nothing is awaited after the spawn: the stdin is dropped and the
+    /// zombie is waited for synchronously, so on a `current_thread` runtime the driver cannot turn before `race`.
+    async fn exited_guard_the_driver_has_not_seen() -> ChildGuard {
+        let mut child = child_blocked_on_stdin().await;
+        let pid = child.id().expect("a pid");
+        drop(child.stdin.take().expect("stdin is piped"));
+        let stat = format!("/proc/{pid}/stat");
+        let started = std::time::Instant::now();
+        loop {
+            let state = std::fs::read_to_string(&stat)
+                .ok()
+                .and_then(|text| process::procfs::parse_stat(&text))
+                .map(|(state, _)| state);
+            if state == Some('Z') {
+                break;
+            }
+            assert!(
+                started.elapsed() < Duration::from_secs(5),
+                "sh did not exit after its stdin closed"
+            );
+            std::thread::yield_now();
+        }
+        ChildGuard::new(child, OutputCapture::new().begin_child())
+    }
+
+    /// #62, spec scenarios 1 and 2: an exited child wins over a ready future even when the driver has not delivered
+    /// the exit yet, and a second `race` serves the same, cached status.
+    #[tokio::test(flavor = "current_thread")]
+    async fn an_exit_the_driver_has_not_delivered_still_beats_a_ready_future() {
+        let mut guard = exited_guard_the_driver_has_not_seen().await;
+        let (_commands, mut rx) = mpsc::unbounded_channel();
+        for call in ["first", "second"] {
+            match race(&mut guard, &mut rx, std::future::ready(())).await {
+                Raced::Exited(Ok(status)) => assert_eq!(status.code(), Some(3), "{call} race"),
+                Raced::Exited(Err(e)) => panic!("{call} race: wait failed: {e}"),
+                Raced::Cmd(_) => panic!("{call} race: a command won"),
+                Raced::Done(()) => panic!(
+                    "{call} race: the ready future beat an exited child the driver had not seen"
+                ),
+            }
+        }
+    }
+
+    /// #62, spec scenario 3: a child that has not exited still loses to a ready future.
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_live_child_loses_to_a_ready_future() {
+        let mut child = child_blocked_on_stdin().await;
+        let stdin = child.stdin.take().expect("stdin is piped");
+        let mut guard = ChildGuard::new(child, OutputCapture::new().begin_child());
+        let (_commands, mut rx) = mpsc::unbounded_channel();
+        match race(&mut guard, &mut rx, std::future::ready(())).await {
+            Raced::Done(()) => {}
+            Raced::Exited(exit) => panic!("a live child looked exited: {exit:?}"),
+            Raced::Cmd(_) => panic!("a command won"),
+        }
+        drop(stdin);
+        let status = guard.wait().await.expect("sh is reaped");
+        assert_eq!(status.code(), Some(3));
     }
 
     /// WP08 N2: when the child has exited and the awaited future is ready as well, the exit must win every time.

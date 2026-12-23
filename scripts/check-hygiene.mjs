@@ -9,14 +9,17 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ALLOW_LIST, checkBaselines, checkCompositeAction, readDormant, checkGateJobNames, checkGateScripts, gateShellScripts, GOVERNANCE_EVIDENCE_SCRIPTS, checkLockfile, checkNpmrc, checkSymlinks, checkPackageJson, checkPlantFiles,
-  checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow, checkWorkflowSecurity,
-  checkWorkflowTriggers, forbiddenNames, privateRepoNames, scanText,
+  checkDependabotPlaywrightIgnore, checkPlaywrightTag, checkPng, checkTypecheckScripts, checkVitestFamily, checkWorkflow, checkWorkflowSecurity,
+  checkWorkflowTriggers, forbiddenNames, privateRepoNames, RULE_EXCEPTIONS, scanText,
 } from './hygiene/rules.mjs';
 import { checkCargoPins } from './hygiene/cargo-pins.mjs';
 import { checkRustToolchainPin } from './hygiene/rust-toolchain.mjs';
+import { validateEntries } from './supply-chain/exceptions.mjs';
+import { checkAgeOverrides, checkWorkspaceAgreement } from './supply-chain/workspace.mjs';
 import { checkVendor } from './vendor/integrity.mjs';
 
 const SNAPSHOTS = 'apps/storybook/tests/visual/__snapshots__';
+const EXCEPTIONS = '.github/security-age-exceptions.json';
 const DEFAULT_STATIC = 'apps/storybook/storybook-static';
 
 function parseArgs(argv) {
@@ -197,6 +200,14 @@ function configFindings(root, files, yaml) {
     const sources = ['scripts/visual.sh', '.github/workflows/ci.yml']
       .filter((f) => existsSync(join(root, f))).map((f) => ({ file: f, text: readFileSync(join(root, f), 'utf8') }));
     findings.push(...checkPlaywrightTag(pw, sources));
+    // The guard goes with playwright-tag: Dependabot cannot move the scripts/visual.sh image, so the npm entry must
+    // ignore @playwright/test while that rule exists. Removing playwright-tag removes this guard too.
+    const dependabotPath = join(root, '.github/dependabot.yml');
+    let dependabot = null;
+    if (existsSync(dependabotPath)) {
+      try { dependabot = yaml.parse(readFileSync(dependabotPath, 'utf8')); } catch { dependabot = ''; }
+    }
+    findings.push(...checkDependabotPlaywrightIgnore(dependabot));
   }
   findings.push(...checkNpmrc(readText(join(root, '.npmrc'))));
   findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml')), yaml));
@@ -218,7 +229,57 @@ function configFindings(root, files, yaml) {
   if (existsSync(join(root, 'Cargo.toml'))) findings.push(...checkCargoPins(root));
   // The toolchain is an exact x.y.z release, never a floating channel (NFR-003, CODE-TEST-005).
   findings.push(...checkRustToolchainPin(root));
+  findings.push(...securityAgeExceptionFindings(root, files, yaml));
   return findings;
+}
+
+// Security age exceptions (specs/003-security-age-exceptions, contracts/cli.md § check-hygiene): the offline rule over
+// .github/security-age-exceptions.json, then its agreement with pnpm-workspace.yaml (parsed here with `yaml`, the
+// module configFindings receives; the library never imports it), then age settings anywhere else. The workspace is
+// parsed as checkLockfile parses pnpm-lock.yaml: parseDocument with `<<` merge keys resolved as pnpm's reader resolves
+// them, so a value behind a merge key is checked like a written one, and a document with errors is not YAML. The clock
+// is read once per run.
+function securityAgeExceptionFindings(root, files, yaml) {
+  const now = Date.now();
+  const rule = 'security-age-exception';
+  const findings = [];
+  const result = validateEntries(readOptional(join(root, EXCEPTIONS)), {
+    pnpmLock: readOptional(join(root, 'pnpm-lock.yaml')),
+    cargoLock: readOptional(join(root, 'Cargo.lock')),
+  }, now);
+  for (const f of result.findings) findings.push({ rule, file: EXCEPTIONS, line: 0, message: f.message });
+  const wsText = readOptional(join(root, 'pnpm-workspace.yaml'));
+  // `parsed` is false only when parsing failed (reported here). A missing file and a valid document that is null (empty
+  // or comments only) are both checked: either one removes minimumReleaseAge (review round 5, R5-02).
+  let workspace = null;
+  let parsed = true;
+  try {
+    if (wsText !== null) {
+      const doc = yaml.parseDocument(wsText, { merge: true });
+      if (doc.errors.length > 0) throw doc.errors[0];
+      workspace = doc.toJS();
+    }
+  } catch {
+    parsed = false;
+    findings.push({ rule, file: 'pnpm-workspace.yaml', line: 0, message: 'age override: pnpm-workspace.yaml is not YAML, so minimumReleaseAge cannot be read' });
+  }
+  if (parsed) {
+    for (const f of checkWorkspaceAgreement(workspace, result.entries)) findings.push({ rule, file: f.file, line: f.line, message: f.message });
+  }
+  const scanned = files.filter((f) => !f.includes('node_modules/') && (/^\.github\/(workflows|actions)\//.test(f)
+    || /(^|\/)package\.json$/.test(f) || /(^|\/)\.npmrc$/.test(f)));
+  const texts = scanned.map((file) => ({ file, text: readOptional(join(root, file)) })).filter((f) => f.text !== null);
+  for (const f of checkAgeOverrides(texts)) findings.push({ rule, file: f.file, line: f.line, message: f.message });
+  return findings;
+}
+
+function readOptional(path) {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT' || err.code === 'EISDIR') return null;
+    throw err;
+  }
 }
 
 function print(findings) {
@@ -233,6 +294,7 @@ async function main() {
   const opts = parseArgs(process.argv.slice(2));
   if (opts.listAllowed) {
     for (const e of ALLOW_LIST) console.log(`${e.file ?? e.filePattern.source}  ${(e.linePattern ?? e.stripPattern).source}  (${e.reason})`);
+    for (const e of RULE_EXCEPTIONS) console.log(`${e.rule}  ${e.filePatterns.map((re) => re.source).join(' | ')}  ${e.scope}  (${e.reason})`);
     return 0;
   }
   const { root } = opts;
@@ -255,7 +317,9 @@ async function main() {
   } else {
     const files = listFiles(root);
     findings.push(...symlinkFindings(root));
-    findings.push(...scanFiles(files.map((f) => join(root, f)), (p) => relative(root, p), { names, privateRepos }));
+    // Only this scan, over the paths git lists, applies the operator-id rule exception (specs/011): never the
+    // built output below, --scan-dir or --record.
+    findings.push(...scanFiles(files.map((f) => join(root, f)), (p) => relative(root, p), { names, privateRepos, operatorRecords: true }));
     findings.push(...scanFiles(staticPaths(join(root, DEFAULT_STATIC)), (p) => relative(root, p), { names, privateRepos }));
     const yaml = await import('yaml');
     findings.push(...configFindings(root, files, yaml), ...pngFindings(root, files, opts.storiesIndex));

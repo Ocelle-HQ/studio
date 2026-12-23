@@ -1,0 +1,44 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:5a4ea5ca723ea0093219c6f666933f70e7954849f4f628e4ddfda54dcbefdd57",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 2,
+      "title": "The leftover ops/999-plant-hygiene/ directory is not harmless: op-new.sh numbers ops from the filesystem, and the plan misstates where the directory is left",
+      "evidence": [
+        "plan.md § D4: \"the empty ops/999-plant-hygiene/ (and contracts/) directory stays ... an empty directory is invisible to git and to the scanner\"; research.md § R4: \"so the leg stays clean and later scans are unaffected\"",
+        "quickstart.md step 4: \"An empty ops/999-plant-hygiene/ directory may remain locally; git ignores it, and it can be removed by hand.\"",
+        ".specify/extensions/triage/scripts/op-new.sh:22-24: `for d in ops/[0-9]*-*/; do [[ -d \"$d\" ]] || continue; ... (( n > max )) && max=$n; done; num=$(printf '%03d' $((max + 1)))` reads directories, not the git index",
+        "probe: the op-new.sh numbering loop run in a scratch directory holding ops/012-real/ and an empty ops/999-plant-hygiene/contracts/ printed `1000`",
+        "scripts/gate-proof/lib.mjs:578-603 (localGateRun): the documented `gate-proof.mjs local --only hygiene` runs the leg in a throwaway worktree under proof-output/worktrees and removes it (`git worktree remove --force`, `rmSync(base)`), so the directory does NOT remain in the main checkout on that path; it does remain when `gate-proof.mjs leg --gate hygiene` (lib.mjs runLeg with cwd = process.cwd(), scripts/gate-proof.mjs `leg`) is run in a working checkout, the mode ci.yml documents and CI uses",
+        "scripts/gate-proof/lib.mjs:207-219 (restorePlant): untracked targets are removed with rmSync(force) on the file only; parent directories created by a generator are never removed"
+      ],
+      "claim": "The plan's only justification for leaving the plant directory behind is that git and the scanner cannot see it. The flow's own op numbering can: after a `leg` run in a working checkout, the next `op-new.sh` allocates op 1000 instead of the next real number, and the 999 slot is silently burned for every later op. The quickstart then tells the operator the directory 'may remain locally' after the `local` command, which is false (that command cleans its worktree), while saying nothing about the `leg` path where it really stays and does harm. This is a side effect of the gate proof leaking into the flow, and the plan rejected the harness fix on a premise that does not hold.",
+      "remedies": [
+        "Put plants (b) and (c) under an existing, tracked record directory so the generators create no new numbered directory (for example an untracked approvals-style `.md` at the top of this feature's own `specs/011-hygiene-operator-id-exception/` for (b), and an untracked file under a `contracts/` subdirectory of the same directory for (c)); state in D4 that no numbered directory is created, and correct quickstart step 4.",
+        "Keep `ops/999-plant-hygiene/` but have each generator (or a restore step in the plant) remove the directories it created, or have restorePlant remove now-empty parent directories of untracked targets it created, with a gate-proof test; correct D4, R4 and quickstart step 4 (the `local` command leaves nothing; the `leg` command must leave nothing either) and add a note that op-new.sh numbers from directories."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 2,
+      "title": "Plants (b) and (c) fail identically before and after the change; their only discriminating control is a hard-coded unit test not bound to plant.json",
+      "evidence": [
+        "spec.md US4 sc. 3: the control exists because plant (b) must fail \"only because of its reference form\"; FR-009: \"A test ... proves that the same path as plant (b) holding only the bare human:<id> yields no private-repo-ref finding\"",
+        "plan.md § D3 T-PLANT-CONTROL: \"the plant (b) path `ops/999-plant-hygiene/approvals.md` with only the bare `human:<id>` row yields no private-repo-ref; with the plant's Note text it yields one\" (path and text written into the test, not read from the descriptor)",
+        "scripts/hygiene/rules.mjs:250 today flags any PRIVATE_OWNER match on any path, so the expectFailPattern `[private-repo-ref] ops/999-plant-hygiene/approvals.md` (plan.md § D4 row b) and `[private-repo-ref] ops/999-plant-hygiene/contracts/x.md` (row c) are already produced by the bare Operator cell / bare id before D2 lands",
+        "scripts/gate-proof/lib.mjs:241-249 (runLeg): a plant passes when the planted run exits non-zero and its output includes expectFailPattern; it cannot tell which match on the line produced the finding",
+        "scripts/hygiene/hygiene.test.mjs:860 checks only that each generator includes `writeFileSync('<target>'`; nothing ties a unit-test path or text to a plant's generated content"
+      ],
+      "claim": "The gate proof is the CI signal that the exception has not widened or moved. For (b) and (c) that signal is vacuous on its own: both plants pass the proof whether the record-path allowance exists, is narrowed so the plant path no longer qualifies, or is broken entirely. The plan makes T-PLANT-CONTROL the binding, but writes its path and content by hand. When a later edit renumbers the plant directory, rewrites the plant's row, or changes the generator, the proof stays green and the control keeps testing a path and a text that no plant uses, so CI reports a proven gate that no longer proves the reference-form rule.",
+      "remedies": [
+        "Bind T-PLANT-CONTROL to the descriptor: read gates/plants/hygiene/plant.json, select plants (b) and (c) by expectFailPattern, run each generator in a temporary directory, and scan the produced file with scanText under its `target` path: (b) yields exactly one private-repo-ref finding, and the same text with the reference form removed from the Note yields none; assert that (b)'s target matches a RULE_EXCEPTIONS filePattern and (c)'s target does not, so the plants and the exception cannot drift apart. List this in D3 and the red-state paragraph."
+      ]
+    }
+  ]
+}

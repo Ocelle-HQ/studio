@@ -34,7 +34,7 @@ Content rules (`scripts/hygiene/rules.mjs`, `scanText`), applied to every scanne
 | `scratchpad-path` | an agent scratchpad (`/tmp/claude-<uid>/…`) | |
 | `sandbox-path` | an agent's state directory under `/root`, a concrete project transcript or worktree below the agent folder under any home prefix (`~`, `$HOME`, an absolute path), the un-numbered agent temp root under `/tmp`, the macOS per-user temp directory under `/var/folders` | the `.claude/` ignore entry passes |
 | `private-host` | a host ending in `.internal`, `.corp`, `.lan`, `.local`, `.intranet` or `.home.arpa`, an RFC 1918 address or an IPv6 unique-local address, in a URL, as `host:port` or as an `user@host:` remote | loopback (`localhost`, `127.*`, `[::1]`) passes; a dotted number without a port (a version) is not matched |
-| `private-repo-ref` | a former private repository or its organisation (`org/name`, an organisation URL, the bare organisation name) or the repository's old name | the `@scope/` npm names are naming (studio#6), not repositories |
+| `private-repo-ref` | a former private repository or its organisation (`org/name`, an organisation URL, the bare organisation name outside markdown flow records and governance approvals files) or the repository's old name | the `@scope/` npm names are naming (studio#6), not repositories; the bare organisation name passes in markdown flow records (`triage/NNN-*.md`; `*.md` at the top of `specs/NNN-*/` or `ops/NNN-*/` and under their `reviews/` and `checklists/`) and in the governance approvals files (`docs/governance/<name>-approvals.md`, one level, lower-case name, `.md` only; mission #52's scorecard gate rows) in the repository scan only, and only between the listed bare neighbours; every other form (`name/…`, `…/name`, `name.host`, `name:ref`, `org:name`, `owner=name`, encoded slashes, `name@…`, URLs) stays a finding; see [allow-list policy](#allow-list-policy) |
 | `legacy-issue-ref` | a `#N` in `kitty-specs/` or `.kittify/` that is bare or behind any prefix but the namespaces (`PR#17`) | write `legacy#N`, `spec-kitty#N`, `spec-kitty-design#N` or `studio#N`; see `kitty-specs/LEGACY-REFERENCES.md`; file and URL fragments (`spec.md#4-x`) pass |
 | `email-address` | an address in the contract, fixtures, stories (`*.stories.*`, `*.story.*`), mocks, test data and snapshots anywhere (only `example.com/.org/.net` and `.invalid` pass; an scp-style `git@host:` remote is not an address), and a non-noreply address in `kitty-specs/` and `.kittify/` | |
 | `cli-identity`, `cli-absolute-path` | a person's name in a CLI actor field, an absolute `record_path`/`feedback_path` in mission status files | |
@@ -42,8 +42,9 @@ Content rules (`scripts/hygiene/rules.mjs`, `scanText`), applied to every scanne
 | `os-username` | the username of the account running the gate, and every name in `HYGIENE_FORBIDDEN_NAMES` | names under 4 characters and shared accounts are skipped |
 | `storybook-project-json` | Storybook's `project.json` (a per-machine fingerprint) in built output | |
 
-The configuration rules (exact pins, lockfile, `.npmrc`, workflow security, plant files, PNG chunks) are listed in the
-README's gate table.
+The configuration rules (exact pins, lockfile, `.npmrc`, workflow security, plant files, PNG chunks, the Playwright
+image tag (`playwright-tag`) and the Dependabot `@playwright/test` ignore (`dependabot-playwright-ignore`, see
+`docs/ci.md`, "Supply chain")) are listed in the README's gate table.
 
 ### Environment
 
@@ -54,20 +55,66 @@ README's gate table.
 
 ### Allow-list policy
 
-The allow-list has one entry (`node scripts/check-hygiene.mjs --list-allowed` prints it): the `ocelle-listbox` example
-lines of the vendored `vendor/ocelle/elements/README.md`, which name folders in the home directory of a fictional user, `ana`. That
-file is upstream's, pinned by `vendor/ocelle/VENDOR.json`, so it cannot be edited (#8); the entry matches only those
-exact lines of that one file, and goes away with the vendored copy (#50). Otherwise the scope of each rule is in the
-rule, not in an exemption. If a test fixture really needs a path or an address, use a placeholder
-(`/home/<user>/…`, `person@example.com`) or assemble the value at run time from fragments, as the rule tests and the
-plants do. A new allow-list entry names one file and one line pattern, says why in its `reason`, and is reviewed like
-code.
+The allow-list has one path entry and one rule exception; `node scripts/check-hygiene.mjs --list-allowed` prints both,
+one line each.
+
+- **Path entry.** It names one file and one line pattern: the `ocelle-listbox` example lines of the vendored
+  `vendor/ocelle/elements/README.md`, which name folders in the home directory of a fictional user, `ana`. That file is
+  upstream's, pinned by `vendor/ocelle/VENDOR.json`, so it cannot be edited (#8); the entry matches only those exact
+  lines of that one file, and goes away with the vendored copy (#50).
+- **Rule exception.** It names one rule, anchored path patterns, its scope, and a reason with the rationale and the
+  sunset; it needs the operator's approval and is listed by `--list-allowed`. There is one (`RULE_EXCEPTIONS` in
+  `scripts/hygiene/rules.mjs`, specs/011, approved by the operator).
+
+Apart from these two, the scope of each rule is in the rule, not in an exemption. If a test fixture really needs a path
+or an address, use a placeholder (`/home/<user>/…`, `person@example.com`) or assemble the value at run time from
+fragments, as the rule tests and the plants do. A new path entry names one file and one line pattern and says why in its
+`reason`; a new rule exception needs the operator's approval with its scope, rationale and sunset; both are reviewed
+like code.
+
+**The operator-id exception of `private-repo-ref`.** The former private organisation name is also the operator's
+GitHub id. The rule does not report a line whose organisation-name matches are all bare when the file is a markdown
+flow record or a governance approvals file, that is, when its repository-relative path matches, case-sensitively, one
+of:
+
+- `^triage/[0-9]{3,}-[a-z0-9-]+\.md$`
+- `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\.md$`
+- `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/(reviews|checklists)/(?:[^/]+/)*[^/]+\.md$`
+- `^docs/governance/[a-z0-9][a-z0-9-]*-approvals\.md$`, added by operator scope amendment 1 (2026-12-21) for the
+  gate-row files of mission #52's scorecard; every other file under `docs/governance/` (other names, other extensions,
+  subdirectories, upper-case spellings) stays a finding.
+
+Every other file, including `contracts/`, plants, fixtures and every non-`.md` file under `specs/`, `ops/` and
+`triage/`, keeps the full rule. The exception applies only in the repository scan of the paths git lists: `--record`
+and `--scan-dir` (and the built-output scan) never apply it, so a pull request body or a record draft checked with
+`--record` is held to the full rule. A match is bare only between these neighbours: before it, the line start, a space,
+`"`, `'`, a pipe, `(`, a backtick or exactly `human:` (lower case); after it, the line end, a space, `"`, `'`, a pipe,
+`)`, `,`, `;`, a backtick, or `.` or `:` not followed by a letter or digit; and its whitespace-delimited token holds no
+`://`. Every other match is a reference form and stays a finding, in records too: `name/…`, `…/name`, `name.host`,
+`name:ref`, `org:name`, `user:name`, `owner=name`, `&#47;`, `%2F`, `\/`, `name@…`, `Human:name`, a tab, `*` or `[` next to
+it, and any URL. A line with one bare and one reference match is a finding. The repository-name matchers and every
+other rule are unchanged.
+
+- **Rationale.** Constitution VIII records operator decisions with the operator's id (`decided_by`, the Operator
+  column of `approvals.md`, `accepted_by`), and the governance approvals files record operator gate answers the same
+  way; that id equals the former organisation name. Constitution VII is kept by confining the allowance to these
+  markdown records and to bare occurrences.
+- **Sunset.** The exception is removed when the organisation pattern is removed from the rules or no longer matches the
+  operator's recorded id.
+- **Links.** A committed symbolic link at a record path still fails through the `symlink` rule, whose allow-list has no
+  `specs/`, `ops/` or `triage/` entry. An untracked link at a record path is not in the index, so a local scan may
+  apply the exception to its target's text: a known local-only gap, since CI scans committed files only.
 
 ### Plants
 
 Each rule has a plant in `gates/plants/hygiene/plant.json` that proves the gate fails. A plant's generator writes a new
 untracked file whose value is assembled at run time, so the descriptor commits nothing the gate would reject. Run them
-with `node scripts/gate-proof.mjs local --only hygiene`.
+with `node scripts/gate-proof.mjs local --only hygiene`. Three plants prove the operator-id exception's limits: the
+bare organisation name in a non-record file (`plant-hygiene-operator-id.txt`), a reference form next to a bare
+`human:` Operator cell in a record (`ops/999-plant-hygiene/approvals.md`), and the bare name in a record subdirectory
+that is not a record path (`ops/999-plant-hygiene/contracts/x.md`). Restoring a plant also removes the directories it
+created (only those that did not exist before, and only once empty), so a `leg` run in a working checkout leaves no
+`ops/999-plant-hygiene/` behind.
 
 ## Redacting an agent-generated record before committing it
 
@@ -83,7 +130,8 @@ Before a record (or a log you paste into a pull request) leaves your machine:
    | Found | Replace with |
    |---|---|
    | an absolute home, sandbox or scratchpad path | a repository-relative path, `~/…`, or `<scratchpad>/…` |
-   | a person's name, login or actor value | `<user>` (or `claude` for an agent) |
+   | a person's name, login or actor value | `<user>` (or `claude` for an agent), except the operator's id in the operator-decision fields and prose of markdown flow records and of the governance approvals files `docs/governance/*-approvals.md` (see [allow-list policy](#allow-list-policy)), which constitution VIII requires and which is never rewritten |
+   | the former organisation in a reference form inside a record | a description, or the public repository it now names |
    | a personal e-mail address | a noreply address, or `person@example.com` in fixtures |
    | a token, key or password | `<token>`, and **rotate it first** (below) |
    | a private hostname or internal URL | `<host>` or a description ("the internal registry") |
