@@ -509,3 +509,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-23: 012 phase 4 (last) accepted r2 (0c935b2; #63 only). R1-06 Pim loop cap -> #135. Lane: merge main, summary, feature gate.
 - 2026-12-23: 012 feature approved (398f637); draft PR #136; /ocelle-land running. Operator authorised orchestrator to merge #136 when landing clean + CI green.
 - 2026-12-23: 012 landing: R1-04 aligned 001d638; operator round phase-2 r3 (c1dea63) adds 021 to architecture_legacy (OP-01); fix + round 4 next.
+- 2026-12-23: 012 phase 2 re-accepted r4 (5b4c0aa; OP-01 done, R4-01 #63, R4-02 base test-set artifact from main merge). Landing review next; orchestrator merges #136.
