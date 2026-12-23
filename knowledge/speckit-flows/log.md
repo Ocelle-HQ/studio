@@ -4,6 +4,30 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-23
+
+- `red.sh` refuses to record a red commit that also touches a test entry point: adding a new test file needs its
+  `void import(...)` line in the directory's `index.js` (or `entry-points.test.mjs` fails), and `index.js` is outside
+  `test_pathspec`, so the commit counts as not tests-only. The red evidence was taken from the reviewer's
+  reproduction and accepted by the operator. Evidence: 003-security-age-exceptions phase 2, red commit 044706d
+  (`red.sh 2 fix-5`: red true, recorded false), review round 6 R6-02 (9bc3c68), acceptance f977a5c. Candidate: let
+  `red.sh` treat an `index.js` whose change is only `void import('./*.test.mjs')` lines as test wiring.
+- The `tdd-check.sh` scaffold lane becomes unusable red evidence (exit 2) when a later green commit adds an export
+  that the final tests import: here `lockfileClosure`, added in green 361e742, is missing from scaffold e41c9fc.
+  Evidence: 003-security-age-exceptions phase 2 `check-final-tests-on-scaffold.log` (00bde13), review round 6
+  R6-03, acceptance f977a5c. Candidate: have the scaffold step stub every export the final tests import, or let
+  `tdd-check.sh` fall back to the red commits when the scaffold cannot load them.
+- The #63 worktree gap also hid this op's own tests: in the `red.sh` and `tdd-check.sh` worktrees, test files that
+  import `yaml` are skipped, so two fix rounds' red runs were red only through unrelated `yaml` failures and the
+  right-reason red had to be run by hand in the installed checkout. Evidence: 003-security-age-exceptions phase 2
+  `red-fix-4.log` and `red-fix-4-checkout.log` (a754fc4), `red-fix-5-checkout.log` (3f0d999), review round 5
+  R5-N1. Candidate: #63 / mission 014.
+- A pull request with a merge conflict gets no `pull_request` CI run, and a review round read only SonarCloud's
+  checks as current: two pushed candidates had no Gate jobs at all until `main` was merged again. Evidence: PR #92,
+  review round 7 R7-01 (07bce60); conflict in `package.json` from #129, resolved by merge 4f17c09; run 51080259725
+  green. Candidate: before each review round, check that the candidate merges cleanly with `main` and has a CI run
+  for its head SHA.
+
 ## 2026-12-22
 
 - The #63 worktree gap recurred: in the `tdd-check.sh` worktree the spawn-based hygiene tests (cargo-pins #9,
