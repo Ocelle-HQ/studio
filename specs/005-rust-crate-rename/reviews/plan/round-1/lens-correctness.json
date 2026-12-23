@@ -1,0 +1,130 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:e5c18fa535c67114a502156b4c18d349b6140dd174aeebd9d31509f029813bd1",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "US2-4 old-variable test planned through EnvSnapshot, a seam that cannot express which variable is set",
+      "evidence": [
+        "research.md:117-118 (R6): 'US2-4: in crates/studio-core/tests/discovery.rs, through the same environment seam the existing discovery tests use, only the old variable set resolves as if no variable were set.'",
+        "crates/kitty-core/src/discovery.rs:62-76: EnvSnapshot has only the fields service_var and path_var; the variable name is read solely in EnvSnapshot::from_process via std::env::var_os(SERVICE_VAR) (line 72)",
+        "crates/kitty-core/tests/discovery.rs:5-6: 'The environment is an explicit EnvSnapshot; no test touches the process environment.'",
+        "git grep 'from_process|set_var|remove_var' -- crates: no test calls from_process or sets a process variable (only facade.rs:54 and discovery.rs itself)",
+        "plan.md:134-137 (phase 2): red commit switches 'the existing tests' inputs and expectations' to the new variable name, but no existing test names SERVICE_VAR's value"
+      ],
+      "claim": "Through EnvSnapshot there is no way to set 'only the old variable': a snapshot has no slot keyed by variable name, so the planned test is identical to the no-variable case and passes on the old tree and the new tree alike. No existing test touches the variable name either, so neither the rename to STUDIO_MISSION_STATUS_SERVICE (FR-004, US2-4 first half) nor 'KITTY_MISSION_STATUS_SERVICE is ignored' (US2-4 second half) is proven by any test, and phase 2 has no red for the variable. The plan's US2-4 design contradicts the repository.",
+      "remedies": [
+        "Plan the US2-4 tests against EnvSnapshot::from_process (or DefaultDiscovery::from_process) in a child process with a controlled environment (for example a test that re-executes itself or a fake-service mode with env_clear plus only the old variable, then only the new one), asserting the new variable is used in the same order position and the old one yields the no-variable result; state that this is the one test that reads the process environment."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 2,
+      "title": "README note required by FR-011 and the Edge Cases cannot name the old names under FR-012, and the plan does not say how it is worded",
+      "evidence": [
+        "spec.md:134-137 (Edge Cases): 'the README states the new names and that the old ones were removed'; 'An existing local <project-root>/.kitty-stub/fixtures directory is not read; the README says to rename it.'",
+        "spec.md:221-222 (FR-011): 'The README MUST state the renamed environment variable, headers and default directory and that the old names were removed without an alias.'",
+        "spec.md:192-215 (FR-010): README.md is not in the closed exclusion list; FR-013 forms (a)/(b) cover only mission references",
+        "plan.md:143-144 (phase 3): only 'README note on the removed names (FR-011)'"
+      ],
+      "claim": "The natural wording of the FR-011 note ('KITTY_MISSION_STATUS_SERVICE and the X-Kitty-Stub-* headers were removed; rename .kitty-stub/fixtures') contains group A and B checked names in README.md, which the FR-012 check rejects; adding a README exclusion is forbidden by FR-010 ('nothing else'). The plan leaves the implementer to discover the conflict at the phase 3 red, where the cheap fixes are either a vague note or an illicit exclusion.",
+      "remedies": [
+        "Specify in the plan (phase 3 and contracts/names.md) the README note's wording that names only the new names and describes the old ones without a checked form (for example 'the former kitty-prefixed variable, headers and directory were removed without an alias; rename the directory to .studio-stub/fixtures'), and add a crate-names test case pinning that this wording passes the check."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "Every phase must end with the hygiene gate green, but the plan itself expects the hygiene gate to stay red until triage 011 lands",
+      "evidence": [
+        "plan.md:126: 'Each phase opens with a red commit and ends with the rust and hygiene gates green on the phase head'",
+        "plan.md:55: 'Landing (not implementation) waits for triage 011 on main and a green hygiene gate on the branch head (SC-006).'",
+        "spec.md:16-18 and reviews/spec/check-1.md:22 (SPEC-1-06): the hygiene gate reports operator-id findings until triage 011 is on main; triage/ on this branch holds only 005"
+      ],
+      "claim": "If implementation starts before triage 011 is on main (which precondition 3 explicitly allows), the hygiene gate is red on every phase head for reasons outside this mission, so the per-phase exit criterion cannot be met and gives no signal about the phase's own work. The plan's two statements contradict each other.",
+      "remedies": [
+        "Make triage 011 on main a precondition of implementation (not only of landing), so 'hygiene green on every phase head' holds.",
+        "Keep implementation before 011 allowed, and restate the per-phase criterion as 'the hygiene gate reports no finding other than the operator-id findings present on the base commit', with the full green required only at SC-006."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "R4 exclusions are wider than FR-010 items 4 and 7",
+      "evidence": [
+        "spec.md:202-204 (FR-010 item 4): the lowercase kitty-desktop 'in the hygiene allow-list entry, and its test'; spec.md:214-215 (item 7): 'the plant leg of FR-012 ... no other file may be added to this exclusion'; spec.md:192: 'excludes exactly the following, and nothing else'",
+        "research.md:76: item 4 becomes 'scripts/hygiene/rules.mjs and scripts/hygiene/hygiene.test.mjs: the exact lowercase kitty-desktop only' (anywhere in either file)",
+        "research.md:80-82: item 7 excludes the whole file gates/plants/hygiene/plant.json",
+        "gates/plants/hygiene/plant.json:48: today holds the caret-pin leg target 'crates/kitty-core/Cargo.toml' among ~15 other legs"
+      ],
+      "claim": "FR-010 is a closed list with a stated scope per item. Excluding all of plant.json exempts every hygiene leg (including the caret-pin leg whose target this mission edits) instead of only the FR-012 leg, and item 4 is widened from the allow-list entry and its test to any occurrence in two large files. A stale or reintroduced old name there would pass the check silently, which is exactly what FR-012 exists to prevent.",
+      "remedies": [
+        "Scope item 7 in R4 to the FR-012 leg only (for example the JSON object whose target is plant-hygiene-crate-name.txt, or no plant.json exclusion at all since R7 already assembles the name at run time), and scope item 4 to the allow-list entry lines (rules.mjs:26,29) and the test lines (hygiene.test.mjs:203-204) by line pattern; add tests that a checked name elsewhere in those files is reported."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "Finding shape and report format in research/data-model/contract do not match the hygiene runner they plug into",
+      "evidence": [
+        "research.md:83: crateNameFindings returns [{ file, line, rule: 'old-crate-name', match }] (no message); data-model.md:42-47 same",
+        "research.md:97: 'prints findings in its existing format ([old-crate-name] <file>:<line> …)'; contracts/names.md:24: '[old-crate-name] <path>:<line> <matched text>'",
+        "scripts/check-hygiene.mjs:223-228: print() emits `FINDING [${f.rule}] ${where}: ${f.message}`, i.e. 'FINDING [rule] file:line: message'",
+        "scripts/hygiene/cargo-pins.test.mjs:115: existing checks assert the full 'FINDING [cargo-pin] crates/one/Cargo.toml:6: ...' line"
+      ],
+      "claim": "A finding without message prints ': undefined' instead of the matched text, and the contract's stated line format (no FINDING prefix, no colon after the line) is not what the gate emits. Tests written to the contract would assert a line the runner never prints. The plant token still matches as a substring, so the mismatch would surface only as wrong output or failing format tests.",
+      "remedies": [
+        "Define the finding as { rule: 'old-crate-name', file, line, message } with message carrying the matched text (line breaks shown as \\n), and correct contracts/names.md and data-model.md to the runner's real format 'FINDING [old-crate-name] <path>:<line>: <message>'."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "SC-005 / quickstart 7 cannot be run verbatim, and the host step is vacuous with compile-only placeholder hosts",
+      "evidence": [
+        "spec.md:273-274 (SC-005): 'Each of the README's stub and service commands, run verbatim on a clean checkout ... exits 0'",
+        "README.md:403-407: 'target/debug/kitty-stub --mission-status.project-root=<project-dir> --mission-status.port=0' and 'KITTY_MISSION_STATUS_SERVICE=<repo>/target/debug/kitty-stub <host command>' (placeholders); README.md:279-284 '<port>', '<name>'",
+        "apps/desktop/src-tauri/src/main.rs:1 and apps/dashboard/server/src/main.rs:1: 'placeholder: builds and exits' (neither reads the variable)",
+        "quickstart.md:51-53: 'point a host command at it with STUDIO_MISSION_STATUS_SERVICE; each exits 0' with no substitution rule"
+      ],
+      "claim": "The commands contain placeholders, the stub never exits on its own (it exits 0 only on SIGINT/SIGTERM, crates/kitty-stub/src/main.rs:210,242), and no host reads STUDIO_MISSION_STATUS_SERVICE yet, so 'exits 0' for the host line proves nothing about the variable. The plan meets SC-005 only by an undefined, partly vacuous manual run.",
+      "remedies": [
+        "In quickstart 7 and phase 4, define the substitutions (port from the 'listening' line, a temp project dir, the repo root), that the stub is stopped with SIGTERM and must exit 0, and replace '<host command>' for the evidence run with a command that actually consumes the variable (for example a cargo test or example that calls DefaultDiscovery::from_process and prints the resolved path); state in the evidence that the placeholder hosts do not read it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 2,
+      "title": "Crate-owned names in fake-service and stub output are missing from the data model and from every phase's scope",
+      "evidence": [
+        "crates/kitty-core/src/bin/kitty-fake-service.rs:3-4,83,102: scenario files '<root>/kitty-fake-service.json' and '<root>/kitty-fake-service.count' (written/read by tests: tests/common/mod.rs:547-554, tests/reads.rs:103, tests/status_mapping.rs:559-566, tests/supervision.rs:265)",
+        "crates/kitty-stub/src/main.rs:27,178-212 and crates/kitty-core/src/routes.rs:55: 'usage: kitty-stub' and 'kitty-stub:' / 'kitty-core:' stderr prefixes, asserted by crates/kitty-stub/tests/binary.rs:231 and select.rs:388; process matching by name in tests/supervision.rs:356,382 and kitty-stub/tests/supervised.rs:105",
+        "data-model.md:20-32: crate-owned name table lists none of these, and data-model.md:30 places kitty-stub temp dirs only in {binary,openapi}.rs, though select.rs:195, supervised.rs:69 and upstream_flags.rs:36 also create them, and upstream_flags.rs:18-20 / supervised.rs:63 use .kitty-stub/fixtures",
+        "plan.md:137 (phase 2 Green): 'the code constants, the [[bin]] names, the thread and temp prefixes'; plan.md:140-144 (phase 3) covers docs and comments only"
+      ],
+      "claim": "These names are observable behaviour (files the fake service reads, stderr text tests assert, process-name matching) and are group A checked names, so they must change, but no phase assigns them. They would surface only at the phase 3 tree test, forcing Rust code and test-expectation changes into a phase scoped to docs, after phase 2's red/green has closed, contrary to the plan's test-first layout.",
+      "remedies": [
+        "Add the fake-service scenario file names, the usage text and stderr prefixes, and the process-name matches to the data model's crate-owned name table with every defining file, and assign them to phase 2 (their test expectations in the phase 2 red, the code in its green)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 1,
+      "title": "R5 says the check reuses the runner's text, which the runner reads only in scanFiles, also used for the Storybook build scan",
+      "evidence": [
+        "plan.md:38: 'it reuses the runner's file list and text, research R5'",
+        "scripts/check-hygiene.mjs:112-119,248,254: scanFiles reads the text and is used for the git file list, for apps/storybook/storybook-static in the default run, and for --storybook-static (package.json:24, build-storybook)",
+        "packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts:76: the 'kitty desktop' fallback is built into the Storybook bundle, whose path is outside FR-010 item 5's packages/mission-ui/"
+      ],
+      "claim": "Wiring crateNameFindings into scanFiles/scanText, the obvious way to reuse the read text, would also scan the built Storybook output, where the excluded mission-ui brand copy appears under a non-excluded path, and turn pnpm hygiene (after a local build) and build-storybook red.",
+      "remedies": [
+        "State in R5 that crateNameFindings runs only over listFiles(root) in the default branch of main(), not inside scanFiles/scanText, and add a test that a --scan-dir run does not apply the old-crate-name rule."
+      ]
+    }
+  ]
+}
