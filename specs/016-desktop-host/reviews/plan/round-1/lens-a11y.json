@@ -1,0 +1,98 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "a11y",
+  "input_digest": "sha256:5c010c434731ab273584ed3eb830e0b06573a0d1a1ec47624e20a5dfa516030e",
+  "findings": [
+    {
+      "id": "PLAN-A11Y-1-001",
+      "severity": 3,
+      "title": "Fork F1 option B ships unregistered sk-* primitives: controls lose role, focus and accessible name, and the plan treats it as a principle V question only",
+      "evidence": [
+        "plan.md:184-186 (F1-B): 'elements register but render their `sk-*` children as unknown elements. Needs an operator exception (constitution V) ... the end-to-end test asserts data reaching the elements' properties, not the rendering.'",
+        "plan.md:75-76: constitution IV marked 'pass (with recorded limits)'; V 'pass, see F1 ... Fork F1's option B would need an operator exception'. IV is not mentioned for F1-B.",
+        "packages/mission-shell/src/ui/RefreshButton.svelte:12 `<sk-button ... {label} onclick=...>`; packages/mission-ui/src/elements/sk-open-project-dialog/sk-open-project-dialog.ts:359 `<sk-button size=\"icon\" variant=\"ghost\" label=${CLOSE_LABEL} ...>`: the button role, tab stop and accessible name (from the `label` attribute) all come from the `@spec-kitty/elements` definition (sk-missions-screen.ts:10 `import '@spec-kitty/elements'`). An unknown element is a plain inline element: not focusable, no role, an attribute `label` is not an accessible name.",
+        "packages/mission-shell/src/ui/ConnectionBanner.svelte:22 `<sk-notice ... announce=... message={copy.body}>`: the degraded banner body and its live-region announcement are rendered by the sk-notice definition; unregistered, the body text passed as an attribute is not shown or announced at all, so FR-011's reason-specific text would not reach the user.",
+        "plan.md:172-174 (phase 6): installers can be built with F1 unresolved."
+      ],
+      "claim": "Under F1-B every sk-button in the shell and screens (38 uses) is unreachable by keyboard and nameless, and the degraded banner's body text is neither rendered nor announced, which breaks constitution IV ('Every interactive element is reachable and operable by keyboard, with a visible focus indicator and an accessible name') and FR-011 in the shipped app. The plan offers it to the operator as needing only a principle V exception, and its e2e would pass because it asserts properties, not rendering. The operator would be choosing without seeing the accessibility cost.",
+      "remedies": [
+        "State in plan.md F1-B and the Constitution Check row IV that option B breaks principle IV (keyboard, focus, accessible names, banner announcement) as well as V, so it needs an exception to IV too. Under B, the e2e run does not count as evidence for SC-001/SC-003 banner text, and no installer built under B is published as a release candidate.",
+        "Remove option B from F1, leaving A and C."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-002",
+      "severity": 3,
+      "title": "User zoom is unavailable: zoomHotkeysEnabled defaults to false and on Linux/macOS needs a webview permission that the exact capability set forbids",
+      "evidence": [
+        "research.md:91-97 (R7): permissions 'exactly the app's own command permissions ... and nothing from `core:event`, `core:window`, dialog, clipboard or opener plugins'; `tests/capabilities.rs` asserts the exact set. research.md:82-86 (R6) and plan.md:134 (`tauri.conf.json  # CSP, bundle targets, resources`) set no zoom option.",
+        "Probe: `curl https://static.crates.io/crates/tauri-utils/tauri-utils-2.8.0.crate`, src/config.rs:1873-1883: 'Whether page zooming by hotkeys is enabled ... MacOS / Linux: Injects a polyfill that zooms in and out with `ctrl/command` + `-/=` ... Requires `webview:allow-set-webview-zoom` permission'; src/config.rs:2048 default `zoom_hotkeys_enabled: false`. (Probed tauri-utils 2.8.0. The plan pins tauri =2.13.0, and its tauri-utils should be re-checked at phase 3, R4.)",
+        "spec.md:380-384 (FR-007): a test 'MUST assert the exact permission set and fail on any added permission'."
+      ],
+      "claim": "In a browser, the user agent's zoom satisfies WCAG 2.2 SC 1.4.4 Resize Text (AA). A Tauri webview has no browser chrome, and with the default config Ctrl/Cmd +/- does nothing on any OS. On Linux and macOS, turning zoom on needs `webview:allow-set-webview-zoom`, which the planned exact-set capability test rejects. As designed, a low-vision user cannot enlarge the mission screens, and the plan has no other resize path.",
+      "remedies": [
+        "In R6/R7 and tauri.conf.json, set the main window's `zoomHotkeysEnabled: true` and add `core:webview:allow-set-webview-zoom` (zoom only, no event or navigation permission) to the pinned capability set, with `tests/capabilities.rs` and a conf test asserting both. Add an e2e step that sends Ctrl+= and asserts the zoom factor changed (for example `window.devicePixelRatio` or `visualViewport.scale`), so the gate fails if zoom is lost."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-003",
+      "severity": 2,
+      "title": "Retry, the only recovery path, has no designed or tested keyboard path: no menu location, mnemonic or accelerator, and the menu-definition test cannot prove keyboard reach",
+      "evidence": [
+        "plan.md:75 (Constitution IV): 'Native menu items are labelled and keyboard-reachable, asserted by the menu-definition test'. spec.md:519-520 (SC-009): that test 'fails if About, Retry or a licence item is missing or unlabelled'. It checks presence and labels only.",
+        "data-model.md:57-58 (NativeMenu): a flat item list, 'Each has a label and keyboard access through the native menu'. No submenu, mnemonic or accelerator is defined anywhere in plan, research or data-model.",
+        "spec.md:412-416 (FR-012): Retry 'in the app's native menu only (operator answer Q1)'; spec.md:405-406 (FR-011): 'Where retrying can help, the text names the Retry menu item'.",
+        "quickstart.md:54-58 (§6 Not run in CI) records keyboard runs on the OS dialogs but not on the native menu."
+      ],
+      "claim": "Retry is the only way to leave a degraded state without restarting (Q1), and the banner points users to it. The plan does not say which menu holds it on each OS (the macOS app menu versus a GTK or Windows window menubar), gives it no mnemonic or accelerator, and claims a keyboard proof that its test cannot give: a definition test sees labels, not keyboard operation. The degraded copy cannot name a menu path or shortcut that is never defined, and the missing native-menu keyboard run is not recorded as not run (constitution VIII).",
+      "remedies": [
+        "Define the native menu structure per OS in data-model.md (the submenu holding Retry, About, the licence items and Quit), with a mnemonic for each item and an accelerator for Retry and Quit. Make the menu-definition test assert each item's submenu, mnemonic and accelerator. Have `degradedCopy(cause, os, ...)` name that OS's menu path and shortcut, with tests for each OS. Reword plan.md:75 to 'menu definition asserted; keyboard operation of the native menu not run in CI', and add that line to quickstart §6 and the FR-022 README limits."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-004",
+      "severity": 2,
+      "title": "Project switch leaves the remount-or-setClient choice open; a remount drops keyboard focus to the document body",
+      "evidence": [
+        "spec.md:396-398 (FR-009): 'create a new client and remount the shell or call `setClient` with it'; plan.md:126 `host/session.ts  # one client per project, remount/setClient`; data-model.md does not decide either.",
+        "packages/mission-shell/src/ui/mount.ts:38-41: `destroy()` unmounts the whole app. Focus recovery in the screens only runs inside one live instance: packages/mission-ui/src/elements/sk-projects-screen/sk-projects-screen.ts:221-227 `updated()` moves focus to the h1 only when `focusedBefore` was detached by that element's own update; a fresh mount has `focusedBefore === null` and moves nothing.",
+        "quickstart.md:46-50 (§5): the e2e expectations have no focus assertion after opening or switching a project."
+      ],
+      "claim": "A keyboard or screen-reader user opens a project from the picker by keyboard. If the host remounts, the focused row is destroyed together with the component that would restore focus, so focus falls to <body> and the user loses their place (WCAG 2.2 SC 2.4.3 Focus Order). The plan neither chooses the path that keeps the shell's own focus handling nor tests the outcome.",
+      "remedies": [
+        "Decide in research/data-model that a project switch and a return to the picker use `setClient(client | null, route)` on the one mounted shell, never a remount, and add an e2e step: open a project and switch projects by keyboard only, and assert `document.activeElement` is inside the shell (not `body`) after each."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-005",
+      "severity": 2,
+      "title": "About puts the 84-line NOTICE into a plain OS message dialog, which has no scroll region, so text and buttons can fall off screen",
+      "evidence": [
+        "spec.md:207-209 (US5-1) and spec.md:431-433 (FR-014): About shows 'the text of `NOTICE`'. Probe: `wc -l NOTICE` in the repository gives 84 lines (63 non-blank, longest 120 characters).",
+        "research.md:170-173 (R12): `show_about(AboutText)`; 'Production uses `tauri-plugin-dialog` (message/ask dialogs ...)'; data-model.md:53 `AboutText { ..., notice, ... }`.",
+        "Probe: `curl https://static.crates.io/crates/rfd/rfd-0.15.4.crate` (the dialog backend of tauri-plugin-dialog). src/backend/gtk3/message_dialog.rs:85 `gtk_message_dialog_new`; src/backend/win_cid/message_dialog.rs:12 `MessageBoxW` and :167 `TaskDialogIndirect`. These message dialogs show the body as a label with no scrolling."
+      ],
+      "claim": "At normal line height, 84 lines are taller than a 1080-pixel screen, and much taller at the 150-200% text scaling low-vision users rely on. Text past the screen edge cannot be scrolled into view, and the dialog's own button may land off screen. Sighted keyboard and pointer users then cannot read the notices or see the control (WCAG 2.2 SC 1.4.10 Reflow, SC 2.4.11 Focus Not Obscured). The Linux seam test checks only the AboutText string, so it cannot catch this.",
+      "remedies": [
+        "Change FR-014/US5-1 and R12 so that About shows the name, version and licence name plus one line pointing to the Notices menu item, and NOTICE is read through that item in the system viewer, which scrolls.",
+        "Keep NOTICE in About but render it in a scrollable native About (for example Tauri's predefined About item, GtkAboutDialog on Linux), and state per OS in research how long text scrolls."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-006",
+      "severity": 1,
+      "title": "The new web entry's index.html has no planned `lang` or document title, and no test would catch either",
+      "evidence": [
+        "plan.md:119 `index.html, vite.config.ts, tsconfig.json` and research.md:22-24 (R2: 'a minimal web entry (`index.html` plus a script that mounts nothing)'): no `<html lang>` or `<title>` in plan, research or quickstart.",
+        "Neither the shell (packages/mission-shell/src, no `document.title` or `lang` writes, by grep) nor mission-ui sets them, so the host's index.html is the only owner."
+      ],
+      "claim": "Without `lang`, the screen reader on the WebKitGTK, WKWebView or WebView2 accessibility tree picks the wrong voice and pronunciation for the English UI (WCAG 2.2 SC 3.1.1, level A). Without a title, the document has no accessible name (SC 2.4.2). Both belong to host-owned markup that this mission adds.",
+      "remedies": [
+        "Plan index.html with `<html lang=\"en\">` and a `<title>` matching the window title, and add a vitest case that parses `apps/desktop/index.html` and asserts both."
+      ]
+    }
+  ]
+}

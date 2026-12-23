@@ -1,0 +1,143 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "frontend",
+  "input_digest": "sha256:5c010c434731ab273584ed3eb830e0b06573a0d1a1ec47624e20a5dfa516030e",
+  "findings": [
+    {
+      "id": "PLAN-FRONTEND-1-001",
+      "severity": 4,
+      "title": "Recent projects as planned render as unopenable error rows: no ProjectEntry carries a `project`",
+      "evidence": [
+        "research.md § R13: the store is `{ \"version\": 1, \"entries\": [{ \"key\", \"location\", \"openedAt\" }] }`; contracts/ipc.md:14 returns `entries: ProjectEntry[]`; no artifact says how a stored entry becomes a ProjectEntry or where its `project` comes from",
+        "packages/mission-ui/src/logic/project-entry.ts:41-48: `an entry with neither [state nor project] ... is an error`; `if (project === undefined ...) return stub(entry, 'error')`",
+        "packages/mission-ui/src/elements/sk-projects-screen/row-parts.ts:162-180: a stub renders `ENTRY_ERROR_TEXT` ('Could not read this project', defaults/projects-copy.ts:19) with no open handler; sk-projects-screen.ts:245 `only a shown, openable row opens (loading, error and unavailable entries are plain)`",
+        "spec.md:150-151 US3-5: `opening it from the list opens that project`; spec.md:396-398 FR-009: one client and one core per open project"
+      ],
+      "claim": "The Projects screen opens only rows built from a `project` (the contract Project: name, health, missions, branch, activity). The plan stores only key, location and openedAt and has one core per open project, so it can never fill `project` for a recent entry. Every recent project then shows 'Could not read this project' and cannot be activated: US3-5 fails and the picker's main path is dead. FR-023 forbids changing mission-ui to render name-only rows as openable.",
+      "remedies": [
+        "Store the last `Project` read (from `getProject` while the project was open) in each recent-projects entry and return it as `project` (with `state: 'unavailable'` for a missing folder); state this in R13, data-model RecentProjects, the `projects-listing` fixtures and a test that a listed entry is openable",
+        "Read each recent project's `Project` on listing through a short-lived core per entry, and amend FR-009 to allow it, with the launch cost stated",
+        "Operator amends FR-023 so mission-ui renders openable name-only rows, and moves that change into this mission's scope"
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-002",
+      "severity": 3,
+      "title": "listFolders is planned as bare read_dir: no answer for the shell's '' start location, no parent row, no `valid` flag, so Open stays disabled",
+      "evidence": [
+        "research.md § R13: `listFolders uses std::fs::read_dir, directories only, sorted by name, unreadable entries skipped, an unreadable location fails`; contracts/ipc.md:15 names `FolderEntry[]` without its fields",
+        "packages/mission-shell/src/controller/shell-controller.ts:446-449: `requestOpenProject` opens the dialog with `listFolders('', null)`",
+        "packages/mission-ui/src/project-types.ts:25-35: `FolderKind = 'parent' | 'folder'`; `valid: boolean` is `The host's valid-project test`; mission-ui/src/elements/sk-open-project-dialog/fixtures.ts:9 shows the parent row `{ name: '..', kind: 'parent', valid: false }`",
+        "packages/mission-ui/src/elements/sk-open-project-dialog/sk-open-project-dialog.ts:277-282 and 371: Open is enabled only for a selected folder `the host flagged valid`"
+      ],
+      "claim": "The shell's open-folder dialog is the only open-a-folder path the shell has. Its first call is listFolders(''), and `read_dir(\"\")` fails, so the dialog opens on its error view. A listing with no `parent` row cannot go up. With no valid-project test every folder is `valid: false`, so Open is never enabled and no folder can be opened through the shell (US3-6, and US3-4 if the native picker stays unreachable, see 003).",
+      "remedies": [
+        "Specify listFolders in R13, data-model and contracts/ipc.md: what '' resolves to (for example the home directory, or the drive roots on Windows), a leading `kind: 'parent'` row except at a root, the valid-project test (which marker files or folders make a Spec Kitty project), and the canonical-path `location` form. Add `folders-listing` fixtures for each and a Rust test per rule"
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-003",
+      "severity": 3,
+      "title": "The native folder picker (US3-4, `studio_pick_folder`) has no caller: no ShellHost member and no menu item reaches it",
+      "evidence": [
+        "spec.md:148-149 US3-4: `When they pick a directory in the native folder dialog, Then the app opens it`; FR-013 (spec.md:417-418) `listFolders and a native folder picker for \"open folder\"`",
+        "contracts/ipc.md:16 `studio_pick_folder` and data-model.md NativeUi `pick_folder()`; data-model.md § NativeMenu items are `Retry, About, Licence, Notices, Third-party notices, Quit`, with no Open Folder item",
+        "packages/mission-shell/src/core/host.ts:7-24: ShellHost has no picker member; mission-shell/src/intents/table.ts:95 maps `sk-request-open-project` to `requestOpenProject`, which opens the shell's own webview dialog (shell-controller.ts:446-449); FR-023 freezes mission-shell"
+      ],
+      "claim": "With mission-shell unchanged, the shell's 'open folder' goes to its webview dialog over listFolders and never asks the host for a native picker. The plan adds a native picker command and seam, and grants the webview permission to call it, but no UI path calls it. So US3-4's native dialog can never be reached and its test can only call the command directly, which proves nothing about the user's path.",
+      "remedies": [
+        "Add an 'Open Folder…' item to the native menu that calls `NativeUi::pick_folder` and opens the project natively; list it in data-model NativeMenu, in the menu-definition test and in US3-4. Drop `studio_pick_folder` from the webview command set and capabilities if only the menu uses it",
+        "Remove the native picker: restate US3-4 as the shell's folder dialog over listFolders, and delete `studio_pick_folder`, `pick_folder` and their capability"
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-004",
+      "severity": 3,
+      "title": "F1 is understated: mission-shell itself imports mission-ui, so phase 4's shell wiring cannot be built or imported in tests before F1",
+      "evidence": [
+        "packages/mission-shell/src/ui/MissionShell.svelte:5 `import '@moes-media/mission-ui';` (the registration entry, mission-ui/src/index.ts, which imports every sk-* element); packages/mission-shell/README.md:45 `The shell imports @moes-media/mission-ui, which registers them`",
+        "plan.md:166-169: phase 3 uses `a minimal web entry ... so it does not wait on F1`; phase 4 includes `session/remount` and `ShellHost members`; research.md § R2 `phases 1–4 do not bundle mission-ui`; plan.md:128 and quickstart §4 test phase 4 in a `vitest Node project`",
+        "contracts/ci.md:26: the required `desktop` gate runs `pnpm --filter @ocelle/studio-desktop build` (Vite) from phase 3; gates/dormant.json: mission-ui `still imports @spec-kitty/*`, which is not in the lockfile",
+        "Count check: `grep -rl @spec-kitty/ packages/mission-ui/src/elements | wc -l` gives 16 and the same grep over `packages/mission-ui/src` gives 19 (also library-sheets.ts, progress-sheet.ts, story-support/shell-frame.ts). R2 says `19 files under packages/mission-ui/src/elements`"
+      ],
+      "claim": "Any module that imports `mountShell` from `@moes-media/mission-shell/shell` pulls in mission-ui's element registration and with it `@spec-kitty/*`. So `host/session.ts` (remount/setClient) cannot be imported by Vite or vitest until F1 is resolved. The registration also runs `customElements.define` at import, which does not exist in a Node project. If the phase 4 entry imports the session, the required desktop gate's build step goes red. If it does not, session and remount are untested until phase 5. Either way phase 4 depends on F1 in a way the plan does not say, and the F1 options do not cover it.",
+      "remedies": [
+        "Make session.ts take the mount function as a parameter (no static import of `@moes-media/mission-shell/shell`), keep the only import of the shell entry in `main.ts` (phase 5), and state this in plan phase 4, R2 and quickstart §4 with a test over a recording fake MountedShell; correct R2's count to 16 element files of 19 files",
+        "Move session/remount and main.ts wiring into phase 5 explicitly and say that F1 blocks them"
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-005",
+      "severity": 3,
+      "title": "No active gate type-checks apps/desktop TypeScript, so the adapter's conformance to MissionStatusClient and the port types is never checked",
+      "evidence": [
+        "contracts/ci.md:25-31: the desktop gate runs `build` (Vite, which transpiles without type checking), cargo fmt/clippy/test, vitest and e2e, with no `tsc`/`svelte-check`; plan.md:118 the package scripts are `build (vite), test (vitest), e2e`",
+        "gates/dormant.json: the workspace `typecheck` gate is dormant; .github/workflows/ci.yml:128 only `@moes-media/mission-shell typecheck` runs",
+        "eslint.config.mjs:131-135: `no-undef` is off and globals are left to `the TypeScript checker ... (svelte-check runs it)`",
+        "spec.md:375-379 FR-006: a TypeScript test decodes fixtures `into the port's types`; constitution III: a field changed on one side only must fail"
+      ],
+      "claim": "`tauri-client.ts` implements `MissionStatusClient` and `decode.ts` produces `Result`/`Change` values. Nothing ever checks that against the port's types, because vitest and Vite strip types. So a decoder that returns a misnamed field or a wrong union arm, or an adapter missing a read or with a wrong signature, passes every gate, and the 'one side only' drift of constitution III goes unseen on the TypeScript side.",
+      "remedies": [
+        "Add a `typecheck` script to apps/desktop (`tsc --noEmit` over a tsconfig that includes src, test and e2e; svelte-check if a .svelte file is added) and run it in the desktop gate step, with a plant that breaks the adapter's port conformance; name it in contracts/ci.md"
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-006",
+      "severity": 2,
+      "title": "History is push/replace only: no Back/Forward handling (popstate → setRoute), no URL form and no starting route",
+      "evidence": [
+        "plan.md:125 `host/history.ts # push/replace rules (FR-010)`; research.md § R11 covers only `history.replaceState` / `pushState` and skipping equal routes",
+        "packages/mission-shell/README.md:67 `setRoute(route) shows a route. Call it on back and forward.`; packages/mission-shell/src/core/routes.ts:121-124: the shell's hrefs are hash routes, `routeHref` returns `#${formatRoute(destination)}`",
+        "spec.md:145-147 US3-3: `so Back never returns to a route the user did not visit`"
+      ],
+      "claim": "US3-3 is about what Back does, but nothing in the plan listens for `popstate` and calls `setRoute`, so Back changes the URL without moving the shell. Nor does the plan say whether routes are stored as a hash (matching the shell's `#/…` hrefs) or as a path, or what route `mountShell` starts with. Tests of push versus replace alone cannot show the Back behaviour the spec states.",
+      "remedies": [
+        "Extend R11 and history.ts: store routes as `#<route>`, start with `route` read from `location.hash`, call `setRoute` on `popstate` (and treat the shell's synchronous canonicalisation inside it as a replace), and add vitest cases for push, replace and Back/Forward round-trips over a fake History"
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-007",
+      "severity": 2,
+      "title": "onWindowRefocus has no planned mechanism or test, and the capability set rules out Tauri window events",
+      "evidence": [
+        "spec.md:155-157 US3-7: `the listener is called once for that return, and after the shell unsubscribes it is not called again`",
+        "research.md § R7: nothing from `core:event` or `core:window`, and `the capability test also fails if any core:event:* permission appears`",
+        "plan.md:167-168 and quickstart §4 list no refocus implementation or test (`fixture round-trips, decoder rejections, copy selection ..., history ..., stale reads dropped`)"
+      ],
+      "claim": "The webview cannot listen to Tauri's focus or visibility events under the planned capabilities, so the member has to use DOM `focus`/`visibilitychange`. One return from hidden to focused fires both, so 'called once' needs a de-duplication rule. No artifact states the mechanism or the de-duplication, and no test covers either, so US3-7 is unplanned.",
+      "remedies": [
+        "State in R12/R13 (or a new R-entry) that onWindowRefocus uses DOM `visibilitychange` (to visible) and window `focus` with one call per return after a blur or hide, and add vitest cases over a fake window for single call per return, no call without a prior loss, and no call after unsubscribe"
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-008",
+      "severity": 2,
+      "title": "Stale reads: spec says they never resolve, ipc.md resolves them as transport, and `{ stale: true }` is outside the pinned wire union",
+      "evidence": [
+        "spec.md:297-298: `a read never resolves after its client is replaced`",
+        "contracts/ipc.md:25-26: `answers { stale: true } for reads (resolved by the adapter as unavailable: 'transport' ...)`; contracts/ipc.md:28-34 ReadResultWire has no stale arm and § Fixtures lists no `read-stale` directory",
+        "data-model.md § DesktopClient: `a read of a replaced client never resolves into the new shell (stale → dropped)`; research.md § R5: the decoder `rejects unknown or missing fields`"
+      ],
+      "claim": "The adapter's behaviour for an in-flight read across a project switch is stated three ways. A promise that never settles is a different contract from one that resolves `transport` (it leaks pending reads, and a test must wait on a timeout). `{ stale: true }` would also hit the strict decoder as an unknown shape, so the rule rests on a wire value no fixture pins (FR-006).",
+      "remedies": [
+        "Pick one behaviour (recommended: the old client's read resolves `{ ok: false, unavailable: 'transport' }`, and the shell's detach drops it) and make spec edge case, data-model and ipc.md say it; add `{ \"stale\": true }` to ReadResultWire with a `read-stale` fixture on both sides"
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-009",
+      "severity": 1,
+      "title": "Unsubscribing before `studio_subscribe` returns its id is not handled",
+      "evidence": [
+        "contracts/ipc.md:20-21: `studio_subscribe` returns `{ id }` asynchronously and `studio_unsubscribe { id }`; packages/mission-shell/src/client/port.ts:106 `subscribe(...) : () => void` is synchronous",
+        "data-model.md § DesktopClient: `returns an unsubscribe that calls studio_unsubscribe and ignores later messages`; research.md § R9 reopens `with no attempt cap`"
+      ],
+      "claim": "If the shell calls unsubscribe before the id arrives, there is no id to pass, so the native task stays alive for the rest of the session and keeps reopening its stream with no cap, against the spec edge case that the native side closes the upstream stream.",
+      "remedies": [
+        "Have the adapter create the subscription id (or record a pending-unsubscribe flag and call `studio_unsubscribe` as soon as the id resolves), state it in data-model DesktopClient, and add a vitest case for unsubscribe before resolution"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,180 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "rust-host",
+  "input_digest": "sha256:5c010c434731ab273584ed3eb830e0b06573a0d1a1ec47624e20a5dfa516030e",
+  "findings": [
+    {
+      "id": "PLAN-RUST-HOST-1-001",
+      "severity": 3,
+      "title": "The planned cross-target `--all-targets` check fails on code the plan keeps portable: the shared test helpers are Unix-only",
+      "evidence": [
+        "research.md R15: 'Every studio-core test file that needs Linux (/proc, PR_SET_PDEATHSIG, signals, host_exit.rs, supervision, latency) starts with #![cfg(target_os = \"linux\")]; tests of pure logic stay portable.'",
+        "plan.md Source Code: 'tests/*.rs  # Linux-only suites get #![cfg(target_os = \"linux\")]' (no mention of tests/common/)",
+        "Probe (rust 1.98.1, rustup targets added, lockfile at base): `RUSTFLAGS='-D warnings' cargo check -p kitty-core --all-targets --frozen --keep-going --target x86_64-pc-windows-msvc` -> 'could not compile' for tests contract_check, discovery, latency, panic_isolation, panic_probe, reads, status_mapping, stream; all from crates/kitty-core/tests/common/claims.rs:16 (`std::os::fd`), :36 and :80 (`std::os::unix`), :41/:92 (`libc`), :43/:96 (`MetadataExt::uid/ino/dev`). The library alone checks clean on both targets.",
+        "Same probe with --target aarch64-apple-darwin -> 'could not compile kitty-core (test \"status_mapping\")': tests/status_mapping.rs:12 imports common::gone, live_fakes_of, wait_gone, wait_no_fakes, which are #[cfg(target_os = \"linux\")] at tests/common/mod.rs:607-665"
+      ],
+      "claim": "R15 assumes only the Linux-specific suites need gating and estimates '+40 s'. In fact every test file that does `mod common;` pulls in `common/claims.rs`, which is Unix-only, so discovery, contract_check, reads, stream and the panic suites (the 'pure logic' R15 means to keep portable) do not build for Windows, and status_mapping does not build for macOS. Phase 1 as planned cannot make Gate: rust green, and the Windows PATHEXT proof (FR-016) would then sit in a crate whose test targets do not compile for Windows. The plan's plant 'a Linux-only test file without its cfg gate' also cannot be told apart from this pre-existing failure.",
+      "remedies": [
+        "Add to phase 1 and R15: gate `tests/common/claims.rs` (and every Unix-only helper in `tests/common/`) behind `#[cfg(unix)]`/`#[cfg(target_os = \"linux\")]`, gate the status_mapping imports of the Linux-only helpers, list the exact test files that become Linux-only versus portable (from a recorded `--keep-going` cross-target probe), and make the first red commit of phase 1 the failing cross-target command."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-002",
+      "severity": 3,
+      "title": "default-members contradicts itself: R3 chooses 'default-members without the desktop', R14 puts the desktop in default-members",
+      "evidence": [
+        "research.md R3: 'Decision: **`default-members` without the desktop, plus a separate `desktop` gate.**'",
+        "research.md R14: 'default-members = [\"crates/studio-core\", \"apps/desktop/src-tauri\", \"apps/dashboard/server\"]: `cargo build --release` builds the shipping crates'",
+        "spec.md FR-020: the two options are 'a build.rs placeholder dist in Gate: rust, or default-members without the desktop plus a separate desktop gate'; FR-019: 'default-members that agree with FR-020'",
+        "quickstart.md §1: 'cargo build --release --frozen && ls target/release' run as a phase-1 check, before which phase 3 makes the desktop crate need a built `frontendDist` and webkit2gtk (R3 rationale)"
+      ],
+      "claim": "With R14's list, the desktop is a default member, which is neither of FR-020's options, so FR-019 ('agree with FR-020') is broken by design. Practically, a bare `cargo build`, `cargo test` or `cargo build --release` at the root then compiles Tauri, which needs the pnpm-built `frontendDist` and the webkit2gtk headers (R3's own rationale), so the quickstart's phase-1 release-build check and any contributor's plain `cargo test` stop working on a machine without the Tauri packages. The workspace-check test that pins this list would pin the contradiction.",
+      "remedies": [
+        "Follow R3: `default-members = [\"crates/studio-core\", \"apps/dashboard/server\"]` (whatever ships without Tauri), state in R14 and quickstart §1 that the desktop release binary is built only by `tauri build` in the desktop gate and the installer workflow, and have workspace-check assert the desktop is not a default member.",
+        "Keep the desktop in default-members and amend FR-020/FR-019 through the operator (a third option), documenting that plain `cargo build` needs `pnpm build` and the Tauri system packages first."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-003",
+      "severity": 3,
+      "title": "The exit plan does not say how `stop()` is awaited from Tauri's synchronous run callback, and macOS quit paths never raise `ExitRequested`",
+      "evidence": [
+        "plan.md Source Code: 'src/main.rs, lib.rs  # builder, menu, run-event exit hook, signals'; data-model.md: 'Exit: ExitCoordinator stops the current session (R9, FR-015)'; spec.md FR-015/US6 scenario 4 (macOS exit hook: app menu Quit, Dock, logout)",
+        "tauri 2.13.0 src/app.rs (crate source): `pub fn run<F: FnMut(&AppHandle<R>, RunEvent) + 'static>` -- the callback is synchronous; after `RunEvent::Exit` is delivered it runs `self.cleanup_before_exit()` and the process ends",
+        "tauri-runtime-wry 2.13.0 src/lib.rs: `RunEvent::ExitRequested` is raised in exactly two places, when the last window is destroyed (line ~4455, `code: None`) and on `Message::RequestExit(code)` from `AppHandle::exit` (line ~4497); `Event::LoopDestroyed` (line ~4324) only calls `callback(RunEvent::Exit)`, with no prevent API",
+        "tauri 2.13.0 src/app.rs `ExitRequestApi::prevent_exit` is the only way to defer an exit"
+      ],
+      "claim": "`Core::stop()` is async (crates/kitty-core/src/facade.rs:284). The plan names an 'ExitCoordinator' but not the mechanism. The usual `ExitRequested { api } => api.prevent_exit(); spawn(stop); app.exit(0)` pattern does not cover exits that arrive as `RunEvent::Exit` only (on macOS the app menu's Quit, the Dock and logout end the loop without `ExitRequested`), so those exits would leave the service running, which is the orphan FR-015 forbids. Re-calling `exit(0)` after the stop also re-enters `ExitRequested` and needs a guard. SIGTERM/SIGINT never reach Tauri at all unless the host installs handlers. The 'Linux unit test over the host's exit sequence' (FR-016) can only prove the macOS path if the sequence it tests is the one that runs on `RunEvent::Exit`.",
+      "remedies": [
+        "Specify in R-new/data-model: (1) `ExitRequested` -> `prevent_exit()` once, run `ExitCoordinator::stop_all()` on the async runtime, then `AppHandle::exit(code)` with an `exiting` flag so the second `ExitRequested` passes; (2) `RunEvent::Exit` -> if not already stopped, `tauri::async_runtime::block_on(stop_all())` with a stated bound (grace + kill wait) before returning; (3) SIGTERM/SIGINT via `tokio::signal::unix` tasks that call `AppHandle::exit(0)`. Plan a red test in `src-tauri/tests/` that drives the coordinator through the Exit-without-ExitRequested path and asserts every core's stop completed before it returns."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-004",
+      "severity": 3,
+      "title": "The Windows Job Object is terminated only in `stop()`, not after the leader exits on its own or when the guard is dropped, and the assignment races the child's own spawns",
+      "evidence": [
+        "contracts/rust-api.md: 'the spawned service is assigned to a Job Object with JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE; `stop()` terminates the job (whole tree), then waits for the leader as today'; plan.md: 'src/supervisor/process.rs  # Windows Job Object: assign on spawn, terminate on stop'",
+        "crates/kitty-core/src/supervisor/process.rs:290-297 `finish()`: after the leader is reaped (it crashed or exited by itself) it sends the post-reap `sys::kill_group(self.pgid, sys::KILL)` to clean up the rest of the tree; on Windows `sys::kill_group` is `Ok(())` (process.rs:160-162) and `group_exists` is `false` (process.rs:164-166)",
+        "crates/kitty-core/src/facade.rs:146-147: 'Dropping the last Core clone ... its child guard sends SIGKILL to the process group'",
+        "crates/kitty-core/src/supervisor/spawner.rs:36: the child is created by `command.spawn()` and only afterwards handed to `ChildGuard::new` (process.rs:212), so any assignment 'on spawn' happens after the process is already running"
+      ],
+      "claim": "On Windows the crash-and-restart path is the common one for a service that 'keeps crashing' (US2 scenario 3): the leader dies, `finish()` runs, and its post-reap tree kill is a no-op, so the service's children keep the port and the project lock while the supervisor relaunches (three launches, five starts), the failure FR-016 exists to prevent. The same gap applies when a `Core` is dropped without `stop()`, unless the job handle is owned by the guard so `KILL_ON_JOB_CLOSE` fires. Separately, a process assigned after `spawn()` returns can start children before `AssignProcessToJobObject`; those escape the job.",
+      "remedies": [
+        "Amend contracts/rust-api.md and phase 2: the job handle is owned by `ChildGuard` (closing it on drop kills the tree through KILL_ON_JOB_CLOSE); `finish()`'s post-reap step calls `TerminateJobObject` on Windows (and `group_alive` reports job membership through `QueryInformationJobObject` with `JobObjectBasicAccountingInformation.ActiveProcesses`); the child is created with `CREATE_SUSPENDED` through `CommandExt::creation_flags`, assigned to the job, then resumed, or the race is stated as an accepted residual risk with its window. Add a portable unit test over the stop/finish decision table so that the Windows post-reap branch is exercised on Linux."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-005",
+      "severity": 2,
+      "title": "The planned `windows-sys` features cannot compile `CreateJobObjectW`",
+      "evidence": [
+        "contracts/rust-api.md: 'windows-sys =0.101.0 under [target.'cfg(windows)'.dependencies] with features Win32_Foundation, Win32_System_JobObjects, Win32_System_Threading'",
+        "windows-sys 0.101.0 crate source, src/Windows/Win32/System/JobObjects/mod.rs:5-6: `#[cfg(all(feature = \"Win32_Foundation\", feature = \"Win32_Security\"))] ... fn CreateJobObjectW(lpjobattributes : *const super::super::Security::SECURITY_ATTRIBUTES, ...)`"
+      ],
+      "claim": "Without `Win32_Security`, `CreateJobObjectW` (and `CreateJobObjectA`) is not generated, so the Job Object code of FR-016 does not compile for `x86_64-pc-windows-msvc`. The cross-target check would catch it, but the contract pins a feature list that cannot implement the contract.",
+      "remedies": [
+        "Add `Win32_Security` to the feature list in contracts/rust-api.md and plan.md Technical Context."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-006",
+      "severity": 3,
+      "title": "The synchronous `NativeUi` seam invites blocking dialog calls on Tauri's main thread, which the dialog plugin says freezes the app",
+      "evidence": [
+        "data-model.md NativeUi seam: '`confirm_open_link(href) -> bool`, `show_folder_missing(path)`, `pick_folder() -> Option<PathBuf>`, `show_about(AboutText)`' (all synchronous); research.md R12: 'Production uses tauri-plugin-dialog (message/ask dialogs with labelled Open/Cancel)'",
+        "tauri-plugin-dialog 2.9.0 src/lib.rs:170: '... it cannot be executed on the main thread as it will freeze your application'; :371-372: 'blocking_show ... should *NOT* be used when running on the main thread context'; :738 `blocking_pick_folder` carries the same warning (:722)",
+        "spec.md FR-014 / data-model.md NativeMenu: About (and Retry) are reached from the native menu, whose handlers run on the event-loop (main) thread"
+      ],
+      "claim": "A synchronous `-> bool` / `-> Option<PathBuf>` seam can only be implemented with `blocking_show`/`blocking_pick_folder`. Called from a menu handler or from a non-async Tauri command (both on the main thread), that deadlocks the event loop and the window freezes, which the scripted seam used in tests can never show. The plan does not state which thread each seam method runs on or that the commands that reach it are async.",
+      "remedies": [
+        "Make the seam async (`async fn confirm_open_link(&self, href) -> bool`, likewise `pick_folder`) and implement it with the plugin's callback `show(|answer| tx.send(answer))` plus a `oneshot`; require that `studio_open_link`, `studio_pick_folder` and `studio_open_project` are `async` commands, and that menu handlers spawn onto the async runtime instead of calling the seam inline. State this in R12 and data-model.md."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-007",
+      "severity": 2,
+      "title": "The native tests are planned to run in a headless gate, but nothing says they use Tauri's mock runtime instead of the real webview runtime",
+      "evidence": [
+        "contracts/ci.md Gate: desktop: '&& cargo test -p studio-desktop --frozen' runs outside `xvfb-run` (only the e2e step is described as running under xvfb, research.md R8)",
+        "plan.md Source Code: 'tests/*.rs  # fixtures, CSP, capabilities, no-event-emit, lifecycle, exit, menu'; spec.md FR-014: 'Tests on Linux MUST cover ... the menu definition (items present and labelled)'",
+        "tauri 2.13.0 Cargo.toml `[features] test = []` and src/test/mod.rs:167 `pub fn mock_builder() -> Builder<MockRuntime>`: Tauri ships a display-free runtime for exactly this"
+      ],
+      "claim": "Building a menu, an `AppHandle`, Channels or the exit sequence with the default Wry runtime creates a GTK event loop, which needs a display and the main thread; integration tests run on harness threads with no display. Unless the plan names `MockRuntime` (dev-dependency `tauri` with feature `test`) or keeps the menu and exit logic as plain data and functions, the menu, lifecycle and exit tests either cannot run in the gate or get rewritten as tests of hand-made stand-ins that do not touch the shipped builder.",
+      "remedies": [
+        "State in the plan's Testing section and R12: `src-tauri` tests build the app with `tauri::test::mock_builder()` (dev-dependency `tauri` with feature `test`) through the same `build_app<R: Runtime>(builder)` function `main.rs` uses, so the menu test reads the real menu, and Channels in tests are `Channel::new` closures that record messages."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-008",
+      "severity": 3,
+      "title": "No panic isolation is planned for Tauri commands or subscription tasks; a panic hangs a read forever or silently ends a subscription",
+      "evidence": [
+        "tauri 2.13.0 src/ipc/mod.rs:340-355 `respond_async`: the command future is `crate::async_runtime::spawn`ed with no `catch_unwind`, and the resolver has no `Drop` that answers the webview (no `impl Drop` in src/ipc besides ChannelInner)",
+        "tauri 2.13.0 src/ipc/channel.rs:219-224 and :326-330: dropping a Channel sends `{ end: true }` to the webview",
+        "spec.md FR-003: 'A read MUST NOT reject except with an AbortError'; FR-024: a subscription 'stays open across state changes until it is unsubscribed or ended by refused'",
+        "research.md R9 / data-model.md SubscriptionTask: states Open, Reopening, Ended, Closed; no panic transition. classes.json rust-host lens: 'supervision and panics, error paths'"
+      ],
+      "claim": "A panic inside `studio_read` (for example in decoding or mapping a body) leaves the webview's promise pending forever: the screen never leaves loading and FR-003's total mapping is not total. A panic in a subscription task drops its Channel, the webview receives an `end` the adapter is not specified to handle, and the subscription is dead while the port still believes it is open, violating FR-024. Neither has a planned red test.",
+      "remedies": [
+        "Add to R5/R9 and the data model: each command body runs under `AssertUnwindSafe(fut).catch_unwind()` (or as a spawned task whose `JoinError::is_panic` is mapped), a read panic resolving `{ ok: false, unavailable: 'transport' }`; the subscription task is supervised by its owner, a panic restarting it as Reopening (one resync) from the stored cursor; the adapter treats a Channel `end` without `refused` or unsubscribe as a reset. Plan red tests in `src-tauri/tests/` with a seam or core double that panics."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-009",
+      "severity": 2,
+      "title": "The installer guard `cargo tree -e features -p studio-desktop --release` is not a valid command and checks the wrong thing",
+      "evidence": [
+        "research.md R10: 'the installer workflow fails if `cargo tree -e features -p studio-desktop --release` lists `e2e-faults`'; contracts/ci.md: 'A step fails if e2e-faults is enabled in the release feature set (R10)'",
+        "Probe: `cargo tree --release -p kitty-core -e features --frozen` (cargo 1.98.1) -> 'error: unexpected argument '--release' found'"
+      ],
+      "claim": "The step either fails every run or, if written as 'fail when grep finds the feature', passes vacuously because cargo printed nothing to grep. Even corrected, `cargo tree` reports the default feature set, which `tests/release_features.rs` already pins; it does not see a `--features e2e-faults` passed to the actual `tauri build` command, which is the regression the guard exists for.",
+      "remedies": [
+        "Replace the guard with a check on what the installer job builds: assert the `tauri build` invocation in `desktop-installers.yml` carries no `--features`/`--all-features` (a workspace-check or desktop test that parses the workflow), and/or have the binary built with `e2e-faults` expose a marker (for example a `cfg(feature)` symbol or `--version` suffix) that a post-build step asserts is absent from the bundled binary; remove `--release` from R10."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-010",
+      "severity": 1,
+      "title": "Clippy in the desktop gate never lints the `e2e-faults` code",
+      "evidence": [
+        "contracts/ci.md Gate: desktop: 'cargo clippy -p studio-desktop --all-targets --frozen -- -D warnings' (no `--features e2e-faults`/`--all-features`)",
+        "research.md R10: the e2e build enables `e2e-faults`; contracts/ci.md plant: 'a clippy warning in studio-desktop'"
+      ],
+      "claim": "Code behind `#[cfg(feature = \"e2e-faults\")]` is compiled by the e2e step but never linted, so a warning there passes the gate and the clippy plant only proves the default feature set.",
+      "remedies": [
+        "Run clippy twice in the desktop gate (default features and `--features e2e-faults`), or once with `--all-features`, and state it in contracts/ci.md."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-011",
+      "severity": 2,
+      "title": "Permanent stream-open errors are retried forever as if they were outages",
+      "evidence": [
+        "data-model.md SubscriptionTask: 'Reopening --open failed--> Reopening [backoff 250 ms -> 5 s steady; wait for Ready while not Ready]'; research.md R9: 'no attempt cap'",
+        "crates/kitty-core/src/sse.rs:248-256 `StreamOpenError`: `CursorWithoutMission`, `EmptyMission`, `NotReady(CoreStatus)`, `ContractMismatch(Mismatch)`"
+      ],
+      "claim": "`EmptyMission` and `CursorWithoutMission` describe a scope that will never open; while the core is Ready the task would retry every 5 s for the life of the session and the subscription would never end or report anything. The plan does not say what the adapter does with an empty mission id or how these two errors map.",
+      "remedies": [
+        "Specify in R9 and contracts/ipc.md: `studio_subscribe` validates the scope and rejects an empty mission id before creating a task (the adapter maps it per the port), and the task treats `EmptyMission`/`CursorWithoutMission` as non-retryable (ended, with a test); only `NotReady` and `ContractMismatch` wait for Ready."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-012",
+      "severity": 2,
+      "title": "Project open/close is not serialized, so concurrent commands can leave two cores running",
+      "evidence": [
+        "data-model.md ProjectSession: 'At most one current session. Open: stop and await the previous session (unsubscribe all, stop()), then Core::start.' (no lock or queue named)",
+        "tauri 2.13.0 src/ipc/mod.rs:345: each async command is spawned on its own task, so two `studio_open_project` calls run concurrently",
+        "spec.md Edge Cases: 'The same project is opened twice in a row: no second service process is left running'; SC-008: 'Switching projects ten times in a row leaves exactly one running service process'"
+      ],
+      "claim": "Two opens in flight both await the old session's stop, then both call `Core::start`; the later one replaces the current session and the earlier core is never stopped (only dropped, which SIGKILLs without the grace period, or leaks if a stream task still holds a clone). The invariant 'at most one current session' needs an explicit serialization point.",
+      "remedies": [
+        "State in the data model that open, close and exit take one `tokio::sync::Mutex` (or a single session-actor task) for the whole stop-then-start sequence, that an open superseded while waiting is abandoned, and add a red test in `src-tauri/tests/` that fires concurrent opens and asserts one live core."
+      ]
+    }
+  ]
+}
