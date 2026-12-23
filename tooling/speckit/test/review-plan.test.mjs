@@ -110,6 +110,29 @@ test('classes.json switches Andy on for the four mission classes and describes t
   assert.match(CLASSES.architecture_legacy_comment, /git for-each-ref refs\/remotes\/origin/);
 });
 
+// Plan D1, re-probed at landing (phase 2 round 3, OP-01): the legacy list is exactly the features whose plan gate
+// was approved before Andy landed, in directory order, and the comment states their count.
+test('architecture_legacy pins the landing re-probe result, 021 included, and the comment counts it', () => {
+  const expected = [
+    'specs/001-stack-specialist-implementers',
+    'specs/003-security-age-exceptions',
+    'specs/005-rust-crate-rename',
+    'specs/006-studio-core-follow-ups',
+    'specs/008-contract-remote-hardening',
+    'specs/009-mission-shell-follow-ups',
+    'specs/010-community-files-and-licence-check',
+    'specs/011-hygiene-operator-id-exception',
+    'specs/012-port-architect-andy',
+    'specs/014-story-test-ts-suites',
+    'specs/016-desktop-host',
+    'specs/017-dashboard-host',
+    'specs/018-spec-kit-read-model',
+    'specs/021-constitution-ii-spec-kit-reader',
+  ];
+  assert.deepEqual(CLASSES.architecture_legacy, expected);
+  assert.match(CLASSES.architecture_legacy_comment, new RegExp(`Result: ${expected.length} directories`));
+});
+
 // Plan "Andy's calls per class": one phase / extra phase / review fix round, with the required areas only.
 const ANDY_COSTS = {
   feature: [12, 3, 3],
