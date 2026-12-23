@@ -370,3 +370,117 @@ test('D3: base runs set up with HEAD\'s lockfile and manifests (a deleted worksp
   assert.match(head, /stub test sees: .*version":"0\.0\.2-head".* old=absent new=present/, head);
   assert.equal(report(d).status, 'pass', JSON.stringify(report(d)));
 });
+
+// ---- the flow passes the selection's uncovered files and an empty selection on to the real runner (US3-4, US3-6;
+// phase 3 review R1-01) ----
+// The fixture's test_command is the real story-test.sh (no setup), and its base commit tracks a passing node test
+// (keep.test.mjs). An uncovered file and an empty selection stop the runner before any suite, so no suite runs here.
+// Were the flow to drop STORY_TEST_UNCOVERED, the uncovered file would go unnamed; were it to leave
+// STORY_TEST_REQUIRED unset for an empty selection, the runner would make a hand run and pass on keep.test.mjs.
+function realFixture() {
+  const d = fixture();
+  const cfg = join(d, '.specify/extensions/story/story-config.yml');
+  writeFileSync(cfg, readFileSync(cfg, 'utf8').replace(/^setup_command:.*$/m, 'setup_command: ""'));
+  writeFileSync(join(d, 'keep.test.mjs'), NODE_TEST);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'real runner, a passing node test');
+  const base = git(d, 'rev-parse', 'HEAD').trim();
+  mkdirSync(phaseDir(d), { recursive: true });
+  writeFileSync(join(phaseDir(d), 'base.sha'), `${base}\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: phase 1 base');
+  return { d, base };
+}
+const UNCOVERED = 'apps/storybook/tests/a.spec.ts';
+const namesUncovered = (text) => assert.match(text, /^story-test: uncovered test file: apps\/storybook\/tests\/a\.spec\.ts /m, text);
+const emptySelection = (text) => assert.match(text, /^story-test: unusable: empty selection/m, text);
+const noSuiteRan = (text) => {
+  assert.doesNotMatch(text, /^story-test: hand run:/m, text);
+  assert.doesNotMatch(text, /^story-test: run set:/m, text);
+};
+
+test('red.sh: a red commit that adds an uncovered test file gives the runner STORY_TEST_UNCOVERED naming it, exit 2, not recorded (US3-4)', () => {
+  const { d } = realFixture();
+  commitFiles(d, { [UNCOVERED]: "test('a', () => {});\n" }, 'test: red (uncovered)');
+  const out = json(lastLine(red(d).stdout));
+  assert.equal(out.exit_code, 2, JSON.stringify(out));
+  assert.equal(out.recorded, false, JSON.stringify(out));
+  assert.equal(existsSync(join(phaseDir(d), 'red-commits')), false, 'red-commits was written');
+  const log = logOf(d, 'red-phase.log');
+  namesUncovered(log);
+  noSuiteRan(log);
+});
+
+test('tdd-check: a phase that adds an uncovered test file gives every run STORY_TEST_UNCOVERED naming it, and fails with head_exit 2 (US3-4)', () => {
+  const { d } = realFixture();
+  const sha = commitFiles(d, { [UNCOVERED]: "test('a', () => {});\n" }, 'test: red (uncovered)');
+  writeFileSync(join(phaseDir(d), 'red-commits'), `phase ${sha}\n`);
+  commitFiles(d, { 'impl.txt': 'done\n' }, 'feat: green');
+  run(d, ['1']);
+  const rep = report(d);
+  assert.equal(rep.status, 'fail', JSON.stringify(rep));
+  assert.equal(rep.head_exit, 2, JSON.stringify(rep));
+  assert.equal(rep.red_commits?.[0]?.exit_code, 2, JSON.stringify(rep));
+  assert.equal(rep.final_tests_on_base_exit, 2, JSON.stringify(rep));
+  for (const name of ['check-red-phase.log', 'check-final-tests-on-base.log', 'check-head.log']) {
+    namesUncovered(logOf(d, name));
+    noSuiteRan(logOf(d, name));
+  }
+});
+
+for (const [name, caller] of [['', {}], [" with the caller's STORY_TEST_SUITES=node", { STORY_TEST_SUITES: 'node' }]]) {
+  test(`red.sh: a docs-only commit gives the runner an empty selection${name}: exit 2, no hand run, not recorded (US3-6)`, () => {
+    const { d } = realFixture();
+    commitFiles(d, { 'docs/x.md': '# x\n' }, 'docs: only');
+    const out = json(lastLine(red(d, caller).stdout));
+    assert.equal(out.exit_code, 2, JSON.stringify(out));
+    assert.equal(out.recorded, false, JSON.stringify(out));
+    const log = logOf(d, 'red-phase.log');
+    emptySelection(log);
+    noSuiteRan(log);
+  });
+}
+
+test("tdd-check: a docs-only phase gives every run an empty selection, also with the caller's STORY_TEST_SUITES: head_exit 2, no hand run (US3-6)", () => {
+  const { d } = realFixture();
+  const sha = commitFiles(d, { 'docs/x.md': '# x\n' }, 'docs: only');
+  writeFileSync(join(phaseDir(d), 'red-commits'), `phase ${sha}\n`);
+  commitFiles(d, { 'docs/y.md': '# y\n' }, 'docs: more');
+  run(d, ['1'], { STORY_TEST_SUITES: 'node' });
+  const rep = report(d);
+  assert.equal(rep.status, 'fail', JSON.stringify(rep));
+  assert.equal(rep.head_exit, 2, JSON.stringify(rep));
+  assert.equal(rep.red_commits?.[0]?.exit_code, 2, JSON.stringify(rep));
+  for (const name of ['check-red-phase.log', 'check-head.log']) {
+    emptySelection(logOf(d, name));
+    noSuiteRan(logOf(d, name));
+  }
+});
+
+// ---- a selection that fails is unavailable, never a run without a selection (phase 3 design note 3, review R1-02) ----
+const NO_SUCH_BASE = 'f'.repeat(40);
+
+test('red.sh: an unresolvable base.sha makes the selection fail: status unavailable, exit 2, nothing recorded, no run', () => {
+  const { d } = phaseFixture({ green: false });
+  writeFileSync(join(phaseDir(d), 'base.sha'), `${NO_SUCH_BASE}\n`);
+  const r = red(d);
+  const out = json(lastLine(r.stdout));
+  assert.equal(r.status, 2, r.stdout + r.stderr);
+  assert.equal(out.status, 'unavailable', r.stdout + r.stderr);
+  assert.match(out.reason ?? '', /selection/, r.stdout);
+  assert.equal(existsSync(join(phaseDir(d), 'red-commits')), false, 'red-commits was written');
+  assert.equal(existsSync(join(phaseDir(d), 'red-phase.log')), false, 'the tests ran');
+});
+
+test('tdd-check: an unresolvable base.sha makes the selection fail: status unavailable naming the selection, no run', () => {
+  const { d, red: sha } = phaseFixture();
+  writeFileSync(join(phaseDir(d), 'base.sha'), `${NO_SUCH_BASE}\n`);
+  writeFileSync(join(phaseDir(d), 'red-commits'), `phase ${sha}\n`);
+  const r = run(d, ['1']);
+  assert.equal(r.status, 0, r.stderr);
+  const rep = report(d);
+  assert.equal(rep.status, 'unavailable', JSON.stringify(rep));
+  assert.ok((rep.problems ?? []).some((p) => /selection/.test(p)), JSON.stringify(rep.problems));
+  assert.equal(existsSync(join(phaseDir(d), 'check-head.log')), false, 'the tests ran');
+  assert.equal(run(d, ['1', '--strict']).status, 1, '--strict exits 1 on unavailable');
+});

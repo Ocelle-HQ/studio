@@ -816,6 +816,19 @@ test('flow: an empty selection is exit 2 and no suite runs (US3-6)', () => {
   didNotRun(r.stdout, 'contract');
 });
 
+// Phase 3 design note 1 (review R1-05, R1-02): STORY_TEST_SUITES cannot turn an empty selection into evidence. The
+// empty check comes before the union with STORY_TEST_SUITES, so the override is never honoured and no suite runs.
+test('flow: an empty selection with STORY_TEST_SUITES set is still exit 2, and the added suite does not run (US3-6)', () => {
+  const d = twoSuites();
+  const r = runner(d, { STORY_TEST_REQUIRED: '', STORY_TEST_SUITES: 'node' });
+  assert.equal(r.status, 2, quote(r.stdout));
+  assert.match(r.stdout, /story-test: unusable: empty selection/);
+  assert.doesNotMatch(r.stdout, /override STORY_TEST_SUITES/, quote(r.stdout));
+  assert.doesNotMatch(r.stdout, /story-test: run set:/, quote(r.stdout));
+  didNotRun(r.stdout, 'node');
+  didNotRun(r.stdout, 'contract');
+});
+
 for (const [suite, files, present] of [
   ['cargo', { 'a.test.mjs': PASSING, ...MS_PRESENT }, ['node', 'mission-shell']],
   ['mission-shell', { 'a.test.mjs': PASSING }, ['node']],
