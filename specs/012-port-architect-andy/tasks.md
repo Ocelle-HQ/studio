@@ -251,7 +251,7 @@ finds each Andy step in the skills and workflows (quickstart.md §1, §5).
   - a new "Architecture review" section (classes, stages, receipts, decision records, legacy list, provenance `53196e3f`);
   - the "History folds" line names the kept receipt and decision commits.
 - [X] T040 Re-render the installed copies this phase changed (`.specify/workflows/studio-*/` and any other copy `sync-check.mjs` reports) with `bash tooling/speckit/install.sh` where `uvx` and the network are available. Otherwise copy them with the renderer's exact transformation (research R-7). Then run `node tooling/speckit/bin/sync-check.mjs` (exit 0).
-- [ ] T041 Make T034 green. Run `npm run test:scripts`, `node tooling/speckit/bin/sync-check.mjs` and `git diff --stat origin/main...HEAD -- vendor packages apps crates contracts` (empty, FR-021), and time each `architecture-check.sh` status mode on this repository (under 2 s; record the times in the phase's review evidence). Then run `.specify/extensions/story/scripts/tdd-check.sh 4`.
+- [X] T041 Make T034 green. Run `npm run test:scripts`, `node tooling/speckit/bin/sync-check.mjs` and `git diff --stat origin/main...HEAD -- vendor packages apps crates contracts` (empty, FR-021), and time each `architecture-check.sh` status mode on this repository (under 2 s; record the times in the phase's review evidence). Then run `.specify/extensions/story/scripts/tdd-check.sh 4`.
 
 **Checkpoint**: the flow runs Andy end to end for new missions; quickstart.md steps 1–6 hold.
 

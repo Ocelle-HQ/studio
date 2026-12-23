@@ -29,6 +29,13 @@ steps:
         run: ".specify/extensions/squad/scripts/round.sh"
         output_format: json
 
+      # FR-017: round.sh commits the round's opening, so the tree is clean and HEAD is the base of the lens scope check.
+      - id: lens-base
+        type: shell
+        run: |-
+          sha=$(git rev-parse HEAD) && printf '{"sha":"%s"}\n' "$sha"
+        output_format: json
+
       # Each lens is a separate, fresh agent session in its own profile; they run in parallel and do not commit.
       # round.sh lists the architecture lens only for a feature with Architect Andy (architecture-check.sh required,
       # plan D1). lens=architecture goes to the architect-andy profile, every other lens to lens-lotte (plan D4).
@@ -41,6 +48,15 @@ steps:
           type: prompt
           integration: "{{ inputs.integration }}"
           prompt: "Delegate one squad lens to a subagent and return its report. For lens=architecture use the `architect-andy` agent profile (.claude/agents/architect-andy.md); for every other lens use the `lens-lotte` profile. Give it only this: run /speckit-squad-lens with lens={{ item }}. Pass nothing else, and do not review the lens yourself."
+
+      # FR-017: one scope check for the whole fan-out, as /ocelle-run does: every lens, Andy's architecture lens
+      # included, may write only its reviews/plan/round-R/lens-<name>.json (scope role lens). Fails the run otherwise.
+      - id: lens-scope
+        type: shell
+        env:
+          BASE: "{{ steps.lens-base.output.data.sha }}"
+        run: 'tooling/speckit/bin/scope-check.sh lens "$BASE"'
+        output_format: json
 
       - id: refute
         command: speckit.squad.refute

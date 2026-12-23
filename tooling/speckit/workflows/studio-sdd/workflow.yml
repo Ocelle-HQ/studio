@@ -99,11 +99,26 @@ steps:
     type: if
     condition: "{{ steps.architecture-input.output.data.applicable and not steps.architecture-input.output.data.reused }}"
     then:
+      # FR-017: the tree is clean here (execution-input refuses otherwise), so HEAD is the base of Andy's scope check.
+      - id: architect-base
+        type: shell
+        run: |-
+          sha=$(git rev-parse HEAD) && printf '{"sha":"%s"}\n' "$sha"
+        output_format: json
+
       # FR-004: Andy gets only the stage, the round, the feature and the paths of the committed decision records.
       - id: architect
         type: prompt
         integration: "{{ inputs.integration }}"
         prompt: "Delegate to a subagent with the `architect-andy` agent profile (.claude/agents/architect-andy.md) and return its report. Give it only this: mode=architecture-execution, round {{ steps.architecture-input.output.data.round }}, the feature in .specify/feature.json, operator decision records: [{{ steps.architecture-input.output.data.decisions | join(', ') }}]. Pass nothing else, and do not judge the receipt yourself."
+
+      # FR-017: fails the run when Andy wrote anything but his receipt (scope role architecture), committed or not.
+      - id: architect-scope
+        type: shell
+        env:
+          BASE: "{{ steps.architect-base.output.data.sha }}"
+        run: 'tooling/speckit/bin/scope-check.sh architecture "$BASE"'
+        output_format: json
 
   # Exit 0: no Andy, or a current, committed, clean receipt. Exit 4: a blocking finding is routed to the operator.
   - id: architecture-status
