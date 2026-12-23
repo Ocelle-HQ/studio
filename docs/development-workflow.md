@@ -47,18 +47,20 @@ runs only when the class or the approved areas select it.
 | `docs-only` | op | – | – | – | docs-hygiene | – | exempt (docs-only, verified mechanically) | 3 |
 | `bounded-op` | op | – | – | – | + areas | – | required | 4 |
 | `bug-fix` | op | – | – | – | + areas | – | required (red test reproduces the defect) | 4 |
-| `feature` | mission | yes | correctness, testability + areas | yes | + areas | – | required | 8 |
-| `architectural` | mission | yes | correctness, testability, fresh + areas | yes | + areas | yes | required | 10 |
-| `cross-runtime-contract` | mission | yes | correctness, testability, contract, rust-host, frontend | yes | contract, rust-host, frontend | yes | required | 12 |
-| `governance-security` | mission | yes | correctness, security, fresh | yes | security | yes | required | 10 |
+| `feature` | mission | yes | correctness, testability, architecture + areas | yes | + areas | – | required | 12 |
+| `architectural` | mission | yes | correctness, testability, fresh, architecture + areas | yes | + areas | yes | required | 14 |
+| `cross-runtime-contract` | mission | yes | correctness, testability, contract, rust-host, frontend, architecture | yes | contract, rust-host, frontend | yes | required | 16 |
+| `governance-security` | mission | yes | correctness, security, fresh, architecture | yes | security | yes | required | 14 |
 
 `cross-runtime-contract` requires the areas `contract`, `rust-host` and `frontend`, and `governance-security`
 requires `security`. Missing required areas are an error.
 
 The counts come from `node tooling/speckit/bin/review-plan.mjs plan <class> [--areas a,b]`. A count is the minimum
-for one phase with a clean first review (triage, design agents, one lens call per lens, implementer and reviewer).
-Each extra phase adds 2 calls (implementer and reviewer), each review/fix round adds 2, each squad fix/verify pass
-adds 2, and each later squad round adds 2 (refuter plus the `fresh` lens). The measured counts in the fixture
+for one phase with a clean first review (triage, design agents, one lens call per lens, implementer and reviewer,
+and for the mission classes Architect Andy's post-task, phase and landing receipts). Each extra phase adds 2 calls
+(implementer and reviewer), each review/fix round adds 2, each squad fix/verify pass adds 2, and each later squad
+round adds 2 (refuter plus the `fresh` lens). For a mission class with Andy each extra phase, each review/fix round
+and each later squad round add one more call (his receipt or his lens); see "Architecture review" below. The measured counts in the fixture
 validation are in [`governance-validation.md`](governance-validation.md).
 
 **Specialist lenses** (`frontend`, `rust-host`, `contract`, `a11y`, `visual`, `security`, `ci-perf`,
@@ -78,6 +80,7 @@ changed paths.
 | `verifier-vera` | verifies squad fixes | `verify-K.md` | artifacts |
 | `implementer-ivan` | test-first implementation and fixes | code, tests, task ticks | verdicts, `tdd-check.json` |
 | `reviewer-renata` | independent phase review | `reviews/phase-N/round-K.md` | code (no Edit tool) |
+| `architect-andy` | architecture lens and receipts | `lens-architecture.json`, `reviews/<stage>/architecture-N.json` | code, tests, decision records |
 
 The implementer never approves its own work. `scope-check.sh <role> <base>` checks after each delegation that a
 profile touched only what its role may. Operator decisions (`decide.sh`, `accept.sh`, `record-gate.sh`) take the
@@ -110,6 +113,63 @@ An inline `#[cfg(test)]` module lives in the source file it tests, so a commit t
 commit. **Red tests go in the crate's `tests/` directory, or the phase records `reviews/phase-N/tdd-exempt.md` with
 `kind: rust-inline` and the reason.** `red.sh` prints this hint when a red commit touches Rust source. `tdd-check.sh`
 accepts the `rust-inline` exemption for `bug-fix` and the mission classes, and the reviewer judges the reason.
+
+## Architecture review
+
+Architect Andy (`.claude/agents/architect-andy.md`) is an independent architecture reviewer. His procedure is
+[`tooling/speckit/architecture-review.md`](../tooling/speckit/architecture-review.md), and his receipts are checked by
+`tooling/speckit/bin/architecture-check.sh` (which runs `architecture-evidence.mjs`). The profile, the procedure, the
+validator and its tests are ported from Ocelle-HQ/ocelle-components PR 161 at
+`53196e3f0c44a02e12defddb05e8a98fc4751522`; each ported file names that commit and the Studio seams it adapts. 161's
+design-evidence layer, phase-evidence layer and execution contract are not ported.
+
+**Classes.** Andy reviews the four mission classes (`feature`, `architectural`, `cross-runtime-contract`,
+`governance-security`: `"architecture_review": true` in `classes.json`), never an op. `architecture-check.sh required`
+answers whether the current feature has Andy, and fails closed when that cannot be decided. An op found to have
+architectural impact is re-triaged as a mission (`triage-tara`, FR-018).
+
+**What he judges.** Six topics (boundaries, compatibility, sequencing, graph and inventory, enforcement,
+integration) against Studio's units and governing sources: the Rust core in `crates/`, the `apps/` hosts
+(`apps/desktop`, `apps/dashboard`) and `apps/storybook`, the Lit screens in `packages/mission-ui`, the Svelte shell in
+`packages/mission-shell`, the vendored contract in `contracts/` with the types generated on both sides, and the
+vendored elements in `vendor/ocelle`. The governing sources are the constitution, `docs/`, `contracts/` and the
+feature's spec and plan; Studio has no ADR directory.
+
+**Stages.**
+
+| Stage | When | Andy writes | Checked by |
+|---|---|---|---|
+| plan lens | each plan squad round (`lens=architecture`) | `reviews/plan/round-R/lens-architecture.json` | the squad `status.sh` |
+| post-task | after tasks and the analysis, before the tasks gate | `reviews/execution/architecture-N.json` | `execution-status`; `record-gate.sh tasks` |
+| phase | each review round, after `tdd-check.sh N`, before the review | `reviews/phase-N/architecture-J.json` | `phase-status N`; `verdict.sh N`, `units.sh` |
+| landing | `/ocelle-land` §4, after the last merge of `main`, the docs and the retrospective | `reviews/landing/architecture-N.json` | `landing-status`, again at the CI wait |
+
+`/ocelle-run` and the `studio-plan-squad`, `studio-sdd` and `studio-story` workflows run the steps. The orchestrator
+gives Andy only the stage, the round, the feature, the phase and the paths of the committed decision records
+(FR-004). `phase-status N` judges the receipt at HEAD before the review; `verdict.sh` and `units.sh` judge it at the
+`head` of the round they read (`--head`).
+
+**Receipts.** A receipt (`ocelle-architecture-review/v1`) binds its input: the tasks digest after tasks, the phase
+base and candidate for a phase, the base `origin/main` and candidate at landing. It is current while the candidate's
+content outside the review-only paths is unchanged. Andy redacts it before its first commit and commits it alone,
+under scope role `architecture`, the only role that may write one. The validator refuses a receipt that is missing,
+stale, uncommitted, changed or deleted by a later commit, added together with another file, unredacted, holding
+`human:`, or blocking. A phase review round binds its receipt (`architecture_receipt`, `architecture_digest`) and
+copies every blocking `ARCH` finding the operator has not overruled; an operator acceptance does not clear missing,
+stale or blocking architecture evidence.
+
+**Decision records.** A blocking finding routed to the operator stops the flow (exit 4) until the operator records a
+decision: `tooling/speckit/bin/record-gate.sh architecture <stage> <K> <ARCH-id>=<overrule|remediate>[,…] [note]`
+writes `reviews/<stage>/architecture-K-decision.md` and commits it alone as
+`docs(gate): architecture <stage> <K> by the operator`. No profile may write that path. An `overrule` stops the
+finding blocking for receipt K only; a `remediate` goes through the fix loop (Planner Pim's tasks fix after tasks, the
+implementer's fix in a phase, an operator round and a phase fix at landing), and the next receipt follows.
+
+**Legacy list.** `architecture_legacy` in `tooling/speckit/governance/classes.json` names the features
+(`specs/NNN-x`) that passed their plan gate before Andy landed; they keep their flow without him. It was seeded by a
+probe of every `specs/*/approvals.md` with a `plan` `approve` row on `origin/main` and every open branch, and always
+lists `specs/012-port-architect-andy`, which bootstraps Andy. The landing pass of 012 repeats the probe. A change to
+the list is a governance edit in a reviewed mission or op.
 
 ## Commands
 
@@ -160,8 +220,10 @@ content rules run. `pnpm test:scripts` includes `tooling/speckit/test/sync-check
 - **Stale evidence:** any change to the inputs a report was bound to (`input_digest`) or to code after a review makes
   the status scripts report stale. With `--final`, they fail. The fix is a new check or review, never an edit of the
   old one.
-- **History folds:** `fold-history.sh` keeps every commit the evidence names. Freshness is checked by tree, so it
-  survives folds. The old head is kept as `refs/studio/prefold/<label>/<branch>`.
+- **History folds:** `fold-history.sh` keeps every commit the evidence names, and keeps each architecture receipt
+  commit and decision-record commit by itself with its message, so the receipt and decision-record checks hold on
+  the folded branch; a design fold over one is refused. Freshness is checked by tree, so it survives folds. The old
+  head is kept as `refs/studio/prefold/<label>/<branch>`.
 
 ## Known limitations
 

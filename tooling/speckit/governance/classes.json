@@ -3,6 +3,7 @@
   "classes": {
     "docs-only": {
       "route": "op",
+      "architecture_review": false,
       "summary": "Prose and documentation only: no code, no configuration that a tool reads, no workflow, no governance file.",
       "op_setup": "scaffold",
       "tdd": "exempt:docs-only",
@@ -15,6 +16,7 @@
     },
     "bounded-op": {
       "route": "op",
+      "architecture_review": false,
       "summary": "One bounded change to tooling, configuration or CI with no product behaviour change, no new public surface and no open design question.",
       "op_setup": "agent",
       "tdd": "required-or-justified-exemption",
@@ -27,6 +29,7 @@
     },
     "bug-fix": {
       "route": "op",
+      "architecture_review": false,
       "summary": "A local fix with a clear expected behaviour; the defect is reproduced by a red test before the fix.",
       "op_setup": "agent",
       "tdd": "required",
@@ -39,6 +42,7 @@
     },
     "feature": {
       "route": "mission",
+      "architecture_review": true,
       "summary": "New or changed user-visible behaviour or public surface within one runtime.",
       "op_setup": null,
       "tdd": "required",
@@ -51,6 +55,7 @@
     },
     "architectural": {
       "route": "mission",
+      "architecture_review": true,
       "summary": "Changes a boundary, a dependency direction, a package structure or a design decision other work builds on.",
       "op_setup": null,
       "tdd": "required",
@@ -63,6 +68,7 @@
     },
     "cross-runtime-contract": {
       "route": "mission",
+      "architecture_review": true,
       "summary": "Changes the contract between the Rust core or hosts and the frontend (schemas, generated types, events, intents).",
       "op_setup": null,
       "tdd": "required",
@@ -76,6 +82,7 @@
     },
     "governance-security": {
       "route": "mission",
+      "architecture_review": true,
       "summary": "Changes the constitution, the flow (tooling/speckit, .specify, .claude), CI security, hygiene rules, supply-chain policy or anything that decides what may merge.",
       "op_setup": null,
       "tdd": "required",
@@ -99,7 +106,8 @@
     "visual": "A story per view state, visual baselines that would fail on a regression, no snapshot-only assertions.",
     "security": "Secrets, supply chain and pins, workflow permissions and triggers, public-repo hygiene, CSP, anything that changes what may merge.",
     "ci-perf": "CI cost and signal: required checks, skipped or missing gates never counting as success, sum versus wall time, cache use.",
-    "docs-hygiene": "Public-repo hygiene of prose: no private references, sandbox paths, personal data or bare legacy issue numbers; plain, accurate wording."
+    "docs-hygiene": "Public-repo hygiene of prose: no private references, sandbox paths, personal data or bare legacy issue numbers; plain, accurate wording.",
+    "architecture": "Architect Andy (architect-andy): boundaries, compatibility, sequencing, graph and inventory, enforcement and integration against the constitution, docs/, contracts/, spec and plan (tooling/speckit/architecture-review.md)."
   },
   "area_paths": [
     { "area": "frontend", "patterns": ["packages/**", "apps/storybook/**", "eslint-rules/**", "stylelint.config.mjs", "eslint*.mjs"] },
@@ -121,6 +129,24 @@
     "analyze": 1,
     "implement": 1,
     "phase_review": 1,
-    "landing_review": 1
-  }
+    "landing_review": 1,
+    "architecture_review": 1
+  },
+  "architecture_legacy_comment": "Features that passed their plan gate before Architect Andy landed keep their flow without Andy (plan D1, FR-010). Seeded in phase 2 of specs/012-port-architect-andy on 2026-12-22 by this probe: for each ref of `git for-each-ref refs/remotes/origin` (37 refs, origin/main at 512e97a included), list specs/*/approvals.md and keep the directory when a row has gate `plan` and choice `approve`. The seed found 13 directories. The landing re-probe of 012 (phase 2 review round 3, OP-01, on 2026-12-23, origin/main and every remote branch) added specs/021-constitution-ii-spec-kit-reader, whose plan approval predates Andy. Result: 14 directories, the ones below; specs/012-port-architect-andy is always listed (bootstrapping). Every other specs/ feature of a class with architecture_review gets Andy. A change to this list is a governance edit in a reviewed mission or op; the landing pass of 012 repeats the probe.",
+  "architecture_legacy": [
+    "specs/001-stack-specialist-implementers",
+    "specs/003-security-age-exceptions",
+    "specs/005-rust-crate-rename",
+    "specs/006-studio-core-follow-ups",
+    "specs/008-contract-remote-hardening",
+    "specs/009-mission-shell-follow-ups",
+    "specs/010-community-files-and-licence-check",
+    "specs/011-hygiene-operator-id-exception",
+    "specs/012-port-architect-andy",
+    "specs/014-story-test-ts-suites",
+    "specs/016-desktop-host",
+    "specs/017-dashboard-host",
+    "specs/018-spec-kit-read-model",
+    "specs/021-constitution-ii-spec-kit-reader"
+  ]
 }

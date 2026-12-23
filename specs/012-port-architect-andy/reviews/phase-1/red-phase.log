@@ -1,0 +1,3630 @@
+info: syncing channel updates for '1.98.1-x86_64-unknown-linux-gnu'
+info: latest update on 2026-09-03, rust version 1.98.1 (48a229cea 2026-09-01)
+info: downloading component 'cargo'
+info: downloading component 'clippy'
+info: downloading component 'rust-std'
+info: downloading component 'rustc'
+info: downloading component 'rustfmt'
+info: installing component 'cargo'
+info: installing component 'clippy'
+info: installing component 'rust-std'
+info: installing component 'rustc'
+info: installing component 'rustfmt'
+story-test: SKIPPED scripts/bundle-budget.test.mjs (needs npm install: vite)
+story-test: SKIPPED scripts/contract/bundle.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/changes-json.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/check.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/cli.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/drift-bulk.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/drift-fixtures.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/fixtures-json.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/ops.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/overlays.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/registry.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/routes-json.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser openapi-typescript yaml)
+story-test: SKIPPED scripts/contract/update.test.mjs (needs npm install: @apidevtools/json-schema-ref-parser ajv ajv-formats openapi-typescript yaml)
+story-test: SKIPPED scripts/gate-proof/gate-proof.test.mjs (needs npm install: yaml)
+story-test: SKIPPED scripts/hygiene/hygiene.test.mjs (needs npm install: yaml)
+story-test: SKIPPED scripts/stylelint-exceptions.test.mjs (needs npm install: stylelint)
+TAP version 13
+# Subtest: the real tree: 35 rows, 45 pairings, 45 catalogue stories, 45 story-file stories, per-title 9, 10, 13 and 13
+ok 1 - the real tree: 35 rows, 45 pairings, 45 catalogue stories, 45 story-file stories, per-title 9, 10, 13 and 13
+  ---
+  duration_ms: 3.870645
+  type: 'test'
+  ...
+# Subtest: the lettered stories are the ten that share a row: AV-25, 26 two each, AV-30 six, AV-32 four
+ok 2 - the lettered stories are the ten that share a row: AV-25, 26 two each, AV-30 six, AV-32 four
+  ---
+  duration_ms: 2.052545
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one row deleted fails (positive control: the unmodified copy passes)
+ok 3 - negative case: a copy with one row deleted fails (positive control: the unmodified copy passes)
+  ---
+  duration_ms: 7.33558
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one pairing deleted fails
+ok 4 - negative case: a copy with one pairing deleted fails
+  ---
+  duration_ms: 3.060371
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one story deleted fails
+ok 5 - negative case: a copy with one story deleted fails
+  ---
+  duration_ms: 2.330986
+  type: 'test'
+  ...
+# Subtest: negative case: a story group outside Screens/Artifact/ fails
+ok 6 - negative case: a story group outside Screens/Artifact/ fails
+  ---
+  duration_ms: 2.414612
+  type: 'test'
+  ...
+# Subtest: an empty parse fails: no rows, no catalogue, no pairings and no stories cannot pass as equal
+ok 7 - an empty parse fails: no rows, no catalogue, no pairings and no stories cannot pass as equal
+  ---
+  duration_ms: 1.164695
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 69.942589
+TAP version 13
+# Subtest: makeArtifactListing(1000): one thousand unique paths in byte order, nested, not truncated
+ok 1 - makeArtifactListing(1000): one thousand unique paths in byte order, nested, not truncated
+  ---
+  duration_ms: 8.306553
+  type: 'test'
+  ...
+# Subtest: makeArtifactListing: the truncated form differs only in the flag; the same call twice is the same document
+ok 2 - makeArtifactListing: the truncated form differs only in the flag; the same call twice is the same document
+  ---
+  duration_ms: 7.012853
+  type: 'test'
+  ...
+# Subtest: makeArtifactListing: any size up to 1000, the forced paths included and counted, a size over the contract limit refused
+ok 3 - makeArtifactListing: any size up to 1000, the forced paths included and counted, a size over the contract limit refused
+  ---
+  duration_ms: 0.735222
+  type: 'test'
+  ...
+# Subtest: makeLargeMarkdown: a 256 KiB markdown document of exactly the requested size, made of short lines, with structure
+ok 4 - makeLargeMarkdown: a 256 KiB markdown document of exactly the requested size, made of short lines, with structure
+  ---
+  duration_ms: 4.472816
+  type: 'test'
+  ...
+# Subtest: makeLongLine: one unbroken line of exactly the requested size, past the pre-parse line limit
+ok 5 - makeLongLine: one unbroken line of exactly the requested size, past the pre-parse line limit
+  ---
+  duration_ms: 5.411587
+  type: 'test'
+  ...
+# Subtest: makeOverBudgetMarkdown: a valid document under the size cap with far more blocks than the budget allows, every line short
+ok 6 - makeOverBudgetMarkdown: a valid document under the size cap with far more blocks than the budget allows, every line short
+  ---
+  duration_ms: 12.188852
+  type: 'test'
+  ...
+# Subtest: the media type follows the extension and the kind follows the path, as the contract says
+ok 7 - the media type follows the extension and the kind follows the path, as the contract says
+  ---
+  duration_ms: 0.584448
+  type: 'test'
+  ...
+# Subtest: no generator is a registry entry: the stored fixtures stay small
+ok 8 - no generator is a registry entry: the stored fixtures stay small
+  ---
+  duration_ms: 0.109252
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 134.448747
+TAP version 13
+# Subtest: drift: the upstream files equal the pin, exit 0
+ok 1 - drift: the upstream files equal the pin, exit 0
+  ---
+  duration_ms: 91.84012
+  type: 'test'
+  ...
+# Subtest: drift: one changed file and one added file are listed per category, exit 1
+ok 2 - drift: one changed file and one added file are listed per category, exit 1
+  ---
+  duration_ms: 91.544608
+  type: 'test'
+  ...
+# Subtest: drift: an upstream that cannot be fetched (a local path that does not exist) is unreachable, exit 2
+ok 3 - drift: an upstream that cannot be fetched (a local path that does not exist) is unreachable, exit 2
+  ---
+  duration_ms: 44.027058
+  type: 'test'
+  ...
+# Subtest: drift: a malformed PIN.json is an error, exit 3, before any fetch
+ok 4 - drift: a malformed PIN.json is an error, exit 3, before any fetch
+  ---
+  duration_ms: 75.083083
+  type: 'test'
+  ...
+# Subtest: drift: the whole pinned tree removed upstream, with a new location named by upstream, exit 4
+ok 5 - drift: the whole pinned tree removed upstream, with a new location named by upstream, exit 4
+  ---
+  duration_ms: 76.459025
+  type: 'test'
+  ...
+# Subtest: drift: the whole pinned tree removed upstream and no new location named, exit 4
+ok 6 - drift: the whole pinned tree removed upstream and no new location named, exit 4
+  ---
+  duration_ms: 87.635247
+  type: 'test'
+  ...
+# Subtest: drift: an upstream pin file with values that are not a plain repository, tag and commit names no location
+ok 7 - drift: an upstream pin file with values that are not a plain repository, tag and commit names no location
+  ---
+  duration_ms: 79.335902
+  type: 'test'
+  ...
+# Subtest: drift: some pinned files removed but not all is ordinary drift, exit 1
+ok 8 - drift: some pinned files removed but not all is ordinary drift, exit 1
+  ---
+  duration_ms: 85.218067
+  type: 'test'
+  ...
+# Subtest: drift, tag pin: compares the newest release tag, not main; main moving alone is in sync, exit 0
+ok 9 - drift, tag pin: compares the newest release tag, not main; main moving alone is in sync, exit 0
+  ---
+  duration_ms: 137.552439
+  type: 'test'
+  ...
+# Subtest: drift, tag pin: a newer release that changes a file is drift, and a stable release says to re-pin, exit 1
+ok 10 - drift, tag pin: a newer release that changes a file is drift, and a stable release says to re-pin, exit 1
+  ---
+  duration_ms: 121.034649
+  type: 'test'
+  ...
+# Subtest: drift, tag pin: an upstream with no release tag is an error, exit 3, never "in sync"
+ok 11 - drift, tag pin: an upstream with no release tag is an error, exit 3, never "in sync"
+  ---
+  duration_ms: 56.374403
+  type: 'test'
+  ...
+# Subtest: classify: in sync, drift, or the whole pinned tree removed (never "in sync" when anything was removed)
+ok 12 - classify: in sync, drift, or the whole pinned tree removed (never "in sync" when anything was removed)
+  ---
+  duration_ms: 0.373642
+  type: 'test'
+  ...
+# Subtest: relocationFrom: reads repository, tag and commit from a pin lockfile; anything unexpected is null
+ok 13 - relocationFrom: reads repository, tag and commit from a pin lockfile; anything unexpected is null
+  ---
+  duration_ms: 1.87805
+  type: 'test'
+  ...
+# Subtest: the upstream is open-kitty/spec-kitty-events (the contract moved there from open-kitty/spec-kitty)
+ok 14 - the upstream is open-kitty/spec-kitty-events (the contract moved there from open-kitty/spec-kitty)
+  ---
+  duration_ms: 0.230172
+  type: 'test'
+  ...
+# Subtest: drift: no run printed a contract plant token
+ok 15 - drift: no run printed a contract plant token
+  ---
+  duration_ms: 0.374332
+  type: 'test'
+  ...
+# Subtest: comparePinnedFiles: added, removed and changed are sorted lists of contracts-relative paths
+ok 16 - comparePinnedFiles: added, removed and changed are sorted lists of contracts-relative paths
+  ---
+  duration_ms: 0.508161
+  type: 'test'
+  ...
+# Subtest: exitCodeFor: only a failed git fetch is unreachable; every other error is 3
+ok 17 - exitCodeFor: only a failed git fetch is unreachable; every other error is 3
+  ---
+  duration_ms: 0.418832
+  type: 'test'
+  ...
+# Subtest: drift.mjs imports Node built-ins, common.mjs and remote.mjs only (F-41)
+ok 18 - drift.mjs imports Node built-ins, common.mjs and remote.mjs only (F-41)
+  ---
+  duration_ms: 0.647831
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1054.676717
+TAP version 13
+# Subtest: the real tree: 33 rows, DR-09 dropped, 38 stories (32 row stories and six extras), per-title 14, 4, 9 and 11
+ok 1 - the real tree: 33 rows, DR-09 dropped, 38 stories (32 row stories and six extras), per-title 14, 4, 9 and 11
+  ---
+  duration_ms: 3.801563
+  type: 'test'
+  ...
+# Subtest: the stories whose id adds a letter to their row are exactly the six extras (DR-07a and DR-07b are rows of their own)
+ok 2 - the stories whose id adds a letter to their row are exactly the six extras (DR-07a and DR-07b are rows of their own)
+  ---
+  duration_ms: 2.269901
+  type: 'test'
+  ...
+# Subtest: shell wiring: the real frame passes; a frame without nav-drift or without flush fails (positive control first)
+ok 3 - shell wiring: the real frame passes; a frame without nav-drift or without flush fails (positive control first)
+  ---
+  duration_ms: 3.875198
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one row deleted fails
+ok 4 - negative case: a copy with one row deleted fails
+  ---
+  duration_ms: 5.030209
+  type: 'test'
+  ...
+# Subtest: negative case: a story removed fails; a duplicate id and a mismatched export fail; a story for the dropped row fails
+ok 5 - negative case: a story removed fails; a duplicate id and a mismatched export fail; a story for the dropped row fails
+  ---
+  duration_ms: 3.618134
+  type: 'test'
+  ...
+# Subtest: an empty parse fails: no rows and no stories cannot pass as equal
+ok 6 - an empty parse fails: no rows and no stories cannot pass as equal
+  ---
+  duration_ms: 1.055837
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 71.370991
+TAP version 13
+# Subtest: parseLockfile reads root devDependencies, integrity and snapshot dependencies
+ok 1 - parseLockfile reads root devDependencies, integrity and snapshot dependencies
+  ---
+  duration_ms: 1.7521
+  type: 'test'
+  ...
+# Subtest: closure walks snapshot dependencies, peer-suffixed root entries included
+ok 2 - closure walks snapshot dependencies, peer-suffixed root entries included
+  ---
+  duration_ms: 0.504159
+  type: 'test'
+  ...
+# Subtest: closure refuses the private scope, explicit tarballs, version conflicts and unknown names
+ok 3 - closure refuses the private scope, explicit tarballs, version conflicts and unknown names
+  ---
+  duration_ms: 0.47625
+  type: 'test'
+  ...
+# Subtest: the real lockfile resolves the class A set (yaml, ajv) to one flat public closure
+ok 4 - the real lockfile resolves the class A set (yaml, ajv) to one flat public closure
+  ---
+  duration_ms: 5.655301
+  type: 'test'
+  ...
+# Subtest: minimumReleaseAge is read from pnpm-workspace.yaml and is mandatory
+ok 5 - minimumReleaseAge is read from pnpm-workspace.yaml and is mandatory
+  ---
+  duration_ms: 0.372249
+  type: 'test'
+  ...
+# Subtest: checkPackument enforces integrity, age and the public tarball host
+ok 6 - checkPackument enforces integrity, age and the public tarball host
+  ---
+  duration_ms: 0.684303
+  type: 'test'
+  ...
+# Subtest: sri is the npm sha512 integrity form
+ok 7 - sri is the npm sha512 integrity form
+  ---
+  duration_ms: 0.433096
+  type: 'test'
+  ...
+# Subtest: parseArgs rejects an unparseable --now, a missing value and an unknown option
+ok 8 - parseArgs rejects an unparseable --now, a missing value and an unknown option
+  ---
+  duration_ms: 29.74371
+  type: 'test'
+  ...
+# Subtest: an existing pnpm-written node_modules is refused, never taken as verified
+ok 9 - an existing pnpm-written node_modules is refused, never taken as verified
+  ---
+  duration_ms: 31.508458
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 123.717502
+TAP version 13
+# Subtest: cargo pins: non-exact requirements are reported with the dependency name and the manifest path
+ok 1 - cargo pins: non-exact requirements are reported with the dependency name and the manifest path
+  ---
+  duration_ms: 2.583116
+  type: 'test'
+  ...
+# Subtest: cargo pins: an exact string, an exact inline table and a workspace reference are clean
+ok 2 - cargo pins: an exact string, an exact inline table and a workspace reference are clean
+  ---
+  duration_ms: 0.360583
+  type: 'test'
+  ...
+# Subtest: cargo pins: dev- and build-dependencies are checked like dependencies, each with a clean control
+ok 3 - cargo pins: dev- and build-dependencies are checked like dependencies, each with a clean control
+  ---
+  duration_ms: 0.24734
+  type: 'test'
+  ...
+# Subtest: cargo pins: the workspace dependency table needs exact pins and cannot defer to itself
+ok 4 - cargo pins: the workspace dependency table needs exact pins and cannot defer to itself
+  ---
+  duration_ms: 0.164558
+  type: 'test'
+  ...
+# Subtest: cargo pins: dotted-key and sub-table forms are read too
+ok 5 - cargo pins: dotted-key and sub-table forms are read too
+  ---
+  duration_ms: 0.221962
+  type: 'test'
+  ...
+# Subtest: cargo pins: comments, package fields and a local path crate without a version are not requirements
+ok 6 - cargo pins: comments, package fields and a local path crate without a version are not requirements
+  ---
+  duration_ms: 0.933626
+  type: 'test'
+  ...
+# Subtest: workspaceMembers reads a single-line and a multi-line members array
+ok 7 - workspaceMembers reads a single-line and a multi-line members array
+  ---
+  duration_ms: 0.373263
+  type: 'test'
+  ...
+# Subtest: checkCargoPins walks the root manifest and every member manifest on disk
+ok 8 - checkCargoPins walks the root manifest and every member manifest on disk
+  ---
+  duration_ms: 2.306124
+  type: 'test'
+  ...
+# Subtest: the hygiene script runs the exact-pin rule only when a root Cargo.toml exists
+not ok 9 - the hygiene script runs the exact-pin rule only when a root Cargo.toml exists
+  ---
+  duration_ms: 98.760675
+  type: 'test'
+  location: '<tmp>/scripts/hygiene/cargo-pins.test.mjs:104:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'FINDING [cargo-pin] crates/one/Cargo.toml:6: dependency rand: requirement "0.8" is not an exact =x.y.z pin'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'FINDING [cargo-pin] crates/one/Cargo.toml:6: dependency rand: requirement "0.8" is not an exact =x.y.z pin'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/scripts/hygiene/cargo-pins.test.mjs:115:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: workspace members: a [workspace] header with a trailing comment still yields its members
+ok 10 - workspace members: a [workspace] header with a trailing comment still yields its members
+  ---
+  duration_ms: 0.331787
+  type: 'test'
+  ...
+# Subtest: workspace members: a [workspace] header with inner spaces still yields its members
+ok 11 - workspace members: a [workspace] header with inner spaces still yields its members
+  ---
+  duration_ms: 0.79092
+  type: 'test'
+  ...
+# Subtest: workspace members: a root-level dotted workspace.members key yields its members
+ok 12 - workspace members: a root-level dotted workspace.members key yields its members
+  ---
+  duration_ms: 0.221263
+  type: 'test'
+  ...
+# Subtest: cargo pins: a quoted dotted key is read, not skipped
+ok 13 - cargo pins: a quoted dotted key is read, not skipped
+  ---
+  duration_ms: 0.116601
+  type: 'test'
+  ...
+# Subtest: cargo pins: a dotted key with spaces around the dot is read, not skipped
+ok 14 - cargo pins: a dotted key with spaces around the dot is read, not skipped
+  ---
+  duration_ms: 0.066764
+  type: 'test'
+  ...
+# Subtest: cargo pins: a line the reader cannot parse inside a dependency table is a finding
+ok 15 - cargo pins: a line the reader cannot parse inside a dependency table is a finding
+  ---
+  duration_ms: 0.529372
+  type: 'test'
+  ...
+# Subtest: cargo pins: every entry under a patch table is a finding
+ok 16 - cargo pins: every entry under a patch table is a finding
+  ---
+  duration_ms: 0.152477
+  type: 'test'
+  ...
+# Subtest: cargo pins: a patch sub-table (also under a quoted registry url) is a finding
+ok 17 - cargo pins: a patch sub-table (also under a quoted registry url) is a finding
+  ---
+  duration_ms: 0.068187
+  type: 'test'
+  ...
+# Subtest: cargo pins: every entry under a replace table is a finding
+ok 18 - cargo pins: every entry under a replace table is a finding
+  ---
+  duration_ms: 0.059864
+  type: 'test'
+  ...
+# Subtest: cargo pins: a root-level dotted patch key is a finding
+ok 19 - cargo pins: a root-level dotted patch key is a finding
+  ---
+  duration_ms: 0.046795
+  type: 'test'
+  ...
+# Subtest: cargo pins: an array-table header ends the dependency table
+ok 20 - cargo pins: an array-table header ends the dependency table
+  ---
+  duration_ms: 0.125504
+  type: 'test'
+  ...
+# Subtest: cargo pins: an integration walk finds members listed under a commented workspace header
+ok 21 - cargo pins: an integration walk finds members listed under a commented workspace header
+  ---
+  duration_ms: 1.029027
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 20
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 160.928609
+story-test: node: scripts/hygiene/cargo-pins.test.mjs has assertion failures
+TAP version 13
+# Subtest: gitattributes: the generated mission-status fixtures are LF text marked generated
+ok 1 - gitattributes: the generated mission-status fixtures are LF text marked generated
+  ---
+  duration_ms: 13.765877
+  type: 'test'
+  ...
+# Subtest: gitattributes: the hand-written changes script is LF text and not marked generated
+ok 2 - gitattributes: the hand-written changes script is LF text and not marked generated
+  ---
+  duration_ms: 3.995576
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 67.705456
+TAP version 13
+# Subtest: records: legacy, spec-kitty and spec-kitty-design numbers get their namespace
+ok 1 - records: legacy, spec-kitty and spec-kitty-design numbers get their namespace
+  ---
+  duration_ms: 1.897729
+  type: 'test'
+  ...
+# Subtest: records: a number in no table is reported with its line and left as it is
+ok 2 - records: a number in no table is reported with its line and left as it is
+  ---
+  duration_ms: 0.302559
+  type: 'test'
+  ...
+# Subtest: records: namespaced references, entities, anchors and colours stay; the rewrite is idempotent
+ok 3 - records: namespaced references, entities, anchors and colours stay; the rewrite is idempotent
+  ---
+  duration_ms: 0.178443
+  type: 'test'
+  ...
+# Subtest: code: a legacy number becomes a description, Studio \#20 to \#22 stay, upstream gets its namespace
+ok 4 - code: a legacy number becomes a description, Studio \#20 to \#22 stay, upstream gets its namespace
+  ---
+  duration_ms: 0.376187
+  type: 'test'
+  ...
+# Subtest: code: quoted literals (fixture data) and colours stay untouched
+ok 5 - code: quoted literals (fixture data) and colours stay untouched
+  ---
+  duration_ms: 0.195204
+  type: 'test'
+  ...
+# Subtest: every table entry is explained in kitty-specs/LEGACY-REFERENCES.md, and the tables do not overlap
+ok 6 - every table entry is explained in kitty-specs/LEGACY-REFERENCES.md, and the tables do not overlap
+  ---
+  duration_ms: 0.448192
+  type: 'test'
+  ...
+# Subtest: the code-file list names files that exist
+ok 7 - the code-file list names files that exist
+  ---
+  duration_ms: 1.907616
+  type: 'test'
+  ...
+# Subtest: the committed tree is already rewritten: the tool in check mode changes nothing
+ok 8 - the committed tree is already rewritten: the tool in check mode changes nothing
+  ---
+  duration_ms: 118.221248
+  type: 'test'
+  ...
+# Subtest: records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone
+ok 9 - records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone
+  ---
+  duration_ms: 0.484777
+  type: 'test'
+  ...
+# Subtest: code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start
+ok 10 - code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start
+  ---
+  duration_ms: 0.35364
+  type: 'test'
+  ...
+# Subtest: code: sentence starts are a bare comment marker or a full stop followed by space, nothing else
+ok 11 - code: sentence starts are a bare comment marker or a full stop followed by space, nothing else
+  ---
+  duration_ms: 0.125676
+  type: 'test'
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 11
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 176.261443
+TAP version 13
+# Subtest: bare issue references are found with their position and number
+ok 1 - bare issue references are found with their position and number
+  ---
+  duration_ms: 1.597891
+  type: 'test'
+  ...
+# Subtest: namespaced references, entities, anchors, escapes and CSS colours are not bare references
+ok 2 - namespaced references, entities, anchors, escapes and CSS colours are not bare references
+  ---
+  duration_ms: 0.327561
+  type: 'test'
+  ...
+# Subtest: a bare reference in kitty-specs or .kittify is reported, the same text elsewhere is not
+ok 3 - a bare reference in kitty-specs or .kittify is reported, the same text elsewhere is not
+  ---
+  duration_ms: 3.778532
+  type: 'test'
+  ...
+# Subtest: a former private repository is reported as owner/name, inside a URL and by its old name, without the value
+ok 4 - a former private repository is reported as owner/name, inside a URL and by its old name, without the value
+  ---
+  duration_ms: 0.637055
+  type: 'test'
+  ...
+# Subtest: the npm scope and the current package name are naming (Studio \#6), not repository references
+ok 5 - the npm scope and the current package name are naming (Studio \#6), not repository references
+  ---
+  duration_ms: 0.145711
+  type: 'test'
+  ...
+# Subtest: extra private repository names come from the environment list and replace nothing built in
+ok 6 - extra private repository names come from the environment list and replace nothing built in
+  ---
+  duration_ms: 0.265392
+  type: 'test'
+  ...
+# Subtest: agent sandbox, worktree and per-user temp paths are reported without the value
+ok 7 - agent sandbox, worktree and per-user temp paths are reported without the value
+  ---
+  duration_ms: 0.247069
+  type: 'test'
+  ...
+# Subtest: the ignore-file entry for agent folders and ordinary temp paths pass
+ok 8 - the ignore-file entry for agent folders and ordinary temp paths pass
+  ---
+  duration_ms: 0.125499
+  type: 'test'
+  ...
+# Subtest: the sandbox rule follows the path switch like the other path rules
+ok 9 - the sandbox rule follows the path switch like the other path rules
+  ---
+  duration_ms: 0.257835
+  type: 'test'
+  ...
+# Subtest: URLs on private hostnames and RFC 1918 addresses are reported without the value
+ok 10 - URLs on private hostnames and RFC 1918 addresses are reported without the value
+  ---
+  duration_ms: 0.509734
+  type: 'test'
+  ...
+# Subtest: loopback, public hosts and non-URL words pass
+ok 11 - loopback, public hosts and non-URL words pass
+  ---
+  duration_ms: 0.214156
+  type: 'test'
+  ...
+# Subtest: each credential shape is reported by kind, never by value
+ok 12 - each credential shape is reported by kind, never by value
+  ---
+  duration_ms: 0.430275
+  type: 'test'
+  ...
+# Subtest: look-alikes pass: element names, public keys, short ids and placeholders
+ok 13 - look-alikes pass: element names, public keys, short ids and placeholders
+  ---
+  duration_ms: 0.147091
+  type: 'test'
+  ...
+# Subtest: a personal address is reported in .kittify records and noreply passes there
+ok 14 - a personal address is reported in .kittify records and noreply passes there
+  ---
+  duration_ms: 1.032636
+  type: 'test'
+  ...
+# Subtest: stories, fixtures and snapshots anywhere are strict: only example domains pass
+ok 15 - stories, fixtures and snapshots anywhere are strict: only example domains pass
+  ---
+  duration_ms: 0.717707
+  type: 'test'
+  ...
+# Subtest: an address outside records, stories, fixtures and snapshots is left alone
+ok 16 - an address outside records, stories, fixtures and snapshots is left alone
+  ---
+  duration_ms: 0.133331
+  type: 'test'
+  ...
+# Subtest: the original scoped paths report an address once, not twice
+ok 17 - the original scoped paths report an address once, not twice
+  ---
+  duration_ms: 0.055494
+  type: 'test'
+  ...
+# Subtest: the script reports every new rule on untracked files in a scratch repository, values withheld
+ok 18 - the script reports every new rule on untracked files in a scratch repository, values withheld
+  ---
+  duration_ms: 39.702657
+  type: 'test'
+  ...
+# Subtest: the script reads extra private repository names from the environment
+ok 19 - the script reads extra private repository names from the environment
+  ---
+  duration_ms: 74.764941
+  type: 'test'
+  ...
+# Subtest: a reference behind an unknown prefix is reported in records; the explicit namespaces and path fragments pass
+ok 20 - a reference behind an unknown prefix is reported in records; the explicit namespaces and path fragments pass
+  ---
+  duration_ms: 0.663098
+  type: 'test'
+  ...
+# Subtest: the bare organisation of a former private repository is reported, also as an organisation URL
+ok 21 - the bare organisation of a former private repository is reported, also as an organisation URL
+  ---
+  duration_ms: 0.2446
+  type: 'test'
+  ...
+# Subtest: an agent project path under any home prefix is reported; prose naming the folder pattern passes
+ok 22 - an agent project path under any home prefix is reported; prose naming the folder pattern passes
+  ---
+  duration_ms: 0.2356
+  type: 'test'
+  ...
+# Subtest: scheme-less private hosts are reported: host:port, an RFC 1918 address with a port, an scp-style remote
+ok 23 - scheme-less private hosts are reported: host:port, an RFC 1918 address with a port, an scp-style remote
+  ---
+  duration_ms: 0.349343
+  type: 'test'
+  ...
+# Subtest: OpenAI service-account, admin and legacy keys are reported; the AWS documentation example key passes
+ok 24 - OpenAI service-account, admin and legacy keys are reported; the AWS documentation example key passes
+  ---
+  duration_ms: 0.285373
+  type: 'test'
+  ...
+# Subtest: the e-mail scope covers .story files, test data and mocks, and leaves an scp-style git remote alone
+ok 25 - the e-mail scope covers .story files, test data and mocks, and leaves an scp-style git remote alone
+  ---
+  duration_ms: 0.38829
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 181.559094
+TAP version 13
+# Subtest: toolchain: floating, partial and dated channels are reported with their line
+ok 1 - toolchain: floating, partial and dated channels are reported with their line
+  ---
+  duration_ms: 3.002832
+  type: 'test'
+  ...
+# Subtest: toolchain: an exact x.y.z channel is clean, in either quote style and with a trailing comment
+ok 2 - toolchain: an exact x.y.z channel is clean, in either quote style and with a trailing comment
+  ---
+  duration_ms: 0.168451
+  type: 'test'
+  ...
+# Subtest: toolchain: a missing, repeated or misplaced channel is reported
+ok 3 - toolchain: a missing, repeated or misplaced channel is reported
+  ---
+  duration_ms: 0.095399
+  type: 'test'
+  ...
+# Subtest: toolchain: the workspace check needs the file only when a root Cargo.toml exists
+ok 4 - toolchain: the workspace check needs the file only when a root Cargo.toml exists
+  ---
+  duration_ms: 1.499026
+  type: 'test'
+  ...
+# Subtest: the hygiene script reports a floating toolchain channel
+not ok 5 - the hygiene script reports a floating toolchain channel
+  ---
+  duration_ms: 58.49254
+  type: 'test'
+  location: '<tmp>/scripts/hygiene/rust-toolchain.test.mjs:54:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   'FINDING [rust-toolchain-pin] rust-toolchain.toml:3: channel "stable" is not an exact x.y.z release'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'FINDING [rust-toolchain-pin] rust-toolchain.toml:3: channel "stable" is not an exact x.y.z release'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/scripts/hygiene/rust-toolchain.test.mjs:64:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: toolchain: a legacy extensionless toolchain file at the root is reported
+ok 6 - toolchain: a legacy extensionless toolchain file at the root is reported
+  ---
+  duration_ms: 0.785491
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 5
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 113.529638
+story-test: node: scripts/hygiene/rust-toolchain.test.mjs has assertion failures
+story-test: SKIPPED scripts/manifest-screen.test.mjs (needs npm install at run time: Cannot find package 'typescript' )
+TAP version 13
+# Subtest: the real tree: 36 built rows, 37 stories (OP-21a is a second story of row OP-21), per-title 16, 9, 8 and 4, OP-34 absent
+ok 1 - the real tree: 36 built rows, 37 stories (OP-21a is a second story of row OP-21), per-title 16, 9, 8 and 4, OP-34 absent
+  ---
+  duration_ms: 3.016584
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one row deleted fails; the unmodified copy passes
+ok 2 - negative case: a copy with one row deleted fails; the unmodified copy passes
+  ---
+  duration_ms: 4.159933
+  type: 'test'
+  ...
+# Subtest: negative case: a story removed fails; a duplicate id and a mismatched export fail
+ok 3 - negative case: a story removed fails; a duplicate id and a mismatched export fail
+  ---
+  duration_ms: 3.30175
+  type: 'test'
+  ...
+# Subtest: an empty parse fails: no rows and no stories cannot pass as equal
+ok 4 - an empty parse fails: no rows and no stories cannot pass as equal
+  ---
+  duration_ms: 0.941677
+  type: 'test'
+  ...
+# Subtest: OP-34 in the specification is excluded from the built rows (positive control: OP-33 is kept)
+ok 5 - OP-34 in the specification is excluded from the built rows (positive control: OP-33 is kept)
+  ---
+  duration_ms: 0.15661
+  type: 'test'
+  ...
+# Subtest: every Ops story file frames its stories with the Ops nav item current and binds a project (positive control: a copy without it fails)
+ok 6 - every Ops story file frames its stories with the Ops nav item current and binds a project (positive control: a copy without it fails)
+  ---
+  duration_ms: 0.350837
+  type: 'test'
+  ...
+# Subtest: Ops baselines: byte-identical groups are exactly the intended same-look sets
+ok 7 - Ops baselines: byte-identical groups are exactly the intended same-look sets
+  ---
+  duration_ms: 16.267683
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 73.617747
+TAP version 13
+# Subtest: the classifier: a clock plus an upper bound is a timing ceiling, either alone is not
+ok 1 - the classifier: a clock plus an upper bound is a timing ceiling, either alone is not
+  ---
+  duration_ms: 0.739807
+  type: 'test'
+  ...
+# Subtest: the classifier sees every clock, and needs a real matcher rather than the word ceiling
+ok 2 - the classifier sees every clock, and needs a real matcher rather than the word ceiling
+  ---
+  duration_ms: 4.208426
+  type: 'test'
+  ...
+# Subtest: every test file that asserts a timing ceiling is a *.perf.test.ts
+ok 3 - every test file that asserts a timing ceiling is a *.perf.test.ts
+  ---
+  duration_ms: 7.556882
+  type: 'test'
+  ...
+# Subtest: no *.perf.test.ts lacks a timing ceiling
+ok 4 - no *.perf.test.ts lacks a timing ceiling
+  ---
+  duration_ms: 5.114272
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 68.632305
+TAP version 13
+# Subtest: settles every nested custom element, shadow roots included
+ok 1 - settles every nested custom element, shadow roots included
+  ---
+  duration_ms: 0.896209
+  type: 'test'
+  ...
+# Subtest: a never-resolving updateComplete rejects within the timeout and names the element
+ok 2 - a never-resolving updateComplete rejects within the timeout and names the element
+  ---
+  duration_ms: 50.861135
+  type: 'test'
+  ...
+# Subtest: an element that never becomes defined rejects within the timeout
+ok 3 - an element that never becomes defined rejects within the timeout
+  ---
+  duration_ms: 50.922807
+  type: 'test'
+  ...
+# Subtest: a tree that keeps producing new elements stops after maxPasses
+ok 4 - a tree that keeps producing new elements stops after maxPasses
+  ---
+  duration_ms: 0.7978
+  type: 'test'
+  ...
+1..4
+# tests 4
+# suites 0
+# pass 4
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 147.227063
+TAP version 13
+# Subtest: a known-positive sample is found, case-insensitively, with its line number
+ok 1 - a known-positive sample is found, case-insensitively, with its line number
+  ---
+  duration_ms: 1.959704
+  type: 'test'
+  ...
+# Subtest: positive control: whole-word only, other words are not findings
+ok 2 - positive control: whole-word only, other words are not findings
+  ---
+  duration_ms: 0.154723
+  type: 'test'
+  ...
+# Subtest: the scan reports a planted word in a package source and in the quickstart of a temporary tree
+ok 3 - the scan reports a planted word in a package source and in the quickstart of a temporary tree
+  ---
+  duration_ms: 2.056624
+  type: 'test'
+  ...
+# Subtest: the real tree has no finding, and the scan covered the quickstart and every package source
+ok 4 - the real tree has no finding, and the scan covered the quickstart and every package source
+  ---
+  duration_ms: 12.582771
+  type: 'test'
+  ...
+# Subtest: test:scripts runs the Ops and Work Package story-catalogue tests and the visual-tag test (a script that is not listed is not run in CI)
+ok 5 - test:scripts runs the Ops and Work Package story-catalogue tests and the visual-tag test (a script that is not listed is not run in CI)
+  ---
+  duration_ms: 0.491473
+  type: 'test'
+  ...
+# Subtest: the scan reports a planted word in a .svelte source and in a crate .rs source and test, and skips target/
+ok 6 - the scan reports a planted word in a .svelte source and in a crate .rs source and test, and skips target/
+  ---
+  duration_ms: 2.368338
+  type: 'test'
+  ...
+# Subtest: a tree without crates/ scans its packages only (the crates walk is optional)
+ok 7 - a tree without crates/ scans its packages only (the crates walk is optional)
+  ---
+  duration_ms: 0.714275
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 64.746643
+story-test: SKIPPED scripts/typings.test.mjs (needs npm install at run time: Cannot find package 'typescript' )
+TAP version 13
+# Subtest: vendor integrity: a tree that matches VENDOR.json is clean
+ok 1 - vendor integrity: a tree that matches VENDOR.json is clean
+  ---
+  duration_ms: 3.579259
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a hand edit to a vendored file is reported with its path
+ok 2 - vendor integrity: a hand edit to a vendored file is reported with its path
+  ---
+  duration_ms: 2.084334
+  type: 'test'
+  ...
+# Subtest: vendor integrity: an extra file is reported, untracked or not
+ok 3 - vendor integrity: an extra file is reported, untracked or not
+  ---
+  duration_ms: 2.331067
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a missing file is reported
+ok 4 - vendor integrity: a missing file is reported
+  ---
+  duration_ms: 1.437772
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a file listed by git but deleted from disk is missing, not clean
+ok 5 - vendor integrity: a file listed by git but deleted from disk is missing, not clean
+  ---
+  duration_ms: 1.152566
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a recorded hash that does not match the file is reported
+ok 6 - vendor integrity: a recorded hash that does not match the file is reported
+  ---
+  duration_ms: 1.166678
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a missing or malformed VENDOR.json fails closed
+ok 7 - vendor integrity: a missing or malformed VENDOR.json fails closed
+  ---
+  duration_ms: 3.314916
+  type: 'test'
+  ...
+# Subtest: vendor integrity: an unsafe recorded path fails closed
+ok 8 - vendor integrity: an unsafe recorded path fails closed
+  ---
+  duration_ms: 4.244069
+  type: 'test'
+  ...
+# Subtest: vendor integrity: a symlink in the vendor tree is rejected
+ok 9 - vendor integrity: a symlink in the vendor tree is rejected
+  ---
+  duration_ms: 1.30475
+  type: 'test'
+  ...
+# Subtest: vendor integrity: hashTree records every regular file, sorted, with POSIX paths
+ok 10 - vendor integrity: hashTree records every regular file, sorted, with POSIX paths
+  ---
+  duration_ms: 1.374202
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 69.117661
+TAP version 13
+# Subtest: vendor:ocelle args: a commit is required and the work directory must be outside the repository
+ok 1 - vendor:ocelle args: a commit is required and the work directory must be outside the repository
+  ---
+  duration_ms: 1.210229
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle args: --check without --commit rebuilds the commit VENDOR.json records
+ok 2 - vendor:ocelle args: --check without --commit rebuilds the commit VENDOR.json records
+  ---
+  duration_ms: 0.203639
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle toolchain: a release younger than 14 days is refused
+ok 3 - vendor:ocelle toolchain: a release younger than 14 days is refused
+  ---
+  duration_ms: 0.323756
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle toolchain: SHASUMS256 lookup is exact
+ok 4 - vendor:ocelle toolchain: SHASUMS256 lookup is exact
+  ---
+  duration_ms: 0.272345
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle tarball: regular files under package/ are read
+ok 5 - vendor:ocelle tarball: regular files under package/ are read
+  ---
+  duration_ms: 1.84359
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle tarball: links, traversal and stray roots are refused
+ok 6 - vendor:ocelle tarball: links, traversal and stray roots are refused
+  ---
+  duration_ms: 1.02991
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle rewrites: a range pnpm pack already rewrote is recorded as such, bytes unchanged
+ok 7 - vendor:ocelle rewrites: a range pnpm pack already rewrote is recorded as such, bytes unchanged
+  ---
+  duration_ms: 0.229602
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle rewrites: a range left as workspace: is rewritten to the vendored version and recorded
+ok 8 - vendor:ocelle rewrites: a range left as workspace: is rewritten to the vendored version and recorded
+  ---
+  duration_ms: 0.119199
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle rewrites: anything but a workspace range that differs is refused
+ok 9 - vendor:ocelle rewrites: anything but a workspace range that differs is refused
+  ---
+  duration_ms: 0.256611
+  type: 'test'
+  ...
+# Subtest: vendor:ocelle check: identical manifests compare clean, a changed file or tarball does not
+ok 10 - vendor:ocelle check: identical manifests compare clean, a changed file or tarball does not
+  ---
+  duration_ms: 0.747394
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 58.547599
+TAP version 13
+# Subtest: vh-<n> is parsed like vw-<n>, and only an exact tag counts
+ok 1 - vh-<n> is parsed like vw-<n>, and only an exact tag counts
+  ---
+  duration_ms: 0.60463
+  type: 'test'
+  ...
+# Subtest: a height tag is applied with the tagged (or current) width
+ok 2 - a height tag is applied with the tagged (or current) width
+  ---
+  duration_ms: 0.552951
+  type: 'test'
+  ...
+# Subtest: a story without a height tag keeps 800; a story with neither tag gets no override
+ok 3 - a story without a height tag keeps 800; a story with neither tag gets no override
+  ---
+  duration_ms: 0.087813
+  type: 'test'
+  ...
+1..3
+# tests 3
+# suites 0
+# pass 3
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 45.257715
+TAP version 13
+# Subtest: the real tree: 50 rows, 56 catalogue stories, 56 story-file stories, per-title 10, 13, 19, 8 and 6
+ok 1 - the real tree: 50 rows, 56 catalogue stories, 56 story-file stories, per-title 10, 13, 19, 8 and 6
+  ---
+  duration_ms: 4.530464
+  type: 'test'
+  ...
+# Subtest: the stories whose id differs from their row (a letter beyond the row) are the six extras, besides the a-suffixed pairs
+ok 2 - the stories whose id differs from their row (a letter beyond the row) are the six extras, besides the a-suffixed pairs
+  ---
+  duration_ms: 2.049895
+  type: 'test'
+  ...
+# Subtest: negative case: a copy with one row deleted fails
+ok 3 - negative case: a copy with one row deleted fails
+  ---
+  duration_ms: 5.691249
+  type: 'test'
+  ...
+# Subtest: negative case: a story removed from a copy of the story files fails; a duplicate id and a mismatched export fail
+ok 4 - negative case: a story removed from a copy of the story files fails; a duplicate id and a mismatched export fail
+  ---
+  duration_ms: 3.77602
+  type: 'test'
+  ...
+# Subtest: an empty parse fails: no rows, no catalogue and no stories cannot pass as equal
+ok 5 - an empty parse fails: no rows, no catalogue and no stories cannot pass as equal
+  ---
+  duration_ms: 1.162417
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 63.429894
+TAP version 13
+# Subtest: a clean, current, committed execution receipt passes and prints its digest
+not ok 1 - a clean, current, committed execution receipt passes and prints its digest
+  ---
+  duration_ms: 55.942255
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:178:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:180:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: a clean, current, committed phase receipt passes
+not ok 2 - a clean, current, committed phase receipt passes
+  ---
+  duration_ms: 68.623873
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:201:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    phaseReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:151:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:203:25)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: refuses a missing receipt
+not ok 3 - refuses a missing receipt
+  ---
+  duration_ms: 50.906773
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:215:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /missing/. Input:
+    
+    'architecture-evidence: not implemented\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    architecture-evidence: not implemented
+    
+  operator: 'match'
+  stack: |-
+    refused (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:112:10)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:217:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a receipt with a missing topic
+not ok 4 - refuses a receipt with a missing topic
+  ---
+  duration_ms: 50.049245
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:220:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:222:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a receipt with a duplicate topic
+not ok 5 - refuses a receipt with a duplicate topic
+  ---
+  duration_ms: 48.196433
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:226:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:228:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a receipt with an unknown topic
+not ok 6 - refuses a receipt with an unknown topic
+  ---
+  duration_ms: 47.509436
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:232:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:234:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a duplicate key (noncanonical JSON)
+not ok 7 - refuses a duplicate key (noncanonical JSON)
+  ---
+  duration_ms: 48.928482
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:238:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:240:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a reviewer other than architect-andy
+not ok 8 - refuses a reviewer other than architect-andy
+  ---
+  duration_ms: 50.752376
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:244:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:246:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a receipt whose complete is not true
+not ok 9 - refuses a receipt whose complete is not true
+  ---
+  duration_ms: 55.968758
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:250:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:252:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses the wrong stage
+not ok 10 - refuses the wrong stage
+  ---
+  duration_ms: 48.074337
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:256:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:258:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses the wrong round
+not ok 11 - refuses the wrong round
+  ---
+  duration_ms: 48.24754
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:262:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:264:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses the wrong phase
+not ok 12 - refuses the wrong phase
+  ---
+  duration_ms: 69.573475
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:268:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    phaseReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:151:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:270:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a stale head
+not ok 13 - refuses a stale head
+  ---
+  duration_ms: 75.994668
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:274:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    phaseReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:151:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:276:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a stale base
+not ok 14 - refuses a stale base
+  ---
+  duration_ms: 69.15438
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:281:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    phaseReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:151:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:283:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a stale input_digest
+not ok 15 - refuses a stale input_digest
+  ---
+  duration_ms: 45.390416
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:287:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:289:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses an uncommitted receipt
+not ok 16 - refuses an uncommitted receipt
+  ---
+  duration_ms: 48.812451
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:294:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:296:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a receipt that differs from its committed bytes
+not ok 17 - refuses a receipt that differs from its committed bytes
+  ---
+  duration_ms: 53.07756
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:301:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:303:25)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a gap in the receipt series
+not ok 18 - refuses a gap in the receipt series
+  ---
+  duration_ms: 49.028763
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:308:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:310:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses an unknown topic without a blocking finding
+not ok 19 - refuses an unknown topic without a blocking finding
+  ---
+  duration_ms: 47.878283
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:316:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:318:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses an operator route marked note
+not ok 20 - refuses an operator route marked note
+  ---
+  duration_ms: 54.788464
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:325:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:327:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses an invalid ARCH id
+not ok 21 - refuses an invalid ARCH id
+  ---
+  duration_ms: 54.067758
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:331:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:333:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a duplicate ARCH id
+not ok 22 - refuses a duplicate ARCH id
+  ---
+  duration_ms: 50.391576
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:337:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:339:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a receipt modified by a later commit
+not ok 23 - refuses a receipt modified by a later commit
+  ---
+  duration_ms: 51.877071
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:343:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:345:25)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a receipt deleted by a later commit
+not ok 24 - refuses a receipt deleted by a later commit
+  ---
+  duration_ms: 51.174791
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:350:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:352:19)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a receipt added together with another file
+not ok 25 - refuses a receipt added together with another file
+  ---
+  duration_ms: 52.776739
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:358:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:360:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a receipt whose bytes differ from the redactor output
+not ok 26 - refuses a receipt whose bytes differ from the redactor output
+  ---
+  duration_ms: 47.552219
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:367:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:369:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: refuses a receipt containing human:
+not ok 27 - refuses a receipt containing human:
+  ---
+  duration_ms: 47.2549
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:373:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:375:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a listed legacy feature is not applicable in any mode
+not ok 28 - a listed legacy feature is not applicable in any mode
+  ---
+  duration_ms: 45.886199
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:383:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:385:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: an unlisted feature of an Andy class is applicable
+not ok 29 - an unlisted feature of an Andy class is applicable
+  ---
+  duration_ms: 48.19905
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:390:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:392:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: an ops/ feature is not applicable
+not ok 30 - an ops/ feature is not applicable
+  ---
+  duration_ms: 44.092985
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:397:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:399:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: an unknown class exits 2
+not ok 31 - an unknown class exits 2
+  ---
+  duration_ms: 49.071049
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:403:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /class/. Input:
+    
+    'architecture-evidence: not implemented\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    architecture-evidence: not implemented
+    
+  operator: 'match'
+  stack: |-
+    refused (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:112:10)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:405:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a malformed architecture_legacy entry exits 2
+not ok 32 - a malformed architecture_legacy entry exits 2
+  ---
+  duration_ms: 44.436146
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:409:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /architecture_legacy/. Input:
+    
+    'architecture-evidence: not implemented\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    architecture-evidence: not implemented
+    
+  operator: 'match'
+  stack: |-
+    refused (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:112:10)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:412:5)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a duplicate architecture_legacy entry exits 2
+not ok 33 - a duplicate architecture_legacy entry exits 2
+  ---
+  duration_ms: 49.936154
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:418:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /architecture_legacy/. Input:
+    
+    'architecture-evidence: not implemented\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    architecture-evidence: not implemented
+    
+  operator: 'match'
+  stack: |-
+    refused (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:112:10)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:420:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: an unreadable classes.json exits 2
+not ok 34 - an unreadable classes.json exits 2
+  ---
+  duration_ms: 41.846634
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:423:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /classes\.json/. Input:
+    
+    'architecture-evidence: not implemented\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    architecture-evidence: not implemented
+    
+  operator: 'match'
+  stack: |-
+    refused (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:112:10)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:425:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: deleting the round-1 architecture_review key changes nothing (1 round)
+not ok 35 - deleting the round-1 architecture_review key changes nothing (1 round)
+  ---
+  duration_ms: 52.062981
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:429:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:434:22)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: deleting the round-1 architecture_review key changes nothing (2 rounds)
+not ok 36 - deleting the round-1 architecture_review key changes nothing (2 rounds)
+  ---
+  duration_ms: 62.553495
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:429:3'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:434:22)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: review-only commits keep a receipt current
+not ok 37 - review-only commits keep a receipt current
+  ---
+  duration_ms: 70.030004
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:443:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    phaseReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:151:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:445:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a code commit makes a receipt stale
+not ok 38 - a code commit makes a receipt stale
+  ---
+  duration_ms: 43.806216
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:456:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:458:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: an unbound, stale phase receipt makes phase-input exit 3
+not ok 39 - an unbound, stale phase receipt makes phase-input exit 3
+  ---
+  duration_ms: 62.200055
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:467:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    phaseReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:151:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:469:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a bound, stale phase receipt gives J+1
+not ok 40 - a bound, stale phase receipt gives J+1
+  ---
+  duration_ms: 59.371941
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:474:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    phaseReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:151:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:476:25)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a stale execution receipt after a tasks.md change gives N+1 with exit 0
+not ok 41 - a stale execution receipt after a tasks.md change gives N+1 with exit 0
+  ---
+  duration_ms: 41.777926
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:485:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:487:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a phase receipt series stays gap-free across an operator round
+not ok 42 - a phase receipt series stays gap-free across an operator round
+  ---
+  duration_ms: 59.843315
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:498:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    phaseReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:151:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:500:25)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: an overrule makes the id non-blocking for receipt K only
+not ok 43 - an overrule makes the id non-blocking for receipt K only
+  ---
+  duration_ms: 42.632806
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:515:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:519:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a remediate decision gives exit 2
+not ok 44 - a remediate decision gives exit 2
+  ---
+  duration_ms: 43.600978
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:537:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:539:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: an undecided operator route gives exit 4
+not ok 45 - an undecided operator route gives exit 4
+  ---
+  duration_ms: 42.442152
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:547:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:549:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a decision record edited later is refused
+not ok 46 - a decision record edited later is refused
+  ---
+  duration_ms: 42.363085
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:556:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:558:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a decision record added with another file is refused
+not ok 47 - a decision record added with another file is refused
+  ---
+  duration_ms: 42.85853
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:564:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:566:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a decision record that binds another digest is refused
+not ok 48 - a decision record that binds another digest is refused
+  ---
+  duration_ms: 44.647022
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:574:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:576:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a decision record naming an unknown id is refused
+not ok 49 - a decision record naming an unknown id is refused
+  ---
+  duration_ms: 44.141645
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:581:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:583:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a decision record naming a non-blocking id is refused
+not ok 50 - a decision record naming a non-blocking id is refused
+  ---
+  duration_ms: 45.604026
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:588:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:590:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a decision record with the wrong commit subject is refused
+not ok 51 - a decision record with the wrong commit subject is refused
+  ---
+  duration_ms: 45.103591
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:595:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:597:20)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: each status mode finishes in under 2 s on the fixture repository
+not ok 52 - each status mode finishes in under 2 s on the fixture repository
+  ---
+  duration_ms: 62.776692
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:604:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    execReceipt (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:134:15)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:606:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: landing-input refuses a dirty tree
+not ok 53 - landing-input refuses a dirty tree
+  ---
+  duration_ms: 42.430575
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:621:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /clean/. Input:
+    
+    'architecture-evidence: not implemented\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    architecture-evidence: not implemented
+    
+  operator: 'match'
+  stack: |-
+    refused (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:112:10)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:624:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: landing-input refuses a candidate that does not include origin/main
+not ok 54 - landing-input refuses a candidate that does not include origin/main
+  ---
+  duration_ms: 51.590192
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:627:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /origin\/main/. Input:
+    
+    'architecture-evidence: not implemented\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    architecture-evidence: not implemented
+    
+  operator: 'match'
+  stack: |-
+    refused (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:112:10)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:632:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: landing-status refuses a base that is not the included origin/main
+not ok 55 - landing-status refuses a base that is not the included origin/main
+  ---
+  duration_ms: 56.664166
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:635:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:640:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a clean landing receipt passes landing-status
+not ok 56 - a clean landing receipt passes landing-status
+  ---
+  duration_ms: 46.324234
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:646:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    expected exit 0, got 2: architecture-evidence: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    ok (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:108:28)
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:648:15)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: architecture-check.sh resolves the feature from .specify/feature.json
+not ok 57 - architecture-check.sh resolves the feature from .specify/feature.json
+  ---
+  duration_ms: 24.991118
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:658:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    architecture-check: not implemented
+    
+    
+    2 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:661:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: architecture-check.sh refuses a feature outside specs/ or ops/
+not ok 58 - architecture-check.sh refuses a feature outside specs/ or ops/
+  ---
+  duration_ms: 24.680164
+  type: 'test'
+  location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:668:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The input did not match the regular expression /feature/. Input:
+    
+    'architecture-check: not implemented\n'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    architecture-check: not implemented
+    
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:673:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..58
+# tests 58
+# suites 0
+# pass 0
+# fail 58
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3206.834949
+story-test: node: tooling/speckit/test/architecture-evidence.test.mjs has assertion failures
+TAP version 13
+# Subtest: merges through gh are blocked
+ok 1 - merges through gh are blocked
+  ---
+  duration_ms: 32.015927
+  type: 'test'
+  ...
+# Subtest: pushes to main are blocked; a feature branch push passes
+ok 2 - pushes to main are blocked; a feature branch push passes
+  ---
+  duration_ms: 34.680708
+  type: 'test'
+  ...
+# Subtest: --no-verify and --no-signoff are blocked
+ok 3 - --no-verify and --no-signoff are blocked
+  ---
+  duration_ms: 31.433762
+  type: 'test'
+  ...
+# Subtest: a code commit without an approved triage link is blocked once governance has landed
+ok 4 - a code commit without an approved triage link is blocked once governance has landed
+  ---
+  duration_ms: 37.527882
+  type: 'test'
+  ...
+# Subtest: a proposed (unapproved) record does not unlock code commits
+ok 5 - a proposed (unapproved) record does not unlock code commits
+  ---
+  duration_ms: 41.017682
+  type: 'test'
+  ...
+# Subtest: an approved, linked record unlocks code commits
+ok 6 - an approved, linked record unlocks code commits
+  ---
+  duration_ms: 42.042789
+  type: 'test'
+  ...
+# Subtest: docs-only changes need no triage link
+ok 7 - docs-only changes need no triage link
+  ---
+  duration_ms: 31.311846
+  type: 'test'
+  ...
+# Subtest: bootstrap: before the constitution is on origin/main the triage link is not required
+ok 8 - bootstrap: before the constitution is on origin/main the triage link is not required
+  ---
+  duration_ms: 45.630166
+  type: 'test'
+  ...
+# Subtest: without an origin/main ref the guard applies (fails closed)
+ok 9 - without an origin/main ref the guard applies (fails closed)
+  ---
+  duration_ms: 38.176633
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 400.037825
+TAP version 13
+# usage: node tooling/speckit/bin/route-implementer.mjs <phase>
+# usage: node tooling/speckit/bin/route-implementer.mjs <phase>
+# Subtest: every phase routes to implementer-ivan for now, and the profile exists
+ok 1 - every phase routes to implementer-ivan for now, and the profile exists
+  ---
+  duration_ms: 76.667346
+  type: 'test'
+  ...
+# Subtest: a phase that is not a positive integer is a usage error
+ok 2 - a phase that is not a positive integer is a usage error
+  ---
+  duration_ms: 51.081797
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 168.906106
+TAP version 13
+# Subtest: the committed install is in sync
+ok 1 - the committed install is in sync
+  ---
+  duration_ms: 15.930209
+  type: 'test'
+  ...
+# Subtest: the CLI exits 0 in sync and prints JSON with --json
+ok 2 - the CLI exits 0 in sync and prints JSON with --json
+  ---
+  duration_ms: 35.962412
+  type: 'test'
+  ...
+# Subtest: a hand edit of an installed script is drift
+ok 3 - a hand edit of an installed script is drift
+  ---
+  duration_ms: 9.455354
+  type: 'test'
+  ...
+# Subtest: a canonical edit without reinstall is drift
+ok 4 - a canonical edit without reinstall is drift
+  ---
+  duration_ms: 8.508944
+  type: 'test'
+  ...
+# Subtest: a lost executable bit is drift
+ok 5 - a lost executable bit is drift
+  ---
+  duration_ms: 9.239715
+  type: 'test'
+  ...
+# Subtest: an extra installed file is drift
+ok 6 - an extra installed file is drift
+  ---
+  duration_ms: 7.139397
+  type: 'test'
+  ...
+# Subtest: a skill that is a copy instead of a symlink is drift
+ok 7 - a skill that is a copy instead of a symlink is drift
+  ---
+  duration_ms: 8.101312
+  type: 'test'
+  ...
+# Subtest: a symlink pointing at the wrong render is drift
+ok 8 - a symlink pointing at the wrong render is drift
+  ---
+  duration_ms: 7.692083
+  type: 'test'
+  ...
+# Subtest: a render whose body differs from its source is drift
+ok 9 - a render whose body differs from its source is drift
+  ---
+  duration_ms: 7.80308
+  type: 'test'
+  ...
+# Subtest: a missing render is drift
+ok 10 - a missing render is drift
+  ---
+  duration_ms: 9.081396
+  type: 'test'
+  ...
+# Subtest: a registry version or hash mismatch is drift; installed_at is ignored
+ok 11 - a registry version or hash mismatch is drift; installed_at is ignored
+  ---
+  duration_ms: 14.390803
+  type: 'test'
+  ...
+# Subtest: an edited workflow copy or an unknown installed workflow is drift
+ok 12 - an edited workflow copy or an unknown installed workflow is drift
+  ---
+  duration_ms: 10.618488
+  type: 'test'
+  ...
+# Subtest: an edited core skill is drift
+ok 13 - an edited core skill is drift
+  ---
+  duration_ms: 6.97026
+  type: 'test'
+  ...
+# Subtest: a version mismatch is drift
+ok 14 - a version mismatch is drift
+  ---
+  duration_ms: 7.336338
+  type: 'test'
+  ...
+# Subtest: the Spec Kit source is pinned to a commit and its Python dependencies to exact versions (review N2)
+ok 15 - the Spec Kit source is pinned to a commit and its Python dependencies to exact versions (review N2)
+  ---
+  duration_ms: 22.556955
+  type: 'test'
+  ...
+# Subtest: the Ocelle run and land skills exist and name only installed workflows and existing profiles
+ok 16 - the Ocelle run and land skills exist and name only installed workflows and existing profiles
+  ---
+  duration_ms: 29.678782
+  type: 'test'
+  ...
+# Subtest: a workflow loop bound that differs from bounds.json is drift
+ok 17 - a workflow loop bound that differs from bounds.json is drift
+  ---
+  duration_ms: 8.165833
+  type: 'test'
+  ...
+# Subtest: missing canonical sources are a usage error
+ok 18 - missing canonical sources are a usage error
+  ---
+  duration_ms: 0.524221
+  type: 'test'
+  ...
+# Subtest: parsers
+ok 19 - parsers
+  ---
+  duration_ms: 0.293404
+  type: 'test'
+  ...
+# Subtest: sectionField reads a field inside its top-level block only, quoted or not
+ok 20 - sectionField reads a field inside its top-level block only, quoted or not
+  ---
+  duration_ms: 0.111589
+  type: 'test'
+  ...
+# Subtest: sectionLines stops at the next top-level key and keeps list items
+ok 21 - sectionLines stops at the next top-level key and keeps list items
+  ---
+  duration_ms: 0.176896
+  type: 'test'
+  ...
+1..21
+# tests 21
+# suites 0
+# pass 21
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 451.795831
+TAP version 13
+# Subtest: by default a failing check exits 0 and records status fail
+ok 1 - by default a failing check exits 0 and records status fail
+  ---
+  duration_ms: 86.703885
+  type: 'test'
+  ...
+# Subtest: --strict exits 1 on a failing check and still records it
+ok 2 - --strict exits 1 on a failing check and still records it
+  ---
+  duration_ms: 80.428526
+  type: 'test'
+  ...
+1..2
+# tests 2
+# suites 0
+# pass 2
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 229.012227
+story-test: node: ran 23 of 41 files
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.26
+   Compiling libc v0.2.191
+   Compiling itoa v1.0.18
+   Compiling bytes v1.12.1
+   Compiling pin-project-lite v0.2.17
+   Compiling futures-core v0.3.34
+   Compiling serde_core v1.0.229
+   Compiling version_check v0.9.5
+   Compiling http v1.5.0
+   Compiling httparse v1.10.1
+   Compiling syn v3.0.6
+   Compiling generic-array v0.14.7
+   Compiling errno v0.3.14
+   Compiling signal-hook-registry v1.4.8
+   Compiling socket2 v0.6.5
+   Compiling mio v1.2.3
+   Compiling http-body v1.1.0
+   Compiling try-lock v0.2.5
+   Compiling tower-service v0.3.3
+   Compiling want v0.3.2
+   Compiling smallvec v1.16.2
+   Compiling atomic-waker v1.1.2
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.229
+   Compiling typenum v1.20.1
+   Compiling equivalent v1.0.2
+   Compiling httpdate v1.0.3
+   Compiling hashbrown v0.17.1
+   Compiling serde_json v1.0.157
+   Compiling indexmap v2.14.2
+   Compiling memchr v2.8.3
+   Compiling sync_wrapper v1.0.2
+   Compiling futures-task v0.3.34
+   Compiling tower-layer v0.3.3
+   Compiling slab v0.4.12
+   Compiling foldhash v0.2.0
+   Compiling percent-encoding v2.3.2
+   Compiling tokio-macros v2.7.2
+   Compiling serde_derive v1.0.229
+   Compiling futures-util v0.3.34
+   Compiling tokio v1.54.1
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling mime v0.3.17
+   Compiling digest v0.10.7
+   Compiling ryu v1.0.23
+   Compiling cpufeatures v0.2.17
+   Compiling matchit v0.8.4
+   Compiling cfg-if v1.0.4
+   Compiling libyaml-rs v0.3.0
+   Compiling sha2 v0.10.9
+   Compiling kitty-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
+   Compiling kitty-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
+   Compiling yaml_serde v0.10.7
+   Compiling hyper v1.13.0
+   Compiling http-body-util v0.1.5
+   Compiling tower v0.5.3
+   Compiling axum-core v0.5.6
+   Compiling hyper-util v0.1.21
+   Compiling axum v0.8.9
+   Compiling kitty-core v0.0.0 (<tmp>/crates/kitty-core)
+   Compiling kitty-stub v0.0.0 (<tmp>/crates/kitty-stub)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 23.50s
+     Running unittests src/lib.rs (<repo>/target/debug/deps/kitty_core-b1bc68999a6b1b7e)
+
+running 59 tests
+test contract::tests::big_and_small_numbers_use_the_one_formatter ... ok
+test contract::tests::digest_displays_as_64_lowercase_hex ... ok
+test contract::tests::garbage_is_a_parse_error ... ok
+test contract::tests::key_order_does_not_matter ... ok
+test contract::tests::json_and_yaml_give_the_same_digest ... ok
+test contract::tests::nested_arrays_keep_their_order ... ok
+test contract::tests::number_rules ... ok
+test contract::tests::the_pin_follows_the_embedded_file ... ok
+test contract::tests::three_key_object_by_hand ... ok
+test contract::tests::valid_json_that_yaml_refuses_still_digests ... ok
+test endpoint::tests::every_other_address_is_refused ... ok
+test endpoint::tests::generation_zero_is_loopback_only ... ok
+test endpoint::tests::only_127_0_0_1_with_a_port_is_accepted ... ok
+test routes::tests::a_filled_template_gets_the_api_prefix ... ok
+test routes::tests::an_unfilled_placeholder_is_refused ... ok
+test routes::tests::the_table_has_nine_reads_and_one_stream ... ok
+test routes::tests::unknown_and_non_read_operations_are_refused ... ok
+test routes::tests::unsafe_path_values_are_refused ... ok
+test routes::tests::values_are_percent_encoded_except_unreserved ... ok
+test sse::tests::a_bom_is_honoured_only_at_the_start_also_when_split ... ok
+test contract::tests::the_real_bundle_survives_a_yaml_round_trip ... ok
+test contract::tests::a_change_changes_the_digest ... ok
+test sse::tests::a_plain_frame ... ok
+test sse::tests::bare_data_and_several_data_lines ... ok
+test sse::tests::change_stream_is_send_and_static ... ok
+test sse::tests::every_line_ending_and_a_crlf_split_across_feeds ... ok
+test sse::tests::id_lines ... ok
+test sse::tests::invalid_utf8_is_malformed_but_frames_before_it_are_kept_by_feed_partial ... ok
+test sse::tests::a_line_of_1_mib_plus_one_without_a_newline_is_too_large ... ok
+test sse::tests::retry_unknown_fields_and_comments_are_ignored_and_blank_lines_without_data_dispatch_nothing ... ok
+test sse::tests::stream_target_encodes_and_refuses_before_io ... ok
+test sse::tests::a_frame_of_exactly_the_cap_parses_after_either_line_ending ... ok
+test sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap ... ok
+test supervisor::output::tests::a_short_write_is_kept_whole ... ok
+test supervisor::output::tests::capture_keeps_the_last_childs_ring_until_the_next_child ... ok
+test supervisor::output::tests::keeps_exactly_the_newest_64_kib_after_uneven_chunks ... ok
+test supervisor::policy::tests::a_long_ready_resets_the_index_but_not_the_window ... ok
+test supervisor::policy::tests::a_short_ready_does_not_reset_the_index ... ok
+test supervisor::policy::tests::crashes_301_s_apart_never_give_up ... ok
+test supervisor::policy::tests::defaults_equal_the_plan_values ... ok
+test supervisor::policy::tests::five_crashes_each_after_61_s_of_ready_still_give_up ... ok
+test supervisor::policy::tests::four_quick_crashes_back_off_then_the_fifth_gives_up ... ok
+test supervisor::policy::tests::reset_forgets_the_history ... ok
+test supervisor::policy::tests::the_recording_sleeper_logs_and_advances_its_clock ... ok
+test supervisor::ports::tests::a_picker_that_only_offers_excluded_ports_fails ... ok
+test supervisor::ports::tests::a_port_outside_the_exclusion_is_taken_at_once ... ok
+test supervisor::ports::tests::an_excluded_port_is_retried ... ok
+test supervisor::ports::tests::the_loopback_picker_never_returns_an_excluded_port ... ok
+test supervisor::process::procfs::tests::established_sockets_and_other_addresses_and_ports_are_ignored ... ok
+test supervisor::process::procfs::tests::listeners_on_the_port_are_found ... ok
+test supervisor::process::procfs::tests::stat_fields_are_counted_from_the_last_parenthesis ... ok
+test supervisor::process::procfs::tests::this_process_listener_is_not_owned_by_a_foreign_group ... ok
+test supervisor::tests::a_child_that_has_exited_beats_a_ready_future ... ok
+test supervisor::tests::an_exited_child_beats_a_match ... ok
+test supervisor::tests::the_exit_guard_alone_refuses_a_match_from_an_exited_child ... ok
+test tests::version_is_the_manifest_version ... ok
+test sse::tests::the_cap_check_comes_before_the_utf8_check ... ok
+test sse::tests::the_cap_counts_from_the_last_event_boundary_and_includes_comments ... ok
+test contract::tests::deeply_nested_input_is_an_error_not_a_crash ... ok
+
+test result: ok. 59 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.48s
+
+     Running tests/config_defaults.rs (<repo>/target/debug/deps/config_defaults-e59ab9416b5b175e)
+
+running 2 tests
+test struct_update_syntax_overrides_one_field ... ok
+test new_fills_the_documented_defaults ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+     Running tests/contract_check.rs (<repo>/target/debug/deps/contract_check-e0f267d27ebfe6db)
+
+running 10 tests
+test an_unparseable_pin_is_not_a_match ... ok
+test absent_document_is_a_404_mismatch ... ok
+test pinned_document_matches ... ok
+test the_fetch_is_visible_after_a_mismatch ... ok
+test the_request_carries_the_check_headers ... ok
+test modified_document_is_a_mismatch_with_both_digests ... ok
+test unparseable_document_is_reported ... ok
+test same_stub_pinned_to_itself_matches_and_to_another_mismatches ... ok
+test four_mib_is_parsed_and_one_byte_more_is_refused ... ok
+test transport_failures_are_reported ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+
+     Running tests/discovery.rs (<repo>/target/debug/deps/discovery-35d891b75c3ccbc4)
+
+running 17 tests
+test an_injected_discovery_is_used_unchanged ... ok
+test configured_relative_path_is_not_found_without_fallback ... ok
+test a_binary_name_that_is_not_a_bare_file_name_is_not_found ... ok
+test configured_valid_path_wins_over_env_and_path ... ok
+test configured_missing_directory_and_non_executable_are_each_not_found ... ok
+test details_do_not_echo_the_path_variable ... ok
+test empty_env_value_counts_as_unset ... ok
+test dangling_symlink_is_not_found_without_fallback ... ok
+test path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary ... ok
+test env_valid_value_is_used_when_nothing_is_configured ... ok
+test nothing_anywhere_is_not_found_on_path ... ok
+test env_relative_missing_or_non_executable_is_not_found_without_fallback ... ok
+test path_skips_relative_and_empty_entries_and_a_later_absolute_entry_wins ... ok
+test path_skips_a_non_executable_candidate_and_the_next_wins ... ok
+test symlink_to_a_non_executable_file_is_refused ... ok
+test path_skips_a_directory_named_like_the_binary ... ok
+test symlink_to_an_executable_is_accepted_and_the_link_is_returned ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/host_exit.rs (<repo>/target/debug/deps/host_exit-3f1eb3dd6fcab6b3)
+
+running 1 test
+test a_service_does_not_outlive_a_host_that_exits_without_stop ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
+
+     Running tests/latency.rs (<repo>/target/debug/deps/latency-183b236ff6ff76e7)
+
+running 1 test
+test change_relay_latency ... ignored, NFR-003 measurement, not a gate
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/panic_isolation.rs (<repo>/target/debug/deps/panic_isolation-660aea0e047baffd)
+
+running 3 tests
+test a_test_that_panics_on_purpose - should panic ... ok
+test a_panic_in_this_tests_own_task_is_still_caught ... ok
+test its_neighbours_stay_green ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/panic_probe.rs (<repo>/target/debug/deps/panic_probe-d70ca58fdf4c68d3)
+
+running 1 test
+test a_panic_in_a_task_is_counted_and_a_panicked_supervisor_is_reported ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/reads.rs (<repo>/target/debug/deps/reads-5439f16f33eff8fd)
+
+running 14 tests
+test a_closed_port_is_connect_refused ... ok
+test a_read_sends_exactly_host_and_accept ... ok
+test forward_refuses_traversal_separator_and_non_ascii_targets ... ok
+test every_read_matches_a_raw_request ... ok
+test a_body_over_16_mib_is_refused_and_exactly_16_mib_is_relayed ... ok
+test only_loopback_endpoints_exist_and_nothing_connects_for_a_refused_one ... ok
+test query_values_are_encoded_and_unsafe_path_values_send_nothing ... ok
+test harness_smoke ... ok
+test refusals_are_relayed_once ... ok
+test the_body_is_relayed_byte_for_byte ... ok
+test upstream_headers_are_exactly_host_and_accept ... ok
+test forward_bounds_the_head_and_refuses_foreign_paths ... ok
+test forward_streams_a_body_that_outlives_read_timeout ... ok
+test read_timeout_is_a_total_deadline ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+
+     Running tests/status_mapping.rs (<repo>/target/debug/deps/status_mapping-a8cc5d6ce27f0ab7)
+
+running 15 tests
+test a_crash_before_the_first_ready_is_still_connecting_and_a_retry_never_goes_back ... ok
+test a_slow_receiver_gets_lagged_and_can_ask_for_the_status ... ok
+test dropping_the_last_clone_kills_the_group_without_a_grace_period ... ok
+test an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched ... ok
+test a_modified_contract_gives_contract_mismatch_and_sends_nothing_more ... ok
+test once_ready_a_read_is_sent_exactly_once ... ok
+test reads_and_streams_before_ready_are_not_ready_and_send_nothing ... ok
+test starting_outside_a_runtime_is_an_error_not_a_panic ... ok
+test retry_runs_discovery_again_and_starts_the_next_generation ... ok
+test the_hint_is_total_over_the_status_space ... ok
+test the_hint_strings_are_exactly_the_port_strings ... ok
+test the_initial_status_and_every_transition_arrive_in_order_once ... ok
+test subscribe_gives_the_current_status_and_then_every_later_one ... ok
+test retry_outside_stopped_changes_nothing ... ok
+test retry_after_giving_up_starts_with_an_empty_crash_window ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.50s
+
+     Running tests/stream.rs (<repo>/target/debug/deps/stream-0784e4098af355c5)
+
+running 23 tests
+test a_503_at_open_is_unavailable_status_with_the_body ... ok
+test a_drop_mid_stream_and_a_clean_eof_are_dropped ... ok
+test a_200_that_is_not_an_event_stream_is_unavailable_status ... ok
+test a_raw_404_problem_is_one_refused_with_the_raw_body ... ok
+test a_404_problem_from_the_stub_is_one_refused ... ok
+test an_unknown_event_is_a_diagnostic_and_the_stream_continues ... ok
+test data_that_is_not_one_json_value_is_malformed_data ... ok
+test declared_statuses_are_refused_and_every_other_status_is_unavailable ... ok
+test a_frame_over_1_mib_is_frame_too_large_and_nothing_partial_is_relayed ... ok
+test a_refused_connection_and_a_silent_server_are_unavailable ... ok
+test a_stream_with_no_byte_at_all_is_idle ... ok
+test invalid_scopes_send_nothing ... ok
+test malformed_utf8_is_a_malformed_frame_after_the_changes_before_it ... ok
+test log_truncated_is_its_own_kind_with_no_cursor ... ok
+test heartbeats_are_never_relayed ... ok
+test scoped_stream_relays_changes_json_item_by_item ... ok
+test next_is_cancel_safe_and_a_dropped_stream_closes_the_connection ... ok
+test resume_relays_only_the_items_after_the_cursor_and_sends_stream_cursor ... ok
+test the_stream_request_carries_exactly_host_and_accept ... ok
+test unscoped_stream_has_no_cursors ... ok
+test the_five_stream_refusals_are_one_refused_each ... ok
+test terminal_bodies_are_bounded_by_the_deadline_and_the_cap ... ok
+test heartbeats_keep_a_stream_alive_past_the_idle_limit_then_a_stall_is_idle ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
+
+     Running tests/supervision.rs (<repo>/target/debug/deps/supervision-7e9fba16500e761d)
+
+running 28 tests
+test a_busy_port_is_retried_on_another_port ... ok
+test a_current_thread_runtime_supervises_too ... ok
+test a_connection_reset_during_readiness_keeps_polling ... ok
+test a_crash_after_ready_backs_off_and_restarts ... ok
+test a_held_claim_cannot_be_taken_and_a_released_one_leaves_no_file ... ok
+test a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port ... ok
+test a_dying_host_takes_its_service_with_it ... ok
+test a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop ... ok
+test a_scratch_directory_is_removed_when_its_guard_drops ... ok
+test a_grandchild_that_outlives_its_leader_is_killed_after_the_reap ... ok
+test a_project_root_that_does_not_exist_is_cannot_execute ... ok
+test a_modified_contract_stops_the_service_with_both_digests ... ok
+test a_socket_that_is_not_the_services_is_not_ready ... ok
+test dropping_the_handle_kills_the_group_without_a_grace_period ... ok
+test a_service_that_never_answers_is_stopped_and_counts_as_a_crash ... ok
+test host_process_for_the_parent_death_test ... ok
+test a_service_that_ignores_sigterm_is_killed_after_the_grace_period ... ok
+test output_from_both_pipes_is_captured ... ok
+test ready_launches_with_exact_argv_environment_and_null_stdin ... ok
+test ownership_mismatches_take_no_crash_slot_and_no_backoff ... ok
+test five_crashes_give_up_with_the_last_exit_status ... ok
+test stop_during_the_start_ends_the_service ... ok
+test retry_from_stopped_starts_again_with_a_clean_history ... ok
+test stop_ends_a_ready_service_within_the_grace_period ... ok
+test stop_takes_the_whole_process_group ... ok
+test three_exits_before_ready_are_one_start_failure_on_three_ports ... ok
+test the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch ... ok
+test a_start_budget_spent_on_503s_is_a_start_failure ... ok
+
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.02s
+
+     Running tests/workspace.rs (<repo>/target/debug/deps/workspace-27853bf68b09919f)
+
+running 2 tests
+test workspace_members_live_at_the_expected_paths ... ok
+test workspace_members_are_exactly_the_expected_packages ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running unittests src/main.rs (<repo>/target/debug/deps/kitty_dashboard-040c5076da4cc367)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (<repo>/target/debug/deps/kitty_desktop-5663df7627464420)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/lib.rs (<repo>/target/debug/deps/kitty_stub-c78e5bf4897ec684)
+
+running 2 tests
+test tests::accept_error_reports_are_rate_limited ... ok
+test tests::accept_errors_are_retried_or_fatal_by_kind ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (<repo>/target/debug/deps/kitty_stub-21852444658663c5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/binary.rs (<repo>/target/debug/deps/binary-2dee011bab48ef35)
+
+running 8 tests
+test announces_loopback_and_serves_a_read ... ok
+test conflicting_route_templates_exit_non_zero_without_listening ... ok
+test exits_cleanly_on_sigterm_with_a_stream_open ... ok
+test refuses_connections_on_a_non_loopback_address ... ok
+test closes_a_connection_whose_header_never_completes ... ok
+test rejects_an_unusable_time_scale_with_the_usage_exit ... ok
+test separate_processes_stream_identical_bytes ... ok
+test sigterm_right_after_listening_is_a_clean_exit ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.00s
+
+     Running tests/events.rs (<repo>/target/debug/deps/events-7fc1c1cc09c0c33a)
+
+running 9 tests
+test a_selected_stream_refusal_is_problem_json_with_its_status ... ok
+test a_mission_scoped_stream_replays_changes_with_ids ... ok
+test an_unscoped_stream_carries_no_ids ... ok
+test an_unknown_cursor_resumes_after_the_last_log_truncated_item ... ok
+test an_empty_mission_id_is_unscoped ... ok
+test an_unscoped_or_empty_cursor_changes_nothing ... ok
+test last_event_id_resumes_exactly_like_stream_cursor ... ok
+test resuming_after_an_id_skips_that_item_and_every_item_before_it ... ok
+test the_stream_is_byte_identical_across_ten_runs ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.88s
+
+     Running tests/guard.rs (<repo>/target/debug/deps/guard-bffb309b1e99964c)
+
+running 8 tests
+test last_request_redacts_credential_values ... ok
+test last_request_records_the_previous_api_call ... ok
+test repeated_host_or_origin_headers_are_403 ... ok
+test forwarded_and_x_forwarded_headers_are_403 ... ok
+test the_bound_host_passes_on_both_loopback_names ... ok
+test a_foreign_or_missing_host_is_403 ... ok
+test the_guard_covers_last_request_and_unknown_paths ... ok
+test origin_must_be_the_stubs_own_when_present ... ok
+
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/openapi.rs (<repo>/target/debug/deps/openapi-59587f7f8e9a28c7)
+
+running 9 tests
+test a_missing_default_document_serves_404_not_an_error ... ok
+test an_explicit_openapi_file_is_served_instead ... ok
+test a_default_bundle_that_exists_but_cannot_be_read_exits_1 ... ok
+test a_routes_entry_for_the_document_path_is_a_load_conflict ... ok
+test serves_the_exact_bundle_bytes_as_yaml ... ok
+test an_unreadable_explicit_openapi_file_exits_1_naming_only_the_base_name ... ok
+test the_binary_serves_the_default_bundle_byte_for_byte ... ok
+test without_a_document_the_route_is_a_404_and_is_still_recorded ... ok
+test the_route_sits_under_the_guard_and_is_get_only ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+
+     Running tests/routes.rs (<repo>/target/debug/deps/routes-8365999051783302)
+
+running 14 tests
+test a_null_default_example_is_501 ... ok
+test a_refusal_example_carries_its_own_status_as_problem_json ... ok
+test a_disallowed_status_is_a_schema_mismatch ... ok
+test an_event_example_on_a_read_is_a_schema_mismatch ... ok
+test a_fixture_is_selected_by_name ... ok
+test conflicting_route_templates_are_a_load_error_naming_both ... ok
+test events_serve_an_allowed_stream_refusal_and_reject_anything_else ... ok
+test forbidden_bodies_are_exact ... ok
+test the_fixture_header_wins_over_the_example_header ... ok
+test every_read_serves_its_default_example ... ok
+test traversal_values_serve_fixture_data_and_read_no_file ... ok
+test unknown_selection_keys_are_404 ... ok
+test only_get_is_routed_and_unknown_paths_are_404 ... ok
+test every_selectable_example_is_served_on_a_fitting_route ... ok
+
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.57s
+
+     Running tests/select.rs (<repo>/target/debug/deps/select-8be03d95c2032500)
+
+running 7 tests
+test a_fixture_selection_serves_the_fixture ... ok
+test an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it ... ok
+test a_refusal_whose_status_is_not_allowed_is_refused ... ok
+test the_binary_serves_start_up_selections ... ok
+test each_stream_refusal_is_served_with_its_own_status_and_no_headers ... ok
+test the_library_refuses_the_same_four_cases ... ok
+test a_bad_selection_is_a_usage_error_before_listening ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running tests/supervised.rs (<repo>/target/debug/deps/supervised-a8b18ddcf63cc627)
+
+running 1 test
+test core_supervises_the_real_stub_end_to_end ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+
+     Running tests/upstream_flags.rs (<repo>/target/debug/deps/upstream_flags-7c27c63421153205)
+
+running 5 tests
+test a_load_error_never_prints_the_directory ... ok
+test both_port_spellings_together_are_a_usage_error_and_so_is_the_space_form ... ok
+test a_project_root_without_a_copy_falls_back_to_the_workspace ... ok
+test the_upstream_options_alone_serve_the_workspace_fixtures_and_the_bundle ... ok
+test a_project_copy_wins_over_the_workspace_fixtures ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+
+   Doc-tests kitty_core
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests kitty_stub
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+story-test: cargo: pass
