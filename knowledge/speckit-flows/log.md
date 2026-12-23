@@ -6,6 +6,36 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2026-12-23
 
+- After an operator-directed merge of `origin/main` into a mission branch, `tdd-check.sh` judges the "final tests on
+  base" lane on every test file changed in `base..HEAD`, so main's own new tests join the set and crash against the
+  pre-merge base (exit 2, "unusable red evidence") although the phase's own tests fail there with assertions.
+  Evidence: 012-port-architect-andy phase 2 `check-final-tests-on-base.log` (f52ed5b): the 10
+  `scripts/supply-chain/*.test.mjs` files from feature 003 via merge b47fc8d; review round 4 R4-02; re-acceptance
+  5b4c0aa. Candidate: have `story_test_changes` use only the test changes of the branch's own (non-merge,
+  first-parent) commits since the phase base.
+- The approved receipt contract had `phase-status N` judge the receipt against the head of the latest review round,
+  while `/ocelle-run` runs it before Renata writes that round, so every receipt from round 2 on would have been
+  stale. The implementer of phase 1 caught it; it took a plan amendment (option a: HEAD by default, `--head` for
+  round heads) and a plan re-approval. Evidence: 012-port-architect-andy phase 1 implementer report, amendment
+  0c662a1, re-approval e76f488. Candidate: in the plan squad's correctness lens, check every status check against the
+  order in which the orchestrator calls it.
+- The plan squad and analysis missed that the workflows' new agent steps had no scope check, although FR-017 required
+  one; Renata caught it in phase 4. Evidence: 012-port-architect-andy phase 4 round 1 R1-03 (1efd04e), fix 1b2114f.
+  Candidate: have `/speckit-squad-analyze` map each FR that names a workflow to a task that edits that workflow.
+- Three real defects in the new gates were caught by phase review before landing: a merge commit dropping the other
+  parent's receipt (phase 1 R2-01, fix 2e6ba0c), `record-gate.sh architecture` committing a decision record bound to
+  a receipt that breaks the history rules (phase 3 R1-02, fix 2e3b9b3), and the missing FR-017 scope checks above.
+  Evidence: 012-port-architect-andy review rounds a1d8d18, 8c40395, 1efd04e.
+- Installed copies updated by hand can drift silently: a hand-updated `SKILL.md` kept a final newline that
+  `install.sh` does not render, and `sync-check.mjs` compares trimmed bodies, so only a reviewer re-running
+  `install.sh` saw it. Evidence: 012-port-architect-andy phase 2 round 1 R1-02 (605dfb8), fix a07f3e2. Candidate:
+  always re-render with `install.sh`; optionally make `sync-check.mjs` byte-exact for rendered copies.
+- A reviewer quoted the operator id in a review round while reporting where it occurs, adding a hygiene finding to an
+  append-only record. Evidence: 012-port-architect-andy phase 3 round 1 line 90 (8c40395). Candidate: say in the
+  review command that a review writes "the operator" and gives hygiene findings as file:line only.
+- The auto-mode classifier refused the landing session's read-only `gh api` calls for PR #136 and its check runs, so
+  CI on the final candidate had to be checked by the orchestrator. Evidence: 012-port-architect-andy landing,
+  2026-12-23. Candidate: an allow rule or documented route for read-only PR and check-run queries in landing.
 - `red.sh` refuses to record a red commit that also touches a test entry point: adding a new test file needs its
   `void import(...)` line in the directory's `index.js` (or `entry-points.test.mjs` fails), and `index.js` is outside
   `test_pathspec`, so the commit counts as not tests-only. The red evidence was taken from the reviewer's
