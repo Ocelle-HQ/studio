@@ -507,3 +507,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-23: #133 merged into lanes: 003 1b8eabf; W1-B 005 7607546, 006 6ff0621; hosts 016 08a3039, 017 eeca526; 018 133760e (hosts and 018 after operator typed approval in-lane). 014/#52/012 pending at phase boundaries (likely need typed approval).
 - 2026-12-23: #92 (op 003) merged by operator. Op 003 done; follow-ups #131 #132.
 - 2026-12-23: 012 phase 4 (last) accepted r2 (0c935b2; #63 only). R1-06 Pim loop cap -> #135. Lane: merge main, summary, feature gate.
+- 2026-12-23: 012 feature approved (398f637); draft PR #136; /ocelle-land running. Operator authorised orchestrator to merge #136 when landing clean + CI green.
