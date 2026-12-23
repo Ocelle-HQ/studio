@@ -394,6 +394,14 @@ test('an unlisted feature of an Andy class is applicable', () => {
   assert.deepEqual(ok(run(f, 'required', FEATURE)), { applicable: true });
 });
 
+test('trailing slashes on the feature path are stripped, and a path of only slashes is refused', () => {
+  const d = repo({ legacy: ['specs/005-other'] });
+  assert.deepEqual(ok(run(d, 'required', `${FEATURE}/`)), { applicable: true });
+  assert.deepEqual(ok(run(d, 'required', `${FEATURE}///`)), { applicable: true });
+  refused(run(d, 'required', '///'), /invalid architecture feature path ''/);
+  refused(run(d, 'required', `/${FEATURE}`), /invalid architecture feature path/);
+});
+
 test('an ops/ feature is not applicable', () => {
   const d = repo({ feature: 'ops/002-fixture-op', cls: 'bug-fix', areas: [] });
   assert.deepEqual(ok(run(d, 'required', 'ops/002-fixture-op')), { applicable: false });

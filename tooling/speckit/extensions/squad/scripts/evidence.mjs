@@ -351,5 +351,12 @@ async function main(argv) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {
-  main(process.argv.slice(2)).then((code) => { process.exitCode = code; });
+  // A throw inside a status is not a judged "not ok" (exit 1): it fails closed with exit 2 and a one-line error.
+  main(process.argv.slice(2)).then(
+    (code) => { process.exitCode = code; },
+    (error) => {
+      process.stderr.write(`evidence: ${String(error?.message ?? error).split('\n')[0]}\n`);
+      process.exitCode = 2;
+    },
+  );
 }

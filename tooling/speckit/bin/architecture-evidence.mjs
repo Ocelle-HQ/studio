@@ -281,7 +281,9 @@ function cli(argv) {
     // startsWith: the value names an object by its hex, never a branch or tag that happens to look like hex.
     check(SHA_RE.test(judged) && judged.startsWith(rawHead), `--head ${rawHead} does not name a commit`);
   }
-  const feature = String(rawFeature ?? '').replace(/\/+$/, '');
+  // Trailing slashes are stripped with a linear scan (no backtracking regex).
+  let feature = String(rawFeature ?? '');
+  while (feature.endsWith('/')) feature = feature.slice(0, -1);
   check(FEATURE_RE.test(feature), `invalid architecture feature path '${feature}'`);
   const full = join(root, feature);
   check(existsSync(full) && realpathSync(full) === full && lstatSync(full).isDirectory(), `invalid feature directory ${feature}`);
@@ -422,8 +424,17 @@ function history(git, feature) {
     });
   const noMerge = (c, verb) => check(!c.merge,
     `${c.paths[0]} was ${verb} by merge commit ${c.sha.slice(0, 12)}; receipts and decision records are committed alone, never in a merge`);
-  for (const c of log('D', 'separate')) { noMerge(c, 'deleted'); throw new Refusal(`${c.paths[0]} was deleted by commit ${c.sha.slice(0, 12)}; receipts and decision records are append-only`); }
-  for (const c of log('M', 'separate')) { noMerge(c, 'changed'); throw new Refusal(`${c.paths[0]} was changed by commit ${c.sha.slice(0, 12)}; receipts and decision records are never edited`); }
+  // Any deletion or change refuses; the newest one (git log's first entry) is the one reported.
+  const [deleted] = log('D', 'separate');
+  if (deleted) {
+    noMerge(deleted, 'deleted');
+    throw new Refusal(`${deleted.paths[0]} was deleted by commit ${deleted.sha.slice(0, 12)}; receipts and decision records are append-only`);
+  }
+  const [changed] = log('M', 'separate');
+  if (changed) {
+    noMerge(changed, 'changed');
+    throw new Refusal(`${changed.paths[0]} was changed by commit ${changed.sha.slice(0, 12)}; receipts and decision records are never edited`);
+  }
   for (const c of log('A', 'first-parent')) {
     noMerge(c, 'added');
     const touched = git('diff-tree', '--no-commit-id', '--root', '-r', '--name-only', '--no-renames', c.sha).split('\n').filter(Boolean);
