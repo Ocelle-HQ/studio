@@ -1,0 +1,70 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:ddcbc6b8b59b6777308ec7a2476cee208a60a5b9d67d51951ce4098bcfe9f91c",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 3,
+      "title": "Exception plants are time-dependent, the proof leg cannot pass --now, and the plan does not say how plants stay valid past 14 days",
+      "evidence": [
+        ".github/workflows/ci.yml:15-17: \"gates/plants/<gate>/plant.json declares the same command as `ciCommand`; `gate-proof.mjs coverage` fails if they differ, and the proof leg runs that very command\" (so a plant cannot add `--now`)",
+        "gates/plants/hygiene/plant.json: every hygiene plant has ciCommand \"pnpm hygiene && pnpm test:scripts && pnpm test:terminology\"; the supply-chain gate command is `node scripts/supply-chain/check.mjs --online` (research.md R-06)",
+        "contracts/cli.md: \"`--now <RFC 3339>` overrides the clock everywhere (tests, plants)\" and `check.mjs --online` is \"Offline validation, then: ...\"; plan.md § Project Structure: \"gates/plants/hygiene/plant.json # + plant: an invalid entry\", \"gates/plants/supply-chain/plant.json # new: plants for the online gate\"",
+        "plan.md:149 § Risks: \"The `supply-chain` plants that prove the online path need api.osv.dev; their expected failure pattern names the specific defect\" — no plant is named, and no defect that an online plant can reach is identified"
+      ],
+      "claim": "Plants run with the real runner clock. Any planted entry with committed `published`/`expires`/`added` values becomes `expired` 14 days after it is written. For a supply-chain plant, offline validation runs before the online step, so the online path is never reached: a plant that expects an online defect then fails its proof leg on main with no commit. A plant that still matches proves the offline `expired` path, not the one it claims. For an online plant to reach the network step, its entry must pass every offline check at run time: not expired, not an unused entry (the package and version are in the lockfile), consistent evidence, a patched version. The plan gives no design for this. As written, the new gate's proof is either a time bomb or does not prove the online path, and the online path is the only thing that gate adds.",
+      "remedies": [
+        "In plan/research R-06, specify each new plant: its generator computes `published`, `expires` and `added` from the runner clock at run time (no committed timestamps), uses a package and version already in the lockfile so the offline checks pass, and expects a defect only the online step can produce. For example, a run-time evidence `osv_id` of a well-formed GHSA id that does not exist, which gives a live 404 \"missing\". Also state that the hygiene entry plant's expected pattern stays the only match over time. Add a test that runs the plant generators with the clock moved past 14 days and checks that the expected pattern is unchanged."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 3,
+      "title": "The always-on Cargo age check adds index.crates.io to every PR's required `all` with zero entries, against FR-009, US1 scenario 4 and SC-005, and the plan records no spec change",
+      "evidence": [
+        "spec.md:231 FR-009: \"With zero entries it MUST make no network call and report an explicit \\\"0 entries\\\" result\"; spec US1 scenario 4: \"no entries at all ... every check behaves exactly as today, no network call is made for exceptions\"; SC-005: \"With the empty file (the normal state), CI results and the installed packages are unchanged\"",
+        "research.md:114 R-06: \"With zero entries it makes no OSV call and prints \\\"0 entries\\\"; the cargo age check always runs\"; contracts/cli.md: `check.mjs --online` \"Then the Cargo age check over every registry crate in `Cargo.lock` via `https://index.crates.io/...`. This is the `supply-chain` gate command.\"",
+        "quickstart.md:13 narrows the expectation to \"no request to api.osv.dev\"; R-05: \"Dependabot cargo PR #46 ... will be red on this gate\" (CI results change in the normal state)",
+        "Probe: `grep -c '^source = \"registry+' Cargo.lock` -> 63, so at least 63 index requests per run on every PR and push, and in the proof leg's clean run and every planted run"
+      ],
+      "claim": "The gate command for the online check does network I/O on every run, including with an empty file, and it is a required input to `all` (ci.yml:366-378 fails unless every need is `success`). Every pull request and push to main therefore gets a new external point of failure: an index.crates.io outage or CDN error fails closed and turns `all` red. FR-009 and SC-005 forbid this in the normal state, and the plan's 'Decisions carried from the spec gate' table does not list it as a spec change (it lists Q6 and SPEC-2-07, but not this one). The plan accepts the OSV outage risk explicitly (\"Accepted by the operator (Q2 A)\"), but only for when an entry exists. No decision covers the crates.io dependency in the zero-entry state.",
+      "remedies": [
+        "Keep the always-on Cargo age check, but record it as an operator-approved spec change: amend FR-009, US1 scenario 4, SC-005 and the quickstart so 'no network call' applies to the advisory lookup only. Add to plan § Risks: 'an index.crates.io outage blocks every PR', accepted by the operator.",
+        "Keep FR-009 as written: in the zero-entry state run no network step in the required gate. Move the Cargo age check to a job that runs only when `Cargo.lock` differs from the base, with an explicit result (not a skip) when it is unchanged. Record why this does not conflict with the operator's rejection of a path-filtered online job (Q2 A)."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 2,
+      "title": "The supply-chain job's worst case is unbounded: no job or proof-leg timeout, no request concurrency, no overall deadline",
+      "evidence": [
+        "contracts/cli.md:23: \"30 s timeout per request, no credential, no retry\"; the request count is one per locked crate (63 today, probe above), plus one OSV request and one registry request per advisory entry",
+        ".github/workflows/ci.yml: every gate job sets `timeout-minutes` (for example lines 50 and 223), and every proof-leg matrix entry sets `timeout` (lines 255-301); plan.md § Source code only says \"new job supply-chain; proof-leg matrix; all.needs\", with no values",
+        "research.md R-05: \"took 341 ms in this environment\" is the best case; plan.md Performance Goals: \"`supply-chain` job < 2 min (expected ~20 s)\""
+      ],
+      "claim": "If requests are sequential and the CDN stalls, the gate can run 63 x 30 s, about 31.5 min, before it fails. A job with no `timeout-minutes` defaults to 360 min. Long before it fails, the run is past the 2-minute first-feedback budget and the 8-minute `all` budget (FR-014, SC-005), and the proof leg doubles this (clean run plus each plant). The 341 ms measurement only implies parallel fetches; the plan never states them. A gate that fails closed gives no signal while it hangs.",
+      "remedies": [
+        "In the plan and contracts/cli.md, set a bounded request concurrency for the index fetches (for example 8) and an overall deadline for `check.mjs --online` that ends inside FR-014's 2-minute budget (for example 90 s), failing closed with a 'deadline' message. Set `timeout-minutes` (for example 3) on the `supply-chain` job and a matching `timeout` on its proof-leg matrix entry. Add a test with an injected stalled fetch and timer that shows the check fails within the deadline."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-004",
+      "severity": 2,
+      "title": "R-10 leaves out the new tests' cost, which the hygiene gate and its proof leg pay about 19 times",
+      "evidence": [
+        "research.md:152 R-10: \"The new rule adds a JSON parse and, with entries, one lockfile closure walk: well under 1 s\" (the only cost counted for hygiene)",
+        "plan.md § Technical Context: \"`node --test` (the `test:scripts` suite runs in the hygiene gate)\" and § Source code: \"package.json # test:scripts includes scripts/supply-chain\"; ci.yml:70 the hygiene gate step runs \"pnpm hygiene && pnpm test:scripts && pnpm test:terminology\"",
+        "docs/ci.md:175: \"`hygiene` | 25 s | 84 s (17 plants) | 10 min\": the proof leg reruns the whole gate command for the clean run and for each plant, and this feature adds at least one more",
+        "contracts/cli.md:23: \"30 s timeout per request\"; quickstart.md § 2 lists tests for \"network error\" against \"a controlled advisory and index source\", and does not say that the timeout is injectable"
+      ],
+      "claim": "Every second the scripts/supply-chain tests add counts once in the hygiene job (SC-005 allows less than 15 s of growth) and about 19 times in the hygiene proof leg (clean run plus 17 or more plants, timeout 10 min). If the per-request timeout is tested with a real 30 s wait, or a test reaches a real network or a slow local server, the hygiene job breaks SC-005 and the proof leg approaches its timeout. The budget analysis that SC-005 relies on does not include this cost.",
+      "remedies": [
+        "Extend R-10 and the contract: the request timeout and the clock are injected parameters, and no test in `test:scripts` waits in real time or opens a socket outside localhost. Set a ceiling for the added `test:scripts` time (for example under 3 s), and record the hygiene proof leg's expected growth (one more plant plus the new tests, times the number of runs) against its 10-min timeout. Measure both on the PR run next to the SC-005 numbers."
+      ]
+    }
+  ]
+}

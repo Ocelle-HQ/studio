@@ -1,0 +1,154 @@
+# Hand run at red commit 044706d in the installed checkout (yaml present):
+# node --test scripts/hygiene/security-age-exception.test.mjs scripts/supply-chain/pnpm-lock-reader.test.mjs -> exit 1
+TAP version 13
+# Subtest: a defective entry is reported on the exceptions file with its id and code; a valid one and the empty file are not
+ok 1 - a defective entry is reported on the exceptions file with its id and code; a valid one and the empty file are not
+  ---
+  duration_ms: 380.097195
+  type: 'test'
+  ...
+# Subtest: a missing exceptions file is malformed (fail closed)
+ok 2 - a missing exceptions file is malformed (fail closed)
+  ---
+  duration_ms: 117.544443
+  type: 'test'
+  ...
+# Subtest: a minimumReleaseAgeExclude that disagrees with the entries is reported on pnpm-workspace.yaml
+ok 3 - a minimumReleaseAgeExclude that disagrees with the entries is reported on pnpm-workspace.yaml
+  ---
+  duration_ms: 213.273328
+  type: 'test'
+  ...
+# Subtest: an age override in a package.json script or minimumReleaseAge other than 20160 is reported
+ok 4 - an age override in a package.json script or minimumReleaseAge other than 20160 is reported
+  ---
+  duration_ms: 215.225483
+  type: 'test'
+  ...
+# Subtest: the invalid-entry hygiene plant: its generator command makes the rule print the literal pattern, no expired
+ok 5 - the invalid-entry hygiene plant: its generator command makes the rule print the literal pattern, no expired
+  ---
+  duration_ms: 963.828413
+  type: 'test'
+  ...
+# Subtest: an age override in pnpm-workspace.yaml is reported, not a fail closed, on the merged hygiene API
+ok 6 - an age override in pnpm-workspace.yaml is reported, not a fail closed, on the merged hygiene API
+  ---
+  duration_ms: 108.395619
+  type: 'test'
+  ...
+# Subtest: an exclusion or an age value behind a << merge key is checked like a written one
+ok 7 - an exclusion or an age value behind a << merge key is checked like a written one
+  ---
+  duration_ms: 229.602304
+  type: 'test'
+  ...
+# Subtest: a pnpm-workspace.yaml that is not YAML is a finding of the rule, not a fail closed
+ok 8 - a pnpm-workspace.yaml that is not YAML is a finding of the rule, not a fail closed
+  ---
+  duration_ms: 110.312622
+  type: 'test'
+  ...
+# Subtest: an empty, comment-only or missing pnpm-workspace.yaml is an age override (minimumReleaseAge missing)
+not ok 9 - an empty, comment-only or missing pnpm-workspace.yaml is an age override (minimumReleaseAge missing)
+  ---
+  duration_ms: 102.24763
+  type: 'test'
+  location: '<repo>/scripts/hygiene/security-age-exception.test.mjs:176:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    ""
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/hygiene/security-age-exception.test.mjs:182:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: a top-level lockfile line of 160000 colons ending in \\r is read in linear time
+not ok 10 - a top-level lockfile line of 160000 colons ending in \\r is read in linear time
+  ---
+  duration_ms: 11706.489563
+  type: 'test'
+  location: '<repo>/scripts/supply-chain/pnpm-lock-reader.test.mjs:37:3'
+  failureType: 'testCodeFailure'
+  error: 'took 11703 ms (bound 1000 ms)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/supply-chain/pnpm-lock-reader.test.mjs:43:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.start (node:internal/test_runner/test:944:17)
+    startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17)
+  ...
+# Subtest: a top-level lockfile line of 160000 colons ending in U+2028 is read in linear time
+not ok 11 - a top-level lockfile line of 160000 colons ending in U+2028 is read in linear time
+  ---
+  duration_ms: 12153.357074
+  type: 'test'
+  location: '<repo>/scripts/supply-chain/pnpm-lock-reader.test.mjs:37:3'
+  failureType: 'testCodeFailure'
+  error: 'took 12153 ms (bound 1000 ms)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/supply-chain/pnpm-lock-reader.test.mjs:43:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3)
+  ...
+# Subtest: a top-level lockfile line of 160000 colons ending in U+2029 is read in linear time
+not ok 12 - a top-level lockfile line of 160000 colons ending in U+2029 is read in linear time
+  ---
+  duration_ms: 10617.274657
+  type: 'test'
+  location: '<repo>/scripts/supply-chain/pnpm-lock-reader.test.mjs:37:3'
+  failureType: 'testCodeFailure'
+  error: 'took 10617 ms (bound 1000 ms)'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/supply-chain/pnpm-lock-reader.test.mjs:43:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the section name is what the former /:.*$/ cut left: after the colon, before any line terminator
+ok 13 - the section name is what the former /:.*$/ cut left: after the colon, before any line terminator
+  ---
+  duration_ms: 0.593161
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 9
+# fail 4
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34558.889149

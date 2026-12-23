@@ -1,0 +1,42 @@
+[
+  {
+    "gate": "supply-chain",
+    "ciCommand": "node scripts/supply-chain/check.mjs --online",
+    "expectFailPattern": "npm:semver@7.8.5: fix available",
+    "overlays": [
+      {
+        "target": ".github/security-age-exceptions.json",
+        "generated": "one advisory entry for semver@7.8.5 (in pnpm-lock.yaml), GHSA-c2qf-rxjj-qqgw, with run-time timestamps (published = run time - 1 day), so it passes every offline check at any run time and reaches the online path; patched 7.x releases at least 14 days old exist, so the necessity rule refuses it (research R-06, deviation Q8)",
+        "generator": "node scripts/supply-chain/plant-entry.mjs"
+      }
+    ]
+  },
+  {
+    "gate": "supply-chain",
+    "ciCommand": "node scripts/supply-chain/check.mjs --online",
+    "expectFailPattern": "npm:semver@7.8.5: publish time mismatch",
+    "overlays": [
+      {
+        "target": ".github/security-age-exceptions.json",
+        "generated": "the same generated semver@7.8.5 entry: its recorded publish time (run time - 1 day) differs from the registry's, which only the online path reads (research R-04, R-06)",
+        "generator": "node scripts/supply-chain/plant-entry.mjs"
+      }
+    ]
+  },
+  {
+    "gate": "supply-chain",
+    "ciCommand": "node scripts/supply-chain/check.mjs --online",
+    "expectFailPattern": "cargo:serde@999.0.0: not in index",
+    "overlays": [
+      {
+        "target": "Cargo.lock",
+        "edits": [
+          {
+            "find": "name = \"serde\"\nversion = \"1.0.229\"\n",
+            "replace": "name = \"serde\"\nversion = \"999.0.0\"\n"
+          }
+        ]
+      }
+    ]
+  }
+]
