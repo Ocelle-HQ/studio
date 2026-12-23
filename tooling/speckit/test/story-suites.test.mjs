@@ -273,3 +273,218 @@ for (const [name, args] of [
     assert.equal(r.stdout.trim(), '', 'no selection is printed');
   });
 }
+
+// ---- FR-016: Rust compile-red on base (plan D12, contracts/story-suites.md, exit-mapping.md) ----
+// The pure `compileRed(base, scaffold, overlaid, added)` over recorded runner result files (data-model.md "Run result
+// file", the cargo entry) and `countBase(base, scaffold, verdicts)` (O5 a). Operator scope amendments 1, 4 and 5 and
+// fork decision PLAN-FRESH-2-004 b: per test binary.
+const compileRed = (...args) => {
+  assert.equal(typeof mod.compileRed, 'function', 'tooling/speckit/bin/story-suites.mjs exports no compileRed(base, scaffold, overlaid, added)');
+  return mod.compileRed(...args);
+};
+const countBase = (...args) => {
+  assert.equal(typeof mod.countBase, 'function', 'tooling/speckit/bin/story-suites.mjs exports no countBase(base, scaffold, verdicts)');
+  return mod.countBase(...args);
+};
+const A = 'crates/fx/tests/a.rs';
+const B = 'crates/fx/tests/b.rs';
+const COMMON = 'crates/fx/tests/common/mod.rs';
+const FLAKY = 'crates/fz/tests/flaky.rs';
+const NEW_T = 'crates/fn/tests/a.rs';
+const pkgOf = (src) => src.split('/')[1];
+const bin = (src) => ({ package: pkgOf(src), src });
+// One build error as the runner records it.
+const err = (code, files = [A], targets = files) => ({ code, files, targets });
+const binExe = (name, files = [A], pkg = 'fx') => ({ code: null, bin_exe: name, package: pkg, files, targets: files });
+// The base run: the cargo suite's entry (exit 2 on a build failure) and other suites' entries.
+const baseRun = (cargo, others = {}) => ({ suites: { ...others, cargo: { exit: 2, build_errors: [], unattributed: 0, orphan_tests: [], ...cargo } } });
+// The scaffold run: the cargo suite after a successful build, with its test binaries and the failing ones.
+const scaffoldRun = (failed, { exit = failed.length ? 1 : 0, targets = [A, B, FLAKY, ...failed], others = {} } = {}) => ({
+  suites: { ...others, cargo: { exit, test_targets: [...new Set(targets)].map(bin), failed_binaries: failed.map(bin), unattributed: 0, orphan_tests: [] } },
+});
+const NONE = { bins: [], packages: [] };
+const accepted = (v, re) => {
+  assert.equal(v?.accepted, true, JSON.stringify(v));
+  if (re) assert.match(v.reason, re);
+};
+const refused = (v, re) => {
+  assert.equal(v?.accepted, false, JSON.stringify(v));
+  assert.equal(typeof v.reason, 'string', JSON.stringify(v));
+  if (re) assert.match(v.reason, re);
+};
+
+for (const code of ['E0425', 'E0412', 'E0433', 'E0599', 'E0432']) {
+  test(`compileRed: ${code} in an overlaid test whose own binary fails on the scaffold is accepted, with the code and file`, () => {
+    const v = compileRed(baseRun({ build_errors: [err(code)] }), scaffoldRun([A]), [A], NONE);
+    accepted(v, /^rust compile-red: unresolved items in overlaid tests/);
+    assert.ok(v.reason.includes(code) && v.reason.includes(A), v.reason);
+  });
+}
+
+test('compileRed: an error in a test module included by two targets is accepted when both binaries fail on the scaffold', () => {
+  const v = compileRed(baseRun({ build_errors: [err('E0425', [COMMON], [A, B])] }), scaffoldRun([A, B]), [COMMON, A, B], NONE);
+  accepted(v, /rust compile-red/);
+});
+
+for (const [name, base, overlaid, re] of [
+  ['a syntax error (codeless, counted in unattributed)', baseRun({ unattributed: 1 }), [A], /without a code|unattributed/],
+  ['an error without a primary span (unattributed)', baseRun({ build_errors: [err('E0425')], unattributed: 1 }), [A], /without a code|unattributed/],
+  ['a type mismatch (E0308) alone', baseRun({ build_errors: [err('E0308')] }), [A], /E0308/],
+  ['E0308 next to E0425', baseRun({ build_errors: [err('E0425'), err('E0308', [B])] }), [A, B], /E0308/],
+  ['another code (E0277)', baseRun({ build_errors: [err('E0277')] }), [A], /E0277/],
+  ['an error located in src/', baseRun({ build_errors: [err('E0425', ['crates/fx/src/lib.rs'], [A])] }), [A], /crates\/fx\/src\/lib\.rs/],
+  ['an error in src/ even when the path is overlaid', baseRun({ build_errors: [err('E0425', ['crates/fx/src/lib.rs'], [A])] }), [A, 'crates/fx/src/lib.rs'], /crates\/fx\/src\/lib\.rs/],
+  ['an error in a test file the phase did not overlay', baseRun({ build_errors: [err('E0425', [B], [B])] }), [A], /crates\/fx\/tests\/b\.rs/],
+  ['an error with no file', baseRun({ build_errors: [err('E0425', [], [A])] }), [A], null],
+  ['a codeless error that is no CARGO_BIN_EXE error', baseRun({ build_errors: [{ code: null, files: [A], targets: [A] }] }), [A], null],
+  ['a cargo exit 2 with no build error and no orphan test (a test run that failed otherwise)', baseRun({ build_errors: undefined, test_targets: [bin(A)], failed_binaries: [] }), [A], null],
+]) {
+  test(`compileRed: ${name} is refused`, () => {
+    refused(compileRed(base, scaffoldRun([A, B]), overlaid, NONE), re);
+  });
+}
+
+test('compileRed: a base run whose cargo suite did not give 2 is not accepted', () => {
+  refused(compileRed({ suites: { cargo: { exit: 1, test_targets: [bin(A)], failed_binaries: [bin(A)], orphan_tests: [], unattributed: 0 } } }, scaffoldRun([A]), [A], NONE));
+  refused(compileRed({ suites: { node: { exit: 2 } } }, scaffoldRun([A]), [A], NONE));
+});
+
+for (const [name, scaffold, re] of [
+  ['no scaffold', null, /scaffold/],
+  ['a scaffold whose cargo suite gave 0', scaffoldRun([]), /scaffold/],
+  ['a scaffold whose cargo suite gave 2', { suites: { cargo: { exit: 2, build_errors: [err('E0425')], unattributed: 0, orphan_tests: [] } } }, /scaffold/],
+  ['a scaffold whose cargo suite gave 0 next to a red Node test (US5-9)', scaffoldRun([], { others: { node: { exit: 1 } } }), /scaffold/],
+  ['a scaffold on which only a non-overlaid binary fails (#62, US5-10)', scaffoldRun([FLAKY]), /crates\/fx\/tests\/a\.rs/],
+  ['a scaffold on which only a doc-test fails (cargo 1, no failed binary)', scaffoldRun([], { exit: 1 }), /crates\/fx\/tests\/a\.rs/],
+  ['a scaffold on which one of the two targets of a module error passes', scaffoldRun([A]), /crates\/fx\/tests\/b\.rs/],
+]) {
+  test(`compileRed: ${name} is refused`, () => {
+    refused(compileRed(baseRun({ build_errors: [err('E0425', [COMMON], [A, B])] }), scaffold, [A, B, COMMON], NONE), re);
+  });
+}
+
+// Operator scope amendment 4: the codeless CARGO_BIN_EXE_<name> error for a bin target the phase adds.
+test('compileRed: CARGO_BIN_EXE_<name> for a binary the phase adds to the same package is accepted', () => {
+  const v = compileRed(baseRun({ build_errors: [binExe('fxbin')] }), scaffoldRun([A]), [A], { bins: [{ package: 'fx', name: 'fxbin' }], packages: [] });
+  accepted(v, /rust compile-red/);
+  assert.ok(v.reason.includes('fxbin') && v.reason.includes(A), v.reason);
+});
+
+test('compileRed: CARGO_BIN_EXE_<name> next to E0425 is accepted when the binary is added and the binary fails on the scaffold', () => {
+  const v = compileRed(baseRun({ build_errors: [err('E0425'), binExe('fxbin', [B])] }), scaffoldRun([A, B]), [A, B], { bins: [{ package: 'fx', name: 'fxbin' }], packages: [] });
+  accepted(v);
+});
+
+for (const [name, added] of [
+  ['a binary present on base (not added)', NONE],
+  ['a binary missing at HEAD (only another binary added)', { bins: [{ package: 'fx', name: 'other' }], packages: [] }],
+  ['a binary of the same name added to another package', { bins: [{ package: 'fy', name: 'fxbin' }], packages: [] }],
+]) {
+  test(`compileRed: CARGO_BIN_EXE_<name> for ${name} is refused, naming the binary`, () => {
+    refused(compileRed(baseRun({ build_errors: [binExe('fxbin')] }), scaffoldRun([A]), [A], added), /fxbin/);
+  });
+}
+
+test('compileRed: CARGO_BIN_EXE_<name> for an added binary is refused when no scaffold exists', () => {
+  refused(compileRed(baseRun({ build_errors: [binExe('fxbin')] }), null, [A], { bins: [{ package: 'fx', name: 'fxbin' }], packages: [] }), /scaffold/);
+});
+
+// Operator scope amendment 5: overlaid tests of a crate the phase adds (no workspace member on base).
+const ADDED_FN = { bins: [], packages: [{ name: 'fn', dir: 'crates/fn' }] };
+test('compileRed: an orphan test of a package the phase adds is accepted when its binary fails on the scaffold, naming the file', () => {
+  const v = compileRed(baseRun({ orphan_tests: [NEW_T], build_errors: undefined, test_targets: [bin(A)], failed_binaries: [] }), scaffoldRun([NEW_T]), [NEW_T], ADDED_FN);
+  accepted(v, /^rust new package: overlaid tests of a package the phase adds/);
+  assert.ok(v.reason.includes(NEW_T), v.reason);
+});
+
+test('compileRed: an orphan module file (no target root) is accepted when a binary of its package fails on the scaffold', () => {
+  const mod = 'crates/fn/tests/common/mod.rs';
+  const v = compileRed(baseRun({ orphan_tests: [NEW_T, mod] }), scaffoldRun([NEW_T]), [NEW_T, mod], ADDED_FN);
+  accepted(v, /rust new package/);
+});
+
+test('compileRed: accepted build errors and accepted orphan tests together give both reasons', () => {
+  const v = compileRed(baseRun({ build_errors: [err('E0425')], orphan_tests: [NEW_T] }), scaffoldRun([A, NEW_T]), [A, NEW_T], ADDED_FN);
+  accepted(v, /rust compile-red/);
+  assert.match(v.reason, /rust new package/);
+});
+
+for (const [name, scaffold, added, re] of [
+  ['its binary passes on the scaffold', scaffoldRun([A], { targets: [A, NEW_T] }), ADDED_FN, /crates\/fn\/tests\/a\.rs/],
+  ['there is no scaffold', null, ADDED_FN, /crates\/fn\/tests\/a\.rs/],
+  ['the scaffold cargo suite gave 0', scaffoldRun([], { targets: [A, NEW_T] }), ADDED_FN, /crates\/fn\/tests\/a\.rs/],
+  ['its package is not one the phase adds', scaffoldRun([NEW_T]), NONE, /crates\/fn\/tests\/a\.rs/],
+]) {
+  test(`compileRed: an orphan test is refused when ${name}, naming the file`, () => {
+    refused(compileRed(baseRun({ orphan_tests: [NEW_T] }), scaffold, [NEW_T], added), re);
+  });
+}
+
+test('compileRed: a path outside the worktree is never written into the reason (null instead)', () => {
+  const outside = join(tmpdir(), 'elsewhere/x.rs');
+  const v = compileRed(baseRun({ build_errors: [err('E0425', [outside], [A])] }), scaffoldRun([A]), [A], NONE);
+  refused(v, /null/);
+  assert.equal(v.reason.includes(tmpdir()), false, v.reason);
+});
+
+// countBase (O5 a): 1 only when every suite that gave 2 is accepted by its own rule and every other gave 0 or 1.
+const yes = (reason) => ({ accepted: true, reason });
+const no = (reason) => ({ accepted: false, reason });
+const counted = (v, exit, reasons) => {
+  assert.equal(v?.exit, exit, JSON.stringify(v));
+  assert.ok(Array.isArray(v.reasons), JSON.stringify(v));
+  for (const r of reasons) assert.ok(v.reasons.some((x) => x.includes(r)), `${r} in ${JSON.stringify(v.reasons)}`);
+};
+const SCAFFOLD = scaffoldRun([A]);
+
+test('countBase: an accepted cargo compile-red alone counts 1 with its reason', () => {
+  counted(countBase(baseRun({ build_errors: [err('E0425')] }), SCAFFOLD, { cargo: yes('rust compile-red: x') }), 1, ['rust compile-red: x']);
+});
+
+test('countBase: an accepted cargo compile-red next to a red node suite counts 1', () => {
+  counted(countBase(baseRun({}, { node: { exit: 1 } }), SCAFFOLD, { cargo: yes('rust compile-red: x') }), 1, ['rust compile-red: x']);
+});
+
+test('countBase: an accepted cargo compile-red next to an unaccepted unusable node suite stays 2', () => {
+  counted(countBase(baseRun({}, { node: { exit: 2 } }), SCAFFOLD, { cargo: yes('rust compile-red: x') }), 2, ['node']);
+  counted(countBase(baseRun({}, { node: { exit: 2 } }), SCAFFOLD, { cargo: yes('rust compile-red: x'), node: no('node: refused y') }), 2, ['node: refused y']);
+});
+
+test('countBase: cargo and node both accepted by their own rules count 1 with both reasons (O5 a)', () => {
+  counted(countBase(baseRun({}, { node: { exit: 2 } }), SCAFFOLD, { cargo: yes('rust compile-red: x'), node: yes('missing relative module in overlaid tests: y') }), 1, ['rust compile-red: x', 'missing relative module']);
+});
+
+test('countBase: a refused cargo verdict stays 2 with the refusal reason', () => {
+  counted(countBase(baseRun({ build_errors: [err('E0308')] }), SCAFFOLD, { cargo: no('cargo: E0308 refused') }), 2, ['cargo: E0308 refused']);
+});
+
+test('countBase: a suite that gave 2 with no verdict stays 2', () => {
+  counted(countBase(baseRun({ build_errors: [err('E0425')] }), SCAFFOLD, {}), 2, ['cargo']);
+});
+
+test('countBase: no result file, no suites, or no suite that gave 2 stays 2 (the raw 2 came from outside the suites)', () => {
+  counted(countBase(null, SCAFFOLD, { cargo: yes('r') }), 2, []);
+  counted(countBase({ suites: {} }, SCAFFOLD, { cargo: yes('r') }), 2, []);
+  counted(countBase({ suites: { node: { exit: 1 } } }, SCAFFOLD, { cargo: yes('r') }), 2, []);
+});
+
+test('countBase: no scaffold stays 2', () => {
+  counted(countBase(baseRun({ build_errors: [err('E0425')] }), null, { cargo: yes('rust compile-red: x') }), 2, ['scaffold']);
+});
+
+const msBase = (tools) => ({ suites: { 'mission-shell': { exit: 2, tools } } });
+test('countBase: mission-shell tools count separately, each 2 tool accepted under its own key', () => {
+  const tools = { svelte_check: { exit: 2, files: {}, outside: [] }, logic: { exit: 1, unhandled: [], files: {}, outside: [] } };
+  counted(countBase(msBase(tools), SCAFFOLD, { 'mission-shell.svelte_check': yes('missing relative module in overlaid tests: z') }), 1, ['missing relative module']);
+  counted(countBase(msBase(tools), SCAFFOLD, { 'mission-shell.logic': yes('r') }), 2, []);
+});
+
+test('countBase: any outside entry keeps the run at 2, even with every 2 accepted (R1-04)', () => {
+  const tools = {
+    svelte_check: { exit: 2, files: {}, outside: [{ file: null, exit: 2, signals: ['other'] }] },
+    logic: { exit: 0, unhandled: [], files: {}, outside: [] },
+  };
+  counted(countBase(msBase(tools), SCAFFOLD, { 'mission-shell.svelte_check': yes('r'), 'mission-shell': yes('r') }), 2, ['outside']);
+  const tools1 = { svelte_check: { exit: 2, files: {}, outside: [] }, logic: { exit: 1, unhandled: [], files: {}, outside: [{ file: null, exit: 1, signals: [] }] } };
+  counted(countBase(msBase(tools1), SCAFFOLD, { 'mission-shell.svelte_check': yes('r') }), 2, ['outside']);
+});

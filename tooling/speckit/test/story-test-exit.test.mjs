@@ -882,3 +882,271 @@ test('hand run: the default leaves out a suite whose root is absent and logs tha
   assert.match(r.stdout, /story-test: hand run: left out mission-shell \(no packages\/mission-shell\)/);
   assert.match(r.stdout, /story-test: run set: node\b/);
 });
+
+// ---- the cargo suite's records (plan D12, data-model.md "Run result file", exit-mapping.md cargo row) ----
+// A stub `cargo` on PATH serves recorded output: the `--no-run --message-format=json` build (JSON lines on stdout,
+// cargo's own lines on stderr, its exit), the `--no-fail-fast` test run (cargo's human output, its exit) and
+// `cargo metadata --no-deps --offline --format-version 1`. `@WT@` in the recorded output stands for the worktree and
+// `@TD@` for CARGO_TARGET_DIR, as real cargo prints them. Every invocation is appended to `args`.
+const CARGO_STUB = `#!/usr/bin/env bash
+data="$STUB_CARGO_DATA"
+printf '%s\\n' "$*" >> "$data/args"
+sub() { sed -e "s#@WT@#$PWD#g" -e "s#@TD@#\${CARGO_TARGET_DIR:-}#g" "$1"; }
+case "$1" in
+  metadata)
+    if [ -f "$data/metadata.json" ]; then sub "$data/metadata.json"; exit 0; fi
+    echo "error: stub: no metadata" >&2; exit 101 ;;
+  test)
+    for a in "$@"; do
+      if [ "$a" = --no-run ]; then
+        [ -f "$data/build.err" ] && sub "$data/build.err" >&2
+        [ -f "$data/build.json" ] && sub "$data/build.json"
+        exit "$(cat "$data/build.code")"
+      fi
+    done
+    [ -f "$data/test.out" ] && sub "$data/test.out"
+    exit "$(cat "$data/test.code")" ;;
+esac
+echo "error: stub: unexpected cargo $*" >&2
+exit 101
+`;
+const pkgId = (dir) => `path+file://@WT@/${dir}#0.1.0`;
+const crateDir = (src) => src.split('/').slice(0, 2).join('/');
+const hash = (name) => `${name}-${Buffer.from(name).toString('hex').padEnd(16, '0').slice(0, 16)}`;
+// A compiler-artifact record of a test target (`target.kind` test) with its executable.
+const artifact = (src, kind = ['test']) => {
+  const name = src.split('/').pop().replace(/\.rs$/, '');
+  return JSON.stringify({
+    reason: 'compiler-artifact', package_id: pkgId(crateDir(src)), manifest_path: `@WT@/${crateDir(src)}/Cargo.toml`,
+    target: { kind, crate_types: ['bin'], name, src_path: `@WT@/${src}`, edition: '2021', doc: false, doctest: false, test: true },
+    profile: { opt_level: '0', debuginfo: 2, debug_assertions: true, overflow_checks: true, test: true }, features: [],
+    filenames: [`@TD@/debug/deps/${hash(name)}`], executable: `@TD@/debug/deps/${hash(name)}`, fresh: false,
+  });
+};
+// A compiler-message record, reported while compiling the test target `target`; spans are [file, is_primary].
+const cmsg = (target, { level = 'error', code = null, message = 'cannot find function `two` in crate `fx`', spans = [[target, true]] } = {}) => JSON.stringify({
+  reason: 'compiler-message', package_id: pkgId(crateDir(target)), manifest_path: `@WT@/${crateDir(target)}/Cargo.toml`,
+  target: { kind: ['test'], crate_types: ['bin'], name: target.split('/').pop().replace(/\.rs$/, ''), src_path: `@WT@/${target}`, edition: '2021', doc: false, doctest: false, test: true },
+  message: {
+    rendered: `${level}${code ? `[${code}]` : ''}: ${message}\n`, $message_type: 'diagnostic', children: [], level, message,
+    code: code ? { code, explanation: null } : null,
+    spans: spans.map(([file_name, is_primary]) => ({ file_name, is_primary, byte_start: 0, byte_end: 1, line_start: 2, line_end: 2, column_start: 5, column_end: 9, text: [], label: null, suggested_replacement: null, suggestion_applicability: null, expansion: null })),
+  },
+});
+const finished = (success) => JSON.stringify({ reason: 'build-finished', success });
+const metadataOf = (dirs) => JSON.stringify({
+  packages: dirs.map((dir) => ({ name: dir.split('/').pop(), version: '0.1.0', id: pkgId(dir), manifest_path: `@WT@/${dir}/Cargo.toml`, targets: [{ kind: ['lib'], crate_types: ['lib'], name: dir.split('/').pop(), src_path: `@WT@/${dir}/src/lib.rs` }] })),
+  workspace_members: dirs.map(pkgId), workspace_default_members: dirs.map(pkgId), resolve: null, target_directory: '@TD@', version: 1, workspace_root: '@WT@',
+});
+// cargo's human output of the --no-fail-fast run: `binaries` are [src, failing], run in order, then the doc-tests.
+const testOutput = (binaries, { docFail = false } = {}) => {
+  const lines = ['    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.02s'];
+  const failedTargets = [];
+  for (const [src, failing] of binaries) {
+    const name = src.split('/').pop().replace(/\.rs$/, '');
+    const shown = src.split('/').slice(2).join('/');
+    lines.push(`     Running ${shown} (target/debug/deps/${hash(name)})`, '', 'running 1 test');
+    if (failing) {
+      lines.push(`test ${name}_case ... FAILED`, '', 'failures:', '', `---- ${name}_case stdout ----`, `thread '${name}_case' panicked at ${src}:2:10:`, 'assertion `left == right` failed', '', 'failures:', `    ${name}_case`, '', 'test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s', '', `error: test failed, to rerun pass \`-p ${src.split('/')[1]} --test ${name}\``);
+      failedTargets.push(`-p ${src.split('/')[1]} --test ${name}`);
+    } else {
+      lines.push(`test ${name}_case ... ok`, '', 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s', '');
+    }
+  }
+  lines.push('   Doc-tests fx', '', 'running 1 test');
+  if (docFail) {
+    lines.push('test crates/fx/src/lib.rs - one (line 1) ... FAILED', '', 'test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s', '', 'error: doctest failed, to rerun pass `-p fx --doc`');
+    failedTargets.push('-p fx --doc');
+  } else {
+    lines.push('test crates/fx/src/lib.rs - one (line 1) ... ok', '', 'test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s', '');
+  }
+  if (failedTargets.length) lines.push(`error: ${failedTargets.length} target${failedTargets.length > 1 ? 's' : ''} failed:`, ...failedTargets.map((t) => `    \`${t}\``));
+  return `${lines.join('\n')}\n`;
+};
+const FX_A = 'crates/fx/tests/a.rs';
+const FX_B = 'crates/fx/tests/b.rs';
+const FZ_FLAKY = 'crates/fz/tests/flaky.rs';
+const FX_COMMON = 'crates/fx/tests/common/mod.rs';
+
+// A cargo fixture repository (members crates/fx and crates/fz) with the stub cargo first on PATH. `build` is the
+// recorded build ({json: [lines], err, code}); `test` the recorded run ({out, code}); `members` the metadata.
+function cargoRepo({ build = { json: [], code: 0 }, test: run = { out: testOutput([]), code: 0 }, members = ['crates/fx', 'crates/fz'] } = {}) {
+  const d = repo({
+    'Cargo.toml': '[workspace]\nmembers = ["crates/fx", "crates/fz"]\nresolver = "2"\n',
+    'crates/fx/Cargo.toml': '[package]\nname = "fx"\nversion = "0.1.0"\nedition = "2021"\n',
+    'crates/fx/src/lib.rs': 'pub fn one() -> u32 {\n    1\n}\n',
+    'crates/fz/Cargo.toml': '[package]\nname = "fz"\nversion = "0.1.0"\nedition = "2021"\n',
+    'crates/fz/src/lib.rs': 'pub fn z() {}\n',
+  });
+  const stubBin = temp('story-cargo-bin-');
+  const data = temp('story-cargo-data-');
+  writeFileSync(join(stubBin, 'cargo'), CARGO_STUB);
+  chmodSync(join(stubBin, 'cargo'), 0o755);
+  writeFileSync(join(data, 'build.json'), build.json.map((l) => `${l}\n`).join(''));
+  writeFileSync(join(data, 'build.err'), build.err ?? '');
+  writeFileSync(join(data, 'build.code'), String(build.code));
+  writeFileSync(join(data, 'test.out'), run.out);
+  writeFileSync(join(data, 'test.code'), String(run.code));
+  if (members) writeFileSync(join(data, 'metadata.json'), metadataOf(members));
+  return { d, data, env: { PATH: `${stubBin}:${process.env.PATH}`, STUB_CARGO_DATA: data } };
+}
+// Runs the cargo suite with a result file; returns {r, out, cargo (the result file's cargo entry), text, args}.
+function cargoRun({ d, data, env }, extra = {}) {
+  const file = join(temp('story-result-'), 'result.json');
+  const r = runner(d, { STORY_TEST_ONLY: 'cargo', STORY_TEST_RESULT: file, ...env, ...extra });
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  let cargo = null;
+  try {
+    cargo = JSON.parse(text).suites.cargo;
+  } catch {
+    cargo = null;
+  }
+  const args = existsSync(join(data, 'args')) ? readFileSync(join(data, 'args'), 'utf8') : '';
+  return { r, out: quote(r.stdout), cargo, text, args };
+}
+const okBuild = (...srcs) => ({ json: [...srcs.map((s) => artifact(s)), finished(true)], code: 0 });
+const failedBuild = (lines, err = 'error: could not compile `fx` (test "a") due to 1 previous error\n') => ({ json: [...lines, finished(false)], err, code: 101 });
+
+test('cargo: builds with --no-run --message-format=json, then runs with --no-fail-fast, both --workspace --locked --offline', () => {
+  const fx = cargoRepo({ build: okBuild(FX_A), test: { out: testOutput([[FX_A, false]]), code: 0 } });
+  const { r, out, args, cargo } = cargoRun(fx);
+  assert.equal(r.status, 0, out);
+  const calls = args.split('\n').filter((l) => l.startsWith('test '));
+  assert.deepEqual(calls, ['test --workspace --locked --offline --no-run --message-format=json', 'test --workspace --locked --offline --no-fail-fast'], args);
+  assert.equal(cargo?.exit, 0, out);
+});
+
+test('cargo: two failing binaries under --no-fail-fast are both attributed through their Running lines (failed_binaries[])', () => {
+  const fx = cargoRepo({ build: okBuild(FX_A, FX_B, FZ_FLAKY), test: { out: testOutput([[FX_A, true], [FX_B, false], [FZ_FLAKY, true]]), code: 101 } });
+  const { r, out, cargo } = cargoRun(fx);
+  assert.equal(r.status, 1, out);
+  assert.equal(cargo?.exit, 1, out);
+  assert.deepEqual(cargo?.test_targets, [{ package: 'fx', src: FX_A }, { package: 'fx', src: FX_B }, { package: 'fz', src: FZ_FLAKY }]);
+  assert.deepEqual(cargo?.failed_binaries, [{ package: 'fx', src: FX_A }, { package: 'fz', src: FZ_FLAKY }]);
+  assert.deepEqual(cargo?.orphan_tests, []);
+  assert.equal(cargo?.build_errors, undefined, 'a successful build records no build_errors');
+});
+
+test('cargo: a doc-test failure alone keeps exit 1 and adds no failed binary', () => {
+  const fx = cargoRepo({ build: okBuild(FX_A), test: { out: testOutput([[FX_A, false]], { docFail: true }), code: 101 } });
+  const { r, out, cargo } = cargoRun(fx);
+  assert.equal(r.status, 1, out);
+  assert.equal(cargo?.exit, 1, out);
+  assert.deepEqual(cargo?.test_targets, [{ package: 'fx', src: FX_A }]);
+  assert.deepEqual(cargo?.failed_binaries, []);
+});
+
+test('cargo: a build error is exit 2 with its code, primary-span files and test targets; the failure note is no error', () => {
+  const fx = cargoRepo({
+    build: failedBuild([
+      cmsg(FX_A, { code: 'E0425', spans: [[FX_A, true], ['crates/fx/src/lib.rs', false]] }),
+      cmsg(FX_A, { level: 'failure-note', message: 'For more information about this error, try `rustc --explain E0425`.', spans: [] }),
+    ]),
+  });
+  const { r, out, cargo } = cargoRun(fx, { STORY_TEST_OVERLAY: FX_A });
+  assert.equal(r.status, 2, out);
+  assert.equal(cargo?.exit, 2, out);
+  assert.deepEqual(cargo?.build_errors, [{ code: 'E0425', files: [FX_A], targets: [FX_A] }]);
+  assert.equal(cargo?.unattributed, 0);
+  assert.deepEqual(cargo?.orphan_tests, []);
+});
+
+test('cargo: one error in a test module reported by two test targets is one error with both targets', () => {
+  const fx = cargoRepo({
+    build: failedBuild([
+      cmsg(FX_A, { code: 'E0412', message: 'cannot find type `Gone` in this scope', spans: [[FX_COMMON, true]] }),
+      cmsg(FX_B, { code: 'E0412', message: 'cannot find type `Gone` in this scope', spans: [[FX_COMMON, true]] }),
+    ]),
+  });
+  const { r, out, cargo } = cargoRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(cargo?.build_errors, [{ code: 'E0412', files: [FX_COMMON], targets: [FX_A, FX_B] }]);
+});
+
+for (const suffix of [' at compile time', '']) {
+  test(`cargo: rustc's codeless "environment variable \`CARGO_BIN_EXE_<name>\` not defined${suffix}" is recorded with bin_exe and package`, () => {
+    const fx = cargoRepo({ build: failedBuild([cmsg(FX_A, { message: `environment variable \`CARGO_BIN_EXE_fxbin\` not defined${suffix}` })]) });
+    const { r, out, cargo } = cargoRun(fx);
+    assert.equal(r.status, 2, out);
+    assert.deepEqual(cargo?.build_errors, [{ code: null, bin_exe: 'fxbin', package: 'fx', files: [FX_A], targets: [FX_A] }]);
+    assert.equal(cargo?.unattributed, 0);
+  });
+}
+
+for (const [name, line] of [
+  ['a syntax error (no code)', cmsg(FX_A, { message: 'expected one of `!`, `.`, `::`, `;`, `?`, `{`, `}`, or an operator, found `x`' })],
+  ['another codeless environment-variable error', cmsg(FX_A, { message: 'environment variable `FX_HOME` not defined at compile time' })],
+  ['an error without a primary span', cmsg(FX_A, { code: 'E0425', spans: [[FX_A, false]] })],
+]) {
+  test(`cargo: ${name} counts in unattributed and is no build error`, () => {
+    const fx = cargoRepo({ build: failedBuild([line]) });
+    const { r, out, cargo } = cargoRun(fx);
+    assert.equal(r.status, 2, out);
+    assert.deepEqual(cargo?.build_errors, []);
+    assert.equal(cargo?.unattributed, 1, out);
+  });
+}
+
+test('cargo: a failed build with no compiler message (cargo itself failed) is exit 2 and never reads as attributed', () => {
+  const fx = cargoRepo({ build: { json: [], err: 'error: failed to load manifest for workspace member `crates/fx`\n', code: 101 } });
+  const { r, out, cargo } = cargoRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(cargo?.build_errors, []);
+  assert.ok(cargo?.unattributed >= 1, `unattributed: ${JSON.stringify(cargo)}`);
+});
+
+test('cargo: an overlaid test file in no workspace member is exit 2 with the file named, never 0 (amendment 5)', () => {
+  const orphan = 'crates/fn/tests/a.rs';
+  const fx = cargoRepo({ build: okBuild(FX_A), test: { out: testOutput([[FX_A, false]]), code: 0 } });
+  const { r, out, cargo, args } = cargoRun(fx, { STORY_TEST_OVERLAY: `${FX_A}\n${orphan}\ncrates/fx/src/lib.rs\n` });
+  assert.equal(r.status, 2, out);
+  assert.equal(cargo?.exit, 2, out);
+  assert.deepEqual(cargo?.orphan_tests, [orphan]);
+  assert.deepEqual(cargo?.test_targets, [{ package: 'fx', src: FX_A }]);
+  assert.deepEqual(cargo?.failed_binaries, []);
+  assert.match(r.stdout, /story-test: cargo: crates\/fn\/tests\/a\.rs: not in a workspace member package; its tests did not run/);
+  assert.match(args, /^metadata --no-deps --offline --format-version 1$/m);
+});
+
+test('cargo: overlaid test files of workspace members are no orphans', () => {
+  const fx = cargoRepo({ build: okBuild(FX_A, FZ_FLAKY), test: { out: testOutput([[FX_A, false], [FZ_FLAKY, false]]), code: 0 } });
+  const { r, out, cargo } = cargoRun(fx, { STORY_TEST_OVERLAY: `${FX_A}\n${FZ_FLAKY}\n` });
+  assert.equal(r.status, 0, out);
+  assert.deepEqual(cargo?.orphan_tests, []);
+});
+
+test('cargo: with STORY_TEST_OVERLAY set and cargo metadata failing, the suite is exit 2, saying so', () => {
+  const fx = cargoRepo({ build: okBuild(FX_A), test: { out: testOutput([[FX_A, false]]), code: 0 }, members: null });
+  const { r, out, cargo } = cargoRun(fx, { STORY_TEST_OVERLAY: FX_A });
+  assert.equal(r.status, 2, out);
+  assert.equal(cargo?.exit, 2, out);
+  assert.match(r.stdout, /story-test: cargo: .*cargo metadata/);
+});
+
+test('cargo: every path in the cargo entry is worktree-relative; a path outside the worktree is written as null (C7)', () => {
+  const elsewhere = join(temp('story-elsewhere-'), 'src/x.rs');
+  const outsideTarget = JSON.parse(cmsg(FX_B, { code: 'E0433', spans: [[FX_B, true]] }));
+  outsideTarget.target.src_path = elsewhere;
+  const fx = cargoRepo({
+    build: failedBuild([
+      cmsg(FX_A, { code: 'E0425', spans: [[elsewhere, true]] }),
+      JSON.stringify(outsideTarget),
+    ]),
+  });
+  const { r, out, cargo, text } = cargoRun(fx);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(cargo?.build_errors, [
+    { code: 'E0425', files: [null], targets: [FX_A] },
+    { code: 'E0433', files: [FX_B], targets: [null] },
+  ]);
+  assert.equal(text.includes(fx.d), false, 'the result file holds the worktree path');
+  assert.equal(text.includes(dirname(elsewhere)), false, 'the result file holds a path outside the worktree');
+});
+
+test('cargo: the test targets and failed binaries of a run are worktree-relative even with CARGO_TARGET_DIR outside the worktree', () => {
+  const fx = cargoRepo({ build: okBuild(FX_A), test: { out: testOutput([[FX_A, true]]), code: 101 } });
+  const { r, out, cargo, text } = cargoRun(fx, { STORY_CARGO_TARGET_DIR: temp('story-target-') });
+  assert.equal(r.status, 1, out);
+  assert.deepEqual(cargo?.failed_binaries, [{ package: 'fx', src: FX_A }]);
+  assert.equal(text.includes(tmpdir()), false, text);
+});
