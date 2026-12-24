@@ -1,0 +1,84 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "contract",
+  "input_digest": "sha256:9ef4a5b43cf9a5f2dbfc96b5d1ca8ee295796dc7fa1b211633302fb348e0adda",
+  "findings": [
+    {
+      "id": "PLAN-CONTRACT-1-001",
+      "severity": 3,
+      "title": "The --from-repo core read uses readCommitFromRepo, which requires the contract paths that core no longer has and exposes no file reader",
+      "evidence": [
+        "research.md § R4: \"`--from-repo` path: `--core-from-repo <dir>` and `--core-sha <sha>` both required, read with `readCommitFromRepo(dir, sha)`; never the network.\"",
+        "scripts/contract/remote.mjs:95-96: readCommitFromRepo calls readTreeFromRepo(repoPath, sha) with the default paths = UPSTREAM_PATHS (contracts/mission-status, contracts/_shared); remote.mjs:88-90 throws \"commit ${sha} has no files below ${p}\" when a path is absent",
+        "docs/ci.md L256-258: \"Upstream commit `a212ccdf` (2026-11-01) removed `contracts/mission-status` and `contracts/_shared` from core\"",
+        "scripts/contract/remote.mjs:97-107: the returned object has commit, committerDate, branchLabel, contractFiles, cleanup and no `file(path)` reader, unlike fetchRef (remote.mjs:156) which verify-remote uses to read progress.py"
+      ],
+      "claim": "Every core commit after a212ccdf lacks the contract paths, so readCommitFromRepo(coreDir, coreSha) throws before the lane weights are read, and even when it succeeds it gives no way to read src/specify_cli/status/progress.py. As planned, FR-004's --from-repo path (User Story 2 scenario 6) cannot record a coreSha for any current core commit: every --from-repo re-pin fails closed. A stub-repo test that puts contracts/* into the stub core would pass and hide this.",
+      "remedies": [
+        "Add a separate network-free reader in remote.mjs (for example readFileAtCommit(dir, sha, path) using `git cat-file -e <sha>^{commit}` and `git show <sha>:<path>`, path-free messages) for the core read, name it in research.md § R4 and plan Phase 3, and require the Phase 3 stub core to contain only src/specify_cli/status/progress.py (no contracts/ tree) so the test reflects real core."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-002",
+      "severity": 2,
+      "title": "The new tag plant anchors on the current rc tag, which the mission's own exit 5 forces to change",
+      "evidence": [
+        "research.md § R3: plant `\"tag\": \"service-v0.1.0-rc.5\"` -> `\"tag\": \"v0.1.0-rc.5\"`",
+        "scripts/gate-proof/lib.mjs:169: `throw new Error(`plant anchor not found in ${target}: ... update the plant's find`)`",
+        "plan.md § Risks: \"once Phase 5 lands, the scheduled run goes red as soon as `service-v0.1.0` (or any newer stable) exists\" and stays red until the re-pin; docs/ci.md L289: re-pin \"at the first non-rc `service-v*` release\"",
+        "gates/plants/contract/plant.json: the existing provenance plant anchors on the version-free `\"provenance\": \"tag\"`"
+      ],
+      "claim": "The expected next contract change (re-pin to service-v0.1.0, which exit 5 demands) makes the plant's find string disappear, so the gate proof errors on the plant rather than proving C8. A routine contract re-pin then needs an unrelated plant edit, which the plan does not mention.",
+      "remedies": [
+        "Anchor the tag plant on a version-free string, for example find `\"tag\": \"service-v` replace `\"tag\": \"v`, and record in research.md § R3 that plants on PIN.json must not quote a version."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-003",
+      "severity": 2,
+      "title": "Two records of the core commit for the lane weights: check.mjs's PRODUCER_LANE_WEIGHTS provenance comment and the new PIN.json coreSha",
+      "evidence": [
+        "scripts/contract/check.mjs:42-45: \"Source: spec-kitty src/specify_cli/status/progress.py, symbol DEFAULT_LANE_WEIGHTS ... at commit 9f41e48fe0e8b00cd040690598e90c37d82ea4a2. `contract:verify-remote` re-verifies it against the pinned commit.\"",
+        "research.md § R7: the Phase 3 re-pin records core HEAD at implementation time as coreSha, not 9f41e48",
+        "plan.md § Source Code: check.mjs changes are only \"C8: tag pattern, coreSha shape (provenanceProblems)\"; README L641-642 is touched but check.mjs:42-45 is not"
+      ],
+      "claim": "After Phase 3 the copied producer value names one core commit in check.mjs and PIN.json names another, and the comment still says verify-remote re-verifies \"against the pinned commit\" without saying which. The provenance of the one value copied from the producer becomes ambiguous, which is the drift this mission exists to remove (#51 B).",
+      "remedies": [
+        "In Phase 3, replace the commit in the check.mjs comment with a pointer to PIN.json `coreSha` as the single record (\"the core commit is PIN.json coreSha; contract:update and contract:verify-remote compare at it\"), and list check.mjs:42-45 in the Phase 3 touches."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-004",
+      "severity": 2,
+      "title": "Existing cli.test.mjs update test can silently reach the real core repository after Phase 3",
+      "evidence": [
+        "scripts/contract/cli.test.mjs:176: `run(root, 'update.mjs', ['--sha', sideOnly], { CONTRACT_REMOTE_URL: dir })` with no CONTRACT_CORE_URL; run() (cli.test.mjs:53-56) passes `{ ...process.env, ...env }`",
+        "scripts/contract/remote.mjs:21: coreRepoUrl() falls back to https://github.com/open-kitty/spec-kitty.git",
+        "research.md § R4: core is read with `fetchRef(coreSha ?? 'HEAD', { url: coreRepoUrl() })` and \"The comparison runs after both reads and before L67\", without ordering the core read relative to the main-ancestry check at update.mjs:69",
+        "plan.md § Technical Context: \"no test reaches the real network\"; Phase 3 does not list cli.test.mjs"
+      ],
+      "claim": "If the core read is placed with the contract read, before the ancestry check, this spawned test fetches real GitHub core in CI and still passes, so the network breach is invisible (FR-012: tests never use the real network). The plan leaves the order open and does not guard the spawned tests.",
+      "remedies": [
+        "State in research.md § R4 that the core read happens after the tag-resolution and main-ancestry checks, and make cli.test.mjs's run() default CONTRACT_CORE_URL (and CONTRACT_REMOTE_URL) to a non-existent local path so any unplanned network read fails the test; add cli.test.mjs to Phase 3's touches."
+      ]
+    },
+    {
+      "id": "PLAN-CONTRACT-1-005",
+      "severity": 2,
+      "title": "The exit-code consistency test parses \"tables\" that do not exist in two of its sources, and skips the workflow header",
+      "evidence": [
+        "research.md § R6: \"parses the exit tables in the drift.mjs header, docs/ci.md (L280-286) and README (L440-443) and asserts each lists 0–5\"",
+        "scripts/contract/drift.mjs:3-4 states the codes as prose: \"Exit 0 in sync, 1 drift, 2 upstream unreachable ..., 3 any other error, 4 the pinned tree removed or relocated\"",
+        "README.md L440-443 is prose: \"Exit codes: 0 in sync, 1 drift ..., 4 the pinned tree removed or relocated ... Exit 1 to 4 turn the run red\"",
+        ".github/workflows/contract-drift.yml:5-6 header comment lists only exits 1, 2, 4 as red; contracts/drift-exit-codes.md says the 0–5 table appears in drift.mjs, docs/ci.md and README"
+      ],
+      "claim": "FR-008 is the drift exit-code contract between drift.mjs and the workflow. Only docs/ci.md has a table; the plan gives no parse rule for prose, so the test either becomes a weak substring check (passes when '5' appears anywhere) or is rewritten ad hoc, and the workflow header comment is not covered at all and will go stale.",
+      "remedies": [
+        "Specify in research.md § R6 and contracts/drift-exit-codes.md a fixed machine-checkable form for each source (for example one `<code> <meaning>` line per code in the drift.mjs header and a Markdown table in README), have the test compare the code sets and require code 5 in the workflow header comment as well, and list the workflow header in Phase 5's touches."
+      ]
+    }
+  ]
+}
