@@ -1,0 +1,32 @@
+---
+verify: 2
+input_digest: sha256:066d6e9813c6ff4d98606757322a7cfc3ea7788e32670d4fc23cf920b81d034d
+---
+
+# Squad round 1: verify 2
+
+Checked against the artifacts at 7cbf52d (spec.md, plan.md, research.md, data-model.md, quickstart.md,
+contracts/shell-surface.md) and the code they cite, not against the fix notes. Since verify 1 (judged at d1ea1da) only
+plan.md changed among the artifacts, in Constitution Check row VII, Risks "Hygiene dependency (triage 011)" and
+Complexity Tracking; every row was re-checked anyway. Forks are judged against the operator's choice in 99ff700.
+PLAN-DOCS-HYGIENE-1-001 is judged against the current triage 011
+(`origin/claude/op-hygiene-operator-id`, c8ca396: triage record and `specs/011-hygiene-operator-id-exception/spec.md`
+FR-002/FR-003), not the superseded draft 92d12ef. `node scripts/check-hygiene.mjs` was re-run at 7cbf52d.
+
+| ID | Status | Reason |
+|----|--------|--------|
+| PLAN-A11Y-1-002 | resolved | spec.md US2-3 and FR-006 require the snapshot title and body unchanged by navigation within an episode and say the announcement is not verified here; research.md R5 Proof compares the whole `connection.copy`, covering the condition switch and the setClient case; plan.md Constitution Check IV says the announcement is verified when the banner moves to Ocelle. |
+| PLAN-CI-PERF-1-001 | resolved | Option (a): research.md R10 keeps the `property-allowed-list` entry (D15 proof) and adds a second entry with the same overlay and `#ff0000 is a literal`, about 7 s inside the 4-minute leg timeout; spec.md FR-011, plan.md Summary, Scale/Scope, source tree, Structure Decision, Phase 4, Risks and quickstart.md step 4 agree. No replacement wording remains. |
+| PLAN-CORRECTNESS-1-003 | resolved | research.md R4 makes `controller.test.ts:328` expect `'ready'` with an empty `errorMessage` and no longer cites it as precedent; R9 makes `replace` a required third parameter of `safeRouteChanged` and updates the `host.test.ts` callers `:115`, `:120`, `:124`; plan.md Phase 2 and Phase 3 Touches and the source tree list both test files. |
+| PLAN-CORRECTNESS-1-004 | resolved | Option (a): spec.md US4 table has the re-selection row (`true`); research.md R9 call sites and Proof, data-model.md, contracts/shell-surface.md, plan.md Phase 3 red evidence and quickstart.md step 3 carry it. |
+| PLAN-CORRECTNESS-1-006 | resolved | research.md R3 keeps the object-literal shape check against `shell.MountedShell` and adds the ReturnType check beside it, naming the ReturnType check alone a tautology (`mount.ts:30`). |
+| PLAN-CORRECTNESS-1-007 | resolved | research.md R2 uses mutual `toEqualTypeOf<Omit<ShellControllerOptions, 'afterRender'>>()` and explains why one-way assignability fails; data-model.md invariant and contracts/shell-surface.md match. |
+| PLAN-DOCS-HYGIENE-1-001 | resolved | Option (b). Row VII no longer claims Pass ("Pending (dependency)") and requires a passing hygiene run on the commit with triage 011 merged before this branch lands. It now states 011's actual scope as recorded at c8ca396 (triage Scope item 1 and 011 spec FR-002/FR-003): bare id allowed only in `triage/NNN-*.md`, top-level `*.md` of `specs|ops/NNN-*/` and `*.md` under their `reviews/` and `checklists/`; `contracts/`, other subdirectories and non-markdown files excluded; reference forms (followed by `/`, preceded by `/`, followed by `.` and a letter or digit) findings everywhere. Re-running the check at 7cbf52d gives exactly the three findings, and each matches an allowed path pattern with only bare occurrences on its line (approvals.md:7 `human:<id>` in the Operator cell; reviews/spec/check-1-fixes.md:3 prose `operator <id>,`; triage/009-mission-shell-follow-ups.md:13 `decided_by: "human:<id>"`), so the verify-1 objection about `check-1-fixes.md:3` no longer holds (prose in review files is allowed). The `@<id>/` package scopes in plan.md, quickstart.md and contracts/shell-surface.md are not matched by the rule's `(?<![@\w.-])` look-behind (`rules.mjs:168`) and are not findings today. Row VII and Risks also plan a re-check against 011's landed rule and a rewording of any finding it stops covering, since 011 is at the spec stage (confirmed: spec check 1 on its branch, not on main). No new contradiction. |
+| PLAN-DOCS-HYGIENE-1-002 | resolved | research.md R9 Docs names and rewrites `README.md:60`, `:113-126` (heuristics `:119-126`), `:169`, the `host.ts:20-22` JSDoc and `shell-api.md:38-40`, each listing every US4 call site; plan.md Phase 3 Touches lists them. |
+| PLAN-DOCS-HYGIENE-1-003 | resolved | research.md R5 Docs rewrites (not appends) `README.md:150-151` and `connection-presentation.md:25-28` to the episode-start rule; plan.md Phase 2 Touches and source tree list both. |
+| PLAN-DOCS-HYGIENE-1-004 | resolved | plan.md Risks "Issue references" requires `studio#N` in the two kitty-specs contracts and `Studio #N` in code and test comments, and a hygiene run before each docs commit; quickstart.md step 4 repeats the run. |
+| PLAN-FRONTEND-1-001 | resolved | research.md R1 ties the field name to the detail type at the read site (mechanism left to the implementer), so a rename fails in `shell-controller.ts`; plan.md Phase 1 red evidence and Touches and quickstart.md step 1 require that failure in `src/controller/shell-controller.ts`. |
+| PLAN-FRONTEND-1-002 | resolved | research.md R5 and data-model.md close the episode in `detach()` (so `setClient` and `destroy` end it) and evaluate transitions in `attach()`, presenter `onChange` and `onState` before `emit()`, never in `build()`; banner-latch.test.ts has the setClient case and its mutation; spec.md Edge Cases (project switch while degraded), US2-3, FR-006 and SC-002 agree. |
+| PLAN-TESTABILITY-1-002 | resolved | research.md R8 uses `leakyClient` for `a`, asserts b's reads stay empty with a positive control and `connection` unchanged after `reconnecting` plus the grace time, and records one mutation run per guard (`:363`, `:378`); plan.md Phase 4 and quickstart.md step 4 match. |
+| PLAN-TESTABILITY-1-003 | resolved | research.md R2, data-model.md, plan.md Phase 1 and quickstart.md step 1 call the exact-keys and mutual-equality checks regression guards, not red evidence, and leave "not derived by `Omit`" to review. |
+| PLAN-TESTABILITY-1-004 | resolved | research.md R4 runs the degraded rows on a project-layout and a mission-layout destination with a mutation per case; spec.md SC-002, plan.md Phase 2 red evidence and quickstart.md step 2 match. |
