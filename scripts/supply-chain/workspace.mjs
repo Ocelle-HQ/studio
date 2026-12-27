@@ -77,8 +77,6 @@ function yamlCode(line) {
   return line;
 }
 
-const lineHits = (text, code) => text.split('\n').flatMap((line, i) => (AGE_SETTING.test(code(line)) ? [i + 1] : []));
-
 // ---- pnpmfile hook routes (specs/022-pnpmfile-age-override, research R-01 to R-03, contracts/hygiene-findings.md) ----
 // No allowance path: nothing here reads an exception, a variable or a flag that could turn these findings off (D1).
 
@@ -115,13 +113,78 @@ export function checkWorkspaceHookKeys(parsed, file) {
 const hookMessage = (token) => `pnpmfile hook route: '${token}' loads a pnpmfile (never allowed)`;
 const locationMessage = (token) => `config-location route: '${token}' makes pnpm read settings from a file this rule does not scan (never allowed)`;
 
+// R12: `pnpm [global options] config|c [config options] set [flags] <key>` in one command segment (contract R12;
+// operator decision R1-03; ARCH-004). An option is a word starting with `-`, optionally followed by one value word not
+// starting with `-`: unquoted, or a single- or double-quoted string that may hold spaces. A value word may also be
+// `config`, `c` or `set`, so the words are read by a small state machine over the set of live states, and a state
+// already seen at a position is not walked again: the scan stays linear in the length of the text.
+const R12_START = /(?<![\w-])pnpm\s+/gi;
+const R12_WORD = /"[^"]*"|'[^']*'|[^\s&|;'"]+/y;
+const R12_KEY = /(?:[^\s&|;]+\s+)*?(?:global[-_]?)?pnpmfile(?![\w-])/iy;
+const R12_GAP = /\s+/y;
+const [GLOBAL, GLOBAL_VALUE, CONFIG, CONFIG_VALUE] = [1, 2, 4, 8];
+
+const segmentEnd = (code, from) => {
+  const m = /[&|;]/g;
+  m.lastIndex = from;
+  return m.exec(code)?.index ?? code.length;
+};
+
+function r12Matches(code) {
+  const out = [];
+  const seen = new Map(); // position -> states already walked from there
+  // a key scan from noKey[0] failed, so none from a position in [noKey[0], noKey[1]) (up to its segment end) succeeds
+  let noKey = [0, 0];
+  for (const start of code.matchAll(R12_START)) {
+    if (out.length && start.index < out.at(-1).end) continue;
+    let at = start.index + start[0].length;
+    let states = GLOBAL;
+    let end = -1;
+    while (states && end < 0) {
+      states &= ~(seen.get(at) ?? 0);
+      if (!states) break;
+      seen.set(at, (seen.get(at) ?? 0) | states);
+      R12_WORD.lastIndex = at;
+      const word = R12_WORD.exec(code)?.[0];
+      if (!word) break;
+      const dash = word.startsWith('-');
+      const name = word.toLowerCase();
+      let next = 0;
+      if (states & (GLOBAL | GLOBAL_VALUE)) {
+        if (dash) next |= GLOBAL_VALUE;
+        else if (name === 'config' || name === 'c') next |= CONFIG;
+      }
+      if (states & GLOBAL_VALUE && !dash) next |= GLOBAL;
+      let set = false;
+      if (states & (CONFIG | CONFIG_VALUE)) {
+        if (dash) next |= CONFIG_VALUE;
+        else if (name === 'set') set = true;
+      }
+      if (states & CONFIG_VALUE && !dash) next |= CONFIG;
+      const after = at + word.length;
+      R12_GAP.lastIndex = after;
+      const gap = R12_GAP.exec(code)?.[0].length ?? 0;
+      const from = after + gap;
+      if (set && gap && !(noKey[0] <= from && from < noKey[1])) {
+        // the first key in the rest of the segment
+        R12_KEY.lastIndex = from;
+        if (R12_KEY.exec(code)) end = R12_KEY.lastIndex;
+        else noKey = [from, segmentEnd(code, from)];
+      }
+      if (!gap) break;
+      at = from;
+      states = next;
+    }
+    if (end >= 0) out.push({ index: start.index, end, token: code.slice(start.index, end) });
+  }
+  return out;
+}
+
 // Research R-02 matchers over one line (or one script) of code, comments already removed. Each gives the span of the
-// token it reports; `group` 1 marks the token. Case-insensitive unless the contract says exact.
+// token it reports. Case-insensitive unless the contract says exact.
 const HOOK_PATTERNS = [
   /(?<![\w-])--(?:config\.)?(?:global[-_]?)?pnpmfile(?![\w-])/gi, // R6-R8
   /(?<![A-Za-z0-9_])(?:npm|pnpm)_config_(?:global[-_.]?)?pnpmfile(?![A-Za-z0-9_])/gi, // R9-R10
-  // R12; pnpm global options (`--dir x`, `-C x`, `-w`) may come before `config` (operator decision, phase 1 R1-03)
-  /(?<![\w-])pnpm\s+(?:-[^\s&|;]*\s+(?:[^\s&|;-][^\s&|;]*\s+)?)*?config\s+set\s+(?:[^\s&|;]+\s+)*?(?:global[-_]?)?pnpmfile(?![\w-])/gi,
   /(?<![A-Za-z0-9_])(?:configDependencies|globalPnpmfile)(?![A-Za-z0-9_])/g, // R13 key names, exact words
   /(?<![\w.-])pnpmfile(?=\s*:)/gi, // R13 `pnpmfile` as a YAML key
 ];
@@ -132,19 +195,11 @@ const LOCATION_PATTERNS = [
   /(?<![\w$.{-])(?:XDG_CONFIG_HOME|HOME)(?=\s*[=:])/gi, // R14 HOME / XDG_CONFIG_HOME set
   /(?<=(?<![\w-])export\s+)(?:XDG_CONFIG_HOME|HOME)(?![\w=:])/gi, // R14 `export HOME`
 ];
-const PNPMFILE_PATH = /(?<![\w.-])\.pnpmfile\.[^\s/\\'"`;|&<>()]*/gi; // R13 default-pnpmfile write or mention
+// R13: any default-pnpmfile path, whatever command it belongs to; no rm exemption (phase 1 gate amendment)
+const PNPMFILE_PATH = /(?<![\w.-])\.pnpmfile\.[^\s/\\'"`;|&<>()]*/gi;
 const SEGMENT_BREAK = /&&|\|\||;|\|/g;
 const PNPM_INSTALL = /(?<![\w./-])pnpm(?:\s+\S+)*?\s+(?:add|install|i)(?![^\s])/i;
 const BARE_CONFIG = /(?<![\w-])--config(?![.\w-])/gi;
-// R13 rm exemption: rm is the command word of its command (after leading whitespace, a YAML `- run:` prefix or quote,
-// env assignments or sudo), and no redirect comes before the path. A single `&`, a newline or a carriage return ends
-// rm's command (R1-01, R2-01). A substitution (`$(`, backtick) or any backslash before the path refuses the exemption:
-// the path may belong to a substituted command, or a YAML or shell escape may turn into a command break (ARCH-002, R2-01).
-const RM_COMMAND = /^\s*(?:-\s+)?(?:run:\s+)?['"]?(?:[A-Za-z_]\w*=[^\s&|;<>]*\s+)*(?:sudo\s+)?rm\s/;
-const rmArgument = (before) => {
-  const command = before.slice(Math.max(before.lastIndexOf('&'), before.lastIndexOf('\n'), before.lastIndexOf('\r')) + 1);
-  return RM_COMMAND.test(command) && !/[<>`\\]|\$\(/.test(command);
-};
 
 /** Command segments of a line: [start, text], split at `&&`, `||`, `;` and `|`. */
 function segments(code) {
@@ -163,16 +218,15 @@ function routeMessages(code, npmrc) {
   const hits = [];
   const add = (index, token, message) => hits.push({ start: index, end: index + token.length, token, message });
   for (const re of HOOK_PATTERNS) for (const m of code.matchAll(re)) add(m.index, m[0], hookMessage);
+  for (const m of r12Matches(code)) add(m.index, m.token, hookMessage);
   for (const re of LOCATION_PATTERNS) for (const m of code.matchAll(re)) add(m.index, m[0], locationMessage);
   if (npmrc) {
     const m = NPMRC_KEY.exec(code);
     if (m) add(m.index + m[0].indexOf(m[1]), m[1], hookMessage);
   }
+  for (const m of code.matchAll(PNPMFILE_PATH)) add(m.index, m[0], hookMessage);
   for (const [offset, text] of segments(code)) {
     if (PNPM_INSTALL.test(text)) for (const m of text.matchAll(BARE_CONFIG)) add(offset + m.index, m[0], hookMessage);
-    for (const m of text.matchAll(PNPMFILE_PATH)) {
-      if (!rmArgument(text.slice(0, m.index))) add(offset + m.index, m[0], hookMessage);
-    }
   }
   hits.sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
   const kept = [];
