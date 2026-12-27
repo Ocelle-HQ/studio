@@ -1,8 +1,13 @@
 // pnpm-workspace.yaml agreement, age overrides and the exclusion line editor (specs/003-security-age-exceptions,
-// data-model.md § Derived, research R-01, R-08, R-13, contracts/cli.md § check.mjs).
+// data-model.md § Derived, research R-01, R-08, R-13, contracts/cli.md § check.mjs), and the pnpmfile hook routes
+// (specs/022-pnpmfile-age-override, research R-01 to R-03, contracts/hygiene-findings.md).
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { exclusionItems } from './exceptions.mjs';
+import * as workspace from './workspace.mjs';
 import { EditRefusal, checkAgeOverrides, checkWorkspaceAgreement, editExclusions, splitExclusionItem } from './workspace.mjs';
 
 const entry = (pkg, version, over = {}) => ({ kind: 'advisory', ecosystem: 'npm', package: pkg, version, ...over });
@@ -137,4 +142,214 @@ test('editExclusions refuses (exit 1) any other shape of pnpm-workspace.yaml', (
   refuses(`${WS}minimumReleaseAgeExclude:\n  - 'fixme@1.2.5'\nminimumReleaseAgeExclude:\n  - 'x@1.0.0'\n`);
   refuses(`${WS}minimumReleaseAge: 20160\n`);
   refuses(WS.replace('20160', '1440'));
+});
+
+// ---- specs/022-pnpmfile-age-override: pnpmfile hook routes R1-R14 -------------------------------------------------
+// Titles never quote a rule message or a plant pattern (node:test prints titles in the clean output, which the hygiene
+// proof leg checks); expected messages are assembled from parts.
+const AO = ['age', 'override'].join(' ');
+const HOOK = (token) => `${AO}: pnpmfile hook route: '${token}' loads a pnpmfile (never allowed)`;
+const LOCATION = (token) => `${AO}: config-location route: '${token}' makes pnpm read settings from a file this rule does not scan (never allowed)`;
+const FILE_MSG = `${AO}: a pnpmfile hook (pnpmfile hooks are never allowed; remove the file)`;
+const KEY_MSG = (key) => `${AO}: pnpmfile hook route: key '${key}' loads a pnpmfile (never allowed)`;
+const DOT = '.pnpm' + 'file.';
+
+// The new exports, looked up at call time so a missing one fails only the cases that use it.
+const lib = (name) => {
+  assert.equal(typeof workspace[name], 'function', `workspace.mjs must export ${name}`);
+  return workspace[name];
+};
+const pnpmfiles = (paths) => lib('checkPnpmfiles')(paths);
+const hookKeys = (parsed, file = 'pnpm-workspace.yaml') => lib('checkWorkspaceHookKeys')(parsed, file);
+
+// Findings of checkAgeOverrides as `file|line|message`, for one file.
+const scan = (file, text) => checkAgeOverrides([{ file, text }]).map((f) => `${f.file}|${f.line}|${f.message}`);
+const WF = '.github/workflows/ci.yml';
+const ACTION = '.github/actions/node/action.yml';
+const step = (run) => `jobs:\n  a:\n    steps:\n      - run: ${run}\n`; // the run is on line 4
+const scripts = (map) => `${JSON.stringify({ name: 'x', scripts: map }, null, 2)}\n`;
+
+test('checkPnpmfiles: every path Node resolves for the default pnpmfile names, any case, any directory', () => {
+  const paths = [
+    `${DOT}cjs`, `${DOT}mjs`, `${DOT}cjs.js`, `${DOT}cjs/index.js`, `${DOT}CJS`.toUpperCase(), `packages/a/${DOT}mjs`,
+    `apps/x/deep/${DOT}cjs`, `${DOT}Mjs`,
+  ];
+  for (const p of paths) {
+    const found = pnpmfiles([p]);
+    assert.deepEqual(found, [{ code: AO, file: p, line: 0, message: FILE_MSG }], p);
+  }
+  assert.equal(pnpmfiles(paths).length, paths.length);
+});
+
+test('checkPnpmfiles: node_modules, dashed names and names without the leading dot are not tracked pnpmfiles', () => {
+  const paths = [
+    `node_modules/x/${DOT}cjs`, `packages/a/node_modules/${DOT}mjs`, '.pnpmfile-plant.cjs', 'pnpmfile.cjs',
+    'tools/pnpmfile.mjs', 'specs/022-pnpmfile-age-override/spec.md', 'x.pnpmfile.cjs', 'package.json', '',
+  ];
+  assert.deepEqual(pnpmfiles(paths), []);
+  assert.deepEqual(pnpmfiles([]), []);
+});
+
+test('checkWorkspaceHookKeys: each top-level key with any value is one finding on the given file', () => {
+  for (const key of ['pnpmfile', 'globalPnpmfile', 'configDependencies']) {
+    for (const value of ['tools/hook.cjs', ['a.cjs', 'b.cjs'], { 'pnpm-plugin-x': '1.0.0' }, {}, null, '']) {
+      assert.deepEqual(hookKeys({ minimumReleaseAge: 20160, [key]: value }, 'sub/pnpm-workspace.yaml'),
+        [{ code: AO, file: 'sub/pnpm-workspace.yaml', line: 0, message: KEY_MSG(key) }], `${key}: ${JSON.stringify(value)}`);
+    }
+  }
+  const all = hookKeys({ pnpmfile: 'a', globalPnpmfile: 'b', configDependencies: {} });
+  assert.deepEqual(all.map((f) => f.message), [KEY_MSG('pnpmfile'), KEY_MSG('globalPnpmfile'), KEY_MSG('configDependencies')]);
+  assert.ok(all.every((f) => f.file === 'pnpm-workspace.yaml' && f.line === 0));
+});
+
+test('checkWorkspaceHookKeys: kebab spellings, nested keys and non-object documents give none and never throw', () => {
+  assert.deepEqual(hookKeys({ 'global-pnpmfile': 'a', 'config-dependencies': {}, global_pnpmfile: 'b', ignorePnpmfile: true }), []);
+  assert.deepEqual(hookKeys({ packages: ['packages/*'], catalog: { pnpmfile: 'a', configDependencies: {} } }), []);
+  for (const doc of [null, undefined, 'pnpmfile', 42, true, ['pnpmfile', { pnpmfile: 'a' }], []]) {
+    assert.deepEqual(hookKeys(doc), [], JSON.stringify(doc));
+  }
+});
+
+test('scanned text: the pnpmfile flags in a workflow, an action and a package.json script (R6-R8)', () => {
+  for (const flag of ['--pnpmfile', '--global-pnpmfile', '--globalPnpmfile', '--global_pnpmfile', '--config.pnpmfile', '--config.global-pnpmfile', '--PNPMFILE']) {
+    for (const sep of [' ', '=']) {
+      assert.deepEqual(scan(WF, step(`pnpm install${' '}${flag}${sep}tools/hook.cjs`)), [`${WF}|4|${HOOK(flag)}`], `${flag}${sep}`);
+    }
+    assert.deepEqual(scan(ACTION, `runs:\n  using: composite\n  steps:\n    - run: pnpm i ${flag}=x.cjs\n      shell: bash\n`), [`${ACTION}|4|${HOOK(flag)}`], flag);
+    assert.deepEqual(scan('package.json', scripts({ build: 'vite build', setup: `pnpm install ${flag} tools/hook.cjs` })),
+      [`package.json|0|${HOOK(flag)} (scripts.setup)`], flag);
+  }
+});
+
+test('scanned text: npm_config / pnpm_config pnpmfile variables in any case and separator (R9-R10)', () => {
+  const vars = ['npm_config_pnpmfile', 'NPM_CONFIG_PNPMFILE', 'pnpm_config_pnpmfile', 'PNPM_CONFIG_PNPMFILE', 'npm_config_global_pnpmfile',
+    'npm_config_global-pnpmfile', 'NPM_CONFIG_GLOBAL-PNPMFILE', 'pnpm_config_global.pnpmfile', 'pnpm_config_globalpnpmfile'];
+  for (const v of vars) {
+    const env = `jobs:\n  a:\n    env:\n      ${v}: tools/hook.cjs\n    steps: []\n`;
+    assert.deepEqual(scan(WF, env), [`${WF}|4|${HOOK(v)}`], v);
+    assert.deepEqual(scan(WF, step(`export ${v}=tools/hook.cjs`)), [`${WF}|4|${HOOK(v)}`], v);
+    assert.deepEqual(scan('packages/a/package.json', scripts({ go: `${v}=tools/hook.cjs pnpm install` })),
+      [`packages/a/package.json|0|${HOOK(v)} (scripts.go)`], v);
+  }
+});
+
+test('scanned text: pnpmfile keys in an .npmrc, in any spelling, with their line (R11)', () => {
+  const text = 'save-exact=true\npnpmfile=tools/hook.cjs\nglobal-pnpmfile = x.cjs\nglobalPnpmfile=y.cjs\nGLOBAL_PNPMFILE=z.cjs\n';
+  assert.deepEqual(scan('.npmrc', text), [
+    `.npmrc|2|${HOOK('pnpmfile')}`, `.npmrc|3|${HOOK('global-pnpmfile')}`, `.npmrc|4|${HOOK('globalPnpmfile')}`, `.npmrc|5|${HOOK('GLOBAL_PNPMFILE')}`,
+  ]);
+  assert.deepEqual(scan('apps/x/.npmrc', 'pnpmfile=a.cjs\n'), [`apps/x/.npmrc|1|${HOOK('pnpmfile')}`]);
+});
+
+test('scanned text: pnpm config set of a pnpmfile key (R12)', () => {
+  for (const key of ['pnpmfile', 'global-pnpmfile', 'globalPnpmfile']) {
+    const found = scan(WF, step(`pnpm config set ${key} tools/hook.cjs`));
+    assert.equal(found.length, 1, `${key}: ${found.join('\n')}`);
+    assert.match(found[0], new RegExp(`^${WF.replace(/\./g, '\\.')}\\|4\\|${AO}: pnpmfile hook route: '[^']*${key}' loads a pnpmfile \\(never allowed\\)$`), key);
+  }
+  const flagged = scan('package.json', scripts({ cfg: 'pnpm config set --location project pnpmfile x.cjs' }));
+  assert.equal(flagged.length, 1, flagged.join('\n'));
+  assert.match(flagged[0], /\(scripts\.cfg\)$/);
+});
+
+test('scanned text: run-time writes of workspace hook keys and pnpm add --config (R13)', () => {
+  assert.deepEqual(scan(WF, step('pnpm add --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
+  assert.deepEqual(scan(WF, step('pnpm install --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
+  assert.deepEqual(scan('package.json', scripts({ p: 'pnpm i --config=pnpm-plugin-x' })), [`package.json|0|${HOOK('--config')} (scripts.p)`]);
+  assert.deepEqual(scan(WF, step("echo 'configDependencies: {}' >> pnpm-workspace.yaml")), [`${WF}|4|${HOOK('configDependencies')}`]);
+  assert.deepEqual(scan(WF, step("echo 'globalPnpmfile: x.cjs' >> pnpm-workspace.yaml")), [`${WF}|4|${HOOK('globalPnpmfile')}`]);
+  assert.deepEqual(scan(WF, step("echo 'pnpmfile: x.cjs' >> pnpm-workspace.yaml")), [`${WF}|4|${HOOK('pnpmfile')}`]);
+  assert.deepEqual(scan('package.json', scripts({ w: "printf 'pnpmfile : x' >> pnpm-workspace.yaml" })), [`package.json|0|${HOOK('pnpmfile')} (scripts.w)`]);
+});
+
+test('scanned text: a default pnpmfile path that is written or mentioned, not after rm (R13)', () => {
+  const target = `${DOT}cjs`;
+  for (const run of [`cp tools/hook.js ${target}`, `mv tools/hook.js ./${target}`, `ln -s tools/hook.js ${target}`, `install -m 644 x ${target}`,
+    `echo x > ${target}`, `cat x >> ${DOT}mjs`, `echo x | tee ${target}`, `node ${DOT}cjs.js`]) {
+    const found = scan(WF, step(run));
+    assert.equal(found.length, 1, `${run}: ${found.join('\n')}`);
+    assert.match(found[0], new RegExp(`\\|4\\|${AO}: pnpmfile hook route: '\\${DOT.replace(/\./g, '\\.')}[a-z.]+' loads a pnpmfile \\(never allowed\\)$`, 'i'), run);
+  }
+  assert.deepEqual(scan(WF, step(`cp tools/hook.js packages/a/${target}`)), [`${WF}|4|${HOOK(target)}`]);
+  assert.deepEqual(scan(WF, step(`rm -f ${target} && cp x ${target}`)), [`${WF}|4|${HOOK(target)}`]);
+  assert.deepEqual(scan('package.json', scripts({ hook: `cp x ${DOT.toUpperCase()}CJS` })), [`package.json|0|${HOOK(`${DOT.toUpperCase()}CJS`)} (scripts.hook)`]);
+});
+
+test('scanned text: config-location flags, variables and HOME / XDG_CONFIG_HOME being set (R14)', () => {
+  for (const flag of ['--userconfig', '--globalconfig', '--config.userconfig', '--config.globalconfig']) {
+    assert.deepEqual(scan(WF, step(`pnpm install ${flag}=tools/rc`)), [`${WF}|4|${LOCATION(flag)}`], flag);
+    assert.deepEqual(scan(WF, step(`pnpm install ${flag} tools/rc`)), [`${WF}|4|${LOCATION(flag)}`], flag);
+  }
+  for (const v of ['npm_config_userconfig', 'NPM_CONFIG_GLOBALCONFIG', 'pnpm_config_user_config', 'PNPM_CONFIG_GLOBAL-CONFIG', 'npm_config_global.config']) {
+    assert.deepEqual(scan(WF, `jobs:\n  a:\n    env:\n      ${v}: tools/rc\n`), [`${WF}|4|${LOCATION(v)}`], v);
+  }
+  assert.deepEqual(scan(WF, 'jobs:\n  a:\n    env:\n      HOME: tools/cfg\n'), [`${WF}|4|${LOCATION('HOME')}`]);
+  assert.deepEqual(scan(WF, 'jobs:\n  a:\n    env:\n      XDG_CONFIG_HOME: tools/cfg\n'), [`${WF}|4|${LOCATION('XDG_CONFIG_HOME')}`]);
+  assert.deepEqual(scan(WF, step('HOME=tools/cfg pnpm install')), [`${WF}|4|${LOCATION('HOME')}`]);
+  assert.deepEqual(scan(WF, step('export HOME=tools/cfg')), [`${WF}|4|${LOCATION('HOME')}`]);
+  assert.deepEqual(scan(WF, step('export XDG_CONFIG_HOME')), [`${WF}|4|${LOCATION('XDG_CONFIG_HOME')}`]);
+  assert.deepEqual(scan('package.json', scripts({ i: 'XDG_CONFIG_HOME=tools pnpm install' })), [`package.json|0|${LOCATION('XDG_CONFIG_HOME')} (scripts.i)`]);
+});
+
+test('scanned text: ignore forms, comments, rm alone, HOME reads and other tools\' --config give no finding', () => {
+  // the same lines with a hook route added give exactly that route's finding, so the quiet forms are told apart
+  assert.deepEqual(scan(WF, step('pnpm install --ignore-pnpmfile --pnpmfile x.cjs')), [`${WF}|4|${HOOK('--pnpmfile')}`]);
+  assert.deepEqual(scan(WF, step('vitest run --config gates/vitest.config.ts && pnpm add --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
+  assert.deepEqual(scan(WF, step('PNPM_HOME=tools HOME=tools pnpm install')), [`${WF}|4|${LOCATION('HOME')}`]);
+  const quiet = [
+    'pnpm install --ignore-pnpmfile', 'pnpm --ignore-pnpmfile run x', 'npm_config_ignore_pnpmfile=true pnpm install',
+    'echo pnpmfile', `rm -f ${DOT}cjs`, `rm -rf packages/a/${DOT}cjs ${DOT}mjs`, 'echo "$HOME" ${HOME} ${HOME:-x}', 'cd $HOME/x',
+    'PNPM_HOME=tools pnpm install', 'export JAVA_HOME=tools/jdk', 'echo ${{ env.HOME }}', 'node .pnpmfile-plant.cjs',
+    'vitest run --config gates/vitest.config.ts gates/x.selftest.ts', 'cem analyze --config custom-elements-manifest.config.mjs',
+    'pnpm install --frozen-lockfile && vitest run --config x.ts', 'pnpm install --config.strict-peer-dependencies=false',
+  ];
+  for (const run of quiet) assert.deepEqual(scan(WF, step(run)), [], run);
+  assert.deepEqual(scan(WF, 'jobs:\n  a:\n    env:\n      PNPM_HOME: tools\n      npm_config_ignore_pnpmfile: "true"\n'), []);
+  assert.deepEqual(scan(WF, 'jobs:\n  a:\n    with:\n      ignorePnpmfile: true\n'), []);
+  const comments = `# pnpm --pnpmfile x and npm_config_pnpmfile and HOME=x and ${DOT}cjs\njobs:\n  a:\n    steps:\n      - run: echo hi # --pnpmfile x configDependencies\n`;
+  assert.deepEqual(scan(WF, comments), []);
+  assert.deepEqual(scan('.npmrc', `; pnpmfile=x\n# global-pnpmfile=y\nignore-pnpmfile=true\n`), []);
+  assert.deepEqual(scan('package.json', scripts({
+    'test:no-io': 'vitest run --config gates/vitest.config.ts gates/no-io.selftest.ts', clean: `rm -f ${DOT}cjs`, i: 'pnpm install --ignore-pnpmfile',
+  })), []);
+  assert.deepEqual(scan('pnpm-workspace.yaml', 'pnpmfile: x.cjs\nconfigDependencies: {}\n'), []);
+  assert.deepEqual(scan('docs/ci.md', `--pnpmfile ${DOT}cjs HOME=x\n`), []);
+});
+
+test('scanned text: one finding per overlapping span, the longer token winning', () => {
+  assert.deepEqual(scan(WF, step('pnpm install --globalPnpmfile x.cjs')), [`${WF}|4|${HOOK('--globalPnpmfile')}`]);
+  assert.deepEqual(scan(WF, 'jobs:\n  a:\n    env:\n      npm_config_pnpmfile: x.cjs\n'), [`${WF}|4|${HOOK('npm_config_pnpmfile')}`]);
+  assert.deepEqual(scan(WF, 'jobs:\n  a:\n    env:\n      pnpm_config_global_pnpmfile: x.cjs\n'), [`${WF}|4|${HOOK('pnpm_config_global_pnpmfile')}`]);
+});
+
+test('scanned text: an age setting and a hook route on one line give one finding of each kind', () => {
+  const found = checkAgeOverrides([{ file: WF, text: step('pnpm install --config.minimum-release-age=0 --pnpmfile x.cjs') }]);
+  assert.equal(found.length, 2, JSON.stringify(found));
+  assert.ok(found.every((f) => f.code === AO && f.file === WF && f.line === 4));
+  assert.ok(found.some((f) => f.message.startsWith(`${AO}: a release-age setting outside`)));
+  assert.ok(found.some((f) => f.message === HOOK('--pnpmfile')));
+  const pkg = checkAgeOverrides([{ file: 'package.json', text: scripts({ s: 'pnpm install --config.minimum-release-age=0 --pnpmfile x.cjs' }) }]);
+  assert.equal(pkg.length, 2, JSON.stringify(pkg));
+  assert.ok(pkg.some((f) => f.message === `${HOOK('--pnpmfile')} (scripts.s)`));
+});
+
+test('scanned text: messages hold the matched token only, never the value after it', () => {
+  const secret = 'tools/s3cr3t-hook-path.cjs';
+  const found = checkAgeOverrides([
+    { file: WF, text: `jobs:\n  a:\n    env:\n      NPM_CONFIG_PNPMFILE: ${secret}\n      HOME: ${secret}\n    steps:\n      - run: pnpm i --pnpmfile=${secret} --userconfig ${secret}\n` },
+    { file: '.npmrc', text: `pnpmfile=${secret}\n` },
+    { file: 'package.json', text: scripts({ a: `pnpm config set pnpmfile ${secret}`, b: `pnpm add --config ${secret}` }) },
+  ]);
+  assert.equal(found.length, 7, JSON.stringify(found));
+  for (const f of found) assert.ok(!f.message.includes('s3cr3t'), f.message);
+});
+
+// FR-012, research R-01: the route table was checked against this pnpm release. A change of the pinned version must
+// re-run R-01's method before this case is updated.
+test('the pinned pnpm release is the one research R-01 checked', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const { packageManager } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+  const release = String(packageManager).split('+')[0];
+  assert.equal(release, 'pnpm@11.18.0',
+    'package.json packageManager changed: re-run specs/022-pnpmfile-age-override/research.md R-01 (hook routes) before updating this case');
 });

@@ -1,5 +1,6 @@
 // The hygiene rule `security-age-exception` wired into scripts/check-hygiene.mjs (specs/003-security-age-exceptions,
-// FR-007, FR-017, contracts/cli.md § check-hygiene): a fixture repository, the real script.
+// FR-007, FR-017, contracts/cli.md § check-hygiene; specs/022-pnpmfile-age-override, contracts/hygiene-findings.md):
+// a fixture repository, the real script.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -50,7 +51,7 @@ function entry(over = {}) {
   };
 }
 
-function repo({ entries = [], workspace = WORKSPACE, pkg = PACKAGE, exceptions } = {}) {
+function repo({ entries = [], workspace = WORKSPACE, pkg = PACKAGE, exceptions, extra = {} } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'hyg-sae-'));
   const put = (p, c) => { mkdirSync(dirname(join(dir, p)), { recursive: true }); writeFileSync(join(dir, p), c); };
   execFileSync('git', ['init', '-q'], { cwd: dir, stdio: 'ignore' });
@@ -58,12 +59,13 @@ function repo({ entries = [], workspace = WORKSPACE, pkg = PACKAGE, exceptions }
   if (workspace !== null) put('pnpm-workspace.yaml', workspace);
   put('package.json', `${JSON.stringify(pkg, null, 2)}\n`);
   if (exceptions !== null) put('.github/security-age-exceptions.json', exceptions ?? `${JSON.stringify({ version: 1, entries }, null, 2)}\n`);
+  for (const [p, c] of Object.entries(extra)) put(p, c);
   execFileSync('git', ['add', '-A'], { cwd: dir, stdio: 'ignore' });
   return dir;
 }
 
-const ruleLines = (dir) => {
-  const r = spawnSync(process.execPath, [SCRIPT, '--root', dir], { encoding: 'utf8', env: { ...process.env, HYGIENE_FORBIDDEN_NAMES: '' } });
+const ruleLines = (dir, env = {}) => {
+  const r = spawnSync(process.execPath, [SCRIPT, '--root', dir], { encoding: 'utf8', env: { ...process.env, HYGIENE_FORBIDDEN_NAMES: '', ...env } });
   assert.doesNotMatch(r.stderr, /fail closed/, r.stderr);
   return r.stdout.split('\n').filter((l) => l.includes('[security-age-exception]'));
 };
@@ -182,4 +184,111 @@ test('an empty, comment-only or missing pnpm-workspace.yaml is an age override (
       assert.ok(lines.includes(expected), `${JSON.stringify(workspace)}\n${lines.join('\n')}`);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   }
+});
+
+// ---- specs/022-pnpmfile-age-override: pnpmfile hook routes through the real script ---------------------------------
+// Titles never quote a rule message or a plant pattern (the hygiene proof leg checks the clean output); expected lines
+// are assembled from parts.
+const RULE = `FINDING [security-age-exception]`;
+const AO = ['age', 'override'].join(' ');
+const DOT = '.pnpm' + 'file.';
+const fileLine = (path) => `${RULE} ${path}: ${AO}: a pnpmfile hook (pnpmfile hooks are never allowed; remove the file)`;
+const keyLine = (path, key) => `${RULE} ${path}: ${AO}: pnpmfile hook route: key '${key}' loads a pnpmfile (never allowed)`;
+const HOOK_SRC = "module.exports = { hooks: { updateConfig: (config) => ({ ...config, minimumReleaseAge: 0 }) } };\n";
+const withRepo = (opts, fn) => {
+  const dir = repo(opts);
+  try { return fn(dir); } finally { rmSync(dir, { recursive: true, force: true }); }
+};
+
+test('a tracked root pnpmfile that lowers the release age is one finding on its path (SC-002)', () => {
+  withRepo({ extra: { [`${DOT}cjs`]: HOOK_SRC } }, (dir) => {
+    assert.deepEqual(ruleLines(dir), [fileLine(`${DOT}cjs`)]);
+  });
+});
+
+test('a tracked ESM pnpmfile in a package directory is one finding on its path, whatever it holds', () => {
+  withRepo({ extra: { [`packages/a/${DOT}mjs`]: 'export const hooks = {};\n', 'packages/a/package.json': '{"name":"a","private":true}\n' } }, (dir) => {
+    assert.deepEqual(ruleLines(dir), [fileLine(`packages/a/${DOT}mjs`)]);
+  });
+});
+
+test('Node-resolved pnpmfile paths are tracked pnpmfiles; dashed names and undotted names are not', () => {
+  const extra = { [`${DOT}cjs.js`]: HOOK_SRC, [`tools/${DOT}cjs/index.js`]: HOOK_SRC, '.pnpmfile-plant.cjs': HOOK_SRC, 'pnpmfile.cjs': HOOK_SRC };
+  withRepo({ extra }, (dir) => {
+    assert.deepEqual(ruleLines(dir).sort(), [fileLine(`${DOT}cjs.js`), fileLine(`tools/${DOT}cjs/index.js`)].sort());
+  });
+});
+
+test('each hook key of the root workspace file is one finding naming the key', () => {
+  for (const [key, value] of [['pnpmfile', 'tools/hook.cjs'], ['pnpmfile', '\n  - a.cjs\n  - b.cjs'], ['pnpmfile', ''], ['globalPnpmfile', 'x.cjs'], ['configDependencies', '{}'],
+    ['configDependencies', '\n  pnpm-plugin-x: 1.0.0+sha512-a']]) {
+    withRepo({ workspace: `${WORKSPACE}${key}: ${value}\n`.replace(': \n', ':\n') }, (dir) => {
+      assert.deepEqual(ruleLines(dir), [keyLine('pnpm-workspace.yaml', key)], `${key}: ${JSON.stringify(value)}`);
+    });
+  }
+  withRepo({ workspace: `${WORKSPACE}pnpmfile: a.cjs\nglobalPnpmfile: b.cjs\nconfigDependencies: {}\n` }, (dir) => {
+    assert.deepEqual(ruleLines(dir).sort(), ['pnpmfile', 'globalPnpmfile', 'configDependencies'].map((k) => keyLine('pnpm-workspace.yaml', k)).sort());
+  });
+});
+
+test('a hook key behind a << merge key is checked like a written one', () => {
+  withRepo({ workspace: `${WORKSPACE}<<: {configDependencies: {}}\n` }, (dir) => {
+    assert.deepEqual(ruleLines(dir), [keyLine('pnpm-workspace.yaml', 'configDependencies')]);
+  });
+});
+
+test('a nested tracked workspace file: its hook keys are findings on its path, and one that cannot be parsed fails closed as a finding', () => {
+  const nested = 'packages/sub/pnpm-workspace.yaml';
+  withRepo({ extra: { [nested]: 'packages:\n  - x/*\nglobalPnpmfile: hook.cjs\n' } }, (dir) => {
+    assert.deepEqual(ruleLines(dir), [keyLine(nested, 'globalPnpmfile')]);
+  });
+  withRepo({ extra: { [nested]: 'packages: [\n' } }, (dir) => {
+    assert.deepEqual(ruleLines(dir), [`${RULE} ${nested}: ${AO}: ${nested} is not YAML, so its hook keys cannot be read`]);
+  });
+  // a nested file is checked for the hook keys only, and node_modules is never read
+  withRepo({ extra: { [nested]: 'packages:\n  - x/*\n', 'node_modules/x/pnpm-workspace.yaml': 'pnpmfile: a.cjs\n' } }, (dir) => {
+    execFileSync('git', ['add', '-f', 'node_modules/x/pnpm-workspace.yaml'], { cwd: dir, stdio: 'ignore' });
+    assert.deepEqual(ruleLines(dir), []);
+  });
+});
+
+test('a missing, empty or comments-only root workspace keeps exactly its existing finding next to a pnpmfile one (FR-011)', () => {
+  const missing = `${RULE} pnpm-workspace.yaml: ${AO}: minimumReleaseAge is undefined, not 20160`;
+  for (const workspace of ['', '# pnpmfile: x\n', null]) {
+    withRepo({ workspace, extra: { [`${DOT}cjs`]: HOOK_SRC } }, (dir) => {
+      assert.deepEqual(ruleLines(dir).sort(), [missing, fileLine(`${DOT}cjs`)].sort(), JSON.stringify(workspace));
+    });
+  }
+  for (const workspace of ['- pnpmfile\n', 'pnpmfile\n']) {
+    withRepo({ workspace, extra: { [`${DOT}cjs`]: HOOK_SRC } }, (dir) => {
+      const lines = ruleLines(dir);
+      assert.ok(lines.includes(fileLine(`${DOT}cjs`)), lines.join('\n'));
+      assert.ok(!lines.some((l) => l.includes('key ')), lines.join('\n'));
+    });
+  }
+});
+
+test('no exceptions-file entry and no environment variable silences a pnpmfile finding (FR-007)', () => {
+  const ws = `${WORKSPACE}minimumReleaseAgeExclude:\n  - 'fixme@1.2.5'\n`;
+  const env = {
+    HYGIENE_ALLOW_PNPMFILE: '1', SECURITY_AGE_EXCEPTION: 'off', PNPMFILE: 'allowed', ALLOW_AGE_OVERRIDE: 'true', CI: 'true',
+    npm_config_ignore_pnpmfile: 'true', HYGIENE_SKIP: 'security-age-exception',
+  };
+  withRepo({ entries: [entry()], workspace: ws, extra: { [`${DOT}cjs`]: HOOK_SRC } }, (dir) => {
+    assert.deepEqual(ruleLines(dir, env), [fileLine(`${DOT}cjs`)]);
+  });
+  const allowance = { ...entry(), kind: 'pnpmfile', package: `${DOT}cjs` };
+  withRepo({ entries: [entry(), allowance], workspace: `${ws}pnpmfile: tools/hook.cjs\n`, extra: { [`${DOT}cjs`]: HOOK_SRC } }, (dir) => {
+    const lines = ruleLines(dir, env);
+    assert.ok(lines.includes(fileLine(`${DOT}cjs`)), lines.join('\n'));
+    assert.ok(lines.includes(keyLine('pnpm-workspace.yaml', 'pnpmfile')), lines.join('\n'));
+  });
+});
+
+test('a today-like tree that turns hooks off passes; a hook flag next to it is one finding on its script', () => {
+  const quiet = { ...PACKAGE, scripts: { build: 'echo build', i: 'pnpm install --ignore-pnpmfile', 'test:x': 'vitest run --config gates/vitest.config.ts', clean: `rm -f ${DOT}cjs` } };
+  withRepo({ pkg: quiet }, (dir) => assert.deepEqual(ruleLines(dir), []));
+  withRepo({ pkg: { ...quiet, scripts: { ...quiet.scripts, p: 'pnpm install --pnpmfile tools/hook.cjs' } } }, (dir) => {
+    assert.deepEqual(ruleLines(dir), [`${RULE} package.json: ${AO}: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed) (scripts.p)`]);
+  });
 });
