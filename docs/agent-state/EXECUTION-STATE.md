@@ -566,3 +566,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: W1-C 010 phase 3 accepted r1 (4bc7207); gate implement-before-014 recorded (2da283e).
 - 2026-12-27: 010 feature approved (8782d67); operator granted merge of #74 when green; operator enabling private vulnerability reporting (check before merge).
 - 2026-12-27: #52 phase 8 accepted r5 (8e97c68); phase 2 (last) in review. 014 phase 5 APPROVED r1 (b074082) -> summary + feature gate; operator merge authority for 014 PR stands. 022 C3 (user-config pnpmfile writes) -> operator: refuse (a).
+- 2026-12-27: 014 feature approved (5e0677e); PR #150 opened; follow-ups #151 #152; orchestrator merges when green. #74: operator told the lane directly 'Fold and force-push' (fold from 6fc4e81, archive branch).
