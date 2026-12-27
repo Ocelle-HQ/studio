@@ -524,3 +524,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - 016/017/018 re-checked against principle II.
   - Mockups #105/#71 Sonar fix lane (KXnXF); orchestrator merges when green.
   - Next free triage number: 023.
+- 2026-12-27: 016/017 principle II re-check: no change (optional wording deferred to implementation start).
