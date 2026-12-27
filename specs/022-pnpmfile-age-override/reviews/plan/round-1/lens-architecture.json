@@ -1,0 +1,109 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:1f9c2b0130a64f6c1314d641b4aed99192ee4aba79ce9f0c51fa9bb074870ac4",
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-1-001",
+      "severity": 3,
+      "title": "Route list misses `pnpm add --config`, a command that adds a config dependency (R5) at run time with no tracked key",
+      "evidence": [
+        "spec.md § Hook routes: R5 is a 'configDependencies key in pnpm-workspace.yaml' only; Assumptions: 'pnpm reads a pnpmfile only through the routes in the table'",
+        "research.md R-02: the matched forms are `--pnpmfile`, `--global-pnpmfile`, `--config.<key>`, the four env vars and `pnpm config set`. A bare `--config` flag after `pnpm add` matches none of them",
+        "probe (enforcement): `pnpm add --help` under the bundled pnpm 11.18.0 lists `--config  Save the dependency to configurational dependencies`",
+        "probe: with `pnpm_config_config_dependencies=...` set, or `config-dependencies=` in an .npmrc, `pnpm config get configDependencies` printed `undefined`, so the env and .npmrc forms are not routes. That agrees with R-01's 'workspace keys only'"
+      ],
+      "claim": "D1 makes every hook route an age override. A workflow step or package.json script running `pnpm add --config pnpm-plugin-x` writes configDependencies at run time, and pnpm then loads the plugin's pnpmfile automatically (calcPnpmfilePathsOfPluginDeps, R-01). No tracked key and no R-02 token appears, so FR-003 and SC-001 ('12 of 12') leave a known route open, and FR-012's re-check list is incomplete from the start. The same textual limit covers a script that writes a `pnpmfile:` or `configDependencies:` line into pnpm-workspace.yaml at run time. R-02 matches neither, while the age check matches `minimumReleaseAge` anywhere in scanned text.",
+      "remedies": [
+        "Add `pnpm add|install ... --config` (the bare flag, not `--config.<key>`) as route R13 in research R-01 and R-02, with a probe that `pnpm add --config` writes configDependencies. Add it to the HOOK_ROUTE matcher, the unit cases and the contract's token list. In scanned text, also match the workspace key names `configDependencies` and `globalPnpmfile`. Bring the spec's route table, FR-003 and SC-001 count in line through the spec amendment path the flow requires. State the remaining textual limit (a file written by computed code) in the spec's Out of scope."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-002",
+      "severity": 2,
+      "title": "Plant P4's expected pattern pins a line number in .github/workflows/ci.yml, so an unrelated ci.yml edit breaks the hygiene proof leg",
+      "evidence": [
+        "contracts/hygiene-findings.md § Rules: P4 `[security-age-exception] .github/workflows/ci.yml:<line>: age override: ...` ('the implementer writes the real line number')",
+        "scripts/gate-proof/lib.mjs:267: `matched: r.output.includes(plant.expectFailPattern)`, a literal substring, so the line is part of the match",
+        "research.md R-04 P4: the overlay inserts an env entry into the hygiene step, about line 69 of .github/workflows/ci.yml (the step env is at lines 68-70). Every gate job and the proof matrix live in the same file (lines 48-392)"
+      ],
+      "claim": "Any later mission that adds or removes a line above the hygiene step (header comments, the job list, a new gate) moves the planted line. `proof (hygiene)` then fails with 'token not found' in a mission that never touched the hygiene rule. The plants of the other 23 hygiene entries avoid this: a generated file or a pattern with no line number. This couples the hygiene plant to ci.yml's layout across missions.",
+      "remedies": [
+        "Plant the environment-variable route in a NEW untracked generated file that the rule scans, for example `.github/actions/plant-hygiene-pnpmfile/action.yml` (a minimal composite action whose step `env` holds `npm_config_pnpmfile`). Its line number is then fixed by the generator. Follow the existing generator conventions (writes exactly its target) and change the P4 row in research R-04 and the contract to match."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-003",
+      "severity": 2,
+      "title": "The plan's file inventory omits scripts/hygiene/hygiene.test.mjs, which pins the exact list of hygiene plant patterns",
+      "evidence": [
+        "scripts/hygiene/hygiene.test.mjs:827-831: `assert.deepEqual(plants.map((p) => p.expectFailPattern), [ ... ])` lists all 23 current patterns, then makes index-based checks (`plants[14]`, `plants.slice(7, 14)`, `plants.slice(18, 21)`)",
+        "plan.md § Project Structure lists gates/plants/hygiene/plant.json, workspace.test.mjs and security-age-exception.test.mjs, but not hygiene.test.mjs. Design step 6 does not mention it",
+        "the hygiene ciCommand `pnpm hygiene && pnpm test:scripts && pnpm test:terminology` runs that test, so the gate and the proof leg's clean run fail if plant.json changes alone"
+      ],
+      "claim": "Adding P1-P4 without updating this assertion turns the hygiene gate red on the clean tree. The inventory the plan (and later tasks.md and scope review) relies on is then incomplete. The patterns in that test are assembled from parts, a convention the new entries must follow.",
+      "remedies": [
+        "Add scripts/hygiene/hygiene.test.mjs to the Project Structure and to Design step 6. Extend its deepEqual list with the four new patterns (assembled from parts, as the existing ones are), appended so the index-based checks stay valid, and update it in the same commit as plant.json."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-004",
+      "severity": 2,
+      "title": "checkWorkspaceHookKeys with Object.hasOwn would throw on a missing or empty root workspace, changing an existing finding into a crash",
+      "evidence": [
+        "plan.md § Design 2: '`Object.hasOwn`, any value' and the root workspace is passed 'already parsed; skipped when that parse failed'",
+        "scripts/check-hygiene.mjs:252-266: `workspace` stays null for a missing file or an empty or comments-only document. Both are deliberately checked (comment 'review round 5, R5-02'), and the null value goes on to the checks",
+        "probe: `node -e \"Object.hasOwn(null,'pnpmfile')\"` throws TypeError. check-hygiene.mjs main() turns an exception into `hygiene: fail closed` exit 2, with no findings printed",
+        "scripts/hygiene/security-age-exception.test.mjs:58 builds fixtures with no pnpm-workspace.yaml"
+      ],
+      "claim": "As designed, a missing or empty root pnpm-workspace.yaml (today a printed 'age override' finding, exit 1) would become exit 2 with every finding hidden. That breaks FR-011 ('no existing finding MAY change') and the 003 cli contract's split of exit 1 from exit 2. The same holds for a nested workspace whose document is empty.",
+      "remedies": [
+        "In plan Design 2 and data-model, say that checkWorkspaceHookKeys treats any value that is not a plain object (null, a scalar or a list) as having no keys. Add red cases for a missing, an empty and a list-valued root and nested workspace: no new finding, and the existing findings unchanged."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-005",
+      "severity": 1,
+      "title": "FR-012's re-check after a pnpm upgrade has no tripwire",
+      "evidence": [
+        "spec.md § Assumptions: 'a pnpm upgrade re-checks the hook-route table (FR-012)'; plan.md § Risks: 'R-01's method is recorded for re-checking'",
+        "package.json:5 `packageManager: pnpm@11.18.0+sha512...` is the only pin. No planned test or check ties the route table to that version"
+      ],
+      "claim": "A routine bump of packageManager passes every gate without anyone re-running R-01. A new route in a later pnpm (as `.pnpmfile.mjs` and plugin config dependencies arrived in recent majors) would go unnoticed. The rule is recorded, not enforced.",
+      "remedies": [
+        "Add a test in workspace.test.mjs that reads package.json packageManager and asserts the pnpm version the route table was researched against (11.18.0). Its failure message points to research R-01, so a pnpm bump fails `pnpm test:scripts` until the table is re-checked and the pinned version updated in the same change."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-006",
+      "severity": 1,
+      "title": "The security area patterns in classes.json name .pnpmfile.cjs but not .pnpmfile.mjs, which the spec now refuses",
+      "evidence": [
+        "tooling/speckit/governance/classes.json:118: security patterns include `.pnpmfile.cjs` and not `.pnpmfile.mjs`. tooling/speckit/bin/review-plan.mjs:183-189 suggestAreas also matches on the basename, so nested `.pnpmfile.cjs` is already covered",
+        "triage/022-pnpmfile-age-override.md § Related work: 'may need `.pnpmfile.mjs` if the spec covers it (a flow file, inside this class)'. spec FR-001 covers it, and plan.md is silent",
+        "the rule's own code (scripts/supply-chain/**, scripts/check-hygiene.mjs) matches no security pattern (only scripts/hygiene/** does)"
+      ],
+      "claim": "Area routing is the inventory that decides which lenses a future change gets. A change that adds a `.pnpmfile.mjs`, or that weakens this rule in scripts/supply-chain/workspace.mjs, is not suggested the security area.",
+      "remedies": [
+        "Add `.pnpmfile.mjs` to the security area patterns in classes.json as part of this mission (the triage anticipated it). In the plan, record whether `scripts/supply-chain/**` and `scripts/check-hygiene.mjs` join the security area now or go to a follow-up issue."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-007",
+      "severity": 1,
+      "title": "The proof-budget baseline and the library contract are out of date",
+      "evidence": [
+        "research.md R-04: 'the hygiene proof leg took 84 s for 17 plants ... (≈104 s)'. docs/ci.md:225-232 records 105 s for 23 plants (run 51049836905), and the triage cites 144 s at the 003 landing. gates/plants/hygiene/plant.json holds 23 entries today",
+        "specs/003-security-age-exceptions/contracts/cli.md § Library lists every workspace.mjs export, and 022's contracts/hygiene-findings.md adds none for the new `checkPnpmfiles` and `checkWorkspaceHookKeys`"
+      ],
+      "claim": "The estimate is still well inside the 10-minute leg timeout (about 125-170 s), so the decision stands, but SC-004 and the docs/ci.md row update start from a wrong baseline. The library inventory that 003 made the contract for 'used by the hygiene rule only' goes stale.",
+      "remedies": [
+        "Restate R-04's baseline as 105 s for 23 plants (and 144 s observed at the 003 landing) with the revised estimate. Add the two new exports, Node built-ins only and used by the hygiene rule only, to contracts/hygiene-findings.md as an extension of the 003 library table."
+      ]
+    }
+  ]
+}
