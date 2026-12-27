@@ -41,6 +41,7 @@ Drafted 2026-12-21 by the orchestrator from the open issues on that date. Each w
 | Hosts on Ocelle | Randy | #15 tokens, fonts, CSP and engine minimums in both hosts |
 | Spec Kit screens | Lilly | #36 features, #37 documents in the artifact viewer, #38 tasks board, #39 workflow runs and gates, #40 compatibility and fixtures (built on Ocelle directly) |
 | Docs | docs-only | #16 charter, gates and docs for Ocelle |
+| Real service (rc.5) | Randy | #22 rewritten (triage 025): hosts on mission-status read service rc.5, after 005 → 006 → 016 ∥ 017; closes #18 with it |
 
 The `sk-` → `studio-` rename (#6) happens screen by screen inside these lanes. mission-ui gates come back screen by screen.
 
@@ -57,8 +58,8 @@ The `sk-` → `studio-` rename (#6) happens screen by screen inside these lanes.
 
 | Issue | Waits on |
 |---|---|
-| #22 real-service integration (and so #18 Phase 0) | spec-kitty `mission-status-api` packages upstream |
-| #23 Phase 2 governance awareness | spec-kitty#5533 and its prerequisites |
+| #22 v13 migration (new issue; rc.5 work moved to wave 3) | open-kitty/spec-kitty-events v13 release and Events 13 ledgers in Core |
+| #23 Phase 2 governance awareness | upstream prerequisites (spec-kitty#5533 reference stale; re-check against open-kitty) |
 | #24 Phase 3b WP loop and launcher | spec-kitty#5781 and #5815 |
 | #25 Phase 4 | Phase 0 hosts and the Phase 3 driver |
 | #50 vendored Ocelle → npm | `@ocelle/*` published |
@@ -67,3 +68,6 @@ The `sk-` → `studio-` rename (#6) happens screen by screen inside these lanes.
 ## Total
 
 Waves 0–4 take about 16–25 working days of agent time, plus the operator's design review in wave 4. Adding lanes speeds this up less than it seems: Lilly's lanes in wave 3 all touch mission-ui and share its visual baselines, so they cannot all merge at once.
+
+
+**Update 2026-12-27.** Upstream moved to open-kitty/spec-kitty; the mission-status read service lives in open-kitty/spec-kitty-events (rc.5 pinned; v13 unreleased, EUPL-1.2 from 27 Dec). Operator split #22 (triage 025): rc.5 work in wave 3, v13 migration parked; licence review before any re-pin past rc.5.
