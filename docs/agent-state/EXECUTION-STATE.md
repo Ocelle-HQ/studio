@@ -546,3 +546,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: #52 landing: phase 5 accepted r3 (ddaad8c, pre-approved).
 - 2026-12-27: op 016 phase 1 accepted (782312d, #63 gap). #46 closed (superseded by #143). OPERATOR: standing pre-approval for #63/#62/merge-artifact-only accepts now covers ALL lanes.
 - 2026-12-27: 022 phase 1 r1: rm-exemption fix + R1-03 widen config-set matcher (operator a); standing tdd-gap-phases-1-4 row 9c6e973.
+- 2026-12-27: op 016 feature approved (dd92947); PR #145 opened (governance-security), /ocelle-land running; operator merges.
