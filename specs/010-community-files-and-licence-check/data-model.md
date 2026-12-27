@@ -7,7 +7,9 @@
 
 `licence-field` messages never carry raw manifest text (research R1): `license is missing`, `license is not a
 string`, `license is <value>, not Apache-2.0` with `<value>` JSON-encoded, non-printable-ASCII escaped as `\uXXXX` and
-cut to 40 characters, `only package.json manifests are allowed` (for `package.yaml` and `package.json5`), or
+cut to 40 characters, `license.workspace is not true` (dotted inheritance set to anything but `true`),
+`license is inherited, and the workspace licence is not Apache-2.0` (inheritance from a workspace licence that is
+missing or not Apache-2.0), `only package.json manifests are allowed` (for `package.yaml` and `package.json5`), or
 `cannot read the licence safely: <construct>` (fail closed). Every message is one line.
 
 ## First-party manifest

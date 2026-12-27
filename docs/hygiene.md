@@ -46,6 +46,12 @@ The configuration rules (exact pins, lockfile, `.npmrc`, workflow security, plan
 image tag (`playwright-tag`) and the Dependabot `@playwright/test` ignore (`dependabot-playwright-ignore`, see
 `docs/ci.md`, "Supply chain")) are listed in the README's gate table.
 
+Configuration rule with its own module:
+
+| Rule | Rejects | Notes |
+|---|---|---|
+| `licence-field` | a first-party `package.json` or `Cargo.toml` (tracked or untracked, every path but those starting with `vendor/ocelle/`, so `vendor/other/` and a nested `vendor/` are checked) whose licence is not exactly `Apache-2.0`: missing, not a string, an SPDX expression or another licence; `license-file` alone; a `Cargo.toml` with neither `[package]` nor `[workspace.package]`; a `package.yaml` or `package.json5` anywhere outside `vendor/ocelle/` | a configuration rule (`configFindings`, `scripts/hygiene/licence.mjs`), not a content rule; a crate may inherit with `license.workspace = true` or `license = { workspace = true }` when the root `[workspace.package]` licence is `Apache-2.0`; fails closed (`cannot read the licence safely`) on a `package.json` that is not JSON, a file that cannot be read, and a `Cargo.toml` with a multi-line string, an unparsed table header or line, an escaped key, a `[[package]]` or `[[workspace.package]]` array, a repeated `[package]` or `[workspace.package]`, a second `license` key in one table, or a `license` key it cannot place in a table; the value is printed escaped, on one line, cut to 40 characters |
+
 ### Environment
 
 - `HYGIENE_FORBIDDEN_NAMES`: extra user names (comma separated), for CI, where the runner's own account is not the one

@@ -255,3 +255,120 @@ test('message: a short value is shown whole, without the cut marker', () => {
   const f = only(scan({ tracked: { 'package.json': PKG({ license: 'BSD-3-Clause' }) } }), 'package.json');
   assert.equal(f.message, 'license is "BSD-3-Clause", not Apache-2.0');
 });
+
+// Review round 1 (R1-02): every error path of the Cargo.toml reader, each with its exact message, so that removing or
+// loosening a branch of licence.mjs makes a case fail.
+const SAFE = 'cannot read the licence safely: ';
+const exact = (found, file, message) => {
+  const f = only(found, file);
+  assert.equal(f.message, message);
+  assert.ok(!f.message.includes('SECRET-TEXT'), f.message);
+  return f;
+};
+
+test('Cargo.toml: a manifest with neither [package] nor [workspace.package] is missing its licence', () => {
+  exact(scan({ tracked: { 'Cargo.toml': '[workspace]\nresolver = "2"\nmembers = []\n' } }), 'Cargo.toml', 'license is missing');
+  exact(scan({ tracked: { 'Cargo.toml': WORKSPACE, 'crates/a/Cargo.toml': '[dependencies]\nserde = "=1.0.0"\n' } }), 'crates/a/Cargo.toml', 'license is missing');
+});
+
+test('Cargo.toml: dotted license.workspace set to anything but true is a finding, not inheritance', () => {
+  for (const value of ['false', '"true"', '1']) {
+    exact(scan({ tracked: { 'Cargo.toml': WORKSPACE, 'crates/a/Cargo.toml': MEMBER(`license.workspace = ${value}`) } }), 'crates/a/Cargo.toml', 'license.workspace is not true');
+  }
+});
+
+test('Cargo.toml: an inline table other than { workspace = true } is not a string', () => {
+  for (const value of ['{ workspace = false }', '{ workspace = true, x = 1 }']) {
+    exact(scan({ tracked: { 'Cargo.toml': WORKSPACE, 'crates/a/Cargo.toml': MEMBER(`license = ${value}`) } }), 'crates/a/Cargo.toml', 'license is not a string');
+  }
+});
+
+test('Cargo.toml: inheriting from a workspace licence that is not Apache-2.0 names the inheritance', () => {
+  const INHERITED = 'license is inherited, and the workspace licence is not Apache-2.0';
+  const mit = WORKSPACE.replace('license = "Apache-2.0"', 'license = "MIT"');
+  const noLicence = WORKSPACE.replace('license = "Apache-2.0"\n', '');
+  const noWsPackage = '[workspace]\nresolver = "2"\nmembers = ["crates/a"]\n';
+  for (const form of ['license.workspace = true', 'license = { workspace = true }']) {
+    const found = scan({ tracked: { 'Cargo.toml': mit, 'crates/a/Cargo.toml': MEMBER(form) } });
+    assert.deepEqual(files(found), [`${RULE}|Cargo.toml`, `${RULE}|crates/a/Cargo.toml`]);
+    assert.equal(found.find((f) => f.file === 'crates/a/Cargo.toml').message, INHERITED, form);
+    const root = scan({ tracked: { 'Cargo.toml': noWsPackage, 'crates/a/Cargo.toml': MEMBER(form) } });
+    assert.deepEqual(root.map((f) => `${f.file}|${f.message}`).sort(), ['Cargo.toml|license is missing', `crates/a/Cargo.toml|${INHERITED}`], form);
+    const noRoot = scan({ tracked: { 'crates/a/Cargo.toml': MEMBER(form) } });
+    assert.equal(only(noRoot, 'crates/a/Cargo.toml').message, INHERITED, form);
+  }
+  // A root crate inherits from its own [workspace.package]: without a licence in it, both tables are findings.
+  const found = scan({ tracked: { 'Cargo.toml': `${noLicence}\n${MEMBER('license.workspace = true')}` } });
+  assert.deepEqual(found.map((f) => f.message).sort(), [INHERITED, 'license is missing']);
+});
+
+// Each construct beside an otherwise passing manifest, so that dropping its branch would let the manifest pass.
+const UNSAFE_EXACT = {
+  'an escaped key in a table header': [`${MEMBER('license = "Apache-2.0"')}\n["pack\\u0061ge"]\nlicense = "SECRET-TEXT"\n`, 'an escaped key'],
+  'an escaped key in a key': [MEMBER('license = "Apache-2.0"\n"licens\\u0065" = "SECRET-TEXT"'), 'an escaped key'],
+  'an unparsed table header': [`${MEMBER('license = "Apache-2.0"')}\n[package]SECRET-TEXT\nlicense = "SECRET-TEXT"\n`, 'an unparsed table header'],
+  'an array of [package] tables': [`${MEMBER('license = "Apache-2.0"')}\n[[package]]\nlicense = "SECRET-TEXT"\n`, 'an array of [package] tables'],
+  'an unparsed line in [package]': [MEMBER('license = "Apache-2.0"\nSECRET-TEXT'), 'an unparsed line'],
+  'an unparsed line at the top level': [`SECRET-TEXT\n${MEMBER('license = "Apache-2.0"')}`, 'an unparsed line'],
+};
+
+for (const [construct, [text, what]] of Object.entries(UNSAFE_EXACT)) {
+  test(`Cargo.toml: ${construct} fails closed with its own message`, () => {
+    exact(scan({ tracked: { 'Cargo.toml': WORKSPACE, 'crates/a/Cargo.toml': text } }), 'crates/a/Cargo.toml', `${SAFE}${what}`);
+  });
+}
+
+test('Cargo.toml: an array of [workspace.package] tables fails closed with its own message', () => {
+  const text = `${WORKSPACE}\n[[workspace.package]]\nlicense = "SECRET-TEXT"\n`;
+  exact(scan({ tracked: { 'Cargo.toml': text } }), 'Cargo.toml', `${SAFE}an array of [workspace.package] tables`);
+});
+
+test('a tracked manifest that cannot be read as a file fails closed', () => {
+  // A tracked manifest replaced by a directory in the working tree: still listed, exists, and cannot be read.
+  for (const file of ['packages/a/package.json', 'crates/a/Cargo.toml']) {
+    const dir = mkdtempSync(join(tmpdir(), 'lic-'));
+    try {
+      git(dir, 'init', '-q');
+      mkdirSync(dirname(join(dir, file)), { recursive: true });
+      writeFileSync(join(dir, file), file.endsWith('.json') ? APACHE_PKG() : MEMBER('license = "Apache-2.0"'));
+      git(dir, 'add', '-A');
+      rmSync(join(dir, file));
+      mkdirSync(join(dir, file));
+      const listed = git(dir, 'ls-files', '-co', '--exclude-standard', '-z').split('\0').filter(Boolean);
+      assert.deepEqual(listed, [file]);
+      exact(checkLicences(dir, listed), file, `${SAFE}the file cannot be read`);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+// Review round 2 (R2-02, R2-03): the multi-line string guard, the second licence key in [workspace.package], and the
+// metadata tables, each pinned so that removing its branch of licence.mjs makes a case fail.
+const MULTI = `${SAFE}a multi-line string`;
+
+test('Cargo.toml: a """ or \'\'\' string fails closed with its own message', () => {
+  for (const text of [UNSAFE['a """ opener'], UNSAFE["a ''' opener"]]) {
+    exact(scan({ tracked: { 'Cargo.toml': WORKSPACE, 'crates/a/Cargo.toml': text } }), 'crates/a/Cargo.toml', MULTI);
+  }
+});
+
+test('Cargo.toml: a multi-line string that hides the only license line fails closed', () => {
+  // Valid TOML: the license line is part of the description, so the [package] table has no license key at all.
+  for (const q of ['"""', "'''"]) {
+    const text = `[package]\nname = "a"\nversion = "0.1.0"\ndescription = ${q} SECRET-TEXT\nlicense = "Apache-2.0"\na = ${q}\n`;
+    exact(scan({ tracked: { 'Cargo.toml': text } }), 'Cargo.toml', MULTI);
+  }
+});
+
+test('Cargo.toml: a second license key in [workspace.package] fails closed with its own message', () => {
+  const text = WORKSPACE.replace('license = "Apache-2.0"', 'license = "MIT" # SECRET-TEXT\nlicense = "Apache-2.0"');
+  exact(scan({ tracked: { 'Cargo.toml': text } }), 'Cargo.toml', `${SAFE}a second license key in one table`);
+});
+
+test('Cargo.toml: a license key under [package.metadata] or [workspace.package.metadata] is not the licence', () => {
+  const ws = `${WORKSPACE}\n[workspace.package.metadata]\nlicense = "MIT"\n\n[workspace.package.metadata.x]\nlicense = "MIT"\n`;
+  assert.deepEqual(scan({ tracked: { 'Cargo.toml': ws } }), []);
+  const member = `${MEMBER('license.workspace = true')}\n[package.metadata]\nlicense = "MIT"\n`;
+  assert.deepEqual(scan({ tracked: { 'Cargo.toml': WORKSPACE, 'crates/a/Cargo.toml': member } }), []);
+});
