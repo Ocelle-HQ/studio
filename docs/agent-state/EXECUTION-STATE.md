@@ -530,3 +530,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: #52 phase 9 approved r3 (a799dc8). Landing: Sonar gate red (17 issues); operator chose fixed-path S4036 (a); operator rounds recorded p1 r3 80a4b2a, p2 r3 8ec0ff6, p3 r3 5ae9be0, p5 r2 56308d7, p7 r3 23de71d, p8 r3 8cdd739. Orchestrator session now has user-level allow-all Bash (git prompts removed) with destructive denies.
 - 2026-12-27: 022 spec approved (ced8008); 12 hook routes; plan + squad next.
 - 2026-12-27: Mockups merged by orchestrator: #105 3961fbf, #71 bb93e87 (Sonar fixed 65->1 each, CI 27/27). Mockup lane done.
+- 2026-12-27: #52 landing r1 (7cca1ea): L1-02 route.sh commit bug -> operator chose fix; phase 2 r4 operator round 22e5bd0. L1-05 -> #138.
