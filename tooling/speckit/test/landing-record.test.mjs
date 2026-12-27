@@ -7,11 +7,11 @@
 // Run: node --test tooling/speckit/test/landing-record.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const SCRIPT = join(root, 'tooling', 'speckit', 'bin', 'landing-record.mjs');
@@ -62,6 +62,27 @@ function parsed(text) {
 function landing(d, ...args) {
   assert.ok(existsSync(SCRIPT), 'tooling/speckit/bin/landing-record.mjs does not exist');
   return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: d, encoding: 'utf8' });
+}
+
+// Runs the script with the given environment (a planted PATH).
+function landingEnv(d, env, ...args) {
+  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: d, encoding: 'utf8', env: { ...process.env, ...env } });
+}
+
+// Runs the script's exported cli in a child process with the given git (null: none found in the fixed locations).
+function landingWithGit(d, gitBin, ...args) {
+  const code = `const { cli } = await import(${JSON.stringify(pathToFileURL(SCRIPT).href)}); cli(JSON.parse(process.argv[1]), { gitBin: JSON.parse(process.argv[2]) });`;
+  return spawnSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(args), JSON.stringify(gitBin)], { cwd: d, encoding: 'utf8' });
+}
+
+// A directory holding a planted `git` that only leaves a marker and fails; returns { dir, marker }.
+function plantedGit() {
+  const dir = mkdtempSync(join(tmpdir(), 'planted-git-'));
+  temps.push(dir);
+  const marker = join(dir, 'called');
+  writeFileSync(join(dir, 'git'), `#!/bin/sh\necho "$*" >> '${marker}'\nexit 1\n`);
+  chmodSync(join(dir, 'git'), 0o755);
+  return { dir, marker };
 }
 
 const readRecord = (d) => parsed(readFileSync(join(d, LANDING_JSON), 'utf8'));
@@ -348,4 +369,36 @@ test('squash without a landing record is refused', () => {
   const r = landing(s.d, 'squash', FEATURE, s.sha, s.head);
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.ok(!existsSync(join(s.d, LANDING_JSON)));
+});
+
+test('every git the script runs comes from a fixed system location, never a git planted earlier on PATH (SonarCloud S4036, round 3 OP-02)', () => {
+  const planted = plantedGit();
+  const env = { PATH: `${planted.dir}${delimiter}${process.env.PATH}` };
+  const d = repo();
+  commit(d, p(FEATURE, 'spec.md'), 'spec\n', 'docs: spec');
+  const head = git(d, 'rev-parse', 'HEAD');
+  const started = landingEnv(d, env, 'start', FEATURE);
+  assert.equal(started.status, 0, started.stdout + started.stderr);
+  assert.equal(readFileSync(join(d, START_SHA), 'utf8'), `${head}\n`);
+
+  const b = twoPhaseBranch();
+  const written = landingEnv(b.d, env, 'write', FEATURE, '--pr', '7');
+  assert.equal(written.status, 0, written.stdout + written.stderr);
+  assert.deepEqual(readRecord(b.d).phases['1'].commits, b.p1);
+
+  const s = squashed();
+  const sq = landingEnv(s.d, env, 'squash', FEATURE, s.sha, s.head);
+  assert.equal(sq.status, 0, sq.stdout + sq.stderr);
+  assert.equal(readRecord(s.d).squash, s.sha);
+  assert.ok(!existsSync(planted.marker), `the planted git ran: ${existsSync(planted.marker) ? readFileSync(planted.marker, 'utf8') : ''}`);
+});
+
+test('without a git in the fixed system locations the script refuses cleanly and writes nothing (round 3 OP-02)', () => {
+  const d = repo();
+  commit(d, p(FEATURE, 'spec.md'), 'spec\n', 'docs: spec');
+  const r = landingWithGit(d, null, 'start', FEATURE);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.equal(r.stdout, '');
+  assert.equal(r.stderr, 'landing-record: git not found in /usr/bin, /usr/local/bin, /opt/homebrew/bin, /bin\n');
+  assert.ok(!existsSync(join(d, START_SHA)));
 });

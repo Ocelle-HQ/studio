@@ -12,7 +12,8 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { GIT_LOCATIONS } from '../bin/route-implementer.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const SCRIPT = join(root, 'tooling', 'speckit', 'bin', 'profile-scorecard.mjs');
@@ -164,6 +165,21 @@ process.stdout.write(JSON.stringify({ total_count: entry.flat().length, check_ru
 function card(d, args, extraEnv = {}) {
   assert.ok(existsSync(SCRIPT), 'tooling/speckit/bin/profile-scorecard.mjs does not exist');
   return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: d, encoding: 'utf8', env: { ...process.env, ...extraEnv } });
+}
+
+// Runs the script's exported cli in a child process with the given git and gh (null: none found in the fixed
+// locations; absent: the fixed-location default).
+function cliWith(d, args, bins, extraEnv = {}) {
+  const code = `const { cli } = await import(${JSON.stringify(pathToFileURL(SCRIPT).href)}); cli(JSON.parse(process.argv[1]), JSON.parse(process.argv[2]));`;
+  return spawnSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(args), JSON.stringify(bins)], { cwd: d, encoding: 'utf8', env: { ...process.env, ...extraEnv } });
+}
+
+// Evaluates `body` (an expression over the module `m`) in a child process outside any repository; returns its JSON.
+function inModule(body) {
+  const code = `const m = await import(${JSON.stringify(pathToFileURL(SCRIPT).href)}); process.stdout.write(JSON.stringify(${body}));`;
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: tmp('mod-'), encoding: 'utf8', timeout: 60000 });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  return JSON.parse(r.stdout);
 }
 
 function measure(d, env) {
@@ -625,4 +641,72 @@ test('a routing record whose profile_section is not null or a sha256 hash is inv
   const r = card(d, ['measure']);
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stderr, /profile_section/);
+});
+
+// SonarCloud round 3 (phase 7): git and gh come from fixed system locations, and the frontmatter regex cannot backtrack.
+
+test('the repository lookup and the revert scan run git from a fixed system location, never a git planted earlier on PATH (round 3 OP-03)', () => {
+  const { d } = fixture();
+  const real = GIT_LOCATIONS.find((loc) => existsSync(loc));
+  assert.ok(real, 'a git in the fixed locations');
+  const dir = tmp('planted-git-');
+  const log = join(dir, 'calls.txt');
+  writeFileSync(join(dir, 'git'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${log}'\nexec '${real}' "$@"\n`);
+  chmodSync(join(dir, 'git'), 0o755);
+  const want = card(d, ['measure']);
+  assert.equal(want.status, 0, want.stdout + want.stderr);
+  const r = card(d, ['measure'], { PATH: `${dir}${delimiter}${process.env.PATH}` });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(r.stdout, want.stdout, 'the same measurement');
+  const calls = existsSync(log) ? readFileSync(log, 'utf8').split('\n') : [];
+  assert.ok(!calls.includes('rev-parse --show-toplevel'), 'the planted git answered the repository lookup');
+  assert.ok(!calls.some((c) => c.startsWith('log --format=%B%x1e')), 'the planted git answered the revert scan');
+});
+
+test('without a git in the fixed system locations the scorecard refuses cleanly (round 3 OP-03)', () => {
+  const { d } = fixture();
+  const r = cliWith(d, ['measure'], { gitBin: null });
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.equal(r.stdout, '');
+  assert.equal(r.stderr, 'profile-scorecard: git not found in /usr/bin, /usr/local/bin, /opt/homebrew/bin, /bin\n');
+});
+
+test('refresh never runs a gh planted on PATH: without a gh in the fixed locations every source is unread (round 3 OP-03)', () => {
+  const { d } = fixture({ snapshot: false });
+  const planted = stubGh({ [A.A1]: [[{ name: 'ci', conclusion: 'success' }]] });
+  const r = cliWith(d, ['refresh'], { ghBin: null }, { PATH: `${planted.bin}${delimiter}${process.env.PATH}` });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.deepEqual(planted.calls(), [], 'the planted gh ran');
+  const snap = parsed(readFileSync(join(d, SNAPSHOT), 'utf8'));
+  assert.equal(Object.keys(snap.sources).length, 11);
+  for (const [sha, source] of Object.entries(snap.sources)) assert.deepEqual(source, { read: false }, sha);
+});
+
+test('the frontmatter line regex matches exactly the lines and groups it matched before, and in linear time (round 3 OP-04)', () => {
+  const table = [
+    ['verdict: approved', ['verdict', 'approved']],
+    ['verdict:approved', ['verdict', 'approved']],
+    ['verdict:', ['verdict', '']],
+    ['verdict:   ', ['verdict', '']],
+    ['lenses: [a, b]  ', ['lenses', '[a, b]  ']],
+    ['tdd_check:\t"pass"', ['tdd_check', '"pass"']],
+    ['key: a: b', ['key', 'a: b']],
+    ['phase: 3 # c', ['phase', '3 # c']],
+    ['key: \u00a0x', ['key', 'x']],
+    ['key:\r', ['key', '']],
+    ['key:\u2028 x', ['key', 'x']],
+    ['key: value\r', null],
+    ['key: a\u2028b', null],
+    ['Key: x', null],
+    ['a-b: x', null],
+    [': x', null],
+    ['key x', null],
+    [' key: x', null],
+  ];
+  const got = inModule(`${JSON.stringify(table.map(([line]) => line))}.map((l) => { const r = m.FRONTMATTER_LINE.exec(l); return r && [r[1], r[2]]; })`);
+  assert.deepEqual(got, table.map(([, want]) => want));
+  // A line of many blanks and then a terminator made the old /^([a-z_]+):\s*(.*)$/ try every split: seconds, not ms.
+  const ms = inModule('(() => { const s = "a:" + " ".repeat(100000) + "x\\r"; const t = process.hrtime.bigint(); const r = m.FRONTMATTER_LINE.exec(s); return [r, Number((process.hrtime.bigint() - t) / 1000000n)]; })()');
+  assert.equal(ms[0], null);
+  assert.ok(ms[1] < 500, `took ${ms[1]} ms`);
 });
