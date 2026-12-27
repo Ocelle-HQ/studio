@@ -31,7 +31,7 @@ passes; `node scripts/check-hygiene.mjs` on today's tree reports no new finding.
 
 ### Red (one tests-only commit, then `red.sh 1 phase`)
 
-- [ ] T001 [P] [US1] [US2] [US3] In `scripts/supply-chain/workspace.test.mjs` add unit cases for the new exports and
+- [X] T001 [P] [US1] [US2] [US3] In `scripts/supply-chain/workspace.test.mjs` add unit cases for the new exports and
   matchers of `contracts/hygiene-findings.md` (Library table and message forms), against data-model.md "Hook route"
   groups and "Age-override finding" (`file`, `line`, `message`; message never holds a setting's value):
   `checkPnpmfiles` (R1/R2: `.pnpmfile.cjs`, `.pnpmfile.mjs`, `.pnpmfile.cjs.js`, a file under `.pnpmfile.cjs/`, any
@@ -45,7 +45,7 @@ passes; `node scripts/check-hygiene.mjs` on today's tree reports no new finding.
   `vitest` / `cem` scripts), and an age setting plus a hook route on one line giving one finding of each kind.
   Add the pnpm pin tripwire (plan Design 9): the part of root `package.json` `packageManager` before the first `+`
   equals `pnpm@11.18.0`, with a failure message pointing to research R-01.
-- [ ] T002 [P] [US1] [US2] [US3] In `scripts/hygiene/security-age-exception.test.mjs` add fixture-repository cases
+- [X] T002 [P] [US1] [US2] [US3] In `scripts/hygiene/security-age-exception.test.mjs` add fixture-repository cases
   through the real script: a tracked root `.pnpmfile.cjs` lowering `minimumReleaseAge` to 0 (SC-002) and a
   `.pnpmfile.mjs` in a package directory → one finding each on that path; `pnpmfile`, `globalPnpmfile`,
   `configDependencies` in the root `pnpm-workspace.yaml` → one finding per key; a nested tracked
@@ -54,22 +54,22 @@ passes; `node scripts/check-hygiene.mjs` on today's tree reports no new finding.
   exactly its existing findings (FR-011); FR-007: an entry in `.github/security-age-exceptions.json` and any
   environment variable passed to the script do not silence a pnpmfile finding; today-like fixture with
   `--ignore-pnpmfile` in a script → no finding.
-- [ ] T003 Commit T001–T002 alone (`test(hygiene): …`, signed off) and run `.specify/extensions/story/scripts/red.sh 1 phase`:
+- [X] T003 Commit T001–T002 alone (`test(hygiene): …`, signed off) and run `.specify/extensions/story/scripts/red.sh 1 phase`:
   `red: true` with assertion failures (missing exports count as failures of the new cases only); the pin tripwire
   passes already.
 
 ### Green
 
-- [ ] T004 [US1] [US2] [US3] In `scripts/supply-chain/workspace.mjs` add `checkPnpmfiles(paths)` (plan Design 1) and
+- [X] T004 [US1] [US2] [US3] In `scripts/supply-chain/workspace.mjs` add `checkPnpmfiles(paths)` (plan Design 1) and
   `checkWorkspaceHookKeys(parsed, file)` (Design 2, plain objects only, never throws), and extend
   `checkAgeOverrides` with the research R-02 matchers (Design 3), messages exactly as `contracts/hygiene-findings.md`
   (Design 4), each finding per data-model.md "Age-override finding": `line` is 0 when unknown, and `message` holds
   the matched token only, never a setting's value. Node built-ins only; no allowance path (Design 5).
-- [ ] T005 [US1] [US2] In `scripts/check-hygiene.mjs` `securityAgeExceptionFindings`: pass the file list to
+- [X] T005 [US1] [US2] In `scripts/check-hygiene.mjs` `securityAgeExceptionFindings`: pass the file list to
   `checkPnpmfiles`; call `checkWorkspaceHookKeys` for the parsed root workspace (skipped when its parse failed) and
   for every other listed `pnpm-workspace.yaml` outside `node_modules/`, parsed the same way (`parseDocument`, merge
   keys), reporting "is not YAML" on failure (research R-03).
-- [ ] T006 Run `pnpm test:scripts` and `node scripts/check-hygiene.mjs` (0 findings on today's tree); commit T004–T005
+- [X] T006 Run `pnpm test:scripts` and `node scripts/check-hygiene.mjs` (0 findings on today's tree); commit T004–T005
   (`feat(hygiene): …`, signed off).
 
 **Checkpoint**: every R1–R14 form yields a finding in tests (SC-001); today's tree passes (SC-003).

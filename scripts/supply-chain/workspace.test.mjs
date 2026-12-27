@@ -264,11 +264,10 @@ test('scanned text: run-time writes of workspace hook keys and pnpm add --config
 
 test('scanned text: a default pnpmfile path that is written or mentioned, not after rm (R13)', () => {
   const target = `${DOT}cjs`;
-  for (const run of [`cp tools/hook.js ${target}`, `mv tools/hook.js ./${target}`, `ln -s tools/hook.js ${target}`, `install -m 644 x ${target}`,
-    `echo x > ${target}`, `cat x >> ${DOT}mjs`, `echo x | tee ${target}`, `node ${DOT}cjs.js`]) {
-    const found = scan(WF, step(run));
-    assert.equal(found.length, 1, `${run}: ${found.join('\n')}`);
-    assert.match(found[0], new RegExp(`\\|4\\|${AO}: pnpmfile hook route: '\\${DOT.replace(/\./g, '\\.')}[a-z.]+' loads a pnpmfile \\(never allowed\\)$`, 'i'), run);
+  for (const [run, token] of [[`cp tools/hook.js ${target}`, target], [`mv tools/hook.js ./${target}`, target], [`ln -s tools/hook.js ${target}`, target],
+    [`install -m 644 x ${target}`, target], [`echo x > ${target}`, target], [`cat x >> ${DOT}mjs`, `${DOT}mjs`], [`echo x | tee ${target}`, target],
+    [`node ${DOT}cjs.js`, `${DOT}cjs.js`], [`cp x "${target}"`, target]]) {
+    assert.deepEqual(scan(WF, step(run)), [`${WF}|4|${HOOK(token)}`], run);
   }
   assert.deepEqual(scan(WF, step(`cp tools/hook.js packages/a/${target}`)), [`${WF}|4|${HOOK(target)}`]);
   assert.deepEqual(scan(WF, step(`rm -f ${target} && cp x ${target}`)), [`${WF}|4|${HOOK(target)}`]);
