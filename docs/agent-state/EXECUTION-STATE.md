@@ -563,3 +563,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: W1-C 010 phase 2 accepted r1 (8a34fcb, #63 only).
 - 2026-12-27: 022 phase 1 r2 fixes (24fc674, 24e8bc1); r3 running. ARCH-004 (pnpm config flags/alias/quoted value) -> widen, applied by orchestrator per operator R1-03 decision.
 - 2026-12-27: 022 phase 1 batch 1 exhausted (rm exemption bypass loop). Operator: drop the rm exemption (amends SPEC-2-02 a); batch 2 with ARCH-004; spec re-approval needed later.
+- 2026-12-27: W1-C 010 phase 3 accepted r1 (4bc7207); gate implement-before-014 recorded (2da283e).
