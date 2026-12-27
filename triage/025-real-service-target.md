@@ -9,7 +9,9 @@ in_scope: [22]
 out_of_scope: [18, 20, 21, 23, 25, 51, 76]
 semver: minor
 spec_prompt: "Mission for #22 (triage 025, operator answers Q1 C, Q2 b, Q3 a): wire the desktop and dashboard hosts to the real Mission Status service pinned at open-kitty/spec-kitty-events service-v0.1.0-rc.5: discovery, supervision and contract check (WP1), project, missions and events end to end, real artifact reads with a not-served degrade (WP3), not-served states for the paths rc.5 answers 404, an rc.5-faithful stub mode, and a rewritten real-corpus exit run (WP4); after 016 and 017 land; no re-pin, WP2 detail moves to the parked v13 issue."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-27T22:16:41Z
 ---
 # Triage 025: #22 real-service integration, rewritten as an rc.5 mission
 
