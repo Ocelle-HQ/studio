@@ -98,7 +98,7 @@ function round(d, r, { lenses, key, lensFiles, reviewer } = {}) {
 
 function squadStatus(d) {
   const p = spawnSync(process.execPath, [EVIDENCE, 'squad-status'], { cwd: d, encoding: 'utf8', env });
-  let json = null;
+  let json;
   try { json = JSON.parse(p.stdout); } catch { json = null; }
   return { code: p.status, out: p.stdout, err: p.stderr, json };
 }
@@ -255,7 +255,7 @@ const PHASE_DIR = `${FEATURE}/reviews/phase-1`;
 
 function spawn(d, cmd, args, extra = {}) {
   const p = spawnSync(cmd, args, { cwd: d, encoding: 'utf8', env: { ...env, STUDIO_OPERATOR: OPERATOR_ID, ...extra } });
-  let json = null;
+  let json;
   try { json = JSON.parse(p.stdout.trim().split('\n').at(-1)); } catch { json = null; }
   return { code: p.status, out: p.stdout, err: p.stderr, json };
 }

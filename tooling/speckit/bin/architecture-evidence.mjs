@@ -388,7 +388,7 @@ function committedText(root, git, file) {
   const f = join(root, file);
   check(realpathSync(f) === f && lstatSync(f).isFile() && lstatSync(f).size <= 16 * 1024 * 1024, `invalid architecture file ${file}`);
   const bytes = readFileSync(f, 'utf8');
-  let committed = null;
+  let committed;
   try { committed = git('show', `HEAD:${file}`); } catch { committed = null; }
   check(committed !== null && committed === bytes, `${file} is uncommitted or differs from its committed bytes`);
   return bytes;
