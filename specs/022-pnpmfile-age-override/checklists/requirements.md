@@ -38,3 +38,8 @@
   written or otherwise mentioned in scanned text except after `rm` (SPEC-2-02, operator answer (a)). FR-003, US3
   scenarios 7 and 9 and SC-001 carry both, and each stays testable as hygiene output; today's scanned places hold
   neither form, so FR-011 holds.
+- Phase 1 gate amendment (2026-12-27): the `rm` exemption of R13 is dropped (operator option 2, amending SPEC-2-02
+  (a)), so any `.pnpmfile.` path in scanned text is a finding; R12 also covers options between `config` and `set`,
+  the `pnpm c` alias and quoted option values (ARCH-004). FR-003, US3 scenario 9, SC-001, Edge Cases, Out of scope
+  and Assumptions follow, each still testable as hygiene output; today's scanned places hold no `.pnpmfile.` path,
+  so FR-011 holds.

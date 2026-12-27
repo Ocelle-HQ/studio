@@ -75,10 +75,14 @@ insensitive, outside comments, in the places FR-003 lists:
 - an environment variable, separator-tolerant and case-insensitive: `(npm|pnpm)_config_(global[-_.]?)?pnpmfile`
   (so `npm_config_global-pnpmfile` and `NPM_CONFIG_GLOBAL-PNPMFILE` match), in a workflow `env:` block, an
   `export` / inline assignment or a script;
-- R12, `pnpm [global options] config set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`: each global option an
-  unquoted word starting with `-` (`--dir`, `-C`, `-w`, `--filter=a`, `-r`), optionally followed by one unquoted value
-  word not starting with `-` (`--dir x`, `-C x`), all in the same command segment (widened on the operator decision in
-  approvals.md row 2026-12-27T21:53:42Z, `R1-03 widen matcher`; phase 1 review R1-03);
+- R12, `pnpm [global options] config|c [config options] set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`, all in
+  the same command segment: each global or config option a word starting with `-` (`--dir`, `-C`, `-w`,
+  `--filter=a`, `-r`, `--location`, `-g`), optionally followed by one value word not starting with `-`, unquoted
+  (`--dir x`, `--location project`) or single- or double-quoted and possibly holding spaces (`-C "a b"`); `config`
+  and `c` as whole words (contract R12 lists matches and non-matches). Global options were added on the operator
+  decision in approvals.md row 2026-12-27T21:53:42Z (`R1-03 widen matcher`; phase 1 review R1-03); config options,
+  the `pnpm c` alias and quoted values (ARCH-004) at the phase 1 gate, per operator R1-03 decision, applied by
+  orchestrator session_01PdRUzLLMTUsYhrGHpfXHck;
 - in an `.npmrc` only: a key `pnpmfile` or `global-pnpmfile` (any of the spellings) at the start of a line, before `=`;
 - R13, `pnpm add` / `pnpm install` / `pnpm i` with the bare `--config` flag (`--config` not followed by `.`, a name
   character or `-`), matched only inside that pnpm command's segment (up to `&&`, `||`, `;`, `|` or the end of the
@@ -92,32 +96,38 @@ insensitive, outside comments, in the places FR-003 lists:
   and `XDG_CONFIG_HOME` or `HOME` being set (followed by `=` or `:`, or after `export`), not a read such as
   `$XDG_CONFIG_HOME` or `$HOME`; `HOME` only as the whole name (not preceded by a name character, so `PNPM_HOME`,
   `JAVA_HOME` and `XDG_CONFIG_HOME` are not a `HOME` match);
-- R13, default-pnpmfile writes (spec check 2, operator answer (a) to SPEC-2-02): a path with a segment starting
-  `.pnpmfile.` (any case; the FR-001 test), anywhere in the text, unless it is an argument of an `rm` command in the
-  same command segment (up to `&&`, `||`, `;`, `|` or the end of the line). The write forms (`cp` / `mv` / `ln` /
-  `install` destination, `>` / `>>` / `tee`) are all covered by "any mention except after `rm`", so no per-command
-  parser is needed; `rm -f .pnpmfile.cjs` does not match, `rm -f .pnpmfile.cjs && cp x .pnpmfile.cjs` matches on
-  the second path.
+- R13, default-pnpmfile writes (spec check 2, SPEC-2-02; amended at the phase 1 gate): a path with a segment
+  starting `.pnpmfile.` (any case; the FR-001 test), anywhere in the text outside comments, whatever command it
+  belongs to. The write forms (`cp` / `mv` / `ln` / `install` destination, `>` / `>>` / `tee`) are all covered by
+  "any mention", so no shell or command parser is needed; `rm -f .pnpmfile.cjs` matches too.
 
 Overlapping matches on the same span give one finding: the longer token wins (`--globalPnpmfile` is a flag finding,
 not also an R13 key-name finding; a workflow key `npm_config_pnpmfile:` is an environment-variable finding only).
 
-Not matched: `--ignore-pnpmfile`, `ignore-pnpmfile=`, `npm_config_ignore_pnpmfile`, `ignorePnpmfile:` (FR-004), a
-`.pnpmfile.` path after `rm` (`rm -f .pnpmfile.cjs`), the word `pnpmfile` with no `.pnpmfile.` path (in an `echo`,
-say), `$HOME` / `${HOME}` / `PNPM_HOME`, and another tool's `--config <file>`. Today's tree has none of the R13 /
-R14 forms, no `HOME` assignment and no `.pnpmfile.` path in the scanned places (checked 2026-12-27 with `git ls-files`
-and `grep`), so FR-011 holds.
+Not matched: `--ignore-pnpmfile`, `ignore-pnpmfile=`, `npm_config_ignore_pnpmfile`, `ignorePnpmfile:` (FR-004), the
+word `pnpmfile` with no `.pnpmfile.` path (in an `echo`, say), `$HOME` / `${HOME}` / `PNPM_HOME`, and another
+tool's `--config <file>`. Today's tree has none of the R13 / R14 forms, no `HOME` assignment and no `.pnpmfile.`
+path in the scanned places (checked 2026-12-27 with `git ls-files` and `grep`, and again at the phase 1 gate
+amendment), so FR-011 holds.
 
 **Rationale**: the existing age check matches the setting name anywhere because no harmless use of
-`minimum-release-age` exists in a script; `pnpmfile` does have harmless uses (cleaning up, `--ignore-pnpmfile`), and
-a false positive blocks every commit. For `.pnpmfile.` paths the operator chose (SPEC-2-02 (a)) to keep only the
-`rm` clean-up harmless and refuse every other mention, closing a run-time `cp` / redirect of a hook to a default
-name. All fourteen routes still match (SC-001). The R13 key names and R14
-variables have no harmless use in the scanned places today, so they match as names; the bare `--config` flag has
-(other tools), so it is scoped to the pnpm command.
+`minimum-release-age` exists in a script; `pnpmfile` does have harmless uses (`--ignore-pnpmfile`, the word in an
+`echo`), and a false positive blocks every commit. For `.pnpmfile.` paths the operator first chose (SPEC-2-02 (a)) to keep only
+the `rm` clean-up harmless and refuse every other mention. At the phase 1 gate (2026-12-27, option 2 "Drop the rm
+exemption", typed in the orchestrator session and relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck) the
+operator dropped that exemption: every mention is refused, `rm` included. Reason: phase 1 review rounds 1–3
+(`reviews/phase-1/round-1.md` … `round-3.md`; ARCH-001, ARCH-002, ARCH-005, R1-01, R2-01, R3-01) each found a new way
+to make a write look like an `rm` argument to a line-by-line text scan (command substitution, a newline or shell line
+continuation, YAML scalar folding); deciding what a command does needs a shell and YAML parser, which a textual rule
+does not have. No scanned place names a `.pnpmfile.` path today, so the wider match costs nothing (FR-011). All
+fourteen routes still match (SC-001). The R13 key names and R14 variables have no harmless use in the scanned
+places today, so they match as names; the bare `--config` flag has (other tools), so it is scoped to the pnpm
+command.
 
 **Alternatives considered**: any occurrence of `pnpmfile` (false positives on `--ignore-pnpmfile` and clean-up
-scripts); an allow-list of harmless forms (larger, and the forms that load a hook are the closed set).
+scripts); an allow-list of harmless forms (larger, and the forms that load a hook are the closed set); an `rm`
+exemption for `.pnpmfile.` paths (SPEC-2-02 (a); dropped at the phase 1 gate after three review rounds each found a
+bypass).
 
 ## R-03 Workspace keys (settles SPEC-1-01 and SPEC-1-03)
 

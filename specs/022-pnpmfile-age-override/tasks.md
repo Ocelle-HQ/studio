@@ -29,6 +29,15 @@ strings from parts. Fixtures use temp dirs made at run time and relative paths o
 **Independent test**: `node --test scripts/supply-chain/workspace.test.mjs scripts/hygiene/security-age-exception.test.mjs`
 passes; `node scripts/check-hygiene.mjs` on today's tree reports no new finding.
 
+**Amended 2026-12-27 at the phase 1 gate** (operator option 2 "Drop the rm exemption", relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck, amending SPEC-2-02 (a); ARCH-004 per operator R1-03 decision, applied by the same
+orchestrator): contract R13 has no `rm` exemption, so every `.pnpmfile.` path in the scanned text is a finding,
+`rm -f .pnpmfile.cjs` included; contract R12 also matches config options between `config` and `set`
+(`pnpm config --location project set pnpmfile y`), the `pnpm c` alias and a quoted option value with spaces
+(`pnpm -C "a b" config set pnpmfile y`). T001–T006 stay checked; the rework (red cases in
+`scripts/supply-chain/workspace.test.mjs` first, then `scripts/supply-chain/workspace.mjs`) goes through the phase 1
+review fix, which supersedes the open R13 exemption findings (ARCH-005, R3-01, ARCH-006).
+
 ### Red (one tests-only commit, then `red.sh 1 phase`)
 
 - [X] T001 [P] [US1] [US2] [US3] In `scripts/supply-chain/workspace.test.mjs` add unit cases for the new exports and
@@ -40,9 +49,10 @@ passes; `node scripts/check-hygiene.mjs` on today's tree reports no new finding.
   none; `null`, a scalar and a list document give none and do not throw); `checkAgeOverrides` with every R6–R14 form
   of research R-02 in a workflow, a composite action, a `package.json` script and an `.npmrc` (one finding per
   route, matched token in the message, line where known), plus the no-finding cases: `--ignore-pnpmfile`,
-  `ignore-pnpmfile=`, `npm_config_ignore_pnpmfile`, comments, `rm -f .pnpmfile.cjs` alone (but `rm … && cp x
-  .pnpmfile.cjs` is a finding), `$HOME` / `PNPM_HOME` / `JAVA_HOME`, other tools' `--config <file>` (the existing
-  `vitest` / `cem` scripts), and an age setting plus a hook route on one line giving one finding of each kind.
+  `ignore-pnpmfile=`, `npm_config_ignore_pnpmfile`, comments, `$HOME` / `PNPM_HOME` / `JAVA_HOME`, other tools'
+  `--config <file>` (the existing `vitest` / `cem` scripts), and an age setting plus a hook route on one line giving
+  one finding of each kind. Since the phase 1 gate amendment (above) `rm -f .pnpmfile.cjs` alone is a finding, not a no-finding case, and the
+  widened R12 forms are findings.
   Add the pnpm pin tripwire (plan Design 9): the part of root `package.json` `packageManager` before the first `+`
   equals `pnpm@11.18.0`, with a failure message pointing to research R-01.
 - [X] T002 [P] [US1] [US2] [US3] In `scripts/hygiene/security-age-exception.test.mjs` add fixture-repository cases

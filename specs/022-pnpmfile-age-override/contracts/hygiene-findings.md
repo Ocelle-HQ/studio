@@ -22,16 +22,23 @@ Matched tokens (research R-02), case-insensitive unless stated:
 - R6–R8: `--pnpmfile`, `--global-pnpmfile` / `--globalPnpmfile` / `--global_pnpmfile`, each also after `--config.`.
 - R9–R10: `(npm|pnpm)_config_(global[-_.]?)?pnpmfile`, for example `npm_config_pnpmfile`, `NPM_CONFIG_GLOBAL-PNPMFILE`.
 - R11: an `.npmrc` key `pnpmfile` / `global-pnpmfile` (any spelling) before `=`.
-- R12: `pnpm [global options] config set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`, where each global option
-  is an unquoted word starting with `-` (`--dir`, `-C`, `-w`, `--filter=a`, `-r`), optionally followed by one unquoted
-  value word not starting with `-` (`--dir x`, `-C x`), all in the same command segment (operator decision, approvals.md
-  row 2026-12-27T21:53:42Z, `R1-03 widen matcher`). For example `pnpm --dir x config set pnpmfile y` matches;
-  `pnpm --dir x config set registry y` does not.
+- R12: `pnpm [global options] config|c [config options] set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`, all in
+  the same command segment, `config` and `c` each a whole word. Each global option and each config option is a word
+  starting with `-` (`--dir`, `-C`, `-w`, `--filter=a`, `-r`, `--location`, `-g`), optionally followed by one value
+  word not starting with `-`: unquoted (`--dir x`, `--location project`) or a single- or double-quoted string, which
+  may hold spaces (`-C "a b"`, `-C 'a b'`). Matches: `pnpm --dir x config set pnpmfile y`,
+  `pnpm config --location project set pnpmfile y`, `pnpm c set pnpmfile y`, `pnpm -C "a b" config set pnpmfile y`.
+  No match: `pnpm --dir x config set registry y`, `pnpm c get pnpmfile`. Global options before `config`: operator
+  decision, approvals.md row 2026-12-27T21:53:42Z, `R1-03 widen matcher`. Config options between `config` and `set`,
+  the `pnpm c` alias and quoted values with spaces: ARCH-004 (phase 1 review rounds 2–3), per operator R1-03
+  decision, applied by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck (amended 2026-12-27, phase 1 gate).
 - R13: `--config` (bare: not followed by `.`, a name character or `-`) inside a `pnpm add` / `pnpm install` / `pnpm i`
   command segment; the exact words `configDependencies` and `globalPnpmfile`; `pnpmfile` as a YAML key (followed by
-  `:`, not preceded by a name character, `-`, `_` or `.`); a path segment starting `.pnpmfile.` (any case) that is not
-  an argument of an `rm` command in the same command segment (up to `&&`, `||`, `;`, `|` or the end of the line), the
-  matched text being that segment (for example `.pnpmfile.cjs`), not the directories before it.
+  `:`, not preceded by a name character, `-`, `_` or `.`); a path segment starting `.pnpmfile.` (any case) anywhere
+  in the scanned text outside comments, whatever command it belongs to (a write destination, a redirect, an `echo`,
+  an `rm` argument), the matched text being that segment (for example `.pnpmfile.cjs`), not the directories before
+  it. There is no `rm` exemption: `rm -f .pnpmfile.cjs` is a finding (amended 2026-12-27 at the phase 1 gate,
+  operator option 2 "Drop the rm exemption", which amends the SPEC-2-02 (a) answer; see the note at the end).
 - R14: `--userconfig`, `--globalconfig`, `--config.userconfig`, `--config.globalconfig`;
   `(npm|pnpm)_config_(user|global)[-_.]?config`; `XDG_CONFIG_HOME` or `HOME` when set (followed by `=` or `:`, or
   after `export`), `HOME` only as the whole name (not preceded by a name character: `PNPM_HOME` does not match).
@@ -44,9 +51,9 @@ Rules:
 - `<matched text>` is the matched token as written (for example `--pnpmfile`, `NPM_CONFIG_PNPMFILE`,
   `XDG_CONFIG_HOME`, `HOME`, `.pnpmfile.cjs`), never the value after it, so no path or secret from a value is
   echoed.
-- No finding for `--ignore-pnpmfile` / `ignore-pnpmfile` / `*_ignore_pnpmfile` / `ignorePnpmfile`, comments, a
-  `.pnpmfile.` path after `rm` (`rm -f .pnpmfile.cjs`), paths such as `.pnpmfile-plant.cjs`, reads such as `$HOME`,
-  longer names such as `PNPM_HOME`, or another tool's `--config <file>`.
+- No finding for `--ignore-pnpmfile` / `ignore-pnpmfile` / `*_ignore_pnpmfile` / `ignorePnpmfile`, comments, paths
+  such as `.pnpmfile-plant.cjs`, reads such as `$HOME`, longer names such as `PNPM_HOME`, or another tool's
+  `--config <file>`. A `.pnpmfile.` path after `rm` is a finding (R13).
 - A workspace document that is not a plain object (missing, empty, scalar, list) has no keys: no FR-002 finding, no
   throw (research R-03).
 - No exit code, flag or environment variable turns these findings off (FR-007).
@@ -66,3 +73,15 @@ Rules:
 | `checkAgeOverrides(files)` (existing) | also returns the R6–R14 findings above for the scanned places |
 | `checkPnpmfiles(paths)` (new) | FR-001 findings for the listed paths; reads no content |
 | `checkWorkspaceHookKeys(parsed, file)` (new) | FR-002 findings for one parsed workspace document; no keys for a non-plain-object value |
+
+## Amendment 2026-12-27 (phase 1 gate)
+
+- R13: operator decision at the phase 1 gate, option 2 "Drop the rm exemption" (typed in the orchestrator session
+  on 2026-12-27, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck), amending the SPEC-2-02 (a) answer. Any
+  literal `.pnpmfile.` path in the scanned places is a finding, `rm` included. Reason: review rounds 1–3 of phase 1
+  (`reviews/phase-1/round-1.md` … `round-3.md`; ARCH-001, ARCH-002, ARCH-005, R1-01, R2-01, R3-01) each found a new
+  bypass of the exemption (command substitution, a newline or shell line continuation, YAML scalar folding). The
+  ARCH-006 note (code exempting less than the contract) no longer applies: nothing is exempt.
+- R12: widened to config options between `config` and `set`, the `pnpm c` alias and quoted option values with
+  spaces (ARCH-004), per operator R1-03 decision, applied by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.
+- Message forms, plant patterns P1–P4 and the Library table are unchanged.

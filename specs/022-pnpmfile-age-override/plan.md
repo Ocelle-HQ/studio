@@ -19,6 +19,13 @@ cli.md) and `docs/ci.md` amended.
 
 Amended after plan squad round 1 (`reviews/plan/round-1/refute.md`, `fixes-1.md`; operator fork decisions all (a)).
 
+Amended 2026-12-27 at the phase 1 gate (operator option 2 "Drop the rm exemption", relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck, amending SPEC-2-02 (a)): R13 refuses every `.pnpmfile.` path in the scanned text,
+`rm` included, because phase 1 review rounds 1–3 each found a bypass of the exemption; R12 also covers config options
+between `config` and `set`, the `pnpm c` alias and quoted option values with spaces (ARCH-004, per operator R1-03
+decision, applied by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck). Design 3 below follows; the matcher no longer
+needs an `rm` command-segment test.
+
 ## Technical Context
 
 **Language/Version**: Node.js 22 ESM scripts (`.mjs`), as the existing hygiene rule
@@ -41,8 +48,9 @@ hygiene gate's command
 from 105 s for 23 plants (run 51049836905, `docs/ci.md`) to ≈125 s for 27, inside its 10-minute timeout (research
 R-04)
 
-**Constraints**: no allowance mechanism (D1); no false positive on today's tree, `--ignore-pnpmfile`, comments or
-a `.pnpmfile.` path after `rm`; findings never echo a setting's value; CI stays lean (no new job or gate)
+**Constraints**: no allowance mechanism (D1); no false positive on today's tree, `--ignore-pnpmfile` or comments (a
+`.pnpmfile.` path after `rm` is a finding since the phase 1 gate); findings never echo a setting's value; CI stays
+lean (no new job or gate)
 
 **Scale/Scope**: 14 hook routes, 3 code functions, 4 plants, 1 gate command (ci.yml and every hygiene plant), 1
 governance pattern, 5 docs
@@ -52,7 +60,7 @@ governance pattern, 5 docs
 | Note | Settled in |
 |---|---|
 | SPEC-1-01 spellings vs workspace keys | research R-03: workspace keys are exact camelCase (`pnpmfile`, `globalPnpmfile`, `configDependencies`); pnpm 11 does not read other spellings there. The spellings edge case applies to scanned text (R-02). |
-| SPEC-1-02 bare mention of `pnpmfile` | research R-02: only a hook-route *setting* is a finding; `rm -f .pnpmfile.cjs` is not. Since spec check 2 (SPEC-2-02 (a)) any other mention of a `.pnpmfile.` path is an R13 setting. |
+| SPEC-1-02 bare mention of `pnpmfile` | research R-02: only a hook-route *setting* is a finding. Since spec check 2 (SPEC-2-02 (a)) a mention of a `.pnpmfile.` path other than after `rm` is an R13 setting, and since the phase 1 gate (2026-12-27, operator option 2 "Drop the rm exemption") every mention is, `rm -f .pnpmfile.cjs` included. |
 | SPEC-1-03 nested workspace not YAML | research R-03: a finding (`<path> is not YAML, so its hook keys cannot be read`), fail closed. |
 | SPEC-1-04 SC-004 and the budget | research R-04: each planted run stops at the detector, at most four more planted runs; expected ≈125 s for 27 plants (corrected in squad round 1 from a stale 84 s baseline). |
 | SPEC-1-05 operator id | the spec gate row in `approvals.md` carries the operator id and the D1/D2 note; cited above, not copied. |
@@ -88,9 +96,9 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    which already reports) and for each other listed `pnpm-workspace.yaml`, parsed the same way, reporting "is not
    YAML" on failure.
 3. **Scanned text (FR-003–FR-005, R-02)**: `checkAgeOverrides` keeps its places and comment rules and adds the R-02
-   matchers: flags, separator-tolerant environment variables, `pnpm config set`, the `.npmrc`-only key matcher, R13
-   (bare `--config` inside a `pnpm add` / `install` / `i` segment; the workspace key names; a `.pnpmfile.` path
-   segment not after `rm` in its command segment) and R14 (config-location flags, variables, and `XDG_CONFIG_HOME` or
+   matchers: flags, separator-tolerant environment variables, `pnpm config set` (every R12 form of the contract), the `.npmrc`-only key matcher, R13
+   (bare `--config` inside a `pnpm add` / `install` / `i` segment; the workspace key names; any `.pnpmfile.` path
+   segment, `rm` arguments included) and R14 (config-location flags, variables, and `XDG_CONFIG_HOME` or
    `HOME` being set). Each match gives its own finding with the matched token; overlapping
    matches on one span give one (contract). `ignore` forms and other tools' `--config <file>` never match.
 4. **Messages (FR-006)**: `contracts/hygiene-findings.md` (pnpmfile hook route; config-location route for R14).
