@@ -1,0 +1,54 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 2,
+  "lens": "fresh",
+  "input_digest": "sha256:3af6325977dbc6c8438c5c4fb34becd67711a4bec2718d53e7f064dcdd205c52",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-2-001",
+      "severity": 3,
+      "title": "T-MODE's end-to-end half (the PLAN-SECURITY-1-002 fix) asserts exit 0 for a throwaway repository that always exits 1, so the test can never go green, and its --record exit-1 assertion is vacuous",
+      "evidence": [
+        "plan.md § D3 T-MODE (lines 166-171): 'in a throwaway git repository (the `repo()` pattern of `hygiene.test.mjs`) holding `specs/011-x/approvals.md` and `docs/governance/scorecard-approvals.md`, each with only the bare `human:<id>` row: `check-hygiene.mjs --root <dir>` exits 0 (the repository scan sets the option), and `check-hygiene.mjs --root <dir> --record specs/011-x/approvals.md` exits 1'",
+        "plan.md § D3 'Red state' (line 220 onward) lists 'T-MODE's repository-scan half' as a test that fails red and implies it passes after D1/D2/D4.",
+        "scripts/check-hygiene.mjs:255-263: the repository scan always runs configFindings (checkLockfile on pnpm-lock.yaml), pngFindings and workflowFindings (ci.yml), and the vendor-integrity check, whatever files the repository holds; scripts/check-hygiene.mjs:264-268: the --record loop runs after that scan, so a --record run on a root also scans the whole repository.",
+        "scripts/hygiene/hygiene.test.mjs:715-727 (`repo()`) creates only `gates/plants/` plus the given files; the existing end-to-end tests at :893 and :964 assert `notEqual(r.status, 0)` and match specific stdout lines, never exit 0.",
+        "Probe: `git init` a throwaway repository with only `gates/plants/`, `specs/011-x/approvals.md` and `docs/governance/scorecard-approvals.md` (one table row, no id), `git add -A`, then `node scripts/check-hygiene.mjs --root <dir>` -> 'FINDING [lockfile] pnpm-lock.yaml: pnpm-lock.yaml is missing', 'FINDING [vendor-integrity] vendor/ocelle/VENDOR.json: ... VENDOR.json is missing', 'FINDING [workflow-missing] .github/workflows/ci.yml: ci.yml missing', 'hygiene: 3 finding(s)', exit=1. The same run with `--record specs/011-x/approvals.md` prints the same three findings and exits 1 with no private-repo-ref content at all."
+      ],
+      "claim": "The end-to-end assertion introduced to resolve PLAN-SECURITY-1-002 cannot pass: a repo() fixture without a lockfile, VENDOR.json and ci.yml exits 1 on the repository scan whatever the rule does. The red commit records it as red for an unrelated reason (a vacuous red), and after the green commit it is still red, so the phase cannot go green as planned; the implementer must either rewrite the planned test or weaken it ad hoc. The other half, '--record ... exits 1', passes before and after any change for the same unrelated reason, so its exit-code assertion proves nothing; only its stdout line carries the evidence.",
+      "remedies": [
+        "Rewrite T-MODE's end-to-end half in plan.md D3 (and the Red state paragraph) to assert on stdout, as the existing repo() tests do: the repository-scan run prints no line matching `[private-repo-ref] specs/011-x/approvals.md` or `[private-repo-ref] docs/governance/scorecard-approvals.md` (red: it prints both); the `--record specs/011-x/approvals.md` run prints `[private-repo-ref] specs/011-x/approvals.md` exactly once (coming from the record scan, since the repository scan no longer reports it). Drop both exit-code assertions, or state that exit 1 is expected for unrelated fixture findings."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-002",
+      "severity": 2,
+      "title": "data-model.md writes the record patterns with non-capturing groups, but the edited --list-allowed test expects the RegExp source to contain `(specs|ops)\\/`, which a `(?:specs|ops)` pattern never prints",
+      "evidence": [
+        "data-model.md § RuleException (line 10), `filePatterns`: '`^(?:specs\\|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\\.md$`; `^(?:specs\\|ops)/[0-9]{3,}-[a-z0-9-]+/(?:reviews\\|checklists)/...`'",
+        "plan.md § D3 'Existing tests changed' (lines 209-211): the second --list-allowed line must name 'triage/', '(specs|ops)/' and 'docs/governance/' '(compared with `/` as `RegExp.prototype.source` prints it, `\\/`)'; spec.md FR-002 (lines 186-187) and plan.md D6 (lines 308-309) write `^(specs|ops)/...` and `(reviews|checklists)` with capturing groups.",
+        "Probe: `node -e` with `new RegExp('^(?:specs|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\\\\.md$').source` -> '^(?:specs|ops)\\/[0-9]{3,}-[a-z0-9-]+\\/[^/]+\\.md$'; `.includes('(specs|ops)\\\\/')` -> false; the same check on `/^(specs|ops)\\/[0-9]{3,}/.source` -> true."
+      ],
+      "claim": "The design artifacts give two different spellings of the same patterns. An implementer who follows data-model.md (the entity definition) writes `(?:specs|ops)`, and the red-first --list-allowed test planned in D3 then stays red after the green commit; one who follows FR-002/D6 makes data-model.md wrong. The --list-allowed line, docs/hygiene.md and the PR text (D6) also print the source, so the spelling is observable output, not an internal detail.",
+      "remedies": [
+        "Pick one spelling for all four artifacts. Simplest: change data-model.md § RuleException to the capturing form used by spec FR-002 and plan D6 (`(specs|ops)`, `(reviews|checklists)`, keeping `(?:[^/]+/)*`), and have T-LIST assert each pattern's `.source` equals the FR-002 text with `/` escaped as `\\/` (outside character classes), so the list output, docs and PR text cannot drift."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-2-003",
+      "severity": 1,
+      "title": "The planned Notes text for the private-repo-ref rule-table row has an unescaped `|` (`specs|ops`) inside a GFM table cell, so the rendered note is cut off at that point",
+      "evidence": [
+        "plan.md § D5 rule table (lines 266-273): the Notes cell adds 'the bare organisation name passes in markdown flow records (`triage/NNN-*.md`; `*.md` at the top of `specs|ops/NNN-*/` and under its `reviews/` and `checklists/`) and in the governance approvals files ...'",
+        "docs/hygiene.md:28-37: the rule table is a three-column GFM table (Rule | Rejects | Notes); the `private-repo-ref` row is line 37.",
+        "Probe: markdown-it 15.0.2 (in node_modules) rendering a three-column table whose Notes cell is 'passes in `*.md` at the top of `specs|ops/NNN-*/` here' -> the cell renders as 'passes in <code>*.md</code> at the top of `specs' and the rest of the note is dropped (body row still 3 <td>). GFM requires `\\|` for a pipe inside a table cell, including inside a code span; data-model.md already escapes its pipes this way."
+      ],
+      "claim": "As written, the documentation that FR-010 and the constitution's Governance section require would render on GitHub with the scope truncated: the reader loses the record-path scope, the governance approvals files, the repository-scan-only restriction and the reference-form list from the rule table. The docs-hygiene fix of round 1 (PLAN-DOCS-HYGIENE-1-004) introduced this text.",
+      "remedies": [
+        "In plan.md D5, write the Notes text without a raw pipe (for example '`specs/NNN-*/` or `ops/NNN-*/`'), or require `\\|` for every pipe inside the rule-table cells, and add to quickstart a check that the edited row still has three cells."
+      ]
+    }
+  ]
+}

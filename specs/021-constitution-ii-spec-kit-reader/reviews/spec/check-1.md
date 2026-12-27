@@ -1,0 +1,27 @@
+---
+check: 1
+verdict: issues
+input_digest: sha256:4934b6800179065274997c32ec0e13499bc768d7840dafc6375f5d949ece91cd
+---
+
+# Spec check 1
+
+First check of this spec; there are no earlier checks or fix notes. No UI and no host runtime change is in scope, so
+the view-state, theme, width and host failure-path edge cases do not apply. No requirement conflicts with the
+constitution: amending it through a governance-security pull request with operator approval is what the Governance
+section allows.
+
+| ID | Severity | Where | Finding | Fix |
+|----|----------|-------|---------|-----|
+| SPEC-1-01 | blocking | spec.md D1 option (b); FR-007; US1 Independent Test; SC-001 | Option D1 (b) cannot meet the spec as written. The constitution's Governance section says "Exceptions are recorded in the pull request with scope, rationale and sunset criteria", so under (b) principle II stays unchanged and the exception is not in the constitution. FR-007 instead asks for "its Governance exception record" to agree with the amendment, and SC-001 and US1 require every Edge Cases answer to come from "only the amended constitution". With (b), a reviewer holding only the constitution would answer "not allowed" to the first row (the reader opens `.specify/feature.json`), so SC-001 fails by construction. Option (b) also needs sunset criteria, and no decision point asks the operator for them. | Say where a D1 (b) exception lives (in the PR, as Governance says, or as an exception text added to the constitution, which is itself an amendment). Change FR-007, the US1 Independent Test and SC-001 to match, for example "the amended constitution, or under D1 (b) the constitution plus the recorded exception". Add the sunset criteria as a required part of the operator's answer if (b) is chosen. Or drop (b) as an option, citing triage fork 1. |
+| SPEC-1-02 | operator | spec.md Decision points, D1 | Pending. | Operator: "Form of the change: (a) amend the text of principle II, or (b) keep II as it is and record a Governance exception, which needs sunset criteria?" |
+| SPEC-1-03 | operator | spec.md Decision points, D2 | Pending. | Operator: "Who may read Spec Kit files: (a) only the one Spec Kit reader adapter (#34), or (b) any adapter under `crates/*`, for Spec Kit only, read-only?" |
+| SPEC-1-04 | operator | spec.md Decision points, D3 | Pending; three separate answers are needed, and #35 stays blocked while (ii) is open. | Operator: "What does the allowance cover: (i) files only, or also the `specify` CLI's documented `--json` verbs; (ii) does checking that a `.specify/` or `.kittify/` marker exists count as reading, and which adapter may do it; (iii) is watching files for changes included?" |
+| SPEC-1-05 | operator | spec.md Decision points, D4 | Pending. | Operator: "How many of #34's limits go into the constitution: (a) read-only and no execution of repository content only, with the rest left to #34's spec, or (b) every limit?" |
+| SPEC-1-06 | operator | spec.md Decision points, D5 | Pending; the spec has no recommendation. | Operator: "Constitution version: (a) amend as `1.1.0` with a new Last Amended date, or (b) fold the change into the pending ratification and keep `1.0.0`?" |
+| SPEC-1-07 | operator | spec.md Decision points, D6 | Pending. The spec recommends "(a) or (b)", but triage 021 fork 6 recommends (a) only. | Operator: "Checks for the rule: (a) prose only, (b) also extend the `rust-host` review lens text in `classes.json`, or (c) a mechanical check, which belongs to #34?" Align the recommendation cell with the triage, or say why it differs. |
+| SPEC-1-08 | operator | spec.md FR-006, FR-007, FR-009 | FR-009 makes "the wording of the amendment" the operator's verbatim text. It does not say whether that covers the other constitution text the change requires: the sentence that limits principle II to the product hosts (FR-006), the "What this replaces" paragraph and the version and Last Amended line (FR-007). No decision point lays out options for those. Planning cannot tell whether an agent may word them. | Operator: "Does your verbatim text also cover the product-hosts scoping sentence (FR-006) and the 'What this replaces' and version-line edits (FR-007), or may the orchestrator word those for your approval?" Record the answer in FR-009. |
+| SPEC-1-09 | note | spec.md FR-009; Decision points table; Background | Constitution VIII requires operator decisions to be recorded "with the operator's id". The decision record has no column for the operator's id or the date, and the Background records the 2026-12-21 decision only as "relayed by the orchestrator". | Add the operator's id and date to the decision record and require them in FR-009 and SC-003. |
+| SPEC-1-10 | note | spec.md US4 Independent Test; FR-008; SC-004 | "Citations of principle II and of its host-boundary wording" names no search terms, so two runs of the search could cover different text. | Name the patterns, for example "principle II", "(II)", "published contracts", "`--json` CLI verbs", "another tool's files". |
+| SPEC-1-11 | note | spec.md FR-012 | FR-012 names `pnpm hygiene`; constitution VII names `npm run hygiene`. Both run the same `package.json` script, so the requirement holds either way. | Use one name, or leave as is. |
+| SPEC-1-12 | note | spec.md header, line 3 | "Feature Branch" reads `claude/gov-021-principle-ii`; the feature's branch is `021-constitution-ii-spec-kit-reader`. | Correct the header. |

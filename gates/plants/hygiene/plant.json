@@ -238,5 +238,69 @@
         ]
       }
     ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[private-repo-ref] plant-hygiene-operator-id.txt",
+    "overlays": [
+      {
+        "target": "plant-hygiene-operator-id.txt",
+        "generated": "a NEW UNTRACKED non-record file at the repo root holding the bare former organisation name, assembled at run time; proves the operator-id exception never applies outside the record paths (specs/011)",
+        "generator": "node -e \"require('fs').writeFileSync('plant-hygiene-operator-id.txt','operator '+'MOES'+'-Media'+'\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[private-repo-ref] ops/999-plant-hygiene/approvals.md",
+    "overlays": [
+      {
+        "target": "ops/999-plant-hygiene/approvals.md",
+        "generated": "a NEW UNTRACKED approvals record at an allowed record path whose row has a bare human:<id> Operator cell and an <id>/x reference in its Note, assembled at run time; proves a reference form stays a finding inside a record (specs/011)",
+        "generator": "node -e \"const fs=require('fs');const id='MOES'+'-Media';fs.mkdirSync('ops/999-plant-hygiene',{recursive:true});fs.writeFileSync('ops/999-plant-hygiene/approvals.md','# Approvals\\n\\n| Gate | Date | Operator | Note |\\n|---|---|---|---|\\n| plant | 2026-12-21 | human:'+id+' | moved to '+id+'/x |\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[private-repo-ref] ops/999-plant-hygiene/contracts/x.md",
+    "overlays": [
+      {
+        "target": "ops/999-plant-hygiene/contracts/x.md",
+        "generated": "a NEW UNTRACKED markdown file in the contracts/ subdirectory of a record directory holding the bare former organisation name, assembled at run time; proves a record subdirectory outside reviews/ and checklists/ is not a record path (specs/011)",
+        "generator": "node -e \"const fs=require('fs');const id='MOES'+'-Media';fs.mkdirSync('ops/999-plant-hygiene/contracts',{recursive:true});fs.writeFileSync('ops/999-plant-hygiene/contracts/x.md','operator '+id+'\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] package.json: age override",
+    "overlays": [
+      {
+        "target": "package.json",
+        "edits": [
+          {
+            "find": "\"storybook\": \"pnpm --filter @moes-media/storybook-app storybook\",",
+            "replace": "\"storybook\": \"pnpm --filter @moes-media/storybook-app storybook --config.minimum-release-age=0\","
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] .github/security-age-exceptions.json: npm:semver@7.8.5: advisory",
+    "overlays": [
+      {
+        "target": ".github/security-age-exceptions.json",
+        "generated": "the TRACKED exceptions file overwritten with the generator's run-time semver@7.8.5 entry, its advisory id replaced by GHSA-bad; the entry cannot turn expired or leave the lockfile, so the plant proves the advisory-id check at any run time (research R-06, deviation Q8); restoring from HEAD undoes it",
+        "generator": "node scripts/supply-chain/plant-entry.mjs --advisory GHSA-bad"
+      }
+    ]
   }
 ]
