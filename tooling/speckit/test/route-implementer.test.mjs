@@ -446,6 +446,25 @@ test('R1-04: a real reviews/phase-N directory inside the feature still records',
   assert.equal(readFileSync(recordFile(d, 1), 'utf8'), r.stdout);
 });
 
+// Phase 2 round 3 OP-02: the trailing-slash strip of feature_directory is linear and keeps its result.
+test('phase 2 round 3 OP-02: trailing slashes of feature_directory are stripped as before (relative and absolute)', () => {
+  for (const tail of ['/', '///']) {
+    for (const abs of [false, true]) {
+      const d = fixture({ phases: { 1: [task(1, CRATE_SRC)] } });
+      writeFileSync(join(d, '.specify/feature.json'), `${JSON.stringify({ feature_directory: `${abs ? `${d}/` : ''}${FEATURE}${tail}` })}\n`);
+      routes(d, 1, { paths: [CRATE_SRC], profile: RANDY, profile_section: RANDY_SECTION, rule: `stack:${RANDY}` });
+    }
+  }
+});
+
+test('phase 2 round 3 OP-02: a feature_directory of many slashes before a last character is refused in linear time', () => {
+  const d = fixture({ phases: { 1: [task(1, CRATE_SRC)] } });
+  writeFileSync(join(d, '.specify/feature.json'), `${JSON.stringify({ feature_directory: `${'/'.repeat(150000)}x` })}\n`);
+  const r = spawnSync(process.execPath, ['tooling/speckit/bin/route-implementer.mjs', '1'], { cwd: d, encoding: 'utf8', timeout: 4000 });
+  assert.equal(r.error, undefined, 'the router finishes well inside 4 s (the backtracking strip takes several seconds)');
+  refuses(r, 'no current feature');
+});
+
 // --- profile-section.mjs (R11, R13): the section bounds the hash covers ---
 
 const sectionUrl = pathToFileURL(join(root, 'tooling/speckit/bin/lib/profile-section.mjs')).href;
@@ -465,6 +484,52 @@ test('profileSection runs from the stack or general notes heading to the shared-
   assert.equal(profileSection(agentText(IVAN)), null);
   assert.equal(sectionHash(agentText(RANDY, STACK(RANDY))), RANDY_SECTION);
   assert.equal(sectionHash(agentText(IVAN)), null);
+});
+
+// Phase 2 round 3 OP-03: the heading test cannot backtrack and matches exactly the lines it matched before.
+const HEADING_TABLE = [
+  ['## Stack: rust', true],
+  ['## Stack: ', true],
+  ['## Stack:  \t ', true],
+  ['## Stack: x\r', true],
+  ['## Stack: x \r \t', true],
+  ['## Stack: x\u2028', true],
+  ['## Stack: x\u2029 \r', true],
+  ['## Stack: a\u00a0b\u00a0', true],
+  ['## Stack: a\rb', false],
+  ['## Stack: a\u2028b', false],
+  ['## Stack: a\r \rb', false],
+  ['## Stack:', false],
+  ['## Stack:x', false],
+  ['## stack: x', false],
+  ['##  Stack: x', false],
+  [' ## Stack: x', false],
+  ['### Stack: x', false],
+  ['## General notes', true],
+  ['## General notes \t\r', true],
+  ['## General notes\u00a0\u2028', true],
+  ['## General notes x', false],
+  ['## General notesx', false],
+  ['## General Notes', false],
+  ['## General', false],
+];
+
+test('phase 2 round 3 OP-03: the stack or general notes heading matches exactly the lines it matched before', async () => {
+  const { profileSection } = await sectionLib();
+  for (const [heading, matches] of HEADING_TABLE) {
+    const got = profileSection(`Intro.\n\n${heading}\nbody\n`);
+    assert.equal(got !== null, matches, `${JSON.stringify(heading)} matches: ${matches}`);
+    if (matches) assert.equal(got, `${heading}\nbody\n`);
+  }
+});
+
+test('phase 2 round 3 OP-03: an adversarial heading line is classified in linear time', async () => {
+  const { profileSection } = await sectionLib();
+  const heading = `## Stack: ${' '.repeat(100000)}\r\r!`;
+  const start = Date.now();
+  assert.equal(profileSection(`${heading}\nbody\n`), null);
+  const ms = Date.now() - start;
+  assert.ok(ms < 500, `classified in ${ms} ms; the backtracking heading regex takes seconds`);
 });
 
 // --- T009: route.sh commits the record alone (US1 s8, s12) ---
@@ -495,6 +560,30 @@ test('route.sh commits nothing when the record already exists', () => {
   assert.equal(r.status, 0, r.stderr);
   assert.equal(parsed(r.stdout)?.profile, RANDY);
   assert.equal(git(d, 'rev-parse', 'HEAD').trim(), head);
+});
+
+test('phase 2 round 4 OP-01: after a refused commit, a re-run commits the record still missing from HEAD', () => {
+  const d = fixture({ phases: { 2: [task(1, CRATE_SRC)] } });
+  const rec = p(FEATURE, 'reviews', 'phase-2', 'route.json');
+  const hook = join(d, '.git', 'hooks', 'pre-commit');
+  mkdirSync(dirname(hook), { recursive: true });
+  writeFileSync(hook, '#!/bin/sh\necho "hook refuses" >&2\nexit 1\n', { mode: 0o755 });
+  const head = git(d, 'rev-parse', 'HEAD').trim();
+  const first = routeSh(d, '2');
+  assert.equal(first.status, 1, 'the refused commit fails the first run');
+  assert.equal(git(d, 'rev-parse', 'HEAD').trim(), head);
+  assert.equal(git(d, 'diff', '--cached', '--name-only'), `${rec}\n`, 'the record is left staged');
+  rmSync(hook);
+  const r = routeSh(d, '2');
+  assert.equal(r.status, 0, r.stderr);
+  const expected = line({ paths: [CRATE_SRC], phase: '2', profile: RANDY, profile_section: RANDY_SECTION, rule: `stack:${RANDY}` });
+  assert.equal(r.stdout, expected);
+  assert.notEqual(git(d, 'rev-parse', 'HEAD').trim(), head, 'the re-run commits the record HEAD lacks');
+  assert.equal(git(d, 'rev-parse', 'HEAD~1').trim(), head, 'the re-run makes the one routing commit');
+  assert.equal(git(d, 'show', '--format=', '--name-only', 'HEAD'), `${rec}\n`);
+  assert.equal(git(d, 'show', `HEAD:${rec}`), expected);
+  assert.match(git(d, 'log', '-1', '--format=%B'), /^chore\(phase-2\): routing record\n/);
+  assert.equal(git(d, 'diff', '--cached', '--name-only'), '', 'nothing is left staged');
 });
 
 test('route.sh commits nothing and keeps the router\'s exit when the router refuses', () => {
