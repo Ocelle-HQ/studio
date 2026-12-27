@@ -554,3 +554,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: 024 answers B/no rule/design stays. 025 answers C split, ask upstream artifact read, licence review before re-pin past rc.5. WAVES.md updated.
 - 2026-12-27: triage 024 approved (527fef3); op scaffold next. Deps lane done; #145 ready for operator merge.
 - 2026-12-27: rename op renumbered 016->017 (ce0f522, op number clash with #145); op gate approved 46c092d.
+- 2026-12-27: triage 025 approved (75fda84). #22 rewritten (rc.5 target, old body saved in scratchpad i22/b22.orig); #146 opened (v13 migration, parked). Upstream artifact-read ask saved for operator to post (upstream-artifact-read-ask.md in studio checkout, untracked).
