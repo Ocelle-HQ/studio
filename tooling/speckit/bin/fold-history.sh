@@ -15,9 +15,16 @@
 # to <feature>/reviews/history-map.txt (old -> new for every commit of the range that maps to a new one). Review files
 # keep the SHAs they were written with; the story scripts compare code by tree, so a fold does not stale them.
 #
+# Architect Andy (plan D12): every commit that adds an architecture receipt
+# (<feature>/reviews/{execution,phase-*,landing}/architecture-*.json) or an operator architecture decision record
+# (<feature>/reviews/*/architecture-*-decision.md) is kept with its parent, so it is rebuilt as a group of one: it still
+# adds only that file, with its own message (a record keeps "docs(gate): architecture <stage> <K> by the operator").
+# After the build each one's changed paths and subject must equal the old commit's (else exit 1, HEAD unchanged).
+# Receipts hold no SHA of their own commit, so the remap step does not touch them.
 # Labels design-triage, design-spec, design-plan and design-tasks fold one approved
 # mission design stage before any implementation evidence exists.
-# Its exact tree is preserved, so no remap commit is needed.
+# Its exact tree is preserved, so no remap commit is needed. A design range that adds a receipt or decision record is
+# refused (exit 2) before anything is built: a design fold makes one commit of its range.
 # Leaves HEAD on the folded history and keeps the old head as refs/studio/prefold/<label>/<branch>. Never pushes.
 # Signing: when commit.gpgsign is on, every rebuilt commit is made with `git commit-tree -S`; a rebuilt or
 # remap commit without a gpgsig header, or a signing failure, leaves the branch on the old head with no prefold ref.
@@ -68,6 +75,14 @@ for dir in "$feature"/reviews/phase-*; do
   fi
 done
 keep[$old_head]=1
+# Architecture receipt and decision-record commits (plan D12), with their parents.
+andy_specs=(":(glob)$feature/reviews/execution/architecture-*.json" ":(glob)$feature/reviews/phase-*/architecture-*.json"
+  ":(glob)$feature/reviews/landing/architecture-*.json" ":(glob)$feature/reviews/*/architecture-*-decision.md")
+mapfile -t andy_commits < <(git log --format=%H --diff-filter=A --no-renames "$base..$old_head" -- "${andy_specs[@]}")
+if [[ -n "$design_stage" ]] && (( ${#andy_commits[@]} )); then
+  die "design range adds an architecture receipt or decision record; a design fold cannot keep it as a commit by itself"
+fi
+for s in "${andy_commits[@]}"; do add_keep "$s"; add_keep "$s^"; done
 
 mapfile -t commits < <(git rev-list --reverse "$base..$old_head")
 if [[ -n "$design_stage" ]]; then
@@ -128,6 +143,13 @@ for s in "${!keep[@]}"; do
   [[ "$(git rev-parse "$s^{tree}")" == "$(git rev-parse "${map[$s]}^{tree}")" ]] || problems+=("tree differs for $s")
 done
 [[ "$(git rev-parse "$parent^{tree}")" == "$(git rev-parse "$old_head^{tree}")" ]] || problems+=("folded head tree differs from the old head")
+# Each receipt or decision-record commit is still a commit of exactly the same paths, under the same subject.
+changed() { git diff-tree --no-commit-id --root -r --name-only --no-renames "$1"; }
+for s in "${andy_commits[@]}"; do
+  [[ -n "${map[$s]+x}" ]] || continue
+  [[ "$(changed "$s")" == "$(changed "${map[$s]}")" ]] || problems+=("architecture commit $s does not keep its paths alone")
+  [[ "$(git log -1 --format=%s "$s")" == "$(git log -1 --format=%s "${map[$s]}")" ]] || problems+=("architecture commit $s does not keep its subject")
+done
 has_sig() { grep -qE '^gpgsig(-sha256)? ' <<< "$(git cat-file commit "$1")"; }
 if (( ${#sign[@]} )); then
   for n in "${map[@]}"; do has_sig "$n" || problems+=("folded commit $n is not signed"); done

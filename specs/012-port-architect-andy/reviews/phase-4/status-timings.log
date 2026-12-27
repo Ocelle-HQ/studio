@@ -1,0 +1,6 @@
+# architecture-check.sh status modes on this repository (T041; limit 2 s each). Feature: specs/012-port-architect-andy
+# HEAD at measurement: f0083fa3d131f3e5f3cf6dd13f8e5f5d9417e83c (working tree: the phase 4 green changes, uncommitted)
+required	exit 0	93 ms	{"applicable":false}
+execution-status	exit 0	89 ms	{"applicable":false}
+phase-status 4	exit 0	89 ms	{"applicable":false}
+landing-status	exit 0	82 ms	{"applicable":false}

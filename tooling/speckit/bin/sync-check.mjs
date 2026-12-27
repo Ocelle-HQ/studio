@@ -94,7 +94,7 @@ function unquote(v) {
 const FLOW_SKILLS = ['ocelle-run', 'ocelle-land'];
 const RETIRED_SKILLS = ['studio-run', 'studio-land'];
 // Agent profiles are named <role>-<name>; a stack-specialist role (#52) is added here with its profile.
-const PROFILE_ROLES = ['triage', 'analyst', 'planner', 'lens', 'refuter', 'verifier', 'implementer', 'reviewer'];
+const PROFILE_ROLES = ['triage', 'analyst', 'planner', 'lens', 'refuter', 'verifier', 'implementer', 'reviewer', 'architect'];
 
 const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 

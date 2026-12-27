@@ -60,6 +60,17 @@ with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/
      failing check is a blocking finding.
    - **Earlier rounds:** every blocking finding of the previous round is resolved as the fix note claims, and a
      behavioural fix came with a red test (`red-commits` has a `fix-<round>` entry).
+   - **Architect Andy** (a feature for which `tooling/speckit/bin/architecture-check.sh required` prints
+     `{"applicable":true}`; plan D6): the orchestrator ran Andy before this review, so the phase's latest receipt
+     `FEATURE_DIR/reviews/phase-<N>/architecture-J.json` is committed. Run
+     `tooling/speckit/bin/architecture-check.sh phase-status <N>` (it judges HEAD, the head this round records).
+     Exit 4 (operator decision still due) or a refusal without JSON (missing, stale, invalid receipt): stop and
+     report it, write no round. Otherwise bind the receipt in the frontmatter: `architecture_receipt:` its file name
+     (`architecture-J.json`) and `architecture_digest:` the printed `digest`. Copy each of its blocking findings that
+     the operator has not overruled (the printed `overruled` list; `remediate` ids stay blocking) into the findings
+     table as a `blocking` row whose ID is the finding's `ARCH-NNN` id, with Andy's claim and remedy. Andy's notes
+     may be copied as `note` rows. You do not re-judge Andy's findings and never drop one: `verdict.sh` refuses a
+     round that leaves out an `ARCH` blocker, binds another receipt or digest, or approves a blocking receipt.
 6. Classify each finding as `blocking` (must change before the phase is accepted) or `note`. Do not invent
    findings to look thorough; an empty list is a valid result.
 7. Write `FEATURE_DIR/reviews/phase-<N>/round-<k>.md`, where `<k>` is one more than the highest existing round
@@ -75,6 +86,8 @@ with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/
    head: <HEAD sha>
    tdd_check: pass | fail | exempt | unavailable
    lenses: [<lenses applied>]
+   architecture_receipt: architecture-<J>.json
+   architecture_digest: sha256:<hex>
    ---
 
    # Phase <N> review, round <k>
@@ -84,6 +97,7 @@ with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/
    | ID | Severity | Where | Finding | Required change |
    |----|----------|-------|---------|-----------------|
    | R<k>-01 | blocking | path:line | ... | ... |
+   | ARCH-001 | blocking | path:line | (Andy's claim) | (Andy's remedy) |
 
    ## Contract fidelity
    ## Test quality
@@ -92,6 +106,9 @@ with an error. Without lenses, use the `review_lenses` of `node tooling/speckit/
    ## Earlier findings
    (each blocking finding of round <k-1>: resolved or not, with evidence)
    ```
+
+   Write the two `architecture_*` lines only for an Architect Andy feature (step 5), with the values step 5 gives,
+   and without a comment after them. `ARCH-NNN` rows are Andy's blocking findings copied in step 5.
 
    `verdict` is `approved` only when there is no blocking finding, every check that ran passed and `tdd_check` is
    `pass` (or a justified `exempt`); otherwise `changes_requested`. `verdict.sh` rejects an approval that breaks

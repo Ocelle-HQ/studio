@@ -1,0 +1,1 @@
+{"phase":"1","status":"exempt","kind":"rust-inline","class":"bug-fix","reason_file":"ops/004-supervisor-exit-race/reviews/phase-1/tdd-exempt.md","base":"50de88c042c42325f834907666cc653e43dc6d2c","head":"3540f10144e72c073bb88aedb742987f089a43d6","problems":[]}
