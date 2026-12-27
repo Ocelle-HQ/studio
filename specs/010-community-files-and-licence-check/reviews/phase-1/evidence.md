@@ -1,0 +1,113 @@
+# Phase 1 evidence: Licence rule
+
+Supplementary record (tasks.md "Red evidence note"). Paths are repository-relative; command output is quoted after
+`tooling/speckit/bin/redact-sandbox-paths.sh`.
+
+## Context: mission 014 is not merged (studio#63)
+
+T001 is done by the merge commit `6fc4e81` (origin/main `8b6969c`). Mission 014 (`claude/tooling-story-test-suites`,
+studio#63) is **not** on main, so the story worktrees have no npm packages. Implementation went ahead without it by
+operator decision (2026-12-27). Consequences, as tasks.md predicted:
+
+- `story-test.sh` SKIPS every test file that imports `yaml` statically, here `scripts/hygiene/hygiene.test.mjs`, so
+  `red.sh` and `tdd-check.sh` do not see the T005 red cases.
+- `cargo-pins.test.mjs`, `rust-toolchain.test.mjs` and `operator-id.test.mjs` fail on the unchanged base, because the
+  `check-hygiene.mjs` child they spawn cannot load `yaml`. So `red.sh` exits 1 (red) at every commit, whatever the
+  phase's tests do. These failures are unrelated and never counted as red.
+
+## T001 / T002: the merged base
+
+`story-test.sh` run as `red.sh` runs it (`story_run_tests_at 6fc4e81`, fresh detached worktree, `setup_command`), exit
+code **1**, not 0:
+
+```
+story-test: SKIPPED scripts/gate-proof/gate-proof.test.mjs (needs npm install: yaml)
+story-test: SKIPPED scripts/hygiene/dependabot-ignores.test.mjs (needs npm install: yaml)
+story-test: SKIPPED scripts/hygiene/hygiene.test.mjs (needs npm install: yaml)
+story-test: node: scripts/hygiene/cargo-pins.test.mjs has assertion failures
+story-test: node: scripts/hygiene/operator-id.test.mjs has assertion failures
+story-test: node: scripts/hygiene/rust-toolchain.test.mjs has assertion failures
+story-test: SKIPPED scripts/hygiene/security-age-exception.test.mjs (needs npm install at run time: Cannot find package 'yaml' )
+story-test: node: ran 39 of 59 files
+story-test: cargo: pass
+```
+
+(The remaining SKIPPED lines are the contract, bundle-budget, stylelint, manifest-screen and typings suites, for
+missing npm packages.) The three failing files fail because their spawned `check-hygiene.mjs` misses `yaml`
+(studio#63); `hygiene.test.mjs` is SKIPPED. So T001's condition (hygiene.test.mjs run, base passes) does **not** hold;
+the operator decided to proceed regardless.
+
+`base.sh 1` recorded `6fc4e81` in `base.sha`.
+
+`node scripts/check-hygiene.mjs` at `6fc4e81`, run with `yaml` available (a scratch worktree outside the repository
+whose packages came from `pnpm install --frozen-lockfile --offline` after `pnpm fetch --frozen-lockfile`):
+`hygiene: 0 finding(s)`, exit 0. No finding to classify by the Hygiene rule.
+
+Anchors that moved on the merged tree (checked at `6fc4e81`):
+
+| Anchor in tasks.md | On the merged tree |
+|---|---|
+| `scripts/check-hygiene.mjs:44-47` (`listFiles`) | `:47-50` |
+| `scripts/check-hygiene.mjs:181-222` (`configFindings`), `:209` | `:184-234`; `checkVendor` call at `:215` |
+| `scripts/hygiene/cargo-pins.mjs:14`, `:27`, `:68`, `:82`, `:109` | unchanged |
+| `scripts/vendor/integrity.mjs:11` | unchanged |
+| `scripts/gate-proof/lib.mjs:192-219` (`applyPlant`/`restorePlant`), `:235` (pattern check) | `applyPlant` at `:193`, `restorePlant` at `:224`; the clean-output pattern check at `:258` |
+| `scripts/hygiene/hygiene.test.mjs:715` (fixture helper) | `:716` |
+| `scripts/hygiene/hygiene.test.mjs:841-863` (ordered pattern list) | `:831-853`; positional assertions run on to `plants[22]` |
+| `gates/plants/hygiene/plant.json` (18 entries) | **23 entries** (operator-id, security-age plants added on main); the licence plant is appended as entry 24, index 23 |
+| `scripts/hygiene/index.js` | **already imports `gitattributes.test.mjs`**, and `entry-points.test.mjs` (op 015, #97) already guards that every test file is imported |
+| `README.md` L487 (`Gate: hygiene` row), L665 (`## Licence`) | L491, L667 (the sentence at L671) |
+| `README.md` L44, L221 | text moved; not used by phase 1 |
+| `scripts/hygiene/rules.mjs:168` | unchanged (the operator-id pattern) |
+
+So T005's import test fails on `licence.test.mjs` only (not on `gitattributes.test.mjs`), and T010 adds only the
+`licence.test.mjs` import. `gitattributes.test.mjs` at `6fc4e81`: `node --test scripts/hygiene/gitattributes.test.mjs`
+2 tests, 2 pass. It already runs in CI through `index.js`, so this is not its first run (analysis T1 is moot).
+
+## T003: scaffold
+
+`9b6f0c3` `chore(010-community-files-and-licence-check): phase 1 scaffold`; `scaffold.sh 1` reported
+`"tests_touched":false,"recorded":true`.
+
+## T006: red
+
+Red commit `cb0d3df` `test(010-community-files-and-licence-check): phase 1 red — Licence rule` (tests only).
+
+`.specify/extensions/story/scripts/red.sh 1 phase`:
+
+```
+{"phase":"1","label":"phase","sha":"cb0d3df817b6cfc9bc527925e2a0346c109def19","tests_only":true,"red":true,"recorded":true,"exit_code":1,"log":"specs/010-community-files-and-licence-check/reviews/phase-1/red-phase.log","non_test":" ","hint":""}
+```
+
+`red-phase.log`, file by file:
+
+| File | Ran? | Result | Counted as red? |
+|---|---|---|---|
+| `scripts/hygiene/licence.test.mjs` | ran | 32 of 32 fail, each on an assertion (`deepEqual` against the scaffold's `[]`); no module or syntax error | **yes**: the missing licence rule |
+| `scripts/hygiene/entry-points.test.mjs` | ran | 1 fails: `missing: scripts/hygiene/licence.test.mjs` (not imported by `index.js`) | yes: caused by the red commit, fixed by T010 |
+| `scripts/hygiene/hygiene.test.mjs` | **SKIPPED** (`yaml`) | not run | **not seen by red.sh or tdd-check.sh** (studio#63); manual run below |
+| `scripts/hygiene/cargo-pins.test.mjs` | ran | 1 fails (`the hygiene script runs the exact-pin rule only when a root Cargo.toml exists`) | no: unrelated, fails on the base too (child misses `yaml`) |
+| `scripts/hygiene/rust-toolchain.test.mjs` | ran | 1 fails (`the hygiene script reports a floating toolchain channel`) | no: unrelated, same cause |
+| `scripts/hygiene/operator-id.test.mjs` | ran | 1 fails (end-to-end case; the child printed nothing) | no: unrelated, same cause |
+| cargo | ran | pass | n/a |
+
+So `red.sh`'s red is backed by `licence.test.mjs` (and `entry-points.test.mjs`), not only by the unrelated files.
+
+### Manual red run of `hygiene.test.mjs` (T005)
+
+SKIPPED by story-test.sh; not seen by red.sh or tdd-check.sh (studio#63). Run on the red commit `cb0d3df`, in a
+detached scratch worktree outside the repository whose `node_modules` linked the main checkout's packages (installed
+by `pnpm install --frozen-lockfile`), command:
+
+```
+node --test --test-reporter=tap scripts/hygiene/hygiene.test.mjs
+```
+
+Exit 1; `# tests 87`, `# pass 85`, `# fail 2`:
+
+- `not ok 68 - the plant descriptor names the unique label and commits no token literal`: `deepEqual` fails, the
+  descriptor has no licence plant at the end of the ordered pattern list (the missing plant).
+- `not ok 69 - index.js imports every test file of scripts/hygiene, so node --test scripts/hygiene/ runs them all`:
+  actual `[ 'licence.test.mjs' ]`, expected `[]` (the missing import).
+
+Both fail on the missing behaviour, on an assertion.

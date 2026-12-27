@@ -302,5 +302,21 @@
         "generator": "node scripts/supply-chain/plant-entry.mjs --advisory GHSA-bad"
       }
     ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[licence-field] packages/mission-shell/package.json",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/package.json",
+        "edits": [
+          {
+            "find": "\"license\": \"Apache-2.0\",",
+            "replace": "\"license\": \"MIT\","
+          }
+        ]
+      }
+    ]
   }
 ]

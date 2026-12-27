@@ -77,7 +77,7 @@ main.
 
 Not a review phase. Implementation does not start until this task is done (plan.md row VIII, Risks).
 
-- [ ] T001 Run by the lane orchestrator itself, outside any delegated step; no implementer agent ever merges
+- [X] T001 Run by the lane orchestrator itself, outside any delegated step; no implementer agent ever merges
   (operator decision (a) on analysis E1, 2026-12-21; plan.md row VIII and Risks "Merge of main before Phase 1"). This
   merge is the operator's recorded exception to the `ocelle-run` rule "never merge `main` during a run". Only after
   mission 014 (triage 014, branch `claude/tooling-story-test-suites`, studio#63) is on main, and before `base.sh 1`
@@ -98,6 +98,9 @@ Not a review phase. Implementation does not start until this task is done (plan.
   (T006), and this task is ticked in the phase-1 commit (T013).
   Prerequisites: none (mission 014 landed on main).
   Modifies: no file by hand (merge commit of main only).
+  Done: merge commit 6fc4e81 (origin/main 8b6969c). Mission 014 is not merged (studio#63): implementation went
+  ahead without it by operator decision (2026-12-27); the red evidence that `red.sh` cannot see is recorded in
+  `reviews/phase-1/evidence.md`.
 
 ## Phase 1: Licence rule
 
@@ -130,7 +133,7 @@ behaviour change), `scripts/check-hygiene.mjs` (`configFindings` calls `checkLic
 
 ### Base for Phase 1
 
-- [ ] T002 Run `.specify/extensions/story/scripts/base.sh 1` after T001 and before any other change. Then confirm
+- [X] T002 Run `.specify/extensions/story/scripts/base.sh 1` after T001 and before any other change. Then confirm
   the anchors the tasks below use still hold on the merged tree, and note any that moved in the phase evidence
   (written in T006): `scripts/check-hygiene.mjs:44-47`, `:181-222`, `:209`; `scripts/hygiene/cargo-pins.mjs:14`,
   `:27`, `:68`, `:82`, `:109`; `scripts/vendor/integrity.mjs:11`; `scripts/gate-proof/lib.mjs:192-219`, `:235`;
@@ -139,7 +142,7 @@ behaviour change), `scripts/check-hygiene.mjs` (`configFindings` calls `checkLic
   (18 entries). Run `node scripts/check-hygiene.mjs` and classify every finding by the Hygiene rule.
   Prerequisites: T001.
   Adds: `specs/010-community-files-and-licence-check/reviews/phase-1/base.sha` (written by `base.sh`).
-- [ ] T003 [US1] Scaffold: add `scripts/hygiene/licence.mjs` exporting `checkLicences(root, files)` that returns `[]`,
+- [X] T003 [US1] Scaffold: add `scripts/hygiene/licence.mjs` exporting `checkLicences(root, files)` that returns `[]`,
   wired into nothing. Commit it alone, signed off: `chore(010-community-files-and-licence-check): phase 1 scaffold`,
   and run `.specify/extensions/story/scripts/scaffold.sh 1` (it must report `"recorded": true`).
   Prerequisites: T002.
@@ -148,7 +151,7 @@ behaviour change), `scripts/check-hygiene.mjs` (`configFindings` calls `checkLic
 
 ### Tests (red) for Phase 1
 
-- [ ] T004 [P] [US1] Create `scripts/hygiene/licence.test.mjs`: a temporary git repository per case (own helper after
+- [X] T004 [P] [US1] Create `scripts/hygiene/licence.test.mjs`: a temporary git repository per case (own helper after
   the pattern of `hygiene.test.mjs:715`; manifests written at test time only, never committed under a manifest name,
   FR-003), its file list from `git ls-files -co --exclude-standard`, `checkLicences(dir, files)` called in-process
   (no `yaml`, no spawn of `check-hygiene.mjs`; see the red evidence note). Cases (SC-001, research R1; `data-model.md`
@@ -168,14 +171,14 @@ behaviour change), `scripts/check-hygiene.mjs` (`configFindings` calls `checkLic
   with `...`. Titles hold no expectFailPattern (Format notes).
   Prerequisites: T003.
   Adds: `scripts/hygiene/licence.test.mjs`.
-- [ ] T005 [P] [US1] In `scripts/hygiene/hygiene.test.mjs`: add a test that reads `scripts/hygiene/` and asserts
+- [X] T005 [P] [US1] In `scripts/hygiene/hygiene.test.mjs`: add a test that reads `scripts/hygiene/` and asserts
   every `*.test.mjs` there is imported by `scripts/hygiene/index.js` (fails today on `gitattributes.test.mjs`, and
   would fail on `licence.test.mjs`); extend the ordered expectFailPattern list at `:841-863` with
   `[licence-field] packages/mission-shell/package.json` as its last entry, leaving the positional assertions
   (`plants[14]`, `plants.slice(7, 14)`, `plants.slice(15, 17)`, `plants[17]`) as they are (research R2).
   Prerequisites: T003.
   Modifies: `scripts/hygiene/hygiene.test.mjs`.
-- [ ] T006 Commit T004–T005 alone, signed off: `test(010-community-files-and-licence-check): phase 1 red — Licence
+- [X] T006 Commit T004–T005 alone, signed off: `test(010-community-files-and-licence-check): phase 1 red — Licence
   rule`. Run `.specify/extensions/story/scripts/red.sh 1 phase`; red is judged from it (red evidence note (1)): it
   must report `"tests_only": true`, `"red": true` and `"recorded": true`. Read `red-phase.log` file by file as
   support: `licence.test.mjs` and `hygiene.test.mjs` both run (neither SKIPPED) and fail on the missing behaviour
@@ -189,12 +192,12 @@ behaviour change), `scripts/check-hygiene.mjs` (`configFindings` calls `checkLic
 
 ### Implementation for Phase 1
 
-- [ ] T007 [P] [US1] In `scripts/hygiene/cargo-pins.mjs`, export `stripComment` (`:14`), `unquote` (`:27`),
+- [X] T007 [P] [US1] In `scripts/hygiene/cargo-pins.mjs`, export `stripComment` (`:14`), `unquote` (`:27`),
   `logicalLines` (`:68`), `parseHeader` (`:82`) and `inlineFields` (`:109`) with no behaviour change (research R1);
   `scripts/hygiene/cargo-pins.test.mjs` stays green unchanged.
   Prerequisites: T006.
   Modifies: `scripts/hygiene/cargo-pins.mjs`.
-- [ ] T008 [US1] Implement `checkLicences(root, files)` in `scripts/hygiene/licence.mjs` (research R1; `data-model.md`
+- [X] T008 [US1] Implement `checkLicences(root, files)` in `scripts/hygiene/licence.mjs` (research R1; `data-model.md`
   First-party manifest, `Finding.rule`, `Finding.message`): keep files whose last path segment is `package.json`,
   `Cargo.toml`, `package.yaml` or `package.json5` and whose path does not start with `` `${VENDOR_DIR}/` `` (imported
   from `scripts/vendor/integrity.mjs:11`; `startsWith`, never `includes()`); apply the `package.json`, workspace and
@@ -203,25 +206,25 @@ behaviour change), `scripts/check-hygiene.mjs` (`configFindings` calls `checkLic
   is one line. Rule id `licence-field`; findings `{ rule, file, line, message }`.
   Prerequisites: T007.
   Modifies: `scripts/hygiene/licence.mjs`.
-- [ ] T009 [US1] In `scripts/check-hygiene.mjs`, make `configFindings` (`:181-222`) call `checkLicences(root, files)`
+- [X] T009 [US1] In `scripts/check-hygiene.mjs`, make `configFindings` (`:181-222`) call `checkLicences(root, files)`
   with the list `listFiles` already builds (`:44-47`, `git ls-files -co --exclude-standard`), so untracked plants are
   seen and ignored build output is not (FR-001).
   Prerequisites: T008.
   Modifies: `scripts/check-hygiene.mjs`.
-- [ ] T010 [P] [US1] In `scripts/hygiene/index.js`, add `void import('./licence.test.mjs');` and
+- [X] T010 [P] [US1] In `scripts/hygiene/index.js`, add `void import('./licence.test.mjs');` and
   `void import('./gitattributes.test.mjs');` (plan Testing; the `test:scripts` glob and the hygiene `ciCommand` stay
   unchanged). Confirm `gitattributes.test.mjs` passes on the merged tree and record that run in the phase evidence as
   its first run (analysis T1); if it fails, stop and report it (it has never run in CI) rather than leave it out.
   Prerequisites: T006.
   Modifies: `scripts/hygiene/index.js`, `specs/010-community-files-and-licence-check/reviews/phase-1/evidence.md`.
-- [ ] T011 [US1] Append the licence plant at the end of `gates/plants/hygiene/plant.json` (research R2): gate
+- [X] T011 [US1] Append the licence plant at the end of `gates/plants/hygiene/plant.json` (research R2): gate
   `hygiene`, the hygiene `ciCommand` as the other entries give it, an `edits` overlay on the tracked
   `packages/mission-shell/package.json` turning `"license": "Apache-2.0",` into `"license": "MIT",` (line 5; the
   overlay kind of the vendor-integrity plant), expectFailPattern `[licence-field] packages/mission-shell/package.json`.
   No generator, no new directory, nothing committed under a manifest name (FR-002, FR-003).
   Prerequisites: T009.
   Modifies: `gates/plants/hygiene/plant.json`.
-- [ ] T012 [P] [US1] Docs (research R5): in `README.md`, replace the `## Licence` claim (L665, "Every `package.json`
+- [X] T012 [P] [US1] Docs (research R5): in `README.md`, replace the `## Licence` claim (L665, "Every `package.json`
   and `Cargo.toml` declares the same licence") with "every first-party manifest, outside `vendor/ocelle/`, declares
   Apache-2.0, enforced by the hygiene gate's `licence-field` rule", and add the licence field to the `Gate: hygiene`
   row (L487); in `docs/hygiene.md`, add a `licence-field` row to the Rules table (scope, the exact-`Apache-2.0` rule,
