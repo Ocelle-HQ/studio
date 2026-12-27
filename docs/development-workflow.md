@@ -149,6 +149,20 @@ runs, or an empty selection.
   keeps it at 2 as well, unless its own rule accepts it. `tdd-check.json` keeps the raw exit as
   `final_tests_on_base_exit` and records `final_tests_on_base_counted` and `final_tests_on_base_reason`. Red
   commits, the scaffold and HEAD are judged by their raw exit.
+- **Node or TypeScript final tests that import a module the phase adds** (FR-018). An overlaid test that imports a
+  relative module the scaffold adds cannot load it on base: the file gives 2 there. `tdd-check` counts that base run
+  as red (1) only when every file that gave 2 failed on that import alone, the specifier is relative (`./`, `../`) or
+  a path, and the phase has a scaffold commit on which the same file is red. For the `node` and `contract` suites the
+  error must be Node's ESM `ERR_MODULE_NOT_FOUND` raised in the test file's own process (not in a child it starts) for
+  an import in an overlaid test file, and the file Node names must be absent at base and present at HEAD. For the
+  vitest `logic` project and svelte-check's TS2307, the importer must be the overlaid test file itself, and one of the
+  specifier's TypeScript candidates (as written; `.js` to `.ts` or `.tsx`, `.mjs` to `.mts`, `.cjs` to `.cts`;
+  extensionless to `.ts`, `.tsx` or `/index.ts`) must exist at HEAD and none at base; any unhandled error in the
+  vitest run keeps `logic` at 2, and svelte-check also counts a file that is red on the scaffold only at runtime. A bare
+  package, an error raised in a source file or a child process, a module missing at HEAD too, a CommonJS
+  `MODULE_NOT_FOUND`, no scaffold, or any other signal keeps the run at 2. Each unusable suite (and each mission-shell
+  tool) is judged by its own rule, this one or FR-016, and the reason records every rule that accepted one. Only the
+  final-tests-on-base run is judged this way.
 
 ## Architecture review
 

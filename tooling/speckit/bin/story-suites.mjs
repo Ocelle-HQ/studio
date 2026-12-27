@@ -3,8 +3,9 @@
 // The one place the path-to-suite mapping lives. A suite is selected when it owns a changed path; a changed shared
 // input selects every suite. A suite whose tests merely read a changed path it does not own is not selected: the
 // selection covers the phase's own tests, and CI is the regression gate for the rest (PLAN-FRESH-1-004 b).
-// It also holds FR-016's rule for Rust compile-red on base (compileRed) and the combination of the per-suite rules
-// (countBase), which tdd-check.sh applies to the final-tests-on-base run (plan D12, O5 a).
+// It also holds FR-016's rule for Rust compile-red on base (compileRed), FR-018's rule for a missing relative module on
+// base (moduleRed: Node, vitest `logic` and svelte-check TS2307) and the combination of the per-suite rules
+// (countBase), which tdd-check.sh applies to the final-tests-on-base run (plan D12, D14, O5 a).
 //
 //   node story-suites.mjs --from <sha> --to <sha> [--feature <rel-dir>]
 //
@@ -259,6 +260,142 @@ export function countBase(base, scaffold, verdicts = {}) {
   if (refused.length) return { exit: 2, reasons: refused };
   if (!accepted.length) return { exit: 2, reasons: ['no suite gave 2 in the result file: the run\'s 2 came from outside the suites'] };
   return { exit: 1, reasons: accepted };
+}
+
+// ---- FR-018: missing relative module on base (plan D14, contracts/story-suites.md, exit-mapping.md) ----
+// Operator scope amendments 2 (ii) and 3, answers O3 (a) and O5 (a).
+export const MODULE_REASON = 'missing relative module in overlaid tests';
+const MS_TEST = 'packages/mission-shell/test/';
+const MS_LOGIC = /^packages\/mission-shell\/test\/logic\/.+\.test\.ts$/;
+const isRelSpec = (s) => typeof s === 'string' && /^(\.{1,2}(\/|$)|\/|file:)/.test(s);
+// A specifier as it may appear in a reason: a path specifier (`/…`, `file:`) could name a place outside the worktree.
+const shownSpec = (s) => (typeof s !== 'string' ? 'null' : /^(\/|file:|[A-Za-z]:)/.test(s) ? '<path specifier>' : s);
+
+// The per-file part of FR-018 for one suite or tool: every file that gave 2 has exactly the signal module-not-found
+// and module errors that `check` accepts (conditions 1 and 2); `scaffoldOk` then judges condition 3 per file.
+function judgeModuleFiles(label, entry, { pre = [], check, scaffold, scaffoldOk }) {
+  const no = (why) => ({ accepted: false, reason: `${label}: ${why}` });
+  const outside = list(entry?.outside);
+  if (outside.length) return no(`${outside.length} result entr${outside.length === 1 ? 'y' : 'ies'} outside the worktree (outside[])`);
+  for (const why of pre) if (why) return no(why);
+  const files = entry?.files && typeof entry.files === 'object' ? Object.entries(entry.files) : [];
+  for (const [f, e] of files) if (![0, 1, 2].includes(e?.exit)) return no(`${shown(f)}: no usable exit in the result file`);
+  const two = files.filter(([, e]) => e.exit === 2);
+  if (!two.length) return no('gave 2 with no file that gave 2 (a failure FR-018 does not cover)');
+  const counted = [];
+  for (const [f, e] of two) {
+    if (!isRel(f)) return no(`${shown(f)}: not a worktree-relative file`);
+    const signals = list(e.signals);
+    if (!(signals.length === 1 && signals[0] === 'module-not-found')) return no(`${f}: signals ${signals.join(', ') || 'none'}, not module-not-found alone`);
+    const errors = list(e.module_errors);
+    if (!errors.length) return no(`${f}: module-not-found with no module error recorded (no hook record, or a message that names no specifier and importer)`);
+    for (const m of errors) {
+      if (!isRelSpec(m?.specifier)) return no(`${f}: specifier ${shownSpec(m?.specifier)} is a bare package, not a relative module or a path`);
+      const why = check(f, m);
+      if (why) return no(why);
+      counted.push(`${f} imports ${shownSpec(m.specifier)}`);
+    }
+  }
+  if (!scaffold) return no(`no scaffold.sha: the scaffold run gives no assertion red for ${two.map(([f]) => f).join(', ')}`);
+  for (const [f] of two) {
+    const why = scaffoldOk(f);
+    if (why) return no(why);
+  }
+  return { accepted: true, reason: `${MODULE_REASON} (${label}: ${counted.join('; ')})` };
+}
+
+// FR-018 condition 2 for vitest and svelte-check: the TypeScript candidates of a specifier, none at base, one at HEAD.
+function candidatesWhy(f, m, exists) {
+  const cands = list(m.candidates).filter(isRel);
+  const atBase = cands.find((c) => exists('base', c));
+  if (atBase) return `${f}: ${shownSpec(m.specifier)}: candidate ${atBase} exists at base already`;
+  if (!cands.some((c) => exists('head', c))) return `${f}: no candidate of ${shownSpec(m.specifier)} exists at HEAD (${cands.join(', ') || 'none inside the worktree'})`;
+  return null;
+}
+
+/**
+ * FR-018's rule for the final-tests-on-base run (plan D14): a missing relative module the phase adds, imported by an
+ * overlaid test, counts as red when the scaffold run gives the same file an assertion red.
+ * @param {object|null} base the base run's result file (per-file `node`/`contract` entries, mission-shell `tools`)
+ * @param {object|null} scaffold the scaffold run's result file, or null when the phase has no scaffold.sha
+ * @param {string[]} overlaid the overlaid paths (STORY_TEST_OVERLAY)
+ * @param {(commit: 'base'|'head'|'scaffold', path: string) => boolean} existsAt whether a worktree-relative file exists
+ *   in that commit's tree (tdd-check.sh backs it with git cat-file on the base, HEAD and scaffold commits)
+ * @returns {Record<string, {accepted: boolean, reason: string}>} one verdict per suite or tool that gave 2, under
+ *   countBase's keys: `node`, `contract`, `mission-shell.logic`, `mission-shell.svelte_check`
+ */
+export function moduleRed(base, scaffold, overlaid, existsAt) {
+  const over = new Set(list(overlaid));
+  const exists = (commit, p) => isRel(p) && typeof existsAt === 'function' && existsAt(commit, p) === true;
+  const suites = base?.suites && typeof base.suites === 'object' ? base.suites : {};
+  const out = {};
+  // Node (`node`, `contract`): the error in the test file's own process, for an import in an overlaid test file;
+  // the resolved file absent at base and present at HEAD; that file exit 1 on the scaffold.
+  for (const id of ['node', 'contract']) {
+    const s = suites[id];
+    if (s?.exit !== 2) continue;
+    const sc = scaffold?.suites?.[id];
+    out[id] = judgeModuleFiles(id, s, {
+      check: (f, m) => {
+        if (!isRel(m.importer) || !over.has(m.importer)) return `${f}: the error is raised for an import in ${shown(m.importer)}, not in an overlaid test file`;
+        if (m.own_process !== true) return `${f}: the error is raised in a child process the test starts (own_process false), not in the test file's own process`;
+        if (!isRel(m.resolved)) return `${f}: ${shownSpec(m.specifier)} resolves to null (outside the worktree)`;
+        if (exists('base', m.resolved)) return `${f}: ${m.resolved} exists at base already`;
+        if (!exists('head', m.resolved)) return `${f}: ${m.resolved} does not exist at HEAD`;
+        return null;
+      },
+      scaffold,
+      scaffoldOk: (f) => {
+        const e = sc?.files?.[f];
+        if (e?.exit === 1) return null;
+        const errs = list(s.files[f].module_errors).filter((m) => isRel(m.resolved) && !exists('scaffold', m.resolved)).map((m) => m.resolved);
+        return `${f} gives ${e ? e.exit : 'no result'} on the scaffold, not 1${errs.length ? ` (${errs.join(', ')} not in the scaffold)` : ''}`;
+      },
+    });
+  }
+  const ms = suites['mission-shell'];
+  const tools = ms?.tools && typeof ms.tools === 'object' ? ms.tools : {};
+  const sms = scaffold?.suites?.['mission-shell'];
+  // vitest `logic`: an overlaid test/logic/**/*.test.ts whose import error names it as importer; a candidate at HEAD
+  // and none at base; no unhandled error in the run; the file a failed assertion and no file-level error on the
+  // scaffold (its entry exit 1).
+  if (ms?.exit === 2 && tools.logic?.exit === 2) {
+    const unhandled = list(tools.logic.unhandled);
+    out['mission-shell.logic'] = judgeModuleFiles('mission-shell logic', tools.logic, {
+      pre: [unhandled.length ? `${unhandled.length} unhandled error(s) in the vitest run (logic.unhandled[])` : null],
+      check: (f, m) => {
+        if (!MS_LOGIC.test(f) || !over.has(f)) return `${f}: not an overlaid test/logic/**/*.test.ts file`;
+        if (m.importer !== f) return `${f}: the import error names ${shown(m.importer)} as importer, not the test file`;
+        return candidatesWhy(f, m, exists);
+      },
+      scaffold,
+      scaffoldOk: (f) => {
+        const e = sms?.tools?.logic?.files?.[f];
+        return e?.exit === 1 ? null : `${f} has no failed assertion without a file-level error on the scaffold (logic gives ${e ? e.exit : 'no result'})`;
+      },
+    });
+  }
+  // svelte-check TS2307 (O3 a): an overlaid file under mission-shell test/**; a candidate at HEAD and none at base; no
+  // tool-level problem; on the scaffold the mission-shell suite 1 and the file red (a failed vitest assertion in it,
+  // or a svelte-check entry of exit 1 for it).
+  if (ms?.exit === 2 && tools.svelte_check?.exit === 2) {
+    const problems = list(tools.svelte_check.problems);
+    out['mission-shell.svelte_check'] = judgeModuleFiles('mission-shell svelte_check', tools.svelte_check, {
+      pre: [problems.length ? `tool-level problem(s): ${problems.map(String).join('; ')}` : null],
+      check: (f, m) => {
+        if (!f.startsWith(MS_TEST) || !over.has(f)) return `${f}: not an overlaid file under ${MS_TEST}`;
+        if (m.importer !== f) return `${f}: the diagnostic's importer ${shown(m.importer)} is not the file`;
+        return candidatesWhy(f, m, exists);
+      },
+      scaffold,
+      scaffoldOk: (f) => {
+        if (sms?.exit !== 1) return `the scaffold run's mission-shell suite gave ${sms ? sms.exit : 'no result'}, not 1`;
+        const red = sms.tools?.logic?.files?.[f]?.exit === 1 || sms.tools?.svelte_check?.files?.[f]?.exit === 1;
+        return red ? null : `${f} is not red on the scaffold (no failed assertion and no test-located diagnostic in it)`;
+      },
+    });
+  }
+  return out;
 }
 
 // ---- CLI ----

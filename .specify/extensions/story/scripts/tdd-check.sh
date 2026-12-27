@@ -42,6 +42,18 @@
 # exit as final_tests_on_base_exit and adds final_tests_on_base_counted and final_tests_on_base_reason
 # (worktree-relative paths only; a path outside the worktree is shown as null). The scaffold runs before the base
 # run is judged. Red commits, the scaffold and HEAD are judged by their raw exit.
+# Missing relative module on base (FR-018, plan D14): moduleRed accepts a node or contract suite whose every file that
+# gave 2 has only Node's ESM ERR_MODULE_NOT_FOUND, raised in the test file's own process (the runner's per-file
+# module_errors, own_process true) for an import in an overlaid test file, of a relative or path specifier whose
+# resolved file is not in the base commit and is in HEAD, with that file exit 1 on the scaffold; and, per
+# mission-shell tool, the vitest logic import error of an overlaid test/logic/**/*.test.ts (importer the file
+# itself, no unhandled error in the run, the file a failed assertion on the scaffold) and svelte-check's TS2307 in an
+# overlaid file under packages/mission-shell/test/ (no tool-level problem, the mission-shell suite 1 on the scaffold
+# and the file red there, at runtime or by a test-located diagnostic), each when one of the specifier's TypeScript
+# candidates is a file in HEAD and none is in base. Which files exist comes from git cat-file -t (a blob) on the base,
+# HEAD and scaffold commits. A bare package, an error in a source file or a child process, a module missing at HEAD,
+# no scaffold or any other signal stays 2; each unusable suite is accepted by its own rule (FR-016 or FR-018), and the
+# reason records each accepted rule.
 # Writes reviews/phase-N/tdd-check.json and prints it, both redacted. status: pass | fail | exempt | unavailable.
 # Exits 0 whatever the status, so the story workflow goes on to the review, which reads tdd-check.json and records a
 # "fail" as a blocking finding; units.sh and summary.sh read the JSON too. Every caller must read the status, not the
@@ -161,9 +173,12 @@ else
   vs_scaffold=null
 fi
 
-# The counted exit of the final tests on base (FR-016, plan D12): a raw 2 is judged by story-suites.mjs's compileRed
-# (the cargo suite) and countBase (every suite; O5 a) over the base and scaffold result files, the overlaid paths and
-# the bin targets and member packages cargo metadata shows at HEAD and not at base. Every other exit counts as itself.
+# The counted exit of the final tests on base (FR-016 and FR-018, plan D12 and D14): a raw 2 is judged by
+# story-suites.mjs's compileRed (the cargo suite), moduleRed (node, contract and the mission-shell tools) and
+# countBase (every suite; O5 a) over the base and scaffold result files, the overlaid paths, the bin targets and member
+# packages cargo metadata shows at HEAD and not at base, and which files exist in the base, HEAD and scaffold commits
+# (git cat-file on this repository's objects, for the paths the base result file names). Every other exit counts as
+# itself.
 counted=$vs_base; reason=null
 if [[ "$vs_base" == 2 ]]; then
   members_base=""; members_head=""
@@ -176,8 +191,9 @@ if [[ "$vs_base" == 2 ]]; then
   judged=$(STORY_JUDGE_MODULE="$root/tooling/speckit/bin/story-suites.mjs" STORY_JUDGE_OVERLAY="$(printf '%s\n' "${final_tests[@]}")" node --input-type=module -e '
     import { readFileSync } from "node:fs";
     import { pathToFileURL } from "node:url";
-    const [baseFile, scaffoldFile, membersBase, membersHead, required] = process.argv.slice(1);
-    const { compileRed, countBase } = await import(pathToFileURL(process.env.STORY_JUDGE_MODULE).href);
+    import { execFileSync } from "node:child_process";
+    const [baseFile, scaffoldFile, membersBase, membersHead, required, baseSha, headSha, scaffoldSha] = process.argv.slice(1);
+    const { compileRed, moduleRed, countBase } = await import(pathToFileURL(process.env.STORY_JUDGE_MODULE).href);
     const read = (f) => { if (!f) return null; try { return JSON.parse(readFileSync(f, "utf8")); } catch { return null; } };
     const parse = (s) => { try { return JSON.parse(s); } catch { return null; } };
     const base = read(baseFile);
@@ -194,12 +210,27 @@ if [[ "$vs_base" == 2 ]]; then
       verdicts.cargo = compileRed(base, scaffold, overlaid, added);
       if (!verdicts.cargo.accepted && !(mb && mh)) verdicts.cargo.reason += " (cargo metadata could not be read at base or HEAD)";
     }
+    // FR-018: whether a worktree-relative path is a file in the base, HEAD or scaffold commit.
+    const shas = { base: baseSha, head: headSha, scaffold: scaffoldSha };
+    const seen = new Map();
+    const existsAt = (commit, p) => {
+      const sha = shas[commit];
+      if (!/^[0-9a-f]{40,64}$/.test(sha ?? "") || typeof p !== "string" || p === "" || p.startsWith("/") || p.split("/").includes("..")) return false;
+      const key = `${sha}:${p}`;
+      if (!seen.has(key)) {
+        let type = "";
+        try { type = execFileSync("git", ["cat-file", "-t", key], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { type = ""; }
+        seen.set(key, type === "blob");
+      }
+      return seen.get(key);
+    };
+    Object.assign(verdicts, moduleRed(base, scaffold, overlaid, existsAt));
     const missing = required.split(",").filter((s) => s && base?.suites && !base.suites[s]);
     const res = missing.length
       ? { exit: 2, reasons: [`the base run result file has no entry for the selected suite(s) ${missing.join(", ")}`] }
       : countBase(base, scaffold, verdicts);
     process.stdout.write(`${res.exit}\n${JSON.stringify(res.reasons.join("; "))}\n`);
-  ' "$results/base.json" "$scaffold_result" "$members_base" "$members_head" "$story_sel_required") || judged=""
+  ' "$results/base.json" "$scaffold_result" "$members_base" "$members_head" "$story_sel_required" "$base" "$head" "${scaffold_result:+$scaffold}") || judged=""
   if [[ "$judged" =~ ^[12]$'\n'\" ]]; then
     counted=${judged%%$'\n'*}; reason=${judged#*$'\n'}
   else

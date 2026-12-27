@@ -386,25 +386,25 @@ gives `fail`).
 
 ### Tests (red commit)
 
-- [ ] T047 [P] [US6] In `tooling/speckit/test/story-suites.test.mjs`, pure `moduleRed` cases (D14): Node accepted;
+- [X] T047 [P] [US6] In `tooling/speckit/test/story-suites.test.mjs`, pure `moduleRed` cases (D14): Node accepted;
   refused bare package, error from a source file, module missing at HEAD too, no scaffold, error in a child process
   (`own_process` false); vitest `logic` accepted with an extensionless specifier and with `.js`→`.ts`; refused
   bare package, error from source, missing at HEAD, no scaffold, non-empty `logic.unhandled[]`; svelte-check TS2307
   accepted under the same conditions, including a `logic` file red only at runtime on the scaffold; refused cases;
   `countBase` with cargo and Node both accepted (1, both reasons) and an accepted suite next to an unaccepted
   unusable one (2). Modifies: `tooling/speckit/test/story-suites.test.mjs`.
-- [ ] T048 [P] [US6] In `tooling/speckit/test/story-test-fixtures.test.mjs`: the Node, vitest `logic` and svelte-check
+- [X] T048 [P] [US6] In `tooling/speckit/test/story-test-fixtures.test.mjs`: the Node, vitest `logic` and svelte-check
   fixture `tdd-check` runs for the accepted and refused cases; an accepted vitest import error next to an unhandled
   rejection stays 2; the combined O5 fixture (an accepted cargo compile-red and an accepted Node import error on the
   same base run count as 1 with both reasons, analysis U4). Modifies:
   `tooling/speckit/test/story-test-fixtures.test.mjs`.
-- [ ] T049 [P] [US6] In `tooling/speckit/test/story-test-exit.test.mjs`: hook writes one `STORY_MODULE_LOG` JSON line
+- [X] T049 [P] [US6] In `tooling/speckit/test/story-test-exit.test.mjs`: hook writes one `STORY_MODULE_LOG` JSON line
   (specifier, importer, resolved path, `own_process`) per relative miss and changes no exit; from recorded output,
   the runner writes the per-file `node` and `contract` entries (`exit`, `signals[]`, `module_errors[]` with
   `own_process`, and a module-not-found line without a matching hook record flagged), and svelte-check TS2307
   `module_errors` with `candidates[]`, all as data-model.md defines them with worktree-relative paths (analysis C1).
   Modifies: `tooling/speckit/test/story-test-exit.test.mjs`.
-- [ ] T049a [P] [US6] In `tooling/speckit/test/tdd-check.test.mjs` with the stub runner (D13, analysis C8):
+- [X] T049a [P] [US6] In `tooling/speckit/test/tdd-check.test.mjs` with the stub runner (D13, analysis C8):
   `tdd-check.sh`'s D14 wiring in the hygiene-gate suite: a stub base result file with an accepted relative-module
   miss (Node and vitest `logic`) and a red scaffold gives `pass` with the reason recorded; a non-empty
   `logic.unhandled[]` gives `fail`. The stub supplies the file-existence data T053 passes (which specifiers and
@@ -412,14 +412,14 @@ gives `fail`).
   environment variables the stub runner reads; no real worktree lookup decides the case. No absolute path reaches
   `tdd-check.json`. Modifies:
   `tooling/speckit/test/tdd-check.test.mjs`.
-- [ ] T050 [US6] Commit T047-T049a alone and run `red.sh 5 phase`; it must record exit 1.
+- [X] T050 [US6] Commit T047-T049a alone and run `red.sh 5 phase`; it must record exit 1.
 
 ### Implementation (green)
 
-- [ ] T051 [US6] In `story-missing-hook.mjs`: `STORY_MODULE_LOG` records; determine `node --test`'s per-file process
+- [X] T051 [US6] In `story-missing-hook.mjs`: `STORY_MODULE_LOG` records; determine `node --test`'s per-file process
   entry on Node 22.23 for `own_process` and record it under "R-12" in `reviews/phase-5/measurements.md`. Modifies:
   `tooling/speckit/bin/story-missing-hook.mjs`. Adds: `specs/014-story-test-ts-suites/reviews/phase-5/measurements.md`.
-- [ ] T052 [US6] In `story-test.sh`, the result-file entries FR-018 reads (analysis C1), as data-model.md defines
+- [X] T052 [US6] In `story-test.sh`, the result-file entries FR-018 reads (analysis C1), as data-model.md defines
   them: per-file `node` and `contract` entries (`exit`, `signals[]`, `module_errors[]` from `STORY_MODULE_LOG` with
   `own_process`; a module-not-found line in the output without a matching hook record is flagged); svelte-check
   TS2307 `module_errors` with `candidates[]`; vitest `logic` `unhandled[]` from the chosen source (reporter hook
@@ -427,7 +427,7 @@ gives `fail`).
   Record the choice and vitest 4's exact import-error wording under "R-12" in `reviews/phase-5/measurements.md`.
   Modifies: `tooling/speckit/bin/story-test.sh`, `specs/014-story-test-ts-suites/reviews/phase-5/measurements.md`;
   Adds (if chosen): `tooling/speckit/bin/story-vitest-reporter.mjs`.
-- [ ] T053 [US6] In `story-suites.mjs`: `moduleRed` with the TypeScript candidate list; wire it into `countBase`.
+- [X] T053 [US6] In `story-suites.mjs`: `moduleRed` with the TypeScript candidate list; wire it into `countBase`.
   In `tdd-check.sh`: pass the existence data for base, HEAD and scaffold. Modifies:
   `tooling/speckit/bin/story-suites.mjs`, `tooling/speckit/extensions/story/scripts/tdd-check.sh`.
 - [ ] T054 [US6] Docs per D10 for D14's rule in `docs/development-workflow.md` and the `tdd-check.sh` header (FR-014,

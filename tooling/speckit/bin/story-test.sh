@@ -18,6 +18,11 @@
 #             2 when the file exits non-zero (operator decision R1-02). "Cannot find package", "Cannot find module
 #             '<bare>'", a SyntaxError or a module-not-found error is 2. A file that missing-deps.mjs reports as
 #             needing a missing package is SKIPPED, and a SKIPPED file is 2: a test that did not run is never a pass.
+#             The hook also writes a second per-file log (STORY_MODULE_LOG, plan D14): one record per ESM
+#             ERR_MODULE_NOT_FOUND of a relative or path specifier, with own_process (the process's entry is the test
+#             file). Each file's result entry lists every reason it is 2 (signals) and those records (module_errors);
+#             a "Cannot find module '<path>' imported from <importer>" line that no record of the file matches gets
+#             the signal `other`. tdd-check's FR-018 rule reads them; the runner's exit stays 2.
 #   cargo     cargo test --workspace --locked --offline --no-run --message-format=json (the build), then, when it
 #             built, cargo test --workspace --locked --offline --no-fail-fast; root: Cargo.toml. CARGO_TARGET_DIR
 #             defaults to the main checkout's target/ (STORY_CARGO_TARGET_DIR overrides it) so worktrees do not build
@@ -40,8 +45,11 @@
 #             resolution error ("Cannot find package", "Cannot find module", "Failed to load url", "Failed to resolve
 #             import", ERR_MODULE_NOT_FOUND and vitest 4's other import-error wording) in a failed file's message or a
 #             failed assertion's messages (operator decision R1-01; the file gets its D14 signal, never 1), or a
-#             non-zero exit with no failed test and no file-level error (recorded as unhandled), else 1 on a failed
-#             test. The suite is the worse of the two. Each STORY_TEST_SVELTE_ONLY file is logged as covered by
+#             non-zero exit with no failed test and no file-level error (recorded as unhandled), or an unhandled
+#             error the story reporter (story-vitest-reporter.mjs, a second --reporter) recorded, or no record from
+#             it (plan D14), else 1 on a failed test. The suite is the worse of the two. For FR-018, a relative
+#             TS2307 in a test file and a vitest file-level import error record module_errors with the specifier's
+#             TypeScript candidates; svelte-check's tool-level problems are recorded as problems[]. Each STORY_TEST_SVELTE_ONLY file is logged as covered by
 #             svelte-check only: its runtime assertions did not run.
 # The run set:
 #   - a flow run (red.sh, tdd-check.sh) sets STORY_TEST_REQUIRED from story-suites.mjs (plan D4): the run set is the
@@ -61,10 +69,12 @@
 #   STORY_TEST_ONLY         (hand runs) restricts the run set; exit 2 when it drops a required suite; logged. The flow
 #                           clears it, so it never narrows a red.sh or tdd-check run (FR-009)
 #   STORY_TEST_RESULT       a file the runner writes the run result to (data-model.md "Run result file"):
-#                           {"suites":{"<id>":{"exit":N}}}, mission-shell adding tools.svelte_check {exit, files,
-#                           outside} and tools.logic {exit, unhandled, files, outside}; files maps a worktree-relative
-#                           path to {exit, signals}, and a file outside the worktree is an `outside` entry with
-#                           "file": null. cargo adds, after a failed build, build_errors[] ({code, files, targets}, or
+#                           {"suites":{"<id>":{"exit":N}}}, node and contract adding files ({exit, signals,
+#                           module_errors[{specifier, importer, resolved, own_process}]} per file), mission-shell adding
+#                           tools.svelte_check {exit, files, outside, and problems when it has any} and tools.logic
+#                           {exit, unhandled, files, outside}; files maps a worktree-relative path to {exit, signals,
+#                           and module_errors[{specifier, importer, candidates}] when it has any}, and a file outside
+#                           the worktree is an `outside` entry with "file": null. cargo adds, after a failed build, build_errors[] ({code, files, targets}, or
 #                           {code: null, bin_exe, package, files, targets} for rustc's CARGO_BIN_EXE_<name> error),
 #                           after a successful one test_targets[] and failed_binaries[] ({package, src}), and always
 #                           unattributed (errors without a code or primary span, and failures nothing explains) and
@@ -80,7 +90,7 @@ worst=0
 bump() { (( $1 > worst )) && worst=$1; return 0; }
 log() { printf 'story-test: %s\n' "$*"; }
 unusable() { log "unusable: $*"; exit 2; }
-unset NODE_OPTIONS NODE_PATH NODE_TEST_CONTEXT STORY_MISSING_LOG STORY_MODULE_LOG STORY_TEST_FILE
+unset NODE_OPTIONS NODE_PATH NODE_TEST_CONTEXT STORY_MISSING_LOG STORY_MODULE_LOG STORY_TEST_FILE STORY_VITEST_UNHANDLED
 
 KNOWN=(node contract cargo mission-shell)
 list() { tr ', ' '\n\n' <<< "${1:-}" | sed '/^$/d'; }
@@ -171,8 +181,8 @@ trap 'rm -rf "$work"' EXIT
 result_suites=()
 record() { printf '%s' "$2" > "$work/result-$1.json"; result_suites+=("$1"); }
 
-# One test file, in the background: probe, then node --test with its own hook log. Writes <i>.out, <i>.code, and
-# <i>.missing (the hook's records) or <i>.skipped (the probe's list).
+# One test file, in the background: probe, then node --test with its own hook logs. Writes <i>.out, <i>.code, and
+# <i>.missing and <i>.modules (the hook's records, D6 and D14) or <i>.skipped (the probe's list).
 run_one() {
   local i="$1" f="$2" probe
   probe=$(node "$here/missing-deps.mjs" "$f" 2>/dev/null | tr '\n' ' ')
@@ -181,15 +191,145 @@ run_one() {
     : > "$work/$i.out"; echo 2 > "$work/$i.code"
     return
   fi
-  : > "$work/$i.missing"
-  STORY_MISSING_LOG="$work/$i.missing" STORY_TEST_FILE="$f" NODE_OPTIONS="--import=$hook_url" \
+  : > "$work/$i.missing"; : > "$work/$i.modules"
+  STORY_MISSING_LOG="$work/$i.missing" STORY_MODULE_LOG="$work/$i.modules" STORY_TEST_FILE="$f" NODE_OPTIONS="--import=$hook_url" \
     node --test --test-reporter=tap "$f" > "$work/$i.out" 2>&1
   echo "$?" > "$work/$i.code"
 }
 
-# Runs one node-style suite over its files; prints each file's output and verdict in file order.
+# The classification of one node-style suite's files (plan D6, D14; contracts/exit-mapping.md node row): argv is the
+# suite, the directory with each file's <suite>-<i>.code, .out, .missing, .modules or .skipped, the worktree, and the
+# files in order. Prints each file's output and verdict in file order, writes result-<suite>.json ({exit, files:
+# {<file>: {exit, signals, module_errors}}}, data-model.md "Run result file") and exits with the suite's exit.
+# signals lists every reason a file is 2: skipped, missing-package, syntax, module-not-found (an ESM "Cannot find
+# module '<path>' imported from <importer>" line that a STORY_MODULE_LOG record of the file matches),
+# commonjs-module-not-found, other (an unmatched module-not-found line, a module-not-found code with no such line, a
+# hook marker). module_errors are the file's STORY_MODULE_LOG records, worktree-relative (null outside the worktree).
+read -r -d '' NODE_MAP <<'JS'
+const fs = require('node:fs');
+const path = require('node:path');
+const [suite, work, wt, ...files] = process.argv.slice(1);
+const log = (s) => console.log(`story-test: ${s}`);
+const read = (f) => { try { return fs.readFileSync(f, 'utf8'); } catch { return null; } };
+const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
+const roots = [...new Set([path.resolve(wt), real(path.resolve(wt))])];
+// A path as worktree-relative, or null when it is outside the worktree (constitution VII).
+const rel = (p) => {
+  if (typeof p !== 'string' || p === '') return null;
+  const abs = path.resolve(wt, p);
+  const variants = new Set([abs, real(abs), path.join(real(path.dirname(abs)), path.basename(abs))]);
+  for (const variant of variants) {
+    for (const r of roots) {
+      const x = path.relative(r, variant);
+      if (x && !x.startsWith('..') && !path.isAbsolute(x)) return x.split(path.sep).join('/');
+    }
+  }
+  return null;
+};
+const sortedUnique = (xs) => [...new Set(xs)].sort();
+const lines = (text) => (text ?? '').split('\n');
+const REC_FALSE = /^\{"package":"([^"]*)","in_node_modules":false\}$/;
+const REC_TRUE = /^\{"package":"([^"]*)","in_node_modules":true\}$/;
+const REC_ANY = /^\{"package":"[^"]*","in_node_modules":(true|false)\}$/;
+const ESM_LINE = /Cannot find module '{1,2}(\/[^']*)'{1,2} imported from ([^\s'"]+)/;
+const files_ = {};
+let ran = 0;
+let worst = 0;
+files.forEach((f, i) => {
+  const base = `${work}/${suite}-${i}`;
+  const codeText = read(`${base}.code`);
+  if (codeText === null) return;
+  ran++;
+  const code = Number(codeText.trim());
+  const out = (read(`${base}.out`) ?? '').replace(/\n+$/, '');
+  if (out) process.stdout.write(`${out}\n`);
+  const skipped = read(`${base}.skipped`);
+  if (skipped !== null) {
+    const list = skipped.replace(/\n+$/, '');
+    log(`SKIPPED ${f} (needs npm packages that are not installed: ${list})`);
+    log(`${suite}: ${f} exit 2 (skipped: missing packages ${list})`);
+    files_[f] = { exit: 2, signals: ['skipped'], module_errors: [] };
+    worst = 2;
+    return;
+  }
+  // Records with in_node_modules false, and any line that is no record (the hook's marker), always count; records
+  // with in_node_modules true count when the file exits non-zero (operator decision R1-02).
+  const missingLines = lines(read(`${base}.missing`)).filter((l) => l !== '');
+  const recFalse = missingLines.map((l) => REC_FALSE.exec(l)?.[1]).filter((x) => x !== undefined);
+  const markers = missingLines.filter((l) => !REC_ANY.test(l));
+  const missing = sortedUnique([...recFalse, ...markers]).join(' ');
+  const inside = sortedUnique(missingLines.map((l) => REC_TRUE.exec(l)?.[1]).filter((x) => x !== undefined)).join(' ');
+  // The module records (D14), worktree-relative; a line that is no record is a signal `other` for a file that is 2.
+  let badRecord = false;
+  const errors = [];
+  const raw = [];
+  for (const l of lines(read(`${base}.modules`)).filter((x) => x !== '')) {
+    let r;
+    try { r = JSON.parse(l); } catch { badRecord = true; continue; }
+    if (!r || typeof r !== 'object' || typeof r.specifier !== 'string') { badRecord = true; continue; }
+    raw.push(r);
+    const e = { specifier: r.specifier, importer: rel(r.importer), resolved: rel(r.resolved), own_process: r.own_process === true };
+    if (!errors.some((x) => JSON.stringify(x) === JSON.stringify(e))) errors.push(e);
+  }
+  let reason = '';
+  const signals = new Set();
+  if (missing) {
+    reason = `missing packages: ${missing}`;
+    if (recFalse.length) signals.add('missing-package');
+    if (markers.length) signals.add('other');
+  } else if (code !== 0 && inside) {
+    reason = `missing packages, imported inside node_modules, in a failing file: ${inside}`;
+    signals.add('missing-package');
+  } else if (code !== 0 && /SyntaxError|MODULE_NOT_FOUND|Cannot find package '|Cannot find module '[^./']/.test(out)) {
+    const tokens = sortedUnique(lines(out).flatMap((l) => l.match(/SyntaxError|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|Cannot find package '[^']*'|Cannot find module '[^./'][^']*'/g) ?? [])).slice(0, 3);
+    reason = `syntax or module error: ${tokens.join(' ')}`;
+  }
+  if (reason && code !== 0) {
+    // Every reason the output gives, for FR-018 (plan D14).
+    let esm = 0;
+    let esmMatched = 0;
+    for (const l of lines(out)) {
+      if (/SyntaxError/.test(l)) signals.add('syntax');
+      if (/Cannot find package '/.test(l) || /Cannot find module '[^./']/.test(l)) signals.add('missing-package');
+      if (/(^|[^A-Z_])MODULE_NOT_FOUND/.test(l)) signals.add('commonjs-module-not-found');
+      const m = ESM_LINE.exec(l);
+      if (m) {
+        esm++;
+        const same = (a, b) => a === b || (rel(a) !== null && rel(a) === rel(b));
+        if (raw.some((r) => same(r.resolved, m[1]) && same(r.importer, m[2]))) { esmMatched++; signals.add('module-not-found'); }
+        else signals.add('other');
+      }
+    }
+    if (/ERR_MODULE_NOT_FOUND/.test(out) && esm === 0 && !signals.has('missing-package')) signals.add('other');
+    if (badRecord) signals.add('other');
+    if (!signals.size) signals.add('other');
+  }
+  if (reason) {
+    log(`${suite}: ${f} exit 2 (${reason})`);
+    worst = 2;
+    files_[f] = { exit: 2, signals: [...signals], module_errors: errors };
+  } else if (code === 0) {
+    log(`${suite}: ${f} exit 0`);
+    files_[f] = { exit: 0, signals: [], module_errors: errors };
+  } else {
+    log(`${suite}: ${f} exit 1 (assertion failures)`);
+    worst = Math.max(worst, 1);
+    files_[f] = { exit: 1, signals: [], module_errors: errors };
+  }
+});
+log(`${suite}: ran ${ran} of ${files.length} files`);
+if (ran === 0) {
+  log(`${suite}: unusable: no files ran (no tracked test file of the suite)`);
+  worst = 2;
+}
+log(`${suite}: exit ${worst}`);
+fs.writeFileSync(`${work}/result-${suite}.json`, JSON.stringify({ exit: worst, files: files_ }));
+process.exit(worst);
+JS
+
+# Runs one node-style suite over its files; prints each file's output and verdict in file order (NODE_MAP).
 node_suite() {
-  local suite="$1" i f code out reason missing inside ran=0 sworst=0 running=0
+  local suite="$1" i running=0 sexit
   shift
   local -a files=("$@")
   for i in "${!files[@]}"; do
@@ -199,47 +339,11 @@ node_suite() {
     if (( running >= jobs )); then wait -n; running=$((running - 1)); fi
   done
   wait
-  for i in "${!files[@]}"; do
-    f=${files[$i]}
-    [[ -f "$work/$suite-$i.code" ]] || continue
-    ran=$((ran + 1))
-    code=$(< "$work/$suite-$i.code"); out=$(< "$work/$suite-$i.out")
-    [[ -z "$out" ]] || printf '%s\n' "$out"
-    if [[ -f "$work/$suite-$i.skipped" ]]; then
-      log "SKIPPED $f (needs npm packages that are not installed: $(< "$work/$suite-$i.skipped"))"
-      log "$suite: $f exit 2 (skipped: missing packages $(< "$work/$suite-$i.skipped"))"
-      bump 2; sworst=2; continue
-    fi
-    # Records with in_node_modules false, and any line that is no record (the hook's marker), always count; records
-    # with in_node_modules true count when the file exits non-zero.
-    missing=$( { sed -nE 's/^\{"package":"([^"]*)","in_node_modules":false\}$/\1/p' "$work/$suite-$i.missing"
-      grep -vE '^\{"package":"[^"]*","in_node_modules":(true|false)\}$' "$work/$suite-$i.missing"; } | sed '/^$/d' | sort -u | tr '\n' ' ')
-    missing=${missing% }
-    inside=$(sed -nE 's/^\{"package":"([^"]*)","in_node_modules":true\}$/\1/p' "$work/$suite-$i.missing" | sort -u | tr '\n' ' ')
-    inside=${inside% }
-    reason=""
-    if [[ -n "$missing" ]]; then
-      reason="missing packages: $missing"
-    elif (( code != 0 )) && [[ -n "$inside" ]]; then
-      reason="missing packages, imported inside node_modules, in a failing file: $inside"
-    elif (( code != 0 )) && grep -qE "SyntaxError|MODULE_NOT_FOUND|Cannot find package '|Cannot find module '[^./']" <<< "$out"; then
-      reason="syntax or module error: $(grep -oE "SyntaxError|ERR_MODULE_NOT_FOUND|MODULE_NOT_FOUND|Cannot find package '[^']*'|Cannot find module '[^./'][^']*'" <<< "$out" | sort -u | head -n 3 | tr '\n' ' ')"
-      reason=${reason% }
-    fi
-    if [[ -n "$reason" ]]; then
-      log "$suite: $f exit 2 ($reason)"; bump 2; sworst=2
-    elif (( code == 0 )); then
-      log "$suite: $f exit 0"
-    else
-      log "$suite: $f exit 1 (assertion failures)"; bump 1; (( sworst < 1 )) && sworst=1
-    fi
-  done
-  log "$suite: ran $ran of ${#files[@]} files"
-  if (( ran == 0 )); then
-    log "$suite: unusable: no files ran (no tracked test file of the suite)"; bump 2; sworst=2
-  fi
-  log "$suite: exit $sworst"
-  record "$suite" "{\"exit\":$sworst}"
+  node -e "$NODE_MAP" "$suite" "$work" "$PWD" "${files[@]}"
+  sexit=$?
+  (( sexit == 0 || sexit == 1 )) || sexit=2
+  [[ -f "$work/result-$suite.json" ]] || { log "$suite: unusable: the mapping wrote no result"; log "$suite: exit 2"; sexit=2; printf '{"exit":2}' > "$work/result-$suite.json"; }
+  bump "$sexit"; result_suites+=("$suite")
 }
 
 if runs node; then node_suite node "${node_files[@]}"; fi
@@ -432,12 +536,13 @@ fi
 
 # ---- mission-shell (plan D5, contracts/exit-mapping.md): svelte-check plus the vitest `logic` project ----
 # The mapping of both tools' machine output: argv is the worktree, the package directory (worktree-relative), the
-# svelte-check output file and exit ("none" when not installed), the vitest JSON report and exit ("none"), and the
-# file the suite's result-file entry is written to. Prints the log lines and exits with the suite's exit.
+# svelte-check output file and exit ("none" when not installed), the vitest JSON report and exit ("none"), the story
+# reporter's record of the run's unhandled errors (story-vitest-reporter.mjs, plan D14), and the file the suite's
+# result-file entry is written to. Prints the log lines and exits with the suite's exit.
 read -r -d '' MS_MAP <<'JS'
 const fs = require('node:fs');
 const path = require('node:path');
-const [wt, msRel, scOut, scCodeArg, vtJson, vtCodeArg, outFile] = process.argv.slice(1);
+const [wt, msRel, scOut, scCodeArg, vtJson, vtCodeArg, vtUnhandled, outFile] = process.argv.slice(1);
 const log = (s) => console.log(`story-test: mission-shell: ${s}`);
 const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
 const roots = [...new Set([path.resolve(wt), real(path.resolve(wt))])];
@@ -459,6 +564,29 @@ const firstLine = (s) => String(s ?? '').split('\n')[0].trim();
 const isRelativeSpec = (s) => /^(\.{1,2}(\/|$)|\/|file:)/.test(s);
 const UNRESOLVED = new Set([2307, 2792, 7016, 2688, 6053, 2306]);
 const addSignal = (entry, s) => { if (s && !entry.signals.includes(s)) entry.signals.push(s); };
+// FR-018 condition 2 (plan D14): the TypeScript resolution candidates of a relative or path specifier, from the
+// importer's directory: as written, and .js to .ts/.tsx, .mjs to .mts, .cjs to .cts, extensionless to .ts, .tsx and
+// /index.ts; worktree-relative, a candidate outside the worktree dropped.
+const SUBST = { '.js': ['.ts', '.tsx'], '.mjs': ['.mts'], '.cjs': ['.cts'] };
+function candidates(spec, importerAbs) {
+  let base;
+  if (spec.startsWith('file:')) {
+    try { base = require('node:url').fileURLToPath(spec); } catch { return []; }
+  } else if (spec.startsWith('/')) {
+    base = spec;
+  } else {
+    base = path.resolve(path.dirname(importerAbs), spec);
+  }
+  const ext = path.extname(base);
+  const list = [base];
+  if (SUBST[ext]) for (const e of SUBST[ext]) list.push(`${base.slice(0, -ext.length)}${e}`);
+  else if (ext === '') list.push(`${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts'));
+  return [...new Set(list.map(rel).filter((p) => p !== null))];
+}
+const addModuleError = (entry, e) => {
+  entry.module_errors = entry.module_errors ?? [];
+  if (!entry.module_errors.some((x) => JSON.stringify(x) === JSON.stringify(e))) entry.module_errors.push(e);
+};
 
 function svelteCheck() {
   const tool = { exit: 0, files: {}, outside: [] };
@@ -497,9 +625,10 @@ function svelteCheck() {
     const code = Number(d.code);
     let exit = 1;
     let signal = null;
+    let spec;
     if (code === 2307) {
       exit = 2;
-      const spec = /Cannot find module '([^']+)'/.exec(d.message ?? '')?.[1];
+      spec = /Cannot find module '([^']+)'/.exec(d.message ?? '')?.[1];
       signal = spec === undefined ? 'other' : isRelativeSpec(spec) ? 'module-not-found' : 'missing-package';
     } else if (UNRESOLVED.has(code)) {
       exit = 2;
@@ -520,6 +649,8 @@ function svelteCheck() {
     }
     entry.exit = Math.max(entry.exit, exit);
     if (exit === 2) addSignal(entry, signal);
+    // A relative TS2307 in a test file: its module error, with the importer (the file) and the candidates (D14, O3 a).
+    if (signal === 'module-not-found' && file !== null) addModuleError(entry, { specifier: spec, importer: file, candidates: candidates(spec, abs) });
     details.set(key, [...(details.get(key) ?? []), `${d.type ?? 'ERROR'} TS${d.code} ${firstLine(d.message)}`]);
   }
   tool.outside = [...outside.values()];
@@ -528,7 +659,10 @@ function svelteCheck() {
     log(`svelte-check: ${shown} exit ${entry.exit} (${details.get(key).join('; ')})`);
   }
   const worst = Math.max(0, ...Object.values(tool.files).map((e) => e.exit), ...tool.outside.map((e) => e.exit));
-  if (problems.length) log(`svelte-check: unusable: ${problems.join('; ')}`);
+  if (problems.length) {
+    log(`svelte-check: unusable: ${problems.join('; ')}`);
+    tool.problems = problems;
+  }
   tool.exit = problems.length ? 2 : worst;
   return tool;
 }
@@ -563,6 +697,35 @@ function vitestSignal(message) {
   return 'other';
 }
 
+// The specifier and the importer of a vitest import error, or null when the message names no relative specifier
+// and no importer inside the worktree.
+function importError(message) {
+  const forms = [
+    [/Cannot find module '([^']+)' imported from (\S+)/, (imp) => path.resolve(imp)],
+    [/Cannot find module (\S+) imported from (\S+)/, (imp) => path.resolve(imp)],
+    [/Failed to resolve import "([^"]+)" from "([^"]+)"/, (imp) => path.resolve(msAbs, imp)],
+  ];
+  for (const [re, abs] of forms) {
+    const m = re.exec(message);
+    if (!m) continue;
+    const importerAbs = abs(m[2]);
+    const importer = rel(importerAbs);
+    if (!isRelativeSpec(m[1]) || importer === null) return null;
+    return { spec: m[1], importer, importerAbs };
+  }
+  return null;
+}
+
+// The run's unhandled errors as the story reporter recorded them (D14): messages with the worktree's path removed.
+// No readable record fails closed: the run's unhandled errors are unknown.
+function unhandledErrors() {
+  let record;
+  try { record = JSON.parse(fs.readFileSync(vtUnhandled, 'utf8')); } catch { record = null; }
+  if (!record || !Array.isArray(record.unhandled)) return ['no record from the story reporter (story-vitest-reporter.mjs): the run\'s unhandled errors are unknown'];
+  const strip = (m) => roots.reduce((t, r) => t.split(`${r}/`).join('').split(r).join('.'), String(m));
+  return record.unhandled.map(strip);
+}
+
 function logic() {
   const tool = { exit: 0, unhandled: [], files: {}, outside: [] };
   if (vtCodeArg === 'none') {
@@ -595,7 +758,15 @@ function logic() {
     if (result.status === 'failed' && message !== '' && (failed.length === 0 || resolutionSignal(message))) {
       entry.exit = 2;
       fileLevel = true;
-      addSignal(entry, vitestSignal(message));
+      const signal = vitestSignal(message);
+      // A relative module that did not resolve, in a file with no assertion results (D14): its module error from
+      // vitest 4's "Cannot find module '<spec>' imported from <importer>" (or vite's "Failed to resolve import"
+      // form), the importer made worktree-relative; a message that cannot be parsed, or an importer outside the
+      // worktree, gets `other`.
+      const parsed = signal === 'module-not-found' && asserts.length === 0 ? importError(message) : null;
+      if (signal === 'module-not-found' && asserts.length === 0 && !parsed) addSignal(entry, 'other');
+      else addSignal(entry, signal);
+      if (parsed) addModuleError(entry, { specifier: parsed.spec, importer: parsed.importer, candidates: candidates(parsed.spec, parsed.importerAbs) });
       detail = ` (file-level error: ${firstLine(message)})`;
     } else if (resolved.length) {
       entry.exit = 2;
@@ -618,7 +789,11 @@ function logic() {
     worst = 2;
   }
   if (failedTests > 0) worst = Math.max(worst, 1);
-  if (code !== 0 && !(failedTests > 0) && !fileLevel) {
+  for (const message of unhandledErrors()) {
+    tool.unhandled.push(message);
+    log(`logic: unusable: unhandled error: ${firstLine(message)}`);
+  }
+  if (code !== 0 && !(failedTests > 0) && !fileLevel && !tool.unhandled.length) {
     const message = `vitest exited ${code} with no failed test and no file-level error`;
     tool.unhandled.push(message);
     log(`logic: unusable: ${message}`);
@@ -661,11 +836,11 @@ elif runs mission-shell; then
     cat "$work/svelte-check.out"
   fi
   if vt_bin=$(ms_tool vitest); then
-    log "mission-shell: vitest run --project logic --reporter=json"
-    (cd "$ms_dir" && "$vt_bin" run --project logic --reporter=json "--outputFile=$work/vitest.json") > "$work/vitest.out" 2>&1; vt_code=$?
+    log "mission-shell: vitest run --project logic --reporter=json --reporter=story-vitest-reporter.mjs"
+    (cd "$ms_dir" && STORY_VITEST_UNHANDLED="$work/vitest-unhandled.json" "$vt_bin" run --project logic --reporter=json "--outputFile=$work/vitest.json" "--reporter=$here/story-vitest-reporter.mjs") > "$work/vitest.out" 2>&1; vt_code=$?
     cat "$work/vitest.out"
   fi
-  node -e "$MS_MAP" "$PWD" "$ms_dir" "$work/svelte-check.out" "$sc_code" "$work/vitest.json" "$vt_code" "$work/result-mission-shell.json"
+  node -e "$MS_MAP" "$PWD" "$ms_dir" "$work/svelte-check.out" "$sc_code" "$work/vitest.json" "$vt_code" "$work/vitest-unhandled.json" "$work/result-mission-shell.json"
   mexit=$?
   (( mexit == 0 || mexit == 1 )) || mexit=2
   [[ -f "$work/result-mission-shell.json" ]] || { log "mission-shell: unusable: the mapping wrote no result"; mexit=2; printf '{"exit":2}' > "$work/result-mission-shell.json"; }
