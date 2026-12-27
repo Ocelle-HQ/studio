@@ -65,6 +65,45 @@ test('phaseTaskLines returns one phase\'s task lines, and null for an unknown ph
   assert.equal(phaseTaskLines(TASKS, '7'), null);
 });
 
+// The heading rule (story_phase_table): "## Phase N:", then optional whitespace, then a title with no line terminator
+// (\n, \r, U+2028, U+2029) after that whitespace. A CRLF heading has a trailing \r and is not a phase heading.
+test('phase headings match as before: the title after the whitespace, no line terminator in it (review OP-02)', async () => {
+  const { parsePhases } = await lib();
+  const cases = [
+    ['## Phase 1: Setup', ['1', 'Setup']],
+    ['## Phase 12:Setup', ['12', 'Setup']],
+    ['## Phase 3:', ['3', '']],
+    ['## Phase 3:   \t ', ['3', '']],
+    ['## Phase 4: \r Title  ', ['4', 'Title']],
+    ['## Phase 5:\u2028Title', ['5', 'Title']],
+    ['## Phase 6: A\tB  C ', ['6', 'A\tB  C']],
+    ['## Phase 7: Title\r', null],
+    ['## Phase 7: Ti\u2029tle', null],
+    ['## Phase 7: \r', ['7', '']],
+    ['## Phase x: Title', null],
+    ['## Phase : Title', null],
+    ['## Phase 8 : Title', null],
+    [' ## Phase 8: Title', null],
+    ['## phase 8: Title', null],
+  ];
+  for (const [line, want] of cases) {
+    const got = parsePhases(line).map((ph) => [ph.phase, ph.title]);
+    assert.deepEqual(got, want === null ? [] : [want], JSON.stringify(line));
+  }
+});
+
+test('a long adversarial heading line is parsed in linear time and does not match (review OP-02)', async () => {
+  const { parsePhases } = await lib();
+  const line = `## Phase 1:${' '.repeat(100000)}x\r`;
+  const started = performance.now();
+  const phases = parsePhases(line);
+  const elapsed = performance.now() - started;
+  assert.deepEqual(phases, []);
+  assert.ok(elapsed < 250, `parsePhases took ${Math.round(elapsed)} ms on a 100000-space heading`);
+  const long = `## Phase 2:${' '.repeat(100000)}Title`;
+  assert.deepEqual(parsePhases(long).map((ph) => [ph.phase, ph.title]), [['2', 'Title']]);
+});
+
 test('backticked tokens count when they contain a slash or are a root file; spaces, schemes and absolute paths do not', async () => {
   const { extractPaths } = await lib();
   const lines = [
