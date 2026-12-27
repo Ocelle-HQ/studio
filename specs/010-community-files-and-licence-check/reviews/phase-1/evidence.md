@@ -182,3 +182,32 @@ Checks on `8f964f7`:
   `hygiene.test.mjs` give 128/128, `pnpm test:scripts` gives 748/748 (736 + 12), `pnpm test:terminology` gives 13/13,
   and `eslint --max-warnings 0 scripts/hygiene/licence.test.mjs` gives exit 0.
 - `hygiene.test.mjs` is not changed by this fix.
+
+## Review round 2 fixes (`9f1641b`)
+
+R2-02 and R2-03 are fixed with tests only. Four cases were added to `scripts/hygiene/licence.test.mjs` (44 to 48 tests).
+They test behaviour that already exists and `licence.mjs` is unchanged, so there is no `fix-2` red commit (fix skill
+step 3). The method is the same as round 1. A throwaway copy outside the repository had one mutation applied at a
+time, and each mutation ran against the new test file and against the round-2 test file (`1c7b9df`). The full log is
+`mutation-fix-2.log`.
+
+| Mutation in `licence.mjs` | Round-2 tests failing | New tests failing |
+|---|---|---|
+| `:91` multi-line string guard removed | 0/44 | 2/48 |
+| `:131` second `[workspace.package]` licence key allowed | 0/44 | 1/48 |
+| `:81` `path[2] !== 'metadata'` clause removed | 0/44 | 1/48 |
+| none | 0/44 | 0/48 |
+
+The multi-line-string bypass case, where the description hides the only `license` line, fails under `:91` by itself.
+So removing the guard lets a manifest with no licence pass, and the case catches that.
+
+Checks on `9f1641b`:
+
+- `tooling/speckit/bin/story-test.sh` in the story worktree: exit 1, the same failures as round 1. On the node side
+  only `cargo-pins.test.mjs`, `rust-toolchain.test.mjs` and `operator-id.test.mjs` fail, one test each (studio#63,
+  R2-01). `hygiene.test.mjs` is SKIPPED. On the cargo side, three `kitty-stub` `openapi` tests fail because the
+  generated routes file is missing outside a `setup_command` worktree. This fix changes no Rust.
+- In a scratch worktree with `pnpm install --frozen-lockfile --offline`: `node --test scripts/hygiene/licence.test.mjs`
+  gives 48/48 and `node --test scripts/hygiene/` gives 253/253. `pnpm test:scripts` gives 752/752 and
+  `pnpm test:terminology` gives 13/13. `pnpm hygiene` passes (`hygiene: 0 finding(s)`, sync-check in sync).
+  `eslint --max-warnings 0 scripts/hygiene/licence.test.mjs scripts/hygiene/licence.mjs` exits 0.
