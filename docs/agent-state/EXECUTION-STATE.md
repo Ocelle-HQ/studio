@@ -515,3 +515,12 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-23: #52 phase 8 accepted r2 (e6f6afc, pre-approved absent; R1-01 security fixed). Lane merges main, then stops at phase 9 (R2-02 guarded-set scope open).
 - 2026-12-23: 014 phase 3 approved r2 outright (b9d61b2). Phase 4 started. Main merge still waits for operator typed approval in 014 session.
 - 2026-12-23: 014 phase 4 implemented (530044d); operator approved main merge in-lane, at phase 4/5 boundary.
+- 2026-12-27: Operator decision batch:
+  - 014 and #52: the orchestrator records tooling-gap-only accepts (#63/#62) and merges their PRs when landing is approved and CI is green incl Sonar. #52 phase 9 stays with the operator.
+  - W1-C 010 starts implementing now (LDCqw); 005/006/008/009 wait for 014.
+  - #52 R2-02 -> #137.
+  - #131 op lane 022 created (FzRHr); operator merges it.
+  - Deps lane for #134/#100/#101/#46 (GQ8Jx); operator merges.
+  - 016/017/018 re-checked against principle II.
+  - Mockups #105/#71 Sonar fix lane (KXnXF); orchestrator merges when green.
+  - Next free triage number: 023.
