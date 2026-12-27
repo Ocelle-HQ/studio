@@ -740,6 +740,7 @@ const MS_STAND_IN_VT = `#!/usr/bin/env bash
 out=""
 for a in "$@"; do case "$a" in --outputFile=*) out="\${a#--outputFile=}" ;; esac; done
 printf '{"numTotalTests":1,"numFailedTests":0,"numPassedTests":1,"success":true,"testResults":[{"name":"%s/test/logic/a.test.ts","status":"passed","message":"","assertionResults":[{"fullName":"a","status":"passed","failureMessages":[]}]}]}' "$PWD" > "$out"
+if [ -n "\${STORY_VITEST_UNHANDLED:-}" ]; then printf '{"unhandled":[]}' > "$STORY_VITEST_UNHANDLED"; fi
 `;
 const MS_STAND_IN_TOOLS = [`${MS}/node_modules/.bin/svelte-check`, `${MS}/node_modules/.bin/vitest`];
 const cargoLayout = (extra = {}) => ({
@@ -925,3 +926,157 @@ test('D12 fixture: the tests of a crate the phase adds with no scaffold stay 2, 
   const r = d12Phase({ red: FNEW_RED, green: FNEW(7) });
   counted2(r, /crates\/fnew\/tests\/value\.rs/);
 });
+
+// ---- FR-018 with real tools (plan D14 "Tests"; US6, SC-005 FR-018 rows; operator scope amendments 2 (ii) and 3, O3, O5)
+// One phase per case in a fixture main checkout: an optional scaffold commit (scaffold.sha), the red commit (recorded in
+// red-commits), the green commit; then tdd-check. Node cases use a node-only layout; mission-shell cases the real
+// mission-shell layout with svelte-check and vitest installed offline by the setup step.
+function d14Phase(d, { scaffold = null, red, green }) {
+  if (scaffold) scaffoldCommit(d, scaffold);
+  commitFiles(d, red, 'test: red');
+  writeFileSync(join(d, 'ops/001-a/reviews/phase-1/red-commits'), `phase ${git(d, 'rev-parse', 'HEAD').trim()}\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: red commit');
+  commitFiles(d, green, 'feat: green');
+  const tc = tddCheck(d);
+  const rep = lastJson(tc.stdout);
+  const why = `${JSON.stringify(rep)}\n--- base ---\n${phaseLog(d, 'check-final-tests-on-base.log').slice(-2500)}\n--- scaffold ---\n${phaseLog(d, 'check-final-tests-on-scaffold.log').slice(-1500)}\n--- head ---\n${phaseLog(d, 'check-head.log').slice(-1000)}`;
+  const text = existsSync(join(d, 'ops/001-a/reviews/phase-1/tdd-check.json')) ? readFileSync(join(d, 'ops/001-a/reviews/phase-1/tdd-check.json'), 'utf8') : '';
+  assert.equal(text.includes(d), false, `tdd-check.json holds the fixture path: ${defang(text)}`);
+  return { d, rep, why };
+}
+
+// Node (the node suite; contract follows the same per-file entries).
+const NODE_NEW_T = 'test/new.test.mjs';
+const valueModule = (n) => `export const value = () => ${n};\n`;
+const nodeValueTest = (from) => `import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { value } from '${from}';\n\ntest('value is seven', () => {\n  assert.equal(value(), 7);\n});\n`;
+// d12FlowRepo installs the mission-shell stand-in tools, so the layout carries them (mission-shell is not selected).
+const nodeD14 = (extra = {}) => d12FlowRepo({ 'base.test.mjs': D12_PASS, [MS_STAND_IN_TOOLS[0]]: MS_STAND_IN_SC, [MS_STAND_IN_TOOLS[1]]: MS_STAND_IN_VT, ...extra });
+
+test('D14 fixture: a Node test importing a relative module the scaffold adds counts 1 on base and passes (US6-1)', () => {
+  const r = d14Phase(nodeD14(), { scaffold: { 'lib/new.mjs': valueModule(0) }, red: { [NODE_NEW_T]: nodeValueTest('../lib/new.mjs') }, green: { 'lib/new.mjs': valueModule(7) } });
+  counted1(r, /^missing relative module in overlaid tests/, [NODE_NEW_T, '../lib/new.mjs']);
+  assert.match(phaseLog(r.d, 'check-final-tests-on-base.log'), /story-test: node: test\/new\.test\.mjs exit 2/, r.why);
+});
+
+test('D14 fixture: a Node test importing a bare package that is not installed stays 2 (US6-2)', () => {
+  const red = { [NODE_NEW_T]: "import absent from 'story-fixture-absent-pkg';\nimport assert from 'node:assert/strict';\nimport { test } from 'node:test';\n\ntest('absent', () => {\n  assert.ok(absent);\n});\n" };
+  const r = d14Phase(nodeD14(), { scaffold: { 'lib/new.mjs': valueModule(0) }, red, green: { 'lib/new.mjs': valueModule(7) } });
+  counted2(r, /skipped|missing-package/);
+});
+
+test('D14 fixture: a Node miss raised for an import in a source file stays 2, naming the source file (US6-3)', () => {
+  const r = d14Phase(nodeD14({ 'src/use.mjs': "import { value } from './new.mjs';\n\nexport const use = () => value();\n" }), {
+    scaffold: { 'src/new.mjs': valueModule(0) },
+    red: { [NODE_NEW_T]: "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { use } from '../src/use.mjs';\n\ntest('use is seven', () => {\n  assert.equal(use(), 7);\n});\n" },
+    green: { 'src/new.mjs': valueModule(7) },
+  });
+  counted2(r, /src\/use\.mjs/);
+});
+
+test('D14 fixture: a Node miss of a module HEAD does not have either stays 2 (US6-4)', () => {
+  const r = d14Phase(nodeD14(), { scaffold: { 'lib/new.mjs': valueModule(0) }, red: { [NODE_NEW_T]: nodeValueTest('../lib/absent.mjs') }, green: { 'lib/new.mjs': valueModule(7) } });
+  counted2(r, /HEAD/);
+});
+
+test('D14 fixture: a Node miss without a scaffold stays 2 (US6-5)', () => {
+  const r = d14Phase(nodeD14(), { red: { [NODE_NEW_T]: nodeValueTest('../lib/new.mjs') }, green: { 'lib/new.mjs': valueModule(7) } });
+  // FR-018's own refusal, naming the file (countBase alone would only say that no rule counts without a scaffold).
+  counted2(r, /node: no scaffold\.sha.*test\/new\.test\.mjs/);
+});
+
+test('D14 fixture: a Node miss raised in a child process the test starts stays 2 (US6-6)', () => {
+  const r = d14Phase(nodeD14(), {
+    scaffold: { 'lib/new.mjs': valueModule(0) },
+    red: {
+      'gates/plants/child.mjs': "import { value } from '../../lib/new.mjs';\n\nprocess.stdout.write(String(value()));\n",
+      [NODE_NEW_T]: "import assert from 'node:assert/strict';\nimport { spawnSync } from 'node:child_process';\nimport { test } from 'node:test';\n\ntest('the child prints seven', () => {\n  const r = spawnSync(process.execPath, ['gates/plants/child.mjs'], { encoding: 'utf8' });\n  process.stdout.write(r.stderr);\n  assert.equal(r.stdout, '7');\n});\n",
+    },
+    green: { 'lib/new.mjs': valueModule(7) },
+  });
+  counted2(r, /child process/);
+});
+
+// O5 (analysis U4): an accepted cargo compile-red and an accepted Node import error in the same base run.
+test('D14 fixture: an accepted cargo compile-red next to an accepted Node import error counts 1 with both reasons (O5 a)', () => {
+  const r = d12Phase({
+    scaffold: { ...LIB_WITH_TWO(0), 'src/new.mjs': valueModule(0) },
+    red: { ...TWO_RED, 'new.test.mjs': nodeValueTest('./src/new.mjs') },
+    green: { ...LIB_WITH_TWO(2), 'src/new.mjs': valueModule(7) },
+  });
+  counted1(r, /rust compile-red: unresolved items in overlaid tests/, [TWO_TEST, 'new.test.mjs']);
+  assert.match(r.rep.final_tests_on_base_reason, /missing relative module in overlaid tests/, r.why);
+});
+
+// mission-shell: vitest `logic` and svelte-check TS2307 (O3 a).
+function msD14Repo(extra = {}) {
+  const d = repo({ ...msLayout(), ...extra }, 'story-d14ms-');
+  for (const p of ['.specify/scripts', '.specify/extensions/story', 'tooling/speckit/bin']) cpSync(join(root, p), join(d, p), { recursive: true });
+  cpSync(join(root, 'tooling/speckit/extensions/story/story-config.yml'), join(d, '.specify/extensions/story/story-config.yml'));
+  mkdirSync(join(d, 'ops/001-a/reviews/phase-1'), { recursive: true });
+  writeFileSync(join(d, '.specify/feature.json'), '{"feature_directory": "ops/001-a"}\n');
+  writeFileSync(join(d, 'ops/001-a/tasks.md'), '# Tasks\n');
+  writeFileSync(join(d, 'ops/001-a/plan.md'), '# Plan\n');
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'story extension');
+  writeFileSync(join(d, 'ops/001-a/reviews/phase-1/base.sha'), `${git(d, 'rev-parse', 'HEAD').trim()}\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: phase 1 base');
+  return d;
+}
+const LOGIC_NEW_T = `${MS}/test/logic/new.test.ts`;
+const NEW_TS = `${MS}/src/core/new.ts`;
+const newTs = (n) => `export function value(): number {\n  return ${n};\n}\n`;
+const logicValueTest = (from) => `import { expect, it } from 'vitest';\nimport { value } from '${from}';\n\nit('value is seven', () => {\n  expect(value()).toBe(7);\n});\n`;
+
+test('D14 fixture: a logic test importing an extensionless module the scaffold adds, red at runtime only there, counts 1: logic and svelte-check accepted (US6-7)', () => {
+  const r = d14Phase(msD14Repo(), { scaffold: { [NEW_TS]: newTs(0) }, red: { [LOGIC_NEW_T]: logicValueTest('../../src/core/new') }, green: { [NEW_TS]: newTs(7) } });
+  counted1(r, /^missing relative module in overlaid tests/, [LOGIC_NEW_T, '../../src/core/new']);
+  assert.match(r.rep.final_tests_on_base_reason, /logic/, r.why);
+  assert.match(r.rep.final_tests_on_base_reason, /svelte_check/, r.why);
+  assert.match(phaseLog(r.d, 'check-final-tests-on-base.log'), /svelte-check: packages\/mission-shell\/test\/logic\/new\.test\.ts exit 2 .*TS2307/, r.why);
+  // svelte-check is accepted through the file's failed vitest assertion: no diagnostic for it on the scaffold.
+  const scaffoldLog = phaseLog(r.d, 'check-final-tests-on-scaffold.log');
+  assert.match(scaffoldLog, /story-test: mission-shell: svelte-check: exit 0/, r.why);
+  assert.match(scaffoldLog, /logic: packages\/mission-shell\/test\/logic\/new\.test\.ts exit 1/, r.why);
+});
+
+test('D14 fixture: a type test outside test/logic importing ./x.js counts 1 through svelte-check alone (the .js to .ts candidate, US6-9)', () => {
+  const TT = `${MS}/test/types/label.test.ts`;
+  const label = (type, value) => ({ [`${MS}/src/core/label.ts`]: `export const label: ${type} = ${value};\n` });
+  const r = d14Phase(msD14Repo(), {
+    scaffold: label('number', '0'),
+    red: { [TT]: "import { label } from '../../src/core/label.js';\n\nconst text: string = label;\nvoid text;\n" },
+    green: label('string', "'seven'"),
+  });
+  counted1(r, /^missing relative module in overlaid tests/, [TT, '../../src/core/label.js']);
+  assert.match(r.rep.final_tests_on_base_reason, /svelte_check/, r.why);
+});
+
+for (const [name, opts, reason] of [
+  ['a bare package that is not installed', { scaffold: { [NEW_TS]: newTs(0) }, red: { [LOGIC_NEW_T]: "import absent from 'story-fixture-absent-pkg';\nimport { expect, it } from 'vitest';\n\nit('absent', () => {\n  expect(absent).toBeTruthy();\n});\n" } }, /missing-package/],
+  ['an error from a source file', { layout: { [`${MS}/src/core/use.ts`]: "import { value } from './new';\n\nexport const use = (): number => value();\n" }, scaffold: { [NEW_TS]: newTs(0) }, red: { [LOGIC_NEW_T]: "import { expect, it } from 'vitest';\nimport { use } from '../../src/core/use';\n\nit('use is seven', () => {\n  expect(use()).toBe(7);\n});\n" } }, /src\/core\/use\.ts/],
+  ['an extensionless specifier with no candidate at HEAD', { scaffold: { [NEW_TS]: newTs(0) }, red: { [LOGIC_NEW_T]: logicValueTest('../../src/core/none') } }, /HEAD/],
+  ['no scaffold', { red: { [LOGIC_NEW_T]: logicValueTest('../../src/core/new') } }, /mission-shell logic: no scaffold\.sha.*test\/logic\/new\.test\.ts/],
+  ['an unhandled rejection in another logic test file', {
+    scaffold: { [NEW_TS]: newTs(0) },
+    red: { [LOGIC_NEW_T]: logicValueTest('../../src/core/new'), [`${MS}/test/logic/late.test.ts`]: "import { expect, it } from 'vitest';\n\nit('rejects late', () => {\n  void Promise.reject(new Error('story-unhandled'));\n  expect(1).toBe(1);\n});\n" },
+  }, /unhandled/],
+]) {
+  test(`D14 fixture: a logic import error with ${name} stays 2 (US6-7)`, () => {
+    const r = d14Phase(msD14Repo(opts.layout), { scaffold: opts.scaffold ?? null, red: opts.red, green: { [NEW_TS]: newTs(7) } });
+    counted2(r, reason);
+  });
+}
+
+for (const [name, opts, reason] of [
+  ['a bare package', { red: { [`${MS}/test/types/absent.test.ts`]: "import absent from 'story-fixture-absent-pkg';\n\nconst n: number = absent;\nvoid n;\n" } }, /missing-package/],
+  ['the diagnostic located in a source file', { layout: { [`${MS}/src/core/use.ts`]: "import { value } from './new';\n\nexport const use = (): number => value();\n" }, red: { [`${MS}/test/types/use.test.ts`]: "import { use } from '../../src/core/use';\n\nconst text: string = use();\nvoid text;\n" } }, /src\/core\/use\.ts/],
+  ['a module missing at HEAD (no candidate exists)', { red: { [`${MS}/test/types/none.test.ts`]: "import { value } from '../../src/core/none.js';\n\nconst text: string = value();\nvoid text;\n" } }, /HEAD/],
+  ['no scaffold', { noScaffold: true, red: { [`${MS}/test/types/new.test.ts`]: "import { value } from '../../src/core/new.js';\n\nconst text: string = value();\nvoid text;\n" } }, /mission-shell svelte_check: no scaffold\.sha.*test\/types\/new\.test\.ts/],
+]) {
+  test(`D14 fixture: svelte-check TS2307 with ${name} stays 2 (US6-9)`, () => {
+    const r = d14Phase(msD14Repo(opts.layout), { scaffold: opts.noScaffold ? null : { [NEW_TS]: newTs(0) }, red: opts.red, green: { [NEW_TS]: newTs(7) } });
+    counted2(r, reason);
+  });
+}

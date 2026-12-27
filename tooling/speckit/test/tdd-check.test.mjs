@@ -658,3 +658,104 @@ test('D12: a path outside the worktree in a base result file reaches tdd-check.j
   assert.match(rep.final_tests_on_base_reason ?? '', /null/);
   noAbsolutePath(fx);
 });
+
+// ---- FR-018 in tdd-check (plan D14, analysis C8): the counted exit with a missing relative module on base ----
+// The stub runner above serves the recorded base and scaffold result files (STUB_RESULTS). The existence data tdd-check
+// passes to moduleRed comes from the fixture's own commits, which the test writes: the module is added by the scaffold
+// commit (present at the scaffold and HEAD, absent at base). No worktree is looked into to decide the case.
+const NODE_T = 'test/new.test.mjs';
+const LOGIC_T = 'packages/mission-shell/test/logic/new.test.ts';
+const CORE_NEW = 'packages/mission-shell/src/core/new';
+function d14Fixture({ test: testPath, testText, scaffoldFiles, greenFiles, results }) {
+  const d = fixture();
+  const cfg = join(d, '.specify/extensions/story/story-config.yml');
+  writeFileSync(cfg, readFileSync(cfg, 'utf8').replace(/^test_command:.*$/m, 'test_command: "bash stub-result.sh"').replace(/^setup_command:.*$/m, 'setup_command: ""'));
+  writeFileSync(join(d, 'stub-result.sh'), RESULT_STUB);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'result stub test command');
+  const shas = { base: git(d, 'rev-parse', 'HEAD').trim() };
+  mkdirSync(phaseDir(d), { recursive: true });
+  writeFileSync(join(phaseDir(d), 'base.sha'), `${shas.base}\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: phase 1 base');
+  shas.scaffold = commitFiles(d, scaffoldFiles, 'chore: scaffold');
+  writeFileSync(join(phaseDir(d), 'scaffold.sha'), `${shas.scaffold}\n`);
+  shas.red = commitFiles(d, { [testPath]: testText }, 'test: red');
+  writeFileSync(join(phaseDir(d), 'red-commits'), `phase ${shas.red}\n`);
+  git(d, 'add', '-A');
+  git(d, 'commit', '-q', '-m', 'docs: red commit');
+  shas.head = commitFiles(d, greenFiles, 'feat: green');
+  const store = mkdtempSync(join(tmpdir(), 'stub-results-'));
+  temps.push(store);
+  for (const [k, [exit, result]] of Object.entries({ red: [1, null], head: [0, null], ...results })) {
+    writeFileSync(join(store, `${shas[k]}.exit`), String(exit));
+    if (result) writeFileSync(join(store, `${shas[k]}.json`), JSON.stringify(result));
+  }
+  return { d, shas, env: { STUB_RESULTS: store } };
+}
+const nodeRun = (exit, file, errors) => ({ suites: { node: { exit, files: { [file]: { exit, signals: exit === 2 ? ['module-not-found'] : [], module_errors: errors ?? [] } } } } });
+const nodeMiss = (resolved) => ({ specifier: `../${resolved}`, importer: NODE_T, resolved, own_process: true });
+const NODE_PHASE = {
+  test: NODE_T,
+  testText: "import { test } from 'node:test';\nimport { value } from '../lib/new.mjs';\ntest('v', () => { value(); });\n",
+  scaffoldFiles: { 'lib/new.mjs': 'export const value = () => 0;\n' },
+  greenFiles: { 'lib/new.mjs': 'export const value = () => 7;\n' },
+};
+
+test('D14: an accepted Node relative-module miss on base with a red scaffold gives pass, the raw exit 2, the counted 1 and the reason', () => {
+  const fx = d14Fixture({ ...NODE_PHASE, results: { base: [2, nodeRun(2, NODE_T, [nodeMiss('lib/new.mjs')])], scaffold: [1, nodeRun(1, NODE_T)] } });
+  const rep = d12Check(fx);
+  assert.equal(rep.status, 'pass', JSON.stringify(rep));
+  assert.equal(rep.final_tests_on_base_exit, 2, JSON.stringify(rep));
+  assert.equal(rep.final_tests_on_base_counted, 1, JSON.stringify(rep));
+  assert.match(rep.final_tests_on_base_reason ?? '', /^missing relative module in overlaid tests/);
+  assert.ok(rep.final_tests_on_base_reason.includes(NODE_T), rep.final_tests_on_base_reason);
+  noAbsolutePath(fx);
+});
+
+test('D14: a Node miss whose module no commit of the phase adds (absent at HEAD) gives fail and the counted 2', () => {
+  const fx = d14Fixture({ ...NODE_PHASE, results: { base: [2, nodeRun(2, NODE_T, [nodeMiss('lib/absent.mjs')])], scaffold: [1, nodeRun(1, NODE_T)] } });
+  const rep = d12Check(fx);
+  assert.equal(rep.status, 'fail', JSON.stringify(rep));
+  assert.equal(rep.final_tests_on_base_counted, 2, JSON.stringify(rep));
+  assert.match(rep.final_tests_on_base_reason ?? '', /lib\/absent\.mjs.*HEAD|HEAD.*lib\/absent\.mjs/);
+  noAbsolutePath(fx);
+});
+
+const lgErr = { specifier: '../../src/core/new', importer: LOGIC_T, candidates: [CORE_NEW, `${CORE_NEW}.ts`, `${CORE_NEW}.tsx`, `${CORE_NEW}/index.ts`] };
+const msResult = ({ exit, logic, sc = {}, unhandled = [] }) => ({
+  suites: { 'mission-shell': { exit, tools: { svelte_check: { exit: Math.max(0, ...Object.values(sc).map((f) => f.exit)), files: sc, outside: [] }, logic: { exit: Math.max(unhandled.length ? 2 : 0, ...Object.values(logic).map((f) => f.exit)), unhandled, files: logic, outside: [] } } } },
+});
+const LOGIC_PHASE = {
+  test: LOGIC_T,
+  testText: "import { expect, it } from 'vitest';\nimport { value } from '../../src/core/new';\n\nit('v', () => {\n  expect(value()).toBe(7);\n});\n",
+  scaffoldFiles: { [`${CORE_NEW}.ts`]: 'export const value = (): number => 0;\n' },
+  greenFiles: { [`${CORE_NEW}.ts`]: 'export const value = (): number => 7;\n' },
+};
+const lgBase = (unhandled = []) => msResult({
+  exit: 2,
+  unhandled,
+  logic: { [LOGIC_T]: { exit: 2, signals: ['module-not-found'], module_errors: [lgErr] } },
+  sc: { [LOGIC_T]: { exit: 2, signals: ['module-not-found'], module_errors: [lgErr] } },
+});
+const LG_SCAFFOLD = msResult({ exit: 1, logic: { [LOGIC_T]: { exit: 1, signals: [] } } });
+
+test('D14: an accepted vitest logic import error (and its TS2307) on base with a red scaffold gives pass and the counted 1', () => {
+  const fx = d14Fixture({ ...LOGIC_PHASE, results: { base: [2, lgBase()], scaffold: [1, LG_SCAFFOLD] } });
+  const rep = d12Check(fx);
+  assert.equal(rep.status, 'pass', JSON.stringify(rep));
+  assert.equal(rep.final_tests_on_base_exit, 2, JSON.stringify(rep));
+  assert.equal(rep.final_tests_on_base_counted, 1, JSON.stringify(rep));
+  assert.match(rep.final_tests_on_base_reason ?? '', /^missing relative module in overlaid tests/);
+  assert.ok(rep.final_tests_on_base_reason.includes(LOGIC_T), rep.final_tests_on_base_reason);
+  noAbsolutePath(fx);
+});
+
+test('D14: the same vitest import error next to a non-empty logic.unhandled[] gives fail and the counted 2', () => {
+  const fx = d14Fixture({ ...LOGIC_PHASE, results: { base: [2, lgBase(['Error: boom'])], scaffold: [1, LG_SCAFFOLD] } });
+  const rep = d12Check(fx);
+  assert.equal(rep.status, 'fail', JSON.stringify(rep));
+  assert.equal(rep.final_tests_on_base_counted, 2, JSON.stringify(rep));
+  assert.match(rep.final_tests_on_base_reason ?? '', /unhandled/);
+  noAbsolutePath(fx);
+});

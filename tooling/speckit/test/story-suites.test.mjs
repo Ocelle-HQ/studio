@@ -488,3 +488,194 @@ test('countBase: any outside entry keeps the run at 2, even with every 2 accepte
   const tools1 = { svelte_check: { exit: 2, files: {}, outside: [] }, logic: { exit: 1, unhandled: [], files: {}, outside: [{ file: null, exit: 1, signals: [] }] } };
   counted(countBase(msBase(tools1), SCAFFOLD, { 'mission-shell.svelte_check': yes('r') }), 2, ['outside']);
 });
+
+// ---- FR-018: missing relative module on base (plan D14, contracts/story-suites.md, exit-mapping.md; operator scope
+// amendments 2 (ii) and 3, answers O3 and O5) ----
+// The pure `moduleRed(base, scaffold, overlaid, existsAt)` over recorded runner result files (data-model.md "Run
+// result file": the per-file `node`/`contract` entries and the mission-shell tools). `existsAt(commit, path)` answers
+// for the commits 'base', 'head' and 'scaffold' from a recorded table, as tdd-check.sh backs it with git cat-file.
+// Its verdicts use countBase's keys: `node`, `contract`, `mission-shell.svelte_check`, `mission-shell.logic`.
+const moduleRed = (...args) => {
+  assert.equal(typeof mod.moduleRed, 'function', 'tooling/speckit/bin/story-suites.mjs exports no moduleRed(base, scaffold, overlaid, existsAt)');
+  return mod.moduleRed(...args);
+};
+const at = (table) => (commit, path) => (table[commit] ?? []).includes(path);
+const noAbs = (v) => {
+  const text = JSON.stringify(v);
+  assert.equal(/"\/|\s\/[^\s]|[A-Za-z]:\\/.test(text.replace(/\.\.\//g, '')), false, `an absolute path in ${text}`);
+};
+
+// Node: an overlaid *.test.mjs imports ../lib/new.mjs, which the scaffold adds.
+const NT = 'test/new.test.mjs';
+const NEW = 'lib/new.mjs';
+const nodeErr = (over = {}) => ({ specifier: '../lib/new.mjs', importer: NT, resolved: NEW, own_process: true, ...over });
+const nodeFile = (exit, signals = [], errors = []) => ({ exit, signals, module_errors: errors });
+const nodeBase = (files, { id = 'node', outside, others = {} } = {}) => ({
+  suites: { ...others, [id]: { exit: Math.max(0, ...Object.values(files).map((f) => f.exit)), files, ...(outside ? { outside } : {}) } },
+});
+const NODE_BASE = nodeBase({ [NT]: nodeFile(2, ['module-not-found'], [nodeErr()]), 'test/old.test.mjs': nodeFile(0) });
+const nodeScaffold = (exit = 1, id = 'node', file = NT) => ({ suites: { [id]: { exit, files: { [file]: nodeFile(exit) } } } });
+const NODE_AT = at({ base: [], head: [NEW], scaffold: [NEW] });
+
+test('moduleRed: a Node import of a relative module absent at base, present at HEAD, red on the scaffold is accepted', () => {
+  const v = moduleRed(NODE_BASE, nodeScaffold(), [NT], NODE_AT);
+  accepted(v?.node, /^missing relative module in overlaid tests/);
+  assert.ok(v.node.reason.includes(NT) && v.node.reason.includes('../lib/new.mjs'), v.node.reason);
+  noAbs(v);
+});
+
+test('moduleRed: the contract suite is judged under its own key', () => {
+  const CT = 'scripts/contract/new.test.mjs';
+  const base = nodeBase({ [CT]: nodeFile(2, ['module-not-found'], [nodeErr({ specifier: '../../lib/new.mjs', importer: CT })]) }, { id: 'contract' });
+  const v = moduleRed(base, nodeScaffold(1, 'contract', CT), [CT], NODE_AT);
+  accepted(v?.contract, /^missing relative module in overlaid tests/);
+  assert.equal(v.node, undefined, JSON.stringify(v));
+});
+
+for (const [name, base, opts, re] of [
+  ['a bare package (signal missing-package)', nodeBase({ [NT]: nodeFile(2, ['missing-package']) }), {}, /missing-package/],
+  ['a bare specifier recorded as a module error', nodeBase({ [NT]: nodeFile(2, ['module-not-found'], [nodeErr({ specifier: 'story-absent-pkg' })]) }), {}, /story-absent-pkg/],
+  ['an error raised for an import in a source file', nodeBase({ [NT]: nodeFile(2, ['module-not-found'], [nodeErr({ importer: 'src/use.mjs', specifier: './new.mjs', resolved: 'src/new.mjs' })]) }), { exists: { head: ['src/new.mjs'] } }, /src\/use\.mjs/],
+  ['a module missing at HEAD too', NODE_BASE, { exists: { head: [] } }, /HEAD/],
+  ['a module present at base already', NODE_BASE, { exists: { base: [NEW], head: [NEW] } }, /base/],
+  ['no scaffold', NODE_BASE, { scaffold: null }, /scaffold/],
+  ['the file passing on the scaffold', NODE_BASE, { scaffold: nodeScaffold(0) }, /scaffold/],
+  ['the file unusable on the scaffold', NODE_BASE, { scaffold: nodeScaffold(2) }, /scaffold/],
+  ['an error in a child process (own_process false)', nodeBase({ [NT]: nodeFile(2, ['module-not-found'], [nodeErr({ own_process: false })]) }), {}, /child process/],
+  ['a module-not-found line with no hook record (signal other)', nodeBase({ [NT]: nodeFile(2, ['other']) }), {}, /other/],
+  ['module-not-found next to another signal', nodeBase({ [NT]: nodeFile(2, ['module-not-found', 'syntax'], [nodeErr()]) }), {}, /syntax/],
+  ['a CommonJS module-not-found error', nodeBase({ [NT]: nodeFile(2, ['commonjs-module-not-found']) }), {}, /commonjs-module-not-found/],
+  ['a skipped file', nodeBase({ [NT]: nodeFile(2, ['skipped']) }), {}, /skipped/],
+  ['module-not-found with no module error recorded', nodeBase({ [NT]: nodeFile(2, ['module-not-found'], []) }), {}, /no module error/],
+  ['a resolved path outside the worktree (null)', nodeBase({ [NT]: nodeFile(2, ['module-not-found'], [nodeErr({ resolved: null })]) }), {}, /null/],
+  ['an outside[] entry in the suite (R1-04)', nodeBase({ [NT]: nodeFile(2, ['module-not-found'], [nodeErr()]) }, { outside: [{ file: null, exit: 1, signals: [] }] }), {}, /outside/],
+  ['a suite that gave 2 with no file that gave 2', { suites: { node: { exit: 2, files: { [NT]: nodeFile(1) } } } }, {}, /no file/],
+]) {
+  test(`moduleRed: Node refuses ${name}`, () => {
+    const scaffold = 'scaffold' in opts ? opts.scaffold : nodeScaffold();
+    const v = moduleRed(base, scaffold, [NT], opts.exists ? at({ base: [], scaffold: [NEW], ...opts.exists }) : NODE_AT);
+    refused(v?.node, re);
+    assert.match(v.node.reason, /^node: /);
+    noAbs(v);
+  });
+}
+
+test('moduleRed: Node refuses an importer that is not overlaid even when it is a test file', () => {
+  refused(moduleRed(NODE_BASE, nodeScaffold(), ['test/other.test.mjs'], NODE_AT)?.node, /test\/new\.test\.mjs/);
+});
+
+test('moduleRed: Node gives no verdict for a suite that did not give 2', () => {
+  const v = moduleRed({ suites: { node: { exit: 1, files: { [NT]: nodeFile(1) } } } }, nodeScaffold(), [NT], NODE_AT);
+  assert.equal(v?.node, undefined, JSON.stringify(v));
+});
+
+// vitest `logic` and svelte-check TS2307 (O3 a): candidates, not one resolved path.
+const MSP = 'packages/mission-shell';
+const LT = `${MSP}/test/logic/new.test.ts`;
+const CORE = `${MSP}/src/core/new`;
+const cands = (p) => [p, `${p}.ts`, `${p}.tsx`, `${p}/index.ts`];
+const tsErr = (over = {}) => ({ specifier: '../../src/core/new', importer: LT, candidates: cands(CORE), ...over });
+const msFile = (exit, signals = [], errors) => ({ exit, signals, ...(errors ? { module_errors: errors } : {}) });
+const msRun = ({ logic = {}, sc = {}, unhandled = [], problems, logicOutside = [], scOutside = [] } = {}) => {
+  const worst = (files, extra = 0) => Math.max(extra, 0, ...Object.values(files).map((f) => f.exit));
+  const lg = { exit: worst(logic, unhandled.length ? 2 : 0), unhandled, files: logic, outside: logicOutside };
+  const scTool = { exit: worst(sc, problems ? 2 : 0), files: sc, outside: scOutside, ...(problems ? { problems } : {}) };
+  return { suites: { 'mission-shell': { exit: Math.max(lg.exit, scTool.exit), tools: { svelte_check: scTool, logic: lg } } } };
+};
+const MS_BASE = msRun({
+  logic: { [LT]: msFile(2, ['module-not-found'], [tsErr()]), [`${MSP}/test/logic/old.test.ts`]: msFile(0) },
+  sc: { [LT]: msFile(2, ['module-not-found'], [tsErr()]) },
+});
+// The scaffold: the file fails only at runtime (a failed vitest assertion, no diagnostic).
+const MS_SCAFFOLD = msRun({ logic: { [LT]: msFile(1), [`${MSP}/test/logic/old.test.ts`]: msFile(0) } });
+const MS_AT = at({ base: [], head: [`${CORE}.ts`], scaffold: [`${CORE}.ts`] });
+const LOGIC = 'mission-shell.logic';
+const SC = 'mission-shell.svelte_check';
+
+test('moduleRed: vitest logic and svelte-check TS2307 for an extensionless specifier with a .ts candidate at HEAD are both accepted', () => {
+  const v = moduleRed(MS_BASE, MS_SCAFFOLD, [LT], MS_AT);
+  accepted(v?.[LOGIC], /^missing relative module in overlaid tests/);
+  accepted(v?.[SC], /^missing relative module in overlaid tests/);
+  for (const k of [LOGIC, SC]) assert.ok(v[k].reason.includes(LT) && v[k].reason.includes('../../src/core/new'), v[k].reason);
+  assert.deepEqual(Object.keys(v).sort(), [SC, LOGIC].sort(), 'moduleRed emits exactly the mission-shell keys countBase reads');
+  noAbs(v);
+});
+
+test('moduleRed: vitest logic with a .js specifier is accepted through its .ts candidate', () => {
+  const spec = '../../src/core/new.js';
+  const err = tsErr({ specifier: spec, candidates: [`${CORE}.js`, `${CORE}.ts`, `${CORE}.tsx`] });
+  const base = msRun({ logic: { [LT]: msFile(2, ['module-not-found'], [err]) } });
+  accepted(moduleRed(base, MS_SCAFFOLD, [LT], MS_AT)?.[LOGIC], /missing relative module/);
+});
+
+test('moduleRed: svelte-check TS2307 in a type test outside test/logic is accepted through its own diagnostic on the scaffold', () => {
+  const TT = `${MSP}/test/types/label.test.ts`;
+  const err = { specifier: '../../src/core/label.js', importer: TT, candidates: [`${MSP}/src/core/label.js`, `${MSP}/src/core/label.ts`, `${MSP}/src/core/label.tsx`] };
+  const base = msRun({ sc: { [TT]: msFile(2, ['module-not-found'], [err]) } });
+  const scaffold = msRun({ sc: { [TT]: msFile(1) } });
+  const v = moduleRed(base, scaffold, [TT], at({ base: [], head: [`${MSP}/src/core/label.ts`] }));
+  accepted(v?.[SC], /missing relative module/);
+  assert.equal(v[LOGIC], undefined, 'logic did not give 2 and gets no verdict');
+});
+
+for (const [name, base, opts, re] of [
+  ['a bare package', msRun({ logic: { [LT]: msFile(2, ['missing-package']) } }), {}, /missing-package/],
+  ['an error from a source file', msRun({ logic: { [LT]: msFile(2, ['module-not-found'], [tsErr({ importer: `${MSP}/src/core/a.ts`, specifier: './new' })]) } }), {}, /src\/core\/a\.ts/],
+  ['no candidate at HEAD', MS_BASE, { exists: { head: [] } }, /HEAD/],
+  ['a candidate present at base', MS_BASE, { exists: { base: [`${CORE}.tsx`], head: [`${CORE}.ts`] } }, /base/],
+  ['no scaffold', MS_BASE, { scaffold: null }, /scaffold/],
+  ['a file-level error on the scaffold', MS_BASE, { scaffold: msRun({ logic: { [LT]: msFile(2, ['other']) } }) }, /scaffold/],
+  ['a non-empty logic.unhandled[]', msRun({ logic: { [LT]: msFile(2, ['module-not-found'], [tsErr()]) }, unhandled: ['Error: boom'] }), {}, /unhandled/],
+  ['a file that is not overlaid', MS_BASE, { overlaid: [] }, /overlaid/],
+  ['module-not-found with no module error recorded', msRun({ logic: { [LT]: msFile(2, ['module-not-found']) } }), {}, /no module error/],
+  ['an outside[] entry (R1-04)', msRun({ logic: { [LT]: msFile(2, ['module-not-found'], [tsErr()]) }, logicOutside: [{ file: null, exit: 1, signals: [] }] }), {}, /outside/],
+]) {
+  test(`moduleRed: vitest logic refuses ${name}`, () => {
+    const scaffold = 'scaffold' in opts ? opts.scaffold : MS_SCAFFOLD;
+    const v = moduleRed(base, scaffold, opts.overlaid ?? [LT], opts.exists ? at({ base: [], scaffold: [], ...opts.exists }) : MS_AT);
+    refused(v?.[LOGIC], re);
+    assert.match(v[LOGIC].reason, /^mission-shell logic: /);
+    noAbs(v);
+  });
+}
+
+for (const [name, base, opts, re] of [
+  ['a bare package', msRun({ sc: { [LT]: msFile(2, ['missing-package']) } }), {}, /missing-package/],
+  ['a diagnostic in a source file', msRun({ sc: { [`${MSP}/src/core/a.ts`]: msFile(2, ['other']) } }), {}, /src\/core\/a\.ts/],
+  ['a module missing at HEAD (no candidate exists)', msRun({ sc: { [LT]: msFile(2, ['module-not-found'], [tsErr()]) } }), { exists: { head: [] } }, /HEAD/],
+  ['no scaffold', msRun({ sc: { [LT]: msFile(2, ['module-not-found'], [tsErr()]) } }), { scaffold: null }, /scaffold/],
+  ['a scaffold whose mission-shell suite is not 1', msRun({ sc: { [LT]: msFile(2, ['module-not-found'], [tsErr()]) } }), { scaffold: msRun({ logic: { [LT]: msFile(0) } }) }, /scaffold/],
+  ['a scaffold on which the file is not red', msRun({ sc: { [LT]: msFile(2, ['module-not-found'], [tsErr()]) } }), { scaffold: msRun({ logic: { [LT]: msFile(0), [`${MSP}/test/logic/other.test.ts`]: msFile(1) } }) }, /scaffold/],
+  ['another unresolved-set code (signal other)', msRun({ sc: { [LT]: msFile(2, ['other']) } }), {}, /other/],
+  ['a tool-level problem next to the TS2307', msRun({ sc: { [LT]: msFile(2, ['module-not-found'], [tsErr()]) }, problems: ['COMPLETED counts 2 diagnostics, 1 parsed'] }), {}, /COMPLETED/],
+  ['an outside[] entry (R1-04)', msRun({ sc: { [LT]: msFile(2, ['module-not-found'], [tsErr()]) }, scOutside: [{ file: null, exit: 2, signals: ['other'] }] }), {}, /outside/],
+]) {
+  test(`moduleRed: svelte-check TS2307 refuses ${name}`, () => {
+    const scaffold = 'scaffold' in opts ? opts.scaffold : MS_SCAFFOLD;
+    const v = moduleRed(base, scaffold, [LT], opts.exists ? at({ base: [], scaffold: [], ...opts.exists }) : MS_AT);
+    refused(v?.[SC], re);
+    assert.match(v[SC].reason, /^mission-shell svelte_check: /);
+    noAbs(v);
+  });
+}
+
+// countBase over moduleRed's and compileRed's verdicts (O5 a, analysis U4).
+test('countBase: a cargo compile-red and a Node import error, each accepted by its own rule, count 1 with both reasons', () => {
+  const base = baseRun({ build_errors: [err('E0425')] }, { node: NODE_BASE.suites.node });
+  const scaffold = { suites: { ...scaffoldRun([A]).suites, ...nodeScaffold().suites } };
+  const verdicts = { cargo: compileRed(base, scaffold, [A, NT], NONE), ...moduleRed(base, scaffold, [A, NT], NODE_AT) };
+  counted(countBase(base, scaffold, verdicts), 1, ['rust compile-red', 'missing relative module in overlaid tests']);
+});
+
+test('countBase: an accepted Node import error next to a contract suite no rule accepts stays 2', () => {
+  const base = nodeBase({ [NT]: nodeFile(2, ['module-not-found'], [nodeErr()]) }, { others: { contract: { exit: 2, files: { 'scripts/contract/c.test.mjs': nodeFile(2, ['syntax']) } } } });
+  const verdicts = moduleRed(base, nodeScaffold(), [NT], NODE_AT);
+  accepted(verdicts?.node);
+  counted(countBase(base, nodeScaffold(), verdicts), 2, ['contract']);
+});
+
+test('countBase: both mission-shell tools accepted by moduleRed count 1; the logic tool refused for an unhandled error keeps it 2', () => {
+  counted(countBase(MS_BASE, MS_SCAFFOLD, moduleRed(MS_BASE, MS_SCAFFOLD, [LT], MS_AT)), 1, ['missing relative module in overlaid tests']);
+  const unhandled = msRun({ logic: { [LT]: msFile(2, ['module-not-found'], [tsErr()]) }, sc: { [LT]: msFile(2, ['module-not-found'], [tsErr()]) }, unhandled: ['Error: boom'] });
+  counted(countBase(unhandled, MS_SCAFFOLD, moduleRed(unhandled, MS_SCAFFOLD, [LT], MS_AT)), 2, ['unhandled']);
+});

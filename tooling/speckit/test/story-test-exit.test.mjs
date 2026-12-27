@@ -8,7 +8,7 @@
 // Run: node --test tooling/speckit/test/story-test-exit.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
@@ -317,6 +317,7 @@ data="$(cd "$(dirname "$0")/../.stub" && pwd)"
 out=""
 for a in "$@"; do case "$a" in --outputFile=*) out="\${a#--outputFile=}" ;; esac; done
 if [ -f "$data/vt.json" ] && [ -n "$out" ]; then cp "$data/vt.json" "$out"; fi
+if [ -n "\${STORY_VITEST_UNHANDLED:-}" ] && [ -f "$data/vt.unhandled" ]; then cp "$data/vt.unhandled" "$STORY_VITEST_UNHANDLED"; fi
 exit "$(cat "$data/vt.code")"
 `;
 
@@ -362,8 +363,9 @@ const vtReport = (d, files) => {
 const LOGIC_PASS = [{ file: 'test/logic/a.test.ts', assertions: ['passed', 'passed'] }];
 
 // Installs the stub tools: `diags` (svelte-check lines), `scCode`, `completed`; `report` (vitest files, or null for
-// no report), `vtCode`; `svelteCheck: false` leaves svelte-check out.
-function stubs(d, { diags = [], scCode, completed = true, report = LOGIC_PASS, vtCode, svelteCheck = true } = {}) {
+// no report), `vtCode`; `unhandled` (the messages the story reporter records, D14; null: it writes no record);
+// `svelteCheck: false` leaves svelte-check out.
+function stubs(d, { diags = [], scCode, completed = true, report = LOGIC_PASS, vtCode, svelteCheck = true, unhandled = [] } = {}) {
   const bin = join(d, 'node_modules/.bin');
   const data = join(d, 'node_modules/.stub');
   mkdirSync(bin, { recursive: true });
@@ -377,6 +379,7 @@ function stubs(d, { diags = [], scCode, completed = true, report = LOGIC_PASS, v
   writeFileSync(join(data, 'sc.out'), scOutput(d, diags, { completed }));
   writeFileSync(join(data, 'sc.code'), String(scCode ?? (diags.length ? 1 : 0)));
   if (report) writeFileSync(join(data, 'vt.json'), vtReport(d, report));
+  if (unhandled) writeFileSync(join(data, 'vt.unhandled'), JSON.stringify({ unhandled }));
   const failing = (report ?? []).some((f) => f.status === 'failed');
   writeFileSync(join(data, 'vt.code'), String(vtCode ?? (failing || !report ? 1 : 0)));
   return data;
@@ -460,7 +463,11 @@ test('mission-shell: svelte-check 2307 records module-not-found for a relative s
   const { r, out, result } = msRun(d);
   assert.equal(r.status, 2, out);
   assert.deepEqual(tools(result)?.svelte_check?.files, {
-    [`${MS_TEST}/logic/a.test.ts`]: { exit: 2, signals: ['module-not-found'] },
+    [`${MS_TEST}/logic/a.test.ts`]: {
+      exit: 2,
+      signals: ['module-not-found'],
+      module_errors: [{ specifier: '../../src/core/nope', importer: `${MS_TEST}/logic/a.test.ts`, candidates: [`${MS}/src/core/nope`, `${MS}/src/core/nope.ts`, `${MS}/src/core/nope.tsx`, `${MS}/src/core/nope/index.ts`] }],
+    },
     [`${MS_TEST}/logic/b.test.ts`]: { exit: 2, signals: ['missing-package'] },
   });
   assert.match(out, /svelte-check: packages\/mission-shell\/test\/logic\/a\.test\.ts exit 2 .*\.\.\/\.\.\/src\/core\/nope/);
@@ -551,7 +558,11 @@ test('mission-shell: a logic file that failed with a message and no assertions i
   const { r, out, result, text } = msRun(d);
   assert.equal(r.status, 2, out);
   assert.equal(tools(result)?.logic?.exit, 2);
-  assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`], { exit: 2, signals: ['module-not-found'] });
+  assert.deepEqual(tools(result)?.logic?.files?.[`${MS_TEST}/logic/b.test.ts`], {
+    exit: 2,
+    signals: ['module-not-found'],
+    module_errors: [{ specifier: '../../src/core/nope', importer: `${MS_TEST}/logic/b.test.ts`, candidates: [`${MS}/src/core/nope`, `${MS}/src/core/nope.ts`, `${MS}/src/core/nope.tsx`, `${MS}/src/core/nope/index.ts`] }],
+  });
   assert.match(out, /logic: packages\/mission-shell\/test\/logic\/b\.test\.ts exit 2 .*\.\.\/\.\.\/src\/core\/nope/);
   assert.equal(text.includes(d), false, 'the result file holds an absolute path');
 });
@@ -733,7 +744,9 @@ test("mission-shell: the runner's svelte-check flags are the package typecheck s
   assert.equal(vcwd, join(d, MS));
   assert.deepEqual(vargs.slice(0, 4), ['run', '--project', 'logic', '--reporter=json']);
   assert.match(vargs[4] ?? '', /^--outputFile=.+/);
-  assert.equal(vargs.length, 5);
+  // D14: the story reporter records the run's unhandled errors, which the JSON report does not carry.
+  assert.equal(vargs[5], `--reporter=${join(BIN, 'story-vitest-reporter.mjs')}`);
+  assert.equal(vargs.length, 6);
 });
 
 test('mission-shell: result file paths are worktree-relative, and a path outside the worktree is recorded as null', () => {
@@ -1149,4 +1162,206 @@ test('cargo: the test targets and failed binaries of a run are worktree-relative
   assert.equal(r.status, 1, out);
   assert.deepEqual(cargo?.failed_binaries, [{ package: 'fx', src: FX_A }]);
   assert.equal(text.includes(tmpdir()), false, text);
+});
+
+// ---- FR-018's records (plan D14, D6 STORY_MODULE_LOG; data-model.md "Run result file"; analysis C1) ----
+// The hook's second per-file log: one JSON line per ERR_MODULE_NOT_FOUND for a relative or path specifier, with the
+// specifier as written, the importer, the resolved path and own_process (the process's entry is the test file in
+// STORY_TEST_FILE; a child the test starts records false). It changes no exit.
+test('hook: each relative miss is one STORY_MODULE_LOG record {specifier, importer, resolved, own_process}; the exit is unchanged', () => {
+  const d = repo({
+    'main.mjs': [
+      "import { spawnSync } from 'node:child_process';",
+      "import { createRequire } from 'node:module';",
+      'const require = createRequire(import.meta.url);',
+      "try { await import('./lib/absent.mjs'); } catch {}",
+      "try { await import('story-fixture-bare-absent'); } catch {}",
+      "try { require('./lib/cjs-absent.js'); } catch {}",
+      "const r = spawnSync(process.execPath, ['child.mjs'], { stdio: 'ignore' });",
+      "process.stdout.write(`child ${r.status}\\n`);",
+      '',
+    ].join('\n'),
+    'child.mjs': "await import('./lib/gone.mjs');\n",
+  });
+  const logs = temp('story-module-log-');
+  const [modules, missing] = [join(logs, 'modules.log'), join(logs, 'missing.log')];
+  writeFileSync(modules, '');
+  writeFileSync(missing, '');
+  const hook = pathToFileURL(join(BIN, 'story-missing-hook.mjs')).href;
+  const r = spawnSync(process.execPath, ['main.mjs'], { cwd: d, encoding: 'utf8', env: storyEnv({ NODE_OPTIONS: `--import=${hook}`, STORY_MISSING_LOG: missing, STORY_MODULE_LOG: modules, STORY_TEST_FILE: 'main.mjs' }) });
+  assert.equal(r.status, 0, quote(r.stderr));
+  assert.match(r.stdout, /child 1/);
+  const records = readFileSync(modules, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  // Paths are compared with the fixture directory as its real path (the resolved files do not exist).
+  const rd = realpathSync(d);
+  const real = (p) => (typeof p === 'string' && p.startsWith(`${d}/`) ? `${rd}${p.slice(d.length)}` : p);
+  assert.deepEqual(records.map((rec) => ({ ...rec, importer: real(rec.importer), resolved: real(rec.resolved) })), [
+    { specifier: './lib/absent.mjs', importer: join(rd, 'main.mjs'), resolved: join(rd, 'lib/absent.mjs'), own_process: true },
+    { specifier: './lib/gone.mjs', importer: join(rd, 'child.mjs'), resolved: join(rd, 'lib/gone.mjs'), own_process: false },
+  ]);
+  assert.match(readFileSync(missing, 'utf8'), /story-fixture-bare-absent/, 'the bare miss still goes to the missing-package log only');
+});
+
+// The runner's per-file node and contract entries, from real node --test runs of plain fixture files.
+const NODE_MOD = {
+  'test/new.test.mjs': "import { test } from 'node:test';\nimport { value } from '../lib/new.mjs';\ntest('new', () => { value(); });\n",
+  'test/ok.test.mjs': PASSING,
+  'test/fail.test.mjs': "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('fails', () => { assert.equal(1, 2); });\n",
+  'test/child.mjs': "await import('../lib/gone.mjs');\n",
+  'test/child.test.mjs': "import assert from 'node:assert/strict';\nimport { spawnSync } from 'node:child_process';\nimport { test } from 'node:test';\ntest('child', () => {\n  const r = spawnSync(process.execPath, ['test/child.mjs'], { encoding: 'utf8' });\n  process.stdout.write(r.stderr);\n  assert.equal(r.status, 0);\n});\n",
+  // An ESM module-not-found line that no hook record matches (as from a child that dropped the hook).
+  'test/fake.test.mjs': "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\ntest('fake', () => {\n  const wt = process.cwd();\n  console.log(`Error [ERR_MODULE_NOT_FOUND]: Cannot find module '${wt}/lib/fake.mjs' imported from ${wt}/test/fake.test.mjs`);\n  assert.equal(1, 2);\n});\n",
+  'scripts/contract/c.test.mjs': "import { test } from 'node:test';\nimport { c } from './absent.mjs';\ntest('c', () => { c(); });\n",
+};
+test('node and contract: the result file has a per-file entry {exit, signals, module_errors} with own_process, worktree-relative', () => {
+  const d = repo(NODE_MOD);
+  const file = join(temp('story-result-'), 'result.json');
+  const r = runner(d, { STORY_TEST_RESULT: file });
+  assert.equal(r.status, 2, quote(r.stdout));
+  const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
+  const result = text ? JSON.parse(text) : null;
+  const none = { signals: [], module_errors: [] };
+  assert.deepEqual(result?.suites?.node?.files, {
+    'test/new.test.mjs': { exit: 2, signals: ['module-not-found'], module_errors: [{ specifier: '../lib/new.mjs', importer: 'test/new.test.mjs', resolved: 'lib/new.mjs', own_process: true }] },
+    'test/ok.test.mjs': { exit: 0, ...none },
+    'test/fail.test.mjs': { exit: 1, ...none },
+    'test/child.test.mjs': { exit: 2, signals: ['module-not-found'], module_errors: [{ specifier: '../lib/gone.mjs', importer: 'test/child.mjs', resolved: 'lib/gone.mjs', own_process: false }] },
+    'test/fake.test.mjs': { exit: 2, signals: ['other'], module_errors: [] },
+  }, defang(text));
+  assert.deepEqual(result?.suites?.contract?.files, {
+    'scripts/contract/c.test.mjs': { exit: 2, signals: ['module-not-found'], module_errors: [{ specifier: './absent.mjs', importer: 'scripts/contract/c.test.mjs', resolved: 'scripts/contract/absent.mjs', own_process: true }] },
+  }, defang(text));
+  assert.equal(result?.suites?.node?.exit, 2);
+  assert.equal(text.includes(d), false, 'the result file holds the worktree path');
+  assert.equal(text.includes(realpathSync(d)), false, 'the result file holds the worktree real path');
+  assert.match(r.stdout, /story-test: node: test\/new\.test\.mjs exit 2/);
+  assert.match(r.stdout, /story-test: node: test\/fail\.test\.mjs exit 1 \(assertion failures\)/);
+});
+
+test('node: a skipped file and a CommonJS miss get their own signals', () => {
+  const d = repo({
+    'needs.test.mjs': "import 'story-fixture-static-absent';\nimport { test } from 'node:test';\ntest('x', () => {});\n",
+    'cjs.test.mjs': "import { createRequire } from 'node:module';\nimport { test } from 'node:test';\nconst require = createRequire(import.meta.url);\ntest('cjs', () => { require('./absent.cjs'); });\n",
+  });
+  const file = join(temp('story-result-'), 'result.json');
+  const r = runner(d, { STORY_TEST_RESULT: file });
+  assert.equal(r.status, 2, quote(r.stdout));
+  const files = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8'))?.suites?.node?.files : null;
+  assert.deepEqual(files?.['needs.test.mjs'], { exit: 2, signals: ['skipped'], module_errors: [] }, JSON.stringify(files));
+  assert.deepEqual(files?.['cjs.test.mjs'], { exit: 2, signals: ['commonjs-module-not-found'], module_errors: [] }, JSON.stringify(files));
+});
+
+// svelte-check TS2307: the specifier's TypeScript candidates (FR-018 condition 2), worktree-relative; a candidate
+// outside the worktree is dropped.
+for (const [name, file, spec, want] of [
+  ['a .js specifier', 'test/types/a.test.ts', './helper.js', ['test/types/helper.js', 'test/types/helper.ts', 'test/types/helper.tsx']],
+  ['a .mjs specifier', 'test/types/a.test.ts', './helper.mjs', ['test/types/helper.mjs', 'test/types/helper.mts']],
+  ['a .cjs specifier', 'test/types/a.test.ts', './helper.cjs', ['test/types/helper.cjs', 'test/types/helper.cts']],
+  ['an extensionless specifier', 'test/logic/a.test.ts', '../../src/core/new', ['src/core/new', 'src/core/new.ts', 'src/core/new.tsx', 'src/core/new/index.ts']],
+  ['a specifier that leaves the worktree', 'test/logic/a.test.ts', '../../../../../../../../../../../../story-outside', []],
+]) {
+  test(`mission-shell: svelte-check TS2307 for ${name} records its candidates`, () => {
+    const d = msRepo();
+    stubs(d, { diags: [diag(file, 2307, `Cannot find module '${spec}' or its corresponding type declarations.`)] });
+    const { r, out, result, text } = msRun(d);
+    assert.equal(r.status, 2, out);
+    assert.deepEqual(tools(result)?.svelte_check?.files?.[`${MS}/${file}`], {
+      exit: 2,
+      signals: ['module-not-found'],
+      module_errors: [{ specifier: spec, importer: `${MS}/${file}`, candidates: want.map((p) => `${MS}/${p}`) }],
+    }, defang(text));
+    assert.equal(text.includes(d), false, 'the result file holds the worktree path');
+  });
+}
+
+test('mission-shell: a svelte-check problem at tool level is recorded in problems next to the files', () => {
+  const d = msRepo();
+  const data = stubs(d);
+  writeFileSync(join(data, 'sc.out'), `${[START(d), diag('test/logic/a.test.ts', 2307, "Cannot find module '../../src/core/new' or its corresponding type declarations."), COMPLETED(2)].join('\n')}\n`);
+  writeFileSync(join(data, 'sc.code'), '1');
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(tools(result)?.svelte_check?.problems, ['COMPLETED counts 2 diagnostics, 1 parsed']);
+});
+
+// vitest `logic`: the module errors of a file-level import error, from vitest 4's wording (and vite's second form).
+test('mission-shell: a logic file-level import error of a .js specifier records its candidates', () => {
+  const d = msRepo();
+  stubs(d, { report: [...LOGIC_PASS, { file: B, status: 'failed', message: `Cannot find module '../../src/core/new.js' imported from ${join(d, MS, B)}`, assertions: [] }] });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(tools(result)?.logic?.files?.[`${MS}/${B}`]?.module_errors, [{ specifier: '../../src/core/new.js', importer: `${MS}/${B}`, candidates: [`${MS}/src/core/new.js`, `${MS}/src/core/new.ts`, `${MS}/src/core/new.tsx`] }]);
+});
+
+test("mission-shell: a logic file-level import error in vite's Failed to resolve import form records its module error", () => {
+  const d = msRepo();
+  stubs(d, { report: [...LOGIC_PASS, { file: B, status: 'failed', message: `${RESOLVE_IMPORT} "../../src/core/new" from "${B}". Does the file exist?`, assertions: [] }] });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(tools(result)?.logic?.files?.[`${MS}/${B}`], {
+    exit: 2,
+    signals: ['module-not-found'],
+    module_errors: [{ specifier: '../../src/core/new', importer: `${MS}/${B}`, candidates: [`${MS}/src/core/new`, `${MS}/src/core/new.ts`, `${MS}/src/core/new.tsx`, `${MS}/src/core/new/index.ts`] }],
+  });
+});
+
+for (const [name, message] of [
+  ['an importer outside the worktree', () => `Cannot find module '../../src/core/new' imported from ${join(tmpdir(), 'story-elsewhere/b.test.ts')}`],
+  ['a message whose importer cannot be parsed', () => 'Error: Failed to load url /src/core/new (resolved id: /src/core/new). Does the file exist?'],
+]) {
+  test(`mission-shell: a logic file-level module-not-found with ${name} gets signal other and no module error`, () => {
+    const d = msRepo();
+    stubs(d, { report: [...LOGIC_PASS, { file: B, status: 'failed', message: message(), assertions: [] }] });
+    const { r, out, result, text } = msRun(d);
+    assert.equal(r.status, 2, out);
+    assert.deepEqual(tools(result)?.logic?.files?.[`${MS}/${B}`], { exit: 2, signals: ['other'] }, defang(text));
+    assert.equal(text.includes(tmpdir()), false, 'the result file holds a temporary path');
+  });
+}
+
+// Unhandled errors (PLAN-FRESH-2-002): the story reporter's record, apart from the JSON report.
+test('mission-shell: an unhandled error the story reporter records makes logic 2 next to an import error, worktree-relative', () => {
+  const d = msRepo();
+  stubs(d, {
+    report: [...LOGIC_PASS, { file: B, status: 'failed', message: `Cannot find module '../../src/core/new' imported from ${join(d, MS, B)}`, assertions: [] }],
+    unhandled: [`Error: boom at ${join(d, MS, 'test/logic/a.test.ts')}:3:9`],
+  });
+  const { r, out, result, text } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(tools(result)?.logic?.unhandled, [`Error: boom at ${MS}/test/logic/a.test.ts:3:9`]);
+  assert.equal(tools(result)?.logic?.exit, 2);
+  assert.match(out, /story-test: mission-shell: logic: unusable: unhandled error: Error: boom/);
+  assert.equal(text.includes(d), false, 'the result file holds the worktree path');
+});
+
+test('mission-shell: an unhandled error alone, with every file passing, makes logic 2', () => {
+  const d = msRepo();
+  stubs(d, { unhandled: ['Error: late rejection'], vtCode: 1 });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.deepEqual(tools(result)?.logic?.unhandled, ['Error: late rejection']);
+});
+
+test('mission-shell: no record from the story reporter fails closed: logic 2 with an unhandled entry saying so', () => {
+  const d = msRepo();
+  stubs(d, { unhandled: null });
+  const { r, out, result } = msRun(d);
+  assert.equal(r.status, 2, out);
+  assert.equal(tools(result)?.logic?.unhandled?.length, 1, JSON.stringify(tools(result)?.logic));
+  assert.match(tools(result).logic.unhandled[0], /story reporter/);
+});
+
+test('story-vitest-reporter: onTestRunEnd writes the unhandled errors (message only) to STORY_VITEST_UNHANDLED', async () => {
+  const out = join(temp('story-reporter-'), 'unhandled.json');
+  const reporter = await import(pathToFileURL(join(BIN, 'story-vitest-reporter.mjs')).href).catch(() => ({}));
+  assert.equal(typeof reporter.default, 'function', 'tooling/speckit/bin/story-vitest-reporter.mjs has no default export (the reporter class)');
+  const before = process.env.STORY_VITEST_UNHANDLED;
+  process.env.STORY_VITEST_UNHANDLED = out;
+  try {
+    await new reporter.default().onTestRunEnd([], [{ name: 'Error', message: 'zz-unhandled', type: 'Unhandled Rejection', stack: 'at x' }], 'failed');
+  } finally {
+    if (before === undefined) delete process.env.STORY_VITEST_UNHANDLED;
+    else process.env.STORY_VITEST_UNHANDLED = before;
+  }
+  assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')), { unhandled: ['zz-unhandled'] });
 });
