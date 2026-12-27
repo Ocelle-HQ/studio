@@ -339,7 +339,7 @@
 
 /* Compact scale: the density hook (data-ocelle-density), which also sets ocelle-facts' value hooks (013 R-03), and the value text style (data-ocelle-value). */
 
-/* On <html> the hook sets the body, never the root, so every rem token keeps its value (research.md R-04). */
+/* On the html element the hook sets the body, never the root, so every rem token keeps its value (research.md R-04). */
 [data-ocelle-density="compact"]:where(:not(html)),
 [data-ocelle-density="compact"] > :where(body) {
   font-size: var(--ocelle-font-size-sm);
@@ -372,7 +372,7 @@
 
 /*
  * Prose: a rendered Markdown document inside [data-ocelle-prose=""], styled by element selector. The container rule
- * is scoped :where(:not(html)), so on <html> it sets neither the root font size nor the root line height (README).
+ * is scoped :where(:not(html)), so on the html element it sets neither the root font size nor the root line height (README).
  * No rule below sets a size or line height on a descendant except headings and header cells, so a compact region
  * inside prose keeps the compact scale (FR-024).
  */
@@ -885,7 +885,7 @@ var C = class extends HTMLElement {
 			get: r,
 			set(t) {
 				let a = r?.call(this);
-				i?.call(this, t), this.requestUpdate(e, a, n);
+				i?.call(this, t); this.requestUpdate(e, a, n);
 			},
 			configurable: !0,
 			enumerable: !0
@@ -933,17 +933,17 @@ var C = class extends HTMLElement {
 		super(), this._$Ep = void 0, this.isUpdatePending = !1, this.hasUpdated = !1, this._$Em = null, this._$Ev();
 	}
 	_$Ev() {
-		this._$ES = new Promise((e) => this.enableUpdating = e), this._$AL = /* @__PURE__ */ new Map(), this._$E_(), this.requestUpdate(), this.constructor.l?.forEach((e) => e(this));
+		this._$ES = new Promise((e) => this.enableUpdating = e); this._$AL = /* @__PURE__ */ new Map(); this._$E_(); this.requestUpdate(); this.constructor.l?.forEach((e) => e(this));
 	}
 	addController(e) {
-		(this._$EO ??= /* @__PURE__ */ new Set()).add(e), this.renderRoot !== void 0 && this.isConnected && e.hostConnected?.();
+		(this._$EO ??= /* @__PURE__ */ new Set()).add(e); if (this.renderRoot !== void 0 && this.isConnected) e.hostConnected?.();
 	}
 	removeController(e) {
 		this._$EO?.delete(e);
 	}
 	_$E_() {
 		let e = /* @__PURE__ */ new Map(), t = this.constructor.elementProperties;
-		for (let n of t.keys()) this.hasOwnProperty(n) && (e.set(n, this[n]), delete this[n]);
+		for (let n of t.keys()) if (this.hasOwnProperty(n)) { e.set(n, this[n]); delete this[n]; }
 		e.size > 0 && (this._$Ep = e);
 	}
 	createRenderRoot() {
@@ -951,7 +951,7 @@ var C = class extends HTMLElement {
 		return s(e, this.constructor.elementStyles), e;
 	}
 	connectedCallback() {
-		this.renderRoot ??= this.createRenderRoot(), this.enableUpdating(!0), this._$EO?.forEach((e) => e.hostConnected?.());
+		this.renderRoot ??= this.createRenderRoot(); this.enableUpdating(!0); this._$EO?.forEach((e) => e.hostConnected?.());
 	}
 	enableUpdating(e) {}
 	disconnectedCallback() {
@@ -1015,7 +1015,7 @@ var C = class extends HTMLElement {
 		}
 		let e = !1, t = this._$AL;
 		try {
-			e = this.shouldUpdate(t), e ? (this.willUpdate(t), this._$EO?.forEach((e) => e.hostUpdate?.()), this.update(t)) : this._$EM();
+			e = this.shouldUpdate(t); if (e) { this.willUpdate(t); this._$EO?.forEach((e) => e.hostUpdate?.()); this.update(t); } else this._$EM();
 		} catch (t) {
 			throw e = !1, this._$EM(), t;
 		}
@@ -1023,7 +1023,7 @@ var C = class extends HTMLElement {
 	}
 	willUpdate(e) {}
 	_$AE(e) {
-		this._$EO?.forEach((e) => e.hostUpdated?.()), this.hasUpdated || (this.hasUpdated = !0, this.firstUpdated(e)), this.updated(e);
+		this._$EO?.forEach((e) => e.hostUpdated?.()); if (!this.hasUpdated) { this.hasUpdated = !0; this.firstUpdated(e); } this.updated(e);
 	}
 	_$EM() {
 		this._$AL = /* @__PURE__ */ new Map(), this.isUpdatePending = !1;
@@ -1043,7 +1043,7 @@ var C = class extends HTMLElement {
 	updated(e) {}
 	firstUpdated(e) {}
 };
-C.elementStyles = [], C.shadowRootOptions = { mode: "open" }, C[y("elementProperties")] = /* @__PURE__ */ new Map(), C[y("finalized")] = /* @__PURE__ */ new Map(), v?.({ ReactiveElement: C }), (h.reactiveElementVersions ??= []).push("2.1.2");
+C.elementStyles = []; C.shadowRootOptions = { mode: "open" }; C[y("elementProperties")] = /* @__PURE__ */ new Map(); C[y("finalized")] = /* @__PURE__ */ new Map(); v?.({ ReactiveElement: C }); (h.reactiveElementVersions ??= []).push("2.1.2");
 // ../../node_modules/.pnpm/lit-html@3.3.3/node_modules/lit-html/lit-html.js
 var w = globalThis, ee = (e) => e, T = w.trustedTypes, te = T ? T.createPolicy("lit-html", { createHTML: (e) => e }) : void 0, ne = "$lit$", E = `lit$${Math.random().toFixed(9).slice(2)}$`, re = "?" + E, ie = `<${re}>`, ae = document, oe = () => ae.createComment(""), se = (e) => e === null || typeof e != "object" && typeof e != "function", ce = Array.isArray, le = (e) => ce(e) || typeof e?.[Symbol.iterator] == "function", ue = "[ 	\n\f\r]", de = /<(?:(!--|\/[^a-zA-Z])|(\/?[a-zA-Z][^>\s]*)|(\/?$))/g, fe = /-->/g, pe = />/g, me = RegExp(`>|${ue}(?:([^\\s"'>=/]+)(${ue}*=${ue}*(?:[^ \t\n\f\r"'\`<>=]|("|')|))|$)`, "g"), he = /'/g, ge = /"/g, _e = /^(?:script|style|textarea|title)$/i, ve = (e) => (t, ...n) => ({
 	_$litType$: e,
@@ -1205,7 +1205,7 @@ var Te = class {
 		}
 	}
 	setConnected(e) {
-		this._$AM === void 0 && (this._$Cv = e, this._$AP?.(e));
+		if (this._$AM === void 0) { this._$Cv = e; this._$AP?.(e); }
 	}
 }, De = class {
 	get tagName() {
@@ -1281,7 +1281,7 @@ var Te = class {
 	B: Oe,
 	F: je
 }, Ne = w.litHtmlPolyfillSupport;
-Ne?.(Ce, Ee), (w.litHtmlVersions ??= []).push("3.3.3");
+Ne?.(Ce, Ee); (w.litHtmlVersions ??= []).push("3.3.3");
 var Pe = (e, t, n) => {
 	let r = n?.renderBefore ?? t, i = r._$litPart$;
 	if (i === void 0) {
@@ -1302,18 +1302,18 @@ var Pe = (e, t, n) => {
 		this.hasUpdated || (this.renderOptions.isConnected = this.isConnected), super.update(e), this._$Do = Pe(t, this.renderRoot, this.renderOptions);
 	}
 	connectedCallback() {
-		super.connectedCallback(), this._$Do?.setConnected(!0);
+		super.connectedCallback(); this._$Do?.setConnected(!0);
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), this._$Do?.setConnected(!1);
+		super.disconnectedCallback(); this._$Do?.setConnected(!1);
 	}
 	render() {
 		return k;
 	}
 };
-j._$litElement$ = !0, j.finalized = !0, Fe.litElementHydrateSupport?.({ LitElement: j });
+j._$litElement$ = !0; j.finalized = !0; Fe.litElementHydrateSupport?.({ LitElement: j });
 var Ie = Fe.litElementPolyfillSupport;
-Ie?.({ LitElement: j }), (Fe.litElementVersions ??= []).push("4.2.2");
+Ie?.({ LitElement: j }); (Fe.litElementVersions ??= []).push("4.2.2");
 // src/control.ts
 function M(e, t) {
 	if (e == null || e.trim() === "") return;
@@ -2366,7 +2366,7 @@ P("ocelle-anchored-popover", class extends j {
 		if (e.defaultPrevented) return;
 		let { defaultView: t } = this.ownerDocument, n = this.shadowRoot;
 		if (t === null || n === null) return;
-		this.#l(), this.#r?.setAttribute("aria-expanded", "true");
+		this.#l(); this.#r?.setAttribute("aria-expanded", "true");
 		let r = {
 			view: t,
 			geometry: this.#n(n),
@@ -2382,7 +2382,7 @@ P("ocelle-anchored-popover", class extends j {
 		this.ownerDocument.addEventListener("pointerdown", this.#g, i), this.ownerDocument.addEventListener("pointerup", this.#_, i), this.ownerDocument.addEventListener("pointercancel", this.#v, i), this.ownerDocument.addEventListener("focusin", this.#p, i), r.frame = t.requestAnimationFrame(this.#u);
 	}
 	#c() {
-		this.#l(), this.#r?.setAttribute("aria-expanded", "false");
+		this.#l(); this.#r?.setAttribute("aria-expanded", "false");
 	}
 	#l() {
 		let e = this.#e;
@@ -2397,7 +2397,7 @@ P("ocelle-anchored-popover", class extends j {
 			return;
 		}
 		let n = this.#r;
-		n === null || n.disabled || n.getClientRects().length === 0 || !this.#d(e, n, t) ? this.#o(!1) : (this.#p(), delete e.tab, this.#e === e && (e.frame = e.view.requestAnimationFrame(this.#u)));
+		if (n === null || n.disabled || n.getClientRects().length === 0 || !this.#d(e, n, t)) this.#o(!1); else { this.#p(); delete e.tab; if (this.#e === e) e.frame = e.view.requestAnimationFrame(this.#u); }
 	};
 	#d(e, t, n) {
 		let r = e.view.getComputedStyle(t), i = e.view.getComputedStyle(n), a = F(i.scrollMarginTop), o = F(i.scrollMarginRight), s = F(r.minInlineSize) + F(i.paddingLeft) + F(i.paddingRight) + F(i.borderLeftWidth) + F(i.borderRightWidth), c = F(r.minBlockSize) + F(i.paddingTop) + F(i.paddingBottom) + F(i.borderTopWidth) + F(i.borderBottomWidth), l = lt(e.view, a), u = l.right - l.left;
@@ -3431,7 +3431,7 @@ var $t = class e extends j {
 		if (t === null || !this.isConnected) return;
 		let n = L();
 		for (let e of z) n !== null && e.#e === "closing" && qt(n, e) && (n = e.#n);
-		this.#n = n, this.#o = new Set(this.#I().filter((e) => e.open)), this.#s = null, this.#E(), Lt.dismiss?.(), t.showModal(), z.push(this), e.#h(), this.#e = "opening", this.#x(), this.#A(!0, () => {
+		this.#n = n; this.#o = new Set(this.#I().filter((e) => e.open)); this.#s = null; this.#E(); Lt.dismiss?.(); t.showModal(); z.push(this); e.#h(); this.#e = "opening"; this.#x(); this.#A(!0, () => {
 			this.#e === "opening" && (this.#e = "shown");
 		});
 	}
@@ -3504,7 +3504,7 @@ var $t = class e extends j {
 		return e ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }];
 	}
 	#k() {
-		this.#i?.cancel(), this.#i = void 0, this.#a = void 0;
+		this.#i?.cancel(); this.#i = void 0; this.#a = void 0;
 	}
 	#A(e, t) {
 		let n = this.#d, r = getComputedStyle(this), i = Zt(r.getPropertyValue("--ocelle-motion-base")), a = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -3932,10 +3932,12 @@ P("ocelle-tooltip", class e extends j {
 	get #y() {
 		let e = this.#t;
 		if (e?.isConnected === !0) return this.renderRoot.querySelector("slot:not([name])")?.assignedElements()[0] === e ? e : void 0;
+		return undefined;
 	}
 	get #b() {
 		let e = this.#y;
 		if (e !== void 0) return (e.localName === "ocelle-button" ? on(e)?.control : e)?.matches(":disabled") === !1 ? e : void 0;
+		return undefined;
 	}
 	#x() {
 		let t = this.#f;
@@ -4048,16 +4050,16 @@ P("ocelle-tooltip", class e extends j {
 		this.#F(e), this.#N();
 	}
 	#N() {
-		this.#c?.remove(), this.#c = void 0;
+		this.#c?.remove(); this.#c = void 0;
 	}
 	#P() {
 		let e = this.#u;
-		this.#u = void 0, e?.button.undescribe(this, e.span);
+		this.#u = void 0; e?.button.undescribe(this, e.span);
 	}
 	#F(e) {
 		if (this.#d.disconnect(), e?.localName === "ocelle-button") {
 			let e = this.#l;
-			this.#l = void 0, e?.(), this.#P();
+			this.#l = void 0; e?.(); this.#P();
 			return;
 		}
 		let t = this.#c?.id;
@@ -4768,7 +4770,7 @@ P("ocelle-app-shell", class extends j {
 		e !== null && Wt(e, () => this.#F()[0]);
 	}
 	#w = (e) => {
-		e.composedPath()[0] === e.currentTarget && (e.stopPropagation(), !(!e.detail.expanded || this.#x || this.#e !== "narrow" || !this.#S) && (this.#A()?.focus(), this.#u = void 0, this.#l = "open", this.requestUpdate()));
+		if (e.composedPath()[0] === e.currentTarget) { e.stopPropagation(); if (!(!e.detail.expanded || this.#x || this.#e !== "narrow" || !this.#S)) { this.#A()?.focus(); this.#u = void 0; this.#l = "open"; this.requestUpdate(); } }
 	};
 	#T = (e) => {
 		let t = e.composedPath()[0];
@@ -5889,10 +5891,10 @@ var yr = class {
 	#v(e) {
 		this.#s.observe(e, { box: "border-box" });
 		let t = e.querySelector(".region-track");
-		this.#l = t, t !== null && this.#s.observe(t), e.addEventListener("scroll", this.#k, { passive: !0 }), e.addEventListener("slotchange", this.#A), e.closest(".region-frame")?.addEventListener("focusout", this.#w);
+		this.#l = t; t !== null && this.#s.observe(t); e.addEventListener("scroll", this.#k, { passive: !0 }); e.addEventListener("slotchange", this.#A); e.closest(".region-frame")?.addEventListener("focusout", this.#w);
 	}
 	#y(e) {
-		this.#s.unobserve(e), this.#l !== null && this.#s.unobserve(this.#l), e.removeEventListener("scroll", this.#k), e.removeEventListener("slotchange", this.#A), e.closest(".region-frame")?.removeEventListener("focusout", this.#w), e.removeAttribute("tabindex"), e.removeAttribute("role"), e.removeAttribute("aria-label"), e.removeAttribute("data-axis"), e.removeAttribute("data-block-fade"), this.#p = !1, this.#h = !1;
+		this.#s.unobserve(e); this.#l !== null && this.#s.unobserve(this.#l); e.removeEventListener("scroll", this.#k); e.removeEventListener("slotchange", this.#A); e.closest(".region-frame")?.removeEventListener("focusout", this.#w); e.removeAttribute("tabindex"); e.removeAttribute("role"); e.removeAttribute("aria-label"); e.removeAttribute("data-axis"); e.removeAttribute("data-block-fade"); this.#p = !1; this.#h = !1;
 	}
 	#b() {
 		let e = this.#c;
@@ -5930,7 +5932,7 @@ var yr = class {
 			return;
 		}
 		let n = e.closest(".region-frame");
-		n?.setAttribute("tabindex", "-1"), n?.focus();
+		n?.setAttribute("tabindex", "-1"); n?.focus();
 	}
 	#w = (e) => {
 		e.currentTarget.removeAttribute("tabindex");
@@ -6741,7 +6743,7 @@ P("ocelle-disclosure", class extends j {
 	}
 	async #f(e) {
 		let t = e.currentTarget;
-		this.open = t.open, await this.updateComplete;
+		this.open = t.open; await this.updateComplete;
 		let n = t.open;
 		n !== this.#i && (this.#i = n, this.dispatchEvent(new CustomEvent("ocelle-disclosure-toggle", {
 			bubbles: !0,
@@ -6762,7 +6764,7 @@ P("ocelle-disclosure", class extends j {
 		let e = this.#d(), t = this.renderRoot.querySelector(".label");
 		e !== null && (e.ariaLabelledByElements = this.#t.length > 0 ? this.#t : this.#e.get("aria-label") !== void 0 || t === null ? null : [t], e.ariaDescribedByElements = this.#n);
 		let n = this.open === !0;
-		n ? this.#r.states.add("open") : this.#r.states.delete("open"), this.#i ??= n, this.#a === !0 && e?.focus();
+		n ? this.#r.states.add("open") : this.#r.states.delete("open"); this.#i ??= n; this.#a === !0 && e?.focus();
 	}
 });
 // src/ocelle-empty-state.ts
@@ -7685,7 +7687,7 @@ var { I: Vr } = Me, Hr = (e) => e, Ur = (e) => e.strings === void 0, Wr = () => 
 		let t = n._$AB.nextSibling, a = n._$AM, o = a !== e;
 		if (o) {
 			let t;
-			n._$AQ?.(e), n._$AM = e, n._$AP !== void 0 && (t = e._$AU) !== a._$AU && n._$AP(t);
+			n._$AQ?.(e); n._$AM = e; n._$AP !== void 0 && (t = e._$AU) !== a._$AU && n._$AP(t);
 		}
 		if (t !== i || o) {
 			let e = n._$AA;
@@ -9411,7 +9413,7 @@ var Ki = class {
 		if (i === null) return;
 		e.preventDefault();
 		let a = t[i];
-		a !== void 0 && (a.focus({ focusVisible: !0 }), this.#t.moved?.(a));
+		if (a !== void 0) { a.focus({ focusVisible: !0 }); this.#t.moved?.(a); }
 	};
 }, qi = [
 	"aria-selected",
@@ -10675,7 +10677,7 @@ ua.replaceSync(ca.cssText), P("ocelle-pill-tag", class extends j {
 		}), e !== null && e !== this.#u && (this.#l.disconnect(), this.#l.observe(e), this.#u = e), this.#b();
 	}
 	#S() {
-		this.#l?.disconnect(), this.#d?.disconnect(), this.#u = void 0;
+		this.#l?.disconnect(); this.#d?.disconnect(); this.#u = void 0;
 	}
 	#C(e) {
 		Le(this.disabled, !1) === "available" && (this.#p() === "link" && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) || this.dispatchEvent(new CustomEvent("ocelle-pill-tag-activate", {
@@ -10919,7 +10921,7 @@ P("ocelle-progress", class extends j {
 		let e = this.#n, t = this.#t;
 		this.#e.ariaValueMax = String(t), this.#e.ariaValueNow = e === void 0 ? null : String(e), this.#e.ariaValueText = e === void 0 ? null : ga(this.valueText) ?? null, this.#e.ariaLabel = ga(this.label) ?? null;
 		let n = this.renderRoot.querySelector(".fill");
-		e === void 0 ? (n?.style.removeProperty("inline-size"), this.isConnected && this.#r()) : (n?.style.setProperty("inline-size", `${String(e / t * 100)}%`), this.#i());
+		if (e === void 0) { n?.style.removeProperty("inline-size"); this.isConnected && this.#r(); } else { n?.style.setProperty("inline-size", `${String(e / t * 100)}%`); this.#i(); }
 	}
 	render() {
 		let e = this.#n !== void 0, t = ga(this.label), n = ga(this.valueText), r = this.showLabel === !0;
@@ -11902,12 +11904,12 @@ var Da = [
 	}
 	#f(e) {
 		let [t, n] = this.renderRoot?.querySelectorAll("slot") ?? [];
-		t?.assign(...this.#i.entries.map((e) => e.node)), n?.assign(...e === null ? [] : [e]), e !== this.#o && (this.#r.disconnect(), e !== null && this.#r.observe(e, {
+		t?.assign(...this.#i.entries.map((e) => e.node)); n?.assign(...e === null ? [] : [e]); if (e !== this.#o) { this.#r.disconnect(); e !== null && this.#r.observe(e, {
 			childList: !0,
 			subtree: !0,
 			attributes: !0,
 			attributeFilter: Oa
-		}), this.#o = e), this.#p();
+		}); this.#o = e; } this.#p();
 	}
 	#p() {
 		let e = this.#o;
@@ -13356,10 +13358,10 @@ var Yo = /* @__PURE__ */ new Set([
 ]);
 function Xo(e, t, n) {
 	if (e.startsWith("calc(")) {
-		let [r, i, a] = e.slice(5, -1).split(" "), o = parseFloat(a) * n;
-		return parseFloat(r) / 100 * t + (i === "-" ? -o : o);
+		let [r, i, a] = e.slice(5, -1).split(" "), o = Number.parseFloat(a) * n;
+		return Number.parseFloat(r) / 100 * t + (i === "-" ? -o : o);
 	}
-	let r = parseFloat(e);
+	let r = Number.parseFloat(e);
 	return e.endsWith("%") ? r / 100 * t : r * n;
 }
 function Zo(e, t, n, r, i) {
@@ -13373,17 +13375,17 @@ function Zo(e, t, n, r, i) {
 function Qo(e, t, n, r, i) {
 	if (n === void 0) return e;
 	if (n === "margin-box") return {
-		left: e.left - parseFloat(t.marginLeft) * r,
-		right: e.right + parseFloat(t.marginRight) * r,
-		top: e.top - parseFloat(t.marginTop) * i,
-		bottom: e.bottom + parseFloat(t.marginBottom) * i
+		left: e.left - Number.parseFloat(t.marginLeft) * r,
+		right: e.right + Number.parseFloat(t.marginRight) * r,
+		top: e.top - Number.parseFloat(t.marginTop) * i,
+		bottom: e.bottom + Number.parseFloat(t.marginBottom) * i
 	};
 	let a = n === "content-box";
 	return {
-		left: e.left + r * (parseFloat(t.borderLeftWidth) + (a ? parseFloat(t.paddingLeft) : 0)),
-		right: e.right - r * (parseFloat(t.borderRightWidth) + (a ? parseFloat(t.paddingRight) : 0)),
-		top: e.top + i * (parseFloat(t.borderTopWidth) + (a ? parseFloat(t.paddingTop) : 0)),
-		bottom: e.bottom - i * (parseFloat(t.borderBottomWidth) + (a ? parseFloat(t.paddingBottom) : 0))
+		left: e.left + r * (Number.parseFloat(t.borderLeftWidth) + (a ? Number.parseFloat(t.paddingLeft) : 0)),
+		right: e.right - r * (Number.parseFloat(t.borderRightWidth) + (a ? Number.parseFloat(t.paddingRight) : 0)),
+		top: e.top + i * (Number.parseFloat(t.borderTopWidth) + (a ? Number.parseFloat(t.paddingTop) : 0)),
+		bottom: e.bottom - i * (Number.parseFloat(t.borderBottomWidth) + (a ? Number.parseFloat(t.paddingBottom) : 0))
 	};
 }
 function* $o(e) {
@@ -13391,7 +13393,7 @@ function* $o(e) {
 	for (;;) {
 		let e = t.getRootNode(), n = t.assignedSlot ?? t.parentElement ?? (e instanceof ShadowRoot ? e.host : null);
 		if (n === null) return;
-		yield n, t = n;
+		yield n; t = n;
 	}
 }
 function es(e) {
@@ -13566,7 +13568,7 @@ function ds(e, t) {
 	];
 }
 function fs(e, t) {
-	let { left: n, top: r, right: i, bottom: a } = e.getBoundingClientRect(), o = getComputedStyle(e), s = Math.max(0, (parseFloat(o.getPropertyValue("--ocelle-focus-offset")) || 0) + (parseFloat(o.getPropertyValue("--ocelle-focus-width")) || 0)), c = t === null ? s : s * Math.hypot(t.a, t.c), l = t === null ? s : s * Math.hypot(t.b, t.d);
+	let { left: n, top: r, right: i, bottom: a } = e.getBoundingClientRect(), o = getComputedStyle(e), s = Math.max(0, (Number.parseFloat(o.getPropertyValue("--ocelle-focus-offset")) || 0) + (Number.parseFloat(o.getPropertyValue("--ocelle-focus-width")) || 0)), c = t === null ? s : s * Math.hypot(t.a, t.c), l = t === null ? s : s * Math.hypot(t.b, t.d);
 	return {
 		left: n - c,
 		top: r - l,
@@ -13651,7 +13653,7 @@ function* bs(e, t, n) {
 		n,
 		...e
 	])].filter((e) => e >= t && e <= n).sort((e, t) => e - t), [, ...i] = r, a = t;
-	for (let e of i) yield (a + e) / 2, a = e;
+	for (let e of i) { yield (a + e) / 2; a = e; }
 	yield* r;
 }
 function xs(e, t, n) {
@@ -13730,8 +13732,8 @@ function Ts(e, t, n, r) {
 			if (r(a)) n = a;
 			else {
 				for (let e = 0; e < 6; e += 1) {
-					let e = (n + a) / 2;
-					r(e) ? n = e : a = e;
+					let m = (n + a) / 2;
+					r(m) ? n = m : a = m;
 				}
 				return n;
 			}
@@ -14523,16 +14525,20 @@ P("ocelle-workflow-canvas", class extends j {
 		this.addEventListener("click", this.#Qe, {
 			capture: !0,
 			signal: e
-		}), this.addEventListener("focusin", this.#$e, {
+		});
+		this.addEventListener("focusin", this.#$e, {
 			capture: !0,
 			signal: e
-		}), this.addEventListener("focusout", this.#et, { signal: e }), this.renderRoot.addEventListener("focusin", this.#tt, {
+		});
+		this.addEventListener("focusout", this.#et, { signal: e });
+		this.renderRoot.addEventListener("focusin", this.#tt, {
 			capture: !0,
 			signal: e
-		}), this.renderRoot.addEventListener("focusout", this.#tt, { signal: e }), this.addEventListener("keydown", this.#nt, { signal: e }), this.ownerDocument.addEventListener("keydown", this.#we, { signal: e }), this.ownerDocument.defaultView?.addEventListener("resize", this.#m, { signal: e }), this.ownerDocument.defaultView?.addEventListener("scroll", this.#m, { signal: e }), this.requestUpdate();
+		});
+		this.renderRoot.addEventListener("focusout", this.#tt, { signal: e }); this.addEventListener("keydown", this.#nt, { signal: e }); this.ownerDocument.addEventListener("keydown", this.#we, { signal: e }); this.ownerDocument.defaultView?.addEventListener("resize", this.#m, { signal: e }); this.ownerDocument.defaultView?.addEventListener("scroll", this.#m, { signal: e }); this.requestUpdate();
 	}
 	disconnectedCallback() {
-		super.disconnectedCallback(), this.#Te(), this.#S?.abort(), this.#g.disconnect(), this.#_.disconnect(), this.#v.disconnect(), this.#y.disconnect(), this.#b = new Xs(), this.#p.clear(), this.#h.clear(), this.#je(), this.#ne(!1), this.#j = null, this.#c = null, this.#f = null;
+		super.disconnectedCallback(); this.#Te(); this.#S?.abort(); this.#g.disconnect(); this.#_.disconnect(); this.#v.disconnect(); this.#y.disconnect(); this.#b = new Xs(); this.#p.clear(); this.#h.clear(); this.#je(); this.#ne(!1); this.#j = null; this.#c = null; this.#f = null;
 	}
 	createRenderRoot() {
 		let e = super.createRenderRoot();
@@ -14826,7 +14832,7 @@ P("ocelle-workflow-canvas", class extends j {
 	}
 	get #Y() {
 		let e = this.#J;
-		if (!e?.checkVisibility({ visibilityProperty: !0 })) return;
+		if (!e?.checkVisibility({ visibilityProperty: !0 })) return undefined;
 		let t = e.getBoundingClientRect();
 		return Math.min(t.width, t.height) > 0 ? t : void 0;
 	}
@@ -15205,7 +15211,7 @@ P("ocelle-workflow-canvas", class extends j {
 		e !== null && (this.#C = null, this.#w = null, this.#Ee(e.map, e.pointerId));
 	}
 	#Ee(e, t) {
-		this.#T !== void 0 && (this.ownerDocument.defaultView?.cancelAnimationFrame(this.#T), this.#T = void 0), this.requestUpdate(), e.hasPointerCapture(t) && e.releasePointerCapture(t);
+		if (this.#T !== void 0) { this.ownerDocument.defaultView?.cancelAnimationFrame(this.#T); this.#T = void 0; } this.requestUpdate(); e.hasPointerCapture(t) && e.releasePointerCapture(t);
 	}
 	#De(e, t, n) {
 		if (this.mode !== "author") return;
@@ -15470,7 +15476,7 @@ P("ocelle-workflow-canvas", class extends j {
 		}
 		for (let e of n) for (let [n, r] of t.references.get(e) ?? []) {
 			let i = [...e.querySelectorAll(`#${CSS.escape(n)}`)];
-			i.length === r.length && i.every((e, t) => e === r[t]) || (t.references.get(e)?.set(n, i), this.#Ke());
+			if (!(i.length === r.length && i.every((e, t) => e === r[t]))) { t.references.get(e)?.set(n, i); this.#Ke(); }
 		}
 	}
 	#Ye(e, t) {
@@ -15509,7 +15515,7 @@ P("ocelle-workflow-canvas", class extends j {
 	}
 	#Qe = (e) => {
 		let t = this.#Fe(e);
-		t !== void 0 && (this.#Ve(), t.face.inert && (e.preventDefault(), e.stopImmediatePropagation(), this.ownerDocument.defaultView?.requestAnimationFrame(this.#m)));
+		if (t !== void 0) { this.#Ve(); if (t.face.inert) { e.preventDefault(); e.stopImmediatePropagation(); this.ownerDocument.defaultView?.requestAnimationFrame(this.#m); } }
 	};
 	#$e = (e) => {
 		this.#Fe(e) !== void 0 && this.#Ve();
