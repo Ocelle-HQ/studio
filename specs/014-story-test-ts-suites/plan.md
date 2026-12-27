@@ -476,7 +476,9 @@ compile-red as red.
   rustc's "environment variable `CARGO_BIN_EXE_<name>` not defined" (from `env!()`, with or without rustc's " at
   compile time" suffix) is recorded as `{"code":null,"bin_exe":"<name>","package":"<package of the
   file>","files":[...]}` (*operator scope amendment 4, 2026-12-21, relayed by the orchestrator; source: mission 005
-  phase 2*); any other error without a code, or without a primary span, counts in `unattributed`.
+  phase 2*); any other error without a code, or without a primary span, counts in `unattributed`. `unattributed` is
+  in every cargo entry: a failed build with no compiler error counts once, and after a successful build a non-zero test
+  run with no `test result: FAILED` line adds 1 and makes the suite 2.
 - **Rule**, applied by `tdd-check.sh` to the final-tests-on-base run only, through a pure function in
   `story-suites.mjs` (`compileRed(base, scaffold, overlaid, added)`, where the cargo test paths of `test_pathspec` are
   defined; `scaffold` is the scaffold run's result file or null, `added = {bins, packages}`). The base run counts as
@@ -621,7 +623,9 @@ base, the import fails, the file is 2, and `tdd-check` fails the phase.
      overlaid test file (Node), and, for Node, `own_process` true; for vitest, `logic.unhandled[]` is empty;
   2. each specifier is relative (`./`, `../`) or a path (`/`, `file:`), not bare; for Node its resolved path, for
      vitest and svelte-check at least one of its candidates, is inside the worktree, absent from the base commit's
-     tree and present in HEAD's (`git cat-file -e <sha>:<path>`, run by `tdd-check.sh` and passed in as `existsAt`);
+     tree and present in HEAD's (`existsAt(commit, path)`, passed in by `tdd-check.sh`: `commit` is the role `base`,
+     `head` or `scaffold`, which `tdd-check.sh` binds to its commit, and a path is present only when `git cat-file -t
+     <sha>:<path>` gives `blob`; an absolute path, a `..` segment, an empty path or a sha that is not hex is absent);
      for vitest and svelte-check, no candidate exists at base. A file present at HEAD need not be in the scaffold;
      condition 3 requires that, since the file must give exit 1 there;
   3. `reviews/phase-N/scaffold.sha` exists and, in the final-tests-on-scaffold run, each such file gives exit 1

@@ -407,10 +407,10 @@ gives `fail`).
 - [X] T049a [P] [US6] In `tooling/speckit/test/tdd-check.test.mjs` with the stub runner (D13, analysis C8):
   `tdd-check.sh`'s D14 wiring in the hygiene-gate suite: a stub base result file with an accepted relative-module
   miss (Node and vitest `logic`) and a red scaffold gives `pass` with the reason recorded; a non-empty
-  `logic.unhandled[]` gives `fail`. The stub supplies the file-existence data T053 passes (which specifiers and
-  candidates exist at base, HEAD and the scaffold) as recorded result files the test writes, named by stub
-  environment variables the stub runner reads; no real worktree lookup decides the case. No absolute path reaches
-  `tdd-check.json`. Modifies:
+  `logic.unhandled[]` gives `fail`. The stub runner serves the recorded base and scaffold result files; the
+  file-existence data T053 passes comes from the fixture's own commits, which the test writes (the scaffold commit
+  adds the module, so it is present at the scaffold and HEAD and absent at base); no worktree lookup decides the
+  case. No absolute path reaches `tdd-check.json`. Modifies:
   `tooling/speckit/test/tdd-check.test.mjs`.
 - [X] T050 [US6] Commit T047-T049a alone and run `red.sh 5 phase`; it must record exit 1.
 

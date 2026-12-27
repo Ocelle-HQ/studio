@@ -39,8 +39,10 @@ Exports:
 - `countBase(base, scaffold, verdicts)`: the counted exit of the base run, 1 when every suite that gave 2 is accepted
   by its own rule and every other gave 0 or 1, with every reason (O5 a).
 - `moduleRed(base, scaffold, overlaid, existsAt)`: FR-018 over the base and scaffold result files, the overlaid
-  paths and an `existsAt(sha, path)` callback that `tdd-check.sh` backs with `git cat-file -e`; returns
-  `{accepted: boolean, reason}` per suite (Node, `contract`) and per mission-shell tool (vitest `logic` and
+  paths and an `existsAt(commit, path)` callback, `commit` being the role `base`, `head` or `scaffold`;
+  `tdd-check.sh` binds each role to its commit and counts a path as present only when `git cat-file -t
+  <sha>:<path>` gives `blob` (false for an absolute path, a `..` segment, an empty path or a sha that is not hex);
+  returns `{accepted: boolean, reason}` per suite (Node, `contract`) and per mission-shell tool (vitest `logic` and
   svelte-check TS2307, from the result file's `tools`; `logic` is refused whenever `unhandled` is non-empty). For
   vitest and svelte-check it checks the specifier's candidates (FR-018 condition 2), not one resolved path. Rows:
   [exit-mapping.md](exit-mapping.md#missing-relative-module-on-base-fr-018-operator-scope-amendments-2-and-3-2026-12-21).

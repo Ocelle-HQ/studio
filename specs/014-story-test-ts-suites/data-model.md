@@ -25,18 +25,22 @@
   part of the tool's exit.
   - `cargo` adds, on a build failure, `build_errors[]` (`code`, `files[]`, `targets[]`: the source path of each test
     target whose compilation reported the error; a codeless `CARGO_BIN_EXE_<name>` error has `code` null, `bin_exe`
-    and `package`) and `unattributed` (D12); after a successful build, `test_targets[]` and `failed_binaries[]`, each
-    `{package, src}` (`src` = the test target's root file; cargo runs with `--no-fail-fast`, PLAN-FRESH-2-004 b); and
-    `orphan_tests[]`, the overlaid cargo test files of no workspace member package, which make the suite 2
-    (operator scope amendment 5).
+    and `package`); after a successful build, `test_targets[]` and `failed_binaries[]`, each `{package, src}` (`src` =
+    the test target's root file; cargo runs with `--no-fail-fast`, PLAN-FRESH-2-004 b); in every entry,
+    `unattributed` (D12), the count of build errors without a code or a primary span and of failures nothing
+    explains: a failed build with no compiler error counts once, and after a successful build a non-zero test run
+    with no `test result: FAILED` line adds 1 (the suite is 2); and `orphan_tests[]`, the overlaid cargo test files of
+    no workspace member package, which make the suite 2 (operator scope amendment 5).
   - `node` and `contract` add `files{<rel file>: {exit, signals[], module_errors[]}}`, each Node module error with
     `specifier`, `importer`, `resolved` and `own_process` (D14).
-  - `mission-shell` adds `tools: {svelte_check: {exit, files{...}, outside[]}, logic: {exit, unhandled[], files{...},
-    outside[]}}`, so each tool has its own exit next to the suite's (the worst of the two). Phase 5's `moduleRed`
+  - `mission-shell` adds `tools: {svelte_check: {exit, files{...}, outside[], problems[]}, logic: {exit, unhandled[],
+    files{...}, outside[]}}`, so each tool has its own exit next to the suite's (the worst of the two). Phase 5's `moduleRed`
     and `countBase` refuse any `outside` entry (the run stays 2), rather than iterate `files` only. Their module errors have `specifier`,
     `importer` and `candidates[]` (the TypeScript resolution candidates, FR-018 condition 2) instead of `resolved`.
     `logic.unhandled[]` lists the unhandled errors of the vitest run (message only), taken from a source other than
-    the JSON report, which does not carry them (D14, R-12); any entry makes `logic` 2.
+    the JSON report, which does not carry them (D14, R-12); any entry makes `logic` 2. `svelte_check.problems[]`
+    lists the tool-level problems of the svelte-check run and is written only when non-empty; any entry makes
+    `svelte_check` 2, and `moduleRed` refuses the tool.
 - **Run evidence** — exit code and redacted log per worktree. `tdd-check.json` adds `tooling_tree`,
   `final_tests_on_base_counted` and `final_tests_on_base_reason`; `final_tests_on_base_exit` stays the runner's raw
   exit. `red.sh`'s JSON adds `tooling_tree`; a `red-commits` line may carry a third field `tooling=<tree>`. Either
