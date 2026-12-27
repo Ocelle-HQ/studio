@@ -106,7 +106,7 @@ function unquote(v) {
 const FLOW_SKILLS = ['ocelle-run', 'ocelle-land'];
 const RETIRED_SKILLS = ['studio-run', 'studio-land'];
 // Agent profiles are named <role>-<name>; a stack-specialist role (#52) is added here with its profile.
-const PROFILE_ROLES = ['triage', 'analyst', 'planner', 'lens', 'refuter', 'verifier', 'implementer', 'reviewer'];
+const PROFILE_ROLES = ['triage', 'analyst', 'planner', 'lens', 'refuter', 'verifier', 'implementer', 'reviewer', 'architect'];
 // The implementer profiles (#52): implementer-ivan and the stack specialists, which keep their plain names (FR-010).
 // Check 10 also takes every name routing.json lists; this fixed set catches a specialist file committed without its
 // routing entry.

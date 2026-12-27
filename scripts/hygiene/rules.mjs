@@ -584,6 +584,29 @@ export function checkPlaywrightTag(version, sources) {
   return out;
 }
 
+/**
+ * The npm entry of `.github/dependabot.yml` must ignore `@playwright/test` unrestricted (no `versions`, no
+ * `update-types`): the version is bumped by hand together with the `scripts/visual.sh` image, which Dependabot cannot
+ * edit, so every Dependabot bump would break `playwright-tag` (#56). `doc` is the parsed file, null when it is
+ * missing, or any non-mapping value (the caller passes '' when it does not parse). The caller runs this only where it
+ * runs `checkPlaywrightTag`.
+ */
+export function checkDependabotPlaywrightIgnore(doc) {
+  const file = '.github/dependabot.yml';
+  const fail = (why) => [finding('dependabot-playwright-ignore', file, 0,
+    `${why}; @playwright/test is bumped by hand with the scripts/visual.sh image (docs/ci.md)`)];
+  if (doc === null || doc === undefined) return fail('the file is missing');
+  if (typeof doc !== 'object' || Array.isArray(doc)) return fail('the file does not parse to a YAML mapping');
+  const updates = Array.isArray(doc.updates) ? doc.updates : [];
+  const npm = updates.find((u) => u && typeof u === 'object' && u['package-ecosystem'] === 'npm');
+  if (!npm) return fail('no npm entry under updates');
+  const ignore = Array.isArray(npm.ignore) ? npm.ignore : [];
+  const entries = ignore.filter((i) => i && typeof i === 'object' && i['dependency-name'] === '@playwright/test');
+  if (entries.length === 0) return fail('the npm entry does not ignore @playwright/test');
+  if (entries.some((i) => !('versions' in i) && !('update-types' in i))) return [];
+  return fail('the npm entry narrows the @playwright/test ignore by versions or update-types');
+}
+
 const OCELLE_TARGET = /^vendor\/ocelle\/[a-z-]+$/;
 
 /** Where an importer's `link:` version points, relative to the repository root; null for anything but a link. */

@@ -1,0 +1,54 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:30d33056b387a9f6907673d87149fd1f060fdb31a083efc97f5b584d81a9bca0",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 2,
+      "title": "The User Story 4 citation search misses real citations and matches unrelated text, so SC-004 cannot be checked as written",
+      "evidence": [
+        "spec.md:163-166 (US4 Independent Test): patterns \"principle II\", \"(II)\", \"published contracts\", \"`--json` CLI verbs\", \"another tool's files\", \"Spec Kit exception\" and \"host boundary\", case-insensitive; excluded: kitty-specs/, triage/, ops/, other specs/ records, .kittify/charter/. vendor/ and LICENSE files are not excluded.",
+        "research.md:36-37 (R4) searched a different set (\"Constitution II\", \"(II\"), so the base result that plan.md:304-305 relies on does not come from the search that SC-004 and quickstart.md:80-81 step 4 repeat.",
+        "Probe at HEAD 36955e9: `git grep -niE \"principle II|constitution II|\\(II\\)|\\(II,|published contracts|--json. CLI verbs|another tool's files|Spec Kit exception|host boundar\" -- . ':!kitty-specs' ':!triage' ':!ops' ':!specs' ':!.kittify'` returns: .specify/memory/constitution.md:105 \"(II, VII)\" (not matched by \"(II)\"); .claude/skills/studio-issue-writing/SKILL.md:28 and :45 \"host boundaries\" (not matched by the singular \"host boundary\"); vendor/ocelle/elements/dist/ocelle-pill-tag.js:3, ocelle-status-indicator.js:4 and vendor/ocelle/styles/dist/base.css:40 \"constitution II\" (the vendored design library's own constitution, not this one); LICENSE:21 and three vendor LICENSE files \"(ii)\" (matched case-insensitively).",
+        "README.md:258 restates principle II's first sentence (\"I/O is allowed only under `apps/*` and `crates/*`, never under `packages/*`\"), which the D7 scoping sentence now narrows to the product hosts. None of the US4 patterns finds it."
+      ],
+      "claim": "The plan's docs step (\"none expected\", plan.md:304) and SC-004 rely on this search to show that no prose disagrees with the amendment. With these patterns, the search does not find the constitution's own \"(II, VII)\" text, the skills' \"host boundaries\" references or README.md's restatement of principle II. It does find another project's \"constitution II\" in vendor/ and license enumerations. So a reviewer gets noise, misses real hits, and cannot tell a zero-disagreement result from a search that missed. SPEC-2-02 (reviews/spec/check-2.md:32) covers only the \"(II)\" case and the \"(II, VII\" text; the vendor/, LICENSE, plural and README gaps are not in plan.md P4.",
+      "remedies": [
+        "In spec.md US4 and quickstart.md step 4, write the search as one exact command and use it in R4 as well. It should use a case-sensitive `\\(II[,)]` plus `[Pp]rinciple II` and `[Cc]onstitution II`, the plural-safe `host boundar`, and exclusions that add `vendor/` and `LICENSE` files. Name README.md:258 as a hit the final-commit check reviews, and say whether it agrees with the D7 scoping sentence."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "The spec's TDD and sync-check assumption is false and contradicts the plan",
+      "evidence": [
+        "spec.md:282-283 (Assumptions): \"Prose has no behaviour to test, so the phase records `tdd-exempt.md` with the reason. The `rust-host` lens text (D6 (b)) is checked by the sync check's existing tests, not a new red test.\"",
+        "research.md:15 (R2): \"No `tdd-exempt.md`.\" plan.md:306-309: the guard test is the phase's red commit, and G8 pins the lens text.",
+        "research.md:28-30 (R3): `sync-check.mjs` checks installed copies, and \"the lens text has no copy\". Probe: `grep -n classes tooling/speckit/bin/sync-check.mjs` returns nothing, so the sync check never reads classes.json."
+      ],
+      "claim": "The approved spec says the opposite of what the plan does on two points: whether a tdd-exempt.md is recorded, and what checks the lens text. The second claim is false against the repository. A phase reviewer or tdd-check reader who follows the spec would expect an exemption file that will not exist. They could also accept the sync check as evidence for the lens text (FR-008, US4 scenario 3) when it does not test that text.",
+      "remedies": [
+        "Replace the spec.md Assumptions bullet so it matches the plan: the guard test `tooling/speckit/test/constitution-ii.test.mjs` is the red commit, no `tdd-exempt.md` is recorded, and the lens text is pinned by G8, not by the sync check (which does not read classes.json)."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "Verbatim checks assume one sentence per line, but the constitution is wrapped, so the plan must either break the file's layout or its checks fail",
+      "evidence": [
+        "The constitution wraps prose under 120 columns. Probe: `awk '{print length($0)}' .specify/memory/constitution.md | sort -n | tail -1` gives 117. The Spec Kitty sentence spans lines 21-22: \"...through published\\ncontracts and documented...\".",
+        "Probe: `grep -cF` of the G1 sentence (plan.md:362) on .specify/memory/constitution.md gives 0 at HEAD. plan.md:373 still states that only G2, G3, G6, G7 and G8 fail at the base, which means G1 passes. That holds only if the test normalises whitespace, and plan.md P1 does not say it does.",
+        "quickstart.md:76-77 step 2: \"`grep -cF` of the D8 sentence and of the D7 scoping sentence ... each finds exactly one line\". The D8 sentence is about 300 characters (spec.md:63). plan.md:388 says \"the scoping sentence as one line; the spec wraps it over two\"."
+      ],
+      "claim": "If the orchestrator wraps the D8 and scoping sentences to match the rest of the file, quickstart step 2 finds 0 lines and fails even though the text is verbatim. A guard that compares raw substrings fails the same way. If it keeps them unwrapped so the grep passes, principle II gets one line about 300 characters long in an otherwise wrapped document, and the G1 sentence stays wrapped, so its two checks are inconsistent. Either way, the documented validation step does not match the file it validates, and SC-003's \"character for character\" check needs whitespace rules that nothing states.",
+      "remedies": [
+        "State in plan.md P1 that the guard compares principle II with runs of whitespace collapsed to one space, and that the orchestrator wraps the inserted sentences like the rest of the file. Replace quickstart step 2 with the same whitespace-normalised comparison (or point it at G2/G3) instead of `grep -cF` per line.",
+        "Alternatively, state that the D8 and scoping sentences are committed unwrapped on purpose, and make quickstart step 2 and G1 consistent with that by saying how G1 matches a wrapped sentence."
+      ]
+    }
+  ]
+}

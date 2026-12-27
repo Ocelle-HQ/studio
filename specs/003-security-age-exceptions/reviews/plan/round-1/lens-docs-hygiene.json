@@ -1,0 +1,96 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:ddcbc6b8b59b6777308ec7a2476cee208a60a5b9d67d51951ce4098bcfe9f91c",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 3,
+      "title": "The feature's committed records name the former private organisation and fail the hygiene gate",
+      "evidence": [
+        "specs/003-security-age-exceptions/approvals.md:7, Operator column `human:<former private organisation name>`; triage/003-security-age-exceptions.md:13 `decided_by: \"human:<former private organisation name>\"`; specs/003-security-age-exceptions/reviews/spec/check-1-fixes.md:3 `Operator answers (operator <former private organisation name>, ...`",
+        "scripts/hygiene/rules.mjs:168 PRIVATE_OWNER matches the organisation name unless it follows `@`, `\\w`, `.` or `-`; after `:` or a space it matches. scripts/check-hygiene.mjs:40 scans every tracked file (`git ls-files -co`).",
+        "Probe: `node --input-type=module -e \"import {scanText} from './scripts/hygiene/rules.mjs'; ...\"` over every tracked file containing the name -> `private-repo-ref` only at specs/003-security-age-exceptions/approvals.md:7, specs/003-security-age-exceptions/reviews/spec/check-1-fixes.md:3 and triage/003-security-age-exceptions.md:13; no file on the round's base 583538f trips it, so this branch introduced the failure.",
+        "constitution VII: 'The hygiene gate (`npm run hygiene`) must pass on every commit that lands.' tooling/speckit/bin/record-gate.sh:14-15 accepts any `[A-Za-z0-9._-]{1,64}` operator id and never checks it against the hygiene rules."
+      ],
+      "claim": "The operator id recorded by record-gate.sh (and copied into the triage record and the spec-check fixes) is the former private organisation name, which the public-repo hygiene rule forbids. The hygiene gate on this branch is therefore red before any code is written, and every later gate record will add another hit. The plan's Constitution Check marks VII as 'pass' without noticing it.",
+      "remedies": [
+        "The operator chooses an operator id that the private-owner rule does not match (git config studio.operator, set by the operator), and the three records are corrected to that id in a docs commit the operator approves; record-gate.sh additionally refuses an id that scanText flags.",
+        "The hygiene rule admits the organisation name only in the recorded operator-id positions (`human:<id>` in approvals.md and triage `decided_by`, the operator name in spec-check fixes), with a red-first test and a docs/hygiene.md row explaining the exception; the operator approves this relaxation of a hygiene standard (Principle IX)."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "The docs scope misses prose that the feature makes false, including the gate tables for the new supply-chain gate",
+      "evidence": [
+        "plan.md § Source code: `docs/ci.md, README.md # rule, entry procedure, settings, budgets`; spec.md SC-006 and FR-012 limit the wording check to four places ('docs/ci.md \"Supply chain\", the README, and the comments in pnpm-workspace.yaml and .github/dependabot.yml').",
+        "docs/ci.md:70-73 (§ Locked fetch, outside 'Supply chain'): 'every version is at least `minimumReleaseAge` (14 days) old' and 'It is not a mock and does not relax the policy'; false once the locked fetch accepts excepted young versions (FR-005).",
+        ".github/scripts/locked-fetch.mjs:11-12 header: 'refuses a version younger than pnpm-workspace.yaml `minimumReleaseAge` (the same age policy pnpm enforces; 14 days)'; the plan changes this file but names no comment update.",
+        "docs/ci.md:224-225 (§ Supply chain): 'Cargo has no release-age setting, so the 14-day rule applies through the Dependabot cooldown and review'; false once research R-05 adds the automated Cargo age check, and spec FR-011/US3 still describe Cargo as review-only.",
+        "docs/ci.md:17-28 (gate table, § Lean gate set), docs/ci.md:155 ('Jobs per run | 18: 8 gates, 8 proof legs'), README.md:483-490 (`Gate: <id>` table): none lists a `supply-chain` gate, and the plan adds the gate job without naming these tables."
+      ],
+      "claim": "SC-006 can pass while the repository still says the locked fetch never relaxes the age rule, that Cargo relies on review only, and lists a gate set without the new required gate. Contributors reading those sections get a wrong rule, which is the exact failure US4 exists to prevent.",
+      "remedies": [
+        "Extend plan.md § Source code and Phase 2 (and spec FR-012/SC-006) to name every place that states the age rule or lists the gates: docs/ci.md § Locked fetch, § Supply chain (Cargo bullet: automated index check via the exceptions file), § Lean gate set table, § Run budget per change job count, README.md gate table, and the header comments of .github/scripts/locked-fetch.mjs, .github/workflows/ci.yml:24 and .github/actions/node/action.yml:48; SC-006 checks that no tracked file claims 'no exclusion' or review-only Cargo enforcement unqualified."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "data-model.md calls GHSA ids 'lower-case base32', which the schema and real ids contradict",
+      "evidence": [
+        "data-model.md § Entry (common fields), `advisory`: '`GHSA-xxxx-xxxx-xxxx` (lower-case base32 groups of 4)'",
+        "contracts/security-age-exceptions.schema.json:21 pattern `GHSA(-[23456789cfghjmpqrvwx]{4}){3}`, a 20-character alphabet that includes 8 and 9, which RFC 4648 base32 (`a-z2-7`) excludes.",
+        "Probe: `curl https://api.osv.dev/v1/vulns/GHSA-93q8-gq69-wqmw` -> HTTP 200 (ansi-regex advisory); `/^GHSA(-[a-z2-7]{4}){3}$/` rejects that id, the schema pattern accepts it."
+      ],
+      "claim": "The data model, which the implementer reads as the rule, describes the id alphabet wrongly and disagrees with the contract. An implementation that follows the prose would reject real advisories with '8' or '9' in their id.",
+      "remedies": [
+        "Replace 'lower-case base32 groups of 4' with 'three groups of 4 characters from GitHub's alphabet `23456789cfghjmpqrvwx` (the schema pattern)'."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 1,
+      "title": "spec.md says pnpm splits name and version on the last '@'; pnpm and research.md say the first",
+      "evidence": [
+        "spec.md § Edge Cases: 'A scoped npm package (`@scope/name@1.2.3`): the name/version split is on the last `@`, as pnpm does.'",
+        "research.md R-01: 'The name/version split is the first `@` after position 0 for scoped names.'",
+        "Probe: bundled pnpm 11.18.0 dist/pnpm.cjs `parseVersionPolicyRule`: `const atIndex = isScoped ? pattern.indexOf(\"@\", 1) : pattern.indexOf(\"@\");` (first `@`, skipping position 0)."
+      ],
+      "claim": "The spec states a fact about the pinned tool that is false and contradicts the plan's own research; the derived-item parser and its tests should follow pnpm, not the spec sentence.",
+      "remedies": [
+        "Change the spec edge case to 'the split is on the first `@` after the scope's leading `@`, as pnpm 11.18.0 does (research R-01)'."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-005",
+      "severity": 1,
+      "title": "The plan cites operator decisions as 'Q2 A' and 'Q6 B', labels that exist in no record",
+      "evidence": [
+        "plan.md § Risks: 'Accepted by the operator (Q2 A)'; research.md R-06: 'rejected by the operator, Q2 A'; plan.md § Decisions, research.md R-06, data-model.md § Online check results and contracts/cli.md: 'Q6 B'.",
+        "`git grep -n -E '\\bQ2\\b|\\bQ6\\b' -- specs triage ops docs`: Q2 occurs only in plan.md and research.md; Q6 only in those, data-model.md, contracts/cli.md and approvals.md:7 ('Q6 Pass, show the change', with no option letter). The recorded decisions are SPEC-1-02 -> A in reviews/spec/check-1-fixes.md and SPEC-2-01 in reviews/spec/check-2.md / approvals.md."
+      ],
+      "claim": "A reader of the public plan cannot trace 'Q2 A' to any recorded operator decision (constitution VIII asks for decisions recorded with the operator's id); the labels are session-local question numbers.",
+      "remedies": [
+        "Cite the recorded ids instead: 'SPEC-1-02, answer A (reviews/spec/check-1-fixes.md)' for Q2 A and 'SPEC-2-01, answer \"Pass, show the change\" (approvals.md, spec gate)' for Q6 B."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-006",
+      "severity": 1,
+      "title": "The spec cites a 'Cargo.toml comment' stating the review policy that does not exist",
+      "evidence": [
+        "spec.md § Context table: 'Cargo | review policy only (the `Cargo.toml` comment and `docs/ci.md`)'; US3 scenario 3 and FR-011 speak of 'the `Cargo.toml` comment'.",
+        "Cargo.toml:11, the only age-related comment: '# exact pins only (\"=x.y.z\"): the newest release at least 14 days old when WP07 started (2026-10-14).' It records how the pins were chosen, not a review rule; plan.md § Source code says only `Cargo.toml # comment`."
+      ],
+      "claim": "The spec describes existing prose inaccurately, and the plan does not say whether it edits line 11 or adds a new comment, so the US3 scenario 3 check has no defined target.",
+      "remedies": [
+        "Spec Context: say the Cargo review rule is stated only in docs/ci.md § Supply chain; plan § Source code: 'Cargo.toml: new comment above [workspace.dependencies] stating that a crate younger than 14 days needs an entry in .github/security-age-exceptions.json and is checked by the supply-chain gate'."
+      ]
+    }
+  ]
+}

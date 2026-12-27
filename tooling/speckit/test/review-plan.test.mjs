@@ -1,295 +1,218 @@
-// Stack lenses and areas (US4, FR-012, FR-013, research R5): `review-plan.mjs phase N` computes a phase's review lenses
-// from its tasks paths and the files it changed since its base.sha (feature records under specs/ and ops/ dropped
-// from the diff half); `lit` and `svelte` are lenses and areas, `frontend` no longer matches their packages, and the
-// class's required frontend area is an any-of group. The phase cases run the CLI on a fixture repository holding a
-// copy of the committed review-plan.mjs, its lib and the committed governance files, with one fixture feature and
-// its triage record, so the real feature is never read. The config cases read the committed classes.json.
-// Fixture paths are built in this file from segments, so its prose names no phase path (tasks.md header, I2).
+// Review depth with Architect Andy: tooling/speckit/bin/review-plan.mjs (spec US2, FR-010, FR-011, SC-003; plan D1
+// and "Andy's calls per class"; data-model.md `Class configuration`).
+//
+// Op classes keep today's output byte for byte: the snapshots below are the output of `review-plan.mjs plan <class>`
+// on main at 753b212, before this feature. Mission classes gain the architecture lens, the three architect-andy steps
+// and their costs. `current` and `lenses R` honour the committed architecture_legacy list (tasks.md refinement of
+// plan D1): a listed feature keeps its class's plan without Andy, and a malformed list fails closed (exit 1).
+// Tests run the CLI, the current/lenses cases in temporary git repositories with node: built-ins and git only.
 // Run: node --test tooling/speckit/test/review-plan.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const here = dirname(fileURLToPath(import.meta.url));
+const speckit = resolve(here, '..');
+const CLI = join(speckit, 'bin/review-plan.mjs');
+const CLASSES = JSON.parse(readFileSync(join(speckit, 'governance/classes.json'), 'utf8'));
+const OP_CLASSES = ['docs-only', 'bounded-op', 'bug-fix'];
+
+// `review-plan.mjs plan <class>` on main at 753b212 (SC-003), one line each, without the trailing newline.
+const SNAPSHOT = {
+  "docs-only":
+    "{\"class\":\"docs-only\",\"route\":\"op\",\"summary\":\"Prose and documentation only: no code, no configuration that a tool reads, no workflow, no governance file.\",\"tdd\":\"exempt:docs-only\",\"areas\":[],\"missing_required_areas\":[],\"squad_lenses_round1\":[],\"squad_lenses_later\":[],\"review_lenses\":[\"docs-hygiene\"],\"landing_review\":false,\"steps\":[{\"step\":\"triage\",\"agent\":\"triage-tara\",\"calls\":1},{\"step\":\"operator gate: triage\",\"agent\":null,\"calls\":0},{\"step\":\"op scaffold (op-new.sh --scaffold)\",\"agent\":null,\"calls\":0},{\"step\":\"operator gate: op\",\"agent\":null,\"calls\":0},{\"step\":\"implement phase (per phase)\",\"agent\":\"implementer-ivan\",\"calls\":1},{\"step\":\"tdd-check.sh (script)\",\"agent\":null,\"calls\":0},{\"step\":\"phase review (per phase; lenses: docs-hygiene)\",\"agent\":\"reviewer-renata\",\"calls\":1},{\"step\":\"operator gate: feature\",\"agent\":null,\"calls\":0}],\"agents_min_one_phase\":3,\"agents_per_extra_phase\":2,\"agents_per_review_fix_round\":2,\"agents_per_squad_fix_pass\":0,\"agents_per_later_squad_round\":0,\"bounds\":{\"$comment\":\"Loop bounds of the Studio flow. Scripts read these values; the workflow YAML repeats them as max_iterations literals because the engine needs literals, and sync-check.mjs fails when the two disagree.\",\"spec_checks\":3,\"squad_rounds\":3,\"fork_prompts\":5,\"fix_verify_passes\":3,\"squad_batches\":5,\"review_rounds_per_batch\":3,\"review_batches\":5,\"landing_rounds\":1,\"scope_redo\":1}}",
+  "bounded-op":
+    "{\"class\":\"bounded-op\",\"route\":\"op\",\"summary\":\"One bounded change to tooling, configuration or CI with no product behaviour change, no new public surface and no open design question.\",\"tdd\":\"required-or-justified-exemption\",\"areas\":[],\"missing_required_areas\":[],\"squad_lenses_round1\":[],\"squad_lenses_later\":[],\"review_lenses\":[],\"landing_review\":false,\"steps\":[{\"step\":\"triage\",\"agent\":\"triage-tara\",\"calls\":1},{\"step\":\"operator gate: triage\",\"agent\":null,\"calls\":0},{\"step\":\"op setup\",\"agent\":\"planner-pim\",\"calls\":1},{\"step\":\"operator gate: op\",\"agent\":null,\"calls\":0},{\"step\":\"implement phase (per phase)\",\"agent\":\"implementer-ivan\",\"calls\":1},{\"step\":\"tdd-check.sh (script)\",\"agent\":null,\"calls\":0},{\"step\":\"phase review (per phase; lenses: none)\",\"agent\":\"reviewer-renata\",\"calls\":1},{\"step\":\"operator gate: feature\",\"agent\":null,\"calls\":0}],\"agents_min_one_phase\":4,\"agents_per_extra_phase\":2,\"agents_per_review_fix_round\":2,\"agents_per_squad_fix_pass\":0,\"agents_per_later_squad_round\":0,\"bounds\":{\"$comment\":\"Loop bounds of the Studio flow. Scripts read these values; the workflow YAML repeats them as max_iterations literals because the engine needs literals, and sync-check.mjs fails when the two disagree.\",\"spec_checks\":3,\"squad_rounds\":3,\"fork_prompts\":5,\"fix_verify_passes\":3,\"squad_batches\":5,\"review_rounds_per_batch\":3,\"review_batches\":5,\"landing_rounds\":1,\"scope_redo\":1}}",
+  "bug-fix":
+    "{\"class\":\"bug-fix\",\"route\":\"op\",\"summary\":\"A local fix with a clear expected behaviour; the defect is reproduced by a red test before the fix.\",\"tdd\":\"required\",\"areas\":[],\"missing_required_areas\":[],\"squad_lenses_round1\":[],\"squad_lenses_later\":[],\"review_lenses\":[],\"landing_review\":false,\"steps\":[{\"step\":\"triage\",\"agent\":\"triage-tara\",\"calls\":1},{\"step\":\"operator gate: triage\",\"agent\":null,\"calls\":0},{\"step\":\"op setup\",\"agent\":\"planner-pim\",\"calls\":1},{\"step\":\"operator gate: op\",\"agent\":null,\"calls\":0},{\"step\":\"implement phase (per phase)\",\"agent\":\"implementer-ivan\",\"calls\":1},{\"step\":\"tdd-check.sh (script)\",\"agent\":null,\"calls\":0},{\"step\":\"phase review (per phase; lenses: none)\",\"agent\":\"reviewer-renata\",\"calls\":1},{\"step\":\"operator gate: feature\",\"agent\":null,\"calls\":0}],\"agents_min_one_phase\":4,\"agents_per_extra_phase\":2,\"agents_per_review_fix_round\":2,\"agents_per_squad_fix_pass\":0,\"agents_per_later_squad_round\":0,\"bounds\":{\"$comment\":\"Loop bounds of the Studio flow. Scripts read these values; the workflow YAML repeats them as max_iterations literals because the engine needs literals, and sync-check.mjs fails when the two disagree.\",\"spec_checks\":3,\"squad_rounds\":3,\"fork_prompts\":5,\"fix_verify_passes\":3,\"squad_batches\":5,\"review_rounds_per_batch\":3,\"review_batches\":5,\"landing_rounds\":1,\"scope_redo\":1}}",
+};
+
 const temps = [];
 after(() => temps.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-const p = (...segments) => segments.join('/');
-const tick = (s) => `\`${s}\``;
-const GOV = p('tooling', 'speckit', 'governance');
-const classes = () => JSON.parse(readFileSync(join(root, GOV, 'classes.json'), 'utf8'));
+const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_DATE: '2026-12-21T00:00:00Z', GIT_COMMITTER_DATE: '2026-12-21T00:00:00Z' };
+delete env.SPECIFY_FEATURE_DIRECTORY;
+const git = (d, ...args) => execFileSync('git', args, { cwd: d, encoding: 'utf8', env }).trim();
 
-const FEATURE = p('specs', '001-a');
-const TRIAGE = p('triage', '001-a.md');
-
-// Fixture paths of each kind.
-const CRATE_SRC = p('crates', 'kitty-core', 'src', 'lib.rs');
-const CRATE_TEST = p('crates', 'kitty-core', 'tests', 'supervisor.rs');
-const TAURI = p('apps', 'desktop', 'src-tauri', 'src', 'main.rs');
-const UI_FILE = p('packages', 'mission-ui', 'src', 'screen.ts');
-const UI_TEST = p('packages', 'mission-ui', 'src', 'screen.test.ts');
-const SHELL_FILE = p('packages', 'mission-shell', 'src', 'App.svelte');
-const NEW_PKG = p('packages', 'new-pkg', 'x.ts');
-const DOC = p('docs', 'guide.md');
-const TASKS_FILE = p(FEATURE, 'tasks.md');
-const REVIEW_RECORD = p(FEATURE, 'reviews', 'phase-2', 'round-1.md');
-const OP_RECORD = p('ops', '002-b', 'op.md');
-
-function git(cwd, ...args) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1' } });
+function run(cwd, ...args) {
+  const cli = cwd === null ? CLI : join(cwd, 'tooling/speckit/bin/review-plan.mjs');
+  const p = spawnSync(process.execPath, [cli, ...args], { cwd: cwd ?? speckit, encoding: 'utf8', env });
+  let json = null;
+  try { json = JSON.parse(p.stdout); } catch { json = null; }
+  return { code: p.status, out: p.stdout, err: p.stderr, json };
 }
 
-const task = (id, ...paths) => `- [ ] T${String(id).padStart(3, '0')} Edit ${paths.map(tick).join(' and ')}`;
+// An any-of group of required_areas (#52, FR-012) is satisfied by its first member, frontend for
+// cross-runtime-contract, the area these costs were written for.
+const planOf = (cls, areas = (CLASSES.classes[cls].required_areas ?? []).map((a) => (Array.isArray(a) ? a[0] : a))) => {
+  const r = run(null, 'plan', cls, ...(areas.length ? ['--areas', areas.join(',')] : []));
+  assert.equal(r.code, 0, r.err);
+  return r.json;
+};
 
-function tasksText(phases) {
-  const out = ['# Tasks: fixture', ''];
-  for (const [n, lines] of Object.entries(phases)) out.push(`## Phase ${n}: Fixture ${n}`, '', ...lines, '');
-  return out.join('\n');
+function write(d, path, body) {
+  const f = join(d, path);
+  mkdirSync(dirname(f), { recursive: true });
+  writeFileSync(f, body);
 }
 
-function write(d, rel, text) {
-  mkdirSync(dirname(join(d, rel)), { recursive: true });
-  writeFileSync(join(d, rel), text);
-}
-
-// A committed fixture repository: review-plan.mjs and its lib, the committed classes.json, bounds.json and
-// root-files.json (and routing.json, which review-plan.mjs must not need for lenses), one feature linked to an
-// approved triage record of class `cls` with areas `areas`, and a tasks.md with `phases`. Phase 2's base.sha is
-// committed (unless `base` is false), then each entry of `changes` is committed after it, so it is in the diff half.
-function fixture({ cls = 'feature', areas = [], phases = {}, changes = [], base = true } = {}) {
-  const d = mkdtempSync(join(tmpdir(), 'review-plan-'));
+/**
+ * A repository holding copies of the review-plan tooling, the repository's classes.json with the given
+ * architecture_legacy (or raw classes.json text), and one feature of class `cls` with an approved triage record.
+ */
+function repo({ legacy = [], raw, cls = 'feature', areas = [], feature = 'specs/001-fixture' } = {}) {
+  const d = realpathSync(mkdtempSync(join(tmpdir(), 'review-plan-')));
   temps.push(d);
   git(d, 'init', '-q', '-b', 'main');
-  git(d, 'config', 'user.name', 'T');
-  git(d, 'config', 'user.email', 't@example.invalid');
+  git(d, 'config', 'user.name', 'Synthetic fixture');
+  git(d, 'config', 'user.email', 'fixture@example.invalid');
   git(d, 'config', 'commit.gpgsign', 'false');
-  cpSync(join(root, 'tooling/speckit/bin'), join(d, 'tooling/speckit/bin'), { recursive: true });
-  for (const f of ['classes.json', 'bounds.json', 'root-files.json', 'routing.json']) {
-    cpSync(join(root, GOV, f), join(d, GOV, f));
+  for (const p of ['bin', 'extensions/squad/scripts', 'governance/bounds.json']) {
+    cpSync(join(speckit, p), join(d, 'tooling/speckit', p), { recursive: true });
   }
-  for (const dir of ['crates', 'apps', 'packages', 'docs', 'ops']) write(d, p(dir, '.keep'), '');
-  write(d, TRIAGE, `---\nclass: ${cls}\nareas: [${areas.join(', ')}]\nstatus: approved\n---\n\n# Triage fixture\n`);
-  write(d, p(FEATURE, 'triage.ref'), `${TRIAGE}\n`);
-  write(d, p(FEATURE, 'plan.md'), '# Plan\n');
-  write(d, TASKS_FILE, tasksText(phases));
-  write(d, p('.specify', 'feature.json'), `{"feature_directory": "${FEATURE}"}\n`);
+  write(d, 'tooling/speckit/governance/classes.json', raw ?? `${JSON.stringify({ ...CLASSES, architecture_legacy: legacy }, null, 2)}\n`);
+  const name = feature.split('/')[1];
+  write(d, `triage/${name}.md`, `---\ntriage: 001\nclass: ${cls}\nareas: [${areas.join(', ')}]\nstatus: approved\n---\n# Triage fixture\n`);
+  write(d, `${feature}/triage.ref`, `triage/${name}.md\n`);
+  write(d, `${feature}/spec.md`, '# Spec fixture\n');
+  write(d, `${feature}/plan.md`, '# Plan fixture\n');
+  write(d, '.specify/feature.json', `${JSON.stringify({ feature_directory: feature })}\n`);
   git(d, 'add', '-A');
-  git(d, 'commit', '-q', '-m', 'fixture');
-  if (base) {
-    write(d, p(FEATURE, 'reviews', 'phase-2', 'base.sha'), `${git(d, 'rev-parse', 'HEAD').trim()}\n`);
-    git(d, 'add', '-A');
-    git(d, 'commit', '-q', '-m', 'base');
-  }
-  for (const [i, change] of changes.entries()) {
-    for (const [rel, text] of Object.entries(change)) write(d, rel, text);
-    git(d, 'add', '-A');
-    git(d, 'commit', '-q', '-m', `change ${i + 1}`);
-  }
+  git(d, 'commit', '-q', '-m', 'chore: fixture base');
   return d;
 }
 
-const reviewPlan = (d, ...args) => spawnSync('node', ['tooling/speckit/bin/review-plan.mjs', ...args], { cwd: d, encoding: 'utf8' });
-
-// Parses a stdout line without throwing, so a wrong output is an assertion failure.
-function parsed(text) {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
+test('op classes are configured without Andy and print exactly the output of main at 753b212 (SC-003)', () => {
+  for (const cls of OP_CLASSES) {
+    assert.equal(CLASSES.classes[cls].architecture_review, false, `classes.json ${cls}.architecture_review`);
+    const r = run(null, 'plan', cls);
+    assert.equal(r.code, 0, r.err);
+    assert.equal(r.out, `${SNAPSHOT[cls]}\n`, `review-plan.mjs plan ${cls} changed`);
+    for (const key of ['architecture_review', 'landing_architecture_review']) assert.equal(key in r.json, false, `${cls} has ${key}`);
+    assert.equal(r.json.steps.some((s) => s.agent === 'architect-andy'), false, `${cls} lists an architect-andy step`);
   }
-}
-
-// The lenses `phase 2` prints; asserts exit 0 and ok.
-function phaseLenses(d, phase = '2') {
-  const r = reviewPlan(d, 'phase', phase);
-  assert.equal(r.status, 0, `exit 0 expected, stdout: ${r.stdout} stderr: ${r.stderr}`);
-  const out = parsed(r.stdout);
-  assert.ok(out, `one JSON line expected, got: ${r.stdout}`);
-  assert.equal(out.ok, true);
-  assert.equal(out.phase, phase);
-  assert.ok(Array.isArray(out.lenses), 'lenses is an array');
-  return out;
-}
-
-const sorted = (a) => [...a].sort();
-const baseOf = (d) => readFileSync(join(d, FEATURE, 'reviews', 'phase-2', 'base.sha'), 'utf8').trim();
-
-// A tasks.md whose phase 1 names other stacks, so a case proves only phase N's own tasks count.
-const OTHER_PHASE = [task(1, SHELL_FILE, UI_FILE, DOC)];
-
-test('US4 s1: a Rust-only phase gets rust-host plus the class review lenses', () => {
-  const d = fixture({ phases: { 1: OTHER_PHASE, 2: [task(2, CRATE_SRC), task(3, CRATE_TEST, TAURI)] } });
-  assert.deepEqual(phaseLenses(d).lenses, ['rust-host']);
-  const g = fixture({ cls: 'governance-security', areas: ['security'], phases: { 1: OTHER_PHASE, 2: [task(2, CRATE_SRC)] } });
-  assert.deepEqual(sorted(phaseLenses(g).lenses), ['rust-host', 'security'], 'the class review lens security is always kept');
 });
 
-test('US4 s2: a mission-ui-only phase gets lit, a mission-shell-only phase gets svelte, neither gets frontend', () => {
-  const ui = phaseLenses(fixture({ phases: { 1: [task(1, SHELL_FILE)], 2: [task(2, UI_FILE, UI_TEST)] } }));
-  assert.deepEqual(ui.lenses, ['lit']);
-  const shell = phaseLenses(fixture({ phases: { 1: [task(1, UI_FILE)], 2: [task(2, SHELL_FILE)] } }));
-  assert.deepEqual(shell.lenses, ['svelte']);
+test('classes.json switches Andy on for the four mission classes and describes the architecture lens and its cost', () => {
+  for (const cls of ['feature', 'architectural', 'cross-runtime-contract', 'governance-security']) {
+    assert.equal(CLASSES.classes[cls].architecture_review, true, `classes.json ${cls}.architecture_review`);
+  }
+  assert.equal(typeof CLASSES.lenses.architecture, 'string');
+  assert.ok(CLASSES.lenses.architecture.length > 0);
+  assert.equal(CLASSES.agent_cost.architecture_review, 1);
+  assert.ok(Array.isArray(CLASSES.architecture_legacy), 'architecture_legacy is a list');
+  assert.ok(CLASSES.architecture_legacy.includes('specs/012-port-architect-andy'), 'this feature is listed (bootstrapping)');
+  assert.equal(new Set(CLASSES.architecture_legacy).size, CLASSES.architecture_legacy.length, 'entries are unique');
+  for (const e of CLASSES.architecture_legacy) assert.match(e, /^specs\/[0-9]{3,}-[a-z0-9]+(?:-[a-z0-9]+)*$/);
+  assert.equal(typeof CLASSES.architecture_legacy_comment, 'string', 'the probe is recorded in architecture_legacy_comment');
+  assert.match(CLASSES.architecture_legacy_comment, /git for-each-ref refs\/remotes\/origin/);
 });
 
-test('US4 s3: a mixed phase gets the stack lens of every stack it touches', () => {
-  const out = phaseLenses(fixture({ phases: { 2: [task(2, CRATE_SRC, UI_FILE), task(3, SHELL_FILE, DOC)] } }));
-  assert.deepEqual(sorted(out.lenses), ['lit', 'rust-host', 'svelte']);
-  assert.ok(!out.lenses.includes('frontend'));
+// Plan D1, re-probed at landing (phase 2 round 3, OP-01): the legacy list is exactly the features whose plan gate
+// was approved before Andy landed, in directory order, and the comment states their count.
+test('architecture_legacy pins the landing re-probe result, 021 included, and the comment counts it', () => {
+  const expected = [
+    'specs/001-stack-specialist-implementers',
+    'specs/003-security-age-exceptions',
+    'specs/005-rust-crate-rename',
+    'specs/006-studio-core-follow-ups',
+    'specs/008-contract-remote-hardening',
+    'specs/009-mission-shell-follow-ups',
+    'specs/010-community-files-and-licence-check',
+    'specs/011-hygiene-operator-id-exception',
+    'specs/012-port-architect-andy',
+    'specs/014-story-test-ts-suites',
+    'specs/016-desktop-host',
+    'specs/017-dashboard-host',
+    'specs/018-spec-kit-read-model',
+    'specs/021-constitution-ii-spec-kit-reader',
+  ];
+  assert.deepEqual(CLASSES.architecture_legacy, expected);
+  assert.match(CLASSES.architecture_legacy_comment, new RegExp(`Result: ${expected.length} directories`));
 });
 
-test('US4 s5: a mission-ui-only phase gets lit while lit-lilly is not a configured specialist', () => {
-  const routing = JSON.parse(readFileSync(join(root, GOV, 'routing.json'), 'utf8'));
-  assert.ok(!routing.specialists.some((s) => s.profile === 'lit-lilly'), 'precondition: lit-lilly has no routing entry');
-  assert.deepEqual(phaseLenses(fixture({ phases: { 2: [task(2, UI_FILE)] } })).lenses, ['lit']);
-});
+// Plan "Andy's calls per class": one phase / extra phase / review fix round, with the required areas only.
+const ANDY_COSTS = {
+  feature: [12, 3, 3],
+  architectural: [14, 3, 3],
+  'cross-runtime-contract': [16, 3, 3],
+  'governance-security': [14, 3, 3],
+};
 
-test('US4 s6: a docs-only phase whose diff since base.sha changes a crates file gets rust-host from the diff', () => {
-  const quiet = phaseLenses(fixture({ phases: { 2: [task(2, DOC)] } }));
-  assert.ok(!quiet.lenses.includes('rust-host'), 'without the diff there is no Rust path');
-  const out = phaseLenses(fixture({ phases: { 2: [task(2, DOC)] }, changes: [{ [CRATE_SRC]: 'pub fn a() {}\n' }] }));
-  assert.ok(out.lenses.includes('rust-host'), `rust-host expected from the diff, got ${out.lenses}`);
-  assert.deepEqual(out.paths, [CRATE_SRC, DOC], 'the phase paths are the tasks paths and the changed files');
-});
-
-test('US4 s7: cross-runtime-contract with area lit on a mission-ui phase gets lit and contract, not frontend', () => {
-  const out = phaseLenses(fixture({ cls: 'cross-runtime-contract', areas: ['contract', 'rust-host', 'lit'], phases: { 2: [task(2, UI_FILE)] } }));
-  assert.deepEqual(sorted(out.lenses), ['contract', 'lit'], 'the required frontend group counts as satisfied by lit');
-  assert.ok(!out.lenses.includes('frontend'));
-});
-
-test('cross-runtime-contract without any of frontend, lit, svelte fails closed', () => {
-  const d = fixture({ cls: 'cross-runtime-contract', areas: ['contract', 'rust-host'], phases: { 2: [task(2, UI_FILE)] } });
-  const r = reviewPlan(d, 'phase', '2');
-  assert.equal(r.status, 1, `exit 1 expected, stdout: ${r.stdout}`);
-  const out = parsed(r.stdout);
-  assert.equal(out?.ok, false);
-  assert.match(out.problems.join(' '), /frontend.*lit.*svelte/);
-});
-
-test('US4 s8: areas suggests frontend for a new package and lit, not frontend, for mission-ui', () => {
-  const areasOf = (d) => parsed(reviewPlan(d, 'areas', baseOf(d)).stdout)?.areas;
-  const both = areasOf(fixture({ changes: [{ [NEW_PKG]: 'export {};\n', [UI_FILE]: 'export {};\n' }] }));
-  assert.ok(both?.includes('frontend'), `frontend expected for the new package, got ${both}`);
-  assert.ok(both.includes('lit'), `lit expected for mission-ui, got ${both}`);
-  const ui = areasOf(fixture({ changes: [{ [UI_FILE]: 'export {};\n' }] }));
-  assert.ok(ui?.includes('lit'), `lit expected, got ${ui}`);
-  assert.ok(!ui.includes('frontend'), `no frontend for a mission-ui-only change, got ${ui}`);
-  assert.ok(!ui.includes('svelte'));
-  const shell = areasOf(fixture({ changes: [{ [SHELL_FILE]: '<p></p>\n' }] }));
-  assert.ok(shell?.includes('svelte'), `svelte expected, got ${shell}`);
-  assert.ok(!shell.includes('frontend'), `no frontend for a mission-shell-only change, got ${shell}`);
-  assert.ok(!shell.includes('lit'));
-});
-
-test('US4 s9: approved areas frontend and lit on a mission-ui-only phase give lit and not frontend', () => {
-  const out = phaseLenses(fixture({ areas: ['frontend', 'lit'], phases: { 2: [task(2, UI_FILE)] }, changes: [{ [UI_TEST]: 'x\n' }] }));
-  assert.deepEqual(out.lenses, ['lit']);
-  assert.ok(out.dropped_areas.includes('frontend'), 'frontend is reported as dropped for this phase');
-});
-
-test('an approved area lens without area_paths is kept on every phase', () => {
-  const out = phaseLenses(fixture({ areas: ['testability'], phases: { 2: [task(2, UI_FILE)] } }));
-  assert.deepEqual(sorted(out.lenses), ['lit', 'testability']);
-});
-
-test('an approved area lens whose area_paths match a changed file is kept', () => {
-  const out = phaseLenses(fixture({ areas: ['docs-hygiene'], phases: { 2: [task(2, CRATE_SRC)] }, changes: [{ [DOC]: '# Guide\n' }] }));
-  assert.deepEqual(sorted(out.lenses), ['docs-hygiene', 'rust-host']);
-});
-
-test('US4 s11: docs-hygiene is not applied to a crates-only phase for its tasks.md tick and review records', () => {
-  const d = fixture({
-    areas: ['docs-hygiene'],
-    phases: { 2: [task(2, CRATE_SRC, TASKS_FILE)] },
-    changes: [
-      { [CRATE_SRC]: 'pub fn a() {}\n' },
-      { [TASKS_FILE]: tasksText({ 2: [task(2, CRATE_SRC, TASKS_FILE).replace('- [ ]', '- [X]')] }) },
-      { [REVIEW_RECORD]: '---\nphase: 2\n---\n', [OP_RECORD]: '# Op\n' },
-    ],
+for (const [cls, [one, extra, fix]] of Object.entries(ANDY_COSTS)) {
+  test(`mission class ${cls} gets the architecture lens, the three architect-andy steps and costs ${one}/${extra}/${fix}`, () => {
+    const p = planOf(cls);
+    assert.ok(p.squad_lenses_round1.includes('architecture'), `round 1 lenses: ${p.squad_lenses_round1}`);
+    assert.ok(p.squad_lenses_later.includes('architecture'), `later lenses: ${p.squad_lenses_later}`);
+    assert.ok(p.squad_lenses_later.includes('fresh'), `later lenses: ${p.squad_lenses_later}`);
+    assert.deepEqual(
+      p.steps.filter((s) => s.agent === 'architect-andy').map((s) => [s.step, s.calls]),
+      [['architecture post-task review', 1], ['architecture phase review (per phase)', 1], ['architecture landing review', 1]],
+    );
+    assert.equal(p.architecture_review, true);
+    assert.equal(p.landing_architecture_review, true);
+    assert.equal(p.agents_min_one_phase, one);
+    assert.equal(p.agents_per_extra_phase, extra);
+    assert.equal(p.agents_per_review_fix_round, fix);
+    assert.equal(p.agents_per_later_squad_round, 3);
+    assert.equal(p.steps.reduce((n, s) => n + (s.agent ? s.calls : 0), 0), one, 'the steps add up to the minimum');
   });
-  const out = phaseLenses(d);
-  assert.deepEqual(out.lenses, ['rust-host']);
-  assert.deepEqual(out.paths, [CRATE_SRC], 'feature-record paths are dropped from both halves');
+}
+
+const TODAY_CURRENT = '{"ok":true,"feature":"specs/001-fixture","record":"triage/001-fixture.md","class":"feature","areas":[],"route":"mission","tdd":"required","review_lenses":[],"landing_review":false,"agents_min_one_phase":8}\n';
+
+test('current: a listed legacy feature prints today\'s values for its class; an unlisted one prints the Andy values', () => {
+  const listed = run(repo({ legacy: ['specs/001-fixture'] }), 'current');
+  assert.equal(listed.code, 0, listed.err);
+  assert.equal(listed.out, TODAY_CURRENT);
+  const unlisted = run(repo({ legacy: ['specs/012-port-architect-andy'] }), 'current');
+  assert.equal(unlisted.code, 0, unlisted.err);
+  assert.deepEqual(unlisted.json, {
+    ...JSON.parse(TODAY_CURRENT),
+    agents_min_one_phase: 12,
+    architecture_review: true,
+    landing_architecture_review: true,
+  });
 });
 
-test('phase N fails closed without base.sha, for a phase tasks.md lacks, and on a bad argument', () => {
-  const noBase = fixture({ phases: { 2: [task(2, CRATE_SRC)] }, base: false });
-  const r1 = reviewPlan(noBase, 'phase', '2');
-  assert.equal(r1.status, 1, `exit 1 without base.sha, stdout: ${r1.stdout} stderr: ${r1.stderr}`);
-  assert.equal(parsed(r1.stdout)?.ok, false);
-  assert.match(parsed(r1.stdout).problems.join(' '), /base\.sha/);
-  const d = fixture({ phases: { 2: [task(2, CRATE_SRC)] } });
-  const r2 = reviewPlan(d, 'phase', '7');
-  assert.equal(r2.status, 1, `exit 1 for a missing phase, stdout: ${r2.stdout}`);
-  assert.equal(parsed(r2.stdout)?.ok, false);
-  const r3 = reviewPlan(d, 'phase', '0');
-  assert.equal(r3.status, 2, 'exit 2 on a usage error');
-  const r4 = reviewPlan(d, 'phase', '2');
-  assert.equal(r4.status, 0, `the same fixture with a good argument works, stderr: ${r4.stderr}`);
+test('lenses R: a listed legacy feature leaves out architecture; an unlisted one gets it in every round', () => {
+  const listed = repo({ legacy: ['specs/001-fixture'] });
+  assert.equal(run(listed, 'lenses', '1').out, '{"ok":true,"round":1,"class":"feature","lenses":["correctness","testability"]}\n');
+  assert.equal(run(listed, 'lenses', '2').out, '{"ok":true,"round":2,"class":"feature","lenses":["fresh"]}\n');
+  const unlisted = repo({ legacy: [] });
+  const r1 = run(unlisted, 'lenses', '1');
+  assert.equal(r1.code, 0, r1.err);
+  assert.deepEqual(r1.json.lenses, ['correctness', 'testability', 'architecture']);
+  const r2 = run(unlisted, 'lenses', '2');
+  assert.equal(r2.code, 0, r2.err);
+  assert.deepEqual(r2.json.lenses, ['fresh', 'architecture']);
 });
 
-// Config cases (T028): the committed classes.json.
-
-// The clauses of a lens text: split at the colon and commas, trailing period dropped.
-const clauses = (text) => text.split(/[:,]/).map((s) => s.trim().replace(/\.$/, '')).filter(Boolean);
-
-test('lit and svelte lens texts contain every clause of frontend plus their stack additions', () => {
-  const { lenses } = classes();
-  const frontend = clauses(lenses.frontend ?? '');
-  assert.ok(frontend.length >= 5, `frontend has its clauses, got ${frontend.length}`);
-  for (const name of ['lit', 'svelte']) {
-    const text = lenses[name];
-    assert.equal(typeof text, 'string', `lens ${name} exists`);
-    for (const c of frontend) assert.ok(text.includes(c), `lens ${name} contains frontend's clause "${c}"`);
-    assert.ok(text.length > lenses.frontend.length, `lens ${name} adds to frontend's text`);
-  }
-  for (const add of [/visual baselines/i, /accessib/i, /properties in/i, /events out/i]) assert.match(lenses.lit, add);
-  for (const add of [/runes/i, /svelte-check/, /intent table/i, /client port/i]) assert.match(lenses.svelte, add);
-});
-
-test('stack_lenses names rust-host, lit and svelte, each with a lens and an area_paths entry', () => {
-  const c = classes();
-  assert.deepEqual(c.stack_lenses, ['rust-host', 'lit', 'svelte']);
-  for (const name of c.stack_lenses) {
-    assert.equal(typeof c.lenses[name], 'string', `lens ${name} exists`);
-    const entry = c.area_paths.find((e) => e.area === name);
-    assert.ok(entry && entry.patterns.length > 0, `area_paths has an entry for ${name}`);
-  }
-});
-
-test('area_paths: lit and svelte own their packages, frontend excludes them and keeps its other patterns', () => {
-  const c = classes();
-  const of = (area) => c.area_paths.find((e) => e.area === area)?.patterns;
-  assert.deepEqual(of('lit'), [p('packages', 'mission-ui', '**')]);
-  assert.deepEqual(of('svelte'), [p('packages', 'mission-shell', '**')]);
-  const frontend = of('frontend') ?? [];
-  for (const pat of [p('packages', '**'), `!${p('packages', 'mission-ui', '**')}`, `!${p('packages', 'mission-shell', '**')}`,
-    p('apps', 'storybook', '**'), p('eslint-rules', '**'), 'stylelint.config.mjs', 'eslint*.mjs']) {
-    assert.ok(frontend.includes(pat), `frontend keeps or gains ${pat}`);
-  }
-  assert.equal(frontend.length, 7, 'no other frontend pattern was added or removed');
-});
-
-test('cross-runtime-contract requires contract, rust-host and any one of frontend, lit, svelte', async () => {
-  const mod = await import(pathToFileURL(join(root, 'tooling/speckit/bin/review-plan.mjs')).href).catch(() => null);
-  assert.ok(mod, 'review-plan.mjs loads');
-  const gov = mod.loadGovernance();
-  const group = ['frontend', 'lit', 'svelte'];
-  assert.deepEqual(gov.classes.classes['cross-runtime-contract'].required_areas, ['contract', 'rust-host', group]);
-  for (const member of group) {
-    const pl = mod.plan(gov, 'cross-runtime-contract', ['contract', 'rust-host', member]);
-    assert.deepEqual(pl.missing_required_areas, [], `${member} satisfies the group`);
-    assert.ok(pl.review_lenses.includes(member));
-    for (const other of group.filter((m) => m !== member)) {
-      assert.ok(!pl.review_lenses.includes(other), `${other} is not added when the feature holds ${member}`);
-      assert.ok(!pl.areas.includes(other));
+test('a malformed or duplicate architecture_legacy entry makes current and lenses R exit 1 (fail closed)', () => {
+  const bad = [
+    ['duplicate', repo({ legacy: ['specs/001-fixture', 'specs/001-fixture'] })],
+    ['not specs/NNN-x', repo({ legacy: ['ops/001-fixture'] })],
+    ['not a list', repo({ raw: `${JSON.stringify({ ...CLASSES, architecture_legacy: 'specs/001-fixture' })}\n` })],
+    ['missing', repo({ raw: `${JSON.stringify(Object.fromEntries(Object.entries(CLASSES).filter(([k]) => k !== 'architecture_legacy')))}\n` })],
+  ];
+  for (const [what, d] of bad) {
+    for (const args of [['current'], ['lenses', '1']]) {
+      const r = run(d, ...args);
+      assert.equal(r.code, 1, `${what}: ${args.join(' ')} exited ${r.code}: ${r.out}`);
+      assert.equal(r.json?.ok, false, `${what}: ${args.join(' ')} printed ${r.out}`);
+      assert.match(r.out, /architecture_legacy/);
     }
   }
-  const none = mod.plan(gov, 'cross-runtime-contract', ['contract', 'rust-host']);
-  assert.deepEqual(none.missing_required_areas, [group], 'the unmet group is reported as missing');
-  for (const m of group) assert.ok(!none.review_lenses.includes(m) && !none.areas.includes(m), `${m} is not added`);
+});
+
+test('plan <class> without a feature stays class-only, whatever the legacy list holds', () => {
+  const d = repo({ legacy: ['specs/001-fixture'] });
+  const r = run(d, 'plan', 'feature');
+  assert.equal(r.code, 0, r.err);
+  assert.equal(r.json.agents_min_one_phase, 12);
+  assert.equal(r.json.architecture_review, true);
 });

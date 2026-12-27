@@ -4,6 +4,102 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-23
+
+- After an operator-directed merge of `origin/main` into a mission branch, `tdd-check.sh` judges the "final tests on
+  base" lane on every test file changed in `base..HEAD`, so main's own new tests join the set and crash against the
+  pre-merge base (exit 2, "unusable red evidence") although the phase's own tests fail there with assertions.
+  Evidence: 012-port-architect-andy phase 2 `check-final-tests-on-base.log` (f52ed5b): the 10
+  `scripts/supply-chain/*.test.mjs` files from feature 003 via merge b47fc8d; review round 4 R4-02; re-acceptance
+  5b4c0aa. Candidate: have `story_test_changes` use only the test changes of the branch's own (non-merge,
+  first-parent) commits since the phase base.
+- The approved receipt contract had `phase-status N` judge the receipt against the head of the latest review round,
+  while `/ocelle-run` runs it before Renata writes that round, so every receipt from round 2 on would have been
+  stale. The implementer of phase 1 caught it; it took a plan amendment (option a: HEAD by default, `--head` for
+  round heads) and a plan re-approval. Evidence: 012-port-architect-andy phase 1 implementer report, amendment
+  0c662a1, re-approval e76f488. Candidate: in the plan squad's correctness lens, check every status check against the
+  order in which the orchestrator calls it.
+- The plan squad and analysis missed that the workflows' new agent steps had no scope check, although FR-017 required
+  one; Renata caught it in phase 4. Evidence: 012-port-architect-andy phase 4 round 1 R1-03 (1efd04e), fix 1b2114f.
+  Candidate: have `/speckit-squad-analyze` map each FR that names a workflow to a task that edits that workflow.
+- Three real defects in the new gates were caught by phase review before landing: a merge commit dropping the other
+  parent's receipt (phase 1 R2-01, fix 2e6ba0c), `record-gate.sh architecture` committing a decision record bound to
+  a receipt that breaks the history rules (phase 3 R1-02, fix 2e3b9b3), and the missing FR-017 scope checks above.
+  Evidence: 012-port-architect-andy review rounds a1d8d18, 8c40395, 1efd04e.
+- Installed copies updated by hand can drift silently: a hand-updated `SKILL.md` kept a final newline that
+  `install.sh` does not render, and `sync-check.mjs` compares trimmed bodies, so only a reviewer re-running
+  `install.sh` saw it. Evidence: 012-port-architect-andy phase 2 round 1 R1-02 (605dfb8), fix a07f3e2. Candidate:
+  always re-render with `install.sh`; optionally make `sync-check.mjs` byte-exact for rendered copies.
+- A reviewer quoted the operator id in a review round while reporting where it occurs, adding a hygiene finding to an
+  append-only record. Evidence: 012-port-architect-andy phase 3 round 1 line 90 (8c40395). Candidate: say in the
+  review command that a review writes "the operator" and gives hygiene findings as file:line only.
+- The auto-mode classifier refused the landing session's read-only `gh api` calls for PR #136 and its check runs, so
+  CI on the final candidate had to be checked by the orchestrator. Evidence: 012-port-architect-andy landing,
+  2026-12-23. Candidate: an allow rule or documented route for read-only PR and check-run queries in landing.
+- `red.sh` refuses to record a red commit that also touches a test entry point: adding a new test file needs its
+  `void import(...)` line in the directory's `index.js` (or `entry-points.test.mjs` fails), and `index.js` is outside
+  `test_pathspec`, so the commit counts as not tests-only. The red evidence was taken from the reviewer's
+  reproduction and accepted by the operator. Evidence: 003-security-age-exceptions phase 2, red commit 044706d
+  (`red.sh 2 fix-5`: red true, recorded false), review round 6 R6-02 (9bc3c68), acceptance f977a5c. Candidate: let
+  `red.sh` treat an `index.js` whose change is only `void import('./*.test.mjs')` lines as test wiring.
+- The `tdd-check.sh` scaffold lane becomes unusable red evidence (exit 2) when a later green commit adds an export
+  that the final tests import: here `lockfileClosure`, added in green 361e742, is missing from scaffold e41c9fc.
+  Evidence: 003-security-age-exceptions phase 2 `check-final-tests-on-scaffold.log` (00bde13), review round 6
+  R6-03, acceptance f977a5c. Candidate: have the scaffold step stub every export the final tests import, or let
+  `tdd-check.sh` fall back to the red commits when the scaffold cannot load them.
+- The #63 worktree gap also hid this op's own tests: in the `red.sh` and `tdd-check.sh` worktrees, test files that
+  import `yaml` are skipped, so two fix rounds' red runs were red only through unrelated `yaml` failures and the
+  right-reason red had to be run by hand in the installed checkout. Evidence: 003-security-age-exceptions phase 2
+  `red-fix-4.log` and `red-fix-4-checkout.log` (a754fc4), `red-fix-5-checkout.log` (3f0d999), review round 5
+  R5-N1. Candidate: #63 / mission 014.
+- A pull request with a merge conflict gets no `pull_request` CI run, and a review round read only SonarCloud's
+  checks as current: two pushed candidates had no Gate jobs at all until `main` was merged again. Evidence: PR #92,
+  review round 7 R7-01 (07bce60); conflict in `package.json` from #129, resolved by merge 4f17c09; run 51080259725
+  green. Candidate: before each review round, check that the candidate merges cleanly with `main` and has a CI run
+  for its head SHA.
+
+## 2026-12-22
+
+- The #63 worktree gap recurred: in the `tdd-check.sh` worktree the spawn-based hygiene tests (cargo-pins #9,
+  operator-id #6, rust-toolchain #5) fail with empty output because `check-hygiene.mjs` cannot load `yaml`. It cost a
+  fix round and a second review round that could not clear it before the operator accepted the phase. Evidence:
+  op-015-test-entry-point-guard phase 1, review rounds 4b95032 and 8b3e6a3, fix 0d6d5be, acceptance ca874d6;
+  cargo-pins #9 also fails at base c62825c. Candidate: #63; until then, take a failure that reproduces at the
+  phase base straight to the phase gate instead of a fix round.
+- `op-new.sh` still numbers a new op from `ops/` alone, so op 015 (triage 015) was created by hand and
+  `.specify/feature.json` pointed at it manually. Evidence: op-015-test-entry-point-guard setup e54c3ac. Candidate:
+  #61.
+- The op-setup procedure copies the triage record's `decided_by` into `op.md`'s `accountable`, which writes the
+  operator id into a record a lane must keep free of it. op 015 wrote a pointer to the triage record instead.
+  Evidence: `ops/015-test-entry-point-guard/op.md` at e54c3ac. Candidate: have the procedure write a pointer to the
+  triage record's `decided_by` instead of its value.
+- `redact-sandbox-paths.sh --verify A..B` proves that each commit only redacts, so it exits 1 on regenerated
+  tdd-check logs and new review files that hold no sandbox path. Evidence: op-015-test-entry-point-guard,
+  `--verify 36ff4da..HEAD` in review round 2 (8b3e6a3); `pnpm hygiene` 0 findings on 425e862. Candidate: a scan-only
+  mode that reports paths without requiring a redaction-only diff.
+- The operator moved a triage at its gate from a governance-security mission to bounded-op, so the triage step ran
+  twice. Evidence: triage/015-test-entry-point-guard.md, d6e3107 (mission), ee1f854 (op), approved at 926780b.
+
+- A constitution edit cannot run through the story flow: `scope-check.sh` denies `.specify/memory/constitution.md`
+  to the implementer, and `studio-story` goes from implement straight to `tdd-check`, so the phase was run by hand
+  with an orchestrator commit between them. Evidence: 021-constitution-ii-spec-kit-reader,
+  `reviews/plan/round-1/refute.md` (PLAN-CORRECTNESS-1-002, operator option b), constitution commit 3883a52.
+  Candidate: an optional orchestrator-commit step in `studio-story` between implement and `tdd-check`.
+- `tdd-check.sh` still fails at HEAD on the three hygiene tests that spawn `check-hygiene.mjs` (cargo-pins,
+  operator-id, rust-toolchain) because its worktree has no `yaml`; the phase was accepted by the operator.
+  Evidence: 021-constitution-ii-spec-kit-reader `reviews/phase-1/check-head.log` and `tdd-check.json` (763793c),
+  review round 1 R1-01 (3708278), acceptance 8809b48. Candidate: #63 / mission 014.
+- `record-gate.sh` refuses a gate name with a space, so the phase gate suggested as "phase 1" was recorded as
+  `phase-1`. Evidence: 021-constitution-ii-spec-kit-reader `approvals.md`, 1d491bb. Candidate: `/ocelle-run` names
+  phase gates `phase-N`, or the script accepts spaces.
+- The plan squad caught two weakenings before any code: the first scoping sentence put dev and test servers outside
+  the 127.0.0.1 and Host/Origin rules, and documented `specify workflow run/resume --json` verbs execute project
+  steps. Evidence: 021-constitution-ii-spec-kit-reader `reviews/plan/round-1/lens-rust-host.json`,
+  `lens-security.json`, `refute.md` (PLAN-RUST-HOST-1-001, PLAN-SECURITY-1-001).
+- A guard that pins kept sentences but not the whole principle passes an inserted sentence that weakens the rule.
+  Evidence: 021-constitution-ii-spec-kit-reader `reviews/landing/round-1.md` (L1-01, c3bfe04). Candidate: the
+  follow-up issue the operator asked for (pin principle II's full normalized text).
+
 ## 2026-12-21
 
 - A gate record makes the approved phase review stale: `story_same_code` (`.specify/extensions/story/scripts/common.sh:105`)

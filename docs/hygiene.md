@@ -42,8 +42,9 @@ Content rules (`scripts/hygiene/rules.mjs`, `scanText`), applied to every scanne
 | `os-username` | the username of the account running the gate, and every name in `HYGIENE_FORBIDDEN_NAMES` | names under 4 characters and shared accounts are skipped |
 | `storybook-project-json` | Storybook's `project.json` (a per-machine fingerprint) in built output | |
 
-The configuration rules (exact pins, lockfile, `.npmrc`, workflow security, plant files, PNG chunks) are listed in the
-README's gate table.
+The configuration rules (exact pins, lockfile, `.npmrc`, workflow security, plant files, PNG chunks, the Playwright
+image tag (`playwright-tag`) and the Dependabot `@playwright/test` ignore (`dependabot-playwright-ignore`, see
+`docs/ci.md`, "Supply chain")) are listed in the README's gate table.
 
 ### Environment
 

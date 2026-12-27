@@ -39,10 +39,15 @@ function fixture(reviewer) {
   git(d, 'config', 'user.email', 't@example.invalid');
   git(d, 'config', 'commit.gpgsign', 'false');
   cpSync(join(root, 'tooling/speckit/bin'), join(d, 'tooling/speckit/bin'), { recursive: true });
+  // review-plan.mjs imports architecture-evidence.mjs, which imports the squad's evidence.mjs (Architect Andy, #136).
+  cpSync(join(root, 'tooling/speckit/extensions/squad/scripts'), join(d, 'tooling/speckit/extensions/squad/scripts'), { recursive: true });
   cpSync(join(root, 'tooling/speckit/governance'), join(d, 'tooling/speckit/governance'), { recursive: true });
   cpSync(join(root, '.specify/scripts'), join(d, '.specify/scripts'), { recursive: true });
   cpSync(join(root, '.specify/extensions/story/scripts'), join(d, '.specify/extensions/story/scripts'), { recursive: true });
   write(d, p(FEATURE, 'plan.md'), '# Plan\n');
+  // verdict.sh asks architecture-check.sh whether the feature has Architect Andy (#136): a class without him.
+  write(d, p('triage', '001-a.md'), '---\nclass: bounded-op\nareas: []\nstatus: approved\n---\n\n# Triage fixture\n');
+  write(d, p(FEATURE, 'triage.ref'), 'triage/001-a.md\n');
   write(d, p(FEATURE, 'tasks.md'), '# Tasks: fixture\n\n## Phase 1: Fixture\n\n- [X] T001 Edit a file\n');
   write(d, p('.specify', 'feature.json'), `{"feature_directory": "${FEATURE}"}\n`);
   git(d, 'add', '-A');
