@@ -355,7 +355,7 @@ row: community files, no address passes); add `CONTRIBUTING.md`, `SECURITY.md`, 
   `git checkout`), gate `hygiene`, the hygiene `ciCommand`, expectFailPattern `[email-address] SECURITY.md`.
   Prerequisites: T018, T019 (the plant needs a tracked `SECURITY.md`).
   Modifies: `gates/plants/hygiene/plant.json`.
-- [ ] T024 [US2] [US3] Verify and record: with `yaml` fetched, `pnpm hygiene && pnpm test:scripts &&
+- [X] T024 [US2] [US3] Verify and record: with `yaml` fetched, `pnpm hygiene && pnpm test:scripts &&
   pnpm test:terminology` green apart from the findings the Hygiene rule allows; quickstart, Phase 2: add an address at
   `example.com` to `SECURITY.md`, record `[email-address] SECURITY.md`, undo; `node scripts/gate-proof.mjs local
   --only hygiene` catches both new plants by their patterns and the clean leg holds no expectFailPattern; no bare

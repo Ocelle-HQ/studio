@@ -86,3 +86,79 @@ The fetched file is the site source of the 2.1 page: a TOML front-matter block (
 
 The Attribution section (Contributor Covenant version 2.1, the Mozilla enforcement ladder, the FAQ and translation
 links), which the CC BY 4.0 licence of the Covenant requires, is unchanged.
+
+## T024: verification on `2a1ad5d`
+
+All runs on the implementation commit `2a1ad5d` (`feat(010-community-files-and-licence-check): phase 2 — Security,
+conduct, contributing, README`), in detached scratch worktrees outside the repository. Not run by `red.sh` or
+`tdd-check.sh`.
+
+### US2 Independent Test: the `CONTRIBUTING.md` walkthrough
+
+A fresh `git worktree add --detach` of `2a1ad5d` was used **in place of a clone** (analysis E6): same tree, no network
+clone. In it, exactly the setup and gate commands `CONTRIBUTING.md` gives for the hygiene and Rust gates, in its order,
+and nothing else, in one shell:
+
+| # | Command (from `CONTRIBUTING.md`) | Result |
+|---|---|---|
+| 1 | `nvm install` (reads `.nvmrc`) | exit 0, `Now using node v22.22.2` |
+| 2 | `npm install -g pnpm@<version>` with the `packageManager` version: `npm install -g pnpm@11.18.0` | exit 0; `pnpm --version` 11.18.0 |
+| 3 | Rust: none to run; `cargo` picks `rust-toolchain.toml` up | `1.98.1` active (overridden by `rust-toolchain.toml`) |
+| 4 | `pnpm install --frozen-lockfile` | exit 0, 547 packages (545 reused from the shared pnpm store) |
+| 5 | `cargo fetch --locked` | exit 0 |
+| 6 | `pnpm hygiene && pnpm test:scripts && pnpm test:terminology` | exit 0: `hygiene: 0 finding(s)`, `test:scripts` 756 tests, 756 pass; `test:terminology` 13 tests, 13 pass |
+| 7 | `cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen` | exit 0, 27 `test result: ok` lines, none failed; no studio#62 flake |
+
+No step failed, so no defect in `CONTRIBUTING.md` was found and it is unchanged. Environment notes, not defects
+(analysis E6): the session's default Node is 22.23.5, so step 1 downloaded 22.22.2; during that download the agent
+proxy refused one connection to a mirror host it does not allow (`iojs.org`), and nvm completed from its primary
+download host. A first attempt of the walkthrough whose wrapper did not load nvm (so `nvm install` exited 127 and Node
+stayed 22.23.5) was discarded and rerun in a new worktree; its later steps had passed too. The hygiene run is green
+with no finding, so no finding needs the Hygiene rule's allowance.
+
+### Gate, quickstart and proof leg
+
+- `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`: the walkthrough's step 6 above (exit 0, no finding).
+  The new `public-repo.test.mjs` cases and the `hygiene.test.mjs` pattern-list case run there and pass.
+- None of the 25 hygiene expectFailPatterns occurs in that clean output (checked string by string against
+  `gates/plants/hygiene/plant.json`), the bare `email-address` and `[email-address] SECURITY.md` included.
+- Quickstart, Phase 2: an address at `example.com`, assembled at run time, appended to `SECURITY.md`, then
+  `node scripts/check-hygiene.mjs`, exit 1:
+
+  ```
+  FINDING [email-address] SECURITY.md:34: e-mail address in a community file, where no address passes (value withheld)
+  hygiene: 1 finding(s)
+  ```
+
+  Undone with `git checkout`; the tree was clean afterwards.
+- `node scripts/gate-proof.mjs local --only hygiene`: exit 0, `gate-proof: coverage ok`,
+  `gate-proof: hygiene ok (planted exit 1, 259792 ms)`. By `scripts/gate-proof/lib.mjs` `runLeg` that means: the
+  clean run exited 0 and held no expectFailPattern, every one of the 25 plants exited non-zero with its pattern in the
+  output (the licence plant, entry 24, and the e-mail plant on `SECURITY.md`, entry 25, included), and the worktree
+  was clean after each restore.
+- No bare `#N` in the README opening (lines 1-14), `CONTRIBUTING.md`, `SECURITY.md` or `CODE_OF_CONDUCT.md`; every
+  issue reference has the `[studio#N](https://github.com/Ocelle-HQ/studio/issues/N)` form. The epics linked in the
+  README opening (studio#1, studio#7, studio#18, studio#19, studio#32) and the issues `SECURITY.md` and
+  `CONTRIBUTING.md` cite (studio#4, studio#15, studio#20, studio#21) are open (REST API, 2026-12-27).
+- Every pin file, command and path `CONTRIBUTING.md` names exists: `.nvmrc`, `package.json` (`packageManager`),
+  `rust-toolchain.toml`, `pnpm-workspace.yaml` (`minimumReleaseAge`), `.github/workflows/ci.yml`,
+  `gates/dormant.json`, `docs/ci.md` (headings "Supply chain" and "Running the gates locally"), `docs/hygiene.md`,
+  `docs/development-workflow.md`, `.specify/memory/constitution.md`, `.github/security-age-exceptions.json`,
+  `SECURITY.md`; the two gate commands are those of `docs/ci.md` "Running the gates locally" and the scripts
+  `hygiene`, `test:scripts` and `test:terminology` exist in `package.json`.
+
+`red.sh` and `tdd-check.sh` cannot show the T016 case green, because `hygiene.test.mjs` stays SKIPPED without mission
+014 (studio#63); the runs above are the record for it.
+
+### For the landing PR description (US3 scenario 3)
+
+Private vulnerability reporting is an operator-only repository setting. The PR description must tell the operator to
+enable it (repository settings, security section, "Private vulnerability reporting"), since `SECURITY.md` and
+`CODE_OF_CONDUCT.md` name it as the only reporting route.
+
+### Analysis findings
+
+- E6 (LOW): handled above (worktree in place of a clone; environment notes listed as such, not fixed in
+  `CONTRIBUTING.md`).
+- T3 (LOW): belongs to phase 3 (T029, the `index.js` import failure at the phase 3 red commit); nothing to record in
+  this phase.
