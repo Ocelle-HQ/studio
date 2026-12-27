@@ -14,9 +14,12 @@ import {
 } from './hygiene/rules.mjs';
 import { checkCargoPins } from './hygiene/cargo-pins.mjs';
 import { checkRustToolchainPin } from './hygiene/rust-toolchain.mjs';
+import { validateEntries } from './supply-chain/exceptions.mjs';
+import { checkAgeOverrides, checkWorkspaceAgreement } from './supply-chain/workspace.mjs';
 import { checkVendor } from './vendor/integrity.mjs';
 
 const SNAPSHOTS = 'apps/storybook/tests/visual/__snapshots__';
+const EXCEPTIONS = '.github/security-age-exceptions.json';
 const DEFAULT_STATIC = 'apps/storybook/storybook-static';
 
 function parseArgs(argv) {
@@ -226,7 +229,57 @@ function configFindings(root, files, yaml) {
   if (existsSync(join(root, 'Cargo.toml'))) findings.push(...checkCargoPins(root));
   // The toolchain is an exact x.y.z release, never a floating channel (NFR-003, CODE-TEST-005).
   findings.push(...checkRustToolchainPin(root));
+  findings.push(...securityAgeExceptionFindings(root, files, yaml));
   return findings;
+}
+
+// Security age exceptions (specs/003-security-age-exceptions, contracts/cli.md § check-hygiene): the offline rule over
+// .github/security-age-exceptions.json, then its agreement with pnpm-workspace.yaml (parsed here with `yaml`, the
+// module configFindings receives; the library never imports it), then age settings anywhere else. The workspace is
+// parsed as checkLockfile parses pnpm-lock.yaml: parseDocument with `<<` merge keys resolved as pnpm's reader resolves
+// them, so a value behind a merge key is checked like a written one, and a document with errors is not YAML. The clock
+// is read once per run.
+function securityAgeExceptionFindings(root, files, yaml) {
+  const now = Date.now();
+  const rule = 'security-age-exception';
+  const findings = [];
+  const result = validateEntries(readOptional(join(root, EXCEPTIONS)), {
+    pnpmLock: readOptional(join(root, 'pnpm-lock.yaml')),
+    cargoLock: readOptional(join(root, 'Cargo.lock')),
+  }, now);
+  for (const f of result.findings) findings.push({ rule, file: EXCEPTIONS, line: 0, message: f.message });
+  const wsText = readOptional(join(root, 'pnpm-workspace.yaml'));
+  // `parsed` is false only when parsing failed (reported here). A missing file and a valid document that is null (empty
+  // or comments only) are both checked: either one removes minimumReleaseAge (review round 5, R5-02).
+  let workspace = null;
+  let parsed = true;
+  try {
+    if (wsText !== null) {
+      const doc = yaml.parseDocument(wsText, { merge: true });
+      if (doc.errors.length > 0) throw doc.errors[0];
+      workspace = doc.toJS();
+    }
+  } catch {
+    parsed = false;
+    findings.push({ rule, file: 'pnpm-workspace.yaml', line: 0, message: 'age override: pnpm-workspace.yaml is not YAML, so minimumReleaseAge cannot be read' });
+  }
+  if (parsed) {
+    for (const f of checkWorkspaceAgreement(workspace, result.entries)) findings.push({ rule, file: f.file, line: f.line, message: f.message });
+  }
+  const scanned = files.filter((f) => !f.includes('node_modules/') && (/^\.github\/(workflows|actions)\//.test(f)
+    || /(^|\/)package\.json$/.test(f) || /(^|\/)\.npmrc$/.test(f)));
+  const texts = scanned.map((file) => ({ file, text: readOptional(join(root, file)) })).filter((f) => f.text !== null);
+  for (const f of checkAgeOverrides(texts)) findings.push({ rule, file: f.file, line: f.line, message: f.message });
+  return findings;
+}
+
+function readOptional(path) {
+  try {
+    return readFileSync(path, 'utf8');
+  } catch (err) {
+    if (err.code === 'ENOENT' || err.code === 'EISDIR') return null;
+    throw err;
+  }
 }
 
 function print(findings) {

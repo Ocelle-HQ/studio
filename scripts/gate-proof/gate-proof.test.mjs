@@ -246,7 +246,7 @@ test('dormant: a listed id without a plant directory, or still with a job or mat
 test('dormant: the real list is read, every entry has a reason and a plant, and the active set is the eight gates that run honestly', async () => {
   const dormant = dormantGates(ROOT);
   assert.ok(dormant.includes('visual') && !dormant.includes('preflight') && !dormant.includes('contract'));
-  assert.deepEqual(activePlantDirs(ROOT), ['contract', 'data-driven', 'eslint', 'hygiene', 'manifest', 'mission-shell', 'no-io', 'rust', 'stylelint', 'vendor']);
+  assert.deepEqual(activePlantDirs(ROOT), ['contract', 'data-driven', 'eslint', 'hygiene', 'manifest', 'mission-shell', 'no-io', 'rust', 'stylelint', 'supply-chain', 'vendor']);
   assert.deepEqual(await coverageCheck(ROOT, null), []);
   const dir = mkdtempSync(join(tmpdir(), 'gp-dormant-'));
   try {
