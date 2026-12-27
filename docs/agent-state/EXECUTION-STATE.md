@@ -560,3 +560,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: Upstream artifact-read ask posted by operator: open-kitty/spec-kitty-events#455; linked from studio #22 (body + comment) and #146 (comment).
 - 2026-12-27: #52 phase 7 accepted r4 (67ce206); R4-04 -> #148.
 - 2026-12-27: #147 (op 017 open-kitty rename) merged by orchestrator 0052619 (CI 26/26, Sonar OK). Mockups lane free again.
+- 2026-12-27: W1-C 010 phase 2 accepted r1 (8a34fcb, #63 only).
