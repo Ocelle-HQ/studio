@@ -486,7 +486,7 @@ script a gate script (fails today: `check-hygiene.mjs:209` reads every `.github/
   `^\.github\/(?:workflows|actions)\/.*\.ya?ml$`, so issue forms are not gate texts; nothing else changes.
   Prerequisites: T029.
   Modifies: `scripts/check-hygiene.mjs`.
-- [ ] T038 [US4] Verify and record: with `yaml` fetched, `node --test scripts/hygiene/community-templates.test.mjs`
+- [X] T038 [US4] Verify and record: with `yaml` fetched, `node --test scripts/hygiene/community-templates.test.mjs`
   green (quickstart, Phase 3); `pnpm hygiene && pnpm test:scripts && pnpm test:terminology` green apart from the
   findings the Hygiene rule allows (the new templates add no finding: no address, no bare `#N`);
   `node scripts/gate-proof.mjs local --only hygiene` still catches every plant. Record SC-002: the community profile

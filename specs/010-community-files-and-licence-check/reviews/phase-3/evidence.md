@@ -107,3 +107,35 @@ detached scratch worktree outside the repository (`git worktree add --detach <sc
   does`: `deepStrictEqual` gives `[ 'tooling/speckit/bin/scope-check.sh' ]` instead of `[]` for the repository where
   only the issue forms name the script (`check-hygiene.mjs` reads every `.github/*.yml` as a gate text). An assertion
   failure on the missing behaviour.
+
+## T038: verification on `2253ab0`
+
+All runs on the implementation commit `2253ab0` (`feat(010-community-files-and-licence-check): phase 3 — Issue and
+PR templates`), in detached scratch worktrees outside the repository, `yaml` from `pnpm install --frozen-lockfile
+--offline` in each worktree (shared pnpm store; nothing installed globally). Not run by `red.sh` or `tdd-check.sh`.
+
+- Quickstart, Phase 3: `node --test scripts/hygiene/community-templates.test.mjs`: exit 0, `# tests 71`, `# pass 71`,
+  `# fail 0` (the real-files case and every variant).
+- Real-file variants, each undone with `git checkout` afterwards, each failing the real-files case (exit 1, 1 of 71
+  fails) with a problem naming the file and what is wrong:
+  - id `evidence` renamed in `feature.yml`: `.github/ISSUE_TEMPLATE/feature.yml: missing field "evidence"`;
+  - the security URL in `config.yml` cut to `https://github.com/Ocelle-HQ/studio/security`:
+    `.github/ISSUE_TEMPLATE/config.yml: no contact link to this repository's security route (SECURITY.md)`;
+  - the `## Gates run` heading removed: `.github/pull_request_template.md: missing prompt: gates run`;
+  - `bug.yml` replaced by YAML that does not parse: `.github/ISSUE_TEMPLATE/bug.yml parses` fails.
+- `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`: exit 0. `hygiene: 0 finding(s)` (the new templates
+  add no finding, and no finding needs the Hygiene rule's allowance); `test:scripts` 828 tests, 828 pass (the new
+  `community-templates.test.mjs` through `index.js`, and the `hygiene.test.mjs` gate-text and `index.js` import cases);
+  `test:terminology` 13 tests, 13 pass. None of the 25 hygiene expectFailPatterns occurs in that output (checked
+  string by string against `gates/plants/hygiene/plant.json`).
+- `node scripts/gate-proof.mjs local --only hygiene`: exit 0, `gate-proof: coverage ok`,
+  `gate-proof: hygiene ok (planted exit 1, 217750 ms)`: every one of the 25 plants still fails with its pattern, the
+  clean run holds none, and the worktree was clean afterwards.
+- No bare `#N` and no address in `.github/ISSUE_TEMPLATE/*` or `.github/pull_request_template.md`; issues are asked
+  for as full URLs.
+- SC-002: the community profile paths exist in the tree: `README.md`, `LICENSE`, `CONTRIBUTING.md`,
+  `CODE_OF_CONDUCT.md`, `SECURITY.md`, `.github/ISSUE_TEMPLATE/` (`bug.yml`, `feature.yml`, `epic.yml`, `config.yml`),
+  `.github/pull_request_template.md`. The live community profile is post-merge evidence for the operator.
+
+`red.sh` and `tdd-check.sh` cannot show `community-templates.test.mjs` or the `hygiene.test.mjs` cases green, because
+both stay SKIPPED without mission 014 (studio#63); the runs above are their green evidence.
