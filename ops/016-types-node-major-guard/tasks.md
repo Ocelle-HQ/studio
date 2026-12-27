@@ -47,7 +47,7 @@ three new `@types/node` tests fail on the red commit (plan.md, "Test approach").
 
 ### Evidence
 
-- [ ] T004 [US1] On the green commit, run the commands of plan.md "Test approach", step 3:
+- [X] T004 [US1] On the green commit, run the commands of plan.md "Test approach", step 3:
   `node --test scripts/hygiene/dependabot-ignores.test.mjs`, `pnpm test:scripts` with its counts, `pnpm hygiene`,
   and `git diff --stat` from the base, showing only `scripts/hygiene/dependabot-ignores.test.mjs`,
   `scripts/hygiene/types-node-pin.mjs` and `ops/016-types-node-major-guard/` changed. Write the commands, the red
