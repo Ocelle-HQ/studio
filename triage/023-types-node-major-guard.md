@@ -9,7 +9,9 @@ in_scope: []
 out_of_scope: [100, 141]
 semver: none
 spec_prompt: "Relax the op-001 regression guard in scripts/hygiene/dependabot-ignores.test.mjs so root package.json may pin any exact @types/node 22.x.y (22.x patches pass, 23+ and ranges are refused; minors per open question 2), test-first, as one op of class bounded-op (operator decision of 2026-12-27, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; unblocks the npm group PR #100/#141; triage 023)"
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-27T21:29:00Z
 ---
 # Triage 023: Allow @types/node 22.x patches in the op-001 guard
 
