@@ -10,6 +10,12 @@
 'age override' check, test-first, to refuse pnpmfile hooks and every route that loads one, with a hygiene proof-leg
 plant for each, and the spec 003 FR-017 enumeration and docs/ci.md brought in line. Operator decision: never allow."
 
+**Amended**: 2026-12-27, plan squad round 1 (`reviews/plan/round-1/refute.md`; operator fork decisions all (a), relayed
+by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): routes R13 (run-time writes of the workspace hook keys) and R14
+(config-location settings) added to the table, FR-003 and SC-001; R1/R2 widened to what Node resolves for the default
+names; R9/R10 separator-tolerant; FR-009 P4 pattern; FR-010 extended to spec 003's data-model, US2 scenario 14 and
+cli.md; FR-013 (the gate runs no hook code before checking for it) added; Assumptions corrected.
+
 ## Background
 
 Mission 003 (#92, `specs/003-security-age-exceptions/`) holds every npm version to a 14-day release-age floor
@@ -47,17 +53,19 @@ marker was written. The plan's research re-confirms this table against the bundl
 | # | Route | How it loads a hook | Observed |
 |---|---|---|---|
 | R1 | A `.pnpmfile.mjs` at the lockfile / project root | loaded by default unless a pnpmfile is configured or `--ignore-pnpmfile` | loaded (pnpm 11 tries `.mjs` first) |
-| R2 | A `.pnpmfile.cjs` at the lockfile / project root | loaded by default, as R1 | loaded; `config get minimumReleaseAge` printed 0 |
+| R2 | A `.pnpmfile.cjs` at the lockfile / project root, or whatever Node's CommonJS resolution finds for that request (`.pnpmfile.cjs.js`, a directory `.pnpmfile.cjs/` with `index.js` or a `package.json` `main`, any case on a case-insensitive file system) | loaded by default, as R1 | loaded; `config get minimumReleaseAge` printed 0; `.pnpmfile.cjs/index.js` and `.pnpmfile.cjs.js` also loaded (round 1 probe) |
 | R3 | `pnpmfile` key in `pnpm-workspace.yaml` (a path or a list of paths) | loads each named file | loaded; printed 0 |
 | R4 | `globalPnpmfile` key in `pnpm-workspace.yaml` | loads the named file | loaded; printed 0 |
 | R5 | `configDependencies` key in `pnpm-workspace.yaml` | a config dependency whose name is `pnpm-plugin-*`, `@pnpm/plugin-*` or `@*/pnpm-plugin-*` has its `pnpmfile.mjs` or `pnpmfile.cjs` loaded automatically; any config dependency's files can also be named by R3 | from the source (not probed: it needs the registry) |
 | R6 | `--pnpmfile <path>` / `--pnpmfile=<path>` on the command line | loads the named file | loaded under `install` |
 | R7 | `--global-pnpmfile <path>` on the command line | loads the named file | loaded under `install` |
 | R8 | `--config.pnpmfile=<path>` / `--config.global-pnpmfile=<path>` | loads the named file | loaded under `install` |
-| R9 | `npm_config_pnpmfile` / `npm_config_global_pnpmfile` environment variables, any case | loads the named file | loaded |
-| R10 | `pnpm_config_pnpmfile` / `pnpm_config_global_pnpmfile` environment variables, any case | loads the named file | loaded; printed 0 |
+| R9 | `npm_config_pnpmfile` / `npm_config_global_pnpmfile` environment variables, any case, `-` / `_` / `.` or no separator inside `global pnpmfile` (`npm_config_global-pnpmfile`) | loads the named file | loaded (`npm_config_global-pnpmfile` and `NPM_CONFIG_GLOBAL-PNPMFILE` too) |
+| R10 | `pnpm_config_pnpmfile` / `pnpm_config_global_pnpmfile` environment variables, any case and separator as R9 | loads the named file | loaded; printed 0 (`pnpm_config_global-pnpmfile` not loaded; refused anyway) |
 | R11 | `pnpmfile=` / `global-pnpmfile=` in an `.npmrc` | loads the named file | loaded |
 | R12 | `pnpm config set pnpmfile …` / `pnpm config set global-pnpmfile …` | writes R11 or a user config | follows R11 |
+| R13 | A run-time write of a workspace hook key: `pnpm add` / `pnpm install` with the bare `--config` flag (saves the dependency to `configDependencies`), or the key names `configDependencies`, `globalPnpmfile` or `pnpmfile:` written by a script or step | writes R3–R5 into `pnpm-workspace.yaml` while the job runs | `pnpm add --help` lists `--config  Save the dependency to configurational dependencies`; then as R5 |
+| R14 | Config-location settings: `--userconfig` / `--globalconfig`, `--config.userconfig=` / `--config.globalconfig=`, `npm_config_userconfig` / `npm_config_globalconfig` and their `pnpm_config_*` forms (any case and separator), and `XDG_CONFIG_HOME` | pnpm reads `pnpmfile=` (and any age setting) from a file the rule does not scan, such as a tracked `cfg.rc` or `<dir>/pnpm/rc` | `--config.userconfig=`, `npm_config_userconfig`, `npm_config_globalconfig` and `XDG_CONFIG_HOME` each loaded a hook (round 1 probe) |
 
 Not a route: `pnpmfile` under the `pnpm` field of `package.json` (probed: not loaded by pnpm 11.18.0), and
 `--ignore-pnpmfile` / `ignore-pnpmfile`, which turns hooks off.
@@ -66,9 +74,9 @@ Not a route: `pnpmfile` under the `pnpm` field of `package.json` (probed: not lo
 
 ### User Story 1 - A tracked pnpmfile fails hygiene (Priority: P1)
 
-A contributor (human or agent) commits a `.pnpmfile.cjs` or `.pnpmfile.mjs` anywhere in the repository. The hygiene
-rule fails with "age override" on that file, whatever the file contains, so the 14-day floor cannot be lowered by a
-default-loaded hook.
+A contributor (human or agent) commits a `.pnpmfile.cjs` or `.pnpmfile.mjs` anywhere in the repository, or anything
+Node resolves for those names (`.pnpmfile.cjs.js`, a `.pnpmfile.cjs/` directory). The hygiene rule fails with "age
+override" on that path, whatever the file contains, so the 14-day floor cannot be lowered by a default-loaded hook.
 
 **Why this priority**: R1 and R2 need no other setting: the file alone is enough. It is the route L1-01 reproduced.
 
@@ -83,6 +91,8 @@ separately, an empty one); `node scripts/check-hygiene.mjs` fails with an "age o
 2. **Given** a tracked `.pnpmfile.mjs` in a package directory that never mentions an age setting, **When** the
    hygiene rule runs, **Then** it fails with an "age override" finding on that path.
 3. **Given** no tracked pnpmfile (today's tree), **When** the hygiene rule runs, **Then** it reports no new finding.
+4. **Given** a tracked `.pnpmfile.cjs/index.js`, a root `.pnpmfile.cjs.js` or a `.PNPMFILE.CJS`, **When** the hygiene
+   rule runs, **Then** it fails with an "age override" finding on that path.
 
 ---
 
@@ -112,7 +122,8 @@ enough. The issue names these keys.
 
 A contributor passes `--pnpmfile`, `--global-pnpmfile` or `--config.pnpmfile=` to pnpm, or sets
 `npm_config_pnpmfile` / `pnpm_config_pnpmfile` (or a `global_pnpmfile` form), or writes `pnpmfile=` in an `.npmrc`,
-in any place the age-override check already scans. The hygiene rule fails with "age override".
+or runs `pnpm add --config`, or writes a workspace hook key from a script (R13), or points pnpm at another config
+file (R14), in any place the age-override check already scans. The hygiene rule fails with "age override".
 
 **Why this priority**: these routes need a hook file too, which US1 or a tracked path would usually expose, but a hook
 can live at any path, so the route itself must be refused.
@@ -132,6 +143,14 @@ on each.
    finding for it (turning hooks off is not an override).
 5. **Given** the word `pnpmfile` only in a YAML or `.npmrc` comment, **When** the hygiene rule runs, **Then** it
    reports no finding (comments do not count, as in spec 003 FR-017).
+6. **Given** a script or step `pnpm add --config pnpm-plugin-x`, or one that writes `configDependencies:`,
+   `globalPnpmfile:` or `pnpmfile:` into a workspace file, **When** the hygiene rule runs, **Then** it fails with
+   "age override" (R13).
+7. **Given** a workflow step or script setting `npm_config_userconfig`, `npm_config_globalconfig` (or a
+   `pnpm_config_*` form), `XDG_CONFIG_HOME`, or passing `--config.userconfig=`, **When** the hygiene rule runs,
+   **Then** it fails with "age override" naming a config-location route (R14).
+8. **Given** a `--config <file>` flag of another tool (`vitest run --config gates/vitest.config.ts`), **When** the
+   hygiene rule runs, **Then** it reports no finding: only `pnpm add` / `pnpm install` with the bare flag is R13.
 
 ---
 
@@ -145,15 +164,20 @@ either knows a pnpmfile is never allowed.
 a gate behaviour. The docs keep the policy findable.
 
 **Independent Test**: run the hygiene proof leg; each new plant fails with its expected pattern, and the clean tree
-passes. Read FR-017 and `docs/ci.md`: both name the hook routes and point to this spec.
+passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook routes and point to this spec.
 
 **Acceptance Scenarios**:
 
 1. **Given** the hygiene plants, **When** the proof leg runs, **Then** there is at least one new plant per route group
    (tracked pnpmfile; workspace keys; command-line flag; environment variable), and each fails with an
    `age override` pattern.
-2. **Given** spec 003's FR-017 and `docs/ci.md`, **When** a reader looks up what counts as an age override, **Then**
-   both list the hook routes of this spec (or refer to its table) and say no allowance exists.
+2. **Given** spec 003's FR-017, its data-model `age override` row, its US2 scenario 14, its `contracts/cli.md` and
+   `docs/ci.md`, **When** a reader looks up what counts as an age override, **Then** each lists the hook routes of
+   this spec (or refers to its table or contract) and none contradicts it; FR-017 and `docs/ci.md` say no allowance
+   exists.
+3. **Given** a pnpmfile that removes itself from the index and the work tree when pnpm loads it, **When** the hygiene
+   gate command runs as CI runs it, **Then** the gate still fails with "age override" on that file, because the
+   detectors run before any pnpm command (FR-013).
 
 ### Edge Cases
 
@@ -165,6 +189,9 @@ passes. Read FR-017 and `docs/ci.md`: both name the hook routes and point to thi
 - `pnpm-workspace.yaml` that is not YAML already fails today ("is not YAML"); the new key check needs no separate
   finding for it.
 - Upper case, `-` / `_` / `.` separators and `--key value` vs `--key=value` forms all count, as for the age setting.
+- A path such as `.pnpmfile-plant.cjs` or `specs/022-pnpmfile-age-override/` is not a default pnpmfile: only a path
+  segment starting `.pnpmfile.` is (R2's Node resolution).
+- A bare `--config` flag of another tool is not R13; a `--config.<key>=` form is R8 or R14 only for the keys they list.
 - An age setting and a hook route on the same line give one finding per kind, not a crash; the message says which.
 
 ## Requirements *(mandatory)*
@@ -172,8 +199,9 @@ passes. Read FR-017 and `docs/ci.md`: both name the hook routes and point to thi
 ### Functional Requirements
 
 - **FR-001**: The hygiene rule `security-age-exception` MUST fail with code "age override" on every tracked file
-  whose name is `.pnpmfile.cjs` or `.pnpmfile.mjs`, in any directory outside `node_modules/`, whatever its content
-  (R1, R2; D1).
+  that Node can resolve for the requests `.pnpmfile.cjs` or `.pnpmfile.mjs`: any listed path with a segment starting
+  `.pnpmfile.` (any case), so the files themselves, `.pnpmfile.cjs.js` and files under a `.pnpmfile.cjs/` directory,
+  in any directory outside `node_modules/`, whatever its content (R1, R2; D1).
 - **FR-002**: The rule MUST fail with "age override" on a `pnpmfile`, `globalPnpmfile` or `configDependencies` key at
   the top level of any tracked `pnpm-workspace.yaml`, whatever the key's value, including null, empty and list
   values (R3–R5; D1).
@@ -182,27 +210,40 @@ passes. Read FR-017 and `docs/ci.md`: both name the hook routes and point to thi
   the `pnpmfile` / `global-pnpmfile` config keys in any spelling (`pnpmfile`, `global-pnpmfile`, `globalPnpmfile`,
   `global_pnpmfile`), as a flag (`--pnpmfile`, `--global-pnpmfile`, `--config.pnpmfile`,
   `--config.global-pnpmfile`, with a space or `=`), a `pnpm config set` argument, an `npm_config_*` or
-  `pnpm_config_*` environment variable (any case), or an `.npmrc` key (R6–R12).
+  `pnpm_config_*` environment variable (any case, any separator), or an `.npmrc` key (R6–R12); a run-time write of a
+  workspace hook key: `pnpm add` / `pnpm install` with the bare `--config` flag, or the key names
+  `configDependencies`, `globalPnpmfile` or `pnpmfile:` (R13); and a config-location setting: the `userconfig` /
+  `globalconfig` flags and `--config.` forms, their `npm_config_*` / `pnpm_config_*` variables, and `XDG_CONFIG_HOME`
+  (R14).
 - **FR-004**: `--ignore-pnpmfile` and the `ignore-pnpmfile` setting MUST NOT produce a finding.
 - **FR-005**: Comments MUST NOT count, with the same comment rules as spec 003 FR-017 (YAML `#`, `.npmrc` `#` / `;`).
 - **FR-006**: Each finding MUST name the file, the line where one is known (0 otherwise), and in its message that the
-  cause is a pnpmfile hook route, so it can be told apart from an age-setting finding.
+  cause is a pnpmfile hook route (or, for R14, a config-location route), so it can be told apart from an age-setting
+  finding.
 - **FR-007**: There MUST be no allowance mechanism: no exceptions-file kind, environment variable, marker or flag
   that turns these findings off (D1). Removing the route is the only fix.
 - **FR-008**: Each new behaviour MUST be written test-first: the hygiene tests gain failing cases for FR-001 to FR-006
   before the rule changes (constitution, TDD required by class governance-security).
 - **FR-009**: The hygiene proof leg MUST gain at least one plant per route group: a tracked pnpmfile (FR-001), a
   workspace key (FR-002), a command-line flag and an environment variable (FR-003). Each plant's expected pattern
-  starts with `[security-age-exception]` and contains `age override`.
-- **FR-010**: Spec 003 FR-017 MUST be amended (a dated note pointing to this spec) to include the hook routes, and
+  contains `age override`, and starts with `[security-age-exception]` except the environment-variable plant, whose
+  finding sits in a workflow and so carries a line number: its pattern is the message part alone, and no plant
+  pattern holds a line number (research R-04).
+- **FR-010**: Spec 003 FR-017, the `age override` row of spec 003's `data-model.md` and spec 003's US2 scenario 14
+  MUST each be amended (the same dated note pointing to this spec) to include the hook routes; spec 003's
+  `contracts/cli.md` entry for `checkAgeOverrides` MUST point to this spec's `contracts/hygiene-findings.md`; and
   `docs/ci.md`'s description of "age override" MUST list them and state that no allowance exists.
 - **FR-011**: Today's tree MUST still pass the hygiene rule, and no existing finding MAY change.
 - **FR-012**: The research behind the hook-route table MUST be recorded in the plan's research against the bundled
   pnpm version, so a later pnpm upgrade can be re-checked against the same list.
+- **FR-013**: The hygiene gate MUST execute no repository hook code before it has checked for it: the gate step and
+  every hygiene plant's command run the detectors (`tooling/speckit/bin/sync-check.mjs`, `scripts/check-hygiene.mjs`)
+  with `node` directly, before any `pnpm` command, so a refused pnpmfile cannot tamper with the check or read the
+  gate's secrets.
 
 ### Key Entities
 
-- **Hook route**: a way pnpm loads a pnpmfile (table above: R1–R12).
+- **Hook route**: a way pnpm loads a pnpmfile (table above: R1–R14).
 - **Age-override finding**: `{rule: security-age-exception, file, line, message}` with code "age override"; this
   feature adds a hook-route variant of the message.
 - **Hygiene plant**: an entry in `gates/plants/hygiene/plant.json` that mutates the tree and names the text the
@@ -212,9 +253,10 @@ passes. Read FR-017 and `docs/ci.md`: both name the hook routes and point to thi
 
 ### Measurable Outcomes
 
-- **SC-001**: Each of the 12 hook routes in the table, put in a tracked place the rule scans, yields at least one
-  "age override" finding (12 of 12), shown by the hygiene tests.
-- **SC-002**: The L1-01 reproduction (a tracked `.pnpmfile.cjs` lowering `minimumReleaseAge` to 0) now fails hygiene.
+- **SC-001**: Each of the 14 hook routes in the table, put in a tracked place the rule scans, yields at least one
+  "age override" finding (14 of 14), shown by the hygiene tests.
+- **SC-002**: The L1-01 reproduction (a tracked `.pnpmfile.cjs` lowering `minimumReleaseAge` to 0) now fails hygiene,
+  run with the gate's own command (FR-013).
 - **SC-003**: The hygiene rule reports zero findings on today's tree, and zero for `--ignore-pnpmfile` and for
   comments.
 - **SC-004**: Every new plant fails the hygiene gate with its expected pattern in the proof leg, and the proof leg's
@@ -230,12 +272,16 @@ passes. Read FR-017 and `docs/ci.md`: both name the hook routes and point to thi
 - Other follow-ups from the mission 003 landing review (#132), the nearby hygiene change #94, and #90.
 - Changing which places the age-override check scans beyond adding tracked `.pnpmfile.*` files and nested
   `pnpm-workspace.yaml` files.
+- A hook route the rule cannot see as text: a route name assembled by computed code at run time (for example split
+  strings joined by a script) in the scanned places. The rule is textual; R13 and R14 close the named forms only.
 
 ## Assumptions
 
 - The bundled pnpm stays 11.18.0 for this mission; a pnpm upgrade re-checks the hook-route table (FR-012).
-- pnpm reads a pnpmfile only through the routes in the table; the plan's research confirms there are no others in
-  11.18.0 (for example a `pnpm` field of `package.json`, probed as not loaded).
+- pnpm reads a pnpmfile only through the routes in the table, as far as the research found; the plan squad's round 1
+  probes added R13, R14 and the Node-resolution forms of R2, and a later finding of another route is a spec
+  amendment. Probed as not a route: a `pnpm` field of `package.json`, and `config-dependencies` set by environment or
+  `.npmrc`.
 - The hygiene rule keeps working on tracked files plus the root `pnpm-workspace.yaml` it already parses; reading a
   nested `pnpm-workspace.yaml` uses the same YAML parser.
 - Plants follow the existing hygiene plant format and the proof leg's one-run-per-plant model.

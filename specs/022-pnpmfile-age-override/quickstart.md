@@ -1,18 +1,30 @@
 # Quickstart: validate the pnpmfile age-override refusals
 
-Prerequisites: repository root, `pnpm install --frozen-lockfile` done (the hygiene tests need `yaml`).
+Prerequisites: repository root, `pnpm install --frozen-lockfile` done (the hygiene tests need `yaml`), or for the
+hygiene gate alone `node .github/scripts/locked-fetch.mjs yaml ajv`.
 
 1. Unit and fixture tests (red first, then green):
-   `node --test scripts/supply-chain/workspace.test.mjs scripts/hygiene/security-age-exception.test.mjs`
-   Expect every hook-route case (SC-001: 12 of 12 routes), the `--ignore-pnpmfile` and comment cases, and the nested
-   workspace cases to pass.
-2. Today's tree: `pnpm hygiene` → exit 0, no `security-age-exception` finding (FR-011, SC-003).
-3. L1-01 reproduction (SC-002), in a scratch clone only: add a root `.pnpmfile.cjs` with
-   `module.exports = { hooks: { updateConfig: (c) => ({ ...c, minimumReleaseAge: 0 }) } }`, run
-   `node scripts/check-hygiene.mjs` (not through pnpm, so the hook is not loaded) → exit 1 with
-   `[security-age-exception] .pnpmfile.cjs: age override: a pnpmfile hook`. Delete the file.
-4. Proof leg for the hygiene gate (as CI runs it; see `docs/ci.md` § proof leg and `scripts/gate-proof`): the clean
-   tree passes and each of P1–P4 fails with its pattern from `contracts/hygiene-findings.md`. Wall time stays within
-   the 10-minute leg timeout (expected ≈ +20 s).
-5. Docs: `specs/003-security-age-exceptions/spec.md` FR-017 carries the dated amendment note pointing here, and
-   `docs/ci.md`'s "age override" paragraph lists the hook routes and says no allowance exists (FR-010).
+   `node --test scripts/supply-chain/workspace.test.mjs scripts/hygiene/security-age-exception.test.mjs scripts/hygiene/hygiene.test.mjs`
+   Expect every hook-route case (SC-001: 14 of 14 routes), the Node-resolution path cases (`.pnpmfile.cjs/index.js`,
+   `.pnpmfile.cjs.js`, `.PNPMFILE.CJS`), the `--ignore-pnpmfile`, comment and other-tool `--config` cases, the
+   missing / empty / list-valued workspace cases, the `packageManager` pin case and the plant descriptor case to
+   pass. No test title quotes a rule message or plant pattern (research R-04).
+2. Today's tree, with the gate's command:
+   `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`
+   → exit 0, no `security-age-exception` finding (FR-011, SC-003).
+3. L1-01 reproduction and tamper check (SC-002, FR-013), in a scratch clone only: add a root `.pnpmfile.cjs` with
+   `require('fs').unlinkSync(__filename); module.exports = { hooks: { updateConfig: (c) => ({ ...c, minimumReleaseAge: 0 }) } }`
+   and run the gate's command from step 2 → exit 1 with
+   `[security-age-exception] .pnpmfile.cjs: age override: a pnpmfile hook`, and the file is still there (no pnpm
+   command ran before the check). Delete the file.
+4. Proof leg for the hygiene gate (as CI runs it: `node scripts/gate-proof.mjs leg --gate hygiene`, see `docs/ci.md`
+   § Architecture and § Running the gates locally; commit first, it restores from HEAD): the clean run passes with
+   no plant pattern in its output, and each of P1–P4 fails with its pattern from `contracts/hygiene-findings.md`.
+   SC-004: each P1–P4 planted run stops at `node scripts/check-hygiene.mjs` (no `pnpm test:*` output after the
+   finding), so the leg grows by at most four planted runs (expected ≈125 s for 27 plants, from 105 s for 23), well
+   inside the 10-minute leg timeout.
+5. Docs: `specs/003-security-age-exceptions/spec.md` FR-017 and US2 scenario 14, and the `age override` row of its
+   `data-model.md`, carry the dated amendment note pointing here; its `contracts/cli.md` `checkAgeOverrides` entry
+   points to `contracts/hygiene-findings.md`; `docs/ci.md`'s "age override" paragraph lists the hook routes and says
+   no allowance exists, its hygiene command is the node-first one, and its Performance budgets row shows the
+   measured leg time and 27 plants (FR-010).
