@@ -112,6 +112,8 @@ they now assert FR-018's own refusal naming the file.
 
 ## Checks on the implementation (T054)
 
+On the green commit `be8aa62`:
+
 - `pnpm test:scripts`: 1011 tests, 1011 pass (97 s).
 - `pnpm test:story-flow`: 63 tests, 63 pass, none skipped (478 s). The D14 fixtures take 2 to 5 s each for the Node
   and O5 cases and 15 to 23 s each for the mission-shell cases (real svelte-check and vitest, four worktrees per
@@ -121,3 +123,25 @@ they now assert FR-018's own refusal naming the file.
 - Quickstart step 5 (scratch repository): a range that changes only `packages/mission-shell/src/a.ts` prints
   `{"suites":["mission-shell"],"uncovered":[],"svelte_only":[],"shared":[]}`; step 8: a range that changes only a
   `gates/plants/**` file prints `{"suites":["node"],"uncovered":[],"svelte_only":[],"shared":[]}`.
+
+## Quickstart end to end and final measurements (T054)
+
+Quickstart step 4 on `be8aa62` (a fresh worktree of HEAD made by `story_run_tests_at`, setup, then every suite with
+the main checkout's runner) gave exit 0, but its log lost the node suite's last verdicts and its `ran` and `exit`
+lines: the per-file classification ended with `process.exit()`, which drops stdout still pending on the pipe to the
+redactor. Fixed test-first in `e1da5c2` (the new slow-pipe test in `story-test-exit.test.mjs` failed on `be8aa62`).
+
+On `e1da5c2`:
+
+- Quickstart step 4: exit 0 in 655 s, run set `node contract cargo mission-shell`; `node: ran 50 of 50 files`, every
+  file exit 0 (`story-test-worktree.test.mjs` and `story-test-fixtures.test.mjs`, the `test:story-flow` files,
+  among them), `contract: ran 14 of 14 files`, `cargo: exit 0`, `mission-shell: exit 0`; no SKIPPED file.
+- `pnpm test:scripts`: 1012 tests, 1012 pass.
+- Step 9 timing in a fresh worktree of HEAD: setup (`story-setup.sh`, offline install and `cargo fetch`) 2.8 s;
+  `STORY_TEST_ONLY=mission-shell` with the new reporter 6.5 s, exit 0.
+- Step 10: `node tooling/speckit/bin/sync-check.mjs` in sync.
+- Steps 1 to 3 and 5 to 8 as above; step 6's fixtures are among the 63 `test:story-flow` tests that pass.
+
+The other two inline mappings of the runner (`CARGO_MAP`, `MS_MAP`, phases 2 and 4) also end with `process.exit()`.
+`MS_MAP` prints only short verdict lines; `CARGO_MAP` prints the compiler messages and cargo's test output, which
+stayed whole in both step 4 runs (about 400 lines). Neither is changed here.

@@ -430,7 +430,7 @@ gives `fail`).
 - [X] T053 [US6] In `story-suites.mjs`: `moduleRed` with the TypeScript candidate list; wire it into `countBase`.
   In `tdd-check.sh`: pass the existence data for base, HEAD and scaffold. Modifies:
   `tooling/speckit/bin/story-suites.mjs`, `tooling/speckit/extensions/story/scripts/tdd-check.sh`.
-- [ ] T054 [US6] Docs per D10 for D14's rule in `docs/development-workflow.md` and the `tdd-check.sh` header (FR-014,
+- [X] T054 [US6] Docs per D10 for D14's rule in `docs/development-workflow.md` and the `tdd-check.sh` header (FR-014,
   analysis U3); sync and `sync-check.mjs`; run quickstart.md end to end and record the final measurements in
   `reviews/phase-5/measurements.md`. Modifies: `docs/development-workflow.md`,
   `tooling/speckit/extensions/story/scripts/tdd-check.sh`, `.specify/extensions/story/**`,
