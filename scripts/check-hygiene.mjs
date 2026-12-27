@@ -221,7 +221,7 @@ function configFindings(root, files, yaml) {
   // governance evidence list. A listed script one of them names is checked like any other.
   const gateTexts = [
     ...manifests.flatMap(({ json }) => Object.values(json.scripts ?? {}).filter((v) => typeof v === 'string')),
-    ...files.filter((p) => /^\.github\/.*\.ya?ml$/.test(p) || (p.endsWith('.sh') && !GOVERNANCE_EVIDENCE_SCRIPTS.includes(p)))
+    ...files.filter((p) => /^\.github\/(?:workflows|actions)\/.*\.ya?ml$/.test(p) || (p.endsWith('.sh') && !GOVERNANCE_EVIDENCE_SCRIPTS.includes(p)))
       .map((p) => readText(join(root, p)) ?? ''),
   ];
   for (const f of gateShellScripts(files, gateTexts)) {
