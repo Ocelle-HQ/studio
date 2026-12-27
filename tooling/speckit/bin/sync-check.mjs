@@ -183,7 +183,8 @@ export function profileParts(text) {
   const outside = [];
   const other = [];
   lines.forEach((l, i) => {
-    const m = /^(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/.exec(l);
+    // Linear form of /^(#{1,6})(?:[ \t]+(.*?))?[ \t]*$/ (same matches and groups): blank runs are taken whole.
+    const m = /^(#{1,6})(?:[ \t]+(?![ \t])((?:[ \t]*[^ \t\n\r\u2028\u2029])*)[ \t]*)?$/.exec(l);
     if (!m) return;
     const inBlock = ordered && i > begins[0] && i < ends[0];
     const h = (m[2] ?? '').trim();
