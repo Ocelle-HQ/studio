@@ -120,7 +120,8 @@ const locationMessage = (token) => `config-location route: '${token}' makes pnpm
 const HOOK_PATTERNS = [
   /(?<![\w-])--(?:config\.)?(?:global[-_]?)?pnpmfile(?![\w-])/gi, // R6-R8
   /(?<![A-Za-z0-9_])(?:npm|pnpm)_config_(?:global[-_.]?)?pnpmfile(?![A-Za-z0-9_])/gi, // R9-R10
-  /(?<![\w-])pnpm\s+config\s+set\s+(?:[^\s&|;]+\s+)*?(?:global[-_]?)?pnpmfile(?![\w-])/gi, // R12
+  // R12; pnpm global options (`--dir x`, `-C x`, `-w`) may come before `config` (operator decision, phase 1 R1-03)
+  /(?<![\w-])pnpm\s+(?:-[^\s&|;]*\s+(?:[^\s&|;-][^\s&|;]*\s+)?)*?config\s+set\s+(?:[^\s&|;]+\s+)*?(?:global[-_]?)?pnpmfile(?![\w-])/gi,
   /(?<![A-Za-z0-9_])(?:configDependencies|globalPnpmfile)(?![A-Za-z0-9_])/g, // R13 key names, exact words
   /(?<![\w.-])pnpmfile(?=\s*:)/gi, // R13 `pnpmfile` as a YAML key
 ];
@@ -135,7 +136,13 @@ const PNPMFILE_PATH = /(?<![\w.-])\.pnpmfile\.[^\s/\\'"`;|&<>()]*/gi; // R13 def
 const SEGMENT_BREAK = /&&|\|\||;|\|/g;
 const PNPM_INSTALL = /(?<![\w./-])pnpm(?:\s+\S+)*?\s+(?:add|install|i)(?![^\s])/i;
 const BARE_CONFIG = /(?<![\w-])--config(?![.\w-])/gi;
-const RM_COMMAND = /(?<![\w./-])rm\s/;
+// R13 rm exemption: rm is the command word of its command (after leading whitespace, a YAML `- run:` prefix or quote,
+// env assignments or sudo), and no redirect comes before the path. A single `&` ends rm's arguments (R1-01).
+const RM_COMMAND = /^\s*(?:-\s+)?(?:run:\s+)?['"]?(?:[A-Za-z_]\w*=[^\s&|;<>]*\s+)*(?:sudo\s+)?rm\s/;
+const rmArgument = (before) => {
+  const command = before.slice(before.lastIndexOf('&') + 1);
+  return RM_COMMAND.test(command) && !/[<>]/.test(command);
+};
 
 /** Command segments of a line: [start, text], split at `&&`, `||`, `;` and `|`. */
 function segments(code) {
@@ -162,7 +169,7 @@ function routeMessages(code, npmrc) {
   for (const [offset, text] of segments(code)) {
     if (PNPM_INSTALL.test(text)) for (const m of text.matchAll(BARE_CONFIG)) add(offset + m.index, m[0], hookMessage);
     for (const m of text.matchAll(PNPMFILE_PATH)) {
-      if (!RM_COMMAND.test(text.slice(0, m.index))) add(offset + m.index, m[0], hookMessage);
+      if (!rmArgument(text.slice(0, m.index))) add(offset + m.index, m[0], hookMessage);
     }
   }
   hits.sort((a, b) => (b.end - b.start) - (a.end - a.start) || a.start - b.start);
