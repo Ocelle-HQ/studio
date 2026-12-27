@@ -25,10 +25,12 @@ Matched tokens (research R-02), case-insensitive unless stated:
 - R12: `pnpm config set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`.
 - R13: `--config` (bare: not followed by `.`, a name character or `-`) inside a `pnpm add` / `pnpm install` / `pnpm i`
   command segment; the exact words `configDependencies` and `globalPnpmfile`; `pnpmfile` as a YAML key (followed by
-  `:`, not preceded by a name character, `-`, `_` or `.`).
+  `:`, not preceded by a name character, `-`, `_` or `.`); a path segment starting `.pnpmfile.` (any case) that is not
+  an argument of an `rm` command in the same command segment (up to `&&`, `||`, `;`, `|` or the end of the line), the
+  matched text being that segment (for example `.pnpmfile.cjs`), not the directories before it.
 - R14: `--userconfig`, `--globalconfig`, `--config.userconfig`, `--config.globalconfig`;
-  `(npm|pnpm)_config_(user|global)[-_.]?config`; `XDG_CONFIG_HOME` when set (followed by `=` or `:`, or after
-  `export`).
+  `(npm|pnpm)_config_(user|global)[-_.]?config`; `XDG_CONFIG_HOME` or `HOME` when set (followed by `=` or `:`, or
+  after `export`), `HOME` only as the whole name (not preceded by a name character: `PNPM_HOME` does not match).
 
 Rules:
 
@@ -36,10 +38,11 @@ Rules:
   one finding, the longer token winning. A line with both an age setting and a hook route gives two findings, one of
   each kind.
 - `<matched text>` is the matched token as written (for example `--pnpmfile`, `NPM_CONFIG_PNPMFILE`,
-  `XDG_CONFIG_HOME`), never the value after it, so no path or secret from a value is echoed.
-- No finding for `--ignore-pnpmfile` / `ignore-pnpmfile` / `*_ignore_pnpmfile` / `ignorePnpmfile`, comments, plain
-  file-name mentions (`rm -f .pnpmfile.cjs`), paths such as `.pnpmfile-plant.cjs`, or another tool's
-  `--config <file>`.
+  `XDG_CONFIG_HOME`, `HOME`, `.pnpmfile.cjs`), never the value after it, so no path or secret from a value is
+  echoed.
+- No finding for `--ignore-pnpmfile` / `ignore-pnpmfile` / `*_ignore_pnpmfile` / `ignorePnpmfile`, comments, a
+  `.pnpmfile.` path after `rm` (`rm -f .pnpmfile.cjs`), paths such as `.pnpmfile-plant.cjs`, reads such as `$HOME`,
+  longer names such as `PNPM_HOME`, or another tool's `--config <file>`.
 - A workspace document that is not a plain object (missing, empty, scalar, list) has no keys: no FR-002 finding, no
   throw (research R-03).
 - No exit code, flag or environment variable turns these findings off (FR-007).

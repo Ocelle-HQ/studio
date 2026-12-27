@@ -6,7 +6,9 @@ hygiene gate alone `node .github/scripts/locked-fetch.mjs yaml ajv`.
 1. Unit and fixture tests (red first, then green):
    `node --test scripts/supply-chain/workspace.test.mjs scripts/hygiene/security-age-exception.test.mjs scripts/hygiene/hygiene.test.mjs`
    Expect every hook-route case (SC-001: 14 of 14 routes), the Node-resolution path cases (`.pnpmfile.cjs/index.js`,
-   `.pnpmfile.cjs.js`, `.PNPMFILE.CJS`), the `--ignore-pnpmfile`, comment and other-tool `--config` cases, the
+   `.pnpmfile.cjs.js`, `.PNPMFILE.CJS`), the R13 `.pnpmfile.` write cases (`cp` / redirect fail; `rm -f .pnpmfile.cjs`
+   passes), the R14 `HOME` cases (`HOME=` fails; `$HOME`, `PNPM_HOME` pass), the `--ignore-pnpmfile`, comment and
+   other-tool `--config` cases, the
    missing / empty / list-valued workspace cases, the `packageManager` pin case (the part before `+` is
    `pnpm@11.18.0`) and the plant descriptor case to pass. No test title quotes a rule message or plant pattern (research R-04).
 2. Today's tree, with the gate's command:

@@ -25,7 +25,8 @@ is not compared: it identifies the same release, and every version change change
    whose name starts with `pnpm-plugin-` or `@pnpm/plugin-`, or contains `/pnpm-plugin-`. `pnpm add --help` lists
    `--config  Save the dependency to configurational dependencies`, so `pnpm add --config <name>` writes
    `configDependencies` at run time (R13). The config reader takes `userconfig`, `globalconfig` and
-   `XDG_CONFIG_HOME` as the locations of the rc files it reads `pnpmfile=` from (R14).
+   `XDG_CONFIG_HOME` as the locations of the rc files it reads `pnpmfile=` from, and with `XDG_CONFIG_HOME` unset
+   falls back to `$HOME/.config/pnpm/rc` and reads `$HOME/.npmrc` (R14).
 2. Probe: an empty project with `packageManager: pnpm@11.18.0`; a hook that writes a marker file when it is loaded and
    sets `minimumReleaseAge` to 0 in `updateConfig`; each route applied alone; commands `pnpm install
    --lockfile-only --offline`, `pnpm config get minimumReleaseAge` and `pnpm run <script>`. Plan squad round 1 re-ran
@@ -51,6 +52,8 @@ is not compared: it identifies the same release, and every version change change
 | `pnpm_config_config_dependencies=…`, `config-dependencies=` in `.npmrc` | | `config get configDependencies` printed `undefined` | not routes |
 | `--config.userconfig=<rc>`, `npm_config_userconfig=<rc>`, `npm_config_globalconfig=<rc>`, `XDG_CONFIG_HOME=<dir>` with `<dir>/pnpm/rc` (round 1) | loaded under `run` (the rc holds `pnpmfile=`) | | R14; the rc's name is not `.npmrc`, so the rule never scans it |
 | `--userconfig <rc>` | not loaded | | refused anyway (R14 lists the flag) |
+| `HOME=<dir>` with `<dir>/.config/pnpm/rc`, or with `<dir>/.npmrc`, holding `pnpmfile=` (spec check 2; `XDG_CONFIG_HOME` and `NPM_CONFIG_USERCONFIG` unset) | loaded under `run`; control (`HOME` at an empty directory) not loaded | | R14; the rule never scans a file named `rc` (a tracked `<dir>/.npmrc` is also caught by R11, the `rc` file is not) |
+| `cp <hook> .pnpmfile.cjs` in the same shell before `pnpm run x` (spec check 2) | loaded under `run` | | R13, default-pnpmfile write: the hook file has no `.pnpmfile.` name until the job runs |
 | `.npmrc` `pnpmfile=`, `global-pnpmfile=` | loaded | loaded | |
 | `package.json` `pnpm.pnpmfile` | not loaded | not loaded | not a route |
 | `--ignore-pnpmfile` with `.pnpmfile.cjs` | not loaded | not loaded | turns hooks off |
@@ -83,19 +86,30 @@ insensitive, outside comments, in the places FR-003 lists:
   by a name character, `-`, `_` or `.`, so `npm_config_pnpmfile:` and `ignorePnpmfile:` are not this form);
 - R14, config-location settings: the flags `--userconfig` / `--globalconfig` and `--config.userconfig` /
   `--config.globalconfig` (space or `=`), the variables `(npm|pnpm)_config_(user|global)[-_.]?config` (any case),
-  and `XDG_CONFIG_HOME` being set (followed by `=` or `:`, or after `export`), not a read such as
-  `$XDG_CONFIG_HOME`.
+  and `XDG_CONFIG_HOME` or `HOME` being set (followed by `=` or `:`, or after `export`), not a read such as
+  `$XDG_CONFIG_HOME` or `$HOME`; `HOME` only as the whole name (not preceded by a name character, so `PNPM_HOME`,
+  `JAVA_HOME` and `XDG_CONFIG_HOME` are not a `HOME` match);
+- R13, default-pnpmfile writes (spec check 2, operator answer (a) to SPEC-2-02): a path with a segment starting
+  `.pnpmfile.` (any case; the FR-001 test), anywhere in the text, unless it is an argument of an `rm` command in the
+  same command segment (up to `&&`, `||`, `;`, `|` or the end of the line). The write forms (`cp` / `mv` / `ln` /
+  `install` destination, `>` / `>>` / `tee`) are all covered by "any mention except after `rm`", so no per-command
+  parser is needed; `rm -f .pnpmfile.cjs` does not match, `rm -f .pnpmfile.cjs && cp x .pnpmfile.cjs` matches on
+  the second path.
 
 Overlapping matches on the same span give one finding: the longer token wins (`--globalPnpmfile` is a flag finding,
 not also an R13 key-name finding; a workflow key `npm_config_pnpmfile:` is an environment-variable finding only).
 
 Not matched: `--ignore-pnpmfile`, `ignore-pnpmfile=`, `npm_config_ignore_pnpmfile`, `ignorePnpmfile:` (FR-004), a
-file name such as `rm -f .pnpmfile.cjs` or a word in an `echo`, and another tool's `--config <file>`. Today's tree
-has none of the R13 / R14 forms in the scanned places (checked 2026-12-27), so FR-011 holds.
+`.pnpmfile.` path after `rm` (`rm -f .pnpmfile.cjs`), the word `pnpmfile` with no `.pnpmfile.` path (in an `echo`,
+say), `$HOME` / `${HOME}` / `PNPM_HOME`, and another tool's `--config <file>`. Today's tree has none of the R13 /
+R14 forms, no `HOME` assignment and no `.pnpmfile.` path in the scanned places (checked 2026-12-27 with `git ls-files`
+and `grep`), so FR-011 holds.
 
 **Rationale**: the existing age check matches the setting name anywhere because no harmless use of
 `minimum-release-age` exists in a script; `pnpmfile` does have harmless uses (cleaning up, `--ignore-pnpmfile`), and
-a false positive blocks every commit. All fourteen routes still match (SC-001). The R13 key names and R14
+a false positive blocks every commit. For `.pnpmfile.` paths the operator chose (SPEC-2-02 (a)) to keep only the
+`rm` clean-up harmless and refuse every other mention, closing a run-time `cp` / redirect of a hook to a default
+name. All fourteen routes still match (SC-001). The R13 key names and R14
 variables have no harmless use in the scanned places today, so they match as names; the bare `--config` flag has
 (other tools), so it is scoped to the pnpm command.
 

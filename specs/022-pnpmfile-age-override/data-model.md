@@ -13,8 +13,9 @@ One of R1–R14 (spec table; research R-01). Groups, used for plants (FR-009):
 | command-line flag | R6, R7, R8, R12, R13, R14 flag forms | scanned text (research R-02) |
 | environment variable / `.npmrc` | R9, R10, R11, R14 variable forms | scanned text (research R-02) |
 
-R13's key-name form (`configDependencies`, `globalPnpmfile`, `pnpmfile:` written by a script or step) is scanned text
-too and sits with the command-line group.
+R13's key-name form (`configDependencies`, `globalPnpmfile`, `pnpmfile:` written by a script or step) and its
+default-pnpmfile form (a `.pnpmfile.` path not after `rm`) are scanned text too and sit with the command-line group.
+R14's variable forms include `XDG_CONFIG_HOME` and `HOME` being set.
 
 ## Age-override finding (extended)
 
