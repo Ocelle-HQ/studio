@@ -113,8 +113,11 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    show the same command. `scripts/hygiene/hygiene.test.mjs` (next to its single-`ciCommand` assertion) asserts the
    command starts with the two `node` detector commands before any `pnpm`. `gate-proof.mjs coverage` binds ci.yml to
    the plants, so all of it lands in one commit.
-9. **pnpm pin tripwire (FR-012, R-01)**: a `workspace.test.mjs` case asserts `package.json` `packageManager` is
-   `pnpm@11.18.0`, failing with a pointer to research R-01 until the route table is re-checked.
+9. **pnpm pin tripwire (FR-012, R-01)**: a `workspace.test.mjs` case reads `package.json` `packageManager`
+   (today `pnpm@11.18.0+sha512.<hash>`), takes the part before the first `+` and asserts it equals `pnpm@11.18.0`,
+   failing with a pointer to research R-01 until the route table is re-checked. The `+sha512.<hash>` suffix is not
+   compared: a hash change with the same version is the same release, and a version change always changes the part
+   before `+`. A value with no `+` is compared whole.
 10. **Review routing**: `.pnpmfile.mjs` joins the security area patterns in
     `tooling/speckit/governance/classes.json` (the triage anticipated it; nested paths are already matched by
     basename). Whether `scripts/supply-chain/**` and `scripts/check-hygiene.mjs` join the security area is left to a

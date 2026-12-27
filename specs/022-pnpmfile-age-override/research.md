@@ -7,9 +7,11 @@ whose note records that D1 (never allow) and D2 (global and user pnpmfiles out o
 
 **Decision**: the spec's table R1–R14 is the list the rule covers (R13, R14 and R2's Node-resolution forms added by
 the plan squad, round 1). Re-checked on 2026-12-27 against the bundled pnpm 11.18.0 (`package.json`
-`packageManager`). A unit case in `scripts/supply-chain/workspace.test.mjs` asserts that `packageManager` is
-`pnpm@11.18.0` and fails, pointing here, when it changes, so a pnpm upgrade cannot land without re-running this
-method (FR-012; operator decision on PLAN-ARCHITECTURE-1-005).
+`packageManager`). A unit case in `scripts/supply-chain/workspace.test.mjs` takes the part of `packageManager`
+before the first `+` (the field holds `pnpm@11.18.0+sha512.<hash>` today; a value with no `+` is compared whole),
+asserts that it equals `pnpm@11.18.0` and fails, pointing here, when it changes, so a pnpm upgrade cannot land
+without re-running this method (FR-012; operator decision on PLAN-ARCHITECTURE-1-005). The `+sha512.<hash>` suffix
+is not compared: it identifies the same release, and every version change changes the part before `+`.
 
 **Method** (repeatable after a pnpm upgrade):
 

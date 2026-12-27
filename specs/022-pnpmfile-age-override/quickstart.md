@@ -7,8 +7,8 @@ hygiene gate alone `node .github/scripts/locked-fetch.mjs yaml ajv`.
    `node --test scripts/supply-chain/workspace.test.mjs scripts/hygiene/security-age-exception.test.mjs scripts/hygiene/hygiene.test.mjs`
    Expect every hook-route case (SC-001: 14 of 14 routes), the Node-resolution path cases (`.pnpmfile.cjs/index.js`,
    `.pnpmfile.cjs.js`, `.PNPMFILE.CJS`), the `--ignore-pnpmfile`, comment and other-tool `--config` cases, the
-   missing / empty / list-valued workspace cases, the `packageManager` pin case and the plant descriptor case to
-   pass. No test title quotes a rule message or plant pattern (research R-04).
+   missing / empty / list-valued workspace cases, the `packageManager` pin case (the part before `+` is
+   `pnpm@11.18.0`) and the plant descriptor case to pass. No test title quotes a rule message or plant pattern (research R-04).
 2. Today's tree, with the gate's command:
    `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`
    → exit 0, no `security-age-exception` finding (FR-011, SC-003).
