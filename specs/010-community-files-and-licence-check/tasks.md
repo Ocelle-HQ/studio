@@ -272,10 +272,10 @@ row: community files, no address passes); add `CONTRIBUTING.md`, `SECURITY.md`, 
 
 ### Tests (red) for Phase 2
 
-- [ ] T014 Run `.specify/extensions/story/scripts/base.sh 2` before any change.
+- [X] T014 Run `.specify/extensions/story/scripts/base.sh 2` before any change.
   Prerequisites: T013.
   Adds: `specs/010-community-files-and-licence-check/reviews/phase-2/base.sha`.
-- [ ] T015 [P] [US3] In `scripts/hygiene/public-repo.test.mjs` (research R3): for each of `CONTRIBUTING.md`,
+- [X] T015 [P] [US3] In `scripts/hygiene/public-repo.test.mjs` (research R3): for each of `CONTRIBUTING.md`,
   `SECURITY.md`, `CODE_OF_CONDUCT.md`, `.github/ISSUE_TEMPLATE/bug.yml`, `.github/ISSUE_TEMPLATE/config.yml` and
   `.github/pull_request_template.md`, an ordinary address, addresses at `example.com`, `example.org`, `example.net`
   and an `.invalid` host, and a noreply address are each flagged as `email-address`, and the message withholds the
@@ -285,11 +285,11 @@ row: community files, no address passes); add `CONTRIBUTING.md`, `SECURITY.md`, 
   expectFailPattern, in particular not the bare `email-address` (Format notes).
   Prerequisites: T014.
   Modifies: `scripts/hygiene/public-repo.test.mjs`.
-- [ ] T016 [P] [US3] In `scripts/hygiene/hygiene.test.mjs`, extend the ordered expectFailPattern list (`:841-863`)
+- [X] T016 [P] [US3] In `scripts/hygiene/hygiene.test.mjs`, extend the ordered expectFailPattern list (`:841-863`)
   with `[email-address] SECURITY.md` after the licence pattern; positional assertions unchanged (research R3).
   Prerequisites: T014.
   Modifies: `scripts/hygiene/hygiene.test.mjs`.
-- [ ] T017 Commit T015–T016 alone, signed off: `test(010-community-files-and-licence-check): phase 2 red — Security,
+- [X] T017 Commit T015–T016 alone, signed off: `test(010-community-files-and-licence-check): phase 2 red — Security,
   conduct, contributing, README`. Run `.specify/extensions/story/scripts/red.sh 2 phase`; red is judged from it (red
   evidence note (1)): `"tests_only": true`, `"red": true`, `"recorded": true`. Read `red-phase.log` file by file as
   support: `public-repo.test.mjs` and `hygiene.test.mjs` both run (neither SKIPPED) and fail on the missing behaviour
@@ -300,7 +300,7 @@ row: community files, no address passes); add `CONTRIBUTING.md`, `SECURITY.md`, 
 
 ### Implementation for Phase 2
 
-- [ ] T018 [US3] In `scripts/hygiene/rules.mjs`, add `COMMUNITY_FILES` (`^CONTRIBUTING\.md$`, `^SECURITY\.md$`,
+- [X] T018 [US3] In `scripts/hygiene/rules.mjs`, add `COMMUNITY_FILES` (`^CONTRIBUTING\.md$`, `^SECURITY\.md$`,
   `^CODE_OF_CONDUCT\.md$`, `^\.github/ISSUE_TEMPLATE/`, `^\.github/pull_request_template\.md$`) to the e-mail scope
   (`EMAIL_SCOPE` / `EMAIL_SCOPE_EXTRA`, `:62-68`, `:235-242`) with its own strictest mode: every address is a finding,
   the reserved domains `EMAIL_ALLOWED` lets through elsewhere (`:69-76`) and noreply addresses included; the scp form
@@ -308,14 +308,14 @@ row: community files, no address passes); add `CONTRIBUTING.md`, `SECURITY.md`, 
   `Finding.message`). The scope and mode elsewhere are unchanged.
   Prerequisites: T017.
   Modifies: `scripts/hygiene/rules.mjs`.
-- [ ] T019 [P] [US3] Write `SECURITY.md` (FR-005, US3 scenario 1, research R5): reports through GitHub private
+- [X] T019 [P] [US3] Write `SECURITY.md` (FR-005, US3 scenario 1, research R5): reports through GitHub private
   vulnerability reporting (the repository Security tab); supported versions: the default branch only, pre-release; in
   scope: the dashboard loopback proxy (studio#21), the desktop webview and its CSP (studio#15, studio#20), the
   contract tooling's network path (`scripts/contract/remote.mjs`), CI and supply chain (`docs/ci.md` "Supply chain");
   no address. Issue references as in the Format notes.
   Prerequisites: T017.
   Adds: `SECURITY.md`.
-- [ ] T020 [P] [US3] Write `CODE_OF_CONDUCT.md` (FR-006, US3 scenario 2): the Contributor Covenant 2.1 text verbatim
+- [X] T020 [P] [US3] Write `CODE_OF_CONDUCT.md` (FR-006, US3 scenario 2): the Contributor Covenant 2.1 text verbatim
   with its attribution (CC BY 4.0), fetched from the published 2.1 Markdown at
   `https://www.contributor-covenant.org/version/2/1/code_of_conduct/code_of_conduct.md`, never reconstructed from
   memory. Record that URL and the sha256 of the fetched text in
@@ -327,7 +327,7 @@ row: community files, no address passes); add `CONTRIBUTING.md`, `SECURITY.md`, 
   operator; do not write the file.
   Prerequisites: T017.
   Adds: `CODE_OF_CONDUCT.md`. Modifies: `specs/010-community-files-and-licence-check/reviews/phase-2/evidence.md`.
-- [ ] T021 [P] [US2] Write `CONTRIBUTING.md` (FR-004, US2 scenarios 2-4, research R5): link
+- [X] T021 [P] [US2] Write `CONTRIBUTING.md` (FR-004, US2 scenarios 2-4, research R5): link
   `.specify/memory/constitution.md` as the governing document; the Node, pnpm and Rust pins by pointing at `.nvmrc`,
   `package.json` `packageManager` and `rust-toolchain.toml` (no copied versions); the screen rules of principles I, V
   and VI (data in through properties, the view state in as a property, user intents out as `studio-*` CustomEvents, no
@@ -342,7 +342,7 @@ row: community files, no address passes); add `CONTRIBUTING.md`, `SECURITY.md`, 
   repository (US2 scenario 3).
   Prerequisites: T017.
   Adds: `CONTRIBUTING.md`.
-- [ ] T022 [P] [US2] Rewrite `README.md` lines 1-4 (FR-008, US2 scenario 1, research R5): what Mission Control
+- [X] T022 [P] [US2] Rewrite `README.md` lines 1-4 (FR-008, US2 scenario 1, research R5): what Mission Control
   (Studio) is; status (Phase 0/1, screens moving to Ocelle); links to "Run the workbench" (L44) and "Host workspace"
   (L221); the epics studio#1, studio#7, studio#18, studio#19, studio#32 as links; no package renamed. Add the
   community files to the e-mail clause of the `Gate: hygiene` row (L487). In `docs/hygiene.md`, the `email-address`
@@ -350,12 +350,12 @@ row: community files, no address passes); add `CONTRIBUTING.md`, `SECURITY.md`, 
   `node scripts/check-hygiene.mjs` (Hygiene rule).
   Prerequisites: T017.
   Modifies: `README.md`, `docs/hygiene.md`.
-- [ ] T023 [US3] Append the e-mail plant at the end of `gates/plants/hygiene/plant.json`, after the licence plant
+- [X] T023 [US3] Append the e-mail plant at the end of `gates/plants/hygiene/plant.json`, after the licence plant
   (research R3): a generator that appends an address assembled at run time to `SECURITY.md` (restored by
   `git checkout`), gate `hygiene`, the hygiene `ciCommand`, expectFailPattern `[email-address] SECURITY.md`.
   Prerequisites: T018, T019 (the plant needs a tracked `SECURITY.md`).
   Modifies: `gates/plants/hygiene/plant.json`.
-- [ ] T024 [US2] [US3] Verify and record: with `yaml` fetched, `pnpm hygiene && pnpm test:scripts &&
+- [X] T024 [US2] [US3] Verify and record: with `yaml` fetched, `pnpm hygiene && pnpm test:scripts &&
   pnpm test:terminology` green apart from the findings the Hygiene rule allows; quickstart, Phase 2: add an address at
   `example.com` to `SECURITY.md`, record `[email-address] SECURITY.md`, undo; `node scripts/gate-proof.mjs local
   --only hygiene` catches both new plants by their patterns and the clean leg holds no expectFailPattern; no bare
