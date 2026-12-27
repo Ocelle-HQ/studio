@@ -21,9 +21,9 @@
 // (FR-022): a (profile, category) seen in findings of two or more phases of the profile's latest window; a report
 // only, which changes nothing.
 //
-// Binaries: the repository lookup and the revert scan run the first of route-implementer.mjs's GIT_LOCATIONS that
-// exists, and refresh runs the first of GH_LOCATIONS that exists (/usr/bin/gh for distribution packages and the
-// GitHub Actions runners, /usr/local/bin/gh for the upstream installer and Homebrew on Intel macOS,
+// Binaries: the repository lookup, the amendment windows and the revert scan run the first of route-implementer.mjs's
+// GIT_LOCATIONS that exists, and refresh runs the first of GH_LOCATIONS that exists (/usr/bin/gh for distribution
+// packages and the GitHub Actions runners, /usr/local/bin/gh for the upstream installer and Homebrew on Intel macOS,
 // /opt/homebrew/bin/gh for Homebrew on Apple silicon); neither is ever found on PATH. A missing git is a refusal; a
 // missing gh reads no source, so every queried SHA is {"read": false}.
 import { execFileSync, spawnSync } from 'node:child_process';
@@ -210,11 +210,11 @@ function readPhase(fd, n, categories, uncategorized) {
 // The amendment windows of a profile, oldest first: [{ id: "before-first" | commit, hash: "sha256:..." | null }].
 function amendmentWindows(profile) {
   const file = `.claude/agents/${profile}.md`;
-  const log = spawnSync('git', ['log', '--first-parent', '--reverse', '--format=%H', 'HEAD', '--', file], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const log = spawnSync(bins.git, ['log', '--first-parent', '--reverse', '--format=%H', 'HEAD', '--', file], { encoding: 'utf8', maxBuffer: 1 << 28 });
   if (log.status !== 0) throw new Refusal(`git log of ${file} failed`);
   const windows = [{ hash: null, id: BEFORE_FIRST }];
   for (const commit of log.stdout.split('\n').filter(Boolean)) {
-    const shown = spawnSync('git', ['show', `${commit}:${file}`], { encoding: 'utf8', maxBuffer: 1 << 26 });
+    const shown = spawnSync(bins.git, ['show', `${commit}:${file}`], { encoding: 'utf8', maxBuffer: 1 << 26 });
     const hash = shown.status === 0 ? sectionHash(shown.stdout) : null;
     if (hash !== windows.at(-1).hash) windows.push({ hash, id: commit });
   }
