@@ -853,6 +853,8 @@ test('the plant descriptor names the unique label and commits no token literal',
     ['[security-age-exception] .github/security-age-exceptions.json', 'npm:semver@7.8.5', 'advisory'].join(': '),
     // the licence field (specs/010, research R2): a workspace package edited in place to another licence
     ['[licence', 'field] packages/mission-shell/package.json'].join('-'),
+    // the community files (specs/010, research R3): an address appended to SECURITY.md, reserved domain or not
+    ['[email', 'address] SECURITY.md'].join('-'),
   ]);
   // the hand-edit plant edits a vendored file in place; restoring from HEAD undoes it
   assert.equal(plants[14].overlays[0].target, 'vendor/ocelle/styles/package.json');
