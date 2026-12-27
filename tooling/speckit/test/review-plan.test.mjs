@@ -41,7 +41,7 @@ const git = (d, ...args) => execFileSync('git', args, { cwd: d, encoding: 'utf8'
 function run(cwd, ...args) {
   const cli = cwd === null ? CLI : join(cwd, 'tooling/speckit/bin/review-plan.mjs');
   const p = spawnSync(process.execPath, [cli, ...args], { cwd: cwd ?? speckit, encoding: 'utf8', env });
-  let json = null;
+  let json;
   try { json = JSON.parse(p.stdout); } catch { json = null; }
   return { code: p.status, out: p.stdout, err: p.stderr, json };
 }

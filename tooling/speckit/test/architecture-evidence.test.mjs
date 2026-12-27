@@ -100,7 +100,7 @@ function repo({ feature = FEATURE, cls = 'governance-security', areas = ['securi
 
 function run(d, ...args) {
   const p = spawnSync(process.execPath, [CLI, ...args], { cwd: d, encoding: 'utf8', env });
-  let json = null;
+  let json;
   try { json = JSON.parse(p.stdout.trim().split('\n').at(-1)); } catch { json = null; }
   return { code: p.status, out: p.stdout, err: p.stderr, json };
 }
@@ -834,7 +834,7 @@ test('architecture-check.sh refuses a feature outside specs/ or ops/', () => {
 
 const checkRun = (d, ...args) => {
   const p = spawnSync('bash', [CHECK, ...args], { cwd: d, encoding: 'utf8', env });
-  let json = null;
+  let json;
   try { json = JSON.parse(p.stdout.trim().split('\n').at(-1)); } catch { json = null; }
   return { code: p.status, out: p.stdout, err: p.stderr, json };
 };
