@@ -111,3 +111,33 @@ Exit 1; `# tests 87`, `# pass 85`, `# fail 2`:
   actual `[ 'licence.test.mjs' ]`, expected `[]` (the missing import).
 
 Both fail on the missing behaviour, on an assertion.
+
+## T013: verification on `f0e3bcf`
+
+All runs on the implementation commit `f0e3bcf` (`feat(010-community-files-and-licence-check): phase 1 — Licence
+rule`), in a detached scratch worktree outside the repository, packages from `pnpm install --frozen-lockfile --offline`
+(store warmed by `pnpm fetch --frozen-lockfile`). Not run by `red.sh` or `tdd-check.sh`.
+
+- `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`: exit 0. `hygiene: 0 finding(s)` (no finding at all, so
+  none to allow under the Hygiene rule); `test:scripts` 736 tests, 736 pass; `test:terminology` 13 tests, 13 pass.
+- `node --test scripts/hygiene/`: 237 tests, 237 pass; the output holds the `licence.test.mjs` cases and the two
+  `gitattributes:` cases.
+- None of the 24 hygiene expectFailPatterns occurs in that clean output (checked string by string against
+  `gates/plants/hygiene/plant.json`).
+- Quickstart, Phase 1: `"license": "MIT"` set in `packages/mission-shell/package.json`, then
+  `node scripts/check-hygiene.mjs`, exit 1:
+
+  ```
+  FINDING [licence-field] packages/mission-shell/package.json:5: license is "MIT", not Apache-2.0
+  hygiene: 1 finding(s)
+  ```
+
+  Undone with `git checkout`; the tree was clean afterwards.
+- `node scripts/gate-proof.mjs local --only hygiene`: exit 0, `gate-proof: hygiene ok (planted exit 1, 239962 ms)`. By
+  `scripts/gate-proof/lib.mjs:250-282` that means: the clean run exited 0 and held no expectFailPattern, every one of
+  the 24 plants (the licence plant, entry 24, included) exited non-zero with its pattern in the output, and the
+  worktree was clean after each restore.
+- `gates/dormant.json` does not list `hygiene` (US1 scenario 7).
+
+`red.sh` and `tdd-check.sh` cannot show the T005 cases green either, because `hygiene.test.mjs` stays SKIPPED without
+mission 014 (studio#63); the runs above are the record for them.

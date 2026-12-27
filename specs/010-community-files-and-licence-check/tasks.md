@@ -232,7 +232,7 @@ behaviour change), `scripts/check-hygiene.mjs` (`configFindings` calls `checkLic
   `node scripts/check-hygiene.mjs` (Hygiene rule).
   Prerequisites: T006.
   Modifies: `README.md`, `docs/hygiene.md`.
-- [ ] T013 [US1] Verify and record: with `yaml` fetched, `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`
+- [X] T013 [US1] Verify and record: with `yaml` fetched, `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`
   green apart from the findings the Hygiene rule allows (listed by file as the known red of triage 011);
   `node --test scripts/hygiene/` runs `licence.test.mjs` and `gitattributes.test.mjs`. Quickstart, Phase 1: set
   `"license": "MIT"` in `packages/mission-shell/package.json`, record the `FINDING [licence-field]
