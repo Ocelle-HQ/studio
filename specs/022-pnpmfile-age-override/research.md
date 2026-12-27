@@ -75,7 +75,10 @@ insensitive, outside comments, in the places FR-003 lists:
 - an environment variable, separator-tolerant and case-insensitive: `(npm|pnpm)_config_(global[-_.]?)?pnpmfile`
   (so `npm_config_global-pnpmfile` and `NPM_CONFIG_GLOBAL-PNPMFILE` match), in a workflow `env:` block, an
   `export` / inline assignment or a script;
-- `pnpm config set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`;
+- R12, `pnpm [global options] config set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`: each global option an
+  unquoted word starting with `-` (`--dir`, `-C`, `-w`, `--filter=a`, `-r`), optionally followed by one unquoted value
+  word not starting with `-` (`--dir x`, `-C x`), all in the same command segment (widened on the operator decision in
+  approvals.md row 2026-12-27T21:53:42Z, `R1-03 widen matcher`; phase 1 review R1-03);
 - in an `.npmrc` only: a key `pnpmfile` or `global-pnpmfile` (any of the spellings) at the start of a line, before `=`;
 - R13, `pnpm add` / `pnpm install` / `pnpm i` with the bare `--config` flag (`--config` not followed by `.`, a name
   character or `-`), matched only inside that pnpm command's segment (up to `&&`, `||`, `;`, `|` or the end of the

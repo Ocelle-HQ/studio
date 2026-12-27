@@ -22,7 +22,11 @@ Matched tokens (research R-02), case-insensitive unless stated:
 - R6–R8: `--pnpmfile`, `--global-pnpmfile` / `--globalPnpmfile` / `--global_pnpmfile`, each also after `--config.`.
 - R9–R10: `(npm|pnpm)_config_(global[-_.]?)?pnpmfile`, for example `npm_config_pnpmfile`, `NPM_CONFIG_GLOBAL-PNPMFILE`.
 - R11: an `.npmrc` key `pnpmfile` / `global-pnpmfile` (any spelling) before `=`.
-- R12: `pnpm config set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`.
+- R12: `pnpm [global options] config set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`, where each global option
+  is an unquoted word starting with `-` (`--dir`, `-C`, `-w`, `--filter=a`, `-r`), optionally followed by one unquoted
+  value word not starting with `-` (`--dir x`, `-C x`), all in the same command segment (operator decision, approvals.md
+  row 2026-12-27T21:53:42Z, `R1-03 widen matcher`). For example `pnpm --dir x config set pnpmfile y` matches;
+  `pnpm --dir x config set registry y` does not.
 - R13: `--config` (bare: not followed by `.`, a name character or `-`) inside a `pnpm add` / `pnpm install` / `pnpm i`
   command segment; the exact words `configDependencies` and `globalPnpmfile`; `pnpmfile` as a YAML key (followed by
   `:`, not preceded by a name character, `-`, `_` or `.`); a path segment starting `.pnpmfile.` (any case) that is not
