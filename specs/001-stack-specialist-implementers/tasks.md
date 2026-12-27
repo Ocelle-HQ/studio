@@ -225,9 +225,9 @@ and areas; the review procedure always applies them.
 **Prerequisite**: none; runs last. Not routed (no `route.json`; the scorecard lists it unattributed). The orchestrator
 applies it (F-1a); `scope-check.sh` is not changed.
 
-- [ ] T066 [US9] Orchestrator: draft principle VI wording that meets FR-031, show it to the operator, and record the operator round with the wording the operator approves then (no wording is fixed before phase 9; analysis A1, operator option a)
-- [ ] T067 [US9] Orchestrator: apply the approved wording to `.specify/memory/constitution.md` in a commit of its own (principle VI and the version line only: 1.1.0 and Last Amended) (US9 s1-s3)
-- [ ] T068 [US9] Orchestrator: write `specs/001-stack-specialist-implementers/reviews/phase-9/tdd-exempt.md` (kind `docs-only`)
+- [X] T066 [US9] Orchestrator: draft principle VI wording that meets FR-031, show it to the operator, and record the operator round with the wording the operator approves then (no wording is fixed before phase 9; analysis A1, operator option a)
+- [X] T067 [US9] Orchestrator: apply the approved wording to `.specify/memory/constitution.md` in a commit of its own (principle VI and the version line only: 1.1.0 and Last Amended) (US9 s1-s3)
+- [X] T068 [US9] Orchestrator: write `specs/001-stack-specialist-implementers/reviews/phase-9/tdd-exempt.md` (kind `docs-only`)
 - [ ] T069 [US9] `reviewer-renata` reviews the applied text against FR-031 and US9 s1-s3
 
 ---
