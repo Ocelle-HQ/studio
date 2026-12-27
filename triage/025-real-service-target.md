@@ -1,17 +1,17 @@
 ---
 triage: 025
 issues: [22, 18]
-decision: decision-needed
-class: "-"
+decision: mission
+class: cross-runtime-contract
 areas: [rust-host, contract, frontend, security, ci-perf, docs-hygiene]
-target: "-"
+target: "real-service-rc5"
 in_scope: [22]
 out_of_scope: [18, 20, 21, 23, 25, 51, 76]
 semver: minor
-spec_prompt: "Once the operator answers Q1-Q3 of triage 025: re-triage #22 as a cross-runtime-contract mission; under the recommended option C its first mission wires both hosts to the real Mission Status service pinned at open-kitty/spec-kitty-events service-v0.1.0-rc.5 (overview, events, artifact reads, discovery and supervision; detail, drift and ops shown as not served), after 016 and 017 land, and parks the Events 13 (v13) migration as a second mission."
+spec_prompt: "Mission for #22 (triage 025, operator answers Q1 C, Q2 b, Q3 a): wire the desktop and dashboard hosts to the real Mission Status service pinned at open-kitty/spec-kitty-events service-v0.1.0-rc.5: discovery, supervision and contract check (WP1), project, missions and events end to end, real artifact reads with a not-served degrade (WP3), not-served states for the paths rc.5 answers 404, an rc.5-faithful stub mode, and a rewritten real-corpus exit run (WP4); after 016 and 017 land; no re-pin, WP2 detail moves to the parked v13 issue."
 status: proposed
 ---
-# Triage 025: What #22 (real-service integration) should target now that the service left spec-kitty core
+# Triage 025: #22 real-service integration, rewritten as an rc.5 mission
 
 ## Issues read
 
@@ -89,7 +89,7 @@ status: proposed
 
 | Aspect | `pin` (vendored, `rc.5`, `1.0.0-SNAPSHOT`) | `rc.5` service (what runs) | `ev` contract and service (`13.0.0-rc.1`, unreleased) |
 |---|---|---|---|
-| Paths | 10: `/project`, `/missions`, `/missions/{id}`, WP, WP `/detail`, artifacts, artifact content, `/events`, `/drift`, `/ops/invocations` (`contracts/spec-kitty/mission-status/openapi.yaml`) | 6 of them answer: project, missions, events, both artifact reads, plus `/openapi.yaml`; the other 4 answer 404 by design | 7: `/missions`, `/missions/{id}`, `/missions/{id}/history`, `/missions/{id}/work-packages/history`, WP, WP history, `/events`; plus the separate `service-launch` contract: `/handshake`, `/health`, `POST /shutdown` (`ev:contracts/mission-status/openapi.yaml`, `ev:contracts/service-launch/`) |
+| Paths | 10: `/project`, `/missions`, `/missions/{id}`, WP, WP `/detail`, artifacts, artifact content, `/events`, `/drift`, `/ops/invocations` (`contracts/spec-kitty/mission-status/openapi.yaml`) | 5 of them answer (project, missions, events, both artifact reads), plus `/openapi.yaml`; the other 5 (mission, WP, WP `/detail`, drift, ops) answer 404 by design | 7: `/missions`, `/missions/{id}`, `/missions/{id}/history`, `/missions/{id}/work-packages/history`, WP, WP history, `/events`; plus the separate `service-launch` contract: `/handshake`, `/health`, `POST /shutdown` (`ev:contracts/mission-status/openapi.yaml`, `ev:contracts/service-launch/`) |
 | Data | Overview with slug, type, lane counts, lifecycle, progress (`MissionOverview`, `MissionHead`) | as pinned | Ledger records and factual views only; no slug, name, type, branch, creation date, lifecycle or progress (`ev:service/README.md`, #418) |
 | Source read | `kitty-specs/<mission>/` | `kitty-specs/<mission>/` | Only the write service's storage (`<root>/kitty-events/<mission_id>/`), Events 13 lines only; Events 12 ledgers are unparseable, no migration (`ev:contracts/service-launch/LAUNCHER.md`, "Missions in progress at the upgrade") |
 | SSE | `/events`, scoped resume by stream cursor, unscoped live only, 503 over 128 streams | as pinned | Resume from an `event_id`; no `seq` or byte position (`ev` `4da2eb73`, `d364997a`); bearer token required on the stream |
@@ -98,7 +98,7 @@ status: proposed
 | Licence | MIT | MIT | EUPL-1.2-or-later from 2026-12-27; `v12.0.0` and `service-v0.1.0-rc.5` are named the last MIT tags (`ev` `633436a3`) |
 
 **The stub overstates `rc.5`.** `crates/kitty-stub` serves every `GET` path of the vendored contract from its examples
-(`contracts/fixtures/mission-status.routes.json`), including the four that `rc.5` answers with 404. Screens built and
+(`contracts/fixtures/mission-status.routes.json`), including the five that `rc.5` answers with 404. Screens built and
 tested on the stub will meet 404 for detail, drift and ops against the real service. Real-mode handling of "not served"
 is new work for #22, not a property of the hosts today.
 
@@ -163,64 +163,67 @@ for the same reason. WAVES.md is not on `main`, so this record does not edit it.
 
 ## Decision and class
 
-**Decision: `decision-needed`.** #22 cannot be scoped until the operator picks the service release it targets: the
-pinned, released, MIT `rc.5` that reads today's projects but will serve no detail and is frozen, or the unreleased,
-EUPL Events 13 service that answers #22's asks but breaks the contract, the launch, the screens' data and macOS, and
-serves nothing for current projects until Core writes Events 13 ledgers. That is an upstream-strategy and licence
-choice, not a design detail.
+**Decision: `mission`, class `cross-runtime-contract`, semver minor.** This record was first proposed as
+`decision-needed` (commit `766b74e`) with three questions. The operator answered them on 2026-12-27, relayed by
+orchestrator session_01PdRUzLLMTUsYhrGHpfXHck:
 
-**Projected class once decided: `cross-runtime-contract`** (it touches `contracts/` handling and both the Rust core and
-the shell's port), with areas `rust-host`, `contract`, `frontend`, `security`, `ci-perf`, `docs-hygiene`. A v13
-mission is also `architectural` (launch and auth responsibilities move into the core and proxy); the heavier class
-governs. Projected semver: minor. `review-plan.mjs plan cross-runtime-contract` with those areas gives at least 19
-agent calls for a one-phase mission.
+- **Q1 = C, split.** #22 is rewritten as one mission against `rc.5`, in wave 3, ordered 005 → 006 → 016 ∥ 017 → #22.
+  The v13 migration goes to a new, parked issue.
+- **Q2 = b.** Ask `open-kitty/spec-kitty-events` for an artifact read in the v13 line; until it lands, the artifact
+  viewer degrades to "not served" against a service that lacks the routes.
+- **Q3 = a.** A licence review is required before any re-pin past `rc.5`.
 
-### Questions for the operator
+Why a mission: new user-visible behaviour (both hosts on the real service), more than one runtime (the Rust core and
+hosts, the shell's port and its states), and contract-adjacent work (an `rc.5`-faithful stub mode or fixtures under
+`contracts/` handling). Why `cross-runtime-contract`: it touches the contract fixtures and both the Rust and frontend
+sides of the `MissionStatusClient` interface. It moves no responsibility across the screen, shell, host or core
+boundary, so it is not `architectural`; the v13 migration, which moves launch and auth handling, is triaged
+separately.
 
-**Q1. Which service does #22 target?**
+**Areas:** `rust-host`, `contract`, `frontend`, `security`, `ci-perf`, `docs-hygiene`. `review-plan.mjs plan
+cross-runtime-contract` with these areas gives at least 19 agent calls for a one-phase mission.
 
-- **A. `rc.5` only.** One mission: WP1 and WP3 on `rc.5`, detail, drift and ops shown as "not served", a reduced exit
-  run. #22's v13 future is left unplanned.
-- **B. v13 only.** #22 stays parked until a v13 final release and Core writes Events 13 ledgers; then one breaking
-  migration mission (re-pin, launcher, token, screens, macOS jar).
-- **C. Both, split (recommended).** Mission 1 now, after 016 and 017: real service on `rc.5` (WP1, WP3, reduced WP4,
-  real-mode "not served" states, the `rc.5` asset checksum and platform limits). Mission 2 parked as a new issue:
-  "Events 13 read service" (detail through `getMission`, `getWorkPackage` and history; `endpoint.json`, handshake and
-  health readiness; token; jar launch on macOS; idle timeout instead of parent death), triggered by a v13 final release
-  plus Core writing Events 13 ledgers plus Q3. Rewrite #22 to Mission 1 and edit #18's acceptance.
-- **D. Close #22 as obsolete** and keep both hosts on the stub until upstream settles.
+### Questions put to the operator (answered)
 
-*Recommendation: C.* It delivers #18's real-service value on a release that exists and is MIT, keeps 016 and 017
-unchanged, and leaves the moving upstream target to one later, well-bounded migration.
-
-**Q2. What happens to the artifact viewer after `rc.5`?** (only for C, or B later)
-
-- **a.** Keep it on `rc.5` and let it degrade to "not served" in the v13 mission.
-- **b.** Ask upstream (`open-kitty/spec-kitty-events`) for an artifact read in the v13 line, and degrade until it lands
-  (recommended).
-- **c.** Amend constitution principle II so a host may read `kitty-specs/` files directly, as the Spec Kit reader
-  does. This is a constitution change and needs its own triage.
-
-**Q3. Licence of the post-`rc.5` contract.** Contracts and services after 2026-12-27 are EUPL-1.2-or-later; studio is
-Apache-2.0 and vendors the contract under `contracts/`.
-
-- **a.** Require a licence review before any re-pin past `rc.5`, and record the gate in #51 or Mission 2
-  (recommended).
-- **b.** Stop vendoring the contract text after `rc.5` and pin by digest only.
-- **c.** Accept EUPL contract files in the repository with a NOTICE entry.
+| Question | Options | Answer |
+|---|---|---|
+| Q1. Which service does #22 target? | A `rc.5` only; B v13 only; C both, split; D close #22 | **C** |
+| Q2. Artifact viewer after `rc.5` | a degrade; b ask upstream and degrade until it lands; c amend principle II | **b** |
+| Q3. Licence of the post-`rc.5` contract (EUPL-1.2+) | a licence review before any re-pin; b digest-only pin; c accept EUPL files | **a** |
 
 ## Scope
 
-If the operator approves option C, a new triage turns this into a mission:
+**In scope (#22, rewritten as the `rc.5` mission):**
 
-- **In (Mission 1, #22 rewritten):** both hosts discover, start, supervise and contract-check the `rc.5` binary
-  (native on Linux x64 and arm64, Apple silicon and Windows x64; the jar elsewhere is a documented limit); project,
-  missions, events and artifact reads end to end; real-mode states for the four paths `rc.5` answers with 404; the
-  stub gains an `rc.5`-faithful mode (or a fixture) so CI tests what the real service serves; the asset checksums are
-  verified where studio fetches or documents the binary; an exit run over overview, events and artifacts on a real
-  corpus with the 250 ms p95 latency check; `;` stays refused in `forward()`.
-- **Out:** any re-pin past `rc.5`; mission and WP detail from the real service; the v13 launcher, token and data
-  shape; editing #18, #22, WAVES.md or any issue (the operator's); #20 and #21's own scope; #23, #25, #51, #76.
+- **WP1 at `rc.5`.** Both hosts discover, start, supervise and contract-check the `rc.5` binary (native on Linux x64
+  and arm64, Apple silicon and Windows x64; the jar elsewhere is a documented limit, not a supported path). Project,
+  missions and events work end to end. The digest check compares against the `rc.5` pin; `;` stays refused in
+  `forward()`.
+- **WP3 at `rc.5`.** The artifact viewer lists and renders real artifact content through `listArtifacts` and
+  `getArtifactContent`. When the running service does not serve those routes (404), the viewer shows an explicit
+  "not served by this service" state and never crashes (Q2 b).
+- **Real-mode "not served" states** for the five paths `rc.5` answers with 404 (`getMission`, `getWorkPackage`,
+  WP `/detail`, `/drift`, `/ops/invocations` as applicable to the screens); the stub gains an `rc.5`-faithful mode or
+  fixture set so CI exercises what the real service serves.
+- **Asset integrity and platform limits.** Where studio fetches or documents the binary, the `rc.5` `.sha256` or
+  `SHA256SUMS` digests are checked; the README states the platform limits (no macOS x64 native, unsigned binaries).
+- **WP4, rewritten.** On a real corpus of projects as spec-kitty 4.0rc writes them, overview, events and artifact
+  reads render what the `rc.5` service serves, for every mission, with zero panics; change-to-render latency under
+  250 ms at p95 in both hosts. The old "matches upstream `materialize()`" criterion is replaced by "renders the served
+  `rc.5` documents faithfully", because `rc.5` is the projection and v13 has no `materialize()` equivalent.
+
+**Moved to the new parked v13 issue:** WP2 (mission and WP detail from the real service), the Events 13 launch
+contract (`serve --root --state-dir`, `endpoint.json`, handshake and health), the bearer token (kept out of the
+webview and browser), macOS via the jar on Java 25, the Events 13 data shape, the artifact read once upstream adds one,
+and the licence review that blocks any re-pin (Q3 a).
+
+**Out of scope:** any re-pin past `rc.5`; editing #18, #22, WAVES.md or any issue (the operator's); #20 and #21's own
+scope (016, 017); #23, #25, #51, #76; changes to the Java service (upstream).
+
+**Order:** 005 (rename) → 006 (studio-core) → 016 ∥ 017 → this mission. It starts only after 016 and 017 land.
+
+**#18 closing conditions** (for the operator's edit of #18): #20, #21 and this mission landed; its "real WP detail
+(spec-kitty#957)" item moved to the v13 issue; its "matches upstream `materialize()`" item restated as in WP4 above.
 
 ## Risks and open questions
 
