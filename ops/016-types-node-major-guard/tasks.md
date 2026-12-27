@@ -17,7 +17,7 @@ three new `@types/node` tests fail on the red commit (plan.md, "Test approach").
 
 ### Tests (red) for User Story 1
 
-- [ ] T001 [US1] In `scripts/hygiene/dependabot-ignores.test.mjs`, as plan.md "The test file" describes: extend the
+- [X] T001 [US1] In `scripts/hygiene/dependabot-ignores.test.mjs`, as plan.md "The test file" describes: extend the
   header comment; load `./types-node-pin.mjs` with a top-level dynamic import that records a load error, and add the
   `allowed(spec)` helper; add the three group 4 tests (accepted values and `TYPES_NODE_MAJOR === 22`; refused
   values, each labelled; the live root `package.json` value through `allowed`); remove only the line
@@ -25,7 +25,7 @@ three new `@types/node` tests fail on the red commit (plan.md, "Test approach").
   other file or assertion.
   Prerequisites: none.
   Modifies: `scripts/hygiene/dependabot-ignores.test.mjs`.
-- [ ] T002 [US1] Commit T001 alone (`test(op-016): check @types/node as an exact 22.y.z pin`, signed off). Run
+- [X] T002 [US1] Commit T001 alone (`test(op-016): check @types/node as an exact 22.y.z pin`, signed off). Run
   `.specify/extensions/story/scripts/red.sh 1 phase`. Expected: `tests_only: true`, `red: true`, `recorded: true`,
   and `red-phase.log` showing exactly the three new `@types/node` tests failing with the "module or export is
   missing" message and every other test of the file passing. If the log does not show that, fix the test, amend
@@ -37,7 +37,7 @@ three new `@types/node` tests fail on the red commit (plan.md, "Test approach").
 
 ### Implementation for User Story 1
 
-- [ ] T003 [US1] Add `scripts/hygiene/types-node-pin.mjs` as plan.md "The module" describes: header comment (op 016,
+- [X] T003 [US1] Add `scripts/hygiene/types-node-pin.mjs` as plan.md "The module" describes: header comment (op 016,
   triage 023, major fixed at 22 by operator decision, moves with `engines.node` and the Dependabot ignore),
   `export const TYPES_NODE_MAJOR = 22;` and `export function typesNodePinAllowed(spec)` (string and full match of
   `^22\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$` built from the constant). No I/O, no import. Change nothing else. Commit
