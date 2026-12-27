@@ -15,8 +15,10 @@ export const ROOT_FILES_FILE = join(REPO_ROOT, 'tooling/speckit/governance/root-
 export const REQUIRED_ROOT_FILES = ['Cargo.lock', 'Cargo.toml', 'package.json', 'pnpm-lock.yaml', 'rust-toolchain.toml'];
 const FEATURE_RECORDS = ['specs/', 'ops/'];
 
-// The same rules as story_phase_table in the story extension's common.sh.
-const PHASE_HEADING = /^## Phase ([0-9]+):\s*(.*)$/;
+// The same rules as story_phase_table in the story extension's common.sh. The title is what follows the whitespace
+// after the colon and holds no line terminator; it starts with a non-space, so no two quantifiers overlap and the
+// match cannot backtrack. An empty title leaves group 2 undefined.
+const PHASE_HEADING = /^## Phase ([0-9]+):\s*(\S[^\n\r\u2028\u2029]*)?$/;
 const TASK_LINE = /^\s*- \[[ xX]\] T[0-9]+/;
 
 export function parsePhases(text) {
@@ -25,7 +27,7 @@ export function parsePhases(text) {
   for (const line of text.split('\n')) {
     const heading = PHASE_HEADING.exec(line);
     if (heading) {
-      current = { phase: heading[1], title: heading[2].trim(), tasks: [] };
+      current = { phase: heading[1], title: (heading[2] ?? '').trim(), tasks: [] };
       phases.push(current);
     } else if (line.startsWith('## ')) {
       current = null;
@@ -84,6 +86,9 @@ function isPath({ token, backticked }, rootFiles, topLevelDirs) {
   return backticked || topLevelDirs.includes(token.split('/')[0]);
 }
 
+// UTF-16 code-unit order, the order of the default sort, made explicit.
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
 // The repository paths named by task lines: sorted, unique, without the feature records under specs/ and ops/.
 // Throws PhasePathError for a path token with a ".." segment or one that normalisation changes.
 export function extractPaths(lines, { rootFiles, topLevelDirs }) {
@@ -95,7 +100,7 @@ export function extractPaths(lines, { rootFiles, topLevelDirs }) {
       if (!FEATURE_RECORDS.some((r) => path.startsWith(r))) paths.add(path);
     }
   }
-  return [...paths].sort();
+  return [...paths].sort(byCodeUnit);
 }
 
 // The paths of one phase, or null when tasks.md has no such phase.
