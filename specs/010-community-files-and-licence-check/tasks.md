@@ -402,17 +402,17 @@ script a gate script (fails today: `check-hygiene.mjs:209` reads every `.github/
 
 ### Scaffold and tests (red) for Phase 3
 
-- [ ] T025 Run `.specify/extensions/story/scripts/base.sh 3` before any change.
+- [X] T025 Run `.specify/extensions/story/scripts/base.sh 3` before any change.
   Prerequisites: T024.
   Adds: `specs/010-community-files-and-licence-check/reviews/phase-3/base.sha`.
-- [ ] T026 [US4] Scaffold: add `scripts/hygiene/community-templates.mjs` exporting
+- [X] T026 [US4] Scaffold: add `scripts/hygiene/community-templates.mjs` exporting
   `templateProblems({ forms, config, prTemplate })` that returns `[]`, wired into nothing. Commit it alone, signed
   off: `chore(010-community-files-and-licence-check): phase 3 scaffold`, and run
   `.specify/extensions/story/scripts/scaffold.sh 3` (`"recorded": true`).
   Prerequisites: T025.
   Adds: `scripts/hygiene/community-templates.mjs`,
   `specs/010-community-files-and-licence-check/reviews/phase-3/scaffold.sha`.
-- [ ] T027 [P] [US4] Create `scripts/hygiene/community-templates.test.mjs` (research R4; `data-model.md` Templates;
+- [X] T027 [P] [US4] Create `scripts/hygiene/community-templates.test.mjs` (research R4; `data-model.md` Templates;
   contracts/community-files.md): the real `.github/ISSUE_TEMPLATE/{bug,feature,epic}.yml`, `config.yml` and
   `.github/pull_request_template.md`, read and parsed, give no problem; then one mutated copy per case, each giving a
   problem that names the file and what is wrong: a form that does not parse; no top-level `name`, `description` or
@@ -430,12 +430,12 @@ script a gate script (fails today: `check-hygiene.mjs:209` reads every `.github/
   in (T001); T029 checks that `red.sh` runs the file.
   Prerequisites: T026.
   Adds: `scripts/hygiene/community-templates.test.mjs`.
-- [ ] T028 [P] [US4] In `scripts/hygiene/hygiene.test.mjs`, add an end-to-end case (temporary repository, helper at
+- [X] T028 [P] [US4] In `scripts/hygiene/hygiene.test.mjs`, add an end-to-end case (temporary repository, helper at
   `:715`) where an issue form under `.github/ISSUE_TEMPLATE/` names a governance `.sh` path and that script is not
   treated as a gate script, while the same path named in a `.github/workflows/*.yml` still is.
   Prerequisites: T025.
   Modifies: `scripts/hygiene/hygiene.test.mjs`.
-- [ ] T029 Commit T027–T028 alone, signed off: `test(010-community-files-and-licence-check): phase 3 red — Issue and
+- [X] T029 Commit T027–T028 alone, signed off: `test(010-community-files-and-licence-check): phase 3 red — Issue and
   PR templates`. Run `.specify/extensions/story/scripts/red.sh 3 phase`; red is judged from it (red evidence note
   (1)): `"tests_only": true`, `"red": true`, `"recorded": true`. Read `red-phase.log` file by file as support:
   `community-templates.test.mjs` and `hygiene.test.mjs` both run (neither SKIPPED) and fail on the missing behaviour
@@ -449,40 +449,40 @@ script a gate script (fails today: `check-hygiene.mjs:209` reads every `.github/
 
 ### Implementation for Phase 3
 
-- [ ] T030 [P] [US4] Write `.github/ISSUE_TEMPLATE/bug.yml` (research R4; `data-model.md` Templates): `name`,
+- [X] T030 [P] [US4] Write `.github/ISSUE_TEMPLATE/bug.yml` (research R4; `data-model.md` Templates): `name`,
   `description`, `body`; first item `type: markdown` sending vulnerability reports to `SECURITY.md` and private
   vulnerability reporting instead of a public issue; items with ids `problem`, `evidence`, `acceptance`, `related`,
   `steps`, `expected`, `actual`; no address; issue references as in the Format notes.
   Prerequisites: T029.
   Adds: `.github/ISSUE_TEMPLATE/bug.yml`.
-- [ ] T031 [P] [US4] Write `.github/ISSUE_TEMPLATE/feature.yml`: ids `problem`, `evidence`, `acceptance`, `related`,
+- [X] T031 [P] [US4] Write `.github/ISSUE_TEMPLATE/feature.yml`: ids `problem`, `evidence`, `acceptance`, `related`,
   `proposal` (research R4; `data-model.md` Templates).
   Prerequisites: T029.
   Adds: `.github/ISSUE_TEMPLATE/feature.yml`.
-- [ ] T032 [P] [US4] Write `.github/ISSUE_TEMPLATE/epic.yml`: ids `problem`, `evidence`, `acceptance`, `related`,
+- [X] T032 [P] [US4] Write `.github/ISSUE_TEMPLATE/epic.yml`: ids `problem`, `evidence`, `acceptance`, `related`,
   `goal`, `children` (child issues) (research R4; `data-model.md` Templates).
   Prerequisites: T029.
   Adds: `.github/ISSUE_TEMPLATE/epic.yml`.
-- [ ] T033 [P] [US4] Write `.github/ISSUE_TEMPLATE/config.yml`: `blank_issues_enabled: false`; `contact_links` items
+- [X] T033 [P] [US4] Write `.github/ISSUE_TEMPLATE/config.yml`: `blank_issues_enabled: false`; `contact_links` items
   each with `name`, `url`, `about`, one of them `https://github.com/Ocelle-HQ/studio/security/policy` (or one of the
   two other routes research R4 allows) (`data-model.md` Templates).
   Prerequisites: T029.
   Adds: `.github/ISSUE_TEMPLATE/config.yml`.
-- [ ] T034 [P] [US4] Write `.github/pull_request_template.md`: prompts for the linked issue, the triage record, the
+- [X] T034 [P] [US4] Write `.github/pull_request_template.md`: prompts for the linked issue, the triage record, the
   change class, test-first evidence, the gates run, and sign-off; no claim of code-owner review (spec Edge Cases;
   CODEOWNERS is studio#4); no address.
   Prerequisites: T029.
   Adds: `.github/pull_request_template.md`.
-- [ ] T035 [US4] Implement `templateProblems({ forms, config, prTemplate })` in `scripts/hygiene/community-templates.mjs`:
+- [X] T035 [US4] Implement `templateProblems({ forms, config, prTemplate })` in `scripts/hygiene/community-templates.mjs`:
   pure (parsed objects and text in, problem strings out, each naming the file and what is wrong), every rule class of
   research R4 and contracts/community-files.md (`data-model.md` Templates).
   Prerequisites: T029.
   Modifies: `scripts/hygiene/community-templates.mjs`.
-- [ ] T036 [P] [US4] In `scripts/hygiene/index.js`, add `void import('./community-templates.test.mjs');` (the
+- [X] T036 [P] [US4] In `scripts/hygiene/index.js`, add `void import('./community-templates.test.mjs');` (the
   phase-1 test requires it).
   Prerequisites: T029.
   Modifies: `scripts/hygiene/index.js`.
-- [ ] T037 [P] [US4] In `scripts/check-hygiene.mjs` (`:209`), narrow the gate-text pattern to
+- [X] T037 [P] [US4] In `scripts/check-hygiene.mjs` (`:209`), narrow the gate-text pattern to
   `^\.github\/(?:workflows|actions)\/.*\.ya?ml$`, so issue forms are not gate texts; nothing else changes.
   Prerequisites: T029.
   Modifies: `scripts/check-hygiene.mjs`.
