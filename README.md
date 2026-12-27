@@ -21,7 +21,10 @@ pnpm install --frozen-lockfile
 ```
 
 Everything comes from the public npm registry; there is no `.npmrc` and no credential. `pnpm-workspace.yaml` refuses
-any package version younger than 14 days (`minimumReleaseAge`), with no exclusion.
+any package version younger than 14 days (`minimumReleaseAge`). A security fix may skip that rule only through a
+verified, expiring entry in `.github/security-age-exceptions.json` (normally empty) with its exact
+`minimumReleaseAgeExclude` item, and nothing else may; crates follow the same file ([docs/ci.md](docs/ci.md),
+"Supply chain").
 
 ### Vendored Ocelle packages
 
@@ -471,9 +474,9 @@ permissions and checkout credentials of every workflow. Each extension has its o
 One workflow, `.github/workflows/ci.yml`; the job ids are the gate ids and the check names are `Gate: <id>`. The table
 below describes every gate the code base defines; the active ones are the job ids in `ci.yml`, and the others are
 dormant, listed with their reason in `gates/dormant.json` (`docs/ci.md`). Today the active gates are `hygiene`, `rust`,
-`contract`, `mission-shell`, `eslint`, `stylelint`, `no-io`, `data-driven`, `manifest` and `vendor`; `typecheck`,
-`storybook-build`, `unit-tests` and `visual` wait on mission-ui's move to Ocelle (studio#9 to studio#14). Every gate
-evaluates whole packages, never only the changed files.
+`contract`, `mission-shell`, `eslint`, `stylelint`, `no-io`, `data-driven`, `manifest`, `vendor` and `supply-chain`;
+`typecheck`, `storybook-build`, `unit-tests` and `visual` wait on mission-ui's move to Ocelle (studio#9 to studio#14).
+Every gate evaluates whole packages, never only the changed files.
 
 | Gate (CI job) | Local command | What it checks |
 |---|---|---|
@@ -481,6 +484,7 @@ evaluates whole packages, never only the changed files.
 | `Gate: eslint` | `pnpm lint` | `vendor/**` is ignored; elements-over-CSS template rules, Lit rules, no warnings allowed. The shell's `.svelte` sources get the typed TypeScript rules, the template and markdown-renderer rules and `noInlineConfig`, as `.ts` sources do. The shell also gets blocks for I/O globals, markup and layering (the core, controller and intents code may not import Svelte) |
 | `Gate: mission-shell` | `pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic` | the `svelte-check` typecheck of the `typecheck` gate and the Node `logic` vitest project of the `unit-tests` gate, over `packages/mission-shell` only, with the shell's plants from those two gates; active while those workspace-wide gates are dormant |
 | `Gate: vendor` | `pnpm vendor:check` | rebuilds `@ocelle/*` from the commit `vendor/ocelle/VENDOR.json` records, with upstream's own Node and pnpm (checksums and release age verified), and compares the result with `vendor/ocelle/` byte for byte |
+| `Gate: supply-chain` | `node scripts/supply-chain/check.mjs --online` | the security age exceptions in `.github/security-age-exceptions.json`, each listed in the job summary and as a warning, then re-checked against api.osv.dev and its registry (advisory, publish time, necessity; fails closed); and every crate in `Cargo.lock` at least 14 days old by index.crates.io unless a valid entry covers it ([docs/ci.md](docs/ci.md), "Supply chain") |
 | `Gate: stylelint` | `pnpm lint:styles` | layout-only CSS, `--sk-*` tokens, no colour, font or size literals; the operator-approved exceptions E-04 and E-08 to E-16 are scoped to named element files in `stylelint.config.mjs`, token values only (each sunsets on a spec-kitty-design issue) |
 | `Gate: no-io` | `pnpm lint:no-io` and `pnpm test:no-io` | no network, desktop-bridge or browser-storage I/O in `packages/*/src`; the self-test asserts one fixture per rule |
 | `Gate: manifest` | `pnpm manifest:check` | `custom-elements.json` equals a fresh regeneration and declares every property and event |
