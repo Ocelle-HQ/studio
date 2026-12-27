@@ -534,3 +534,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: 022 squad r1: 16 confirmed, forks 1a 2a 3a 4a 5a (operator). SECURITY-1-001: hygiene must run via node before any pnpm (pnpmfile loads first). Spec re-approval with plan gate.
 - 2026-12-27: 014 phase 4 accepted r2 (9ea1bf1; main-merge base-lane artifact). Operator extended standing pre-approval: #63, #62 AND main-merge base-lane artifact (all lanes with the pre-approval: 014, #52).
 - 2026-12-27: 022 spec check 2: SPEC-2-01 HOME route added; SPEC-2-02 operator (a) refuse runtime writes of .pnpmfile. paths. Spec check 3 next, then spec re-approval + plan gate.
+- 2026-12-27: #52 landing: standing row tdd-gap-merge-artifact-landing (a3d0473); phase 1 accepted r4 (0ba4ee1) after Sonar fixes.
