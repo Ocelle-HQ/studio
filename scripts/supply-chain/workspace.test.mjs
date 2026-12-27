@@ -275,6 +275,45 @@ test('scanned text: pnpm config set of a pnpmfile key with config options, the c
   }
 });
 
+test('scanned text: a pnpmfile key followed by = anywhere in a workflow line or a script (R11, analysis C3)', () => {
+  // the key, not `=` or the value, is the token; any spelling, optional spaces before `=`
+  assert.deepEqual(scan(WF, step('echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc && pnpm install')), [`${WF}|4|${HOOK('pnpmfile')}`]);
+  assert.deepEqual(scan(WF, step('printf "global-pnpmfile=x\\n" > "$HOME/.npmrc"')), [`${WF}|4|${HOOK('global-pnpmfile')}`]);
+  assert.deepEqual(scan(ACTION, step('echo global.pnpmfile = x >> .npmrc')), [`${ACTION}|4|${HOOK('global.pnpmfile')}`]);
+  assert.deepEqual(scan('package.json', scripts({ cfg: 'echo global_pnpmfile = x >> .npmrc' })), [`package.json|0|${HOOK('global_pnpmfile')} (scripts.cfg)`]);
+  assert.deepEqual(scan('package.json', scripts({ cfg: 'echo PNPMFILE=x > .npmrc' })), [`package.json|0|${HOOK('PNPMFILE')} (scripts.cfg)`]);
+  // an .npmrc key not at the start of its line
+  assert.deepEqual(scan('.npmrc', 'save-exact=true pnpmfile=x.cjs\n'), [`.npmrc|1|${HOOK('pnpmfile')}`]);
+  // no finding: the ignore key, a key with no `=`, a YAML comment (each alone, then beside an R11 form)
+  for (const run of ['echo ignore-pnpmfile=true >> .npmrc', 'echo pnpmfile', 'echo hi # pnpmfile=x']) assert.deepEqual(scan(WF, step(run)), [], run);
+  assert.deepEqual(scan(WF, '# pnpmfile=x\njobs: {}\n'), []);
+  assert.deepEqual(scan('package.json', scripts({ cfg: 'echo ignore-pnpmfile=true >> .npmrc' })), []);
+  assert.deepEqual(scan(WF, step('echo ignore-pnpmfile=true pnpmfile=y >> .npmrc')), [`${WF}|4|${HOOK('pnpmfile')}`]);
+  // overlaps stay one finding with the longer token
+  for (const [run, token] of [['pnpm i --pnpmfile=x', '--pnpmfile'], ['pnpm i --config.pnpmfile=x', '--config.pnpmfile'],
+    ['npm_config_pnpmfile=x pnpm i', 'npm_config_pnpmfile'], ['pnpm config set pnpmfile=y', 'pnpm config set pnpmfile']]) {
+    assert.deepEqual(scan(WF, step(run)), [`${WF}|4|${HOOK(token)}`], run);
+    assert.deepEqual(scan('package.json', scripts({ cfg: run })), [`package.json|0|${HOOK(token)} (scripts.cfg)`], run);
+  }
+  assert.deepEqual(scan(WF, step('echo pnpmfile=a global-pnpmfile=b')), [`${WF}|4|${HOOK('pnpmfile')}`, `${WF}|4|${HOOK('global-pnpmfile')}`]);
+});
+
+test('scanned text: npm config set of a pnpmfile key, in a workflow and a script (R12, analysis C3)', () => {
+  for (const token of ['npm config set pnpmfile', 'npm c set pnpmfile', 'npm config set --location project global-pnpmfile',
+    'npm --prefix x config set globalPnpmfile', 'NPM config set pnpmfile']) {
+    assert.deepEqual(scan(WF, step(`${token} tools/hook.cjs`)), [`${WF}|4|${HOOK(token)}`], token);
+    assert.deepEqual(scan('package.json', scripts({ cfg: `${token} tools/hook.cjs` })), [`package.json|0|${HOOK(token)} (scripts.cfg)`], token);
+  }
+  // contract R12 [flags] after set (analysis I3), for pnpm too
+  const flags = 'pnpm config set --location project pnpmfile';
+  assert.deepEqual(scan(WF, step(`${flags} y`)), [`${WF}|4|${HOOK(flags)}`]);
+  for (const run of ['npm config get pnpmfile', 'npm config set registry y', 'npm run c set pnpmfile y', 'xnpm config set pnpmfile y',
+    'npm config list && echo set pnpmfile']) {
+    assert.deepEqual(scan(WF, step(run)), [], run);
+    assert.deepEqual(scan('package.json', scripts({ cfg: run })), [], run);
+  }
+});
+
 test('scanned text: run-time writes of workspace hook keys and pnpm add --config (R13)', () => {
   assert.deepEqual(scan(WF, step('pnpm add --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
   assert.deepEqual(scan(WF, step('pnpm install --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
