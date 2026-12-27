@@ -550,3 +550,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: W1-C 010 phase 1 accepted r3 (2b0640c, #63 only, pre-approval all lanes).
 - 2026-12-27: Upstream moved to openkitty/spec-kitty. Issue bodies #18 #19 #22 #23 #24 renamed (62 mentions). Repo files (53 in 24 files) -> triage 024 op in mockups lane (KXnX), branch claude/op-024-openkitty-rename. Next triage: 025. mission-status-api: landed upstream Oct 2026 (5/5 + artifact reads #957/#5533), extracted out of core 2026-11-01 (#6915) -> #22/#18 'parked' is stale; re-plan.
 - 2026-12-27: CORRECTION: new upstream owner is open-kitty (hyphen): open-kitty/spec-kitty, open-kitty/spec-kitty-events. Issue bodies fixed. mission-status-api now lives in open-kitty/spec-kitty-events (ADR 2026-10-29-1).
+- 2026-12-27: Operator: triage #22 now -> triage 025 in hosts lane (KY9b4), branch claude/triage-025-issue-22-mission-status. Next free: 026.
