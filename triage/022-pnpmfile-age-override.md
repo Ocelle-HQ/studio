@@ -9,7 +9,9 @@ in_scope: [131]
 out_of_scope: [132, 94, 90]
 semver: none
 spec_prompt: "Per triage 022 and #131 (landing note L1-01 of mission 003), extend the hygiene rule's 'age override' check, test-first, to refuse a tracked pnpmfile hook and the pnpm-workspace.yaml keys (and other config routes) that load one unless the operator allows it explicitly, with a hygiene proof-leg plant and the spec 003 FR-017 enumeration and docs/ci.md brought in line."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-27T20:17:24Z
 ---
 # Triage 022: Treat pnpmfile hooks as an age override
 
