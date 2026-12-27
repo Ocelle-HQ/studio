@@ -1,0 +1,28 @@
+Third-party notices for ocelle-components
+
+This file lists every third-party asset that ships in an @ocelle/tokens, @ocelle/styles or @ocelle/elements
+package, with its licence (FR-033). The code of these packages is the project's own, under the Apache License 2.0
+in LICENSE; development dependencies are not shipped and are not listed here.
+
+Schibsted Grotesk (variable font, weights 400 to 900)
+
+  Licence:    SIL Open Font License 1.1; the licence text ships beside the font as packages/tokens/fonts/OFL.txt
+  Copyright:  Copyright 2023 The Schibsted-Grotesk Project Authors
+  Repository: https://github.com/schibsted/schibsted-grotesk
+  Commit:     d485f61f105e1b3935f4d21dfb4d371359798603
+  Files:      packages/tokens/fonts/SchibstedGrotesk-wght.woff2 (upstream fonts/variable/SchibstedGrotesk[wght].woff2)
+              packages/tokens/fonts/OFL.txt (upstream OFL.txt)
+  Published:  @ocelle/tokens dist/fonts/SchibstedGrotesk-wght.woff2 and dist/fonts/OFL.txt
+              (exports @ocelle/tokens/fonts/*); unmodified, SHA-256 recorded in packages/tokens/fonts/SOURCE.json
+
+Lit (lit, lit-html, lit-element, @lit/reactive-element), bundled into the @ocelle/elements browser build
+
+  Packages:   lit 3.3.3, lit-html 3.3.3, lit-element 4.2.2, @lit/reactive-element 2.1.2 (the versions pnpm-lock.yaml
+              resolves for the exact lit pin of packages/elements/package.json)
+  Licence:    BSD-3-Clause; the licence text ships beside the build as packages/elements/licenses/lit-BSD-3-Clause.txt
+              (copied unchanged from the lit package's LICENSE)
+  Copyright:  Copyright (c) 2017 Google LLC. All rights reserved.
+  Repository: https://github.com/lit/lit
+  Published:  @ocelle/elements dist/browser/ocelle-elements.js (exports @ocelle/elements/browser.js), with
+              licenses/lit-BSD-3-Clause.txt; the file starts with a licence banner that names this file. The module
+              build (dist/*.js) does not bundle Lit: it imports lit as a dependency.

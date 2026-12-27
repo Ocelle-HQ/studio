@@ -1,7 +1,8 @@
 # Scheduled contract drift alert (FR-012, IC-07). Not a gate: it never runs on pull requests and is not a required
-# check. Once a day it fetches upstream open-kitty/spec-kitty `main` with Node built-ins (scripts/contract/drift.mjs
-# reuses the contract tooling's git fetch path) and compares the files below contracts/mission-status and
-# contracts/_shared with the sha256 hashes in contracts/spec-kitty/PIN.json. Drift (exit 1), an unreachable upstream
+# check. Once a day it fetches upstream open-kitty/spec-kitty-events with Node built-ins (scripts/contract/drift.mjs
+# reuses the contract tooling's git fetch path): the newest service-v* release tag for a tag pin, `main` for a main
+# pin. It compares the files below contracts/mission-status and contracts/_shared with the sha256 hashes in
+# contracts/spec-kitty/PIN.json. Drift (exit 1), an unreachable upstream
 # (exit 2) or the whole pinned tree removed or relocated upstream (exit 4) fails the job red, so GitHub notifies. No
 # install, no secrets, read-only token. The summary goes to the step summary file.
 #
@@ -43,7 +44,7 @@ jobs:
           case "$code" in
             0) exit 0 ;;
             1) msg="Upstream contract files differ from contracts/spec-kitty/PIN.json (see the job summary). Review with pnpm contract:update and re-pin. PR gates are unaffected." ;;
-            2) msg="Upstream open-kitty/spec-kitty was unreachable, so nothing was compared. Re-run the workflow; if it persists, check the upstream repository's availability." ;;
+            2) msg="Upstream open-kitty/spec-kitty-events was unreachable, so nothing was compared. Re-run the workflow; if it persists, check the upstream repository's availability." ;;
             4) msg="Every pinned file was removed upstream: upstream deleted or moved the pinned contract tree (contracts/mission-status, contracts/_shared). The job summary names the new location when upstream records one. Operator decision: re-pin to it, or keep the pin and accept the alert until then. PR gates are unaffected." ;;
             *) msg="The drift check itself failed (exit $code) before a comparison; see the log." ;;
           esac

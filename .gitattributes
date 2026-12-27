@@ -33,3 +33,7 @@ contracts/fixtures/mission-status.fixtures.json text eol=lf linguist-generated=t
 contracts/fixtures/mission-status.routes.json text eol=lf linguist-generated=true
 contracts/fixtures/mission-status.openapi.json text eol=lf linguist-generated=true
 contracts/fixtures/mission-status.changes.json text eol=lf
+
+# Vendored ocelle-components packages (#8): bytes are pinned by vendor/ocelle/VENDOR.json (sha256 per file), so git must
+# never convert line endings, and the review diff folds them.
+vendor/ocelle/** -text linguist-vendored

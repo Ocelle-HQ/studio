@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "workflows": {
+    "studio-triage": {
+      "name": "Studio Triage, then Mission or Op",
+      "version": "1.0.0",
+      "description": "triage-tara decides mission, op, fold, none or decision-needed and a change class for the given issues; the operator approves; a mission runs studio-sdd, an op is set up and runs studio-implement",
+      "source": "tooling/speckit/workflows/studio-triage",
+      "installed_at": "2026-12-20T21:29:25.909999+00:00",
+      "updated_at": "2026-12-20T21:29:25.910012+00:00"
+    },
+    "studio-sdd": {
+      "name": "Studio SDD Cycle with Spec Check, Plan Squad and Story Reviews",
+      "version": "1.0.0",
+      "description": "specify \u2192 spec check \u2192 plan \u2192 adversarial plan squad \u2192 tasks \u2192 analyze, with operator gates recorded in the feature, then test-first implementation by phase with independent review rounds",
+      "source": "tooling/speckit/workflows/studio-sdd",
+      "installed_at": "2026-12-20T21:29:27.670444+00:00",
+      "updated_at": "2026-12-20T21:29:27.670459+00:00"
+    },
+    "studio-spec-check": {
+      "name": "Studio Spec Check",
+      "version": "1.0.0",
+      "description": "Checks spec.md on its own after specify and fixes blocking findings for up to three checks (the last check is never followed by an unchecked fix), then asks the operator to approve the spec",
+      "source": "tooling/speckit/workflows/studio-spec-check",
+      "installed_at": "2026-12-20T21:29:29.537333+00:00",
+      "updated_at": "2026-12-20T21:29:29.537345+00:00"
+    },
+    "studio-plan-squad": {
+      "name": "Studio Adversarial Plan Squad",
+      "version": "1.0.0",
+      "description": "Adversarial review of spec and plan after the plan phase: the change class's lenses in parallel, refute, operator forks, fix and verify; then fresh-eyes rounds on the fixes until one confirms nothing (at most three rounds)",
+      "source": "tooling/speckit/workflows/studio-plan-squad",
+      "installed_at": "2026-12-20T21:29:31.345157+00:00",
+      "updated_at": "2026-12-20T21:29:31.345171+00:00"
+    },
+    "studio-implement": {
+      "name": "Studio Implement by Phase with Review Rounds",
+      "version": "1.0.0",
+      "description": "Runs the implement, red/green check, review and fix loop for every tasks.md phase that still needs work, one phase at a time in tasks.md order, then requires every phase complete before the summary",
+      "source": "tooling/speckit/workflows/studio-implement",
+      "installed_at": "2026-12-20T21:29:33.187682+00:00",
+      "updated_at": "2026-12-20T21:29:33.187695+00:00"
+    },
+    "studio-story": {
+      "name": "Studio One Phase: Implement, Review, Fix",
+      "version": "1.0.0",
+      "description": "Implements one tasks.md phase test-first, then runs red/green-checked independent review and fix rounds in batches of three; after each batch without approval the operator chooses more rounds, accept or stop",
+      "source": "tooling/speckit/workflows/studio-story",
+      "installed_at": "2026-12-20T21:29:34.920981+00:00",
+      "updated_at": "2026-12-20T21:29:34.920994+00:00"
+    }
+  }
+}

@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { REPO, UPSTREAM_PATHS } from './common.mjs';
+import { CORE_REPO, RELEASE_TAG_PREFIX, REPO, UPSTREAM_PATHS } from './common.mjs';
 
 const git = (cwd, args, opts = {}) => execFileSync('git', args, { cwd, encoding: opts.buffer ? 'buffer' : 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -16,6 +16,52 @@ export const repoUrl = () => {
   process.stderr.write('NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.\n');
   return override;
 };
+
+/** The producer's repository (lane weights); CONTRACT_CORE_URL overrides it the same way, for tests. */
+export const coreRepoUrl = () => process.env.CONTRACT_CORE_URL || `https://github.com/${CORE_REPO}.git`;
+
+const RELEASE = new RegExp(`^${RELEASE_TAG_PREFIX}(\\d{1,4})\\.(\\d{1,4})\\.(\\d{1,4})(?:-rc\\.(\\d{1,4}))?$`);
+
+/**
+ * Pure: a sort key of a release tag (`service-vX.Y.Z` or `service-vX.Y.Z-rc.N`), or null for any other name. A release
+ * candidate sorts below its release, and rc numbers compare as numbers.
+ */
+export function releaseOrder(tag) {
+  const m = RELEASE.exec(tag);
+  if (!m) return null;
+  const [major, minor, patch] = [m[1], m[2], m[3]].map(Number);
+  const rc = m[4] === undefined ? 9999 : Number(m[4]);
+  return ((major * 1e4 + minor) * 1e4 + patch) * 1e4 + rc;
+}
+
+/** Pure: whether a release tag is a release candidate. */
+export const isReleaseCandidate = (tag) => /-rc\.\d+$/.test(tag);
+
+/** The release tags of `url` (git ls-remote): tag name -> commit, annotated tags peeled. Throws when git fails. */
+export function releaseTags({ url = repoUrl() } = {}) {
+  const out = git(tmpdir(), ['ls-remote', '--tags', url, `refs/tags/${RELEASE_TAG_PREFIX}*`]);
+  const direct = {};
+  const peeled = {};
+  for (const line of out.split('\n').filter(Boolean)) {
+    const [sha, ref] = line.split('\t');
+    const name = ref.replace(/^refs\/tags\//, '');
+    if (name.endsWith('^{}')) peeled[name.slice(0, -3)] = sha;
+    else direct[name] = sha;
+  }
+  return Object.fromEntries(Object.keys(direct).filter((t) => releaseOrder(t) !== null).map((t) => [t, peeled[t] ?? direct[t]]));
+}
+
+/** The commit a release tag points at upstream, or null when there is no such tag. */
+export function resolveTag(tag, { url = repoUrl() } = {}) {
+  return releaseTags({ url })[tag] ?? null;
+}
+
+/** The newest release tag upstream as `{ tag, commit }`, or null when there is none. */
+export function latestReleaseTag({ url = repoUrl() } = {}) {
+  const tags = releaseTags({ url });
+  const newest = Object.keys(tags).sort((a, b) => releaseOrder(b) - releaseOrder(a))[0];
+  return newest ? { tag: newest, commit: tags[newest] } : null;
+}
 
 const stripPrefix = (n) => n.slice('contracts/'.length);
 
@@ -88,12 +134,15 @@ export function isOnUpstreamMain(sha, { url = repoUrl() } = {}) {
   }
 }
 
-/** Fetch `ref` (a sha or HEAD) at depth 1 into a fresh temporary repository; returns helpers and a cleanup function. */
+/**
+ * Fetch `ref` (a sha, HEAD or refs/tags/<tag>) at depth 1 into a fresh temporary repository; returns helpers and a
+ * cleanup function. An annotated tag is peeled to its commit.
+ */
 export function fetchRef(ref, { url = repoUrl() } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'contract-remote-'));
   git(dir, ['init', '-q']);
   git(dir, ['fetch', '-q', '--depth', '1', url, ref]);
-  const commit = git(dir, ['rev-parse', 'FETCH_HEAD']).trim();
+  const commit = git(dir, ['rev-parse', 'FETCH_HEAD^{commit}']).trim();
   return {
     dir,
     commit,

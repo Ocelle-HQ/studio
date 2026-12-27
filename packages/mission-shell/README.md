@@ -37,7 +37,9 @@ the shell's surface. The full contract is `kitty-specs/mission-shell-01M50D2J/co
 
 ### Host prerequisites
 
-- Load the `@spec-kitty/tokens` CSS, and make sure its fonts resolve.
+- Load the design tokens CSS, and make sure its fonts resolve. Today that is `@spec-kitty/tokens`, which mission-ui still
+  builds against; it becomes `@ocelle/tokens` (`tokens.css`, vendored under `vendor/ocelle/`) as the screens move to Ocelle
+  (studio#9 to studio#14).
 - Set `data-theme` on `document.documentElement`.
 - Use a bundler that compiles Svelte for the `./shell` entry, for example Vite with `@sveltejs/vite-plugin-svelte`.
 - Do nothing for the `sk-*` elements. The shell imports `@moes-media/mission-ui`, which registers them.

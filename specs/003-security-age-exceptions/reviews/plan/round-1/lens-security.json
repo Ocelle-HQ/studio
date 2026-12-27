@@ -1,0 +1,85 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:ddcbc6b8b59b6777308ec7a2476cee208a60a5b9d67d51951ce4098bcfe9f91c",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 4,
+      "title": "The patched-version rule exempts any young release above an old fix, so any package with a historic advisory can skip the age rule",
+      "evidence": [
+        "spec.md:51-52 (Context): \"So a version equal to a recorded fix qualifies, and so does a later version (fix 1.2.3, version 1.2.5) as long as no recorded range affects it.\"",
+        "data-model.md:34 and :41: `fixes` needs only `fixed` <= `version`; \"`version` must be a patched version over `evidence.affected`\". Nothing bounds the advisory's age or asks whether an older patched version exists.",
+        "research.md:141 (R-08): the add helper \"refuses when the version is not patched or is already 14 days old (no entry needed)\". It refuses only when the excepted version itself is old, not when a mature patched version already exists.",
+        "data-model.md:85 (online results): the live check fails only on missing, withdrawn, package not listed, version not patched, id mismatch or publish-time mismatch. None of these fails when the fix is years old.",
+        "research.md:33-37 (R-02) uses GHSA-c2qf-rxjj-qqgw (semver, fixed in 7.5.2, 2023) as its example. Under the rule above, a semver 7.x.y published yesterday is a 'patched version' of that advisory and gets a valid entry."
+      ],
+      "claim": "The 14-day rule exists to keep freshly published, possibly compromised releases out. Here an entry is valid for any young version that sits above any recorded fix, even one from years ago, while mature patched versions (7.5.2 and every release up to 14 days ago) are available. A maintainer, an agent or a manipulated Dependabot-style PR can therefore pull in a release from hours ago of any package that ever had an advisory, which is a large part of the npm and crates graph. Every gate passes, offline and online. That is a near-blanket switch, which the spec rules out (spec.md:95: \"An exception path that accepts anything is a blanket switch\") and which constitution IX bounds to what the operator approved (\"remove the 14 day rule when fixing vulnerabilities\"). The plan has to keep the exception to a fix that is actually needed.",
+      "remedies": [
+        "Necessity rule (add helper, and checked again in the online gate): refuse the entry when the registry has a patched version (by the same evidence) that is at least 14 days old and on the same semver-compatible line (same major, or same minor for 0.x), because then no exception is needed. Add a defect code (for example `fix available`) to data-model.md and online results, with red tests and a plant.",
+        "Tighten the spec Context and data-model: the excepted version must equal a recorded `fixed` event of the package, or be the lowest released version above it on that line, and that `fixed` event's version must itself be younger than 14 days when the entry is added. Remove the 'later version (1.2.5)' sentence."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 3,
+      "title": "Linked entries exempt any young transitive in the closure without checking that the parent needs that version",
+      "evidence": [
+        "spec.md:219-222 (FR-006): a linked entry \"names the parent's advisory, it is verified to be in the excepted version's lockfile closure\". No other requirement.",
+        "data-model.md:47-50: the linked rules are only `parent` exists with the same `advisory`, and closure membership in `pnpm-lock.yaml` / `Cargo.lock`.",
+        "spec.md:233-234 (FR-009): \"Linked entries are covered through their parent's advisory\". The online check verifies nothing about the linked version except its publish time (cli.md:18).",
+        "The lockfile the closure check reads is written by the same pull request that adds the entry, so whoever writes the PR also picks which transitive versions are in the closure."
+      ],
+      "claim": "Compromised transitive dependencies are the main thing a release-age gate defends against: freshly hijacked versions of small, widely used transitives. With a linked entry, any young version the PR author resolves into the parent's closure is exempt, including a transitive bumped within its range when a mature version satisfies the parent's declared range just as well. Nothing proves the young transitive is required, so one legitimate advisory entry opens the parent's whole closure to fresh releases.",
+      "remedies": [
+        "Add a necessity check to `add-linked` and to the online gate: read the parent version's published manifest (npm packument `versions[v].dependencies`/`optionalDependencies`/`peerDependencies`, crates index `deps[].req`). Fail (`not required`) unless the linked package is a direct dependency of the parent version and no version at least 14 days old satisfies the parent's declared requirement. Extend data-model defects and online results, with red tests and a plant."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 3,
+      "title": "The plan verifies only pnpm-workspace.yaml, but pnpm 11.18.0 also takes the age policy and its exclusions from environment variables and CLI config",
+      "evidence": [
+        "spec.md:212-213 (FR-004): the feature \"MUST NOT ... add any other setting that relaxes the age rule\"; spec.md:195-197 (FR-001): the file is \"the single source of truth\".",
+        "plan.md:17-19 and data-model.md:52-56,77: the hygiene rule checks agreement only with `pnpm-workspace.yaml` `minimumReleaseAgeExclude`; no surface outside that file is checked.",
+        "Probe (pnpm 11.18.0, scratch project locking is-number@7.0.0, pnpm-workspace.yaml `minimumReleaseAge: 52560000`, `pnpm install --frozen-lockfile`): baseline exit=1 ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION; `pnpm_config_minimum_release_age_exclude='[\"is-number@7.0.0\"]'` exit=0; `pnpm_config_minimum_release_age=0` exit=0; `--config.minimum-release-age=0` exit=0; `.npmrc` `minimum-release-age=0` or `minimum-release-age-exclude[]=` exit=1 (ignored).",
+        ".github/actions/node/action.yml runs `pnpm install --frozen-lockfile`, and .github/workflows/ci.yml already sets `pnpm_config_*` env per job (`pnpm_config_verify_deps_before_run`), so a workflow env or flag change is a one-line edit that no planned check inspects."
+      ],
+      "claim": "The feature makes the exceptions file and its derived `minimumReleaseAgeExclude` item the only verified way past the age rule. But for the jobs that run `pnpm install`, a `pnpm_config_minimum_release_age_exclude` / `pnpm_config_minimum_release_age` env entry or a `--config.minimum-release-age*` flag in a workflow, the composite action or a package script exempts versions with no entry, no evidence and no expiry, and every gate stays green. The locked fetch reads only the yaml, so the two checks would also disagree. Without a check, FR-001 and FR-004 are claims, not guarantees.",
+      "remedies": [
+        "Extend the `security-age-exception` hygiene rule (and data-model's `exclusion` defect, or a new code such as `age override`): fail when `minimum_release_age`, `minimumReleaseAge`, `minimum-release-age` (with or without `_exclude`/`Exclude`/`-exclude`) appears anywhere other than the one `pnpm-workspace.yaml` key: `.github/workflows/*.yml`, `.github/actions/**`, `package.json` scripts, `.npmrc`. Also fail when `minimumReleaseAge` is not exactly 20160. Add red tests and a hygiene plant."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 2,
+      "title": "Nothing brings an added or changed entry to the operator's attention before merge, yet operator merge is the only approval",
+      "evidence": [
+        "spec.md:253-254 (FR-013): \"The approval of an entry MUST be the pull request that adds or changes it, which only the operator merges ... Entries carry no approval field\".",
+        "No `.github/CODEOWNERS` exists (`ls .github`: actions, dependabot.yml, scripts, workflows), and the plan adds none (plan.md:107-127).",
+        "data-model.md:84 and cli.md:18: with valid entries the online gate exits 0 and only prints to the job log; the hygiene rule reports defects only. A PR that adds a valid entry, for example inside a lockfile bump, shows the same green checks as any other PR."
+      ],
+      "claim": "The safety of each exception rests on the operator noticing, at merge, that a PR relaxes a security standard (constitution IX: \"Quality and security standards are not relaxed without explicit operator approval\"). The plan gives the operator no signal: a valid entry passes silently and can sit in a large diff next to `pnpm-lock.yaml` churn. The approval is then implicit rather than explicit.",
+      "remedies": [
+        "Make every non-empty state visible: the `supply-chain` gate writes each entry (kind, package@version, advisory, expires) to `$GITHUB_STEP_SUMMARY` and as a `::warning` annotation, and the docs (FR-012) tell the operator to look for it. Add `.github/CODEOWNERS` for `.github/security-age-exceptions.json` and `pnpm-workspace.yaml`, naming the operator, so the PR requests their review."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-005",
+      "severity": 1,
+      "title": "evidence.osv_id is unconstrained and is put directly into the request URL; the live record's id is not required to equal it",
+      "evidence": [
+        "contracts/security-age-exceptions.schema.json:47: `\"osv_id\": { \"type\": \"string\" }` (no pattern), while `advisory` has a strict pattern at :21.",
+        "contracts/cli.md:18: \"fetches `https://api.osv.dev/v1/vulns/{evidence.osv_id}`\"; no encoding is specified.",
+        "data-model.md:85: the online check fails on \"entry id neither `id` nor alias\" but not when the fetched record's `id` differs from the recorded `osv_id`."
+      ],
+      "claim": "An `osv_id` holding `/`, `..`, `?` or `#` changes which api.osv.dev resource is fetched. The check would then validate an entry against whatever record that path returns, and the evidence would no longer be bound to the record it names. The host is fixed, so the impact is small, but the online check is the only part of the design that is not self-attested, and its input should be strict.",
+      "remedies": [
+        "Give `evidence.osv_id` a pattern (OSV id shape, for example `^[A-Z][A-Z0-9]*-[A-Za-z0-9._-]+$`) in the schema and the offline rule (`malformed`), build the URL with `encodeURIComponent`, and fail the online check when the live `id` differs from the recorded `osv_id`, with a red test for each."
+      ]
+    }
+  ]
+}

@@ -56,7 +56,7 @@
         "target": "contracts/spec-kitty/PIN.json",
         "edits": [
           {
-            "find": "\"provenance\": \"main\"",
+            "find": "\"provenance\": \"tag\"",
             "replace": "\"provenance\": \"branch\""
           }
         ]

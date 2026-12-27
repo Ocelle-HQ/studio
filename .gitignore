@@ -1,5 +1,18 @@
+# Claude Code: the Spec Kit governance files are tracked (agents, skills, shared settings); local settings and
+# anything Spec Kitty generates stay untracked.
+.claude/*
+!.claude/agents/
+!.claude/skills/
+!.claude/settings.json
+.claude/skills/spec-kitty*/
+.claude/settings.local.json
+
+# Spec Kit: per-run workflow state and transient locks (the rest of .specify/ is tracked; see tooling/speckit/)
+.specify/workflows/runs/
+.specify/.workflow-install.lock
+.specify/extensions/.backup/
+
 # Added by Spec Kitty CLI (auto-managed)
-.claude/
 .codex/
 .vibe/
 .pi/

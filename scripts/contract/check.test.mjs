@@ -7,7 +7,7 @@ import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync }
 import { tmpdir, userInfo } from 'node:os';
 import { join } from 'node:path';
 import { test, before, after } from 'node:test';
-import { LAYOUT, ROOT } from './common.mjs';
+import { LAYOUT, REPO, ROOT } from './common.mjs';
 import { PRODUCER_LANE_WEIGHTS, actorProblems, jsonOracleProblems, runChecks, workPackageFailures } from './check.mjs';
 import { generateFixturesSource, loadBulk, loadExamples } from './generate.mjs';
 import { buildFixtures as realBuild } from './overlays.mjs';
@@ -83,13 +83,15 @@ const asMainPin = (pin) => {
   pin.provenance = 'main';
   delete pin.branch;
   delete pin.reason;
+  delete pin.tag;
 };
 const asBranchPin = (pin) => {
+  delete pin.tag;
   pin.provenance = 'branch';
   pin.branch = 'example-branch';
   pin.reason = 'a branch pin built by the test; the repository itself pins main';
 };
-// the repository pins main, so the C8 branch-pin cases build their own branch pin
+// the repository pins a release tag, so the C8 branch-pin cases build their own branch pin
 const branchRepo = () => {
   const root = tempRepo();
   editPin(root, asBranchPin);
@@ -106,7 +108,7 @@ test('positive control: the repository itself passes every check, and the checks
   assert.deepEqual(clean.problems, []);
   // independent literals, deliberately not computed from PIN.files (a pin and a directory that shrink together would
   // keep a derived floor green); edited deliberately at each re-pin
-  assert.equal(clean.summary.vendoredFiles, 200);
+  assert.equal(clean.summary.vendoredFiles, 204);
   assert.equal(clean.summary.fixtures, Object.keys(FIXTURES).length, 'every registry entry was validated');
   assert.equal(clean.summary.fixtures, 157);
   assert.equal(clean.summary.anchorFiles, 5);
@@ -183,7 +185,7 @@ test('C8: a branch pin without a reason gives the C8 token', async () => {
 });
 
 test('C8: a branch pin without a branch label, a missing provenance and an unknown provenance each give the C8 token', async () => {
-  for (const mutate of [(p) => { delete p.branch; }, (p) => { delete p.provenance; }, (p) => { p.provenance = 'tag'; }, (p) => { p.reason = ''; }]) {
+  for (const mutate of [(p) => { delete p.branch; }, (p) => { delete p.provenance; }, (p) => { p.provenance = 'release'; }, (p) => { p.reason = ''; }]) {
     const root = branchRepo();
     editPin(root, mutate);
     assert.deepEqual(tokens(await check(root)), [TOKENS.pinProvenance]);
@@ -192,7 +194,8 @@ test('C8: a branch pin without a branch label, a missing provenance and an unkno
 
 test('C8: a main pin that carries a branch or a reason gives the C8 token', async () => {
   const root = tempRepo();
-  assert.equal(JSON.parse(read(root, LAYOUT.pin)).provenance, 'main', 'the repository itself pins main');
+  editPin(root, asMainPin);
+  assert.deepEqual(tokens(await check(root)), [], 'positive control: a plain main pin passes');
   editPin(root, (p) => {
     p.branch = 'example-branch';
   });
@@ -214,6 +217,38 @@ test('C8: --require-main refuses a branch pin, and passes a main pin (positive c
   editPin(main, asMainPin);
   assert.deepEqual(tokens(await check(main, undefined, { requireMain: true })), []);
   assert.deepEqual(tokens(await check(main)), []);
+});
+
+test('C8: the repository pins a release tag of upstream, and a tag pin passes --require-main', async () => {
+  const pin = JSON.parse(readFileSync(join(ROOT, LAYOUT.pin), 'utf8'));
+  assert.equal(pin.provenance, 'tag');
+  assert.match(pin.tag, /^service-v\d+\.\d+\.\d+/);
+  const root = tempRepo();
+  assert.deepEqual(tokens(await check(root, undefined, { requireMain: true })), []);
+});
+
+test('C8: a tag pin needs a tag label and carries neither branch nor reason; an unknown provenance names tag', async () => {
+  for (const mutate of [(p) => { delete p.tag; }, (p) => { p.tag = ' '; }, (p) => { p.branch = 'x'; }, (p) => { p.reason = 'x'; }]) {
+    const root = tempRepo();
+    editPin(root, (p) => { p.provenance = 'tag'; p.tag = 'service-v1.0.0'; delete p.branch; delete p.reason; mutate(p); });
+    assert.deepEqual(tokens(await check(root)), [TOKENS.pinProvenance], String(mutate));
+  }
+  const root = tempRepo();
+  editPin(root, (p) => { p.provenance = 'nope'; });
+  assert.match((await check(root)).problems[0].message, /main, tag or branch/);
+});
+
+test('C1: PIN.json repo must be the upstream the tooling fetches (REPO)', async () => {
+  const clean = tempRepo();
+  assert.equal(JSON.parse(read(clean, LAYOUT.pin)).repo, REPO);
+  assert.deepEqual(tokens(await check(clean)), [], 'positive control');
+  for (const repo of ['spec-kitty/spec-kitty', undefined]) {
+    const root = tempRepo();
+    editPin(root, (p) => { if (repo === undefined) delete p.repo; else p.repo = repo; });
+    const r = await check(root);
+    assert.deepEqual(tokens(r), [TOKENS.pinMetadata]);
+    assert.match(r.problems[0].message, /repo/);
+  }
 });
 
 // ---- C2, C3 ----
@@ -652,11 +687,11 @@ test('guard: a registry one entry short of its exports is reported with both cou
   assert.match(r.problems.find((p) => p.token === TOKENS.unregistered).message, new RegExp(`${exported - 1}.*${exported}|${exported}.*${exported - 1}`));
 });
 
-test('guard: a PIN.files of 199 keys against 200 files gives file set', async () => {
+test('guard: a PIN.files of 203 keys against 204 files gives file set', async () => {
   const root = tempRepo();
   const pin = JSON.parse(read(root, LAYOUT.pin));
   delete pin.files[Object.keys(pin.files)[0]];
-  assert.equal(Object.keys(pin.files).length, 199);
+  assert.equal(Object.keys(pin.files).length, 203);
   write(root, LAYOUT.pin, JSON.stringify(pin, null, 2));
   assert.deepEqual(tokens(await check(root)), [TOKENS.fileSet]);
 });
@@ -670,8 +705,8 @@ test('guard: the floors fail when the vendored set shrinks by one file together 
   });
   const r = await check(root);
   assert.equal(r.problems.some((p) => p.token === TOKENS.fileSet), false, 'the pin and the directory agree, so C1 alone is silent');
-  assert.equal(r.summary.vendoredFiles, 199);
-  assert.notEqual(r.summary.vendoredFiles, 200, 'the literal floor of the positive control would fail on this');
+  assert.equal(r.summary.vendoredFiles, 203);
+  assert.notEqual(r.summary.vendoredFiles, 204, 'the literal floor of the positive control would fail on this');
 });
 
 test('guard: a vendored set missing a named anchor file gives guard and names the file', async () => {

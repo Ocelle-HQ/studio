@@ -1,0 +1,27 @@
+[
+  {
+    "gate": "vendor",
+    "ciCommand": "pnpm vendor:check",
+    "expectFailPattern": "styles/package.json: differs",
+    "overlays": [
+      {
+        "target": "vendor/ocelle/styles/package.json",
+        "edits": [
+          {
+            "find": "  \"name\": \"@ocelle/styles\",\n",
+            "replace": "  \"name\": \"@ocelle/styles\",\n  \"plantVendorEdit\": true,\n"
+          }
+        ]
+      },
+      {
+        "target": "vendor/ocelle/VENDOR.json",
+        "edits": [
+          {
+            "find": "\"styles/package.json\": \"27968520881c2bbc557e61258aecd1606516286e903a144737a57b3573a4d4a1\"",
+            "replace": "\"styles/package.json\": \"fa2bdc04f4880fe127df53371e1d53b63c523ca45e3c67df16597aabb17aaf66\""
+          }
+        ]
+      }
+    ]
+  }
+]

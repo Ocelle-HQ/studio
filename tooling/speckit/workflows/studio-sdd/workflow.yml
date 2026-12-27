@@ -1,0 +1,162 @@
+schema_version: "1.0"
+workflow:
+  id: "studio-sdd"
+  name: "Studio SDD Cycle with Spec Check, Plan Squad and Story Reviews"
+  version: "1.0.0"
+  author: "Ocelle-HQ"
+  description: "specify → spec check → plan → adversarial plan squad → tasks → analyze, with operator gates recorded in the feature, then test-first implementation by phase with independent review rounds"
+
+requires:
+  speckit_version: ">=1.4.8"
+  integrations:
+    any: ["claude"]
+
+inputs:
+  spec:
+    type: string
+    required: true
+    prompt: "Describe what you want to build (the spec_prompt of the approved triage record)"
+  integration:
+    type: string
+    default: "auto"
+
+steps:
+  - id: specify
+    command: speckit.specify
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "{{ inputs.spec }}"
+
+  # Governance: the feature must trace to an approved mission triage record; fails the run otherwise. The triage
+  # extension's after_specify hook does the same for an interactive /speckit-specify.
+  - id: link-triage
+    type: shell
+    run: ".specify/extensions/triage/scripts/link.sh"
+    output_format: json
+
+  - id: spec-check
+    type: workflow
+    workflow: "studio-spec-check"
+    input:
+      integration: "{{ inputs.integration }}"
+
+  # No stale approval: the spec the plan reads must be the spec the last check judged.
+  - id: spec-fresh
+    type: shell
+    run: ".specify/extensions/squad/scripts/spec-status.sh --final"
+    output_format: json
+
+  - id: plan
+    command: speckit.plan
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "{{ inputs.spec }}"
+
+  - id: squad
+    type: workflow
+    workflow: "studio-plan-squad"
+    input:
+      integration: "{{ inputs.integration }}"
+
+  - id: review-plan
+    type: gate
+    message: "The plan went through {{ steps.squad.output.rounds }} squad rounds (reviews/plan/ in the feature directory). Review the plan, its Constitution Check and the squad results before generating tasks."
+    options: [approve, reject]
+    on_reject: abort
+
+  - id: record-plan
+    type: shell
+    run: "tooling/speckit/bin/record-gate.sh plan approve"
+    output_format: json
+
+  - id: tasks
+    command: speckit.tasks
+    integration: "{{ inputs.integration }}"
+    input:
+      args: "{{ inputs.spec }}"
+
+  # /speckit-analyze's analysis, saved to analysis-report.md and bound to the digest of what it analysed.
+  - id: analyze
+    command: speckit.squad.analyze
+    integration: "{{ inputs.integration }}"
+
+  - id: analysis-status
+    type: shell
+    run: ".specify/extensions/squad/scripts/analysis-status.sh --final"
+    output_format: json
+
+  # Architect Andy's post-task receipt (plan D5), bound to the tasks digest, before the tasks gate. For a feature
+  # without Andy (an op class is never here; a class without Andy, or a feature in classes.json architecture_legacy)
+  # architecture-check.sh prints {"applicable":false} and exits 0, so these steps pass through. execution-input needs a
+  # clean tree; its exit 2 (a refusal) fails the run. Its file is the only path Andy may write; reused: true means the
+  # committed receipt is already current and Andy is not called.
+  - id: architecture-input
+    type: shell
+    run: "tooling/speckit/bin/architecture-check.sh execution-input"
+    output_format: json
+
+  - id: architecture
+    type: if
+    condition: "{{ steps.architecture-input.output.data.applicable and not steps.architecture-input.output.data.reused }}"
+    then:
+      # FR-017: the tree is clean here (execution-input refuses otherwise), so HEAD is the base of Andy's scope check.
+      - id: architect-base
+        type: shell
+        run: |-
+          sha=$(git rev-parse HEAD) && printf '{"sha":"%s"}\n' "$sha"
+        output_format: json
+
+      # FR-004: Andy gets only the stage, the round, the feature and the paths of the committed decision records.
+      - id: architect
+        type: prompt
+        integration: "{{ inputs.integration }}"
+        prompt: "Delegate to a subagent with the `architect-andy` agent profile (.claude/agents/architect-andy.md) and return its report. Give it only this: mode=architecture-execution, round {{ steps.architecture-input.output.data.round }}, the feature in .specify/feature.json, operator decision records: [{{ steps.architecture-input.output.data.decisions | join(', ') }}]. Pass nothing else, and do not judge the receipt yourself."
+
+      # FR-017: fails the run when Andy wrote anything but his receipt (scope role architecture), committed or not.
+      - id: architect-scope
+        type: shell
+        env:
+          BASE: "{{ steps.architect-base.output.data.sha }}"
+        run: 'tooling/speckit/bin/scope-check.sh architecture "$BASE"'
+        output_format: json
+
+  # Exit 0: no Andy, or a current, committed, clean receipt. Exit 4: a blocking finding is routed to the operator.
+  - id: architecture-status
+    type: shell
+    run: "tooling/speckit/bin/architecture-check.sh execution-status"
+    continue_on_error: true
+
+  - id: architecture-operator
+    type: if
+    condition: "{{ steps.architecture-status.output.exit_code == 4 }}"
+    then:
+      - id: architecture-decision
+        type: gate
+        message: "Architect Andy's post-task receipt has blocking findings routed to the operator (run tooling/speckit/bin/architecture-check.sh execution-status to see them). Record the decision with tooling/speckit/bin/record-gate.sh architecture execution <K> <ARCH-id>=<overrule|remediate>[,...] [note], where K is the receipt's number, then choose decided. reject stops the run."
+        options: [decided, reject]
+        on_reject: abort
+
+  # Must exit 0 before the tasks gate (record-gate.sh tasks checks it again). Exit 2 stops the run: a remediate
+  # finding goes to Planner Pim for a tasks fix, after which execution-input gives the next receipt (/ocelle-run 2.6);
+  # an operator finding left undecided, a stale or a refused receipt is never passed.
+  - id: architecture-ready
+    type: shell
+    run: "tooling/speckit/bin/architecture-check.sh execution-status"
+    output_format: json
+
+  - id: review-tasks
+    type: gate
+    message: "Review tasks.md and {{ steps.analysis-status.output.data.file }}: {{ steps.analysis-status.output.data.critical }} critical, {{ steps.analysis-status.output.data.high }} high, {{ steps.analysis-status.output.data.medium }} medium, {{ steps.analysis-status.output.data.low }} low, coverage {{ steps.analysis-status.output.data.coverage }}%. Resolve critical findings before approving. Each '## Phase N' becomes one implement-review-fix unit."
+    options: [approve, reject]
+    on_reject: abort
+
+  - id: record-tasks
+    type: shell
+    run: "tooling/speckit/bin/record-gate.sh tasks approve"
+    output_format: json
+
+  - id: implement
+    type: workflow
+    workflow: "studio-implement"
+    input:
+      integration: "{{ inputs.integration }}"

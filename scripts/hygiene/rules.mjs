@@ -1,5 +1,6 @@
 // Pure hygiene rules. No I/O here: callers pass content in and get findings out.
 // Pattern sources are assembled from fragments so this file never matches its own rules.
+import { posix } from 'node:path';
 
 const HOME = '/' + 'home' + '/';
 const USERS = '/' + 'Users' + '/';
@@ -14,12 +15,21 @@ const CI_ROOTS = [
 ];
 
 /**
- * Nothing is exempt. The spec-kitty CLI writes absolute paths (`source_path` in the charter, `feedback_path` and
- * `record_path` in a mission's `status.json` and `status.events.jsonl`); in a public repository they are scrubbed
- * before commit like any other path, so the path rules apply to every tracked file, CLI state files included.
- * The list and its consumers stay so `--list-allowed` keeps working and prints nothing.
+ * One entry, nothing else exempt. The spec-kitty CLI writes absolute paths (`source_path` in the charter,
+ * `feedback_path` and `record_path` in a mission's `status.json` and `status.events.jsonl`); in a public repository
+ * they are scrubbed before commit like any other path, so the path rules apply to every tracked file, CLI state files
+ * included. The single entry below covers the three example lines of one vendored upstream file that cannot be edited
+ * (#8); `--list-allowed` prints it, and it goes away with the vendored copy (#50).
  */
-export const ALLOW_LIST = Object.freeze([]);
+export const ALLOW_LIST = Object.freeze([
+  Object.freeze({
+    // Upstream documentation, vendored byte for byte (#8): the listbox example names three folders (kitty-desktop, ocelle-console, archive) of a fictional user `ana`.
+    // The file cannot be edited (VENDOR.json pins its sha256), and the example is not a real home directory.
+    file: 'vendor/ocelle/elements/README.md',
+    linePattern: new RegExp(`^ {2}<ocelle-option value="${HOME}ana/(kitty-desktop|ocelle-console|archive)"(?: disabled)?><ocelle-icon slot="icon" name="folder"></ocelle-icon>\\1</ocelle-option>$`),
+    reason: 'vendored ocelle-components README: fictional example folders of the user "ana" in the ocelle-listbox example (#8)',
+  }),
+]);
 
 // Private-workspace markers. Assembled from fragments so this file never matches its own rules.
 // An agent scratchpad path embeds the OS user id; a three-or-more-digit `SK-` id is a private tooling-ledger reference
@@ -164,6 +174,61 @@ export function privateRepoNames(extra = '') {
   return [...new Set(all.filter((n) => n.length >= 4))];
 }
 
+/**
+ * Rule exceptions (specs/011, constitution Governance): one rule, anchored path patterns, a scope, and a reason with
+ * the rationale and the sunset. Kept apart from ALLOW_LIST, whose entries name one file and one line pattern;
+ * `--list-allowed` prints both. The only one: the bare former organisation name, which is also the operator's id, in
+ * markdown flow records and governance approvals files, in the repository scan only (`operatorRecords`).
+ */
+export const RULE_EXCEPTIONS = Object.freeze([
+  Object.freeze({
+    rule: 'private-repo-ref',
+    filePatterns: Object.freeze([
+      /^triage\/[0-9]{3,}-[a-z0-9-]+\.md$/,
+      /^(specs|ops)\/[0-9]{3,}-[a-z0-9-]+\/[^/]+\.md$/,
+      /^(specs|ops)\/[0-9]{3,}-[a-z0-9-]+\/(reviews|checklists)\/(?:[^/]+\/)*[^/]+\.md$/,
+      /^docs\/governance\/[a-z0-9][a-z0-9-]*-approvals\.md$/,
+    ]),
+    scope: 'bare organisation-name matches only; reference forms stay findings',
+    reason: 'constitution VIII records operator decisions with the operator id, which equals the former organisation '
+      + 'name, in markdown flow records and in the governance approvals files (docs/governance/*-approvals.md); '
+      + 'constitution VII is kept by allowing only bare occurrences there, in the repository scan only; '
+      + 'sunset: removed when the organisation pattern is removed from the rules or no longer matches the recorded '
+      + 'operator id (specs/011, FR-011)',
+  }),
+]);
+
+/** True for a repository-relative path the operator-id exception covers (a markdown flow record or approvals file). */
+export function isOperatorRecord(file) {
+  return RULE_EXCEPTIONS[0].filePatterns.some((re) => re.test(file));
+}
+
+// Bare neighbours of an organisation-name match (FR-004, closed list; everything else is a reference form).
+const BARE_BEFORE = new Set([' ', '"', "'", '|', '(', '`']);
+const BARE_AFTER = new Set([' ', '"', "'", '|', ')', ',', ';', '`']);
+const OWNER_ALL = new RegExp(PRIVATE_OWNER.source, 'gi');
+
+/**
+ * True when every organisation-name match on the line is bare: line start or a listed character (or exactly
+ * `human:`) before it, line end or a listed character (or `.`/`:` not followed by a letter or digit) after it, and no
+ * `://` in its whitespace-delimited token. Fail closed: any other neighbour makes the match a reference form.
+ */
+export function onlyBareOwner(lineText) {
+  for (const m of lineText.matchAll(OWNER_ALL)) {
+    const i = m.index;
+    const end = i + m[0].length;
+    const before = i === 0 || BARE_BEFORE.has(lineText[i - 1]) || lineText.slice(Math.max(0, i - 6), i) === 'human:';
+    const next = lineText[end];
+    const after = end === lineText.length || BARE_AFTER.has(next)
+      || ((next === '.' || next === ':') && !/^[A-Za-z0-9]$/.test(lineText[end + 1] ?? ''));
+    const start = lineText.slice(0, i).search(/\S*$/);
+    const stop = lineText.slice(end).search(/\s|$/);
+    const token = lineText.slice(start, end + stop);
+    if (!before || !after || token.includes('://')) return false;
+  }
+  return true;
+}
+
 function repoNameRegex(name) {
   return new RegExp(`(?<![A-Za-z0-9_.-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z0-9_-])`, 'i');
 }
@@ -232,12 +297,15 @@ const EMAIL_SCOPE_EXTRA = [
 ];
 const KITTIFY_FILE = /^\.kittify\//;
 
-function publicRepoLineFindings(file, n, lineText, repoMatchers) {
+function publicRepoLineFindings(file, n, lineText, repoMatchers, operatorRecords = false) {
   const out = [];
   if (RECORD_FILE.test(file) && bareIssueRefs(lineText).length > 0) {
     out.push(finding('legacy-issue-ref', file, n, 'bare issue reference in a mission record; namespace it (legacy#N, spec-kitty#N, spec-kitty-design#N, studio#N); see kitty-specs/LEGACY-REFERENCES.md'));
   }
-  if (PRIVATE_OWNER.test(lineText) || repoMatchers.some((re) => re.test(lineText))) {
+  // The operator-id exception applies only in the repository scan (operatorRecords), only at a record path, and only
+  // when every organisation-name match on the line is bare; the repository-name matchers are never relaxed.
+  const ownerHit = PRIVATE_OWNER.test(lineText) && !(operatorRecords && isOperatorRecord(file) && onlyBareOwner(lineText));
+  if (ownerHit || repoMatchers.some((re) => re.test(lineText))) {
     out.push(finding('private-repo-ref', file, n, 'reference to a former private repository (value withheld)'));
   }
   for (let i = privateHostCount(lineText); i > 0; i -= 1) {
@@ -331,7 +399,8 @@ function pathFindings(file, lineNo, lineText, strictCi = false) {
  * workflow text names them. `options.names` (from `forbiddenNames`) are matched case-insensitively as whole words.
  * `options.privateRepos` (from `privateRepoNames`) replaces the built-in private repository names. The public-repository
  * rules (Studio #5) add `legacy-issue-ref`, `private-repo-ref`, `sandbox-path`, `private-host`, `credential-shape` and
- * the wider `email-address` scope.
+ * the wider `email-address` scope. `options.operatorRecords` (the repository scan of git-listed paths only, never
+ * `--record`, `--scan-dir` or built output) applies the `private-repo-ref` rule exception of RULE_EXCEPTIONS.
  */
 export function scanText(file, text, options = {}) {
   const out = [];
@@ -375,7 +444,7 @@ export function scanText(file, text, options = {}) {
       }
     }
     out.push(...kittyLineFindings(file, n, lineText));
-    out.push(...publicRepoLineFindings(file, n, lineText, repoMatchers));
+    out.push(...publicRepoLineFindings(file, n, lineText, repoMatchers, options.operatorRecords === true));
     if (!options.skipPaths) {
       for (const f of pathFindings(file, n, lineText, options.strictCi === true)) {
         if (!isAllowed(file, lineText)) out.push(f);
@@ -397,12 +466,61 @@ export function scanText(file, text, options = {}) {
   return out;
 }
 
-/** .npmrc must be byte-equal to the single scope line. */
+/**
+ * Committed symbolic links (#54). A link to a directory reads as nothing and a link to a file scans its target, so a
+ * link can hide content from the scan. The only links allowed are Spec Kit's skill links: a path that matches an
+ * allow-glob, a relative target that resolves inside the repository (also after realpath) to a tracked regular file,
+ * which the scan reads on its own, and never into vendor/ or .git/.
+ */
+export const SYMLINK_ALLOW_GLOBS = [
+  { glob: '.claude/skills/speckit-*/SKILL.md', pattern: /^\.claude\/skills\/speckit-[^/]+\/SKILL\.md$/, reason: 'Spec Kit installs each skill as a link to its file under .specify/' },
+];
+
+const REGULAR_FILE_MODES = new Set(['100644', '100755']);
+
+/**
+ * `links`: [{ path, target, real }] from the git index (mode 120000); `target` is the link text and `real` the
+ * realpath of the link relative to the repository root, or null if it does not resolve or leaves the repository.
+ * `tracked`: Map of every tracked path to its git mode.
+ */
+export function checkSymlinks(links, tracked) {
+  const out = [];
+  for (const { path, target, real } of links) {
+    const bad = (why) => out.push(finding('symlink', path, 0, `committed symbolic link: ${why} (#54)`));
+    if (!SYMLINK_ALLOW_GLOBS.some((g) => g.pattern.test(path))) {
+      bad('its path matches no allow-glob; commit the file itself');
+      continue;
+    }
+    // A drive letter or any backslash is a Windows path: never a portable relative link.
+    if (posix.isAbsolute(target) || /^[A-Za-z]:/.test(target) || target.includes('\\')) {
+      bad(`its target ${target} is absolute`);
+      continue;
+    }
+    const resolved = posix.normalize(posix.join(posix.dirname(path), target));
+    const inside = (p) => typeof p === 'string' && p !== '..' && !p.startsWith('../') && !posix.isAbsolute(p);
+    if (!inside(resolved) || !inside(real)) {
+      bad(`its target ${target} resolves outside the repository`);
+      continue;
+    }
+    if (/^(vendor|\.git)(\/|$)/.test(resolved) || /^(vendor|\.git)(\/|$)/.test(real)) {
+      bad(`its target ${target} is under vendor/ or .git/`);
+      continue;
+    }
+    if (real !== resolved || !REGULAR_FILE_MODES.has(tracked.get(resolved))) {
+      bad(`its target ${target} is not a tracked regular file`);
+    }
+  }
+  return out;
+}
+
+/**
+ * No root .npmrc (#8): the workspace installs from the public registry with no configuration, so a committed .npmrc
+ * (a scope line, a registry, anything) can only redirect or credential the install. `content` is null when absent.
+ */
 export function checkNpmrc(content) {
-  const expected = '@spec-kitty:registry=https://npm.pkg.github.com\n';
-  return content === expected
+  return content === null
     ? []
-    : [finding('npmrc-bytes', '.npmrc', 0, 'committed .npmrc is not byte-equal to the single scope line')];
+    : [finding('npmrc', '.npmrc', 0, 'a committed .npmrc is not allowed: the workspace installs from the public registry with no configuration (#8)')];
 }
 
 const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -466,39 +584,116 @@ export function checkPlaywrightTag(version, sources) {
   return out;
 }
 
-const TARBALL_PREFIX = 'https://npm.pkg.github.com/download/@spec-kitty/';
+/**
+ * The npm entry of `.github/dependabot.yml` must ignore `@playwright/test` unrestricted (no `versions`, no
+ * `update-types`): the version is bumped by hand together with the `scripts/visual.sh` image, which Dependabot cannot
+ * edit, so every Dependabot bump would break `playwright-tag` (#56). `doc` is the parsed file, null when it is
+ * missing, or any non-mapping value (the caller passes '' when it does not parse). The caller runs this only where it
+ * runs `checkPlaywrightTag`.
+ */
+export function checkDependabotPlaywrightIgnore(doc) {
+  const file = '.github/dependabot.yml';
+  const fail = (why) => [finding('dependabot-playwright-ignore', file, 0,
+    `${why}; @playwright/test is bumped by hand with the scripts/visual.sh image (docs/ci.md)`)];
+  if (doc === null || doc === undefined) return fail('the file is missing');
+  if (typeof doc !== 'object' || Array.isArray(doc)) return fail('the file does not parse to a YAML mapping');
+  const updates = Array.isArray(doc.updates) ? doc.updates : [];
+  const npm = updates.find((u) => u && typeof u === 'object' && u['package-ecosystem'] === 'npm');
+  if (!npm) return fail('no npm entry under updates');
+  const ignore = Array.isArray(npm.ignore) ? npm.ignore : [];
+  const entries = ignore.filter((i) => i && typeof i === 'object' && i['dependency-name'] === '@playwright/test');
+  if (entries.length === 0) return fail('the npm entry does not ignore @playwright/test');
+  if (entries.some((i) => !('versions' in i) && !('update-types' in i))) return [];
+  return fail('the npm entry narrows the @playwright/test ignore by versions or update-types');
+}
+
+const OCELLE_TARGET = /^vendor\/ocelle\/[a-z-]+$/;
+
+/** Where an importer's `link:` version points, relative to the repository root; null for anything but a link. */
+function linkTarget(importer, version) {
+  if (!version.startsWith('link:')) return null;
+  const target = posix.normalize(posix.join(importer === '.' ? '' : importer, version.slice('link:'.length)));
+  return target.startsWith('../') ? null : target;
+}
 
 /**
- * Every @spec-kitty/* package entry in the lockfile carries an integrity hash AND a tarball URL on the private
- * registry (a lockfile resolving the scope elsewhere would fetch the package from an unexpected host).
+ * The lockfile resolves every package from the default registry with an integrity hash, and nothing else (#8). It is
+ * parsed as YAML (`yaml` is the `yaml` package), so flow-style entries are checked like block-style ones, `<<` merge
+ * keys are resolved as pnpm resolves them, and any anchor, alias or merge key is refused (#54):
+ * - every `packages:` entry carries `integrity:` and no explicit `tarball:` (a tarball URL fetches from another host);
+ * - no `@spec-kitty/*` entry remains (the private design library is gone);
+ * - `@ocelle/*` never resolves from a registry: each importer links it to the vendored copy under vendor/ocelle/,
+ *   whose bytes VENDOR.json pins (scripts/vendor/integrity.mjs).
  */
-export function checkLockfile(text) {
-  if (text === null) return [finding('lockfile', 'pnpm-lock.yaml', 0, 'pnpm-lock.yaml is missing')];
+export function checkLockfile(text, yaml) {
+  const at = (line, message) => finding('lockfile', 'pnpm-lock.yaml', line, message);
+  if (text === null) return [at(0, 'pnpm-lock.yaml is missing')];
   const out = [];
   const lines = text.split('\n');
-  const entry = /^ {2}'?(@spec-kitty\/[^@']+@[^':]+)'?:\s*$/;
-  let inPackages = false;
-  let count = 0;
-  for (let i = 0; i < lines.length; i += 1) {
-    if (/^\S/.test(lines[i])) inPackages = lines[i].startsWith('packages:');
-    const m = inPackages ? entry.exec(lines[i]) : null;
-    if (!m) continue;
-    count += 1;
-    const body = [];
-    for (let j = i + 1; j < lines.length && /^ {3,}/.test(lines[j]); j += 1) body.push(lines[j]);
-    if (!body.some((l) => l.includes('integrity:'))) {
-      out.push(finding('lockfile', 'pnpm-lock.yaml', i + 1, `${m[1]} has no integrity`));
-    }
-    const tarball = /tarball:\s*([^,}\s]+)/.exec(body.join('\n'));
-    if (!tarball || !tarball[1].replace(/^['"]|['"]$/g, '').startsWith(TARBALL_PREFIX)) {
-      out.push(finding('lockfile', 'pnpm-lock.yaml', i + 1, `${m[1]} tarball is missing or not under ${TARBALL_PREFIX}`));
+  // The 1-based line of the first line that contains `needle`, for the finding's location (0 if none).
+  const lineOf = (needle) => lines.findIndex((l) => l.includes(needle)) + 1;
+  lines.forEach((l, i) => {
+    if (l.includes('@spec-kitty/')) out.push(at(i + 1, '@spec-kitty/* is still in the lockfile; the private design library is gone (#8)'));
+  });
+  const lineAt = (offset) => (typeof offset === 'number' ? text.slice(0, offset).split('\n').length : 0);
+  // merge: true resolves `<<` as pnpm's reader does, so a merged value is checked like a written one.
+  const parsed = yaml.parseDocument(text, { merge: true });
+  if (parsed.errors.length > 0) {
+    return [...out, at(lineAt(parsed.errors[0].pos?.[0]), `pnpm-lock.yaml is not valid YAML: ${String(parsed.errors[0].message).split('\n')[0]}`)];
+  }
+  // pnpm never writes anchors, aliases or merge keys; each one is a finding (#54).
+  const anchored = (node) => {
+    if (node.anchor) out.push(at(lineAt(node.range?.[0]), `anchor &${node.anchor} is not allowed in the lockfile (pnpm writes none)`));
+  };
+  let aliases = 0;
+  yaml.visit(parsed, {
+    Alias(_, node) {
+      aliases += 1;
+      out.push(at(lineAt(node.range?.[0]), `alias *${node.source} is not allowed in the lockfile (pnpm writes none)`));
+    },
+    Map(_, node) { anchored(node); },
+    Seq(_, node) { anchored(node); },
+    Scalar(_, node) { anchored(node); },
+    Pair(_, pair) {
+      // With merge: true the key's value is a symbol; its source text is still `<<`.
+      if (yaml.isScalar(pair.key) && (pair.key.source === '<<' || pair.key.value === '<<')) {
+        out.push(at(lineAt(pair.key.range?.[0]), 'merge key << is not allowed in the lockfile (pnpm writes none)'));
+      }
+    },
+  });
+  // Never expand an aliased lockfile: the findings above already fail it, and expansion could be an alias bomb.
+  if (aliases > 0) return out;
+  const doc = parsed.toJS();
+  const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
+  // Every package entry, whatever its YAML style: integrity required, no tarball, no @ocelle/* from a registry.
+  const packages = isMap(doc?.packages) ? Object.entries(doc.packages) : [];
+  for (const [key, value] of packages) {
+    const line = lineOf(key);
+    const cut = key.indexOf('@', 1);
+    const name = cut < 0 ? key : key.slice(0, cut);
+    if (name.startsWith('@ocelle/')) out.push(at(line, `${key} resolves from a registry; @ocelle/* must be the vendored workspace packages`));
+    const resolution = isMap(value?.resolution) ? value.resolution : {};
+    if (typeof resolution.integrity !== 'string' || !/^sha\d+-/.test(resolution.integrity)) out.push(at(line, `${key} has no integrity`));
+    if ('tarball' in resolution) out.push(at(line, `${key} has an explicit tarball URL; only the default registry is allowed`));
+  }
+  if (packages.length === 0) out.push(at(0, 'no package entries found'));
+  // Every importer's @ocelle/* dependency links to vendor/ocelle/.
+  let ocelleLinks = 0;
+  for (const [importer, deps] of isMap(doc?.importers) ? Object.entries(doc.importers) : []) {
+    for (const section of ['dependencies', 'devDependencies', 'optionalDependencies']) {
+      for (const [dep, spec] of isMap(deps?.[section]) ? Object.entries(deps[section]) : []) {
+        if (!dep.startsWith('@ocelle/')) continue;
+        const version = typeof spec?.version === 'string' ? spec.version : null;
+        const target = version ? linkTarget(importer, version) : null;
+        if (target && OCELLE_TARGET.test(target)) ocelleLinks += 1;
+        else out.push(at(lineOf(dep), `${dep} is linked to ${version ?? 'nothing'}, not vendor/ocelle/`));
+      }
     }
   }
-  if (count === 0) out.push(finding('lockfile', 'pnpm-lock.yaml', 0, 'no @spec-kitty/* package entries found'));
+  if (ocelleLinks === 0) out.push(at(0, 'no importer links @ocelle/* to vendor/ocelle/'));
   return out;
 }
 
-/** Each workspace package declares a typecheck script. */
 export function checkTypecheckScripts(manifests) {
   return manifests
     .filter(({ isWorkspace }) => isWorkspace)
@@ -521,6 +716,39 @@ export function checkGateScripts(file, scripts) {
     }
   }
   return out;
+}
+
+/**
+ * Governance evidence scripts of the Spec Kit flow (docs/development-workflow.md). They diff commit ranges to bind
+ * review evidence to code (what a red commit changed, whether a review is stale, what a role touched); they never run
+ * a gate on changed files only. Listed file by file, canonical source and installed copy, so a new script is in scope
+ * until it is added here deliberately (operator approval, PR #47).
+ */
+export const GOVERNANCE_EVIDENCE_SCRIPTS = Object.freeze([
+  'tooling/speckit/bin/fold-history.sh',
+  'tooling/speckit/bin/guard-commit.sh',
+  'tooling/speckit/bin/redact-sandbox-paths.sh',
+  'tooling/speckit/bin/scope-check.sh',
+  'tooling/speckit/extensions/story/scripts/common.sh',
+  'tooling/speckit/extensions/story/scripts/summary.sh',
+  'tooling/speckit/extensions/story/scripts/tdd-check.sh',
+  'tooling/speckit/extensions/triage/scripts/link.sh',
+  '.specify/extensions/story/scripts/common.sh',
+  '.specify/extensions/story/scripts/summary.sh',
+  '.specify/extensions/story/scripts/tdd-check.sh',
+  '.specify/extensions/triage/scripts/link.sh',
+]);
+
+/**
+ * The shell scripts the changed-files rule applies to: every .sh, minus the governance evidence scripts. A listed
+ * script is back in scope once a gate command names its path (`gateTexts`: package.json scripts, workflow and action
+ * files, and the in-scope shell scripts). Order follows `files`.
+ */
+export function gateShellScripts(files, gateTexts = []) {
+  const called = gateTexts.join('\n');
+  return files
+    .filter((f) => f.endsWith('.sh'))
+    .filter((f) => !GOVERNANCE_EVIDENCE_SCRIPTS.includes(f) || called.includes(f));
 }
 
 const LINTABLE = new Set([

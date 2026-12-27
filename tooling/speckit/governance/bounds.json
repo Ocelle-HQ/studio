@@ -1,0 +1,12 @@
+{
+  "$comment": "Loop bounds of the Studio flow. Scripts read these values; the workflow YAML repeats them as max_iterations literals because the engine needs literals, and sync-check.mjs fails when the two disagree.",
+  "spec_checks": 3,
+  "squad_rounds": 3,
+  "fork_prompts": 5,
+  "fix_verify_passes": 3,
+  "squad_batches": 5,
+  "review_rounds_per_batch": 3,
+  "review_batches": 5,
+  "landing_rounds": 1,
+  "scope_redo": 1
+}

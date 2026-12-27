@@ -1,0 +1,451 @@
+/*
+ * @ocelle/styles base.css (003): the base layer, then the hook families in their order (R-03). Link it after
+ * @ocelle/tokens tokens.css. Every value is an --ocelle-* token; every base selector is wrapped in :where(), so any
+ * rule of the host page's own stylesheets overrides it, and every hook selector is one data-ocelle-* attribute with
+ * the rest in :where(), (0,1,0). No motion, no @import, no url(), no class. See README.md for the host contract.
+ */
+
+/* Base layer: the reset, the body, the root color-scheme, code elements, ocelle-facts before upgrade, ocelle-event-timeline before upgrade, ocelle-evidence-chain before upgrade, the focus ring, forced colours. */
+
+/* Pseudo-elements are invalid inside :where(), so they follow it: (0,0,0), (0,0,1), (0,0,1). */
+:where(*),
+:where(*)::before,
+:where(*)::after {
+  box-sizing: border-box;
+}
+
+:where(:root) {
+  color-scheme: var(--ocelle-color-scheme);
+}
+
+:where(body) {
+  margin: 0;
+  font-family: var(--ocelle-font-sans);
+  font-size: var(--ocelle-font-size-md);
+  line-height: var(--ocelle-line-height-normal);
+  color: var(--ocelle-color-ink);
+  background-color: var(--ocelle-color-canvas);
+}
+
+/* No wider than the container; block-size: auto keeps the aspect ratio when the width is capped. */
+:where(img, picture, video, canvas, svg) {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+:where(button, input, select, textarea) {
+  font: inherit;
+}
+
+/* No browser-default monospace anywhere on the page (constitution II). */
+:where(code, pre, kbd, samp) {
+  font-family: var(--ocelle-font-sans);
+  font-variant-numeric: var(--ocelle-figures);
+}
+
+/*
+ * ocelle-facts before upgrade (013 research.md R-01, R-07): each value on its own line until the elements are defined.
+ * The whole selector is in :where(), (0,0,0); a hidden fact keeps the user-agent display: none.
+ */
+:where(ocelle-facts:not(:defined) > ocelle-fact:not([hidden])) {
+  display: block;
+}
+
+/*
+ * ocelle-event-timeline before upgrade (019 research.md R-08, block 3): each visible event on its own line until the
+ * elements are defined, and an aria-hidden one not shown, as after upgrade. (0,0,0); a hidden event keeps the
+ * user-agent display: none.
+ */
+:where(ocelle-event-timeline:not(:defined) > ocelle-timeline-event:not([hidden]):not([aria-hidden="true"])) {
+  display: block;
+}
+
+:where(ocelle-event-timeline:not(:defined) > ocelle-timeline-event[aria-hidden="true"]) {
+  display: none;
+}
+
+/*
+ * ocelle-evidence-chain before upgrade (019 research.md R-08, block 3): each visible step on its own line, with no
+ * marker or ordinal, until the elements are defined, and an aria-hidden one not shown, as after upgrade. (0,0,0); a
+ * hidden step keeps the user-agent display: none.
+ */
+:where(ocelle-evidence-chain:not(:defined) > ocelle-evidence-step:not([hidden]):not([aria-hidden="true"])) {
+  display: block;
+}
+
+:where(ocelle-evidence-chain:not(:defined) > ocelle-evidence-step[aria-hidden="true"]) {
+  display: none;
+}
+
+/* Longhands, so outline-style stays solid when a token is missing (research.md R-05). */
+:where(:focus-visible) {
+  outline-style: solid;
+  outline-width: var(--ocelle-focus-width);
+  outline-color: var(--ocelle-color-focus);
+  outline-offset: var(--ocelle-focus-offset);
+}
+
+/* Observable inside a host region with forced-color-adjust: none, where the browser does not force the colour. */
+@media (forced-colors: active) {
+  :where(:focus-visible) {
+    outline-color: Highlight;
+  }
+}
+
+/* Compact scale: the density hook (data-ocelle-density), which also sets ocelle-facts' value hooks (013 R-03), and the value text style (data-ocelle-value). */
+
+/* On <html> the hook sets the body, never the root, so every rem token keeps its value (research.md R-04). */
+[data-ocelle-density="compact"]:where(:not(html)),
+[data-ocelle-density="compact"] > :where(body) {
+  font-size: var(--ocelle-font-size-sm);
+  line-height: var(--ocelle-line-height-compact);
+  --ocelle-facts-value-size: var(--ocelle-font-size-sm);
+  --ocelle-facts-value-line-height: var(--ocelle-line-height-compact);
+}
+
+/* Returns a region nested in a compact one to the regular scale. */
+[data-ocelle-density="regular"]:where(:not(html)),
+[data-ocelle-density="regular"] > :where(body) {
+  font-size: var(--ocelle-font-size-md);
+  line-height: var(--ocelle-line-height-normal);
+  --ocelle-facts-value-size: var(--ocelle-font-size-fact);
+  --ocelle-facts-value-line-height: var(--ocelle-line-height-normal);
+}
+
+/* The value text style, for the main grounds only (README): ids, timestamps, commands and fact values. */
+[data-ocelle-value=""],
+[data-ocelle-value="ink"] {
+  font-family: var(--ocelle-font-sans);
+  font-size: var(--ocelle-font-size-sm);
+  font-variant-numeric: var(--ocelle-figures);
+  color: var(--ocelle-color-ink-muted);
+}
+
+[data-ocelle-value="ink"] {
+  color: var(--ocelle-color-ink);
+}
+
+/*
+ * Prose: a rendered Markdown document inside [data-ocelle-prose=""], styled by element selector. The container rule
+ * is scoped :where(:not(html)), so on <html> it sets neither the root font size nor the root line height (README).
+ * No rule below sets a size or line height on a descendant except headings and header cells, so a compact region
+ * inside prose keeps the compact scale (FR-024).
+ */
+
+[data-ocelle-prose=""]:where(:not(html)) {
+  font-size: var(--ocelle-font-size-md);
+  line-height: var(--ocelle-line-height-prose);
+}
+
+[data-ocelle-prose=""] :where(h1, h2, h3, h4, h5, h6) {
+  line-height: var(--ocelle-line-height-tight);
+  margin-block: var(--ocelle-space-6) var(--ocelle-space-3);
+}
+
+[data-ocelle-prose=""] :where(h1) {
+  font-size: var(--ocelle-font-size-2xl);
+  font-weight: var(--ocelle-font-weight-display);
+}
+
+[data-ocelle-prose=""] :where(h2) {
+  font-size: var(--ocelle-font-size-subhead);
+  font-weight: var(--ocelle-font-weight-strong);
+}
+
+[data-ocelle-prose=""] :where(h3) {
+  font-size: var(--ocelle-font-size-fact);
+  font-weight: var(--ocelle-font-weight-strong);
+}
+
+[data-ocelle-prose=""] :where(h4, h5, h6) {
+  font-size: var(--ocelle-font-size-md);
+  font-weight: var(--ocelle-font-weight-strong);
+}
+
+[data-ocelle-prose=""] :where(p, ul, ol, blockquote, pre, table, hr) {
+  margin-block: 0 var(--ocelle-space-4);
+}
+
+/* Running text keeps to the reading measure; tables and code blocks may use the container's full width. */
+[data-ocelle-prose=""] :where(p, li, blockquote) {
+  max-inline-size: var(--ocelle-measure-reading);
+}
+
+[data-ocelle-prose=""] :where(ul, ol) {
+  padding-inline-start: var(--ocelle-space-6);
+}
+
+[data-ocelle-prose=""] :where(blockquote) {
+  margin-inline: 0;
+  padding-inline-start: var(--ocelle-space-4);
+  border-inline-start: var(--ocelle-bar-width) solid var(--ocelle-color-rule-strong);
+  color: var(--ocelle-color-ink-soft);
+}
+
+[data-ocelle-prose=""] :where(hr) {
+  border: 0;
+  border-block-start: var(--ocelle-border-width) solid var(--ocelle-color-rule);
+}
+
+/* Links only (an <a> with an href): an <a id> target keeps the running text's colour. Underlined in every state. */
+[data-ocelle-prose=""] :where(a:any-link) {
+  color: var(--ocelle-color-link);
+  text-decoration-line: underline;
+  overflow-wrap: anywhere;
+}
+
+[data-ocelle-prose=""] :where(a:any-link:hover) {
+  color: var(--ocelle-color-link-hover);
+}
+
+[data-ocelle-prose=""] :where(code) {
+  background-color: var(--ocelle-color-inset);
+  padding-inline: var(--ocelle-space-1);
+  border-radius: var(--ocelle-radius-2);
+  overflow-wrap: anywhere;
+}
+
+/* A code block wraps its long lines inside its own width and does not scroll; its copied text is unchanged. */
+[data-ocelle-prose=""] :where(pre) {
+  background-color: var(--ocelle-color-inset);
+  padding: var(--ocelle-space-3);
+  border-radius: var(--ocelle-radius-2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+[data-ocelle-prose=""] :where(pre code) {
+  padding-inline: 0;
+  background-color: transparent;
+}
+
+/*
+ * A table is its own scroll box, with no wrapper (research.md R-06). Its rows and cells keep their table display, so
+ * it keeps its table semantics. container-type: inline-size contains it in the inline axis, so its width never
+ * widens a grid or flex column above the prose container (the container must get its width from its context, not
+ * its content: README), and makes it the caption's query container.
+ */
+[data-ocelle-prose=""] :where(table) {
+  display: block;
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+  border-collapse: collapse;
+}
+
+/* An inset ring, so all four sides show when the table is flush with the viewport. */
+[data-ocelle-prose=""] :where(table:focus-visible) {
+  outline-offset: calc(var(--ocelle-focus-width) * -1);
+}
+
+/* The caption wraps inside the table's visible width and stays at its start edge while the table scrolls. */
+[data-ocelle-prose=""] :where(caption) {
+  position: sticky;
+  inset-inline-start: 0;
+  max-inline-size: var(--ocelle-measure-container);
+  text-align: start;
+}
+
+[data-ocelle-prose=""] :where(th, td) {
+  min-inline-size: var(--ocelle-measure-cell);
+  padding: var(--ocelle-space-2) var(--ocelle-space-3);
+  border-block-end: var(--ocelle-border-width) solid var(--ocelle-color-rule);
+  text-align: start;
+}
+
+[data-ocelle-prose=""] :where(th) {
+  font-size: var(--ocelle-font-size-xs);
+  font-variant-numeric: var(--ocelle-figures);
+  font-weight: var(--ocelle-font-weight-strong);
+  border-block-end-color: var(--ocelle-color-rule-strong);
+}
+
+/*
+ * Identifier wrap: a machine identifier (a mission slug, an id, a path) breaks anywhere when it would overflow, so it
+ * never widens its grid column or row and is never cut. It sets no font property and nothing else (FR-020): the
+ * copied text is the identifier unchanged; combine it with data-ocelle-value for tabular figures.
+ */
+[data-ocelle-wrap="anywhere"] {
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Data table, block 1 (019 FR-005 to FR-007, FR-013, FR-017, FR-060, FR-061; research R-06, R-07, R-18, R-20): the
+ * direct table of an `ocelle-data-table`, defined or not, at specificity (0,0,0), so any consumer rule on the same
+ * element wins. A table nested in a cell is not selected. Compact cells, eyebrow column headers (011's eyebrow tokens;
+ * Chromium names each column header by its drawn upper-case text), row headers, the row rules, the identifier wrap,
+ * the sticky header row, the stripe, the row hover and the forced-colours row band.
+ * The caption's cap reads --data-table-box-size and --data-table-end-fade, which `ocelle-data-table` writes on its
+ * track (a base-style hook between @ocelle/elements and @ocelle/styles, public surface of both; a consumer does not
+ * set them). Before upgrade neither is set and the cap is --ocelle-measure-container with no end fade.
+ */
+:where(ocelle-data-table > table) {
+  border-collapse: collapse;
+  inline-size: 100%;
+  margin: 0;
+  font-family: var(--ocelle-font-sans);
+  font-variant-numeric: var(--ocelle-figures);
+}
+
+:where(ocelle-data-table > table > caption) {
+  font-size: var(--ocelle-font-size-sm);
+  font-weight: var(--ocelle-font-weight-medium);
+  line-height: var(--ocelle-line-height-normal);
+  color: var(--ocelle-color-ink);
+  text-align: start;
+  padding-block-end: var(--ocelle-space-2);
+  position: static;
+  min-inline-size: min-content;
+  max-inline-size: calc(var(--data-table-box-size, var(--ocelle-measure-container)) - 2 * (var(--ocelle-focus-offset) + var(--ocelle-focus-width)) - var(--data-table-end-fade, 0 * var(--ocelle-scroller-fade-size)));
+}
+
+:where(ocelle-data-table > table > :is(thead, tbody, tfoot) > tr > :is(td, th)) {
+  padding: var(--ocelle-space-1) var(--ocelle-space-2);
+  font-size: var(--ocelle-font-size-sm);
+  line-height: var(--ocelle-line-height-compact);
+  color: var(--ocelle-color-ink-soft);
+  text-align: start;
+  vertical-align: top;
+  border-block-end: var(--ocelle-border-width) solid var(--ocelle-color-rule);
+}
+
+/* Column headers: in the header row, or scoped to a column or a column group. */
+:where(ocelle-data-table > table > thead > tr > th, ocelle-data-table > table > :is(thead, tbody, tfoot) > tr > th[scope="col"], ocelle-data-table > table > :is(thead, tbody, tfoot) > tr > th[scope="colgroup"]) {
+  font-size: var(--ocelle-font-size-eyebrow);
+  font-weight: var(--ocelle-font-weight-eyebrow);
+  text-transform: uppercase;
+  letter-spacing: var(--ocelle-tracking-eyebrow);
+  color: var(--ocelle-color-eyebrow);
+  border-block-end-color: var(--ocelle-color-rule-strong);
+}
+
+/* Row headers, after the column headers, so a corner header with scope="row" in the header row is a row header. */
+:where(ocelle-data-table > table > :is(thead, tbody, tfoot) > tr > th[scope="row"], ocelle-data-table > table > :is(thead, tbody, tfoot) > tr > th[scope="rowgroup"], ocelle-data-table > table > :is(tbody, tfoot) > tr > th:not([scope])) {
+  font-size: var(--ocelle-font-size-sm);
+  font-weight: var(--ocelle-font-weight-medium);
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--ocelle-color-ink);
+  border-block-end-color: var(--ocelle-color-rule);
+}
+
+/* No rule below the table's last row; the rows of earlier row groups keep theirs (a <tfoot> goes after the <tbody>s). */
+:where(ocelle-data-table > table > :is(tbody, tfoot):last-child > tr:last-child > :is(td, th)) {
+  border-block-end: 0;
+}
+
+:where(ocelle-data-table[wrap="anywhere"] > table > :is(tbody, tfoot) > tr > td) {
+  overflow-wrap: anywhere;
+}
+
+/* The sticky header row: the separated border model, so the header rule travels with the pinned row. */
+:where(ocelle-data-table[sticky-header] > table) {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* Pinned at the region's client block-start edge once scrolled, the focus ring's room above it at rest. */
+:where(ocelle-data-table[sticky-header] > table > thead) {
+  position: sticky;
+  inset-block-start: calc(-1 * (var(--ocelle-focus-offset) + var(--ocelle-focus-width)));
+}
+
+:where(ocelle-data-table[sticky-header] > table > thead > tr > :is(td, th)) {
+  background-color: var(--ocelle-color-sheet);
+}
+
+/* Each <tbody> counts its own rows, hidden rows included. */
+:where(ocelle-data-table[striped] > table > tbody > tr:nth-child(even) > :is(td, th)) {
+  background-color: var(--ocelle-color-inset);
+}
+
+/* The row hover, after the stripe; only where the primary pointer can hover (none on a touch screen). */
+@media (hover: hover) {
+  :where(ocelle-data-table > table > tbody > tr:hover > :is(td, th)) {
+    background-color: var(--ocelle-color-hover-bg);
+  }
+}
+
+/* Forced colours: text and rules in CanvasText, and the row band that stands in for the stripe and the hover. */
+@media (forced-colors: active) {
+  :where(ocelle-data-table > table > :is(thead, tbody, tfoot) > tr > :is(td, th)) {
+    color: CanvasText;
+    border-block-end-color: CanvasText;
+  }
+
+  :where(ocelle-data-table > table > tbody > tr > :first-child) {
+    border-inline-start: var(--ocelle-bar-width) solid Canvas;
+  }
+
+  :where(ocelle-data-table[striped] > table > tbody > tr:nth-child(even) > :first-child) {
+    border-inline-start-color: CanvasText;
+  }
+
+  @media (hover: hover) {
+    :where(ocelle-data-table > table > tbody > tr:hover > :first-child) {
+      border-inline-start-color: Highlight;
+    }
+  }
+}
+
+/*
+ * Data table, block 2 (019 FR-012; research R-06): the prose override at (0,1,0), after the prose rules, restating
+ * each property the prose rules set on a data table's parts with block 1's value. A consumer rule inside prose needs
+ * a specificity above (0,1,0), or (0,1,0) placed after @ocelle/styles.
+ */
+[data-ocelle-prose=""] :where(ocelle-data-table > table) {
+  display: table;
+  overflow-x: visible;
+  max-inline-size: none;
+  container-type: normal;
+  margin-block: 0;
+  border-collapse: collapse;
+}
+
+[data-ocelle-prose=""] :where(ocelle-data-table[sticky-header] > table) {
+  border-collapse: separate;
+}
+
+[data-ocelle-prose=""] :where(ocelle-data-table > table > caption) {
+  position: static;
+  inset-inline-start: auto;
+  max-inline-size: calc(var(--data-table-box-size, var(--ocelle-measure-container)) - 2 * (var(--ocelle-focus-offset) + var(--ocelle-focus-width)) - var(--data-table-end-fade, 0 * var(--ocelle-scroller-fade-size)));
+  text-align: start;
+  font-size: var(--ocelle-font-size-sm);
+  line-height: var(--ocelle-line-height-normal);
+}
+
+[data-ocelle-prose=""] :where(ocelle-data-table > table > :is(thead, tbody, tfoot) > tr > :is(td, th)) {
+  min-inline-size: auto;
+  padding: var(--ocelle-space-1) var(--ocelle-space-2);
+  border-block-end: var(--ocelle-border-width) solid var(--ocelle-color-rule);
+  text-align: start;
+}
+
+[data-ocelle-prose=""] :where(ocelle-data-table > table > thead > tr > th, ocelle-data-table > table > :is(thead, tbody, tfoot) > tr > th[scope="col"], ocelle-data-table > table > :is(thead, tbody, tfoot) > tr > th[scope="colgroup"]) {
+  font-size: var(--ocelle-font-size-eyebrow);
+  font-variant-numeric: var(--ocelle-figures);
+  font-weight: var(--ocelle-font-weight-eyebrow);
+  border-block-end-color: var(--ocelle-color-rule-strong);
+}
+
+[data-ocelle-prose=""] :where(ocelle-data-table > table > :is(thead, tbody, tfoot) > tr > th[scope="row"], ocelle-data-table > table > :is(thead, tbody, tfoot) > tr > th[scope="rowgroup"], ocelle-data-table > table > :is(tbody, tfoot) > tr > th:not([scope])) {
+  font-size: var(--ocelle-font-size-sm);
+  font-variant-numeric: var(--ocelle-figures);
+  font-weight: var(--ocelle-font-weight-medium);
+  border-block-end-color: var(--ocelle-color-rule);
+}
+
+[data-ocelle-prose=""] :where(ocelle-data-table > table > :is(tbody, tfoot):last-child > tr:last-child > :is(td, th)) {
+  border-block-end: 0;
+}
+
+/*
+ * Numeric cells, block 4 (019 FR-019; research R-19): a hook, `data-ocelle-align="end"` on a cell, at (0,1,0) after
+ * the prose override, so it wins over block 1, over the prose cells and over block 2. Only the value `end`. It sets
+ * no font, colour, padding or wrap.
+ */
+[data-ocelle-align="end"] {
+  text-align: end;
+  font-variant-numeric: var(--ocelle-figures);
+}

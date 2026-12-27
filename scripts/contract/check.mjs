@@ -11,7 +11,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { parse as parseYaml } from 'yaml';
 import { scanText } from '../hygiene/rules.mjs';
 import {
-  LAYOUT, ROOT, changelogTopVersionOf, infoVersionOf, listFiles, readPin, readText, vendoredDigest, vendoredHashes,
+  LAYOUT, REPO, ROOT, changelogTopVersionOf, infoVersionOf, listFiles, readPin, readText, vendoredDigest, vendoredHashes,
 } from './common.mjs';
 import { FIXTURE_FILES, generateBundleSource, generateFixturesSource, generateJsonSources, generateTypesSource, importTs, loadBulk } from './generate.mjs';
 import { FIXTURES, RELAXATIONS, errorAllowed, relaxationSchemas } from './registry.mjs';
@@ -85,6 +85,7 @@ function checkPin(root, { requireMain = false } = {}) {
   if (!/^[0-9a-f]{40}$/.test(String(pin.sha))) out.push(problem(TOKENS.pinMetadata, 'sha is not 40 lowercase hex characters'));
   const info = Object.hasOwn(actual, 'mission-status/openapi.yaml') ? infoVersionOf(readText(root, LAYOUT.openapi)) : null;
   if (info === null || pin.infoVersion !== info) out.push(problem(TOKENS.pinMetadata, `infoVersion ${pin.infoVersion} differs from the vendored openapi.yaml (${info})`));
+  if (pin.repo !== REPO) out.push(problem(TOKENS.pinMetadata, `repo ${JSON.stringify(pin.repo ?? null)} is not the upstream the tooling fetches (${REPO})`));
   out.push(...provenanceProblems(pin, { requireMain }));
   const top = Object.hasOwn(actual, 'mission-status/CHANGELOG.md') ? changelogTopVersionOf(readText(root, LAYOUT.changelog)) : null;
   if (top === null || pin.changelogTopVersion !== top) out.push(problem(TOKENS.pinMetadata, `changelogTopVersion ${pin.changelogTopVersion} differs from the vendored changelog (${top})`));
@@ -95,8 +96,9 @@ function checkPin(root, { requireMain = false } = {}) {
 
 // ---- C8 ---------------------------------------------------------------------------------------------------------
 /**
- * Pure: the C8 problems of one pin record. `provenance` is `main` or `branch`; `branch` implies a non-empty `branch`
- * label and `reason`; `main` implies neither; with `requireMain` (the PR-readiness form) the pin must be `main`.
+ * Pure: the C8 problems of one pin record. `provenance` is `main`, `tag` or `branch`; `branch` implies a non-empty
+ * `branch` label and `reason`; `tag` implies a non-empty `tag` (an upstream release tag) and neither of those; `main`
+ * implies none of them. With `requireMain` (the PR-readiness form) the pin must be verifiable upstream: `main` or `tag`.
  */
 export function provenanceProblems(pin, { requireMain = false } = {}) {
   const out = [];
@@ -106,9 +108,12 @@ export function provenanceProblems(pin, { requireMain = false } = {}) {
     if (!filled(pin.reason)) out.push(problem(TOKENS.pinProvenance, 'a branch pin needs a non-empty reason'));
     if (requireMain) out.push(problem(TOKENS.pinProvenance, 'the pin is a branch pin; --require-main needs a pin of a commit on main (re-pin: pnpm contract:update --sha <main sha>)'));
   } else if (pin.provenance === 'main') {
-    if (Object.hasOwn(pin, 'branch') || Object.hasOwn(pin, 'reason')) out.push(problem(TOKENS.pinProvenance, 'a main pin carries neither branch nor reason'));
+    if (Object.hasOwn(pin, 'branch') || Object.hasOwn(pin, 'reason') || Object.hasOwn(pin, 'tag')) out.push(problem(TOKENS.pinProvenance, 'a main pin carries neither branch, reason nor tag'));
+  } else if (pin.provenance === 'tag') {
+    if (!filled(pin.tag)) out.push(problem(TOKENS.pinProvenance, 'a tag pin needs a non-empty tag'));
+    if (Object.hasOwn(pin, 'branch') || Object.hasOwn(pin, 'reason')) out.push(problem(TOKENS.pinProvenance, 'a tag pin carries neither branch nor reason'));
   } else {
-    out.push(problem(TOKENS.pinProvenance, `provenance must be main or branch, got ${JSON.stringify(pin.provenance ?? null)}`));
+    out.push(problem(TOKENS.pinProvenance, `provenance must be main, tag or branch, got ${JSON.stringify(pin.provenance ?? null)}`));
   }
   return out;
 }

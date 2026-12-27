@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { LAYOUT, ROOT, listFiles, readPin } from './common.mjs';
 import { PRODUCER_LANE_WEIGHTS } from './check.mjs';
-import { fetchRef, isOnUpstreamMain } from './remote.mjs';
+import { coreRepoUrl, fetchRef, isOnUpstreamMain, resolveTag } from './remote.mjs';
 
 const NINE = Object.keys(PRODUCER_LANE_WEIGHTS);
 
@@ -36,7 +36,7 @@ export function compareLaneWeights(extracted) {
  * upstream: it prints "not verifiable upstream" and exits 0, or non-zero with `--require-main`.
  */
 export function provenanceDecision(pin, { requireMain = false } = {}) {
-  if (pin.provenance === 'main') return { verifiable: true, exitCode: 0, message: '' };
+  if (pin.provenance === 'main' || pin.provenance === 'tag') return { verifiable: true, exitCode: 0, message: '' };
   const base = 'not verifiable upstream (local lane commit)';
   return requireMain
     ? { verifiable: false, exitCode: 1, message: `${base}; --require-main refuses a branch pin` }
@@ -50,7 +50,13 @@ async function main() {
     process.stdout.write(`contract:verify-remote: ${decision.message}\n`);
     return decision.exitCode;
   }
-  if (!isOnUpstreamMain(pin.sha)) {
+  if (pin.provenance === 'tag') {
+    const resolved = resolveTag(pin.tag);
+    if (resolved !== pin.sha) {
+      process.stdout.write(`contract:verify-remote: ${pin.tag} resolves upstream to ${resolved ?? 'nothing'}, not the pinned ${pin.sha}\n`);
+      return 1;
+    }
+  } else if (!isOnUpstreamMain(pin.sha)) {
     process.stdout.write(`contract:verify-remote: ${pin.sha} is not an ancestor of upstream main; a main pin needs a commit that is on main\n`);
     return 1;
   }
@@ -66,7 +72,13 @@ async function main() {
       else if (!readFileSync(join(vendorDir, f)).equals(upstream[f])) problems.push(`bytes differ from upstream: ${f}`);
     }
     for (const f of Object.keys(upstream)) if (!local.includes(f)) problems.push(`upstream but not vendored: ${f}`);
-    problems.push(...compareLaneWeights(extractLaneWeights(at.file('src/specify_cli/status/progress.py'))));
+    // the producer's lane weights live in Spec Kitty core, not in the contract repository: read them at core's HEAD
+    const core = fetchRef('HEAD', { url: coreRepoUrl() });
+    try {
+      problems.push(...compareLaneWeights(extractLaneWeights(core.file('src/specify_cli/status/progress.py'))));
+    } finally {
+      core.cleanup();
+    }
     process.stdout.write(`contract:verify-remote: pin ${pin.sha} exists; ${local.length} vendored files compared with ${Object.keys(upstream).length} upstream files; lane weights compared\n`);
     const head = fetchRef('HEAD');
     try {

@@ -7,6 +7,9 @@ edition = "2021"
 license = "Apache-2.0"
 publish = false
 
+# Release age: a crate version younger than 14 days is accepted only with a valid cargo entry in
+# .github/security-age-exceptions.json; the supply-chain gate checks every crate in Cargo.lock against index.crates.io
+# (docs/ci.md, "Supply chain").
 [workspace.dependencies]
 # exact pins only ("=x.y.z"): the newest release at least 14 days old when WP07 started (2026-10-14).
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "tokio"] }

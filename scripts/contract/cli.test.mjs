@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test, after } from 'node:test';
 import { LAYOUT, ROOT } from './common.mjs';
-import { isAncestor, isOnUpstreamMain } from './remote.mjs';
+import { isAncestor, isOnUpstreamMain, latestReleaseTag, releaseOrder, resolveTag } from './remote.mjs';
 import { provenanceDecision } from './verify-remote.mjs';
 
 const dirs = [];
@@ -42,8 +42,10 @@ const asMain = (pin) => {
   pin.provenance = 'main';
   delete pin.branch;
   delete pin.reason;
+  delete pin.tag;
 };
 const asBranch = (pin) => {
+  delete pin.tag;
   pin.provenance = 'branch';
   pin.branch = 'lane-x';
   pin.reason = 'not on main yet';
@@ -97,6 +99,43 @@ test('verify-remote.mjs spawned on a branch pin: not verifiable upstream, exit 0
   const strict = run(root, 'verify-remote.mjs', ['--require-main']);
   assert.notEqual(strict.code, 0, strict.out);
   assert.match(strict.out, /not verifiable upstream/);
+});
+
+test('provenanceDecision: a tag pin is verifiable upstream, with or without --require-main', () => {
+  const tag = { provenance: 'tag', tag: 'service-v1.0.0' };
+  assert.deepEqual(provenanceDecision(tag, { requireMain: true }), { verifiable: true, exitCode: 0, message: '' });
+  assert.deepEqual(provenanceDecision(tag, { requireMain: false }), { verifiable: true, exitCode: 0, message: '' });
+});
+
+// ---- release tags ----
+/** A local upstream with lightweight and annotated release tags (and one tag outside the release line). */
+function tagged() {
+  const dir = temp('contract-tags-');
+  git(dir, 'init', '-q', '-b', 'main');
+  const shas = {};
+  for (const [i, tag] of ['service-v0.1.0-rc.2', 'service-v0.1.0-rc.10', 'v9.9.9', 'service-v0.1.0'].entries()) {
+    writeFileSync(join(dir, 'f.txt'), `${i}\n`);
+    git(dir, 'add', '-A');
+    git(dir, 'commit', '-q', '-m', tag);
+    if (i % 2) git(dir, 'tag', '-a', '-m', tag, tag);
+    else git(dir, 'tag', tag);
+    shas[tag] = git(dir, 'rev-parse', 'HEAD');
+  }
+  return { dir, shas };
+}
+
+test('releaseOrder: release candidates sort numerically and below their release; other names are not releases', () => {
+  const tags = ['service-v0.1.0', 'service-v0.1.0-rc.10', 'service-v0.2.0-rc.1', 'service-v0.1.0-rc.2', 'v1.0.0', 'service-v1.0.0-beta'];
+  assert.deepEqual(tags.filter((t) => releaseOrder(t) !== null).sort((a, b) => releaseOrder(a) - releaseOrder(b)),
+    ['service-v0.1.0-rc.2', 'service-v0.1.0-rc.10', 'service-v0.1.0', 'service-v0.2.0-rc.1']);
+});
+
+test('resolveTag and latestReleaseTag read tags with git ls-remote, annotated tags peeled to their commit', () => {
+  const { dir, shas } = tagged();
+  assert.equal(resolveTag('service-v0.1.0-rc.10', { url: dir }), shas['service-v0.1.0-rc.10'], 'annotated');
+  assert.equal(resolveTag('service-v0.1.0-rc.2', { url: dir }), shas['service-v0.1.0-rc.2'], 'lightweight');
+  assert.equal(resolveTag('service-v7.0.0', { url: dir }), null);
+  assert.deepEqual(latestReleaseTag({ url: dir }), { tag: 'service-v0.1.0', commit: shas['service-v0.1.0'] });
 });
 
 // ---- ancestry of a main pin ----

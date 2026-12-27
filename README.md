@@ -5,47 +5,44 @@ Storybook is the workbench and the visual source of truth. The package is `@moes
 
 ## Setup
 
-> **Note:** the private Spec Kitty design library (`@spec-kitty/*`) is no longer available, so `pnpm install` cannot
-> succeed for anyone. Installs wait for studio#8 (the move to `@ocelle/*`). Until then the Rust crates build and test
-> with `cargo`, and the hygiene gate (`node scripts/check-hygiene.mjs`, `node --test scripts/hygiene`) runs with one
-> extra package, `yaml`, installed next to the checkout rather than into it:
-> `npm install --no-save --no-package-lock --prefix .. yaml@2.9.1` (from the repository root; it writes only
-> `../node_modules`, which Node finds from here). Nothing else in the JavaScript workspace runs without the install.
+> **Note:** the private Spec Kitty design library (`@spec-kitty/*`) no longer exists. Studio#8 removed it from every
+> `package.json` and the lockfile and vendored the built Ocelle packages instead (see below), so `pnpm install` works
+> with no token. `packages/mission-ui` still imports `@spec-kitty/*` until each screen moves to Ocelle (studio#9 to
+> studio#14), so Storybook, the workspace-wide typecheck and unit tests, and the visual gate wait on those.
 
 Prerequisites (one-time):
 
 - Node 22.22.2, as pinned in `.nvmrc` (for example `nvm install` or `fnm use`).
 - pnpm 11.18.0, installed directly (for example `npm install -g pnpm@11.18.0`). corepack is not used.
-- A GitHub token that can read the `spec-kitty` organisation's GitHub Packages (`read:packages`, SSO authorised), see the
-  next section.
 - For the visual gate only: podman or docker.
 
-### Credential
-
-This repository is public, but the Spec Kitty design library it builds on is not: `@spec-kitty/tokens`,
-`@spec-kitty/styles` and `@spec-kitty/elements` are installed from the spec-kitty organisation's GitHub Packages
-registry (`.npmrc` maps the `@spec-kitty` scope to `https://npm.pkg.github.com`), and every install needs a read token.
-The token must belong to an account that can read those packages; a token scoped to another organisation is not enough.
-Add this line to your own user-level `~/.npmrc`, replacing `<token>` with your token:
-
-```
-//npm.pkg.github.com/:_authToken=<token>
+```bash
+pnpm install --frozen-lockfile
 ```
 
-- Do not use `NODE_AUTH_TOKEN` or `NPM_TOKEN` in your shell: pnpm ignores them for this scope.
-- Never put the token in the repository `.npmrc` (it holds only the `@spec-kitty:registry` scope line), in a
-  story, a fixture or any committed file. The hygiene gate fails on it.
-- If the line is missing, `pnpm install` stops before resolving anything with a message that starts
-  `Missing GitHub Packages credential for @spec-kitty/*` and names `~/.npmrc`.
-- `pnpm preflight` runs the same offline check, then asks the registry. Exit codes: 9 credential missing,
-  10 token rejected or expired (401), 11 token cannot read `@spec-kitty/elements` (403/404: needs `read:packages`
-  and org access, SSO authorised), 12 registry unreachable. The token is never printed.
-- CI reads the repository secret `NPM_TOKEN`. The workflow does not use the built-in `GITHUB_TOKEN`: that token is
-  scoped to the repository's own organisation and cannot read the spec-kitty packages. `NPM_TOKEN` must be a
-  personal access token (classic, `read:packages`, SSO authorised for the spec-kitty organisation) of an account
-  with read access to the design-library packages; create it as a repository secret before the first CI run. Pull
-  requests from forks and from Dependabot receive no secrets, so they fail `Gate: preflight` with the `NPM_TOKEN`
-  message by design.
+Everything comes from the public npm registry; there is no `.npmrc` and no credential. `pnpm-workspace.yaml` refuses
+any package version younger than 14 days (`minimumReleaseAge`). A security fix may skip that rule only through a
+verified, expiring entry in `.github/security-age-exceptions.json` (normally empty) with its exact
+`minimumReleaseAgeExclude` item, and nothing else may; crates follow the same file ([docs/ci.md](docs/ci.md),
+"Supply chain").
+
+### Vendored Ocelle packages
+
+`@ocelle/tokens`, `@ocelle/styles` and `@ocelle/elements` are not on npm yet, so they are vendored as workspace
+packages under `vendor/ocelle/` (studio#8; studio#50 swaps them for the npm packages once they are published). Each
+directory is exactly what `pnpm pack` produced from [Ocelle-HQ/ocelle-components](https://github.com/Ocelle-HQ/ocelle-components)
+at commit `ca11119` (Apache-2.0), built with that repository's own toolchain (Node 26.13.0, pnpm 12.16.1,
+`pnpm install --frozen-lockfile`). `vendor/ocelle/VENDOR.json` records the repository, the commit, the toolchain, each
+tarball's sha512 and the sha256 of every file.
+
+- Never edit a file under `vendor/ocelle/`. The hygiene gate (rule `vendor-integrity`) fails on any hand edit, extra
+  file or missing file.
+- To move to another commit: `pnpm vendor:ocelle --commit <sha>`. It clones upstream into a temporary directory outside
+  the repository, fetches upstream's Node (checked against nodejs.org's SHASUMS256.txt) and pnpm (checked against the
+  registry's sha512), refuses either if it is younger than 14 days, builds and packs each package, and rewrites
+  `vendor/ocelle/` and `VENDOR.json`. `pnpm vendor:ocelle --commit <sha> --check` does the same rebuild and only
+  compares it with what is committed.
+- `lit` is installed once, at 3.3.3, for `@ocelle/elements` and `packages/mission-ui` alike.
 
 ## Run the workbench
 
@@ -439,11 +436,15 @@ when it is stale.
 
 `.github/workflows/contract-drift.yml` runs once a day and on demand (`workflow_dispatch`). It is not a gate and never
 runs on pull requests. It runs `node scripts/contract/drift.mjs` (also `pnpm contract:drift`), which fetches upstream
-`open-kitty/spec-kitty` `main` with Node built-ins and the `git` binary, and compares each file below the pinned contract paths with its sha256 in
-`contracts/spec-kitty/PIN.json`, reporting added, removed and changed files. Exit codes: 0 in sync, 1 drift (the files
+`open-kitty/spec-kitty-events` with Node built-ins and the `git` binary, and compares each file below the pinned contract
+paths with its sha256 in `contracts/spec-kitty/PIN.json`, reporting added, removed and changed files. What it fetches
+follows the pin: for a release-tag pin (`provenance: "tag"`, as now) it fetches the newest `service-v*` release tag, so
+commits on upstream `main` between releases never alert, and it says so when a stable (non-rc) release exists while
+the pin is a release candidate; for a `main` pin it fetches upstream `main`. Exit codes: 0 in sync, 1 drift (the files
 are listed), 2 upstream unreachable (never reported as "no drift"), 3 any other error, 4 the pinned tree removed or
 relocated (every pinned file is gone upstream; all are listed, and the summary names the new location when upstream's
-`pins/read-service.source.yaml` records one). Exit 1 to 4 turn the run red, so GitHub notifies. It needs no install and no secret and has a read-only token.
+`pins/read-service.source.yaml` records one; a rename of every file within the same paths also lands here, with the
+new names listed as added). Exit 1 to 4 turn the run red, so GitHub notifies. It needs no install and no secret and has a read-only token.
 
 GitHub disables scheduled workflows in a public repository after 60 days without repository activity. If the repository
 goes quiet, re-enable the workflow from the Actions tab (or run it by hand), or the alert silently stops.
@@ -470,19 +471,24 @@ permissions and checkout credentials of every workflow. Each extension has its o
 
 ## Gates
 
-One workflow, `.github/workflows/ci.yml`; the job ids are the gate ids and the check names are `Gate: <id>`. The list
-below is the set of job ids in that file; do not trust a count written anywhere else. Every gate evaluates whole
-packages, never only the changed files.
+One workflow, `.github/workflows/ci.yml`; the job ids are the gate ids and the check names are `Gate: <id>`. The table
+below describes every gate the code base defines; the active ones are the job ids in `ci.yml`, and the others are
+dormant, listed with their reason in `gates/dormant.json` (`docs/ci.md`). Today the active gates are `hygiene`, `rust`,
+`contract`, `mission-shell`, `eslint`, `stylelint`, `no-io`, `data-driven`, `manifest`, `vendor` and `supply-chain`;
+`typecheck`, `storybook-build`, `unit-tests` and `visual` wait on mission-ui's move to Ocelle (studio#9 to studio#14).
+Every gate evaluates whole packages, never only the changed files.
 
 | Gate (CI job) | Local command | What it checks |
 |---|---|---|
-| `Gate: preflight` | `pnpm preflight` | the registry credential is present and accepted (CI: `node scripts/preflight.mjs --ci`) |
 | `Gate: typecheck` | `pnpm typecheck` | strict TypeScript over every workspace package; `svelte-check` over `packages/mission-shell`, against the generated element typings, including the intent coverage check types (every `sk-*` event maps to an intent or is explicitly ignored) |
-| `Gate: eslint` | `pnpm lint` | elements-over-CSS template rules, Lit rules, no warnings allowed. The shell's `.svelte` sources get the typed TypeScript rules, the template and markdown-renderer rules and `noInlineConfig`, as `.ts` sources do. The shell also gets blocks for I/O globals, markup and layering (the core, controller and intents code may not import Svelte) |
+| `Gate: eslint` | `pnpm lint` | `vendor/**` is ignored; elements-over-CSS template rules, Lit rules, no warnings allowed. The shell's `.svelte` sources get the typed TypeScript rules, the template and markdown-renderer rules and `noInlineConfig`, as `.ts` sources do. The shell also gets blocks for I/O globals, markup and layering (the core, controller and intents code may not import Svelte) |
+| `Gate: mission-shell` | `pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic` | the `svelte-check` typecheck of the `typecheck` gate and the Node `logic` vitest project of the `unit-tests` gate, over `packages/mission-shell` only, with the shell's plants from those two gates; active while those workspace-wide gates are dormant |
+| `Gate: vendor` | `pnpm vendor:check` | rebuilds `@ocelle/*` from the commit `vendor/ocelle/VENDOR.json` records, with upstream's own Node and pnpm (checksums and release age verified), and compares the result with `vendor/ocelle/` byte for byte |
+| `Gate: supply-chain` | `node scripts/supply-chain/check.mjs --online` | the security age exceptions in `.github/security-age-exceptions.json`, each listed in the job summary and as a warning, then re-checked against api.osv.dev and its registry (advisory, publish time, necessity; fails closed); and every crate in `Cargo.lock` at least 14 days old by index.crates.io unless a valid entry covers it ([docs/ci.md](docs/ci.md), "Supply chain") |
 | `Gate: stylelint` | `pnpm lint:styles` | layout-only CSS, `--sk-*` tokens, no colour, font or size literals; the operator-approved exceptions E-04 and E-08 to E-16 are scoped to named element files in `stylelint.config.mjs`, token values only (each sunsets on a spec-kitty-design issue) |
 | `Gate: no-io` | `pnpm lint:no-io` and `pnpm test:no-io` | no network, desktop-bridge or browser-storage I/O in `packages/*/src`; the self-test asserts one fixture per rule |
 | `Gate: manifest` | `pnpm manifest:check` | `custom-elements.json` equals a fresh regeneration and declares every property and event |
-| `Gate: hygiene` | `pnpm hygiene` and `pnpm test:scripts` | no token, no absolute user path (CLI state files included), no agent scratchpad path, no tooling-ledger id, no username of the running account, no e-mail address in the contract, fixture, story, snapshot or record paths, no agent sandbox path, private hostname, further credential shape, former private repository name or bare legacy issue reference ([docs/hygiene.md](docs/hygiene.md)), pinned dependencies and actions, an exact `x.y.z` Rust toolchain channel, safe workflow triggers, baseline PNG checks; then the `node:test` suites of the gate scripts (hygiene, gate-proof, preflight, manifest-screen, settle, the stylelint exception scope proofs, the story-catalogue and visual-tag tests and the terminology scan: the word "feature" never appears in `packages/*/src` or the mission quickstart, the canonical term is "mission") |
+| `Gate: hygiene` | `pnpm hygiene` and `pnpm test:scripts` | no token, no absolute user path (CLI state files included), no agent scratchpad path, no tooling-ledger id, no username of the running account, no e-mail address in the contract, fixture, story, snapshot or record paths, no agent sandbox path, private hostname, further credential shape, former private repository name or bare legacy issue reference ([docs/hygiene.md](docs/hygiene.md)), no committed `.npmrc`, no committed symbolic link but a Spec Kit skill link (`.claude/skills/speckit-*/SKILL.md`) to a tracked file inside the repository, a lockfile (with no YAML anchor, alias or merge key) that resolves everything from the default registry with integrity and links `@ocelle/*` to `vendor/ocelle/`, vendored files equal to `vendor/ocelle/VENDOR.json`, pinned dependencies and actions, the Dependabot `@playwright/test` ignore (`dependabot-playwright-ignore`), an exact `x.y.z` Rust toolchain channel, safe workflow triggers, baseline PNG checks; then the `node:test` suites of the gate scripts (hygiene, gate-proof, the vendored-package integrity check and `vendor:ocelle`, manifest-screen, settle, the stylelint exception scope proofs, the story-catalogue and visual-tag tests and the terminology scan: the word "feature" never appears in `packages/*/src` or the mission quickstart, the canonical term is "mission") |
 | `Gate: contract` | `pnpm contract:check` and `pnpm test:contract` | the vendored Mission Status contract equals its pin, the generated types and fixtures are fresh, every fixture is a valid and coherent contract document (closed shapes), no event-stream identifier in `packages/*/src` |
 | `Gate: data-driven` | `pnpm lint:data-driven` and `pnpm test:data-driven` | no phase name, status lane or other contract status word (`pending`, `complete`, `draft`, `discarded`) hard-coded in `packages/*/src` outside `src/defaults/`, `src/contract/`, stories, fixtures and `src/story-support/`; the selector list is `SELECTOR_ENTRIES` in `eslint.data-driven.config.mjs` (it reads the phase, lane, review, change-state, staleness, project health, artifact, Drift and Ops vocabularies from the vendored schemas), with a self-test over positive fixtures in `gates/fixtures/data-driven/` and inline `eslint-disable` comments ignored |
 | `Gate: storybook-build` | `pnpm build-storybook` | the static Storybook builds (341 stories, 11 of them the shell's), then the output is scanned for tokens |
@@ -493,8 +499,8 @@ packages, never only the changed files.
 | `Gate: proof` | (CI only) | checks coverage, assembles and schema-validates the proof record |
 | `Gate: all` | (CI only) | fails unless every job above succeeded; skipped or cancelled counts as failed |
 
-The operator marks `Gate: preflight` and `Gate: all` as required checks. The `preflight` job runs first and every
-other job needs it.
+`Gate: all` is the one required check (`docs/ci.md`, "`main` ruleset"). The registry-credential `preflight` gate was
+removed with the private registry (studio#8).
 
 ### Visual baselines
 
@@ -528,9 +534,8 @@ and `visual` stays at 60 because a timeout never drops. A `(landing)` change re-
 
 ### Installs are frozen
 
-CI installs with `pnpm install --frozen-lockfile`. The credential check is skipped only when pnpm runs with both
-`--offline` and `--frozen-lockfile`, so an offline frozen install (which `pnpm gate-proof` uses inside its throwaway
-worktrees, with `node_modules` symlinked) needs no token.
+CI installs with `pnpm install --frozen-lockfile` from the public registry, with no credential. `pnpm gate-proof` runs
+an offline frozen install inside its throwaway worktrees, so run one online install in the main checkout first.
 
 ## Add an element
 
@@ -576,19 +581,22 @@ a snapshot of its parent commit, not proof of the current head.
 ### The Mission Status contract
 
 The screens are typed from a pinned copy of the Spec Kitty Mission Status contract (upstream
+[open-kitty/spec-kitty-events](https://github.com/open-kitty/spec-kitty-events); it moved there from
 [open-kitty/spec-kitty](https://github.com/open-kitty/spec-kitty), formerly `spec-kitty/spec-kitty`), vendored byte for byte under
 `contracts/spec-kitty/` with a `PIN.json` record. `pnpm contract:generate` writes `types.generated.ts` and
-`fixtures.generated.ts` under `packages/mission-ui/src/contract/`; never edit either by hand. `pnpm contract:update --sha
-<sha>` re-pins (network), `pnpm contract:verify-remote` confirms the vendored bytes equal upstream (network). Fixtures
+`fixtures.generated.ts` under `packages/mission-ui/src/contract/`; never edit either by hand. `pnpm contract:update --tag
+<release tag> --sha <sha>` re-pins to a release (network; the tag must resolve upstream to that sha), `pnpm
+contract:verify-remote` confirms the vendored bytes equal upstream (network). Fixtures
 are valid contract documents; the only deviations are the two named relaxations in `scripts/contract/registry.mjs`.
 
-The pin is a commit on upstream `main` (`provenance: "main"` in `PIN.json`; the contract file is still versioned
-`1.0.0-SNAPSHOT`). `pnpm contract:check --require-main` refuses a pin taken from a branch, and a pin from a local checkout
-(`contract:update --from-repo`) is always a branch pin, so a main pin is taken over the network.
+The pin is the release tag `service-v0.1.0-rc.5` (`provenance: "tag"` in `PIN.json`; the contract file is still
+versioned `1.0.0-SNAPSHOT`). `PIN.json` `repo` must equal the upstream the tooling fetches (C1). `pnpm contract:check
+--require-main` accepts a tag or main pin and refuses a pin taken from a branch, and a pin from a local checkout
+(`contract:update --from-repo`) is always a branch pin, so a tag or main pin is taken over the network.
 
 ### Timed clean-clone check (NFR-001, SC-001)
 
-The accepting reviewer, on a machine with the prerequisites done and a valid credential, starts a stopwatch at
+The accepting reviewer, on a machine with the prerequisites done, starts a stopwatch at
 `git clone <repo>`, runs `pnpm install` then `pnpm storybook`, and stops when the preview answers. It must take under 5
 minutes and all four Sample stories must render. The measured time goes in the PR description.
 
@@ -636,10 +644,12 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
   scanned for it. C1 compares `PIN.json` with the files, so editing both together passes C1; the comparison with
   upstream is `pnpm contract:verify-remote`, which needs the network and is not a CI gate. The producer's lane weights
   are the one value copied from spec-kitty (`PRODUCER_LANE_WEIGHTS`); `contract:verify-remote` re-verifies them.
-- **No allow-list; CLI state files are scanned like everything else.** The spec-kitty CLI writes absolute paths into
-  its own records (the charter's `source_path:` line, and the review `feedback_path` and retrospective `record_path`
-  values in `kitty-specs/*/status.json` and `status.events.jsonl`). Hygiene exempts none of them: scrub such a value
-  (for example to `~/...`) before committing. `pnpm hygiene --list-allowed` prints nothing.
+- **CLI state files are scanned like everything else.** The spec-kitty CLI writes absolute paths into its own records
+  (the charter's `source_path:` line, and the review `feedback_path` and retrospective `record_path` values in
+  `kitty-specs/*/status.json` and `status.events.jsonl`). Hygiene exempts none of them: scrub such a value (for example
+  to `~/...`) before committing. `pnpm hygiene --list-allowed` prints the two exceptions there are: the vendored README
+  path entry and the `private-repo-ref` record exception (the bare operator id in markdown flow records and governance
+  approvals files); see [docs/hygiene.md](docs/hygiene.md#allow-list-policy).
 - **`hygiene` private-workspace rules**: an agent scratchpad path (`/tmp/claude-<uid>/...`), a three-or-more-digit
   `SK-` tooling-ledger id (two-digit `SK-NN` finding codes pass), and the username of the account running the gate
   (whole word, case-insensitive, 4 characters or more; shared accounts such as `runner` and `root` are skipped) are
@@ -660,10 +670,17 @@ This repository, including every package, app and crate in it, is licensed under
 (SPDX: `Apache-2.0`); the code was relicensed from AGPL-3.0-or-later when it was imported here. The full text is in
 [`LICENSE`](LICENSE). Every `package.json` and `Cargo.toml` declares the same licence.
 
-The Mission Status contract vendored under `contracts/spec-kitty/` is copied from Spec Kitty, its maintainer's project,
-now at [open-kitty/spec-kitty](https://github.com/open-kitty/spec-kitty) (it moved there from `spec-kitty/spec-kitty`,
-which redirects). The copy is of commit `805e122d` and stays under that commit's MIT License (Copyright (c) 2026 Spec
-Kitty, Inc.); upstream's current notice reads Copyright (c) 2026 Open Kitty Community.
+The Mission Status contract vendored under `contracts/spec-kitty/` comes from Spec Kitty, its maintainer's project
+([open-kitty/spec-kitty](https://github.com/open-kitty/spec-kitty), formerly `spec-kitty/spec-kitty`), and is copied
+from [open-kitty/spec-kitty-events](https://github.com/open-kitty/spec-kitty-events) at tag `service-v0.1.0-rc.5`. It
+stays under that repository's MIT License (Copyright (c) 2026 Open Kitty Community); the full notice is in
+[`NOTICE`](NOTICE).
 
-The Spec Kitty design library (`@spec-kitty/elements`, `@spec-kitty/styles`, `@spec-kitty/tokens`) is a separate,
-MIT-licensed dependency installed from spec-kitty's GitHub Packages registry; it is not part of this repository.
+The built `@ocelle/tokens`, `@ocelle/styles` and `@ocelle/elements` packages vendored under `vendor/ocelle/` come from
+[Ocelle-HQ/ocelle-components](https://github.com/Ocelle-HQ/ocelle-components) and stay under its Apache License 2.0,
+with its NOTICE. They carry two third-party parts: the Schibsted Grotesk font (SIL Open Font License 1.1) and, in the
+browser bundle, Lit (BSD-3-Clause). All three are listed in [`NOTICE`](NOTICE), with the licence files that ship in
+`vendor/ocelle/`.
+
+The former Spec Kitty design library (`@spec-kitty/*`) is no longer a dependency (studio#8); `packages/mission-ui`
+still names it in imports until its screens move to Ocelle.

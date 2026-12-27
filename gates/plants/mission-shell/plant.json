@@ -1,0 +1,67 @@
+[
+  {
+    "gate": "mission-shell",
+    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic",
+    "expectFailPattern": "plantSvelteType",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/PlantTypecheck.svelte",
+        "source": "PlantTypecheck.svelte.plant"
+      }
+    ]
+  },
+  {
+    "gate": "mission-shell",
+    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic",
+    "expectFailPattern": "plantNoSuchProp",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/PlantProp.svelte",
+        "source": "PlantProp.svelte.plant"
+      }
+    ]
+  },
+  {
+    "gate": "mission-shell",
+    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic",
+    "expectFailPattern": "open-misson",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/PlantIntent.svelte",
+        "source": "PlantIntent.svelte.plant"
+      }
+    ]
+  },
+  {
+    "gate": "mission-shell",
+    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic",
+    "expectFailPattern": "sk-drift-screen sk-copy-command",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/intents/table.ts",
+        "edits": [
+          {
+            "find": "    'sk-copy-command': (c, d) => c.copyCommand(d),\n",
+            "replace": ""
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "mission-shell",
+    "ciCommand": "pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic",
+    "expectFailPattern": "refresh-policy mismatch on missions",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/core/refresh-policy.ts",
+        "edits": [
+          {
+            "find": "  'mission-lifecycle': ['missions', 'mission'],\n",
+            "replace": "  'mission-lifecycle': ['mission'],\n"
+          }
+        ]
+      }
+    ]
+  }
+]

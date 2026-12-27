@@ -18,6 +18,7 @@
   },
   "scripts": {
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output human-verbose",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:logic": "vitest run --project logic"
   }
 }
