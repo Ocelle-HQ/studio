@@ -324,7 +324,9 @@ if (ran === 0) {
 }
 log(`${suite}: exit ${worst}`);
 fs.writeFileSync(`${work}/result-${suite}.json`, JSON.stringify({ exit: worst, files: files_ }));
-process.exit(worst);
+// exitCode, not process.exit(): stdout to a pipe is written asynchronously, and exiting at once would drop the tail of
+// a large output (the summary lines included) while a slow reader such as the flow's redactor drains it.
+process.exitCode = worst;
 JS
 
 # Runs one node-style suite over its files; prints each file's output and verdict in file order (NODE_MAP).

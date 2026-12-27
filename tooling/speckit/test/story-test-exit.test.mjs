@@ -1365,3 +1365,16 @@ test('story-vitest-reporter: onTestRunEnd writes the unhandled errors (message o
   }
   assert.deepEqual(JSON.parse(readFileSync(out, 'utf8')), { unhandled: ['zz-unhandled'] });
 });
+
+// The per-file classification prints every file's output and verdict through a pipe that a slow reader drains (the
+// flow's redactor): a large output must not cut the suite's summary lines from the log.
+test('node: a large file output read through a slow pipe keeps every verdict and the suite summary in the log', () => {
+  const big = "import { test } from 'node:test';\ntest('loud', () => { for (let i = 0; i < 4000; i++) console.log(`line ${i} ${'x'.repeat(200)}`); });\n";
+  const d = repo({ 'a-loud.test.mjs': big, 'b-quiet.test.mjs': PASSING });
+  const r = spawnSync('bash', ['-c', 'bash "$1" | { sleep 2; cat; }', '_', RUNNER], { cwd: d, encoding: 'utf8', env: storyEnv(), maxBuffer: 64 * 1024 * 1024 });
+  assert.equal(r.status, 0, quote(r.stderr));
+  assert.match(r.stdout, /story-test: node: a-loud\.test\.mjs exit 0/);
+  assert.match(r.stdout, /story-test: node: b-quiet\.test\.mjs exit 0/);
+  assert.match(r.stdout, /story-test: node: ran 2 of 2 files/);
+  assert.match(r.stdout, /story-test: node: exit 0/);
+});
