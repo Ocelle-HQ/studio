@@ -17,6 +17,9 @@ R13's key-name form (`configDependencies`, `globalPnpmfile`, `pnpmfile:` written
 default-pnpmfile form (any `.pnpmfile.` path, `rm` arguments included, since the phase 1 gate) are scanned text too
 and sit with the command-line group.
 R14's variable forms include `XDG_CONFIG_HOME` and `HOME` being set.
+R11 (`pnpmfile=` / `global-pnpmfile=` in any spelling) is matched anywhere in a scanned line or script, not only as an
+`.npmrc` key, and R12 includes `npm config set`, since the analysis C3 amendment (2026-12-27); the groups are
+unchanged.
 
 ## Age-override finding (extended)
 

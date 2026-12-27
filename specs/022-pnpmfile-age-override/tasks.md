@@ -82,6 +82,33 @@ review fix, which supersedes the open R13 exemption findings (ARCH-005, R3-01, A
 - [X] T006 Run `pnpm test:scripts` and `node scripts/check-hygiene.mjs` (0 findings on today's tree); commit T004–T005
   (`feat(hygiene): …`, signed off).
 
+### Analysis C3 amendment (rework of the rule; red first)
+
+**Amended 2026-12-27 after analysis C3** (`analysis-report.md` at 47e5d3e; operator answer (a) "refuse it", typed in
+the orchestrator session and relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): contract R11 matches
+`pnpmfile=` / `global-pnpmfile=` text in any spelling anywhere in a scanned line or script, and contract R12 also
+matches `npm config set`. T001–T006 stay checked; T016–T017 rework the rule, test-first, before phase 2. The red
+tests live in a `node:test` file, so no `tdd-exempt.md` is needed.
+
+- [ ] T016 [US3] Prerequisites: T006. Modifies `scripts/supply-chain/workspace.test.mjs` only. Add `checkAgeOverrides`
+  cases per contract R11 and R12 (as amended) and data-model.md "Age-override finding" (`line` where known, `message`
+  holds the matched token only, never the value): findings (one each, pnpmfile hook route message) for the workflow
+  lines `run: echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc && pnpm install` (token `pnpmfile`) and
+  `run: printf "global-pnpmfile=x\n" > "$HOME/.npmrc"` (token `global-pnpmfile`), a `package.json` script holding
+  `global_pnpmfile = x`, and `npm config set pnpmfile tools/hook.cjs`, `npm c set pnpmfile y`, `npm config set --location project global-pnpmfile y` in a workflow and in a script (token
+  the whole command span); `pnpm config set --location project pnpmfile y` (contract R12 `[flags]`, analysis I3) gives
+  one finding. No finding: `ignore-pnpmfile=true` in a workflow line and a script, `npm config get pnpmfile`,
+  `# pnpmfile=x` as a YAML comment. Overlaps stay one finding with the longer token: `--pnpmfile=x` (`--pnpmfile`),
+  `--config.pnpmfile=x` (`--config.pnpmfile`), `npm_config_pnpmfile=x` (`npm_config_pnpmfile`). Titles never quote a
+  rule message. Commit alone (`test(hygiene): …`, signed off) and run
+  `.specify/extensions/story/scripts/red.sh 1 fix-4`: `red: true`, failures on the new R11 and `npm config set`
+  cases only.
+- [ ] T017 [US3] Prerequisites: T016. Modifies `scripts/supply-chain/workspace.mjs` only. In `checkAgeOverrides`, match
+  the R11 key followed by optional spaces and `=` in every scanned place, anywhere in the line or script (contract
+  R11; not only `.npmrc` at the start of a line), and let the R12 matcher accept `npm` as well as `pnpm` (contract
+  R12); messages and the longer-token rule unchanged. Run `pnpm test:scripts` and `node scripts/check-hygiene.mjs`
+  (0 findings on today's tree, FR-011); commit (`fix(hygiene): …`, signed off).
+
 **Checkpoint**: every R1–R14 form yields a finding in tests (SC-001); today's tree passes (SC-003).
 
 ---
@@ -144,13 +171,14 @@ its pattern.
 ### Red
 
 - [ ] T011 [US4] Add to `tooling/speckit/test/review-plan.test.mjs` (or the test that already covers the security
-  area patterns of `tooling/speckit/governance/classes.json`) a case that a changed `.pnpmfile.mjs` routes to the
-  `security` area. Commit alone (`test(governance): …`) and run `red.sh 4 phase`: `red: true`.
+  area patterns of `tooling/speckit/governance/classes.json`) a case that a changed `.pnpmfile.mjs`, a nested
+  `packages/x/.pnpmfile.cjs.js` and a root `.pnpmfile.cjs` each route to the `security` area (plan Design 10). Commit alone (`test(governance): …`) and run `red.sh 4 phase`: `red: true`.
 
 ### Green
 
-- [ ] T012 [P] [US4] Add `.pnpmfile.mjs` to the security area patterns in `tooling/speckit/governance/classes.json`
-  (plan Design 10).
+- [ ] T012 [P] [US4] In the security area patterns of `tooling/speckit/governance/classes.json`, replace
+  `.pnpmfile.cjs` with `.pnpmfile.*` (plan Design 10: `review-plan.mjs` matches patterns against basenames too, so
+  this covers every FR-001 name except files under a `.pnpmfile.cjs/` directory, which fail hygiene).
 - [ ] T013 [P] [US4] Amend spec 003 with the same dated note pointing to this spec and its route table: under FR-017
   and US2 scenario 14 of `specs/003-security-age-exceptions/spec.md`, on the `age override` row of
   `specs/003-security-age-exceptions/data-model.md`, and a one-line pointer from the `checkAgeOverrides` row of
@@ -165,7 +193,7 @@ its pattern.
 
 ## Dependencies & execution order
 
-- Phase 1 → Phase 2 → Phase 3 → Phase 4. Phase 3's plants need Phase 1's findings and Phase 2's command; Phase 4's
+- Phase 1 (T001–T006, then T016 → T017) → Phase 2 → Phase 3 → Phase 4. Phase 3's plants need Phase 1's findings and Phase 2's command; Phase 4's
   timing row needs Phase 3's measured leg.
 - Within a phase: red commit and `red.sh` first, then green.
 

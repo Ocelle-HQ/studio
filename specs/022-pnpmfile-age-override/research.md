@@ -75,15 +75,23 @@ insensitive, outside comments, in the places FR-003 lists:
 - an environment variable, separator-tolerant and case-insensitive: `(npm|pnpm)_config_(global[-_.]?)?pnpmfile`
   (so `npm_config_global-pnpmfile` and `NPM_CONFIG_GLOBAL-PNPMFILE` match), in a workflow `env:` block, an
   `export` / inline assignment or a script;
-- R12, `pnpm [global options] config|c [config options] set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`, all in
-  the same command segment: each global or config option a word starting with `-` (`--dir`, `-C`, `-w`,
+- R12, `pnpm|npm [global options] config|c [config options] set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`,
+  all in the same command segment: each global or config option a word starting with `-` (`--dir`, `-C`, `-w`,
   `--filter=a`, `-r`, `--location`, `-g`), optionally followed by one value word not starting with `-`, unquoted
-  (`--dir x`, `--location project`) or single- or double-quoted and possibly holding spaces (`-C "a b"`); `config`
-  and `c` as whole words (contract R12 lists matches and non-matches). Global options were added on the operator
+  (`--dir x`, `--location project`) or single- or double-quoted and possibly holding spaces (`-C "a b"`); `[flags]`
+  after `set` any run of words before the key in the segment, so `pnpm config set --location project pnpmfile y`
+  matches (analysis I3: this is how the code reads it); `pnpm` / `npm`, `config` and `c` as whole words (contract
+  R12 lists matches and non-matches). `npm config set` of these keys was added by the analysis C3 amendment
+  (operator answer (a)); whether npm accepts the key was not probed, and it is refused either way. Global options were added on the operator
   decision in approvals.md row 2026-12-27T21:53:42Z (`R1-03 widen matcher`; phase 1 review R1-03); config options,
   the `pnpm c` alias and quoted values (ARCH-004) at the phase 1 gate, per operator R1-03 decision, applied by
   orchestrator session_01PdRUzLLMTUsYhrGHpfXHck;
-- in an `.npmrc` only: a key `pnpmfile` or `global-pnpmfile` (any of the spellings) at the start of a line, before `=`;
+- R11, a key `pnpmfile` or `global-pnpmfile` (any of the spellings) followed by optional spaces and `=`, anywhere in
+  a scanned line or script, not preceded by a name character, `-`, `_` or `.` (so not `ignore-pnpmfile=`; `--pnpmfile=`
+  and `npm_config_pnpmfile=` stay flag and variable findings). Before the analysis C3 amendment this matched only an
+  `.npmrc` key at the start of a line, which missed a step such as `echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc` or
+  `printf "global-pnpmfile=x\n" > "$HOME/.npmrc"`: pnpm reads `$HOME/.npmrc` and `$HOME/.config/pnpm/rc` (R-01), so
+  such a step loads a hook in CI;
 - R13, `pnpm add` / `pnpm install` / `pnpm i` with the bare `--config` flag (`--config` not followed by `.`, a name
   character or `-`), matched only inside that pnpm command's segment (up to `&&`, `||`, `;`, `|` or the end of the
   line), so `vitest run --config gates/vitest.config.ts` (`package.json` `test:no-io`, `test:data-driven`) and
@@ -108,7 +116,8 @@ Not matched: `--ignore-pnpmfile`, `ignore-pnpmfile=`, `npm_config_ignore_pnpmfil
 word `pnpmfile` with no `.pnpmfile.` path (in an `echo`, say), `$HOME` / `${HOME}` / `PNPM_HOME`, and another
 tool's `--config <file>`. Today's tree has none of the R13 / R14 forms, no `HOME` assignment and no `.pnpmfile.`
 path in the scanned places (checked 2026-12-27 with `git ls-files` and `grep`, and again at the phase 1 gate
-amendment), so FR-011 holds.
+amendment), and no `pnpmfile=` / `global-pnpmfile=` text or `npm config set` (checked 2026-12-27 with `git grep` for
+the analysis C3 amendment), so FR-011 holds.
 
 **Rationale**: the existing age check matches the setting name anywhere because no harmless use of
 `minimum-release-age` exists in a script; `pnpmfile` does have harmless uses (`--ignore-pnpmfile`, the word in an
@@ -119,7 +128,11 @@ operator dropped that exemption: every mention is refused, `rm` included. Reason
 (`reviews/phase-1/round-1.md` … `round-3.md`; ARCH-001, ARCH-002, ARCH-005, R1-01, R2-01, R3-01) each found a new way
 to make a write look like an `rm` argument to a line-by-line text scan (command substitution, a newline or shell line
 continuation, YAML scalar folding); deciding what a command does needs a shell and YAML parser, which a textual rule
-does not have. No scanned place names a `.pnpmfile.` path today, so the wider match costs nothing (FR-011). All
+does not have. No scanned place names a `.pnpmfile.` path today, so the wider match costs nothing (FR-011). For
+`pnpmfile=` text the operator answered analysis C3 with (a) "refuse it" (typed in the orchestrator session on
+2026-12-27, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): a setting written into a user config by a CI
+step is in scope, since D2 covers only a contributor's own machine; the key followed by `=` has no harmless use in
+the scanned places, so it matches anywhere on the line, as does `npm config set` of the key. All
 fourteen routes still match (SC-001). The R13 key names and R14 variables have no harmless use in the scanned
 places today, so they match as names; the bare `--config` flag has (other tools), so it is scoped to the pnpm
 command.
@@ -127,7 +140,8 @@ command.
 **Alternatives considered**: any occurrence of `pnpmfile` (false positives on `--ignore-pnpmfile` and clean-up
 scripts); an allow-list of harmless forms (larger, and the forms that load a hook are the closed set); an `rm`
 exemption for `.pnpmfile.` paths (SPEC-2-02 (a); dropped at the phase 1 gate after three review rounds each found a
-bypass).
+bypass); recording a step that writes `pnpmfile=` into a user config as accepted residual risk (analysis C3
+option 2, not chosen).
 
 ## R-03 Workspace keys (settles SPEC-1-01 and SPEC-1-03)
 

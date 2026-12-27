@@ -11,8 +11,9 @@ The hygiene rule `security-age-exception` refuses every route by which pnpm 11.1
 "age override", with no allowance (D1): any tracked path Node resolves for `.pnpmfile.cjs` / `.pnpmfile.mjs`, the
 `pnpmfile`, `globalPnpmfile` and `configDependencies` keys of any tracked `pnpm-workspace.yaml`, and, in the places
 the check already scans, the `--pnpmfile` family of flags, `npm_config_*` / `pnpm_config_*` pnpmfile variables in
-any spelling, `.npmrc` pnpmfile keys, `pnpm config set pnpmfile`, run-time writes of the workspace hook keys (R13)
-and config-location settings (R14). The hygiene gate runs its detectors with `node` before any `pnpm` command, so a
+any spelling, `pnpmfile=` / `global-pnpmfile=` text anywhere in a scanned line (an `.npmrc` key or a step that writes
+a user config), `pnpm config set` / `npm config set` of a pnpmfile key, run-time writes of the workspace hook keys
+(R13) and config-location settings (R14). The hygiene gate runs its detectors with `node` before any `pnpm` command, so a
 refused hook never runs before it is reported (FR-013). Test-first, in `scripts/supply-chain/workspace.mjs` and its
 wiring in `scripts/check-hygiene.mjs`; four hygiene plants; spec 003 (FR-017, US2 scenario 14, data-model,
 cli.md) and `docs/ci.md` amended.
@@ -25,6 +26,14 @@ session_01PdRUzLLMTUsYhrGHpfXHck, amending SPEC-2-02 (a)): R13 refuses every `.p
 between `config` and `set`, the `pnpm c` alias and quoted option values with spaces (ARCH-004, per operator R1-03
 decision, applied by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck). Design 3 below follows; the matcher no longer
 needs an `rm` command-segment test.
+
+Amended 2026-12-27 after analysis C3 (`analysis-report.md` at 47e5d3e; operator answer (a) "refuse it", typed in the
+orchestrator session and relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): R11 matches `pnpmfile=` /
+`global-pnpmfile=` text (any spelling) anywhere in a scanned line or script, not only as an `.npmrc` key at the start
+of a line, and R12 also matches `npm config set` of those keys, so a CI step that writes the setting into a user
+config is refused; D2 covers a contributor's own machine, not CI steps. Design 3 follows. The same pass folds the
+analysis lows: contract R12 defines `[flags]` after `set` (I3), Risks cite #139 (U2), and Design 10 uses
+`.pnpmfile.*` (I2).
 
 ## Technical Context
 
@@ -96,7 +105,10 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    which already reports) and for each other listed `pnpm-workspace.yaml`, parsed the same way, reporting "is not
    YAML" on failure.
 3. **Scanned text (FR-003–FR-005, R-02)**: `checkAgeOverrides` keeps its places and comment rules and adds the R-02
-   matchers: flags, separator-tolerant environment variables, `pnpm config set` (every R12 form of the contract), the `.npmrc`-only key matcher, R13
+   matchers: flags, separator-tolerant environment variables, `pnpm config set` and `npm config set` (every R12 form
+   of the contract, `[flags]` after `set` as the contract defines them), the R11 key matcher (`pnpmfile=` /
+   `global-pnpmfile=` in any spelling, anywhere in the line or script, in every scanned place, not only `.npmrc`;
+   analysis C3 amendment), R13
    (bare `--config` inside a `pnpm add` / `install` / `i` segment; the workspace key names; any `.pnpmfile.` path
    segment, `rm` arguments included) and R14 (config-location flags, variables, and `XDG_CONFIG_HOME` or
    `HOME` being set). Each match gives its own finding with the matched token; overlapping
@@ -127,9 +139,12 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    failing with a pointer to research R-01 until the route table is re-checked. The `+sha512.<hash>` suffix is not
    compared: a hash change with the same version is the same release, and a version change always changes the part
    before `+`. A value with no `+` is compared whole.
-10. **Review routing**: `.pnpmfile.mjs` joins the security area patterns in
-    `tooling/speckit/governance/classes.json` (the triage anticipated it; nested paths are already matched by
-    basename). Whether `scripts/supply-chain/**` and `scripts/check-hygiene.mjs` join the security area is left to a
+10. **Review routing**: the security area pattern `.pnpmfile.cjs` in `tooling/speckit/governance/classes.json`
+    becomes `.pnpmfile.*`, so routing uses the same definition of a pnpmfile as FR-001. `review-plan.mjs`
+    `suggestAreas` matches each pattern against the whole path and its basename, `*` standing for any run of
+    characters other than `/`, so `.pnpmfile.*` matches `.pnpmfile.cjs`, `.pnpmfile.mjs` and `.pnpmfile.cjs.js` at any
+    depth. A file under a `.pnpmfile.cjs/` directory (`.pnpmfile.cjs/index.js`) is not matched by basename; it fails
+    hygiene (FR-001), so it cannot land (analysis I2). Whether `scripts/supply-chain/**` and `scripts/check-hygiene.mjs` join the security area is left to a
     follow-up issue, raised at the landing pass: it changes review routing for every supply-chain change, beyond this
     mission's routes.
 
@@ -172,7 +187,7 @@ scripts/
     └── hygiene.test.mjs                    # plant patterns P1–P4 and overlays; gate command order
 .github/workflows/ci.yml                    # hygiene step: node detectors first; header comment
 gates/plants/hygiene/plant.json             # P1–P4; every ciCommand node-first
-tooling/speckit/governance/classes.json     # security area: .pnpmfile.mjs
+tooling/speckit/governance/classes.json     # security area: .pnpmfile.cjs becomes .pnpmfile.*
 docs/ci.md                                  # age-override paragraph, hygiene command, budgets row (time, 27 plants)
 specs/003-security-age-exceptions/spec.md            # FR-017 and US2 scenario 14 amendment notes
 specs/003-security-age-exceptions/data-model.md      # age override row amendment note
@@ -189,8 +204,8 @@ specs/003-security-age-exceptions/contracts/cli.md   # checkAgeOverrides pointer
 - **pnpm upgrade adds a route**: R-01's method is recorded for re-checking, and the `packageManager` tripwire test
   fails until it is re-run (FR-012).
 - **Hooks in other gate jobs** (R-06 residual): the jobs that run `pnpm install --frozen-lockfile` load a hook added
-  by the same pull request; they hold no registry credential, and the hygiene gate fails that pull request. Named for
-  the landing review; not changed here.
+  by the same pull request; they hold no registry credential, and the hygiene gate fails that pull request. Tracked
+  as issue #139 (plan gate note: follow-up issue); not changed here.
 - **Textual limit**: a route assembled by computed code is not seen (spec Out of scope).
 - **tdd-check worktrees lack `node_modules`** (#63): the fixture test needs `yaml`, so `tdd-check.sh` may fail in its
   worktree for that reason alone; report it as the known gap, not as a red/green failure.

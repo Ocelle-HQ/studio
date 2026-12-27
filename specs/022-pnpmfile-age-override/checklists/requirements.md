@@ -43,3 +43,7 @@
   the `pnpm c` alias and quoted option values (ARCH-004). FR-003, US3 scenario 9, SC-001, Edge Cases, Out of scope
   and Assumptions follow, each still testable as hygiene output; today's scanned places hold no `.pnpmfile.` path,
   so FR-011 holds.
+- Analysis C3 amendment (2026-12-27, operator answer (a)): R11 covers `pnpmfile=` / `global-pnpmfile=` text in any
+  spelling anywhere in the scanned places, not only an `.npmrc` key, and R12 covers `npm config set`; D2 and Out of
+  scope cover a contributor's own machine, not CI steps. FR-003, US3 scenario 10 and SC-001 follow, each testable as
+  hygiene output; today's scanned places hold neither form, so FR-011 holds.

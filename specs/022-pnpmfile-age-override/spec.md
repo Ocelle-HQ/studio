@@ -30,6 +30,15 @@ substitution, a newline or line continuation, YAML scalar folding). R13 row, FR-
 Cases, Out of scope and Assumptions follow. The same gate widens R12 (ARCH-004, per operator R1-03 decision, applied
 by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck); the matched form is in `contracts/hygiene-findings.md`.
 
+**Amended**: 2026-12-27, analysis C3 (`analysis-report.md` at 47e5d3e; operator answer (a) "refuse it", typed in the
+orchestrator session on 2026-12-27 and relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): in the scanned
+places, any `pnpmfile=` or `global-pnpmfile=` text (any spelling, anywhere on the line, not only an `.npmrc` key at
+the start of a line) is an R11 finding, and `npm config set` of those keys is an R12 finding. Reason: a tracked script
+or CI step can write such a setting into a user config pnpm reads at run time (`$HOME/.npmrc`,
+`$HOME/.config/pnpm/rc`, research R-01), which no route covered. D2 and Out of scope now say they cover a
+contributor's own machine, not CI steps. R11 and R12 rows, US3 scenario 10, FR-003, SC-001, Out of scope and
+Assumptions follow.
+
 ## Background
 
 Mission 003 (#92, `specs/003-security-age-exceptions/`) holds every npm version to a 14-day release-age floor
@@ -55,7 +64,7 @@ Terms used below:
 | Id | Question | Decision |
 |---|---|---|
 | D1 | How may the operator allow a pnpmfile? (a) never; (b) a tracked allowance bound to the hook's content hash and an operator reference; (c) refuse only hooks that mention the age setting | **(a) never.** There is no allowance mechanism. Every hook route below is an age override, whatever the hook does. |
-| D2 | Global and user-level pnpmfiles | **Outside the gate.** They live outside the repository; see Out of scope. |
+| D2 | Global and user-level pnpmfiles | **Outside the gate.** They live outside the repository; see Out of scope. Clarified 2026-12-27 (analysis C3, operator answer (a)): this covers a contributor's own machine, not CI steps; a tracked script or step that writes such a setting is R11 / R12. |
 
 ### Hook routes in pnpm 11.18.0
 
@@ -76,8 +85,8 @@ marker was written. The plan's research re-confirms this table against the bundl
 | R8 | `--config.pnpmfile=<path>` / `--config.global-pnpmfile=<path>` | loads the named file | loaded under `install` |
 | R9 | `npm_config_pnpmfile` / `npm_config_global_pnpmfile` environment variables, any case, `-` / `_` / `.` or no separator inside `global pnpmfile` (`npm_config_global-pnpmfile`) | loads the named file | loaded (`npm_config_global-pnpmfile` and `NPM_CONFIG_GLOBAL-PNPMFILE` too) |
 | R10 | `pnpm_config_pnpmfile` / `pnpm_config_global_pnpmfile` environment variables, any case and separator as R9 | loads the named file | loaded; printed 0 (`pnpm_config_global-pnpmfile` not loaded; refused anyway) |
-| R11 | `pnpmfile=` / `global-pnpmfile=` in an `.npmrc` | loads the named file | loaded |
-| R12 | `pnpm config set pnpmfile …` / `pnpm config set global-pnpmfile …`, also with pnpm's global options before `config`, options between `config` and `set`, or the alias `pnpm c` | writes R11 or a user config | follows R11 |
+| R11 | `pnpmfile=` / `global-pnpmfile=` (any spelling) in an `.npmrc`, or anywhere else in the scanned text, such as a step that writes it into `$HOME/.npmrc` or `$HOME/.config/pnpm/rc` (analysis C3 amendment) | loads the named file from the `.npmrc`, or from the user config the text is written into | loaded (`.npmrc`); pnpm reads both user config files (research R-01) |
+| R12 | `pnpm config set pnpmfile …` / `pnpm config set global-pnpmfile …`, also with pnpm's global options before `config`, options between `config` and `set`, or the alias `pnpm c`; and `npm config set` of the same keys, in the same forms (analysis C3 amendment) | writes R11 or a user config | follows R11 |
 | R13 | A run-time write of a workspace hook key: `pnpm add` / `pnpm install` with the bare `--config` flag (saves the dependency to `configDependencies`), or the key names `configDependencies`, `globalPnpmfile` or `pnpmfile:` written by a script or step; or a run-time write of a default pnpmfile: a `.pnpmfile.` path that is the target of a write (`cp` / `mv` / `ln` / `install` destination, `>` / `>>` / `tee`), or any other mention of a `.pnpmfile.` path, `rm` arguments included | writes R3–R5 into `pnpm-workspace.yaml`, or creates R1 / R2, while the job runs | `pnpm add --help` lists `--config  Save the dependency to configurational dependencies`; then as R5; `cp <hook> .pnpmfile.cjs` before `pnpm run x` loaded the hook (spec check 2 probe) |
 | R14 | Config-location settings: `--userconfig` / `--globalconfig`, `--config.userconfig=` / `--config.globalconfig=`, `npm_config_userconfig` / `npm_config_globalconfig` and their `pnpm_config_*` forms (any case and separator), `XDG_CONFIG_HOME`, and `HOME` (the variable itself, not a longer name such as `PNPM_HOME`) | pnpm reads `pnpmfile=` (and any age setting) from a file the rule does not scan, such as a tracked `cfg.rc`, `<dir>/pnpm/rc`, or, through `HOME` with `XDG_CONFIG_HOME` unset, `<dir>/.config/pnpm/rc` and `<dir>/.npmrc` | `--config.userconfig=`, `npm_config_userconfig`, `npm_config_globalconfig` and `XDG_CONFIG_HOME` each loaded a hook (round 1 probe); `HOME=<dir>` loaded a hook from `<dir>/.config/pnpm/rc` and from `<dir>/.npmrc` (spec check 2 probe) |
 
@@ -135,8 +144,8 @@ enough. The issue names these keys.
 ### User Story 3 - Flags, environment variables and .npmrc keys that load a hook fail hygiene (Priority: P2)
 
 A contributor passes `--pnpmfile`, `--global-pnpmfile` or `--config.pnpmfile=` to pnpm, or sets
-`npm_config_pnpmfile` / `pnpm_config_pnpmfile` (or a `global_pnpmfile` form), or writes `pnpmfile=` in an `.npmrc`,
-or runs `pnpm add --config`, or writes a workspace hook key or a default pnpmfile from a script (R13), or points pnpm
+`npm_config_pnpmfile` / `pnpm_config_pnpmfile` (or a `global_pnpmfile` form), or writes `pnpmfile=` in an `.npmrc`
+or anywhere else in the scanned text, or runs `pnpm config set` / `npm config set` of a pnpmfile key, or `pnpm add --config`, or writes a workspace hook key or a default pnpmfile from a script (R13), or points pnpm
 at another config file or home directory (R14), in any place the age-override check already scans. The hygiene rule
 fails with "age override".
 
@@ -173,6 +182,10 @@ on each.
    `.pnpmfile.` path, **When** the hygiene rule runs, **Then** it fails with "age override" naming a pnpmfile hook
    route (R13). `rm -f .pnpmfile.cjs` alone fails the same way: no command, `rm` included, makes a `.pnpmfile.` path
    harmless (phase 1 gate amendment).
+10. **Given** a workflow step or script that writes `pnpmfile=` or `global-pnpmfile=` anywhere on a line
+    (`echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc`, `printf "global-pnpmfile=x\n" > "$HOME/.npmrc"`), or runs
+    `npm config set pnpmfile tools/hook.cjs`, **When** the hygiene rule runs, **Then** it fails with "age override"
+    naming a pnpmfile hook route (R11, R12; analysis C3 amendment). `ignore-pnpmfile=` still gives no finding.
 
 ---
 
@@ -235,12 +248,14 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   `scripts` of any `package.json`, any `.npmrc`), the rule MUST fail with "age override" on a hook-route setting:
   the `pnpmfile` / `global-pnpmfile` config keys in any spelling (`pnpmfile`, `global-pnpmfile`, `globalPnpmfile`,
   `global_pnpmfile`), as a flag (`--pnpmfile`, `--global-pnpmfile`, `--config.pnpmfile`,
-  `--config.global-pnpmfile`, with a space or `=`), a `pnpm config set` argument, an `npm_config_*` or
-  `pnpm_config_*` environment variable (any case, any separator), or an `.npmrc` key (R6–R12; `pnpm config set` in
-  every R12 form of the table); a run-time write of a workspace hook key: `pnpm add` / `pnpm install` with the bare
-  `--config` flag, or the key names `configDependencies`, `globalPnpmfile` or `pnpmfile:`, or a path with a segment
-  starting `.pnpmfile.` (any case) that is the target of a write (`cp` / `mv` / `ln` / `install` destination, `>` /
-  `>>` / `tee`) or any other mention of such a path, whatever command it belongs to, `rm` included (R13); and a
+  `--config.global-pnpmfile`, with a space or `=`), a `pnpm config set` or `npm config set` argument, an
+  `npm_config_*` or `pnpm_config_*` environment variable (any case, any separator), or the key followed by `=`
+  anywhere in a scanned line or script, not only as an `.npmrc` key at the start of a line (R6–R12; `pnpm config set`
+  and `npm config set` in every R12 form of the table; `ignore-pnpmfile=` stays FR-004; analysis C3 amendment); a
+  run-time write of a workspace hook key: `pnpm add` / `pnpm install` with the bare `--config` flag, or the key names
+  `configDependencies`, `globalPnpmfile` or `pnpmfile:`, or a path with a segment starting `.pnpmfile.` (any case)
+  that is the target of a write (`cp` / `mv` / `ln` / `install` destination, `>` / `>>` / `tee`) or any other mention
+  of such a path, whatever command it belongs to, `rm` included (R13); and a
   config-location setting: the `userconfig` / `globalconfig` flags and `--config.` forms, their `npm_config_*` /
   `pnpm_config_*` variables, and `XDG_CONFIG_HOME` or `HOME` being set (the variable itself, not a read such as
   `$HOME` and not a longer name such as `PNPM_HOME`) (R14).
@@ -284,8 +299,10 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
 
 - **SC-001**: Each of the 14 hook routes in the table, put in a tracked place the rule scans, yields at least one
   "age override" finding (14 of 14), shown by the hygiene tests; R13 is shown both by a workspace-key write and by a
-  write of a `.pnpmfile.` path (`cp` to it, a `>` redirect to it) and by `rm -f .pnpmfile.cjs` alone, and
-  R14 both by `XDG_CONFIG_HOME` and by `HOME` being set.
+  write of a `.pnpmfile.` path (`cp` to it, a `>` redirect to it) and by `rm -f .pnpmfile.cjs` alone,
+  R14 both by `XDG_CONFIG_HOME` and by `HOME` being set, R11 both by an `.npmrc` key and by a workflow step that
+  writes `pnpmfile=` into a user config (`echo "pnpmfile=…" >> ~/.npmrc`), and R12 both by `pnpm config set` and by
+  `npm config set`.
 - **SC-002**: The L1-01 reproduction (a tracked `.pnpmfile.cjs` lowering `minimumReleaseAge` to 0) now fails hygiene,
   run with the gate's own command (FR-013).
 - **SC-003**: The hygiene rule reports zero findings on today's tree, and zero for `--ignore-pnpmfile` and for
@@ -296,9 +313,10 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
 ## Out of scope
 
 - **Global and user-level pnpmfiles** (D2): a `global-pnpmfile` or `pnpmfile` set in a user's own pnpm config
-  (`~/.config/pnpm/rc`, a user `.npmrc`), or a `.pnpmfile.*` outside the repository, live outside the repository and
-  the hygiene gate cannot see them. The gate covers tracked files and the places it scans; a contributor's machine
-  is their own.
+  (`~/.config/pnpm/rc`, a user `.npmrc`) on a contributor's own machine, or a `.pnpmfile.*` outside the repository,
+  live outside the repository and the hygiene gate cannot see them. The gate covers tracked files and the places it
+  scans; a contributor's own machine is their own. CI steps are not: a tracked script or workflow step that writes
+  such a setting into a user config is in scope (R11, R12; clarified 2026-12-27, analysis C3, operator answer (a)).
 - Any allowance or exception for a pnpmfile (D1).
 - Other follow-ups from the mission 003 landing review (#132), the nearby hygiene change #94, and #90.
 - Changing which places the age-override check scans beyond adding tracked `.pnpmfile.*` files and nested
@@ -314,11 +332,14 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
 - The bundled pnpm stays 11.18.0 for this mission; a pnpm upgrade re-checks the hook-route table (FR-012).
 - pnpm reads a pnpmfile only through the routes in the table, as far as the research found; the plan squad's round 1
   probes added R13, R14 and the Node-resolution forms of R2, spec check 2 added `HOME` to R14 and default-pnpmfile
-  writes to R13 (widened at the phase 1 gate to every mention, `rm` included), and a later finding of another route
+  writes to R13 (widened at the phase 1 gate to every mention, `rm` included), the analysis C3 amendment widened R11
+  to `pnpmfile=` text anywhere in the scanned places and R12 to `npm config set`, and a later finding of another route
   is a spec amendment. Probed as not a route: a `pnpm` field of `package.json`, and `config-dependencies` set by
   environment or `.npmrc`.
 - No scanned place needs to name a `.pnpmfile.` path: today's workflows, actions, `package.json` scripts and
-  `.npmrc` files hold none (checked 2026-12-27), so refusing the `rm` clean-up costs no current workflow.
+  `.npmrc` files hold none (checked 2026-12-27), so refusing the `rm` clean-up costs no current workflow. Nor does
+  any scanned place hold `pnpmfile=` / `global-pnpmfile=` text or an `npm config set` (checked 2026-12-27 for the
+  analysis C3 amendment), so the wider R11 and R12 keep FR-011.
 - The hygiene rule keeps working on tracked files plus the root `pnpm-workspace.yaml` it already parses; reading a
   nested `pnpm-workspace.yaml` uses the same YAML parser.
 - Plants follow the existing hygiene plant format and the proof leg's one-run-per-plant model.

@@ -8,7 +8,10 @@ hygiene gate alone `node .github/scripts/locked-fetch.mjs yaml ajv`.
    Expect every hook-route case (SC-001: 14 of 14 routes), the Node-resolution path cases (`.pnpmfile.cjs/index.js`,
    `.pnpmfile.cjs.js`, `.PNPMFILE.CJS`), the R13 `.pnpmfile.` cases (`cp`, a redirect and `rm -f .pnpmfile.cjs` each
    fail: no `rm` exemption since the phase 1 gate), the widened R12 cases (`pnpm config --location project set
-   pnpmfile y`, `pnpm c set pnpmfile y`, `pnpm -C "a b" config set pnpmfile y` fail), the R14 `HOME` cases
+   pnpmfile y`, `pnpm c set pnpmfile y`, `pnpm -C "a b" config set pnpmfile y`,
+   `pnpm config set --location project pnpmfile y` and `npm config set pnpmfile y` fail), the widened R11 cases
+   (`echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc` and `printf "global-pnpmfile=x\n" > "$HOME/.npmrc"` in a workflow
+   step fail; `ignore-pnpmfile=true` passes; analysis C3 amendment), the R14 `HOME` cases
    (`HOME=` fails; `$HOME`, `PNPM_HOME` pass), the `--ignore-pnpmfile`, comment and other-tool `--config` cases, the
    missing / empty / list-valued workspace cases, the `packageManager` pin case (the part before `+` is
    `pnpm@11.18.0`) and the plant descriptor case to pass. No test title quotes a rule message or plant pattern (research R-04).

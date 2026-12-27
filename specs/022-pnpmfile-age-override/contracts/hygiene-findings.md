@@ -21,17 +21,31 @@ Matched tokens (research R-02), case-insensitive unless stated:
 
 - R6–R8: `--pnpmfile`, `--global-pnpmfile` / `--globalPnpmfile` / `--global_pnpmfile`, each also after `--config.`.
 - R9–R10: `(npm|pnpm)_config_(global[-_.]?)?pnpmfile`, for example `npm_config_pnpmfile`, `NPM_CONFIG_GLOBAL-PNPMFILE`.
-- R11: an `.npmrc` key `pnpmfile` / `global-pnpmfile` (any spelling) before `=`.
-- R12: `pnpm [global options] config|c [config options] set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`, all in
-  the same command segment, `config` and `c` each a whole word. Each global option and each config option is a word
-  starting with `-` (`--dir`, `-C`, `-w`, `--filter=a`, `-r`, `--location`, `-g`), optionally followed by one value
-  word not starting with `-`: unquoted (`--dir x`, `--location project`) or a single- or double-quoted string, which
-  may hold spaces (`-C "a b"`, `-C 'a b'`). Matches: `pnpm --dir x config set pnpmfile y`,
-  `pnpm config --location project set pnpmfile y`, `pnpm c set pnpmfile y`, `pnpm -C "a b" config set pnpmfile y`.
-  No match: `pnpm --dir x config set registry y`, `pnpm c get pnpmfile`. Global options before `config`: operator
-  decision, approvals.md row 2026-12-27T21:53:42Z, `R1-03 widen matcher`. Config options between `config` and `set`,
-  the `pnpm c` alias and quoted values with spaces: ARCH-004 (phase 1 review rounds 2–3), per operator R1-03
-  decision, applied by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck (amended 2026-12-27, phase 1 gate).
+- R11: the key `pnpmfile` / `global-pnpmfile` (any spelling: `global` then `-`, `_`, `.` or nothing, any case),
+  followed by optional spaces and `=`, anywhere in a scanned line or script, not preceded by a name character, `-`,
+  `_` or `.` (so `ignore-pnpmfile=` does not match, and `--pnpmfile=`, `--config.pnpmfile=` and
+  `npm_config_pnpmfile=` stay R6, R8 and R9 findings). The matched text is the key, not `=` or the value. Matches: an
+  `.npmrc` line `pnpmfile=x`, `run: echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc && pnpm install`,
+  `run: printf "global-pnpmfile=x\n" > "$HOME/.npmrc"`, `global_pnpmfile = x`. No match: `ignore-pnpmfile=true`,
+  `pnpmfile` with no `=` after it. Widened from an `.npmrc` key at the start of a line by the analysis C3 amendment
+  (see the note at the end).
+- R12: `pnpm|npm [global options] config|c [config options] set [flags] pnpmfile|global-pnpmfile|globalPnpmfile`,
+  all in the same command segment, `pnpm` / `npm`, `config` and `c` each a whole word. Each global option and each
+  config option is a word starting with `-` (`--dir`, `-C`, `-w`, `--filter=a`, `-r`, `--location`, `-g`),
+  optionally followed by one value word not starting with `-`: unquoted (`--dir x`, `--location project`) or a
+  single- or double-quoted string, which may hold spaces (`-C "a b"`, `-C 'a b'`). `[flags]` after `set` is any run
+  of words before the key in the same segment (each word free of spaces, `&`, `|` and `;`), so a flag with or
+  without a value (`--location project`, `-g`, `--json`) is accepted there; the key is the first later word that
+  starts with one of the key spellings (`global` then `-`, `_` or nothing) and is not followed by a name character or
+  `-` (so `pnpmfile=y` is a key). Matches: `pnpm --dir x config set pnpmfile y`,
+  `pnpm config --location project set pnpmfile y`, `pnpm config set --location project pnpmfile y`,
+  `pnpm c set pnpmfile y`, `pnpm -C "a b" config set pnpmfile y`, `npm config set pnpmfile y`,
+  `npm config set --location project global-pnpmfile y`. No match: `pnpm --dir x config set registry y`,
+  `pnpm c get pnpmfile`, `npm config get pnpmfile`. `npm config set`: analysis C3 amendment. Global options before
+  `config`: operator decision, approvals.md row 2026-12-27T21:53:42Z, `R1-03 widen matcher`. Config options between
+  `config` and `set`, the `pnpm c` alias and quoted values with spaces: ARCH-004 (phase 1 review rounds 2–3), per
+  operator R1-03 decision, applied by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck (amended 2026-12-27, phase 1
+  gate).
 - R13: `--config` (bare: not followed by `.`, a name character or `-`) inside a `pnpm add` / `pnpm install` / `pnpm i`
   command segment; the exact words `configDependencies` and `globalPnpmfile`; `pnpmfile` as a YAML key (followed by
   `:`, not preceded by a name character, `-`, `_` or `.`); a path segment starting `.pnpmfile.` (any case) anywhere
@@ -53,7 +67,8 @@ Rules:
   echoed.
 - No finding for `--ignore-pnpmfile` / `ignore-pnpmfile` / `*_ignore_pnpmfile` / `ignorePnpmfile`, comments, paths
   such as `.pnpmfile-plant.cjs`, reads such as `$HOME`, longer names such as `PNPM_HOME`, or another tool's
-  `--config <file>`. A `.pnpmfile.` path after `rm` is a finding (R13).
+  `--config <file>`. A `.pnpmfile.` path after `rm` is a finding (R13), and so is `pnpmfile=` text outside an
+  `.npmrc` (R11).
 - A workspace document that is not a plain object (missing, empty, scalar, list) has no keys: no FR-002 finding, no
   throw (research R-03).
 - No exit code, flag or environment variable turns these findings off (FR-007).
@@ -85,3 +100,16 @@ Rules:
 - R12: widened to config options between `config` and `set`, the `pnpm c` alias and quoted option values with
   spaces (ARCH-004), per operator R1-03 decision, applied by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.
 - Message forms, plant patterns P1–P4 and the Library table are unchanged.
+
+## Amendment 2026-12-27 (analysis C3)
+
+- R11 and R12: operator answer (a) "refuse it" to analysis C3 (`analysis-report.md` at 47e5d3e), typed in the
+  orchestrator session on 2026-12-27 and relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck. In the scanned
+  places, any `pnpmfile=` or `global-pnpmfile=` text (any spelling, anywhere on the line, not only an `.npmrc` key at
+  the start of a line) is an R11 finding, and `npm config set` of those keys is an R12 finding. Reason: a tracked
+  script or CI step can write such a setting into a user config pnpm reads (`$HOME/.npmrc`,
+  `$HOME/.config/pnpm/rc`; research R-01), and no route covered it. D2 covers a contributor's own machine, not CI
+  steps.
+- R12 `[flags]` after `set` is now defined as the code reads it (analysis I3).
+- Message forms, plant patterns P1–P4 and the Library table are unchanged: both forms use the pnpmfile hook route
+  message with the matched key (R11) or the whole command span (R12) as `<matched text>`.
