@@ -20,6 +20,21 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
   brief say the orchestrator supplies CI results.
 - `op-new.sh` numbers ops on their own sequence: triage 023 became op 016. Evidence: 1127a79. No fix needed; noted so
   the records are not misread.
+- `op-new.sh` reads op numbers from `main` only, so it handed out 016 a second time while
+  `ops/016-types-node-major-guard` was still open on PR #145; the open-kitty op was renumbered to 017 by hand.
+  Evidence: op-017-open-kitty-rename scaffold 6cdc54e, renumber ce0f522. Candidate: #61 (number ops across open
+  branches, or reserve the number at triage approval).
+- `base.sh` writes `reviews/phase-N/base.sha` and leaves it untracked, so the tree is dirty before the first
+  delegation and the flow does not say who commits it; the orchestrator committed it alone. Evidence:
+  op-017-open-kitty-rename 7058b48. Candidate: `base.sh` commits `base.sha` itself, or `/ocelle-run` step 4.1 says
+  the orchestrator commits it.
+- `tdd-check.sh` runs up to three times per round: the implementer generates `tdd-check.json` and must delete it as
+  outside its role, the orchestrator runs it for the round, and the reviewer re-runs it to bind the candidate head.
+  Evidence: op-017-open-kitty-rename phase 1, a0c1e22 and the re-run in review round 1 (d82b657). Candidate: one
+  owner for `tdd-check.json` per round, bound to the head the reviewer reviews.
+- The hygiene gate needs `pnpm install` first: triage 024 could not run `scripts/check-hygiene.mjs` because `yaml`
+  was missing in a fresh lane container. Evidence: triage/024-open-kitty-rename.md (759b13d), implement report for
+  op-017 phase 1. Candidate: the lane brief or a session setup step installs dependencies before the first gate.
 
 ## 2026-12-23
 
