@@ -556,3 +556,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: rename op renumbered 016->017 (ce0f522, op number clash with #145); op gate approved 46c092d.
 - 2026-12-27: triage 025 approved (75fda84). #22 rewritten (rc.5 target, old body saved in scratchpad i22/b22.orig); #146 opened (v13 migration, parked). Upstream artifact-read ask saved for operator to post (upstream-artifact-read-ask.md in studio checkout, untracked).
 - 2026-12-27: #145 (op 016 @types/node guard) merged by operator. Deps lane done.
+- 2026-12-27: op 017 feature approved e9d35da; PR #147 opened; operator granted merge authority for #147 when CI+Sonar green.
