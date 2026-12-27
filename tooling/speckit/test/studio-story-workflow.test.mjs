@@ -70,7 +70,7 @@ for (const rel of WORKFLOWS) {
 }
 
 test('the workflow registry lists studio-story at version 1.1.0', () => {
-  let reg = null;
+  let reg;
   try {
     reg = JSON.parse(readFileSync(join(root, '.specify/workflows/workflow-registry.json'), 'utf8'));
   } catch {

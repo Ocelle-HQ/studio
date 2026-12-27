@@ -172,8 +172,10 @@ only landed profiles; this table is where the planned ones are described.
   `.specify/extensions/story/scripts/route.sh N` runs the router with `--record`: it writes
   `reviews/phase-N/route.json` (the router's one JSON line: `phase`, `profile`, `rule`, `paths` and
   `profile_section`, the hash of the routed profile's stack section at HEAD) and commits it alone,
-  `chore(phase-N): routing record`, before the phase is implemented. When the record already exists nothing is
-  written or committed. `--record` also refuses while the routed profile's agent file has uncommitted changes.
+  `chore(phase-N): routing record`, before the phase is implemented. HEAD decides, not the working tree: the record
+  is committed whenever HEAD does not hold it, also when an earlier run wrote it and that commit was refused, and
+  nothing is committed only when HEAD already holds it. The script never exits 0 unless HEAD holds the record.
+  `--record` also refuses while the routed profile's agent file has uncommitted changes.
   `scope-check.sh` treats `route.json` as an anchor: the implement and review roles may not write it.
 - **Both flows route the same way.** `/ocelle-run` runs `route.sh N` in its implement step. The workflow engine's
   `studio-story` workflow runs it in its `route` step, after `base` and before `implement`, and passes

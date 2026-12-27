@@ -135,7 +135,7 @@ function currentFeature(root) {
   fd = withoutTrailingSlashes(fd);
   if (fd.startsWith(root + sep)) fd = fd.slice(root.length + 1);
   const abs = join(root, fd);
-  let real = null;
+  let real;
   try {
     real = statSync(abs).isDirectory() ? realpathSync(abs) : null;
   } catch {
@@ -171,7 +171,7 @@ function confineRecord(root, fd, recordRel) {
       probe = dirname(probe);
     }
   }
-  let real = null;
+  let real;
   try {
     real = realpathSync(probe);
   } catch {
