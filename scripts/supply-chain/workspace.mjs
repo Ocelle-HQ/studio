@@ -137,11 +137,13 @@ const SEGMENT_BREAK = /&&|\|\||;|\|/g;
 const PNPM_INSTALL = /(?<![\w./-])pnpm(?:\s+\S+)*?\s+(?:add|install|i)(?![^\s])/i;
 const BARE_CONFIG = /(?<![\w-])--config(?![.\w-])/gi;
 // R13 rm exemption: rm is the command word of its command (after leading whitespace, a YAML `- run:` prefix or quote,
-// env assignments or sudo), and no redirect comes before the path. A single `&` ends rm's arguments (R1-01).
+// env assignments or sudo), and no redirect comes before the path. A single `&`, a newline or a carriage return ends
+// rm's command (R1-01, R2-01). A substitution (`$(`, backtick) or any backslash before the path refuses the exemption:
+// the path may belong to a substituted command, or a YAML or shell escape may turn into a command break (ARCH-002, R2-01).
 const RM_COMMAND = /^\s*(?:-\s+)?(?:run:\s+)?['"]?(?:[A-Za-z_]\w*=[^\s&|;<>]*\s+)*(?:sudo\s+)?rm\s/;
 const rmArgument = (before) => {
-  const command = before.slice(before.lastIndexOf('&') + 1);
-  return RM_COMMAND.test(command) && !/[<>]/.test(command);
+  const command = before.slice(Math.max(before.lastIndexOf('&'), before.lastIndexOf('\n'), before.lastIndexOf('\r')) + 1);
+  return RM_COMMAND.test(command) && !/[<>`\\]|\$\(/.test(command);
 };
 
 /** Command segments of a line: [start, text], split at `&&`, `||`, `;` and `|`. */
