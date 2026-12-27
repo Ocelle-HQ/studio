@@ -1,0 +1,83 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:30d33056b387a9f6907673d87149fd1f060fdb31a083efc97f5b584d81a9bca0",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 3,
+      "title": "The planned red commit includes package.json, so red.sh will not record it and tdd-check.sh fails the phase",
+      "evidence": [
+        "plan.md § Phasing step 1: \"Red: the guard test and its `package.json` entry (implementer; `red.sh`).\"",
+        "tooling/speckit/extensions/story/story-config.yml test_pathspec: \":(glob)**/*.test.mjs ... :(glob)tooling/speckit/test/** ...\", which does not match package.json; the comment says \"A red commit may change only these (and the feature's specs/ or ops/ directory).\"",
+        ".specify/extensions/story/scripts/red.sh: records the commit only \"when the commit is tests-only and the test command exits 1\"; tdd-check.sh then reports \"no red commit recorded (red.sh) and no tdd-exempt.md\" or \"red commit ... changes non-test files\".",
+        "Probe: `git diff --name-only <empty-tree> HEAD -- package.json tooling/speckit/test/sync-check.test.mjs ':(exclude,glob)**/*.test.mjs' ':(exclude,glob)tooling/speckit/test/**'` prints `package.json`: package.json counts as a non-test change under the pathspec.",
+        "tooling/speckit/bin/story-test.sh: the story test command runs \"node --test over every tracked *.test.mjs\", so the guard runs at the red commit without any package.json entry."
+      ],
+      "claim": "Following the plan as written, the red commit is not tests-only. red.sh does not record it and tdd-check.sh 1 returns status fail, which blocks the phase review. That leaves the implementer to amend the commit or the orchestrator to improvise. The package.json entry is only needed for CI's test:scripts, not for red evidence.",
+      "remedies": [
+        "Phasing step 1: the red commit holds only tooling/speckit/test/constitution-ii.test.mjs. Add the package.json test:scripts entry in the green commit of step 2 (with the lens text), and say so in Project Structure and quickstart."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 2,
+      "title": "The guard's sentence matching is unspecified for hard-wrapped Markdown, and the quickstart's single-line grep conflicts with it",
+      "evidence": [
+        "plan.md § P1: G1 \"Principle II contains the Spec Kitty sentence exactly as at the mission base\"; G2 \"The sentence right after G1 is the D8 text\"; \"At the base, G2, G3, G6, G7 (date) and G8 fail\", which implies G1 and G4 pass at base.",
+        ".specify/memory/constitution.md:21-22: the Spec Kitty sentence is wrapped across two lines (\"...only through published\" / \"contracts and documented `--json` CLI verbs...\").",
+        "Probe: `node -e` comparing the G1 literal against the constitution gives `raw includes: false normalised: true`. A literal match without whitespace normalisation fails G1 at base and at HEAD.",
+        "quickstart.md step 2: \"`grep -cF` of the D8 sentence and of the D7 scoping sentence ... each finds exactly one line\"; the D8 sentence is 299 characters (spec.md:63), but plan.md § P3 only requires \"the scoping sentence as one line\", not the D8 sentence."
+      ],
+      "claim": "The plan does not say how the guard finds sentences in a paragraph wrapped at about 117 columns. A straightforward includes() makes G1 and G4 fail at base. That hides which assertions are really red and could make the implementer weaken the pins to pass. The quickstart check also fails if the orchestrator re-wraps the D8 sentence to the file's usual width, which P3 allows. One of the two checks will disagree with the committed text.",
+      "remedies": [
+        "State in P1 that the guard collapses whitespace (/\\s+/ to one space) in principle II before matching and splits sentences after a period followed by whitespace. State in P3 that the D8 sentence and the scoping sentence are each inserted as one unwrapped line, or change quickstart step 2 to a whitespace-normalised match."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 2,
+      "title": "Spec Assumptions say tdd-exempt.md and the sync check's tests cover the lens text; the plan says the opposite, and the sync check never reads classes.json",
+      "evidence": [
+        "spec.md § Assumptions: \"Prose has no behaviour to test, so the phase records `tdd-exempt.md` with the reason. The `rust-host` lens text (D6 (b)) is checked by the sync check's existing tests, not a new red test.\"",
+        "research.md § R2: \"a guard test ... is the phase's red commit. No `tdd-exempt.md`.\"; § R3: \"`sync-check.mjs` checks installed copies of extensions, skills and workflows, and the lens text has no copy\".",
+        "Probe: `grep -n classes tooling/speckit/bin/sync-check.mjs tooling/speckit/test/sync-check.test.mjs` finds nothing.",
+        "spec.md FR-008, US4 scenario 3 and SC-005 use \"the flow's sync check still passes\" as the lens-text check; `node tooling/speckit/bin/review-plan.mjs current` reports `\"tdd\":\"required\"` for this class."
+      ],
+      "claim": "The spec and the plan disagree on how the phase meets test-first. The spec's check for the lens text is vacuous: the sync check passes whatever lens text is committed. An analyst or phase reviewer working from the spec could accept a tdd-exempt.md, or count the sync check as evidence for D6 (b).",
+      "remedies": [
+        "In the plan squad fix, replace the spec Assumption with the plan's approach (guard test as the red commit, no tdd-exempt.md) and name guard G8 in FR-008 and US4 scenario 3 as the check of the lens text. The sync check stays only as a must-still-pass gate."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 2,
+      "title": "The SC-004 citation search covers this mission's own spec, whose Background contradicts the amendment once it lands",
+      "evidence": [
+        "spec.md § User Story 4 Independent Test: outside history means outside \"`specs/` records other than this mission\", so this mission's records are searched.",
+        "spec.md § Background: \"The constitution has replaced the charter and says nothing about Spec Kit, so as written, #34 would break principle II.\" This matches the search pattern \"principle II\".",
+        "spec.md SC-004: \"finds zero citations of principle II outside history that disagree with the amendment\"."
+      ],
+      "claim": "At the final commit the amended constitution does name Spec Kit. The search then finds a present-tense citation of principle II in this mission's own spec that disagrees with the amendment, so SC-004 fails as worded. Otherwise the phase reviewer has to waive it by interpretation, and a criterion waived on the mission's own text is not measurable.",
+      "remedies": [
+        "Treat this mission's own records as history in User Story 4's exclusion list (they describe the state before the amendment). Alternatively, put the Background sentence in the past tense (\"said nothing about Spec Kit ... before this amendment\") and keep the mission in scope."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 1,
+      "title": "G7 permanently pins `**Version**: 1.0.0`, so the next amendment's required version bump fails CI in this unrelated guard",
+      "evidence": [
+        "plan.md § P1 G7: \"The version line reads `**Version**: 1.0.0`\"; plan.md § P1 states the guard exists \"so the rule cannot be weakened or drift silently later\" and runs in `test:scripts` in CI.",
+        "spec.md D5 option (a): an amendment normally bumps the version (\"Amend as `1.1.0`\"); only this mission folds into the pending 1.0.0 ratification."
+      ],
+      "claim": "Pinning the version is a one-off acceptance check for D5, not a guard of principle II. Kept as a permanent test, it fails on the first later amendment that bumps the version, even one unrelated to principle II. Contributors learn to edit the guard routinely, which weakens it as a guard of the Spec Kitty rule.",
+      "remedies": [
+        "Drop the exact version from G7 in the durable guard and check D5 once, in quickstart step 3's diff review and the phase review. G7 keeps only the Last Amended date check, or drops it as well."
+      ]
+    }
+  ]
+}
