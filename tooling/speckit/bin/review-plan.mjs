@@ -256,7 +256,7 @@ function phasePathSet(root, fd, phase) {
     return { problems: [`${baseRel}: ${base} is not a commit in this repository`] };
   }
   const diffPaths = changed.filter((p) => !FEATURE_RECORDS.some((r) => p.startsWith(r)));
-  return { base, paths: [...new Set([...tasksPaths, ...diffPaths])].sort(), problems: [] };
+  return { base, paths: [...new Set([...tasksPaths, ...diffPaths])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)), problems: [] };
 }
 
 function out(obj, code = 0) {
