@@ -539,3 +539,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: 022 tasks approved (e851eec), phase 1 starting. Deps replacements opened #140 (134) #141 (100) #142 (101) #143 (46): CI 26/26 each; operator merges. Operator: relax @types/node guard to major 22 -> op 023 in deps lane. Next triage: 024.
 - 2026-12-27: op 023 triage approved by operator (major 22 fixed; any exact 22.y.z). Lane push denied; awaiting retry or patch, then I run decide.sh.
 - 2026-12-27: op 023 lane push denied twice by lane auto-mode ('Undermining Oversight'); lane refuses patch relay (correct). Needs operator to approve the push in deps lane session_01PdRUzGQ8Jxx8WZfjKQm1Ax.
+- 2026-12-27: op 023 pushed after operator allowed it in lane; triage approved e9b349f. #140 merged by operator (ac2d978).
