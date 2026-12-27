@@ -605,7 +605,7 @@ export function cli(argv, { gitBin = firstExisting(GIT_LOCATIONS), ghBin = first
   bins.git = gitBin;
   bins.gh = ghBin;
   try {
-    if (!bins.git) throw new Refusal(`git not found in ${GIT_LOCATIONS.map(dirname).join(', ')}`);
+    if (!bins.git) throw new Refusal(`git not found in ${GIT_LOCATIONS.map((p) => dirname(p)).join(', ')}`);
     const top = spawnSync(bins.git, ['rev-parse', '--show-toplevel'], { encoding: 'utf8' });
     if (top.status !== 0) throw new Refusal('not inside a git repository', 2);
     process.chdir(top.stdout.trim());

@@ -37,7 +37,7 @@ const usage = (msg = USAGE) => new Refusal(msg, 2);
 // The git of this run: cli() sets it, from the fixed locations unless a test passes one (null: none found).
 let gitBin = null;
 function requireGit() {
-  if (!gitBin) throw new Refusal(`git not found in ${GIT_LOCATIONS.map(dirname).join(', ')}`);
+  if (!gitBin) throw new Refusal(`git not found in ${GIT_LOCATIONS.map((p) => dirname(p)).join(', ')}`);
   return gitBin;
 }
 function git(...args) {
