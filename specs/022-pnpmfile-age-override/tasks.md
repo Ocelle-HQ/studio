@@ -1,0 +1,168 @@
+# Tasks: Treat pnpmfile hooks as an age override
+
+**Input**: Design documents from `specs/022-pnpmfile-age-override/` (spec.md, plan.md, research.md, data-model.md,
+contracts/hygiene-findings.md, quickstart.md). Spec and plan approved (`approvals.md`, 2026-12-27T21:01:02Z).
+
+**Tests**: required (class governance-security, constitution VIII). Each phase opens with its red tests, committed
+alone (`test(...)`, signed off) and proven with `.specify/extensions/story/scripts/red.sh <N> phase`, then green.
+
+**Known tooling gap**: `tdd-check.sh` worktrees have no `node_modules`, so tests that need `yaml`
+(`security-age-exception.test.mjs`, `check-hygiene.mjs`) fail there for that reason alone (#63). Report it as that gap.
+
+## Format: `[ID] [P?] [Story] Description`
+
+- **[P]**: can run in parallel (different files, no dependency on an open task)
+- **[Story]**: US1–US4 of spec.md
+
+Rules for every test written here: test titles and passing-test output never quote a rule message or a plant
+pattern (the proof leg fails when a pattern appears in the clean run, `scripts/gate-proof/lib.mjs`); assemble such
+strings from parts. Fixtures use temp dirs made at run time and relative paths only (constitution VII).
+
+---
+
+## Phase 1: The rule (User Stories 1–3; plan Design 1–5, 9)
+
+**Goal**: the `security-age-exception` rule refuses every hook route R1–R14 as "age override", with no allowance.
+
+**Independent test**: `node --test scripts/supply-chain/workspace.test.mjs scripts/hygiene/security-age-exception.test.mjs`
+passes; `node scripts/check-hygiene.mjs` on today's tree reports no new finding.
+
+### Red (one tests-only commit, then `red.sh 1 phase`)
+
+- [ ] T001 [P] [US1] [US2] [US3] In `scripts/supply-chain/workspace.test.mjs` add unit cases for the new exports and
+  matchers of `contracts/hygiene-findings.md` (Library table and message forms), against data-model.md "Hook route"
+  groups and "Age-override finding" (`file`, `line`, `message`; message never holds a setting's value):
+  `checkPnpmfiles` (R1/R2: `.pnpmfile.cjs`, `.pnpmfile.mjs`, `.pnpmfile.cjs.js`, a file under `.pnpmfile.cjs/`, any
+  case, nested paths; no finding under `node_modules/`, for `.pnpmfile-plant.cjs`, or for `pnpmfile.cjs` without the
+  dot); `checkWorkspaceHookKeys` (R3–R5: each key with string, list, map, null and empty values; kebab spellings give
+  none; `null`, a scalar and a list document give none and do not throw); `checkAgeOverrides` with every R6–R14 form
+  of research R-02 in a workflow, a composite action, a `package.json` script and an `.npmrc` (one finding per
+  route, matched token in the message, line where known), plus the no-finding cases: `--ignore-pnpmfile`,
+  `ignore-pnpmfile=`, `npm_config_ignore_pnpmfile`, comments, `rm -f .pnpmfile.cjs` alone (but `rm … && cp x
+  .pnpmfile.cjs` is a finding), `$HOME` / `PNPM_HOME` / `JAVA_HOME`, other tools' `--config <file>` (the existing
+  `vitest` / `cem` scripts), and an age setting plus a hook route on one line giving one finding of each kind.
+  Add the pnpm pin tripwire (plan Design 9): the part of root `package.json` `packageManager` before the first `+`
+  equals `pnpm@11.18.0`, with a failure message pointing to research R-01.
+- [ ] T002 [P] [US1] [US2] [US3] In `scripts/hygiene/security-age-exception.test.mjs` add fixture-repository cases
+  through the real script: a tracked root `.pnpmfile.cjs` lowering `minimumReleaseAge` to 0 (SC-002) and a
+  `.pnpmfile.mjs` in a package directory → one finding each on that path; `pnpmfile`, `globalPnpmfile`,
+  `configDependencies` in the root `pnpm-workspace.yaml` → one finding per key; a nested tracked
+  `pnpm-workspace.yaml` with a key → a finding on the nested path, and a nested one that is not YAML → the
+  "is not YAML, so its hook keys cannot be read" finding; a missing / empty / comments-only root workspace keeps
+  exactly its existing findings (FR-011); FR-007: an entry in `.github/security-age-exceptions.json` and any
+  environment variable passed to the script do not silence a pnpmfile finding; today-like fixture with
+  `--ignore-pnpmfile` in a script → no finding.
+- [ ] T003 Commit T001–T002 alone (`test(hygiene): …`, signed off) and run `.specify/extensions/story/scripts/red.sh 1 phase`:
+  `red: true` with assertion failures (missing exports count as failures of the new cases only); the pin tripwire
+  passes already.
+
+### Green
+
+- [ ] T004 [US1] [US2] [US3] In `scripts/supply-chain/workspace.mjs` add `checkPnpmfiles(paths)` (plan Design 1) and
+  `checkWorkspaceHookKeys(parsed, file)` (Design 2, plain objects only, never throws), and extend
+  `checkAgeOverrides` with the research R-02 matchers (Design 3), messages exactly as `contracts/hygiene-findings.md`
+  (Design 4). Node built-ins only; no allowance path (Design 5).
+- [ ] T005 [US1] [US2] In `scripts/check-hygiene.mjs` `securityAgeExceptionFindings`: pass the file list to
+  `checkPnpmfiles`; call `checkWorkspaceHookKeys` for the parsed root workspace (skipped when its parse failed) and
+  for every other listed `pnpm-workspace.yaml` outside `node_modules/`, parsed the same way (`parseDocument`, merge
+  keys), reporting "is not YAML" on failure (research R-03).
+- [ ] T006 Run `pnpm test:scripts` and `node scripts/check-hygiene.mjs` (0 findings on today's tree); commit T004–T005
+  (`feat(hygiene): …`, signed off).
+
+**Checkpoint**: every R1–R14 form yields a finding in tests (SC-001); today's tree passes (SC-003).
+
+---
+
+## Phase 2: Gate checks run before pnpm (User Story 4; plan Design 8; FR-013)
+
+**Goal**: the hygiene gate runs its detectors with `node` before any `pnpm` call, so a hook cannot run first.
+
+**Independent test**: `scripts/hygiene/hygiene.test.mjs` passes; `node scripts/gate-proof.mjs coverage` passes.
+
+### Red
+
+- [ ] T007 [US4] In `scripts/hygiene/hygiene.test.mjs`, next to its single-`ciCommand` assertion, assert the hygiene
+  `ciCommand` starts with `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs` before any
+  `pnpm` (research R-06). Commit alone (`test(hygiene): …`, signed off) and run `red.sh 2 phase`: `red: true`.
+
+### Green
+
+- [ ] T008 [US4] In one commit (`ci(hygiene): …`, signed off), change the hygiene step `run` in
+  `.github/workflows/ci.yml` and the `ciCommand` of every hygiene entry in `gates/plants/hygiene/plant.json` to
+  `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`;
+  update the ci.yml header comment and `docs/ci.md` § Running the gates locally to the same command. Run
+  `pnpm test:scripts` and `node scripts/gate-proof.mjs coverage`. Record in the commit body that the other jobs'
+  `pnpm install` residual is #139 (out of this mission).
+
+---
+
+## Phase 3: Plants (User Story 4; plan Design 6; FR-009)
+
+**Goal**: the proof leg proves each refusal group: tracked pnpmfile (self-deleting), workspace key, flag, variable.
+
+**Independent test**: `node scripts/gate-proof.mjs leg --gate hygiene` passes: clean tree green, each plant fails with
+its pattern.
+
+### Red
+
+- [ ] T009 [US4] In `scripts/hygiene/hygiene.test.mjs` append the four P1–P4 patterns of
+  `contracts/hygiene-findings.md` (assembled from parts) to the deep-equal pattern list, and assert P1's generator
+  writes exactly `.pnpmfile.cjs` holding the self-delete, and P2–P4 have one edit each (data-model.md "Hygiene
+  plant": `gate`, `ciCommand`, `expectFailPattern`, `overlays`). Commit alone (`test(hygiene): …`) and run
+  `red.sh 3 phase`: `red: true`.
+
+### Green
+
+- [ ] T010 [US4] Append P1–P4 to `gates/plants/hygiene/plant.json` with overlays as research R-04 and patterns as
+  `contracts/hygiene-findings.md` (P4 the message part alone, no line numbers), `ciCommand` as T008. Run
+  `pnpm test:scripts` and `node scripts/gate-proof.mjs leg --gate hygiene`; record the leg's wall time. Commit
+  (`test(gates): hygiene plants for pnpmfile hook routes`, signed off).
+
+---
+
+## Phase 4: Docs and routing (User Story 4; plan Design 6 timing, 7, 10; FR-010)
+
+**Goal**: spec 003, `docs/ci.md` and review routing say what counts as an age override now.
+
+**Independent test**: quickstart.md step 5; `pnpm hygiene`, `node tooling/speckit/bin/sync-check.mjs` and
+`pnpm test:scripts` pass.
+
+### Red
+
+- [ ] T011 [US4] Add to `tooling/speckit/test/review-plan.test.mjs` (or the test that already covers the security
+  area patterns of `tooling/speckit/governance/classes.json`) a case that a changed `.pnpmfile.mjs` routes to the
+  `security` area. Commit alone (`test(governance): …`) and run `red.sh 4 phase`: `red: true`.
+
+### Green
+
+- [ ] T012 [P] [US4] Add `.pnpmfile.mjs` to the security area patterns in `tooling/speckit/governance/classes.json`
+  (plan Design 10).
+- [ ] T013 [P] [US4] Amend spec 003 with the same dated note pointing to this spec and its route table: under FR-017
+  and US2 scenario 14 of `specs/003-security-age-exceptions/spec.md`, on the `age override` row of
+  `specs/003-security-age-exceptions/data-model.md`, and a one-line pointer from the `checkAgeOverrides` row of
+  `specs/003-security-age-exceptions/contracts/cli.md` to `contracts/hygiene-findings.md` (plan Design 7).
+- [ ] T014 [P] [US4] In `docs/ci.md`: the "age override" paragraph lists the hook routes (or points to this spec's
+  table) and says no allowance exists; § Performance budgets: the `hygiene` row gets the leg time measured in T010
+  and 27 plants (plan Design 6). Mention #139 where the paragraph notes the gate runs its checks before pnpm.
+- [ ] T015 Run `pnpm hygiene`, `node tooling/speckit/bin/sync-check.mjs` and `pnpm test:scripts`; commit T012–T014
+  (`docs(hygiene): …`, signed off).
+
+---
+
+## Dependencies & execution order
+
+- Phase 1 → Phase 2 → Phase 3 → Phase 4. Phase 3's plants need Phase 1's findings and Phase 2's command; Phase 4's
+  timing row needs Phase 3's measured leg.
+- Within a phase: red commit and `red.sh` first, then green.
+
+## Parallel example
+
+- Phase 1 red: T001 and T002 (different files).
+- Phase 4 green: T012, T013, T014 (different files).
+
+## Implementation strategy
+
+MVP is Phase 1 (US1–US3): the rule alone closes L1-01 and every route in tests. Phase 2 closes the "hook runs before
+the check" hole in CI; Phase 3 proves the refusals in the proof leg; Phase 4 documents and routes. Residual risk
+outside this mission: other jobs' `pnpm install` (#139); security-area widening for the rule's own code (landing
+follow-up).
