@@ -5,6 +5,8 @@ contracts/hygiene-findings.md, quickstart.md). Spec and plan approved (`approval
 
 **Tests**: required (class governance-security, constitution VIII). Each phase opens with its red tests, committed
 alone (`test(...)`, signed off) and proven with `.specify/extensions/story/scripts/red.sh <N> phase`, then green.
+Run `.specify/extensions/story/scripts/base.sh <N>` before the phase's first task; `red.sh <N>` needs the
+`reviews/phase-<N>/base.sha` it records.
 
 **Known tooling gap**: `tdd-check.sh` worktrees have no `node_modules`, so tests that need `yaml`
 (`security-age-exception.test.mjs`, `check-hygiene.mjs`) fail there for that reason alone (#63). Report it as that gap.
@@ -12,7 +14,7 @@ alone (`test(...)`, signed off) and proven with `.specify/extensions/story/scrip
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: can run in parallel (different files, no dependency on an open task)
-- **[Story]**: US1–US4 of spec.md
+- **[Story]**: US1–US4 of spec.md; a task that serves several stories carries one label per story
 
 Rules for every test written here: test titles and passing-test output never quote a rule message or a plant
 pattern (the proof leg fails when a pattern appears in the clean run, `scripts/gate-proof/lib.mjs`); assemble such
@@ -61,7 +63,8 @@ passes; `node scripts/check-hygiene.mjs` on today's tree reports no new finding.
 - [ ] T004 [US1] [US2] [US3] In `scripts/supply-chain/workspace.mjs` add `checkPnpmfiles(paths)` (plan Design 1) and
   `checkWorkspaceHookKeys(parsed, file)` (Design 2, plain objects only, never throws), and extend
   `checkAgeOverrides` with the research R-02 matchers (Design 3), messages exactly as `contracts/hygiene-findings.md`
-  (Design 4). Node built-ins only; no allowance path (Design 5).
+  (Design 4), each finding per data-model.md "Age-override finding": `line` is 0 when unknown, and `message` holds
+  the matched token only, never a setting's value. Node built-ins only; no allowance path (Design 5).
 - [ ] T005 [US1] [US2] In `scripts/check-hygiene.mjs` `securityAgeExceptionFindings`: pass the file list to
   `checkPnpmfiles`; call `checkWorkspaceHookKeys` for the parsed root workspace (skipped when its parse failed) and
   for every other listed `pnpm-workspace.yaml` outside `node_modules/`, parsed the same way (`parseDocument`, merge
@@ -89,8 +92,8 @@ passes; `node scripts/check-hygiene.mjs` on today's tree reports no new finding.
 
 - [ ] T008 [US4] In one commit (`ci(hygiene): …`, signed off), change the hygiene step `run` in
   `.github/workflows/ci.yml` and the `ciCommand` of every hygiene entry in `gates/plants/hygiene/plant.json` to
-  `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`;
-  update the ci.yml header comment and `docs/ci.md` § Running the gates locally to the same command. Run
+  `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`
+  (data-model.md `Hygiene plant.ciCommand`: exactly this command, for every plant); update the ci.yml header comment and `docs/ci.md` § Running the gates locally to the same command. Run
   `pnpm test:scripts` and `node scripts/gate-proof.mjs coverage`. Record in the commit body that the other jobs'
   `pnpm install` residual is #139 (out of this mission).
 
@@ -114,7 +117,8 @@ its pattern.
 ### Green
 
 - [ ] T010 [US4] Append P1–P4 to `gates/plants/hygiene/plant.json` with overlays as research R-04 and patterns as
-  `contracts/hygiene-findings.md` (P4 the message part alone, no line numbers), `ciCommand` as T008. Run
+  `contracts/hygiene-findings.md` (P4 the message part alone, no line numbers; data-model.md
+  `Hygiene plant.expectFailPattern`), `ciCommand` as T008 (data-model.md `Hygiene plant.ciCommand`). Run
   `pnpm test:scripts` and `node scripts/gate-proof.mjs leg --gate hygiene`; record the leg's wall time. Commit
   (`test(gates): hygiene plants for pnpmfile hook routes`, signed off).
 
