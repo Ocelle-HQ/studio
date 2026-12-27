@@ -552,3 +552,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: CORRECTION: new upstream owner is open-kitty (hyphen): open-kitty/spec-kitty, open-kitty/spec-kitty-events. Issue bodies fixed. mission-status-api now lives in open-kitty/spec-kitty-events (ADR 2026-10-29-1).
 - 2026-12-27: Operator: triage #22 now -> triage 025 in hosts lane (KY9b4), branch claude/triage-025-issue-22-mission-status. Next free: 026.
 - 2026-12-27: 024 answers B/no rule/design stays. 025 answers C split, ask upstream artifact read, licence review before re-pin past rc.5. WAVES.md updated.
+- 2026-12-27: triage 024 approved (527fef3); op scaffold next. Deps lane done; #145 ready for operator merge.
