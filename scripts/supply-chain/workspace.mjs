@@ -113,12 +113,12 @@ export function checkWorkspaceHookKeys(parsed, file) {
 const hookMessage = (token) => `pnpmfile hook route: '${token}' loads a pnpmfile (never allowed)`;
 const locationMessage = (token) => `config-location route: '${token}' makes pnpm read settings from a file this rule does not scan (never allowed)`;
 
-// R12: `pnpm [global options] config|c [config options] set [flags] <key>` in one command segment (contract R12;
+// R12: `pnpm|npm [global options] config|c [config options] set [flags] <key>` in one command segment (contract R12;
 // operator decision R1-03; ARCH-004). An option is a word starting with `-`, optionally followed by one value word not
 // starting with `-`: unquoted, or a single- or double-quoted string that may hold spaces. A value word may also be
 // `config`, `c` or `set`, so the words are read by a small state machine over the set of live states, and a state
 // already seen at a position is not walked again: the scan stays linear in the length of the text.
-const R12_START = /(?<![\w-])pnpm\s+/gi;
+const R12_START = /(?<![\w-])p?npm\s+/gi; // `npm config set` too (analysis C3 amendment)
 const R12_WORD = /"[^"]*"|'[^']*'|[^\s&|;'"]+/y;
 const R12_KEY = /(?:[^\s&|;]+\s+)*?(?:global[-_]?)?pnpmfile(?![\w-])/iy;
 const R12_GAP = /\s+/y;
@@ -188,7 +188,8 @@ const HOOK_PATTERNS = [
   /(?<![A-Za-z0-9_])(?:configDependencies|globalPnpmfile)(?![A-Za-z0-9_])/g, // R13 key names, exact words
   /(?<![\w.-])pnpmfile(?=\s*:)/gi, // R13 `pnpmfile` as a YAML key
 ];
-const NPMRC_KEY = /^\s*((?:global[-_.]?)?pnpmfile)\s*=/i; // R11, .npmrc only
+// R11: the key followed by optional spaces and `=`, anywhere in a scanned line or script (analysis C3 amendment)
+const R11_KEY = /(?<![\w.-])(?:global[-_.]?)?pnpmfile(?=\s*=)/gi;
 const LOCATION_PATTERNS = [
   /(?<![\w-])--(?:config\.)?(?:user|global)config(?![\w-])/gi, // R14 flags
   /(?<![A-Za-z0-9_])(?:npm|pnpm)_config_(?:user|global)[-_.]?config(?![A-Za-z0-9_])/gi, // R14 variables
@@ -214,16 +215,13 @@ function segments(code) {
 }
 
 /** Hook-route and config-location messages for one line or script: one per span, the longer token winning. */
-function routeMessages(code, npmrc) {
+function routeMessages(code) {
   const hits = [];
   const add = (index, token, message) => hits.push({ start: index, end: index + token.length, token, message });
   for (const re of HOOK_PATTERNS) for (const m of code.matchAll(re)) add(m.index, m[0], hookMessage);
   for (const m of r12Matches(code)) add(m.index, m.token, hookMessage);
   for (const re of LOCATION_PATTERNS) for (const m of code.matchAll(re)) add(m.index, m[0], locationMessage);
-  if (npmrc) {
-    const m = NPMRC_KEY.exec(code);
-    if (m) add(m.index + m[0].indexOf(m[1]), m[1], hookMessage);
-  }
+  for (const m of code.matchAll(R11_KEY)) add(m.index, m[0], hookMessage);
   for (const m of code.matchAll(PNPMFILE_PATH)) add(m.index, m[0], hookMessage);
   for (const [offset, text] of segments(code)) {
     if (PNPM_INSTALL.test(text)) for (const m of text.matchAll(BARE_CONFIG)) add(offset + m.index, m[0], hookMessage);
@@ -252,16 +250,16 @@ export function checkAgeOverrides(files) {
   const findings = [];
   const at = (file, line, detail) => findings.push({ code: 'age override', file, line, message: `age override: ${detail}` });
   const outside = 'a release-age setting outside pnpm-workspace.yaml minimumReleaseAge / minimumReleaseAgeExclude';
-  const lines = (file, text, code, npmrc) => text.split('\n').forEach((raw, i) => {
+  const lines = (file, text, code) => text.split('\n').forEach((raw, i) => {
     const line = code(raw);
     if (AGE_SETTING.test(line)) at(file, i + 1, outside);
-    for (const message of routeMessages(line, npmrc)) at(file, i + 1, message);
+    for (const message of routeMessages(line)) at(file, i + 1, message);
   });
   for (const { file, text } of files) {
     if (/^\.github\/workflows\/[^/]+\.ya?ml$/.test(file) || /^\.github\/actions\//.test(file)) {
-      lines(file, text, yamlCode, false);
+      lines(file, text, yamlCode);
     } else if (/(^|\/)\.npmrc$/.test(file)) {
-      lines(file, text, (l) => (/^\s*[#;]/.test(l) ? '' : l), true);
+      lines(file, text, (l) => (/^\s*[#;]/.test(l) ? '' : l));
     } else if (/(^|\/)package\.json$/.test(file)) {
       let scripts;
       try {
@@ -272,7 +270,7 @@ export function checkAgeOverrides(files) {
       for (const [name, value] of Object.entries(scripts ?? {})) {
         if (typeof value !== 'string') continue;
         if (AGE_SETTING.test(value)) at(file, 0, `${outside} (scripts.${name})`);
-        for (const message of routeMessages(value, false)) at(file, 0, `${message} (scripts.${name})`);
+        for (const message of routeMessages(value)) at(file, 0, `${message} (scripts.${name})`);
       }
     }
   }

@@ -90,7 +90,7 @@ the orchestrator session and relayed by orchestrator session_01PdRUzLLMTUsYhrGHp
 matches `npm config set`. T001–T006 stay checked; T016–T017 rework the rule, test-first, before phase 2. The red
 tests live in a `node:test` file, so no `tdd-exempt.md` is needed.
 
-- [ ] T016 [US3] Prerequisites: T006. Modifies `scripts/supply-chain/workspace.test.mjs` only. Add `checkAgeOverrides`
+- [X] T016 [US3] Prerequisites: T006. Modifies `scripts/supply-chain/workspace.test.mjs` only. Add `checkAgeOverrides`
   cases per contract R11 and R12 (as amended) and data-model.md "Age-override finding" (`line` where known, `message`
   holds the matched token only, never the value): findings (one each, pnpmfile hook route message) for the workflow
   lines `run: echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc && pnpm install` (token `pnpmfile`) and
@@ -103,7 +103,7 @@ tests live in a `node:test` file, so no `tdd-exempt.md` is needed.
   rule message. Commit alone (`test(hygiene): …`, signed off) and run
   `.specify/extensions/story/scripts/red.sh 1 fix-4`: `red: true`, failures on the new R11 and `npm config set`
   cases only.
-- [ ] T017 [US3] Prerequisites: T016. Modifies `scripts/supply-chain/workspace.mjs` only. In `checkAgeOverrides`, match
+- [X] T017 [US3] Prerequisites: T016. Modifies `scripts/supply-chain/workspace.mjs` only. In `checkAgeOverrides`, match
   the R11 key followed by optional spaces and `=` in every scanned place, anywhere in the line or script (contract
   R11; not only `.npmrc` at the start of a line), and let the R12 matcher accept `npm` as well as `pnpm` (contract
   R12); messages and the longer-token rule unchanged. Run `pnpm test:scripts` and `node scripts/check-hygiene.mjs`
