@@ -851,6 +851,8 @@ test('the plant descriptor names the unique label and commits no token literal',
     ['[security-age-exception] package.json', 'age override'].join(': '),
     // an invalid entry written by the plant generator (deviation Q8): the advisory id is not a GHSA/CVE/RUSTSEC id
     ['[security-age-exception] .github/security-age-exceptions.json', 'npm:semver@7.8.5', 'advisory'].join(': '),
+    // the licence field (specs/010, research R2): a workspace package edited in place to another licence
+    ['[licence', 'field] packages/mission-shell/package.json'].join('-'),
   ]);
   // the hand-edit plant edits a vendored file in place; restoring from HEAD undoes it
   assert.equal(plants[14].overlays[0].target, 'vendor/ocelle/styles/package.json');
@@ -886,6 +888,14 @@ test('the plant descriptor names the unique label and commits no token literal',
   assert.deepEqual(rules('gates/plants/hygiene/plant.json', text), []);
   // the descriptor commits neither a token body nor an address: both are assembled when the generator runs
   assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/.test(text.replaceAll("'@'", '')));
+});
+
+test('index.js imports every test file of scripts/hygiene, so node --test scripts/hygiene/ runs them all', () => {
+  const here = dirname(SCRIPT) + '/hygiene';
+  const index = readFileSync(join(here, 'index.js'), 'utf8');
+  const imported = new Set([...index.matchAll(/^\s*void import\('\.\/([^']+)'\);\s*$/gm)].map((m) => m[1]));
+  const missing = readdirSync(here).filter((f) => f.endsWith('.test.mjs') && !imported.has(f)).sort();
+  assert.deepEqual(missing, []);
 });
 
 test('--list-allowed prints the path entry and the rule exception, with their scope and reason', () => {
