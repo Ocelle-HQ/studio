@@ -383,6 +383,15 @@ mod tests {
         assert_eq!(d.as_bytes().as_slice(), Sha256::digest(b"{}").as_slice());
     }
 
+    #[test]
+    fn digest_is_standard_sha256() {
+        // A known answer (`printf '{}' | sha256sum`), so a change of the sha2 crate cannot change every digest unseen.
+        assert_eq!(
+            digest_of(b"{}").unwrap().to_string(),
+            "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+        );
+    }
+
     // ---- digest_of (T033) ----
 
     fn bundle_value() -> Value {

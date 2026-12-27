@@ -571,9 +571,8 @@ export function validateEntries(file, lockfiles, now) {
     if (e.added > today) report(i, 'added date', `added ${e.added} is after today (${today})`);
     if (e.added < utcDate(published)) report(i, 'added date', `added ${e.added} is before the publish date ${utcDate(published)}`);
 
-    let parent = null;
     if (e.kind === 'linked') {
-      parent = advisories.find((a) => a.ecosystem === e.ecosystem && a.package === e.parent.package && a.version === e.parent.version) ?? null;
+      const parent = advisories.find((a) => a.ecosystem === e.ecosystem && a.package === e.parent.package && a.version === e.parent.version) ?? null;
       if (!parent) report(i, 'no parent', `no advisory entry ${e.ecosystem}:${e.parent.package}@${e.parent.version}`);
       else if (parent.advisory !== e.advisory) report(i, 'no parent', `advisory ${e.advisory} differs from the parent's ${parent.advisory}`);
       if (parent && isString(parent.added) && e.added < parent.added) report(i, 'added date', `added ${e.added} is before the parent's ${parent.added}`);

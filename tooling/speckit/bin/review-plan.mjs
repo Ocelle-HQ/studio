@@ -146,7 +146,7 @@ function inside(root, rel) {
 /** Feature dir, triage record path and its frontmatter for the current feature, or { problems }. */
 export function currentFeature(root) {
   const problems = [];
-  let fd = null;
+  let fd;
   try {
     const fj = JSON.parse(readFileSync(join(root, '.specify', 'feature.json'), 'utf8'));
     fd = String(fj.feature_directory ?? '').replace(/\/+$/, '');
