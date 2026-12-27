@@ -299,6 +299,26 @@ test('scanned text: a default pnpmfile path is exempt only as an argument of the
   }
 });
 
+test('scanned text: a default pnpmfile path in a substitution or after a newline inside rm\'s command is not exempt (R13)', () => {
+  const target = `${DOT}cjs`;
+  // ARCH-002: a command substituted inside rm's argument list writes the path; it is cp's argument, not rm's
+  for (const run of [`rm -f a $(cp b ${target})`, `rm -f a \`cp b ${target}\``, `rm -f "$(cp b ${target})"`]) {
+    assert.deepEqual(scan(WF, step(run)), [`${WF}|4|${HOOK(target)}`], run);
+    assert.deepEqual(scan('package.json', scripts({ w: run })), [`package.json|0|${HOOK(target)} (scripts.w)`], run);
+  }
+  // R2-01: a real newline (or CR LF) inside one script value starts a new command
+  for (const run of [`rm -f a\ncp b ${target}`, `rm -f a\n cp b ${target}`, `rm -f a\r\ncp b ${target}`]) {
+    assert.deepEqual(scan('package.json', scripts({ w: run })), [`package.json|0|${HOOK(target)} (scripts.w)`], JSON.stringify(run));
+  }
+  // R2-01: a YAML double-quoted `\n` escape is a newline once parsed, so a backslash before the path ends the exemption
+  assert.deepEqual(scan(WF, step(`"rm -f a\\ncp b ${target}"`)), [`${WF}|4|${HOOK(target)}`]);
+  // rm's own arguments stay quiet, also quoted
+  for (const run of [`rm -f ${target}`, `"rm -f ${target}"`, `rm -f old ${target}`]) {
+    assert.deepEqual(scan(WF, step(run)), [], run);
+    assert.deepEqual(scan('package.json', scripts({ clean: run })), [], run);
+  }
+});
+
 test('scanned text: config-location flags, variables and HOME / XDG_CONFIG_HOME being set (R14)', () => {
   for (const flag of ['--userconfig', '--globalconfig', '--config.userconfig', '--config.globalconfig']) {
     assert.deepEqual(scan(WF, step(`pnpm install ${flag}=tools/rc`)), [`${WF}|4|${LOCATION(flag)}`], flag);
