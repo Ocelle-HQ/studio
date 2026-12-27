@@ -1120,6 +1120,26 @@ test('a listed evidence script is flagged once a gate command names it (review B
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+// Issue forms are not gate texts (specs/010-community-files-and-licence-check, phase 3): only workflow and
+// composite-action YAML under .github/ names gate scripts.
+test('an issue form naming a listed evidence script does not make it a gate script; a workflow naming it does', () => {
+  const script = 'tooling/speckit/bin/scope-check.sh';
+  const base = {
+    [script]: `#!/bin/sh\n${GIT_DIFF}\n`,
+    '.github/ISSUE_TEMPLATE/bug.yml': `name: Bug\ndescription: x\nbody:\n  - type: textarea\n    id: steps\n    attributes:\n      label: Steps\n      placeholder: sh ${script}\n`,
+    '.github/ISSUE_TEMPLATE/config.yml': `blank_issues_enabled: false\ncontact_links:\n  - name: x\n    url: https://example.com/${script}\n    about: x\n`,
+  };
+  const flaggedIn = (files) => {
+    const dir = repo(files);
+    try {
+      return [...run(dir).stdout.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  assert.deepEqual(flaggedIn(base), []);
+  assert.deepEqual(flaggedIn({ ...base, '.github/workflows/x.yml': `on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: sh ${script}\n` }), [script]);
+  assert.deepEqual(flaggedIn({ ...base, '.github/actions/a/action.yml': `runs:\n  using: composite\n  steps:\n    - run: sh ${script}\n      shell: bash\n` }), [script]);
+});
+
 test('the governance evidence exclusion is an explicit list of existing files', () => {
   const list = hygieneRules.GOVERNANCE_EVIDENCE_SCRIPTS;
   assert.ok(Array.isArray(list) && list.length > 0, 'rules.mjs exports GOVERNANCE_EVIDENCE_SCRIPTS');
