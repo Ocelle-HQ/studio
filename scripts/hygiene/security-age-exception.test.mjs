@@ -285,10 +285,14 @@ test('no exceptions-file entry and no environment variable silences a pnpmfile f
   });
 });
 
-test('a today-like tree that turns hooks off passes; a hook flag next to it is one finding on its script', () => {
-  const quiet = { ...PACKAGE, scripts: { build: 'echo build', i: 'pnpm install --ignore-pnpmfile', 'test:x': 'vitest run --config gates/vitest.config.ts', clean: `rm -f ${DOT}cjs` } };
+test('a today-like tree that turns hooks off passes; a hook flag or an rm clean-up next to it is one finding on its script', () => {
+  const quiet = { ...PACKAGE, scripts: { build: 'echo build', i: 'pnpm install --ignore-pnpmfile', 'test:x': 'vitest run --config gates/vitest.config.ts' } };
   withRepo({ pkg: quiet }, (dir) => assert.deepEqual(ruleLines(dir), []));
   withRepo({ pkg: { ...quiet, scripts: { ...quiet.scripts, p: 'pnpm install --pnpmfile tools/hook.cjs' } } }, (dir) => {
     assert.deepEqual(ruleLines(dir), [`${RULE} package.json: ${AO}: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed) (scripts.p)`]);
+  });
+  // no rm exemption (phase 1 gate amendment): an rm clean-up of a default pnpmfile is an R13 finding
+  withRepo({ pkg: { ...quiet, scripts: { ...quiet.scripts, clean: `rm -f ${DOT}cjs` } } }, (dir) => {
+    assert.deepEqual(ruleLines(dir), [`${RULE} package.json: ${AO}: pnpmfile hook route: '${DOT}cjs' loads a pnpmfile (never allowed) (scripts.clean)`]);
   });
 });

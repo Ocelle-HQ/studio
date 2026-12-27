@@ -261,6 +261,20 @@ test('scanned text: pnpm config set of a pnpmfile key after pnpm global options 
   for (const run of ['pnpm --dir x config set registry y', 'pnpm -C x install && echo config set pnpmfile']) assert.deepEqual(scan(WF, step(run)), [], run);
 });
 
+test('scanned text: pnpm config set of a pnpmfile key with config options, the c alias or a quoted option value (R12, ARCH-004)', () => {
+  for (const token of ['pnpm config --location project set pnpmfile', 'pnpm config -g set global-pnpmfile', 'pnpm c set pnpmfile',
+    'pnpm c --location=project set globalPnpmfile', 'pnpm -C "a b" config set pnpmfile', "pnpm -C 'a b' config set pnpmfile",
+    'pnpm --dir "a b" c --location project set --json global-pnpmfile', 'pnpm --filter=a -r config -g set pnpmfile']) {
+    assert.deepEqual(scan(WF, step(`${token} tools/hook.cjs`)), [`${WF}|4|${HOOK(token)}`], token);
+    assert.deepEqual(scan('package.json', scripts({ cfg: `${token} tools/hook.cjs` })), [`package.json|0|${HOOK(token)} (scripts.cfg)`], token);
+  }
+  for (const run of ['pnpm c get pnpmfile', 'pnpm c set registry y', 'pnpm cx set pnpmfile y', 'pnpm run c set pnpmfile y',
+    'pnpm config --location project get pnpmfile', 'pnpm -C "a b" config set registry y', 'pnpm c list && echo set pnpmfile']) {
+    assert.deepEqual(scan(WF, step(run)), [], run);
+    assert.deepEqual(scan('package.json', scripts({ cfg: run })), [], run);
+  }
+});
+
 test('scanned text: run-time writes of workspace hook keys and pnpm add --config (R13)', () => {
   assert.deepEqual(scan(WF, step('pnpm add --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
   assert.deepEqual(scan(WF, step('pnpm install --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
@@ -271,7 +285,7 @@ test('scanned text: run-time writes of workspace hook keys and pnpm add --config
   assert.deepEqual(scan('package.json', scripts({ w: "printf 'pnpmfile : x' >> pnpm-workspace.yaml" })), [`package.json|0|${HOOK('pnpmfile')} (scripts.w)`]);
 });
 
-test('scanned text: a default pnpmfile path that is written or mentioned, not after rm (R13)', () => {
+test('scanned text: a default pnpmfile path that is written or mentioned (R13)', () => {
   const target = `${DOT}cjs`;
   for (const [run, token] of [[`cp tools/hook.js ${target}`, target], [`mv tools/hook.js ./${target}`, target], [`ln -s tools/hook.js ${target}`, target],
     [`install -m 644 x ${target}`, target], [`echo x > ${target}`, target], [`cat x >> ${DOT}mjs`, `${DOT}mjs`], [`echo x | tee ${target}`, target],
@@ -283,23 +297,24 @@ test('scanned text: a default pnpmfile path that is written or mentioned, not af
   assert.deepEqual(scan('package.json', scripts({ hook: `cp x ${DOT.toUpperCase()}CJS` })), [`package.json|0|${HOOK(`${DOT.toUpperCase()}CJS`)} (scripts.hook)`]);
 });
 
-test('scanned text: a default pnpmfile path is exempt only as an argument of the rm command itself (R13)', () => {
+test('scanned text: a default pnpmfile path is a finding after rm too, there is no rm exemption (R13, phase 1 gate)', () => {
   const target = `${DOT}cjs`;
-  // an rm word that is not the command word, a redirect after rm, or another command after a single `&`
+  // round 1 bypass forms: an rm word that is not the command word, a redirect after rm, or another command after `&`
   for (const run of [`echo rm > ${target}`, `printf 'x // rm ' > ${target}`, `rm -f a > ${target}`, `rm -f a & cp b ${target}`,
     `rm -f a &cp b ${target}`]) {
     assert.deepEqual(scan(WF, step(run)), [`${WF}|4|${HOOK(target)}`], run);
     assert.deepEqual(scan('package.json', scripts({ w: run })), [`package.json|0|${HOOK(target)} (scripts.w)`], run);
   }
-  // rm's own arguments stay quiet, also after sudo or an env assignment and in a multi-line run block
+  // rm's own arguments are findings as well, also after sudo or an env assignment and in a multi-line run block
   for (const run of [`rm -f ${target}`, `rm -f old ${target}`, `sudo rm -f ${target}`, `LC_ALL=C rm -f ${target}`, `pnpm i && rm -f ${target}`]) {
-    assert.deepEqual(scan(WF, step(run)), [], run);
-    assert.deepEqual(scan(WF, `jobs:\n  a:\n    steps:\n      - run: |\n          ${run}\n`), [], run);
-    assert.deepEqual(scan('package.json', scripts({ clean: run })), [], run);
+    assert.deepEqual(scan(WF, step(run)), [`${WF}|4|${HOOK(target)}`], run);
+    assert.deepEqual(scan(WF, `jobs:\n  a:\n    steps:\n      - run: |\n          ${run}\n`), [`${WF}|5|${HOOK(target)}`], run);
+    assert.deepEqual(scan('package.json', scripts({ clean: run })), [`package.json|0|${HOOK(target)} (scripts.clean)`], run);
   }
+  assert.deepEqual(scan(WF, step(`rm -rf packages/a/${target} ${DOT}mjs`)), [`${WF}|4|${HOOK(target)}`, `${WF}|4|${HOOK(`${DOT}mjs`)}`]);
 });
 
-test('scanned text: a default pnpmfile path in a substitution or after a newline inside rm\'s command is not exempt (R13)', () => {
+test('scanned text: a default pnpmfile path in a substitution or after a newline inside rm\'s command is a finding (R13)', () => {
   const target = `${DOT}cjs`;
   // ARCH-002: a command substituted inside rm's argument list writes the path; it is cp's argument, not rm's
   for (const run of [`rm -f a $(cp b ${target})`, `rm -f a \`cp b ${target}\``, `rm -f "$(cp b ${target})"`]) {
@@ -312,11 +327,33 @@ test('scanned text: a default pnpmfile path in a substitution or after a newline
   }
   // R2-01: a YAML double-quoted `\n` escape is a newline once parsed, so a backslash before the path ends the exemption
   assert.deepEqual(scan(WF, step(`"rm -f a\\ncp b ${target}"`)), [`${WF}|4|${HOOK(target)}`]);
-  // rm's own arguments stay quiet, also quoted
+  // rm's own arguments are findings too, also quoted
   for (const run of [`rm -f ${target}`, `"rm -f ${target}"`, `rm -f old ${target}`]) {
-    assert.deepEqual(scan(WF, step(run)), [], run);
-    assert.deepEqual(scan('package.json', scripts({ clean: run })), [], run);
+    assert.deepEqual(scan(WF, step(run)), [`${WF}|4|${HOOK(target)}`], run);
+    assert.deepEqual(scan('package.json', scripts({ clean: run })), [`package.json|0|${HOOK(target)} (scripts.clean)`], run);
   }
+});
+
+test('scanned text: a default pnpmfile path after a line continuation or in a folded YAML scalar is a finding (R13, ARCH-005, R3-01)', () => {
+  const target = `${DOT}cjs`;
+  const job = (body) => `jobs:\n  a:\n    steps:\n${body}`;
+  // ARCH-005: a shell line continuation makes the rm line part of the previous command
+  for (const cmd of ['echo x | tee', 'cp b']) {
+    assert.deepEqual(scan(WF, job(`      - run: |\n          ${cmd} \\\n          rm ${target}\n`)), [`${WF}|6|${HOOK(target)}`], cmd);
+    assert.deepEqual(scan('package.json', scripts({ w: `${cmd} \\\nrm ${target}` })), [`package.json|0|${HOOK(target)} (scripts.w)`], cmd);
+  }
+  // R3-01: YAML folds these scalars into one line, `echo x | tee rm .pnpmfile.cjs`
+  for (const [body, line] of [
+    [`      - run: >\n          echo x | tee\n          rm ${target}\n`, 6],
+    [`      - run: >-\n          echo x | tee\n          rm ${target}\n`, 6],
+    [`      - run: echo x | tee\n          rm ${target}\n`, 5],
+    [`      - run: "echo x | tee\n          rm ${target}"\n`, 5],
+    [`      - run: 'echo x | tee\n          rm ${target}'\n`, 5],
+  ]) {
+    assert.deepEqual(scan(WF, job(body)), [`${WF}|${line}|${HOOK(target)}`], body);
+  }
+  // the literal block form is a finding as well: no command makes the path harmless
+  assert.deepEqual(scan(WF, job(`      - run: |\n          echo x | tee\n          rm ${target}\n`)), [`${WF}|6|${HOOK(target)}`]);
 });
 
 test('scanned text: config-location flags, variables and HOME / XDG_CONFIG_HOME being set (R14)', () => {
@@ -335,14 +372,14 @@ test('scanned text: config-location flags, variables and HOME / XDG_CONFIG_HOME 
   assert.deepEqual(scan('package.json', scripts({ i: 'XDG_CONFIG_HOME=tools pnpm install' })), [`package.json|0|${LOCATION('XDG_CONFIG_HOME')} (scripts.i)`]);
 });
 
-test('scanned text: ignore forms, comments, rm alone, HOME reads and other tools\' --config give no finding', () => {
+test('scanned text: ignore forms, comments, HOME reads and other tools\' --config give no finding', () => {
   // the same lines with a hook route added give exactly that route's finding, so the quiet forms are told apart
   assert.deepEqual(scan(WF, step('pnpm install --ignore-pnpmfile --pnpmfile x.cjs')), [`${WF}|4|${HOOK('--pnpmfile')}`]);
   assert.deepEqual(scan(WF, step('vitest run --config gates/vitest.config.ts && pnpm add --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
   assert.deepEqual(scan(WF, step('PNPM_HOME=tools HOME=tools pnpm install')), [`${WF}|4|${LOCATION('HOME')}`]);
   const quiet = [
     'pnpm install --ignore-pnpmfile', 'pnpm --ignore-pnpmfile run x', 'npm_config_ignore_pnpmfile=true pnpm install',
-    'echo pnpmfile', `rm -f ${DOT}cjs`, `rm -rf packages/a/${DOT}cjs ${DOT}mjs`, 'echo "$HOME" ${HOME} ${HOME:-x}', 'cd $HOME/x',
+    'echo pnpmfile', 'echo "$HOME" ${HOME} ${HOME:-x}', 'cd $HOME/x',
     'PNPM_HOME=tools pnpm install', 'export JAVA_HOME=tools/jdk', 'echo ${{ env.HOME }}', 'node .pnpmfile-plant.cjs',
     'vitest run --config gates/vitest.config.ts gates/x.selftest.ts', 'cem analyze --config custom-elements-manifest.config.mjs',
     'pnpm install --frozen-lockfile && vitest run --config x.ts', 'pnpm install --config.strict-peer-dependencies=false',
@@ -354,7 +391,7 @@ test('scanned text: ignore forms, comments, rm alone, HOME reads and other tools
   assert.deepEqual(scan(WF, comments), []);
   assert.deepEqual(scan('.npmrc', `; pnpmfile=x\n# global-pnpmfile=y\nignore-pnpmfile=true\n`), []);
   assert.deepEqual(scan('package.json', scripts({
-    'test:no-io': 'vitest run --config gates/vitest.config.ts gates/no-io.selftest.ts', clean: `rm -f ${DOT}cjs`, i: 'pnpm install --ignore-pnpmfile',
+    'test:no-io': 'vitest run --config gates/vitest.config.ts gates/no-io.selftest.ts', i: 'pnpm install --ignore-pnpmfile',
   })), []);
   assert.deepEqual(scan('pnpm-workspace.yaml', 'pnpmfile: x.cjs\nconfigDependencies: {}\n'), []);
   assert.deepEqual(scan('docs/ci.md', `--pnpmfile ${DOT}cjs HOME=x\n`), []);
