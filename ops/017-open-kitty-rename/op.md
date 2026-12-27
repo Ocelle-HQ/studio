@@ -1,5 +1,5 @@
 ---
-op: 016
+op: 017
 triage: triage/024-open-kitty-rename.md
 issues: []
 class: docs-only
@@ -9,7 +9,7 @@ semver: none
 status: started
 ---
 
-# Op 016: Rename spec-kitty/spec-kitty mentions to open-kitty/spec-kitty
+# Op 017: Rename spec-kitty/spec-kitty mentions to open-kitty/spec-kitty
 
 ## Intent
 
