@@ -141,3 +141,44 @@ rule`), in a detached scratch worktree outside the repository, packages from `pn
 
 `red.sh` and `tdd-check.sh` cannot show the T005 cases green either, because `hygiene.test.mjs` stays SKIPPED without
 mission 014 (studio#63); the runs above are the record for them.
+
+## Review round 1 fixes (`8f964f7`)
+
+R1-02 is fixed with tests only. Twelve cases in `scripts/hygiene/licence.test.mjs` check each named error path by its
+exact message. They test behaviour that already exists, `licence.mjs` is unchanged, and so there is no `fix-1` red
+commit (fix skill step 3: a weak test is made stronger in the fix commit). To show that each new case can fail, a
+throwaway copy outside the repository (`licence.mjs`, `cargo-pins.mjs`, `scripts/vendor/integrity.mjs` and both test
+files) had one mutation applied at a time. Each mutation ran against the new test file and against the round-1 test
+file (`1a6dbb5`). The full log is `mutation-fix-1.log`.
+
+| Mutation in `licence.mjs` | Round-1 tests failing | New tests failing |
+|---|---|---|
+| `:161` a manifest with no licence table returns `[]` | 0/32 | 2/44 |
+| `:174` dotted `license.workspace` other than `true` inherits | 0/32 | 1/44 |
+| `:177` another inline table inherits | 1/32 | 2/44 |
+| `:182` inherited-licence message text changed | 0/32 | 1/44 |
+| `:98` unparsed header skipped | 0/32 | 1/44 |
+| `:100` escaped header key allowed | 0/32 | 1/44 |
+| `:102` `[[package]]` / `[[workspace.package]]` allowed | 0/32 | 2/44 |
+| `:119` unparsed line skipped | 0/32 | 2/44 |
+| `:122` escaped key allowed | 0/32 | 1/44 |
+| `:217` unreadable file skipped | 0/32 | 1/44 |
+| none | 0/32 | 0/44 |
+
+Every one of the twelve new cases fails under at least one mutation. Each passing case holds an otherwise valid
+manifest, so a removed branch makes the manifest pass and does not land in some other finding. The unreadable file is
+a tracked manifest that was replaced by a directory in the working tree. Git still lists it, so it exists but cannot
+be read.
+
+Checks on `8f964f7`:
+
+- `tooling/speckit/bin/story-test.sh` in the story worktree: exit 1. On the node side only
+  `cargo-pins.test.mjs`, `rust-toolchain.test.mjs` and `operator-id.test.mjs` fail. That is the studio#63 gap (R1-01),
+  and the same three fail at base. `licence.test.mjs` passes 44/44. `hygiene.test.mjs` is SKIPPED. On the cargo side
+  the `kitty-stub` `openapi` tests fail because the generated routes file is missing outside a `setup_command`
+  worktree. That is the environment issue the round-1 review noted, and this fix changes no Rust.
+- In a scratch worktree with `pnpm install --frozen-lockfile --offline`: `pnpm hygiene` passes (`hygiene: 0
+  finding(s)`, sync-check in sync), `node --test scripts/hygiene/` gives 249/249, the three studio#63 files plus
+  `hygiene.test.mjs` give 128/128, `pnpm test:scripts` gives 748/748 (736 + 12), `pnpm test:terminology` gives 13/13,
+  and `eslint --max-warnings 0 scripts/hygiene/licence.test.mjs` gives exit 0.
+- `hygiene.test.mjs` is not changed by this fix.
