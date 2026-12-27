@@ -3,7 +3,8 @@
 // squash-merged fixture repository as its working directory: each fixture feature is one single-parent commit on main,
 // its phase commits (fixed fake SHAs) are reachable from nothing, and its facts come only from committed records.
 // The script never runs against this repository's records (FR-024, FR-030). Refresh runs with a stub `gh` passed to the exported cli
-// (the script never runs a gh found on PATH).
+// (the script never runs a gh found on PATH). Every run of the script has a tripwire git and gh first on PATH, and the
+// fixtures run git from a fixed location: no case reaches a real git or gh through PATH.
 // Fixture paths are built from segments.
 // Run: node --test tooling/speckit/test/profile-scorecard.test.mjs
 import assert from 'node:assert/strict';
@@ -47,8 +48,22 @@ const A = Object.fromEntries(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'L1', 'H1', 'P
 const repositoryFiles = () => Object.fromEntries([SCORECARD, SNAPSHOT].map((rel) => [rel, existsSync(join(root, rel)) ? readFileSync(join(root, rel), 'utf8') : null]));
 const AT_LOAD = repositoryFiles();
 
+// The git of the fixtures and of the tripwire: the first fixed location that exists, never one found on PATH.
+const REAL_GIT = GIT_LOCATIONS.find((loc) => existsSync(loc));
+
+// The tripwire: a git and a gh first on PATH for every run of the script. Each logs its argv; the git then runs the
+// fixed-location git, so a stray call changes no output, and the gh fails. The last case asserts the log is empty.
+const TRIPWIRE = tmp('tripwire-');
+const TRIPWIRE_LOG = join(TRIPWIRE, 'calls.txt');
+for (const [name, tail] of [['git', `exec '${REAL_GIT}' "$@"`], ['gh', 'exit 1']]) {
+  writeFileSync(join(TRIPWIRE, name), `#!/bin/sh\nprintf '%s\\n' "${name} $*" >> '${TRIPWIRE_LOG}'\n${tail}\n`);
+  chmodSync(join(TRIPWIRE, name), 0o755);
+}
+const TRIPWIRE_PATH = `${TRIPWIRE}${delimiter}${process.env.PATH}`;
+const tripwireCalls = () => (existsSync(TRIPWIRE_LOG) ? readFileSync(TRIPWIRE_LOG, 'utf8').split('\n').filter(Boolean) : []);
+
 function git(cwd, ...args) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1' } }).trim();
+  return execFileSync(REAL_GIT, args, { cwd, encoding: 'utf8', env: { ...process.env, GIT_CONFIG_NOSYSTEM: '1' } }).trim();
 }
 
 function write(d, rel, text) {
@@ -162,23 +177,26 @@ process.stdout.write(JSON.stringify({ total_count: entry.flat().length, check_ru
   return { bin: dir, log, calls: () => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []) };
 }
 
-// Runs the script in the fixture; its absence is a failing assertion, never a module error.
+// Runs the script in the fixture; its absence is a failing assertion, never a module error. Refresh runs only through
+// cliWith with a gh passed, so no case can reach a real gh.
 function card(d, args, extraEnv = {}) {
   assert.ok(existsSync(SCRIPT), 'tooling/speckit/bin/profile-scorecard.mjs does not exist');
-  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: d, encoding: 'utf8', env: { ...process.env, ...extraEnv } });
+  assert.ok(!args.includes('refresh'), 'refresh runs only through cliWith with a ghBin');
+  return spawnSync(process.execPath, [SCRIPT, ...args], { cwd: d, encoding: 'utf8', env: { ...process.env, PATH: TRIPWIRE_PATH, ...extraEnv } });
 }
 
 // Runs the script's exported cli in a child process with the given git and gh (null: none found in the fixed
 // locations; absent: the fixed-location default).
 function cliWith(d, args, bins, extraEnv = {}) {
+  assert.ok(!args.includes('refresh') || Object.hasOwn(bins, 'ghBin'), 'refresh always gets a ghBin (a stub or null)');
   const code = `const { cli } = await import(${JSON.stringify(pathToFileURL(SCRIPT).href)}); cli(JSON.parse(process.argv[1]), JSON.parse(process.argv[2]));`;
-  return spawnSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(args), JSON.stringify(bins)], { cwd: d, encoding: 'utf8', env: { ...process.env, ...extraEnv } });
+  return spawnSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(args), JSON.stringify(bins)], { cwd: d, encoding: 'utf8', env: { ...process.env, PATH: TRIPWIRE_PATH, ...extraEnv } });
 }
 
 // Evaluates `body` (an expression over the module `m`) in a child process outside any repository; returns its JSON.
 function inModule(body) {
   const code = `const m = await import(${JSON.stringify(pathToFileURL(SCRIPT).href)}); process.stdout.write(JSON.stringify(${body}));`;
-  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: tmp('mod-'), encoding: 'utf8', timeout: 60000 });
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: tmp('mod-'), encoding: 'utf8', timeout: 60000, env: { ...process.env, PATH: TRIPWIRE_PATH } });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   return JSON.parse(r.stdout);
 }
@@ -647,7 +665,7 @@ test('a routing record whose profile_section is not null or a sha256 hash is inv
 
 test('the repository lookup and the revert scan run git from a fixed system location, never a git planted earlier on PATH (round 3 OP-03)', () => {
   const { d } = fixture();
-  const real = GIT_LOCATIONS.find((loc) => existsSync(loc));
+  const real = REAL_GIT;
   assert.ok(real, 'a git in the fixed locations');
   const dir = tmp('planted-git-');
   const log = join(dir, 'calls.txt');
@@ -655,7 +673,7 @@ test('the repository lookup and the revert scan run git from a fixed system loca
   chmodSync(join(dir, 'git'), 0o755);
   const want = card(d, ['measure']);
   assert.equal(want.status, 0, want.stdout + want.stderr);
-  const r = card(d, ['measure'], { PATH: `${dir}${delimiter}${process.env.PATH}` });
+  const r = card(d, ['measure'], { PATH: `${dir}${delimiter}${TRIPWIRE_PATH}` });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.equal(r.stdout, want.stdout, 'the same measurement');
   const calls = existsSync(log) ? readFileSync(log, 'utf8').split('\n') : [];
@@ -674,7 +692,7 @@ test('without a git in the fixed system locations the scorecard refuses cleanly 
 test('refresh never runs a gh planted on PATH: without a gh in the fixed locations every source is unread (round 3 OP-03)', () => {
   const { d } = fixture({ snapshot: false });
   const planted = stubGh({ [A.A1]: [[{ name: 'ci', conclusion: 'success' }]] });
-  const r = cliWith(d, ['refresh'], { ghBin: null }, { PATH: `${planted.bin}${delimiter}${process.env.PATH}` });
+  const r = cliWith(d, ['refresh'], { ghBin: null }, { PATH: `${planted.bin}${delimiter}${TRIPWIRE_PATH}` });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.deepEqual(planted.calls(), [], 'the planted gh ran');
   const snap = parsed(readFileSync(join(d, SNAPSHOT), 'utf8'));
@@ -709,4 +727,34 @@ test('the frontmatter line regex matches exactly the lines and groups it matched
   const ms = inModule('(() => { const s = "a:" + " ".repeat(100000) + "x\\r"; const t = process.hrtime.bigint(); const r = m.FRONTMATTER_LINE.exec(s); return [r, Number((process.hrtime.bigint() - t) / 1000000n)]; })()');
   assert.equal(ms[0], null);
   assert.ok(ms[1] < 500, `took ${ms[1]} ms`);
+});
+
+// SonarCloud round 3 (phase 8): the amendment windows run git from the fixed system location too.
+
+test('the amendment windows run git from a fixed system location, never a git planted earlier on PATH (phase 8 round 3 OP-01)', () => {
+  const { d } = windowFixture();
+  const dir = tmp('planted-git-');
+  const log = join(dir, 'calls.txt');
+  writeFileSync(join(dir, 'git'), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${log}'\nexec '${REAL_GIT}' "$@"\n`);
+  chmodSync(join(dir, 'git'), 0o755);
+  const want = generated(d);
+  const r = card(d, ['generate'], { PATH: `${dir}${delimiter}${TRIPWIRE_PATH}` });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.equal(readFileSync(join(d, SCORECARD), 'utf8'), want, 'the same scorecard, windows included');
+  assert.ok(want.includes('## Amendment windows'), 'the scorecard has its windows');
+  const calls = existsSync(log) ? readFileSync(log, 'utf8').split('\n') : [];
+  assert.ok(!calls.some((c) => c.startsWith('log --first-parent')), 'the planted git answered an amendment-window log');
+  assert.ok(!calls.some((c) => c.startsWith('show ')), 'the planted git answered an amendment-window show');
+});
+
+// Keep this case last: it also checks every case above.
+test('no case reaches a real git or gh through PATH: every run of the script uses the fixed-location git and a passed or absent gh', () => {
+  const { d } = windowFixture();
+  for (const mode of ['measure', 'generate', 'check']) assert.equal(card(d, [mode]).status, 0, mode);
+  const gh = stubGh({});
+  assert.equal(cliWith(d, ['refresh'], { ghBin: join(gh.bin, 'gh') }).status, 0);
+  assert.equal(cliWith(d, ['refresh'], { ghBin: null }).status, 0);
+  assert.throws(() => card(d, ['refresh']), /ghBin/, 'refresh without a passed gh is refused by the helper');
+  assert.throws(() => cliWith(d, ['refresh'], {}), /ghBin/, 'refresh without a passed gh is refused by the helper');
+  assert.deepEqual(tripwireCalls(), [], 'a git or gh found on PATH ran');
 });
