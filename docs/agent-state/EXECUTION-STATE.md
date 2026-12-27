@@ -531,3 +531,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: 022 spec approved (ced8008); 12 hook routes; plan + squad next.
 - 2026-12-27: Mockups merged by orchestrator: #105 3961fbf, #71 bb93e87 (Sonar fixed 65->1 each, CI 27/27). Mockup lane done.
 - 2026-12-27: #52 landing r1 (7cca1ea): L1-02 route.sh commit bug -> operator chose fix; phase 2 r4 operator round 22e5bd0. L1-05 -> #138.
+- 2026-12-27: 022 squad r1: 16 confirmed, forks 1a 2a 3a 4a 5a (operator). SECURITY-1-001: hygiene must run via node before any pnpm (pnpmfile loads first). Spec re-approval with plan gate.
