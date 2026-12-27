@@ -233,7 +233,9 @@ whose source could not be read is `unknown`, never 0. An event that cannot be ti
 "Unattributed" row. `check` is not a gate: no gate, CI job or `package.json` script runs the scorecard on the
 repository's records, and no gate reads its values. A stale scorecard only means "regenerate". `refresh` is the only
 mode that uses the network. It makes read-only `gh api --method GET` calls for the check runs of every recorded head
-commit and writes `docs/governance/remote-signals.json`.
+commit and writes `docs/governance/remote-signals.json`. It runs the first `gh` of `/usr/bin/gh`,
+`/usr/local/bin/gh` and `/opt/homebrew/bin/gh` that exists, never one found on `PATH`; without one it reads no
+source, so every SHA is recorded as unread.
 
 **Amendment windows.** The scorecard shows each profile's phases before and after each amendment separately. An
 amendment is a commit, on the first-parent history of the checked-out commit, that changes the profile's stack

@@ -20,10 +20,18 @@
 // whose hash equals the profile_section of its route.json, or "unknown" when none does. Amendment candidates
 // (FR-022): a (profile, category) seen in findings of two or more phases of the profile's latest window; a report
 // only, which changes nothing.
+//
+// Binaries: the repository lookup and the revert scan run the first of route-implementer.mjs's GIT_LOCATIONS that
+// exists, and refresh runs the first of GH_LOCATIONS that exists (/usr/bin/gh for distribution packages and the
+// GitHub Actions runners, /usr/local/bin/gh for the upstream installer and Homebrew on Intel macOS,
+// /opt/homebrew/bin/gh for Homebrew on Apple silicon); neither is ever found on PATH. A missing git is a refusal; a
+// missing gh reads no source, so every queried SHA is {"read": false}.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { sectionHash } from './lib/profile-section.mjs';
+import { GIT_LOCATIONS } from './route-implementer.mjs';
 
 const IVAN = 'implementer-ivan';
 const SCORECARD = 'docs/governance/profile-scorecard.md';
@@ -36,6 +44,10 @@ const UNCATEGORIZED = 'uncategorized';
 const HASH_RE = /^sha256:[0-9a-f]{64}$/;
 const SIGNALS = ['routing', 'reverts', 'follow_ups', 'reruns', 'flaky'];
 const USAGE = 'usage: profile-scorecard.mjs measure | generate | check | refresh';
+export const GH_LOCATIONS = ['/usr/bin/gh', '/usr/local/bin/gh', '/opt/homebrew/bin/gh'];
+const firstExisting = (locations) => locations.find((loc) => existsSync(loc)) ?? null;
+// The git and gh of this run: cli() sets them, from the fixed locations unless a test passes them (null: none found).
+const bins = { gh: null, git: null };
 
 class Refusal extends Error {
   constructor(message, code = 1) {
@@ -84,12 +96,16 @@ function features() {
   return out.sort((a, b) => a.number - b.number || byText(a.path, b.path));
 }
 
+// key: value. The value is what follows the blanks after the colon and holds no line terminator; it starts with a
+// non-space, so no two quantifiers overlap and the match cannot backtrack. An empty value is group 2 = "".
+export const FRONTMATTER_LINE = /^([a-z_]+):\s*((?:\S[^\n\r\u2028\u2029]*)?)$/;
+
 function frontmatter(text) {
   const lines = text.split('\n');
   const fm = {};
   if (lines[0] !== '---') return fm;
   for (let i = 1; i < lines.length && lines[i] !== '---'; i++) {
-    const m = /^([a-z_]+):\s*(.*)$/.exec(lines[i]);
+    const m = FRONTMATTER_LINE.exec(lines[i]);
     if (m) fm[m[1]] = m[2].trim().replace(/^"(.*)"$/, '$1');
   }
   return fm;
@@ -212,7 +228,7 @@ function windowOf(windows, section) {
 }
 
 function revertedShas() {
-  const r = spawnSync('git', ['log', '--format=%B%x1e', 'HEAD'], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const r = spawnSync(bins.git, ['log', '--format=%B%x1e', 'HEAD'], { encoding: 'utf8', maxBuffer: 1 << 28 });
   if (r.status !== 0) throw new Refusal('git log of HEAD failed');
   const out = [];
   for (const m of r.stdout.matchAll(/This reverts commit ([0-9a-f]{40})/g)) out.push(m[1]);
@@ -504,11 +520,12 @@ function render({ measurements, unattributed, uncategorized, minSample, featureR
 // ---------- refresh ----------
 
 function checkRuns(slug, sha) {
+  if (!bins.gh) return null;
   const runs = [];
   for (let page = 1; page <= 50; page++) {
     let body;
     try {
-      const text = execFileSync('gh', ['api', '--method', 'GET', `repos/${slug}/commits/${sha}/check-runs?filter=all&per_page=100&page=${page}`], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] });
+      const text = execFileSync(bins.gh, ['api', '--method', 'GET', `repos/${slug}/commits/${sha}/check-runs?filter=all&per_page=100&page=${page}`], { encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] });
       body = JSON.parse(text);
     } catch {
       return null;
@@ -579,13 +596,25 @@ function main(argv) {
   throw new Refusal(USAGE, 2);
 }
 
-try {
-  const top = spawnSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' });
-  if (top.status !== 0) throw new Refusal('not inside a git repository', 2);
-  process.chdir(top.stdout.trim());
-  main(process.argv.slice(2));
-} catch (e) {
-  if (!(e instanceof Refusal)) throw e;
-  process.stderr.write(`profile-scorecard: ${e.message}\n`);
-  process.exit(e.code);
+/**
+ * Runs one command line. Exported for the tests, which pass the git and gh to run.
+ * @param {string[]} argv
+ * @param {{ gitBin?: string | null, ghBin?: string | null }} [opts]  null = none found in the fixed locations
+ */
+export function cli(argv, { gitBin = firstExisting(GIT_LOCATIONS), ghBin = firstExisting(GH_LOCATIONS) } = {}) {
+  bins.git = gitBin;
+  bins.gh = ghBin;
+  try {
+    if (!bins.git) throw new Refusal(`git not found in ${GIT_LOCATIONS.map(dirname).join(', ')}`);
+    const top = spawnSync(bins.git, ['rev-parse', '--show-toplevel'], { encoding: 'utf8' });
+    if (top.status !== 0) throw new Refusal('not inside a git repository', 2);
+    process.chdir(top.stdout.trim());
+    main(argv);
+  } catch (e) {
+    if (!(e instanceof Refusal)) throw e;
+    process.stderr.write(`profile-scorecard: ${e.message}\n`);
+    process.exit(e.code);
+  }
 }
+
+if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) cli(process.argv.slice(2));

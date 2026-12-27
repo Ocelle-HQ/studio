@@ -12,10 +12,14 @@
 // (triage.ref, or op.md's `triage:`), whose `followed_up` frontmatter is a list of <feature-dir>/phase-<N>.
 // squash: <sha> must be a single-parent commit that is an ancestor of origin/main (as fetched; this never fetches);
 // <head> must be a commit for which `git merge-tree --write-tree <sha>^ <head>` succeeds and writes <sha>'s tree.
-// Prints the record. Exit 0 ok, 1 missing or inconsistent records or a refused SHA, 2 usage.
+// Every git it runs is the first of route-implementer.mjs's GIT_LOCATIONS that exists, never one found on PATH; a
+// missing git is a refusal.
+// Prints the record. Exit 0 ok, 1 missing or inconsistent records, a refused SHA or no git, 2 usage.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { GIT_LOCATIONS } from './route-implementer.mjs';
 
 const FEATURE_RE = /^(specs|ops)\/[0-9]{3,}-[a-z0-9-]+$/;
 const SHA_RE = /^[0-9a-f]{40}$/;
@@ -30,15 +34,24 @@ class Refusal extends Error {
 }
 const usage = (msg = USAGE) => new Refusal(msg, 2);
 
+// The git of this run: cli() sets it, from the fixed locations unless a test passes one (null: none found).
+let gitBin = null;
+function requireGit() {
+  if (!gitBin) throw new Refusal(`git not found in ${GIT_LOCATIONS.map(dirname).join(', ')}`);
+  return gitBin;
+}
 function git(...args) {
-  const r = spawnSync('git', args, { encoding: 'utf8' });
+  const r = spawnSync(requireGit(), args, { encoding: 'utf8' });
   return { ok: r.status === 0, status: r.status, out: (r.stdout ?? '').trim() };
 }
-const gitOut = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
+const gitOut = (...args) => execFileSync(requireGit(), args, { encoding: 'utf8' }).trim();
+
+// UTF-16 code-unit order, the order of the default sort, made explicit.
+const byCodeUnit = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
 function sorted(v) {
   if (Array.isArray(v)) return v.map(sorted);
-  if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort().map((k) => [k, sorted(v[k])]));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.keys(v).sort(byCodeUnit).map((k) => [k, sorted(v[k])]));
   return v;
 }
 const toJson = (v) => `${JSON.stringify(sorted(v), null, 2)}\n`;
@@ -191,12 +204,22 @@ function main(argv) {
   throw usage();
 }
 
-try {
-  if (!git('rev-parse', '--show-toplevel').ok) throw new Refusal('not inside a git repository', 2);
-  process.chdir(gitOut('rev-parse', '--show-toplevel'));
-  process.stdout.write(toJson(main(process.argv.slice(2))));
-} catch (e) {
-  if (!(e instanceof Refusal)) throw e;
-  process.stderr.write(`landing-record: ${e.message}\n`);
-  process.exit(e.code);
+/**
+ * Runs one command line. Exported for the tests, which pass the git to run.
+ * @param {string[]} argv
+ * @param {{ gitBin?: string | null }} [opts]  gitBin: the git to run (null = none found)
+ */
+export function cli(argv, { gitBin: bin = GIT_LOCATIONS.find((loc) => existsSync(loc)) ?? null } = {}) {
+  gitBin = bin;
+  try {
+    if (!git('rev-parse', '--show-toplevel').ok) throw new Refusal('not inside a git repository', 2);
+    process.chdir(gitOut('rev-parse', '--show-toplevel'));
+    process.stdout.write(toJson(main(argv)));
+  } catch (e) {
+    if (!(e instanceof Refusal)) throw e;
+    process.stderr.write(`landing-record: ${e.message}\n`);
+    process.exit(e.code);
+  }
 }
+
+if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) cli(process.argv.slice(2));

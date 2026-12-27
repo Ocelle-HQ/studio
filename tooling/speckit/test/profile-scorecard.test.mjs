@@ -2,7 +2,8 @@
 // "Review round addition", FR-016..FR-021, FR-029, FR-030, US7 s1-s18). Every case runs the script with a temporary
 // squash-merged fixture repository as its working directory: each fixture feature is one single-parent commit on main,
 // its phase commits (fixed fake SHAs) are reachable from nothing, and its facts come only from committed records.
-// The script never runs against this repository's records (FR-024, FR-030). Refresh runs with a stub `gh` on PATH.
+// The script never runs against this repository's records (FR-024, FR-030). Refresh runs with a stub `gh` passed to the exported cli
+// (the script never runs a gh found on PATH).
 // Fixture paths are built from segments.
 // Run: node --test tooling/speckit/test/profile-scorecard.test.mjs
 import assert from 'node:assert/strict';
@@ -373,14 +374,14 @@ test('a comparison below the minimum sample says insufficient data; at or above 
 test('generate is deterministic, uses no network and ignores other local refs; check passes then fails after a hand edit (US7 s4, s5, SC-004)', () => {
   const { d } = fixture();
   const gh = stubGh({});
-  const env = { PATH: `${gh.bin}${delimiter}${process.env.PATH}` };
-  const r1 = card(d, ['generate'], env);
+  const bins = { ghBin: join(gh.bin, 'gh') };
+  const r1 = cliWith(d, ['generate'], bins);
   assert.equal(r1.status, 0, r1.stdout + r1.stderr);
   const first = readFileSync(join(d, SCORECARD), 'utf8');
-  assert.equal(card(d, ['generate'], env).status, 0);
+  assert.equal(cliWith(d, ['generate'], bins).status, 0);
   assert.equal(readFileSync(join(d, SCORECARD), 'utf8'), first, 'byte-identical');
-  assert.equal(card(d, ['check'], env).status, 0);
-  const m1 = card(d, ['measure'], env).stdout;
+  assert.equal(cliWith(d, ['check'], bins).status, 0);
+  const m1 = cliWith(d, ['measure'], bins).stdout;
 
   // Other refs: a branch with a revert of a recorded phase commit, a tag and a remote-tracking ref.
   const head = git(d, 'rev-parse', 'HEAD');
@@ -390,18 +391,18 @@ test('generate is deterministic, uses no network and ignores other local refs; c
   git(d, 'checkout', '-q', 'main');
   git(d, 'tag', 'v-other', 'elsewhere');
   assert.equal(git(d, 'rev-parse', 'HEAD'), head);
-  assert.equal(card(d, ['check'], env).status, 0, 'other refs do not change the result');
-  assert.equal(card(d, ['measure'], env).stdout, m1);
+  assert.equal(cliWith(d, ['check'], bins).status, 0, 'other refs do not change the result');
+  assert.equal(cliWith(d, ['measure'], bins).stdout, m1);
   assert.deepEqual(gh.calls(), [], 'generate, check and measure never call gh');
 
   assert.ok(!/\d{4}-\d\d-\d\dT\d\d:\d\d/.test(first), 'no clock time');
   assert.ok(!first.includes(d), 'no absolute path');
 
   writeFileSync(join(d, SCORECARD), first.replace('| 2 |', '| 9 |'));
-  const edited = card(d, ['check'], env);
+  const edited = cliWith(d, ['check'], bins);
   assert.equal(edited.status, 1, edited.stdout + edited.stderr);
   rmSync(join(d, SCORECARD));
-  assert.equal(card(d, ['check'], env).status, 1, 'a missing scorecard differs too');
+  assert.equal(cliWith(d, ['check'], bins).status, 1, 'a missing scorecard differs too');
 });
 
 test('refresh queries every head SHA with gh api GET filter=all and writes the snapshot (US7 s18, contract argv)', () => {
@@ -416,7 +417,7 @@ test('refresh queries every head SHA with gh api GET filter=all and writes the s
   };
   for (const k of ['A2', 'A3', 'A4', 'A5', 'A6', 'L1', 'P1', 'P2']) data[A[k]] = [[]];
   const gh = stubGh(data);
-  const r = card(d, ['refresh'], { PATH: `${gh.bin}${delimiter}${process.env.PATH}`, GH_REPO: 'evil/repo' });
+  const r = cliWith(d, ['refresh'], { ghBin: join(gh.bin, 'gh') }, { GH_REPO: 'evil/repo' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
 
   const calls = gh.calls();
@@ -452,7 +453,7 @@ test('refresh refuses a recorded SHA that is not 40 hex digits and calls gh for 
   write(d, p(F4, 'reviews', 'landing.json'), landingRecord({ feature: F4, pr: 14, phases: { 1: ['abc --method POST'] }, landing: [] }));
   commitAll(d, 'feat: 004-d');
   const gh = stubGh({});
-  const r = card(d, ['refresh'], { PATH: `${gh.bin}${delimiter}${process.env.PATH}` });
+  const r = cliWith(d, ['refresh'], { ghBin: join(gh.bin, 'gh') });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.deepEqual(gh.calls(), []);
   assert.ok(!existsSync(join(d, SNAPSHOT)));
@@ -474,9 +475,8 @@ test('the script works only on its working directory: the tests never create or 
   const before = repositoryFiles();
   const { d } = fixture({ snapshot: false });
   const gh = stubGh({ [A.A1]: [[{ name: 'ci', conclusion: 'success' }]] });
-  const env = { PATH: `${gh.bin}${delimiter}${process.env.PATH}` };
   for (const mode of ['refresh', 'generate', 'check', 'measure']) {
-    const r = card(d, [mode], env);
+    const r = cliWith(d, [mode], { ghBin: join(gh.bin, 'gh') });
     assert.equal(r.status, 0, `${mode}: ${r.stdout}${r.stderr}`);
   }
   assert.ok(existsSync(join(d, SCORECARD)), 'the fixture got the scorecard');
