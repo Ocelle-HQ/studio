@@ -252,6 +252,15 @@ test('scanned text: pnpm config set of a pnpmfile key (R12)', () => {
   assert.match(flagged[0], /\(scripts\.cfg\)$/);
 });
 
+test('scanned text: pnpm config set of a pnpmfile key after pnpm global options (R12, operator decision R1-03)', () => {
+  for (const token of ['pnpm --dir x config set pnpmfile', 'pnpm -C x config set global-pnpmfile', 'pnpm --dir=x config set globalPnpmfile',
+    'pnpm -w config set --location project pnpmfile']) {
+    assert.deepEqual(scan(WF, step(`${token} tools/hook.cjs`)), [`${WF}|4|${HOOK(token)}`], token);
+    assert.deepEqual(scan('package.json', scripts({ cfg: `${token} tools/hook.cjs` })), [`package.json|0|${HOOK(token)} (scripts.cfg)`], token);
+  }
+  for (const run of ['pnpm --dir x config set registry y', 'pnpm -C x install && echo config set pnpmfile']) assert.deepEqual(scan(WF, step(run)), [], run);
+});
+
 test('scanned text: run-time writes of workspace hook keys and pnpm add --config (R13)', () => {
   assert.deepEqual(scan(WF, step('pnpm add --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
   assert.deepEqual(scan(WF, step('pnpm install --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
@@ -272,6 +281,22 @@ test('scanned text: a default pnpmfile path that is written or mentioned, not af
   assert.deepEqual(scan(WF, step(`cp tools/hook.js packages/a/${target}`)), [`${WF}|4|${HOOK(target)}`]);
   assert.deepEqual(scan(WF, step(`rm -f ${target} && cp x ${target}`)), [`${WF}|4|${HOOK(target)}`]);
   assert.deepEqual(scan('package.json', scripts({ hook: `cp x ${DOT.toUpperCase()}CJS` })), [`package.json|0|${HOOK(`${DOT.toUpperCase()}CJS`)} (scripts.hook)`]);
+});
+
+test('scanned text: a default pnpmfile path is exempt only as an argument of the rm command itself (R13)', () => {
+  const target = `${DOT}cjs`;
+  // an rm word that is not the command word, a redirect after rm, or another command after a single `&`
+  for (const run of [`echo rm > ${target}`, `printf 'x // rm ' > ${target}`, `rm -f a > ${target}`, `rm -f a & cp b ${target}`,
+    `rm -f a &cp b ${target}`]) {
+    assert.deepEqual(scan(WF, step(run)), [`${WF}|4|${HOOK(target)}`], run);
+    assert.deepEqual(scan('package.json', scripts({ w: run })), [`package.json|0|${HOOK(target)} (scripts.w)`], run);
+  }
+  // rm's own arguments stay quiet, also after sudo or an env assignment and in a multi-line run block
+  for (const run of [`rm -f ${target}`, `rm -f old ${target}`, `sudo rm -f ${target}`, `LC_ALL=C rm -f ${target}`, `pnpm i && rm -f ${target}`]) {
+    assert.deepEqual(scan(WF, step(run)), [], run);
+    assert.deepEqual(scan(WF, `jobs:\n  a:\n    steps:\n      - run: |\n          ${run}\n`), [], run);
+    assert.deepEqual(scan('package.json', scripts({ clean: run })), [], run);
+  }
 });
 
 test('scanned text: config-location flags, variables and HOME / XDG_CONFIG_HOME being set (R14)', () => {
