@@ -9,8 +9,13 @@ role=${1:-}; base=${2:-}
 F='specs/*'; O='ops/*'
 # Evidence that only its own role writes: review verdicts, operator records and the red/green anchors.
 verdicts="$F/reviews/phase-*/round-[0-9].md $F/reviews/phase-*/round-[0-9][0-9].md $O/reviews/phase-*/round-[0-9].md $O/reviews/phase-*/round-[0-9][0-9].md"
-operator="*/operator-accepted.md triage/*"
 anchors="*/reviews/phase-*/base.sha */reviews/phase-*/scaffold.sha */reviews/phase-*/red-commits */reviews/phase-*/tdd-exempt.md */reviews/phase-*/round-*-fixes.md"
+# Architect Andy (plan D8): only role architecture writes a receipt. Brace expansion does not happen in [[ == ]], so
+# every glob is spelled out. No role may write an operator architecture decision record: only record-gate.sh creates
+# one (plan D11), so its glob is in operator and in the denied list of every role.
+receipts="$F/reviews/execution/architecture-*.json $F/reviews/phase-*/architecture-*.json $F/reviews/landing/architecture-*.json $O/reviews/execution/architecture-*.json $O/reviews/phase-*/architecture-*.json $O/reviews/landing/architecture-*.json"
+decisions="*/reviews/*/architecture-*-decision.md"
+operator="*/operator-accepted.md triage/* $decisions"
 declare -A allowed=(
   [triage]='triage/*'
   [review]="$F/reviews/phase-* $O/reviews/phase-*"
@@ -22,18 +27,20 @@ declare -A allowed=(
   [verify]="$F/reviews/plan/round-*/verify-*.md"
   [planner]="$F $O"
   [implement]='*'
+  [architecture]="$receipts"
 )
 declare -A denied=(
-  [triage]=''
-  [review]="$anchors */operator-accepted.md"
-  [landing]=''
-  [spec-check]=''
-  [analyze]=''
-  [lens]=''
-  [refute]=''
-  [verify]=''
-  [planner]="$verdicts $operator */reviews/plan/round-*/lens-*.json */reviews/plan/round-*/refute.md */reviews/plan/round-*/verify-*.md */reviews/plan/round-*/input.json */reviews/spec/check-[0-9].md */reviews/spec/check-[0-9][0-9].md */reviews/phase-*"
-  [implement]="$verdicts $operator */reviews/plan/* */reviews/spec/* */reviews/landing/* */analysis-report.md */reviews/phase-*/tdd-check.json .specify/memory/constitution.md"
+  [triage]="$decisions"
+  [review]="$anchors */operator-accepted.md $receipts $decisions"
+  [landing]="$receipts $decisions"
+  [spec-check]="$decisions"
+  [analyze]="$decisions"
+  [lens]="$decisions"
+  [refute]="$decisions"
+  [verify]="$decisions"
+  [planner]="$receipts $verdicts $operator */reviews/plan/round-*/lens-*.json */reviews/plan/round-*/refute.md */reviews/plan/round-*/verify-*.md */reviews/plan/round-*/input.json */reviews/spec/check-[0-9].md */reviews/spec/check-[0-9][0-9].md */reviews/phase-*"
+  [implement]="$receipts $verdicts $operator */reviews/plan/* */reviews/spec/* */reviews/landing/* */analysis-report.md */reviews/phase-*/tdd-check.json .specify/memory/constitution.md"
+  [architecture]="$decisions"
 )
 [[ -n "$role" && -n "${allowed[$role]+x}" ]] || { echo "scope-check: role must be one of: ${!allowed[*]}" >&2; exit 2; }
 [[ "$base" =~ ^[0-9a-f]{7,64}$ ]] && git cat-file -e "$base^{commit}" 2>/dev/null || { echo "scope-check: base must be a commit sha" >&2; exit 2; }

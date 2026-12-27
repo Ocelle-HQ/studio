@@ -20,6 +20,12 @@ The input names the phase: `phase=<N>` or a bare number. If it names none, stop 
 1. Run `.specify/extensions/story/scripts/verdict.sh <N>` and read `round`, `verdict` and `file`. If it fails, stop
    and report its problems. If the verdict is not `changes_requested`, report that and stop without a change.
 2. Read the review file, `tdd-check.json`, `spec.md`, `plan.md`, `tasks.md` and `.specify/memory/constitution.md`.
+   Blocking `ARCH-NNN` rows are Architect Andy's findings, copied from the receipt the round binds
+   (`architecture_receipt`); read the receipt for their evidence and remedy. They are fixed like any other blocking
+   finding, test-first under step 3 when they are behaviour defects. Only findings the operator sent to remediation
+   or that Andy routed to `remediate` reach you: an operator-routed finding without a decision record stops the flow
+   for the operator first, and you never decide or overrule one yourself. After your fix, Andy writes a new receipt
+   for the new candidate (the next number in the phase's series) before the next review round.
 3. **Red for behaviour defects.** For each blocking finding that the code behaves wrongly (a missing scenario, a
    wrong event, a broken keyboard path, a wrong host response), first write tests that fail because of the defect.
    Commit them alone (`test(<feature>): phase <N> review round <k> red`, signed off), then run

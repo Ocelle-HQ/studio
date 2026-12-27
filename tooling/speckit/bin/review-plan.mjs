@@ -4,6 +4,13 @@
 //   review-plan.mjs plan <class> [--areas a,b]   steps, agents and lenses for a class, with the minimum agent calls
 //   review-plan.mjs current                      class and areas of the current feature (from its triage record)
 //   review-plan.mjs lenses <round>               squad lenses of round <round> for the current feature
+//
+// Architect Andy (plan D1): a class with "architecture_review": true gets the architecture lens in every squad round,
+// the three architect-andy steps (post-task, per phase, landing), the keys architecture_review and
+// landing_architecture_review, and their costs. `plan <class>` is class-only. `current` and `lenses` decide per
+// feature with architectureApplies() of architecture-evidence.mjs, the rule every gate uses: a feature listed in
+// classes.json architecture_legacy gets its class's plan without Andy, byte for byte as before; a list that cannot be
+// read fails closed (exit 1). Classes without Andy (the op classes) print exactly what they printed before.
 //   review-plan.mjs areas <base-sha>             areas suggested by the paths changed in <base-sha>..HEAD
 //   review-plan.mjs bounds                       the loop bounds
 //
@@ -14,6 +21,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { architectureApplies } from './architecture-evidence.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const governance = resolve(here, '..', 'governance');
@@ -48,15 +56,21 @@ export function frontmatter(text) {
   return null;
 }
 
-/** Steps, agents and lenses for a class and its approved areas. Throws on an unknown class or area. */
-export function plan(gov, cls, areas = []) {
+/**
+ * Steps, agents and lenses for a class and its approved areas. Throws on an unknown class or area, or a class without
+ * a boolean architecture_review. `andy` defaults to the class's architecture_review; `current` and `lenses` pass the
+ * feature's architectureApplies() result, which is false for a listed legacy feature.
+ */
+export function plan(gov, cls, areas = [], { andy } = {}) {
   const c = gov.classes.classes[cls];
   if (!c) throw new Error(`unknown class '${cls}'; one of: ${Object.keys(gov.classes.classes).join(', ')}`);
+  if (typeof c.architecture_review !== 'boolean') throw new Error(`class '${cls}' has no boolean architecture_review in classes.json`);
+  const arch = (andy ?? c.architecture_review) && c.architecture_review;
   const lensNames = Object.keys(gov.classes.lenses);
   for (const a of areas) if (!lensNames.includes(a)) throw new Error(`unknown area '${a}'`);
   const missing = (c.required_areas ?? []).filter((a) => !areas.includes(a));
   const allAreas = [...new Set([...areas, ...(c.required_areas ?? [])])];
-  const squad = c.squad_lenses.length ? [...new Set([...c.squad_lenses, ...allAreas])] : [];
+  const squad = c.squad_lenses.length ? [...new Set([...c.squad_lenses, ...allAreas, ...(arch ? ['architecture'] : [])])] : [];
   const review = [...new Set([...c.review_lenses, ...allAreas])];
   const cost = gov.classes.agent_cost;
   const steps = [];
@@ -80,13 +94,18 @@ export function plan(gov, cls, areas = []) {
     add('operator gate: plan', null, 0);
     add('tasks (orchestrator)', null, 0);
     if (c.analyze) add('analysis after tasks', 'analyst-anouk', cost.analyze);
+    if (arch) add('architecture post-task review', 'architect-andy', cost.architecture_review);
     add('operator gate: tasks', null, 0);
   }
   add('implement phase (per phase)', 'implementer-ivan', cost.implement);
   add('tdd-check.sh (script)', null, 0);
+  if (arch) add('architecture phase review (per phase)', 'architect-andy', cost.architecture_review);
   if (c.phase_review) add(`phase review (per phase; lenses: ${review.join(', ') || 'none'})`, 'reviewer-renata', cost.phase_review);
   add('operator gate: feature', null, 0);
   if (c.landing_review) add('landing review', 'reviewer-renata', cost.landing_review);
+  if (arch) add('architecture landing review', 'architect-andy', cost.architecture_review);
+  const andyKeys = arch ? { architecture_review: true, landing_architecture_review: true } : {};
+  const andyCalls = arch ? cost.architecture_review : 0;
   return {
     class: cls,
     route: c.route,
@@ -95,15 +114,16 @@ export function plan(gov, cls, areas = []) {
     areas: allAreas,
     missing_required_areas: missing,
     squad_lenses_round1: squad,
-    squad_lenses_later: squad.length ? ['fresh'] : [],
+    squad_lenses_later: squad.length ? ['fresh', ...(arch ? ['architecture'] : [])] : [],
     review_lenses: review,
     landing_review: c.landing_review,
+    ...andyKeys,
     steps,
     agents_min_one_phase: agents,
-    agents_per_extra_phase: cost.implement + (c.phase_review ? cost.phase_review : 0),
-    agents_per_review_fix_round: cost.implement + cost.phase_review,
+    agents_per_extra_phase: cost.implement + (c.phase_review ? cost.phase_review : 0) + andyCalls,
+    agents_per_review_fix_round: cost.implement + cost.phase_review + andyCalls,
     agents_per_squad_fix_pass: squad.length ? 2 : 0,
-    agents_per_later_squad_round: squad.length ? 2 : 0,
+    agents_per_later_squad_round: squad.length ? 2 + andyCalls : 0,
     bounds: gov.bounds,
   };
 }
@@ -204,11 +224,20 @@ function main(argv) {
       if (rec.problems.length) return out({ ok: false, problems: rec.problems }, 1);
       const c = classOf(gov, rec);
       if (c.problems.length) return out({ ok: false, record: rec.ref, problems: c.problems }, 1);
-      const p = plan(gov, c.cls, c.areas);
+      let andy;
+      try {
+        andy = architectureApplies(root, rec.fd);
+      } catch (err) {
+        return out({ ok: false, record: rec.ref, problems: [`architecture applicability: ${err.message}`] }, 1);
+      }
+      const p = plan(gov, c.cls, c.areas, { andy });
       if (p.missing_required_areas.length) {
         return out({ ok: false, record: rec.ref, problems: [`class ${c.cls} requires areas ${p.missing_required_areas.join(', ')} in the triage record`] }, 1);
       }
-      if (cmd === 'current') return out({ ok: true, feature: rec.fd, record: rec.ref, class: c.cls, areas: p.areas, route: p.route, tdd: p.tdd, review_lenses: p.review_lenses, landing_review: p.landing_review, agents_min_one_phase: p.agents_min_one_phase });
+      if (cmd === 'current') {
+        const andyKeys = andy ? { architecture_review: p.architecture_review, landing_architecture_review: p.landing_architecture_review } : {};
+        return out({ ok: true, feature: rec.fd, record: rec.ref, class: c.cls, areas: p.areas, route: p.route, tdd: p.tdd, review_lenses: p.review_lenses, landing_review: p.landing_review, agents_min_one_phase: p.agents_min_one_phase, ...andyKeys });
+      }
       const r = rest[0];
       if (!/^[1-9][0-9]*$/.test(r ?? '')) { process.stderr.write('review-plan: lenses <round>\n'); return process.exit(2); }
       const lenses = Number(r) === 1 ? p.squad_lenses_round1 : p.squad_lenses_later;
