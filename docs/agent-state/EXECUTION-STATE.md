@@ -542,3 +542,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: op 023 pushed after operator allowed it in lane; triage approved e9b349f. #140 merged by operator (ac2d978).
 - 2026-12-27: op 016 (triage 023) gate op approved 51b012a; docs follow-up #144. Next triage: 024.
 - 2026-12-27: #52 landing: phase 3 accepted r4 (60600c9, pre-approved: yaml gap + merge artifact).
+- 2026-12-27: Operator merged #140-#143 (deps). #100/#101/#134 show merged via replacement commits; #46 still open (superseded by #143).
