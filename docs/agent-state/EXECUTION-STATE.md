@@ -526,3 +526,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
   - Next free triage number: 023.
 - 2026-12-27: 016/017 principle II re-check: no change (optional wording deferred to implementation start).
 - 2026-12-27: #52 main merged (99d2371). Phase 9: operator approved principle VI draft wording; orchestrator applied base fbb384e, operator round 4a7f59a, constitution 44be970 (1.1.0), tdd-exempt 91fc974. Renata T069 next. W1-C 010 implementing (main merge 6fc4e81).
+- 2026-12-27: 018 principle II re-check: no change (wording folds into phase-3 opening). 022 triage approved as mission (227e1a1); hook policy: never allow (a), incl --pnpmfile and npm_config_pnpmfile.
