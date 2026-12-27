@@ -544,3 +544,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: #52 landing: phase 3 accepted r4 (60600c9, pre-approved: yaml gap + merge artifact).
 - 2026-12-27: Operator merged #140-#143 (deps). #100/#101/#134 show merged via replacement commits; #46 still open (superseded by #143).
 - 2026-12-27: #52 landing: phase 5 accepted r3 (ddaad8c, pre-approved).
+- 2026-12-27: op 016 phase 1 accepted (782312d, #63 gap). #46 closed (superseded by #143). OPERATOR: standing pre-approval for #63/#62/merge-artifact-only accepts now covers ALL lanes.
