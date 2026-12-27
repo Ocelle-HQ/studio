@@ -1,37 +1,47 @@
 ---
-analyzed_at: 2026-12-27T23:09:51Z
-input_digest: sha256:ab85bc737df74c888d3d6dec55a5c644fecf5b794d6583ae8ba18de918aba7db
+analyzed_at: 2026-12-27T23:45:44Z
+input_digest: sha256:e1c6c9ce9edd5b0e431038ffbbdd4a4632e29ea1bbb18aa09383de6908e528da
 critical: 0
-high: 1
+high: 2
 medium: 0
-low: 3
+low: 1
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
 Feature: `specs/022-pnpmfile-age-override` (spec.md, plan.md, tasks.md, data-model.md, research.md,
-contracts/hygiene-findings.md, quickstart.md), checked against `.specify/memory/constitution.md`. This run follows the
-phase 1 gate amendment (commit 5051470: the R13 `rm` exemption is dropped and R12 is widened). It was run at HEAD 37ac743,
-after the phase 1 review fix commits 4a1f761 and 944549a. `.specify/extensions.yml` registers no `before_analyze` or
-`after_analyze` hook, so no hook ran.
+contracts/hygiene-findings.md, quickstart.md), checked against `.specify/memory/constitution.md`. This run follows
+the analysis C3 amendment (commit 3d57136: R11 is matched anywhere in the scanned text, R12 takes `npm config set`,
+and the lows I3, U2 and I2 are folded in) and the T016/T017 rework (red b3eeb3f, green b08b32b). It was run at HEAD
+cf260aa. `.specify/extensions.yml` registers no `before_analyze` or `after_analyze` hook, so no hook ran.
 
-The amendment is consistent across the artifacts. Spec R12/R13 rows, FR-003, US3 scenario 9, SC-001, Edge Cases, Out of
-scope and Assumptions, contract R12/R13 and the Rules, research R-02, plan Summary/Constraints/Design 3, data-model
-and quickstart step 1 all state the same rule: every literal `.pnpmfile.` path is a finding, `rm` included, and R12
-matches options before `config`, options between `config` and `set`, `pnpm c`, and quoted option values. No artifact still
-describes an `rm` exemption as current. A probe of `checkAgeOverrides` at 37ac743 agrees: `rm -f .pnpmfile.cjs` and
-`echo hi>.pnpmfile.cjs` each give one finding, and `cp a x.pnpmfile.cjs` gives none (the segment does not start with
-`.pnpmfile.`). `node scripts/check-hygiene.mjs` exits 0 on today's tree, so FR-011 and the Assumption at spec.md:L320-321 hold.
+The amendment is consistent across the artifacts. The spec R11/R12 rows, the amendment note, D2, US3 scenario 10,
+FR-003, SC-001, Out of scope and Assumptions, contract R11/R12 and its amendment note, research R-02, plan Summary
+and Design 3, data-model, quickstart step 1 and tasks T016/T017 all state the same rule. `pnpmfile=` /
+`global-pnpmfile=` in any spelling, anywhere in a scanned line or script, is R11. `npm config set` in every R12 form
+is R12. `ignore-pnpmfile=` gives no finding. At cf260aa, `node --test scripts/supply-chain/workspace.test.mjs` passes
+(41 of 41) and `node scripts/check-hygiene.mjs` exits 0, so FR-011 holds.
 
-Carried over from the previous analysis: U2 and I2 (still open, unchanged). New in this run: C3 and I3.
+Earlier findings now resolved:
+
+- C3: R11 and R12 widened, and the code agrees. A probe of `checkAgeOverrides` returns one finding each for
+  `run: npm config set pnpmfile x` and `run: npm c set pnpmfile x`.
+- I3: contract R12 now defines `[flags]` after `set` (contracts/hygiene-findings.md:L36-40), and so does research
+  R-02 (L81-83).
+- U2: plan Risks now cite #139 (plan.md:L206-208).
+- I2: plan Design 10 and T012 now use `.pnpmfile.*` (plan.md:L142-147, tasks.md:L179-181). A small case residue is
+  left over (I4).
+
+New in this run: C4, C5 and I4. The probes ran against the bundled pnpm 11.18.0 in a scratch project with
+`HOME` pointed at an empty scratch directory and `XDG_CONFIG_HOME` empty. The hook writes a marker file when it is
+loaded, as in research R-01. They cover the code at cf260aa, and npm 10.9.9 for the `npm` forms.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| C3 | Coverage | HIGH | spec.md:L79 (R11), L80 (R12), L81 (R13), L234-246 (FR-003), L298-301 (Out of scope, D2); research.md:L28-29, L55, L86; contracts/hygiene-findings.md:L24, L35-41 | No route covers a script or step that writes `pnpmfile=` / `global-pnpmfile=` into a user config file that pnpm reads (`$HOME/.npmrc`, `$HOME/.config/pnpm/rc`) at run time. Research R-01 shows pnpm loads a hook from both files (L29, L55). R11 matches the key only in a tracked `.npmrc`, though (L86). R12 matches only `pnpm config set`. R13 covers run-time writes of workspace keys and default pnpmfiles, but not rc keys. A probe of `checkAgeOverrides` at 37ac743 on workflow lines `run: echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc && pnpm install` and `run: printf "global-pnpmfile=x\n" > "$HOME/.npmrc"` returned no finding. `npm config set pnpmfile tools/hook.cjs` also returned none; whether npm accepts that key was not probed. The spec is not consistent with itself here. R12 refuses `pnpm config set` because it "writes R11 or a user config" (L80), so a user config written by a CI step counts as in scope. D2 (L298-301) excludes a user's own config on "a contributor's machine", which does not obviously cover a tracked workflow step writing that config in CI. | Operator decision, then a spec amendment. Option 1: add the form to R13 (for example, a `pnpmfile` / `global-pnpmfile` key, in any spelling, followed by `=` anywhere in the scanned text, not only in `.npmrc`), then update FR-003, SC-001, the contract R13 tokens and research R-02, and add red cases in `workspace.test.mjs` first. Option 2: record it as accepted residual risk in Out of scope with the reason. |
-| I3 | Inconsistency | LOW | contracts/hygiene-findings.md:L25-34; research.md:L78-85 | Contract R12 defines the value rule for global options and config options (one value word, unquoted or quoted). It leaves `[flags]` between `set` and the key undefined. The code at 37ac743 accepts a value there: `pnpm config set --location project pnpmfile x` gives a finding. So the contract is looser than the code it describes, and phase 4 docs take their wording from the contract. | State in contract R12 and research R-02 that the flags after `set` follow the same option and value rule as the config options, and add `pnpm config set --location project pnpmfile y` to the listed matches. |
-| U2 | Underspecification | LOW | tasks.md:L107-108 (T008), L160 (T014), L180-181; plan.md:L191-193 (Risks) | Tasks cite issue #139 for the other jobs' `pnpm install` residual. Spec, plan, research and quickstart describe that residual without an issue number, so the docs and commit body point at an id that no design artifact records. | Record #139 in the "Hooks in other gate jobs" bullet of plan.md Risks, or drop the number from T008 and T014. |
-| I2 | Inconsistency | LOW | spec.md:L227-230 (FR-001); plan.md:L130-134 (Design 10); tasks.md:L152-153 (T012); `tooling/speckit/governance/classes.json`:L118 | FR-001 defines a pnpmfile as any path segment starting `.pnpmfile.` (any case; `.pnpmfile.cjs.js`, `.pnpmfile.cjs/index.js`). The security review-routing patterns gain only `.pnpmfile.mjs`, next to the existing `.pnpmfile.cjs`. The Node-resolution forms fail hygiene anyway, so none of them can land, but the two definitions of "a pnpmfile" drift apart. | Either note in plan Design 10 that routing covers only the default names because the other forms fail hygiene, or add a glob such as `.pnpmfile.*` if the pattern syntax allows it. |
+| C4 | Coverage | HIGH | spec.md:L89 (R12), L247-261 (FR-003); contracts/hygiene-findings.md:L32-48; research.md:L78-88; tasks.md:L93-110 (T016, T017) | pnpm 11.18.0 has a top-level alias `pnpm set` for `pnpm config set`: `pnpm help set` prints the `pnpm config set` usage. R12 needs the word `config` or `c` before `set`, so the alias is not matched. In the probe, `pnpm set --location project pnpmfile hook.cjs` wrote `pnpmfile: hook.cjs` into `pnpm-workspace.yaml`, and the next `pnpm run x` loaded the hook. `pnpm config set --location project pnpmfile hook.cjs` gives the same write and load, and it is refused. `checkAgeOverrides` at cf260aa returns 0 findings for `run: pnpm set --location project pnpmfile hook.cjs` and for `run: pnpm set --location project global-pnpmfile x`. It returns 1 for `run: pnpm config set --location project pnpmfile y`. So a CI step can write R3 at run time, and no route catches it. (The `pnpmfile=hook.cjs` form is caught by R11.) `npm set` is npm's alias for `npm config set` and is not matched either. npm 10.9.9 refuses both `npm config set pnpmfile …` and `npm set pnpmfile …` with "`pnpmfile` is not a valid npm option", so the npm forms do not load a hook today. That answers the open "not probed" point at research.md:L85. | Operator decision, then a spec amendment, the same way as C3. Option 1: R12 also accepts `set` directly after the program and its global options (`pnpm\|npm [global options] set [flags] <key>`). Update the spec R12 row, FR-003, SC-001 if it is to be shown, contract R12 with its match list, research R-02 and quickstart step 1. Add red cases (`pnpm set --location project pnpmfile y`, `npm set pnpmfile y`, and the negative case `pnpm set registry y`) in `scripts/supply-chain/workspace.test.mjs`, then change `r12Matches` in `scripts/supply-chain/workspace.mjs`. Option 2: record the alias as accepted residual risk in Out of scope, with the reason. |
+| C5 | Coverage | HIGH | spec.md:L88 (R11 "any spelling"), L164-165 (US3 scenario 3), L247-254 (FR-003); contracts/hygiene-findings.md:L24-31; research.md:L89-94 | The R11 matcher needs the bare key followed by optional spaces and `=`. pnpm's ini reader also takes a quoted key and an array key. In the probe, a project `.npmrc` holding `"pnpmfile"=hook.cjs`, `'pnpmfile' = hook.cjs` or `pnpmfile[]=hook.cjs` loaded the hook under `pnpm run x`. `checkAgeOverrides` at cf260aa returns no finding for any of the three in an `.npmrc`, or for `run: echo '"pnpmfile"=x' >> ~/.npmrc` and `run: echo "pnpmfile[]=x" >> ~/.npmrc` in a workflow. A tracked `.npmrc` can therefore load a hook and lower the floor, and the rule reports nothing. That is the L1-01 outcome, and FR-003 / SC-001 claim to close it for R11. The gap is older than the C3 amendment: the start-of-line `.npmrc` matcher also missed it. Probed as not loaded (refused anyway, harmless): `PNPMFILE=`, `globalPnpmfile=`, `global.pnpmfile=`. | Operator decision, then a spec amendment. Option 1: R11 also matches the key inside single or double quotes, and the key followed by `[]`, before optional spaces and `=`. Update the spec R11 row, FR-003, contract R11 with its match list, research R-02 and quickstart step 1. Add red cases (the three `.npmrc` forms and the two workflow `echo` forms) in `workspace.test.mjs`, then change `R11_KEY` in `workspace.mjs`. Option 2: record the forms as accepted residual risk in Out of scope. Since a tracked `.npmrc` is involved, Option 1 is the natural reading of FR-003. |
+| I4 | Inconsistency | LOW | plan.md:L142-147 (Design 10); tasks.md:L173-181 (T011, T012); spec.md:L240-243 (FR-001) | Design 10 says `.pnpmfile.*` makes routing use "the same definition of a pnpmfile as FR-001". FR-001 is any case. `suggestAreas` in `tooling/speckit/bin/review-plan.mjs` builds a case-sensitive RegExp, so `.PNPMFILE.CJS` is not routed to security. Design 10 already names the other exception (files under `.pnpmfile.cjs/`), and that path fails hygiene too, so nothing can land. Only the wording is off. | In Design 10, add the upper-case forms to the exception sentence next to `.pnpmfile.cjs/index.js`, or drop "the same definition". |
 
 **Coverage Summary Table:**
 
@@ -39,45 +49,51 @@ Carried over from the previous analysis: U2 and I2 (still open, unchanged). New 
 |-----------------|-----------|----------|-------|
 | FR-001 (tracked pnpmfile paths, R1/R2) | Yes | T001, T002, T004, T005 | Node-resolution forms and case in T001; fixture paths in T002 |
 | FR-002 (workspace keys, any value, nested workspaces) | Yes | T001, T002, T004, T005 | Nested and not-YAML cases in T002 |
-| FR-003 (scanned-text routes R6-R14) | Yes | T001, T004 | T001 amended: `rm -f .pnpmfile.cjs` is a finding and the widened R12 forms are findings. The rework went through the phase 1 review fix (tasks.md:L32-39; commits 4a1f761, 944549a). Gap in the route list: C3 |
-| FR-004 (`--ignore-pnpmfile` no finding) | Yes | T001, T002 | |
-| FR-005 (comments do not count) | Yes | T001 | |
-| FR-006 (file, line, distinguishable message) | Yes | T001, T004 | Messages per contract; data-model constraints cited in T004 |
+| FR-003 (scanned-text routes R6-R14) | Yes | T001, T004, T016, T017 | C3 amendment cases are in T016 and the code change in T017 (b3eeb3f, b08b32b). Gaps in the route forms: C4 (`pnpm set`), C5 (quoted / array R11 keys) |
+| FR-004 (`--ignore-pnpmfile` no finding) | Yes | T001, T002, T016 | `ignore-pnpmfile=true` in a workflow and a script (T016) |
+| FR-005 (comments do not count) | Yes | T001, T016 | `# pnpmfile=x` YAML comment (T016) |
+| FR-006 (file, line, distinguishable message) | Yes | T001, T004, T016 | data-model constraints cited in T004 and T016 |
 | FR-007 (no allowance) | Yes | T002, T004 | Exceptions-file entry and environment variable cases |
-| FR-008 (test-first) | Yes | T003, T007, T009, T011 | A red commit, then `base.sh` / `red.sh`, per phase |
-| FR-009 (one plant per route group) | Yes | T009, T010 | P1-P4; P3's `.pnpmfile-plant.cjs` still does not match the R13 path form |
+| FR-008 (test-first) | Yes | T003, T007, T009, T011, T016 | T016 is a red commit alone, run with `red.sh 1 fix-4` (cf260aa records the evidence) |
+| FR-009 (one plant per route group) | Yes | T009, T010 | P1-P4 |
 | FR-010 (spec 003 and docs/ci.md amended) | Yes | T013, T014 | |
-| FR-011 (today's tree passes, no finding changes) | Yes | T002, T006, T015 | `node scripts/check-hygiene.mjs` exit 0 at 37ac743 |
+| FR-011 (today's tree passes, no finding changes) | Yes | T002, T006, T015, T017 | `node scripts/check-hygiene.mjs` exits 0 at cf260aa |
 | FR-012 (research recorded against bundled pnpm) | Yes | T001 | research.md R-01; pin tripwire in T001 |
 | FR-013 (gate checks before any pnpm command) | Yes | T007, T008, T010 | P1 self-deleting hook is the tamper proof |
-| SC-001 (14 of 14 routes in tests) | Yes | T001, T002, T006 | Includes R13 by `cp`, a redirect and `rm -f .pnpmfile.cjs` |
+| SC-001 (14 of 14 routes in tests) | Yes | T001, T002, T006, T016 | R11 by `.npmrc` key and workflow write, R12 by `pnpm config set` and `npm config set` (T016) |
 | SC-002 (L1-01 reproduction fails with gate command) | Yes | T002, T010 | |
-| SC-003 (zero findings today, ignore forms, comments) | Yes | T001, T006 | |
+| SC-003 (zero findings today, ignore forms, comments) | Yes | T001, T006, T016 | |
 | SC-004 (plants fail with pattern; leg time bounded) | Yes | T010, T014 | 23 existing + 4 = 27 plants |
 
 **Constrained-Field Coverage:**
 
 | Field (`Entity.field`) | Canonical Location | Implementing Task IDs | Coverage / Consistency Notes |
 |------------------------|--------------------|-----------------------|------------------------------|
-| `Age-override finding.line` (0 when unknown) | data-model.md:L24-26 | T004 | Cited in T004 (tasks.md:L76) with "0 when unknown". Consistent. |
-| `Age-override finding.message` (no setting value) | data-model.md:L24-26 | T004 | Cited in T004 (tasks.md:L76-77): matched token only, never a value. Consistent. |
-| `Hygiene plant.ciCommand` (node-first command, every plant) | data-model.md:L30-34 | T008, T010 | Cited in T008 (tasks.md:L106) and T010 (L131); T008's command is the same as data-model.md:L34. Consistent. |
-| `Hygiene plant.expectFailPattern` (no line number) | data-model.md:L35 | T010 | Cited in T010 (tasks.md:L130) with "no line numbers". Consistent. |
-| Hook route (groups) | data-model.md:L5-19 | T001, T004, T005 | A grouping table with no field constraints, so this check does not apply. The R13 default-pnpmfile note (L16-18) matches the amendment. |
+| `Age-override finding.line` (0 when unknown) | data-model.md:L28-29 | T004, T016 | Cited in T004 (tasks.md:L76) and T016 (L94-95, "`line` where known"). Consistent. |
+| `Age-override finding.message` (no setting value) | data-model.md:L28-29 | T004, T016 | Cited in T004 (tasks.md:L76-77) and T016 (L95, "matched token only, never the value"). Consistent. |
+| `Hygiene plant.ciCommand` (node-first command, every plant) | data-model.md:L33-37 | T008, T010 | Cited in T008 (tasks.md:L133) and T010 (L158). T008's command is the same as data-model.md:L37. Consistent. |
+| `Hygiene plant.expectFailPattern` (no line number) | data-model.md:L38 | T010 | Cited in T010 (tasks.md:L157-158) with "no line numbers". Consistent. |
+| Hook route (groups) | data-model.md:L5-22 | T001, T004, T005 | A grouping table with no field constraints, so this check does not apply. The C3 note (L20-22) matches the amendment. |
 
-**Constitution Alignment Issues:** none. VII: no absolute paths, fixtures in temp dirs made at run time, and findings
-never echo values. VIII: each phase has a red commit alone, `base.sh` then `red.sh`, and the phase 1 rework went
-test-first (4a1f761 before 944549a). IX: operator decisions are cited through the gate rows and the orchestrator relay,
-and agents never merge. X: every commit task uses `git commit -s` and a conventional subject. C3 does not lower a
-standard without approval. It is a gap in the route list, and the spec itself says such a gap is closed by a spec
-amendment (spec.md:L315-319).
+**Constitution Alignment Issues:** none.
 
-**Unmapped Tasks:** none. T003, T006 and T015 are the commit-and-verify steps for their phases' mapped tasks.
+- VII: no absolute paths. Fixtures sit in temp dirs made at run time, and findings never echo values. The probes
+  above ran in a scratch directory outside the repository.
+- VIII: the C3 rework went test-first. Red commit b3eeb3f came alone, before green b08b32b, and cf260aa records the
+  red evidence.
+- IX: the C3 decision is the operator's answer (a), relayed by the orchestrator. Agents never merge.
+- X: every commit task uses `git commit -s` and a conventional subject.
+
+C4 and C5 do not lower a standard without approval. They are gaps in the route forms, and the spec says such a gap
+is closed by a spec amendment (spec.md:L333-337).
+
+**Unmapped Tasks:** none. T003, T006 and T015 are the commit-and-verify steps for their phases' mapped tasks. T016
+and T017 map to FR-003 and SC-001.
 
 **Metrics:**
 
 - Total Requirements: 17 (FR-001 to FR-013, SC-001 to SC-004)
-- Total Tasks: 15
+- Total Tasks: 17 (T001 to T017)
 - Coverage %: 100 (17 of 17 requirements with at least one task)
 - Ambiguity Count: 0
 - Duplication Count: 0
@@ -85,9 +101,11 @@ amendment (spec.md:L315-319).
 
 ## Next Actions
 
-- No CRITICAL issue. One HIGH (C3) needs an operator decision before phase 2 builds on the route list. Either amend
-  the spec (R13, FR-003, SC-001, the contract R13 tokens, research R-02) and add red cases in
-  `scripts/supply-chain/workspace.test.mjs`, then fix `scripts/supply-chain/workspace.mjs`, or record the form as
-  accepted residual risk in spec Out of scope. Either way, re-run `/speckit-squad-analyze` afterwards.
-- Optional LOW improvements: define `set [flags]` in contract R12 (I3); record #139 in plan.md Risks (U2); explain in
-  plan Design 10 why routing covers only the default names, or widen the pattern (I2).
+- No CRITICAL issue. Two HIGH findings need an operator decision before phase 2 builds on the route list:
+  - C4: the `pnpm set` alias writes a workspace `pnpmfile` key at run time, and the rule misses it.
+  - C5: a quoted or `[]` `pnpmfile` key in an `.npmrc` loads a hook, and the rule misses it.
+- For each finding, either amend the spec, contract, research and quickstart and add red cases in
+  `scripts/supply-chain/workspace.test.mjs` before changing `scripts/supply-chain/workspace.mjs` (new T018/T019 in
+  the style of T016/T017), or record the form as accepted residual risk in spec Out of scope. Re-run
+  `/speckit-squad-analyze` afterwards.
+- Optional LOW: fix the Design 10 wording on case (I4).
