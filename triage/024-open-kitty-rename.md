@@ -1,13 +1,14 @@
 ---
 triage: 024
 issues: []
-decision: decision-needed
-areas: [docs-hygiene, security, contract]
-target: "-"
+decision: op
+class: docs-only
+areas: [docs-hygiene]
+target: "open-kitty-rename"
 in_scope: []
 out_of_scope: []
 semver: none
-spec_prompt: "Bring the remaining spec-kitty/spec-kitty mentions in line with the upstream move to open-kitty/spec-kitty (operator request of 2026-12-27; triage 024), within the option the operator picks for historical records, leaving spec-kitty/spec-kitty-design, the vendored contract and the evidence logs as they are"
+spec_prompt: "Op per triage 024 (operator request of 2026-12-27, Q1 option B): in kitty-specs/LEGACY-REFERENCES.md change line 11 so spec-kitty#N names open-kitty/spec-kitty (formerly spec-kitty/spec-kitty, issue numbers carried over), and add one dated note mapping spec-kitty/spec-kitty references in older records to open-kitty/spec-kitty with the same numbers and stating spec-kitty/spec-kitty-design has not moved; history, spec-kitty/spec-kitty-design citations, the vendored contract, PIN.json, the formerly notes, scripts/ and every log stay as written; no new hygiene rule; no bare #N introduced."
 status: proposed
 ---
 # Triage 024: Rename spec-kitty/spec-kitty mentions to open-kitty/spec-kitty
@@ -40,12 +41,25 @@ status: proposed
 | kitty-specs/ (7 records) | Spec Kitty mission records | historical | Citations such as `gh pr view 5881 --repo spec-kitty/spec-kitty`, `"repo": "spec-kitty/spec-kitty"` in a contract-pin record, and issue-matrix evidence. The constitution says these "are history and are not migrated". |
 | ops/*/reviews, specs/*/reviews `*.log` | evidence logs | never touch | These are captured tool output. They already show `open-kitty/...` test names. Editing them would falsify evidence. |
 
+## Operator answers (2026-12-27)
+
+The operator answered the open questions in the orchestrator session on 2026-12-27. Relayed verbatim:
+
+- **Q1:** "B. Fix LEGACY-REFERENCES.md:11, and add one dated note mapping old spec-kitty/spec-kitty references to
+  open-kitty/spec-kitty (same numbers), saying spec-kitty-design has not moved. History stays as written. Op, class
+  docs-only."
+- **Q2:** "no hygiene rule."
+- **Q3:** "spec-kitty-design references stay as they are."
+
 ## Decision and class
 
-**Decision: `decision-needed`.** The work on current surfaces is small, and its class is set by what it touches.
-Whether the change reaches historical records is a separate call, and only the operator can make it. One option
-(C below) also touches the constitution's "not migrated" rule. So I cannot bound the work until the operator answers
-Q1. No class is set. The route each option leads to is listed with it.
+**Decision: `op`, class `docs-only`, areas `[docs-hygiene]`, semver `none`.** This follows the operator's answers
+above. The record first decided `decision-needed` (commit 759b13d) because Q1 set the scope. With option B chosen,
+the work is prose in one file, `kitty-specs/LEGACY-REFERENCES.md`. That file is a current reader's key, not a
+mission record. The change opens no design question, adds no public surface and moves no responsibility across the
+screen, shell, host or core boundary. It does not touch `contracts/`, `scripts/` or tooling. So `docs-only` holds,
+and nothing here calls for re-triage as a mission. The analysis below is kept as written when the record was first
+made, for the reasoning behind the routes.
 
 ### What the live tooling already does (inventory)
 
@@ -102,7 +116,21 @@ Every runtime value already names the new owner. The remaining `spec-kitty/spec-
 
 ## Scope
 
-The scope waits on the operator. The routes:
+**Chosen: option B (operator, 2026-12-27).** In scope:
+
+- `kitty-specs/LEGACY-REFERENCES.md:11`: name `open-kitty/spec-kitty` as the upstream repository for `spec-kitty#N`
+  (formerly `spec-kitty/spec-kitty`, issue numbers carried over).
+- One dated note in the same file: references to `spec-kitty/spec-kitty` in records written before the move now
+  live at `open-kitty/spec-kitty` with the same numbers; `spec-kitty/spec-kitty-design` has not moved.
+
+Out of scope, by the operator's answers: rewriting any historical record (`kitty-specs/` mission records,
+`.kittify/doctrine/PROVENANCE.md`, `ops/013`, `triage/013`, `docs/research/025`); any hygiene rule against the old
+name (Q2); every `spec-kitty/spec-kitty-design` citation (Q3); and option A+ (`scripts/hygiene/legacy-refs.mjs:47`,
+`drift.test.mjs:70`, `check.test.mjs`). The namespace labels `spec-kitty` and `spec-kitty-design` at
+`LEGACY-REFERENCES.md:64-65` stay, because `legacy-refs.test.mjs` needs them. The executor must not add a bare `#N`,
+and should run `node scripts/hygiene/legacy-refs.mjs` in check mode and the hygiene gate afterwards.
+
+The routes considered when the record was first made:
 
 | Option (Q1) | Files | Route |
 |---|---|---|
@@ -116,14 +144,14 @@ Out of every option: `spec-kitty/spec-kitty-design` citations, the vendored `WpW
 
 ## Risks and open questions
 
-- **Q1 (operator): historical records.** A, B or C above. My recommendation is **B**: it gives readers the new home
-  and keeps the records honest to what they said. If the operator picks A or B, the next triage record decides `op`
-  `docs-only`.
-- **Q2 (operator): guard against the old name returning.** (a) No rule. GitHub redirects, and the remaining old-name
+- **Q1 (operator): historical records. Answered 2026-12-27: B.** Fix line 11 and add one dated mapping note; history
+  stays as written; `op`, `docs-only`. (Recommended at first triage: B.)
+- **Q2 (operator): guard against the old name returning. Answered 2026-12-27: no hygiene rule** (option (a)). (a) No rule. GitHub redirects, and the remaining old-name
   strings are deliberate. (b) A hygiene rule that refuses `spec-kitty/spec-kitty(?!-design|-events)` outside
   `kitty-specs/`, `.kittify/`, `ops/`, `specs/`, `triage/`, `*.log` and the "formerly" notes, with an allow-list.
   This is a separate `governance-security` mission. Recommended: (a).
-- **Q3 (operator, confirm): leave `spec-kitty/spec-kitty-design` alone.** On 2026-12-27 it still resolves under the
+- **Q3 (operator, confirm): leave `spec-kitty/spec-kitty-design` alone. Answered 2026-12-27: those references stay as
+  they are.** On 2026-12-27 it still resolves under the
   old owner and `open-kitty/spec-kitty-design` does not. If the operator knows of a planned move, that is a later,
   separate rename.
 - **Risk: substring replace.** `spec-kitty/spec-kitty` is a prefix of `spec-kitty/spec-kitty-design` and
