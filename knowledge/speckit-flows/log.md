@@ -4,6 +4,23 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-27
+
+- `tdd-check.sh`'s worktree still has no npm install: op 016's only test file (`dependabot-ignores.test.mjs`, needs
+  `yaml`) was SKIPPED in the red, base and head lanes, so the phase could not reach `pass` and was operator-accepted
+  on direct runs. Evidence: op-016-types-node-major-guard phase 1 `reviews/phase-1/tdd-check.json`, round 1 (R1-01),
+  operator acceptance 782312d. Candidate: #63.
+- `red.sh` reported `red: true` for op 016 although it skipped the phase's own test file; the exit 1 came from three
+  unrelated worktree failures (cargo-pins 9, operator-id 6, rust-toolchain 5). Evidence:
+  op-016-types-node-major-guard `reviews/phase-1/red-phase.log` (a601172). Candidate: `red.sh` fails closed when a red
+  commit's test files are skipped.
+- In lane sessions under auto mode, `gh api` reads of pull requests and check logs are denied, so lanes reproduce
+  gates locally and need CI results relayed; pushes with piped extras were denied where a bare `git push` passed.
+  Evidence: the Dependabot lane (#140 to #143) and the op 016 landing (#145). Candidate: `/ocelle-land` and the lane
+  brief say the orchestrator supplies CI results.
+- `op-new.sh` numbers ops on their own sequence: triage 023 became op 016. Evidence: 1127a79. No fix needed; noted so
+  the records are not misread.
+
 ## 2026-12-23
 
 - After an operator-directed merge of `origin/main` into a mission branch, `tdd-check.sh` judges the "final tests on
