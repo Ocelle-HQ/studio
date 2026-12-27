@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { check, loopBounds, parseExtension, sectionField, sectionLines, splitFrontmatter } from '../bin/sync-check.mjs';
+import { check, loopBounds, parseExtension, profileParts, sectionField, sectionLines, splitFrontmatter } from '../bin/sync-check.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const temps = [];
@@ -587,4 +587,49 @@ test('studio-story (installed) scope-checks Andy\'s phase step with role archite
 
 test('studio-plan-squad (installed) scope-checks the lens fan-out, Andy\'s lens file included, with role lens (FR-017)', () => {
   assertScopeChecked(read('.specify/workflows/studio-plan-squad/workflow.yml'), 'lens', 'round', 'lenses', 'refute');
+});
+
+// Phase 3 round 3 (OP-01, S8786; landing note L1-03): the heading regex in profileParts must not backtrack. A heading
+// line with a long run of blanks followed by a character "." does not match took about 18 s at 5,003 characters.
+test('OP-01: profileParts handles a long adversarial heading line in linear time', () => {
+  const lines = ['#' + ' '.repeat(5000) + '\rX', '#' + '\t'.repeat(5000) + '\u2028', '# a' + ' a'.repeat(2500) + ' '.repeat(2500) + '\r'];
+  const script = `import { profileParts } from ${JSON.stringify(join(repo, 'tooling/speckit/bin/sync-check.mjs'))};
+    for (const l of ${JSON.stringify(lines)}) profileParts(l);`;
+  const started = Date.now();
+  try {
+    execFileSync(process.execPath, ['--input-type=module', '-e', script], { timeout: 5000, stdio: 'pipe' });
+  } catch (e) {
+    assert.fail(`profileParts did not finish the adversarial lines within 5 s (${Date.now() - started} ms): ${e.signal ?? e.message}`);
+  }
+});
+
+// The rewrite must match exactly the lines the old regex matched, with the same level and text.
+test('OP-01: profileParts recognises the same heading lines as before the regex rewrite', () => {
+  const cases = [
+    ['#', [], ['#']],
+    ['# Title', [], ['# Title']],
+    ['##   Spaced  \t', ['Spaced'], []],
+    ['###### Six', [], ['###### Six']],
+    ['####### Seven', [], []],
+    ['#NoSpace', [], []],
+    ['## ', [''], []],
+    ['##\t\t', [''], []],
+    ['# a  b ', [], ['# a  b']],
+    ['#\t#', [], ['# #']],
+    ['## ##', ['##'], []],
+    ['## a\tb\t c', ['a\tb\t c'], []],
+    ['# a\u00a0', [], ['# a']],
+    ['# x\r', [], []],
+    ['#\r', [], []],
+    ['# a\u2028b', [], []],
+    ['# a\u2029', [], []],
+    [' # indented', [], []],
+    ['', [], []],
+    ['text # not', [], []],
+  ];
+  for (const [line, headings, other] of cases) {
+    const x = profileParts(line);
+    assert.deepEqual(x.headings, headings, `## headings of ${JSON.stringify(line)}`);
+    assert.deepEqual(x.other.map(({ h }) => h), other, `other headings of ${JSON.stringify(line)}`);
+  }
 });
