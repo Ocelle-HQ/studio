@@ -561,3 +561,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: #52 phase 7 accepted r4 (67ce206); R4-04 -> #148.
 - 2026-12-27: #147 (op 017 open-kitty rename) merged by orchestrator 0052619 (CI 26/26, Sonar OK). Mockups lane free again.
 - 2026-12-27: W1-C 010 phase 2 accepted r1 (8a34fcb, #63 only).
+- 2026-12-27: 022 phase 1 r2 fixes (24fc674, 24e8bc1); r3 running. ARCH-004 (pnpm config flags/alias/quoted value) -> widen, applied by orchestrator per operator R1-03 decision.
