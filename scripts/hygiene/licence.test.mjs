@@ -342,3 +342,33 @@ test('a tracked manifest that cannot be read as a file fails closed', () => {
     }
   }
 });
+
+// Review round 2 (R2-02, R2-03): the multi-line string guard, the second licence key in [workspace.package], and the
+// metadata tables, each pinned so that removing its branch of licence.mjs makes a case fail.
+const MULTI = `${SAFE}a multi-line string`;
+
+test('Cargo.toml: a """ or \'\'\' string fails closed with its own message', () => {
+  for (const text of [UNSAFE['a """ opener'], UNSAFE["a ''' opener"]]) {
+    exact(scan({ tracked: { 'Cargo.toml': WORKSPACE, 'crates/a/Cargo.toml': text } }), 'crates/a/Cargo.toml', MULTI);
+  }
+});
+
+test('Cargo.toml: a multi-line string that hides the only license line fails closed', () => {
+  // Valid TOML: the license line is part of the description, so the [package] table has no license key at all.
+  for (const q of ['"""', "'''"]) {
+    const text = `[package]\nname = "a"\nversion = "0.1.0"\ndescription = ${q} SECRET-TEXT\nlicense = "Apache-2.0"\na = ${q}\n`;
+    exact(scan({ tracked: { 'Cargo.toml': text } }), 'Cargo.toml', MULTI);
+  }
+});
+
+test('Cargo.toml: a second license key in [workspace.package] fails closed with its own message', () => {
+  const text = WORKSPACE.replace('license = "Apache-2.0"', 'license = "MIT" # SECRET-TEXT\nlicense = "Apache-2.0"');
+  exact(scan({ tracked: { 'Cargo.toml': text } }), 'Cargo.toml', `${SAFE}a second license key in one table`);
+});
+
+test('Cargo.toml: a license key under [package.metadata] or [workspace.package.metadata] is not the licence', () => {
+  const ws = `${WORKSPACE}\n[workspace.package.metadata]\nlicense = "MIT"\n\n[workspace.package.metadata.x]\nlicense = "MIT"\n`;
+  assert.deepEqual(scan({ tracked: { 'Cargo.toml': ws } }), []);
+  const member = `${MEMBER('license.workspace = true')}\n[package.metadata]\nlicense = "MIT"\n`;
+  assert.deepEqual(scan({ tracked: { 'Cargo.toml': WORKSPACE, 'crates/a/Cargo.toml': member } }), []);
+});
