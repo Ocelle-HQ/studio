@@ -536,3 +536,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-27: 022 spec check 2: SPEC-2-01 HOME route added; SPEC-2-02 operator (a) refuse runtime writes of .pnpmfile. paths. Spec check 3 next, then spec re-approval + plan gate.
 - 2026-12-27: #52 landing: standing row tdd-gap-merge-artifact-landing (a3d0473); phase 1 accepted r4 (0ba4ee1) after Sonar fixes.
 - 2026-12-27: 022 spec re-approved (ebf57da) + plan approved (6c2c5ee). R-06 residual -> #139. #63 comment: main-merge base-lane cause. Next 022: tasks gate.
+- 2026-12-27: 022 tasks approved (e851eec), phase 1 starting. Deps replacements opened #140 (134) #141 (100) #142 (101) #143 (46): CI 26/26 each; operator merges. Operator: relax @types/node guard to major 22 -> op 023 in deps lane. Next triage: 024.
