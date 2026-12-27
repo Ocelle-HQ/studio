@@ -112,9 +112,16 @@ function loadRouting(root) {
 // The router's git: the first of these fixed system locations that exists, never a PATH entry the caller controls.
 export const GIT_LOCATIONS = ['/usr/bin/git', '/usr/local/bin/git', '/opt/homebrew/bin/git', '/bin/git'];
 const GIT = GIT_LOCATIONS.find((p) => existsSync(p)) ?? null;
-const requireGit = (gitBin) => gitBin || refuse(`git not found in ${GIT_LOCATIONS.map(dirname).join(', ')}`);
+const requireGit = (gitBin) => gitBin || refuse(`git not found in ${GIT_LOCATIONS.map((p) => dirname(p)).join(', ')}`);
 function git(gitBin, root, args) {
   return execFileSync(requireGit(gitBin), args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+// s without its trailing slashes, by an index scan (linear; a /\/+$/ regex backtracks on many slashes).
+function withoutTrailingSlashes(s) {
+  let end = s.length;
+  while (end > 0 && s[end - 1] === '/') end--;
+  return s.slice(0, end);
 }
 
 // The current feature directory, repository-relative.
@@ -125,7 +132,7 @@ function currentFeature(root) {
   } catch {
     refuse('no current feature: .specify/feature.json is missing or not JSON');
   }
-  fd = fd.replace(/\/+$/, '');
+  fd = withoutTrailingSlashes(fd);
   if (fd.startsWith(root + sep)) fd = fd.slice(root.length + 1);
   const abs = join(root, fd);
   let real = null;

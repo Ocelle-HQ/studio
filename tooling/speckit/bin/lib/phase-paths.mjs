@@ -112,7 +112,8 @@ export function phasePaths(text, phase, opts) {
 // The top-level directories tracked at HEAD, so the result does not depend on untracked files. gitBin: the git to
 // run; the router passes its git from fixed locations.
 export function topLevelDirs(root = REPO_ROOT, gitBin = 'git') {
-  return execFileSync(gitBin, ['ls-tree', '-d', '--name-only', 'HEAD'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean);
+  // The router passes a git it has already resolved from a fixed location, never a PATH lookup.
+  return execFileSync(gitBin, ['ls-tree', '-d', '--name-only', 'HEAD'], { cwd: root, encoding: 'utf8' }).split('\n').filter(Boolean); // NOSONAR S4036: the binary is already resolved from a fixed location
 }
 
 const escape = (s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');

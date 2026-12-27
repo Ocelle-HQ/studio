@@ -8,7 +8,9 @@
 // Node built-ins only.
 import { createHash } from 'node:crypto';
 
-const SECTION_HEADING = /^## (?:Stack: .*|General notes)\s*$/;
+// The same lines as /^## (?:Stack: .*|General notes)\s*$/ without its backtracking: after "Stack: ", any run of
+// characters that are not line terminators, then optionally one line terminator followed by whitespace only.
+const SECTION_HEADING = /^## (?:Stack: [^\n\r\u2028\u2029]*(?:[\n\r\u2028\u2029]\s*)?|General notes\s*)$/;
 const BEGIN_MARKER = '<!-- shared-contract:begin -->';
 
 export function profileSection(text) {

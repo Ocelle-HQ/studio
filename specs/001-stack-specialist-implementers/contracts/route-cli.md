@@ -48,9 +48,10 @@ prints the current hash, the record keeps the one from routing time.
 ```
 
 Runs `node tooling/speckit/bin/route-implementer.mjs <N> --record`; on exit 0, commits
-`FEATURE_DIR/reviews/phase-<N>/route.json` alone with `git commit -s` when it was newly written (nothing to commit
-when the record already existed), then prints the routing line, which the workflow engine exposes as
-`steps.route.output.data` (as for `verdict.sh`). Any non-zero exit of the router is its exit; nothing is committed.
+`FEATURE_DIR/reviews/phase-<N>/route.json` alone with `git commit -s` whenever HEAD does not hold it, also when an
+earlier run wrote it and that commit was refused (nothing to commit when HEAD already holds the record), then prints
+the routing line, which the workflow engine exposes as `steps.route.output.data` (as for `verdict.sh`). It never
+exits 0 unless HEAD holds the record. Any non-zero exit of the router is its exit; nothing is committed.
 
 ## Workflow engine
 
