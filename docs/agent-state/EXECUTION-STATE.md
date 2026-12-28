@@ -610,3 +610,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: lane 027 started for #164 (session_01PdRUzGgpAQN4YEaMEPm5ve), branch claude/op-027-proof-leg-time. Next free triage: 028.
 - 2026-12-28: 027 triage approved as mission (6b7ddcf).
 - 2026-12-28: operator posted Studio's reply on open-kitty discussion #20; #146 comment updated.
+- 2026-12-28: private vulnerability reporting ON (operator, verified). #74 still 21cda37, dirty; pinged 010 lane.
