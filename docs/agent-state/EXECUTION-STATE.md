@@ -608,3 +608,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 014 r8 fixes in (1e62c37): eslint green; Sonar still B from S4036 (vulnerability type). Operator round p5 r9 b40748f (git from fixed locations).
 - 2026-12-28: 014 OP-04 (4c6e631): Sonar OK, eslint green; Gate: proof (hygiene) hit 10-min timeout (589 s leg; 6.4-9.5 min earlier). #164 now pressing. Discussion open-kitty#20 summarised on #146; reply drafted for operator.
 - 2026-12-28: lane 027 started for #164 (session_01PdRUzGgpAQN4YEaMEPm5ve), branch claude/op-027-proof-leg-time. Next free triage: 028.
+- 2026-12-28: 027 triage approved as mission (6b7ddcf).
