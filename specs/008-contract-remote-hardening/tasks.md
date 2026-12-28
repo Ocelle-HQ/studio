@@ -227,7 +227,7 @@ anchored on `"tag": "service-v`, R3); `README.md` L588-591.
   Run `node scripts/check-hygiene.mjs`.
   Prerequisites: T009.
   Modifies: `README.md`.
-- [ ] T014 [US4] Verify and record: `pnpm contract:check && pnpm test:contract` green; the quickstart Phase 2 edit
+- [X] T014 [US4] Verify and record: `pnpm contract:check && pnpm test:contract` green; the quickstart Phase 2 edit
   (`"tag": "service-v` → `"tag": "v` in PIN.json) makes `pnpm contract:check` fail with "is not a service-v release
   tag", then restore; the contract gate proof is green with the new tag plant caught and "is not a service-v release
   tag" absent from the clean run (US4 scenarios 4 and 7, SC-004, SC-005); record the outputs in the phase evidence
