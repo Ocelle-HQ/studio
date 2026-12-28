@@ -152,5 +152,16 @@
         "source": "PlantStylelint.svelte.plant"
       }
     ]
+  },
+  {
+    "gate": "stylelint",
+    "ciCommand": "pnpm lint:styles",
+    "expectFailPattern": "#ff0000 is a literal",
+    "overlays": [
+      {
+        "target": "packages/mission-shell/src/PlantStylelint.svelte",
+        "source": "PlantStylelint.svelte.plant"
+      }
+    ]
   }
 ]

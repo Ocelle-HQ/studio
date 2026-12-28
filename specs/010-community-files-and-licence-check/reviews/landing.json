@@ -1,7 +1,7 @@
 {
   "feature": "specs/010-community-files-and-licence-check",
   "followed_up": [],
-  "head": null,
+  "head": "ff08012ede790fcec2fa19d75d71af2c17b21f0e",
   "landing": {
     "commits": [
       "ed2a82f61f91318969dca30eeea724800dc4bc07",
@@ -48,5 +48,5 @@
     }
   },
   "pr": 74,
-  "squash": null
+  "squash": "7b9f35a6da61f2f0b8c1a200cd151a1babd0b414"
 }

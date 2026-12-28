@@ -1,0 +1,69 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "testability",
+  "input_digest": "sha256:955b7d199f7bf824e70fd06332148105246b5a88e38d3da7d953d3e5c871d4a0",
+  "findings": [
+    {
+      "id": "PLAN-TESTABILITY-1-001",
+      "severity": 3,
+      "title": "Typed intent commands leave the string-keyed reads in place, so a rename fails only the test's own literal, not the shell",
+      "evidence": [
+        "research.md § R1 (lines 8-17): 'type the IntentCommands methods ... The INTENT_TABLE handlers ... stay as they are'; the proof is intent-types.test.ts with 'a positive call and a @ts-expect-error call with a wrong field name'",
+        "packages/mission-shell/src/controller/shell-controller.ts:626 `search: (d) => controller.setQuery(text(d, 'query') ?? '')` (same pattern :617-643); text() takes `detail: unknown` (:144-151), so typing the parameter as SkSearchDetail leaves this line valid after `query` is renamed",
+        "quickstart.md line 14: 'rename `query` in `SkSearchDetail` locally -> `typecheck` fails in `intent-types.test.ts` and in `binding.test.ts`', which names test files only and no source file",
+        "spec.md US1: 'a renamed intent detail field is a type error in the shell ... not a silent `undefined` at run time'; AC3 'the shell fails `svelte-check`'"
+      ],
+      "claim": "Under R1 the command implementations still read fields by string name (`text(d, 'query')`). After a rename, the only errors are in intent-types.test.ts and binding.test.ts, which restate the type. The renamer updates those literals, the gate goes green, and the shell reads `undefined` at run time: the failure US1 exists to prevent. The red test checks the type against itself and not what the implementation reads, so SC-001 can pass while the defect stays.",
+      "remedies": [
+        "In research R1 and plan Phase 1, require each typed command implementation to read its fields by typed property access (e.g. `typeof d.query === 'string' ? d.query : ''`) in place of `text(d, '<name>')`/`field(d, '<name>')`, so a rename is an error in src/controller/shell-controller.ts. Change quickstart step 1 to require a typecheck error in shell-controller.ts as well as in the tests, and record that rename probe as the Phase 1 evidence for FR-003/SC-001."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-002",
+      "severity": 3,
+      "title": "The planned epoch-guard test passes with the guard removed, because the released client is already unsubscribed",
+      "evidence": [
+        "research.md § R8 (lines 80-82): 'a logic test with two fake clients: `setClient(b)`, then client `a` emits a change and a state; the snapshot does not change. Mutation: remove `mine !== epoch` ... -> fails'",
+        "packages/mission-shell/src/controller/shell-controller.ts:327-335 detach() calls `release?.()`, which runs the client's unsubscribe and connection off before attach(b)",
+        "packages/mission-shell/src/client/fixture.ts:233-238 the fixture's unsubscribe sets `active = false` and deletes the listener; connection.onChange's off deletes the state listener (:245-250). A fixture client `a` cannot reach onChange/onState after setClient(b), with or without the epoch check",
+        "packages/mission-shell/test/logic/controller.test.ts:65-66 `leakyClient`: 'A client that keeps delivering to a listener after it was \"unsubscribed\", to test the controller's own guards', which the plan does not mention (plan.md line 109 leaves the file open: 'whichever holds the fake client')",
+        "shell-controller.ts:366-376: once the guard is removed, a released client's change calls `scheduler.request`, which reads through the current client `b` (`client` is now b). The snapshot changes only after those reads resolve, so 'the snapshot does not change' can still hold under the mutation"
+      ],
+      "claim": "With ordinary fake clients, the guard at :363/:378 cannot be reached after setClient, so the R8 test passes with the guard removed. That is a vacuous test, and the Phase 4 mutation evidence (FR-008, SC-002) would be false or impossible to produce. The assertion 'the snapshot does not change' is also too weak for the change path: the mutation shows up as reads issued on client b, not as a changed snapshot.",
+      "remedies": [
+        "In research R8, require client `a` to be a `leakyClient` (controller.test.ts:66; move it to test/support if connection.test.ts holds the test) that keeps its listeners after unsubscribe. Assert observable effects: after `a` delivers a stream change or resync, client `b`'s recorded reads stay empty (with a positive control showing that the same change from `b` records reads); after `a.setState('reconnecting')` and a scheduler advance past the grace time, `snapshot().connection` is unchanged. Record the mutation run for each guard separately."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-003",
+      "severity": 2,
+      "title": "Phase 1 names the exact-keys type test as red evidence, but it passes against today's Omit",
+      "evidence": [
+        "plan.md line 125, Phase 1 red evidence: '`typecheck` fails on the new type tests (exact keys, `MountedShell` import, `@ts-expect-error` on wrong detail)'",
+        "packages/mission-shell/src/ui/options.ts:5 `export type ShellOptions = Omit<ShellControllerOptions, 'afterRender'>;` with ShellControllerOptions keys client, host, mode, route, scheduler, clock, copy, afterRender (shell-controller.ts:42-55); the R2 assertion `keyof ShellOptions` equal to 'client' | 'host' | 'mode' | 'route' | 'scheduler' | 'clock' | 'copy' already holds",
+        "research.md § R2: the second assertion ('ShellOptions is assignable to Omit<ShellControllerOptions, 'afterRender'>') also holds today"
+      ],
+      "claim": "Neither R2 assertion fails before the change, and neither fails if the declaration goes back to `Omit`. The plan lists exact keys as red evidence that cannot be produced, and FR-001's 'declared explicitly (not derived by `Omit`)' is pinned by no test. A reviewer who checks the red commit will find the keys test green, or the implementer will be pushed to write a contrived failing test.",
+      "remedies": [
+        "Remove 'exact keys' from Phase 1's red evidence (red is the MountedShell import and the @ts-expect-error intent details). Describe the keys test as a regression guard that is green before and after, and verify 'not derived by Omit' by review, as SC-003 does for the view."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-004",
+      "severity": 2,
+      "title": "The chrome-rule table test does not cover both chromeOf layouts that compute status and error",
+      "evidence": [
+        "packages/mission-shell/src/controller/snapshot.ts:304-331 chromeOf computes `status`/`errorMessage` separately in `case 'project'` (:309) and `case 'mission'` (:321)",
+        "packages/mission-shell/src/ui/MissionShell.svelte:101-105: the rule being moved applies to `snapshot.chrome` whatever the layout",
+        "research.md § R4 line 43: 'table-driven over the 8 rows of spec US2 scenario 1, through the controller snapshot', with no destination or layout named; spec US2 scenario 1's table has no layout column"
+      ],
+      "claim": "An implementation that adds the degraded rule inside only one layout case (e.g. `project`) passes an 8-row table run on one destination such as /missions. Mission-layout chrome (pipeline, work-packages, artifacts) would then still show the chrome error under a degraded banner once the view's derivation is deleted, and SC-002's 'removing the chrome rule from chromeOf fails' holds for only one layout.",
+      "remedies": [
+        "In research R4, run the degraded rows (service-missing and contract-mismatch with an `error` chrome) on a project-layout destination (e.g. /missions) and on a mission-layout destination (e.g. /pipeline/<M>), and add the per-layout mutation to quickstart step 2."
+      ]
+    }
+  ]
+}

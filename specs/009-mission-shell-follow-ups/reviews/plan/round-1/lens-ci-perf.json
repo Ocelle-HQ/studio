@@ -1,0 +1,28 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:955b7d199f7bf824e70fd06332148105246b5a88e38d3da7d953d3e5c871d4a0",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 2,
+      "title": "R10 replaces the only gate proof that the layout-only property-allowed-list rule reaches .svelte style blocks, and gains little signal for it",
+      "evidence": [
+        "research.md § R10: \"`expectFailPattern` of the `PlantStylelint.svelte.plant` entry (`gates/plants/stylelint/plant.json:145-155`) becomes `#ff0000 is a literal`\"; plan.md § Project Structure: \"gates/plants/stylelint/plant.json # expectFailPattern of PlantStylelint.svelte.plant\" (a replacement, not an added entry)",
+        "kitty-specs/phase0-bootstrap-01M4V5KK/tasks/WP02-mission-shell-package-and-svelte-gates.md:151: \"In this config `color` is outside `LAYOUT_PROPERTIES`, so the rule that fires is `property-allowed-list`: this plant proves the layout-only rule on `.svelte` style blocks (D15)\"; kitty-specs/phase0-bootstrap-01M4V5KK/plan.md:365 names the same proof for the stylelint gate",
+        "gates/plants/stylelint/plant.json: 14 entries, 13 target `.ts` files under packages/mission-ui; only line 151 (`packages/mission-shell/src/PlantStylelint.svelte`) targets a `.svelte` file, so no other plant exercises property-allowed-list on `.svelte`",
+        "stylelint.config.mjs:1202 `{ files: ['**/*.svelte'], customSyntax: 'postcss-html' }` and :1240 `'property-allowed-list': LAYOUT_PROPERTIES` (the root rule a later `**/*.svelte` override could drop unnoticed)",
+        "Probe: `cat gates/plants/stylelint/PlantStylelint.svelte.plant | npx --no-install stylelint --stdin-filename packages/mission-shell/src/PlantStylelint.svelte` -> exit 2, three errors: `scale-unlimited/declaration-strict-value` \"(#ff0000 is a literal)\", `property-allowed-list` \"Unexpected property \\\"color\\\"\", `color-no-hex`. R10's message text is confirmed; with the new pattern, a regression that stops property-allowed-list on .svelte still leaves the plant matched.",
+        "scripts/gate-proof/lib.mjs:235-236: the clean run must not contain any plant token, and the clean run must exit 0, so `property-allowed-list` in the planted output can already only come from the plant; the specificity gained is against payload drift, not against a false match in a run"
+      ],
+      "claim": "The stylelint gate keeps its signal only if each rule-on-file-type wiring has a plant. Phase 0 added this plant specifically to prove that the layout-only `property-allowed-list` rule applies to `.svelte` `<style>` blocks (D15). After R10 the plant passes on `declaration-strict-value` alone. A future `**/*.svelte` override that drops or loosens `property-allowed-list`, for example a shell paint exception widened to Svelte files, would then not be caught, while the proof leg stays green. The plan treats the change as hygiene (US5, \"Small hygiene items\") and does not record that it retires a gate proof.",
+      "remedies": [
+        "Keep the existing `property-allowed-list` entry and add a second entry with the same overlay (`PlantStylelint.svelte.plant` -> `packages/mission-shell/src/PlantStylelint.svelte`) and `expectFailPattern` `#ff0000 is a literal`. Update research R10, plan.md (\"one plant entry\" becomes two) and FR-011 to match. Cost: one more `pnpm lint:styles` run in the stylelint proof leg, about 7 s measured locally (`time pnpm lint:styles` -> real 0m6.9s), well inside the leg's 4-minute timeout (ci.yml proof-leg matrix `stylelint: timeout: 4`).",
+        "Replace the pattern as planned, but record in research R10 that the D15 proof (property-allowed-list on .svelte) is retired, and get the operator's approval for it, since the constitution's quality-gate standards are not relaxed without explicit operator approval (constitution IX)."
+      ]
+    }
+  ]
+}
