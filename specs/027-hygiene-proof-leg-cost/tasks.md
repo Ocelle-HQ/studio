@@ -169,7 +169,7 @@ fails by assertion and not by a missing import; T007 adds the seam.
   `defaults.run.shell` or `defaults.run.working-directory`, the same on a gate job, and `container:` on a gate job.
   Keep the messages in the style of the existing coverage problems.
   Needs: T010. Paths: M `scripts/gate-proof/lib.mjs`.
-- [ ] T012 Run `node --test scripts/gate-proof`, `pnpm test:scripts` (with `pnpm_config_verify_deps_before_run=false`
+- [X] T012 Run `node --test scripts/gate-proof`, `pnpm test:scripts` (with `pnpm_config_verify_deps_before_run=false`
   and only the locked fetch), `node scripts/check-hygiene.mjs`, `node tooling/speckit/bin/sync-check.mjs` and
   `node scripts/gate-proof.mjs leg --gate hygiene --out proof-output/frag1` (quickstart step 2 without `--jobs`).
   Confirm plan D8 still holds, so FR-005 stays vacuous: with `BASE=$(git merge-base origin/main HEAD)`,

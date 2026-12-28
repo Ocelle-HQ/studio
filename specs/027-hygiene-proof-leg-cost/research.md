@@ -61,6 +61,24 @@ See `research/measure-dee076e.md` for the full data.
 - Pool-mix measurement (to do at the start of phase 2, before its code): run the clean run and the node-test plant
   together with the scans, as the pool schedules them, for N = 3, 4 and 5, and record here each leg duration and
   the chosen N. Until then N = 4 is provisional.
+- Serial breakdown on the new harness (local), phase 1 head b26dd00 (plan D11; not the FR-011 Before figure).
+  `node scripts/gate-proof.mjs leg --gate hygiene --out proof-output/frag1`, no `--jobs` (so `jobs` 1), on a 4-vCPU
+  agent container as uid 0, with a full local install (not the locked fetch only). The base already holds #150
+  (58a9e14), so `test:scripts` is #150's suite: 1399 tests. The first ~20 s of the clean run overlapped the phase's
+  unit tests, `check-hygiene.mjs` and `sync-check.mjs` started beside it; every later run ran alone.
+
+  | Run | Runs | ms | Refusing stage |
+  |---|---:|---:|---|
+  | clean | 1 | 129 247 | `-` (exit 0, every stage traced) |
+  | `plant-hygiene-node-test` | 1 | 119 401 | 2 (`pnpm test:scripts`) |
+  | the 25 scan plants | 25 | 243 190 (9 041 to 10 397 each, mean 9 728) | 1 (`node scripts/check-hygiene.mjs`) |
+  | `extension story: scripts/verdict.sh differs` (sync plant) | 1 | 48 | 0 (`node tooling/speckit/bin/sync-check.mjs`) |
+  | **leg** | 28 | sum 491 886; `durationMs` 492 534 | |
+
+  The refusing stages equal `research/measure-dee076e.jsonl` for all 27 plants (same plants, patterns and stages).
+  The two `test:scripts` runs now take about 120-130 s each, against about 46-52 s at dee076e (R1), and a scan about
+  9.7 s against about 7 s. This serial figure is the input to phase 2's pool-mix measurement (T013), not an SC-001
+  figure.
 
 **Decision**: use a pool of N pristine worktrees for hygiene, N fixed by the pool-mix measurement (provisionally 4).
 **Rationale**: every planted run stays the exact command, on a tree holding only its own plant. Only the schedule
