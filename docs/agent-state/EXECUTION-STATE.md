@@ -622,3 +622,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: MAIN RED after #150: hygiene proof leg 592 s > 10 min (job 161872978759). Operator: stopgap 15 min. PR #168 opened (operator merges); 027 restores 10. #74 CI same cancel; Sonar OK.
 - 2026-12-28: 010 phase 3 accepted r3 (513edda; #63 cleared, base artifact only). 009 phase 2 approved r1.
 - 2026-12-28: 009 phase 3 approved r1; R1-01 stale routeChanged docs: operator (b) fix at landing as docs fold. 010 start.sha (a) b9a20bd.
+- 2026-12-28: #168 green 26/26 (hygiene leg 538.8 s under new 15 min), Sonar OK; awaiting operator merge.
