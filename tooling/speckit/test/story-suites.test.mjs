@@ -243,6 +243,49 @@ test('CLI: prints the selection of a range as one JSON object, dropping the --fe
   assert.deepEqual(without.suites, ['node', 'mission-shell'], 'without --feature the feature directory\'s test file selects node');
 });
 
+// --feature is trimmed of trailing slashes without a backtracking regex (round-8 OP-03, SonarCloud S8786).
+const featureRange = () => {
+  const d = cliRepo();
+  const from = git(d, 'rev-parse', 'HEAD').trim();
+  const to = commit(d, { 'specs/001-x/check.test.mjs': 'export {};\n', 'specs/001-xy/check.test.mjs': 'export {};\n' });
+  return { d, from, to };
+};
+
+test('CLI: a --feature value ending in several slashes drops the feature directory', () => {
+  const { d, from, to } = featureRange();
+  const files = (feature) => {
+    const r = cli(d, ['--from', from, '--to', to, '--feature', feature]);
+    assert.equal(r.status, 0, quote(r.stderr));
+    return parse(r.stdout);
+  };
+  const plain = files('specs/001-x');
+  assert.deepEqual(files('specs/001-x///'), plain, 'trailing slashes select what the plain value selects');
+  assert.deepEqual(files('specs/001-x/'), plain, 'one trailing slash selects what the plain value selects');
+});
+
+test('CLI: the --feature exclusion drops only the feature directory, not a sibling sharing its prefix', () => {
+  const { d, from, to } = featureRange();
+  const removed = commit(d, {}, ['specs/001-x/check.test.mjs']);
+  const dropped = parse(cli(d, ['--from', to, '--to', removed, '--feature', 'specs/001-x//']).stdout);
+  assert.deepEqual(dropped, sel([]), 'a deletion inside the feature directory is dropped');
+  const r = cli(d, ['--from', from, '--to', to, '--feature', 'specs/001-xy//']);
+  assert.equal(r.status, 0, quote(r.stderr));
+  assert.deepEqual(parse(r.stdout).suites, ['node'], 'specs/001-x/check.test.mjs is outside specs/001-xy and still selects node');
+  const both = parse(cli(d, ['--from', from, '--to', to, '--feature', 'specs/001-x//']).stdout);
+  assert.deepEqual(both.suites, ['node'], 'specs/001-xy/check.test.mjs is not inside specs/001-x and still selects node');
+});
+
+test('CLI: a --feature value with a long run of slashes inside it is trimmed in linear time', () => {
+  const { d, from, to } = featureRange();
+  // A slash run not at the end makes /\/+$/ backtrack quadratically (seconds at this length); a linear trim is
+  // milliseconds. The value matches no path, so the selection is the one without --feature.
+  const feature = `specs${'/'.repeat(120000)}001-x`;
+  const r = spawnSync(process.execPath, [CLI, '--from', from, '--to', to, '--feature', feature], { cwd: d, encoding: 'utf8', env: storyEnv(), timeout: 3000 });
+  assert.equal(r.signal, null, `story-suites.mjs did not finish within 3 s on a ${feature.length}-character --feature value`);
+  assert.equal(r.status, 0, quote(r.stderr));
+  assert.deepEqual(parse(r.stdout), parse(cli(d, ['--from', from, '--to', to]).stdout));
+});
+
 test('CLI: a test file deleted in the range is not uncovered; one added is', () => {
   const d = cliRepo();
   const a = commit(d, { 'apps/storybook/tests/a.spec.ts': 'export {};\n' });
