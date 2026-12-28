@@ -3,7 +3,10 @@
 // same call with one field renamed is a type error. The type tests are checked by `pnpm typecheck` (svelte-check over
 // test/**); every `@ts-expect-error` has a positive twin. At run time nothing here calls a command: each `calls` function is
 // only constructed, so the file passes in the `logic` project.
-import { describe, expectTypeOf, it } from 'vitest';
+// The read sites are pinned too (review R1-01, R1-02): the controller's `field` and `text` accept only a name that every
+// member of the detail type has, so a field renamed in one member of a union detail is a type error at the read, and a
+// member's own field is read only after `member` has narrowed the detail on its `target`. Those accessors run here.
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import type {
   RetryLoadDetail,
   ShellNavigateDetail,
@@ -31,6 +34,7 @@ import type {
   TreeToggleDetail,
 } from '@moes-media/mission-ui';
 import type { IntentCommands } from '../../src/controller/shell-controller';
+import { field, member, text } from '../../src/controller/shell-controller';
 
 describe('shell chrome commands', () => {
   it('navigateHref takes ShellNavigateDetail', () => {
@@ -318,5 +322,63 @@ describe('desktop picker commands', () => {
     };
     expectTypeOf(calls).toBeFunction();
     expectTypeOf<IntentCommands['confirmOpenProject']>().parameter(0).toEqualTypeOf<SkConfirmOpenProjectDetail>();
+  });
+});
+
+describe('detail field reads (the read sites of FR-003)', () => {
+  it('a name that is not a field of the detail is rejected at the read', () => {
+    const detail: SkLoadMoreDetail = { cursor: 'c-1' };
+    expect(text(detail, 'cursor')).toBe('c-1');
+    // @ts-expect-error `cursr` is not a field of SkLoadMoreDetail
+    expect(text(detail, 'cursr')).toBeUndefined();
+    // @ts-expect-error `cursr` is not a field of SkLoadMoreDetail
+    expect(field(detail, 'cursr')).toBeUndefined();
+  });
+
+  it('a field renamed in one member of a union detail is rejected at the read', () => {
+    type Renamed = { missionId: string; path: string } | { missionId: string; pathRenamed: string };
+    const detail = { missionId: 'm-1', path: 'a.md' } as Renamed;
+    expect(text(detail, 'missionId')).toBe('m-1');
+    // @ts-expect-error `path` was renamed in the second member, so not every member has it
+    expect(text(detail, 'path')).toBe('a.md');
+    // @ts-expect-error `path` was renamed in the second member, so not every member has it
+    expect(field(detail, 'path')).toBe('a.md');
+  });
+
+  it('a field of one member of SkArtifactRetryLoadDetail is read only after narrowing on target', () => {
+    const detail = { missionId: 'm-1', target: 'content', path: 'a.md' } as SkArtifactRetryLoadDetail;
+    expect(text(detail, 'missionId')).toBe('m-1');
+    expect(text(detail, 'target')).toBe('content');
+    // @ts-expect-error `path` is a field of the `content` member only
+    expect(text(detail, 'path')).toBe('a.md');
+    const content = member(detail, 'content');
+    expectTypeOf(content).toEqualTypeOf<Extract<SkArtifactRetryLoadDetail, { target: 'content' }> | undefined>();
+    expect(content === undefined ? undefined : text(content, 'path')).toBe('a.md');
+    expect(member(detail, 'listing')).toBeUndefined();
+    // @ts-expect-error `contents` is not a target of SkArtifactRetryLoadDetail
+    expect(member(detail, 'contents')).toBeUndefined();
+  });
+
+  it('the Work Package fields of RetryLoadDetail are read only after narrowing on target', () => {
+    const detail = { missionId: 'm-1', wpId: 'WP01', target: 'detail' } as RetryLoadDetail;
+    expect(text(detail, 'target')).toBe('detail');
+    // @ts-expect-error `wpId` is a field of the Work Package members only
+    expect(text(detail, 'wpId')).toBe('WP01');
+    // @ts-expect-error `missionId` is a field of the Work Package members only
+    expect(text(detail, 'missionId')).toBe('m-1');
+    const target = text(detail, 'target');
+    const wp = target === 'work-package' || target === 'detail' ? member(detail, target) : undefined;
+    expectTypeOf(wp).toEqualTypeOf<Extract<RetryLoadDetail, { target: 'work-package' | 'detail' }> | undefined>();
+    expect(wp === undefined ? undefined : [text(wp, 'missionId'), text(wp, 'wpId')]).toEqual(['m-1', 'WP01']);
+    expect(member(detail, 'work-package')).toBeUndefined();
+  });
+
+  it('the reads stay tolerant of an untrusted detail', () => {
+    expect(text(null as unknown as SkSearchDetail, 'query')).toBeUndefined();
+    expect(text({ query: 3 } as unknown as SkSearchDetail, 'query')).toBeUndefined();
+    expect(field({ query: 3 } as unknown as SkSearchDetail, 'query')).toBe(3);
+    expect(field('query' as unknown as SkSearchDetail, 'query')).toBeUndefined();
+    expect(member(undefined as unknown as RetryLoadDetail, 'projects')).toBeUndefined();
+    expect(member({ target: 'projects' } as RetryLoadDetail, 'projects')).toEqual({ target: 'projects' });
   });
 });
