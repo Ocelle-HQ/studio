@@ -8,3 +8,4 @@ Recorded by tooling/speckit/bin/record-gate.sh; one row per gate answer.
 | 2026-12-28T16:01:55Z | spec | approve | human:MOES-Media | bdadeacd72aaea1ec7bbee4bbac2778710f09524 | re-approve at bdadeac: FR-001/007/013 scoped to hygiene per forks F1b F2b; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | 2026-12-28T16:01:55Z | plan | approve | human:MOES-Media | f19fc08e846b69a8af1cbb1d0312f70f9ccb884f | squad round 1 clean (16/16); relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | 2026-12-28T16:32:36Z | plan | approve | human:MOES-Media | 9dbbf7afdcbeab5b64696492b0240c51e55e664a | re-approve at 9dbbf7a: D6 D9 D11 edits from analysis and receipt fixes; forks unchanged; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
+| 2026-12-28T16:32:36Z | tasks | approve | human:MOES-Media | e8c42e608034207ea0d6ee28d27f61f304cf608c | analysis clean, Andy receipt round 2 ready; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
