@@ -45,7 +45,7 @@ Terms used below:
 - **Gate row**: one line of `approvals.md` in the format `record-gate.sh` writes:
   `| <time> | <gate> | <choice> | human:<operator> | <HEAD> | <note> |`, where time is a UTC timestamp
   `YYYY-MM-DDTHH:MM:SSZ`, gate and choice are lower-case words joined by hyphens (within `record-gate.sh`'s length
-  limits), operator is a non-empty id without `|`, HEAD is a 40-character lower-case hex commit id, and note is `-`
+  limits), operator is 1 to 64 characters from letters, digits, `.`, `_` and `-`, HEAD is a 40-character lower-case hex commit id, and note is `-`
   or one line of at most 200 characters without `|`.
 - **Gate-only change**: between commit A and commit B, `approvals.md` exists in both, B's file starts with A's file
   byte for byte, and everything B adds after it is one or more complete gate rows, each ending in a newline.
