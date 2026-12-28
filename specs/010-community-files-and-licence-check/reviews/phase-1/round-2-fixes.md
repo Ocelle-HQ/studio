@@ -1,0 +1,10 @@
+# Phase 1, review round 2: fixes
+
+Tested candidate: `9f1641b` (see `evidence.md`, "Review round 2 fixes").
+
+| ID | Resolution | Red test | Where |
+|----|------------|----------|-------|
+| R2-01 | deferred: left for the operator's gate, as in round 1 (R1-01). The cause is unchanged: `hygiene.test.mjs` is SKIPPED and `cargo-pins`, `rust-toolchain` and `operator-id` cannot load `yaml` in the story worktree until mission 014 (studio#63) lands. Story tooling, story-config and the tests are unchanged. None was skipped, weakened or quarantined. The way out is mission 014 merged and `tdd-check.sh 1` rerun, or the operator's written acceptance at the phase gate. | none (not a code defect of this phase) | `reviews/phase-1/tdd-check.json` (not edited) |
+| R2-02 | fixed: (a) the `"""` and `'''` cases now assert the exact message `cannot read the licence safely: a multi-line string`. A new case holds the review's valid-TOML manifest, where a multi-line `description` hides the only `license` line. It is checked with `"""` and with `'''` and must fail closed with that message. (b) A new case puts two `license` keys in the root `[workspace.package]`, `"MIT"` first, and asserts `cannot read the licence safely: a second license key in one table`. Both use `exact(...)`, which also checks that `SECRET-TEXT` is absent. `licence.mjs` is unchanged. With `:91` removed, 2 of the 48 tests fail, and with `:131` removed, 1 fails. The round-2 suite (44 tests) stays green under both mutations | in the fix commit (test strengthening, step 3); mutation proof in `mutation-fix-2.log` | `scripts/hygiene/licence.test.mjs` (`9f1641b`) |
+| R2-03 | fixed (note): a passing case puts `license = "MIT"` under `[workspace.package.metadata]`, `[workspace.package.metadata.x]` and a member's `[package.metadata]`. Removing the `path[2] !== 'metadata'` clause (`:81`) makes it fail | mutation proof in `mutation-fix-2.log` | `scripts/hygiene/licence.test.mjs` (`9f1641b`) |
+| R2-04 | no change required | none | n/a |

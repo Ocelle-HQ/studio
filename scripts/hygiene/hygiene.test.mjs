@@ -862,6 +862,10 @@ test('the plant descriptor names the unique label and commits no token literal',
         `${override}: ${route}: '${['npm_config', 'pnpmfile'].join('_')}'`,
       ];
     })(),
+    // the licence field (specs/010, research R2): a workspace package edited in place to another licence
+    ['[licence', 'field] packages/mission-shell/package.json'].join('-'),
+    // the community files (specs/010, research R3): an address appended to SECURITY.md, reserved domain or not
+    ['[email', 'address] SECURITY.md'].join('-'),
   ]);
   // the hand-edit plant edits a vendored file in place; restoring from HEAD undoes it
   assert.equal(plants[14].overlays[0].target, 'vendor/ocelle/styles/package.json');
@@ -919,7 +923,7 @@ test('the plant descriptor names the unique label and commits no token literal',
     assert.ok(replace.includes(find.trimEnd().replace(/[",]+$/, '')), target);
     assert.ok(replace.includes(added) && !find.includes(added), target);
   });
-  assert.equal(plants.length, 27);
+  assert.equal(plants.length, 29);
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
   // the detectors run with node before any pnpm call, so no pnpmfile hook loads before the check (022 FR-013, R-06)
   const detectors = 'node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs';
@@ -929,6 +933,14 @@ test('the plant descriptor names the unique label and commits no token literal',
   assert.deepEqual(rules('gates/plants/hygiene/plant.json', text), []);
   // the descriptor commits neither a token body nor an address: both are assembled when the generator runs
   assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/.test(text.replaceAll("'@'", '')));
+});
+
+test('index.js imports every test file of scripts/hygiene, so node --test scripts/hygiene/ runs them all', () => {
+  const here = dirname(SCRIPT) + '/hygiene';
+  const index = readFileSync(join(here, 'index.js'), 'utf8');
+  const imported = new Set([...index.matchAll(/^\s*void import\('\.\/([^']+)'\);\s*$/gm)].map((m) => m[1]));
+  const missing = readdirSync(here).filter((f) => f.endsWith('.test.mjs') && !imported.has(f)).sort();
+  assert.deepEqual(missing, []);
 });
 
 test('--list-allowed prints the path entry and the rule exception, with their scope and reason', () => {
@@ -1149,6 +1161,26 @@ test('a listed evidence script is flagged once a gate command names it (review B
     const flagged = [...out.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
     assert.deepEqual(flagged, ['.specify/extensions/story/scripts/common.sh', 'tooling/speckit/bin/scope-check.sh']);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Issue forms are not gate texts (specs/010-community-files-and-licence-check, phase 3): only workflow and
+// composite-action YAML under .github/ names gate scripts.
+test('an issue form naming a listed evidence script does not make it a gate script; a workflow naming it does', () => {
+  const script = 'tooling/speckit/bin/scope-check.sh';
+  const base = {
+    [script]: `#!/bin/sh\n${GIT_DIFF}\n`,
+    '.github/ISSUE_TEMPLATE/bug.yml': `name: Bug\ndescription: x\nbody:\n  - type: textarea\n    id: steps\n    attributes:\n      label: Steps\n      placeholder: sh ${script}\n`,
+    '.github/ISSUE_TEMPLATE/config.yml': `blank_issues_enabled: false\ncontact_links:\n  - name: x\n    url: https://example.com/${script}\n    about: x\n`,
+  };
+  const flaggedIn = (files) => {
+    const dir = repo(files);
+    try {
+      return [...run(dir).stdout.matchAll(/\[changed-files-gate\] ([^:]+):/g)].map((m) => m[1]).sort();
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  assert.deepEqual(flaggedIn(base), []);
+  assert.deepEqual(flaggedIn({ ...base, '.github/workflows/x.yml': `on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: sh ${script}\n` }), [script]);
+  assert.deepEqual(flaggedIn({ ...base, '.github/actions/a/action.yml': `runs:\n  using: composite\n  steps:\n    - run: sh ${script}\n      shell: bash\n` }), [script]);
 });
 
 test('the governance evidence exclusion is an explicit list of existing files', () => {

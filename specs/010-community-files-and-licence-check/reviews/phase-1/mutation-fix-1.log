@@ -1,0 +1,45 @@
+mutation :161 no-table manifest passes
+  round-1 tests: 0/32 fail
+  fixed tests:   2/44 fail
+    not ok - Cargo.toml: a manifest with neither [package] nor [workspace.package] is missing its licence
+    not ok - Cargo.toml: inheriting from a workspace licence that is not Apache-2.0 names the inheritance
+mutation :174 dotted workspace != true inherits
+  round-1 tests: 0/32 fail
+  fixed tests:   1/44 fail
+    not ok - Cargo.toml: dotted license.workspace set to anything but true is a finding, not inheritance
+mutation :177 other inline table inherits
+  round-1 tests: 1/32 fail
+  fixed tests:   2/44 fail
+    not ok - Cargo.toml: both forms of workspace inheritance pass, inheritance turned off fails
+    not ok - Cargo.toml: an inline table other than { workspace = true } is not a string
+mutation :182 inherited message text changed
+  round-1 tests: 0/32 fail
+  fixed tests:   1/44 fail
+    not ok - Cargo.toml: inheriting from a workspace licence that is not Apache-2.0 names the inheritance
+mutation :98 unparsed header skipped
+  round-1 tests: 0/32 fail
+  fixed tests:   1/44 fail
+    not ok - Cargo.toml: an unparsed table header fails closed with its own message
+mutation :100 escaped header key allowed
+  round-1 tests: 0/32 fail
+  fixed tests:   1/44 fail
+    not ok - Cargo.toml: an escaped key in a table header fails closed with its own message
+mutation :102 [[package]] array allowed
+  round-1 tests: 0/32 fail
+  fixed tests:   2/44 fail
+    not ok - Cargo.toml: an array of [package] tables fails closed with its own message
+    not ok - Cargo.toml: an array of [workspace.package] tables fails closed with its own message
+mutation :119 unparsed line skipped
+  round-1 tests: 0/32 fail
+  fixed tests:   2/44 fail
+    not ok - Cargo.toml: an unparsed line in [package] fails closed with its own message
+    not ok - Cargo.toml: an unparsed line at the top level fails closed with its own message
+mutation :122 escaped key allowed
+  round-1 tests: 0/32 fail
+  fixed tests:   1/44 fail
+    not ok - Cargo.toml: an escaped key in a key fails closed with its own message
+mutation :217 unreadable file skipped
+  round-1 tests: 0/32 fail
+  fixed tests:   1/44 fail
+    not ok - a tracked manifest that cannot be read as a file fails closed
+unmutated: 0/44 fail
