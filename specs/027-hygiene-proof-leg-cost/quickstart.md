@@ -33,5 +33,5 @@ ordinary user (plan D3).
 9. Final head and after #150 (FR-011, at landing, in this order): if #150 is on main before this feature merges,
    merge main first; that merge is the final head. Otherwise file the non-blocking follow-up (approvals.md,
    SPEC-2-01). Then run the hygiene proof leg in CI twice at the final head and record each run's duration and
-   per-run breakdown in `docs/ci.md` and the feature summary. Each leg takes at most 300 s (SC-001); when the final
-   head includes #150, over 300 s also raises the fork of plan D8.
+   per-run breakdown in `docs/ci.md` and the feature summary. Each leg is proven and takes at most 480 s, below the
+   serial post-#150 baseline (SC-001, amended after plan D8's fork; the 300 s goal is #179/#180).

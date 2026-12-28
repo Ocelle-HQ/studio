@@ -159,6 +159,16 @@ See `research/measure-dee076e.md` for the full data.
   - 225.1 s is below plan D8's 250 s trigger: no fork. By R1's ratio (336/282) about 268 s in CI, inside SC-001's
     300 s by about 30 s. The scans now end about 12 s before the two `test:scripts` runs, so further plants start to
     lengthen the leg directly.
+- **Post-#150 CI figures (FR-011, plan D8 trigger):** CI after #150 merged to main, at b9883493 (merge of origin/main
+  fd58bb47), both proven with 30 runs at jobs 4:
+  - run 1: 341 571 ms (job 162068801653);
+  - run 2: 327 506 ms (run 52394937829 attempt 2, job 162092014520).
+  - Both are over 300 s, so plan D8's trigger fired. The leg is CPU-bound in CI: about 1 260-1 320 s of run time across
+    4 workers; the clean run takes 263-282 s. The serial post-#150 baseline in CI was about 592 s when cancelled (job
+    161872978759); #68 and #74 ran serially in 9m21s and 9m35s. The CI estimates above (about 252-268 s) undershot.
+  - Operator decision (2026-12-28, option A): SC-001 is amended to proven, at most 480 s (the hygiene
+    `--deadline-ms`) and below the serial baseline; the 300 s goal moves to #179 (faster `check-hygiene.mjs`, identical
+    findings) and #180 (split the `test:scripts` critical path). The SC-001 300 s mentions above are history.
 
 **Decision**: use a pool of N pristine worktrees for hygiene, N = 4, fixed by the pool-mix measurement (T013).
 **Rationale**: every planted run stays the exact command, on a tree holding only its own plant. Only the schedule

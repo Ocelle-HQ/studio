@@ -331,8 +331,9 @@ final head first, so that L2's acceptance runs are taken at the head that merges
 - [ ] L2 Final-head CI figures (SC-001, SC-002, FR-011 After). Take two CI runs of the hygiene proof leg at the final
   head that L1 settled, on main's head. For each, record the run id, job id, the leg's `durationMs` and the per-run
   breakdown (the run lines of the log) in `docs/ci.md`, replacing T020's L2 placeholders, and in research.md § R2.
-  - SC-001: each leg is at most 300 000 ms. If either is over, stop and report; do not merge. If the final head
-    includes #150, the report also raises the D8 fork for the operator.
+  - SC-001: each leg is proven and at most 480 000 ms, and below the serial post-#150 baseline (about 592 s,
+    cancelled). If either is not, stop and report; do not merge. Over 300 000 ms with #150 in the final head raises
+    the D8 fork; it fired, and the operator amended SC-001 (plan D8; the 300 s goal is #179/#180).
   - SC-002: each run's refusing stages in the CI log equal `research/measure-dee076e.jsonl` (index 1 for 25 plants,
     2 for `plant-hygiene-node-test`, 0 for the sync plant), with the same plants and patterns.
   - The feature summary quotes these figures, T022's headroom figure (and its D8 fork, if raised) and L1's outcome.

@@ -230,10 +230,15 @@ with a named reason.
 
 ### Measurable Outcomes
 
-- **SC-001**: In CI, the hygiene leg duration is at most 300 s (half the job timeout) in each of the at least two CI
-  runs of the hygiene proof leg at the feature's final head (on main's head) recorded under FR-011. The base run and
-  the local headroom measurement on top of #150 are not judged by this criterion; the headroom measurement is
-  recorded as evidence (FR-011).
+- **SC-001**: In CI, the hygiene leg is proven and its duration is at most 480 s (the leg's deadline: the 600 s job
+  timeout minus 120 s) in each of the at least two CI runs of the hygiene proof leg at the feature's final head (on
+  main's head) recorded under FR-011, and below the serial post-#150 baseline in CI (about 592 s when it was
+  cancelled, job 161872978759). The base run and the local headroom measurement on top of #150 are not judged by this
+  criterion; the headroom measurement is recorded as evidence (FR-011).
+  History: the original target was at most 300 s (half the job timeout). Plan D8's trigger fired on the post-#150 CI
+  figures (341 571 ms and 327 506 ms), and the operator decided on 2026-12-28 (option A on the D8 trigger) to amend
+  this criterion and move the 300 s goal to follow-up issues: a faster `check-hygiene.mjs` with identical findings
+  (#179) and splitting the `test:scripts` critical path (#180).
 - **SC-002**: The before and after runs prove the same thing. The same 27 plants are refused with the same patterns
   and the same refusing stages (compared as FR-013 states), the clean run passes, and coverage passes. Nothing that
   the proof established before is lost.
@@ -256,7 +261,9 @@ with a named reason.
 - #150 (mission 014) is out of scope (triage 027). Acceptance is on main's head in CI (SC-001). Until #150
   lands, the case that motivated #164 is evidenced only by the local headroom measurement on a local merge with
   #150's head (FR-011), with no extra CI run. After #150 lands on main, the branch merges main and the hygiene leg is
-  re-measured in CI (FR-011).
+  re-measured in CI (FR-011). With #150 on main the leg is CPU-bound in CI, so bringing it to 300 s needs a CPU
+  reduction in the gate's own commands; that work is #179 and #180, not this feature (SC-001, operator decision on
+  the D8 trigger).
 - The local measurement in `research/` is evidence for the plan, not the before leg duration of FR-011. That figure
   comes from CI. The one exception is the before refusing stages, which only a stage-by-stage measurement can show
   (FR-013).

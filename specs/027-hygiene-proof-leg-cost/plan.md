@@ -67,8 +67,9 @@ and agent containers (often uid 0) for `gate-proof.mjs local` and the quickstart
 
 **Project Type**: CI proof harness (governance-security), not product code.
 
-**Performance Goals**: SC-001: the hygiene leg takes at most 300 s at the final head on main, in each of at least two
-CI runs. SC-004: per-leg fixed costs run once, and each plant causes exactly one planted run.
+**Performance Goals**: SC-001: the hygiene leg is proven and takes at most 480 s (the hygiene `--deadline-ms`) at the
+final head on main, in each of at least two CI runs, and less than the serial post-#150 baseline (about 592 s,
+cancelled). The original 300 s goal moved to #179/#180 (D8, operator decision on the trigger). SC-004: per-leg fixed costs run once, and each plant causes exactly one planted run.
 
 **Constraints**:
 - FR-002 to FR-004: every planted run executes `ciCommand` byte for byte, on a tree holding exactly that plant.
@@ -186,6 +187,15 @@ See `research.md` for the reasoning and the rejected alternatives. In short:
     by R1's CI/local ratio of 336/282), or if the FR-011 CI run after #150 lands on main takes more than 300 s, the
     feature summary records the figure and raises a fork for the operator: bring a CPU reduction (D8's candidates)
     into a follow-up mission now, or accept the figure. The plan does not choose.
+  - Trigger fired. CI after #150 merged to main, at b9883493 (merge of origin/main fd58bb47): 341 571 ms in run 1
+    (job 162068801653) and 327 506 ms in run 2 (run 52394937829 attempt 2, job 162092014520), both proven with 30
+    runs at jobs 4. The leg is CPU-bound in CI: about 1 260-1 320 s of run time across 4 workers, and the clean run
+    alone takes 263-282 s. The serial post-#150 baseline in CI was about 592 s when cancelled (job 161872978759);
+    #68 and #74 ran serially in 9m21s and 9m35s.
+  - Operator decision (2026-12-28, option A): accept the figure. SC-001 becomes: proven and at most 480 s (the
+    hygiene `--deadline-ms`, 600 s timeout minus 120 s) in each of two CI runs at the final head, and below the
+    serial post-#150 baseline. The 300 s goal moves to follow-ups for D8's candidates: a faster `check-hygiene.mjs`
+    with identical findings (#179) and splitting the `test:scripts` critical path (#180). No code changes.
 - **D9 Test-first.** All in `scripts/gate-proof/gate-proof.test.mjs`. Rules for every test: deadline fixtures run a
   command that never ends on its own (for example `sleep 600`) and assert only outcomes (the message names the plant,
   no process of the run's group is left). Fixtures that must finish get no deadline. No test asserts a wall-clock
@@ -245,7 +255,7 @@ See `research.md` for the reasoning and the rejected alternatives. In short:
   - At landing, in this order, so the acceptance runs are taken at the head that merges:
     1. After #150 lands on main: if #150 is on main before this feature merges, merge main first; the resulting
        head is the final head, and the two acceptance runs below are also the post-#150 CI figure (D8 trigger:
-       over 300 s raises the fork, and fails SC-001). Otherwise file the non-blocking follow-up named in
+       over 300 s raises the fork; it fired and the operator amended SC-001 to at most 480 s, see D8). Otherwise file the non-blocking follow-up named in
        approvals.md (SPEC-2-01).
     2. After (acceptance): two CI runs at that final head on main's head, leg duration and per-run breakdown
        (SC-001), recorded in `docs/ci.md`, research.md § R2 and the feature summary.
