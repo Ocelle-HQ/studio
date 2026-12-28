@@ -113,91 +113,43 @@ export function checkWorkspaceHookKeys(parsed, file) {
 const hookMessage = (token) => `pnpmfile hook route: '${token}' loads a pnpmfile (never allowed)`;
 const locationMessage = (token) => `config-location route: '${token}' makes pnpm read settings from a file this rule does not scan (never allowed)`;
 
-// R12: `pnpm|npm [global options] config|c [config options] set [flags] <key>` in one command segment (contract R12;
-// operator decision R1-03; ARCH-004). An option is a word starting with `-`, optionally followed by one value word not
-// starting with `-`: unquoted, or a single- or double-quoted string that may hold spaces. A value word may also be
-// `config`, `c` or `set`, so the words are read by a small state machine over the set of live states, and a state
-// already seen at a position is not walked again: the scan stays linear in the length of the text.
-const R12_START = /(?<![\w-])p?npm\s+/gi; // `npm config set` too (analysis C3 amendment)
-const R12_WORD = /"[^"]*"|'[^']*'|[^\s&|;'"]+/y;
-const R12_KEY = /(?:[^\s&|;]+\s+)*?(?:global[-_]?)?pnpmfile(?![\w-])/iy;
-const R12_GAP = /\s+/y;
-const [GLOBAL, GLOBAL_VALUE, CONFIG, CONFIG_VALUE] = [1, 2, 4, 8];
+// Pnpmfile mention (contract "Pnpmfile mention", analysis C4/C5 amendment): every occurrence of `pnpmfile`, any case,
+// is a finding unless it is directly preceded by `ignore-`, `ignore_` or (before `Pnpmfile`) `ignore`, exactly as
+// written in the four ignore forms. The token is the run of letters, digits, `-`, `_` and `.` around the occurrence.
+// One rule for every route form that names a pnpmfile (R6-R12 and R13's key and path forms).
+const PNPMFILE_WORD = /pnpmfile/gi;
+const TOKEN_CHAR = /[A-Za-z0-9_.-]/;
 
-const segmentEnd = (code, from) => {
-  const m = /[&|;]/g;
-  m.lastIndex = from;
-  return m.exec(code)?.index ?? code.length;
+const ignoreForm = (code, i) => {
+  const before = code.slice(Math.max(0, i - 7), i);
+  return before.endsWith('ignore-') || before.endsWith('ignore_') || (before.endsWith('ignore') && code.startsWith('Pnpmfile', i));
 };
 
-function r12Matches(code) {
+/** Mention tokens of one line or script, comments already removed: [{index, token}], each token once per span. */
+function mentions(code) {
   const out = [];
-  const seen = new Map(); // position -> states already walked from there
-  // a key scan from noKey[0] failed, so none from a position in [noKey[0], noKey[1]) (up to its segment end) succeeds
-  let noKey = [0, 0];
-  for (const start of code.matchAll(R12_START)) {
-    if (out.length && start.index < out.at(-1).end) continue;
-    let at = start.index + start[0].length;
-    let states = GLOBAL;
-    let end = -1;
-    while (states && end < 0) {
-      states &= ~(seen.get(at) ?? 0);
-      if (!states) break;
-      seen.set(at, (seen.get(at) ?? 0) | states);
-      R12_WORD.lastIndex = at;
-      const word = R12_WORD.exec(code)?.[0];
-      if (!word) break;
-      const dash = word.startsWith('-');
-      const name = word.toLowerCase();
-      let next = 0;
-      if (states & (GLOBAL | GLOBAL_VALUE)) {
-        if (dash) next |= GLOBAL_VALUE;
-        else if (name === 'config' || name === 'c') next |= CONFIG;
-      }
-      if (states & GLOBAL_VALUE && !dash) next |= GLOBAL;
-      let set = false;
-      if (states & (CONFIG | CONFIG_VALUE)) {
-        if (dash) next |= CONFIG_VALUE;
-        else if (name === 'set') set = true;
-      }
-      if (states & CONFIG_VALUE && !dash) next |= CONFIG;
-      const after = at + word.length;
-      R12_GAP.lastIndex = after;
-      const gap = R12_GAP.exec(code)?.[0].length ?? 0;
-      const from = after + gap;
-      if (set && gap && !(noKey[0] <= from && from < noKey[1])) {
-        // the first key in the rest of the segment
-        R12_KEY.lastIndex = from;
-        if (R12_KEY.exec(code)) end = R12_KEY.lastIndex;
-        else noKey = [from, segmentEnd(code, from)];
-      }
-      if (!gap) break;
-      at = from;
-      states = next;
-    }
-    if (end >= 0) out.push({ index: start.index, end, token: code.slice(start.index, end) });
+  let covered = 0; // a token already reported ends here
+  for (const m of code.matchAll(PNPMFILE_WORD)) {
+    if (m.index < covered || ignoreForm(code, m.index)) continue;
+    let start = m.index;
+    let end = m.index + m[0].length;
+    while (start > 0 && TOKEN_CHAR.test(code[start - 1])) start -= 1;
+    while (end < code.length && TOKEN_CHAR.test(code[end])) end += 1;
+    out.push({ index: start, token: code.slice(start, end) });
+    covered = end;
   }
   return out;
 }
 
-// Research R-02 matchers over one line (or one script) of code, comments already removed. Each gives the span of the
-// token it reports. Case-insensitive unless the contract says exact.
-const HOOK_PATTERNS = [
-  /(?<![\w-])--(?:config\.)?(?:global[-_]?)?pnpmfile(?![\w-])/gi, // R6-R8
-  /(?<![A-Za-z0-9_])(?:npm|pnpm)_config_(?:global[-_.]?)?pnpmfile(?![A-Za-z0-9_])/gi, // R9-R10
-  /(?<![A-Za-z0-9_])(?:configDependencies|globalPnpmfile)(?![A-Za-z0-9_])/g, // R13 key names, exact words
-  /(?<![\w.-])pnpmfile(?=\s*:)/gi, // R13 `pnpmfile` as a YAML key
-];
-// R11: the key followed by optional spaces and `=`, anywhere in a scanned line or script (analysis C3 amendment)
-const R11_KEY = /(?<![\w.-])(?:global[-_.]?)?pnpmfile(?=\s*=)/gi;
+// Research R-02 matchers over one line (or one script) of code, comments already removed, for the forms without the
+// word: R13's `configDependencies` (exact word) and bare `--config`, and R14.
+const CONFIG_DEPENDENCIES = /(?<![A-Za-z0-9_])configDependencies(?![A-Za-z0-9_])/g;
 const LOCATION_PATTERNS = [
   /(?<![\w-])--(?:config\.)?(?:user|global)config(?![\w-])/gi, // R14 flags
   /(?<![A-Za-z0-9_])(?:npm|pnpm)_config_(?:user|global)[-_.]?config(?![A-Za-z0-9_])/gi, // R14 variables
   /(?<![\w$.{-])(?:XDG_CONFIG_HOME|HOME)(?=\s*[=:])/gi, // R14 HOME / XDG_CONFIG_HOME set
   /(?<=(?<![\w-])export\s+)(?:XDG_CONFIG_HOME|HOME)(?![\w=:])/gi, // R14 `export HOME`
 ];
-// R13: any default-pnpmfile path, whatever command it belongs to; no rm exemption (phase 1 gate amendment)
-const PNPMFILE_PATH = /(?<![\w.-])\.pnpmfile\.[^\s/\\'"`;|&<>()]*/gi;
 const SEGMENT_BREAK = /&&|\|\||;|\|/g;
 const PNPM_INSTALL = /(?<![\w./-])pnpm(?:\s+\S+)*?\s+(?:add|install|i)(?![^\s])/i;
 const BARE_CONFIG = /(?<![\w-])--config(?![.\w-])/gi;
@@ -218,11 +170,9 @@ function segments(code) {
 function routeMessages(code) {
   const hits = [];
   const add = (index, token, message) => hits.push({ start: index, end: index + token.length, token, message });
-  for (const re of HOOK_PATTERNS) for (const m of code.matchAll(re)) add(m.index, m[0], hookMessage);
-  for (const m of r12Matches(code)) add(m.index, m.token, hookMessage);
+  for (const m of mentions(code)) add(m.index, m.token, hookMessage);
+  for (const m of code.matchAll(CONFIG_DEPENDENCIES)) add(m.index, m[0], hookMessage);
   for (const re of LOCATION_PATTERNS) for (const m of code.matchAll(re)) add(m.index, m[0], locationMessage);
-  for (const m of code.matchAll(R11_KEY)) add(m.index, m[0], hookMessage);
-  for (const m of code.matchAll(PNPMFILE_PATH)) add(m.index, m[0], hookMessage);
   for (const [offset, text] of segments(code)) {
     if (PNPM_INSTALL.test(text)) for (const m of text.matchAll(BARE_CONFIG)) add(offset + m.index, m[0], hookMessage);
   }

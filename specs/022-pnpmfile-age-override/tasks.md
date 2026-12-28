@@ -122,7 +122,7 @@ pnpmfile` and `node .pnpmfile-plant.cjs` in the "ignore forms, comments …" tes
 `pnpmfile` / `global-pnpmfile` / `globalPnpmfile`, not the whole command span. The red tests live in a `node:test`
 file, so no `tdd-exempt.md` is needed.
 
-- [ ] T018 [US3] Prerequisites: T017. Modifies `scripts/supply-chain/workspace.test.mjs` (red commit), then
+- [X] T018 [US3] Prerequisites: T017. Modifies `scripts/supply-chain/workspace.test.mjs` (red commit), then
   `scripts/supply-chain/workspace.mjs` (green commit); no other path. Implements the pnpmfile mention rule (analysis
   C4, C5), test-first, in two commits:
   1. Red: in `workspace.test.mjs` add `checkAgeOverrides` cases per contract "Pnpmfile mention" and data-model.md
