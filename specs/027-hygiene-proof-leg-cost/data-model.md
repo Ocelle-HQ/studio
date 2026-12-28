@@ -33,11 +33,14 @@ The existing fields keep their meaning (`gate`, `cleanExit`, `plantedExit` as th
 `localWorktreeCleanAfterRestore` when local). Additions, both required for every gate:
 
 - `runs`: an array of run records. It holds exactly one `"clean"` entry, then exactly one entry per plant, ordered
-  by `id`.
+  by `id`. The leg sorts `runs` into this order before it writes the fragment, since pooled runs finish out of order;
+  the leg's tests assert the order (serial and pooled). The order is not one of the validation rules below.
 - `jobs`: integer from 1 to 32, the number of concurrent command streams the leg ran with.
 
-Validation in `runLeg` (FR-004), and again in `assemble` against `loadPlants` in the checkout (FR-009). The leg or
-`assemble` fails, naming the id or pattern, when:
+Validation in `runLeg` (FR-004), and again in `assemble` against `loadPlants` in the checkout (FR-009). In `local`
+mode with `--ref`, the legs run in a worktree of the ref while `assemble` reads the checkout, so the ref must have the
+same `plant.json` files as the checkout (coverage has the same coupling today; `docs/ci.md` says so). The leg or
+`assemble` fails, with the problem texts of contracts/leg-cli.md "Exit status", when:
 
 - `runs` or `jobs` is missing, or a run has a key its shape does not allow;
 - there is not exactly one `"clean"` run, or the clean run's exit is not 0;

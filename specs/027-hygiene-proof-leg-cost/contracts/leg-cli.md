@@ -40,7 +40,14 @@ every other harness output. On a failing leg, the lines of the runs that complet
   - `deadline reached; unfinished: <id> '<expectFailPattern>', ...` (an unfinished clean run is named `clean`)
   - `checkout not clean; commit first (--jobs > 1 runs plants in worktrees of HEAD)`
   - `worktree not clean after restoring plant <id>`
-  - `run missing/duplicated/unknown for plant <id>`
+  - run checks (data-model.md Proof fragment validation), in `runLeg` and, prefixed with `<gate>: `, in `assemble`:
+    - `expected exactly one clean run, got <n>`
+    - `run missing for plant <id> '<expectFailPattern>'`
+    - `run duplicated for plant <id> '<expectFailPattern>'`
+    - `unknown run <id>` (an id that is neither `clean` nor a plant index)
+    - `run <id> expectFailPattern '<got>' differs from plant '<expected>'`
+    - `planted run <id> '<expectFailPattern>' exited 0`
+    - `planted run <id> '<expectFailPattern>' not matched`
   - `no refusing stage in the trace of plant <id>`
   - `clean run trace shows <k> of <n> stages`
   - `--jobs > 1 and --deadline-ms need the stage-traced runner; gate <gate> has none`
@@ -53,4 +60,5 @@ every other harness output. On a failing leg, the lines of the runs that complet
 `node scripts/gate-proof.mjs leg --gate ${{ matrix.gate }} --jobs ${{ matrix.jobs }}`, plus
 `--deadline-ms ${{ matrix.deadline_ms }}` only when `deadline_ms` is not empty, then `--out proof-output/fragments`.
 Each `include` entry sets `jobs` (hygiene 4, every other gate 1) and `deadline_ms` (hygiene `480000`, at most its
-`timeout` × 60 000 minus 120 000; every other gate `''`).
+`timeout` × 60 000 minus 120 000; every other gate `''`), as the two lines after `install`. Hygiene's 4 is replaced
+here if the phase 2 pool-mix measurement fixes another N (tasks.md T013).

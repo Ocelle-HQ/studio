@@ -26,7 +26,9 @@ slowest test file, `architecture-gates.test.mjs`, at about 37 s. No planted run 
   the exact `ciCommand`, restores the plant and proves its worktree is clean again before the next plant (D1, D2, D4).
   - A leg deadline, given only for hygiene, kills every remaining process group and fails the leg, naming the
     unfinished plants, before the job timeout (FR-007, D5).
-  - `ci.yml` passes `--jobs` from a new matrix field, and `--deadline-ms` for hygiene only. Hygiene gets 4 jobs.
+  - `ci.yml` passes `--jobs` from a new matrix field, and `--deadline-ms` for hygiene only. Hygiene gets 4 jobs
+    (unless phase 2's pool-mix measurement fixes another N, which then replaces 4 here, in D6, the contract and the
+    quickstart).
     Every other gate gets 1 and no deadline, and keeps today's runner (D6).
 
 The `check-hygiene.mjs` scan and `test:scripts` are not changed (D8, so FR-005 has nothing to cover).
@@ -153,7 +155,11 @@ See `research.md` for the reasoning and the rejected alternatives. In short:
   - The other gates' legs keep today's silent cancellation at their job timeout, which fails `all` closed. `local`
     mode passes no deadline.
 - **D6 CI wiring.** The `proof-leg` matrix `include` entries get `jobs:` (hygiene 4, every other gate 1) and
-  `deadline_ms:` (hygiene `480000`, every other gate `''`). The leg step becomes
+  `deadline_ms:` (hygiene `480000`, every other gate `''`), as the two lines after `install` in each entry, so the
+  existing layout test of the supply-chain entry (`scripts/hygiene/supply-chain-gate.test.mjs`) keeps matching.
+  Hygiene's 4 is the default: the pool-mix measurement at the start of phase 2 keeps it unless another N gives a
+  lower leg wall time, and a different N is written here, in contracts/leg-cli.md § CI and in quickstart step 3 in
+  the same commit (tasks.md T013). The leg step becomes
   `node scripts/gate-proof.mjs leg --gate ${{ matrix.gate }} --jobs ${{ matrix.jobs }}` followed by
   `--deadline-ms ${{ matrix.deadline_ms }}` only when `deadline_ms` is not empty, then `--out ...`. No timeout, job
   or matrix entry changes.
@@ -235,11 +241,14 @@ See `research.md` for the reasoning and the rejected alternatives. In short:
     and `hygiene proven` ms. If that run has no passing hygiene leg, the figure in `docs/ci.md` stands: 336 385 ms,
     run 52222116959 (at fa8e368).
   - Phase 1 head: labelled "serial breakdown on the new harness". It is not the Before figure.
-  - After (acceptance): two CI runs at the final head on main's head, leg duration and per-run breakdown (SC-001).
   - Headroom: the local measurement on a merge with `claude/tooling-story-test-suites`, SHA recorded (D8 trigger).
-  - After #150 lands on main: if #150 is on main before this feature merges, merge main, run the hygiene proof leg in
-    CI, and record its duration and breakdown in `docs/ci.md` and the feature summary (D8 trigger). Otherwise file
-    the non-blocking follow-up named in approvals.md (SPEC-2-01).
+  - At landing, in this order, so the acceptance runs are taken at the head that merges:
+    1. After #150 lands on main: if #150 is on main before this feature merges, merge main first; the resulting
+       head is the final head, and the two acceptance runs below are also the post-#150 CI figure (D8 trigger:
+       over 300 s raises the fork, and fails SC-001). Otherwise file the non-blocking follow-up named in
+       approvals.md (SPEC-2-01).
+    2. After (acceptance): two CI runs at that final head on main's head, leg duration and per-run breakdown
+       (SC-001), recorded in `docs/ci.md`, research.md § R2 and the feature summary.
 
 ## Project Structure
 
@@ -288,8 +297,9 @@ built-ins only.
    - Red tests first (D9 phase 2), then `scripts/gate-proof/lib.mjs`, `scripts/gate-proof.mjs`,
      `.github/workflows/ci.yml` and `docs/ci.md`.
    - It ends with the FR-011 measurements (D11): the local headroom run on a merge with
-     `claude/tooling-story-test-suites` (SHA recorded), the CI runs at the final head, and the post-#150 CI run if
-     #150 is on main first. A figure past the D8 trigger raises the fork named there.
+     `claude/tooling-story-test-suites` (SHA recorded); then, at landing, main merged first if #150 is on it, and
+     the two CI runs at the resulting final head (which are the post-#150 CI figure when #150 is in it). A figure
+     past the D8 trigger raises the fork named there.
 
 ## Complexity Tracking
 

@@ -13,7 +13,8 @@ ordinary user (plan D3).
    It prints one line per run, 28 in all, then the summary line and "proven". The fragment's `runs` holds 28 entries
    and `jobs` is 1. The refusing stages match `research/measure-dee076e.jsonl`: index 1 for 25 plants, 2 for
    `plant-hygiene-node-test`, and 0 for the sync plant.
-3. The leg with the pool: `node scripts/gate-proof.mjs leg --gate hygiene --jobs 4 --out proof-output/frag4`. It
+3. The leg with the pool: `node scripts/gate-proof.mjs leg --gate hygiene --jobs 4 --out proof-output/frag4` (4, or
+   the N step 6 fixes). It
    shows the same 28 runs with the same exits, matches and refusing stages, a lower `durationMs`, and `start` and
    `worker` values showing the clean run on worker 0 beside the first plants. Afterwards `git status --porcelain` is
    empty and `git worktree list` shows only the checkout.
@@ -27,8 +28,10 @@ ordinary user (plan D3).
    research.md § R2.
 7. Headroom (FR-011): merge `claude/tooling-story-test-suites` locally into a throwaway branch, record its head SHA,
    repeat step 3, and record the result in research.md § R2; the feature summary quotes it at landing. Over 250 s raises the fork of plan D8.
-8. CI (FR-011): the hygiene proof leg runs in CI at the phase 1 head (the serial breakdown on the new harness, not
-   the Before figure) and at the final head, twice. Each final-head leg takes at most 300 s (SC-001).
-9. After #150 (FR-011): if #150 is on main before this feature merges, merge main, run the hygiene proof leg in CI,
-   and record its duration and per-run breakdown in `docs/ci.md` and the feature summary (over 300 s raises the fork
-   of plan D8). Otherwise file the non-blocking follow-up (approvals.md, SPEC-2-01).
+8. CI at the phase 1 head (FR-011): the hygiene proof leg runs in CI at the phase 1 head (the serial breakdown on
+   the new harness, not the Before figure).
+9. Final head and after #150 (FR-011, at landing, in this order): if #150 is on main before this feature merges,
+   merge main first; that merge is the final head. Otherwise file the non-blocking follow-up (approvals.md,
+   SPEC-2-01). Then run the hygiene proof leg in CI twice at the final head and record each run's duration and
+   per-run breakdown in `docs/ci.md` and the feature summary. Each leg takes at most 300 s (SC-001); when the final
+   head includes #150, over 300 s also raises the fork of plan D8.

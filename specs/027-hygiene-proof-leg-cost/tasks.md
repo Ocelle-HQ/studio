@@ -61,6 +61,7 @@ fails by assertion and not by a missing import; T007 adds the seam.
   - a fragment `runs` with exactly one `"clean"` entry and one entry per plant index, each carrying exactly the
     fields of its shape (clean or planted) in data-model.md Run record: the clean entry `Run record.id`, `.exit`,
     `.ms`, `.startMs`, `.worker`, `.refusingStage`; a planted entry those plus `.expectFailPattern` and `.matched`;
+  - `runs` in data-model.md order: the `"clean"` entry first, then the plant entries in ascending `id` (ARCH-004);
   - `jobs: 1`;
   - one stdout line per run and the summary line, in the formats of contracts/leg-cli.md.
 
@@ -93,13 +94,20 @@ fails by assertion and not by a missing import; T007 adds the seam.
   Needs: none. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
 - [ ] T004 [P] [US3] In the same file, add the identity and `PROOF.md` tests for the leg and for `assemble` (plan D9
   phase 1, sixth bullet; plan D7; data-model.md Proof fragment):
-  - a run missing, a run duplicated, a run with an unknown id and a run with the wrong `expectFailPattern` each fail,
-    naming the plant or run, in `runLeg`'s validation and in `assemble`;
+  - a run missing, a run duplicated, a run with an unknown id, a run with the wrong `expectFailPattern`, a planted run
+    with `exit` 0 and a planted run with `matched: false` each fail in `runLeg`'s validation and in `assemble`, with
+    the exact problem text of contracts/leg-cli.md "Exit status" (run checks);
   - `assemble` refuses a fragment without `runs` or without `jobs`, refuses an unknown run key, and refuses a traced
     gate's planted run with `refusingStage: null`;
   - `assemble` accepts a valid fragment;
   - `renderProofMd` shows, for each gate, its slowest run (id and `ms`); for a gate with `jobs` > 1 that figure is
-    labelled as contended wall time, and for `jobs: 1` it is not (plan D7).
+    labelled as contended wall time, and for `jobs: 1` it is not (plan D7);
+  - migration of the existing assemble and `invariantOk` tests (ARCH-001): change the shared helpers
+    `fragmentFor` and `writeFragments` so that every fragment they build carries `jobs: 1` and a valid `runs` per
+    data-model.md: one `"clean"` run (`exit` 0, `refusingStage: null`) and one planted run per plant of
+    `loadPlants(ROOT, g)`, in ascending `id`, with that plant's `expectFailPattern`, `exit` 1, `matched: true`, and
+    `refusingStage` an integer stage for `hygiene` and `null` for every other gate. The existing tests keep their
+    assertions; only the fragments they build change. Their mutations (`mutate`, `extra`) still apply on top.
 
   Needs: none. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
 - [ ] T005 [P] [US3] In the same file, add the coverage tests (plan D10). `coverageProblems` on a parsed copy of the
@@ -112,7 +120,12 @@ fails by assertion and not by a missing import; T007 adds the seam.
   Needs: none. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
 - [ ] T006 Commit T001 to T005 alone (tests only, `test(gate-proof): …` subject, signed off) and run
   `.specify/extensions/story/scripts/red.sh 1 phase`. Expected: `red: true`, with assertion failures only, on the
-  new tests. Every existing test still passes.
+  new tests and on the existing tests that expect `assemble` to accept the migrated fragments (T004 migration
+  bullet): at this head the record schema's gate item has `additionalProperties: false` and refuses `runs` and
+  `jobs`, so `assemble` returns `ok: false` and those tests fail by assertion, for example "assemble merges
+  fragments into a schema-valid, hygiene-clean record", the accepted half of "a quoted token value in a fragment
+  excerpt never reaches the record" and the `real` case of "a registered gate id without a real proof entry still
+  fails". T010 turns them green. Every other existing test still passes.
   Needs: T001, T002, T003, T004, T005. Paths: none (commit and red record only).
 
 ### Green: implementation
@@ -131,8 +144,10 @@ fails by assertion and not by a missing import; T007 adds the seam.
 - [ ] T008 [US1] [US3] In `scripts/gate-proof/lib.mjs` `runLeg`, build `runs` and `jobs` per data-model.md Proof
   fragment (`Proof fragment.runs`, `Proof fragment.jobs`), each run with the fields of its shape: data-model.md
   `Run record.id`, `.exit`, `.ms`, `.startMs`, `.worker`, `.refusingStage` on both shapes, and `Run record.expectFailPattern`
-  and `Run record.matched` on planted runs only. Validate identity per data-model.md Proof fragment (plan D7). Fail
-  the leg on the D3 trace rules. Keep every existing fragment field and its meaning.
+  and `Run record.matched` on planted runs only. Sort `runs` before the fragment is written: the `"clean"` entry
+  first, then the plant entries in ascending `id` (data-model.md `Proof fragment.runs`). Validate identity per
+  data-model.md Proof fragment (plan D7), with the problem texts of contracts/leg-cli.md. Fail the leg on the D3
+  trace rules. Keep every existing fragment field and its meaning.
   Needs: T007. Paths: M `scripts/gate-proof/lib.mjs`.
 - [ ] T009 [US1] In `scripts/gate-proof.mjs`, print one line per run when it ends and the summary line, per
   contracts/leg-cli.md; on a failing leg, print the completed runs' lines before the problems. Do not add `--jobs` or
@@ -145,8 +160,9 @@ fails by assertion and not by a missing import; T007 adds the seam.
   `.worker`, `.refusingStage`; the planted shape with those and `Run record.expectFailPattern` and
   `Run record.matched`, each field typed and bounded as data-model.md Run record states. In
   `scripts/gate-proof/lib.mjs`, extend `invariantOk` (or a sibling called by `assemble`) with the D7 run checks against
-  `loadPlants`. Show the slowest run per gate in `renderProofMd`, labelled as contended wall time when `jobs` > 1
-  (plan D7; red tests: T004).
+  `loadPlants`, with the problem texts of contracts/leg-cli.md. Show the slowest run per gate in `renderProofMd`,
+  labelled as contended wall time when `jobs` > 1 (plan D7; red tests: T004, including the migrated assemble tests
+  that T006 left red).
   Needs: T009. Paths: M `kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json`,
   M `scripts/gate-proof/lib.mjs`.
 - [ ] T011 [US3] In `scripts/gate-proof/lib.mjs` `coverageProblems`, add the D10 rule: refuse workflow-level
@@ -186,14 +202,21 @@ fails as described and leaves no process.
   R2). At the phase 1 head, with only the locked fetch, run the clean run, the node-test plant and the 25 scans
   together with N = 3, 4 and 5. Use a throwaway script under `proof-output/` or the scratchpad; do not commit it. If
   phase 1's harness cannot yet run a pool, drive the commands directly. Record the leg wall time, CPU time and load
-  for each N in research.md § R2, then fix N for hygiene. This task changes no code.
-  Needs: T012. Paths: M `specs/027-hygiene-proof-leg-cost/research.md`.
+  for each N in research.md § R2, then fix N for hygiene. N = 4 (plan D6) stays unless the measurement shows
+  another N with a lower leg wall time; record the reason either way. If the fixed N is not 4, update in the same
+  commit plan.md (Summary phase 2 bullet and D6), contracts/leg-cli.md § CI and quickstart.md step 3 to that N, so
+  that T019's wiring and the contract agree (ARCH-003). This task changes no code.
+  Needs: T012. Paths: M `specs/027-hygiene-proof-leg-cost/research.md`; if N is not 4, also
+  M `specs/027-hygiene-proof-leg-cost/plan.md`, M `specs/027-hygiene-proof-leg-cost/contracts/leg-cli.md`,
+  M `specs/027-hygiene-proof-leg-cost/quickstart.md`.
 
 ### Red: tests first (one tests-only commit, then `red.sh 2 phase`)
 
 - [ ] T014 [P] [US2] In `scripts/gate-proof/gate-proof.test.mjs`, add the pool tests (plan D9 phase 2, first to
   fourth bullets):
   - all plants run exactly once, each in isolation, with results keyed by identity;
+  - the fragment's `runs` is in data-model.md order (`"clean"` first, then ascending `id`) even though the pooled
+    runs finish out of order (ARCH-004);
   - the queue follows `plant.json` order;
   - at most N commands run at once, the clean run counted (use marker files, not timing);
   - worker 0 runs the clean run first;
@@ -235,6 +258,8 @@ fails as described and leaves no process.
   - every other entry's `deadline_ms` is empty;
   - the leg step passes `--jobs` and passes `--deadline-ms` only when set.
 
+  The existing layout test in `scripts/hygiene/supply-chain-gate.test.mjs` (the supply-chain `include` entry's
+  `gate`, `timeout`, `pnpm`, `fetch`, `install` on consecutive lines) stays as it is; T019 keeps it passing.
   Needs: T013. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
 - [ ] T017 Commit T014 to T016 alone (tests only, signed off) and run `.specify/extensions/story/scripts/red.sh 2
   phase`. Expected: `red: true`, with assertion failures only, on the new tests.
@@ -249,6 +274,7 @@ fails as described and leaves no process.
   - one queue in `plant.json` order;
   - apply, run, `restorePlant`, then prove the worktree clean;
   - data-model.md `Run record.startMs` and `Run record.worker` on each run;
+  - `runs` sorted (`"clean"` first, then ascending `id`) before the fragment is written, as in T008;
   - group kill on the deadline and on signals; the deadline message names an unfinished clean run `clean`;
   - cleanup on every exit path.
 
@@ -259,13 +285,17 @@ fails as described and leaves no process.
   (integer > 0), refusing other values with the contracts/leg-cli.md messages, and refuse both (`--jobs` > 1) for
   untraced gates. The summary line stays exactly as contracts/leg-cli.md gives it (`jobs <N>` shows contention). In
   `.github/workflows/ci.yml`, add `jobs` (hygiene: the N fixed in T013, every other gate 1) and `deadline_ms`
-  (hygiene `480000`, every other gate `''`) to each `proof-leg` `include` entry. Change the leg step per plan D6, with
+  (hygiene `480000`, every other gate `''`) to each `proof-leg` `include` entry, as the two lines after `install`, so
+  that the consecutive-line match of `gate`, `timeout`, `pnpm`, `fetch`, `install` in
+  `scripts/hygiene/supply-chain-gate.test.mjs` still holds (ARCH-005). Change the leg step per plan D6, with
   no timeout, job or matrix entry change. Update the `gate-proof.mjs` and `ci.yml` header comments (FR-012).
   Needs: T018. Paths: M `scripts/gate-proof.mjs`, M `.github/workflows/ci.yml`.
 - [ ] T020 [US2] In `docs/ci.md`, describe the proof leg's new behaviour (pool, traced runner, per-run lines,
   deadline, the D10 coverage rule) and add the FR-011 Before figure from the orchestrator (plan D11). Leave
-  placeholders, marked "to be filled at landing (tasks.md L1, L2)", for the after figures. Update the local commands
-  block, including `--jobs` and "commit first".
+  placeholders, marked "to be filled at landing (tasks.md L1, L2)", for the #150 outcome (L1) and the final-head
+  after figures (L2). Update the local commands block, including `--jobs` and "commit first", and state that
+  `local --ref <rev>` checks runs and coverage against the checkout's `plant.json` and `ci.yml`, so `<rev>` must
+  have the same `gates/plants/*/plant.json` as the checkout (ARCH-006).
   Needs: T019. Paths: M `docs/ci.md`.
 - [ ] T021 Run `node --test scripts/gate-proof`, `pnpm test:scripts`, `node scripts/check-hygiene.mjs`,
   `node tooling/speckit/bin/sync-check.mjs`, `node scripts/gate-proof.mjs coverage` and quickstart steps 3 to 5.
@@ -286,22 +316,28 @@ figures are the landing steps below.
 ## At landing (orchestrator, not a phase task)
 
 These steps close plan Phases item 2's FR-011 measurements (plan D11) that need CI runs. They run under
-`/ocelle-land`, after the phase 2 head is pushed, and the feature does not merge until L1 passes.
+`/ocelle-land`, after the phase 2 head is pushed, and the feature does not merge until L2 passes. L1 settles the
+final head first, so that L2's acceptance runs are taken at the head that merges (ARCH-002).
 
-- [ ] L1 Final-head CI figures (SC-001, SC-002, FR-011 After). Take two CI runs of the hygiene proof leg at the final
-  head on main's head. For each, record the run id, job id, the leg's `durationMs` and the per-run breakdown (the run
-  lines of the log) in `docs/ci.md`, replacing T020's L1 placeholders, and in research.md § R2.
-  - SC-001: each leg is at most 300 000 ms. If either is over, stop and report; do not merge.
+- [ ] L1 #150 and the final head (FR-011 After #150, plan D8 trigger). Check whether #150 is on main.
+  - If it is: merge main into the branch (signed-off merge commit) and push. That merge is the final head, and
+    L2's two runs are taken there; they are also FR-011's after-#150 CI figure. Write in `docs/ci.md` (replacing
+    T020's L1 placeholder) that the final-head figures of L2 include #150.
+  - If it is not: file the non-blocking follow-up named in approvals.md (SPEC-2-01) and note it in `docs/ci.md` in
+    place of T020's L1 placeholder. The pushed phase 2 head (merged with main's head if main moved) is the final head.
+
+  If main moves again before the merge, repeat L1 and then L2 at the new head.
+  Needs: T022. Paths: M `docs/ci.md`.
+- [ ] L2 Final-head CI figures (SC-001, SC-002, FR-011 After). Take two CI runs of the hygiene proof leg at the final
+  head that L1 settled, on main's head. For each, record the run id, job id, the leg's `durationMs` and the per-run
+  breakdown (the run lines of the log) in `docs/ci.md`, replacing T020's L2 placeholders, and in research.md § R2.
+  - SC-001: each leg is at most 300 000 ms. If either is over, stop and report; do not merge. If the final head
+    includes #150, the report also raises the D8 fork for the operator.
   - SC-002: each run's refusing stages in the CI log equal `research/measure-dee076e.jsonl` (index 1 for 25 plants,
     2 for `plant-hygiene-node-test`, 0 for the sync plant), with the same plants and patterns.
-  - The feature summary quotes these figures and T022's headroom figure (and its D8 fork, if raised).
+  - The feature summary quotes these figures, T022's headroom figure (and its D8 fork, if raised) and L1's outcome.
 
-  Needs: T022. Paths: M `docs/ci.md`, M `specs/027-hygiene-proof-leg-cost/research.md`.
-- [ ] L2 After #150 (FR-011, plan D8 trigger). If #150 is on main before this feature merges, merge main, run the
-  hygiene proof leg in CI, and record its run id, job id, duration and breakdown in `docs/ci.md` (replacing T020's
-  L2 placeholder) and the feature summary. Over 300 000 ms raises the D8 fork for the operator. Otherwise file the
-  non-blocking follow-up named in approvals.md (SPEC-2-01) and note it in `docs/ci.md` in place of the placeholder.
-  Needs: L1. Paths: M `docs/ci.md`.
+  Needs: L1. Paths: M `docs/ci.md`, M `specs/027-hygiene-proof-leg-cost/research.md`.
 
 ---
 
@@ -311,7 +347,8 @@ These steps close plan Phases item 2's FR-011 measurements (plan D11) that need 
 - Within a phase: the red tasks [P] are independent edits of one test file in separate `describe` blocks. Then the
   red commit, then the green tasks in order: T007 → T008 → T009 → T010 → T011 → T012, and T013 → (red) → T018 →
   T019 → T020 → T021 → T022.
-- Landing: L1 after T022 and the pushed phase 2 head; L2 after L1.
+- Landing: L1 (settle the final head: merge main if #150 is on it, otherwise file the follow-up) after T022 and the
+  pushed phase 2 head; L2 (the two acceptance runs) after L1, at the head L1 settled.
 
 ## Implementation strategy
 
