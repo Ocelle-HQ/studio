@@ -214,3 +214,13 @@ test('plan <class> without a feature stays class-only, whatever the legacy list 
   assert.equal(r.json.agents_min_one_phase, 12);
   assert.equal(r.json.architecture_review, true);
 });
+
+// specs/022-pnpmfile-age-override plan Design 10 (T011): every lower-case pnpmfile name routes to the security area,
+// at the root and nested, since suggestAreas matches each pattern against the whole path and its basename.
+test('a changed pnpmfile, root or nested, of any lower-case extension routes to the security area (022 Design 10)', async () => {
+  const { loadGovernance, suggestAreas } = await import('../bin/review-plan.mjs');
+  const gov = loadGovernance();
+  const name = ['.pnpm', 'file'].join('');
+  const paths = [`${name}.mjs`, `packages/x/${name}.cjs.js`, `${name}.cjs`];
+  assert.deepEqual(paths.filter((path) => !suggestAreas(gov, [path]).includes('security')), [], 'paths that do not route to security');
+});
