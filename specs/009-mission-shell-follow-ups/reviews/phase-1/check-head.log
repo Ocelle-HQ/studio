@@ -45,8 +45,8 @@ story-test: run set: mission-shell (required: mission-shell)
 story-test: mission-shell: packages/mission-shell/test/binding.test.ts: covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)
 story-test: mission-shell: packages/mission-shell/test/shell/entry.test.ts: covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)
 story-test: mission-shell: svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output machine-verbose
-1798477521165 START "<tmp>/packages/mission-shell"
-1798477521168 COMPLETED 740 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+1798477639080 START "<tmp>/packages/mission-shell"
+1798477639084 COMPLETED 740 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
 story-test: mission-shell: vitest run --project logic --reporter=json --reporter=story-vitest-reporter.mjs
 JSON report written to <tmp>/vitest.json
 story-test: mission-shell: svelte-check: exit 0

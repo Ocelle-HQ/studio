@@ -40,24 +40,24 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1.2s using pnpm v11.18.0
+Done in 1.1s using pnpm v11.18.0
 story-test: run set: mission-shell (required: mission-shell)
 story-test: mission-shell: packages/mission-shell/test/binding.test.ts: covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)
 story-test: mission-shell: packages/mission-shell/test/shell/entry.test.ts: covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)
 story-test: mission-shell: svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output machine-verbose
-1798477497864 START "<tmp>/packages/mission-shell"
-1798477497867 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":36,"character":9},"end":{"line":36,"character":14},"message":"Module '\"../../src/controller/shell-controller\"' declares 'field' locally, but it is not exported.","code":2459}
-1798477497867 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":36,"character":16},"end":{"line":36,"character":22},"message":"Module '\"../../src/controller/shell-controller\"' has no exported member 'member'.","code":2305}
-1798477497867 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":36,"character":24},"end":{"line":36,"character":28},"message":"Module '\"../../src/controller/shell-controller\"' declares 'text' locally, but it is not exported.","code":2459}
-1798477497867 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":331,"character":4},"end":{"line":331,"character":66},"message":"Unused '@ts-expect-error' directive.","code":2578}
-1798477497867 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":333,"character":4},"end":{"line":333,"character":66},"message":"Unused '@ts-expect-error' directive.","code":2578}
-1798477497867 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":341,"character":4},"end":{"line":341,"character":91},"message":"Unused '@ts-expect-error' directive.","code":2578}
-1798477497867 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":343,"character":4},"end":{"line":343,"character":91},"message":"Unused '@ts-expect-error' directive.","code":2578}
-1798477497867 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":351,"character":4},"end":{"line":351,"character":70},"message":"Unused '@ts-expect-error' directive.","code":2578}
-1798477497867 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":357,"character":4},"end":{"line":357,"character":79},"message":"Unused '@ts-expect-error' directive.","code":2578}
-1798477497867 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":364,"character":4},"end":{"line":364,"character":74},"message":"Unused '@ts-expect-error' directive.","code":2578}
-1798477497867 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":366,"character":4},"end":{"line":366,"character":79},"message":"Unused '@ts-expect-error' directive.","code":2578}
-1798477497867 COMPLETED 740 FILES 11 ERRORS 0 WARNINGS 1 FILES_WITH_PROBLEMS
+1798477616235 START "<tmp>/packages/mission-shell"
+1798477616238 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":36,"character":9},"end":{"line":36,"character":14},"message":"Module '\"../../src/controller/shell-controller\"' declares 'field' locally, but it is not exported.","code":2459}
+1798477616238 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":36,"character":16},"end":{"line":36,"character":22},"message":"Module '\"../../src/controller/shell-controller\"' has no exported member 'member'.","code":2305}
+1798477616238 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":36,"character":24},"end":{"line":36,"character":28},"message":"Module '\"../../src/controller/shell-controller\"' declares 'text' locally, but it is not exported.","code":2459}
+1798477616238 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":331,"character":4},"end":{"line":331,"character":66},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477616238 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":333,"character":4},"end":{"line":333,"character":66},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477616238 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":341,"character":4},"end":{"line":341,"character":91},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477616238 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":343,"character":4},"end":{"line":343,"character":91},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477616238 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":351,"character":4},"end":{"line":351,"character":70},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477616238 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":357,"character":4},"end":{"line":357,"character":79},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477616239 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":364,"character":4},"end":{"line":364,"character":74},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477616239 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":366,"character":4},"end":{"line":366,"character":79},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477616239 COMPLETED 740 FILES 11 ERRORS 0 WARNINGS 1 FILES_WITH_PROBLEMS
 story-test: mission-shell: vitest run --project logic --reporter=json --reporter=story-vitest-reporter.mjs
 JSON report written to <tmp>/vitest.json
 story-test: mission-shell: svelte-check: packages/mission-shell/test/logic/intent-types.test.ts exit 1 (ERROR TS2459 Module '"../../src/controller/shell-controller"' declares 'field' locally, but it is not exported.; ERROR TS2305 Module '"../../src/controller/shell-controller"' has no exported member 'member'.; ERROR TS2459 Module '"../../src/controller/shell-controller"' declares 'text' locally, but it is not exported.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2578 Unused '@ts-expect-error' directive.)
