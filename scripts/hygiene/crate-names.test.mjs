@@ -200,7 +200,7 @@ test('crate-names: allowed forms — the README note on the removed names yields
 const ALL = `${k}-core ${ENV_SERVICE} ${K} Desktop\n`;
 
 test('crate-names: exclusions — item 1: kitty-specs/, .kittify/ and vendor/ are not reported', () => {
-  for (const file of [`${k}-specs/a/b.md`, `.${k}fy/charter/x.md`, 'vendor/ocelle/README.md']) {
+  for (const file of [`${k}-specs/a/b.md`, '.kittify/charter/x.md', 'vendor/ocelle/README.md']) {
     assert.deepEqual(crateNameFindings(file, ALL), [], file);
   }
   // A prefix, not a substring.

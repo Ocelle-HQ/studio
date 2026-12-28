@@ -72,7 +72,7 @@ const PLANT_PATTERN = '[old-crate-name] plant-hygiene-crate-name.txt';
  *   plant-leg       the one leg object of `paths` whose `expectFailPattern` is `pattern`
  */
 export const EXCLUDED = Object.freeze([
-  Object.freeze({ item: 1, scope: 'whole-file', prefixes: Object.freeze([`${W}-specs/`, `.${W}fy/`, 'vendor/']) }),
+  Object.freeze({ item: 1, scope: 'whole-file', prefixes: Object.freeze([`${W}-specs/`, '.kittify/', 'vendor/']) }),
   Object.freeze({ item: 2, scope: 'whole-file', prefixes: Object.freeze(['specs/', 'ops/', 'triage/']) }),
   Object.freeze({
     item: 3,
