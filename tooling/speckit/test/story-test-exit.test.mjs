@@ -390,7 +390,7 @@ function msRun(d, env = {}) {
   const file = join(temp('story-result-'), 'result.json');
   const r = runner(d, { STORY_TEST_RESULT: file, ...env });
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  let result = null;
+  let result;
   try {
     result = JSON.parse(text);
   } catch {
@@ -1008,7 +1008,7 @@ function cargoRun({ d, data, env }, extra = {}) {
   const file = join(temp('story-result-'), 'result.json');
   const r = runner(d, { STORY_TEST_ONLY: 'cargo', STORY_TEST_RESULT: file, ...env, ...extra });
   const text = existsSync(file) ? readFileSync(file, 'utf8') : '';
-  let cargo = null;
+  let cargo;
   try {
     cargo = JSON.parse(text).suites.cargo;
   } catch {
