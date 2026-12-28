@@ -628,3 +628,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 027 phase 1 accepted at r1 (11d6794); only blocker was main-merge dffa390 (specs/001 files only), standing pre-approval. Phase 2 (T013 pool-mix measurement) started.
 - 2026-12-28: 008 phase 2 approved r1 (0 blocking, 3 notes); phase 3 implementing, base 446ebe7, head a4c9fad.
 - 2026-12-28: 009 operator: landing-window gate row accept (c5190e3); skip history fold (no force-push). Landing review running.
+- 2026-12-28: operator merged #168 (acec7a7, hygiene timeout 15 min). Told 010 (go land #74), 009, 008, W1-B, 027 (restore 10) to merge main. Work graph artifact created and updated.
