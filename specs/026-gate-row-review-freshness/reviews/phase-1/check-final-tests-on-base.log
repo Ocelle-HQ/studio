@@ -19,43 +19,43 @@ TAP version 13
 # Subtest: the real tree: 35 rows, 45 pairings, 45 catalogue stories, 45 story-file stories, per-title 9, 10, 13 and 13
 ok 1 - the real tree: 35 rows, 45 pairings, 45 catalogue stories, 45 story-file stories, per-title 9, 10, 13 and 13
   ---
-  duration_ms: 3.797193
+  duration_ms: 4.101335
   type: 'test'
   ...
 # Subtest: the lettered stories are the ten that share a row: AV-25, 26 two each, AV-30 six, AV-32 four
 ok 2 - the lettered stories are the ten that share a row: AV-25, 26 two each, AV-30 six, AV-32 four
   ---
-  duration_ms: 0.996915
+  duration_ms: 1.106589
   type: 'test'
   ...
 # Subtest: negative case: a copy with one row deleted fails (positive control: the unmodified copy passes)
 ok 3 - negative case: a copy with one row deleted fails (positive control: the unmodified copy passes)
   ---
-  duration_ms: 5.798207
+  duration_ms: 6.860178
   type: 'test'
   ...
 # Subtest: negative case: a copy with one pairing deleted fails
 ok 4 - negative case: a copy with one pairing deleted fails
   ---
-  duration_ms: 3.222607
+  duration_ms: 3.759626
   type: 'test'
   ...
 # Subtest: negative case: a copy with one story deleted fails
 ok 5 - negative case: a copy with one story deleted fails
   ---
-  duration_ms: 2.539705
+  duration_ms: 2.658265
   type: 'test'
   ...
 # Subtest: negative case: a story group outside Screens/Artifact/ fails
 ok 6 - negative case: a story group outside Screens/Artifact/ fails
   ---
-  duration_ms: 2.382174
+  duration_ms: 2.863141
   type: 'test'
   ...
 # Subtest: an empty parse fails: no rows, no catalogue, no pairings and no stories cannot pass as equal
 ok 7 - an empty parse fails: no rows, no catalogue, no pairings and no stories cannot pass as equal
   ---
-  duration_ms: 1.007631
+  duration_ms: 1.613096
   type: 'test'
   ...
 1..7
@@ -66,54 +66,54 @@ ok 7 - an empty parse fails: no rows, no catalogue, no pairings and no stories c
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 62.362003
+# duration_ms 69.230734
 TAP version 13
 # Subtest: makeArtifactListing(1000): one thousand unique paths in byte order, nested, not truncated
 ok 1 - makeArtifactListing(1000): one thousand unique paths in byte order, nested, not truncated
   ---
-  duration_ms: 5.544729
+  duration_ms: 8.357183
   type: 'test'
   ...
 # Subtest: makeArtifactListing: the truncated form differs only in the flag; the same call twice is the same document
 ok 2 - makeArtifactListing: the truncated form differs only in the flag; the same call twice is the same document
   ---
-  duration_ms: 6.261889
+  duration_ms: 8.518661
   type: 'test'
   ...
 # Subtest: makeArtifactListing: any size up to 1000, the forced paths included and counted, a size over the contract limit refused
 ok 3 - makeArtifactListing: any size up to 1000, the forced paths included and counted, a size over the contract limit refused
   ---
-  duration_ms: 0.52828
+  duration_ms: 0.638653
   type: 'test'
   ...
 # Subtest: makeLargeMarkdown: a 256 KiB markdown document of exactly the requested size, made of short lines, with structure
 ok 4 - makeLargeMarkdown: a 256 KiB markdown document of exactly the requested size, made of short lines, with structure
   ---
-  duration_ms: 4.081776
+  duration_ms: 4.583023
   type: 'test'
   ...
 # Subtest: makeLongLine: one unbroken line of exactly the requested size, past the pre-parse line limit
 ok 5 - makeLongLine: one unbroken line of exactly the requested size, past the pre-parse line limit
   ---
-  duration_ms: 4.640419
+  duration_ms: 5.381062
   type: 'test'
   ...
 # Subtest: makeOverBudgetMarkdown: a valid document under the size cap with far more blocks than the budget allows, every line short
 ok 6 - makeOverBudgetMarkdown: a valid document under the size cap with far more blocks than the budget allows, every line short
   ---
-  duration_ms: 11.46816
+  duration_ms: 14.004903
   type: 'test'
   ...
 # Subtest: the media type follows the extension and the kind follows the path, as the contract says
 ok 7 - the media type follows the extension and the kind follows the path, as the contract says
   ---
-  duration_ms: 0.694186
+  duration_ms: 0.551094
   type: 'test'
   ...
 # Subtest: no generator is a registry entry: the stored fixtures stay small
 ok 8 - no generator is a registry entry: the stored fixtures stay small
   ---
-  duration_ms: 0.098722
+  duration_ms: 0.1006
   type: 'test'
   ...
 1..8
@@ -124,114 +124,114 @@ ok 8 - no generator is a registry entry: the stored fixtures stay small
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 108.271633
+# duration_ms 137.707421
 TAP version 13
 # Subtest: drift: the upstream files equal the pin, exit 0
 ok 1 - drift: the upstream files equal the pin, exit 0
   ---
-  duration_ms: 80.084542
+  duration_ms: 89.884405
   type: 'test'
   ...
 # Subtest: drift: one changed file and one added file are listed per category, exit 1
 ok 2 - drift: one changed file and one added file are listed per category, exit 1
   ---
-  duration_ms: 76.552783
+  duration_ms: 90.243982
   type: 'test'
   ...
 # Subtest: drift: an upstream that cannot be fetched (a local path that does not exist) is unreachable, exit 2
 ok 3 - drift: an upstream that cannot be fetched (a local path that does not exist) is unreachable, exit 2
   ---
-  duration_ms: 36.941006
+  duration_ms: 40.0118
   type: 'test'
   ...
 # Subtest: drift: a malformed PIN.json is an error, exit 3, before any fetch
 ok 4 - drift: a malformed PIN.json is an error, exit 3, before any fetch
   ---
-  duration_ms: 67.908269
+  duration_ms: 73.48538
   type: 'test'
   ...
 # Subtest: drift: the whole pinned tree removed upstream, with a new location named by upstream, exit 4
 ok 5 - drift: the whole pinned tree removed upstream, with a new location named by upstream, exit 4
   ---
-  duration_ms: 68.462512
+  duration_ms: 76.766695
   type: 'test'
   ...
 # Subtest: drift: the whole pinned tree removed upstream and no new location named, exit 4
 ok 6 - drift: the whole pinned tree removed upstream and no new location named, exit 4
   ---
-  duration_ms: 69.850749
+  duration_ms: 76.738225
   type: 'test'
   ...
 # Subtest: drift: an upstream pin file with values that are not a plain repository, tag and commit names no location
 ok 7 - drift: an upstream pin file with values that are not a plain repository, tag and commit names no location
   ---
-  duration_ms: 70.73173
+  duration_ms: 75.165205
   type: 'test'
   ...
 # Subtest: drift: some pinned files removed but not all is ordinary drift, exit 1
 ok 8 - drift: some pinned files removed but not all is ordinary drift, exit 1
   ---
-  duration_ms: 71.838104
+  duration_ms: 77.669173
   type: 'test'
   ...
 # Subtest: drift, tag pin: compares the newest release tag, not main; main moving alone is in sync, exit 0
 ok 9 - drift, tag pin: compares the newest release tag, not main; main moving alone is in sync, exit 0
   ---
-  duration_ms: 122.519237
+  duration_ms: 136.525175
   type: 'test'
   ...
 # Subtest: drift, tag pin: a newer release that changes a file is drift, and a stable release says to re-pin, exit 1
 ok 10 - drift, tag pin: a newer release that changes a file is drift, and a stable release says to re-pin, exit 1
   ---
-  duration_ms: 101.685924
+  duration_ms: 109.082807
   type: 'test'
   ...
 # Subtest: drift, tag pin: an upstream with no release tag is an error, exit 3, never "in sync"
 ok 11 - drift, tag pin: an upstream with no release tag is an error, exit 3, never "in sync"
   ---
-  duration_ms: 47.703062
+  duration_ms: 48.238399
   type: 'test'
   ...
 # Subtest: classify: in sync, drift, or the whole pinned tree removed (never "in sync" when anything was removed)
 ok 12 - classify: in sync, drift, or the whole pinned tree removed (never "in sync" when anything was removed)
   ---
-  duration_ms: 0.151928
+  duration_ms: 0.195458
   type: 'test'
   ...
 # Subtest: relocationFrom: reads repository, tag and commit from a pin lockfile; anything unexpected is null
 ok 13 - relocationFrom: reads repository, tag and commit from a pin lockfile; anything unexpected is null
   ---
-  duration_ms: 0.940439
+  duration_ms: 0.932965
   type: 'test'
   ...
 # Subtest: the upstream is open-kitty/spec-kitty-events (the contract moved there from open-kitty/spec-kitty)
 ok 14 - the upstream is open-kitty/spec-kitty-events (the contract moved there from open-kitty/spec-kitty)
   ---
-  duration_ms: 0.087079
+  duration_ms: 0.096675
   type: 'test'
   ...
 # Subtest: drift: no run printed a contract plant token
 ok 15 - drift: no run printed a contract plant token
   ---
-  duration_ms: 0.212637
+  duration_ms: 0.168966
   type: 'test'
   ...
 # Subtest: comparePinnedFiles: added, removed and changed are sorted lists of contracts-relative paths
 ok 16 - comparePinnedFiles: added, removed and changed are sorted lists of contracts-relative paths
   ---
-  duration_ms: 0.212675
+  duration_ms: 0.211072
   type: 'test'
   ...
 # Subtest: exitCodeFor: only a failed git fetch is unreachable; every other error is 3
 ok 17 - exitCodeFor: only a failed git fetch is unreachable; every other error is 3
   ---
-  duration_ms: 0.176506
+  duration_ms: 0.17311
   type: 'test'
   ...
 # Subtest: drift.mjs imports Node built-ins, common.mjs and remote.mjs only (F-41)
 ok 18 - drift.mjs imports Node built-ins, common.mjs and remote.mjs only (F-41)
   ---
-  duration_ms: 0.324892
+  duration_ms: 0.397516
   type: 'test'
   ...
 1..18
@@ -242,42 +242,42 @@ ok 18 - drift.mjs imports Node built-ins, common.mjs and remote.mjs only (F-41)
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 901.952047
+# duration_ms 990.286346
 TAP version 13
 # Subtest: the real tree: 33 rows, DR-09 dropped, 38 stories (32 row stories and six extras), per-title 14, 4, 9 and 11
 ok 1 - the real tree: 33 rows, DR-09 dropped, 38 stories (32 row stories and six extras), per-title 14, 4, 9 and 11
   ---
-  duration_ms: 2.915504
+  duration_ms: 3.049983
   type: 'test'
   ...
 # Subtest: the stories whose id adds a letter to their row are exactly the six extras (DR-07a and DR-07b are rows of their own)
 ok 2 - the stories whose id adds a letter to their row are exactly the six extras (DR-07a and DR-07b are rows of their own)
   ---
-  duration_ms: 1.530686
+  duration_ms: 1.614447
   type: 'test'
   ...
 # Subtest: shell wiring: the real frame passes; a frame without nav-drift or without flush fails (positive control first)
 ok 3 - shell wiring: the real frame passes; a frame without nav-drift or without flush fails (positive control first)
   ---
-  duration_ms: 3.118825
+  duration_ms: 3.325552
   type: 'test'
   ...
 # Subtest: negative case: a copy with one row deleted fails
 ok 4 - negative case: a copy with one row deleted fails
   ---
-  duration_ms: 2.704075
+  duration_ms: 2.726388
   type: 'test'
   ...
 # Subtest: negative case: a story removed fails; a duplicate id and a mismatched export fail; a story for the dropped row fails
 ok 5 - negative case: a story removed fails; a duplicate id and a mismatched export fail; a story for the dropped row fails
   ---
-  duration_ms: 3.11209
+  duration_ms: 3.096809
   type: 'test'
   ...
 # Subtest: an empty parse fails: no rows and no stories cannot pass as equal
 ok 6 - an empty parse fails: no rows and no stories cannot pass as equal
   ---
-  duration_ms: 1.000541
+  duration_ms: 0.963987
   type: 'test'
   ...
 1..6
@@ -288,108 +288,108 @@ ok 6 - an empty parse fails: no rows and no stories cannot pass as equal
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 56.125697
+# duration_ms 56.733405
 TAP version 13
 # Subtest: parseLockfile reads root devDependencies, integrity and snapshot dependencies
 ok 1 - parseLockfile reads root devDependencies, integrity and snapshot dependencies
   ---
-  duration_ms: 1.61192
+  duration_ms: 1.7025
   type: 'test'
   ...
 # Subtest: closure walks snapshot dependencies, peer-suffixed root entries included
 ok 2 - closure walks snapshot dependencies, peer-suffixed root entries included
   ---
-  duration_ms: 1.113281
+  duration_ms: 1.366307
   type: 'test'
   ...
 # Subtest: closure refuses the private scope, explicit tarballs, version conflicts and unknown names
 ok 3 - closure refuses the private scope, explicit tarballs, version conflicts and unknown names
   ---
-  duration_ms: 0.443014
+  duration_ms: 0.453033
   type: 'test'
   ...
 # Subtest: the real lockfile resolves the class A set (yaml, ajv) to one flat public closure
 ok 4 - the real lockfile resolves the class A set (yaml, ajv) to one flat public closure
   ---
-  duration_ms: 4.647778
+  duration_ms: 5.129678
   type: 'test'
   ...
 # Subtest: minimumReleaseAge is read from pnpm-workspace.yaml and is mandatory
 ok 5 - minimumReleaseAge is read from pnpm-workspace.yaml and is mandatory
   ---
-  duration_ms: 0.262021
+  duration_ms: 0.329501
   type: 'test'
   ...
 # Subtest: checkPackument enforces integrity, age and the public tarball host
 ok 6 - checkPackument enforces integrity, age and the public tarball host
   ---
-  duration_ms: 0.335873
+  duration_ms: 0.285521
   type: 'test'
   ...
 # Subtest: sri is the npm sha512 integrity form
 ok 7 - sri is the npm sha512 integrity form
   ---
-  duration_ms: 0.363538
+  duration_ms: 0.426722
   type: 'test'
   ...
 # Subtest: parseArgs rejects an unparseable --now, a missing value and an unknown option
 ok 8 - parseArgs rejects an unparseable --now, a missing value and an unknown option
   ---
-  duration_ms: 30.299117
+  duration_ms: 33.580384
   type: 'test'
   ...
 # Subtest: an existing pnpm-written node_modules is refused, never taken as verified
 ok 9 - an existing pnpm-written node_modules is refused, never taken as verified
   ---
-  duration_ms: 29.000543
+  duration_ms: 32.857218
   type: 'test'
   ...
 # Subtest: checkPackument accepts a young version only when its name@version is in the excepted set
 ok 10 - checkPackument accepts a young version only when its name@version is in the excepted set
   ---
-  duration_ms: 0.592118
+  duration_ms: 0.702742
   type: 'test'
   ...
 # Subtest: locked fetch: a young version with a valid unexpired npm entry is accepted and named in the success line
 ok 11 - locked fetch: a young version with a valid unexpired npm entry is accepted and named in the success line
   ---
-  duration_ms: 80.349854
+  duration_ms: 87.239602
   type: 'test'
   ...
 # Subtest: locked fetch: an expired entry is refused with the age message, naming the problem
 ok 12 - locked fetch: an expired entry is refused with the age message, naming the problem
   ---
-  duration_ms: 74.694859
+  duration_ms: 79.42328
   type: 'test'
   ...
 # Subtest: locked fetch: an invalid entry or an invalid file grants nothing and the refusal names the problem (R-07)
 ok 13 - locked fetch: an invalid entry or an invalid file grants nothing and the refusal names the problem (R-07)
   ---
-  duration_ms: 192.94164
+  duration_ms: 179.137908
   type: 'test'
   ...
 # Subtest: locked fetch: an entry admits its exact version only; a different young version is refused
 ok 14 - locked fetch: an entry admits its exact version only; a different young version is refused
   ---
-  duration_ms: 151.521167
+  duration_ms: 157.489886
   type: 'test'
   ...
 # Subtest: locked fetch: a young transitive dependency needs its own entry; a valid linked entry admits it (SC-004)
 ok 15 - locked fetch: a young transitive dependency needs its own entry; a valid linked entry admits it (SC-004)
   ---
-  duration_ms: 126.886438
+  duration_ms: 133.532748
   type: 'test'
   ...
 # Subtest: locked fetch: the exceptions file is read from --root, not the working directory
 ok 16 - locked fetch: the exceptions file is read from --root, not the working directory
   ---
-  duration_ms: 76.070249
+  duration_ms: 84.820438
   type: 'test'
   ...
 # Subtest: locked fetch: a peer-suffixed snapshot version matches the entry on its bare version (R-01)
 ok 17 - locked fetch: a peer-suffixed snapshot version matches the entry on its bare version (R-01)
   ---
-  duration_ms: 79.376653
+  duration_ms: 85.309844
   type: 'test'
   ...
 1..17
@@ -400,60 +400,60 @@ ok 17 - locked fetch: a peer-suffixed snapshot version matches the entry on its 
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 900.138987
+# duration_ms 937.201277
 TAP version 13
 # Subtest: cargo pins: non-exact requirements are reported with the dependency name and the manifest path
 ok 1 - cargo pins: non-exact requirements are reported with the dependency name and the manifest path
   ---
-  duration_ms: 2.397651
+  duration_ms: 2.350251
   type: 'test'
   ...
 # Subtest: cargo pins: an exact string, an exact inline table and a workspace reference are clean
 ok 2 - cargo pins: an exact string, an exact inline table and a workspace reference are clean
   ---
-  duration_ms: 0.328458
+  duration_ms: 0.32723
   type: 'test'
   ...
 # Subtest: cargo pins: dev- and build-dependencies are checked like dependencies, each with a clean control
 ok 3 - cargo pins: dev- and build-dependencies are checked like dependencies, each with a clean control
   ---
-  duration_ms: 0.166852
+  duration_ms: 0.225326
   type: 'test'
   ...
 # Subtest: cargo pins: the workspace dependency table needs exact pins and cannot defer to itself
 ok 4 - cargo pins: the workspace dependency table needs exact pins and cannot defer to itself
   ---
-  duration_ms: 0.146778
+  duration_ms: 0.155307
   type: 'test'
   ...
 # Subtest: cargo pins: dotted-key and sub-table forms are read too
 ok 5 - cargo pins: dotted-key and sub-table forms are read too
   ---
-  duration_ms: 0.799602
+  duration_ms: 0.898381
   type: 'test'
   ...
 # Subtest: cargo pins: comments, package fields and a local path crate without a version are not requirements
 ok 6 - cargo pins: comments, package fields and a local path crate without a version are not requirements
   ---
-  duration_ms: 0.202902
+  duration_ms: 0.161236
   type: 'test'
   ...
 # Subtest: workspaceMembers reads a single-line and a multi-line members array
 ok 7 - workspaceMembers reads a single-line and a multi-line members array
   ---
-  duration_ms: 0.272071
+  duration_ms: 0.26538
   type: 'test'
   ...
 # Subtest: checkCargoPins walks the root manifest and every member manifest on disk
 ok 8 - checkCargoPins walks the root manifest and every member manifest on disk
   ---
-  duration_ms: 2.102146
+  duration_ms: 2.462134
   type: 'test'
   ...
 # Subtest: the hygiene script runs the exact-pin rule only when a root Cargo.toml exists
 not ok 9 - the hygiene script runs the exact-pin rule only when a root Cargo.toml exists
   ---
-  duration_ms: 86.316787
+  duration_ms: 93.441111
   type: 'test'
   location: '<tmp>/scripts/hygiene/cargo-pins.test.mjs:104:1'
   failureType: 'testCodeFailure'
@@ -484,73 +484,73 @@ not ok 9 - the hygiene script runs the exact-pin rule only when a root Cargo.tom
 # Subtest: workspace members: a [workspace] header with a trailing comment still yields its members
 ok 10 - workspace members: a [workspace] header with a trailing comment still yields its members
   ---
-  duration_ms: 0.335332
+  duration_ms: 0.843003
   type: 'test'
   ...
 # Subtest: workspace members: a [workspace] header with inner spaces still yields its members
 ok 11 - workspace members: a [workspace] header with inner spaces still yields its members
   ---
-  duration_ms: 0.100237
+  duration_ms: 0.13791
   type: 'test'
   ...
 # Subtest: workspace members: a root-level dotted workspace.members key yields its members
 ok 12 - workspace members: a root-level dotted workspace.members key yields its members
   ---
-  duration_ms: 0.121625
+  duration_ms: 0.13038
   type: 'test'
   ...
 # Subtest: cargo pins: a quoted dotted key is read, not skipped
 ok 13 - cargo pins: a quoted dotted key is read, not skipped
   ---
-  duration_ms: 0.092101
+  duration_ms: 0.111462
   type: 'test'
   ...
 # Subtest: cargo pins: a dotted key with spaces around the dot is read, not skipped
 ok 14 - cargo pins: a dotted key with spaces around the dot is read, not skipped
   ---
-  duration_ms: 0.070442
+  duration_ms: 0.072176
   type: 'test'
   ...
 # Subtest: cargo pins: a line the reader cannot parse inside a dependency table is a finding
 ok 15 - cargo pins: a line the reader cannot parse inside a dependency table is a finding
   ---
-  duration_ms: 0.35843
+  duration_ms: 0.326149
   type: 'test'
   ...
 # Subtest: cargo pins: every entry under a patch table is a finding
 ok 16 - cargo pins: every entry under a patch table is a finding
   ---
-  duration_ms: 0.112731
+  duration_ms: 0.111371
   type: 'test'
   ...
 # Subtest: cargo pins: a patch sub-table (also under a quoted registry url) is a finding
 ok 17 - cargo pins: a patch sub-table (also under a quoted registry url) is a finding
   ---
-  duration_ms: 0.062211
+  duration_ms: 0.064312
   type: 'test'
   ...
 # Subtest: cargo pins: every entry under a replace table is a finding
 ok 18 - cargo pins: every entry under a replace table is a finding
   ---
-  duration_ms: 0.061687
+  duration_ms: 0.05874
   type: 'test'
   ...
 # Subtest: cargo pins: a root-level dotted patch key is a finding
 ok 19 - cargo pins: a root-level dotted patch key is a finding
   ---
-  duration_ms: 0.042
+  duration_ms: 0.047394
   type: 'test'
   ...
 # Subtest: cargo pins: an array-table header ends the dependency table
 ok 20 - cargo pins: an array-table header ends the dependency table
   ---
-  duration_ms: 0.098324
+  duration_ms: 0.135981
   type: 'test'
   ...
 # Subtest: cargo pins: an integration walk finds members listed under a commented workspace header
 ok 21 - cargo pins: an integration walk finds members listed under a commented workspace header
   ---
-  duration_ms: 0.798645
+  duration_ms: 0.639918
   type: 'test'
   ...
 1..21
@@ -561,67 +561,67 @@ ok 21 - cargo pins: an integration walk finds members listed under a commented w
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 141.542667
+# duration_ms 152.466476
 story-test: node: scripts/hygiene/cargo-pins.test.mjs has assertion failures
 TAP version 13
 # Subtest: entry points: every *.test.mjs in a test:scripts directory is imported by its index.js
 ok 1 - entry points: every *.test.mjs in a test:scripts directory is imported by its index.js
   ---
-  duration_ms: 2.732819
+  duration_ms: 2.798318
   type: 'test'
   ...
 # Subtest: entry points: bare and void imports, with or without ";", single or double quotes, are accepted
 ok 2 - entry points: bare and void imports, with or without ";", single or double quotes, are accepted
   ---
-  duration_ms: 0.155973
+  duration_ms: 0.217469
   type: 'test'
   ...
 # Subtest: entry points: an import only in a // or /* */ comment counts as not imported (scenario 4)
 ok 3 - entry points: an import only in a // or /* */ comment counts as not imported (scenario 4)
   ---
-  duration_ms: 0.097886
+  duration_ms: 0.130155
   type: 'test'
   ...
 # Subtest: entry points: an import of a file that does not exist is a dead import (scenario 3)
 ok 4 - entry points: an import of a file that does not exist is a dead import (scenario 3)
   ---
-  duration_ms: 0.122274
+  duration_ms: 0.125971
   type: 'test'
   ...
 # Subtest: entry points: any other line with import( is unrecognised; require is not an import (scenario 5)
 ok 5 - entry points: any other line with import( is unrecognised; require is not an import (scenario 5)
   ---
-  duration_ms: 0.114384
+  duration_ms: 0.122995
   type: 'test'
   ...
 # Subtest: entry points: a directory without index.js or without test files is a gap
 ok 6 - entry points: a directory without index.js or without test files is a gap
   ---
-  duration_ms: 0.116819
+  duration_ms: 0.115414
   type: 'test'
   ...
 # Subtest: entry points: files that are not *.test.mjs are not required imports
 ok 7 - entry points: files that are not *.test.mjs are not required imports
   ---
-  duration_ms: 0.074069
+  duration_ms: 0.072203
   type: 'test'
   ...
 # Subtest: entry points: directories come from node --test arguments, flags dropped, trailing / removed
 ok 8 - entry points: directories come from node --test arguments, flags dropped, trailing / removed
   ---
-  duration_ms: 0.322511
+  duration_ms: 0.323324
   type: 'test'
   ...
 # Subtest: entry points: no derived directory, or none equal to the guard's own, fails (scenario 6)
 ok 9 - entry points: no derived directory, or none equal to the guard's own, fails (scenario 6)
   ---
-  duration_ms: 0.53326
+  duration_ms: 0.543274
   type: 'test'
   ...
 # Subtest: entry points: a failure lists every gap with repository-relative paths
 ok 10 - entry points: a failure lists every gap with repository-relative paths
   ---
-  duration_ms: 0.277668
+  duration_ms: 0.271665
   type: 'test'
   ...
 1..10
@@ -632,18 +632,18 @@ ok 10 - entry points: a failure lists every gap with repository-relative paths
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 48.088002
+# duration_ms 49.934753
 TAP version 13
 # Subtest: gitattributes: the generated mission-status fixtures are LF text marked generated
 ok 1 - gitattributes: the generated mission-status fixtures are LF text marked generated
   ---
-  duration_ms: 11.315583
+  duration_ms: 12.21673
   type: 'test'
   ...
 # Subtest: gitattributes: the hand-written changes script is LF text and not marked generated
 ok 2 - gitattributes: the hand-written changes script is LF text and not marked generated
   ---
-  duration_ms: 2.959903
+  duration_ms: 2.879073
   type: 'test'
   ...
 1..2
@@ -654,72 +654,72 @@ ok 2 - gitattributes: the hand-written changes script is LF text and not marked 
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 52.972272
+# duration_ms 57.786063
 TAP version 13
 # Subtest: records: legacy, spec-kitty and spec-kitty-design numbers get their namespace
 ok 1 - records: legacy, spec-kitty and spec-kitty-design numbers get their namespace
   ---
-  duration_ms: 1.511664
+  duration_ms: 1.479152
   type: 'test'
   ...
 # Subtest: records: a number in no table is reported with its line and left as it is
 ok 2 - records: a number in no table is reported with its line and left as it is
   ---
-  duration_ms: 0.195537
+  duration_ms: 0.249308
   type: 'test'
   ...
 # Subtest: records: namespaced references, entities, anchors and colours stay; the rewrite is idempotent
 ok 3 - records: namespaced references, entities, anchors and colours stay; the rewrite is idempotent
   ---
-  duration_ms: 0.176566
+  duration_ms: 0.187181
   type: 'test'
   ...
 # Subtest: code: a legacy number becomes a description, Studio \#20 to \#22 stay, upstream gets its namespace
 ok 4 - code: a legacy number becomes a description, Studio \#20 to \#22 stay, upstream gets its namespace
   ---
-  duration_ms: 0.395703
+  duration_ms: 0.337384
   type: 'test'
   ...
 # Subtest: code: quoted literals (fixture data) and colours stay untouched
 ok 5 - code: quoted literals (fixture data) and colours stay untouched
   ---
-  duration_ms: 0.100702
+  duration_ms: 0.099505
   type: 'test'
   ...
 # Subtest: every table entry is explained in kitty-specs/LEGACY-REFERENCES.md, and the tables do not overlap
 ok 6 - every table entry is explained in kitty-specs/LEGACY-REFERENCES.md, and the tables do not overlap
   ---
-  duration_ms: 0.351649
+  duration_ms: 0.448959
   type: 'test'
   ...
 # Subtest: the code-file list names files that exist
 ok 7 - the code-file list names files that exist
   ---
-  duration_ms: 1.558665
+  duration_ms: 1.604841
   type: 'test'
   ...
 # Subtest: the committed tree is already rewritten: the tool in check mode changes nothing
 ok 8 - the committed tree is already rewritten: the tool in check mode changes nothing
   ---
-  duration_ms: 107.866533
+  duration_ms: 113.272367
   type: 'test'
   ...
 # Subtest: records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone
 ok 9 - records: the former tracker aliases become legacy, another prefix is reported, a namespace is left alone
   ---
-  duration_ms: 0.378718
+  duration_ms: 0.401921
   type: 'test'
   ...
 # Subtest: code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start
 ok 10 - code: descriptions read as sentences: no doubled article, a capital after a full stop or at a comment start
   ---
-  duration_ms: 0.368106
+  duration_ms: 0.399839
   type: 'test'
   ...
 # Subtest: code: sentence starts are a bare comment marker or a full stop followed by space, nothing else
 ok 11 - code: sentence starts are a bare comment marker or a full stop followed by space, nothing else
   ---
-  duration_ms: 0.123895
+  duration_ms: 0.137015
   type: 'test'
   ...
 1..11
@@ -730,42 +730,42 @@ ok 11 - code: sentence starts are a bare comment marker or a full stop followed 
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 158.70842
+# duration_ms 164.620374
 TAP version 13
 # Subtest: the bare id passes in every allowed record path, in every letter case, with LF and CRLF
 ok 1 - the bare id passes in every allowed record path, in every letter case, with LF and CRLF
   ---
-  duration_ms: 9.179406
+  duration_ms: 9.490689
   type: 'test'
   ...
 # Subtest: a multi-row approvals table with the id in every operator cell and in a note passes
 ok 2 - a multi-row approvals table with the id in every operator cell and in a note passes
   ---
-  duration_ms: 0.771267
+  duration_ms: 0.823774
   type: 'test'
   ...
 # Subtest: every listed bare neighbour of the id passes in an allowed record
 ok 3 - every listed bare neighbour of the id passes in an allowed record
   ---
-  duration_ms: 1.990644
+  duration_ms: 2.228948
   type: 'test'
   ...
 # Subtest: the bare id stays a finding on every excluded and near-miss path
 ok 4 - the bare id stays a finding on every excluded and near-miss path
   ---
-  duration_ms: 1.809613
+  duration_ms: 1.934671
   type: 'test'
   ...
 # Subtest: without the repository-scan option an allowed record path is held to the full rule
 ok 5 - without the repository-scan option an allowed record path is held to the full rule
   ---
-  duration_ms: 0.265343
+  duration_ms: 0.378692
   type: 'test'
   ...
 # Subtest: end to end: the repository scan applies the exception, a record pass of the same file does not
 not ok 6 - end to end: the repository scan applies the exception, a record pass of the same file does not
   ---
-  duration_ms: 48.060565
+  duration_ms: 56.000787
   type: 'test'
   location: '<tmp>/scripts/hygiene/operator-id.test.mjs:172:1'
   failureType: 'testCodeFailure'
@@ -791,49 +791,49 @@ not ok 6 - end to end: the repository scan applies the exception, a record pass 
 # Subtest: every reference form stays a finding in an allowed record, also next to a bare operator cell
 ok 7 - every reference form stays a finding in an allowed record, also next to a bare operator cell
   ---
-  duration_ms: 3.029451
+  duration_ms: 4.087273
   type: 'test'
   ...
 # Subtest: a reference form in a governance approvals row is a finding
 ok 8 - a reference form in a governance approvals row is a finding
   ---
-  duration_ms: 0.198432
+  duration_ms: 0.248254
   type: 'test'
   ...
 # Subtest: repository names and every other rule still fire on an allowed line
 ok 9 - repository names and every other rule still fire on an allowed line
   ---
-  duration_ms: 0.402756
+  duration_ms: 0.676152
   type: 'test'
   ...
 # Subtest: the scoped package form is no finding in a record or anywhere else
 ok 10 - the scoped package form is no finding in a record or anywhere else
   ---
-  duration_ms: 0.426248
+  duration_ms: 0.625992
   type: 'test'
   ...
 # Subtest: a committed symbolic link at a record path is reported by the link rule
 ok 11 - a committed symbolic link at a record path is reported by the link rule
   ---
-  duration_ms: 0.33066
+  duration_ms: 0.458955
   type: 'test'
   ...
 # Subtest: the rule exception is frozen, single, and holds exactly the four path patterns
 ok 12 - the rule exception is frozen, single, and holds exactly the four path patterns
   ---
-  duration_ms: 0.187268
+  duration_ms: 0.336626
   type: 'test'
   ...
 # Subtest: the listing never prints the id
 ok 13 - the listing never prints the id
   ---
-  duration_ms: 31.786072
+  duration_ms: 33.885579
   type: 'test'
   ...
 # Subtest: the operator-id plants fail only through their path or their reference form
 ok 14 - the operator-id plants fail only through their path or their reference form
   ---
-  duration_ms: 61.596976
+  duration_ms: 66.273553
   type: 'test'
   ...
 1..14
@@ -844,157 +844,157 @@ ok 14 - the operator-id plants fail only through their path or their reference f
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 207.588442
+# duration_ms 227.072697
 story-test: node: scripts/hygiene/operator-id.test.mjs has assertion failures
 TAP version 13
 # Subtest: bare issue references are found with their position and number
 ok 1 - bare issue references are found with their position and number
   ---
-  duration_ms: 1.478552
+  duration_ms: 1.612067
   type: 'test'
   ...
 # Subtest: namespaced references, entities, anchors, escapes and CSS colours are not bare references
 ok 2 - namespaced references, entities, anchors, escapes and CSS colours are not bare references
   ---
-  duration_ms: 0.292306
+  duration_ms: 0.246185
   type: 'test'
   ...
 # Subtest: a bare reference in kitty-specs or .kittify is reported, the same text elsewhere is not
 ok 3 - a bare reference in kitty-specs or .kittify is reported, the same text elsewhere is not
   ---
-  duration_ms: 3.375042
+  duration_ms: 3.68159
   type: 'test'
   ...
 # Subtest: a former private repository is reported as owner/name, inside a URL and by its old name, without the value
 ok 4 - a former private repository is reported as owner/name, inside a URL and by its old name, without the value
   ---
-  duration_ms: 0.601997
+  duration_ms: 0.582047
   type: 'test'
   ...
 # Subtest: the npm scope and the current package name are naming (Studio \#6), not repository references
 ok 5 - the npm scope and the current package name are naming (Studio \#6), not repository references
   ---
-  duration_ms: 0.131756
+  duration_ms: 0.138196
   type: 'test'
   ...
 # Subtest: extra private repository names come from the environment list and replace nothing built in
 ok 6 - extra private repository names come from the environment list and replace nothing built in
   ---
-  duration_ms: 0.18434
+  duration_ms: 0.189514
   type: 'test'
   ...
 # Subtest: agent sandbox, worktree and per-user temp paths are reported without the value
 ok 7 - agent sandbox, worktree and per-user temp paths are reported without the value
   ---
-  duration_ms: 0.225315
+  duration_ms: 0.23874
   type: 'test'
   ...
 # Subtest: the ignore-file entry for agent folders and ordinary temp paths pass
 ok 8 - the ignore-file entry for agent folders and ordinary temp paths pass
   ---
-  duration_ms: 0.117521
+  duration_ms: 0.126983
   type: 'test'
   ...
 # Subtest: the sandbox rule follows the path switch like the other path rules
 ok 9 - the sandbox rule follows the path switch like the other path rules
   ---
-  duration_ms: 0.24016
+  duration_ms: 0.240698
   type: 'test'
   ...
 # Subtest: URLs on private hostnames and RFC 1918 addresses are reported without the value
 ok 10 - URLs on private hostnames and RFC 1918 addresses are reported without the value
   ---
-  duration_ms: 0.412961
+  duration_ms: 0.432807
   type: 'test'
   ...
 # Subtest: loopback, public hosts and non-URL words pass
 ok 11 - loopback, public hosts and non-URL words pass
   ---
-  duration_ms: 0.186589
+  duration_ms: 0.187888
   type: 'test'
   ...
 # Subtest: each credential shape is reported by kind, never by value
 ok 12 - each credential shape is reported by kind, never by value
   ---
-  duration_ms: 0.368157
+  duration_ms: 0.407102
   type: 'test'
   ...
 # Subtest: look-alikes pass: element names, public keys, short ids and placeholders
 ok 13 - look-alikes pass: element names, public keys, short ids and placeholders
   ---
-  duration_ms: 0.554589
+  duration_ms: 0.583865
   type: 'test'
   ...
 # Subtest: a personal address is reported in .kittify records and noreply passes there
 ok 14 - a personal address is reported in .kittify records and noreply passes there
   ---
-  duration_ms: 0.323246
+  duration_ms: 0.318871
   type: 'test'
   ...
 # Subtest: stories, fixtures and snapshots anywhere are strict: only example domains pass
 ok 15 - stories, fixtures and snapshots anywhere are strict: only example domains pass
   ---
-  duration_ms: 0.494014
+  duration_ms: 0.495217
   type: 'test'
   ...
 # Subtest: an address outside records, stories, fixtures and snapshots is left alone
 ok 16 - an address outside records, stories, fixtures and snapshots is left alone
   ---
-  duration_ms: 0.084237
+  duration_ms: 0.086879
   type: 'test'
   ...
 # Subtest: the original scoped paths report an address once, not twice
 ok 17 - the original scoped paths report an address once, not twice
   ---
-  duration_ms: 0.047351
+  duration_ms: 0.047849
   type: 'test'
   ...
 # Subtest: the script reports every new rule on untracked files in a scratch repository, values withheld
 ok 18 - the script reports every new rule on untracked files in a scratch repository, values withheld
   ---
-  duration_ms: 38.614469
+  duration_ms: 41.547417
   type: 'test'
   ...
 # Subtest: the script reads extra private repository names from the environment
 ok 19 - the script reads extra private repository names from the environment
   ---
-  duration_ms: 65.298285
+  duration_ms: 71.399572
   type: 'test'
   ...
 # Subtest: a reference behind an unknown prefix is reported in records; the explicit namespaces and path fragments pass
 ok 20 - a reference behind an unknown prefix is reported in records; the explicit namespaces and path fragments pass
   ---
-  duration_ms: 0.453035
+  duration_ms: 0.470914
   type: 'test'
   ...
 # Subtest: the bare organisation of a former private repository is reported, also as an organisation URL
 ok 21 - the bare organisation of a former private repository is reported, also as an organisation URL
   ---
-  duration_ms: 0.14341
+  duration_ms: 0.143482
   type: 'test'
   ...
 # Subtest: an agent project path under any home prefix is reported; prose naming the folder pattern passes
 ok 22 - an agent project path under any home prefix is reported; prose naming the folder pattern passes
   ---
-  duration_ms: 0.10166
+  duration_ms: 0.095897
   type: 'test'
   ...
 # Subtest: scheme-less private hosts are reported: host:port, an RFC 1918 address with a port, an scp-style remote
 ok 23 - scheme-less private hosts are reported: host:port, an RFC 1918 address with a port, an scp-style remote
   ---
-  duration_ms: 0.20554
+  duration_ms: 0.203453
   type: 'test'
   ...
 # Subtest: OpenAI service-account, admin and legacy keys are reported; the AWS documentation example key passes
 ok 24 - OpenAI service-account, admin and legacy keys are reported; the AWS documentation example key passes
   ---
-  duration_ms: 0.133357
+  duration_ms: 0.215521
   type: 'test'
   ...
 # Subtest: the e-mail scope covers .story files, test data and mocks, and leaves an scp-style git remote alone
 ok 25 - the e-mail scope covers .story files, test data and mocks, and leaves an scp-style git remote alone
   ---
-  duration_ms: 0.268904
+  duration_ms: 0.239264
   type: 'test'
   ...
 1..25
@@ -1005,36 +1005,36 @@ ok 25 - the e-mail scope covers .story files, test data and mocks, and leaves an
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 162.094811
+# duration_ms 177.769281
 TAP version 13
 # Subtest: toolchain: floating, partial and dated channels are reported with their line
 ok 1 - toolchain: floating, partial and dated channels are reported with their line
   ---
-  duration_ms: 2.084207
+  duration_ms: 2.26253
   type: 'test'
   ...
 # Subtest: toolchain: an exact x.y.z channel is clean, in either quote style and with a trailing comment
 ok 2 - toolchain: an exact x.y.z channel is clean, in either quote style and with a trailing comment
   ---
-  duration_ms: 0.114446
+  duration_ms: 0.117602
   type: 'test'
   ...
 # Subtest: toolchain: a missing, repeated or misplaced channel is reported
 ok 3 - toolchain: a missing, repeated or misplaced channel is reported
   ---
-  duration_ms: 0.078009
+  duration_ms: 0.079073
   type: 'test'
   ...
 # Subtest: toolchain: the workspace check needs the file only when a root Cargo.toml exists
 ok 4 - toolchain: the workspace check needs the file only when a root Cargo.toml exists
   ---
-  duration_ms: 1.264364
+  duration_ms: 1.512689
   type: 'test'
   ...
 # Subtest: the hygiene script reports a floating toolchain channel
 not ok 5 - the hygiene script reports a floating toolchain channel
   ---
-  duration_ms: 47.029702
+  duration_ms: 50.77861
   type: 'test'
   location: '<tmp>/scripts/hygiene/rust-toolchain.test.mjs:54:1'
   failureType: 'testCodeFailure'
@@ -1065,7 +1065,7 @@ not ok 5 - the hygiene script reports a floating toolchain channel
 # Subtest: toolchain: a legacy extensionless toolchain file at the root is reported
 ok 6 - toolchain: a legacy extensionless toolchain file at the root is reported
   ---
-  duration_ms: 0.605148
+  duration_ms: 0.600333
   type: 'test'
   ...
 1..6
@@ -1076,44 +1076,44 @@ ok 6 - toolchain: a legacy extensionless toolchain file at the root is reported
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 93.369347
+# duration_ms 100.455332
 story-test: node: scripts/hygiene/rust-toolchain.test.mjs has assertion failures
 story-test: SKIPPED scripts/hygiene/security-age-exception.test.mjs (needs npm install at run time: Cannot find package 'yaml' )
 TAP version 13
 # Subtest: ci.yml has the job supply-chain, "Gate: supply-chain", timeout 3 min, read-only, no install, the gate step, on every run
 ok 1 - ci.yml has the job supply-chain, "Gate: supply-chain", timeout 3 min, read-only, no install, the gate step, on every run
   ---
-  duration_ms: 1.643097
+  duration_ms: 1.855159
   type: 'test'
   ...
 # Subtest: the proof-leg matrix lists supply-chain with timeout 8 and no pnpm, fetch or install
 ok 2 - the proof-leg matrix lists supply-chain with timeout 8 and no pnpm, fetch or install
   ---
-  duration_ms: 0.304852
+  duration_ms: 0.224154
   type: 'test'
   ...
 # Subtest: all.needs holds supply-chain
 ok 3 - all.needs holds supply-chain
   ---
-  duration_ms: 0.14051
+  duration_ms: 0.178818
   type: 'test'
   ...
 # Subtest: the proof record schema lists supply-chain in its gate enum
 ok 4 - the proof record schema lists supply-chain in its gate enum
   ---
-  duration_ms: 0.172622
+  duration_ms: 0.182745
   type: 'test'
   ...
 # Subtest: gates/plants/supply-chain holds only plant.json (deviation Q8)
 ok 5 - gates/plants/supply-chain holds only plant.json (deviation Q8)
   ---
-  duration_ms: 0.566581
+  duration_ms: 0.517716
   type: 'test'
   ...
 # Subtest: the supply-chain plants: fix available and publish time mismatch (generated entry), not in index (Cargo.lock)
 ok 6 - the supply-chain plants: fix available and publish time mismatch (generated entry), not in index (Cargo.lock)
   ---
-  duration_ms: 0.377403
+  duration_ms: 0.454668
   type: 'test'
   ...
 1..6
@@ -1124,49 +1124,49 @@ ok 6 - the supply-chain plants: fix available and publish time mismatch (generat
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 42.91955
+# duration_ms 47.785425
 story-test: SKIPPED scripts/manifest-screen.test.mjs (needs npm install at run time: Cannot find package 'typescript' )
 TAP version 13
 # Subtest: the real tree: 36 built rows, 37 stories (OP-21a is a second story of row OP-21), per-title 16, 9, 8 and 4, OP-34 absent
 ok 1 - the real tree: 36 built rows, 37 stories (OP-21a is a second story of row OP-21), per-title 16, 9, 8 and 4, OP-34 absent
   ---
-  duration_ms: 2.921017
+  duration_ms: 2.892229
   type: 'test'
   ...
 # Subtest: negative case: a copy with one row deleted fails; the unmodified copy passes
 ok 2 - negative case: a copy with one row deleted fails; the unmodified copy passes
   ---
-  duration_ms: 4.028607
+  duration_ms: 4.320586
   type: 'test'
   ...
 # Subtest: negative case: a story removed fails; a duplicate id and a mismatched export fail
 ok 3 - negative case: a story removed fails; a duplicate id and a mismatched export fail
   ---
-  duration_ms: 3.189304
+  duration_ms: 3.845729
   type: 'test'
   ...
 # Subtest: an empty parse fails: no rows and no stories cannot pass as equal
 ok 4 - an empty parse fails: no rows and no stories cannot pass as equal
   ---
-  duration_ms: 1.100973
+  duration_ms: 1.053045
   type: 'test'
   ...
 # Subtest: OP-34 in the specification is excluded from the built rows (positive control: OP-33 is kept)
 ok 5 - OP-34 in the specification is excluded from the built rows (positive control: OP-33 is kept)
   ---
-  duration_ms: 0.11665
+  duration_ms: 0.12221
   type: 'test'
   ...
 # Subtest: every Ops story file frames its stories with the Ops nav item current and binds a project (positive control: a copy without it fails)
 ok 6 - every Ops story file frames its stories with the Ops nav item current and binds a project (positive control: a copy without it fails)
   ---
-  duration_ms: 0.31508
+  duration_ms: 0.324102
   type: 'test'
   ...
 # Subtest: Ops baselines: byte-identical groups are exactly the intended same-look sets
 ok 7 - Ops baselines: byte-identical groups are exactly the intended same-look sets
   ---
-  duration_ms: 11.862896
+  duration_ms: 12.082439
   type: 'test'
   ...
 1..7
@@ -1177,30 +1177,30 @@ ok 7 - Ops baselines: byte-identical groups are exactly the intended same-look s
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 67.803815
+# duration_ms 69.609675
 TAP version 13
 # Subtest: the classifier: a clock plus an upper bound is a timing ceiling, either alone is not
 ok 1 - the classifier: a clock plus an upper bound is a timing ceiling, either alone is not
   ---
-  duration_ms: 0.644763
+  duration_ms: 0.604307
   type: 'test'
   ...
 # Subtest: the classifier sees every clock, and needs a real matcher rather than the word ceiling
 ok 2 - the classifier sees every clock, and needs a real matcher rather than the word ceiling
   ---
-  duration_ms: 2.876461
+  duration_ms: 2.927498
   type: 'test'
   ...
 # Subtest: every test file that asserts a timing ceiling is a *.perf.test.ts
 ok 3 - every test file that asserts a timing ceiling is a *.perf.test.ts
   ---
-  duration_ms: 6.53208
+  duration_ms: 7.154789
   type: 'test'
   ...
 # Subtest: no *.perf.test.ts lacks a timing ceiling
 ok 4 - no *.perf.test.ts lacks a timing ceiling
   ---
-  duration_ms: 4.478321
+  duration_ms: 4.86941
   type: 'test'
   ...
 1..4
@@ -1211,30 +1211,30 @@ ok 4 - no *.perf.test.ts lacks a timing ceiling
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 56.551355
+# duration_ms 57.34612
 TAP version 13
 # Subtest: settles every nested custom element, shadow roots included
 ok 1 - settles every nested custom element, shadow roots included
   ---
-  duration_ms: 0.890508
+  duration_ms: 0.934845
   type: 'test'
   ...
 # Subtest: a never-resolving updateComplete rejects within the timeout and names the element
 ok 2 - a never-resolving updateComplete rejects within the timeout and names the element
   ---
-  duration_ms: 50.419177
+  duration_ms: 49.988245
   type: 'test'
   ...
 # Subtest: an element that never becomes defined rejects within the timeout
 ok 3 - an element that never becomes defined rejects within the timeout
   ---
-  duration_ms: 50.812068
+  duration_ms: 50.128393
   type: 'test'
   ...
 # Subtest: a tree that keeps producing new elements stops after maxPasses
 ok 4 - a tree that keeps producing new elements stops after maxPasses
   ---
-  duration_ms: 0.717712
+  duration_ms: 1.132729
   type: 'test'
   ...
 1..4
@@ -1245,60 +1245,60 @@ ok 4 - a tree that keeps producing new elements stops after maxPasses
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 141.644979
+# duration_ms 146.831424
 TAP version 13
 # Subtest: every registry crate at least 14 days old passes; 1-, 2-, 3- and 4+-letter names use their sparse-index paths
 ok 1 - every registry crate at least 14 days old passes; 1-, 2-, 3- and 4+-letter names use their sparse-index paths
   ---
-  duration_ms: 17.710518
+  duration_ms: 18.520116
   type: 'test'
   ...
 # Subtest: two locked versions of one crate read its index file once and are both checked
 ok 2 - two locked versions of one crate read its index file once and are both checked
   ---
-  duration_ms: 0.865756
+  duration_ms: 0.879258
   type: 'test'
   ...
 # Subtest: a crate younger than 14 days without an entry fails ("too young"); exactly 14 days old passes
 ok 3 - a crate younger than 14 days without an entry fails ("too young"); exactly 14 days old passes
   ---
-  duration_ms: 0.994729
+  duration_ms: 1.079923
   type: 'test'
   ...
 # Subtest: a young crate with a valid cargo entry passes; the same entry expired, or for another version, does not
 ok 4 - a young crate with a valid cargo entry passes; the same entry expired, or for another version, does not
   ---
-  duration_ms: 4.557279
+  duration_ms: 4.401309
   type: 'test'
   ...
 # Subtest: an expired cargo entry grants nothing: the crate is refused as too young and the entry as expired
 ok 5 - an expired cargo entry grants nothing: the crate is refused as too young and the entry as expired
   ---
-  duration_ms: 1.302071
+  duration_ms: 1.066178
   type: 'test'
   ...
 # Subtest: fail closed ("not in index"): a missing pubtime, a version not in the index, a crate the index does not have
 ok 6 - fail closed ("not in index"): a missing pubtime, a version not in the index, a crate the index does not have
   ---
-  duration_ms: 1.713704
+  duration_ms: 2.175776
   type: 'test'
   ...
 # Subtest: an index error (5xx) or malformed index file cannot be verified: exit 2
 ok 7 - an index error (5xx) or malformed index file cannot be verified: exit 2
   ---
-  duration_ms: 1.565373
+  duration_ms: 1.115007
   type: 'test'
   ...
 # Subtest: a crate whose index read failed is not counted as old: the summary says it could not be verified (R2-08)
 ok 8 - a crate whose index read failed is not counted as old: the summary says it could not be verified (R2-08)
   ---
-  duration_ms: 0.529972
+  duration_ms: 0.462701
   type: 'test'
   ...
 # Subtest: a crate from another registry is refused without a crates.io lookup, even when every index answers 500 (R2-12)
 ok 9 - a crate from another registry is refused without a crates.io lookup, even when every index answers 500 (R2-12)
   ---
-  duration_ms: 0.369235
+  duration_ms: 0.43874
   type: 'test'
   ...
 1..9
@@ -1309,132 +1309,132 @@ ok 9 - a crate from another registry is refused without a crates.io lookup, even
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 80.132914
+# duration_ms 284.461449
 TAP version 13
 # Subtest: add builds an advisory entry from OSV and the packument, writes it and the exclusion item
 ok 1 - add builds an advisory entry from OSV and the packument, writes it and the exclusion item
   ---
-  duration_ms: 18.806965
+  duration_ms: 19.765324
   type: 'test'
   ...
 # Subtest: add resolves a CVE alias through /v1/query: advisory is the CVE, evidence.osv_id the OSV record id
 ok 2 - add resolves a CVE alias through /v1/query: advisory is the CVE, evidence.osv_id the OSV record id
   ---
-  duration_ms: 1.447627
+  duration_ms: 1.640828
   type: 'test'
   ...
 # Subtest: add for cargo with a RUSTSEC id reads the crates index pubtime and leaves pnpm-workspace.yaml untouched
 ok 3 - add for cargo with a RUSTSEC id reads the crates index pubtime and leaves pnpm-workspace.yaml untouched
   ---
-  duration_ms: 1.419399
+  duration_ms: 1.570129
   type: 'test'
   ...
 # Subtest: add keeps the entries sorted and writes one name@a||b item for two versions of a package
 ok 4 - add keeps the entries sorted and writes one name@a||b item for two versions of a package
   ---
-  duration_ms: 2.971148
+  duration_ms: 3.35856
   type: 'test'
   ...
 # Subtest: add refuses a version that is not patched (exit 1) and writes nothing
 ok 5 - add refuses a version that is not patched (exit 1) and writes nothing
   ---
-  duration_ms: 0.514092
+  duration_ms: 0.566082
   type: 'test'
   ...
 # Subtest: add refuses a version already 14 days old (exit 1) and writes nothing
 ok 6 - add refuses a version already 14 days old (exit 1) and writes nothing
   ---
-  duration_ms: 1.306135
+  duration_ms: 1.418122
   type: 'test'
   ...
 # Subtest: add refuses an unnecessary entry (an old patched version on the same line) (exit 1) and writes nothing
 ok 7 - add refuses an unnecessary entry (an old patched version on the same line) (exit 1) and writes nothing
   ---
-  duration_ms: 0.549856
+  duration_ms: 0.582705
   type: 'test'
   ...
 # Subtest: add refuses a withdrawn advisory (exit 1) and writes nothing
 ok 8 - add refuses a withdrawn advisory (exit 1) and writes nothing
   ---
-  duration_ms: 0.480512
+  duration_ms: 0.452713
   type: 'test'
   ...
 # Subtest: add refuses an advisory that does not list the package (exit 1) and writes nothing
 ok 9 - add refuses an advisory that does not list the package (exit 1) and writes nothing
   ---
-  duration_ms: 0.680869
+  duration_ms: 0.749125
   type: 'test'
   ...
 # Subtest: add refuses an entry that already exists (duplicate), and an unexpected pnpm-workspace.yaml shape, writing nothing
 ok 10 - add refuses an entry that already exists (duplicate), and an unexpected pnpm-workspace.yaml shape, writing nothing
   ---
-  duration_ms: 1.055711
+  duration_ms: 1.155112
   type: 'test'
   ...
 # Subtest: add: a missing --reason or one shorter than 20 characters is a usage error (exit 2)
 ok 11 - add: a missing --reason or one shorter than 20 characters is a usage error (exit 2)
   ---
-  duration_ms: 0.308504
+  duration_ms: 0.334155
   type: 'test'
   ...
 # Subtest: add-linked writes a linked entry with the parent advisory and both exclusion items
 ok 12 - add-linked writes a linked entry with the parent advisory and both exclusion items
   ---
-  duration_ms: 2.086305
+  duration_ms: 2.317128
   type: 'test'
   ...
 # Subtest: add-linked refuses a version outside the parent lockfile closure (exit 1) and writes nothing
 ok 13 - add-linked refuses a version outside the parent lockfile closure (exit 1) and writes nothing
   ---
-  duration_ms: 0.395405
+  duration_ms: 0.357305
   type: 'test'
   ...
 # Subtest: add-linked refuses an unnecessary entry (an old version satisfied the requirement) (exit 1) and writes nothing
 ok 14 - add-linked refuses an unnecessary entry (an old version satisfied the requirement) (exit 1) and writes nothing
   ---
-  duration_ms: 0.565369
+  duration_ms: 0.672114
   type: 'test'
   ...
 # Subtest: add-linked refuses a package that is not a direct dependency of the parent version (exit 1) and writes nothing
 ok 15 - add-linked refuses a package that is not a direct dependency of the parent version (exit 1) and writes nothing
   ---
-  duration_ms: 0.708059
+  duration_ms: 0.575578
   type: 'test'
   ...
 # Subtest: add-linked refuses a parent that is not an advisory entry (exit 1) and writes nothing
 ok 16 - add-linked refuses a parent that is not an advisory entry (exit 1) and writes nothing
   ---
-  duration_ms: 0.234679
+  duration_ms: 0.3132
   type: 'test'
   ...
 # Subtest: add-linked refuses a version already 14 days old (exit 1) and writes nothing
 ok 17 - add-linked refuses a version already 14 days old (exit 1) and writes nothing
   ---
-  duration_ms: 0.349151
+  duration_ms: 0.398655
   type: 'test'
   ...
 # Subtest: prune before any effective expiry removes nothing and changes no file
 ok 18 - prune before any effective expiry removes nothing and changes no file
   ---
-  duration_ms: 0.425685
+  duration_ms: 0.472918
   type: 'test'
   ...
 # Subtest: prune at the parent own expiry removes only the expired unrelated entry: the parent lives as long as its linked entry
 ok 19 - prune at the parent own expiry removes only the expired unrelated entry: the parent lives as long as its linked entry
   ---
-  duration_ms: 0.619597
+  duration_ms: 0.601827
   type: 'test'
   ...
 # Subtest: prune at the linked entry expiry removes the parent and the child, and the exclusion block with them
 ok 20 - prune at the linked entry expiry removes the parent and the child, and the exclusion block with them
   ---
-  duration_ms: 0.389625
+  duration_ms: 0.554474
   type: 'test'
   ...
 # Subtest: prune refuses (exit 1) an unexpected pnpm-workspace.yaml shape and writes nothing
 ok 21 - prune refuses (exit 1) an unexpected pnpm-workspace.yaml shape and writes nothing
   ---
-  duration_ms: 0.307553
+  duration_ms: 1.13274
   type: 'test'
   ...
 1..21
@@ -1445,312 +1445,312 @@ ok 21 - prune refuses (exit 1) an unexpected pnpm-workspace.yaml shape and write
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 98.269607
+# duration_ms 116.090178
 TAP version 13
 # Subtest: zero entries: no OSV or npm registry call, "0 entries (no advisory lookup)", the summary says 0 entries, exit 0
 ok 1 - zero entries: no OSV or npm registry call, "0 entries (no advisory lookup)", the summary says 0 entries, exit 0
   ---
-  duration_ms: 16.346012
+  duration_ms: 16.721839
   type: 'test'
   ...
 # Subtest: every entry is listed in the summary and as one ::warning each, the parent with its effective expiry
 ok 2 - every entry is listed in the summary and as one ::warning each, the parent with its effective expiry
   ---
-  duration_ms: 4.521395
+  duration_ms: 4.606791
   type: 'test'
   ...
 # Subtest: the listing comes before any check, so a failing run lists the entry too
 ok 3 - the listing comes before any check, so a failing run lists the entry too
   ---
-  duration_ms: 1.466147
+  duration_ms: 1.405366
   type: 'test'
   ...
 # Subtest: without $GITHUB_STEP_SUMMARY the warnings are still printed and nothing is written
 ok 4 - without $GITHUB_STEP_SUMMARY the warnings are still printed and nothing is written
   ---
-  duration_ms: 2.647274
+  duration_ms: 2.744498
   type: 'test'
   ...
 # Subtest: a live record that differs but still supports the entry passes and prints the differing fields (Q6)
 ok 5 - a live record that differs but still supports the entry passes and prints the differing fields (Q6)
   ---
-  duration_ms: 1.130015
+  duration_ms: 1.235711
   type: 'test'
   ...
 # Subtest: the live record no longer lists the package: "not affected", exit 1
 ok 6 - the live record no longer lists the package: "not affected", exit 1
   ---
-  duration_ms: 1.051343
+  duration_ms: 1.157776
   type: 'test'
   ...
 # Subtest: the live record no longer shows the version as patched: "not a fix", exit 1
 ok 7 - the live record no longer shows the version as patched: "not a fix", exit 1
   ---
-  duration_ms: 0.990906
+  duration_ms: 1.023008
   type: 'test'
   ...
 # Subtest: the live record has a GIT range for the package: "unsupported range", exit 1
 ok 8 - the live record has a GIT range for the package: "unsupported range", exit 1
   ---
-  duration_ms: 0.882178
+  duration_ms: 0.901446
   type: 'test'
   ...
 # Subtest: the live record is withdrawn: "withdrawn", exit 1
 ok 9 - the live record is withdrawn: "withdrawn", exit 1
   ---
-  duration_ms: 1.211374
+  duration_ms: 1.2092
   type: 'test'
   ...
 # Subtest: the live record has another id: "osv id mismatch", exit 1
 ok 10 - the live record has another id: "osv id mismatch", exit 1
   ---
-  duration_ms: 1.788383
+  duration_ms: 1.991024
   type: 'test'
   ...
 # Subtest: the entry id is neither the live id nor a live alias: "advisory mismatch", exit 1
 ok 11 - the entry id is neither the live id nor a live alias: "advisory mismatch", exit 1
   ---
-  duration_ms: 0.895575
+  duration_ms: 1.250021
   type: 'test'
   ...
 # Subtest: the advisory is gone (404): "advisory not found", exit 1
 ok 12 - the advisory is gone (404): "advisory not found", exit 1
   ---
-  duration_ms: 0.767146
+  duration_ms: 0.962623
   type: 'test'
   ...
 # Subtest: the OSV request uses evidence.osv_id, not the entry advisory
 ok 13 - the OSV request uses evidence.osv_id, not the entry advisory
   ---
-  duration_ms: 0.688849
+  duration_ms: 0.839039
   type: 'test'
   ...
 # Subtest: a registry publish time other than the recorded one: "publish time mismatch", exit 1
 ok 14 - a registry publish time other than the recorded one: "publish time mismatch", exit 1
   ---
-  duration_ms: 0.754828
+  duration_ms: 0.797349
   type: 'test'
   ...
 # Subtest: a version the registry does not have: "publish time mismatch", exit 1
 ok 15 - a version the registry does not have: "publish time mismatch", exit 1
   ---
-  duration_ms: 0.663931
+  duration_ms: 0.681116
   type: 'test'
   ...
 # Subtest: fix available: an old patched version on the same major is refused
 ok 16 - fix available: an old patched version on the same major is refused
   ---
-  duration_ms: 0.759283
+  duration_ms: 0.911412
   type: 'test'
   ...
 # Subtest: fix available: an old patched version only on another major is accepted
 ok 17 - fix available: an old patched version only on another major is accepted
   ---
-  duration_ms: 1.464539
+  duration_ms: 1.96107
   type: 'test'
   ...
 # Subtest: fix available: 0.x: an old patched version on another minor is accepted
 ok 18 - fix available: 0.x: an old patched version on another minor is accepted
   ---
-  duration_ms: 0.726213
+  duration_ms: 0.982061
   type: 'test'
   ...
 # Subtest: fix available: 0.x: an old patched version on the same minor is refused
 ok 19 - fix available: 0.x: an old patched version on the same minor is refused
   ---
-  duration_ms: 0.644581
+  duration_ms: 0.627284
   type: 'test'
   ...
 # Subtest: fix available: an old patched pre-release does not count
 ok 20 - fix available: an old patched pre-release does not count
   ---
-  duration_ms: 0.644058
+  duration_ms: 0.691523
   type: 'test'
   ...
 # Subtest: fix available: a patched version exactly 14 days old at the added date (00:00 UTC) is refused
 ok 21 - fix available: a patched version exactly 14 days old at the added date (00:00 UTC) is refused
   ---
-  duration_ms: 0.605284
+  duration_ms: 0.774343
   type: 'test'
   ...
 # Subtest: fix available: a patched version 1 ms short of 14 days at the added date is accepted
 ok 22 - fix available: a patched version 1 ms short of 14 days at the added date is accepted
   ---
-  duration_ms: 0.504876
+  duration_ms: 0.629236
   type: 'test'
   ...
 # Subtest: fix available: a patched version that turned 14 days old after the added date does not count (judged at added)
 ok 23 - fix available: a patched version that turned 14 days old after the added date does not count (judged at added)
   ---
-  duration_ms: 0.707223
+  duration_ms: 0.540367
   type: 'test'
   ...
 # Subtest: fix available by the live record: recorded ranges narrower than the live record do not hide an old patched release (R2-05)
 ok 24 - fix available by the live record: recorded ranges narrower than the live record do not hide an old patched release (R2-05)
   ---
-  duration_ms: 0.941118
+  duration_ms: 1.045697
   type: 'test'
   ...
 # Subtest: fix available: the recorded evidence still refuses when the live record shows no old fix
 ok 25 - fix available: the recorded evidence still refuses when the live record shows no old fix
   ---
-  duration_ms: 0.860835
+  duration_ms: 0.916486
   type: 'test'
   ...
 # Subtest: fix available (cargo): a yanked older patched crate does not count; RUSTSEC id with no alias passes
 ok 26 - fix available (cargo): a yanked older patched crate does not count; RUSTSEC id with no alias passes
   ---
-  duration_ms: 0.82626
+  duration_ms: 0.855499
   type: 'test'
   ...
 # Subtest: fix available (cargo): an older patched crate that is not yanked is refused
 ok 27 - fix available (cargo): an older patched crate that is not yanked is refused
   ---
-  duration_ms: 0.627355
+  duration_ms: 0.664034
   type: 'test'
   ...
 # Subtest: not required: a direct dependency that only young versions satisfy is accepted
 ok 28 - not required: a direct dependency that only young versions satisfy is accepted
   ---
-  duration_ms: 0.959972
+  duration_ms: 1.013569
   type: 'test'
   ...
 # Subtest: not required: an optional dependency counts as direct
 ok 29 - not required: an optional dependency counts as direct
   ---
-  duration_ms: 1.014441
+  duration_ms: 0.920342
   type: 'test'
   ...
 # Subtest: not required: a peer dependency counts as direct
 ok 30 - not required: a peer dependency counts as direct
   ---
-  duration_ms: 0.953591
+  duration_ms: 1.068004
   type: 'test'
   ...
 # Subtest: not required: a direct dependency that an old version satisfied is refused
 ok 31 - not required: a direct dependency that an old version satisfied is refused
   ---
-  duration_ms: 2.519915
+  duration_ms: 3.40078
   type: 'test'
   ...
 # Subtest: not required: not a direct dependency of the parent version is refused
 ok 32 - not required: not a direct dependency of the parent version is refused
   ---
-  duration_ms: 1.783301
+  duration_ms: 1.780772
   type: 'test'
   ...
 # Subtest: not required: an unsupported requirement (npm: alias) is refused
 ok 33 - not required: an unsupported requirement (npm: alias) is refused
   ---
-  duration_ms: 0.718122
+  duration_ms: 0.805478
   type: 'test'
   ...
 # Subtest: not required: an old pre-release that satisfies does not count
 ok 34 - not required: an old pre-release that satisfies does not count
   ---
-  duration_ms: 0.644394
+  duration_ms: 0.675084
   type: 'test'
   ...
 # Subtest: not required (cargo): a renamed dependency whose only old satisfying version is yanked is accepted
 ok 35 - not required (cargo): a renamed dependency whose only old satisfying version is yanked is accepted
   ---
-  duration_ms: 1.215758
+  duration_ms: 1.227782
   type: 'test'
   ...
 # Subtest: not required (cargo): an old unyanked version satisfied the requirement, refused
 ok 36 - not required (cargo): an old unyanked version satisfied the requirement, refused
   ---
-  duration_ms: 0.780486
+  duration_ms: 0.752792
   type: 'test'
   ...
 # Subtest: strings from the live record cannot print a workflow command (withdrawn, live id)
 ok 37 - strings from the live record cannot print a workflow command (withdrawn, live id)
   ---
-  duration_ms: 1.093255
+  duration_ms: 1.086584
   type: 'test'
   ...
 # Subtest: strings from an entry cannot print a workflow command
 ok 38 - strings from an entry cannot print a workflow command
   ---
-  duration_ms: 0.527569
+  duration_ms: 0.437644
   type: 'test'
   ...
 # Subtest: strings from the registry and from a helper refusal cannot print a workflow command
 ok 39 - strings from the registry and from a helper refusal cannot print a workflow command
   ---
-  duration_ms: 1.151204
+  duration_ms: 1.088063
   type: 'test'
   ...
 # Subtest: no short-circuit: every failure of every entry and of the Cargo age check is printed
 ok 40 - no short-circuit: every failure of every entry and of the Cargo age check is printed
   ---
-  duration_ms: 0.88212
+  duration_ms: 0.881345
   type: 'test'
   ...
 # Subtest: an offline defect fails --online (exit 1) and the online checks of the other entries still run
 ok 41 - an offline defect fails --online (exit 1) and the online checks of the other entries still run
   ---
-  duration_ms: 0.87091
+  duration_ms: 0.846522
   type: 'test'
   ...
 # Subtest: a file-level defect (malformed) fails --online with exit 1 and still runs the Cargo age check
 ok 42 - a file-level defect (malformed) fails --online with exit 1 and still runs the Cargo age check
   ---
-  duration_ms: 0.413259
+  duration_ms: 0.402426
   type: 'test'
   ...
 # Subtest: entries without an identity are malformed (exit 1): no online check runs for them, no unexpected error
 ok 43 - entries without an identity are malformed (exit 1): no online check runs for them, no unexpected error
   ---
-  duration_ms: 0.517289
+  duration_ms: 0.529397
   type: 'test'
   ...
 # Subtest: exit 2 (fail closed): OSV 5xx, a registry network error, a malformed packument
 ok 44 - exit 2 (fail closed): OSV 5xx, a registry network error, a malformed packument
   ---
-  duration_ms: 1.857055
+  duration_ms: 1.838438
   type: 'test'
   ...
 # Subtest: a refusal and a check that could not run: both printed, exit 2 (could not verify wins)
 ok 45 - a refusal and a check that could not run: both printed, exit 2 (could not verify wins)
   ---
-  duration_ms: 0.927918
+  duration_ms: 0.926792
   type: 'test'
   ...
 # Subtest: a stalled source hits the 90 s deadline: "supply-chain: deadline (90 s) exceeded", exit 2
 ok 46 - a stalled source hits the 90 s deadline: "supply-chain: deadline (90 s) exceeded", exit 2
   ---
-  duration_ms: 0.705232
+  duration_ms: 0.7956
   type: 'test'
   ...
 # Subtest: --now moves the clock (an entry past its expiry fails) and an unparseable --now is a usage error (exit 2)
 ok 47 - --now moves the clock (an entry past its expiry fails) and an unparseable --now is a usage error (exit 2)
   ---
-  duration_ms: 0.815182
+  duration_ms: 0.727236
   type: 'test'
   ...
 # Subtest: check.mjs without --online runs validateEntries only: no network, no workspace checks
 ok 48 - check.mjs without --online runs validateEntries only: no network, no workspace checks
   ---
-  duration_ms: 0.490834
+  duration_ms: 0.470758
   type: 'test'
   ...
 # Subtest: plants: the generated semver@7.8.5 entry prints "fix available" and "publish time mismatch"; the clean run neither
 ok 49 - plants: the generated semver@7.8.5 entry prints "fix available" and "publish time mismatch"; the clean run neither
   ---
-  duration_ms: 2.206554
+  duration_ms: 2.305101
   type: 'test'
   ...
 # Subtest: plants: a locked serde version the index does not have prints "cargo:serde@999.0.0: not in index"
 ok 50 - plants: a locked serde version the index does not have prints "cargo:serde@999.0.0: not in index"
   ---
-  duration_ms: 0.322088
+  duration_ms: 0.380805
   type: 'test'
   ...
 # Subtest: the CLI entry point runs main (a usage error exits 2)
 ok 51 - the CLI entry point runs main (a usage error exits 2)
   ---
-  duration_ms: 26.114404
+  duration_ms: 29.006454
   type: 'test'
   ...
 1..51
@@ -1761,216 +1761,216 @@ ok 51 - the CLI entry point runs main (a usage error exits 2)
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 164.135833
+# duration_ms 179.737777
 TAP version 13
 # Subtest: an empty list is valid
 ok 1 - an empty list is valid
   ---
-  duration_ms: 2.054147
+  duration_ms: 2.065747
   type: 'test'
   ...
 # Subtest: a missing file is malformed and grants nothing
 ok 2 - a missing file is malformed and grants nothing
   ---
-  duration_ms: 0.174832
+  duration_ms: 0.170595
   type: 'test'
   ...
 # Subtest: a file that is not JSON, has the wrong version, an unknown key or no entries array is malformed
 ok 3 - a file that is not JSON, has the wrong version, an unknown key or no entries array is malformed
   ---
-  duration_ms: 0.200112
+  duration_ms: 0.204829
   type: 'test'
   ...
 # Subtest: a file-level defect grants nothing, even to well-formed entries
 ok 4 - a file-level defect grants nothing, even to well-formed entries
   ---
-  duration_ms: 0.181493
+  duration_ms: 0.183393
   type: 'test'
   ...
 # Subtest: a valid npm advisory entry and its linked entry pass and are granted
 ok 5 - a valid npm advisory entry and its linked entry pass and are granted
   ---
-  duration_ms: 1.566142
+  duration_ms: 1.582815
   type: 'test'
   ...
 # Subtest: a valid cargo advisory entry with a RUSTSEC id and no alias, and its linked entry, pass
 ok 6 - a valid cargo advisory entry with a RUSTSEC id and no alias, and its linked entry, pass
   ---
-  duration_ms: 1.2302
+  duration_ms: 1.355428
   type: 'test'
   ...
 # Subtest: a scoped npm package is a valid package name
 ok 7 - a scoped npm package is a valid package name
   ---
-  duration_ms: 0.245252
+  duration_ms: 0.302595
   type: 'test'
   ...
 # Subtest: a finding names ecosystem:package@version and the code
 ok 8 - a finding names ecosystem:package@version and the code
   ---
-  duration_ms: 0.332045
+  duration_ms: 0.281869
   type: 'test'
   ...
 # Subtest: malformed: an unknown field, a missing field, a wrong type, an unknown kind or ecosystem
 ok 9 - malformed: an unknown field, a missing field, a wrong type, an unknown kind or ecosystem
   ---
-  duration_ms: 1.067738
+  duration_ms: 1.070548
   type: 'test'
   ...
 # Subtest: malformed: an ecosystem named after an Object.prototype property (review R1-05)
 ok 10 - malformed: an ecosystem named after an Object.prototype property (review R1-05)
   ---
-  duration_ms: 0.42285
+  duration_ms: 0.475387
   type: 'test'
   ...
 # Subtest: malformed: evidence.osv_id that is not an OSV id (data-model Advisory entry.evidence.osv_id)
 ok 11 - malformed: evidence.osv_id that is not an OSV id (data-model Advisory entry.evidence.osv_id)
   ---
-  duration_ms: 0.783894
+  duration_ms: 0.784183
   type: 'test'
   ...
 # Subtest: reason: at least 20 characters (data-model Entry.reason)
 ok 12 - reason: at least 20 characters (data-model Entry.reason)
   ---
-  duration_ms: 0.178422
+  duration_ms: 0.29629
   type: 'test'
   ...
 # Subtest: published and expires: RFC 3339 UTC timestamps (data-model Entry.published, Entry.expires)
 ok 13 - published and expires: RFC 3339 UTC timestamps (data-model Entry.published, Entry.expires)
   ---
-  duration_ms: 0.132372
+  duration_ms: 0.165641
   type: 'test'
   ...
 # Subtest: added: a real YYYY-MM-DD date (data-model Entry.added)
 ok 14 - added: a real YYYY-MM-DD date (data-model Entry.added)
   ---
-  duration_ms: 0.244612
+  duration_ms: 0.170989
   type: 'test'
   ...
 # Subtest: package: no whitespace, and a name that is not a package name is malformed (data-model Entry.package)
 ok 15 - package: no whitespace, and a name that is not a package name is malformed (data-model Entry.package)
   ---
-  duration_ms: 0.10278
+  duration_ms: 0.094778
   type: 'test'
   ...
 # Subtest: advisory: missing, or not a GHSA, CVE or RUSTSEC id (data-model Entry.advisory)
 ok 16 - advisory: missing, or not a GHSA, CVE or RUSTSEC id (data-model Entry.advisory)
   ---
-  duration_ms: 0.486465
+  duration_ms: 0.57429
   type: 'test'
   ...
 # Subtest: advisory: a CVE alias of the evidence is accepted
 ok 17 - advisory: a CVE alias of the evidence is accepted
   ---
-  duration_ms: 0.148318
+  duration_ms: 0.149843
   type: 'test'
   ...
 # Subtest: version: a range, a tag, a union, a v prefix, a partial version, or a wildcard package
 ok 18 - version: a range, a tag, a union, a v prefix, a partial version, or a wildcard package
   ---
-  duration_ms: 0.395828
+  duration_ms: 0.329475
   type: 'test'
   ...
 # Subtest: duplicate: two entries with one identity
 ok 19 - duplicate: two entries with one identity
   ---
-  duration_ms: 0.144374
+  duration_ms: 0.138538
   type: 'test'
   ...
 # Subtest: not affected: empty affected, or affected for another package or ecosystem
 ok 20 - not affected: empty affected, or affected for another package or ecosystem
   ---
-  duration_ms: 0.185708
+  duration_ms: 0.250563
   type: 'test'
   ...
 # Subtest: advisory mismatch: the advisory is neither the OSV id nor an alias
 ok 21 - advisory mismatch: the advisory is neither the OSV id nor an alias
   ---
-  duration_ms: 0.182396
+  duration_ms: 0.192642
   type: 'test'
   ...
 # Subtest: withdrawn: evidence.withdrawn is not null
 ok 22 - withdrawn: evidence.withdrawn is not null
   ---
-  duration_ms: 0.152525
+  duration_ms: 0.10379
   type: 'test'
   ...
 # Subtest: unsupported range: a GIT range or a limit event for the package
 ok 23 - unsupported range: a GIT range or a limit event for the package
   ---
-  duration_ms: 0.170602
+  duration_ms: 0.158122
   type: 'test'
   ...
 # Subtest: not a fix: the version is affected by the recorded evidence
 ok 24 - not a fix: the version is affected by the recorded evidence
   ---
-  duration_ms: 0.108993
+  duration_ms: 0.112629
   type: 'test'
   ...
 # Subtest: fixes mismatch: fixes is not an interval of the evidence
 ok 25 - fixes mismatch: fixes is not an interval of the evidence
   ---
-  duration_ms: 0.14466
+  duration_ms: 0.147178
   type: 'test'
   ...
 # Subtest: expiry: expires is not published + 14 x 24 h (data-model Entry.expires)
 ok 26 - expiry: expires is not published + 14 x 24 h (data-model Entry.expires)
   ---
-  duration_ms: 0.531662
+  duration_ms: 0.543941
   type: 'test'
   ...
 # Subtest: added date: R-11 bounds (after today, before the UTC date of published, before the parent)
 ok 27 - added date: R-11 bounds (after today, before the UTC date of published, before the parent)
   ---
-  duration_ms: 0.381847
+  duration_ms: 0.360796
   type: 'test'
   ...
 # Subtest: expired: at the boundary instant, not one millisecond before
 ok 28 - expired: at the boundary instant, not one millisecond before
   ---
-  duration_ms: 0.171826
+  duration_ms: 0.286531
   type: 'test'
   ...
 # Subtest: effective expiry: a linked entry published after its parent keeps the parent (R-14)
 ok 29 - effective expiry: a linked entry published after its parent keeps the parent (R-14)
   ---
-  duration_ms: 0.191522
+  duration_ms: 0.231593
   type: 'test'
   ...
 # Subtest: no parent: no such advisory entry, or a different advisory
 ok 30 - no parent: no such advisory entry, or a different advisory
   ---
-  duration_ms: 0.359095
+  duration_ms: 0.277561
   type: 'test'
   ...
 # Subtest: a linked entry whose parent has a defect is not granted
 ok 31 - a linked entry whose parent has a defect is not granted
   ---
-  duration_ms: 0.136689
+  duration_ms: 0.120228
   type: 'test'
   ...
 # Subtest: not in closure: npm (pnpm-lock.yaml snapshots) and cargo (Cargo.lock dependencies)
 ok 32 - not in closure: npm (pnpm-lock.yaml snapshots) and cargo (Cargo.lock dependencies)
   ---
-  duration_ms: 0.315855
+  duration_ms: 0.341721
   type: 'test'
   ...
 # Subtest: unused entry: not in pnpm-lock.yaml packages or Cargo.lock
 ok 33 - unused entry: not in pnpm-lock.yaml packages or Cargo.lock
   ---
-  duration_ms: 0.566611
+  duration_ms: 0.612639
   type: 'test'
   ...
 # Subtest: every defect of an entry is reported, not only the first
 ok 34 - every defect of an entry is reported, not only the first
   ---
-  duration_ms: 0.149238
+  duration_ms: 0.37102
   type: 'test'
   ...
 # Subtest: an entry-level defect removes only that entry
 ok 35 - an entry-level defect removes only that entry
   ---
-  duration_ms: 0.214738
+  duration_ms: 0.332722
   type: 'test'
   ...
 1..35
@@ -1981,114 +1981,114 @@ ok 35 - an entry-level defect removes only that entry
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 63.254482
+# duration_ms 68.925304
 TAP version 13
 # Subtest: fetchAdvisory reads /v1/vulns/{id} and returns the live record with no defect
 ok 1 - fetchAdvisory reads /v1/vulns/{id} and returns the live record with no defect
   ---
-  duration_ms: 15.91825
+  duration_ms: 16.408156
   type: 'test'
   ...
 # Subtest: fetchAdvisory encodes the id with encodeURIComponent
 ok 2 - fetchAdvisory encodes the id with encodeURIComponent
   ---
-  duration_ms: 0.348021
+  duration_ms: 0.375105
   type: 'test'
   ...
 # Subtest: fetchAdvisory: a 404 is the refusal "advisory not found" (exit 1), not an error
 ok 3 - fetchAdvisory: a 404 is the refusal "advisory not found" (exit 1), not an error
   ---
-  duration_ms: 0.274627
+  duration_ms: 0.275998
   type: 'test'
   ...
 # Subtest: fetchAdvisory: a withdrawn record is the refusal "withdrawn"
 ok 4 - fetchAdvisory: a withdrawn record is the refusal "withdrawn"
   ---
-  duration_ms: 0.264395
+  duration_ms: 0.2585
   type: 'test'
   ...
 # Subtest: fetchAdvisory: a live id other than the requested osv_id is the refusal "osv id mismatch"
 ok 5 - fetchAdvisory: a live id other than the requested osv_id is the refusal "osv id mismatch"
   ---
-  duration_ms: 0.326249
+  duration_ms: 0.321773
   type: 'test'
   ...
 # Subtest: fetchAdvisory: malformed JSON and JSON that is not an OSV record cannot be verified (exit 2)
 ok 6 - fetchAdvisory: malformed JSON and JSON that is not an OSV record cannot be verified (exit 2)
   ---
-  duration_ms: 1.864522
+  duration_ms: 1.785067
   type: 'test'
   ...
 # Subtest: fetchAdvisory: HTTP 5xx, 429 and a network error cannot be verified (exit 2)
 ok 7 - fetchAdvisory: HTTP 5xx, 429 and a network error cannot be verified (exit 2)
   ---
-  duration_ms: 0.688078
+  duration_ms: 0.85048
   type: 'test'
   ...
 # Subtest: queryAdvisories posts the package to /v1/query and follows next_page_token
 ok 8 - queryAdvisories posts the package to /v1/query and follows next_page_token
   ---
-  duration_ms: 0.532538
+  duration_ms: 0.537899
   type: 'test'
   ...
 # Subtest: queryAdvisories: an answer without a vulns list is an empty list only when it is {}, else exit 2
 ok 9 - queryAdvisories: an answer without a vulns list is an empty list only when it is {}, else exit 2
   ---
-  duration_ms: 0.662339
+  duration_ms: 0.661922
   type: 'test'
   ...
 # Subtest: fetchPackument reads registry.npmjs.org/<name> (scoped: @scope%2fname)
 ok 10 - fetchPackument reads registry.npmjs.org/<name> (scoped: @scope%2fname)
   ---
-  duration_ms: 0.583336
+  duration_ms: 0.615702
   type: 'test'
   ...
 # Subtest: fetchPackument: 404 is null; malformed JSON, no time or no versions, 5xx and a network error exit 2
 ok 11 - fetchPackument: 404 is null; malformed JSON, no time or no versions, 5xx and a network error exit 2
   ---
-  duration_ms: 0.709879
+  duration_ms: 0.682877
   type: 'test'
   ...
 # Subtest: indexPath: 1-, 2-, 3- and 4+-letter names, lower-cased (research R-05)
 ok 12 - indexPath: 1-, 2-, 3- and 4+-letter names, lower-cased (research R-05)
   ---
-  duration_ms: 0.094675
+  duration_ms: 0.094038
   type: 'test'
   ...
 # Subtest: fetchIndex reads index.crates.io/<path> and parses one JSON object per line
 ok 13 - fetchIndex reads index.crates.io/<path> and parses one JSON object per line
   ---
-  duration_ms: 0.254074
+  duration_ms: 0.257987
   type: 'test'
   ...
 # Subtest: fetchIndex: 404 is null; a malformed line, a line without name or vers, and 5xx exit 2
 ok 14 - fetchIndex: 404 is null; a malformed line, a line without name or vers, and 5xx exit 2
   ---
-  duration_ms: 1.403621
+  duration_ms: 1.613091
   type: 'test'
   ...
 # Subtest: the pool keeps at most 8 requests in flight and completes every request
 ok 15 - the pool keeps at most 8 requests in flight and completes every request
   ---
-  duration_ms: 7.364508
+  duration_ms: 11.781255
   type: 'test'
   ...
 # Subtest: a request that takes longer than the 30 s per-request timeout is aborted and exits 2
 ok 16 - a request that takes longer than the 30 s per-request timeout is aborted and exits 2
   ---
-  duration_ms: 0.2397
+  duration_ms: 0.588796
   type: 'test'
   ...
 # Subtest: a stalled fetch hits the 90 s deadline: every pending request is aborted, queued ones never start, exit 2
 ok 17 - a stalled fetch hits the 90 s deadline: every pending request is aborted, queued ones never start, exit 2
   ---
-  duration_ms: 0.710435
+  duration_ms: 0.594469
   type: 'test'
   ...
 # Subtest: close() clears the deadline and every request timer
 ok 18 - close() clears the deadline and every request timer
   ---
-  duration_ms: 0.163931
+  duration_ms: 0.162356
   type: 'test'
   ...
 1..18
@@ -2099,96 +2099,96 @@ ok 18 - close() clears the deadline and every request timer
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 73.872937
+# duration_ms 83.205975
 TAP version 13
 # Subtest: a version equal to a fix, or later and unaffected, is patched
 ok 1 - a version equal to a fix, or later and unaffected, is patched
   ---
-  duration_ms: 1.865974
+  duration_ms: 1.951251
   type: 'test'
   ...
 # Subtest: an affected version, or one below every range with no fix behind it, is not a fix
 ok 2 - an affected version, or one below every range with no fix behind it, is not a fix
   ---
-  duration_ms: 0.226547
+  duration_ms: 0.253507
   type: 'test'
   ...
 # Subtest: introduced "0" opens the range at the lowest version
 ok 3 - introduced "0" opens the range at the lowest version
   ---
-  duration_ms: 0.138092
+  duration_ms: 0.1441
   type: 'test'
   ...
 # Subtest: multi-event ranges are read in sorted order, never listed order (R-02)
 ok 4 - multi-event ranges are read in sorted order, never listed order (R-02)
   ---
-  duration_ms: 0.166081
+  duration_ms: 0.175206
   type: 'test'
   ...
 # Subtest: unsorted events in one range are sorted before they are read
 ok 5 - unsorted events in one range are sorted before they are read
   ---
-  duration_ms: 0.084986
+  duration_ms: 0.087425
   type: 'test'
   ...
 # Subtest: every block of the package counts (multi-block)
 ok 6 - every block of the package counts (multi-block)
   ---
-  duration_ms: 0.228484
+  duration_ms: 0.194804
   type: 'test'
   ...
 # Subtest: last_affected closes its interval inclusively, and a fix must lie strictly above it
 ok 7 - last_affected closes its interval inclusively, and a fix must lie strictly above it
   ---
-  duration_ms: 0.08812
+  duration_ms: 0.081907
   type: 'test'
   ...
 # Subtest: a range with neither fixed nor last_affected affects every later version
 ok 8 - a range with neither fixed nor last_affected affects every later version
   ---
-  duration_ms: 0.071441
+  duration_ms: 0.067754
   type: 'test'
   ...
 # Subtest: a listed affected version is not a fix even outside every range
 ok 9 - a listed affected version is not a fix even outside every range
   ---
-  duration_ms: 0.845348
+  duration_ms: 0.895438
   type: 'test'
   ...
 # Subtest: ECOSYSTEM ranges use semver order like SEMVER ranges
 ok 10 - ECOSYSTEM ranges use semver order like SEMVER ranges
   ---
-  duration_ms: 0.291385
+  duration_ms: 0.259053
   type: 'test'
   ...
 # Subtest: a GIT range or a limit event fails closed as unsupported range
 ok 11 - a GIT range or a limit event fails closed as unsupported range
   ---
-  duration_ms: 0.095214
+  duration_ms: 0.103355
   type: 'test'
   ...
 # Subtest: fixes: an evidence interval whose fix is at or below the version passes
 ok 12 - fixes: an evidence interval whose fix is at or below the version passes
   ---
-  duration_ms: 0.109546
+  duration_ms: 0.110775
   type: 'test'
   ...
 # Subtest: fixes: an interval not in the evidence is a mismatch
 ok 13 - fixes: an interval not in the evidence is a mismatch
   ---
-  duration_ms: 0.06792
+  duration_ms: 0.069135
   type: 'test'
   ...
 # Subtest: fixes: an evidence interval that does not patch the version is a mismatch
 ok 14 - fixes: an evidence interval that does not patch the version is a mismatch
   ---
-  duration_ms: 0.058818
+  duration_ms: 0.060476
   type: 'test'
   ...
 # Subtest: fixes: the interval is built from the sorted events of the evidence
 ok 15 - fixes: the interval is built from the sorted events of the evidence
   ---
-  duration_ms: 0.058594
+  duration_ms: 0.060357
   type: 'test'
   ...
 1..15
@@ -2199,66 +2199,66 @@ ok 15 - fixes: the interval is built from the sorted events of the evidence
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 48.180935
+# duration_ms 53.001139
 TAP version 13
 # Subtest: the generated semver@7.8.5 entry passes validateEntries at the real date
 ok 1 - the generated semver@7.8.5 entry passes validateEntries at the real date
   ---
-  duration_ms: 31.890761
+  duration_ms: 35.843615
   type: 'test'
   ...
 # Subtest: the generated semver@7.8.5 entry passes validateEntries 15 days ahead
 ok 2 - the generated semver@7.8.5 entry passes validateEntries 15 days ahead
   ---
-  duration_ms: 25.917835
+  duration_ms: 27.485613
   type: 'test'
   ...
 # Subtest: the generated semver@7.8.5 entry passes validateEntries 400 days ahead
 ok 3 - the generated semver@7.8.5 entry passes validateEntries 400 days ahead
   ---
-  duration_ms: 25.740557
+  duration_ms: 30.195518
   type: 'test'
   ...
 # Subtest: the evidence fixture is the recorded OSV evidence of GHSA-c2qf-rxjj-qqgw for npm semver
 ok 4 - the evidence fixture is the recorded OSV evidence of GHSA-c2qf-rxjj-qqgw for npm semver
   ---
-  duration_ms: 0.295345
+  duration_ms: 0.448974
   type: 'test'
   ...
 # Subtest: --advisory GHSA-bad yields an advisory finding and no expired one at the real date
 ok 5 - --advisory GHSA-bad yields an advisory finding and no expired one at the real date
   ---
-  duration_ms: 25.884939
+  duration_ms: 28.998673
   type: 'test'
   ...
 # Subtest: --advisory GHSA-bad yields an advisory finding and no expired one 15 days ahead
 ok 6 - --advisory GHSA-bad yields an advisory finding and no expired one 15 days ahead
   ---
-  duration_ms: 27.030426
+  duration_ms: 27.179001
   type: 'test'
   ...
 # Subtest: --advisory GHSA-bad yields an advisory finding and no expired one 400 days ahead
 ok 7 - --advisory GHSA-bad yields an advisory finding and no expired one 400 days ahead
   ---
-  duration_ms: 29.485723
+  duration_ms: 24.633364
   type: 'test'
   ...
 # Subtest: without --out the generator writes .github/security-age-exceptions.json under the working directory
 ok 8 - without --out the generator writes .github/security-age-exceptions.json under the working directory
   ---
-  duration_ms: 25.458809
+  duration_ms: 24.893553
   type: 'test'
   ...
 # Subtest: an unknown argument or a bad --now is refused with exit 2 and writes nothing
 ok 9 - an unknown argument or a bad --now is refused with exit 2 and writes nothing
   ---
-  duration_ms: 73.013473
+  duration_ms: 73.057308
   type: 'test'
   ...
 # Subtest: the hygiene invalid-entry plant runs this generator with --advisory GHSA-bad on the exceptions file
 ok 10 - the hygiene invalid-entry plant runs this generator with --advisory GHSA-bad on the exceptions file
   ---
-  duration_ms: 0.422584
+  duration_ms: 0.41539
   type: 'test'
   ...
 1..10
@@ -2269,30 +2269,30 @@ ok 10 - the hygiene invalid-entry plant runs this generator with --advisory GHSA
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 310.707603
+# duration_ms 324.058064
 TAP version 13
 # Subtest: a top-level lockfile line of 160000 colons ending in \\r is read in linear time
 ok 1 - a top-level lockfile line of 160000 colons ending in \\r is read in linear time
   ---
-  duration_ms: 2.1988
+  duration_ms: 2.170533
   type: 'test'
   ...
 # Subtest: a top-level lockfile line of 160000 colons ending in U+2028 is read in linear time
 ok 2 - a top-level lockfile line of 160000 colons ending in U+2028 is read in linear time
   ---
-  duration_ms: 0.552342
+  duration_ms: 0.528684
   type: 'test'
   ...
 # Subtest: a top-level lockfile line of 160000 colons ending in U+2029 is read in linear time
 ok 3 - a top-level lockfile line of 160000 colons ending in U+2029 is read in linear time
   ---
-  duration_ms: 0.499266
+  duration_ms: 0.480585
   type: 'test'
   ...
 # Subtest: the section name is what the former /:.*$/ cut left: after the colon, before any line terminator
 ok 4 - the section name is what the former /:.*$/ cut left: after the colon, before any line terminator
   ---
-  duration_ms: 0.286801
+  duration_ms: 0.286074
   type: 'test'
   ...
 1..4
@@ -2303,90 +2303,90 @@ ok 4 - the section name is what the former /:.*$/ cut left: after the colon, bef
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 45.925984
+# duration_ms 46.545159
 TAP version 13
 # Subtest: SemVer 2.0 precedence orders pre-releases below their release (semver.org example)
 ok 1 - SemVer 2.0 precedence orders pre-releases below their release (semver.org example)
   ---
-  duration_ms: 2.064613
+  duration_ms: 2.186596
   type: 'test'
   ...
 # Subtest: numeric pre-release identifiers compare numerically and below alphanumeric ones
 ok 2 - numeric pre-release identifiers compare numerically and below alphanumeric ones
   ---
-  duration_ms: 0.198324
+  duration_ms: 0.122777
   type: 'test'
   ...
 # Subtest: build metadata is ignored for precedence
 ok 3 - build metadata is ignored for precedence
   ---
-  duration_ms: 0.081998
+  duration_ms: 0.192753
   type: 'test'
   ...
 # Subtest: parseSemver splits an exact version and refuses anything else
 ok 4 - parseSemver splits an exact version and refuses anything else
   ---
-  duration_ms: 0.107311
+  duration_ms: 0.127842
   type: 'test'
   ...
 # Subtest: isExactVersion accepts one exact semver version only (semver.valid without coercion)
 ok 5 - isExactVersion accepts one exact semver version only (semver.valid without coercion)
   ---
-  duration_ms: 0.113402
+  duration_ms: 0.115459
   type: 'test'
   ...
 # Subtest: OSV events sort by semver order, introduced "0" lowest, introduced first at one version (R-02)
 ok 6 - OSV events sort by semver order, introduced "0" lowest, introduced first at one version (R-02)
   ---
-  duration_ms: 0.186769
+  duration_ms: 0.195898
   type: 'test'
   ...
 # Subtest: sortEvents does not reorder its input in place
 ok 7 - sortEvents does not reorder its input in place
   ---
-  duration_ms: 0.091961
+  duration_ms: 0.093639
   type: 'test'
   ...
 # Subtest: rangeIntervals builds intervals from sorted events, never listed order
 ok 8 - rangeIntervals builds intervals from sorted events, never listed order
   ---
-  duration_ms: 0.146762
+  duration_ms: 0.147048
   type: 'test'
   ...
 # Subtest: npm caret ranges (R-12)
 ok 9 - npm caret ranges (R-12)
   ---
-  duration_ms: 0.939803
+  duration_ms: 0.961728
   type: 'test'
   ...
 # Subtest: npm tilde, x-ranges and stars (R-12)
 ok 10 - npm tilde, x-ranges and stars (R-12)
   ---
-  duration_ms: 0.403217
+  duration_ms: 0.42276
   type: 'test'
   ...
 # Subtest: npm hyphen ranges, comparators, exact versions and || (R-12)
 ok 11 - npm hyphen ranges, comparators, exact versions and || (R-12)
   ---
-  duration_ms: 0.164524
+  duration_ms: 0.16381
   type: 'test'
   ...
 # Subtest: npm ranges admit a pre-release only on a comparator tuple with a pre-release
 ok 12 - npm ranges admit a pre-release only on a comparator tuple with a pre-release
   ---
-  duration_ms: 0.079621
+  duration_ms: 0.079873
   type: 'test'
   ...
 # Subtest: Cargo requirements: caret default, ~, =, comparators, comma lists, * (R-12)
 ok 13 - Cargo requirements: caret default, ~, =, comparators, comma lists, * (R-12)
   ---
-  duration_ms: 0.901129
+  duration_ms: 0.992872
   type: 'test'
   ...
 # Subtest: an unsupported requirement fails closed (R-12)
 ok 14 - an unsupported requirement fails closed (R-12)
   ---
-  duration_ms: 0.367666
+  duration_ms: 0.467033
   type: 'test'
   ...
 1..14
@@ -2397,114 +2397,114 @@ ok 14 - an unsupported requirement fails closed (R-12)
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 48.240002
+# duration_ms 55.433872
 TAP version 13
 # Subtest: derived items: one name@a||b per npm package, versions in semver order, cargo left out
 ok 1 - derived items: one name@a||b per npm package, versions in semver order, cargo left out
   ---
-  duration_ms: 1.363292
+  duration_ms: 1.367789
   type: 'test'
   ...
 # Subtest: items split on the first @ after a scope, as pnpm 11.18.0 does (R-01)
 ok 2 - items split on the first @ after a scope, as pnpm 11.18.0 does (R-01)
   ---
-  duration_ms: 0.167529
+  duration_ms: 0.169619
   type: 'test'
   ...
 # Subtest: no entries and no exclusion key, or an empty list, agree
 ok 3 - no entries and no exclusion key, or an empty list, agree
   ---
-  duration_ms: 0.205544
+  duration_ms: 0.270446
   type: 'test'
   ...
 # Subtest: the exact derived items agree, in any item order
 ok 4 - the exact derived items agree, in any item order
   ---
-  duration_ms: 0.196262
+  duration_ms: 0.157744
   type: 'test'
   ...
 # Subtest: exclusion: an npm package with entries and no item
 ok 5 - exclusion: an npm package with entries and no item
   ---
-  duration_ms: 0.142158
+  duration_ms: 0.134549
   type: 'test'
   ...
 # Subtest: exclusion: a bare name, a wildcard, a range, an unmatched package or a different version set
 ok 6 - exclusion: a bare name, a wildcard, a range, an unmatched package or a different version set
   ---
-  duration_ms: 0.2501
+  duration_ms: 0.252522
   type: 'test'
   ...
 # Subtest: exclusion: one package split over two items (pnpm first match wins)
 ok 7 - exclusion: one package split over two items (pnpm first match wins)
   ---
-  duration_ms: 0.102917
+  duration_ms: 0.152437
   type: 'test'
   ...
 # Subtest: exclusion: versions out of semver order are not the derived item
 ok 8 - exclusion: versions out of semver order are not the derived item
   ---
-  duration_ms: 0.071422
+  duration_ms: 0.092481
   type: 'test'
   ...
 # Subtest: age override: minimumReleaseAge other than 20160, or absent
 ok 9 - age override: minimumReleaseAge other than 20160, or absent
   ---
-  duration_ms: 0.198358
+  duration_ms: 0.250808
   type: 'test'
   ...
 # Subtest: age override: an environment variable in a workflow (R-13)
 ok 10 - age override: an environment variable in a workflow (R-13)
   ---
-  duration_ms: 0.574674
+  duration_ms: 0.497122
   type: 'test'
   ...
 # Subtest: age override: a --config flag in a composite action (R-13)
 ok 11 - age override: a --config flag in a composite action (R-13)
   ---
-  duration_ms: 0.113292
+  duration_ms: 0.149532
   type: 'test'
   ...
 # Subtest: age override: a --config flag in a package.json script (R-13)
 ok 12 - age override: a --config flag in a package.json script (R-13)
   ---
-  duration_ms: 0.215868
+  duration_ms: 0.234344
   type: 'test'
   ...
 # Subtest: age override: an .npmrc key (R-13)
 ok 13 - age override: an .npmrc key (R-13)
   ---
-  duration_ms: 0.876175
+  duration_ms: 0.95051
   type: 'test'
   ...
 # Subtest: age override: comments and text outside the scanned places pass (R-13)
 ok 14 - age override: comments and text outside the scanned places pass (R-13)
   ---
-  duration_ms: 0.176834
+  duration_ms: 0.141512
   type: 'test'
   ...
 # Subtest: editExclusions inserts the block after minimumReleaseAge when absent
 ok 15 - editExclusions inserts the block after minimumReleaseAge when absent
   ---
-  duration_ms: 0.239451
+  duration_ms: 0.232492
   type: 'test'
   ...
 # Subtest: editExclusions replaces the items of an existing block, the rest byte-identical
 ok 16 - editExclusions replaces the items of an existing block, the rest byte-identical
   ---
-  duration_ms: 0.085835
+  duration_ms: 0.087531
   type: 'test'
   ...
 # Subtest: editExclusions removes the block when no npm entries remain
 ok 17 - editExclusions removes the block when no npm entries remain
   ---
-  duration_ms: 0.058227
+  duration_ms: 0.115321
   type: 'test'
   ...
 # Subtest: editExclusions refuses (exit 1) any other shape of pnpm-workspace.yaml
 ok 18 - editExclusions refuses (exit 1) any other shape of pnpm-workspace.yaml
   ---
-  duration_ms: 0.30545
+  duration_ms: 0.316927
   type: 'test'
   ...
 1..18
@@ -2515,48 +2515,48 @@ ok 18 - editExclusions refuses (exit 1) any other shape of pnpm-workspace.yaml
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 50.457368
+# duration_ms 52.939144
 TAP version 13
 # Subtest: a known-positive sample is found, case-insensitively, with its line number
 ok 1 - a known-positive sample is found, case-insensitively, with its line number
   ---
-  duration_ms: 1.674598
+  duration_ms: 1.857054
   type: 'test'
   ...
 # Subtest: positive control: whole-word only, other words are not findings
 ok 2 - positive control: whole-word only, other words are not findings
   ---
-  duration_ms: 0.112619
+  duration_ms: 0.116056
   type: 'test'
   ...
 # Subtest: the scan reports a planted word in a package source and in the quickstart of a temporary tree
 ok 3 - the scan reports a planted word in a package source and in the quickstart of a temporary tree
   ---
-  duration_ms: 1.841158
+  duration_ms: 1.796956
   type: 'test'
   ...
 # Subtest: the real tree has no finding, and the scan covered the quickstart and every package source
 ok 4 - the real tree has no finding, and the scan covered the quickstart and every package source
   ---
-  duration_ms: 11.335537
+  duration_ms: 11.935636
   type: 'test'
   ...
 # Subtest: test:scripts runs the Ops and Work Package story-catalogue tests and the visual-tag test (a script that is not listed is not run in CI)
 ok 5 - test:scripts runs the Ops and Work Package story-catalogue tests and the visual-tag test (a script that is not listed is not run in CI)
   ---
-  duration_ms: 0.386736
+  duration_ms: 0.332527
   type: 'test'
   ...
 # Subtest: the scan reports a planted word in a .svelte source and in a crate .rs source and test, and skips target/
 ok 6 - the scan reports a planted word in a .svelte source and in a crate .rs source and test, and skips target/
   ---
-  duration_ms: 2.083755
+  duration_ms: 2.055555
   type: 'test'
   ...
 # Subtest: a tree without crates/ scans its packages only (the crates walk is optional)
 ok 7 - a tree without crates/ scans its packages only (the crates walk is optional)
   ---
-  duration_ms: 0.799692
+  duration_ms: 0.632641
   type: 'test'
   ...
 1..7
@@ -2567,67 +2567,67 @@ ok 7 - a tree without crates/ scans its packages only (the crates walk is option
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 58.514556
+# duration_ms 62.010084
 story-test: SKIPPED scripts/typings.test.mjs (needs npm install at run time: Cannot find package 'typescript' )
 TAP version 13
 # Subtest: vendor integrity: a tree that matches VENDOR.json is clean
 ok 1 - vendor integrity: a tree that matches VENDOR.json is clean
   ---
-  duration_ms: 3.328252
+  duration_ms: 5.90687
   type: 'test'
   ...
 # Subtest: vendor integrity: a hand edit to a vendored file is reported with its path
 ok 2 - vendor integrity: a hand edit to a vendored file is reported with its path
   ---
-  duration_ms: 1.455684
+  duration_ms: 1.72324
   type: 'test'
   ...
 # Subtest: vendor integrity: an extra file is reported, untracked or not
 ok 3 - vendor integrity: an extra file is reported, untracked or not
   ---
-  duration_ms: 1.981596
+  duration_ms: 2.096401
   type: 'test'
   ...
 # Subtest: vendor integrity: a missing file is reported
 ok 4 - vendor integrity: a missing file is reported
   ---
-  duration_ms: 1.328525
+  duration_ms: 1.411178
   type: 'test'
   ...
 # Subtest: vendor integrity: a file listed by git but deleted from disk is missing, not clean
 ok 5 - vendor integrity: a file listed by git but deleted from disk is missing, not clean
   ---
-  duration_ms: 1.017599
+  duration_ms: 1.303397
   type: 'test'
   ...
 # Subtest: vendor integrity: a recorded hash that does not match the file is reported
 ok 6 - vendor integrity: a recorded hash that does not match the file is reported
   ---
-  duration_ms: 0.975397
+  duration_ms: 1.12702
   type: 'test'
   ...
 # Subtest: vendor integrity: a missing or malformed VENDOR.json fails closed
 ok 7 - vendor integrity: a missing or malformed VENDOR.json fails closed
   ---
-  duration_ms: 2.925275
+  duration_ms: 3.517639
   type: 'test'
   ...
 # Subtest: vendor integrity: an unsafe recorded path fails closed
 ok 8 - vendor integrity: an unsafe recorded path fails closed
   ---
-  duration_ms: 3.555245
+  duration_ms: 4.420168
   type: 'test'
   ...
 # Subtest: vendor integrity: a symlink in the vendor tree is rejected
 ok 9 - vendor integrity: a symlink in the vendor tree is rejected
   ---
-  duration_ms: 1.815375
+  duration_ms: 1.335652
   type: 'test'
   ...
 # Subtest: vendor integrity: hashTree records every regular file, sorted, with POSIX paths
 ok 10 - vendor integrity: hashTree records every regular file, sorted, with POSIX paths
   ---
-  duration_ms: 1.373106
+  duration_ms: 1.484241
   type: 'test'
   ...
 1..10
@@ -2638,66 +2638,66 @@ ok 10 - vendor integrity: hashTree records every regular file, sorted, with POSI
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 64.225336
+# duration_ms 70.04216
 TAP version 13
 # Subtest: vendor:ocelle args: a commit is required and the work directory must be outside the repository
 ok 1 - vendor:ocelle args: a commit is required and the work directory must be outside the repository
   ---
-  duration_ms: 1.077136
+  duration_ms: 1.08515
   type: 'test'
   ...
 # Subtest: vendor:ocelle args: --check without --commit rebuilds the commit VENDOR.json records
 ok 2 - vendor:ocelle args: --check without --commit rebuilds the commit VENDOR.json records
   ---
-  duration_ms: 0.188931
+  duration_ms: 0.193211
   type: 'test'
   ...
 # Subtest: vendor:ocelle toolchain: a release younger than 14 days is refused
 ok 3 - vendor:ocelle toolchain: a release younger than 14 days is refused
   ---
-  duration_ms: 0.234982
+  duration_ms: 0.98166
   type: 'test'
   ...
 # Subtest: vendor:ocelle toolchain: SHASUMS256 lookup is exact
 ok 4 - vendor:ocelle toolchain: SHASUMS256 lookup is exact
   ---
-  duration_ms: 0.252204
+  duration_ms: 0.258886
   type: 'test'
   ...
 # Subtest: vendor:ocelle tarball: regular files under package/ are read
 ok 5 - vendor:ocelle tarball: regular files under package/ are read
   ---
-  duration_ms: 1.246529
+  duration_ms: 1.391786
   type: 'test'
   ...
 # Subtest: vendor:ocelle tarball: links, traversal and stray roots are refused
 ok 6 - vendor:ocelle tarball: links, traversal and stray roots are refused
   ---
-  duration_ms: 0.959608
+  duration_ms: 0.973846
   type: 'test'
   ...
 # Subtest: vendor:ocelle rewrites: a range pnpm pack already rewrote is recorded as such, bytes unchanged
 ok 7 - vendor:ocelle rewrites: a range pnpm pack already rewrote is recorded as such, bytes unchanged
   ---
-  duration_ms: 0.202686
+  duration_ms: 0.207464
   type: 'test'
   ...
 # Subtest: vendor:ocelle rewrites: a range left as workspace: is rewritten to the vendored version and recorded
 ok 8 - vendor:ocelle rewrites: a range left as workspace: is rewritten to the vendored version and recorded
   ---
-  duration_ms: 0.112564
+  duration_ms: 0.114993
   type: 'test'
   ...
 # Subtest: vendor:ocelle rewrites: anything but a workspace range that differs is refused
 ok 9 - vendor:ocelle rewrites: anything but a workspace range that differs is refused
   ---
-  duration_ms: 0.233275
+  duration_ms: 0.231592
   type: 'test'
   ...
 # Subtest: vendor:ocelle check: identical manifests compare clean, a changed file or tarball does not
 ok 10 - vendor:ocelle check: identical manifests compare clean, a changed file or tarball does not
   ---
-  duration_ms: 0.589861
+  duration_ms: 0.658816
   type: 'test'
   ...
 1..10
@@ -2708,24 +2708,24 @@ ok 10 - vendor:ocelle check: identical manifests compare clean, a changed file o
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 51.353187
+# duration_ms 54.404722
 TAP version 13
 # Subtest: vh-<n> is parsed like vw-<n>, and only an exact tag counts
 ok 1 - vh-<n> is parsed like vw-<n>, and only an exact tag counts
   ---
-  duration_ms: 0.644896
+  duration_ms: 0.608561
   type: 'test'
   ...
 # Subtest: a height tag is applied with the tagged (or current) width
 ok 2 - a height tag is applied with the tagged (or current) width
   ---
-  duration_ms: 0.490984
+  duration_ms: 0.454007
   type: 'test'
   ...
 # Subtest: a story without a height tag keeps 800; a story with neither tag gets no override
 ok 3 - a story without a height tag keeps 800; a story with neither tag gets no override
   ---
-  duration_ms: 0.133881
+  duration_ms: 0.185112
   type: 'test'
   ...
 1..3
@@ -2736,36 +2736,36 @@ ok 3 - a story without a height tag keeps 800; a story with neither tag gets no 
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 41.09782
+# duration_ms 43.840166
 TAP version 13
 # Subtest: the real tree: 50 rows, 56 catalogue stories, 56 story-file stories, per-title 10, 13, 19, 8 and 6
 ok 1 - the real tree: 50 rows, 56 catalogue stories, 56 story-file stories, per-title 10, 13, 19, 8 and 6
   ---
-  duration_ms: 3.211023
+  duration_ms: 3.319884
   type: 'test'
   ...
 # Subtest: the stories whose id differs from their row (a letter beyond the row) are the six extras, besides the a-suffixed pairs
 ok 2 - the stories whose id differs from their row (a letter beyond the row) are the six extras, besides the a-suffixed pairs
   ---
-  duration_ms: 1.689201
+  duration_ms: 1.716929
   type: 'test'
   ...
 # Subtest: negative case: a copy with one row deleted fails
 ok 3 - negative case: a copy with one row deleted fails
   ---
-  duration_ms: 5.748324
+  duration_ms: 5.706
   type: 'test'
   ...
 # Subtest: negative case: a story removed from a copy of the story files fails; a duplicate id and a mismatched export fail
 ok 4 - negative case: a story removed from a copy of the story files fails; a duplicate id and a mismatched export fail
   ---
-  duration_ms: 3.483827
+  duration_ms: 3.814059
   type: 'test'
   ...
 # Subtest: an empty parse fails: no rows, no catalogue and no stories cannot pass as equal
 ok 5 - an empty parse fails: no rows, no catalogue and no stories cannot pass as equal
   ---
-  duration_ms: 1.148551
+  duration_ms: 1.215411
   type: 'test'
   ...
 1..5
@@ -2776,7 +2776,7 @@ ok 5 - an empty parse fails: no rows, no catalogue and no stories cannot pass as
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 58.614563
+# duration_ms 62.455331
 TAP version 13
 # Automatic merge went well; stopped before committing as requested
 # Automatic merge went well; stopped before committing as requested
@@ -2787,241 +2787,241 @@ TAP version 13
 # Subtest: a clean, current, committed execution receipt passes and prints its digest
 ok 1 - a clean, current, committed execution receipt passes and prints its digest
   ---
-  duration_ms: 203.823793
+  duration_ms: 216.924905
   type: 'test'
   ...
 # Subtest: a clean, current, committed phase receipt passes
 ok 2 - a clean, current, committed phase receipt passes
   ---
-  duration_ms: 250.740794
+  duration_ms: 262.241282
   type: 'test'
   ...
 # Subtest: refuses a missing receipt
 ok 3 - refuses a missing receipt
   ---
-  duration_ms: 66.097948
+  duration_ms: 71.382851
   type: 'test'
   ...
 # Subtest: refuses a receipt with a missing topic
 ok 4 - refuses a receipt with a missing topic
   ---
-  duration_ms: 137.110812
+  duration_ms: 144.018047
   type: 'test'
   ...
 # Subtest: refuses a receipt with a duplicate topic
 ok 5 - refuses a receipt with a duplicate topic
   ---
-  duration_ms: 307.302467
+  duration_ms: 144.768979
   type: 'test'
   ...
 # Subtest: refuses a receipt with an unknown topic
 ok 6 - refuses a receipt with an unknown topic
   ---
-  duration_ms: 138.740711
+  duration_ms: 145.366386
   type: 'test'
   ...
 # Subtest: refuses a duplicate key (noncanonical JSON)
 ok 7 - refuses a duplicate key (noncanonical JSON)
   ---
-  duration_ms: 138.888152
+  duration_ms: 139.675529
   type: 'test'
   ...
 # Subtest: refuses a reviewer other than architect-andy
 ok 8 - refuses a reviewer other than architect-andy
   ---
-  duration_ms: 138.687228
+  duration_ms: 145.15751
   type: 'test'
   ...
 # Subtest: refuses a receipt whose complete is not true
 ok 9 - refuses a receipt whose complete is not true
   ---
-  duration_ms: 138.573457
+  duration_ms: 141.833338
   type: 'test'
   ...
 # Subtest: refuses the wrong stage
 ok 10 - refuses the wrong stage
   ---
-  duration_ms: 140.997947
+  duration_ms: 143.567172
   type: 'test'
   ...
 # Subtest: refuses the wrong round
 ok 11 - refuses the wrong round
   ---
-  duration_ms: 142.782454
+  duration_ms: 143.032938
   type: 'test'
   ...
 # Subtest: refuses the wrong phase
 ok 12 - refuses the wrong phase
   ---
-  duration_ms: 159.016302
+  duration_ms: 166.398448
   type: 'test'
   ...
 # Subtest: refuses a stale head
 ok 13 - refuses a stale head
   ---
-  duration_ms: 176.97235
+  duration_ms: 189.039752
   type: 'test'
   ...
 # Subtest: refuses a stale base
 ok 14 - refuses a stale base
   ---
-  duration_ms: 171.71042
+  duration_ms: 185.405153
   type: 'test'
   ...
 # Subtest: refuses a stale input_digest
 ok 15 - refuses a stale input_digest
   ---
-  duration_ms: 151.391128
+  duration_ms: 167.321899
   type: 'test'
   ...
 # Subtest: refuses an uncommitted receipt
 ok 16 - refuses an uncommitted receipt
   ---
-  duration_ms: 110.345405
+  duration_ms: 116.389822
   type: 'test'
   ...
 # Subtest: refuses a receipt that differs from its committed bytes
 ok 17 - refuses a receipt that differs from its committed bytes
   ---
-  duration_ms: 115.657285
+  duration_ms: 122.52454
   type: 'test'
   ...
 # Subtest: refuses a gap in the receipt series
 ok 18 - refuses a gap in the receipt series
   ---
-  duration_ms: 144.440242
+  duration_ms: 153.748715
   type: 'test'
   ...
 # Subtest: refuses an unknown topic without a blocking finding
 ok 19 - refuses an unknown topic without a blocking finding
   ---
-  duration_ms: 141.53294
+  duration_ms: 144.882138
   type: 'test'
   ...
 # Subtest: refuses an operator route marked note
 ok 20 - refuses an operator route marked note
   ---
-  duration_ms: 140.263305
+  duration_ms: 156.133842
   type: 'test'
   ...
 # Subtest: refuses an invalid ARCH id
 ok 21 - refuses an invalid ARCH id
   ---
-  duration_ms: 139.183518
+  duration_ms: 166.991829
   type: 'test'
   ...
 # Subtest: refuses a duplicate ARCH id
 ok 22 - refuses a duplicate ARCH id
   ---
-  duration_ms: 134.812129
+  duration_ms: 152.934395
   type: 'test'
   ...
 # Subtest: refuses a receipt modified by a later commit
 ok 23 - refuses a receipt modified by a later commit
   ---
-  duration_ms: 130.889751
+  duration_ms: 134.622334
   type: 'test'
   ...
 # Subtest: refuses a receipt deleted by a later commit
 ok 24 - refuses a receipt deleted by a later commit
   ---
-  duration_ms: 120.303119
+  duration_ms: 133.653256
   type: 'test'
   ...
 # Subtest: refuses a receipt added together with another file
 ok 25 - refuses a receipt added together with another file
   ---
-  duration_ms: 121.880132
+  duration_ms: 132.994003
   type: 'test'
   ...
 # Subtest: refuses a receipt whose bytes differ from the redactor output
 ok 26 - refuses a receipt whose bytes differ from the redactor output
   ---
-  duration_ms: 137.206541
+  duration_ms: 151.030708
   type: 'test'
   ...
 # Subtest: refuses a receipt containing human:
 ok 27 - refuses a receipt containing human:
   ---
-  duration_ms: 133.198767
+  duration_ms: 156.251989
   type: 'test'
   ...
 # Subtest: a listed legacy feature is not applicable in any mode
 ok 28 - a listed legacy feature is not applicable in any mode
   ---
-  duration_ms: 112.206376
+  duration_ms: 129.479113
   type: 'test'
   ...
 # Subtest: an unlisted feature of an Andy class is applicable
 ok 29 - an unlisted feature of an Andy class is applicable
   ---
-  duration_ms: 102.639514
+  duration_ms: 110.501006
   type: 'test'
   ...
 # Subtest: trailing slashes on the feature path are stripped, and a path of only slashes is refused
 ok 30 - trailing slashes on the feature path are stripped, and a path of only slashes is refused
   ---
-  duration_ms: 143.034486
+  duration_ms: 159.432277
   type: 'test'
   ...
 # Subtest: an ops/ feature is not applicable
 ok 31 - an ops/ feature is not applicable
   ---
-  duration_ms: 83.385075
+  duration_ms: 90.704105
   type: 'test'
   ...
 # Subtest: an unknown class exits 2
 ok 32 - an unknown class exits 2
   ---
-  duration_ms: 79.959582
+  duration_ms: 92.312149
   type: 'test'
   ...
 # Subtest: a malformed architecture_legacy entry exits 2
 ok 33 - a malformed architecture_legacy entry exits 2
   ---
-  duration_ms: 200.18661
+  duration_ms: 218.393006
   type: 'test'
   ...
 # Subtest: a duplicate architecture_legacy entry exits 2
 ok 34 - a duplicate architecture_legacy entry exits 2
   ---
-  duration_ms: 49.704423
+  duration_ms: 53.804681
   type: 'test'
   ...
 # Subtest: an unreadable classes.json exits 2
 ok 35 - an unreadable classes.json exits 2
   ---
-  duration_ms: 50.271704
+  duration_ms: 57.420729
   type: 'test'
   ...
 # Subtest: deleting the round-1 architecture_review key changes nothing (1 round)
 ok 36 - deleting the round-1 architecture_review key changes nothing (1 round)
   ---
-  duration_ms: 146.235301
+  duration_ms: 162.498585
   type: 'test'
   ...
 # Subtest: deleting the round-1 architecture_review key changes nothing (2 rounds)
 ok 37 - deleting the round-1 architecture_review key changes nothing (2 rounds)
   ---
-  duration_ms: 146.157589
+  duration_ms: 174.852784
   type: 'test'
   ...
 # Subtest: review-only commits keep a receipt current
 ok 38 - review-only commits keep a receipt current
   ---
-  duration_ms: 343.318314
+  duration_ms: 386.607152
   type: 'test'
   ...
 # Subtest: a code commit makes a receipt stale
 ok 39 - a code commit makes a receipt stale
   ---
-  duration_ms: 231.341812
+  duration_ms: 256.929164
   type: 'test'
   ...
 # Subtest: a phase receipt stays current after a commit holding only a record-gate.sh gate row (CLI)
 not ok 40 - a phase receipt stays current after a commit holding only a record-gate.sh gate row (CLI)
   ---
-  duration_ms: 275.715159
+  duration_ms: 303.743133
   type: 'test'
   location: '<tmp>/tooling/speckit/test/architecture-evidence.test.mjs:493:1'
   failureType: 'testCodeFailure'
@@ -3049,235 +3049,235 @@ not ok 40 - a phase receipt stays current after a commit holding only a record-g
 # Subtest: a phase receipt goes stale after a commit editing an existing approvals.md row (CLI)
 ok 41 - a phase receipt goes stale after a commit editing an existing approvals.md row (CLI)
   ---
-  duration_ms: 425.350525
+  duration_ms: 297.723939
   type: 'test'
   ...
 # Subtest: an unbound, stale phase receipt makes phase-input exit 3
 ok 42 - an unbound, stale phase receipt makes phase-input exit 3
   ---
-  duration_ms: 170.060548
+  duration_ms: 190.570785
   type: 'test'
   ...
 # Subtest: a bound, stale phase receipt gives J+1
 ok 43 - a bound, stale phase receipt gives J+1
   ---
-  duration_ms: 177.351834
+  duration_ms: 199.855276
   type: 'test'
   ...
 # Subtest: a stale execution receipt after a tasks.md change gives N+1 with exit 0
 ok 44 - a stale execution receipt after a tasks.md change gives N+1 with exit 0
   ---
-  duration_ms: 195.623282
+  duration_ms: 226.195842
   type: 'test'
   ...
 # Subtest: a phase receipt series stays gap-free across an operator round
 ok 45 - a phase receipt series stays gap-free across an operator round
   ---
-  duration_ms: 278.117238
+  duration_ms: 339.229521
   type: 'test'
   ...
 # Subtest: an overrule makes the id non-blocking for receipt K only
 ok 46 - an overrule makes the id non-blocking for receipt K only
   ---
-  duration_ms: 353.867819
+  duration_ms: 383.881626
   type: 'test'
   ...
 # Subtest: a remediate decision gives exit 2
 ok 47 - a remediate decision gives exit 2
   ---
-  duration_ms: 150.194766
+  duration_ms: 161.913524
   type: 'test'
   ...
 # Subtest: an undecided operator route gives exit 4
 ok 48 - an undecided operator route gives exit 4
   ---
-  duration_ms: 156.334192
+  duration_ms: 163.388301
   type: 'test'
   ...
 # Subtest: a decision record edited later is refused
 ok 49 - a decision record edited later is refused
   ---
-  duration_ms: 132.914669
+  duration_ms: 165.49906
   type: 'test'
   ...
 # Subtest: a decision record added with another file is refused
 ok 50 - a decision record added with another file is refused
   ---
-  duration_ms: 132.489565
+  duration_ms: 152.769494
   type: 'test'
   ...
 # Subtest: a decision record that binds another digest is refused
 ok 51 - a decision record that binds another digest is refused
   ---
-  duration_ms: 149.651532
+  duration_ms: 182.889581
   type: 'test'
   ...
 # Subtest: a decision record naming an unknown id is refused
 ok 52 - a decision record naming an unknown id is refused
   ---
-  duration_ms: 147.040332
+  duration_ms: 196.592468
   type: 'test'
   ...
 # Subtest: a decision record naming a non-blocking id is refused
 ok 53 - a decision record naming a non-blocking id is refused
   ---
-  duration_ms: 149.900537
+  duration_ms: 158.230267
   type: 'test'
   ...
 # Subtest: a decision record with the wrong commit subject is refused
 ok 54 - a decision record with the wrong commit subject is refused
   ---
-  duration_ms: 136.882885
+  duration_ms: 147.746634
   type: 'test'
   ...
 # Subtest: refuses a receipt changed inside a merge commit
 ok 55 - refuses a receipt changed inside a merge commit
   ---
-  duration_ms: 204.300134
+  duration_ms: 215.655163
   type: 'test'
   ...
 # Subtest: refuses a receipt added inside a merge commit with another file
 ok 56 - refuses a receipt added inside a merge commit with another file
   ---
-  duration_ms: 141.750061
+  duration_ms: 152.322973
   type: 'test'
   ...
 # Subtest: refuses a receipt deleted inside a merge commit
 ok 57 - refuses a receipt deleted inside a merge commit
   ---
-  duration_ms: 145.501897
+  duration_ms: 148.184158
   type: 'test'
   ...
 # Subtest: refuses a decision record added inside a merge commit with another file
 ok 58 - refuses a decision record added inside a merge commit with another file
   ---
-  duration_ms: 206.581784
+  duration_ms: 225.547155
   type: 'test'
   ...
 # Subtest: refuses a decision record added alone inside a merge commit, even under the gate subject
 ok 59 - refuses a decision record added alone inside a merge commit, even under the gate subject
   ---
-  duration_ms: 142.759335
+  duration_ms: 155.083575
   type: 'test'
   ...
 # Subtest: a merge that does not touch receipts or decision records keeps a receipt valid
 ok 60 - a merge that does not touch receipts or decision records keeps a receipt valid
   ---
-  duration_ms: 163.073877
+  duration_ms: 165.75747
   type: 'test'
   ...
 # Subtest: refuses a merge -s ours that drops the other parent's blocking receipt
 ok 61 - refuses a merge -s ours that drops the other parent's blocking receipt
   ---
-  duration_ms: 206.44162
+  duration_ms: 221.437269
   type: 'test'
   ...
 # Subtest: refuses a merge whose conflict is resolved with --ours, dropping the other parent's operator-routed receipt
 ok 62 - refuses a merge whose conflict is resolved with --ours, dropping the other parent's operator-routed receipt
   ---
-  duration_ms: 211.900528
+  duration_ms: 244.605258
   type: 'test'
   ...
 # Subtest: refuses a merge -s ours that drops the other parent's decision record
 ok 63 - refuses a merge -s ours that drops the other parent's decision record
   ---
-  duration_ms: 273.245781
+  duration_ms: 287.514049
   type: 'test'
   ...
 # Subtest: a merge of a main that lacks the feature's receipts keeps a receipt valid
 ok 64 - a merge of a main that lacks the feature's receipts keeps a receipt valid
   ---
-  duration_ms: 157.01292
+  duration_ms: 158.188309
   type: 'test'
   ...
 # Subtest: each status mode finishes in under 2 s on the fixture repository
 ok 65 - each status mode finishes in under 2 s on the fixture repository
   ---
-  duration_ms: 434.282377
+  duration_ms: 454.980448
   type: 'test'
   ...
 # Subtest: landing-input refuses a dirty tree
 ok 66 - landing-input refuses a dirty tree
   ---
-  duration_ms: 64.392455
+  duration_ms: 65.871427
   type: 'test'
   ...
 # Subtest: landing-input refuses a candidate that does not include origin/main
 ok 67 - landing-input refuses a candidate that does not include origin/main
   ---
-  duration_ms: 74.664272
+  duration_ms: 78.55686
   type: 'test'
   ...
 # Subtest: landing-status refuses a base that is not the included origin/main
 ok 68 - landing-status refuses a base that is not the included origin/main
   ---
-  duration_ms: 159.493643
+  duration_ms: 168.793023
   type: 'test'
   ...
 # Subtest: a clean landing receipt passes landing-status
 ok 69 - a clean landing receipt passes landing-status
   ---
-  duration_ms: 148.030292
+  duration_ms: 153.761902
   type: 'test'
   ...
 # Subtest: architecture-check.sh resolves the feature from .specify/feature.json
 ok 70 - architecture-check.sh resolves the feature from .specify/feature.json
   ---
-  duration_ms: 150.41562
+  duration_ms: 147.344326
   type: 'test'
   ...
 # Subtest: architecture-check.sh refuses a feature outside specs/ or ops/
 ok 71 - architecture-check.sh refuses a feature outside specs/ or ops/
   ---
-  duration_ms: 46.446561
+  duration_ms: 49.301259
   type: 'test'
   ...
 # Subtest: phase-status without --head judges HEAD: a receipt written at HEAD after an older round passes
 ok 72 - phase-status without --head judges HEAD: a receipt written at HEAD after an older round passes
   ---
-  duration_ms: 271.628899
+  duration_ms: 281.715338
   type: 'test'
   ...
 # Subtest: phase-status without --head refuses as stale a receipt for an older round head followed by a code commit
 ok 73 - phase-status without --head refuses as stale a receipt for an older round head followed by a code commit
   ---
-  duration_ms: 178.22985
+  duration_ms: 186.266148
   type: 'test'
   ...
 # Subtest: phase-status --head <sha> judges that commit and prints its full SHA, also for a 7-character prefix
 ok 74 - phase-status --head <sha> judges that commit and prints its full SHA, also for a 7-character prefix
   ---
-  duration_ms: 270.033967
+  duration_ms: 285.251726
   type: 'test'
   ...
 # Subtest: phase-status --head <sha> refuses a receipt that is stale for the judged commit
 ok 75 - phase-status --head <sha> refuses a receipt that is stale for the judged commit
   ---
-  duration_ms: 254.456053
+  duration_ms: 261.248715
   type: 'test'
   ...
 # Subtest: phase-status --head <sha> keeps a receipt current when the judged commit differs only in review-only paths
 ok 76 - phase-status --head <sha> keeps a receipt current when the judged commit differs only in review-only paths
   ---
-  duration_ms: 263.580898
+  duration_ms: 278.980026
   type: 'test'
   ...
 # Subtest: phase-status --head refuses a value that is not a commit, with nothing on stdout
 ok 77 - phase-status --head refuses a value that is not a commit, with nothing on stdout
   ---
-  duration_ms: 453.529754
+  duration_ms: 480.959446
   type: 'test'
   ...
 # Subtest: --head on any mode other than phase-status is a usage error (exit 2)
 ok 78 - --head on any mode other than phase-status is a usage error (exit 2)
   ---
-  duration_ms: 772.456337
+  duration_ms: 827.746983
   type: 'test'
   ...
 # Subtest: architecture-check.sh phase-status 1 --head <sha> forwards the option
 ok 79 - architecture-check.sh phase-status 1 --head <sha> forwards the option
   ---
-  duration_ms: 392.517081
+  duration_ms: 427.619113
   type: 'test'
   ...
 1..79
@@ -3288,205 +3288,205 @@ ok 79 - architecture-check.sh phase-status 1 --head <sha> forwards the option
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 15057.439442
+# duration_ms 16009.310645
 story-test: node: tooling/speckit/test/architecture-evidence.test.mjs has assertion failures
 TAP version 13
 # Subtest: squadStatus refuses an Andy feature whose latest round has no architecture lens file
 ok 1 - squadStatus refuses an Andy feature whose latest round has no architecture lens file
   ---
-  duration_ms: 186.023293
+  duration_ms: 211.660729
   type: 'test'
   ...
 # Subtest: squadStatus requires "reviewer": "architect-andy" on lens-architecture.json, and only there
 ok 2 - squadStatus requires "reviewer": "architect-andy" on lens-architecture.json, and only there
   ---
-  duration_ms: 270.410714
+  duration_ms: 296.115914
   type: 'test'
   ...
 # Subtest: squadStatus refuses an Andy feature whose latest round has no architecture_review key or false (one round)
 ok 3 - squadStatus refuses an Andy feature whose latest round has no architecture_review key or false (one round)
   ---
-  duration_ms: 187.298563
+  duration_ms: 192.876346
   type: 'test'
   ...
 # Subtest: squadStatus refuses an Andy feature whose latest round has no architecture_review key or false (two rounds)
 ok 4 - squadStatus refuses an Andy feature whose latest round has no architecture_review key or false (two rounds)
   ---
-  duration_ms: 258.3146
+  duration_ms: 266.814013
   type: 'test'
   ...
 # Subtest: squadStatus refuses a listed legacy feature whose latest round lists architecture or sets the key true
 ok 5 - squadStatus refuses a listed legacy feature whose latest round lists architecture or sets the key true
   ---
-  duration_ms: 277.010108
+  duration_ms: 290.959194
   type: 'test'
   ...
 # Subtest: squadStatus fails closed when the feature's applicability cannot be decided
 ok 6 - squadStatus fails closed when the feature's applicability cannot be decided
   ---
-  duration_ms: 93.703262
+  duration_ms: 95.914905
   type: 'test'
   ...
 # Subtest: evidence.mjs exits 2 with a one-line error, not an unhandled rejection, when squad-status throws
 ok 7 - evidence.mjs exits 2 with a one-line error, not an unhandled rejection, when squad-status throws
   ---
-  duration_ms: 87.187409
+  duration_ms: 95.026928
   type: 'test'
   ...
 # Subtest: legacy round 1, new round 2: an unlisted feature gets the key and the lens from round.sh and passes
 ok 8 - legacy round 1, new round 2: an unlisted feature gets the key and the lens from round.sh and passes
   ---
-  duration_ms: 276.353465
+  duration_ms: 289.226873
   type: 'test'
   ...
 # Subtest: legacy round 1, new round 2: a listed feature gets no key and no lens, and today's input.json fields
 ok 9 - legacy round 1, new round 2: a listed feature gets no key and no lens, and today's input.json fields
   ---
-  duration_ms: 501.114337
+  duration_ms: 566.573678
   type: 'test'
   ...
 # Subtest: round.sh writes architecture_review true and the architecture lens in round 1 of an Andy feature
 ok 10 - round.sh writes architecture_review true and the architecture lens in round 1 of an Andy feature
   ---
-  duration_ms: 195.383493
+  duration_ms: 214.572735
   type: 'test'
   ...
 # Subtest: round.sh fails closed and opens no round when applicability cannot be decided
 ok 11 - round.sh fails closed and opens no round when applicability cannot be decided
   ---
-  duration_ms: 129.834381
+  duration_ms: 133.374261
   type: 'test'
   ...
 # Subtest: record-gate.sh tasks approve and tasks accept refuse without a clean, current execution receipt; reject is recorded
 ok 12 - record-gate.sh tasks approve and tasks accept refuse without a clean, current execution receipt; reject is recorded
   ---
-  duration_ms: 595.74974
+  duration_ms: 569.431487
   type: 'test'
   ...
 # Subtest: record-gate.sh architecture writes the decision record alone under its subject, and the overrule counts
 ok 13 - record-gate.sh architecture writes the decision record alone under its subject, and the overrule counts
   ---
-  duration_ms: 313.330148
+  duration_ms: 335.568768
   type: 'test'
   ...
 # Subtest: record-gate.sh architecture writes a phase decision record that phase-status reads
 ok 14 - record-gate.sh architecture writes a phase decision record that phase-status reads
   ---
-  duration_ms: 368.666663
+  duration_ms: 668.529978
   type: 'test'
   ...
 # Subtest: record-gate.sh architecture refuses a bad decision and writes nothing
 ok 15 - record-gate.sh architecture refuses a bad decision and writes nothing
   ---
-  duration_ms: 559.484967
+  duration_ms: 587.384253
   type: 'test'
   ...
 # Subtest: record-gate.sh architecture refuses an uncommitted receipt
 ok 16 - record-gate.sh architecture refuses an uncommitted receipt
   ---
-  duration_ms: 139.326584
+  duration_ms: 149.868986
   type: 'test'
   ...
 # Subtest: record-gate.sh architecture refuses a receipt that was not added alone
 ok 17 - record-gate.sh architecture refuses a receipt that was not added alone
   ---
-  duration_ms: 244.777416
+  duration_ms: 254.637141
   type: 'test'
   ...
 # Subtest: record-gate.sh architecture refuses a receipt changed after its commit
 ok 18 - record-gate.sh architecture refuses a receipt changed after its commit
   ---
-  duration_ms: 221.024596
+  duration_ms: 236.948157
   type: 'test'
   ...
 # Subtest: verdict.sh refuses an approval without architecture_receipt and architecture_digest
 ok 19 - verdict.sh refuses an approval without architecture_receipt and architecture_digest
   ---
-  duration_ms: 310.560468
+  duration_ms: 341.43731
   type: 'test'
   ...
 # Subtest: verdict.sh refuses a digest that is not the bound receipt's
 ok 20 - verdict.sh refuses a digest that is not the bound receipt's
   ---
-  duration_ms: 413.557573
+  duration_ms: 450.953543
   type: 'test'
   ...
 # Subtest: verdict.sh refuses a receipt that is not current for the round's head
 ok 21 - verdict.sh refuses a receipt that is not current for the round's head
   ---
-  duration_ms: 395.743558
+  duration_ms: 462.653505
   type: 'test'
   ...
 # Subtest: verdict.sh refuses an approval that binds a blocking receipt
 ok 22 - verdict.sh refuses an approval that binds a blocking receipt
   ---
-  duration_ms: 426.001942
+  duration_ms: 460.556489
   type: 'test'
   ...
 # Subtest: verdict.sh refuses a round whose receipt is not the one phase-status --head <round head> judges
 ok 23 - verdict.sh refuses a round whose receipt is not the one phase-status --head <round head> judges
   ---
-  duration_ms: 798.543309
+  duration_ms: 864.68637
   type: 'test'
   ...
 # Subtest: verdict.sh refuses a changes_requested round that leaves out an ARCH blocker that is not overruled
 ok 24 - verdict.sh refuses a changes_requested round that leaves out an ARCH blocker that is not overruled
   ---
-  duration_ms: 893.791702
+  duration_ms: 954.264472
   type: 'test'
   ...
 # Subtest: verdict.sh counts ARCH rows as blocking: an approval with an ARCH blocking row is invalid
 ok 25 - verdict.sh counts ARCH rows as blocking: an approval with an ARCH blocking row is invalid
   ---
-  duration_ms: 426.004799
+  duration_ms: 439.301714
   type: 'test'
   ...
 # Subtest: round 2 at HEAD: a receipt written at HEAD after round 1 passes phase-status and gives a valid verdict
 ok 26 - round 2 at HEAD: a receipt written at HEAD after round 1 passes phase-status and gives a valid verdict
   ---
-  duration_ms: 617.680647
+  duration_ms: 629.587386
   type: 'test'
   ...
 # Subtest: verdict.sh accepts an operator round between two Andy rounds
 ok 27 - verdict.sh accepts an operator round between two Andy rounds
   ---
-  duration_ms: 1519.623428
+  duration_ms: 1590.555228
   type: 'test'
   ...
 # Subtest: verdict.sh is unchanged for a listed legacy feature, and fails closed when applicability cannot be decided
 ok 28 - verdict.sh is unchanged for a listed legacy feature, and fails closed when applicability cannot be decided
   ---
-  duration_ms: 428.231536
+  duration_ms: 460.95375
   type: 'test'
   ...
 # Subtest: summary.sh counts ARCH blocking rows
 ok 29 - summary.sh counts ARCH blocking rows
   ---
-  duration_ms: 225.613048
+  duration_ms: 239.359571
   type: 'test'
   ...
 # Subtest: units.sh keeps an operator-accepted phase incomplete when the latest receipt is blocking
 ok 30 - units.sh keeps an operator-accepted phase incomplete when the latest receipt is blocking
   ---
-  duration_ms: 617.435485
+  duration_ms: 648.484902
   type: 'test'
   ...
 # Subtest: units.sh judges an operator-accepted phase's receipt at the accepted round's head
 ok 31 - units.sh judges an operator-accepted phase's receipt at the accepted round's head
   ---
-  duration_ms: 1010.188892
+  duration_ms: 1211.524188
   type: 'test'
   ...
 # Subtest: units.sh keeps an operator-accepted phase incomplete when its receipt is missing
 ok 32 - units.sh keeps an operator-accepted phase incomplete when its receipt is missing
   ---
-  duration_ms: 408.764321
+  duration_ms: 417.702001
   type: 'test'
   ...
 # Subtest: E1 a feature gate row after the approved round keeps units.sh, verdict.sh and phase-status passing
 not ok 33 - E1 a feature gate row after the approved round keeps units.sh, verdict.sh and phase-status passing
   ---
-  duration_ms: 839.862777
+  duration_ms: 866.246444
   type: 'test'
   location: '<tmp>/tooling/speckit/test/architecture-gates.test.mjs:697:1'
   failureType: 'testCodeFailure'
@@ -3513,12 +3513,12 @@ not ok 33 - E1 a feature gate row after the approved round keeps units.sh, verdi
 # Subtest: E2 landing re-runs tdd-check.sh at the HEAD holding the gate row: units.sh --require-all passes
 not ok 34 - E2 landing re-runs tdd-check.sh at the HEAD holding the gate row: units.sh --require-all passes
   ---
-  duration_ms: 859.264091
+  duration_ms: 871.155375
   type: 'test'
   location: '<tmp>/tooling/speckit/test/architecture-gates.test.mjs:717:1'
   failureType: 'testCodeFailure'
   error: |-
-    {"ok":false,"phases":[1],"problems":["phase 1: code changed after review round 1; a fresh review is needed","phase 1: tdd-check.json (f9b80a0827498df21a0abff58da666a5e6d96e66) did not check the reviewed code (8b61d39a2a7a18fd6b7e27faaa7c32dce47e7a3f)"]}
+    {"ok":false,"phases":[1],"problems":["phase 1: code changed after review round 1; a fresh review is needed","phase 1: tdd-check.json (e14abb28b55d3f4b269024aa585a76736842a9fa) did not check the reviewed code (c84e375341f88d615920d9de5feded6bbc5b306a)"]}
     
     
     1 !== 0
@@ -3540,12 +3540,12 @@ not ok 34 - E2 landing re-runs tdd-check.sh at the HEAD holding the gate row: un
 # Subtest: E2 landing re-runs tdd-check.sh after fold-history.sh: units.sh --require-all passes
 not ok 35 - E2 landing re-runs tdd-check.sh after fold-history.sh: units.sh --require-all passes
   ---
-  duration_ms: 1093.798215
+  duration_ms: 1096.988991
   type: 'test'
   location: '<tmp>/tooling/speckit/test/architecture-gates.test.mjs:726:1'
   failureType: 'testCodeFailure'
   error: |-
-    {"ok":false,"phases":[1],"problems":["phase 1: code changed after review round 1; a fresh review is needed","phase 1: tdd-check.json (a6eb874905f78a18d41cd59be8558c626d0a582a) did not check the reviewed code (0e985b8bc9aeace560d6a4887c1c6466563aef50)"]}
+    {"ok":false,"phases":[1],"problems":["phase 1: code changed after review round 1; a fresh review is needed","phase 1: tdd-check.json (d342b2349fc0376a7b544f8ba7267dbd70d9495e) did not check the reviewed code (cb3b9201d2ee03db2051501be4a6f801d6d1e125)"]}
     
     
     1 !== 0
@@ -3567,49 +3567,49 @@ not ok 35 - E2 landing re-runs tdd-check.sh after fold-history.sh: units.sh --re
 # Subtest: E3 a gate row plus a source change after the approved round is stale
 ok 36 - E3 a gate row plus a source change after the approved round is stale
   ---
-  duration_ms: 1183.584453
+  duration_ms: 1162.236754
   type: 'test'
   ...
 # Subtest: E3 a gate row held by the round's head and removed later is stale, with tdd-check.json at that later HEAD
 ok 37 - E3 a gate row held by the round's head and removed later is stale, with tdd-check.json at that later HEAD
   ---
-  duration_ms: 930.20491
+  duration_ms: 895.129311
   type: 'test'
   ...
 # Subtest: landing-status refuses a receipt followed by a later merge of origin/main
 ok 38 - landing-status refuses a receipt followed by a later merge of origin/main
   ---
-  duration_ms: 290.348407
+  duration_ms: 281.901428
   type: 'test'
   ...
 # Subtest: landing-status refuses a receipt followed by a non-review docs commit
 ok 39 - landing-status refuses a receipt followed by a non-review docs commit
   ---
-  duration_ms: 265.808521
+  duration_ms: 260.648536
   type: 'test'
   ...
 # Subtest: scope-check.sh role architecture accepts all six receipt globs and refuses other files
 ok 40 - scope-check.sh role architecture accepts all six receipt globs and refuses other files
   ---
-  duration_ms: 552.186157
+  duration_ms: 547.315478
   type: 'test'
   ...
 # Subtest: scope-check.sh: review, implement, planner and landing refuse a receipt
 ok 41 - scope-check.sh: review, implement, planner and landing refuse a receipt
   ---
-  duration_ms: 1441.638761
+  duration_ms: 1430.242058
   type: 'test'
   ...
 # Subtest: scope-check.sh: every role refuses an operator architecture decision record
 ok 42 - scope-check.sh: every role refuses an operator architecture decision record
   ---
-  duration_ms: 2672.751948
+  duration_ms: 2682.743711
   type: 'test'
   ...
 # Subtest: scope-check.sh: every role refuses approvals.md, an operator record (spec 026 FR-011, plan D10)
 not ok 43 - scope-check.sh: every role refuses approvals.md, an operator record (spec 026 FR-011, plan D10)
   ---
-  duration_ms: 1065.985789
+  duration_ms: 1017.223543
   type: 'test'
   location: '<tmp>/tooling/speckit/test/architecture-gates.test.mjs:842:1'
   failureType: 'testCodeFailure'
@@ -3636,19 +3636,19 @@ not ok 43 - scope-check.sh: every role refuses approvals.md, an operator record 
 # Subtest: a phase fold keeps the receipt and decision-record commits by themselves, and the gates give the same results
 ok 44 - a phase fold keeps the receipt and decision-record commits by themselves, and the gates give the same results
   ---
-  duration_ms: 1899.684266
+  duration_ms: 1926.979809
   type: 'test'
   ...
 # Subtest: a landing fold keeps an execution receipt and its decision record, and execution-status gives the same result
 ok 45 - a landing fold keeps an execution receipt and its decision record, and execution-status gives the same result
   ---
-  duration_ms: 520.010875
+  duration_ms: 539.443864
   type: 'test'
   ...
 # Subtest: a design-tasks fold whose range adds an architecture receipt exits 2 and leaves HEAD unchanged
 ok 46 - a design-tasks fold whose range adds an architecture receipt exits 2 and leaves HEAD unchanged
   ---
-  duration_ms: 156.365014
+  duration_ms: 166.819699
   type: 'test'
   ...
 1..46
@@ -3659,61 +3659,61 @@ ok 46 - a design-tasks fold whose range adds an architecture receipt exits 2 and
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 28228.266704
+# duration_ms 29504.081103
 story-test: node: tooling/speckit/test/architecture-gates.test.mjs has assertion failures
 TAP version 13
 # Subtest: G1: principle II keeps the Spec Kitty sentence word for word
 ok 1 - G1: principle II keeps the Spec Kitty sentence word for word
   ---
-  duration_ms: 0.701596
+  duration_ms: 0.754004
   type: 'test'
   ...
 # Subtest: G2: the sentence right after the Spec Kitty sentence is the operator D8 text
 ok 2 - G2: the sentence right after the Spec Kitty sentence is the operator D8 text
   ---
-  duration_ms: 0.121415
+  duration_ms: 0.11736
   type: 'test'
   ...
 # Subtest: G3: the last sentence of principle II is the operator D7 scoping sentence
 ok 3 - G3: the last sentence of principle II is the operator D7 scoping sentence
   ---
-  duration_ms: 0.083111
+  duration_ms: 0.082148
   type: 'test'
   ...
 # Subtest: G4: the other sentences of principle II are unchanged
 ok 4 - G4: the other sentences of principle II are unchanged
   ---
-  duration_ms: 0.16252
+  duration_ms: 0.156227
   type: 'test'
   ...
 # Subtest: G5: principle I is byte-identical to its text at the mission base
 ok 5 - G5: principle I is byte-identical to its text at the mission base
   ---
-  duration_ms: 0.085739
+  duration_ms: 0.122403
   type: 'test'
   ...
 # Subtest: G6: "What this replaces" says II now also allows the Spec Kit reader
 ok 6 - G6: "What this replaces" says II now also allows the Spec Kit reader
   ---
-  duration_ms: 0.092966
+  duration_ms: 0.137377
   type: 'test'
   ...
 # Subtest: G7: Last Amended is an ISO date no earlier than 2026-12-22
 ok 7 - G7: Last Amended is an ISO date no earlier than 2026-12-22
   ---
-  duration_ms: 0.227922
+  duration_ms: 0.146797
   type: 'test'
   ...
 # Subtest: G8: the rust-host lens is the exact plan.md P2 text
 ok 8 - G8: the rust-host lens is the exact plan.md P2 text
   ---
-  duration_ms: 0.063867
+  duration_ms: 0.056158
   type: 'test'
   ...
 # Subtest: G9: the constitution still has ten principle headings, I to X
 ok 9 - G9: the constitution still has ten principle headings, I to X
   ---
-  duration_ms: 0.597609
+  duration_ms: 0.584075
   type: 'test'
   ...
 1..9
@@ -3724,60 +3724,60 @@ ok 9 - G9: the constitution still has ten principle headings, I to X
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 48.019334
+# duration_ms 45.993056
 TAP version 13
 # Subtest: merges through gh are blocked
 ok 1 - merges through gh are blocked
   ---
-  duration_ms: 32.844465
+  duration_ms: 32.196906
   type: 'test'
   ...
 # Subtest: pushes to main are blocked; a feature branch push passes
 ok 2 - pushes to main are blocked; a feature branch push passes
   ---
-  duration_ms: 36.467368
+  duration_ms: 34.064254
   type: 'test'
   ...
 # Subtest: --no-verify and --no-signoff are blocked
 ok 3 - --no-verify and --no-signoff are blocked
   ---
-  duration_ms: 32.195632
+  duration_ms: 31.865794
   type: 'test'
   ...
 # Subtest: a code commit without an approved triage link is blocked once governance has landed
 ok 4 - a code commit without an approved triage link is blocked once governance has landed
   ---
-  duration_ms: 38.807813
+  duration_ms: 35.581793
   type: 'test'
   ...
 # Subtest: a proposed (unapproved) record does not unlock code commits
 ok 5 - a proposed (unapproved) record does not unlock code commits
   ---
-  duration_ms: 42.618948
+  duration_ms: 39.326324
   type: 'test'
   ...
 # Subtest: an approved, linked record unlocks code commits
 ok 6 - an approved, linked record unlocks code commits
   ---
-  duration_ms: 41.076641
+  duration_ms: 38.555842
   type: 'test'
   ...
 # Subtest: docs-only changes need no triage link
 ok 7 - docs-only changes need no triage link
   ---
-  duration_ms: 34.842182
+  duration_ms: 31.324142
   type: 'test'
   ...
 # Subtest: bootstrap: before the constitution is on origin/main the triage link is not required
 ok 8 - bootstrap: before the constitution is on origin/main the triage link is not required
   ---
-  duration_ms: 48.579591
+  duration_ms: 43.468957
   type: 'test'
   ...
 # Subtest: without an origin/main ref the guard applies (fails closed)
 ok 9 - without an origin/main ref the guard applies (fails closed)
   ---
-  duration_ms: 37.491064
+  duration_ms: 36.662043
   type: 'test'
   ...
 1..9
@@ -3788,72 +3788,72 @@ ok 9 - without an origin/main ref the guard applies (fails closed)
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 421.567463
+# duration_ms 391.988523
 TAP version 13
 # Subtest: op classes are configured without Andy and print exactly the output of main at 753b212 (SC-003)
 ok 1 - op classes are configured without Andy and print exactly the output of main at 753b212 (SC-003)
   ---
-  duration_ms: 101.39065
+  duration_ms: 100.811242
   type: 'test'
   ...
 # Subtest: classes.json switches Andy on for the four mission classes and describes the architecture lens and its cost
 ok 2 - classes.json switches Andy on for the four mission classes and describes the architecture lens and its cost
   ---
-  duration_ms: 0.290554
+  duration_ms: 0.298135
   type: 'test'
   ...
 # Subtest: architecture_legacy pins the landing re-probe result, 021 included, and the comment counts it
 ok 3 - architecture_legacy pins the landing re-probe result, 021 included, and the comment counts it
   ---
-  duration_ms: 0.546423
+  duration_ms: 0.549621
   type: 'test'
   ...
 # Subtest: mission class feature gets the architecture lens, the three architect-andy steps and costs 12/3/3
 ok 4 - mission class feature gets the architecture lens, the three architect-andy steps and costs 12/3/3
   ---
-  duration_ms: 33.219485
+  duration_ms: 35.184836
   type: 'test'
   ...
 # Subtest: mission class architectural gets the architecture lens, the three architect-andy steps and costs 14/3/3
 ok 5 - mission class architectural gets the architecture lens, the three architect-andy steps and costs 14/3/3
   ---
-  duration_ms: 32.082391
+  duration_ms: 31.606996
   type: 'test'
   ...
 # Subtest: mission class cross-runtime-contract gets the architecture lens, the three architect-andy steps and costs 16/3/3
 ok 6 - mission class cross-runtime-contract gets the architecture lens, the three architect-andy steps and costs 16/3/3
   ---
-  duration_ms: 33.762187
+  duration_ms: 33.283788
   type: 'test'
   ...
 # Subtest: mission class governance-security gets the architecture lens, the three architect-andy steps and costs 14/3/3
 ok 7 - mission class governance-security gets the architecture lens, the three architect-andy steps and costs 14/3/3
   ---
-  duration_ms: 40.735114
+  duration_ms: 33.534428
   type: 'test'
   ...
 # Subtest: current: a listed legacy feature prints today's values for its class; an unlisted one prints the Andy values
 ok 8 - current: a listed legacy feature prints today's values for its class; an unlisted one prints the Andy values
   ---
-  duration_ms: 114.89347
+  duration_ms: 114.876825
   type: 'test'
   ...
 # Subtest: lenses R: a listed legacy feature leaves out architecture; an unlisted one gets it in every round
 ok 9 - lenses R: a listed legacy feature leaves out architecture; an unlisted one gets it in every round
   ---
-  duration_ms: 178.379734
+  duration_ms: 180.111606
   type: 'test'
   ...
 # Subtest: a malformed or duplicate architecture_legacy entry makes current and lenses R exit 1 (fail closed)
 ok 10 - a malformed or duplicate architecture_legacy entry makes current and lenses R exit 1 (fail closed)
   ---
-  duration_ms: 345.689106
+  duration_ms: 343.485589
   type: 'test'
   ...
 # Subtest: plan <class> without a feature stays class-only, whatever the legacy list holds
 ok 11 - plan <class> without a feature stays class-only, whatever the legacy list holds
   ---
-  duration_ms: 54.620596
+  duration_ms: 54.524538
   type: 'test'
   ...
 1..11
@@ -3864,20 +3864,20 @@ ok 11 - plan <class> without a feature stays class-only, whatever the legacy lis
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 1026.932257
+# duration_ms 1030.414414
 TAP version 13
 # usage: node tooling/speckit/bin/route-implementer.mjs <phase>
 # usage: node tooling/speckit/bin/route-implementer.mjs <phase>
 # Subtest: every phase routes to implementer-ivan for now, and the profile exists
 ok 1 - every phase routes to implementer-ivan for now, and the profile exists
   ---
-  duration_ms: 77.865768
+  duration_ms: 79.758885
   type: 'test'
   ...
 # Subtest: a phase that is not a positive integer is a usage error
 ok 2 - a phase that is not a positive integer is a usage error
   ---
-  duration_ms: 47.125186
+  duration_ms: 49.418108
   type: 'test'
   ...
 1..2
@@ -3888,12 +3888,12 @@ ok 2 - a phase that is not a positive integer is a usage error
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 165.458639
+# duration_ms 168.833623
 TAP version 13
 # Subtest: S1 record-gate.sh feature approve after A: same content in both
 not ok 1 - S1 record-gate.sh feature approve after A: same content in both
   ---
-  duration_ms: 43.686679
+  duration_ms: 44.634858
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:142:1'
   failureType: 'testCodeFailure'
@@ -3928,7 +3928,7 @@ not ok 1 - S1 record-gate.sh feature approve after A: same content in both
 # Subtest: S2 record-gate.sh plan approve with a note: same content in both
 not ok 2 - S2 record-gate.sh plan approve with a note: same content in both
   ---
-  duration_ms: 41.077325
+  duration_ms: 43.652002
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:147:1'
   failureType: 'testCodeFailure'
@@ -3965,7 +3965,7 @@ not ok 2 - S2 record-gate.sh plan approve with a note: same content in both
 # Subtest: S3 three gate rows over three commits, A compared to the last: same content in both
 not ok 3 - S3 three gate rows over three commits, A compared to the last: same content in both
   ---
-  duration_ms: 79.322122
+  duration_ms: 82.340132
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:152:1'
   failureType: 'testCodeFailure'
@@ -4002,7 +4002,7 @@ not ok 3 - S3 three gate rows over three commits, A compared to the last: same c
 # Subtest: S3 two gate rows appended in one commit: same content in both
 not ok 4 - S3 two gate rows appended in one commit: same content in both
   ---
-  duration_ms: 31.909882
+  duration_ms: 32.672341
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:161:1'
   failureType: 'testCodeFailure'
@@ -4039,7 +4039,7 @@ not ok 4 - S3 two gate rows appended in one commit: same content in both
 # Subtest: S4 a gate row plus changes under the feature reviews/ and the knowledge runs dir: same content in both
 not ok 5 - S4 a gate row plus changes under the feature reviews/ and the knowledge runs dir: same content in both
   ---
-  duration_ms: 50.579451
+  duration_ms: 52.937265
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:166:1'
   failureType: 'testCodeFailure'
@@ -4076,7 +4076,7 @@ not ok 5 - S4 a gate row plus changes under the feature reviews/ and the knowled
 # Subtest: S5 a hand-written row with a 40-hex HEAD and a note of 200 four-byte UTF-8 characters (800 bytes): same in both
 not ok 6 - S5 a hand-written row with a 40-hex HEAD and a note of 200 four-byte UTF-8 characters (800 bytes): same in both
   ---
-  duration_ms: 32.214693
+  duration_ms: 32.887752
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:176:1'
   failureType: 'testCodeFailure'
@@ -4113,7 +4113,7 @@ not ok 6 - S5 a hand-written row with a 40-hex HEAD and a note of 200 four-byte 
 # Subtest: S6 a note of 200 legacy 6-byte sequences (1200 bytes): same content in both
 not ok 7 - S6 a note of 200 legacy 6-byte sequences (1200 bytes): same content in both
   ---
-  duration_ms: 31.400961
+  duration_ms: 32.837165
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:182:1'
   failureType: 'testCodeFailure'
@@ -4150,7 +4150,7 @@ not ok 7 - S6 a note of 200 legacy 6-byte sequences (1200 bytes): same content i
 # Subtest: S5 boundary: a row with the time 2026-12-31T23:59:59Z (month 12, day 31, hour 23, minute and second 59): same content in both
 not ok 8 - S5 boundary: a row with the time 2026-12-31T23:59:59Z (month 12, day 31, hour 23, minute and second 59): same content in both
   ---
-  duration_ms: 48.848685
+  duration_ms: 32.681839
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:199:3'
   failureType: 'testCodeFailure'
@@ -4187,7 +4187,7 @@ not ok 8 - S5 boundary: a row with the time 2026-12-31T23:59:59Z (month 12, day 
 # Subtest: S5 boundary: a row with the time 2026-01-01T00:00:00Z (lowest month, day, hour, minute and second): same content in both
 not ok 9 - S5 boundary: a row with the time 2026-01-01T00:00:00Z (lowest month, day, hour, minute and second): same content in both
   ---
-  duration_ms: 31.530927
+  duration_ms: 33.478151
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:199:3'
   failureType: 'testCodeFailure'
@@ -4224,7 +4224,7 @@ not ok 9 - S5 boundary: a row with the time 2026-01-01T00:00:00Z (lowest month, 
 # Subtest: S5 boundary: a row with a gate of 40 bytes: same content in both
 not ok 10 - S5 boundary: a row with a gate of 40 bytes: same content in both
   ---
-  duration_ms: 31.244762
+  duration_ms: 33.120468
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:199:3'
   failureType: 'testCodeFailure'
@@ -4261,7 +4261,7 @@ not ok 10 - S5 boundary: a row with a gate of 40 bytes: same content in both
 # Subtest: S5 boundary: a row with a gate with digits: same content in both
 not ok 11 - S5 boundary: a row with a gate with digits: same content in both
   ---
-  duration_ms: 31.100682
+  duration_ms: 33.077115
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:199:3'
   failureType: 'testCodeFailure'
@@ -4298,7 +4298,7 @@ not ok 11 - S5 boundary: a row with a gate with digits: same content in both
 # Subtest: S5 boundary: a row with a choice of 24 bytes: same content in both
 not ok 12 - S5 boundary: a row with a choice of 24 bytes: same content in both
   ---
-  duration_ms: 30.835352
+  duration_ms: 35.290023
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:199:3'
   failureType: 'testCodeFailure'
@@ -4335,7 +4335,7 @@ not ok 12 - S5 boundary: a row with a choice of 24 bytes: same content in both
 # Subtest: S5 boundary: a row with an operator of 64 characters from letters, digits, dot, underscore and hyphen: same content in both
 not ok 13 - S5 boundary: a row with an operator of 64 characters from letters, digits, dot, underscore and hyphen: same content in both
   ---
-  duration_ms: 30.69974
+  duration_ms: 46.683071
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:199:3'
   failureType: 'testCodeFailure'
@@ -4372,7 +4372,7 @@ not ok 13 - S5 boundary: a row with an operator of 64 characters from letters, d
 # Subtest: S5 boundary: a row with a note of 200 ASCII bytes: same content in both
 not ok 14 - S5 boundary: a row with a note of 200 ASCII bytes: same content in both
   ---
-  duration_ms: 31.316238
+  duration_ms: 44.228462
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:199:3'
   failureType: 'testCodeFailure'
@@ -4409,7 +4409,7 @@ not ok 14 - S5 boundary: a row with a note of 200 ASCII bytes: same content in b
 # Subtest: S5 boundary: a row with a note of one byte: same content in both
 not ok 15 - S5 boundary: a row with a note of one byte: same content in both
   ---
-  duration_ms: 30.479742
+  duration_ms: 32.813585
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:199:3'
   failureType: 'testCodeFailure'
@@ -4446,7 +4446,7 @@ not ok 15 - S5 boundary: a row with a note of one byte: same content in both
 # Subtest: S7 SHA-256 repository: record-gate.sh feature approve (a 64-hex row): same content in both
 not ok 16 - S7 SHA-256 repository: record-gate.sh feature approve (a 64-hex row): same content in both
   ---
-  duration_ms: 110.328949
+  duration_ms: 112.617016
   type: 'test'
   location: '<tmp>/tooling/speckit/test/same-content.test.mjs:204:1'
   failureType: 'testCodeFailure'
@@ -4483,427 +4483,427 @@ not ok 16 - S7 SHA-256 repository: record-gate.sh feature approve (a 64-hex row)
 # Subtest: T1 a source file changes: different in both
 ok 17 - T1 a source file changes: different in both
   ---
-  duration_ms: 31.896104
+  duration_ms: 31.052992
   type: 'test'
   ...
 # Subtest: T2 a gate row and a source file change in the same commit: different in both
 ok 18 - T2 a gate row and a source file change in the same commit: different in both
   ---
-  duration_ms: 30.886413
+  duration_ms: 31.327715
   type: 'test'
   ...
 # Subtest: T3 spec.md of the feature changes: different in both
 ok 19 - T3 spec.md of the feature changes: different in both
   ---
-  duration_ms: 31.209103
+  duration_ms: 33.200683
   type: 'test'
   ...
 # Subtest: T3 plan.md of the feature changes: different in both
 ok 20 - T3 plan.md of the feature changes: different in both
   ---
-  duration_ms: 31.016732
+  duration_ms: 31.062173
   type: 'test'
   ...
 # Subtest: T3 tasks.md of the feature changes: different in both
 ok 21 - T3 tasks.md of the feature changes: different in both
   ---
-  duration_ms: 30.035282
+  duration_ms: 30.339131
   type: 'test'
   ...
 # Subtest: T3 op.md of the feature changes: different in both
 ok 22 - T3 op.md of the feature changes: different in both
   ---
-  duration_ms: 31.735586
+  duration_ms: 30.764518
   type: 'test'
   ...
 # Subtest: T3 triage.ref of the feature changes: different in both
 ok 23 - T3 triage.ref of the feature changes: different in both
   ---
-  duration_ms: 30.277273
+  duration_ms: 30.611745
   type: 'test'
   ...
 # Subtest: T4 an existing row edited: different in both
 ok 24 - T4 an existing row edited: different in both
   ---
-  duration_ms: 31.075359
+  duration_ms: 30.016116
   type: 'test'
   ...
 # Subtest: T4 an existing row edited and a gate row appended: different in both
 ok 25 - T4 an existing row edited and a gate row appended: different in both
   ---
-  duration_ms: 30.744063
+  duration_ms: 30.868521
   type: 'test'
   ...
 # Subtest: T5 an existing row removed: different in both
 ok 26 - T5 an existing row removed: different in both
   ---
-  duration_ms: 30.550537
+  duration_ms: 30.077724
   type: 'test'
   ...
 # Subtest: T5 an existing row removed and a gate row appended: different in both
 ok 27 - T5 an existing row removed and a gate row appended: different in both
   ---
-  duration_ms: 31.793092
+  duration_ms: 30.817644
   type: 'test'
   ...
 # Subtest: T6 two rows reordered: different in both
 ok 28 - T6 two rows reordered: different in both
   ---
-  duration_ms: 30.778202
+  duration_ms: 30.191388
   type: 'test'
   ...
 # Subtest: T7 the header line changed: different in both
 ok 29 - T7 the header line changed: different in both
   ---
-  duration_ms: 30.311193
+  duration_ms: 30.04291
   type: 'test'
   ...
 # Subtest: T8 appended free text: different in both
 ok 30 - T8 appended free text: different in both
   ---
-  duration_ms: 31.735952
+  duration_ms: 29.731249
   type: 'test'
   ...
 # Subtest: T8 appended a 39-hex HEAD: different in both
 ok 31 - T8 appended a 39-hex HEAD: different in both
   ---
-  duration_ms: 32.035924
+  duration_ms: 32.768875
   type: 'test'
   ...
 # Subtest: T8 appended a 41-hex HEAD: different in both
 ok 32 - T8 appended a 41-hex HEAD: different in both
   ---
-  duration_ms: 31.105047
+  duration_ms: 29.228036
   type: 'test'
   ...
 # Subtest: T8 appended a 64-hex HEAD in the SHA-1 fixture: different in both
 ok 33 - T8 appended a 64-hex HEAD in the SHA-1 fixture: different in both
   ---
-  duration_ms: 31.263094
+  duration_ms: 34.937496
   type: 'test'
   ...
 # Subtest: T8 appended an upper-case hex HEAD: different in both
 ok 34 - T8 appended an upper-case hex HEAD: different in both
   ---
-  duration_ms: 31.354698
+  duration_ms: 31.626453
   type: 'test'
   ...
 # Subtest: T8 appended an extra cell: different in both
 ok 35 - T8 appended an extra cell: different in both
   ---
-  duration_ms: 31.554592
+  duration_ms: 46.89264
   type: 'test'
   ...
 # Subtest: T8 appended a missing cell: different in both
 ok 36 - T8 appended a missing cell: different in both
   ---
-  duration_ms: 32.126736
+  duration_ms: 36.20474
   type: 'test'
   ...
 # Subtest: T8 appended a gate of 41 bytes: different in both
 ok 37 - T8 appended a gate of 41 bytes: different in both
   ---
-  duration_ms: 31.431846
+  duration_ms: 32.664949
   type: 'test'
   ...
 # Subtest: T8 appended gate architecture: different in both
 ok 38 - T8 appended gate architecture: different in both
   ---
-  duration_ms: 31.030388
+  duration_ms: 35.461815
   type: 'test'
   ...
 # Subtest: T8 appended an upper-case gate: different in both
 ok 39 - T8 appended an upper-case gate: different in both
   ---
-  duration_ms: 30.996524
+  duration_ms: 37.937402
   type: 'test'
   ...
 # Subtest: T8 appended a gate starting with a hyphen: different in both
 ok 40 - T8 appended a gate starting with a hyphen: different in both
   ---
-  duration_ms: 30.315405
+  duration_ms: 28.10931
   type: 'test'
   ...
 # Subtest: T8 appended a gate with a double hyphen: different in both
 ok 41 - T8 appended a gate with a double hyphen: different in both
   ---
-  duration_ms: 30.172569
+  duration_ms: 34.992491
   type: 'test'
   ...
 # Subtest: T8 appended a choice of 25 bytes: different in both
 ok 42 - T8 appended a choice of 25 bytes: different in both
   ---
-  duration_ms: 30.982453
+  duration_ms: 43.475461
   type: 'test'
   ...
 # Subtest: T8 appended a choice with a digit: different in both
 ok 43 - T8 appended a choice with a digit: different in both
   ---
-  duration_ms: 31.068908
+  duration_ms: 45.576626
   type: 'test'
   ...
 # Subtest: T8 appended an operator of 65 characters: different in both
 ok 44 - T8 appended an operator of 65 characters: different in both
   ---
-  duration_ms: 31.975292
+  duration_ms: 40.199984
   type: 'test'
   ...
 # Subtest: T8 appended an operator with a character outside the set: different in both
 ok 45 - T8 appended an operator with a character outside the set: different in both
   ---
-  duration_ms: 32.337084
+  duration_ms: 44.854822
   type: 'test'
   ...
 # Subtest: T8 appended an empty operator: different in both
 ok 46 - T8 appended an empty operator: different in both
   ---
-  duration_ms: 31.967352
+  duration_ms: 38.434494
   type: 'test'
   ...
 # Subtest: T8 appended an operator cell without human:: different in both
 ok 47 - T8 appended an operator cell without human:: different in both
   ---
-  duration_ms: 31.574383
+  duration_ms: 40.481482
   type: 'test'
   ...
 # Subtest: T8 appended month 13: different in both
 ok 48 - T8 appended month 13: different in both
   ---
-  duration_ms: 32.533884
+  duration_ms: 43.301319
   type: 'test'
   ...
 # Subtest: T8 appended month 00: different in both
 ok 49 - T8 appended month 00: different in both
   ---
-  duration_ms: 31.375197
+  duration_ms: 53.353442
   type: 'test'
   ...
 # Subtest: T8 appended day 32: different in both
 ok 50 - T8 appended day 32: different in both
   ---
-  duration_ms: 31.411099
+  duration_ms: 39.509867
   type: 'test'
   ...
 # Subtest: T8 appended day 00: different in both
 ok 51 - T8 appended day 00: different in both
   ---
-  duration_ms: 31.695636
+  duration_ms: 39.750487
   type: 'test'
   ...
 # Subtest: T8 appended hour 24: different in both
 ok 52 - T8 appended hour 24: different in both
   ---
-  duration_ms: 31.561209
+  duration_ms: 43.578154
   type: 'test'
   ...
 # Subtest: T8 appended minute 60: different in both
 ok 53 - T8 appended minute 60: different in both
   ---
-  duration_ms: 31.187565
+  duration_ms: 35.123028
   type: 'test'
   ...
 # Subtest: T8 appended second 60: different in both
 ok 54 - T8 appended second 60: different in both
   ---
-  duration_ms: 32.074535
+  duration_ms: 37.571735
   type: 'test'
   ...
 # Subtest: T8 appended a time without Z: different in both
 ok 55 - T8 appended a time without Z: different in both
   ---
-  duration_ms: 32.459947
+  duration_ms: 42.124703
   type: 'test'
   ...
 # Subtest: T8 appended a note of 201 ASCII bytes: different in both
 ok 56 - T8 appended a note of 201 ASCII bytes: different in both
   ---
-  duration_ms: 32.50919
+  duration_ms: 37.854002
   type: 'test'
   ...
 # Subtest: T8 appended a note of 1201 bytes with 200 bytes outside 0x80-0xBF: different in both
 ok 57 - T8 appended a note of 1201 bytes with 200 bytes outside 0x80-0xBF: different in both
   ---
-  duration_ms: 31.841365
+  duration_ms: 41.364003
   type: 'test'
   ...
 # Subtest: T8 appended an empty note: different in both
 ok 58 - T8 appended an empty note: different in both
   ---
-  duration_ms: 31.623557
+  duration_ms: 41.659646
   type: 'test'
   ...
 # Subtest: T8 appended a CR mid-note: different in both
 ok 59 - T8 appended a CR mid-note: different in both
   ---
-  duration_ms: 32.34372
+  duration_ms: 42.472605
   type: 'test'
   ...
 # Subtest: T8 appended an ESC sequence in the note: different in both
 ok 60 - T8 appended an ESC sequence in the note: different in both
   ---
-  duration_ms: 32.233257
+  duration_ms: 39.378268
   type: 'test'
   ...
 # Subtest: T8 appended a SOH byte (0x01) in the note: different in both
 ok 61 - T8 appended a SOH byte (0x01) in the note: different in both
   ---
-  duration_ms: 31.841618
+  duration_ms: 44.173284
   type: 'test'
   ...
 # Subtest: T8 appended a TAB in the note: different in both
 ok 62 - T8 appended a TAB in the note: different in both
   ---
-  duration_ms: 32.623114
+  duration_ms: 50.994294
   type: 'test'
   ...
 # Subtest: T8 appended a 0x1F byte in the note: different in both
 ok 63 - T8 appended a 0x1F byte in the note: different in both
   ---
-  duration_ms: 33.131309
+  duration_ms: 31.127154
   type: 'test'
   ...
 # Subtest: T8 appended a DEL byte (0x7F) in the note: different in both
 ok 64 - T8 appended a DEL byte (0x7F) in the note: different in both
   ---
-  duration_ms: 32.177261
+  duration_ms: 32.295638
   type: 'test'
   ...
 # Subtest: T8 appended a NUL in the note: different in both
 ok 65 - T8 appended a NUL in the note: different in both
   ---
-  duration_ms: 32.988474
+  duration_ms: 43.902316
   type: 'test'
   ...
 # Subtest: T8 appended a row ending in CR LF: different in both
 ok 66 - T8 appended a row ending in CR LF: different in both
   ---
-  duration_ms: 34.637731
+  duration_ms: 39.605683
   type: 'test'
   ...
 # Subtest: T8 appended a trailing space: different in both
 ok 67 - T8 appended a trailing space: different in both
   ---
-  duration_ms: 33.144307
+  duration_ms: 37.064086
   type: 'test'
   ...
 # Subtest: T8 appended a leading space: different in both
 ok 68 - T8 appended a leading space: different in both
   ---
-  duration_ms: 33.584173
+  duration_ms: 47.971035
   type: 'test'
   ...
 # Subtest: T8 appended a double space after the first bar: different in both
 ok 69 - T8 appended a double space after the first bar: different in both
   ---
-  duration_ms: 31.697554
+  duration_ms: 34.53387
   type: 'test'
   ...
 # Subtest: T8 appended a row without its final LF: different in both
 ok 70 - T8 appended a row without its final LF: different in both
   ---
-  duration_ms: 34.241359
+  duration_ms: 33.579662
   type: 'test'
   ...
 # Subtest: T8 appended an empty line: different in both
 ok 71 - T8 appended an empty line: different in both
   ---
-  duration_ms: 32.138755
+  duration_ms: 38.900808
   type: 'test'
   ...
 # Subtest: T8 appended a gate row followed by free text: different in both
 ok 72 - T8 appended a gate row followed by free text: different in both
   ---
-  duration_ms: 32.973016
+  duration_ms: 40.082541
   type: 'test'
   ...
 # Subtest: T8 appended free text followed by a gate row: different in both
 ok 73 - T8 appended free text followed by a gate row: different in both
   ---
-  duration_ms: 32.02566
+  duration_ms: 39.181873
   type: 'test'
   ...
 # Subtest: T8 appended a 40-hex HEAD in the SHA-256 fixture of S7: different in both
 ok 74 - T8 appended a 40-hex HEAD in the SHA-256 fixture of S7: different in both
   ---
-  duration_ms: 34.196237
+  duration_ms: 50.07842
   type: 'test'
   ...
 # Subtest: T8 A's approvals.md without a final LF and a valid gate row appended at B: different in both
 ok 75 - T8 A's approvals.md without a final LF and a valid gate row appended at B: different in both
   ---
-  duration_ms: 43.562918
+  duration_ms: 51.735393
   type: 'test'
   ...
 # Subtest: T9 approvals.md absent at A, present at B: different in both
 ok 76 - T9 approvals.md absent at A, present at B: different in both
   ---
-  duration_ms: 16.991396
+  duration_ms: 19.941039
   type: 'test'
   ...
 # Subtest: T10 approvals.md deleted at B: different in both
 ok 77 - T10 approvals.md deleted at B: different in both
   ---
-  duration_ms: 32.104649
+  duration_ms: 35.518423
   type: 'test'
   ...
 # Subtest: T11 approvals.md mode changed to 100755 with a gate row appended: different in both
 ok 78 - T11 approvals.md mode changed to 100755 with a gate row appended: different in both
   ---
-  duration_ms: 33.695028
+  duration_ms: 38.416213
   type: 'test'
   ...
 # Subtest: T11 approvals.md replaced by a symlink to a file holding A's rows and a gate row: different in both
 ok 79 - T11 approvals.md replaced by a symlink to a file holding A's rows and a gate row: different in both
   ---
-  duration_ms: 33.507068
+  duration_ms: 38.808558
   type: 'test'
   ...
 # Subtest: T12 A or B is not a commit: different in both
 ok 80 - T12 A or B is not a commit: different in both
   ---
-  duration_ms: 90.230271
+  duration_ms: 101.400417
   type: 'test'
   ...
 # Subtest: T13 S1 compared in reverse (a gate row removed from A to B): different in both
 ok 81 - T13 S1 compared in reverse (a gate row removed from A to B): different in both
   ---
-  duration_ms: 41.79512
+  duration_ms: 39.456446
   type: 'test'
   ...
 # Subtest: T14 S1 through sameArchitectureContent without the fifth argument (node only): different
 ok 82 - T14 S1 through sameArchitectureContent without the fifth argument (node only): different
   ---
-  duration_ms: 36.102215
+  duration_ms: 39.317884
   type: 'test'
   ...
 # Subtest: T15 story_same_code under set -euo pipefail leaves no RETURN trap and no temporary files, and the caller runs on (bash only)
 ok 83 - T15 story_same_code under set -euo pipefail leaves no RETURN trap and no temporary files, and the caller runs on (bash only)
   ---
-  duration_ms: 48.047184
+  duration_ms: 58.686302
   type: 'test'
   ...
 # Subtest: T16 git rev-parse --show-object-format fails: S1 is different in both
 ok 84 - T16 git rev-parse --show-object-format fails: S1 is different in both
   ---
-  duration_ms: 48.307654
+  duration_ms: 49.87871
   type: 'test'
   ...
 # Subtest: T16 git rev-parse --show-object-format answers md5: S1 is different in both
 ok 85 - T16 git rev-parse --show-object-format answers md5: S1 is different in both
   ---
-  duration_ms: 47.530817
+  duration_ms: 54.986309
   type: 'test'
   ...
 # Subtest: T16 git rev-parse --show-object-format answers sha256 in the SHA-1 fixture: S1 is different in both
 ok 86 - T16 git rev-parse --show-object-format answers sha256 in the SHA-1 fixture: S1 is different in both
   ---
-  duration_ms: 47.196119
+  duration_ms: 56.943409
   type: 'test'
   ...
 # Subtest: T16 git rev-parse --show-object-format answers nothing: S1 is different in both
 ok 87 - T16 git rev-parse --show-object-format answers nothing: S1 is different in both
   ---
-  duration_ms: 46.701183
+  duration_ms: 46.567679
   type: 'test'
   ...
 1..87
@@ -4914,121 +4914,121 @@ ok 87 - T16 git rev-parse --show-object-format answers nothing: S1 is different 
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 3302.814499
+# duration_ms 3777.374597
 story-test: node: tooling/speckit/test/same-content.test.mjs has assertion failures
 TAP version 13
 # Subtest: the committed install is in sync
 ok 1 - the committed install is in sync
   ---
-  duration_ms: 15.323842
+  duration_ms: 17.350416
   type: 'test'
   ...
 # Subtest: the CLI exits 0 in sync and prints JSON with --json
 ok 2 - the CLI exits 0 in sync and prints JSON with --json
   ---
-  duration_ms: 38.785983
+  duration_ms: 42.181668
   type: 'test'
   ...
 # Subtest: a hand edit of an installed script is drift
 ok 3 - a hand edit of an installed script is drift
   ---
-  duration_ms: 9.546582
+  duration_ms: 8.734324
   type: 'test'
   ...
 # Subtest: a canonical edit without reinstall is drift
 ok 4 - a canonical edit without reinstall is drift
   ---
-  duration_ms: 8.031372
+  duration_ms: 8.685005
   type: 'test'
   ...
 # Subtest: a lost executable bit is drift
 ok 5 - a lost executable bit is drift
   ---
-  duration_ms: 7.733464
+  duration_ms: 11.023109
   type: 'test'
   ...
 # Subtest: an extra installed file is drift
 ok 6 - an extra installed file is drift
   ---
-  duration_ms: 7.484741
+  duration_ms: 7.18808
   type: 'test'
   ...
 # Subtest: a skill that is a copy instead of a symlink is drift
 ok 7 - a skill that is a copy instead of a symlink is drift
   ---
-  duration_ms: 8.068648
+  duration_ms: 7.871534
   type: 'test'
   ...
 # Subtest: a symlink pointing at the wrong render is drift
 ok 8 - a symlink pointing at the wrong render is drift
   ---
-  duration_ms: 7.930126
+  duration_ms: 7.192797
   type: 'test'
   ...
 # Subtest: a render whose body differs from its source is drift
 ok 9 - a render whose body differs from its source is drift
   ---
-  duration_ms: 7.765008
+  duration_ms: 7.231473
   type: 'test'
   ...
 # Subtest: a missing render is drift
 ok 10 - a missing render is drift
   ---
-  duration_ms: 8.034487
+  duration_ms: 8.752082
   type: 'test'
   ...
 # Subtest: a registry version or hash mismatch is drift; installed_at is ignored
 ok 11 - a registry version or hash mismatch is drift; installed_at is ignored
   ---
-  duration_ms: 13.937956
+  duration_ms: 14.291654
   type: 'test'
   ...
 # Subtest: an edited workflow copy or an unknown installed workflow is drift
 ok 12 - an edited workflow copy or an unknown installed workflow is drift
   ---
-  duration_ms: 9.643691
+  duration_ms: 10.503735
   type: 'test'
   ...
 # Subtest: an edited core skill is drift
 ok 13 - an edited core skill is drift
   ---
-  duration_ms: 7.011588
+  duration_ms: 7.157975
   type: 'test'
   ...
 # Subtest: a version mismatch is drift
 ok 14 - a version mismatch is drift
   ---
-  duration_ms: 6.73561
+  duration_ms: 7.141754
   type: 'test'
   ...
 # Subtest: the Spec Kit source is pinned to a commit and its Python dependencies to exact versions (review N2)
 ok 15 - the Spec Kit source is pinned to a commit and its Python dependencies to exact versions (review N2)
   ---
-  duration_ms: 19.119573
+  duration_ms: 21.97068
   type: 'test'
   ...
 # Subtest: the Ocelle run and land skills exist and name only installed workflows and existing profiles
 ok 16 - the Ocelle run and land skills exist and name only installed workflows and existing profiles
   ---
-  duration_ms: 26.663379
+  duration_ms: 31.930211
   type: 'test'
   ...
 # Subtest: the architect role is registered: a flow skill naming architect-andy needs .claude/agents/architect-andy.md
 ok 17 - the architect role is registered: a flow skill naming architect-andy needs .claude/agents/architect-andy.md
   ---
-  duration_ms: 15.933372
+  duration_ms: 15.9022
   type: 'test'
   ...
 # Subtest: a workflow loop bound that differs from bounds.json is drift
 ok 18 - a workflow loop bound that differs from bounds.json is drift
   ---
-  duration_ms: 6.682415
+  duration_ms: 6.880415
   type: 'test'
   ...
 # Subtest: every tracked tooling/speckit/test/*.test.mjs is named in package.json test:scripts (CI runs only that list)
 not ok 19 - every tracked tooling/speckit/test/*.test.mjs is named in package.json test:scripts (CI runs only that list)
   ---
-  duration_ms: 4.632354
+  duration_ms: 4.301677
   type: 'test'
   location: '<tmp>/tooling/speckit/test/sync-check.test.mjs:176:1'
   failureType: 'testCodeFailure'
@@ -5059,85 +5059,85 @@ not ok 19 - every tracked tooling/speckit/test/*.test.mjs is named in package.js
 # Subtest: missing canonical sources are a usage error
 ok 20 - missing canonical sources are a usage error
   ---
-  duration_ms: 0.225811
+  duration_ms: 0.176591
   type: 'test'
   ...
 # Subtest: parsers
 ok 21 - parsers
   ---
-  duration_ms: 0.142972
+  duration_ms: 0.20257
   type: 'test'
   ...
 # Subtest: sectionField reads a field inside its top-level block only, quoted or not
 ok 22 - sectionField reads a field inside its top-level block only, quoted or not
   ---
-  duration_ms: 0.063443
+  duration_ms: 0.068371
   type: 'test'
   ...
 # Subtest: sectionLines stops at the next top-level key and keeps list items
 ok 23 - sectionLines stops at the next top-level key and keeps list items
   ---
-  duration_ms: 0.096631
+  duration_ms: 0.087561
   type: 'test'
   ...
 # Subtest: studio-plan-squad (installed) sends lens=architecture to architect-andy, other lenses to lens-lotte
 ok 24 - studio-plan-squad (installed) sends lens=architecture to architect-andy, other lenses to lens-lotte
   ---
-  duration_ms: 0.098351
+  duration_ms: 0.097192
   type: 'test'
   ...
 # Subtest: studio-sdd (installed) runs the post-task receipt (execution-input, Andy, execution-status) before review-tasks
 ok 25 - studio-sdd (installed) runs the post-task receipt (execution-input, Andy, execution-status) before review-tasks
   ---
-  duration_ms: 0.242954
+  duration_ms: 0.170211
   type: 'test'
   ...
 # Subtest: studio-story (installed) runs Andy's phase step after tdd-check and before review, phase-status without --head
 ok 26 - studio-story (installed) runs Andy's phase step after tdd-check and before review, phase-status without --head
   ---
-  duration_ms: 0.151296
+  duration_ms: 0.144016
   type: 'test'
   ...
 # Subtest: /ocelle-run routes Andy: role row, lens fan-out, post-task step, per-round phase step, fold note, independence
 ok 27 - /ocelle-run routes Andy: role row, lens fan-out, post-task step, per-round phase step, fold note, independence
   ---
-  duration_ms: 0.315157
+  duration_ms: 0.690924
   type: 'test'
   ...
 # Subtest: /ocelle-land takes the Andy landing receipt after the retrospective and before CI, and checks it at handoff
 ok 28 - /ocelle-land takes the Andy landing receipt after the retrospective and before CI, and checks it at handoff
   ---
-  duration_ms: 0.171348
+  duration_ms: 0.25361
   type: 'test'
   ...
 # Subtest: triage-tara re-triages an op with architectural impact as a mission (FR-018)
 ok 29 - triage-tara re-triages an op with architectural impact as a mission (FR-018)
   ---
-  duration_ms: 0.069602
+  duration_ms: 0.118465
   type: 'test'
   ...
 # Subtest: docs/development-workflow.md has an Architecture review section and the fold keeps receipt and decision commits
 ok 30 - docs/development-workflow.md has an Architecture review section and the fold keeps receipt and decision commits
   ---
-  duration_ms: 0.197508
+  duration_ms: 0.245431
   type: 'test'
   ...
 # Subtest: studio-sdd (installed) scope-checks Andy's post-task step with role architecture (FR-017)
 ok 31 - studio-sdd (installed) scope-checks Andy's post-task step with role architecture (FR-017)
   ---
-  duration_ms: 0.488324
+  duration_ms: 0.447944
   type: 'test'
   ...
 # Subtest: studio-story (installed) scope-checks Andy's phase step with role architecture (FR-017)
 ok 32 - studio-story (installed) scope-checks Andy's phase step with role architecture (FR-017)
   ---
-  duration_ms: 0.209014
+  duration_ms: 0.198232
   type: 'test'
   ...
 # Subtest: studio-plan-squad (installed) scope-checks the lens fan-out, Andy's lens file included, with role lens (FR-017)
 ok 33 - studio-plan-squad (installed) scope-checks the lens fan-out, Andy's lens file included, with role lens (FR-017)
   ---
-  duration_ms: 0.290604
+  duration_ms: 0.346813
   type: 'test'
   ...
 1..33
@@ -5148,19 +5148,19 @@ ok 33 - studio-plan-squad (installed) scope-checks the lens fan-out, Andy's lens
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 501.731084
+# duration_ms 581.364726
 story-test: node: tooling/speckit/test/sync-check.test.mjs has assertion failures
 TAP version 13
 # Subtest: by default a failing check exits 0 and records status fail
 ok 1 - by default a failing check exits 0 and records status fail
   ---
-  duration_ms: 72.7408
+  duration_ms: 84.353655
   type: 'test'
   ...
 # Subtest: --strict exits 1 on a failing check and still records it
 ok 2 - --strict exits 1 on a failing check and still records it
   ---
-  duration_ms: 69.187838
+  duration_ms: 80.320971
   type: 'test'
   ...
 1..2
@@ -5171,13 +5171,13 @@ ok 2 - --strict exits 1 on a failing check and still records it
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 202.602395
+# duration_ms 231.940842
 story-test: node: ran 40 of 60 files
    Compiling kitty-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
    Compiling kitty-stub v0.0.0 (<tmp>/crates/kitty-stub)
    Compiling kitty-core v0.0.0 (<tmp>/crates/kitty-core)
    Compiling kitty-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 11.47s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 16.90s
      Running unittests src/lib.rs (<repo>/target/debug/deps/kitty_core-92a48e36dad7d68b)
 
 running 62 tests
@@ -5185,10 +5185,10 @@ test contract::tests::big_and_small_numbers_use_the_one_formatter ... ok
 test contract::tests::digest_displays_as_64_lowercase_hex ... ok
 test contract::tests::digest_is_standard_sha256 ... ok
 test contract::tests::garbage_is_a_parse_error ... ok
+test contract::tests::json_and_yaml_give_the_same_digest ... ok
 test contract::tests::key_order_does_not_matter ... ok
 test contract::tests::nested_arrays_keep_their_order ... ok
 test contract::tests::number_rules ... ok
-test contract::tests::json_and_yaml_give_the_same_digest ... ok
 test contract::tests::the_pin_follows_the_embedded_file ... ok
 test contract::tests::three_key_object_by_hand ... ok
 test contract::tests::valid_json_that_yaml_refuses_still_digests ... ok
@@ -5202,8 +5202,8 @@ test routes::tests::unknown_and_non_read_operations_are_refused ... ok
 test routes::tests::unsafe_path_values_are_refused ... ok
 test routes::tests::values_are_percent_encoded_except_unreserved ... ok
 test sse::tests::a_bom_is_honoured_only_at_the_start_also_when_split ... ok
-test contract::tests::the_real_bundle_survives_a_yaml_round_trip ... ok
 test contract::tests::a_change_changes_the_digest ... ok
+test contract::tests::the_real_bundle_survives_a_yaml_round_trip ... ok
 test sse::tests::a_plain_frame ... ok
 test sse::tests::bare_data_and_several_data_lines ... ok
 test sse::tests::change_stream_is_send_and_static ... ok
@@ -5213,8 +5213,8 @@ test sse::tests::invalid_utf8_is_malformed_but_frames_before_it_are_kept_by_feed
 test sse::tests::a_line_of_1_mib_plus_one_without_a_newline_is_too_large ... ok
 test sse::tests::retry_unknown_fields_and_comments_are_ignored_and_blank_lines_without_data_dispatch_nothing ... ok
 test sse::tests::stream_target_encodes_and_refuses_before_io ... ok
-test sse::tests::a_frame_of_exactly_the_cap_parses_after_either_line_ending ... ok
 test sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap ... ok
+test sse::tests::a_frame_of_exactly_the_cap_parses_after_either_line_ending ... ok
 test supervisor::output::tests::a_short_write_is_kept_whole ... ok
 test supervisor::output::tests::capture_keeps_the_last_childs_ring_until_the_next_child ... ok
 test supervisor::output::tests::keeps_exactly_the_newest_64_kib_after_uneven_chunks ... ok
@@ -5244,7 +5244,7 @@ test sse::tests::the_cap_check_comes_before_the_utf8_check ... ok
 test sse::tests::the_cap_counts_from_the_last_event_boundary_and_includes_comments ... ok
 test contract::tests::deeply_nested_input_is_an_error_not_a_crash ... ok
 
-test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.32s
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.51s
 
      Running tests/config_defaults.rs (<repo>/target/debug/deps/config_defaults-a1a0874401d8c83e)
 
@@ -5261,34 +5261,34 @@ test an_unparseable_pin_is_not_a_match ... ok
 test absent_document_is_a_404_mismatch ... ok
 test pinned_document_matches ... ok
 test the_fetch_is_visible_after_a_mismatch ... ok
-test modified_document_is_a_mismatch_with_both_digests ... ok
 test the_request_carries_the_check_headers ... ok
+test modified_document_is_a_mismatch_with_both_digests ... ok
 test unparseable_document_is_reported ... ok
 test same_stub_pinned_to_itself_matches_and_to_another_mismatches ... ok
 test four_mib_is_parsed_and_one_byte_more_is_refused ... ok
 test transport_failures_are_reported ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.23s
 
      Running tests/discovery.rs (<repo>/target/debug/deps/discovery-2055f51a94f836df)
 
 running 17 tests
 test an_injected_discovery_is_used_unchanged ... ok
-test configured_relative_path_is_not_found_without_fallback ... ok
-test a_binary_name_that_is_not_a_bare_file_name_is_not_found ... ok
 test configured_missing_directory_and_non_executable_are_each_not_found ... ok
-test details_do_not_echo_the_path_variable ... ok
 test configured_valid_path_wins_over_env_and_path ... ok
-test dangling_symlink_is_not_found_without_fallback ... ok
-test env_valid_value_is_used_when_nothing_is_configured ... ok
+test a_binary_name_that_is_not_a_bare_file_name_is_not_found ... ok
+test configured_relative_path_is_not_found_without_fallback ... ok
+test details_do_not_echo_the_path_variable ... ok
 test env_relative_missing_or_non_executable_is_not_found_without_fallback ... ok
-test path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary ... ok
+test dangling_symlink_is_not_found_without_fallback ... ok
 test empty_env_value_counts_as_unset ... ok
+test path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary ... ok
+test env_valid_value_is_used_when_nothing_is_configured ... ok
 test nothing_anywhere_is_not_found_on_path ... ok
-test symlink_to_a_non_executable_file_is_refused ... ok
-test path_skips_a_non_executable_candidate_and_the_next_wins ... ok
 test path_skips_relative_and_empty_entries_and_a_later_absolute_entry_wins ... ok
+test path_skips_a_non_executable_candidate_and_the_next_wins ... ok
 test path_skips_a_directory_named_like_the_binary ... ok
+test symlink_to_a_non_executable_file_is_refused ... ok
 test symlink_to_an_executable_is_accepted_and_the_link_is_returned ... ok
 
 test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
@@ -5341,15 +5341,15 @@ test forward_bounds_the_head_and_refuses_foreign_paths ... ok
 test forward_streams_a_body_that_outlives_read_timeout ... ok
 test read_timeout_is_a_total_deadline ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.16s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
 
      Running tests/status_mapping.rs (<repo>/target/debug/deps/status_mapping-4100fcdacaf58ebb)
 
 running 15 tests
 test a_crash_before_the_first_ready_is_still_connecting_and_a_retry_never_goes_back ... ok
 test a_slow_receiver_gets_lagged_and_can_ask_for_the_status ... ok
-test an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched ... ok
 test dropping_the_last_clone_kills_the_group_without_a_grace_period ... ok
+test an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched ... ok
 test a_modified_contract_gives_contract_mismatch_and_sends_nothing_more ... ok
 test once_ready_a_read_is_sent_exactly_once ... ok
 test reads_and_streams_before_ready_are_not_ready_and_send_nothing ... ok
@@ -5367,10 +5367,10 @@ test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
      Running tests/stream.rs (<repo>/target/debug/deps/stream-c7fc88f2e76f54f8)
 
 running 23 tests
-test a_503_at_open_is_unavailable_status_with_the_body ... ok
-test a_drop_mid_stream_and_a_clean_eof_are_dropped ... ok
 test a_200_that_is_not_an_event_stream_is_unavailable_status ... ok
+test a_drop_mid_stream_and_a_clean_eof_are_dropped ... ok
 test a_raw_404_problem_is_one_refused_with_the_raw_body ... ok
+test a_503_at_open_is_unavailable_status_with_the_body ... ok
 test a_404_problem_from_the_stub_is_one_refused ... ok
 test an_unknown_event_is_a_diagnostic_and_the_stream_continues ... ok
 test data_that_is_not_one_json_value_is_malformed_data ... ok
@@ -5417,21 +5417,21 @@ test output_from_both_pipes_is_captured ... ok
 test ready_launches_with_exact_argv_environment_and_null_stdin ... ok
 test five_crashes_give_up_with_the_last_exit_status ... ok
 test ownership_mismatches_take_no_crash_slot_and_no_backoff ... ok
-test retry_from_stopped_starts_again_with_a_clean_history ... ok
 test stop_during_the_start_ends_the_service ... ok
+test retry_from_stopped_starts_again_with_a_clean_history ... ok
 test stop_ends_a_ready_service_within_the_grace_period ... ok
 test stop_takes_the_whole_process_group ... ok
 test three_exits_before_ready_are_one_start_failure_on_three_ports ... ok
 test the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch ... ok
 test a_start_budget_spent_on_503s_is_a_start_failure ... ok
 
-test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.93s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.96s
 
      Running tests/workspace.rs (<repo>/target/debug/deps/workspace-0710cf4a17474297)
 
 running 2 tests
-test workspace_members_are_exactly_the_expected_packages ... ok
 test workspace_members_live_at_the_expected_paths ... ok
+test workspace_members_are_exactly_the_expected_packages ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
@@ -5450,8 +5450,8 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running unittests src/lib.rs (<repo>/target/debug/deps/kitty_stub-19fcf79f4f146e26)
 
 running 2 tests
-test tests::accept_errors_are_retried_or_fatal_by_kind ... ok
 test tests::accept_error_reports_are_rate_limited ... ok
+test tests::accept_errors_are_retried_or_fatal_by_kind ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -5464,16 +5464,16 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
      Running tests/binary.rs (<repo>/target/debug/deps/binary-70bf351418a2c1b5)
 
 running 8 tests
-test announces_loopback_and_serves_a_read ... ok
 test conflicting_route_templates_exit_non_zero_without_listening ... ok
+test announces_loopback_and_serves_a_read ... ok
 test exits_cleanly_on_sigterm_with_a_stream_open ... ok
 test refuses_connections_on_a_non_loopback_address ... ok
-test rejects_an_unusable_time_scale_with_the_usage_exit ... ok
 test closes_a_connection_whose_header_never_completes ... ok
+test rejects_an_unusable_time_scale_with_the_usage_exit ... ok
 test separate_processes_stream_identical_bytes ... ok
 test sigterm_right_after_listening_is_a_clean_exit ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.95s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.13s
 
      Running tests/events.rs (<repo>/target/debug/deps/events-0273ee60af4e142d)
 
@@ -5488,7 +5488,7 @@ test last_event_id_resumes_exactly_like_stream_cursor ... ok
 test resuming_after_an_id_skips_that_item_and_every_item_before_it ... ok
 test the_stream_is_byte_identical_across_ten_runs ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.85s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.84s
 
      Running tests/guard.rs (<repo>/target/debug/deps/guard-c149b0cdecb7c52e)
 
@@ -5496,13 +5496,13 @@ running 8 tests
 test last_request_records_the_previous_api_call ... ok
 test last_request_redacts_credential_values ... ok
 test repeated_host_or_origin_headers_are_403 ... ok
-test a_foreign_or_missing_host_is_403 ... ok
-test origin_must_be_the_stubs_own_when_present ... ok
 test forwarded_and_x_forwarded_headers_are_403 ... ok
+test origin_must_be_the_stubs_own_when_present ... ok
+test a_foreign_or_missing_host_is_403 ... ok
 test the_bound_host_passes_on_both_loopback_names ... ok
 test the_guard_covers_last_request_and_unknown_paths ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
 
      Running tests/openapi.rs (<repo>/target/debug/deps/openapi-e2b6ff28e1070eaa)
 
@@ -5511,10 +5511,10 @@ test an_explicit_openapi_file_is_served_instead ... ok
 test a_missing_default_document_serves_404_not_an_error ... ok
 test a_default_bundle_that_exists_but_cannot_be_read_exits_1 ... ok
 test a_routes_entry_for_the_document_path_is_a_load_conflict ... ok
-test serves_the_exact_bundle_bytes_as_yaml ... ok
 test an_unreadable_explicit_openapi_file_exits_1_naming_only_the_base_name ... ok
-test the_binary_serves_the_default_bundle_byte_for_byte ... ok
+test serves_the_exact_bundle_bytes_as_yaml ... ok
 test without_a_document_the_route_is_a_404_and_is_still_recorded ... ok
+test the_binary_serves_the_default_bundle_byte_for_byte ... ok
 test the_route_sits_under_the_guard_and_is_get_only ... ok
 
 test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s
@@ -5524,40 +5524,40 @@ test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 14 tests
 test a_null_default_example_is_501 ... ok
 test a_refusal_example_carries_its_own_status_as_problem_json ... ok
-test a_disallowed_status_is_a_schema_mismatch ... ok
 test a_fixture_is_selected_by_name ... ok
 test an_event_example_on_a_read_is_a_schema_mismatch ... ok
+test a_disallowed_status_is_a_schema_mismatch ... ok
 test conflicting_route_templates_are_a_load_error_naming_both ... ok
 test events_serve_an_allowed_stream_refusal_and_reject_anything_else ... ok
 test forbidden_bodies_are_exact ... ok
-test the_fixture_header_wins_over_the_example_header ... ok
 test every_read_serves_its_default_example ... ok
-test unknown_selection_keys_are_404 ... ok
+test the_fixture_header_wins_over_the_example_header ... ok
 test traversal_values_serve_fixture_data_and_read_no_file ... ok
+test unknown_selection_keys_are_404 ... ok
 test only_get_is_routed_and_unknown_paths_are_404 ... ok
 test every_selectable_example_is_served_on_a_fitting_route ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.31s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
 
      Running tests/select.rs (<repo>/target/debug/deps/select-fdce22494b9c2618)
 
 running 7 tests
 test a_fixture_selection_serves_the_fixture ... ok
-test a_refusal_whose_status_is_not_allowed_is_refused ... ok
 test an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it ... ok
+test a_refusal_whose_status_is_not_allowed_is_refused ... ok
 test the_binary_serves_start_up_selections ... ok
 test each_stream_refusal_is_served_with_its_own_status_and_no_headers ... ok
 test the_library_refuses_the_same_four_cases ... ok
 test a_bad_selection_is_a_usage_error_before_listening ... ok
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
      Running tests/supervised.rs (<repo>/target/debug/deps/supervised-45b3d585c65f0ef1)
 
 running 1 test
 test core_supervises_the_real_stub_end_to_end ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.11s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.10s
 
      Running tests/upstream_flags.rs (<repo>/target/debug/deps/upstream_flags-19c2b3ec0b93a63a)
 
