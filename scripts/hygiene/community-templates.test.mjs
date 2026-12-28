@@ -188,6 +188,20 @@ test('issue forms: a malformed id is a problem, shown on one line', () => {
   expectProblem(FEATURE, (s) => { s.forms[FEATURE].body.push(textarea(7, 'Bad')); }, /^malformed id 7$/);
 });
 
+// A value JSON.stringify cannot render (undefined, a function, a symbol, a toJSON that returns undefined) is shown
+// with String() instead (review round 2, OP-01).
+test('issue forms: a malformed id that JSON cannot render is shown with String()', () => {
+  const cases = [
+    [undefined, /^malformed id undefined$/],
+    [function f() { return 1; }, /^malformed id function f\(\) \{ return 1; \}$/],
+    [Symbol('x'), /^malformed id Symbol\(x\)$/],
+    [{ toJSON: () => undefined }, /^malformed id \[object Object\]$/],
+  ];
+  for (const [id, what] of cases) {
+    expectProblem(FEATURE, (s) => { s.forms[FEATURE].body.push({ ...textarea('extra', 'Extra'), id }); }, what);
+  }
+});
+
 test('issue forms: a duplicate label is a problem', () => {
   expectProblem(BUG, (s) => { s.forms[BUG].body.push(textarea('extra', 'Problem')); }, /^duplicate label "Problem"$/);
 });
@@ -301,6 +315,43 @@ for (const prompt of PROMPTS) {
 
 test('pull_request_template.md: a prompt only in running text, not a heading, is a problem', () => {
   expectProblem(PR, (s) => { s.prTemplate = s.prTemplate.replace('## Gates run\n', 'Gates run\n'); }, /^missing prompt: gates run$/);
+});
+
+// What counts as a prompt heading, at its boundaries (review round 2, OP-02): up to three leading spaces, one to six
+// `#`, then a space or tab; the rest of the line, trimmed and lower-cased, must start with the prompt. A line that
+// holds a lone carriage return or a Unicode line or paragraph separator is not a heading.
+const withGates = (heading) => goodPr().replace('## Gates run\n', `${heading}\n`);
+test('pull_request_template.md: a prompt heading within the boundaries is accepted', () => {
+  const headings = [
+    '## Gates run', // 0 leading spaces
+    '   ## Gates run', // 3 leading spaces
+    '# Gates run', // 1 hash
+    '###### Gates run', // 6 hashes
+    '##\tGates run', // tab separator
+    '## Gates run \t ', // trailing spaces and tabs
+    '## \t  Gates run', // several separators
+    '## \u00a0Gates run', // a no-break space after the separator is trimmed
+    '## GATES RUN: pnpm hygiene', // case and trailing text
+    '## Gates run\r', // a CRLF line ending
+  ];
+  for (const heading of headings) {
+    assert.deepEqual(templateProblems({ ...good(), prTemplate: withGates(heading) }), [], JSON.stringify(heading));
+  }
+});
+
+test('pull_request_template.md: a prompt heading outside the boundaries is a problem', () => {
+  const headings = [
+    '    ## Gates run', // 4 leading spaces
+    '\t## Gates run', // a leading tab
+    '####### Gates run', // 7 hashes
+    '##Gates run', // no separator
+    '## Gates\rrun', // a lone carriage return
+    '## Gates run\u2028', // a line separator
+    '## Gates\u2029run', // a paragraph separator
+  ];
+  for (const heading of headings) {
+    expectProblem(PR, (s) => { s.prTemplate = withGates(heading); }, /^missing prompt: gates run$/);
+  }
 });
 
 test('pull_request_template.md: a claim of code-owner review is a problem', () => {
