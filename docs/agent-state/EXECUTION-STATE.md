@@ -636,3 +636,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 027 phase 2 implemented (pooled leg ~268 s CI est., D8 not triggered). Operator overruled ARCH-001 (SC-002 = all plants at head) -> gate 9ec28e9. Review next.
 - 2026-12-28: 027: my amended subject on the ARCH-001 decision record (9ec28e9) was refused (append-only history check). Re-recorded on new branch claude/op-027-proof-leg-time-r2 from 1cedd9a (620b65a, phase-status ready). Lane moved there; old branch left for operator to delete. Lesson: never amend record-gate.sh subjects for architecture decision records.
 - 2026-12-28: operator merged #175 (010 squash record) and #177 (009 squash record).
+- 2026-12-28: 027 feature approved by operator (b8db2fa); draft PR #178 opened from claude/op-027-proof-leg-time-r2. Landing: merge main, two CI runs of hygiene leg <=300 s; operator merges (ci.yml).
