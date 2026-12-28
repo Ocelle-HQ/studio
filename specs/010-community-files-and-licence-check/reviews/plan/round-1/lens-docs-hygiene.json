@@ -1,0 +1,97 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:b01da26aa70f9e4de85fba6a339d9bc5c6b6cf8af1e229e1f05a981f645eaa61",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 3,
+      "title": "The mission's own spec prose names the operator id and fails private-repo-ref, before and after triage 011",
+      "evidence": [
+        "spec.md:13 'Operator decision (2026-12-21, `human:<operator id>`, relayed by the orchestrator ...' and spec.md:185 FR-006 '(operator decision, `human:<operator id>`)'",
+        "Probe: node <scratchpad>/probe.mjs (imports scanText from scripts/hygiene/rules.mjs) over the design artifacts prints '[private-repo-ref] specs/010-community-files-and-licence-check/spec.md:13' and '[private-repo-ref] ...spec.md:185' (PRIVATE_OWNER, rules.mjs:168, matches the id after ':')",
+        "plan.md:53 Constitution Check VII: 'Known dependency: gate records that name the operator id fail `private-repo-ref` until triage 011 lands on main ...; not caused by this mission.'",
+        "triage 011 (commit 92d12ef on origin/claude/op-hygiene-operator-id, status: proposed) spec_prompt: accept the id 'only as the exact value human:<id> in the decided_by frontmatter of triage/NNN-*.md, the accountable frontmatter of ... op.md and the Operator column of ... approvals.md ... and flagged everywhere else'; Related work: 'their records that quote the id outside the allowed fields are corrected by the lanes that own them.'",
+        "constitution.md:60-61 'The hygiene gate (`npm run hygiene`) must pass on every commit that lands.'"
+      ],
+      "claim": "spec.md is this mission's prose, not a gate record. Its two mentions of the operator id are outside the three fields triage 011 will exempt, so they stay hygiene findings after 011 lands. The plan's VII row says the failure is someone else's and will go away. Both statements are wrong. As planned, the branch cannot pass the hygiene gate (SC-003, FR-009).",
+      "remedies": [
+        "In spec.md:13 and :185 replace the operator id with 'the operator' and point at `approvals.md` / the gate record (the id is kept there, in the field 011 exempts). Reword plan.md:53 to say that the spec's own mentions were removed and that only approvals.md and the triage frontmatter depend on 011."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "Issue references planned for the new public Markdown are bare #N: they do not link, and #20/#21 also have legacy meanings",
+      "evidence": [
+        "spec.md:75 US2 scenario 1 'links the epics (#1, #7, #18, #19, #32)'; spec.md:189 FR-008 'The README opening MUST describe ... the epics'; research.md:61 'dashboard loopback proxy (#21), desktop webview and CSP (#15, #20)'; research.md:64-65 'the epics #1 (repository setup), #7 ...'",
+        "Repository convention for this tracker: README.md:8-11 'Studio#8 ... studio#9 to studio#14'; kitty-specs/LEGACY-REFERENCES.md:5 '[studio#2](https://github.com/Ocelle-HQ/studio/issues/2)' and :13 '`studio#N` | issue N of this repository'",
+        "kitty-specs/LEGACY-REFERENCES.md:44-46: legacy#20 'Desktop host', legacy#21 'Dashboard host: loopback axum proxy', legacy#22 also exist, so a bare #20/#21 in the README (it already has one at README.md:226) can be read as either tracker",
+        "GitHub Docs, 'Autolinked references and URLs': issue numbers are turned into links only in conversations (issues, pull requests, comments). Committed Markdown files such as README.md do not get autolinks, so '#1' renders as plain text"
+      ],
+      "claim": "If the README opening, SECURITY.md and CONTRIBUTING.md follow the plan's wording, each issue reference is unlinked text. That fails FR-008's 'links the epics'. It also leaves the reader to guess the tracker for numbers that the legacy records reuse. The plan never says which form to use, and the hygiene gate does not check these paths (legacy-issue-ref covers only kitty-specs/ and .kittify/, rules.mjs:134).",
+      "remedies": [
+        "State in research R5 and contracts/community-files.md that every issue reference in README.md, CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md and the templates is written as `[studio#N](https://github.com/Ocelle-HQ/studio/issues/N)`. Add an FR-011-style assertion, or a review checklist line, that no bare `#N` appears in those files."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "The spec says 'no email address'; the plan commits `jane@example.com` and calls SPEC-3-02 settled, but the spec was never amended",
+      "evidence": [
+        "spec.md:110 US3 scenario 1 'and contains no email address'; spec.md:195-196 FR-010 'MUST contain no email address, checked by a test that can fail: it fails when an address is present in any of them'",
+        "research.md:35-36 'A DCO example therefore uses `Jane Doe <jane@example.com>` (SPEC-3-02 settled this way: a reserved placeholder is not a contact address)'; plan.md:41 'no email address in community files other than the reserved placeholder domains'",
+        "reviews/spec/check-3.md:31 SPEC-3-02 fix asked to 'State whether reserved placeholder domains and noreply addresses count as e-mail addresses for FR-010 ... Say that the sign-off example shows a placeholder with no address shape.' spec.md has no such statement"
+      ],
+      "claim": "A reader of the spec, a reviewer judging US3 scenario 1, or a test built from FR-010 as written would find a violation in CONTRIBUTING.md, because `jane@example.com` is an address. The plan quietly narrows a MUST in the approved spec and cites a settlement that the spec text does not contain. The spec-check reviewer's own remedy pointed the other way.",
+      "remedies": [
+        "Amend spec FR-010 and US3 scenario 1 to say that addresses at `example.com/.org/.net` and `.invalid` are placeholders and do not count, and note it in plan.md:41.",
+        "Keep the spec and change the plan: the DCO example uses a placeholder with no address shape (for example `Signed-off-by: Your Name <your-address>`), and research R3 drops the 'settled' claim."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 2,
+      "title": "The hygiene rule docs are not in the plan's touches, so they go stale when both rules change",
+      "evidence": [
+        "docs/hygiene.md:39 `email-address` row: 'an address in the contract, fixtures, stories ..., mocks, test data and snapshots anywhere ... and a non-noreply address in `kitty-specs/` and `.kittify/`'. It does not name the community files that research R3 adds to the strict scope",
+        "docs/hygiene.md:46-47 'The configuration rules (exact pins, lockfile, `.npmrc`, workflow security, plant files, PNG chunks) are listed in the README's gate table.' README.md:487 `Gate: hygiene` row lists those rules and has no licence check",
+        "plan.md:97-98 Phases 1-2 'Touches': licence.mjs, check-hygiene.mjs, index.js, plant.json, 'README `## Licence`'; rules.mjs, public-repo.test.mjs, plant.json, CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, README.md (opening). Neither docs/hygiene.md nor README.md:487 is listed"
+      ],
+      "claim": "The new `licence-field` rule (a configFindings rule) and the wider `email-address` scope would ship undocumented. The rule table and the gate table would then misstate what the hygiene gate checks, and CONTRIBUTING.md points contributors at exactly these documents to run and understand the gates.",
+      "remedies": [
+        "Add docs/hygiene.md (the `email-address` row with the community paths, and a `licence-field` entry or a pointer to it) and the README.md `Gate: hygiene` row (licence field) to the Touches of Phases 1 and 2."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-005",
+      "severity": 1,
+      "title": "PR 55 is called open, but it is merged on main, and main moves the plan's hygiene line anchors",
+      "evidence": [
+        "spec.md:235 'Open PR 55 also touches the hygiene gate; whichever lands second merges main.' plan.md:105-106 'PR 55 and triage 011 touch hygiene ... whichever lands second merges main.'",
+        "git log origin/main: '52d32c0 fix(hygiene): refuse lockfile anchors, aliases and merge keys; confine committed symlinks (#55)'. `git merge-base --is-ancestor origin/main HEAD` fails, so main is not merged into the branch",
+        "On origin/main: check-hygiene.mjs listFiles is at line 44 (plan/research cite 39-44), configFindings at 181 (research.md:6 cites 145-185), hygiene.test.mjs:10 is `import * as YAML from 'yaml'` (plan.md:23 cites `:10` for the import), and hygiene.test.mjs:692-704 is a PNG test, not the repo() helper (plan.md:97)"
+      ],
+      "claim": "The risk statement is out of date, and the file:line anchors the implementer is told to follow point at other code on main. The PR will be merged with main before landing, so those anchors would mislead. Keeping the plan's prose accurate is part of this lens.",
+      "remedies": [
+        "Merge origin/main into the branch, refresh the line anchors in plan.md and research.md, and reword the PR 55 risk: it is merged; the remaining hygiene overlap is triage 011."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-006",
+      "severity": 1,
+      "title": "quickstart.md points at a 'Gate proof' section that docs/ci.md does not have",
+      "evidence": [
+        "quickstart.md:12 'Gate proof for the two new hygiene plants: `docs/ci.md` (\"Gate proof\").'",
+        "docs/ci.md headings: CI, Lean gate set, Architecture, Dormant gates, Vendored packages, Run budget per change, Performance budgets, Rust caching, Supply chain, Running the gates locally (:232), Contract drift, `main` ruleset. The proof commands are at docs/ci.md:242-246; docs/hygiene.md:70 gives `node scripts/gate-proof.mjs local --only hygiene`"
+      ],
+      "claim": "The quickstart sends the verifier to a section that does not exist.",
+      "remedies": [
+        "Point at docs/ci.md \"Running the gates locally\" and give the command `node scripts/gate-proof.mjs local --only hygiene` (docs/hygiene.md:70)."
+      ]
+    }
+  ]
+}

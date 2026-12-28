@@ -1,0 +1,14 @@
+mutation :91 multi-line string guard removed
+  round-2 tests: 0/44 fail
+  fixed tests:   2/48 fail
+    not ok - Cargo.toml: a """ or ''' string fails closed with its own message
+    not ok - Cargo.toml: a multi-line string that hides the only license line fails closed
+mutation :131 second [workspace.package] licence key allowed
+  round-2 tests: 0/44 fail
+  fixed tests:   1/48 fail
+    not ok - Cargo.toml: a second license key in [workspace.package] fails closed with its own message
+mutation :81 path[2] metadata clause removed
+  round-2 tests: 0/44 fail
+  fixed tests:   1/48 fail
+    not ok - Cargo.toml: a license key under [package.metadata] or [workspace.package.metadata] is not the licence
+unmutated: 0/48 fail

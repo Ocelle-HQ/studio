@@ -13,6 +13,7 @@ import {
   checkWorkflowTriggers, forbiddenNames, privateRepoNames, RULE_EXCEPTIONS, scanText,
 } from './hygiene/rules.mjs';
 import { checkCargoPins } from './hygiene/cargo-pins.mjs';
+import { checkLicences } from './hygiene/licence.mjs';
 import { checkRustToolchainPin } from './hygiene/rust-toolchain.mjs';
 import { validateEntries } from './supply-chain/exceptions.mjs';
 import { checkAgeOverrides, checkPnpmfiles, checkWorkspaceAgreement, checkWorkspaceHookKeys } from './supply-chain/workspace.mjs';
@@ -228,11 +229,14 @@ function configFindings(root, files, yaml) {
   findings.push(...checkLockfile(readText(join(root, 'pnpm-lock.yaml')), yaml));
   // The vendored ocelle-components packages are byte-for-byte what vendor/ocelle/VENDOR.json records (#8).
   findings.push(...checkVendor(root, files));
+  // Every first-party manifest (outside vendor/ocelle/) declares exactly Apache-2.0 (specs/010, FR-001); `files` is
+  // the tracked and untracked list, so an untracked plant is seen and ignored build output is not.
+  findings.push(...checkLicences(root, files));
   // Gate commands: package.json scripts, workflow and composite-action files, and the shell scripts not on the
   // governance evidence list. A listed script one of them names is checked like any other.
   const gateTexts = [
     ...manifests.flatMap(({ json }) => Object.values(json.scripts ?? {}).filter((v) => typeof v === 'string')),
-    ...files.filter((p) => /^\.github\/.*\.ya?ml$/.test(p) || (p.endsWith('.sh') && !GOVERNANCE_EVIDENCE_SCRIPTS.includes(p)))
+    ...files.filter((p) => /^\.github\/(?:workflows|actions)\/.*\.ya?ml$/.test(p) || (p.endsWith('.sh') && !GOVERNANCE_EVIDENCE_SCRIPTS.includes(p)))
       .map((p) => readText(join(root, p)) ?? ''),
   ];
   for (const f of gateShellScripts(files, gateTexts)) {
