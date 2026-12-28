@@ -11,6 +11,14 @@ export interface ShellHost {
    * (case-insensitive). The href is still UNTRUSTED document content. The host MUST re-validate the scheme
    * (case-insensitively) before acting, MUST NOT navigate its own window or webview to it, and SHOULD show the
    * destination to the user before opening it (the sk-open-link obligations of sk-artifact-screen).
+   *
+   * Residual risks (spec 009 FR-012). The shell checks only the scheme; it does not inspect the rest of the URL. The
+   * host handles each of these where it shows the destination:
+   * - userinfo in the URL: `https://trusted@evil` opens the host `evil`, not `trusted`;
+   * - IDN and homograph hosts: a host name that looks like another one (mixed scripts, look-alike letters);
+   * - very long URLs: the part that matters may be pushed out of view.
+   * When the host shows the destination before opening it, it shows the full destination with IDN hosts in punycode,
+   * and it truncates only for display, never the URL it opens.
    */
   openExternalLink?(href: string): void;
   listRecentProjects?(): Promise<ProjectEntry[]>;

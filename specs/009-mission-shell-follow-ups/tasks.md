@@ -380,7 +380,7 @@ it at `:378`, one run each); the stylelint proof leg is green with both plant en
 
 ### Exemption for Phase 4
 
-- [ ] T029 Run `.specify/extensions/story/scripts/base.sh 4`, then write
+- [X] T029 Run `.specify/extensions/story/scripts/base.sh 4`, then write
   `specs/009-mission-shell-follow-ups/reviews/phase-4/tdd-exempt.md` with frontmatter `kind: no-behaviour` and a
   `reason:` naming the three test additions, the plant entry and the docs, and stating that each test's mutation run
   is recorded below in the same file. No red commit.
@@ -390,19 +390,19 @@ it at `:378`, one run each); the stylelint proof leg is green with both plant en
 
 ### Tests and plant for Phase 4
 
-- [ ] T030 [US3] In `packages/mission-shell/test/logic/controller.test.ts`, add the `via` hop tests (FR-007;
+- [X] T030 [US3] In `packages/mission-shell/test/logic/controller.test.ts`, add the `via` hop tests (FR-007;
   research R6): a fresh controller on Missions, `intent('sk-filter-toggle-group', 'sk-filter-change',
   { filter: 'active' })` with no prior hosting-tag call, asserting the filter is applied; and `sk-shell-nav-item`
   `sk-navigate` resolving through `sk-mission-shell`. Keep the four `via` entries of
   `packages/mission-shell/src/intents/table.ts` and the existing call at `controller.test.ts:657`.
   Prerequisites: T029.
   Modifies: `packages/mission-shell/test/logic/controller.test.ts`.
-- [ ] T031 [US3] In the same file, add the partial-data test (FR-008; research R7): a destination with at least two
+- [X] T031 [US3] In the same file, add the partial-data test (FR-008; research R7): a destination with at least two
   displayed keys of which only one is loaded, degraded, asserting the loaded banner body (`dataLoaded` true,
   `snapshot.ts:470-472`).
   Prerequisites: T030.
   Modifies: `packages/mission-shell/test/logic/controller.test.ts`.
-- [ ] T032 [US3] In the same file, add the two epoch-guard tests with client `a` built by `leakyClient`
+- [X] T032 [US3] In the same file, add the two epoch-guard tests with client `a` built by `leakyClient`
   (`controller.test.ts:66`) (FR-008; research R8): `onChange` guard — after `setClient(b)`, `a` delivers a stream
   change and a `resync`, and `b`'s recorded reads stay empty, with a positive control in the same test (the same
   change delivered by `b` records reads); `onState` guard — after `setClient(b)`, `a.setState('reconnecting')` and a
@@ -410,7 +410,7 @@ it at `:378`, one run each); the stylelint proof leg is green with both plant en
   quickly (spec Edge Cases: only the newest client's events apply).
   Prerequisites: T031.
   Modifies: `packages/mission-shell/test/logic/controller.test.ts`.
-- [ ] T033 [P] [US5] In `gates/plants/stylelint/plant.json`, keep the existing `PlantStylelint.svelte.plant` entry
+- [X] T033 [P] [US5] In `gates/plants/stylelint/plant.json`, keep the existing `PlantStylelint.svelte.plant` entry
   (`:145-155`, `expectFailPattern` `property-allowed-list`) unchanged and add a second entry with the same overlay
   (`PlantStylelint.svelte.plant` → `packages/mission-shell/src/PlantStylelint.svelte`), `gate` `stylelint`,
   `ciCommand` `pnpm lint:styles` and `expectFailPattern` `#ff0000 is a literal` (FR-011; research R10).
@@ -419,7 +419,7 @@ it at `:378`, one run each); the stylelint proof leg is green with both plant en
 
 ### Docs for Phase 4
 
-- [ ] T034 [P] [US6] Extend the `openExternalLink` JSDoc in `packages/mission-shell/src/core/host.ts` (`:9-14`) and
+- [X] T034 [P] [US6] Extend the `openExternalLink` JSDoc in `packages/mission-shell/src/core/host.ts` (`:9-14`) and
   the same passage of `kitty-specs/mission-shell-01M50D2J/contracts/shell-api.md` (`:26-32`) with the residual risks:
   userinfo in the URL (`https://trusted@evil`), IDN and homograph hosts, very long URLs; say the shell checks only the
   scheme, and the host shows the full destination (punycode for IDN) before opening and truncates only for display,
@@ -430,7 +430,7 @@ it at `:378`, one run each); the stylelint proof leg is green with both plant en
 
 ### Verification for Phase 4
 
-- [ ] T035 Record one mutation run per new test in `tdd-exempt.md`, restoring after each (quickstart step 4,
+- [X] T035 Record one mutation run per new test in `tdd-exempt.md`, restoring after each (quickstart step 4,
   SC-002): make `resolveHandler` (`shell-controller.ts:163-171`) ignore `via` → both `via` tests fail; `.some` →
   `.every` in `dataLoaded` → the partial-data test fails; remove `mine !== epoch` at `shell-controller.ts:363` only →
   the `onChange` test fails; restore; remove it at `:378` only → the `onState` test fails. Run the stylelint gate
@@ -438,7 +438,7 @@ it at `:378`, one run each); the stylelint proof leg is green with both plant en
   existing one by `property-allowed-list`, the new one by `#ff0000 is a literal`).
   Prerequisites: T032, T033.
   Modifies: `specs/009-mission-shell-follow-ups/reviews/phase-4/tdd-exempt.md`.
-- [ ] T036 Run the whole quickstart: the four gate commands green and `node scripts/check-hygiene.mjs` reporting
+- [X] T036 Run the whole quickstart: the four gate commands green and `node scripts/check-hygiene.mjs` reporting
   no finding outside the rule of the Format notes (SC-004): every remaining finding is `private-repo-ref` for the
   bare operator id, with no reference form, in a markdown flow record inside triage 011's path scope (top level of
   the feature directory, its `reviews/` or `checklists/`, or `triage/NNN-*.md`). Any other finding blocks; do not
