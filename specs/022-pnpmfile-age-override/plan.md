@@ -77,6 +77,12 @@ that the T019 green commit (23443ee) made, a documented deviation, not operator-
 judge. Design 3, T019
 and Risks follow.
 
+Amended 2026-12-28 after the phase 2 architecture review (note ARCH-009, `reviews/phase-2/architecture-1.json`), per
+operator answer (a), typed in orchestrator session session_01PdRUzLLMTUsYhrGHpfXHck and relayed, 2026-12-28: the
+`Gate: hygiene` row of `README.md` and `docs/development-workflow.md` § Hygiene gate integration, which still say
+the gate runs `pnpm hygiene` first and that its CI command is unchanged, join the phase 4 docs (task T014) and
+describe the node-first gate command (FR-013). Design 7, phase 4 and Project Structure follow.
+
 ## Technical Context
 
 **Language/Version**: Node.js 22 ESM scripts (`.mjs`), as the existing hygiene rule
@@ -205,7 +211,9 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    file, for age settings too; analysis C6/C7, operator Q3 (a)); a one-line pointer from the `checkAgeOverrides` row of its
    `contracts/cli.md` to `contracts/hygiene-findings.md` (which gives the new `checkAgeOverrides(files, yaml)`
    signature); `docs/ci.md` "age override"
-   paragraph lists the routes and says no allowance exists.
+   paragraph lists the routes and says no allowance exists. The `Gate: hygiene` row of `README.md`'s gate table and
+   `docs/development-workflow.md` § Hygiene gate integration describe the node-first gate command of Design 8
+   instead of `pnpm hygiene` first / "The gate's CI command is unchanged" (FR-013; ARCH-009, operator answer (a)).
 8. **Gate checks before pnpm (FR-013, R-06)**: the hygiene step of `.github/workflows/ci.yml` and the `ciCommand` of
    every hygiene plant become `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm
    test:scripts && pnpm test:terminology`; the ci.yml header comment and `docs/ci.md` § Running the gates locally
@@ -236,7 +244,8 @@ Phases, in implementation order (red tests committed alone before the code that 
    `ciCommand` in `plant.json` and `docs/ci.md`'s command line together.
 3. **Plants** (Design 6): `plant.json` P1–P4 with the `hygiene.test.mjs` list and overlay assertions, one commit;
    then the proof leg run.
-4. **Docs and routing** (Design 6 timing row, 7, 10): `docs/ci.md`, spec 003 files, `classes.json`.
+4. **Docs and routing** (Design 6 timing row, 7, 10): `docs/ci.md`, `README.md`, `docs/development-workflow.md`,
+   spec 003 files, `classes.json`.
 
 ## Project Structure
 
@@ -269,6 +278,8 @@ scripts/
 gates/plants/hygiene/plant.json             # P1–P4; every ciCommand node-first
 tooling/speckit/governance/classes.json     # security area: .pnpmfile.cjs becomes .pnpmfile.*
 docs/ci.md                                  # age-override paragraph, hygiene command, budgets row (time, 27 plants)
+README.md                                   # Gate: hygiene row, node-first gate command
+docs/development-workflow.md                # hygiene gate integration, node-first gate command
 specs/003-security-age-exceptions/spec.md            # FR-017 and US2 scenario 14 amendment notes
 specs/003-security-age-exceptions/data-model.md      # age override row amendment note
 specs/003-security-age-exceptions/contracts/cli.md   # checkAgeOverrides pointer to this feature's contract

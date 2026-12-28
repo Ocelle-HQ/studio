@@ -301,6 +301,13 @@ its pattern.
 ## Phase 4: Docs and routing (User Story 4; plan Design 6 timing, 7, 10; FR-010)
 
 **Goal**: spec 003, `docs/ci.md` and review routing say what counts as an age override now.
+`README.md` and `docs/development-workflow.md` describe the node-first hygiene gate command (FR-013).
+
+**Amended 2026-12-28 after the phase 2 architecture review** (note ARCH-009, `reviews/phase-2/architecture-1.json`), per
+operator answer (a), typed in orchestrator session session_01PdRUzLLMTUsYhrGHpfXHck and relayed, 2026-12-28: T014
+also corrects the two live descriptions of the hygiene gate that still say it goes through pnpm first, the
+`Gate: hygiene` row of `README.md` and § Hygiene gate integration of `docs/development-workflow.md` (plan Design 7,
+FR-013). No code or test changes.
 
 **Independent test**: quickstart.md step 5; `pnpm hygiene`, `node tooling/speckit/bin/sync-check.mjs` and
 `pnpm test:scripts` pass.
@@ -327,9 +334,18 @@ its pattern.
   applies to any workflow or action file, age settings included (analysis C6/C7 amendment; per operator Q3 (a),
   relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28), and the pointer names the
   `checkAgeOverrides(files, yaml)` signature.
-- [ ] T014 [P] [US4] In `docs/ci.md`: the "age override" paragraph lists the hook routes (or points to this spec's
-  table) and says no allowance exists; § Performance budgets: the `hygiene` row gets the leg time measured in T010
-  and 27 plants (plan Design 6). Mention #139 where the paragraph notes the gate runs its checks before pnpm.
+- [ ] T014 [P] [US4] Prerequisites: T010 (measured leg time), T011. Modifies `docs/ci.md`, `README.md` and
+  `docs/development-workflow.md`; no other path. In `docs/ci.md`: the "age override" paragraph lists the hook routes
+  (or points to this spec's table) and says no allowance exists; § Performance budgets: the `hygiene` row gets the
+  leg time measured in T010 and 27 plants (plan Design 6). Mention #139 where the paragraph notes the gate runs its
+  checks before pnpm. In `README.md`, the `Gate: hygiene` row of the gate table (its command cell, today
+  `pnpm hygiene` and `pnpm test:scripts`): give the gate's CI command, the two node detectors
+  `node tooling/speckit/bin/sync-check.mjs` and `node scripts/check-hygiene.mjs` before `pnpm test:scripts` and
+  `pnpm test:terminology`, as in `.github/workflows/ci.yml` (or say the detectors run with node before any pnpm
+  command), and keep the row's description of what it checks. In `docs/development-workflow.md` § Hygiene gate
+  integration: replace "The gate's CI command is unchanged" with a sentence that the gate's CI command now calls the
+  two detectors with node before `pnpm test:scripts` and `pnpm test:terminology`, so a refused pnpmfile hook is
+  reported before pnpm runs (FR-013; this spec). ARCH-009 amendment (above).
 - [ ] T015 Run `pnpm hygiene`, `node tooling/speckit/bin/sync-check.mjs` and `pnpm test:scripts`; commit T012–T014
   (`docs(hygiene): …`, signed off).
 
