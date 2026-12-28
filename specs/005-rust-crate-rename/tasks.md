@@ -122,17 +122,17 @@ four paths, and the rust gate passes (US1 scenarios 1–3).
 - [X] T014 [P] [US3] Retarget the plants (FR-008). In `gates/plants/rust/plant.json`, the three targets become `crates/studio-core/src/lib.rs` (twice) and `crates/studio-core/tests/plant_test_rust.rs`. In `gates/plants/hygiene/plant.json`, the caret-pin leg's target becomes `crates/studio-core/Cargo.toml`. Every edit anchor must still occur exactly once in its moved target (`scripts/gate-proof/gate-proof.test.mjs`, "every committed edit-overlay anchor occurs exactly once").
 - [X] T015 [P] [US3] In `scripts/hygiene/legacy-refs.mjs`, change the `CODE_FILES` entries under `crates/kitty-core/` and `crates/kitty-stub/` to `crates/studio-core/src/discovery.rs`, `crates/studio-core/src/forward.rs`, `crates/studio-core/tests/workspace.rs` and `crates/studio-stub/src/main.rs`, keeping the list's order. Leave `LEGACY` untouched (FR-010 item 3). `scripts/hygiene/legacy-refs.test.mjs` ("the code-file list names files that exist") passes (US3-2).
 - [X] T016 [US1] Check rename detection (research R2): `git diff --find-renames --name-status "$(cat FEATURE/reviews/phase-1/base.sha)" HEAD -- crates` lists every file under `crates/kitty-*` as `R` to its `crates/studio-*` path, and none as `D` or `A`.
-- [ ] T017 [US1] Commit the green with T007–T016 ticked (`feat(005-rust-crate-rename): phase 1 — packages and paths`, signed off).
+- [X] T017 [US1] Commit the green with T007–T016 ticked (`feat(005-rust-crate-rename): phase 1 — packages and paths`, signed off).
 
 ### Evidence
 
-- [ ] T018 [US1] Run the phase-1 checks on the phase head and write their output to `FEATURE/evidence/phase-1.txt`:
+- [X] T018 [US1] Run the phase-1 checks on the phase head and write their output to `FEATURE/evidence/phase-1.txt`:
   - `cargo metadata --no-deps --format-version 1 | node -e '…'` (quickstart §2), which must print `studio-core studio-dashboard studio-desktop studio-stub`;
   - `cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen`;
   - in a checkout without workspace `node_modules`, after `node .github/scripts/locked-fetch.mjs yaml ajv`: `node --test scripts/hygiene/legacy-refs.test.mjs scripts/gate-proof/gate-proof.test.mjs` and `node tooling/speckit/bin/sync-check.mjs; node scripts/check-hygiene.mjs`, whose `FINDING` lines add nothing beyond `FEATURE/evidence/base-hygiene.txt`;
   - the T016 rename listing;
   - `.specify/extensions/story/scripts/tdd-check.sh 1`: its status and, if check 2 fails, its problem text, both quoted verbatim. A check-2 failure ("final tests pass against base") is reported as failed, never as passed; the evidence states that the operator accepts it at gate "phase 1" with `.specify/extensions/story/scripts/accept.sh 1`, offered after the first phase-1 review round when this check 2 is the only blocking item (analysis Q2, Q5 (a), see "Notes"; the implementer does not run `accept.sh`), and names what stands in: check 1 (T009, the workspace test red on the old names), the gate-proof anchor test in `scripts/gate-proof/gate-proof.test.mjs` (above) and the T016 rename listing (above). If check 2 is red only through the anchor test, the evidence says so: it is still blind to the moved tests.
-- [ ] T019 [US1] Redact with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/phase-1.txt`, then commit it (`docs(005-rust-crate-rename): phase 1 evidence`, signed off).
+- [X] T019 [US1] Redact with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/phase-1.txt`, then commit it (`docs(005-rust-crate-rename): phase 1 evidence`, signed off).
 
 **Checkpoint**: The workspace is `studio-*` (US1 scenarios 1–3). The owned names are still old.
 
