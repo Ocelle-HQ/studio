@@ -35,3 +35,8 @@
   are the subject of the change, not a design choice, and the plan chooses the design.
 - Narrowing the proof is deliberately not offered as a default. If the plan needs it, it becomes an operator fork
   (spec Assumptions; constitution IX).
+- After spec check 1: the refusing stage of each planted run is a recorded requirement (FR-013), with the before
+  stages taken from the stage-by-stage measurement; the plant guard matches plants by identity, not by count
+  (FR-004, US3 scenarios 4-5); SC-004 is a structural property a test can check; SC-001 judges at least two
+  final-head CI runs on main's head, and FR-011 asks for them; the #150 evidence follows the operator's answer to
+  SPEC-1-05 (local headroom measurement on a merge with #150's head, CI re-measure after #150 lands).

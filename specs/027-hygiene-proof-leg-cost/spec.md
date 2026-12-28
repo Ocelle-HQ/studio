@@ -65,8 +65,8 @@ Terms used below:
 ### User Story 1 - The leg reports where its time goes (Priority: P1)
 
 A maintainer reading a proof leg's CI log can see how long the clean run took and how long each planted run took,
-along with each run's exit status. The leg's proof fragment carries the same breakdown, so before and after figures
-can be compared from CI and not only from a local measurement.
+along with each run's exit status and, for each planted run, its refusing stage. The leg's proof fragment carries
+the same breakdown, so before and after figures can be compared from CI and not only from a local measurement.
 
 **Why this priority**: The issue's diagnosis turned out to be wrong for 26 of 27 plants, and today CI logs only the
 total. Every later step, including choosing a design and showing that it worked, needs this breakdown measured in CI.
@@ -77,9 +77,9 @@ run, with its duration and exit status, and the fragment holds the same figures.
 **Acceptance Scenarios**:
 
 1. **Given** the hygiene leg runs, **When** it finishes, **Then** the log names the clean run and each plant, by its
-   `expectFailPattern`, with its duration in ms and its exit status.
-2. **Given** the same run, **When** the fragment is written, **Then** it holds the per-run durations, and
-   `gate-proof.mjs assemble` still validates the fragment and the proof record.
+   `expectFailPattern`, with its duration in ms, its exit status and, for each planted run, its refusing stage.
+2. **Given** the same run, **When** the fragment is written, **Then** it holds the per-run durations and refusing
+   stages, and `gate-proof.mjs assemble` still validates the fragment and the proof record.
 3. **Given** a leg that fails, whether a plant is not refused or the clean run fails, **When** it reports, **Then**
    the breakdown is printed for the runs that completed, and the problems are reported as today.
 
@@ -87,10 +87,10 @@ run, with its duration and exit status, and the fragment holds the same figures.
 
 ### User Story 2 - The hygiene leg fits comfortably in its job, with the same proof (Priority: P1)
 
-The hygiene proof leg finishes well within its 10-minute job timeout, including once #150's larger `test:scripts`
-suite is on main. It still proves the same things: the clean run passes the exact `ci.yml` command, every one of the
-27 plants is refused by that same command with its `expectFailPattern`, and coverage still binds the plant command
-to `ci.yml`.
+The hygiene proof leg finishes well within its 10-minute job timeout on main's head, and a local measurement on top
+of #150's larger `test:scripts` suite shows the headroom left for it (FR-011). It still proves the same things: the
+clean run passes the exact `ci.yml` command, every one of the 27 plants is refused by that same command with its
+`expectFailPattern`, and coverage still binds the plant command to `ci.yml`.
 
 **Why this priority**: This is #164. A leg that times out turns the required `all` check red for reasons that have
 nothing to do with the change under review. A leg that proves less weakens a merge gate.
@@ -104,7 +104,8 @@ the same.
 1. **Given** the change is in place, **When** the hygiene leg runs in CI, **Then** its leg duration meets SC-001.
 2. **Given** the change is in place, **When** any one plant is applied, **Then** its planted run runs the hygiene
    gate's `ciCommand` as `ci.yml` declares it, with no stage skipped, reordered, narrowed or replaced. It exits non-zero
-   with that plant's `expectFailPattern` in its output, and its refusing stage is the one it was before the change.
+   with that plant's `expectFailPattern` in its output, and its refusing stage is the one it was before the change,
+   compared as FR-013 states.
 3. **Given** the change is in place, **When** the clean run executes, **Then** it runs the exact `ci.yml` command on
    the unmodified tree, exits 0, and no plant's `expectFailPattern` appears in its output.
 4. **Given** a plant that the hygiene gate no longer refuses (a regression in the gate), **When** the leg runs,
@@ -121,22 +122,28 @@ the same.
 ### User Story 3 - The proof cannot be quietly narrowed (Priority: P2)
 
 The constraints that keep the proof honest are enforced by the harness and its tests, not by convention. A plant
-cannot override the command. The leg cannot pass while running fewer plants than `plant.json` declares. The command
-a planted run executes is the one coverage binds to `ci.yml`.
+cannot override the command. The leg cannot pass unless every plant `plant.json` declares has exactly one planted
+run. The command a planted run executes is the one coverage binds to `ci.yml`.
 
 **Why this priority**: A cheaper leg is the kind of change that can drift into proving less. The existing guard
 (`loadPlants` refuses a `command` override) must hold, and it must keep holding for the new execution path.
 
-**Independent Test**: Fixture plants that try each narrowing: a command override, a plant the leg skips, or a planted
-run whose command differs from `ciCommand`. Each one makes the leg or `loadPlants` fail with a named reason.
+**Independent Test**: Fixture plants that try each narrowing: a command override, a plant the leg skips, a plant the
+leg runs twice, or a planted run whose command differs from `ciCommand`. Each one makes the leg or `loadPlants` fail
+with a named reason.
 
 **Acceptance Scenarios**:
 
 1. **Given** a plant that declares `command`, **When** plants are loaded, **Then** loading fails as it does today.
 2. **Given** a leg whose planted runs cover fewer plants than `plant.json` declares, **When** the fragment is built,
-   **Then** the leg fails.
+   **Then** the leg fails and names the missing plant.
 3. **Given** any planted run, **When** the harness starts it, **Then** the command it runs is the plant's
    `ciCommand`, byte for byte, which coverage checks against `ci.yml`.
+4. **Given** a fixture leg whose planted runs number as many as the declared plants, but which runs one plant twice
+   and skips another, **When** the fragment is built, **Then** the leg fails and names both the duplicated and the
+   missing plant.
+5. **Given** a planted run that matches no declared plant, **When** the fragment is built, **Then** the leg fails and
+   names the unknown run.
 
 ### Edge Cases
 
@@ -159,16 +166,19 @@ run whose command differs from `ciCommand`. Each one makes the leg or `loadPlant
 
 ### Functional Requirements
 
-- **FR-001**: The leg MUST record, for the clean run and for each planted run, its duration and exit status. It MUST
-  print them in the job log and write them into the gate's proof fragment, in a form `gate-proof.mjs assemble`
-  validates. The record and `PROOF.md` MAY show them.
+- **FR-001**: The leg MUST record, for the clean run and for each planted run, its duration and exit status, and for
+  each planted run its refusing stage (FR-013). It MUST print them in the job log and write them into the gate's
+  proof fragment, in a form `gate-proof.mjs assemble` validates. The record and `PROOF.md` MAY show them.
 - **FR-002**: Every planted run MUST execute the gate's `ciCommand`, exactly as `ci.yml` declares it and coverage
   checks it, on a tree that holds that plant and nothing else from other plants. No stage may be skipped, reordered,
   narrowed or replaced, and no plant may be dropped, merged with another plant or exempted.
 - **FR-003**: The clean run MUST execute the same command on the unmodified tree, exit 0, and show none of the plants'
   `expectFailPattern`s.
 - **FR-004**: The leg MUST fail when any planted run exits 0, when its `expectFailPattern` is missing from its
-  output, when the clean run fails, or when the number of planted runs differs from the number of plants declared.
+  output, when the clean run fails, or when the planted runs do not match the declared plants one to one. Every
+  declared plant MUST have exactly one planted run, matched by plant identity (its position in `plant.json` and its
+  `expectFailPattern`), and the leg MUST fail, naming the plant or run, on a missing, a duplicated or an unknown
+  planted run. A matching count alone is not enough.
 - **FR-005**: Any speed-up of a command the gate itself runs, such as `check-hygiene.mjs` or the `test:scripts`
   runner, MUST leave that command's results unchanged on every input the proof and its tests exercise. For
   `check-hygiene.mjs` that means the same findings and exit status. For `test:scripts` it means the same set of test
@@ -183,13 +193,26 @@ run whose command differs from `ciCommand`. Each one makes the leg or `loadPlant
 - **FR-009**: The existing guards MUST keep holding: `loadPlants` refuses a `command` override, coverage binds
   `ciCommand` to the gating step of `ci.yml`, and `gate-proof.mjs assemble` fails closed.
 - **FR-010**: The change MUST be made test-first. A red test showing the missing per-run breakdown (FR-001), and red
-  tests for each guard the new execution path needs (FR-002, FR-004, FR-007, FR-008), come before the code that makes
-  them pass.
-- **FR-011**: The before and after CI figures MUST be recorded in the feature's records: the leg duration and the
-  per-run breakdown, from at least one CI run at the base and one at the feature's final head. The final head
-  includes #150 if #150 has landed by then.
+  tests for the refusing stage (FR-013) and for each guard the new execution path needs (FR-002, FR-004, FR-007,
+  FR-008), come before the code that makes them pass.
+- **FR-011**: The before and after figures MUST be recorded in the feature's records:
+  - **Before**: the leg duration from at least one CI run of the hygiene proof leg at the base (the leg before the
+    change logs no per-run breakdown; see FR-013 for the refusing stages).
+  - **After (acceptance)**: the leg duration and the per-run breakdown from at least two CI runs of the hygiene proof
+    leg at the feature's final head, which is on main's head.
+  - **Headroom on top of #150**: one local measurement of the hygiene leg on a local merge of this feature's branch
+    with #150's head (branch `claude/tooling-story-test-suites`, its head taken at measurement time), recording that
+    head's SHA, the leg duration and the per-run breakdown. This is evidence, not an extra CI run: no CI run is added
+    for it.
+  - **After #150 lands on main**: the branch merges main and the hygiene leg is re-measured in CI; that run's leg
+    duration and per-run breakdown are recorded too.
 - **FR-012**: The comments that describe the proof (the header of `ci.yml`, the header of `gate-proof.mjs`, and the
   docs that describe the proof leg) MUST describe the new behaviour.
+- **FR-013**: The refusing stage of each planted run MUST be named in the leg's log and its proof fragment, determined
+  without changing the command the planted run executes (FR-002). For SC-002 the refusing stages before the change
+  are those of the stage-by-stage measurement on the base commit (`research/measure-dee076e.jsonl`, or the same
+  method re-run on the base used for FR-011 if it differs from dee076e), because the leg before the change does not
+  record them; the refusing stages after the change are those the leg records in CI under FR-011.
 
 ### Key Entities
 
@@ -202,15 +225,19 @@ run whose command differs from `ciCommand`. Each one makes the leg or `loadPlant
 
 ### Measurable Outcomes
 
-- **SC-001**: In CI, the hygiene leg duration is at most 300 s (half the job timeout) at the feature's final head, in
-  every CI run of the hygiene proof leg recorded for FR-011 (at least two).
+- **SC-001**: In CI, the hygiene leg duration is at most 300 s (half the job timeout) in each of the at least two CI
+  runs of the hygiene proof leg at the feature's final head (on main's head) recorded under FR-011. The base run and
+  the local headroom measurement on top of #150 are not judged by this criterion; the headroom measurement is
+  recorded as evidence (FR-011).
 - **SC-002**: The before and after runs prove the same thing. The same 27 plants are refused with the same patterns
-  and the same refusing stages, the clean run passes, and coverage passes. Nothing that the proof established before
-  is lost.
+  and the same refusing stages (compared as FR-013 states), the clean run passes, and coverage passes. Nothing that
+  the proof established before is lost.
 - **SC-003**: A maintainer can tell from one CI log which run of the hygiene leg took the most time, without running
   anything locally.
-- **SC-004**: Adding one more hygiene plant adds no more than the cost of its refusing stage to the leg duration.
-  Fixed costs, such as the clean run's `test:scripts`, are not repeated per plant.
+- **SC-004**: Fixed costs are not repeated per plant, shown structurally by tests rather than by wall time: in one
+  leg the clean run executes exactly once and any per-leg setup happens once, and each declared plant causes exactly
+  one planted run of the full `ciCommand` (FR-002), which ends at its refusing stage. Adding one plant to a fixture
+  therefore adds exactly one planted run and nothing else.
 
 ## Assumptions
 
@@ -221,8 +248,11 @@ run whose command differs from `ciCommand`. Each one makes the leg or `loadPlant
   between plants, that is a plan fork for the operator (constitution IX). It is not a default.
 - The other gates' legs are out of scope, except where the plan applies the same harness change to them without
   changing their proof.
-- #150 (mission 014) may land during this mission. The branch then merges main, and the measurements of FR-011 are
-  taken again on the merged head.
-- The local measurement in `research/` is evidence for the plan, not the before figure of FR-011. That figure comes
-  from CI.
+- #150 (mission 014) is out of scope (triage 027). Acceptance is on main's head in CI (SC-001). Until #150
+  lands, the case that motivated #164 is evidenced only by the local headroom measurement on a local merge with
+  #150's head (FR-011), with no extra CI run. After #150 lands on main, the branch merges main and the hygiene leg is
+  re-measured in CI (FR-011).
+- The local measurement in `research/` is evidence for the plan, not the before leg duration of FR-011. That figure
+  comes from CI. The one exception is the before refusing stages, which only a stage-by-stage measurement can show
+  (FR-013).
 - No product code, `contracts/` or unit boundary is touched (no FR-018 impact).
