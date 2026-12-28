@@ -139,3 +139,45 @@ PR templates`), in detached scratch worktrees outside the repository, `yaml` fro
 
 `red.sh` and `tdd-check.sh` cannot show `community-templates.test.mjs` or the `hygiene.test.mjs` cases green, because
 both stay SKIPPED without mission 014 (studio#63); the runs above are their green evidence.
+
+## Review round 2 fixes (operator round at landing, SonarCloud)
+
+Findings OP-01 (S3403, `show()`) and OP-02 (S8786, the PR heading regex) in `round-2.md`. Both are refactors with no
+behaviour change, so there is no red commit and `red.sh` was not run: the new tests pin existing behaviour and pass
+on the code from before the fix (constitution VIII asks for red only for behaviour changes; fix skill step 3). Each
+new test is shown meaningful by a mutation of the old code that it catches and the earlier suite does not.
+
+`community-templates.test.mjs` is still SKIPPED by `story-test.sh` (studio#63, mission 014 not merged), so every run
+below is by hand, in a detached scratch worktree outside the repository (`git worktree add --detach <scratch> ...`),
+packages from `pnpm install --frozen-lockfile --offline` in that worktree (shared pnpm store, nothing installed
+globally). The scratch worktree was removed afterwards.
+
+- Pinning tests, commit `caacfb7` (tests only): three new cases in `scripts/hygiene/community-templates.test.mjs`,
+  `a malformed id that JSON cannot render is shown with String()` (undefined, a function, a symbol, a `toJSON` that
+  returns undefined), `a prompt heading within the boundaries is accepted` (0 and 3 leading spaces, 1 and 6 hashes,
+  tab separator, trailing spaces and tabs, several separators, a no-break space after the separator, upper case and
+  trailing text, CRLF) and `a prompt heading outside the boundaries is a problem` (4 leading spaces, a leading tab,
+  7 hashes, no separator, a lone CR, U+2028, U+2029).
+- On the old module (`21cda37`) with the new test file: `node --test --test-reporter=tap
+  scripts/hygiene/community-templates.test.mjs`: exit 0, `# tests 74`, `# pass 74`, `# fail 0`.
+- Mutation proof (`mutation-fix-2.log`): 14 mutations of the old module (2 for `show()`, 12 for the heading check:
+  each quantifier bound, the separator class, the leading indent class, the trim, the end of the text, the dotAll
+  flag, the CRLF split). Each makes exactly one new case fail; with the test file from before round 2 (71 tests) all
+  14 survive.
+- Differential fuzz (`mutation-fix-2.log`, not committed as a test): 2,000,000 random lines over the boundary
+  alphabet give 0 differences between the old regex and the new prefix-and-slice. `'#'` + 50,000 spaces + CR takes
+  2791.9 ms with the old regex and 0.1 ms with the new code.
+- Fix commit `0d8d2f2` (the tested candidate): `JSON.stringify(value) ?? String(value)`, and `HEADING_OPEN =
+  /^ {0,3}#{1,6}[ \t]/` with the text sliced off and trimmed, lines holding `/[\r\u2028\u2029]/` skipped.
+- Checks on `0d8d2f2`, in the scratch worktree:
+  - `node --test --test-reporter=tap scripts/hygiene/community-templates.test.mjs`: exit 0, `# tests 74`, `# pass
+    74`, `# fail 0`.
+  - `pnpm hygiene`: exit 0, `sync-check: ... in sync`, `hygiene: 0 finding(s)`.
+  - `pnpm test:scripts`: exit 0, `# tests 1049`, `# pass 1049`, `# fail 0`, `# skipped 0`.
+  - `node --test scripts/hygiene/`: exit 0, `# tests 335`, `# pass 335`, `# fail 0`.
+  - `npx eslint scripts/hygiene/community-templates.mjs scripts/hygiene/community-templates.test.mjs`: exit 0, no
+    output.
+- The other regexes in `community-templates.mjs` (`ID`, `CODE_OWNER`, the non-ASCII escape, the quote strip, the
+  security-pointer wording `/private\s+vulnerability\s+report/i`, the `\r?\n` split) have no adjacent quantifiers over
+  overlapping classes, so none has the backtracking shape of OP-02. None was changed.
+- Not run: `tdd-check.sh` (not this role's step), `red.sh` (no behaviour defect, so no red).
