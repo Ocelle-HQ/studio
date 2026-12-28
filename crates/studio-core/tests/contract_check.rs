@@ -4,13 +4,13 @@
 mod common;
 
 use common::*;
-use kitty_core::client::{ContractClient, TransportFailure};
-use kitty_core::contract::{
+use serde_json::{json, Value};
+use studio_core::client::{ContractClient, TransportFailure};
+use studio_core::contract::{
     digest_of, Actual, CheckOutcome, ContractPin, Digest, Mismatch, DOCUMENT_CAP,
 };
-use serde_json::{json, Value};
 
-fn client(endpoint: kitty_core::endpoint::ServiceEndpoint) -> ContractClient {
+fn client(endpoint: studio_core::endpoint::ServiceEndpoint) -> ContractClient {
     ContractClient::new(endpoint, &test_timings())
 }
 
@@ -158,7 +158,7 @@ async fn transport_failures_are_reported() {
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         l.local_addr().unwrap().port()
     };
-    let refused = client(kitty_core::endpoint::ServiceEndpoint::loopback(port));
+    let refused = client(studio_core::endpoint::ServiceEndpoint::loopback(port));
     let m = mismatch(check(&refused, &ContractPin::embedded()).await);
     assert_eq!(
         m.actual,

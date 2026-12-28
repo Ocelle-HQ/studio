@@ -11,7 +11,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use common::*;
-use kitty_core::discovery::{
+use studio_core::discovery::{
     DefaultDiscovery, Discovery, EnvSnapshot, MissingReason, ServiceMissing,
 };
 

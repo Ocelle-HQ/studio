@@ -1,5 +1,5 @@
 [package]
-name = "kitty-core"
+name = "studio-core"
 version = "0.0.0"
 edition.workspace = true
 license.workspace = true
@@ -20,10 +20,10 @@ sha2 = { workspace = true }
 libc = { workspace = true }
 
 [dev-dependencies]
-kitty-stub = { path = "../kitty-stub" }
+studio-stub = { path = "../studio-stub" }
 
 [[bin]]
 name = "kitty-fake-service"
-path = "src/bin/kitty-fake-service.rs"
+path = "src/bin/studio-fake-service.rs"
 test = false
 doc = false

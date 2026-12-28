@@ -10,11 +10,11 @@ use std::time::{Duration, Instant};
 use common::*;
 use http_body_util::BodyExt;
 use hyper::http::HeaderValue;
-use kitty_core::client::{ContractClient, ReadOutcome, Timings, TransportFailure, BODY_CAP};
-use kitty_core::endpoint::{EndpointError, ServiceEndpoint};
-use kitty_core::forward::upstream_request_headers;
-use kitty_core::routes::ReadRequest;
-use kitty_stub::Selection;
+use studio_core::client::{ContractClient, ReadOutcome, Timings, TransportFailure, BODY_CAP};
+use studio_core::endpoint::{EndpointError, ServiceEndpoint};
+use studio_core::forward::upstream_request_headers;
+use studio_core::routes::ReadRequest;
+use studio_stub::Selection;
 
 const READ_ACCEPT: &str = "application/json, application/problem+json";
 

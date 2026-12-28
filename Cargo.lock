@@ -269,46 +269,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682"
 
 [[package]]
-name = "kitty-core"
-version = "0.0.0"
-dependencies = [
- "http-body-util",
- "hyper",
- "hyper-util",
- "kitty-stub",
- "libc",
- "percent-encoding",
- "serde",
- "serde_json",
- "sha2",
- "tokio",
- "yaml_serde",
-]
-
-[[package]]
-name = "kitty-dashboard"
-version = "0.0.0"
-
-[[package]]
-name = "kitty-desktop"
-version = "0.0.0"
-
-[[package]]
-name = "kitty-stub"
-version = "0.0.0"
-dependencies = [
- "axum",
- "http-body-util",
- "hyper",
- "hyper-util",
- "kitty-core",
- "serde",
- "serde_json",
- "tokio",
- "tower",
-]
-
-[[package]]
 name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -471,6 +431,46 @@ checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
  "windows-sys",
+]
+
+[[package]]
+name = "studio-core"
+version = "0.0.0"
+dependencies = [
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "libc",
+ "percent-encoding",
+ "serde",
+ "serde_json",
+ "sha2",
+ "studio-stub",
+ "tokio",
+ "yaml_serde",
+]
+
+[[package]]
+name = "studio-dashboard"
+version = "0.0.0"
+
+[[package]]
+name = "studio-desktop"
+version = "0.0.0"
+
+[[package]]
+name = "studio-stub"
+version = "0.0.0"
+dependencies = [
+ "axum",
+ "http-body-util",
+ "hyper",
+ "hyper-util",
+ "serde",
+ "serde_json",
+ "studio-core",
+ "tokio",
+ "tower",
 ]
 
 [[package]]

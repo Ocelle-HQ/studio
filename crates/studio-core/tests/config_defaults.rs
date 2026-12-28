@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 use std::time::Duration;
 
-use kitty_core::{ContractPin, CoreConfig, RestartPolicy, Timings};
+use studio_core::{ContractPin, CoreConfig, RestartPolicy, Timings};
 
 #[test]
 fn new_fills_the_documented_defaults() {

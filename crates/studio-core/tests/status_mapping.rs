@@ -12,11 +12,11 @@ use common::{
     assert_no_panics, fixture_json, fixtures_dir, gone, live_fakes_of, project, strings, wait_gone,
     wait_no_fakes, within, CoreRig, FixedDiscovery, ToggleDiscovery, Watcher,
 };
-use kitty_core::contract::{digest_of, Actual, ContractPin, Mismatch};
-use kitty_core::discovery::{MissingReason, ServiceMissing};
-use kitty_core::endpoint::ServiceEndpoint;
-use kitty_core::status::{connection_state_hint, CoreStatus, DegradedReason, SupervisionState};
-use kitty_core::{Core, ReadOutcome, ReadRequest, StartError, StreamOpenError, StreamScope};
+use studio_core::contract::{digest_of, Actual, ContractPin, Mismatch};
+use studio_core::discovery::{MissingReason, ServiceMissing};
+use studio_core::endpoint::ServiceEndpoint;
+use studio_core::status::{connection_state_hint, CoreStatus, DegradedReason, SupervisionState};
+use studio_core::{Core, ReadOutcome, ReadRequest, StartError, StreamOpenError, StreamScope};
 
 const FAKE: &str = env!("CARGO_BIN_EXE_kitty-fake-service");
 

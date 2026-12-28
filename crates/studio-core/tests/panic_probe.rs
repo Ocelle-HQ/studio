@@ -7,8 +7,8 @@ use std::sync::atomic::Ordering;
 use std::sync::Arc;
 
 use common::{panic_counter, within, CoreRig};
-use kitty_core::discovery::{Discovery, ServiceMissing};
-use kitty_core::{Core, SupervisorPanicked};
+use studio_core::discovery::{Discovery, ServiceMissing};
+use studio_core::{Core, SupervisorPanicked};
 
 struct PanickingDiscovery;
 

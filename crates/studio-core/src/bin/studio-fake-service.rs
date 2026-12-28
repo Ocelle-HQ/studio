@@ -17,7 +17,7 @@
 //! `reset-first` serves like `ready`, but accepts the first `resetFirst` connections (scenario file; default 2) and
 //! resets each one with a TCP RST before reading the request, appending a line to `<root>/resets.log` for each.
 //!
-//! `host` (unix; added by WP09) is a host that dies: it runs `kitty_core::Core` on its own runtime with the project
+//! `host` (unix; added by WP09) is a host that dies: it runs `studio_core::Core` on its own runtime with the project
 //! root `<root>/inner`, supervising another copy of this binary (whose scenario the test wrote to `<root>/inner`),
 //! and calls `std::process::exit(0)` without `stop()` once that service is `Ready` and `<root>/host-exit-now`
 //! exists (it writes `<root>/host-ready` first, so the test can check the service is alive before the host dies).
@@ -181,8 +181,8 @@ fn run() -> i32 {
 /// The `host` mode: supervise a `ready` copy of this binary through `Core`, then exit without `stop()`.
 #[cfg(unix)]
 fn host(root: &Path) -> i32 {
-    use kitty_core::discovery::{Discovery, ServiceMissing};
-    use kitty_core::{
+    use studio_core::discovery::{Discovery, ServiceMissing};
+    use studio_core::{
         ContractPin, Core, CoreConfig, MonotonicClock, RestartPolicy, SupervisionState, Timings,
         TokioSleeper,
     };

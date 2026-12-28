@@ -13,8 +13,8 @@ use std::time::{Duration, Instant};
 use axum::body::{Body, Bytes};
 use axum::http::Request;
 use common::{fixtures_dir, get, get_as, oracle, send, stub, HOST};
-use kitty_stub::{app, Fixtures};
 use serde_json::{json, Value};
+use studio_stub::{app, Fixtures};
 
 const BUNDLE: &str = "mission-status.openapi.json";
 

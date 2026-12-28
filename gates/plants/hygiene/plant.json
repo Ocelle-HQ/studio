@@ -45,7 +45,7 @@
     "expectFailPattern": "plant-caret-pin",
     "overlays": [
       {
-        "target": "crates/kitty-core/Cargo.toml",
+        "target": "crates/studio-core/Cargo.toml",
         "edits": [
           {
             "find": "\n[dependencies]\n",

@@ -18,19 +18,19 @@ use common::{
     assert_no_panics, fixtures_dir, http_ok, squatter_on, test_timings, within, write_scenario,
     SquatterGuard, TempDir,
 };
-use kitty_core::client::Timings;
-use kitty_core::contract::{digest_of, Actual, ContractPin};
-use kitty_core::discovery::{
+use serde_json::Value;
+use studio_core::client::Timings;
+use studio_core::contract::{digest_of, Actual, ContractPin};
+use studio_core::discovery::{
     DefaultDiscovery, Discovery, EnvSnapshot, MissingReason, ServiceMissing,
 };
-use kitty_core::status::{CoreStatus, DegradedReason, SupervisionState};
+use studio_core::status::{CoreStatus, DegradedReason, SupervisionState};
 #[cfg(target_os = "linux")]
-use kitty_core::supervisor::CAUSE_NOT_OWNED;
-use kitty_core::supervisor::{
+use studio_core::supervisor::CAUSE_NOT_OWNED;
+use studio_core::supervisor::{
     spawn_supervisor, FailureLog, ManualClock, PortPicker, RecordingSleeper, RestartPolicy,
     StatusSink, SupervisorConfig, SupervisorHandle, CAUSE_BUDGET, CAUSE_BUDGET_503,
 };
-use serde_json::Value;
 
 const FAKE: &str = env!("CARGO_BIN_EXE_kitty-fake-service");
 

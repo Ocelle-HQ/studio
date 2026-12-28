@@ -12,8 +12,8 @@ use std::time::{Duration, Instant};
 
 use axum::body::Body;
 use common::{fixtures_dir, get, oracle, Reply};
-use kitty_stub::{app, Fixtures, Selection};
 use serde_json::json;
+use studio_stub::{app, Fixtures, Selection};
 
 const CONTENT: &str = "/api/v1/missions/01JZAB3C4D5E6F7G8H9JKMNPQR/artifacts/content";
 

@@ -10,12 +10,12 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Once};
 use std::time::Duration;
 
-use kitty_core::discovery::{Discovery, ServiceMissing};
-use kitty_core::{
+use serde_json::Value;
+use studio_core::discovery::{Discovery, ServiceMissing};
+use studio_core::{
     ContractPin, Core, CoreConfig, LoopbackPortPicker, MonotonicClock, ReadOutcome, ReadRequest,
     RestartPolicy, StreamEvent, StreamScope, SupervisionState, Timings, TokioSleeper,
 };
-use serde_json::Value;
 
 const STUB: &str = env!("CARGO_BIN_EXE_kitty-stub");
 const MISSION_ID: &str = "01JZAB3C4D5E6F7G8H9JKMNPQR";

@@ -8,8 +8,8 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use common::*;
-use kitty_core::client::ContractClient;
-use kitty_core::sse::{StreamEvent, StreamScope};
+use studio_core::client::ContractClient;
+use studio_core::sse::{StreamEvent, StreamScope};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpListener;
 use tokio::task::JoinHandle;
@@ -66,7 +66,7 @@ async fn change_relay_latency() {
     }));
 
     let client = ContractClient::new(
-        kitty_core::endpoint::ServiceEndpoint::loopback(port),
+        studio_core::endpoint::ServiceEndpoint::loopback(port),
         &test_timings(),
     );
     let scope = StreamScope::Mission {

@@ -22,7 +22,7 @@ use std::process::ExitCode;
 use std::time::Duration;
 
 use axum::body::Bytes;
-use kitty_stub::{app, run_server, Fixtures, Options, Selection};
+use studio_stub::{app, run_server, Fixtures, Options, Selection};
 
 const USAGE: &str = "usage: kitty-stub [--fixtures <dir>] [--port <n> | --mission-status.port=<n>] \
                   [--mission-status.project-root=<dir>] [--heartbeat-ms <ms>] [--time-scale <f>] \

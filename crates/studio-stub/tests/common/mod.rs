@@ -9,8 +9,8 @@ use axum::body::{Body, Bytes};
 use axum::http::{HeaderMap, Request, StatusCode};
 use axum::Router;
 use http_body_util::BodyExt;
-use kitty_stub::{app, Fixtures, Options};
 use serde_json::Value;
+use studio_stub::{app, Fixtures, Options};
 use tower::ServiceExt;
 
 /// The port the in-process router believes it is bound to; the guard checks `Host` and `Origin` against it.

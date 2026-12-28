@@ -7,14 +7,14 @@ use std::time::{Duration, Instant};
 
 use common::*;
 use hyper::http::HeaderValue;
-use kitty_core::client::{ContractClient, Timings, BODY_CAP};
-use kitty_core::endpoint::ServiceEndpoint;
-use kitty_core::sse::{
+use serde_json::{json, Value};
+use studio_core::client::{ContractClient, Timings, BODY_CAP};
+use studio_core::endpoint::ServiceEndpoint;
+use studio_core::sse::{
     ChangeStream, RawChange, StreamDiagnostic, StreamEvent, StreamOpenError, StreamScope,
     UnavailableReason, FRAME_CAP,
 };
-use kitty_stub::Selection;
-use serde_json::{json, Value};
+use studio_stub::Selection;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinHandle;

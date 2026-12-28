@@ -7,8 +7,8 @@ mod common;
 use axum::body::Body;
 use axum::http::StatusCode;
 use common::*;
-use kitty_stub::{app, Fixtures};
 use serde_json::{json, Value};
+use studio_stub::{app, Fixtures};
 
 /// The documented size of the selectable set at the current pin (stub-http.md, B6).
 const SELECTABLE: usize = 57;

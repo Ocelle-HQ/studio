@@ -18,7 +18,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, Once};
 
-use kitty_core::supervisor::PortPicker;
+use studio_core::supervisor::PortPicker;
 
 /// The claims this process holds: the claim file's path and the open file that carries its lock. The kernel drops a
 /// lock when its owner dies, so a claim never outlives its process and no takeover of a stale one is needed.

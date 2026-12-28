@@ -5,7 +5,7 @@
     "expectFailPattern": "plant_fmt_rust",
     "overlays": [
       {
-        "target": "crates/kitty-core/src/lib.rs",
+        "target": "crates/studio-core/src/lib.rs",
         "edits": [
           {
             "find": "    env!(\"CARGO_PKG_VERSION\")\n",
@@ -21,7 +21,7 @@
     "expectFailPattern": "plant_clippy_rust",
     "overlays": [
       {
-        "target": "crates/kitty-core/src/lib.rs",
+        "target": "crates/studio-core/src/lib.rs",
         "edits": [
           {
             "find": "\n#[cfg(test)]\n",
@@ -37,7 +37,7 @@
     "expectFailPattern": "test plant_test_rust ... FAILED",
     "overlays": [
       {
-        "target": "crates/kitty-core/tests/plant_test_rust.rs",
+        "target": "crates/studio-core/tests/plant_test_rust.rs",
         "source": "plant_test_rust.rs.plant"
       }
     ]

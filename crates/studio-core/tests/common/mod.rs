@@ -13,10 +13,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, Once};
 use std::time::Duration;
 
-use kitty_core::client::Timings;
-use kitty_core::endpoint::ServiceEndpoint;
-use kitty_stub::{app, run_server, Fixtures, Options, Selection};
 use serde_json::{json, Value};
+use studio_core::client::Timings;
+use studio_core::endpoint::ServiceEndpoint;
+use studio_stub::{app, run_server, Fixtures, Options, Selection};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::{JoinHandle, JoinSet};
@@ -695,9 +695,9 @@ pub fn kill_fakes_of(root: &Path) {
 
 // ---- Core -----------------------------------------------------------------------------------------------------------
 
-use kitty_core::discovery::{Discovery, ServiceMissing};
-use kitty_core::supervisor::{ManualClock, RecordingSleeper, TokioSleeper};
-use kitty_core::{
+use studio_core::discovery::{Discovery, ServiceMissing};
+use studio_core::supervisor::{ManualClock, RecordingSleeper, TokioSleeper};
+use studio_core::{
     ContractPin, CoreConfig, CoreStatus, RestartPolicy, Subscription, SupervisionState,
 };
 
@@ -742,7 +742,7 @@ impl Discovery for ToggleDiscovery {
             Ok(self.path.clone())
         } else {
             Err(ServiceMissing {
-                reason: kitty_core::discovery::MissingReason::NotFound,
+                reason: studio_core::discovery::MissingReason::NotFound,
                 detail: "toggled off".to_owned(),
             })
         }
@@ -782,7 +782,7 @@ impl CoreRig {
     }
 
     pub fn config(&self, discovery: Arc<dyn Discovery>) -> CoreConfig {
-        let sleeper: Arc<dyn kitty_core::supervisor::Sleeper> = if self.real_sleeper {
+        let sleeper: Arc<dyn studio_core::supervisor::Sleeper> = if self.real_sleeper {
             Arc::new(TokioSleeper)
         } else {
             self.sleeper.clone()
@@ -841,7 +841,7 @@ impl Drop for CoreRig {
 
 /// A status as `Starting g1 a0`, `Backoff(500ms) g1 a0`, `Stopped g5 a0 [missing:Crashing]`.
 pub fn project(s: &CoreStatus) -> String {
-    use kitty_core::DegradedReason;
+    use studio_core::DegradedReason;
     let state = match &s.state {
         SupervisionState::Starting => "Starting".to_owned(),
         SupervisionState::Ready { .. } => "Ready".to_owned(),
