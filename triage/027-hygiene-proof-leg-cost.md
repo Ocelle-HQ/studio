@@ -9,7 +9,9 @@ in_scope: [164]
 out_of_scope: [150]
 semver: none
 spec_prompt: "Mission per triage 027 for #164: cut the per-plant cost of the Gate: proof (hygiene) leg (scripts/gate-proof.mjs leg --gate hygiene, gates/plants/hygiene/plant.json, 27 plants run one after another, each with the full ciCommand) without weakening the proof; first measure in CI where the time goes per plant (clean run, each planted run, and which plants reach pnpm test:scripts past the && chain), then choose a design that keeps every plant refused by the hygiene gate with its expectFailPattern, keeps the clean run passing the exact ci.yml command, keeps coverage binding plant ciCommand to ci.yml, drops no plant and does not raise the 10-minute job timeout; test-first, with before and after CI timings recorded."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-28T15:09:26Z
 ---
 # Triage 027: The hygiene proof leg repeats test:scripts per plant
 
