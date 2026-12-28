@@ -1,0 +1,70 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:8ec30a5afef4416f6958113b543fa2c363dfcc5bb8644d8b0e0c15ba835da8f1",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 3,
+      "title": "The new rule only works one way, and units.sh:82 passes the later commit first after the landing fold, so #149 still fails landing on that path",
+      "evidence": [
+        "plan.md § D2 step 5: \"Need b > a and B's first a bytes equal to A's bytes. Otherwise: different.\" The old rule (common.sh:105, a plain git diff) gave the same answer whichever commit came first. Neither the spec nor the plan says which commit is A at each call site.",
+        "tooling/speckit/extensions/story/scripts/units.sh:82: story_same_code \"$thead\" \"$rhead\" \"$feature_rel\". A is the tdd-check.json head and B is the review round head.",
+        "tooling/speckit/extensions/story/scripts/tdd-check.sh:38: head=$(git rev-parse HEAD), so tdd-check.json records HEAD at the time it runs.",
+        ".claude/skills/ocelle-run/SKILL.md (end of run): \"`$B/record-gate.sh feature approve`\" happens before /ocelle-land. .claude/skills/ocelle-land/SKILL.md:95-96 (step 7, fold): \"Prove it: `$S/tdd-check.sh N` for every phase\". This rewrites tdd-check.json with head = the folded HEAD, which already holds the feature-gate row. ocelle-land SKILL.md:59 then needs \"`$S/units.sh --require-all` must succeed\".",
+        "tooling/speckit/bin/fold-history.sh:195 remaps only base.sha, scaffold.sha, red-commits and history-map.txt. The round files' head fields keep naming the pre-fold commits, which come before the feature-gate row.",
+        "Result: on the fold path, A (thead) has the extra gate row and B (rhead) does not, so a < b fails in reverse and D2 step 5 says different. units.sh reports \"tdd-check.json (...) did not check the reviewed code (...)\" and --require-all fails in landing. This is the SC-001 situation. Every D7 case and both end-to-end additions test only the forward direction (gate row at B)."
+      ],
+      "claim": "Today the comparison is an equivalence. The plan turns it into a one-way relation (B extends A) without checking the argument order at the five call sites (units.sh:82, verdict.sh:40 and :58, receiptCurrent's head and base). At least one consumer, units.sh:82 after the landing fold and tdd-check re-run, puts the commit with more gate rows first. On that path SC-001 and US1 scenario 1 are not met. The tests as planned would all pass, and the failure would appear only in landing, which is the failure #149 is about.",
+      "remedies": [
+        "State the argument order in the spec: the comparison is one-way, A is the commit the evidence was written for or the earlier one, B is the commit being judged. List the order at each call site in plan D1. Change units.sh:82 to compare the review head to the tdd-check head (story_same_code \"$rhead\" \"$thead\"). Add a D7 end-to-end case: approved round, then feature-gate row, then tdd-check.sh re-run at HEAD (with and without fold-history.sh landing), and units.sh --require-all exits 0. Keep a counter-case where a gate row is removed between the two.",
+        "Alternatively, decide as operator how the comparison treats the reverse direction: either reject it explicitly (as now, documented, with the units.sh:82 order fixed as above) or accept a gate-only change in either direction. Accepting both directions means trailing gate rows can be removed without staleness, which contradicts US2 scenario 3. It would need an explicit spec change."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 2,
+      "title": "An 800-byte note limit accepts ASCII notes that record-gate.sh can never write, against FR-004's \"no wider\". A limit that keeps both implementations in agreement and is no wider exists",
+      "evidence": [
+        "spec.md FR-004: \"The gate-row format the comparison accepts MUST be no wider than the format `record-gate.sh` writes\". Terms: note is \"one line of at most 200 characters\".",
+        "plan.md § D3 / research.md R-3: \"note = 1 to 800 bytes, none of them `|`, LF or NUL\".",
+        "tooling/speckit/bin/record-gate.sh: [[ ${#note} -le 200 && ... ]].",
+        "Probe: `LC_ALL=C.UTF-8` and `LC_ALL=C bash -c 'n=$(printf \"a%.0s\" $(seq 201)); echo ${#n}'` gives 201 in both locales, so record-gate.sh refuses a 201-byte ASCII note in every locale. Under D3 notes of 201 to 800 ASCII bytes pass. Same probe with 200 four-byte characters: C.UTF-8 length 200, C length 800, bytes 800, non-continuation bytes (`LC_ALL=C tr -d '\\200-\\277' | wc -c`) 200."
+      ],
+      "claim": "R-3 says no character count can be computed the same way in bash and node, so it widens the note to 800 bytes. A byte-wise character count does exist: count the bytes outside 0x80-0xBF. Both implementations can compute it the same way (bash `LC_ALL=C tr -d '\\200-\\277' | wc -c`, node on the latin1 string). Every note record-gate.sh writes, in a UTF-8 or a C locale and including invalid UTF-8 (each invalid byte counts as one character in bash), has at most 200 such bytes and at most 800 bytes. A 201-byte ASCII note has 201. The plan therefore widens the format against FR-004 when it does not need to, and only the operator may widen a gate (constitution IX).",
+      "remedies": [
+        "In D3, R-3 and data-model.md, make the note rule \"1 to 800 bytes, no `|`, LF or NUL, and at most 200 bytes outside 0x80-0xBF\". Add T8 sub-cases: 201 ASCII bytes gives different, and 200 four-byte characters gives same (S5 already covers 800 bytes)."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 1,
+      "title": "The suffix is not checked to start at the beginning of a line: if A's approvals.md lacks its final LF, an appended row merges into A's last line and still counts as gate-only",
+      "evidence": [
+        "plan.md § D2 steps 5-7 check that B starts with A, that the suffix ends in LF and that each suffix line is a gate row. Nothing requires A's file to end in LF.",
+        "spec.md Terms, Gate-only change: \"everything B adds after it is one or more complete gate rows\". record-gate.sh appends with `printf ... >> \"$f\"` and does not check A's final byte.",
+        "data-model.md § Gate-only change, items 1-4: no condition on A's last byte."
+      ],
+      "claim": "When A ends in, for example, `free text` with no LF, B = A + `| <row> |\\n` passes D2. The file's last line is then `free text| <row> |`, so the line A ended with has changed and the appended text is not a complete row in the file. This is narrow, because the earlier content was reviewed, but it breaks \"complete gate rows\" and FR-002's \"appended text that is not a complete gate row\".",
+      "remedies": [
+        "In D2 step 5 and data-model.md, add: A's file is non-empty and its last byte is LF, otherwise different. Add a T8 sub-case: A without a final LF, then a gate row appended, gives different."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 1,
+      "title": "D4 makes the byte reader an optional fifth argument but does not say what happens without it. The exported function must fail closed, not fall back to decoded text",
+      "evidence": [
+        "plan.md § D4: \"pass it as an optional fifth argument, or have the injected `git` take an options flag. The implementer picks whichever keeps every existing call site unchanged.\"",
+        "tooling/speckit/bin/architecture-evidence.mjs:155 exports sameArchitectureContent(git, feature, a, b). research.md R-4: text decoding \"could compare equal\" for different files."
+      ],
+      "claim": "The function is exported. If a caller omits the reader and the implementation falls back to the text `git`, the prefix check returns to the decoded comparison that R-4 rules out. Nothing in the plan or the D7 tests stops that.",
+      "remedies": [
+        "In D4, specify that when the byte reader is missing, the function returns false (different) whenever approvals.md differs (D2 step 3 not empty). Add a unit test that calls sameArchitectureContent without the reader on an S1 pair and expects false, or make the reader a required argument."
+      ]
+    }
+  ]
+}

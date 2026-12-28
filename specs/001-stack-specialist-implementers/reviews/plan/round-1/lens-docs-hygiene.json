@@ -1,0 +1,70 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:7c4e678f896b411a6b4ea7f5a079d8a6d36d13b61eb3d001c2a7ecb4e5823e05",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 3,
+      "title": "The recorded operator id is the former private organisation name, so the hygiene gate already fails on this feature's records and every later gate record repeats it",
+      "evidence": [
+        "plan.md:61 § Constitution Check, row VII: \"`npm run hygiene` passes on every phase.\"; quickstart.md:10-13 § 1: \"npm run hygiene ... Expected: all pass.\"",
+        "Probe: node -e 'import(\"./scripts/hygiene/rules.mjs\").then(({scanText}) => ...)' over `git ls-files -co --exclude-standard -- specs ops triage docs .specify .claude tooling` at 72259cf reports rule `private-repo-ref` (value withheld, as the gate prints it) at specs/001-stack-specialist-implementers/approvals.md:7 (actor column `human:<former private organisation>`), triage/001-stack-specialist-implementers.md:13 (`decided_by`) and specs/001-stack-specialist-implementers/reviews/spec/check-2.md:22 (the spec-check finding quotes that `decided_by` value)",
+        "scripts/hygiene/rules.mjs:168 PRIVATE_OWNER matches the organisation name anywhere except after `@` (the npm scope), so `human:<name>` matches; docs/hygiene.md § Rules: `private-repo-ref` rejects \"the bare organisation name\"",
+        "tooling/speckit/bin/record-gate.sh:14-22 appends `human:<STUDIO_OPERATOR or git config studio.operator>` to approvals.md at every gate, so the plan gate, phase acceptances and the landing gate of this feature will each add another failing line",
+        ".specify/memory/constitution.md:56-61 § VII: \"The hygiene gate (`npm run hygiene`) must pass on every commit that lands.\""
+      ],
+      "claim": "The plan asserts the hygiene gate passes on every phase, but on the plan's base commit the gate already fails on three committed records of this very feature, and the flow's gate recorder will keep writing the same operator id into approvals.md. As planned, no phase can show a passing `npm run hygiene`, the quickstart's expected result is false, and the pull request cannot land under constitution VII. The plan neither notices this nor assigns anyone to fix it.",
+      "remedies": [
+        "Add a plan item, done before phase 1 and owned by the operator (the operator id is the operator's setting): the operator picks a public operator id that is not the former private organisation name for `studio.operator`/`STUDIO_OPERATOR`; the three existing lines are corrected in one docs commit following docs/hygiene.md step 3 (actor value replaced by the new id or `<user>`) with a short note in approvals.md saying the id was renamed for hygiene, not re-decided; the plan's row VII and quickstart § 1 then state that `npm run hygiene` is run and passes at the end of every phase, as evidence on a named commit."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "Hand-written lens and area lists that the new lit and svelte lenses make wrong are not in the plan",
+      "evidence": [
+        "research.md:48-55 § R5: adds lenses `lit` and `svelte` and `area_paths` entries `lit`, `svelte`; plan.md:177-179 (SPEC-3-03 proposal): \"add `lit` and `svelte` as triage areas ... so triage suggests them instead\"",
+        ".claude/agents/triage-tara.md:29-31: \"**Areas**: the lens areas the change touches (`frontend`, `rust-host`, `contract`, `a11y`, `visual`, `security`, `ci-perf`, `docs-hygiene`)\" — the list triage chooses from omits `lit` and `svelte`",
+        "docs/development-workflow.md:64-65: \"**Specialist lenses** (`frontend`, `rust-host`, `contract`, `a11y`, `visual`, `security`, `ci-perf`, `docs-hygiene`)\"",
+        "tooling/speckit/extensions/squad/commands/speckit.squad.lens.md:39 and its installed copy .claude/skills/speckit-squad-lens/SKILL.md:47: \"**frontend**, **rust-host**, **contract**, **a11y**, **visual**, **security**, **ci-perf**, **docs-hygiene:** the specialist lenses\"",
+        "plan.md:119-135 § Source Code lists neither `.claude/agents/triage-tara.md` nor the squad extension (only `.specify/extensions/{story,triage}/` are re-rendered, plan.md:126); spec.md:483 FR-015 names only docs/development-workflow.md, /ocelle-run and /ocelle-land"
+      ],
+      "claim": "After the change, three prose sources still state the complete set of lenses/areas without `lit` and `svelte`. The triage profile's list is the one that matters most: triage-tara picks areas from it, so the SPEC-3-03 proposal (triage suggests lit/svelte, plan squads get them through areas) is undercut by the triage agent's own instructions, and the squad-lens catalogue tells a lens-lotte call with `lens=lit` that no such specialist lens exists. These are inaccurate docs that no test catches.",
+      "remedies": [
+        "Add to the plan's file list and to phase 5 (stack lenses): update the lens/area enumerations in .claude/agents/triage-tara.md, docs/development-workflow.md § Specialist lenses, and tooling/speckit/extensions/squad/commands/speckit.squad.lens.md (version bump and re-render with install.sh so the installed .claude/skills/speckit-squad-lens/SKILL.md follows, checked by sync-check), and extend FR-015's list of documents accordingly."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "The F-2 recommendation and two spec passages rely on a \"waves plan\" and \"lane W1-B\" that exist nowhere in the public repository",
+      "evidence": [
+        "plan.md:189-191 § Fork candidates F-2: \"the waves plan lands Lilly before #9-#14 and Sven when mission-shell work starts\"",
+        "spec.md:643 § Assumptions: \"The flaky kitty-core test fix is a separate op (lane W1-B)\"; spec.md:62 US1: \"wave 1 routes the first Rust work to Randy\"",
+        "Probe: grep -rn -i \"waves plan\\|W1-B\" over all tracked *.md outside this feature: no match; read-only REST search of the repository's issues (state=all) for \"wave\"/\"W1-\": only issue 61 mentions \"wave 1 in parallel lanes\", with no sequencing of Lilly, Sven or W1-B; issue 52's body and comments mention no wave"
+      ],
+      "claim": "A public contributor, and the operator deciding F-2 from the record, cannot check the fact on which the recommendation rests: the sequencing of Lilly and Sven lives in a plan that is not in the repository or its tracker. Constitution VIII judges acceptance on evidence recorded in the repository, and the lens rule is no private references; an unresolvable internal label (`W1-B`) is a private reference in a public spec.",
+      "remedies": [
+        "State the sequencing in the plan itself as the operator's decision with its source (an issue or approvals.md entry), or cite the public issue that records it; replace \"lane W1-B\" with a description (\"a separate op for the flaky kitty-core test\") and \"wave 1\" with what it means (\"the first Rust phase after this change\")."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 1,
+      "title": "Two stale \"today Ivan\" phrases are outside the acceptance scenarios that require their removal",
+      "evidence": [
+        "spec.md US6 scenario 2 requires only /ocelle-run step 4 to drop \"today always implementer-ivan\"",
+        ".claude/skills/ocelle-land/SKILL.md:27-28: \"code to the profile `node tooling/speckit/bin/route-implementer.mjs N` prints (today `implementer-ivan`)\"",
+        "docs/development-workflow.md:110: \"Implementer for a phase (the one routing point; #52 adds stack routing)\""
+      ],
+      "claim": "Once routing lands, /ocelle-land still tells the orchestrator the implementer is Ivan, and the workflow doc still describes stack routing as future work. FR-015 covers these documents only in general terms and US6 s2 names only /ocelle-run, so a review against the scenarios can pass with both stale phrases left in.",
+      "remedies": [
+        "Extend US6 scenario 2 (or the phase 6 task list) to name both phrases: /ocelle-land step 4 no longer says \"today implementer-ivan\", and docs/development-workflow.md's command table no longer says \"#52 adds stack routing\"."
+      ]
+    }
+  ]
+}

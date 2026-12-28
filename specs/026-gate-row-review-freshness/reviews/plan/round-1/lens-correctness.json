@@ -1,0 +1,153 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:8ec30a5afef4416f6958113b543fa2c363dfcc5bb8644d8b0e0c15ba835da8f1",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "D5 offers a RETURN trap 'local to the function', but bash RETURN traps are global and break the set -u callers",
+      "evidence": [
+        "plan.md § D5: \"Temporary files go in one `mktemp -d`, removed on every return path (a `trap … RETURN` local to the function, or explicit cleanup before each return).\"",
+        "tooling/speckit/extensions/story/scripts/common.sh:3: \"set -euo pipefail\" (sourced by units.sh:13 and verdict.sh:14)",
+        "Probe: bash -c 'set -euo pipefail; g(){ local d; d=$(mktemp -d); trap '\\''rm -rf \"$d\"'\\'' RETURN; return 0; }; outer(){ g || true; echo after-g; }; outer; echo after-outer' -> prints 'after-g', then 'd: unbound variable', exit 1 ('after-outer' never printed)",
+        "Probe: the same trap with the path expanded at set time fires again when the caller returns ('trap-fired-in outer') and `trap -p RETURN` still lists it at top level afterwards"
+      ],
+      "claim": "A RETURN trap set inside a function is not scoped to it: it stays installed, runs again when story_same_code and every later function of units.sh/verdict.sh returns, and with the idiomatic single-quoted `$d` (a local) it hits set -u and aborts the calling script. units.sh and verdict.sh would then exit non-zero for every feature, not just gate-row cases. The plan presents this as an equivalent option based on a false claim about bash.",
+      "remedies": [
+        "In D5, remove the RETURN-trap option and require explicit cleanup before each return (or run the helper body in a subshell `( ... )` so a trap there is scoped to it). Add a D7 check that a sourced story_same_code call leaves `trap -p RETURN` empty and the caller continues under set -euo pipefail."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "D4 leaves the node byte-reader interface open, and its first option conflicts with 'every existing call site unchanged'",
+      "evidence": [
+        "plan.md § D4: \"add a `gitBytes(root)` helper beside `gitIn` ... and pass it as an optional fifth argument, or have the injected `git` take an options flag. The implementer picks whichever keeps every existing call site unchanged.\"",
+        "tooling/speckit/bin/architecture-evidence.mjs:316: `const same = (a, b) => sameArchitectureContent(git, feature, a, b);` (the only production caller, behind every phase-status/landing-status mode)",
+        "tooling/speckit/bin/architecture-evidence.mjs:243-245: gitIn(root) returns a closure. The `git` passed in carries no root, so sameArchitectureContent cannot build a byte reader itself",
+        "plan.md § D7: the red commit's same-content.test.mjs must call sameArchitectureContent before the implementer picks the interface"
+      ],
+      "claim": "If the byte reader is an optional fifth argument and line 316 stays unchanged, the CLI never passes it. Every gate-row case then fails closed in the receipt path, which is US1 scenario 4 and the mission 014 case, while a direct unit test that passes the argument goes green. If the options-flag route is taken, the injected `git` contract changes instead. Either way the red tests, written before the green step, cannot target an interface that is still undecided. FR-005 and FR-006 need the CLI path to get the rule.",
+      "remedies": [
+        "Fix the interface in D4. For example: sameArchitectureContent(git, feature, a, b, gitBytes) with gitBytes required (fail closed when absent), architecture-evidence.mjs:316 updated to pass gitBytes(root), and the test suite's own injected readers named in D7. State that the e2e receipt test (architecture-evidence.test.mjs) runs through the CLI so that this wiring is covered."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "The 800-byte note bound is not the largest note record-gate.sh can write: in C.UTF-8 it accepts 1200 bytes",
+      "evidence": [
+        "plan.md § D3: \"800 bytes is the largest note `record-gate.sh` can write (200 x 4-byte UTF-8)\"; research.md § R-3: \"A byte bound of 800 (200 four-byte characters) accepts everything `record-gate.sh` can write\"",
+        "tooling/speckit/bin/record-gate.sh:37: `[[ ${#note} -le 200 && \"$note\" != *'|'* && \"$note\" != *$'\\n'* ]]`, a count in the caller's locale",
+        "Probe (bash 5.2.21, glibc): LC_ALL=C.UTF-8, x=$'\\xf8\\x88\\x80\\x80\\x80' -> ${#x}=1; y=$'\\xfc\\x84\\x80\\x80\\x80\\x80' -> ${#y}=1. A note of 200 copies of y passes record-gate.sh:37 ('accepted chars=200') and is 1200 bytes under LC_ALL=C",
+        "spec.md § FR-004: \"A row `record-gate.sh` can write MUST be accepted.\""
+      ],
+      "claim": "glibc's UTF-8 decoder, as bash's ${#} uses it, counts the legacy 5- and 6-byte forms as one character, so record-gate.sh accepts notes of up to 1200 bytes. The plan's own justification for the bound is false, and the comparison would refuse rows record-gate.sh writes. That breaks the second sentence of FR-004 that the plan cites, even though it fails closed.",
+      "remedies": [
+        "Set the note bound to 1200 bytes (200 x 6, glibc's MB_CUR_MAX for UTF-8) in D3, R-3 and data-model.md, and change S5/T8 to 1200/1201.",
+        "Keep 800, amend FR-004 or the spec's Terms to say that notes above 800 bytes are deliberately not review-only (fail closed), and record that the plan's claim was wrong."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "The plan overrides the spec's Terms (HEAD 40 hex, note at most 200 characters) and leaves the spec unamended, so FR-004's field-by-field reference contradicts the design",
+      "evidence": [
+        "spec.md § Terms: \"HEAD is a 40-character lower-case hex commit id, and note is `-` or one line of at most 200 characters without `|`\"",
+        "spec.md § FR-004: \"MUST be no wider than the format `record-gate.sh` writes for an ordinary gate (field by field as defined under Terms)\"",
+        "plan.md § D3: \"([0-9a-f]{40}|[0-9a-f]{64})\" ... \"That takes precedence over the 40 in the spec's Terms\"; \"If the squad prefers an exact 40, the spec's Terms decide and this narrows.\"; note \"1 to 800 bytes\" including CR",
+        "data-model.md § Gate row: head \"40 or 64 lower-case hex\", note \"1 to 800 bytes\"",
+        "`git rev-parse --show-object-format` in this repository -> sha1"
+      ],
+      "claim": "The spec, which the operator approved at the spec gate, and the plan/data model define the gate row differently on two fields. FR-004's first sentence binds the format to the Terms, and the plan reads its second sentence as overriding the first. The plan also leaves the choice open ('If the squad prefers...'). Tests and reviewers judging against the spec will find the plan's grammar wider than the Terms allow.",
+      "remedies": [
+        "Amend spec.md § Terms (and FR-004's parenthesis) to the plan's grammar: HEAD 40 or 64 lower-case hex, and a note of 1 to N bytes without `|`, LF or NUL with N as settled in PLAN-CORRECTNESS-1-003. Then remove the open 'if the squad prefers' alternatives from D3 and R-2 so that one grammar is decided."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "D2 accepts gate rows appended to an A whose approvals.md does not end in LF, so the line that results in B is not a gate row",
+      "evidence": [
+        "spec.md § Terms: \"B's file starts with A's file byte for byte, and everything B adds after it is one or more complete gate rows, each ending in a newline\"; FR-002: stale for \"appended text that is not a complete gate row\"",
+        "plan.md § D2 steps 5-7: requires only b > a, prefix equality, and a suffix that ends in LF and splits into gate rows. Nothing checks that A is empty or ends in LF",
+        "plan.md § D7: no T-case for an A without a final LF"
+      ],
+      "claim": "If A's approvals.md ends in a partial line, for example a hand edit present at the reviewed commit, the 'appended' row is joined to it in B. The suffix check sees a valid row, but B now holds an altered line `<A's tail>| <time> | ... |`, which changes the meaning of the earlier text. That is the kind of silent rewrite of earlier records that US2 and FR-002 exclude, and it is not a sequence of complete rows as the Terms define them.",
+      "remedies": [
+        "Add to D2 step 5 (and data-model.md § Gate-only change): a == 0 or A's last byte is 0x0a, otherwise different. Add a T8 sub-case, 'A ends without LF, a gate row is appended at B -> different', run through both implementations."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "The new rule is directional, but D1 asserts that every consumer inherits it without checking the argument order of each call site",
+      "evidence": [
+        "plan.md § D1: \"`units.sh` ..., `verdict.sh` ... and every `architecture-evidence.mjs` mode ... inherit it with no consumer change (FR-006)\"",
+        "plan.md § D2 step 5: \"Need b > a and B's first a bytes equal to A's bytes\". Today's check is a symmetric `git diff --quiet` (common.sh:105)",
+        "tooling/speckit/extensions/story/scripts/units.sh:82: `story_same_code \"$thead\" \"$rhead\"` (tdd-check head, then review head); verdict.sh:40: `story_same_code \"$base\" \"$bsha\"` (review base, then phase base); verdict.sh:58: `story_same_code \"$head\" \"$end\"`; architecture-evidence.mjs:131-132: `sameContent(r.head, expected.head)`, `sameContent(r.base, expected.base)`"
+      ],
+      "claim": "Swapping A and B turns an append into a removal, which reports stale. The plan does not state the precondition (A is the evidence commit and older, B is the judged commit) and does not show that each of the five call sites passes (older, newer). For example, a tdd-check.json re-run after a gate row that follows the review gives thead newer than rhead at units.sh:82. FR-006 and SC-001 rest on the inheritance claim, so the claim needs to be checked per call site, not assumed.",
+      "remedies": [
+        "In D1/D2, state the order contract (A = the commit the evidence was written for, B = the commit judged) in both doc comments, list each call site with its order and confirm it, and add a D7 case 'gate row appended, comparison called (B, A) -> different' so the behaviour is pinned down and documented."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 1,
+      "title": "D2 step 3 spelled as `git diff --quiet` throws in the node implementation and lands in the catch-all 'different'",
+      "evidence": [
+        "plan.md § D2 step 3: \"`git diff --quiet A B -- P` is empty: same\". Step 2 names a node-specific form (`--name-only`), step 3 does not",
+        "tooling/speckit/bin/architecture-evidence.mjs:244: gitIn uses execFileSync, which throws on a non-zero exit (git diff --quiet exits 1 on any difference); :162-163 `catch { return false; }`; plan.md § D2: \"Any git error ... at any step: different\""
+      ],
+      "claim": "Implemented literally on the node side, every approvals change throws at step 3 and returns different, so steps 4 to 7 never run and US1 scenario 4 fails. Step 3 needs the same node-specific wording that step 2 has.",
+      "remedies": [
+        "In D2 step 3, add: the node side uses `git diff --name-only --no-renames A B -- P` and tests for empty output, as in step 2."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 1,
+      "title": "The plan does not say which commit carries the package.json change, and tdd-check refuses a red commit that touches it",
+      "evidence": [
+        "plan.md § Source Code: \"package.json  # add same-content.test.mjs to test:scripts\"; § D7: \"Tests (FR-009), all in the red commit\"",
+        "tooling/speckit/extensions/story/scripts/tdd-check.sh:80-82: `non_test=$(story_non_test_changes ...)` -> \"red commit ... changes non-test files\"; story-config.yml test_pathspec does not cover package.json",
+        "tooling/speckit/bin/story-test.sh:23: runs every tracked `*.test.mjs`, so the red commit does not need the package.json entry"
+      ],
+      "claim": "An implementer who reads 'all in the red commit' as including the test-list wiring produces a red commit that tdd-check.sh fails.",
+      "remedies": [
+        "In D7, state that the package.json test:scripts entry goes in the green commit (story-test.sh picks up the new suite in the red commit without it)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-009",
+      "severity": 1,
+      "title": "The gate grammar accepts rows with gate `architecture`, which record-gate.sh never writes to approvals.md",
+      "evidence": [
+        "tooling/speckit/bin/record-gate.sh:25-31,45-96: gate `architecture` takes a separate branch that writes reviews/<stage>/architecture-K-decision.md and exits before line 104",
+        "plan.md § D3: gate `([a-z0-9]+(-[a-z0-9]+)*)`, which matches `architecture`; spec.md § FR-004: \"MUST be no wider than the format `record-gate.sh` writes for an ordinary gate\""
+      ],
+      "claim": "A row whose gate cell is `architecture` cannot come from record-gate.sh's approvals path, but the comparison would treat it as review-only. That is a slight widening beyond FR-004's 'no wider'.",
+      "remedies": [
+        "In D3 and data-model.md, exclude gate == `architecture` from the grammar, and add a T8 sub-case for it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-010",
+      "severity": 1,
+      "title": "The spec and plan headers name a branch that is not the feature branch",
+      "evidence": [
+        "spec.md:3 and plan.md:3: \"claude/op-026-approvals-staleness\"",
+        "`.specify/scripts/bash/check-prerequisites.sh --json --paths-only` -> \"BRANCH\":\"026-gate-row-review-freshness\""
+      ],
+      "claim": "The recorded branch does not match the repository, so traceability from the records to the branch is wrong.",
+      "remedies": [
+        "Correct the Feature Branch / Branch header in spec.md and plan.md to `026-gate-row-review-freshness`."
+      ]
+    }
+  ]
+}

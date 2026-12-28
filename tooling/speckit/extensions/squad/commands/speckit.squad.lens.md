@@ -41,8 +41,10 @@ feature with Andy whose `lens-architecture.json` is missing or names another rev
      observable behaviour; nothing invites vacuous tests (mocking the unit, snapshot-only, untestable visual claims);
      Rust red tests are planned in `tests/` (inline `#[cfg(test)]` modules cannot be test-only red commits).
    - **fresh:** no assigned lens. Assume the other lenses missed something; in later rounds, attack the fixes.
-   - **frontend**, **rust-host**, **contract**, **a11y**, **visual**, **security**, **ci-perf**, **docs-hygiene:**
-     the specialist lenses, as `classes.json` describes them; the constitution names the rules each one enforces.
+   - **frontend**, **lit**, **svelte**, **rust-host**, **contract**, **a11y**, **visual**, **security**, **ci-perf**,
+     **docs-hygiene:** the specialist lenses, as `classes.json` describes them; the constitution names the rules each
+     one enforces. `lit` (`packages/mission-ui/`) and `svelte` (`packages/mission-shell/`) hold `frontend`'s text plus
+     their stack's rules; `frontend` covers the other frontend paths.
    - **architecture:** the six topics of `tooling/speckit/architecture-review.md` (boundaries, compatibility,
      sequencing, graph-and-inventory, enforcement, integration) at design depth, against Studio's units and
      governing sources.

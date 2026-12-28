@@ -12,7 +12,7 @@ whose canonical sources live in [`tooling/speckit/`](../tooling/speckit). This f
 issue ─▶ triage (class + areas) ─▶ operator gate ─┬─▶ mission: specify ─▶ spec check ─▶ plan ─▶ plan squad ─▶ tasks ─▶ analysis
                                                   │                    (gates: spec, plan, tasks)
                                                   └─▶ op: scaffold (docs-only) or op setup ─▶ gate: op
-                         ─▶ per phase: base ─▶ red commit ─▶ green ─▶ tdd-check ─▶ independent review ─▶ fix … (bounded)
+                         ─▶ per phase: base ─▶ route ─▶ red commit ─▶ green ─▶ tdd-check ─▶ independent review ─▶ fix … (bounded)
                          ─▶ units.sh --require-all ─▶ summary ─▶ gate: feature ─▶ pull request ─▶ /ocelle-land ─▶ operator merges
 ```
 
@@ -27,20 +27,25 @@ issue ─▶ triage (class + areas) ─▶ operator gate ─┬─▶ mission: s
 3. **Ops.** A `docs-only` op is scaffolded by a script (`op-new.sh --scaffold`, no agent). Other ops are set up by
    `planner-pim`.
 4. **Implementation**, one `tasks.md` phase at a time. `base.sh N` refuses to start a phase while the previous one is
-   incomplete. The implementer commits the failing tests alone and proves them red (`red.sh`), then implements.
-   `tdd-check.sh` re-checks red and green in clean worktrees. `reviewer-renata` reviews in a fresh session.
-   `verdict.sh` validates the verdict against the evidence. Fixes run test-first and go back to review.
+   incomplete. `route.sh N` then routes the phase to its implementer from the phase paths and commits the routing
+   record `reviews/phase-N/route.json` alone (see [Implementer routing](#implementer-routing)). The routed
+   implementer commits the failing tests alone and proves them red (`red.sh`), then implements. `tdd-check.sh`
+   re-checks red and green in clean worktrees. `reviewer-renata` reviews in a fresh session, with the lenses
+   `review-plan.mjs phase N` computes. `verdict.sh` validates the verdict against the evidence. Fixes run test-first,
+   by the profile in `route.json`, and go back to review.
 5. **Completion.** `units.sh --require-phase N` must pass before the next phase, and `units.sh --require-all` before
    the summary. Completion needs every task ticked, intact review history, and either a fresh approval with a
    passing (or justified exempt) red/green check on the same code, or an operator acceptance of the latest round.
-6. **Landing.** `/ocelle-land` runs the landing pass. The operator merges. Agents never merge.
+6. **Landing.** `/ocelle-land` runs the landing pass and commits the feature's landing record. The operator merges.
+   Agents never merge. After the squash merge, the squash SHA and the merged head reach the landing record through
+   a gated pull request (see [Landing record and scorecard](#landing-record-and-scorecard)).
 
 ## Change classes
 
 The class decides which steps run and how many independent agents look at the work. It is data
 ([`tooling/speckit/governance/classes.json`](../tooling/speckit/governance/classes.json)), read by
 `review-plan.mjs`, `round.sh`, `tdd-check.sh` and the review command, not prose. Areas add specialist lenses: a lens
-runs only when the class or the approved areas select it.
+runs only when the class, the approved areas or, in a phase review, the phase's paths select it.
 
 | Class | Route | Spec check | Squad lenses (round 1) | Analysis | Phase review lenses | Landing review | TDD | Min. agent calls, one phase |
 |---|---|---|---|---|---|---|---|---|
@@ -49,11 +54,13 @@ runs only when the class or the approved areas select it.
 | `bug-fix` | op | – | – | – | + areas | – | required (red test reproduces the defect) | 4 |
 | `feature` | mission | yes | correctness, testability, architecture + areas | yes | + areas | – | required | 12 |
 | `architectural` | mission | yes | correctness, testability, fresh, architecture + areas | yes | + areas | yes | required | 14 |
-| `cross-runtime-contract` | mission | yes | correctness, testability, contract, rust-host, frontend, architecture | yes | contract, rust-host, frontend | yes | required | 16 |
+| `cross-runtime-contract` | mission | yes | correctness, testability, contract, rust-host, one of frontend / lit / svelte, architecture | yes | contract, rust-host, one of frontend / lit / svelte | yes | required | 16 |
 | `governance-security` | mission | yes | correctness, security, fresh, architecture | yes | security | yes | required | 14 |
 
-`cross-runtime-contract` requires the areas `contract`, `rust-host` and `frontend`, and `governance-security`
-requires `security`. Missing required areas are an error.
+`cross-runtime-contract` requires the areas `contract`, `rust-host` and one of `frontend`, `lit` or `svelte` (an
+any-of group in `required_areas`), and `governance-security` requires `security`. Missing required areas are an
+error. The "Phase review lenses" column is the class's part; each phase adds the lenses its paths select (see
+[Lenses and areas](#lenses-and-areas)).
 
 The counts come from `node tooling/speckit/bin/review-plan.mjs plan <class> [--areas a,b]`. A count is the minimum
 for one phase with a clean first review (triage, design agents, one lens call per lens, implementer and reviewer,
@@ -63,10 +70,35 @@ round adds 2 (refuter plus the `fresh` lens). For a mission class with Andy each
 and each later squad round add one more call (his receipt or his lens); see "Architecture review" below. The measured counts in the fixture
 validation are in [`governance-validation.md`](governance-validation.md).
 
-**Specialist lenses** (`frontend`, `rust-host`, `contract`, `a11y`, `visual`, `security`, `ci-perf`,
-`docs-hygiene`) are not always-on agents. A squad lens is one `lens-lotte` call with that lens. A phase-review lens is
-a checklist that the one `reviewer-renata` call applies. `review-plan.mjs areas <base-sha>` suggests areas from the
-changed paths.
+### Lenses and areas
+
+**Specialist lenses** (`frontend`, `lit`, `svelte`, `rust-host`, `contract`, `a11y`, `visual`, `security`,
+`ci-perf`, `docs-hygiene`) are not always-on agents. A squad lens is one `lens-lotte` call with that lens. A
+phase-review lens is a checklist that the one `reviewer-renata` call applies. Each specialist lens is also a triage
+**area**, with path patterns in `area_paths` of `classes.json`; `review-plan.mjs areas <base-sha>` suggests areas
+from the changed paths, and the approved areas become squad lenses.
+
+The **stack lenses** are `rust-host` (Rust crates and hosts), `lit` (`packages/mission-ui/**`) and `svelte`
+(`packages/mission-shell/**`), listed in `stack_lenses`. The `lit` and `svelte` texts contain the whole `frontend`
+text plus their stack's additions. `frontend` covers the other frontend paths (other packages, including packages
+added later, Storybook, the lint configuration); its patterns exclude the two packages, so a change there gets `lit`
+or `svelte` instead, in triage suggestions, squad lenses and phase reviews alike. A class that requires `frontend`
+counts any one of `frontend`, `lit` or `svelte` among the areas.
+
+The lenses of one phase review come from `node tooling/speckit/bin/review-plan.mjs phase <N>`, never from the
+orchestrator:
+
+- the class's review lenses;
+- the stack lens of every stack that the phase's `tasks.md` paths or the files the phase changed
+  (`git diff --name-only <base.sha>..HEAD`, without the feature records under `specs/` and `ops/`) touch;
+- each approved area lens that has no path patterns or whose patterns match one of those paths. An approved area
+  lens whose patterns match none of them is not applied to that phase (`dropped_areas` in the output), so a
+  mission-ui-only phase of a feature with the areas `frontend` and `lit` gets `lit` and not `frontend`.
+
+The review procedure always applies these lenses; a `lenses=` input only adds to them, and `/ocelle-run` and
+`/ocelle-land` pass none. Stack lenses follow the paths, not the routed profile: a mission-ui phase that
+`implementer-ivan` implements still gets the `lit` lens. Lenses never depend on `routing.json`, and routing never
+depends on lenses.
 
 ## Roles
 
@@ -78,13 +110,18 @@ changed paths.
 | `lens-lotte` | one squad lens | `reviews/plan/round-R/lens-<name>.json` | commits |
 | `refuter-rik` | refutes lens findings | `refute.md` | artifacts |
 | `verifier-vera` | verifies squad fixes | `verify-K.md` | artifacts |
-| `implementer-ivan` | test-first implementation and fixes | code, tests, task ticks | verdicts, `tdd-check.json` |
+| `implementer-ivan` | test-first implementation and fixes; the default implementer | code, tests, task ticks | verdicts, `tdd-check.json`, `route.json` |
+| `rust-randy` | the same, for phases whose paths are all Rust (see [Implementer routing](#implementer-routing)) | code, tests, task ticks | verdicts, `tdd-check.json`, `route.json` |
 | `reviewer-renata` | independent phase review | `reviews/phase-N/round-K.md` | code (no Edit tool) |
 | `architect-andy` | architecture lens and receipts | `lens-architecture.json`, `reviews/<stage>/architecture-N.json` | code, tests, decision records |
 
 The implementer never approves its own work. `scope-check.sh <role> <base>` checks after each delegation that a
-profile touched only what its role may. Operator decisions (`decide.sh`, `accept.sh`, `record-gate.sh`) take the
-operator id from `git config studio.operator` (or `STUDIO_OPERATOR`), never from git's `user.name`.
+profile touched only what its role may. Two roles check the orchestrator's own gated branches: `squash` (the landed
+feature's landing record and `approvals.md`) and `scorecard` (the scorecard, its snapshot and its gate record). A
+feature's `approvals.md` is otherwise an operator record no role may write: only `record-gate.sh`, run by the
+orchestrator between delegations, appends its gate rows.
+Operator decisions (`decide.sh`, `accept.sh`, `record-gate.sh`) take the operator id from `git config studio.operator`
+(or `STUDIO_OPERATOR`), never from git's `user.name`.
 `.claude/settings.json` makes each of those calls ask the human, and denies setting `studio.operator` from a session.
 Routine flow steps run without prompts: the flow's other scripts, each allowed by its exact path (`story-test.sh`
 itself runs the cargo and Node test suites), and a short list of read-only commands (`ls`, `cat`, `head`, `tail`,
@@ -98,6 +135,146 @@ agent. Deny rules add a backstop for common dangerous spellings (pushes to `main
 deletes, force pushes, `--receive-pack`; `gh api` method and field flags; `.env` files), and the `guard-commit.sh`
 hook blocks pushes to `main` too. Neither is exhaustive: git accepts abbreviated options and many refspec spellings.
 A `--force-with-lease` push (the history fold) asks.
+
+### Implementer routing
+
+The implementer of phase N is chosen in one place: `node tooling/speckit/bin/route-implementer.mjs N`, from the
+phase paths and the routing configuration
+[`tooling/speckit/governance/routing.json`](../tooling/speckit/governance/routing.json). No orchestrator, workflow
+or profile picks one itself.
+
+| Profile | Landed | Phase paths it is routed |
+|---|---|---|
+| `implementer-ivan` | yes (the default) | every phase no configured specialist owns: tooling, documentation, configuration, mixed or unmatched paths |
+| `rust-randy` | yes | `crates/**`, `apps/desktop/src-tauri/**`, `apps/dashboard/server/**`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` |
+| `lit-lilly` | no (planned) | `packages/mission-ui/**` once it lands; until then those phases go to `implementer-ivan` |
+| `svelte-sven` | no (planned) | `packages/mission-shell/**` once it lands; until then those phases go to `implementer-ivan` |
+
+A specialist is routed to only once its profile has landed: its agent file `.claude/agents/<profile>.md`, its
+`implementers` entry and its `specialists` entry (with its patterns) in `routing.json` land in one change, and
+`sync-check.mjs` fails when one of them is there without the others. Every implementer profile carries the same
+shared contract (the test-first rules between the `shared-contract` markers, byte-identical to `implementer-ivan`'s,
+checked by `sync-check.mjs`) plus one stack section (`implementer-ivan`: its general notes). The flow's skills name
+only landed profiles; this table is where the planned ones are described.
+
+- **Phase paths** are the repository paths named in the phase's task lines of `tasks.md`: backticked tokens, and
+  tokens after "in" or "at" that start with a top-level directory or are a root file listed in
+  [`root-files.json`](../tooling/speckit/governance/root-files.json). Paths under `specs/` and `ops/` are ignored.
+- **Rule**, on those paths: `stack:<profile>` when at least one path remains and every path matches the patterns of
+  the same configured specialist; `unmatched` when no path matches a configured specialist (including a phase with no
+  path left); `mixed` otherwise (two specialists, or a specialist's paths plus paths no specialist owns).
+  `unmatched` and `mixed` go to the default, `implementer-ivan`.
+- **Refusal** (exit 1, no profile printed, the reason on stderr): an invalid `routing.json` or `root-files.json`; a
+  default or entry naming a profile outside the implementer set (`implementer-ivan`, `rust-randy`, `lit-lilly`,
+  `svelte-sven`), so `reviewer-renata` or any other non-implementer is never routed; a specialist named twice; a path
+  matched by two specialists; a path token with a `..` segment or changed by normalisation; a chosen profile without
+  an agent file; a missing feature or phase; an existing `route.json` that is unreadable, names a non-implementer or
+  names a different profile than the routing would choose. A refusal stops the flow.
+- **Routing record.** At "implement phase N", right after `base.sh N`,
+  `.specify/extensions/story/scripts/route.sh N` runs the router with `--record`: it writes
+  `reviews/phase-N/route.json` (the router's one JSON line: `phase`, `profile`, `rule`, `paths` and
+  `profile_section`, the hash of the routed profile's stack section at HEAD) and commits it alone,
+  `chore(phase-N): routing record`, before the phase is implemented. HEAD decides, not the working tree: the record
+  is committed whenever HEAD does not hold it, also when an earlier run wrote it and that commit was refused, and
+  nothing is committed only when HEAD already holds it. The script never exits 0 unless HEAD holds the record.
+  `--record` also refuses while the routed profile's agent file has uncommitted changes.
+  `scope-check.sh` treats `route.json` as an anchor: the implement and review roles may not write it.
+- **Both flows route the same way.** `/ocelle-run` runs `route.sh N` in its implement step. The workflow engine's
+  `studio-story` workflow runs it in its `route` step, after `base` and before `implement`, and passes
+  `profile=<the recorded profile>` to its `implement` and `fix` steps; `/speckit-story-implement` and
+  `/speckit-story-fix` refuse a `profile=` that differs from `route.json`.
+- **Fix rounds** go to the profile in `route.json`; the router is not re-run for them. `/ocelle-land` takes a
+  landing fix's profile for a recorded phase from `route.json` too, and runs the router without `--record` only for
+  a phase that has no record (for example a contributor PR). Without `--record` the router writes nothing.
+- **Operator rounds.** A phase the plan marks as an operator round is applied by the orchestrator and reviewed by
+  `reviewer-renata`. It is not routed and not run through the `studio-story` engine, so it has no `route.json`.
+
+### Landing record and scorecard
+
+The operator squash-merges, so phase commits and `base.sha` commits never reach `main`. The per-phase facts that the
+scorecard needs are recorded on the branch, in the feature's landing record `reviews/landing.json`, by
+`tooling/speckit/bin/landing-record.mjs` (contract:
+[landing-record.md](../specs/001-stack-specialist-implementers/contracts/landing-record.md)):
+
+- **`start <feature-dir>`** writes `reviews/landing/start.sha` (HEAD) once, when `/ocelle-land` starts on a mission
+  or op pull request. `fold-history.sh` keeps that commit and remaps the file like `base.sha`.
+- **`write <feature-dir> --pr <n>`** runs after the landing fold and the last merge of `main`. Phase N holds the
+  first-parent non-merge commits after its `base.sha` up to and including phase N+1's base (the last commit of phase
+  N). The last phase ends at `start.sha`. Later commits form the landing bucket, which no phase counts. Merge commits
+  and the commits they bring in are in no bucket. `write` copies `followed_up` from the feature's triage record.
+- **`squash <feature-dir> <sha> <head>`** runs after the operator merged. It records the squash-merge SHA (a
+  single-parent commit on the fetched `origin/main`) and the pull request's merged head. It accepts the head only
+  when `git merge-tree --write-tree <sha>^ <head>` succeeds without conflicts and writes the squash commit's tree. It
+  records neither SHA otherwise. The update needs an operator gate and its own pull request: a short branch cut from
+  the fetched `origin/main` (its `<base>`), whose first commit is the gate row
+  (`SPECIFY_FEATURE_DIRECTORY=<feature> record-gate.sh squash-record approve`, in the landed feature's
+  `approvals.md`), then the updated landing record. Its commits must pass `scope-check.sh squash <base>`, which
+  allows exactly that feature's `reviews/landing.json` and `approvals.md`.
+
+The implement role may not write `reviews/landing.json` (`scope-check.sh`).
+
+**Followed-up phases.** When triage traces the work to a defect of an earlier phase, the triage record names it in
+the optional `followed_up: [<feature-dir>/phase-<N>, ...]`, where `<feature-dir>` is the directory name under
+`specs/` or `ops/`. The triage `status.sh` rejects a malformed value. `/ocelle-land` copies the list into the landing
+record of the change that follows the phase up.
+
+**Finding categories and lenses.** A review round's findings table is
+`| ID | Severity | Category | Lens | Where | Finding | Required change |`. `Category` is one of
+`finding_categories` in `classes.json`, and `Lens` is the round lens that raised the finding. Rounds written before
+these columns existed count as category `uncategorized` and lens `unattributed`. An unknown category also counts as
+`uncategorized`, and the scorecard lists it. No gate or verdict script checks either column.
+
+**Scorecard.** `node tooling/speckit/bin/profile-scorecard.mjs measure | generate | check | refresh` measures each
+implemented phase. It reads the routed profile, the rounds until approval (or "accepted without approval"), the
+findings by lens and category, red-first failures (a round with `tdd_check: fail` or `unavailable`), the commit
+count from the landing record (fold-dependent), reverts, follow-ups, and CI reruns and flaky checks. A revert of a
+feature's squash-merge commit counts once against every phase of that pull request and is shown as feature-level
+(`feature-level=k` in the Reverts cell). It writes `docs/governance/profile-scorecard.md`, with n next to every
+aggregate and each specialist compared with `implementer-ivan` on every aggregate ("insufficient data" when either
+side has fewer than `scorecard.min_sample` known values). `generate` and `check` read only
+committed records and the history of the checked-out commit. They use no other ref, no network and no clock. A signal
+whose source could not be read is `unknown`, never 0. An event that cannot be tied to a phase goes in an
+"Unattributed" row. `check` is not a gate: no gate, CI job or `package.json` script runs the scorecard on the
+repository's records, and no gate reads its values. A stale scorecard only means "regenerate". `refresh` is the only
+mode that uses the network. It makes read-only `gh api --method GET` calls for the check runs of every recorded head
+commit and writes `docs/governance/remote-signals.json`. It runs the first `gh` of `/usr/bin/gh`,
+`/usr/local/bin/gh` and `/opt/homebrew/bin/gh` that exists, never one found on `PATH`; without one it reads no
+source, so every SHA is recorded as unread.
+
+**Amendment windows.** The scorecard shows each profile's phases before and after each amendment separately. An
+amendment is a commit, on the first-parent history of the checked-out commit, that changes the profile's stack
+section (`## Stack: ...`). For `implementer-ivan` it is a commit that changes the general notes section. The section
+is hashed by `tooling/speckit/bin/lib/profile-section.mjs`, the module the router uses for `profile_section` in
+`route.json`. Each amendment opens a window that is named by its commit and section hash. `before-first` is the window
+before the section existed (hash `null`). A phase belongs to the window whose hash equals the `profile_section` in its
+routing record. If several windows share that hash, because a section went back to earlier text, the phase belongs to
+the latest of them. So a phase stays in the window of the profile version it was implemented with, even when an
+amendment lands on `main` between its feature's fork and its squash-merge. A recorded hash that matches no window is
+listed as "window unknown", and such a phase counts toward no candidate.
+
+**Amendment candidates.** The scorecard lists as a candidate every (profile, category) seen in findings of two or more
+phases routed to that profile. It quotes each finding: feature, phase, ID, lens, severity and text. Only phases in
+the window of the profile's latest amendment count, so a category the latest amendment addressed is listed again only
+if it recurs after that amendment. `uncategorized` findings make no candidate. `implementer-ivan` has candidates like
+any specialist. A candidate is a report only. It leads to a new governance change (an issue, then triage) that amends
+only that profile's stack section, or only `implementer-ivan`'s general notes section. The change never amends the
+shared contract, and sync-check fails when one profile's copy of the contract differs. The change is reviewed like any
+other change and approved by the operator, never by the orchestrator. Nothing changes a gate, a lens, a bound or a
+class automatically. `tooling/speckit/test/guard-rails.test.mjs` checks that no gate script, hygiene module,
+extension script (canonical or installed), CI workflow or workflow-run `package.json` script runs or imports the
+scorecard script, or reads the scorecard or the snapshot. The only exception is the pattern list of
+`scope-check.sh`'s `scorecard` role, which names the files that role may change. That element must be one
+single-quoted literal, and only its exact scorecard and snapshot path tokens are excepted; the rest of it is checked
+like any other line.
+
+The orchestrator runs it on demand, after an operator gate, on a short branch cut from the fetched `origin/main` (its
+`<base>`). The branch's first commit is the gate row,
+`record-gate.sh --approvals docs/governance/scorecard-approvals.md scorecard approve`. Then come `refresh` and
+`generate`, committed together. The branch's commits must pass `scope-check.sh scorecard <base>`, which allows exactly
+the scorecard, the snapshot and `docs/governance/scorecard-approvals.md`. No row goes to a running feature's
+`approvals.md`, because a row there would make that feature's last approval stale. The operator merges the branch's
+pull request. Neither file exists before the first scorecard gate. The scorecard, the snapshot and the measurement
+output are never passed to a reviewer as context for other work.
 
 ### Loop bounds
 
@@ -151,7 +328,10 @@ gives Andy only the stage, the round, the feature, the phase and the paths of th
 
 **Receipts.** A receipt (`ocelle-architecture-review/v1`) binds its input: the tasks digest after tasks, the phase
 base and candidate for a phase, the base `origin/main` and candidate at landing. It is current while the candidate's
-content outside the review-only paths is unchanged. Andy redacts it before its first commit and commits it alone,
+content outside the review-only paths is unchanged. The review-only paths are the feature's `reviews/` directory, the
+knowledge run directory and gate rows appended to the feature's `approvals.md` in `record-gate.sh`'s format (any other
+change to that file is a content change); `story_same_code` in the story `common.sh` and `sameArchitectureContent` in
+`architecture-evidence.mjs` apply this one rule, comparing the reference commit to the judged one. Andy redacts it before its first commit and commits it alone,
 under scope role `architecture`, the only role that may write one. The validator refuses a receipt that is missing,
 stale, uncommitted, changed or deleted by a later commit, added together with another file, unredacted, holding
 `human:`, or blocking. A phase review round binds its receipt (`architecture_receipt`, `architecture_digest`) and
@@ -179,9 +359,13 @@ the list is a governance edit in a reviewed mission or op.
 | Landing pass | `/ocelle-land <PR>` |
 | Draft agent-ready issues | `/studio-issue-writing <request>` |
 | Workflow engine (same flow, unattended between gates) | `specify workflow run studio-triage -i issues="#N"`, `specify workflow resume <run-id>` |
-| Implementer for a phase (the one routing point; #52 adds stack routing) | `node tooling/speckit/bin/route-implementer.mjs <N>` |
+| Implementer for a phase (the one routing point; a preview, writes nothing) | `node tooling/speckit/bin/route-implementer.mjs <N>` |
+| Route phase N and commit its routing record (the implement step of both flows) | `.specify/extensions/story/scripts/route.sh <N>` |
 | Review plan for a class | `node tooling/speckit/bin/review-plan.mjs plan <class> [--areas a,b]` / `current` |
+| Review lenses of phase N | `node tooling/speckit/bin/review-plan.mjs phase <N>` |
 | Phase status | `.specify/extensions/story/scripts/units.sh [--require-phase N \| --require-all]` |
+| Landing record (in `/ocelle-land`) | `node tooling/speckit/bin/landing-record.mjs start\|write\|squash <feature-dir> …` |
+| Profile scorecard (on demand, after the operator gate; never a gate) | `node tooling/speckit/bin/profile-scorecard.mjs measure\|generate\|check\|refresh` |
 | Install or upgrade Spec Kit | `bash tooling/speckit/install.sh` (needs `uv`; version in `tooling/speckit/VERSION`, source commit in `COMMIT`, Python dependencies in `constraints.txt`) |
 | Drift check | `node tooling/speckit/bin/sync-check.mjs` |
 | Governance tests | `node --test tooling/speckit/test/*.test.mjs` |

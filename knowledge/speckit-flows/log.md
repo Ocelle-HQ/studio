@@ -4,6 +4,71 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-28
+
+- The gate-row fix proved itself on its own records: after the feature-gate row (8fd0c1a) `units.sh --require-all`
+  stayed ok and the phase verdict stayed fresh, with no refresh round (contrast op 013 round 3, op 017 round 2).
+  Evidence: 026-gate-row-review-freshness `reviews/landing/round-1.md` (2ec8d0a).
+- The plan squad caught a one-way-comparison bug before any code: landing's `tdd-check.sh` re-run would still have
+  failed #149 on `units.sh:82`'s argument order. Evidence: 026 `reviews/plan/round-1/refute.md` (PLAN-FRESH-1-001,
+  operator fork a).
+- `check-prerequisites.sh` and `setup-plan.sh` print `BRANCH` as the feature directory name, which led a lens to a
+  false branch-header finding. Evidence: 026 PLAN-CORRECTNESS-1-010, disputed in `reviews/plan/round-1/fixes-1.md`.
+  Candidate: print the git branch, or rename the field.
+- A `main` merge mid-run can change `/ocelle-land` itself (#96 added `landing-record.mjs start`); a landing begun on
+  the old skill merged `main` before `start.sha`, so the landing-review commit is counted in phase 1. Evidence: 026
+  `reviews/landing.json`, `start.sha` bb1f7ce after 74e702d and 2ec8d0a. Candidate: `/ocelle-land` re-reads its skill
+  after the merge-tree check, or `landing-record.mjs start` takes an explicit commit.
+- #63 again: phase 1 ended on an operator acceptance, and after the `main` merge `tdd-check.sh`'s base lane exits 2.
+  Evidence: 026 `reviews/phase-1/operator-accepted.md` (8e42d58), landing L1-01. Candidate: #63.
+- `tdd-check.sh`'s worktree has no npm install, so three hygiene tests (cargo-pins, operator-id, rust-toolchain) fail
+  at HEAD in every phase of 001; every code phase ended on an operator acceptance. Evidence:
+  001-stack-specialist-implementers `approvals.md` rows `tdd-gap-phase-1` and `tdd-gap-phases-2-8`. Candidate: #63.
+- The base lane exits 2 once later phases or `main` add test files whose modules do not exist at a phase's base; the
+  count grew from 11 to 13 files during the landing fixes. Evidence: 001 `tdd-gap-merge-artifact-landing`, phase 1
+  round 6 (R6-01, 596cfca). Candidate: #63 (run only the phase's own tests on the base).
+- The last phase's review window runs to HEAD, so every landing commit makes it stale and breaks its docs-only
+  exemption. Evidence: 001 phase 9 round 4 (R4-01, 4a03063), `tdd-gap-last-phase-landing-window` (4e59cf3).
+  Candidate: end the last phase's window at the landing `start.sha`.
+- `tdd-check.sh`'s worktree shares `target/`, leaving a kitty-stub binary built with the deleted worktree's
+  `CARGO_MANIFEST_DIR`; three openapi tests then fail in the checkout until `cargo clean -p kitty-stub`. Evidence: 001
+  phase 5 round 5 (R5-02, a5f03d7). Candidate: #63 (own `CARGO_TARGET_DIR` for the check worktree).
+- A dev-dependency bump on `main` (`@eslint/js` 10.0.1, `no-useless-assignment`) turned already-accepted phases red in
+  CI after a main merge, so three phases needed fix rounds at landing. Evidence: 001 phase 2 round 5 (R5-03, a9115fc),
+  operator rounds 8a7013b and 75beee0.
+
+## 2026-12-27
+
+- `tdd-check.sh`'s worktree still has no npm install: op 016's only test file (`dependabot-ignores.test.mjs`, needs
+  `yaml`) was SKIPPED in the red, base and head lanes, so the phase could not reach `pass` and was operator-accepted
+  on direct runs. Evidence: op-016-types-node-major-guard phase 1 `reviews/phase-1/tdd-check.json`, round 1 (R1-01),
+  operator acceptance 782312d. Candidate: #63.
+- `red.sh` reported `red: true` for op 016 although it skipped the phase's own test file; the exit 1 came from three
+  unrelated worktree failures (cargo-pins 9, operator-id 6, rust-toolchain 5). Evidence:
+  op-016-types-node-major-guard `reviews/phase-1/red-phase.log` (a601172). Candidate: `red.sh` fails closed when a red
+  commit's test files are skipped.
+- In lane sessions under auto mode, `gh api` reads of pull requests and check logs are denied, so lanes reproduce
+  gates locally and need CI results relayed; pushes with piped extras were denied where a bare `git push` passed.
+  Evidence: the Dependabot lane (#140 to #143) and the op 016 landing (#145). Candidate: `/ocelle-land` and the lane
+  brief say the orchestrator supplies CI results.
+- `op-new.sh` numbers ops on their own sequence: triage 023 became op 016. Evidence: 1127a79. No fix needed; noted so
+  the records are not misread.
+- `op-new.sh` reads op numbers from `main` only, so it handed out 016 a second time while
+  `ops/016-types-node-major-guard` was still open on PR #145; the open-kitty op was renumbered to 017 by hand.
+  Evidence: op-017-open-kitty-rename scaffold 6cdc54e, renumber ce0f522. Candidate: #61 (number ops across open
+  branches, or reserve the number at triage approval).
+- `base.sh` writes `reviews/phase-N/base.sha` and leaves it untracked, so the tree is dirty before the first
+  delegation and the flow does not say who commits it; the orchestrator committed it alone. Evidence:
+  op-017-open-kitty-rename 7058b48. Candidate: `base.sh` commits `base.sha` itself, or `/ocelle-run` step 4.1 says
+  the orchestrator commits it.
+- `tdd-check.sh` runs up to three times per round: the implementer generates `tdd-check.json` and must delete it as
+  outside its role, the orchestrator runs it for the round, and the reviewer re-runs it to bind the candidate head.
+  Evidence: op-017-open-kitty-rename phase 1, a0c1e22 and the re-run in review round 1 (d82b657). Candidate: one
+  owner for `tdd-check.json` per round, bound to the head the reviewer reviews.
+- The hygiene gate needs `pnpm install` first: triage 024 could not run `scripts/check-hygiene.mjs` because `yaml`
+  was missing in a fresh lane container. Evidence: triage/024-open-kitty-rename.md (759b13d), implement report for
+  op-017 phase 1. Candidate: the lane brief or a session setup step installs dependencies before the first gate.
+
 ## 2026-12-23
 
 - After an operator-directed merge of `origin/main` into a mission branch, `tdd-check.sh` judges the "final tests on

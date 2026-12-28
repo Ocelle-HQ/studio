@@ -98,7 +98,7 @@ function round(d, r, { lenses, key, lensFiles, reviewer } = {}) {
 
 function squadStatus(d) {
   const p = spawnSync(process.execPath, [EVIDENCE, 'squad-status'], { cwd: d, encoding: 'utf8', env });
-  let json = null;
+  let json;
   try { json = JSON.parse(p.stdout); } catch { json = null; }
   return { code: p.status, out: p.stdout, err: p.stderr, json };
 }
@@ -255,7 +255,7 @@ const PHASE_DIR = `${FEATURE}/reviews/phase-1`;
 
 function spawn(d, cmd, args, extra = {}) {
   const p = spawnSync(cmd, args, { cwd: d, encoding: 'utf8', env: { ...env, STUDIO_OPERATOR: OPERATOR_ID, ...extra } });
-  let json = null;
+  let json;
   try { json = JSON.parse(p.stdout.trim().split('\n').at(-1)); } catch { json = null; }
   return { code: p.status, out: p.stdout, err: p.stderr, json };
 }
@@ -665,6 +665,97 @@ test('units.sh keeps an operator-accepted phase incomplete when its receipt is m
   assert.ok(u.json.problems.includes(`phase 1: accepted by the operator but architecture receipt ${PHASE_DIR}/architecture-1.json is missing`), u.out);
 });
 
+// -- gate rows in approvals.md after the approved round (spec 026 US1, US2; plan D1, D7 "End to end, review") --
+
+const unitsAll = (d) => spawn(d, 'bash', [`${STORY}/units.sh`, '--require-all']);
+const architectureCheck = (d, ...args) => spawn(d, 'bash', ['tooling/speckit/bin/architecture-check.sh', ...args]);
+const tddCheckAt = (d, h) => commitFile(d, `${PHASE_DIR}/tdd-check.json`, `{"phase":"1","status":"pass","head":"${h}"}\n`, 'docs(review): tdd check');
+
+/**
+ * A complete phase 1 of an Andy feature: approvals.md from the spec gate on (as in every run), a clean phase receipt,
+ * a tdd-check.json written with head = HEAD (as tdd-check.sh does) and an approved reviewer-renata round. With
+ * `branch`, the phase is on claude/fixture and main stays at the base, so fold-history.sh may fold the range.
+ * With `gateFirst`, the feature gate is recorded before the receipt, so the receipt's and the round's heads hold its row.
+ */
+function approvedPhase({ branch = false, gateFirst = false } = {}) {
+  const { d, base } = phaseRepo();
+  if (branch) {
+    git(d, 'checkout', '-q', '-b', 'claude/fixture');
+    git(d, 'branch', '-f', 'main', base);
+  }
+  const spec = recordGate(d, 'spec', 'approve');
+  assert.equal(spec.code, 0, spec.err);
+  if (gateFirst) assert.equal(recordGate(d, 'feature', 'approve').code, 0);
+  const rc = phaseReceipt(d);
+  tddCheckAt(d, head(d));
+  renata(d, 1, 'approved', base, head(d), rc);
+  const before = unitsAll(d);
+  assert.equal(before.code, 0, `phase 1 is complete before the gate row: ${before.out} ${before.err}`);
+  return { d, base };
+}
+
+test('E1 a feature gate row after the approved round keeps units.sh, verdict.sh and phase-status passing', () => {
+  const { d } = approvedPhase();
+  const g = recordGate(d, 'feature', 'approve');
+  assert.equal(g.code, 0, g.err);
+  assert.equal(git(d, 'diff-tree', '--no-commit-id', '-r', '--name-only', 'HEAD'), `${FEATURE}/approvals.md`);
+  const phase = units(d);
+  assert.equal(phase.code, 0, phase.out);
+  assert.deepEqual(phase.json.problems, []);
+  const all = unitsAll(d);
+  assert.equal(all.code, 0, all.out);
+  assert.deepEqual(all.json.problems, []);
+  const v = verdict(d);
+  assert.equal(v.json.fresh, true, v.out);
+  valid(v, 'approved');
+  const s = andy(d, 'phase-status', FEATURE, '1');
+  assert.equal(s.code, 0, s.err);
+  const c = architectureCheck(d, 'phase-status', '1');
+  assert.equal(c.code, 0, `${c.out} ${c.err}`);
+});
+
+test('E2 landing re-runs tdd-check.sh at the HEAD holding the gate row: units.sh --require-all passes', () => {
+  const { d } = approvedPhase();
+  assert.equal(recordGate(d, 'feature', 'approve').code, 0);
+  tddCheckAt(d, head(d));
+  const all = unitsAll(d);
+  assert.equal(all.code, 0, all.out);
+  assert.deepEqual(all.json.problems, []);
+});
+
+test('E2 landing re-runs tdd-check.sh after fold-history.sh: units.sh --require-all passes', () => {
+  const { d, base } = approvedPhase({ branch: true });
+  assert.equal(recordGate(d, 'feature', 'approve').code, 0);
+  const f = spawn(d, 'bash', [FOLD, base, FEATURE]);
+  assert.equal(f.code, 0, `${f.out} ${f.err}`);
+  tddCheckAt(d, head(d));
+  const all = unitsAll(d);
+  assert.equal(all.code, 0, all.out);
+  assert.deepEqual(all.json.problems, []);
+});
+
+test('E3 a gate row plus a source change after the approved round is stale', () => {
+  const { d } = approvedPhase();
+  assert.equal(recordGate(d, 'feature', 'approve').code, 0);
+  commitFile(d, 'src/app.txt', 'version 2\n', 'fix: after the review');
+  assert.equal(verdict(d).json.fresh, false);
+  const all = unitsAll(d);
+  assert.notEqual(all.code, 0, all.out);
+  assert.ok(all.json.problems.some((p) => /code changed after review round 1/.test(p)), all.out);
+});
+
+test('E3 a gate row held by the round\'s head and removed later is stale, with tdd-check.json at that later HEAD', () => {
+  const { d } = approvedPhase({ gateFirst: true });
+  const path = join(d, FEATURE, 'approvals.md');
+  const lines = readFileSync(path, 'utf8').split('\n');
+  assert.match(lines.at(-2), /\| feature \| approve \|/);
+  commitFile(d, `${FEATURE}/approvals.md`, `${lines.slice(0, -2).join('\n')}\n`, 'docs: drop the feature gate row');
+  tddCheckAt(d, head(d));
+  const all = unitsAll(d);
+  assert.notEqual(all.code, 0, all.out);
+  assert.equal(all.json.ok, false);
+});
+
 // -- landing-status (T021; plan D7) --
 
 test('landing-status refuses a receipt followed by a later merge of origin/main', () => {
@@ -744,6 +835,16 @@ test('scope-check.sh: every role refuses an operator architecture decision recor
     for (const p of DECISIONS) {
       const r = scope(role, p);
       assert.equal(r.code, 1, `${role} ${p}: ${r.out} ${r.err}`);
+    }
+  }
+});
+
+test('scope-check.sh: every role refuses approvals.md, an operator record (spec 026 FR-011, plan D10)', () => {
+  for (const role of ROLES) {
+    for (const p of ['specs/012-x/approvals.md', 'ops/013-y/approvals.md']) {
+      const r = scope(role, p);
+      assert.equal(r.code, 1, `${role} ${p}: ${r.out} ${r.err}`);
+      assert.deepEqual(r.json.outside, [p]);
     }
   }
 });

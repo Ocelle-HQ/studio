@@ -100,7 +100,7 @@ function repo({ feature = FEATURE, cls = 'governance-security', areas = ['securi
 
 function run(d, ...args) {
   const p = spawnSync(process.execPath, [CLI, ...args], { cwd: d, encoding: 'utf8', env });
-  let json = null;
+  let json;
   try { json = JSON.parse(p.stdout.trim().split('\n').at(-1)); } catch { json = null; }
   return { code: p.status, out: p.stdout, err: p.stderr, json };
 }
@@ -470,6 +470,42 @@ test('a code commit makes a receipt stale', () => {
   refused(run(d, 'landing-status', FEATURE), /stale/);
 });
 
+// ---- Gate rows in approvals.md (spec 026 US1 scenario 4, US2 scenario 3; plan D2 to D4, D7 "End to end, receipt") ----
+
+const RECORD = resolve(here, '../bin/record-gate.sh');
+
+/** The real record-gate.sh <gate> <choice> in the fixture, with the operator id in the child environment only. */
+function recordGate(d, ...args) {
+  const p = spawnSync('bash', [RECORD, ...args], { cwd: d, encoding: 'utf8', env: { ...env, STUDIO_OPERATOR: OPERATOR_ID } });
+  assert.equal(p.status, 0, `record-gate.sh ${args.join(' ')}: ${p.stdout} ${p.stderr}`);
+  return git(d, 'rev-parse', 'HEAD');
+}
+
+/** A phase receipt written when approvals.md already holds the spec gate row. */
+function phaseWithApprovals() {
+  const { d } = phaseRepo();
+  recordGate(d, 'spec', 'approve');
+  phaseReceipt(d);
+  assert.equal(ok(run(d, 'phase-status', FEATURE, '1')).ready, true);
+  return d;
+}
+
+test('a phase receipt stays current after a commit holding only a record-gate.sh gate row (CLI)', () => {
+  const d = phaseWithApprovals();
+  recordGate(d, 'feature', 'approve');
+  assert.equal(git(d, 'diff-tree', '--no-commit-id', '-r', '--name-only', 'HEAD'), `${FEATURE}/approvals.md`);
+  assert.equal(ok(run(d, 'phase-status', FEATURE, '1')).ready, true);
+});
+
+test('a phase receipt goes stale after a commit editing an existing approvals.md row (CLI)', () => {
+  const d = phaseWithApprovals();
+  const path = `${FEATURE}/approvals.md`;
+  const text = readFileSync(join(d, path), 'utf8');
+  assert.match(text, /\| spec \| approve \|/);
+  commitFile(d, path, text.replace('| spec | approve |', '| spec | reject |'), 'docs: edit a gate row');
+  refused(run(d, 'phase-status', FEATURE, '1'), /stale/);
+});
+
 // ---- Stale partial round (plan D3) ----
 
 test('an unbound, stale phase receipt makes phase-input exit 3', () => {
@@ -834,7 +870,7 @@ test('architecture-check.sh refuses a feature outside specs/ or ops/', () => {
 
 const checkRun = (d, ...args) => {
   const p = spawnSync('bash', [CHECK, ...args], { cwd: d, encoding: 'utf8', env });
-  let json = null;
+  let json;
   try { json = JSON.parse(p.stdout.trim().split('\n').at(-1)); } catch { json = null; }
   return { code: p.status, out: p.stdout, err: p.stderr, json };
 };

@@ -32,7 +32,7 @@
         "target": "Cargo.lock",
         "edits": [
           {
-            "find": "name = \"serde\"\nversion = \"1.0.229\"\n",
+            "find": "name = \"serde\"\nversion = \"1.0.230\"\n",
             "replace": "name = \"serde\"\nversion = \"999.0.0\"\n"
           }
         ]

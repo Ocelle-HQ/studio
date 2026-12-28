@@ -1,0 +1,195 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:7c4e678f896b411a6b4ea7f5a079d8a6d36d13b61eb3d001c2a7ecb4e5823e05",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "start.sha is destroyed by the landing fold, so landing-record write fails closed (or loses the phase/landing boundary) on the normal flow",
+      "evidence": [
+        "research.md § R8: \"(Bk, S] for the last phase, where S is `reviews/landing/start.sha` written when `/ocelle-land` starts\"; only the bases are said to be \"(after the fold, as remapped)\"",
+        "contracts/landing-record.md:10: exit 1 when \"`start.sha` not an ancestor of HEAD\"; `write` runs \"after the landing fold\" (line 5)",
+        "tooling/speckit/bin/fold-history.sh:59-69: the keep set is base.sha, scaffold.sha (and parent), red commits (and parent) and old_head only; line 155 remaps only base.sha, scaffold.sha and red-commits; line 173 rejects any remap-commit change outside those files and history-map.txt",
+        ".claude/skills/ocelle-land/SKILL.md:91: landing fold base is \"<latest remap commit or PR base>\"; .claude/skills/ocelle-run/SKILL.md:131 and :138 commit a post-fold check commit and `summary.sh --commit` after the last phase fold, so HEAD at /ocelle-land start is never the fold base"
+      ],
+      "claim": "S lies inside the landing fold's range and is not a kept commit, so it is folded forward into a later group and stops being an ancestor of HEAD; `write` then always exits 1. Mapping S through history-map.txt does not help either: its group is folded into the next kept commit, which already contains landing-stage commits, so the SPEC-3-02 separation of phase k from the landing bucket is lost. The plan changes neither fold-history.sh nor the landing order.",
+      "remedies": [
+        "Extend fold-history.sh (and its tests) to treat `reviews/landing/start.sha` like base.sha: add it to the keep set, remap it in the remap commit and allow it in the outside check; list fold-history.sh among the changed files in plan.md and research R8.",
+        "Define S without a separate file: phase k ends at the last commit before the first `reviews/landing/` or landing-fold commit, or at the latest phase remap/summary commit recorded by /ocelle-run, and state in R8 how it survives the landing fold."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "Refresh reads only the latest check runs, so CI reruns and flaky tests are never seen and are reported as 0",
+      "evidence": [
+        "research.md:101 § R9: `gh api repos/{owner}/{repo}/commits/{sha}/check-runs?per_page=100&page=N`, \"A rerun is a check name seen more than once on one SHA\"",
+        "Probe: GitHub REST description (github/rest-api-description, api.github.com.json), GET /repos/{owner}/{repo}/commits/{ref}/check-runs parameter `filter`: \"Filters check runs by their `completed_at` timestamp. `latest` returns the most recent check runs.\" enum [latest, all], default \"latest\"",
+        "spec.md FR-029: a signal is a count \"when its source was read in full\", else \"unknown\""
+      ],
+      "claim": "Without `filter=all` the endpoint returns one run per check name, so no name is ever seen twice and no fail-then-pass pair exists. Every source is recorded `read: true` with reruns 0 and flaky 0, which is a wrong count presented as complete data (FR-018, FR-029, US7 s6/s7).",
+      "remedies": [
+        "Specify `filter=all` in research R9 and contracts/scorecard-cli.md, and add a refresh test whose stubbed `gh api` response contains two runs of one name on one SHA and asserts reruns 1."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 3,
+      "title": "Refresh queries only post-fold SHAs, missing the head commits CI actually ran on before folds",
+      "evidence": [
+        "research.md § R9: reads \"the check runs of every head commit in the landing record\"",
+        "spec.md FR-018: CI events are attributed to a phase \"directly or through the feature's committed history map (`reviews/history-map.txt`) for a head commit from before a fold\"; US7 s9 states the same",
+        ".claude/skills/ocelle-run/SKILL.md:125-134 and ocelle-land/SKILL.md:91-95: phases and the landing pass are folded and force-pushed, so most pushed heads (the ones with check runs) are pre-fold SHAs that the landing record does not hold"
+      ],
+      "claim": "The landing record holds folded SHAs, which mostly never ran CI. The pre-fold heads in history-map.txt are never queried, so their reruns and flaky tests do not reach the snapshot. The phase is still counted as 0 from a source marked read, which violates FR-018 and FR-029 and makes US7 s9 untestable as planned.",
+      "remedies": [
+        "In R9 and the snapshot contract, make refresh query every old SHA in the feature's history-map.txt as well as the landing record's commits (or the PR's head SHAs from the pulls API, mapped through history-map), and key the snapshot by the queried SHA."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 3,
+      "title": "Findings by lens cannot be measured: the findings table gets no lens column",
+      "evidence": [
+        "spec.md FR-016: \"blocking and non-blocking findings by lens and by category\"; FR-022 quotes each finding with \"(ID, phase, lens, text)\"",
+        "data-model.md § Review round addition: table `| ID | Severity | Category | Where | Finding | Required change |`; § Phase measurement: `findings[{id, lens, category, severity, text}]`",
+        "tooling/speckit/extensions/story/commands/speckit.story.review.md:74-84: a round records only `lenses: [<lenses applied>]` for the whole round, with no per-finding lens"
+      ],
+      "claim": "A round applies several lenses, but no field ties a finding to one of them, so `measure` has no source for `findings[].lens`. The scorecard's \"Findings by lens and category\" section and the lens in candidate quotes cannot be computed as FR-016 and FR-022 require.",
+      "remedies": [
+        "Add a `Lens` column (values from the round's `lenses`) next to `Category` in R10, the data model and the review procedure; reviews without it count the lens as `unattributed`/`uncategorized`, with the verdict regex left unaffected because the column comes after Severity.",
+        "Amend FR-016/FR-022 to drop per-lens attribution and report findings by category only."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 3,
+      "title": "FR-015 requires the flow skills to describe lit-lilly and svelte-sven, but check 9 (with US3 s6) then fails while their files do not exist",
+      "evidence": [
+        "spec.md FR-015: `/ocelle-run` and `/ocelle-land` MUST describe \"the implementer profiles and their paths (including that a specialist is routed to only once its profile has landed)\"; US3 s6: sync-check \"accepts them as implementer profiles when their agent files exist, and reports a missing file otherwise\"",
+        "plan.md:154 (phase 3) \"accept implementer names in check 9 (FR-010)\"; plan.md § F-2 recommendation (a): only rust-randy lands in this mission",
+        "tooling/speckit/bin/sync-check.mjs:350-352: every profile a flow skill names without a `.claude/agents/<p>.md` is a problem"
+      ],
+      "claim": "Under F-2 (a), phase 6's skill text naming `lit-lilly`/`svelte-sven` would make sync-check, and so `npm run hygiene` and the CI hygiene gate, fail. If phase 6 does not name them, FR-015 is not met. The plan does not say how the skill text names not-yet-landed specialists.",
+      "remedies": [
+        "Decide in the plan that the flow skills name only landed profiles and point to docs/development-workflow.md (not sync-checked) for the planned ones, and amend FR-015 to match.",
+        "Have check 9 accept a named specialist without a file only when it is absent from routing.json `implementers`, and amend US3 s6 accordingly."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "review-plan.mjs must not read routing.json, yet the shared phase-path extraction needs routing.json root_files",
+      "evidence": [
+        "contracts/routing-config.md:3-4: routing.json is \"Read only by `route-implementer.mjs` and `sync-check.mjs` ... Never read by `review-plan.mjs`\"",
+        "spec.md FR-003: \"The known root files ... MUST be listed in the routing configuration\"; research.md § R3: a token is a path when it \"contains `/` or is in `root_files`\"",
+        "plan.md:140: `bin/lib/phase-paths.mjs` \"is shared by the router and `review-plan.mjs` so both read phase paths the same way\""
+      ],
+      "claim": "`review-plan.mjs phase N` cannot apply root_files without reading routing.json. As planned, a phase whose tasks name only `Cargo.toml` or `Cargo.lock` routes to rust-randy but gets no `rust-host` lens, because review-plan does not see those tokens as paths. That breaks US4 s1 and contradicts the stated reason for sharing the module.",
+      "remedies": [
+        "Move `root_files` to classes.json (or a neutral governance file read by both), and let the router and review-plan read it from there; update FR-003, R1, R3, data-model.md and contracts/routing-config.md."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 2,
+      "title": "Required area `frontend` keeps the frontend lens on mission-ui phases of cross-runtime-contract features, against US4 s2",
+      "evidence": [
+        "spec.md US4 s2: a phase only under `packages/mission-ui/` or `packages/mission-shell/` gets the Lit or Svelte lens \"and not the `frontend` lens\"",
+        "research.md § R5: `frontend` is kept \"in `cross-runtime-contract.required_areas`\" and `phase N` returns \"the class's `review_lenses` + approved areas (as today) + every stack lens\"",
+        "tooling/speckit/governance/classes.json:71 `\"required_areas\": [\"contract\", \"rust-host\", \"frontend\"]`; tooling/speckit/bin/review-plan.mjs:58-60 adds every area to `review_lenses`"
+      ],
+      "claim": "For any cross-runtime-contract feature, or any feature whose triage areas include `frontend`, a mission-ui-only phase gets both `frontend` and `lit`. US4 s2 fails, and the doubled lenses the operator rejected at the spec gate (R5 alternatives) come back.",
+      "remedies": [
+        "In R5, have `phase N` drop the `frontend` area lens when no phase path matches frontend's narrowed area_paths (area lenses filtered by phase paths), and add that case to review-plan.test.mjs.",
+        "Replace `frontend` in cross-runtime-contract.required_areas with path-driven stack lenses and amend US4 s2 to state the class-required exception."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 2,
+      "title": "CI runs the scorecard script through test:scripts, contrary to FR-030/US7 s12, and the guard-rails test cannot see it",
+      "evidence": [
+        "spec.md FR-030: check mode \"MUST NOT be run by the hygiene gate, sync-check, CI\"; US7 s12: none of them \"runs the scorecard script or its check mode\"; FR-024: no gate script may \"run the scorecard script in any mode\"",
+        "plan.md:34 and :136: the new suites (including profile-scorecard.test.mjs, which runs measure/generate/check on fixtures) join `test:scripts`; .github/workflows/ci.yml:70 `run: pnpm hygiene && pnpm test:scripts && pnpm test:terminology`",
+        "research.md § R12: the guard test only greps the named scripts and `.github/workflows/*.yml` for `profile-scorecard`; ci.yml reaches it through package.json, which is not scanned"
+      ],
+      "claim": "As written, the spec forbids CI from running the scorecard in any mode, and the plan makes CI run it on every push. The textual guard rail passes anyway because the call goes through package.json. Either the requirement or the plan is wrong, and the guard test is blind to the one path by which a gate can reach the script.",
+      "remedies": [
+        "Amend FR-024/FR-030/US7 s12 to allow the scorecard's own unit tests on temporary fixtures while forbidding any run against the repository's records, and extend R12 to scan package.json scripts reachable from CI and assert that no gate command runs the script on the repository root."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-009",
+      "severity": 2,
+      "title": "Amendment windows use git history, which FR-030 limits to revert commits",
+      "evidence": [
+        "spec.md FR-030: generation reads \"the git history of the checked-out commit (only for revert commits, FR-018)\"",
+        "research.md § R11: `git log --format=%H -- .claude/agents/<p>.md` and ancestry of the squash-merge SHA; contracts/scorecard-cli.md:12 lists \"`.claude/agents/*.md` and its history (amendment windows)\" as an input",
+        "spec.md FR-026: windows are \"identified by the commit that changed the profile's stack section\""
+      ],
+      "claim": "FR-026 cannot be met under FR-030's restriction, and the plan quietly reads history beyond reverts. A reviewer holding the implementation to FR-030 would block R11. The spec needs to agree with itself and with the plan.",
+      "remedies": [
+        "Amend FR-030 to allow git history of the checked-out commit for reverts and for profile amendment commits (FR-026), with the ancestry test of R11."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-010",
+      "severity": 2,
+      "title": "Spec's phase commit range still contradicts the plan (SPEC-3-01, SPEC-3-02)",
+      "evidence": [
+        "spec.md § Background, Words, \"Phase commit range\": \"up to and including the last commit before the next phase's base commit, or, for the last phase, the branch head when `/ocelle-land` writes the landing record\"",
+        "research.md § R8: \"(Bi, B(i+1)] ... (this includes B(i+1), the last commit of phase i)\" and \"(Bk, S]\" with landing commits in a separate bucket; tooling/speckit/extensions/story/scripts/base.sh:20 records HEAD at phase start, i.e. B(i+1) is phase i's last commit",
+        "plan.md § Known inputs: \"the spec text still needs the fix\""
+      ],
+      "claim": "The spec excludes B(i+1) from phase i and runs the last phase to the branch head, which is the wrong range. It attributes phase i's last commit to no phase (or to phase i+1) and puts landing commits in the last phase. Implementers and reviewers holding to the spec would build or demand the wrong rule.",
+      "remedies": [
+        "Amend the spec's Words entry to: first-parent non-merge commits after the phase's base.sha up to and including the next phase's base.sha; for the last phase up to `reviews/landing/start.sha`; later commits go to a landing bucket counted by no phase. Add the two-phase fixture case to US7."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-011",
+      "severity": 2,
+      "title": "Proposed svelte (and lit) lens text drops parts of what frontend covers, against FR-012",
+      "evidence": [
+        "spec.md FR-012: \"Each new lens MUST cover at least what the `frontend` lens covers today for its package\"",
+        "tooling/speckit/governance/classes.json:95 frontend: \"screens perform no I/O, data in through properties, intents out through studio-* events, Ocelle elements and tokens, no hand-rolled primitives\"",
+        "research.md § R5: `svelte` = \"Svelte 5 runes, svelte-check, intent table, no I/O, client port\"; `lit` = \"Lit, Ocelle elements and tokens, no I/O, properties in, events out, a11y basics, visual baselines\""
+      ],
+      "claim": "The svelte lens loses \"Ocelle elements and tokens, no hand-rolled primitives\" (constitution V applies to the shell's UI) and the `studio-*` event naming (constitution VI). The lit lens loses \"no hand-rolled primitives\" and the `studio-*` prefix. Once `frontend` stops matching those packages, those checks are no longer requested for them.",
+      "remedies": [
+        "In R5, state each new lens text as the full frontend text plus its stack additions (svelte: plus runes, svelte-check, intent table, client port; lit: plus a11y basics and visual baselines), and add a test that each new lens's text contains frontend's clauses."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-012",
+      "severity": 2,
+      "title": "Check 10 covers only profiles listed in routing.json, not every profile file named after the implementer set (US3 s4)",
+      "evidence": [
+        "spec.md US3 s4: \"a profile file whose name follows the implementer set but has no shared contract section\" makes sync-check fail",
+        "research.md:78-79 § R7: check 10 runs \"for every file `.claude/agents/<p>.md` with `p` in `routing.json` `implementers`\""
+      ],
+      "claim": "A `lit-lilly.md` or `svelte-sven.md` committed without a routing.json `implementers` entry is never compared, so it can carry a weakened test-first contract without sync-check noticing. US3 s4 is not met.",
+      "remedies": [
+        "Run check 10 over every `.claude/agents/<p>.md` with `p` in the fixed implementer set {implementer-ivan, rust-randy, lit-lilly, svelte-sven} united with routing.json `implementers`, and add a sync-check test for an unconfigured specialist file with a drifted block."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-013",
+      "severity": 1,
+      "title": "Landing contract's \"every commit of (B1, HEAD]\" invariant is false once main is merged",
+      "evidence": [
+        "contracts/landing-record.md:29-31: buckets hold \"first-parent non-merge commits\"; \"Every commit of `(B1, HEAD]` appears in exactly one bucket\"",
+        ".claude/skills/ocelle-land/SKILL.md:95: `git merge --signoff origin/main` before the record is written (FR-032)"
+      ],
+      "claim": "After the merge of main, `(B1, HEAD]` holds the merge commit and main's commits, and none of them is in any bucket. A test written to this invariant would fail, or would be weakened to pass.",
+      "remedies": [
+        "Reword the invariant to: every first-parent non-merge commit of `(B1, HEAD]` appears in exactly one bucket; merge commits and commits reached only through a merge are in none."
+      ]
+    }
+  ]
+}
