@@ -102,6 +102,15 @@ function unquote(v) {
   return t;
 }
 
+// The package.json scripts that run the tooling tests: CI runs test:scripts, the story flow runs test:story-flow (the
+// real-tool suites, docs/ci.md). Given tracked test files and package.json's scripts, returns the files named in
+// neither, in input order; such a file never runs. Pure: sync-check.test.mjs applies it to the repository.
+export const TEST_LISTS = ['test:scripts', 'test:story-flow'];
+export function unlistedTests(files, scripts) {
+  const named = new Set(TEST_LISTS.flatMap((s) => (scripts?.[s] ?? '').split(/\s+/)));
+  return files.filter((f) => !named.has(f));
+}
+
 // The flow's skills (operator decision, PR #47: the same /ocelle-run and /ocelle-land as the other Ocelle repositories).
 const FLOW_SKILLS = ['ocelle-run', 'ocelle-land'];
 const RETIRED_SKILLS = ['studio-run', 'studio-land'];

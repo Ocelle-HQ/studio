@@ -16,7 +16,7 @@ import { checkCargoPins } from './hygiene/cargo-pins.mjs';
 import { checkLicences } from './hygiene/licence.mjs';
 import { checkRustToolchainPin } from './hygiene/rust-toolchain.mjs';
 import { validateEntries } from './supply-chain/exceptions.mjs';
-import { checkAgeOverrides, checkWorkspaceAgreement } from './supply-chain/workspace.mjs';
+import { checkAgeOverrides, checkPnpmfiles, checkWorkspaceAgreement, checkWorkspaceHookKeys } from './supply-chain/workspace.mjs';
 import { checkVendor } from './vendor/integrity.mjs';
 
 const SNAPSHOTS = 'apps/storybook/tests/visual/__snapshots__';
@@ -138,10 +138,25 @@ async function workflowFindings(root, files) {
   if (!wfFiles.includes(ci)) findings.push({ rule: 'workflow-missing', file: ci, line: 0, message: 'ci.yml missing' });
   const actionFiles = files.filter((f) => /^\.github\/actions\/[^/]+\/action\.ya?ml$/.test(f));
   if (wfFiles.length === 0 && actionFiles.length === 0) return findings;
-  const { parse } = await import('yaml');
-  for (const f of actionFiles) findings.push(...checkCompositeAction(f, parse(readFileSync(join(root, f), 'utf8'))));
+  const { parse, YAMLParseError } = await import('yaml');
+  // A workflow or action the YAML parser rejects is the security-age-exception rule's "not YAML" finding
+  // (specs/022-pnpmfile-age-override, contracts/hygiene-findings.md "Decoded YAML"), so these rules skip it instead
+  // of failing closed before that finding is printed. Any other error still fails closed.
+  const parsed = (f) => {
+    try {
+      return parse(readFileSync(join(root, f), 'utf8'));
+    } catch (err) {
+      if (err instanceof YAMLParseError) return undefined;
+      throw err;
+    }
+  };
+  for (const f of actionFiles) {
+    const doc = parsed(f);
+    if (doc !== undefined) findings.push(...checkCompositeAction(f, doc));
+  }
   for (const f of wfFiles) {
-    const doc = parse(readFileSync(join(root, f), 'utf8'));
+    const doc = parsed(f);
+    if (doc === undefined) continue;
     findings.push(...checkWorkflowTriggers(f, doc));
     if (f === ci) {
       const plantRoot = join(root, 'gates/plants');
@@ -242,7 +257,9 @@ function configFindings(root, files, yaml) {
 // module configFindings receives; the library never imports it), then age settings anywhere else. The workspace is
 // parsed as checkLockfile parses pnpm-lock.yaml: parseDocument with `<<` merge keys resolved as pnpm's reader resolves
 // them, so a value behind a merge key is checked like a written one, and a document with errors is not YAML. The clock
-// is read once per run.
+// is read once per run. Pnpmfile hook routes (specs/022-pnpmfile-age-override): tracked pnpmfiles from the file list,
+// the hook keys of the root and of every other listed pnpm-workspace.yaml (parsed the same way), and the hook and
+// config-location routes in the places checkAgeOverrides scans. No allowance exists for any of them.
 function securityAgeExceptionFindings(root, files, yaml) {
   const now = Date.now();
   const rule = 'security-age-exception';
@@ -267,13 +284,32 @@ function securityAgeExceptionFindings(root, files, yaml) {
     parsed = false;
     findings.push({ rule, file: 'pnpm-workspace.yaml', line: 0, message: 'age override: pnpm-workspace.yaml is not YAML, so minimumReleaseAge cannot be read' });
   }
+  const add = (list) => { for (const f of list) findings.push({ rule, file: f.file, line: f.line, message: f.message }); };
   if (parsed) {
-    for (const f of checkWorkspaceAgreement(workspace, result.entries)) findings.push({ rule, file: f.file, line: f.line, message: f.message });
+    add(checkWorkspaceAgreement(workspace, result.entries));
+    add(checkWorkspaceHookKeys(workspace, 'pnpm-workspace.yaml'));
   }
+  // Nested workspace files (research R-03): pnpm uses the nearest one, so each is checked for the hook keys; one that is
+  // not YAML is a finding (fail closed). The root one is handled above and reported once.
+  for (const file of files.filter((f) => f !== 'pnpm-workspace.yaml' && /(^|\/)pnpm-workspace\.yaml$/.test(f) && !f.split('/').includes('node_modules'))) {
+    const text = readOptional(join(root, file));
+    if (text === null) continue;
+    let nested;
+    try {
+      const doc = yaml.parseDocument(text, { merge: true });
+      if (doc.errors.length > 0) throw doc.errors[0];
+      nested = doc.toJS();
+    } catch {
+      findings.push({ rule, file, line: 0, message: `age override: ${file} is not YAML, so its hook keys cannot be read` });
+      continue;
+    }
+    add(checkWorkspaceHookKeys(nested, file));
+  }
+  add(checkPnpmfiles(files));
   const scanned = files.filter((f) => !f.includes('node_modules/') && (/^\.github\/(workflows|actions)\//.test(f)
     || /(^|\/)package\.json$/.test(f) || /(^|\/)\.npmrc$/.test(f)));
   const texts = scanned.map((file) => ({ file, text: readOptional(join(root, file)) })).filter((f) => f.text !== null);
-  for (const f of checkAgeOverrides(texts)) findings.push({ rule, file: f.file, line: f.line, message: f.message });
+  add(checkAgeOverrides(texts, yaml));
   return findings;
 }
 

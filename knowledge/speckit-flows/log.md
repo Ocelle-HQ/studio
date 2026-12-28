@@ -6,6 +6,64 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2026-12-28
 
+- 022's analysis ran 7 times and each re-analysis found a new spelling bypass (C3 to C7, U1) until the rule became
+  "any pnpmfile mention" plus decoded YAML. Evidence: 022-pnpmfile-age-override `analysis-report.md` history, operator
+  decisions C4/C5 (b) and C6/C7 (a). Candidate: lens guidance for security text rules to start from decoded input and
+  a mention rule, not enumerated spellings.
+- `analysis-status.sh --final` exited 0 (`ok:true`) with `critical:1`. Evidence: 022 at 6822eb0. Candidate: `--final`
+  fails on critical > 0.
+- `scope-check.sh` refuses a branch name as its base ("base must be a commit sha"). Evidence: 022, the first squad
+  round. Candidate: resolve refs, or say so in the usage.
+- One lane commit carries the orchestrator's `Claude-Session` trailer instead of the lane's. Evidence: 022 c48fc18.
+  Candidate: lanes take the trailer only from their own reminder.
+- #63 again: all 4 phases of 022 ended on operator accepts; each red was shown in a checkout with dependencies
+  (`red-*-local.log`). Evidence: 022 `reviews/phase-1` to `phase-4`. Candidate: #63.
+- The local hygiene proof leg (243 s) was about twice the plan's estimate, and in CI (336 s) it grew 131 s over
+  `main`, mostly from the larger `test:scripts` each planted run repeats; the operator accepted the growth for this
+  landing. Evidence: 022 phase 3 review R1-02, landing L1-04, run 52222116959. Candidate: #164 (cut per-plant time); plan
+  estimates for plants count the per-plant `test:scripts` time.
+- As in 026, a landing begun before the #96 merge had no `start.sha` step; 022's `start.sha` was generated against
+  the pre-landing head c024deb. Evidence: 022 990fbe0. Candidate: the 026 entry above.
+- The feature-gate row made phase 5's approved review stale (#149): `units.sh` counted `approvals.md` as code, and
+  the landing rounds had to carry the phase until `main`'s 85b82e7 fix arrived by merge. Evidence:
+  014-story-test-ts-suites feature gate 5e0677e, second `main` merge 1eb1b49.
+- Each `main` merge left a base-lane artifact: after 1c365c7 and 1eb1b49, `tdd-check.sh` phase 5's final-tests-on-base
+  run exits 2 because landing-record, profile-scorecard and sync-check tests need `main`'s code. Phases 4 and 5 ended
+  on operator acceptances. Evidence: 014 `reviews/phase-5/operator-accepted.md` (96075f9, 9b18837), landing L1-02.
+  Candidate: run only the phase's own tests on the base (#63's base-lane remainder).
+- `fold-history.sh` read `red-commits` lines as two fields after 014 phase 1 added a third (`tooling=<tree>`), so a
+  fold would have dropped the red commits it must keep and left their SHAs unremapped. Found only by the landing
+  review. Evidence: 014 `reviews/landing/round-1.md` (L1-01), fix 76f1901, red 14b7d27. Candidate: one shared parser
+  for evidence records, with a test that pins producer and consumer to the same format.
+- `main`'s new test-list rule (#156, sync-check.test.mjs) clashed with 014's second list `test:story-flow`; the merge
+  needed an operator decision and a fix round. Evidence: 014 phase 5 round 4 (OP-01), dc8dd8d.
+- pnpm 11 reinstalls before `pnpm exec` when `node_modules` and the restored manifests disagree, so D3 base runs are
+  nondeterministic whenever a range changes dependency versions. Fails closed (exit 2). Evidence: 014 phase 5 round 5
+  (R5-02). Candidate: #160.
+- An implementer filled the shared offline pnpm store with `pnpm fetch` and the fix note did not say so. Evidence: 014
+  phase 5 round 5 (R5-03). Candidate: record environment preparation, with the lockfile commit, in the fix note or
+  `measurements.md`.
+- `start.sha` was recorded late (3c788aa, after the first landing round) because `landing-record.mjs start` arrived
+  with a `main` merge mid-landing, as in 026. Evidence: 014 `reviews/landing/start.sha`.
+- The landing review's suggestion to put follow-up issue numbers in the triage record's `followed_up` does not fit
+  the schema (`<feature-dir>/phase-<N>` only), so this mission's follow-ups (#123, #151, #152, #160, #161) live only in
+  reviews and the PR body. Evidence: 014 `reviews/landing/round-1.md` (L1-03), 48b3700. Candidate: a `follow_up_issues`
+  field in the landing record.
+- The gate-row fix proved itself on its own records: after the feature-gate row (8fd0c1a) `units.sh --require-all`
+  stayed ok and the phase verdict stayed fresh, with no refresh round (contrast op 013 round 3, op 017 round 2).
+  Evidence: 026-gate-row-review-freshness `reviews/landing/round-1.md` (2ec8d0a).
+- The plan squad caught a one-way-comparison bug before any code: landing's `tdd-check.sh` re-run would still have
+  failed #149 on `units.sh:82`'s argument order. Evidence: 026 `reviews/plan/round-1/refute.md` (PLAN-FRESH-1-001,
+  operator fork a).
+- `check-prerequisites.sh` and `setup-plan.sh` print `BRANCH` as the feature directory name, which led a lens to a
+  false branch-header finding. Evidence: 026 PLAN-CORRECTNESS-1-010, disputed in `reviews/plan/round-1/fixes-1.md`.
+  Candidate: print the git branch, or rename the field.
+- A `main` merge mid-run can change `/ocelle-land` itself (#96 added `landing-record.mjs start`); a landing begun on
+  the old skill merged `main` before `start.sha`, so the landing-review commit is counted in phase 1. Evidence: 026
+  `reviews/landing.json`, `start.sha` bb1f7ce after 74e702d and 2ec8d0a. Candidate: `/ocelle-land` re-reads its skill
+  after the merge-tree check, or `landing-record.mjs start` takes an explicit commit.
+- #63 again: phase 1 ended on an operator acceptance, and after the `main` merge `tdd-check.sh`'s base lane exits 2.
+  Evidence: 026 `reviews/phase-1/operator-accepted.md` (8e42d58), landing L1-01. Candidate: #63.
 - `tdd-check.sh`'s worktree has no npm install, so three hygiene tests (cargo-pins, operator-id, rust-toolchain) fail
   at HEAD in every phase of 001; every code phase ended on an operator acceptance. Evidence:
   001-stack-specialist-implementers `approvals.md` rows `tdd-gap-phase-1` and `tdd-gap-phases-2-8`. Candidate: #63.
