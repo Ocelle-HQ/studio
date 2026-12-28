@@ -348,12 +348,13 @@ in that spec's `data-model.md`.
   exception entry, environment variable or flag silences it. It refuses a tracked path with a segment that starts
   `.pnpmfile.` (any case); the `pnpmfile`, `globalPnpmfile` and `configDependencies` keys of any
   `pnpm-workspace.yaml`; and, in a workflow, a composite action, a `package.json` script or an `.npmrc`, any mention
-  of the word `pnpmfile` (flags, environment variables, `.npmrc` keys, `pnpm config set`, `.pnpmfile.` paths) except
-  the four `ignore-pnpmfile` forms, the word `configDependencies`, a bare `--config` in a `pnpm add` / `install`
-  command, and the config-location settings (`--userconfig`, `--globalconfig` and their variables, `XDG_CONFIG_HOME`,
-  `HOME`). `*.yml` / `*.yaml` workflow and action files are matched on their decoded YAML (one that is not YAML is a
-  finding), every other file under `.github/actions/` on all its raw lines. The routes are R1–R14 of the [hook-route
-  table](../specs/022-pnpmfile-age-override/spec.md#hook-routes-in-pnpm-11180); the messages are in
+  of the word `pnpmfile` (flags, environment variables, `.npmrc` keys, `pnpm config set`, `.pnpmfile.` paths) other
+  than the four `ignore-pnpmfile` forms; the word `configDependencies`; a bare `--config` in a `pnpm add` / `install`
+  command; and the config-location settings (`--userconfig`, `--globalconfig` and their variables, `XDG_CONFIG_HOME`,
+  `HOME`). The only exemptions are the four `ignore-pnpmfile` forms. `*.yml` / `*.yaml` workflow and action files
+  are matched on their decoded YAML (one that is not YAML is a finding), every other file under `.github/actions/` on
+  all its raw lines. The routes are R1–R14 of the
+  [hook-route table](../specs/022-pnpmfile-age-override/spec.md#hook-routes-in-pnpm-11180); the messages are in
   [contracts/hygiene-findings.md](../specs/022-pnpmfile-age-override/contracts/hygiene-findings.md).
 - **The hygiene gate checks before pnpm runs (specs/022 FR-013).** The gate step runs both detectors with node,
   `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs`, before `pnpm test:scripts` and

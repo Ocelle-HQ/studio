@@ -160,10 +160,11 @@ file, makes the gate fail with its own message.
 
     **Amended 2026-12-28 by [specs/022-pnpmfile-age-override](../022-pnpmfile-age-override/spec.md) (FR-010):** a
     pnpmfile hook route is also an age override, with no allowance (no exception entry, variable or flag silences it):
-    a tracked path with a segment that starts `.pnpmfile.` (any case), the `pnpm-workspace.yaml` keys `pnpmfile`,
-    `globalPnpmfile` and `configDependencies`, any mention of `pnpmfile` in the scanned places other than the four
-    `ignore-pnpmfile` forms, `configDependencies` and a bare `--config` in a pnpm add / install command, and the
-    config-location routes. The routes are R1–R14 of [the hook-route table of spec
+    a tracked path with a segment that starts `.pnpmfile.` (any case); the `pnpm-workspace.yaml` keys `pnpmfile`,
+    `globalPnpmfile` and `configDependencies`; any mention of `pnpmfile` in the scanned places other than the four
+    `ignore-pnpmfile` forms; `configDependencies`; a bare `--config` in a pnpm add / install command; and the
+    config-location routes. The only exemptions are the four `ignore-pnpmfile` forms. The routes are R1–R14 of
+    [the hook-route table of spec
     022](../022-pnpmfile-age-override/spec.md#hook-routes-in-pnpm-11180), the findings are in [its
     `contracts/hygiene-findings.md`](../022-pnpmfile-age-override/contracts/hygiene-findings.md). `*.yml` / `*.yaml`
     workflow and action files are matched on their decoded YAML, and every other file under `.github/actions/` on all
@@ -346,10 +347,11 @@ or that Cargo's age rule is review only, without the qualifier; every gate list 
 
   **Amended 2026-12-28 by [specs/022-pnpmfile-age-override](../022-pnpmfile-age-override/spec.md) (FR-010):** a
   pnpmfile hook route is also an age override, with no allowance (no exception entry, variable or flag silences it): a
-  tracked path with a segment that starts `.pnpmfile.` (any case), the `pnpm-workspace.yaml` keys `pnpmfile`,
-  `globalPnpmfile` and `configDependencies`, any mention of `pnpmfile` in the scanned places other than the four
-  `ignore-pnpmfile` forms, `configDependencies` and a bare `--config` in a pnpm add / install command, and the
-  config-location routes. The routes are R1–R14 of [the hook-route table of spec
+  tracked path with a segment that starts `.pnpmfile.` (any case); the `pnpm-workspace.yaml` keys `pnpmfile`,
+  `globalPnpmfile` and `configDependencies`; any mention of `pnpmfile` in the scanned places other than the four
+  `ignore-pnpmfile` forms; `configDependencies`; a bare `--config` in a pnpm add / install command; and the
+  config-location routes. The only exemptions are the four `ignore-pnpmfile` forms. The routes are R1–R14 of
+  [the hook-route table of spec
   022](../022-pnpmfile-age-override/spec.md#hook-routes-in-pnpm-11180), the findings are in [its
   `contracts/hygiene-findings.md`](../022-pnpmfile-age-override/contracts/hygiene-findings.md). `*.yml` / `*.yaml`
   workflow and action files are matched on their decoded YAML, and every other file under `.github/actions/` on all
