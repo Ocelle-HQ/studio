@@ -44,13 +44,13 @@ Done in 1.1s using pnpm v11.18.0
 story-test: run set: cargo (required: cargo)
 story-test: cargo: cargo test --workspace --locked --offline --no-run --message-format=json
 story-test: cargo: cargo test --workspace --locked --offline --no-fail-fast
-   Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
    Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
+   Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
    Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
    Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.97s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.34s
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
-     Running unittests src/lib.rs (<repo>/target/debug/deps/studio_core-07f2bd5b23d9fd52)
+     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/studio_core-07f2bd5b23d9fd52)
 
 running 62 tests
 test contract::tests::big_and_small_numbers_use_the_one_formatter ... ok
@@ -58,9 +58,9 @@ test contract::tests::digest_displays_as_64_lowercase_hex ... ok
 test contract::tests::digest_is_standard_sha256 ... ok
 test contract::tests::garbage_is_a_parse_error ... ok
 test contract::tests::key_order_does_not_matter ... ok
-test contract::tests::json_and_yaml_give_the_same_digest ... ok
 test contract::tests::nested_arrays_keep_their_order ... ok
 test contract::tests::number_rules ... ok
+test contract::tests::json_and_yaml_give_the_same_digest ... ok
 test contract::tests::the_pin_follows_the_embedded_file ... ok
 test contract::tests::three_key_object_by_hand ... ok
 test contract::tests::valid_json_that_yaml_refuses_still_digests ... ok
@@ -74,19 +74,19 @@ test routes::tests::unknown_and_non_read_operations_are_refused ... ok
 test routes::tests::unsafe_path_values_are_refused ... ok
 test routes::tests::values_are_percent_encoded_except_unreserved ... ok
 test sse::tests::a_bom_is_honoured_only_at_the_start_also_when_split ... ok
-test contract::tests::the_real_bundle_survives_a_yaml_round_trip ... ok
 test contract::tests::a_change_changes_the_digest ... ok
+test contract::tests::the_real_bundle_survives_a_yaml_round_trip ... ok
 test sse::tests::a_plain_frame ... ok
 test sse::tests::bare_data_and_several_data_lines ... ok
 test sse::tests::change_stream_is_send_and_static ... ok
 test sse::tests::every_line_ending_and_a_crlf_split_across_feeds ... ok
 test sse::tests::id_lines ... ok
 test sse::tests::invalid_utf8_is_malformed_but_frames_before_it_are_kept_by_feed_partial ... ok
-test sse::tests::a_line_of_1_mib_plus_one_without_a_newline_is_too_large ... ok
+test sse::tests::a_frame_of_exactly_the_cap_parses_after_either_line_ending ... ok
 test sse::tests::retry_unknown_fields_and_comments_are_ignored_and_blank_lines_without_data_dispatch_nothing ... ok
 test sse::tests::stream_target_encodes_and_refuses_before_io ... ok
-test sse::tests::a_frame_of_exactly_the_cap_parses_after_either_line_ending ... ok
-test sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap ... ok
+test sse::tests::the_cap_check_comes_before_the_utf8_check ... ok
+test sse::tests::a_line_of_1_mib_plus_one_without_a_newline_is_too_large ... ok
 test supervisor::output::tests::a_short_write_is_kept_whole ... ok
 test supervisor::output::tests::capture_keeps_the_last_childs_ring_until_the_next_child ... ok
 test supervisor::output::tests::keeps_exactly_the_newest_64_kib_after_uneven_chunks ... ok
@@ -112,13 +112,13 @@ test supervisor::tests::an_exit_the_driver_has_not_delivered_still_beats_a_ready
 test supervisor::tests::an_exited_child_beats_a_match ... ok
 test supervisor::tests::the_exit_guard_alone_refuses_a_match_from_an_exited_child ... ok
 test tests::version_is_the_manifest_version ... ok
-test sse::tests::the_cap_check_comes_before_the_utf8_check ... ok
+test sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap ... ok
 test sse::tests::the_cap_counts_from_the_last_event_boundary_and_includes_comments ... ok
 test contract::tests::deeply_nested_input_is_an_error_not_a_crash ... ok
 
-test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.77s
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.98s
 
-     Running tests/config_defaults.rs (<repo>/target/debug/deps/config_defaults-d1e48dd598ad53a0)
+     Running tests/config_defaults.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/config_defaults-d1e48dd598ad53a0)
 
 running 2 tests
 test struct_update_syntax_overrides_one_field ... ok
@@ -126,62 +126,62 @@ test new_fills_the_documented_defaults ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running tests/contract_check.rs (<repo>/target/debug/deps/contract_check-6f6dbd36e3aff931)
+     Running tests/contract_check.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/contract_check-6f6dbd36e3aff931)
 
 running 10 tests
 test an_unparseable_pin_is_not_a_match ... ok
 test absent_document_is_a_404_mismatch ... ok
 test pinned_document_matches ... ok
-test the_fetch_is_visible_after_a_mismatch ... ok
-test the_request_carries_the_check_headers ... ok
 test modified_document_is_a_mismatch_with_both_digests ... ok
+test the_request_carries_the_check_headers ... ok
+test the_fetch_is_visible_after_a_mismatch ... ok
 test unparseable_document_is_reported ... ok
 test same_stub_pinned_to_itself_matches_and_to_another_mismatches ... ok
 test four_mib_is_parsed_and_one_byte_more_is_refused ... ok
 test transport_failures_are_reported ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.25s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.26s
 
-     Running tests/discovery.rs (<repo>/target/debug/deps/discovery-04ace8373bdec097)
+     Running tests/discovery.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/discovery-04ace8373bdec097)
 
 running 19 tests
 test an_injected_discovery_is_used_unchanged ... ok
+test configured_missing_directory_and_non_executable_are_each_not_found ... ok
 test a_binary_name_that_is_not_a_bare_file_name_is_not_found ... ok
 test configured_relative_path_is_not_found_without_fallback ... ok
-test configured_missing_directory_and_non_executable_are_each_not_found ... ok
 test discovery_process_for_the_service_variable_test ... ok
-test details_do_not_echo_the_path_variable ... ok
 test configured_valid_path_wins_over_env_and_path ... ok
+test details_do_not_echo_the_path_variable ... ok
 test empty_env_value_counts_as_unset ... ok
 test dangling_symlink_is_not_found_without_fallback ... ok
-test env_valid_value_is_used_when_nothing_is_configured ... ok
 test path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary ... ok
-test nothing_anywhere_is_not_found_on_path ... ok
+test env_valid_value_is_used_when_nothing_is_configured ... ok
 test env_relative_missing_or_non_executable_is_not_found_without_fallback ... ok
+test nothing_anywhere_is_not_found_on_path ... ok
 test path_skips_relative_and_empty_entries_and_a_later_absolute_entry_wins ... ok
-test path_skips_a_directory_named_like_the_binary ... ok
-test path_skips_a_non_executable_candidate_and_the_next_wins ... ok
 test symlink_to_a_non_executable_file_is_refused ... ok
+test path_skips_a_non_executable_candidate_and_the_next_wins ... ok
+test path_skips_a_directory_named_like_the_binary ... ok
 test symlink_to_an_executable_is_accepted_and_the_link_is_returned ... ok
 test the_studio_service_variable_is_read_and_the_old_one_is_ignored ... ok
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
-     Running tests/host_exit.rs (<repo>/target/debug/deps/host_exit-8f635991bb0408fb)
+     Running tests/host_exit.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/host_exit-8f635991bb0408fb)
 
 running 1 test
 test a_service_does_not_outlive_a_host_that_exits_without_stop ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
-     Running tests/latency.rs (<repo>/target/debug/deps/latency-edae44a33b25fbf7)
+     Running tests/latency.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/latency-edae44a33b25fbf7)
 
 running 1 test
 test change_relay_latency ... ignored, NFR-003 measurement, not a gate
 
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/panic_isolation.rs (<repo>/target/debug/deps/panic_isolation-f6238b82c61c4ff6)
+     Running tests/panic_isolation.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/panic_isolation-f6238b82c61c4ff6)
 
 running 3 tests
 test a_test_that_panics_on_purpose - should panic ... ok
@@ -190,14 +190,14 @@ test its_neighbours_stay_green ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/panic_probe.rs (<repo>/target/debug/deps/panic_probe-b7ff440ecfe9bde7)
+     Running tests/panic_probe.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/panic_probe-b7ff440ecfe9bde7)
 
 running 1 test
 test a_panic_in_a_task_is_counted_and_a_panicked_supervisor_is_reported ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
 
-     Running tests/reads.rs (<repo>/target/debug/deps/reads-aceeb4e95679e691)
+     Running tests/reads.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/reads-aceeb4e95679e691)
 
 running 14 tests
 test a_closed_port_is_connect_refused ... ok
@@ -215,18 +215,18 @@ test forward_bounds_the_head_and_refuses_foreign_paths ... ok
 test forward_streams_a_body_that_outlives_read_timeout ... ok
 test read_timeout_is_a_total_deadline ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
 
-     Running tests/status_mapping.rs (<repo>/target/debug/deps/status_mapping-95864e4f757bb74a)
+     Running tests/status_mapping.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/status_mapping-95864e4f757bb74a)
 
 running 15 tests
 test a_crash_before_the_first_ready_is_still_connecting_and_a_retry_never_goes_back ... ok
 test a_slow_receiver_gets_lagged_and_can_ask_for_the_status ... ok
 test an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched ... ok
 test dropping_the_last_clone_kills_the_group_without_a_grace_period ... ok
+test a_modified_contract_gives_contract_mismatch_and_sends_nothing_more ... ok
 test once_ready_a_read_is_sent_exactly_once ... ok
 test reads_and_streams_before_ready_are_not_ready_and_send_nothing ... ok
-test a_modified_contract_gives_contract_mismatch_and_sends_nothing_more ... ok
 test starting_outside_a_runtime_is_an_error_not_a_panic ... ok
 test retry_runs_discovery_again_and_starts_the_next_generation ... ok
 test the_hint_is_total_over_the_status_space ... ok
@@ -236,13 +236,13 @@ test subscribe_gives_the_current_status_and_then_every_later_one ... ok
 test retry_outside_stopped_changes_nothing ... ok
 test retry_after_giving_up_starts_with_an_empty_crash_window ... ok
 
-test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
 
-     Running tests/stream.rs (<repo>/target/debug/deps/stream-07b916192849a9d2)
+     Running tests/stream.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/stream-07b916192849a9d2)
 
 running 23 tests
-test a_drop_mid_stream_and_a_clean_eof_are_dropped ... ok
 test a_503_at_open_is_unavailable_status_with_the_body ... ok
+test a_drop_mid_stream_and_a_clean_eof_are_dropped ... ok
 test a_200_that_is_not_an_event_stream_is_unavailable_status ... ok
 test a_raw_404_problem_is_one_refused_with_the_raw_body ... ok
 test a_404_problem_from_the_stub_is_one_refused ... ok
@@ -267,7 +267,7 @@ test heartbeats_keep_a_stream_alive_past_the_idle_limit_then_a_stall_is_idle ...
 
 test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
 
-     Running tests/supervision.rs (<repo>/target/debug/deps/supervision-c4ed041941fed401)
+     Running tests/supervision.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/supervision-c4ed041941fed401)
 
 running 28 tests
 test a_current_thread_runtime_supervises_too ... ok
@@ -275,8 +275,8 @@ test a_busy_port_is_retried_on_another_port ... ok
 test a_connection_reset_during_readiness_keeps_polling ... ok
 test a_crash_after_ready_backs_off_and_restarts ... ok
 test a_held_claim_cannot_be_taken_and_a_released_one_leaves_no_file ... ok
-test a_dying_host_takes_its_service_with_it ... ok
 test a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port ... ok
+test a_dying_host_takes_its_service_with_it ... ok
 test a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop ... ok
 test a_scratch_directory_is_removed_when_its_guard_drops ... ok
 test a_grandchild_that_outlives_its_leader_is_killed_after_the_reap ... ok
@@ -299,9 +299,9 @@ test three_exits_before_ready_are_one_start_failure_on_three_ports ... ok
 test the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch ... ok
 test a_start_budget_spent_on_503s_is_a_start_failure ... ok
 
-test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.05s
+test result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.06s
 
-     Running tests/workspace.rs (<repo>/target/debug/deps/workspace-39fbce9f4c8378a0)
+     Running tests/workspace.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/workspace-39fbce9f4c8378a0)
 
 running 2 tests
 test workspace_members_are_exactly_the_expected_packages ... ok
@@ -309,19 +309,19 @@ test workspace_members_live_at_the_expected_paths ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
-     Running unittests src/main.rs (<repo>/target/debug/deps/studio_dashboard-6fcf059c3d225767)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/studio_dashboard-6fcf059c3d225767)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/main.rs (<repo>/target/debug/deps/studio_desktop-eeea98b7d6dcdd4b)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/studio_desktop-eeea98b7d6dcdd4b)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/lib.rs (<repo>/target/debug/deps/studio_stub-c00250030cc2cf62)
+     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/studio_stub-c00250030cc2cf62)
 
 running 2 tests
 test tests::accept_error_reports_are_rate_limited ... ok
@@ -329,13 +329,13 @@ test tests::accept_errors_are_retried_or_fatal_by_kind ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/main.rs (<repo>/target/debug/deps/studio_stub-e047f42810e1de53)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/studio_stub-e047f42810e1de53)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/binary.rs (<repo>/target/debug/deps/binary-27ebbad24eb4900c)
+     Running tests/binary.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/binary-27ebbad24eb4900c)
 
 running 9 tests
 test announces_loopback_and_serves_a_read ... ok
@@ -343,14 +343,14 @@ test conflicting_route_templates_exit_non_zero_without_listening ... ok
 test exits_cleanly_on_sigterm_with_a_stream_open ... ok
 test refuses_connections_on_a_non_loopback_address ... ok
 test closes_a_connection_whose_header_never_completes ... ok
-test rejects_an_unusable_time_scale_with_the_usage_exit ... ok
 test the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_read ... ok
+test rejects_an_unusable_time_scale_with_the_usage_exit ... ok
 test separate_processes_stream_identical_bytes ... ok
 test sigterm_right_after_listening_is_a_clean_exit ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.74s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.98s
 
-     Running tests/events.rs (<repo>/target/debug/deps/events-3b3d0fc14ea93e27)
+     Running tests/events.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/events-3b3d0fc14ea93e27)
 
 running 9 tests
 test a_selected_stream_refusal_is_problem_json_with_its_status ... ok
@@ -363,38 +363,38 @@ test last_event_id_resumes_exactly_like_stream_cursor ... ok
 test resuming_after_an_id_skips_that_item_and_every_item_before_it ... ok
 test the_stream_is_byte_identical_across_ten_runs ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.10s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.18s
 
-     Running tests/guard.rs (<repo>/target/debug/deps/guard-9bcf616455ca1cdb)
+     Running tests/guard.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/guard-9bcf616455ca1cdb)
 
 running 8 tests
 test last_request_records_the_previous_api_call ... ok
 test last_request_redacts_credential_values ... ok
 test forwarded_and_x_forwarded_headers_are_403 ... ok
 test repeated_host_or_origin_headers_are_403 ... ok
-test origin_must_be_the_stubs_own_when_present ... ok
-test a_foreign_or_missing_host_is_403 ... ok
 test the_bound_host_passes_on_both_loopback_names ... ok
+test a_foreign_or_missing_host_is_403 ... ok
+test origin_must_be_the_stubs_own_when_present ... ok
 test the_guard_covers_last_request_and_unknown_paths ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
 
-     Running tests/openapi.rs (<repo>/target/debug/deps/openapi-2550d2d1a585c4fa)
+     Running tests/openapi.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/openapi-2550d2d1a585c4fa)
 
 running 9 tests
-test an_explicit_openapi_file_is_served_instead ... ok
-test a_missing_default_document_serves_404_not_an_error ... ok
 test a_default_bundle_that_exists_but_cannot_be_read_exits_1 ... ok
+test a_missing_default_document_serves_404_not_an_error ... ok
+test an_explicit_openapi_file_is_served_instead ... ok
 test a_routes_entry_for_the_document_path_is_a_load_conflict ... ok
-test serves_the_exact_bundle_bytes_as_yaml ... ok
 test an_unreadable_explicit_openapi_file_exits_1_naming_only_the_base_name ... ok
+test serves_the_exact_bundle_bytes_as_yaml ... ok
 test the_binary_serves_the_default_bundle_byte_for_byte ... ok
 test without_a_document_the_route_is_a_404_and_is_still_recorded ... ok
 test the_route_sits_under_the_guard_and_is_get_only ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
 
-     Running tests/routes.rs (<repo>/target/debug/deps/routes-0b0843ae1eb3fa88)
+     Running tests/routes.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/routes-0b0843ae1eb3fa88)
 
 running 14 tests
 test a_null_default_example_is_501 ... ok
@@ -406,36 +406,36 @@ test conflicting_route_templates_are_a_load_error_naming_both ... ok
 test events_serve_an_allowed_stream_refusal_and_reject_anything_else ... ok
 test forbidden_bodies_are_exact ... ok
 test the_fixture_header_wins_over_the_example_header ... ok
-test every_read_serves_its_default_example ... ok
 test traversal_values_serve_fixture_data_and_read_no_file ... ok
+test every_read_serves_its_default_example ... ok
 test unknown_selection_keys_are_404 ... ok
 test only_get_is_routed_and_unknown_paths_are_404 ... ok
 test every_selectable_example_is_served_on_a_fitting_route ... ok
 
-test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.88s
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.83s
 
-     Running tests/select.rs (<repo>/target/debug/deps/select-0a592d05fdbd5f2e)
+     Running tests/select.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/select-0a592d05fdbd5f2e)
 
 running 8 tests
+test a_refusal_whose_status_is_not_allowed_is_refused ... ok
 test a_fixture_selection_serves_the_fixture ... ok
 test an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it ... ok
-test a_refusal_whose_status_is_not_allowed_is_refused ... ok
 test the_binary_serves_start_up_selections ... ok
 test an_old_selection_header_alone_has_no_effect ... ok
 test each_stream_refusal_is_served_with_its_own_status_and_no_headers ... ok
 test a_bad_selection_is_a_usage_error_before_listening ... ok
 test the_library_refuses_the_same_four_cases ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.34s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
 
-     Running tests/supervised.rs (<repo>/target/debug/deps/supervised-e325f3811b52295c)
+     Running tests/supervised.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/supervised-e325f3811b52295c)
 
 running 1 test
 test core_supervises_the_real_stub_end_to_end ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
 
-     Running tests/upstream_flags.rs (<repo>/target/debug/deps/upstream_flags-0403ea0d9f2aecb7)
+     Running tests/upstream_flags.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/upstream_flags-0403ea0d9f2aecb7)
 
 running 5 tests
 test a_load_error_never_prints_the_directory ... ok

@@ -40,27 +40,27 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1.1s using pnpm v11.18.0
+Done in 1.3s using pnpm v11.18.0
 story-test: run set: cargo (required: cargo)
 story-test: cargo: cargo test --workspace --locked --offline --no-run --message-format=json
 story-test: cargo: cargo test --workspace --locked --offline --no-fail-fast
-   Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
-   Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
-   Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
    Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 15.18s
+   Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
+   Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
+   Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 14.82s
     Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
-     Running unittests src/lib.rs (<repo>/target/debug/deps/studio_core-07f2bd5b23d9fd52)
+     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/studio_core-07f2bd5b23d9fd52)
 
 running 62 tests
-test contract::tests::digest_displays_as_64_lowercase_hex ... ok
 test contract::tests::big_and_small_numbers_use_the_one_formatter ... ok
+test contract::tests::digest_displays_as_64_lowercase_hex ... ok
 test contract::tests::digest_is_standard_sha256 ... ok
 test contract::tests::garbage_is_a_parse_error ... ok
 test contract::tests::key_order_does_not_matter ... ok
-test contract::tests::json_and_yaml_give_the_same_digest ... ok
 test contract::tests::nested_arrays_keep_their_order ... ok
 test contract::tests::number_rules ... ok
+test contract::tests::json_and_yaml_give_the_same_digest ... ok
 test contract::tests::the_pin_follows_the_embedded_file ... ok
 test contract::tests::three_key_object_by_hand ... ok
 test contract::tests::valid_json_that_yaml_refuses_still_digests ... ok
@@ -82,14 +82,14 @@ test sse::tests::change_stream_is_send_and_static ... ok
 test sse::tests::every_line_ending_and_a_crlf_split_across_feeds ... ok
 test sse::tests::id_lines ... ok
 test sse::tests::invalid_utf8_is_malformed_but_frames_before_it_are_kept_by_feed_partial ... ok
-test sse::tests::a_line_of_1_mib_plus_one_without_a_newline_is_too_large ... ok
+test sse::tests::a_frame_of_exactly_the_cap_parses_after_either_line_ending ... ok
 test sse::tests::retry_unknown_fields_and_comments_are_ignored_and_blank_lines_without_data_dispatch_nothing ... ok
 test sse::tests::stream_target_encodes_and_refuses_before_io ... ok
-test sse::tests::a_frame_of_exactly_the_cap_parses_after_either_line_ending ... ok
+test sse::tests::a_line_of_1_mib_plus_one_without_a_newline_is_too_large ... ok
 test sse::tests::the_cap_check_comes_before_the_utf8_check ... ok
 test supervisor::output::tests::a_short_write_is_kept_whole ... ok
 test supervisor::output::tests::capture_keeps_the_last_childs_ring_until_the_next_child ... ok
-test sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap ... ok
+test supervisor::output::tests::keeps_exactly_the_newest_64_kib_after_uneven_chunks ... ok
 test supervisor::policy::tests::a_long_ready_resets_the_index_but_not_the_window ... ok
 test supervisor::policy::tests::a_short_ready_does_not_reset_the_index ... ok
 test supervisor::policy::tests::crashes_301_s_apart_never_give_up ... ok
@@ -105,20 +105,20 @@ test supervisor::ports::tests::the_loopback_picker_never_returns_an_excluded_por
 test supervisor::process::procfs::tests::established_sockets_and_other_addresses_and_ports_are_ignored ... ok
 test supervisor::process::procfs::tests::listeners_on_the_port_are_found ... ok
 test supervisor::process::procfs::tests::stat_fields_are_counted_from_the_last_parenthesis ... ok
-test supervisor::output::tests::keeps_exactly_the_newest_64_kib_after_uneven_chunks ... ok
+test supervisor::process::procfs::tests::this_process_listener_is_not_owned_by_a_foreign_group ... ok
 test supervisor::tests::a_child_that_has_exited_beats_a_ready_future ... ok
 test supervisor::tests::a_live_child_loses_to_a_ready_future ... ok
-test supervisor::process::procfs::tests::this_process_listener_is_not_owned_by_a_foreign_group ... ok
 test supervisor::tests::an_exit_the_driver_has_not_delivered_still_beats_a_ready_future ... ok
-test supervisor::tests::the_exit_guard_alone_refuses_a_match_from_an_exited_child ... ok
-test tests::version_is_the_manifest_version ... ok
+test sse::tests::lfs_inside_a_crlf_frame_count_toward_the_cap ... ok
 test supervisor::tests::an_exited_child_beats_a_match ... ok
+test tests::version_is_the_manifest_version ... ok
+test supervisor::tests::the_exit_guard_alone_refuses_a_match_from_an_exited_child ... ok
 test sse::tests::the_cap_counts_from_the_last_event_boundary_and_includes_comments ... ok
 test contract::tests::deeply_nested_input_is_an_error_not_a_crash ... ok
 
-test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.36s
+test result: ok. 62 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.77s
 
-     Running tests/config_defaults.rs (<repo>/target/debug/deps/config_defaults-d1e48dd598ad53a0)
+     Running tests/config_defaults.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/config_defaults-d1e48dd598ad53a0)
 
 running 2 tests
 test struct_update_syntax_overrides_one_field ... ok
@@ -126,7 +126,7 @@ test new_fills_the_documented_defaults ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 
-     Running tests/contract_check.rs (<repo>/target/debug/deps/contract_check-6f6dbd36e3aff931)
+     Running tests/contract_check.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/contract_check-6f6dbd36e3aff931)
 
 running 10 tests
 test an_unparseable_pin_is_not_a_match ... ok
@@ -140,36 +140,36 @@ test same_stub_pinned_to_itself_matches_and_to_another_mismatches ... ok
 test four_mib_is_parsed_and_one_byte_more_is_refused ... ok
 test transport_failures_are_reported ... ok
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.22s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.21s
 
-     Running tests/discovery.rs (<repo>/target/debug/deps/discovery-04ace8373bdec097)
+     Running tests/discovery.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/discovery-04ace8373bdec097)
 
 running 19 tests
 test an_injected_discovery_is_used_unchanged ... ok
-test configured_relative_path_is_not_found_without_fallback ... ok
 test a_binary_name_that_is_not_a_bare_file_name_is_not_found ... ok
-test configured_valid_path_wins_over_env_and_path ... ok
 test configured_missing_directory_and_non_executable_are_each_not_found ... ok
+test configured_relative_path_is_not_found_without_fallback ... ok
 test discovery_process_for_the_service_variable_test ... ok
 test details_do_not_echo_the_path_variable ... ok
-test dangling_symlink_is_not_found_without_fallback ... ok
+test configured_valid_path_wins_over_env_and_path ... ok
 test empty_env_value_counts_as_unset ... ok
+test dangling_symlink_is_not_found_without_fallback ... ok
 test path_empty_entry_alone_finds_nothing_even_if_cwd_holds_the_binary ... ok
+test nothing_anywhere_is_not_found_on_path ... ok
 test env_valid_value_is_used_when_nothing_is_configured ... ok
 test env_relative_missing_or_non_executable_is_not_found_without_fallback ... ok
-test nothing_anywhere_is_not_found_on_path ... ok
-test path_skips_a_non_executable_candidate_and_the_next_wins ... ok
 test path_skips_a_directory_named_like_the_binary ... ok
 test symlink_to_a_non_executable_file_is_refused ... ok
-test symlink_to_an_executable_is_accepted_and_the_link_is_returned ... ok
 test path_skips_relative_and_empty_entries_and_a_later_absolute_entry_wins ... ok
+test path_skips_a_non_executable_candidate_and_the_next_wins ... ok
+test symlink_to_an_executable_is_accepted_and_the_link_is_returned ... ok
 test the_studio_service_variable_is_read_and_the_old_one_is_ignored ... FAILED
 
 failures:
 
 ---- the_studio_service_variable_is_read_and_the_old_one_is_ignored stdout ----
 
-thread 'the_studio_service_variable_is_read_and_the_old_one_is_ignored' (14446) panicked at crates/studio-core/tests/discovery.rs:487:5:
+thread 'the_studio_service_variable_is_read_and_the_old_one_is_ignored' (9538) panicked at crates/studio-core/tests/discovery.rs:487:5:
 assertion `left == right` failed
   left: "missing NotFound mission-status-api not found on PATH"
  right: "found <tmp>/service-from-variable"
@@ -179,10 +179,10 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     the_studio_service_variable_is_read_and_the_old_one_is_ignored
 
-test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+test result: FAILED. 18 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
 
 error: test failed, to rerun pass `-p studio-core --test discovery`
-     Running tests/host_exit.rs (<repo>/target/debug/deps/host_exit-8f635991bb0408fb)
+     Running tests/host_exit.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/host_exit-8f635991bb0408fb)
 
 running 1 test
 test a_service_does_not_outlive_a_host_that_exits_without_stop ... FAILED
@@ -191,7 +191,7 @@ failures:
 
 ---- a_service_does_not_outlive_a_host_that_exits_without_stop stdout ----
 
-thread 'a_service_does_not_outlive_a_host_that_exits_without_stop' (14450) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+thread 'a_service_does_not_outlive_a_host_that_exits_without_stop' (9542) panicked at crates/studio-core/tests/common/mod.rs:46:19:
 the host's service is ready: no result within 10s
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -202,36 +202,36 @@ failures:
 test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.07s
 
 error: test failed, to rerun pass `-p studio-core --test host_exit`
-     Running tests/latency.rs (<repo>/target/debug/deps/latency-edae44a33b25fbf7)
+     Running tests/latency.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/latency-edae44a33b25fbf7)
 
 running 1 test
 test change_relay_latency ... ignored, NFR-003 measurement, not a gate
 
 test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/panic_isolation.rs (<repo>/target/debug/deps/panic_isolation-f6238b82c61c4ff6)
+     Running tests/panic_isolation.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/panic_isolation-f6238b82c61c4ff6)
 
 running 3 tests
-test its_neighbours_stay_green ... ok
 test a_test_that_panics_on_purpose - should panic ... ok
 test a_panic_in_this_tests_own_task_is_still_caught ... ok
+test its_neighbours_stay_green ... ok
 
 test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/panic_probe.rs (<repo>/target/debug/deps/panic_probe-b7ff440ecfe9bde7)
+     Running tests/panic_probe.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/panic_probe-b7ff440ecfe9bde7)
 
 running 1 test
 test a_panic_in_a_task_is_counted_and_a_panicked_supervisor_is_reported ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
-     Running tests/reads.rs (<repo>/target/debug/deps/reads-aceeb4e95679e691)
+     Running tests/reads.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/reads-aceeb4e95679e691)
 
 running 14 tests
 test a_closed_port_is_connect_refused ... ok
 test a_read_sends_exactly_host_and_accept ... ok
-test forward_refuses_traversal_separator_and_non_ascii_targets ... ok
 test every_read_matches_a_raw_request ... ok
+test forward_refuses_traversal_separator_and_non_ascii_targets ... ok
 test a_body_over_16_mib_is_refused_and_exactly_16_mib_is_relayed ... ok
 test only_loopback_endpoints_exist_and_nothing_connects_for_a_refused_one ... ok
 test query_values_are_encoded_and_unsafe_path_values_send_nothing ... ok
@@ -245,14 +245,14 @@ test read_timeout_is_a_total_deadline ... ok
 
 test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.17s
 
-     Running tests/status_mapping.rs (<repo>/target/debug/deps/status_mapping-95864e4f757bb74a)
+     Running tests/status_mapping.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/status_mapping-95864e4f757bb74a)
 
 running 15 tests
 test a_crash_before_the_first_ready_is_still_connecting_and_a_retry_never_goes_back ... ok
 test a_slow_receiver_gets_lagged_and_can_ask_for_the_status ... ok
 test a_modified_contract_gives_contract_mismatch_and_sends_nothing_more ... FAILED
-test dropping_the_last_clone_kills_the_group_without_a_grace_period ... FAILED
 test an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched ... FAILED
+test dropping_the_last_clone_kills_the_group_without_a_grace_period ... FAILED
 test once_ready_a_read_is_sent_exactly_once ... FAILED
 test reads_and_streams_before_ready_are_not_ready_and_send_nothing ... FAILED
 test starting_outside_a_runtime_is_an_error_not_a_panic ... ok
@@ -268,55 +268,55 @@ failures:
 
 ---- a_modified_contract_gives_contract_mismatch_and_sends_nothing_more stdout ----
 
-thread 'a_modified_contract_gives_contract_mismatch_and_sends_nothing_more' (14482) panicked at crates/studio-core/tests/status_mapping.rs:384:5:
+thread 'a_modified_contract_gives_contract_mismatch_and_sends_nothing_more' (9574) panicked at crates/studio-core/tests/status_mapping.rs:384:5:
 assertion `left == right` failed
   left: ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]
  right: ["Starting g1 a0", "Stopped g1 a0 [mismatch]"]
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
----- dropping_the_last_clone_kills_the_group_without_a_grace_period stdout ----
-
-thread 'dropping_the_last_clone_kills_the_group_without_a_grace_period' (14487) panicked at crates/studio-core/tests/common/mod.rs:46:19:
-ready: no result within 10s
-
 ---- an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched stdout ----
 
-thread 'an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched' (14486) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+thread 'an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched' (9576) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+ready: no result within 10s
+
+---- dropping_the_last_clone_kills_the_group_without_a_grace_period stdout ----
+
+thread 'dropping_the_last_clone_kills_the_group_without_a_grace_period' (9578) panicked at crates/studio-core/tests/common/mod.rs:46:19:
 ready: no result within 10s
 
 ---- once_ready_a_read_is_sent_exactly_once stdout ----
 
-thread 'once_ready_a_read_is_sent_exactly_once' (14522) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+thread 'once_ready_a_read_is_sent_exactly_once' (9615) panicked at crates/studio-core/tests/common/mod.rs:46:19:
 ready: no result within 10s
 
 ---- reads_and_streams_before_ready_are_not_ready_and_send_nothing stdout ----
 
-thread 'reads_and_streams_before_ready_are_not_ready_and_send_nothing' (14559) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+thread 'reads_and_streams_before_ready_are_not_ready_and_send_nothing' (9650) panicked at crates/studio-core/tests/common/mod.rs:46:19:
 first poll: no result within 10s
 
 ---- retry_after_giving_up_starts_with_an_empty_crash_window stdout ----
 
-thread 'retry_after_giving_up_starts_with_an_empty_crash_window' (14577) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+thread 'retry_after_giving_up_starts_with_an_empty_crash_window' (9668) panicked at crates/studio-core/tests/common/mod.rs:46:19:
 ready: no result within 10s
 
 ---- retry_outside_stopped_changes_nothing stdout ----
 
-thread 'retry_outside_stopped_changes_nothing' (14580) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+thread 'retry_outside_stopped_changes_nothing' (9672) panicked at crates/studio-core/tests/common/mod.rs:46:19:
 ready: no result within 10s
 
 ---- retry_runs_discovery_again_and_starts_the_next_generation stdout ----
 
-thread 'retry_runs_discovery_again_and_starts_the_next_generation' (14606) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+thread 'retry_runs_discovery_again_and_starts_the_next_generation' (9694) panicked at crates/studio-core/tests/common/mod.rs:46:19:
 ready: no result within 10s
 
 ---- subscribe_gives_the_current_status_and_then_every_later_one stdout ----
 
-thread 'subscribe_gives_the_current_status_and_then_every_later_one' (14636) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+thread 'subscribe_gives_the_current_status_and_then_every_later_one' (9727) panicked at crates/studio-core/tests/common/mod.rs:46:19:
 ready: no result within 10s
 
 ---- the_initial_status_and_every_transition_arrive_in_order_once stdout ----
 
-thread 'the_initial_status_and_every_transition_arrive_in_order_once' (14656) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+thread 'the_initial_status_and_every_transition_arrive_in_order_once' (9747) panicked at crates/studio-core/tests/common/mod.rs:46:19:
 ready: no result within 10s
 
 
@@ -332,10 +332,10 @@ failures:
     subscribe_gives_the_current_status_and_then_every_later_one
     the_initial_status_and_every_transition_arrive_in_order_once
 
-test result: FAILED. 5 passed; 10 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.16s
+test result: FAILED. 5 passed; 10 failed; 0 ignored; 0 measured; 0 filtered out; finished in 30.19s
 
 error: test failed, to rerun pass `-p studio-core --test status_mapping`
-     Running tests/stream.rs (<repo>/target/debug/deps/stream-07b916192849a9d2)
+     Running tests/stream.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/stream-07b916192849a9d2)
 
 running 23 tests
 test a_503_at_open_is_unavailable_status_with_the_body ... ok
@@ -345,8 +345,8 @@ test a_raw_404_problem_is_one_refused_with_the_raw_body ... ok
 test a_404_problem_from_the_stub_is_one_refused ... ok
 test an_unknown_event_is_a_diagnostic_and_the_stream_continues ... ok
 test data_that_is_not_one_json_value_is_malformed_data ... ok
-test declared_statuses_are_refused_and_every_other_status_is_unavailable ... ok
 test a_frame_over_1_mib_is_frame_too_large_and_nothing_partial_is_relayed ... ok
+test declared_statuses_are_refused_and_every_other_status_is_unavailable ... ok
 test a_refused_connection_and_a_silent_server_are_unavailable ... ok
 test a_stream_with_no_byte_at_all_is_idle ... ok
 test invalid_scopes_send_nothing ... ok
@@ -364,13 +364,13 @@ test heartbeats_keep_a_stream_alive_past_the_idle_limit_then_a_stall_is_idle ...
 
 test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.87s
 
-     Running tests/supervision.rs (<repo>/target/debug/deps/supervision-c4ed041941fed401)
+     Running tests/supervision.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/supervision-c4ed041941fed401)
 
 running 28 tests
-test a_busy_port_is_retried_on_another_port ... FAILED
 test a_connection_reset_during_readiness_keeps_polling ... FAILED
-test a_current_thread_runtime_supervises_too ... FAILED
 test a_crash_after_ready_backs_off_and_restarts ... FAILED
+test a_current_thread_runtime_supervises_too ... FAILED
+test a_busy_port_is_retried_on_another_port ... FAILED
 test a_held_claim_cannot_be_taken_and_a_released_one_leaves_no_file ... ok
 test a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop ... ok
 test a_modified_contract_stops_the_service_with_both_digests ... FAILED
@@ -378,8 +378,8 @@ test a_dying_host_takes_its_service_with_it ... FAILED
 test a_scratch_directory_is_removed_when_its_guard_drops ... ok
 test a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port ... FAILED
 test a_grandchild_that_outlives_its_leader_is_killed_after_the_reap ... FAILED
-test a_socket_that_is_not_the_services_is_not_ready ... FAILED
 test a_service_that_never_answers_is_stopped_and_counts_as_a_crash ... FAILED
+test a_socket_that_is_not_the_services_is_not_ready ... FAILED
 test a_start_budget_spent_on_503s_is_a_start_failure ... FAILED
 test a_project_root_that_does_not_exist_is_cannot_execute ... FAILED
 test host_process_for_the_parent_death_test ... ok
@@ -398,133 +398,133 @@ test three_exits_before_ready_are_one_start_failure_on_three_ports ... FAILED
 
 failures:
 
----- a_busy_port_is_retried_on_another_port stdout ----
-
-thread 'a_busy_port_is_retried_on_another_port' (14699) panicked at crates/studio-core/tests/supervision.rs:80:23:
-ready on the second port: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
-
 ---- a_connection_reset_during_readiness_keeps_polling stdout ----
 
-thread 'a_connection_reset_during_readiness_keeps_polling' (14700) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'a_connection_reset_during_readiness_keeps_polling' (9791) panicked at crates/studio-core/tests/supervision.rs:80:23:
 ready after the resets: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
-
----- a_current_thread_runtime_supervises_too stdout ----
-
-thread 'a_current_thread_runtime_supervises_too' (14702) panicked at crates/studio-core/tests/supervision.rs:80:23:
-ready on a current-thread runtime: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 ---- a_crash_after_ready_backs_off_and_restarts stdout ----
 
-thread 'a_crash_after_ready_backs_off_and_restarts' (14701) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'a_crash_after_ready_backs_off_and_restarts' (9792) panicked at crates/studio-core/tests/supervision.rs:80:23:
 the first launch is ready: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
+---- a_current_thread_runtime_supervises_too stdout ----
+
+thread 'a_current_thread_runtime_supervises_too' (9793) panicked at crates/studio-core/tests/supervision.rs:80:23:
+ready on a current-thread runtime: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
+
+---- a_busy_port_is_retried_on_another_port stdout ----
+
+thread 'a_busy_port_is_retried_on_another_port' (9790) panicked at crates/studio-core/tests/supervision.rs:80:23:
+ready on the second port: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
+
 ---- a_modified_contract_stops_the_service_with_both_digests stdout ----
 
-thread 'a_modified_contract_stops_the_service_with_both_digests' (14835) panicked at crates/studio-core/tests/supervision.rs:1185:5:
+thread 'a_modified_contract_stops_the_service_with_both_digests' (9926) panicked at crates/studio-core/tests/supervision.rs:1185:5:
 assertion `left == right` failed
   left: ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]
  right: ["Starting g1 a0", "Stopped g1 a0 [mismatch]"]
 
 ---- a_dying_host_takes_its_service_with_it stdout ----
 
-thread 'a_dying_host_takes_its_service_with_it' (14770) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+thread 'a_dying_host_takes_its_service_with_it' (9861) panicked at crates/studio-core/tests/common/mod.rs:46:19:
 the host process exits: no result within 10s
 
 ---- a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port stdout ----
 
-thread 'a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port' (14777) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'a_foreign_listener_with_a_wrong_answer_is_retried_on_another_port' (9865) panicked at crates/studio-core/tests/supervision.rs:80:23:
 ready on another port: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 ---- a_grandchild_that_outlives_its_leader_is_killed_after_the_reap stdout ----
 
-thread 'a_grandchild_that_outlives_its_leader_is_killed_after_the_reap' (14782) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'a_grandchild_that_outlives_its_leader_is_killed_after_the_reap' (9868) panicked at crates/studio-core/tests/supervision.rs:80:23:
 the first launch is ready: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
-
----- a_socket_that_is_not_the_services_is_not_ready stdout ----
-
-thread 'a_socket_that_is_not_the_services_is_not_ready' (14885) panicked at crates/studio-core/tests/supervision.rs:842:46:
-assertion `left == right` failed
-  left: "service exited: exit status: 2"
- right: "listening socket not owned by the service"
 
 ---- a_service_that_never_answers_is_stopped_and_counts_as_a_crash stdout ----
 
-thread 'a_service_that_never_answers_is_stopped_and_counts_as_a_crash' (14884) panicked at crates/studio-core/tests/supervision.rs:1061:5:
+thread 'a_service_that_never_answers_is_stopped_and_counts_as_a_crash' (9974) panicked at crates/studio-core/tests/supervision.rs:1061:5:
 assertion `left == right` failed
   left: ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Stopped g3 a0 [missing:Crashing]"]
  right: ["Starting g1 a0", "Crashed g1 a0", "Stopped g1 a0 [missing:Crashing]"]
 
+---- a_socket_that_is_not_the_services_is_not_ready stdout ----
+
+thread 'a_socket_that_is_not_the_services_is_not_ready' (9979) panicked at crates/studio-core/tests/supervision.rs:842:46:
+assertion `left == right` failed
+  left: "service exited: exit status: 2"
+ right: "listening socket not owned by the service"
+
 ---- a_start_budget_spent_on_503s_is_a_start_failure stdout ----
 
-thread 'a_start_budget_spent_on_503s_is_a_start_failure' (14902) panicked at crates/studio-core/tests/supervision.rs:996:5:
+thread 'a_start_budget_spent_on_503s_is_a_start_failure' (9993) panicked at crates/studio-core/tests/supervision.rs:996:5:
 assertion `left == right` failed
   left: ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]
  right: ["Starting g1 a0", "Crashed g1 a0", "Backoff(500ms) g1 a0", "Starting g2 a0", "Crashed g2 a0", "Backoff(1000ms) g2 a0", "Starting g3 a0", "Crashed g3 a0", "Backoff(2000ms) g3 a0", "Starting g4 a0", "Crashed g4 a0", "Backoff(4000ms) g4 a0", "Starting g5 a0", "Crashed g5 a0", "Stopped g5 a0 [missing:Crashing]"]
 
 ---- a_project_root_that_does_not_exist_is_cannot_execute stdout ----
 
-thread 'a_project_root_that_does_not_exist_is_cannot_execute' (14853) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'a_project_root_that_does_not_exist_is_cannot_execute' (9944) panicked at crates/studio-core/tests/supervision.rs:80:23:
 ready: no result within the deadline; seen ["Stopped g1 a0 [missing:CannotExecute]", "Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 ---- output_from_both_pipes_is_captured stdout ----
 
-thread 'output_from_both_pipes_is_captured' (14957) panicked at crates/studio-core/tests/supervision.rs:1169:5:
+thread 'output_from_both_pipes_is_captured' (10048) panicked at crates/studio-core/tests/supervision.rs:1169:5:
 stdout: "no readable scenario file\n"
 
 ---- a_service_that_ignores_sigterm_is_killed_after_the_grace_period stdout ----
 
-thread 'a_service_that_ignores_sigterm_is_killed_after_the_grace_period' (14872) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'a_service_that_ignores_sigterm_is_killed_after_the_grace_period' (9963) panicked at crates/studio-core/tests/supervision.rs:80:23:
 ready: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 ---- dropping_the_handle_kills_the_group_without_a_grace_period stdout ----
 
-thread 'dropping_the_handle_kills_the_group_without_a_grace_period' (14906) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'dropping_the_handle_kills_the_group_without_a_grace_period' (9997) panicked at crates/studio-core/tests/supervision.rs:80:23:
 ready: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 ---- five_crashes_give_up_with_the_last_exit_status stdout ----
 
-thread 'five_crashes_give_up_with_the_last_exit_status' (14938) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'five_crashes_give_up_with_the_last_exit_status' (10029) panicked at crates/studio-core/tests/supervision.rs:80:23:
 launch 1 is ready: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 ---- ownership_mismatches_take_no_crash_slot_and_no_backoff stdout ----
 
-thread 'ownership_mismatches_take_no_crash_slot_and_no_backoff' (14963) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'ownership_mismatches_take_no_crash_slot_and_no_backoff' (10054) panicked at crates/studio-core/tests/supervision.rs:80:23:
 the second start is ready: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 ---- ready_launches_with_exact_argv_environment_and_null_stdin stdout ----
 
-thread 'ready_launches_with_exact_argv_environment_and_null_stdin' (14981) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'ready_launches_with_exact_argv_environment_and_null_stdin' (10082) panicked at crates/studio-core/tests/supervision.rs:80:23:
 the service becomes ready: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 ---- retry_from_stopped_starts_again_with_a_clean_history stdout ----
 
-thread 'retry_from_stopped_starts_again_with_a_clean_history' (14999) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'retry_from_stopped_starts_again_with_a_clean_history' (10100) panicked at crates/studio-core/tests/supervision.rs:80:23:
 the retry becomes ready: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]", "Starting g16 a0", "Starting g17 a1", "Starting g18 a2", "Crashed g18 a0", "Backoff(500ms) g18 a0", "Starting g19 a0", "Starting g20 a1", "Starting g21 a2", "Crashed g21 a0", "Backoff(1000ms) g21 a0", "Starting g22 a0", "Starting g23 a1", "Starting g24 a2", "Crashed g24 a0", "Backoff(2000ms) g24 a0", "Starting g25 a0", "Starting g26 a1", "Starting g27 a2", "Crashed g27 a0", "Backoff(4000ms) g27 a0", "Starting g28 a0", "Starting g29 a1", "Starting g30 a2", "Crashed g30 a0", "Stopped g30 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 ---- stop_during_the_start_ends_the_service stdout ----
 
-thread 'stop_during_the_start_ends_the_service' (15027) panicked at crates/studio-core/tests/common/mod.rs:46:19:
+thread 'stop_during_the_start_ends_the_service' (10130) panicked at crates/studio-core/tests/common/mod.rs:46:19:
 the launch record is written: no result within 10s
 
 ---- stop_ends_a_ready_service_within_the_grace_period stdout ----
 
-thread 'stop_ends_a_ready_service_within_the_grace_period' (15050) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'stop_ends_a_ready_service_within_the_grace_period' (10151) panicked at crates/studio-core/tests/supervision.rs:80:23:
 ready: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 ---- the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch stdout ----
 
-thread 'the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch' (15086) panicked at crates/studio-core/tests/supervision.rs:1726:9:
-the fake never held its port 25907: exit Ok(Some(ExitStatus(unix_wait_status(512)))), stderr Ok("no readable scenario file\n")
+thread 'the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch' (10196) panicked at crates/studio-core/tests/supervision.rs:1726:9:
+the fake never held its port 21222: exit Ok(Some(ExitStatus(unix_wait_status(512)))), stderr Ok("no readable scenario file\n")
 
 ---- stop_takes_the_whole_process_group stdout ----
 
-thread 'stop_takes_the_whole_process_group' (15068) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'stop_takes_the_whole_process_group' (10178) panicked at crates/studio-core/tests/supervision.rs:80:23:
 ready: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 ---- three_exits_before_ready_are_one_start_failure_on_three_ports stdout ----
 
-thread 'three_exits_before_ready_are_one_start_failure_on_three_ports' (15088) panicked at crates/studio-core/tests/supervision.rs:80:23:
+thread 'three_exits_before_ready_are_one_start_failure_on_three_ports' (10198) panicked at crates/studio-core/tests/supervision.rs:80:23:
 the second start is ready: no result within the deadline; seen ["Starting g1 a0", "Starting g2 a1", "Starting g3 a2", "Crashed g3 a0", "Backoff(500ms) g3 a0", "Starting g4 a0", "Starting g5 a1", "Starting g6 a2", "Crashed g6 a0", "Backoff(1000ms) g6 a0", "Starting g7 a0", "Starting g8 a1", "Starting g9 a2", "Crashed g9 a0", "Backoff(2000ms) g9 a0", "Starting g10 a0", "Starting g11 a1", "Starting g12 a2", "Crashed g12 a0", "Backoff(4000ms) g12 a0", "Starting g13 a0", "Starting g14 a1", "Starting g15 a2", "Crashed g15 a0", "Stopped g15 a0 [missing:Crashing]"]; failures ["service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2", "service exited: exit status: 2"]
 
 
@@ -554,51 +554,51 @@ failures:
     the_fakes_crash_after_mode_counts_its_delay_from_the_first_contract_fetch
     three_exits_before_ready_are_one_start_failure_on_three_ports
 
-test result: FAILED. 4 passed; 24 failed; 0 ignored; 0 measured; 0 filtered out; finished in 50.39s
+test result: FAILED. 4 passed; 24 failed; 0 ignored; 0 measured; 0 filtered out; finished in 50.38s
 
 error: test failed, to rerun pass `-p studio-core --test supervision`
-     Running tests/workspace.rs (<repo>/target/debug/deps/workspace-39fbce9f4c8378a0)
+     Running tests/workspace.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/workspace-39fbce9f4c8378a0)
 
 running 2 tests
-test workspace_members_are_exactly_the_expected_packages ... ok
 test workspace_members_live_at_the_expected_paths ... ok
+test workspace_members_are_exactly_the_expected_packages ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 
-     Running unittests src/main.rs (<repo>/target/debug/deps/studio_dashboard-6fcf059c3d225767)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/studio_dashboard-6fcf059c3d225767)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/main.rs (<repo>/target/debug/deps/studio_desktop-eeea98b7d6dcdd4b)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/studio_desktop-eeea98b7d6dcdd4b)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/lib.rs (<repo>/target/debug/deps/studio_stub-c00250030cc2cf62)
+     Running unittests src/lib.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/studio_stub-c00250030cc2cf62)
 
 running 2 tests
-test tests::accept_error_reports_are_rate_limited ... ok
 test tests::accept_errors_are_retried_or_fatal_by_kind ... ok
+test tests::accept_error_reports_are_rate_limited ... ok
 
 test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running unittests src/main.rs (<repo>/target/debug/deps/studio_stub-e047f42810e1de53)
+     Running unittests src/main.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/studio_stub-e047f42810e1de53)
 
 running 0 tests
 
 test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
-     Running tests/binary.rs (<repo>/target/debug/deps/binary-27ebbad24eb4900c)
+     Running tests/binary.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/binary-27ebbad24eb4900c)
 
 running 9 tests
-test announces_loopback_and_serves_a_read ... ok
 test conflicting_route_templates_exit_non_zero_without_listening ... ok
 test exits_cleanly_on_sigterm_with_a_stream_open ... ok
-test rejects_an_unusable_time_scale_with_the_usage_exit ... FAILED
+test announces_loopback_and_serves_a_read ... ok
 test refuses_connections_on_a_non_loopback_address ... ok
+test rejects_an_unusable_time_scale_with_the_usage_exit ... FAILED
 test the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_read ... FAILED
 test closes_a_connection_whose_header_never_completes ... ok
 test separate_processes_stream_identical_bytes ... ok
@@ -608,7 +608,7 @@ failures:
 
 ---- rejects_an_unusable_time_scale_with_the_usage_exit stdout ----
 
-thread 'rejects_an_unusable_time_scale_with_the_usage_exit' (15149) panicked at crates/studio-stub/tests/binary.rs:231:9:
+thread 'rejects_an_unusable_time_scale_with_the_usage_exit' (10261) panicked at crates/studio-stub/tests/binary.rs:231:9:
 NaN: kitty-stub: --time-scale must be a finite number >= 0
 usage: kitty-stub [--fixtures <dir>] [--port <n> | --mission-status.port=<n>] [--mission-status.project-root=<dir>] [--heartbeat-ms <ms>] [--time-scale <f>] [--header-timeout-ms <ms>] [--openapi <file>] [--select <operationId>=<Schema.name>]... [--select-fixture <operationId>=<fixture>]...
 
@@ -616,7 +616,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_read stdout ----
 
-thread 'the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_read' (15203) panicked at crates/studio-stub/tests/binary.rs:510:5:
+thread 'the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_read' (10323) panicked at crates/studio-stub/tests/binary.rs:510:5:
 assertion `left == right` failed
   left: "copied-project"
  right: "example-project"
@@ -626,10 +626,10 @@ failures:
     rejects_an_unusable_time_scale_with_the_usage_exit
     the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_read
 
-test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.80s
+test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.13s
 
 error: test failed, to rerun pass `-p studio-stub --test binary`
-     Running tests/events.rs (<repo>/target/debug/deps/events-3b3d0fc14ea93e27)
+     Running tests/events.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/events-3b3d0fc14ea93e27)
 
 running 9 tests
 test a_mission_scoped_stream_replays_changes_with_ids ... ok
@@ -646,7 +646,7 @@ failures:
 
 ---- a_selected_stream_refusal_is_problem_json_with_its_status stdout ----
 
-thread 'a_selected_stream_refusal_is_problem_json_with_its_status' (17589) panicked at crates/studio-stub/tests/events.rs:173:6:
+thread 'a_selected_stream_refusal_is_problem_json_with_its_status' (12701) panicked at crates/studio-stub/tests/events.rs:173:6:
 a finite response within 5 s: Elapsed(())
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -654,44 +654,44 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     a_selected_stream_refusal_is_problem_json_with_its_status
 
-test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.05s
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.04s
 
 error: test failed, to rerun pass `-p studio-stub --test events`
-     Running tests/guard.rs (<repo>/target/debug/deps/guard-9bcf616455ca1cdb)
+     Running tests/guard.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/guard-9bcf616455ca1cdb)
 
 running 8 tests
-test last_request_records_the_previous_api_call ... ok
 test last_request_redacts_credential_values ... ok
+test last_request_records_the_previous_api_call ... ok
 test repeated_host_or_origin_headers_are_403 ... ok
 test forwarded_and_x_forwarded_headers_are_403 ... ok
-test a_foreign_or_missing_host_is_403 ... ok
 test the_bound_host_passes_on_both_loopback_names ... ok
-test origin_must_be_the_stubs_own_when_present ... ok
 test the_guard_covers_last_request_and_unknown_paths ... ok
+test origin_must_be_the_stubs_own_when_present ... ok
+test a_foreign_or_missing_host_is_403 ... ok
 
-test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.35s
 
-     Running tests/openapi.rs (<repo>/target/debug/deps/openapi-2550d2d1a585c4fa)
+     Running tests/openapi.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/openapi-2550d2d1a585c4fa)
 
 running 9 tests
-test an_explicit_openapi_file_is_served_instead ... ok
 test a_missing_default_document_serves_404_not_an_error ... ok
 test a_default_bundle_that_exists_but_cannot_be_read_exits_1 ... ok
-test an_unreadable_explicit_openapi_file_exits_1_naming_only_the_base_name ... ok
-test the_binary_serves_the_default_bundle_byte_for_byte ... ok
-test a_routes_entry_for_the_document_path_is_a_load_conflict ... ok
+test an_explicit_openapi_file_is_served_instead ... ok
 test serves_the_exact_bundle_bytes_as_yaml ... ok
+test the_binary_serves_the_default_bundle_byte_for_byte ... ok
+test an_unreadable_explicit_openapi_file_exits_1_naming_only_the_base_name ... ok
+test a_routes_entry_for_the_document_path_is_a_load_conflict ... ok
 test without_a_document_the_route_is_a_404_and_is_still_recorded ... ok
 test the_route_sits_under_the_guard_and_is_get_only ... ok
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
 
-     Running tests/routes.rs (<repo>/target/debug/deps/routes-0b0843ae1eb3fa88)
+     Running tests/routes.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/routes-0b0843ae1eb3fa88)
 
 running 14 tests
-test a_refusal_example_carries_its_own_status_as_problem_json ... FAILED
-test a_disallowed_status_is_a_schema_mismatch ... FAILED
 test a_null_default_example_is_501 ... ok
+test a_disallowed_status_is_a_schema_mismatch ... FAILED
+test a_refusal_example_carries_its_own_status_as_problem_json ... FAILED
 test a_fixture_is_selected_by_name ... FAILED
 test an_event_example_on_a_read_is_a_schema_mismatch ... FAILED
 test every_selectable_example_is_served_on_a_fitting_route ... FAILED
@@ -706,59 +706,59 @@ test events_serve_an_allowed_stream_refusal_and_reject_anything_else ... FAILED
 
 failures:
 
----- a_refusal_example_carries_its_own_status_as_problem_json stdout ----
-
-thread 'a_refusal_example_carries_its_own_status_as_problem_json' (17652) panicked at crates/studio-stub/tests/routes.rs:149:5:
-assertion `left == right` failed
-  left: 200
- right: 415
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
 ---- a_disallowed_status_is_a_schema_mismatch stdout ----
 
-thread 'a_disallowed_status_is_a_schema_mismatch' (17649) panicked at crates/studio-stub/tests/routes.rs:165:5:
+thread 'a_disallowed_status_is_a_schema_mismatch' (12761) panicked at crates/studio-stub/tests/routes.rs:165:5:
 assertion `left == right` failed
   left: 200
  right: 400
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- a_refusal_example_carries_its_own_status_as_problem_json stdout ----
+
+thread 'a_refusal_example_carries_its_own_status_as_problem_json' (12764) panicked at crates/studio-stub/tests/routes.rs:149:5:
+assertion `left == right` failed
+  left: 200
+ right: 415
 
 ---- a_fixture_is_selected_by_name stdout ----
 
-thread 'a_fixture_is_selected_by_name' (17650) panicked at crates/studio-stub/tests/routes.rs:203:5:
+thread 'a_fixture_is_selected_by_name' (12762) panicked at crates/studio-stub/tests/routes.rs:203:5:
 assertion `left == right` failed
   left: Object {"name": String("example-project"), "missionCount": Number(3), "specKittyVersion": String("4.0.0"), "schemaVersion": Number(3), "health": String("healthy"), "currentBranch": String("main"), "lastActivityAt": String("2026-10-01T09:30:00Z")}
  right: Object {"name": String("example-project"), "missionCount": Number(0), "specKittyVersion": Null, "schemaVersion": Null, "health": String("schema_drift"), "currentBranch": Null, "lastActivityAt": Null}
 
 ---- an_event_example_on_a_read_is_a_schema_mismatch stdout ----
 
-thread 'an_event_example_on_a_read_is_a_schema_mismatch' (17653) panicked at crates/studio-stub/tests/routes.rs:179:5:
+thread 'an_event_example_on_a_read_is_a_schema_mismatch' (12765) panicked at crates/studio-stub/tests/routes.rs:179:5:
 assertion `left == right` failed
   left: 200
  right: 400
 
 ---- every_selectable_example_is_served_on_a_fitting_route stdout ----
 
-thread 'every_selectable_example_is_served_on_a_fitting_route' (17657) panicked at crates/studio-stub/tests/routes.rs:135:9:
+thread 'every_selectable_example_is_served_on_a_fitting_route' (12769) panicked at crates/studio-stub/tests/routes.rs:135:9:
 assertion `left == right` failed: ArtifactContent.empty
   left: Object {"path": String("spec.md"), "kind": String("spec"), "mediaType": String("text/markdown"), "encoding": String("utf-8"), "sizeBytes": Number(64), "redacted": Bool(false), "content": String("# Example Mission\n\nA short specification of an example Mission.\n")}
  right: Object {"path": String("notes/empty.txt"), "kind": String("other"), "mediaType": String("text/plain"), "encoding": String("utf-8"), "sizeBytes": Number(0), "redacted": Bool(false), "content": String("")}
 
 ---- the_fixture_header_wins_over_the_example_header stdout ----
 
-thread 'the_fixture_header_wins_over_the_example_header' (17660) panicked at crates/studio-stub/tests/routes.rs:240:5:
+thread 'the_fixture_header_wins_over_the_example_header' (12772) panicked at crates/studio-stub/tests/routes.rs:240:5:
 assertion `left == right` failed
   left: Object {"name": String("example-project"), "missionCount": Number(3), "specKittyVersion": String("4.0.0"), "schemaVersion": Number(3), "health": String("healthy"), "currentBranch": String("main"), "lastActivityAt": String("2026-10-01T09:30:00Z")}
  right: Object {"name": String("example-project"), "missionCount": Number(0), "specKittyVersion": String("4.0.0"), "schemaVersion": Number(3), "health": String("healthy"), "currentBranch": String("main"), "lastActivityAt": String("2026-10-01T09:30:00Z")}
 
 ---- unknown_selection_keys_are_404 stdout ----
 
-thread 'unknown_selection_keys_are_404' (17662) panicked at crates/studio-stub/tests/routes.rs:247:5:
+thread 'unknown_selection_keys_are_404' (12774) panicked at crates/studio-stub/tests/routes.rs:247:5:
 assertion `left == right` failed
   left: 200
  right: 404
 
 ---- events_serve_an_allowed_stream_refusal_and_reject_anything_else stdout ----
 
-thread 'events_serve_an_allowed_stream_refusal_and_reject_anything_else' (17655) panicked at crates/studio-stub/tests/routes.rs:63:6:
+thread 'events_serve_an_allowed_stream_refusal_and_reject_anything_else' (12767) panicked at crates/studio-stub/tests/routes.rs:63:6:
 a finite response within 5 s: Elapsed(())
 
 
@@ -772,15 +772,15 @@ failures:
     the_fixture_header_wins_over_the_example_header
     unknown_selection_keys_are_404
 
-test result: FAILED. 6 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.07s
+test result: FAILED. 6 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.08s
 
 error: test failed, to rerun pass `-p studio-stub --test routes`
-     Running tests/select.rs (<repo>/target/debug/deps/select-0a592d05fdbd5f2e)
+     Running tests/select.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/select-0a592d05fdbd5f2e)
 
 running 8 tests
 test an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it ... FAILED
-test a_bad_selection_is_a_usage_error_before_listening ... FAILED
 test a_refusal_whose_status_is_not_allowed_is_refused ... ok
+test a_bad_selection_is_a_usage_error_before_listening ... FAILED
 test a_fixture_selection_serves_the_fixture ... ok
 test an_old_selection_header_alone_has_no_effect ... FAILED
 test the_binary_serves_start_up_selections ... ok
@@ -791,7 +791,7 @@ failures:
 
 ---- an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it stdout ----
 
-thread 'an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it' (17667) panicked at crates/studio-stub/tests/select.rs:87:5:
+thread 'an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_it' (12779) panicked at crates/studio-stub/tests/select.rs:87:5:
 assertion `left == right` failed
   left: 404
  right: 200
@@ -799,14 +799,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- a_bad_selection_is_a_usage_error_before_listening stdout ----
 
-thread 'a_bad_selection_is_a_usage_error_before_listening' (17664) panicked at crates/studio-stub/tests/select.rs:388:9:
+thread 'a_bad_selection_is_a_usage_error_before_listening' (12776) panicked at crates/studio-stub/tests/select.rs:388:9:
 unknown op: kitty-stub: unknown operation noSuchOperation
 usage: kitty-stub [--fixtures <dir>] [--port <n> | --mission-status.port=<n>] [--mission-status.project-root=<dir>] [--heartbeat-ms <ms>] [--time-scale <f>] [--header-timeout-ms <ms>] [--openapi <file>] [--select <operationId>=<Schema.name>]... [--select-fixture <operationId>=<fixture>]...
 
 
 ---- an_old_selection_header_alone_has_no_effect stdout ----
 
-thread 'an_old_selection_header_alone_has_no_effect' (17675) panicked at crates/studio-stub/tests/select.rs:430:9:
+thread 'an_old_selection_header_alone_has_no_effect' (12787) panicked at crates/studio-stub/tests/select.rs:430:9:
 assertion `left == right` failed: old header, Project.all-null
   left: b"{\"name\":\"example-project\",\"missionCount\":0,\"specKittyVersion\":null,\"schemaVersion\":null,\"health\":\"schema_drift\",\"currentBranch\":null,\"lastActivityAt\":null}"
  right: b"{\"name\":\"example-project\",\"missionCount\":3,\"specKittyVersion\":\"4.0.0\",\"schemaVersion\":3,\"health\":\"healthy\",\"currentBranch\":\"main\",\"lastActivityAt\":\"2026-10-01T09:30:00Z\"}"
@@ -820,40 +820,40 @@ failures:
 test result: FAILED. 5 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s
 
 error: test failed, to rerun pass `-p studio-stub --test select`
-     Running tests/supervised.rs (<repo>/target/debug/deps/supervised-e325f3811b52295c)
+     Running tests/supervised.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/supervised-e325f3811b52295c)
 
 running 1 test
 test core_supervises_the_real_stub_end_to_end ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.14s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s
 
-     Running tests/upstream_flags.rs (<repo>/target/debug/deps/upstream_flags-0403ea0d9f2aecb7)
+     Running tests/upstream_flags.rs (<tmp>/s/141669514969/scratchpad/renata-p2-review-target/debug/deps/upstream_flags-0403ea0d9f2aecb7)
 
 running 5 tests
 test both_port_spellings_together_are_a_usage_error_and_so_is_the_space_form ... FAILED
+test the_upstream_options_alone_serve_the_workspace_fixtures_and_the_bundle ... ok
 test a_project_root_without_a_copy_falls_back_to_the_workspace ... ok
 test a_project_copy_wins_over_the_workspace_fixtures ... FAILED
-test the_upstream_options_alone_serve_the_workspace_fixtures_and_the_bundle ... ok
 test a_load_error_never_prints_the_directory ... FAILED
 
 failures:
 
 ---- both_port_spellings_together_are_a_usage_error_and_so_is_the_space_form stdout ----
 
-thread 'both_port_spellings_together_are_a_usage_error_and_so_is_the_space_form' (17706) panicked at crates/studio-stub/tests/upstream_flags.rs:263:9:
+thread 'both_port_spellings_together_are_a_usage_error_and_so_is_the_space_form' (12818) panicked at crates/studio-stub/tests/upstream_flags.rs:263:9:
 both
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- a_project_copy_wins_over_the_workspace_fixtures stdout ----
 
-thread 'a_project_copy_wins_over_the_workspace_fixtures' (17704) panicked at crates/studio-stub/tests/upstream_flags.rs:226:5:
+thread 'a_project_copy_wins_over_the_workspace_fixtures' (12816) panicked at crates/studio-stub/tests/upstream_flags.rs:226:5:
 assertion `left == right` failed
   left: "example-project"
  right: "copied-project"
 
 ---- a_load_error_never_prints_the_directory stdout ----
 
-thread 'a_load_error_never_prints_the_directory' (17703) panicked at crates/studio-stub/tests/upstream_flags.rs:150:13:
+thread 'a_load_error_never_prints_the_directory' (12815) panicked at crates/studio-stub/tests/upstream_flags.rs:150:13:
 broken project copy: still running after 5 s (expected exit 1)
 
 
@@ -879,22 +879,3 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 error: 9 targets failed:
     `-p studio-core --test discovery`
-    `-p studio-core --test host_exit`
-    `-p studio-core --test status_mapping`
-    `-p studio-core --test supervision`
-    `-p studio-stub --test binary`
-    `-p studio-stub --test events`
-    `-p studio-stub --test routes`
-    `-p studio-stub --test select`
-    `-p studio-stub --test upstream_flags`
-story-test: cargo: failed test binary crates/studio-core/tests/discovery.rs (studio-core)
-story-test: cargo: failed test binary crates/studio-core/tests/host_exit.rs (studio-core)
-story-test: cargo: failed test binary crates/studio-core/tests/status_mapping.rs (studio-core)
-story-test: cargo: failed test binary crates/studio-core/tests/supervision.rs (studio-core)
-story-test: cargo: failed test binary crates/studio-stub/tests/binary.rs (studio-stub)
-story-test: cargo: failed test binary crates/studio-stub/tests/events.rs (studio-stub)
-story-test: cargo: failed test binary crates/studio-stub/tests/routes.rs (studio-stub)
-story-test: cargo: failed test binary crates/studio-stub/tests/select.rs (studio-stub)
-story-test: cargo: failed test binary crates/studio-stub/tests/upstream_flags.rs (studio-stub)
-story-test: cargo: assertion failures
-story-test: cargo: exit 1

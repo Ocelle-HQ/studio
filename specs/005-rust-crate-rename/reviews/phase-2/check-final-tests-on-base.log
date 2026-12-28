@@ -40,24 +40,24 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1.2s using pnpm v11.18.0
+Done in 1.1s using pnpm v11.18.0
 story-test: run set: cargo (required: cargo)
 story-test: cargo: cargo test --workspace --locked --offline --no-run --message-format=json
 error: environment variable `CARGO_BIN_EXE_studio-fake-service` not defined at compile time
-  --> crates/studio-core/tests/supervision.rs:35:20
+  --> crates/studio-core/tests/host_exit.rs:17:20
    |
-35 | const FAKE: &str = env!("CARGO_BIN_EXE_studio-fake-service");
+17 | const FAKE: &str = env!("CARGO_BIN_EXE_studio-fake-service");
    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
    |
    = help: `CARGO_BIN_EXE_studio-fake-service` may not be available for the current Cargo target
    = help: Cargo sets build script variables at run time. Use `std::env::var("CARGO_BIN_EXE_studio-fake-service")` instead
 
-   Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
    Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
+   Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
    Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
    Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
-error: could not compile `studio-core` (test "supervision") due to 1 previous error
+error: could not compile `studio-core` (test "host_exit") due to 1 previous error
 warning: build failed, waiting for other jobs to finish...
-story-test: cargo: build error CARGO_BIN_EXE_studio-fake-service (no code) in crates/studio-core/tests/supervision.rs (test targets: crates/studio-core/tests/supervision.rs)
+story-test: cargo: build error CARGO_BIN_EXE_studio-fake-service (no code) in crates/studio-core/tests/host_exit.rs (test targets: crates/studio-core/tests/host_exit.rs)
 story-test: cargo: unusable (build error)
 story-test: cargo: exit 2
