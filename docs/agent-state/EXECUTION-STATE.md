@@ -618,3 +618,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 014 phase 5 accepted r10 (16d21e5, merge artifact); retro facts (lint not run, #164 timeout) go to PR body / main later.
 - 2026-12-28: #150 (014 story test suites, #63) merged by orchestrator 58a9e14 (26/26 + Sonar OK on 8997106). #63 closed. 027 plan re-approved e8c42e6, tasks d5c41ae; Before 371745 ms (run 52228653090). 005/006/008/009 now unblocked by 014.
 - 2026-12-28: Operator: start lanes waiting on 014. W1-B (session_01PdRUzJe7V7LbMpHQWog44V) implements 005 then 006 (merge main first). New implementation lanes: 008 session_01PdRUzHsEWGJxVZRhtii2Re (PR #72), 009 session_01PdRUzKZafQdEo8QXMM6qLr (PR #68); W1-C stays on 010. W1-C is waiting on a Bash permission prompt.
+- 2026-12-28: 005 main merged eb8abcca (lint/tests green). T003: operator accepts 82b1ba9d (#142/#143 sha2 KAT + block-buffer pin) as compatible; test moves with contract.rs.
