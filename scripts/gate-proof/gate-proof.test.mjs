@@ -1058,7 +1058,8 @@ test('without --jobs the leg runs the same plants in plant.json order, in place 
 
 // --- identity checks in the leg and in assemble, PROOF.md (T004) -----------------------------------------------
 
-const idPlants = [0, 1, 2].map((k) => ({ gate: 'x', ciCommand: 'c', expectFailPattern: `p${k}` }));
+// Two stages, so the refusing stage 1 of the traced cases below is in range (phase 2, R1-02).
+const idPlants = [0, 1, 2].map((k) => ({ gate: 'x', ciCommand: 'c0 && c1', expectFailPattern: `p${k}` }));
 
 test('run checks name a missing, duplicated or unknown run, a wrong pattern, an exit 0 and an unmatched run', () => {
   assert.equal(typeof lib.runProblems, 'function', 'lib exports runProblems (shared by runLeg and assemble)');
@@ -1181,5 +1182,524 @@ test('coverage refuses a workflow or gate-job default shell or working directory
   for (const job of ['hygiene', 'rust']) {
     const c = mutated((d) => { d.jobs[job].container = 'node:22'; });
     assert.ok(c.some((m) => m.includes(`job '${job}'`) && m.includes('container')), `${job} container: ${c.join('|')}`);
+  }
+});
+
+// ===============================================================================================================
+// Phase 2: the worktree pool, the deadline, the leg options and the ci.yml wiring (plan D1, D2, D4, D5, D6, D9)
+// No test asserts a wall-clock bound: overlap and order are shown by marker files, and waits only bound a poll.
+// ===============================================================================================================
+
+// --- phase 1 review notes carried into phase 2 (R1-02, R1-04) --------------------------------------------------
+
+test('run checks refuse a traced planted run whose refusing stage is past the last stage (R1-02)', () => {
+  assert.equal(typeof lib.runProblems, 'function', 'lib exports runProblems');
+  const plants = [0, 1].map((k) => ({ gate: 'x', ciCommand: 'a && b', expectFailPattern: `p${k}` }));
+  const check = (stage) => lib.runProblems({ runs: validRuns(plants, stage), jobs: 1, plants, traced: true });
+  assert.deepEqual(check(1), []);
+  assert.deepEqual(check('prepare'), []);
+  assert.deepEqual(check(2), ['refusing stage 2 of plant 0 is out of range (2 stages)', 'refusing stage 2 of plant 1 is out of range (2 stages)']);
+  assert.deepEqual(check(99), ['refusing stage 99 of plant 0 is out of range (2 stages)', 'refusing stage 99 of plant 1 is out of range (2 stages)']);
+});
+
+test('assemble refuses a hygiene planted run whose refusing stage is past the last stage (R1-02)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'gp-test-'));
+  try {
+    const stages = realPlants('hygiene')[0].ciCommand.split(' && ').length;
+    writeFragments(join(dir, 'frag'), (g) => {
+      if (g !== 'hygiene') return {};
+      const runs = validRuns(realPlants(g), 1);
+      runs[1].refusingStage = stages;
+      return { runs };
+    });
+    const res = await assemble({ root: ROOT, fragmentsDir: join(dir, 'frag'), outDir: join(dir, 'out'), snapshotOf: 'head' });
+    assert.equal(res.ok, false);
+    const want = `hygiene: refusing stage ${stages} of plant 0 is out of range (${stages} stages)`;
+    assert.ok(res.problems.includes(want), `${want}\nin:\n${res.problems.join('\n')}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a planted run that exits 0 or does not match is reported once, in the contract wording only (R1-04)', async () => {
+  const ci = 'sh s0.sh && sh s1.sh';
+  const plants = [
+    flagPlant('hygiene', ci, 1, 'never-printed'),
+    { gate: 'hygiene', ciCommand: ci, expectFailPattern: 'exits-zero', overlays: [{ target: 'other-flag', generator: 'touch other-flag' }] },
+  ];
+  const dir = fixtureGate('hygiene', plants, stageScripts(2));
+  try {
+    const { problems } = await runLeg({ cwd: dir, gate: 'hygiene', ctx: { cwd: dir, user: '' } });
+    assert.deepEqual(problems.filter((p) => p.includes('never-printed')), ["planted run 0 'never-printed' not matched"]);
+    assert.deepEqual(problems.filter((p) => p.includes('exits-zero')), ["planted run 1 'exits-zero' exited 0", "planted run 1 'exits-zero' not matched"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// --- the worktree pool (T014) ----------------------------------------------------------------------------------
+
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/**
+ * The pool fixture's one-stage gate. It names the plants applied in its tree (flag-<k>.txt holding `planted`), logs
+ * `start <id> <pwd>` to $LOG, and holds a directory in $RUN while it runs, logging how many are held. The first
+ * commands wait, bounded, until $N are held at once (so a pool of N shows N overlapping), and plant 0 waits, bounded,
+ * until plant 1 is done when $LATE0 is set (so the pooled runs finish out of order). Optional probes: $LISTING gets a
+ * listing of $TMPDIR, $STRAY names the plant that leaves an untracked file behind, $SHOWPATHS prints the working
+ * directory and the trace directory, $FAILCLEAN makes the clean run fail after printing the pool worktree paths.
+ */
+const POOL_GATE = [
+  'ids=""',
+  'for f in flag-*.txt; do if grep -qx planted "$f"; then k=${f#flag-}; ids="$ids${ids:+,}${k%.txt}"; fi; done',
+  'id=${ids:-clean}',
+  'echo "start $id $(pwd)" >> "$LOG"',
+  'if [ -n "$LISTING" ]; then ls -a "$TMPDIR" >> "$LISTING"; fi',
+  'mkdir "$RUN/$$"',
+  'echo "count $(ls "$RUN" | wc -l)" >> "$LOG"',
+  'if [ ! -e "$RUN.open" ]; then',
+  '  i=0',
+  '  while [ "$(ls "$RUN" | wc -l)" -lt "$N" ] && [ ! -e "$RUN.open" ] && [ "$i" -lt 600 ]; do sleep 0.05; i=$((i+1)); done',
+  '  touch "$RUN.open"',
+  'fi',
+  'echo "count $(ls "$RUN" | wc -l)" >> "$LOG"',
+  'if [ "$id" = 0 ] && [ -n "$LATE0" ]; then i=0; while [ ! -e "$RUN.done-1" ] && [ "$i" -lt 600 ]; do sleep 0.05; i=$((i+1)); done; fi',
+  'rmdir "$RUN/$$"',
+  'touch "$RUN.done-$id"',
+  'if [ -n "$STRAY" ] && [ "$id" = "$STRAY" ]; then touch stray.txt; fi',
+  'if [ -n "$SHOWPATHS" ]; then pwd; ls -d "$TMPDIR"/gp-trace-*; fi',
+  'if [ "$id" = clean ] && [ -n "$FAILCLEAN" ]; then pwd; ls -d "$PWD"/proof-output/worktrees/gp-pool-*/w*; ls -d "$TMPDIR"/gp-trace-*; exit 3; fi',
+  'if [ "$id" != clean ]; then echo "refused-$id"; exit 1; fi',
+  'echo clean ok',
+  '',
+].join('\n');
+
+/** Plant k of the pool fixture: an anchored edit of flag-<k>.txt (synchronous), refused as refused-<k>. */
+const poolPlant = (k) => ({
+  gate: 'hygiene', ciCommand: 'sh gate.sh', expectFailPattern: `refused-${k}`,
+  overlays: [{ target: `flag-${k}.txt`, edits: [{ find: 'none', replace: 'planted' }] }],
+});
+
+/** A committed hygiene fixture of k pool plants; proof-output/ is ignored, as in the repository. */
+function poolFixture(k, files = {}) {
+  const all = { '.gitignore': 'proof-output/\n', 'gate.sh': POOL_GATE, ...files };
+  for (let i = 0; i < k; i += 1) all[`flag-${i}.txt`] = 'none\n';
+  return fixtureGate('hygiene', Array.from({ length: k }, (_, i) => poolPlant(i)), all);
+}
+
+/** `gate-proof.mjs leg --gate <gate> <args> --out <out>` as a child process with the fixture as cwd. */
+function legArgs(cwd, gate, out, args, extra = {}) {
+  const legEnv = { ...process.env, ...extra };
+  scrubEnv(legEnv, extra);
+  const r = spawnSync(process.execPath, [CLI, 'leg', '--gate', gate, ...args, '--out', out], { cwd, env: legEnv, encoding: 'utf8' });
+  const file = join(out, `${gate}.json`);
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr, fragment: existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null };
+}
+
+/** Pool base directories left under the fixture's proof-output/worktrees. */
+const poolBases = (dir) => {
+  const parent = join(dir, 'proof-output', 'worktrees');
+  return existsSync(parent) ? readdirSync(parent).filter((n) => n.startsWith('gp-pool-')) : [];
+};
+/** The worktrees git knows for the fixture (the checkout itself is the first). */
+const worktreesOf = (dir) => spawnSync('git', ['worktree', 'list', '--porcelain'], { cwd: dir, encoding: 'utf8' }).stdout
+  .split('\n').filter((l) => l.startsWith('worktree '));
+const statusOf = (dir) => spawnSync('git', ['status', '--porcelain'], { cwd: dir, encoding: 'utf8' }).stdout.trim();
+
+/** Assert the leg left the fixture as it found it: no pool base, only the checkout as worktree, a clean status. */
+function assertPoolGone(dir, what) {
+  assert.deepEqual(poolBases(dir), [], `${what}: no pool base is left`);
+  assert.equal(worktreesOf(dir).length, 1, `${what}: only the checkout is a worktree:\n${worktreesOf(dir).join('\n')}`);
+  assert.equal(statusOf(dir), '', `${what}: the checkout is clean`);
+}
+
+/** Per-test scratch: an out dir with run/ (the overlap counter) and the env the pool gate reads. */
+function poolScratch(n, extra = {}) {
+  const out = mkdtempSync(join(tmpdir(), 'gp-out-'));
+  const run = join(out, 'run');
+  mkdirSync(run);
+  const log = join(out, 'log');
+  return { out, log, env: { LOG: log, RUN: run, N: String(n), ...extra } };
+}
+const logLines = (log) => (existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : []);
+
+test('pool: every plant runs once, alone, in its worker\'s worktree; the clean run first on worker 0 in the checkout; at most N at once; runs sorted', () => {
+  const N = 3;
+  const dir = poolFixture(5);
+  const { out, log, env } = poolScratch(N, { LATE0: '1' });
+  try {
+    const r = legArgs(dir, 'hygiene', join(out, 'frag'), ['--jobs', String(N)], env);
+    assert.equal(r.status, 0, r.stderr);
+    const runs = runsOf(r.fragment);
+    assert.equal(r.fragment.jobs, N);
+    // keyed by identity and in data-model.md order, although plant 0 finished after plant 1
+    assert.deepEqual(runs.map((x) => x.id), ['clean', 0, 1, 2, 3, 4]);
+    assert.deepEqual(runs.map((x) => x.exit), [0, 1, 1, 1, 1, 1]);
+    assert.deepEqual(runs.slice(1).map((x) => [x.expectFailPattern, x.matched]), [0, 1, 2, 3, 4].map((k) => [`refused-${k}`, true]));
+    assert.deepEqual(runs.map((x) => x.refusingStage), [null, 0, 0, 0, 0, 0]);
+    assert.deepEqual(Object.keys(runs[0]).sort(), CLEAN_KEYS);
+    for (const p of runs.slice(1)) assert.deepEqual(Object.keys(p).sort(), PLANT_KEYS);
+    // each run once, each planted run sees exactly its own plant
+    const here = realpathSync(dir);
+    const starts = logLines(log).filter((l) => l.startsWith('start ')).map((l) => l.split(' '));
+    assert.deepEqual(starts.map((s) => s[1]).sort(), ['0', '1', '2', '3', '4', 'clean']);
+    const pwdOf = Object.fromEntries(starts.map((s) => [s[1], s.slice(2).join(' ')]));
+    // the clean run: worker 0, in the checkout, before every other worker-0 run
+    const clean = runs[0];
+    assert.equal(clean.worker, 0);
+    assert.equal(pwdOf.clean, here);
+    const bases = new Set();
+    for (const p of runs.slice(1)) {
+      assert.ok(Number.isInteger(p.worker) && p.worker >= 0 && p.worker < N, `worker ${p.worker}`);
+      const m = new RegExp(`^${escRe(here)}/proof-output/worktrees/(gp-pool-[A-Za-z0-9]{6})/w${p.worker}$`).exec(pwdOf[String(p.id)]);
+      assert.ok(m, `plant ${p.id} ran in w${p.worker} of a pool base: ${pwdOf[String(p.id)]}`);
+      bases.add(m[1]);
+      if (p.worker === 0) assert.ok(p.startMs >= clean.startMs + clean.ms, `worker 0 takes plant ${p.id} after the clean run`);
+    }
+    assert.equal(bases.size, 1, 'one pool base per leg');
+    // the queue is plant.json order
+    const startsById = runs.slice(1).map((p) => p.startMs);
+    for (let i = 1; i < startsById.length; i += 1) assert.ok(startsById[i - 1] <= startsById[i], `plant ${i - 1} is taken before plant ${i}: ${startsById}`);
+    // at most N commands at once, the clean run counted, and N did overlap
+    const counts = logLines(log).filter((l) => l.startsWith('count ')).map((l) => Number(l.split(' ')[1]));
+    assert.equal(Math.max(...counts), N, `overlap counts ${counts}`);
+    // run lines are printed as runs end: plant 1 before plant 0
+    const ended = [...r.stdout.matchAll(/^gate-proof: hygiene run plant (\d+) /gm)].map((m) => Number(m[1]));
+    assert.ok(ended.indexOf(1) < ended.indexOf(0), r.stdout);
+    assert.match(r.stdout, new RegExp(`^gate-proof: hygiene runs 6, sum \\d+ ms, jobs ${N}, leg \\d+ ms$`, 'm'));
+    assertPoolGone(dir, 'after a proven leg');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('pool: a dirty checkout is refused before anything runs (D2)', () => {
+  const dir = poolFixture(2);
+  const { out, log, env } = poolScratch(2);
+  try {
+    writeFileSync(join(dir, 'untracked.txt'), 'x\n');
+    const r = legArgs(dir, 'hygiene', join(out, 'frag'), ['--jobs', '2'], env);
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('checkout not clean; commit first (--jobs > 1 runs plants in worktrees of HEAD)'), r.stderr);
+    assert.deepEqual(logLines(log), [], 'no run started');
+    assert.deepEqual(poolBases(dir), []);
+    assert.equal(r.fragment, null);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('pool: a worktree left dirty after restoring a plant fails the leg, naming the plant, and the pool is removed (D4)', () => {
+  const dir = poolFixture(3);
+  const { out, env } = poolScratch(2, { STRAY: '1' });
+  try {
+    const r = legArgs(dir, 'hygiene', join(out, 'frag'), ['--jobs', '2'], env);
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('worktree not clean after restoring plant 1'), r.stderr);
+    assertPoolGone(dir, 'after a failing leg');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('pool: a clean command that walks the filesystem from the root sees a planted worktree, and the leg fails closed (D1, R3)', () => {
+  // The token is assembled at run time, so neither the script nor a grep of gates/ shows it.
+  const walk = [
+    't=walk-token',
+    'if grep -q "$t-0" flag-0.txt; then',
+    '  touch "$RUN.applied"',
+    '  i=0; while [ ! -e "$RUN.walked" ] && [ "$i" -lt 600 ]; do sleep 0.05; i=$((i+1)); done',
+    '  echo "$t-0"; exit 1',
+    'fi',
+    'i=0; while [ ! -e "$RUN.applied" ] && [ "$i" -lt 600 ]; do sleep 0.05; i=$((i+1)); done',
+    'grep -r --exclude-dir=gates --exclude-dir=.git "$t-0" . || true',
+    'touch "$RUN.walked"',
+    '',
+  ].join('\n');
+  const token = 'walk-' + 'token-0';
+  const plant = { gate: 'hygiene', ciCommand: 'sh walk.sh', expectFailPattern: token, overlays: [{ target: 'flag-0.txt', edits: [{ find: 'none', replace: token }] }] };
+  const dir = fixtureGate('hygiene', [plant], { '.gitignore': 'proof-output/\n', 'walk.sh': walk, 'flag-0.txt': 'none\n' });
+  const { out, env } = poolScratch(2);
+  try {
+    const r = legArgs(dir, 'hygiene', join(out, 'frag'), ['--jobs', '2'], env);
+    assert.equal(r.status, 1, r.stdout);
+    assert.ok(r.stderr.includes('a plant token appears in the clean output'), r.stderr);
+    assertPoolGone(dir, 'after the walk');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('pool: fixed costs once per leg, and one more plant adds exactly one run (SC-004)', () => {
+  const N = 2;
+  const realGit = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+  assert.ok(realGit, 'git is on PATH');
+  const got = {};
+  for (const k of [3, 4]) {
+    const dir = poolFixture(k);
+    const { out, env } = poolScratch(N);
+    try {
+      const bin = join(out, 'bin');
+      mkdirSync(bin);
+      const gitLog = join(out, 'git.log');
+      writeFileSync(join(bin, 'git'), `#!/bin/sh\nif [ "$1" = worktree ] && [ "$2" = add ]; then echo add >> "$GITLOG"; fi\nexec '${realGit}' "$@"\n`, { mode: 0o755 });
+      const owned = join(out, 'tmp');
+      mkdirSync(owned);
+      const listing = join(out, 'listing');
+      const r = legArgs(dir, 'hygiene', join(out, 'frag'), ['--jobs', String(N)], {
+        ...env, PATH: `${bin}:${process.env.PATH}`, GITLOG: gitLog, TMPDIR: owned, LISTING: listing,
+      });
+      assert.equal(r.status, 0, r.stderr);
+      const traces = new Set(readFileSync(listing, 'utf8').split('\n').filter((n) => n.startsWith('gp-trace-')));
+      got[k] = {
+        runs: runsOf(r.fragment).length,
+        lines: (r.stdout.match(/^gate-proof: hygiene run /gm) ?? []).length,
+        adds: logLines(gitLog).length,
+        traces: traces.size,
+      };
+      assert.deepEqual(gpTraceEntries(owned), [], 'the trace directory is removed');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(out, { recursive: true, force: true });
+    }
+  }
+  assert.deepEqual(got[3], { runs: 4, lines: 4, adds: N, traces: 1 });
+  assert.deepEqual(got[4], { runs: 5, lines: 5, adds: N, traces: 1 });
+});
+
+test('pool: excerpts, log lines and problems hold no pool base or trace directory path (Constitution VII)', () => {
+  const dir = poolFixture(2);
+  const here = realpathSync(dir);
+  try {
+    for (const failing of [false, true]) {
+      const { out, env } = poolScratch(2, { SHOWPATHS: '1', ...(failing ? { FAILCLEAN: '1' } : {}) });
+      const owned = join(out, 'tmp');
+      mkdirSync(owned);
+      try {
+        const r = legArgs(dir, 'hygiene', join(out, 'frag'), ['--jobs', '2'], { ...env, TMPDIR: owned });
+        assert.equal(r.status, failing ? 1 : 0, r.stderr);
+        const texts = failing ? [r.stdout, r.stderr] : [r.stdout, r.stderr, r.fragment.excerpt];
+        for (const text of texts) {
+          for (const abs of [here, dir, owned]) assert.ok(!text.includes(abs), `no ${abs} in:\n${text}`);
+        }
+        if (failing) {
+          assert.ok(r.stderr.includes('<repo>/proof-output/worktrees/'), r.stderr);
+        } else {
+          // a planted run's working directory is its worktree, shown as <repo> like the checkout's
+          assert.ok(r.fragment.excerpt.split('\n').includes('<repo>'), r.fragment.excerpt);
+          assert.ok(!r.fragment.excerpt.includes('gp-pool-'), r.fragment.excerpt);
+        }
+      } finally {
+        rmSync(out, { recursive: true, force: true });
+      }
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// --- the deadline, the leg options and signals (T015) --------------------------------------------------------
+
+/** Processes still alive (not zombies) whose environment carries LEG_TAG=<tag>: every descendant of the leg inherits it. */
+function taggedAlive(tag) {
+  return readdirSync('/proc').filter((n) => /^\d+$/.test(n)).some((n) => {
+    try {
+      if (!readFileSync(`/proc/${n}/environ`, 'utf8').split('\0').includes(`LEG_TAG=${tag}`)) return false;
+    } catch {
+      return false;
+    }
+    const st = procStat(n);
+    return st !== null && st.state !== 'Z';
+  });
+}
+
+/** A one-plant hygiene fixture whose planted run (and, with $HANGCLEAN, its clean run) marks itself and never ends. */
+function hangFixture() {
+  const hang = [
+    'id=clean',
+    'if grep -qx planted flag-0.txt; then id=0; fi',
+    'if [ "$id" = 0 ] || [ -n "$HANGCLEAN" ]; then echo $$ > "$MARK.$id.tmp" && mv "$MARK.$id.tmp" "$MARK.$id"; sleep 600; fi',
+    'echo "$id done"',
+    '',
+  ].join('\n');
+  const plant = { gate: 'hygiene', ciCommand: 'sh hang.sh', expectFailPattern: 'never-printed', overlays: [{ target: 'flag-0.txt', edits: [{ find: 'none', replace: 'planted' }] }] };
+  return fixtureGate('hygiene', [plant], { '.gitignore': 'proof-output/\n', 'hang.sh': hang, 'flag-0.txt': 'none\n' });
+}
+
+for (const [label, args, extra, want] of [
+  ['in place (--jobs 1)', ['--jobs', '1'], {}, /^gate-proof: {3}deadline reached; unfinished: (clean, )?0 'never-printed'$/m],
+  ['pooled, the clean run unfinished too', ['--jobs', '2'], { HANGCLEAN: '1' }, /^gate-proof: {3}deadline reached; unfinished: clean, 0 'never-printed'$/m],
+]) {
+  test(`deadline: ${label}, the leg fails naming the unfinished runs and leaves no process (D5)`, async () => {
+    const dir = hangFixture();
+    const out = mkdtempSync(join(tmpdir(), 'gp-out-'));
+    const owned = join(out, 'tmp');
+    mkdirSync(owned);
+    const tag = `deadline-${process.pid}-${Math.random().toString(36).slice(2)}`;
+    try {
+      const r = legArgs(dir, 'hygiene', join(out, 'frag'), [...args, '--deadline-ms', '2000'], { MARK: join(out, 'mark'), LEG_TAG: tag, TMPDIR: owned, ...extra });
+      assert.equal(r.status, 1, r.stdout);
+      assert.match(r.stderr, want);
+      assert.ok(await until(() => !taggedAlive(tag)), 'no process of the leg is left');
+      assert.deepEqual(gpTraceEntries(owned), []);
+      assertPoolGone(dir, 'after the deadline');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+}
+
+test('leg options: without --deadline-ms no deadline is armed, and the defaults are --jobs 1', () => {
+  assert.equal(typeof lib.legOptions, 'function', 'lib exports legOptions');
+  assert.deepEqual(lib.legOptions({ gate: 'hygiene' }), { jobs: 1, deadlineMs: null, problems: [] });
+  assert.deepEqual(lib.legOptions({ gate: 'hygiene', jobs: '4', deadlineMs: '480000' }), { jobs: 4, deadlineMs: 480000, problems: [] });
+  assert.deepEqual(lib.legOptions({ gate: 'rust', jobs: '1' }), { jobs: 1, deadlineMs: null, problems: [] });
+});
+
+test('leg options: --jobs > 1 and --deadline-ms are refused for an untraced gate, --jobs 1 is accepted', () => {
+  const ci = 'sh s0.sh && sh s1.sh';
+  const dir = fixtureGate('x', [flagPlant('x', ci, 1)], stageScripts(2));
+  const out = mkdtempSync(join(tmpdir(), 'gp-out-'));
+  try {
+    for (const args of [['--jobs', '2'], ['--deadline-ms', '1000'], ['--jobs', '2', '--deadline-ms', '1000']]) {
+      const listing = join(out, `listing-${args.join('')}`);
+      const r = legArgs(dir, 'x', join(out, 'frag'), args, { LISTING: listing });
+      assert.equal(r.status, 1, args.join(' '));
+      assert.ok(r.stderr.includes('--jobs > 1 and --deadline-ms need the stage-traced runner; gate x has none'), r.stderr);
+      assert.equal(existsSync(listing), false, `nothing ran for ${args.join(' ')}`);
+    }
+    const ok = legArgs(dir, 'x', join(out, 'frag'), ['--jobs', '1']);
+    assert.equal(ok.status, 0, ok.stderr);
+    assert.equal(ok.fragment.jobs, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('leg options: values outside the contract are refused with its messages, and the bounds are accepted', () => {
+  const ci = 'sh s0.sh && sh s1.sh';
+  const dir = fixtureGate('hygiene', [flagPlant('hygiene', ci, 1)], { ...stageScripts(2), '.gitignore': 'proof-output/\n' });
+  const out = mkdtempSync(join(tmpdir(), 'gp-out-'));
+  try {
+    const refused = [
+      [['--jobs', '0'], '--jobs must be an integer from 1 to 32, got 0'],
+      [['--jobs', '33'], '--jobs must be an integer from 1 to 32, got 33'],
+      [['--jobs', '2.5'], '--jobs must be an integer from 1 to 32, got 2.5'],
+      [['--jobs', 'x'], '--jobs must be an integer from 1 to 32, got x'],
+      [['--deadline-ms', '0'], '--deadline-ms must be an integer greater than 0, got 0'],
+      [['--deadline-ms', '-1'], '--deadline-ms must be an integer greater than 0, got -1'],
+      [['--deadline-ms', 'x'], '--deadline-ms must be an integer greater than 0, got x'],
+    ];
+    for (const [args, message] of refused) {
+      const listing = join(out, `listing-${args.join('')}`);
+      const r = legArgs(dir, 'hygiene', join(out, 'frag'), args, { LISTING: listing });
+      assert.equal(r.status, 1, args.join(' '));
+      assert.ok(r.stderr.includes(message), `${message} in:\n${r.stderr}`);
+      assert.equal(existsSync(listing), false, `nothing ran for ${args.join(' ')}`);
+    }
+    for (const n of ['1', '32']) {
+      const r = legArgs(dir, 'hygiene', join(out, `frag-${n}`), ['--jobs', n]);
+      assert.equal(r.status, 0, `--jobs ${n}: ${r.stderr}`);
+      assert.equal(r.fragment.jobs, Number(n));
+      assertPoolGone(dir, `after --jobs ${n}`);
+    }
+    const d = legArgs(dir, 'hygiene', join(out, 'frag-d'), ['--deadline-ms', '1']);
+    assert.ok(!d.stderr.includes('--deadline-ms must be'), d.stderr);
+    assert.ok(!d.stderr.includes('unknown argument'), d.stderr);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  test(`pool: ${sig} stops every run's process group and removes the worktrees and the trace file`, async () => {
+    const dir = hangFixture();
+    const out = mkdtempSync(join(tmpdir(), 'gp-out-'));
+    const owned = join(out, 'tmp');
+    mkdirSync(owned);
+    const mark = join(out, 'mark');
+    const tag = `signal-${process.pid}-${Math.random().toString(36).slice(2)}`;
+    const extra = { TMPDIR: owned, MARK: mark, HANGCLEAN: '1', LEG_TAG: tag };
+    const legEnv = { ...process.env, ...extra };
+    scrubEnv(legEnv, extra);
+    const self = procStat(process.pid).pgrp;
+    const leg = spawn(process.execPath, [CLI, 'leg', '--gate', 'hygiene', '--jobs', '2', '--out', join(out, 'frag')], {
+      cwd: dir, env: legEnv, stdio: 'ignore', detached: true,
+    });
+    const exited = new Promise((r) => leg.on('exit', r));
+    const groups = [];
+    try {
+      assert.ok(await until(() => existsSync(`${mark}.clean`) && existsSync(`${mark}.0`)), 'the clean and the planted run started');
+      for (const id of ['clean', '0']) {
+        const st = procStat(Number(readFileSync(`${mark}.${id}`, 'utf8').trim()));
+        assert.ok(st, `the ${id} run is running`);
+        assert.notEqual(st.pgrp, self);
+        groups.push(st.pgrp);
+      }
+      assert.notEqual(groups[0], groups[1], 'each run has a process group of its own');
+      assert.equal(poolBases(dir).length, 1, 'the pool exists while the runs run');
+      process.kill(leg.pid, sig);
+      await exited;
+      assert.ok(await until(() => !taggedAlive(tag)), `no process of the leg is left after ${sig}`);
+      for (const g of groups) assert.equal(groupAlive(g), false, `group ${g} is gone`);
+      assert.deepEqual(gpTraceEntries(owned), []);
+      assertPoolGone(dir, `after ${sig}`);
+    } finally {
+      for (const g of [...groups, leg.pid]) {
+        if (g && g !== self) {
+          try {
+            process.kill(-g, 'SIGKILL');
+          } catch { /* already gone */ }
+        }
+      }
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+}
+
+// --- the ci.yml wiring (T016, plan D6) -------------------------------------------------------------------------
+
+test('ci.yml: every proof-leg entry sets jobs and deadline_ms, and the leg step passes --jobs and --deadline-ms only when set', () => {
+  const doc = parse(readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8'));
+  const leg = doc.jobs['proof-leg'];
+  const entries = leg.strategy.matrix.include;
+  assert.deepEqual(entries.map((e) => e.gate).sort(), [...leg.strategy.matrix.gate].sort());
+  for (const e of entries) {
+    assert.ok(Number.isInteger(e.jobs) && e.jobs >= 1 && e.jobs <= 32, `${e.gate} jobs ${e.jobs}`);
+    if (e.gate === 'hygiene') {
+      assert.ok(e.jobs > 1, `hygiene runs a pool: jobs ${e.jobs}`);
+      assert.ok(Number.isInteger(e.deadline_ms) && e.deadline_ms > 0, `hygiene deadline_ms ${e.deadline_ms}`);
+      assert.ok(e.deadline_ms <= e.timeout * 60000 - 120000, `hygiene deadline_ms ${e.deadline_ms} within timeout ${e.timeout} min minus 120000 ms`);
+    } else {
+      assert.equal(e.jobs, 1, `${e.gate} has no stage-traced runner`);
+      assert.equal(e.deadline_ms, '', `${e.gate} has no deadline`);
+    }
+  }
+  // Run the leg step's command for each entry with a stand-in `node` that prints its arguments.
+  const steps = leg.steps.filter((s) => String(s.run ?? '').includes('gate-proof.mjs leg'));
+  assert.equal(steps.length, 1, 'one leg step');
+  const [step] = steps;
+  const bin = mkdtempSync(join(tmpdir(), 'gp-bin-'));
+  try {
+    writeFileSync(join(bin, 'node'), '#!/bin/sh\nfor a in "$@"; do printf "%s\\n" "$a"; done\n', { mode: 0o755 });
+    const subst = (text, e) => String(text).replace(/\$\{\{\s*matrix\.([a-z_]+)\s*\}\}/g, (_, k) => String(e[k]));
+    for (const e of entries) {
+      const stepEnv = Object.fromEntries(Object.entries(step.env ?? {}).map(([k, v]) => [k, subst(v, e)]));
+      const r = spawnSync('bash', ['-e', '-c', subst(step.run, e)], { env: { PATH: `${bin}:${process.env.PATH}`, ...stepEnv }, encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stderr);
+      const want = ['scripts/gate-proof.mjs', 'leg', '--gate', e.gate, '--jobs', String(e.jobs),
+        ...(e.deadline_ms === '' ? [] : ['--deadline-ms', String(e.deadline_ms)]), '--out', 'proof-output/fragments'];
+      assert.deepEqual(r.stdout.trimEnd().split('\n'), want, e.gate);
+    }
+  } finally {
+    rmSync(bin, { recursive: true, force: true });
   }
 });
