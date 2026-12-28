@@ -589,3 +589,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 026 phase 1 accepted r1 (8e42d58, #63 only); 802/802 in place. Squash-record PR #155 for operator.
 - 2026-12-28: 026 feature approved (8fd0c1a; units ok after the row). PR #156 opened; orchestrator merges when green.
 - 2026-12-28: #74 landing done (d507d6a, folded, main merged) but SonarCloud red (S3403, S8786 in community-templates.mjs); operator round p3 r2 261959f; retro written 746865a. Private vuln reporting still OFF.
+- 2026-12-28: #156 landing review approved (2ec8d0a); follow-ups #157 #158 #159; retro write; unfolded.
