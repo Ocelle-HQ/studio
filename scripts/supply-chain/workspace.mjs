@@ -1,6 +1,7 @@
 // pnpm-workspace.yaml agreement and age-override checks for security age exceptions (specs/003-security-age-exceptions,
 // data-model.md § Derived, research R-01, R-08, R-13). Node built-ins only; nothing here imports `yaml`: the hygiene
-// rule parses pnpm-workspace.yaml and passes the result in, and `editExclusions` is a line editor for its fixed shape.
+// rule parses pnpm-workspace.yaml and passes the result in, passes the `yaml` module to `checkAgeOverrides` for the
+// workflow and action files, and `editExclusions` is a line editor for its fixed shape.
 import { exclusionItems, isExactVersion } from './exceptions.mjs';
 
 const MINIMUM_RELEASE_AGE = 20160;
@@ -64,19 +65,6 @@ export function checkWorkspaceAgreement(parsedWorkspace, entries) {
 
 const AGE_SETTING = /minimum[-_]?release[-_]?age/i;
 
-/** Drop a YAML comment: `#` at the line start or after whitespace, outside quotes. */
-function yamlCode(line) {
-  let quote = '';
-  for (let i = 0; i < line.length; i += 1) {
-    const c = line[i];
-    if (quote) {
-      if (c === quote) quote = '';
-    } else if (c === '"' || c === "'") quote = c;
-    else if (c === '#' && (i === 0 || /\s/.test(line[i - 1]))) return line.slice(0, i);
-  }
-  return line;
-}
-
 // ---- pnpmfile hook routes (specs/022-pnpmfile-age-override, research R-01 to R-03, contracts/hygiene-findings.md) ----
 // No allowance path: nothing here reads an exception, a variable or a flag that could turn these findings off (D1).
 
@@ -125,7 +113,7 @@ const ignoreForm = (code, i) => {
   return before.endsWith('ignore-') || before.endsWith('ignore_') || (before.endsWith('ignore') && code.startsWith('Pnpmfile', i));
 };
 
-/** Mention tokens of one line or script, comments already removed: [{index, token}], each token once per span. */
+/** Mention tokens of one scanned line or script: [{index, token}], each token once per span. */
 function mentions(code) {
   const out = [];
   let covered = 0; // a token already reported ends here
@@ -141,7 +129,7 @@ function mentions(code) {
   return out;
 }
 
-// Research R-02 matchers over one line (or one script) of code, comments already removed, for the forms without the
+// Research R-02 matchers over one scanned line (or one script), for the forms without the
 // word: R13's `configDependencies` (exact word) and bare `--config`, and R14.
 const CONFIG_DEPENDENCIES = /(?<![A-Za-z0-9_])configDependencies(?![A-Za-z0-9_])/g;
 const LOCATION_PATTERNS = [
@@ -190,26 +178,68 @@ function routeMessages(code) {
   return messages;
 }
 
+const WORKFLOW_FILE = /^\.github\/workflows\/[^/]+\.ya?ml$/;
+const ACTION_YAML_FILE = /^\.github\/actions\/.*\.ya?ml$/;
+const ACTION_FILE = /^\.github\/actions\//;
+
+/**
+ * Decoded lines of one workflow or action YAML document (contract "Decoded YAML", analysis C6/C7): every scalar node,
+ * keys as `<key>:`, string values decoded, other scalars as their source text, aliases not followed, each split at its
+ * newlines. [{line, text}] with the line from the node range: a literal block scalar's decoded line i is on its header
+ * line + 1 + i, every other scalar's lines on its start line. null when the document has a parse error.
+ */
+function decodedYamlLines(text, yaml) {
+  const lineCounter = new yaml.LineCounter();
+  const doc = yaml.parseDocument(text, { lineCounter });
+  if (doc.errors.length > 0) return null;
+  const out = [];
+  yaml.visit(doc, {
+    Scalar(key, node) {
+      const value = typeof node.value === 'string' ? node.value : (node.source ?? String(node.value));
+      const decoded = key === 'key' ? `${value}:` : value;
+      const first = node.range ? lineCounter.linePos(node.range[0]).line : 0;
+      const literal = node.type === 'BLOCK_LITERAL';
+      decoded.split('\n').forEach((line, i) => out.push({ line: literal ? first + 1 + i : first, text: line }));
+    },
+  });
+  return out;
+}
+
 /**
  * `age override` findings for an age setting outside pnpm-workspace.yaml (research R-13), and for a pnpmfile hook
  * route or a config-location route (specs/022-pnpmfile-age-override, research R-02): workflows, composite actions,
- * the `scripts` of a package.json and any .npmrc, outside comments. files: [{file, text}]; other paths are ignored.
- * A message names the matched token only, never the value after it.
+ * the `scripts` of a package.json and any .npmrc. files: [{file, text}]; other paths are ignored. `yaml` is the `yaml`
+ * module namespace, passed in by the caller, so this module imports no package. A workflow or action `*.yml` /
+ * `*.yaml` file is matched on its decoded YAML (YAML comments only are comments), and one that is not YAML is one
+ * finding; any other file under `.github/actions/` is matched on its raw lines, every line counting (operator Q1 (a),
+ * Q3 (a)); an .npmrc outside its `#` / `;` comment lines; package.json scripts as JSON decodes them. A message names
+ * the matched token only, never the value after it. Findings with the same file, line and message are kept once.
  */
-export function checkAgeOverrides(files) {
+export function checkAgeOverrides(files, yaml) {
   const findings = [];
-  const at = (file, line, detail) => findings.push({ code: 'age override', file, line, message: `age override: ${detail}` });
+  const seen = new Set();
+  const at = (file, line, detail) => {
+    const message = `age override: ${detail}`;
+    const id = JSON.stringify([file, line, message]);
+    if (seen.has(id)) return;
+    seen.add(id);
+    findings.push({ code: 'age override', file, line, message });
+  };
   const outside = 'a release-age setting outside pnpm-workspace.yaml minimumReleaseAge / minimumReleaseAgeExclude';
-  const lines = (file, text, code) => text.split('\n').forEach((raw, i) => {
-    const line = code(raw);
-    if (AGE_SETTING.test(line)) at(file, i + 1, outside);
-    for (const message of routeMessages(line)) at(file, i + 1, message);
-  });
+  const scanLine = (file, line, code) => {
+    if (AGE_SETTING.test(code)) at(file, line, outside);
+    for (const message of routeMessages(code)) at(file, line, message);
+  };
+  const rawLines = (file, text, code) => text.split('\n').forEach((raw, i) => scanLine(file, i + 1, code(raw)));
   for (const { file, text } of files) {
-    if (/^\.github\/workflows\/[^/]+\.ya?ml$/.test(file) || /^\.github\/actions\//.test(file)) {
-      lines(file, text, yamlCode);
+    if (WORKFLOW_FILE.test(file) || ACTION_YAML_FILE.test(file)) {
+      const lines = decodedYamlLines(text, yaml);
+      if (lines === null) at(file, 0, `${file} is not YAML, so its age settings and hook routes cannot be read`);
+      else for (const { line, text: code } of lines) scanLine(file, line, code);
+    } else if (ACTION_FILE.test(file)) {
+      rawLines(file, text, (l) => l);
     } else if (/(^|\/)\.npmrc$/.test(file)) {
-      lines(file, text, (l) => (/^\s*[#;]/.test(l) ? '' : l));
+      rawLines(file, text, (l) => (/^\s*[#;]/.test(l) ? '' : l));
     } else if (/(^|\/)package\.json$/.test(file)) {
       let scripts;
       try {

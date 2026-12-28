@@ -137,10 +137,25 @@ async function workflowFindings(root, files) {
   if (!wfFiles.includes(ci)) findings.push({ rule: 'workflow-missing', file: ci, line: 0, message: 'ci.yml missing' });
   const actionFiles = files.filter((f) => /^\.github\/actions\/[^/]+\/action\.ya?ml$/.test(f));
   if (wfFiles.length === 0 && actionFiles.length === 0) return findings;
-  const { parse } = await import('yaml');
-  for (const f of actionFiles) findings.push(...checkCompositeAction(f, parse(readFileSync(join(root, f), 'utf8'))));
+  const { parse, YAMLParseError } = await import('yaml');
+  // A workflow or action the YAML parser rejects is the security-age-exception rule's "not YAML" finding
+  // (specs/022-pnpmfile-age-override, contracts/hygiene-findings.md "Decoded YAML"), so these rules skip it instead
+  // of failing closed before that finding is printed. Any other error still fails closed.
+  const parsed = (f) => {
+    try {
+      return parse(readFileSync(join(root, f), 'utf8'));
+    } catch (err) {
+      if (err instanceof YAMLParseError) return undefined;
+      throw err;
+    }
+  };
+  for (const f of actionFiles) {
+    const doc = parsed(f);
+    if (doc !== undefined) findings.push(...checkCompositeAction(f, doc));
+  }
   for (const f of wfFiles) {
-    const doc = parse(readFileSync(join(root, f), 'utf8'));
+    const doc = parsed(f);
+    if (doc === undefined) continue;
     findings.push(...checkWorkflowTriggers(f, doc));
     if (f === ci) {
       const plantRoot = join(root, 'gates/plants');
@@ -290,7 +305,7 @@ function securityAgeExceptionFindings(root, files, yaml) {
   const scanned = files.filter((f) => !f.includes('node_modules/') && (/^\.github\/(workflows|actions)\//.test(f)
     || /(^|\/)package\.json$/.test(f) || /(^|\/)\.npmrc$/.test(f)));
   const texts = scanned.map((file) => ({ file, text: readOptional(join(root, file)) })).filter((f) => f.text !== null);
-  add(checkAgeOverrides(texts));
+  add(checkAgeOverrides(texts, yaml));
   return findings;
 }
 

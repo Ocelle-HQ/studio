@@ -178,7 +178,7 @@ those other files under `.github/actions/` every line counts, with no `#` commen
 entirely (spec US3 scenario 13, FR-005; contract Q3 note; research R-02; plan Design 3). T019 gains two red cases for
 it; T013's spec 003 note covers the FR-017 comment-rule change.
 
-- [ ] T019 [US3] Prerequisites: T018. Modifies `scripts/supply-chain/workspace.test.mjs` and
+- [X] T019 [US3] Prerequisites: T018. Modifies `scripts/supply-chain/workspace.test.mjs` and
   `scripts/hygiene/security-age-exception.test.mjs` (red commit), then `scripts/supply-chain/workspace.mjs` and
   `scripts/check-hygiene.mjs` (green commit); no other path. Implements decoded-YAML matching for workflow and action
   files (analysis C6, C7), test-first, in two commits:
