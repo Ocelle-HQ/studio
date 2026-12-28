@@ -15,12 +15,8 @@ export interface MountedShell {
   destroy(): void;
 }
 
-/** The functions MissionShell.svelte exports. */
-type ShellExports = {
-  setRoute(route: string): void;
-  setClient(client: MissionStatusClient | null, route?: string): void;
-  setCopy(copy: ShellCopyOverrides): void;
-};
+/** The functions MissionShell.svelte exports: the handle without destroy. */
+type ShellExports = Pick<MountedShell, 'setRoute' | 'setClient' | 'setCopy'>;
 
 export function mountShell(target: Element, options: ShellOptions): MountedShell {
   const app = mount(MissionShell, { target, props: options }) as ShellExports;

@@ -3,6 +3,7 @@ import { describe, expect, expectTypeOf, it } from 'vitest';
 import * as port from '../../src/index';
 import * as shell from '../../src/shell';
 import type { MissionStatusClient } from '../../src/index';
+import type { ShellControllerOptions } from '../../src/controller/shell-controller';
 import type { ShellHost as HostFromCore } from '../../src/core/host';
 import type { ShellScheduler as SchedulerFromCore } from '../../src/core/scheduler';
 import type { Scheduler } from '../../src/testing';
@@ -33,12 +34,19 @@ describe('the ./shell entry', () => {
     expectTypeOf<shell.ShellOptions>().toHaveProperty('copy');
     expectTypeOf<shell.ShellOptions['copy']>().toEqualTypeOf<shell.ShellCopyOverrides | undefined>();
     expectTypeOf<{ title: string; body: string }>().toExtend<NonNullable<shell.ShellCopyOverrides['serviceMissing']>>();
-    expectTypeOf<ReturnType<typeof shell.mountShell>>().toEqualTypeOf<{
+    // MountedShell is exported (FR-002): the literal pins its shape, the ReturnType ties mountShell to it.
+    expectTypeOf<shell.MountedShell>().toEqualTypeOf<{
       setRoute(route: string): void;
       setClient(client: MissionStatusClient | null, route?: string): void;
       setCopy(copy: shell.ShellCopyOverrides): void;
       destroy(): void;
     }>();
+    expectTypeOf<ReturnType<typeof shell.mountShell>>().toEqualTypeOf<shell.MountedShell>();
+    // ShellOptions has exactly the seven keys and equals the controller options minus afterRender, both ways (FR-001),
+    // so a member added to or removed from either side, or a changed type, fails svelte-check.
+    expectTypeOf<keyof shell.ShellOptions>().toEqualTypeOf<'client' | 'host' | 'mode' | 'route' | 'scheduler' | 'clock' | 'copy'>();
+    expectTypeOf<shell.ShellOptions>().toEqualTypeOf<Omit<ShellControllerOptions, 'afterRender'>>();
+    expectTypeOf<Omit<ShellControllerOptions, 'afterRender'>>().toEqualTypeOf<shell.ShellOptions>();
     expectTypeOf(shell.formatRoute).toEqualTypeOf<(destination: shell.Destination) => string>();
     expectTypeOf(shell.parseRoute).toEqualTypeOf<(route: string, mode: shell.ShellMode) => shell.Destination>();
   });

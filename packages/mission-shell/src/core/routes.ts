@@ -168,8 +168,8 @@ export function parseRoute(route: string, mode: ShellMode): Destination {
 
 /**
  * The destination plus the canonical route and whether the input already was that route. The controller fires
- * `routeChanged(route)` exactly when `canonical` is false for a host-set route; this module fires nothing. An unknown
- * route is non-canonical (its canonical form is `/missions`).
+ * `routeChanged(route, { replace: true })` exactly when `canonical` is false for a host-set route; this module fires
+ * nothing. An unknown route is non-canonical (its canonical form is `/missions`).
  */
 export function normaliseRoute(
   route: string,

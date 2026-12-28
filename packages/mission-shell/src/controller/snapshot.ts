@@ -187,6 +187,11 @@ export interface SnapshotInput {
   readonly picker: PickerState;
   /** A dashboard without a client: the project layout shows the shell error "No project is open.". */
   readonly noProject: boolean;
+  /**
+   * The with-data or without-data choice of the degraded banner body, latched by the controller when the degraded episode
+   * started (CP-1 A2, FR-006). Absent: computed from the data the destination shows.
+   */
+  readonly bannerDataLoaded?: boolean;
 }
 
 const NO_FOLDERS: Readonly<Record<string, boolean>> = Object.freeze({});
@@ -301,6 +306,18 @@ function missionHead(read: SlotRead): ShellMission | null {
   };
 }
 
+/** The two conditions whose banner explains the cause, so the chrome shows no error and no Retry of its own (CP-1 A1). */
+const isDegraded = (condition: ConnectionCondition | null): boolean => condition === 'service-missing' || condition === 'contract-mismatch';
+
+/**
+ * The chrome's status and error from the status its data gives: while a degraded banner is shown, an `error` becomes
+ * `ready` and the error text is empty (CP-1 A1, FR-005); any other condition, or none, leaves both as the data gives them.
+ */
+function chromeState(input: SnapshotInput, status: ViewState): { status: ViewState; errorMessage: string } {
+  if (isDegraded(input.condition)) return { status: status === 'error' ? 'ready' : status, errorMessage: '' };
+  return { status, errorMessage: status === 'error' ? SHELL_COPY.chromeError : '' };
+}
+
 function chromeOf(input: SnapshotInput): ChromeSnapshot {
   const { destination, read } = input;
   switch (LAYOUT[destination.screen]) {
@@ -310,10 +327,8 @@ function chromeOf(input: SnapshotInput): ChromeSnapshot {
       if (input.noProject) return { status: 'error', errorMessage: SHELL_COPY.noProjectOpen, project: null, mission: null };
       const slot = read({ kind: 'project' });
       const name = field(slot.value, 'name');
-      const status = viewState(slot.view);
       return {
-        status,
-        errorMessage: status === 'error' ? SHELL_COPY.chromeError : '',
+        ...chromeState(input, viewState(slot.view)),
         project: typeof name === 'string' ? { eyebrow: SHELL_COPY.projectEyebrow, name } : null,
         mission: null,
       };
@@ -321,10 +336,8 @@ function chromeOf(input: SnapshotInput): ChromeSnapshot {
     case 'mission': {
       const missionId = 'missionId' in destination ? destination.missionId : '';
       const slot = read({ kind: 'mission', missionId });
-      const status = viewState(slot.view);
       return {
-        status,
-        errorMessage: status === 'error' ? SHELL_COPY.chromeError : '',
+        ...chromeState(input, viewState(slot.view)),
         project: null,
         mission: missionHead(slot),
       };
@@ -466,8 +479,9 @@ function screenOf(input: SnapshotInput): ScreenModel {
   }
 }
 
-/** Whether any data is on screen: a key the destination displays holds a value (CP-1 A2). */
-function dataLoaded(input: SnapshotInput): boolean {
+/** Whether any data is on screen: a key the destination displays holds a value (CP-1 A2). The controller latches it when a
+ *  degraded episode starts (`SnapshotInput.bannerDataLoaded`). */
+export function dataLoaded(input: Pick<SnapshotInput, 'destination' | 'read'>): boolean {
   return displayedKeys(input.destination).some((key) => input.read(key).value !== undefined);
 }
 
@@ -482,7 +496,7 @@ export function buildSnapshot(input: SnapshotInput): ShellSnapshot {
     connection: {
       state: input.connectionState,
       condition: input.condition,
-      copy: input.condition === null ? null : bannerCopy(input.condition, input.copyOverrides, dataLoaded(input)),
+      copy: input.condition === null ? null : bannerCopy(input.condition, input.copyOverrides, input.bannerDataLoaded ?? dataLoaded(input)),
       refused: input.refused,
     },
     session: { expanded: input.expanded === undefined ? NO_FOLDERS : input.expanded, drawerOpen: input.drawerOpen, flyoutOpen: input.flyoutOpen },

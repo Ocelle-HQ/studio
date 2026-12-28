@@ -203,7 +203,7 @@ Values are in `contracts/connection-presentation.md`. Every banner is an `sk-not
 | `openProject` | `(target: { key } or { location }) => void` | nothing |
 | `listFolders` | `(location) => Promise<{ location, folders: FolderEntry[] }>` | dialog `error` |
 | `onWindowRefocus` | `(listener) => () => void` | no refocus refresh |
-| `routeChanged` | `(route) => void`, called after the shell's own navigations and after normalising a non-canonical host route | nothing |
+| `routeChanged` | `(route, change?: { readonly replace: boolean }) => void`, called with the canonical route after the shell's own navigations and after normalising a non-canonical host route. The shell always passes `change`: `replace` is `false` (push) when a shell-made navigation moves to another destination, and `true` (replace) for a re-selection of the current destination, a non-canonical or coerced route given to `setRoute`, `setClient(client, route)` or the `mountShell` `route` option, the default route of `setClient(client)`, and Refresh on Artifact or Ops. A one-parameter implementation stays valid | nothing |
 
 **Invariants**:
 - In `mode = 'dashboard'`, none of the six picker and dialog intents reaches the host.
