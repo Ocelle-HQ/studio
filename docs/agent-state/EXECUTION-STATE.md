@@ -640,3 +640,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 027 CI run 1 at b9883493: hygiene leg 341571 ms (SC-001 300 s missed; CPU-bound, floor ~330 s). Operator chose A: amend SC-001 to <=480 s x2 runs + below serial baseline; 300 s goal to follow-up issues; spec+plan re-approve; no code change.
 - 2026-12-28: 008 phase 3 approved r2, accepted after main merge (71e9fdb, standing pre-approval). Phase 4 of 5 next. Filed 027 follow-ups #179 (faster check-hygiene) and #180 (split test:scripts).
 - 2026-12-28: lane 028 started for #179/#180 (session_01PdRUzJrhGx8pzFKJG6y6ak, branch claude/op-028-hygiene-cpu). Design now; implementation waits for #178. Next free triage number: 029.
+- 2026-12-28: 028 triage approved as one mission (84890a62): P1 #179 check-hygiene CPU, P2 #180 split test:scripts; joint CI leg <=300 s goal. 027 CI run 2 at b9883493: 327506 ms.
