@@ -291,6 +291,56 @@ commit. **Red tests go in the crate's `tests/` directory, or the phase records `
 `kind: rust-inline` and the reason.** `red.sh` prints this hint when a red commit touches Rust source. `tdd-check.sh`
 accepts the `rust-inline` exemption for `bug-fix` and the mission classes, and the reviewer judges the reason.
 
+### The red/green check: suites, selection and dependencies
+
+`red.sh` and `tdd-check.sh` run `story-test.sh` in clean worktrees, with the runner and setup of the main
+checkout's committed tooling. It has four suites: `node` (every `*.test.mjs` outside `scripts/contract/`),
+`contract` (`scripts/contract/*.test.mjs`), `cargo` (`cargo test --workspace`) and `mission-shell` (svelte-check
+and the vitest `logic` project, as CI's "Gate: mission-shell"). Exit 0 is a pass, 1 an assertion failure, and 2 a
+run that gave no evidence: a compile or tool error, a missing package or module, zero tests, a test file no suite
+runs, or an empty selection.
+
+- **Selection.** The suites come from the paths the phase changed (`tooling/speckit/bin/story-suites.mjs`, the one
+  place the mapping lives). A suite runs when it owns a changed path; a changed shared input (the lockfile, a root
+  manifest or toolchain file, `tsconfig.base.json`, `contracts/**`, the story tooling) runs all four. `tdd-check`
+  selects once from base to HEAD and uses that selection in every worktree; `red.sh` selects from base to the red
+  commit, and `tdd-check` re-runs each red commit with its own selection. **The selection covers the phase's own
+  tests, not regressions in suites the phase did not select: CI is the regression gate.** Cargo therefore runs only
+  when a phase selects it.
+- **A new dependency lands before the red commit.** Worktrees install offline from the shared pnpm store, with no
+  lifecycle scripts. Red commits run with no overlay, and a red commit holds test files only, so a phase that adds a
+  package commits the manifest and lockfile change before its red commit, normally in the scaffold commit. The runs
+  of the final tests on base and on the scaffold install with HEAD's manifests and lockfile, then restore the run
+  commit's before the tests.
+- **No retry.** Every worktree runs once. The kitty-core supervisor flake (#62) can fail a phase that selects cargo
+  at random: `tdd-check` then reports `fail`, with the failing test named in the log. Until op 004 lands, the
+  operator's phase accept gate is the only way to accept such a phase; nothing reruns the suite.
+- **Rust final tests that do not build on base** (FR-016). Final tests in `tests/` that use API the phase adds fail
+  to build on base, and the cargo suite gives 2 there. `tdd-check` counts that base run as red (1) only when every
+  build error is an unresolved item (E0425, E0412, E0433, E0599 or E0432) or rustc's `CARGO_BIN_EXE_<name>` error
+  for a binary the phase adds, every error sits in an overlaid test file under a crate's `tests/`, the phase has a
+  scaffold commit, and on the scaffold the test binary of every test target that reported an error fails on an
+  assertion; the final tests of a crate the phase adds (no workspace member on base, so they did not run there)
+  count under the same scaffold condition. A syntax error, a type mismatch, an error in `src/`, no scaffold, or a
+  scaffold on which only another binary fails (#62) keeps the run at 2. Any other unusable suite in the same run
+  keeps it at 2 as well, unless its own rule accepts it. `tdd-check.json` keeps the raw exit as
+  `final_tests_on_base_exit` and records `final_tests_on_base_counted` and `final_tests_on_base_reason`. Red
+  commits, the scaffold and HEAD are judged by their raw exit.
+- **Node or TypeScript final tests that import a module the phase adds** (FR-018). An overlaid test that imports a
+  relative module the scaffold adds cannot load it on base: the file gives 2 there. `tdd-check` counts that base run
+  as red (1) only when every file that gave 2 failed on that import alone, the specifier is relative (`./`, `../`) or
+  a path, and the phase has a scaffold commit on which the same file is red. For the `node` and `contract` suites the
+  error must be Node's ESM `ERR_MODULE_NOT_FOUND` raised in the test file's own process (not in a child it starts) for
+  an import in an overlaid test file, and the file Node names must be absent at base and present at HEAD. For the
+  vitest `logic` project and svelte-check's TS2307, the importer must be the overlaid test file itself, and one of the
+  specifier's TypeScript candidates (as written; `.js` to `.ts` or `.tsx`, `.mjs` to `.mts`, `.cjs` to `.cts`;
+  extensionless to `.ts`, `.tsx` or `/index.ts`) must exist at HEAD and none at base; any unhandled error in the
+  vitest run keeps `logic` at 2, and svelte-check also counts a file that is red on the scaffold only at runtime. A bare
+  package, an error raised in a source file or a child process, a module missing at HEAD too, a CommonJS
+  `MODULE_NOT_FOUND`, no scaffold, or any other signal keeps the run at 2. Each unusable suite (and each mission-shell
+  tool) is judged by its own rule, this one or FR-016, and the reason records every rule that accepted one. Only the
+  final-tests-on-base run is judged this way.
+
 ## Architecture review
 
 Architect Andy (`.claude/agents/architect-andy.md`) is an independent architecture reviewer. His procedure is
@@ -419,8 +469,10 @@ so a refused pnpmfile hook is reported before pnpm runs (specs/022-pnpmfile-age-
 - **The workflow engine was exercised only on its shell steps, gates and resume.** A full unattended engine run with
   agent command steps (which start the `claude` CLI) was not run. The interactive path was tested: subagents with
   scripts and gates.
-- **Tests that need npm packages are skipped** by `story-test.sh` (logged as skipped) until the dependency work lands.
-  The red/green check therefore covers the Node test files that run without installed packages, plus `cargo test`.
+- **The browser-mode `unit` project of mission-shell does not run** in the red/green check, as it is dormant in CI
+  (#69). A changed `unit` test file is checked by svelte-check only, and the log says its runtime assertions did not
+  run. The mission-ui tests and the storybook tests are covered by no suite: a phase that changes one gets an unusable
+  result (exit 2) until a suite covers them.
 - **The hygiene rule `changed-files-gate`** applies to the shell scripts gates run: those under `scripts/`, `gates/`
   and `.github/`, and any `.sh` a package.json script or workflow names. The 12 governance evidence scripts
   (canonical and installed) are excluded by an explicit file list, `GOVERNANCE_EVIDENCE_SCRIPTS` in

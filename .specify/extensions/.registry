@@ -38,9 +38,9 @@
       "installed_at": "2026-12-22T14:47:41.041648+00:00"
     },
     "story": {
-      "version": "2.4.0",
+      "version": "2.5.0",
       "source": "local",
-      "manifest_hash": "sha256:f89eaab9064b8a67d5dae4852031d745edd8358da1c66bcaac8cac3e1112a5b2",
+      "manifest_hash": "sha256:0059a8b7984a9ec7d031ac801c5b4dc45f62dec5efe8bb2a918b7e0a4f54d957",
       "enabled": true,
       "priority": 10,
       "registered_commands": {

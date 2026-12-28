@@ -7,7 +7,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { check, loopBounds, parseExtension, profileParts, sectionField, sectionLines, splitFrontmatter } from '../bin/sync-check.mjs';
+import * as syncCheck from '../bin/sync-check.mjs';
+
+const { check, loopBounds, parseExtension, profileParts, sectionField, sectionLines, splitFrontmatter, unlistedTests } = syncCheck;
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const temps = [];
@@ -173,12 +175,29 @@ test('a workflow loop bound that differs from bounds.json is drift', () => {
   hasProblem(d, /studio-story step rounds has max_iterations 3, .*review_rounds_per_batch is 4/);
 });
 
-test('every tracked tooling/speckit/test/*.test.mjs is named in package.json test:scripts (CI runs only that list)', () => {
-  const list = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).scripts['test:scripts'].split(/\s+/);
+// CI runs only test:scripts; test:story-flow holds the real-tool suites the story flow runs (docs/ci.md). A tracked
+// test file named in neither list never runs. story-test-lists.test.mjs adds that a file is in exactly one of them.
+test('every tracked tooling/speckit/test/*.test.mjs is named in package.json test:scripts or test:story-flow (a file in neither never runs)', () => {
+  assert.equal(typeof unlistedTests, 'function', 'sync-check.mjs exports unlistedTests');
+  const scripts = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).scripts;
   const tracked = execFileSync('git', ['ls-files', '--', 'tooling/speckit/test/*.test.mjs'], { cwd: repo, encoding: 'utf8' })
     .split('\n').filter(Boolean);
   assert.ok(tracked.length > 0, 'git ls-files found no tooling/speckit/test/*.test.mjs');
-  assert.deepEqual(tracked.filter((f) => !list.includes(f)), []);
+  assert.deepEqual(unlistedTests(tracked, scripts), [], 'tracked test files named in neither test:scripts nor test:story-flow');
+});
+
+test('unlistedTests flags a file named in neither test:scripts nor test:story-flow, and only that file', () => {
+  assert.equal(typeof unlistedTests, 'function', 'sync-check.mjs exports unlistedTests');
+  const t = (n) => `tooling/speckit/test/${n}.test.mjs`;
+  const scripts = {
+    'test:scripts': `node --test scripts/hygiene ${t('a')}`,
+    'test:story-flow': `node --test ${t('b')}`,
+    'test:scripts:dormant': `node --test ${t('c')}`,
+  };
+  assert.deepEqual(unlistedTests([t('a'), t('b'), t('c'), t('d')], scripts), [t('c'), t('d')]);
+  assert.deepEqual(unlistedTests([t('a'), t('b')], scripts), []);
+  assert.deepEqual(unlistedTests([t('a'), t('b')], { 'test:scripts': scripts['test:scripts'] }), [t('b')]);
+  assert.deepEqual(unlistedTests([t('a')], {}), [t('a')]);
 });
 
 test('missing canonical sources are a usage error', () => {

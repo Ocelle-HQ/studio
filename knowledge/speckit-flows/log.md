@@ -24,6 +24,31 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
   estimates for plants count the per-plant `test:scripts` time.
 - As in 026, a landing begun before the #96 merge had no `start.sha` step; 022's `start.sha` was generated against
   the pre-landing head c024deb. Evidence: 022 990fbe0. Candidate: the 026 entry above.
+- The feature-gate row made phase 5's approved review stale (#149): `units.sh` counted `approvals.md` as code, and
+  the landing rounds had to carry the phase until `main`'s 85b82e7 fix arrived by merge. Evidence:
+  014-story-test-ts-suites feature gate 5e0677e, second `main` merge 1eb1b49.
+- Each `main` merge left a base-lane artifact: after 1c365c7 and 1eb1b49, `tdd-check.sh` phase 5's final-tests-on-base
+  run exits 2 because landing-record, profile-scorecard and sync-check tests need `main`'s code. Phases 4 and 5 ended
+  on operator acceptances. Evidence: 014 `reviews/phase-5/operator-accepted.md` (96075f9, 9b18837), landing L1-02.
+  Candidate: run only the phase's own tests on the base (#63's base-lane remainder).
+- `fold-history.sh` read `red-commits` lines as two fields after 014 phase 1 added a third (`tooling=<tree>`), so a
+  fold would have dropped the red commits it must keep and left their SHAs unremapped. Found only by the landing
+  review. Evidence: 014 `reviews/landing/round-1.md` (L1-01), fix 76f1901, red 14b7d27. Candidate: one shared parser
+  for evidence records, with a test that pins producer and consumer to the same format.
+- `main`'s new test-list rule (#156, sync-check.test.mjs) clashed with 014's second list `test:story-flow`; the merge
+  needed an operator decision and a fix round. Evidence: 014 phase 5 round 4 (OP-01), dc8dd8d.
+- pnpm 11 reinstalls before `pnpm exec` when `node_modules` and the restored manifests disagree, so D3 base runs are
+  nondeterministic whenever a range changes dependency versions. Fails closed (exit 2). Evidence: 014 phase 5 round 5
+  (R5-02). Candidate: #160.
+- An implementer filled the shared offline pnpm store with `pnpm fetch` and the fix note did not say so. Evidence: 014
+  phase 5 round 5 (R5-03). Candidate: record environment preparation, with the lockfile commit, in the fix note or
+  `measurements.md`.
+- `start.sha` was recorded late (3c788aa, after the first landing round) because `landing-record.mjs start` arrived
+  with a `main` merge mid-landing, as in 026. Evidence: 014 `reviews/landing/start.sha`.
+- The landing review's suggestion to put follow-up issue numbers in the triage record's `followed_up` does not fit
+  the schema (`<feature-dir>/phase-<N>` only), so this mission's follow-ups (#123, #151, #152, #160, #161) live only in
+  reviews and the PR body. Evidence: 014 `reviews/landing/round-1.md` (L1-03), 48b3700. Candidate: a `follow_up_issues`
+  field in the landing record.
 - The gate-row fix proved itself on its own records: after the feature-gate row (8fd0c1a) `units.sh --require-all`
   stayed ok and the phase verdict stayed fresh, with no refresh round (contrast op 013 round 3, op 017 round 2).
   Evidence: 026-gate-row-review-freshness `reviews/landing/round-1.md` (2ec8d0a).
