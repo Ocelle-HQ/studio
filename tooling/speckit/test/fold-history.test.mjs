@@ -99,3 +99,57 @@ test('landing-record write succeeds after the landing fold', () => {
   assert.ok(rec.landing.count >= 1);
   assert.ok(!rec.phases['1'].commits.includes(git(f.d, 'rev-parse', 'HEAD')), 'the remap commit is a landing commit');
 });
+
+// red-commits lines (landing L1-01, phase 5 round 6 OP-01): red.sh writes `<label> <sha> tooling=<tree>` since
+// specs/014 phase 1; older lines are `<label> <sha>`. A phase fold keeps each red commit and its parent, remaps the
+// SHA and writes every field after it back unchanged. The phase: base.sha, a source commit (the red commit's parent),
+// the red commit (tests only), the red-commits commit, the green commit.
+const RED_COMMITS = p(FEATURE, 'reviews', 'phase-1', 'red-commits');
+const TOOLING = `tooling=${'a'.repeat(40)}`;
+
+function redPhase(extra) {
+  const d = mkdtempSync(join(tmpdir(), 'fold-'));
+  temps.push(d);
+  git(d, 'init', '-q', '-b', 'main');
+  git(d, 'config', 'user.name', 'T');
+  git(d, 'config', 'user.email', 't@example.invalid');
+  git(d, 'config', 'commit.gpgsign', 'false');
+  mkdirSync(join(d, 'tooling', 'speckit', 'bin'), { recursive: true });
+  cpSync(join(root, FOLD), join(d, FOLD));
+  const prBase = commit(d, 'README.md', 'root\n', 'chore: root');
+  git(d, 'checkout', '-q', '-b', 'feat');
+  const b1 = commit(d, p(FEATURE, 'spec.md'), 'spec\n', 'docs: spec');
+  commit(d, BASE1, `${b1}\n`, 'chore(phase-1): record base');
+  const parent = commit(d, p('src', 'one.txt'), '1\n', 'chore: prepare phase 1');
+  const red = commit(d, p('test', 'one.test.mjs'), 'red\n', 'test: phase 1 red');
+  const line = extra ? `phase ${red} ${extra}` : `phase ${red}`;
+  commit(d, RED_COMMITS, `${line}\n`, 'chore(phase-1): record red commit');
+  commit(d, p('src', 'one.txt'), '1 green\n', 'feat: phase 1');
+  return { d, prBase, parent, red };
+}
+
+// The commit of the folded history (HEAD's ancestry) with the given tree, or undefined.
+function onHistoryWithTree(d, tree) {
+  return git(d, 'log', '--format=%H %T', 'HEAD').split('\n').map((l) => l.split(' ')).find(([, t]) => t === tree)?.[0];
+}
+
+for (const [name, extra] of [['three-field (tooling=<tree>)', TOOLING], ['two-field', '']]) {
+  test(`a phase fold keeps the red commit and its parent of a ${name} red-commits line and remaps its SHA`, () => {
+    const f = redPhase(extra);
+    const redTree = git(f.d, 'rev-parse', `${f.red}^{tree}`);
+    const parentTree = git(f.d, 'rev-parse', `${f.parent}^{tree}`);
+    const r = spawnSync('bash', [FOLD, f.prBase, FEATURE, 'phase-1'], { cwd: f.d, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(parsed(r.stdout)?.ok, true, r.stdout);
+    const newRed = onHistoryWithTree(f.d, redTree);
+    assert.ok(newRed, 'the red commit is kept as a commit of the folded history');
+    assert.ok(onHistoryWithTree(f.d, parentTree), "the red commit's parent is kept as a commit of the folded history");
+    assert.equal(git(f.d, 'rev-parse', `${newRed}^^{tree}`), parentTree, 'the kept red commit sits on its kept parent');
+    const lines = readFileSync(join(f.d, RED_COMMITS), 'utf8').split('\n').filter(Boolean);
+    const want = extra ? `phase ${newRed} ${extra}` : `phase ${newRed}`;
+    assert.deepEqual(lines, [want], 'red-commits names the folded red commit and keeps the fields after the SHA');
+    assert.notEqual(newRed, f.red);
+    const map = readFileSync(join(f.d, FEATURE, 'reviews', 'history-map.txt'), 'utf8');
+    assert.ok(map.split('\n').includes(`${f.red} ${newRed}`), map);
+  });
+}
