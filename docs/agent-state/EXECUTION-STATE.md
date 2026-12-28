@@ -577,3 +577,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 022 spec re-approved at 2fc4186 (fbae1b2); Q1 yml/yaml only; Q2 shell-quoting residual -> #153.
 - 2026-12-28: 026 spec re-approved 651dc9d + plan approved 645ccd3.
 - 2026-12-28: 022 Q3 -> every line counts for non-YAML action files (yamlCode removed).
+- 2026-12-28: #52 phase 1 accepted r6 (b7d476f; merge-artifact row extended to the 2 landing-fix test files, same cause), phase 5 accepted r5 (40a1a41). R5-02 shared target/ posted on #63.
