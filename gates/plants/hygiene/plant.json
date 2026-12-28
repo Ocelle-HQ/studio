@@ -1,7 +1,7 @@
 [
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "plant-hygiene-token",
     "overlays": [
       {
@@ -13,7 +13,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "email-address",
     "overlays": [
       {
@@ -25,7 +25,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "plant-hygiene-node-test",
     "overlays": [
       {
@@ -41,7 +41,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "plant-caret-pin",
     "overlays": [
       {
@@ -57,7 +57,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "is not pinned to a 40-hex SHA",
     "overlays": [
       {
@@ -73,7 +73,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[rust-toolchain-pin]",
     "overlays": [
       {
@@ -89,7 +89,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "a legacy rust-toolchain file overrides",
     "overlays": [
       {
@@ -101,7 +101,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[legacy-issue-ref] kitty-specs/plant-hygiene-legacy-ref.md",
     "overlays": [
       {
@@ -113,7 +113,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[private-repo-ref] plant-hygiene-private-repo.txt",
     "overlays": [
       {
@@ -125,7 +125,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[sandbox-path] plant-hygiene-sandbox.txt",
     "overlays": [
       {
@@ -137,7 +137,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[private-host] plant-hygiene-host.txt",
     "overlays": [
       {
@@ -149,7 +149,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[credential-shape] plant-hygiene-key.txt",
     "overlays": [
       {
@@ -161,7 +161,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[email-address] .kittify/plant-hygiene-record.md",
     "overlays": [
       {
@@ -173,7 +173,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[email-address] apps/storybook/plant-hygiene.stories.mdx",
     "overlays": [
       {
@@ -185,7 +185,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "sha256 differs from VENDOR.json",
     "overlays": [
       {
@@ -201,7 +201,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "not recorded in VENDOR.json (extra file)",
     "overlays": [
       {
@@ -213,7 +213,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "a committed .npmrc is not allowed",
     "overlays": [
       {
@@ -225,7 +225,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "extension story: scripts/verdict.sh differs",
     "overlays": [
       {
@@ -241,7 +241,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[private-repo-ref] plant-hygiene-operator-id.txt",
     "overlays": [
       {
@@ -253,7 +253,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[private-repo-ref] ops/999-plant-hygiene/approvals.md",
     "overlays": [
       {
@@ -265,13 +265,101 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[private-repo-ref] ops/999-plant-hygiene/contracts/x.md",
     "overlays": [
       {
         "target": "ops/999-plant-hygiene/contracts/x.md",
         "generated": "a NEW UNTRACKED markdown file in the contracts/ subdirectory of a record directory holding the bare former organisation name, assembled at run time; proves a record subdirectory outside reviews/ and checklists/ is not a record path (specs/011)",
         "generator": "node -e \"const fs=require('fs');const id='MOES'+'-Media';fs.mkdirSync('ops/999-plant-hygiene/contracts',{recursive:true});fs.writeFileSync('ops/999-plant-hygiene/contracts/x.md','operator '+id+'\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] package.json: age override",
+    "overlays": [
+      {
+        "target": "package.json",
+        "edits": [
+          {
+            "find": "\"storybook\": \"pnpm --filter @moes-media/storybook-app storybook\",",
+            "replace": "\"storybook\": \"pnpm --filter @moes-media/storybook-app storybook --config.minimum-release-age=0\","
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] .github/security-age-exceptions.json: npm:semver@7.8.5: advisory",
+    "overlays": [
+      {
+        "target": ".github/security-age-exceptions.json",
+        "generated": "the TRACKED exceptions file overwritten with the generator's run-time semver@7.8.5 entry, its advisory id replaced by GHSA-bad; the entry cannot turn expired or leave the lockfile, so the plant proves the advisory-id check at any run time (research R-06, deviation Q8); restoring from HEAD undoes it",
+        "generator": "node scripts/supply-chain/plant-entry.mjs --advisory GHSA-bad"
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] .pnpmfile.cjs: age override: a pnpmfile hook",
+    "overlays": [
+      {
+        "target": ".pnpmfile.cjs",
+        "generated": "a NEW UNTRACKED root pnpmfile whose code, if pnpm ever loads it, deletes itself and registers no hook; proves a pnpmfile is refused by the check that runs with node before any pnpm command, and that a hook which erases itself is still reported (specs/022-pnpmfile-age-override, research R-04)",
+        "generator": "node -e \"require('fs').writeFileSync('.pnpmfile.cjs','require(\\'fs\\').unlinkSync(__filename);\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] pnpm-workspace.yaml: age override: pnpmfile hook route: key 'configDependencies'",
+    "overlays": [
+      {
+        "target": "pnpm-workspace.yaml",
+        "edits": [
+          {
+            "find": "minimumReleaseAge: 20160\n",
+            "replace": "minimumReleaseAge: 20160\nconfigDependencies: {}\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] package.json: age override: pnpmfile hook route: '--pnpmfile'",
+    "overlays": [
+      {
+        "target": "package.json",
+        "edits": [
+          {
+            "find": "\"storybook\": \"pnpm --filter @moes-media/storybook-app storybook\",",
+            "replace": "\"storybook\": \"pnpm --filter @moes-media/storybook-app storybook --pnpmfile .pnpmfile-plant.cjs\","
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "age override: pnpmfile hook route: 'npm_config_pnpmfile'",
+    "overlays": [
+      {
+        "target": ".github/workflows/ci.yml",
+        "edits": [
+          {
+            "find": "          HYGIENE_PRIVATE_REPOS: ${{ secrets.HYGIENE_PRIVATE_REPOS }}\n",
+            "replace": "          HYGIENE_PRIVATE_REPOS: ${{ secrets.HYGIENE_PRIVATE_REPOS }}\n          npm_config_pnpmfile: plant-hook.cjs\n"
+          }
+        ]
       }
     ]
   }

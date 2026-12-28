@@ -1,0 +1,160 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:2bc6b42851fd32e49059429498c9e484c58ff9790f35adf7ca8f716711e1695b",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 4,
+      "title": "Removing the round-1 marker switches Andy off for a new feature, and nothing the plan specifies detects it",
+      "evidence": [
+        "research.md R-1: \"`squadStatus` checks that the marker matches the class, so leaving it out of a new feature is detected.\"; plan.md D1: \"Removing the marker from a new feature is therefore detected; old features are left alone.\"",
+        "data-model.md \"Squad round input\": \"If the field is present, it must equal the class value.\" and \"If round 1 has no such field, the feature is legacy and gets no Andy.\" A missing key is therefore never a mismatch.",
+        "tooling/speckit/extensions/squad/scripts/evidence.mjs:158-173 squadStatus reads only the latest round (`const r = latest(base, 'round-', '')`), so once round 2 exists an edit to round-1/input.json is never re-checked; it also does not compare input.json with its committed version or its history."
+      ],
+      "claim": "architectureApplies() decides every Andy gate (tasks, phase, units, landing) from the round-1 key alone, and an absent key means legacy. A new governance-security feature that drops the key from round-1/input.json (and drops `architecture` from its lens list) passes squadStatus under the data-model rule and then silently skips all post-task, phase and landing receipts. The research and plan claim this is detected; the data model specifies the opposite. That makes the gating fail open, against constitution VIII and FR-010.",
+      "remedies": [
+        "Define legacy by something the validator can check in git rather than by an absent key. For example: legacy only when the commit that first added round-1/input.json (git log --diff-filter=A) has no tooling/speckit/bin/architecture-evidence.mjs in its tree. Otherwise a missing or false key on a class with architecture_review true is an error (exit 2). Also require that round-1/input.json was never modified after it was added. State this in D1, data-model.md and research R-1, and add the tamper tests to D10."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "The execution stale-partial rule turns the normal remediate path for post-task findings into an operator-recovery stop",
+      "evidence": [
+        "plan.md D3: an `*-input` mode refuses with exit 3 when \"**Execution:** the latest receipt is stale while the tasks gate has not yet been recorded.\"",
+        "plan.md D5: \"**Blocking findings:** when routed to remediate, Pim fixes the tasks ... A new receipt follows, at N+1.\"; data-model.md state table: \"current, blocking (remediate) | gate refuses | fix (Pim for tasks ...); new receipt at N+1\"",
+        "evidence.mjs:30 `tasks: [...DESIGN, 'tasks.md']`: Pim's edit to tasks.md changes `digest tasks`, so receipt N becomes stale while the tasks gate is still unrecorded."
+      ],
+      "claim": "Every remediate fix of a post-task finding makes the latest receipt stale before the tasks gate is recorded, which is exactly the D3 condition for exit 3. The documented loop (fix, then a new receipt at N+1) can therefore never run without an operator stop. The same happens when the analysis forces a tasks edit. D3 contradicts D5 and the data-model state table.",
+      "remedies": [
+        "Limit the execution exit-3 case to a receipt that was never followed by a completed step, or drop it. A stale execution receipt after a tasks or plan edit should give the next number N+1 (exit 0), as the data-model 'stale' row says. Align research R-6, D3 and cli.md, and add a D10 test for 'remediate, fix tasks, new receipt N+1'."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 3,
+      "title": "An operator-routed phase finding has no legal next receipt: reuse keeps it, staleness hits exit 3",
+      "evidence": [
+        "contracts/cli.md Callers: \"`/ocelle-run`, `studio-story` | `phase-input N`, then `phase-status N` | exit 3 or 4: stop for the operator\"; plan.md D6: \"an operator-routed finding makes `phase-status` exit 4 ... The orchestrator asks the operator, and no fix loop runs.\"",
+        "data-model.md state table: \"current, operator | gate refuses | operator decision, then a new receipt\"; contracts/cli.md: \"`reused: true` means the committed receipt at `file` is already current, so Andy writes nothing.\"",
+        "research.md R-6 / plan.md D3: exit 3 when \"`architecture-K.json` is committed, the phase has no `round-K.md`, and the receipt is not current\"."
+      ],
+      "claim": "When phase-status returns 4 before Renata's round K is written, the operator decides. If the decision changes nothing in the tree, phase-input finds receipt K current with no round-K.md and reuses it, so it is still operator-blocking and exit 4 repeats forever. If the decision is recorded in a file outside reviews/ (for example plan.md), receipt K goes stale with no round-K.md, which is exit 3, 'operator recovery'. Either way the 'operator decision, then a new receipt' step of the data model cannot happen, and FR-015 forbids acceptance from clearing it. No record of the operator's architecture decision is specified.",
+      "remedies": [
+        "Specify where the operator's architecture decision is recorded (for example an operator round, or a record under reviews/phase-N/ that the validator reads). Specify that phase-input then issues receipt K+1 (or lets Renata's round K run first) instead of reusing K or returning exit 3. Add the case to cli.md, the data-model state table and D10.",
+        "Run Renata's round K even when Andy's receipt is operator-routed, so round-K.md exists, then stop for the operator. Renata records the ARCH blocker as changes_requested, and the next round K+1 takes a new receipt after the decision."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 3,
+      "title": "Operator rounds take a phase round number without an Andy receipt, which breaks the gap rule and verdict.sh",
+      "evidence": [
+        ".claude/skills/ocelle-land/SKILL.md:42-44 rule 9: \"an operator decision that changes the work is recorded as an operator round `reviews/phase-N/round-M.md` (`reviewer: human:<id>` ...)\"; tooling/speckit/extensions/story/scripts/verdict.sh:29 accepts `reviewer` `^human:`.",
+        "data-model.md: phase receipt `round` \"equals the file's number. For a phase it also equals the Renata round it precedes.\"; plan.md D3 kept from 161: \"round series without gaps\"; plan.md D6: `verdict.sh N` \"additionally requires that `architecture-K.json` exists\"."
+      ],
+      "claim": "An operator round M has no Andy receipt M. Then (a) the latest-round verdict.sh call for round M returns `invalid` instead of `changes_requested`, which derails the fix loop, and (b) the next Renata round M+1 carries receipt M+1, so the receipt series 1..M-1, M+1 has a gap, which the plan's own FR-007 rule refuses. Any Andy feature that reaches a landing fold, or any operator decision recorded as rule 9 says, ends up with invalid evidence.",
+      "remedies": [
+        "Exempt rounds whose reviewer is `human:<id>` from the receipt requirement in verdict.sh. Define the gap rule over receipt numbers that correspond to agent rounds, or number receipts on their own series and bind them through `architecture_digest` and the round's head only. Specify this in D6, data-model.md and D10."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 3,
+      "title": "The landing Andy step is placed at /ocelle-land step 6, before the merge of main (step 7) and redaction (step 8) it claims to follow",
+      "evidence": [
+        "plan.md D7: \"In `/ocelle-land`, step 6 gains an Andy step ... It runs after merging main, redaction and hygiene. `architecture-check.sh landing-input` requires a clean tree and a candidate that contains `origin/main`.\"",
+        ".claude/skills/ocelle-land/SKILL.md:72-73 step 2: \"On a mission or op PR first check that `main` merges cleanly (`git merge-tree ...`); merge for real after the fold (step 7).\"; step 7 ends \"Then `git merge --signoff origin/main`.\"; step 8: \"**Redact** after the last merge of `main`\"."
+      ],
+      "claim": "On a mission PR, step 6 runs before origin/main is merged, so landing-input refuses (\"origin/main is not included\") for every Andy feature. If Andy did run there, the later fold, merge and redaction would make the receipt stale or rewrite the files it covers. The step cannot be both at step 6 and after the merge and redaction. As written, FR-016 cannot be met on the mission path.",
+      "remedies": [
+        "Place the Andy landing step after step 8 (merge of origin/main and redaction), before section 4 handoff. Specify that a blocking finding loops back through step 5 and then repeats steps 7-8 before a new receipt. Also specify whether step 8's `chore(landing): redact` commit may touch architecture-*.json, and how phase `architecture_digest` bindings survive it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 3,
+      "title": "Nothing enforces FR-009 or constitution IX for receipts: a receipt rewritten or deleted in a later commit passes",
+      "evidence": [
+        "spec.md FR-009: \"A receipt MUST never be overwritten or appended at an existing number\"; constitution IX: \"The scripts catch a review that was changed or deleted after it was committed\".",
+        "plan.md D3 keeps from 161 only \"only committed bytes count (`git show HEAD:<file>` must equal the file)\" and \"round series without gaps\". No history check is listed.",
+        "tooling/speckit/extensions/story/scripts/common.sh:172-177 story_review_integrity does this for review rounds (`git log --diff-filter=D` / `--diff-filter=M` on `round-*.md`), but only for `round-*.md`, not architecture-*.json."
+      ],
+      "claim": "With only a HEAD-versus-worktree comparison, someone can commit a new version of architecture-N.json, for example with a new `head` and the blocking finding removed, and it validates as committed, current and clean. Execution and landing receipts have no `architecture_digest` binding that would catch it. FR-009 and IX's claim about the scripts then do not hold for the new record type.",
+      "remedies": [
+        "Add to D3 and FR-007's test list in D10 a history check on `<feature>/reviews/{execution,phase-*,landing}/architecture-*.json`: refuse any commit that deletes or modifies one, except the sanctioned `chore(landing): redact` commit (as story_review_integrity does), and refuse a receipt that was not added in a commit by itself."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 2,
+      "title": "Later squad rounds of a legacy feature get the architecture lens and a true marker, so 'legacy' is inconsistent",
+      "evidence": [
+        "plan.md D1: for a class with Andy \"`architecture` joins `squad_lenses_round1` and `squad_lenses_later`\" and \"`round.sh` writes `\"architecture_review\": <bool>` ... taken from the class\"; a feature is legacy \"when round 1 has no such key\".",
+        "tooling/speckit/extensions/squad/scripts/round.sh:15 gets lenses from `review-plan.mjs lenses \"$r\"`, which is derived from the class only (review-plan.mjs:207-215), not from the feature's round-1 marker.",
+        "spec.md FR-010 exempts \"missions or ops that passed their plan gate before this feature lands\", and US2 scenario 3 says \"nothing about its rounds changes\"."
+      ],
+      "claim": "A feature that opened round 1 before this lands but opens round 2 or 3 afterwards (for example a lane like W1-A, which the spec names as concurrent) gets `architecture_review: true` and an `architecture` lens in its later rounds, while architectureApplies() calls it legacy and skips every other Andy stage. The plan's cut-off ('opened round 1') is also not FR-010's cut-off ('passed the plan gate'), and the spec does not decide which one holds.",
+      "remedies": [
+        "Have round.sh and `review-plan.mjs lenses R` (R > 1) take the marker and lens set from the feature's round-1 input.json, so a legacy feature stays legacy in every round. Reword FR-010 (or the plan) so that both use the same cut-off."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 2,
+      "title": "New output keys in review-plan.mjs contradict the byte-identical op-class snapshot (SC-003)",
+      "evidence": [
+        "plan.md D1: \"The output gains `architecture_review` and `landing_architecture_review`.\" and \"Op classes are byte-identical to today (SC-003). A test compares them with a frozen snapshot.\"",
+        "quickstart.md §2: \"`bounded-op`: the same output as on `main` (SC-003).\"; tooling/speckit/bin/review-plan.mjs:90-108 returns one object literal for every class."
+      ],
+      "claim": "If the two keys are emitted for every class, as one return object makes natural, the op-class output is no longer byte-identical and the planned snapshot test fails against the plan's own design. If they are emitted only for Andy classes, the plan has to say so. As written, D1 is self-contradictory.",
+      "remedies": [
+        "State that `architecture_review` and `landing_architecture_review` are emitted only when the class has `architecture_review: true`, or define SC-003's comparison as steps, lenses and call counts rather than the whole output, and make the quickstart and D10 snapshot match."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-009",
+      "severity": 2,
+      "title": "The planned scope pattern uses brace syntax that scope-check.sh never expands, so Andy's own scope check would always fail",
+      "evidence": [
+        "plan.md D8: \"`scope-check.sh` gets a new role `architecture`, allowed `{specs,ops}/*/reviews/{execution,phase-*,landing}/architecture-*.json`.\"",
+        "tooling/speckit/bin/scope-check.sh:49-56 splits the role string with `read -r -a` and matches with `[[ \"$f\" == $p ]]`; neither does brace expansion, which is why existing roles list `$F` and `$O` patterns separately.",
+        "Probe: bash -c 'declare -A a=([x]=\"{specs,ops}/*/reviews/{execution,phase-*,landing}/architecture-*.json\"); read -r -a pats <<< \"${a[x]}\"; f=specs/012-x/reviews/execution/architecture-1.json; for p in \"${pats[@]}\"; do [[ \"$f\" == $p ]] && echo match || echo \"no match: $p\"; done' -> \"no match: {specs,ops}/*/reviews/{execution,phase-*,landing}/architecture-*.json\""
+      ],
+      "claim": "Implemented as written, the `architecture` role matches no path, so every Andy step fails its scope check and is redone, then escalated. The deny entries for review, implement, planner and landing would also match nothing, so those roles could write receipts.",
+      "remedies": [
+        "Spell the patterns out in D8 in scope-check.sh's style: `$F/reviews/execution/architecture-*.json $F/reviews/phase-*/architecture-*.json $F/reviews/landing/architecture-*.json` and the same three with `$O`, for both the allow list and the deny entries. Add a scope-check case to D10."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-010",
+      "severity": 1,
+      "title": "D1 says the one-phase minimum grows by 1, but the calls table grows it by 4",
+      "evidence": [
+        "plan.md D1: \"Cost changes for a class with Andy: `agents_min_one_phase` and `agents_per_extra_phase` each grow by 1\"",
+        "plan.md \"Andy's calls per class\": \"feature (none) | 8 / 2 / 2 | lens 1, post-task 1, phase 1, landing 1 | 12 / 3 / 3\"; quickstart.md §2: \"the minimum is 12 calls\". Probe: `node tooling/speckit/bin/review-plan.mjs plan feature` -> agents_min_one_phase 8."
+      ],
+      "claim": "The implementer has two contradictory instructions for `agents_min_one_phase`. The table and the quickstart (+4) are right given the four added steps, and the D1 text is wrong.",
+      "remedies": [
+        "Reword D1: `agents_min_one_phase` grows by 4 (lens, post-task, phase, landing), `agents_per_extra_phase` and `agents_per_review_fix_round` by 1, and `agents_per_later_squad_round` by 1."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-011",
+      "severity": 1,
+      "title": "D10 checks FR-018 with a path diff that cannot show it",
+      "evidence": [
+        "plan.md D10: \"**FR-018 and FR-021** are checked by the phase review from the diff: `git diff --stat main...HEAD -- vendor packages apps crates contracts` must be empty.\"",
+        "spec.md FR-018: \"Triage MUST treat architectural impact found in an op as a reason to re-triage as a mission.\" This is a rule in triage-tara.md (plan.md D8), not a path under vendor, packages, apps, crates or contracts."
+      ],
+      "claim": "The diff proves FR-021 only. FR-018 has no stated check, so the 'each FR has a test or review check' answer to spec-check note 10 is not met for FR-018. Also, quickstart §5 diffs against `origin/main` while D10 uses `main`.",
+      "remedies": [
+        "In D10, check FR-018 by review of `.claude/agents/triage-tara.md` for the rule text (or a grep-based sync-check assertion), keep the diff for FR-021 only, and use `origin/main...HEAD` in both D10 and the quickstart."
+      ]
+    }
+  ]
+}

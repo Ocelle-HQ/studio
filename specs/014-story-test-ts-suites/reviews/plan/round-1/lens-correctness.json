@@ -1,0 +1,145 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:e320cc52b80c661f6420a7ea82a085afb91e13d0c458a725855e903905ab24f6",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "The suite mapping leaves out inputs the suites read: contracts/** (all three suites) and tsconfig.base.json (mission-shell)",
+      "evidence": [
+        "spec.md FR-008: \"Each selection contains every suite that owns a path changed in its range, so an affected suite is never dropped\"; plan.md D4 and contracts/story-suites.md list shared inputs and owned paths, with \"anything else | no suite\"; neither contracts/** nor tsconfig.base.json appears",
+        "crates/kitty-stub/tests/common/mod.rs:22: PathBuf::from(env!(\"CARGO_MANIFEST_DIR\")).join(\"../../contracts/fixtures\") (cargo tests read the root contracts/ fixtures)",
+        "packages/mission-shell imports the root contracts directory: grep finds '../../../contracts/fixtures/mission-status.routes.json', '.examples.json', '.changes.json', '.fixtures.json' in src/client/fixture.ts and test/**; scripts/contract/*.test.mjs (node) check the same directory",
+        "packages/mission-shell/tsconfig.json: \"extends\": \"../../tsconfig.base.json\" (svelte-check's compiler options live in a root file)"
+      ],
+      "claim": "A phase that changes contracts/fixtures/*.json together with, say, mission-shell source selects only mission-shell, so the kitty-stub cargo tests and the Node contract tests that read the same fixtures never run, and tdd-check can pass a phase that broke them. A change to tsconfig.base.json (strictness flags) changes every svelte-check result but selects no suite. This breaks FR-008's invariant that an affected suite is never dropped; the plan's drift test only guards workspace dependencies, not these cross-tree reads.",
+      "remedies": [
+        "Add contracts/** and tsconfig.base.json (and any other root file a suite reads, such as .nvmrc) to the shared inputs in plan D4 and contracts/story-suites.md, and add a story-suites test case per path; state in D4 that the shared set lists every path outside a suite's owned set that a suite reads."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "--reporter=silent suppresses pnpm's store-miss error, so the log cannot name the missing package (US2-3)",
+      "evidence": [
+        "plan.md D2: \"`pnpm install --frozen-lockfile --offline --reporter=silent` ... The setup prints pnpm's `ERR_PNPM_NO_OFFLINE_TARBALL` / \\\"not found in the store\\\" line with the package name, so the redacted log names it.\"",
+        "spec.md US2-3: \"setup fails, the run is exit 2, and the log names the missing package\"",
+        "probe (pnpm 11.18.0, the repo's pinned version, scratch project depending on left-pad@1.1.3, which is not in the store): `pnpm install --offline --reporter=silent` printed nothing on stdout or stderr, exit 1; the same command without --reporter=silent printed \"[ERR_PNPM_NO_OFFLINE_META] Failed to resolve left-pad@1.1.3 in package mirror ...\", exit 1"
+      ],
+      "claim": "With the planned flags, a store miss yields exit 2 with only \"story: setup failed (exit 1)\" in the log and no package name, so US2-3 and the SC-005 \"store miss\" case cannot be met as designed, and the operator cannot tell a store miss from any other setup failure.",
+      "remedies": [
+        "Use `--reporter=append-only` (or the default reporter) for the install in D2, or capture the install's output and print it only on failure; make the SC-005 store-miss test assert the package name in the log."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 3,
+      "title": "Nested runner invocations inside the Node suite inherit the flow's selection environment, so this feature's own tests fail at HEAD",
+      "evidence": [
+        "plan.md D4: \"The values reach the runner as `STORY_TEST_REQUIRED` (suites), `STORY_TEST_UNCOVERED` and `STORY_TEST_SVELTE_ONLY`\" and \"if `STORY_TEST_ONLY` is set and lacks a required suite, the result is exit 2 (FR-009)\"; shared inputs include `tooling/speckit/**` (select all suites)",
+        "plan.md D9: story-test-worktree.test.mjs runs the runner with \"`STORY_TEST_ONLY=node` with the two hygiene files only ... It asserts exit 0\"",
+        "plan.md D6: the runner sets `NODE_OPTIONS=--import=...` and `STORY_MISSING_LOG=<tmp file>` for the Node suite, and \"Child processes inherit `NODE_OPTIONS`\"; SC-005 fixtures deliberately start children that miss a package"
+      ],
+      "claim": "Every phase of this feature changes tooling/speckit/**, so tdd-check sets STORY_TEST_REQUIRED to all three suites. node --test passes that environment to story-test-worktree.test.mjs, whose inner runner sees STORY_TEST_ONLY=node without the required cargo and mission-shell suites and exits 2, so the test fails and the check fails at HEAD. In the same way, a fixture that deliberately starts a child with a missing package writes to the outer STORY_MISSING_LOG it inherited, and the outer runner marks a passing test file unusable. The plan says nothing about isolating nested runs. This is not the security lens's finding about the operator's shell reaching the flow: here the flow's own variables reach the tests it runs.",
+      "remedies": [
+        "State in D4/D6/D9 that the tooling tests start every nested runner, hook or fixture child with STORY_TEST_*, STORY_TOOLING, STORY_MISSING_LOG and NODE_OPTIONS removed from the environment and then set explicitly, and add a tdd-check.test.mjs case that runs the runner's own tests under a flow-set STORY_TEST_REQUIRED."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "One missing-package log for the whole Node suite cannot give per-file results once files run in parallel",
+      "evidence": [
+        "plan.md D6: the runner sets \"`STORY_MISSING_LOG=<tmp file>` for the Node suite\" and \"After each file, a non-empty log ... makes that file unusable (2)\"",
+        "plan.md D7: \"Node files run in parallel, with up to `nproc` files at a time (`xargs -P`). Each file keeps its own output file and classification\""
+      ],
+      "claim": "If several files run at once and share one log, a package missing in file A's child either marks whichever file is checked next as unusable (if the log is never cleared) or is lost when another file's check clears the log. In the second case file A's child failure surfaces only as A's assertion failure, which is exit 1. That is the false red that FR-007 forbids. The two design sections contradict each other as written.",
+      "remedies": [
+        "Give each file its own STORY_MISSING_LOG (for example <tmp>/<index>.missing) in D6/D7, and add an SC-005 case with two files in parallel, only one of them missing a package in a child."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "D3's premise that manifests carry no behaviour under test is false: package.json is asserted by a mission-shell test",
+      "evidence": [
+        "plan.md D3: \"Dependencies are test infrastructure, not the behaviour under test\"; research.md R-03: \"Manifests carry no behaviour under test.\"; D3 overlays \"any `package.json` changed between base and HEAD\" onto the base and scaffold runs",
+        "packages/mission-shell/test/package.test.ts:3-10 imports '../package.json' and asserts its `exports` map and `main` (CODE-BOUNDARY-003), and :13-16 asserts `peerDependencies.svelte` against the root package.json (CODE-BOUNDARY-004)"
+      ],
+      "claim": "In a phase that changes a package's exports or peer pins and its manifest test, the overlay gives the base run HEAD's package.json. The manifest assertions then pass on base, so \"final tests on base\" cannot be red for that behaviour, and the phase cannot pass tdd-check honestly. The overlay also hides from the base run any type or runtime change that a new `exports` entry makes. The rationale given for D3 does not hold in this repository.",
+      "remedies": [
+        "In D3, install with HEAD's manifests and lockfile, then restore base's (or the scaffold's) package.json and pnpm-workspace.yaml files before the tests run. node_modules keeps HEAD's dependencies while the manifests under test are the old ones. Add a fixture phase that changes an `exports` entry.",
+        "Keep the overlay but limit it to phases whose package.json diff touches only dependency fields; otherwise fall back to base's manifests (exit 2 for a new package), and record this limit in D3 and R-03."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "D3 alone does not let a dependency-adding phase pass: the red commit runs without an overlay, and the plan's scenario does not fix where the package is added",
+      "evidence": [
+        "plan.md D3: \"Scenario: a fixture phase adds a package and a test that uses it\"; research.md R-03: \"otherwise a phase that adds a package can never show its final tests red on base (always 2)\"",
+        "tooling/speckit/extensions/story/scripts/tdd-check.sh:81 re-runs each red commit with `story_run_tests_at \"$sha\" ... \"\"` (no overlay), and red.sh:21-24 records only a commit with no non-test change and exit 1; pnpm-lock.yaml and package.json are not in test_pathspec (story-config.yml:14)"
+      ],
+      "claim": "A red commit cannot add the package because it is limited to test files, and it is re-run against its own lockfile. A test that imports a new package is therefore exit 2 at the red commit unless the package was committed before it, in the scaffold or an earlier commit. D3 only fixes the base overlay. The spec edge case requires a scenario for a phase that adds a package. As written, the scenario could be built with the dependency in the green commit, and that phase fails at check-red whatever D3 does.",
+      "remedies": [
+        "State in D3 and in the flow docs that a phase which adds a package commits the manifest and lockfile change before the red commit (normally in the scaffold). Write the D3 fixture that way, and add a second fixture with the dependency added after the red commit that asserts the check-red exit 2 and its message."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 2,
+      "title": "mission-shell test helpers are not test files, so a red commit cannot touch them and their diagnostics map to unusable",
+      "evidence": [
+        "story-config.yml:14 test_pathspec covers `**/*.test.ts` but not `packages/mission-shell/test/**`; for comparison, `tooling/speckit/test/**` and `crates/*/tests/**` are whole directories",
+        "git ls-files packages/mission-shell/test lists helpers that are not *.test.ts: test/support/{changes,deferred-client,engine-harness,expected-recording,fake-scheduler,recording-client,results,sequenced-client}.ts, test/shell/helpers.ts, test/shell/PropsHost.svelte, test/setup/{browser,node}.ts",
+        "plan.md D5: \"Exit 2 when any diagnostic is outside `test/**/*.test.ts`\"; red.sh:21-24 records only tests-only commits"
+      ],
+      "claim": "A mission-shell red test that needs a new or changed helper is not a tests-only commit, so red.sh records nothing. If the helper already exists and the red test changes a type it implements, the diagnostic lands in test/support/*.ts and maps to 2, not 1. FR-008 treats the Node and Rust test directories as wholly test files, but for mission-shell, the suite this feature exists to enable, it does not. That blocks ordinary test-first phases in mission 009 (US1).",
+      "remedies": [
+        "Add `:(glob)packages/mission-shell/test/**` to test_pathspec (owned by the mission-shell suite) in FR-008/D4. Treat svelte-check diagnostics anywhere under mission-shell `test/` (except the unresolved set) as test-located (1) in D5 and contracts/exit-mapping.md, and add an SC-005 case for a helper diagnostic."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 2,
+      "title": "A selected suite whose root is absent is silently skipped and counts as 0, against SC-006",
+      "evidence": [
+        "tooling/speckit/bin/story-test.sh:48: `if [[ \",$suites,\" == *\",cargo,\"* && -f Cargo.toml ]]` (a selected cargo suite with no Cargo.toml runs nothing and leaves worst at 0); line 45 logs \"ran 0 of 0\" and contributes 0 when no *.test.mjs exists",
+        "spec.md SC-006: \"No path yields exit 0 or 1 for a suite that did not run.\"; plan.md D4 runner bullets list exit 2 for uncovered files, an empty run set and a dropped required suite, but not for a selected suite that cannot run; D5 does not say what happens when packages/mission-shell is absent at the commit under test"
+      ],
+      "claim": "With selection, a required suite is a judge. If its root is missing at the commit under test, the runner reports nothing and the run can exit 0. Examples are a base or scaffold commit before packages/mission-shell existed, a fixture repository, or a red commit before Cargo.toml. SC-006 then fails, and the plan names no test for it.",
+      "remedies": [
+        "Add to D4/D5 and contracts/exit-mapping.md: a selected suite whose root (Cargo.toml, packages/mission-shell, any *.test.mjs) is absent, or that ran zero files, gives exit 2 with a log line. Add the case to SC-005's test list."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-009",
+      "severity": 1,
+      "title": "The drift test as specified (direct `workspace:` dependencies of mission-shell) cannot produce vendor/ocelle/**",
+      "evidence": [
+        "plan.md D4: mission-shell owns \"`packages/mission-ui/**` and `vendor/ocelle/**`. A test checks this list against the `workspace:` dependencies in `packages/mission-shell/package.json`\"",
+        "packages/mission-shell/package.json dependencies: only \"@moes-media/mission-ui\": \"workspace:*\"; vendor/ocelle comes in transitively through packages/mission-ui/package.json (\"@ocelle/elements\", \"@ocelle/styles\", \"@ocelle/tokens\": \"workspace:*\")"
+      ],
+      "claim": "A check against the direct dependencies either fails on the planned list or is written loosely enough to miss drift. The list is only correct as the transitive closure.",
+      "remedies": [
+        "State in D4 that the drift test computes the transitive closure of `workspace:` dependencies from packages/mission-shell/package.json through each workspace package's package.json, and compares the set of their directories to the owned list."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-010",
+      "severity": 1,
+      "title": "D1's fallback cannot live in the runner: with STORY_TOOLING unset, the planned test_command expands to a non-existent path",
+      "evidence": [
+        "plan.md D1: \"`test_command` becomes `bash \\\"$STORY_TOOLING/story-test.sh\\\"`, and the runner falls back to the worktree's own copy only when the variable is unset (a hand run)\""
+      ],
+      "claim": "If STORY_TOOLING is unset, `bash \"$STORY_TOOLING/story-test.sh\"` runs `bash /story-test.sh`, and the runner never starts. The fallback has to be in test_command itself, for example `${STORY_TOOLING:-tooling/speckit/bin}`. It cannot be in the runner, as D1 says.",
+      "remedies": [
+        "Change D1 to `test_command: \"bash \\\"${STORY_TOOLING:-tooling/speckit/bin}/story-test.sh\\\"\"`. Add a test that runs the configured test_command with STORY_TOOLING unset."
+      ]
+    }
+  ]
+}

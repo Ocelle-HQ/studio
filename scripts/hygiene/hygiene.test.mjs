@@ -846,6 +846,22 @@ test('the plant descriptor names the unique label and commits no token literal',
     ...[
       'plant-hygiene-operator-id.txt', 'ops/999-plant-hygiene/approvals.md', 'ops/999-plant-hygiene/contracts/x.md',
     ].map((file) => `[${['private', 'repo', 'ref'].join('-')}] ${file}`),
+    // security age exceptions (specs/003-security-age-exceptions, research R-06): an age setting outside
+    // pnpm-workspace.yaml, planted in a package.json script
+    ['[security-age-exception] package.json', 'age override'].join(': '),
+    // an invalid entry written by the plant generator (deviation Q8): the advisory id is not a GHSA/CVE/RUSTSEC id
+    ['[security-age-exception] .github/security-age-exceptions.json', 'npm:semver@7.8.5', 'advisory'].join(': '),
+    // pnpmfile hook routes (specs/022-pnpmfile-age-override, research R-04): a tracked hook file, a workspace key, a
+    // flag and a variable; the variable's finding carries a ci.yml line number, so its pattern is the message alone
+    ...(() => {
+      const [rule, override, route] = ['[security-age-exception]', ['age', 'override'].join(' '), ['pnpmfile', 'hook', 'route'].join(' ')];
+      return [
+        `${rule} ${['.pnpm', 'file.cjs'].join('')}: ${override}: a ${['pnpm', 'file'].join('')} hook`,
+        `${rule} pnpm-workspace.yaml: ${override}: ${route}: key '${['config', 'Dependencies'].join('')}'`,
+        `${rule} package.json: ${override}: ${route}: '${['--pnpm', 'file'].join('')}'`,
+        `${override}: ${route}: '${['npm_config', 'pnpmfile'].join('_')}'`,
+      ];
+    })(),
   ]);
   // the hand-edit plant edits a vendored file in place; restoring from HEAD undoes it
   assert.equal(plants[14].overlays[0].target, 'vendor/ocelle/styles/package.json');
@@ -866,7 +882,50 @@ test('the plant descriptor names the unique label and commits no token literal',
     const { target, generator } = p.overlays[0];
     assert.match(generator, new RegExp(`mkdirSync\\('${dirname(target)}', ?\\{ ?recursive: ?true ?\\}\\)`), target);
   }
+  // the age-override plant edits one root package.json script in place; restoring from HEAD undoes it
+  assert.equal(plants[21].overlays[0].target, 'package.json');
+  assert.equal(plants[21].overlays[0].edits.length, 1);
+  assert.match(plants[21].overlays[0].edits[0].replace, /--config\.minimum-release-age=0/);
+  // the invalid-entry plant overwrites the tracked exceptions file with the generator's run-time entry; restoring
+  // from HEAD undoes it, and no timestamp is committed in the descriptor
+  assert.equal(plants[22].overlays.length, 1);
+  assert.equal(plants[22].overlays[0].target, '.github/security-age-exceptions.json');
+  assert.equal(plants[22].overlays[0].generator, 'node scripts/supply-chain/plant-entry.mjs --advisory GHSA-bad');
+  assert.equal(plants[22].overlays[0].edits, undefined);
+  assert.doesNotMatch(JSON.stringify(plants[22]), /\d{4}-\d{2}-\d{2}/);
+  // the hook-file plant generates exactly the untracked root hook file, whose code deletes itself if pnpm ever loads
+  // it and registers no hook, so a run that loads it still leaves the finding to the check (022 R-04)
+  const hookFile = ['.pnpm', 'file.cjs'].join('');
+  assert.equal(plants[23].overlays.length, 1);
+  assert.equal(plants[23].overlays[0].target, hookFile);
+  assert.equal(plants[23].overlays[0].edits, undefined);
+  const hookGen = plants[23].overlays[0].generator;
+  assert.ok(hookGen.includes(`writeFileSync('${hookFile}'`), hookGen);
+  assert.equal(hookGen.split('writeFileSync(').length - 1, 1, hookGen);
+  assert.ok(hookGen.includes('unlinkSync(__filename)'), hookGen);
+  assert.doesNotMatch(hookGen, /readPackage|afterAllResolved|hooks/);
+  // the workspace-key, flag and variable plants: one in-place edit each of one tracked file, appending to its anchor
+  const edited = [
+    ['pnpm-workspace.yaml', ['config', 'Dependencies'].join('')],
+    ['package.json', ` ${['--pnpm', 'file'].join('')} .pnpmfile-plant.cjs`],
+    ['.github/workflows/ci.yml', `${['npm_config', 'pnpmfile'].join('_')}:`],
+  ];
+  edited.forEach(([target, added], i) => {
+    const p = plants[24 + i];
+    assert.equal(p.overlays.length, 1, target);
+    assert.equal(p.overlays[0].target, target);
+    assert.equal(p.overlays[0].edits.length, 1, target);
+    const [{ find, replace }] = p.overlays[0].edits;
+    assert.ok(replace.includes(find.trimEnd().replace(/[",]+$/, '')), target);
+    assert.ok(replace.includes(added) && !find.includes(added), target);
+  });
+  assert.equal(plants.length, 27);
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
+  // the detectors run with node before any pnpm call, so no pnpmfile hook loads before the check (022 FR-013, R-06)
+  const detectors = 'node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs';
+  const [ciCommand] = plants.map((p) => p.ciCommand);
+  assert.ok(ciCommand.startsWith(`${detectors} && `), ciCommand);
+  assert.ok(ciCommand.indexOf('pnpm') > detectors.length, ciCommand);
   assert.deepEqual(rules('gates/plants/hygiene/plant.json', text), []);
   // the descriptor commits neither a token body nor an address: both are assembled when the generator runs
   assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/.test(text.replaceAll("'@'", '')));

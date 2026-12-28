@@ -9,7 +9,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { parse as parseYaml } from 'yaml';
-import { scanText } from '../hygiene/rules.mjs';
+import { forbiddenNames, scanText } from '../hygiene/rules.mjs';
 import {
   LAYOUT, REPO, ROOT, changelogTopVersionOf, infoVersionOf, listFiles, readPin, readText, vendoredDigest, vendoredHashes,
 } from './common.mjs';
@@ -523,14 +523,20 @@ function stringValues(value, into = []) {
 
 function currentUsername() {
   try {
-    const name = userInfo().username;
-    return name.length >= 4 ? name : null;
+    return userInfo().username;
   } catch {
     return null;
   }
 }
 
-function checkHygieneScope(root, docs, bulkPages) {
+// The account names the username rule looks for: the running account's name through the hygiene rules'
+// `forbiddenNames` (FR-012), so a shared account such as `root` gives none and any other name of 4 or more
+// characters is still looked for. No extra names: HYGIENE_FORBIDDEN_NAMES is the hygiene gate's input, not this one's.
+function usernameNames(username) {
+  return forbiddenNames(username ?? '');
+}
+
+function checkHygieneScope(root, docs, bulkPages, username) {
   const out = [];
   const files = [
     ...listFiles(join(root, LAYOUT.vendor)).map((f) => `${LAYOUT.vendor}/${f}`),
@@ -552,8 +558,7 @@ function checkHygieneScope(root, docs, bulkPages) {
       out.push(problem(TOKENS.hygiene, `${f.file}:${f.line}: ${f.rule}: ${f.message}`));
     }
   }
-  const name = currentUsername();
-  if (name) {
+  for (const name of usernameNames(username)) {
     const re = new RegExp(`\\b${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
     const hit = (label, texts) => {
       if (texts.some((t) => re.test(t))) out.push(problem(TOKENS.hygiene, `${label} contains the username of the account running the gate`));
@@ -737,9 +742,10 @@ async function checkChanges(root) {
 // ---- driver -----------------------------------------------------------------------------------------------------
 /**
  * Run C1 to C8 over `root`. `requireMain` is the PR-readiness form of C8 (the `--require-main` flag). `deps` lets the tests inject changed inputs: `buildFixtures` (a changed overlay),
- * `registry`, `bulk`, and `fixtures` (an already loaded fixtures module).
+ * `registry`, `bulk`, and `fixtures` (an already loaded fixtures module). `username` is the account name C6's
+ * username rule looks for, through the hygiene rules' shared-account exclusion; it defaults to the running account.
  */
-export async function runChecks({ root = ROOT, deps = {}, requireMain = false } = {}) {
+export async function runChecks({ root = ROOT, deps = {}, requireMain = false, username = currentUsername() } = {}) {
   const registry = deps.registry ?? FIXTURES;
   const problems = [];
   const c1 = checkPin(root, { requireMain });
@@ -752,7 +758,7 @@ export async function runChecks({ root = ROOT, deps = {}, requireMain = false } 
   problems.push(...bulk.problems);
   const c5 = checkCoherence(fx.docs, registry, bulk.pages, bulk.hooks);
   problems.push(...c5.problems);
-  const c6 = checkHygieneScope(root, fx.docs, { ...bulk.pages, ...bulk.documents });
+  const c6 = checkHygieneScope(root, fx.docs, { ...bulk.pages, ...bulk.documents }, username);
   problems.push(...c6.problems);
   const c7 = checkProvisional(root);
   problems.push(...c7.problems);

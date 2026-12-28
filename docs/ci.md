@@ -25,13 +25,14 @@ credential, so every gate that only needed the install is active again:
 | `data-driven` | `pnpm lint:data-driven && pnpm test:data-driven` | frozen install |
 | `manifest` | `pnpm manifest:check` (mission-ui's own custom-elements manifest and the shell's element typings) | frozen install |
 | `vendor` | `pnpm vendor:check`: rebuilds `@ocelle/*` from the commit `VENDOR.json` records with upstream's toolchain and compares with `vendor/ocelle/` (below) | Node and pnpm; the script fetches and verifies Node 26.13.0 and pnpm 12.16.1 |
+| `supply-chain` | `node scripts/supply-chain/check.mjs --online`: lists every security age exception in the job summary and as a warning, re-checks each against api.osv.dev and its registry, and checks that every crate in `Cargo.lock` is at least 14 days old (index.crates.io) unless an entry covers it ("Supply chain", below) | Node only (built-ins); api.osv.dev, registry.npmjs.org and index.crates.io, no credential |
 
 `mission-shell` is a new gate id: the workspace-wide `typecheck` and `unit-tests` gates cannot pass while
 `packages/mission-ui` imports `@spec-kitty/*` (it stays as it is until #9 to #14), but mission-shell's own typecheck and
 its Node logic tests pass honestly (its browser tests do not: 12 of 31 files mount mission-ui elements). Its plants: two
 type errors in a Svelte component, and three logic plants (an intent mapping, the drift screen's copy command and the
 missions refresh policy). `vendor` is new too. The proof-record schema's gate enum is widened by `mission-shell` and
-`vendor` (the same kind of change as exception X-1).
+`vendor` (the same kind of change as exception X-1), and by `supply-chain` (security age exceptions, specs/003).
 
 "Every PR runs the full gate set" (#4) means the full set of gates defined at the time. Every PR runs every active gate
 and its proof leg. No job holds a registry credential.
@@ -39,7 +40,7 @@ and its proof leg. No job holds a registry credential.
 ## Architecture
 
 ```
-hygiene, rust, vendor ──────────────────────────────────────┐   (no install)
+hygiene, rust, vendor, supply-chain ────────────────────────┐   (no install)
 contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest ┤   (frozen install)
 proof-leg (matrix: one leg per active gate) ─► proof ───────┤
                                                             └─► all   (if: always(); the one required check)
@@ -67,7 +68,10 @@ It checks that:
 
 - the versions and the dependency closure are exactly those in `pnpm-lock.yaml`;
 - nothing comes from an explicit tarball (or the former `@spec-kitty` scope), and no package needs two versions;
-- every version is at least `minimumReleaseAge` (14 days) old;
+- every version is at least `minimumReleaseAge` (14 days) old, unless `.github/security-age-exceptions.json` has a
+  valid, unexpired npm entry for that exact name and version ("Supply chain", below). It validates the file with the
+  same offline rule as the hygiene gate; an invalid file or entry grants nothing, and a young dependency of an excepted
+  version still needs its own entry;
 - the registry's integrity matches the lockfile, and the downloaded bytes match the lockfile sha512.
 
 It runs no install scripts. It is not a mock and does not relax the policy: what runs is exactly what the lockfile
@@ -88,6 +92,10 @@ still imports `@spec-kitty/*` and stays as it is until each screen moves to Ocel
 
 The four script suites that need workspace packages stay in `test:scripts:dormant` (`manifest-screen`,
 `stylelint-exceptions`, `bundle-budget`, `typings`) until a gate runs them.
+
+`test:story-flow` holds the story tooling's own tests that need the pnpm store, cargo or the real svelte-check and
+vitest (the worktree reproduction and the real-tool fixtures). No CI job runs it: the story flow and the quickstart of
+specs/014 run it. The story tooling's other tests are in `test:scripts`, which the hygiene gate runs.
 
 Rules, enforced by coverage and by the hygiene scan:
 
@@ -152,7 +160,7 @@ them for the npm packages.
 | Workflows on a pull request | 1 (`CI`) | 1 + 4 shadow workflows (869 runs in the week) |
 | Runs per push to a PR | 1. A newer push cancels the superseded run (`concurrency`, PRs only) | several |
 | Runs per merged change | the pushes to the PR, + 1 push run on `main` | |
-| Jobs per run | 18: 8 gates, 8 proof legs, `proof`, `all` | |
+| Jobs per run | 24: 11 gates, 11 proof legs, `proof`, `all` | |
 | Skipped jobs | none (no path filters, no shadow workflows, no credential-gated jobs) | 973 of 1,697 runs skipped |
 | Installs per run | 12 frozen installs from the public registry (6 gates, 6 legs), no cache | |
 | Scheduled | `Contract drift`: 7 runs a week, 1 job, no install | |
@@ -172,7 +180,7 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 
 | Gate | Gate job | Proof leg | Leg timeout |
 |---|---|---|---|
-| `hygiene` | 25 s | 84 s (17 plants) | 10 min |
+| `hygiene` | 25 s | 336 s (27 plants; run 52222116959, see below) | 10 min |
 | `rust` | 84 s | 97 s | 6 min |
 | `contract` | 163 s | 374 s (9 plants) | 10 min |
 | `mission-shell` | 28 s | 65 s (5 plants) | 8 min |
@@ -182,6 +190,12 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 | `data-driven` | 33 s | 55 s (5 plants) | 3 min |
 | `manifest` | 24 s | 31 s (2 plants) | 3 min |
 | `vendor` | 33 s | 52 s (1 plant) | 5 min |
+
+The `hygiene` leg time is from run 52222116959 (PR #162, specs/022-pnpmfile-age-override, at `fa8e368`, the landing
+merge with `main`): `gate-proof: hygiene proven` in 336385 ms for 27 plants, job 04:10:35Z to 04:16:28Z. It replaces
+the 84 s for 17 plants of this run. The leg grew by about 131 s over about 205 s on `main` (run 52205472026, at `85b82e7`), more than the planned about 20 s
+for the four specs/022 plants, mostly because every planted run that reaches `pnpm test:scripts` repeats a larger
+suite. Every other figure in the table is from run 50823081041.
 
 `proof` took 20 s and `all` 2 s. The critical path is `proof (contract)` → `proof` → `all`, about 400 s, with
 `proof (eslint)` next at 308 s. The eslint leg runs the full type-aware lint (551 files) 13 times; `pnpm lint` uses
@@ -193,8 +207,40 @@ one long-lived process would reuse TypeScript state between runs. The contract g
 pnpm store cache would save part of the 14 cold installs; not added yet. Before #8 the run was 6 jobs, 102 s and about
 3.9 job-minutes (run 50682034395), with only `hygiene` and `rust` active.
 
-The timeouts are budgets: the gates have 5 minutes each (`contract` 8), and the legs those above. Re-size each to about
-twice its measured p95. The hygiene leg grows with every plant.
+The timeouts are budgets: the gates have 5 minutes each (`contract` 8, `supply-chain` 3), and the legs those above.
+Re-size each to about twice its measured p95. The hygiene leg grows with every plant.
+
+**`supply-chain` (specs/003).** Run 50908245962 (PR #92 at `92ed207`, the first run with the gate; times from the
+checks API), with the empty exceptions file:
+
+| Job | Started | Done | Time | Result | Timeout |
+|---|---|---|---|---|---|
+| `Gate: supply-chain` | 21:54:23Z | 21:54:35Z | 12 s | success | 3 min |
+| `Gate: proof (supply-chain)` | 21:54:22Z | 21:54:34Z | 12 s (3 plants) | success | 8 min |
+| `Gate: hygiene` | 21:54:22Z | 21:54:43Z | not measured (see below) | crashed, exit 2 | 5 min |
+
+Both `supply-chain` jobs stay well inside their budgets, and at 12 s the gate is the first feedback of that run. The run
+had 24 jobs, as above. The run as a whole was red for reasons outside this gate. `Gate: hygiene` did not run to
+completion: it ended with exit 2 when a rule crashed on `parseYaml is not defined`, the conflict between this branch's
+`scripts/check-hygiene.mjs` and `main`'s `configFindings` API on the pull request's merge ref (a findings failure would
+be exit 1), so its 21 s are not a hygiene time. `Gate: eslint` still fails on the merge ref for the same conflict
+(`scripts/check-hygiene.mjs:224 'parseYaml' is not defined`); it is fixed at landing, when `main` is merged (tasks.md
+§ Landing condition). The jobs after them were cancelled, and `proof (hygiene)` failed, so its time is not a passing
+leg's.
+
+After the landing merge with `main` and the fix of that conflict, run 51049836905 (PR #92 at `a754fc4`, pull request
+event on the merge with `main`; times from the checks API) passed all 24 `ci.yml` jobs:
+
+| Job | Started | Done | Time | Result | Timeout |
+|---|---|---|---|---|---|
+| `Gate: hygiene` | 11:49:05Z | 11:49:35Z | 30 s | success | 5 min |
+| `Gate: proof (hygiene)` | 11:49:05Z | 11:50:50Z | 105 s (23 plants) | success | 10 min |
+| `Gate: all` | 11:49:02Z (run start) | 11:54:44Z | 342 s (5 min 42 s) wall clock | success | |
+
+The 24 jobs took 1686 s together, about 28.1 job-minutes. In the same run `supply-chain` took 15 s and its proof leg
+13 s. The longest job was `proof (contract)` at 310 s, then `proof (eslint)` at 255 s. The `all` wall clock is inside
+the 8-minute budget, and the hygiene leg, at 105 s for 23 plants (84 s for 17 in run 50823081041), is well inside its
+10 minutes.
 
 ### Rust caching
 
@@ -211,17 +257,20 @@ Revisit if the rust job passes 2 minutes.
 
 - **npm.** Exact pins are enforced by the hygiene gate (`workspace:*` for workspace packages). `pnpm-workspace.yaml`
   sets `minimumReleaseAge: 20160` (14 days) for every direct and transitive version, so `pnpm install` refuses anything
-  younger, with no exclusion. The locked fetch applies the same rule. #8 removed `@spec-kitty/*` from the lockfile:
-  pnpm could not even read those entries (HTTP 401 on the dead registry), so they were deleted and pnpm re-resolved
-  the lockfile against the new manifests; every other entry kept its version. The vendored `@ocelle/*` packages are
+  younger. The only exclusions are the exact items of security age exceptions (below). The locked fetch applies the
+  same rule. #8 removed `@spec-kitty/*` from the lockfile: pnpm could not even read those entries (HTTP 401 on the dead
+  registry), so they were deleted and pnpm re-resolved the lockfile against the new manifests; every other entry kept
+  its version. The vendored `@ocelle/*` packages are
   workspace links, not registry entries; their own build used upstream's policy (`minimumReleaseAge` 7 days, strict).
 - **Cargo.** Exact `=x.y.z` requirements and an exact toolchain, both enforced by the hygiene gate. Cargo has no
-  release-age setting, so the 14-day rule applies through the Dependabot cooldown and review.
+  release-age setting, so the `supply-chain` gate enforces the 14-day rule: on every run it reads the `pubtime` of
+  every registry crate in `Cargo.lock` from index.crates.io and fails on a crate younger than 14 days without a valid
+  cargo entry ("too young"), or one the index does not have ("not in index"). The Dependabot cooldown applies too.
 - **Actions.** Every `uses:` in the workflows and in `.github/actions/*/action.yml` is pinned to a 40-hex SHA. The
   hygiene gate fails otherwise; its plant `is not pinned to a 40-hex SHA` proves this for workflows, and unit tests
   cover composite actions. Images are digest-pinned.
 - **Dependabot.** npm, cargo and github-actions (composite actions included): weekly, grouped, 14-day cooldown, exact
-  pins kept. No registry credential is configured. The npm entry ignores four packages, each for a reason and until a
+  pins kept. No registry credential is configured. Security updates are not delayed by the cooldown. The npm entry ignores four packages, each for a reason and until a
   condition (#56, #59):
   - `lit`: moves only with the vendored copy (see "Vendored packages", #8, #50). Lift when lit is no longer pinned by
     the vendored `@ocelle/elements`.
@@ -260,17 +309,110 @@ Revisit if the rust job passes 2 minutes.
   - `lit`: close it; lit moves only with the vendored copy (see "Vendored packages").
 
   Otherwise the alert is resolved by hand, with a pull request that bumps the package or lifts its ignore. The 14-day
-  `minimumReleaseAge` still applies, with no exclusion.
+  `minimumReleaseAge` still applies; only a security fix may skip it, through an entry in
+  `.github/security-age-exceptions.json` (see "Security age exceptions").
+
+### Security age exceptions
+
+**The rule:** a security fix may skip the 14-day age rule only through a verified, expiring entry in
+`.github/security-age-exceptions.json`, and nothing else may. The file's normal state is
+`{"version": 1, "entries": []}`. Each entry names one ecosystem (`npm` or `cargo`), one package and one exact version.
+The schema is `specs/003-security-age-exceptions/contracts/security-age-exceptions.schema.json`, and the field rules are
+in that spec's `data-model.md`.
+
+- **Advisory entry.** It is for a patched version of a published advisory (`GHSA-…`, `CVE-…` or `RUSTSEC-…`, looked up
+  through api.osv.dev). It records the advisory, the interval the version fixes (`fixes`), a reason, the date added,
+  the registry publish time, the expiry (publish time + 14 days), and the evidence copied from the OSV record: its id,
+  aliases, modification time, withdrawn flag, and the affected ranges and versions for that package. The version must
+  be patched: no recorded range or listed version affects it, and a fix is at or below it.
+- **Linked entry.** It is for a young version that a fix pulls in. It names its parent advisory entry and has the
+  parent's advisory. It must be in the parent version's lockfile closure, and a direct dependency of it.
+- **Necessity.** An exception is only for a fix that cannot be had any other way, judged at the entry's `added` date.
+  An advisory entry is refused ("fix available") when a patched release at least 14 days old existed then on the same
+  line (same major, or same major and minor for `0.x`; pre-releases and yanked crates do not count). The online gate
+  judges this on the recorded evidence and on the live OSV record, and refuses when either shows such a fix: a
+  recorded range narrowed by hand cannot hide an old patched release that the live record shows. A linked entry
+  is refused ("not required") when it is not a direct dependency of the parent version, or when a version at least
+  14 days old already satisfied the parent's requirement. A young transitive dependency two levels down therefore
+  cannot be excepted: wait for it, or pin an older version of the dependency in between.
+- **pnpm.** For each npm package with entries, `minimumReleaseAgeExclude` in `pnpm-workspace.yaml` holds exactly one
+  item, `name@v` or `name@v1||v2`, directly after `minimumReleaseAge`. pnpm then accepts exactly those versions, and
+  their dependencies keep the age rule. Cargo entries need no item.
+- **Who checks what.** The hygiene gate (rule `security-age-exception`) validates the file offline on every run. It
+  checks shape, evidence, patched version, parent and closure, duplicates, unused entries and expiry. It also checks
+  that the exclusion items match the entries, and fails ("age override") on any other age setting (an environment
+  variable, a `--config` flag, an `.npmrc` key, or a `minimumReleaseAge` other than 20160). The locked fetch honours
+  only valid, unexpired npm entries. The `supply-chain` gate re-reads every entry online: the OSV record (missing,
+  withdrawn, another id, no longer listing the package or the version as patched all fail), the registry publish time
+  and necessity (on the recorded and the live ranges). It prints differences of the live record that still support
+  the entry, and they do not fail it.
+  With no entries it makes no advisory lookup and reports "0 entries (no advisory lookup)". It fails closed when a
+  service is unreachable, answers an error or does not answer within 90 s.
+- **pnpmfile hooks are an age override (specs/022).** A pnpmfile hook can change any setting pnpm reads, the age rule
+  included, so the hygiene gate also fails ("age override") on every pnpmfile hook route, with no allowance: no
+  exception entry, environment variable or flag silences it. It refuses a tracked path with a segment that starts
+  `.pnpmfile.` (any case); the `pnpmfile`, `globalPnpmfile` and `configDependencies` keys of any
+  `pnpm-workspace.yaml`; and, in a workflow, a composite action, a `package.json` script or an `.npmrc`, any mention
+  of the word `pnpmfile` (flags, environment variables, `.npmrc` keys, `pnpm config set`, `.pnpmfile.` paths) other
+  than the four `ignore-pnpmfile` forms; the word `configDependencies`; a bare `--config` in a `pnpm add` / `install`
+  command; and the config-location settings (`--userconfig`, `--globalconfig` and their variables, `XDG_CONFIG_HOME`,
+  `HOME`). The only exemptions are the four `ignore-pnpmfile` forms. `*.yml` / `*.yaml` workflow and action files
+  are matched on their decoded YAML (one that is not YAML is a finding), every other file under `.github/actions/` on
+  all its raw lines. The routes are R1–R14 of the
+  [hook-route table](../specs/022-pnpmfile-age-override/spec.md#hook-routes-in-pnpm-11180); the messages are in
+  [contracts/hygiene-findings.md](../specs/022-pnpmfile-age-override/contracts/hygiene-findings.md).
+- **The hygiene gate checks before pnpm runs (specs/022 FR-013).** The gate step runs both detectors with node,
+  `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs`, before `pnpm test:scripts` and
+  `pnpm test:terminology`, and so does every hygiene plant's command, so a refused pnpmfile is reported before pnpm
+  could load it. No pnpm command, `pnpm --version` included, may run in the checkout before the hygiene gate step.
+  That holds today: in `.github/actions/node` the pinned `pnpm/action-setup` (73e46992, v6.1.1) runs `npm ci` and
+  `pnpm self-update` in its own directory outside the checkout, and `actions/setup-node` (8fccf151, v7.2.0) does no
+  pnpm caching (ARCH-001, confirmed from their sources in execution receipt
+  `specs/022-pnpmfile-age-override/reviews/execution/architecture-3.json`). No check enforces it: re-confirm it when
+  either pin or `.github/actions/node` changes. The other jobs still run `pnpm install --frozen-lockfile`, which would
+  load a hook added by the same pull request; they hold no registry credential and the hygiene gate fails that pull
+  request (#139).
+
+**Adding an entry.** On the pull request that moves to the fix:
+
+```bash
+node scripts/supply-chain/check.mjs add npm <package> <version> <GHSA-…|CVE-…> --reason "<why, at least 20 characters>"
+node scripts/supply-chain/check.mjs add cargo <crate> <version> <RUSTSEC-…|GHSA-…> --reason "…"
+node scripts/supply-chain/check.mjs add-linked npm <package> <version> --parent <package>@<version> --reason "…"
+```
+
+`add` fetches the OSV record (a CVE or RUSTSEC id that OSV serves only as an alias is resolved by package) and the
+registry publish time. It refuses a version that is not patched, one already 14 days old (no entry needed) and an
+unnecessary one. It writes the entry and, for npm, the exclusion item. `add-linked` also refuses a version outside the
+parent's lockfile closure. An entry can be written by hand too; the gates verify it either way. Then run
+`pnpm install` and commit the file, `pnpm-workspace.yaml` and the lockfile together.
+
+**Removing an entry.** An entry expires when its version turns 14 days old (an advisory entry not before its linked
+entries). From then on the hygiene gate fails ("expired: remove the entry") on every run. Removing it is always safe,
+because the version is then old enough. `node scripts/supply-chain/check.mjs prune` removes every entry past its expiry,
+together with its exclusion item. An entry whose version left the lockfile fails as "unused entry".
+
+**Dependabot.** A Dependabot security update to a version younger than 14 days cannot add the entry or the exclusion
+item, so its pull request stays red. A maintainer adds both to its branch with `add`, and the gates then go green.
+
+**Before merging.** The `supply-chain` gate lists every entry in its job summary and as a warning annotation
+("security age exception": kind, `ecosystem:package@version`, advisory, effective expiry), on every run, including a
+failing one. The operator looks for these before merging. A pull request that adds or changes an entry is approved by
+its merge, which is the operator's alone: agents never merge a pull request that adds or changes an exception entry.
+
+**Repository settings (operator).** Dependabot alerts and Dependabot security updates (Settings, "Code security").
+Without them nothing proposes fixes automatically, but the manual path above still works.
 
 ## Running the gates locally
 
 ```bash
 pnpm install --frozen-lockfile                          # or, for hygiene alone: node .github/scripts/locked-fetch.mjs yaml ajv
-pnpm hygiene && pnpm test:scripts && pnpm test:terminology                      # Gate: hygiene
+node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology   # Gate: hygiene
 pnpm contract:check && pnpm test:contract                                       # Gate: contract
 pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic   # Gate: mission-shell
 pnpm lint                                                                       # Gate: eslint
 pnpm vendor:check                                                               # Gate: vendor
+node scripts/supply-chain/check.mjs --online                                    # Gate: supply-chain
 cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen   # Gate: rust
 node scripts/gate-proof.mjs leg --gate hygiene --out proof-output/fragments    # one proof leg (commit first: it restores from HEAD)
 node scripts/gate-proof.mjs coverage

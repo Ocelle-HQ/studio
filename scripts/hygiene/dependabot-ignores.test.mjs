@@ -1,6 +1,8 @@
 // Dependabot npm ignores (ops/001-dependabot-ignores; #56, #59): the dependabot-playwright-ignore rule, its wiring in
 // the hygiene gate, the exact ignore list of the repository's .github/dependabot.yml, and regression guards on the
 // supply-chain policy the op must leave unchanged. Temporary directories come from os.tmpdir() at run time.
+// Op 016 (triage 023) narrowed the @types/node guard from the exact 22.20.4 to any exact 22.y.z pin, checked through
+// typesNodePinAllowed in ./types-node-pin.mjs; other majors, ranges, tags and inexact versions still fail.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
@@ -16,6 +18,18 @@ const SCRIPT = join(ROOT, 'scripts', 'check-hygiene.mjs');
 const RULE = 'dependabot-playwright-ignore';
 const FILE = '.github/dependabot.yml';
 const PW = '@playwright/test';
+
+// Loaded so that a missing module or export fails only the tests that use it, not the whole file.
+const pin = await import('./types-node-pin.mjs').catch((error) => ({ loadError: error }));
+
+function allowed(spec) {
+  assert.equal(
+    typeof pin.typesNodePinAllowed,
+    'function',
+    `types-node-pin.mjs module or export typesNodePinAllowed is missing${pin.loadError ? `: ${pin.loadError.message}` : ''}`,
+  );
+  return pin.typesNodePinAllowed(spec);
+}
 
 // Calls the rule through the module namespace so a missing export fails the test, not the module load.
 function check(doc) {
@@ -134,7 +148,32 @@ test('pnpm-workspace.yaml keeps minimumReleaseAge 20160', () => {
 test('the pinned versions and the Playwright image are unchanged', () => {
   const dev = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).devDependencies;
   assert.equal(dev[PW], '1.62.1');
-  assert.equal(dev['@types/node'], '22.20.4');
   assert.equal(dev['postcss-lit'], '1.4.1');
   assert.match(readFileSync(join(ROOT, 'scripts/visual.sh'), 'utf8'), /mcr\.microsoft\.com\/playwright:v1\.62\.1-noble@sha256:/);
+});
+
+test('@types/node pin check accepts exact 22.y.z versions', () => {
+  for (const spec of ['22.20.4', '22.20.7', '22.21.0', '22.0.0']) {
+    assert.equal(allowed(spec), true, JSON.stringify(spec));
+  }
+  assert.equal(pin.TYPES_NODE_MAJOR, 22);
+});
+
+test('@types/node pin check refuses other majors, ranges, tags and inexact versions', () => {
+  const refused = [
+    '23.0.0', '26.0.0', '21.9.9', '222.0.0',
+    '^22.20.4', '~22.20.4', '>=22.20.4', '22.x', '22.20.x',
+    '22', '22.20', 'latest', '*',
+    '22.20.4-beta.1', '22.20.4+build', '022.1.0', '22.01.0', ' 22.20.4', '',
+    undefined, 22,
+  ];
+  for (const spec of refused) {
+    assert.equal(allowed(spec), false, `${JSON.stringify(spec) ?? 'undefined'} (${typeof spec})`);
+  }
+});
+
+test('root package.json pins @types/node to an exact 22.y.z', () => {
+  const dev = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).devDependencies;
+  const spec = dev['@types/node'];
+  assert.ok(allowed(spec), `root package.json @types/node is ${JSON.stringify(spec)}, not an exact 22.y.z pin`);
 });

@@ -4,6 +4,168 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-28
+
+- 022's analysis ran 7 times and each re-analysis found a new spelling bypass (C3 to C7, U1) until the rule became
+  "any pnpmfile mention" plus decoded YAML. Evidence: 022-pnpmfile-age-override `analysis-report.md` history, operator
+  decisions C4/C5 (b) and C6/C7 (a). Candidate: lens guidance for security text rules to start from decoded input and
+  a mention rule, not enumerated spellings.
+- `analysis-status.sh --final` exited 0 (`ok:true`) with `critical:1`. Evidence: 022 at 6822eb0. Candidate: `--final`
+  fails on critical > 0.
+- `scope-check.sh` refuses a branch name as its base ("base must be a commit sha"). Evidence: 022, the first squad
+  round. Candidate: resolve refs, or say so in the usage.
+- One lane commit carries the orchestrator's `Claude-Session` trailer instead of the lane's. Evidence: 022 c48fc18.
+  Candidate: lanes take the trailer only from their own reminder.
+- #63 again: all 4 phases of 022 ended on operator accepts; each red was shown in a checkout with dependencies
+  (`red-*-local.log`). Evidence: 022 `reviews/phase-1` to `phase-4`. Candidate: #63.
+- The local hygiene proof leg (243 s) was about twice the plan's estimate, and in CI (336 s) it grew 131 s over
+  `main`, mostly from the larger `test:scripts` each planted run repeats; the operator accepted the growth for this
+  landing. Evidence: 022 phase 3 review R1-02, landing L1-04, run 52222116959. Candidate: #164 (cut per-plant time); plan
+  estimates for plants count the per-plant `test:scripts` time.
+- As in 026, a landing begun before the #96 merge had no `start.sha` step; 022's `start.sha` was generated against
+  the pre-landing head c024deb. Evidence: 022 990fbe0. Candidate: the 026 entry above.
+- The feature-gate row made phase 5's approved review stale (#149): `units.sh` counted `approvals.md` as code, and
+  the landing rounds had to carry the phase until `main`'s 85b82e7 fix arrived by merge. Evidence:
+  014-story-test-ts-suites feature gate 5e0677e, second `main` merge 1eb1b49.
+- Each `main` merge left a base-lane artifact: after 1c365c7 and 1eb1b49, `tdd-check.sh` phase 5's final-tests-on-base
+  run exits 2 because landing-record, profile-scorecard and sync-check tests need `main`'s code. Phases 4 and 5 ended
+  on operator acceptances. Evidence: 014 `reviews/phase-5/operator-accepted.md` (96075f9, 9b18837), landing L1-02.
+  Candidate: run only the phase's own tests on the base (#63's base-lane remainder).
+- `fold-history.sh` read `red-commits` lines as two fields after 014 phase 1 added a third (`tooling=<tree>`), so a
+  fold would have dropped the red commits it must keep and left their SHAs unremapped. Found only by the landing
+  review. Evidence: 014 `reviews/landing/round-1.md` (L1-01), fix 76f1901, red 14b7d27. Candidate: one shared parser
+  for evidence records, with a test that pins producer and consumer to the same format.
+- `main`'s new test-list rule (#156, sync-check.test.mjs) clashed with 014's second list `test:story-flow`; the merge
+  needed an operator decision and a fix round. Evidence: 014 phase 5 round 4 (OP-01), dc8dd8d.
+- pnpm 11 reinstalls before `pnpm exec` when `node_modules` and the restored manifests disagree, so D3 base runs are
+  nondeterministic whenever a range changes dependency versions. Fails closed (exit 2). Evidence: 014 phase 5 round 5
+  (R5-02). Candidate: #160.
+- An implementer filled the shared offline pnpm store with `pnpm fetch` and the fix note did not say so. Evidence: 014
+  phase 5 round 5 (R5-03). Candidate: record environment preparation, with the lockfile commit, in the fix note or
+  `measurements.md`.
+- `start.sha` was recorded late (3c788aa, after the first landing round) because `landing-record.mjs start` arrived
+  with a `main` merge mid-landing, as in 026. Evidence: 014 `reviews/landing/start.sha`.
+- The landing review's suggestion to put follow-up issue numbers in the triage record's `followed_up` does not fit
+  the schema (`<feature-dir>/phase-<N>` only), so this mission's follow-ups (#123, #151, #152, #160, #161) live only in
+  reviews and the PR body. Evidence: 014 `reviews/landing/round-1.md` (L1-03), 48b3700. Candidate: a `follow_up_issues`
+  field in the landing record.
+- The gate-row fix proved itself on its own records: after the feature-gate row (8fd0c1a) `units.sh --require-all`
+  stayed ok and the phase verdict stayed fresh, with no refresh round (contrast op 013 round 3, op 017 round 2).
+  Evidence: 026-gate-row-review-freshness `reviews/landing/round-1.md` (2ec8d0a).
+- The plan squad caught a one-way-comparison bug before any code: landing's `tdd-check.sh` re-run would still have
+  failed #149 on `units.sh:82`'s argument order. Evidence: 026 `reviews/plan/round-1/refute.md` (PLAN-FRESH-1-001,
+  operator fork a).
+- `check-prerequisites.sh` and `setup-plan.sh` print `BRANCH` as the feature directory name, which led a lens to a
+  false branch-header finding. Evidence: 026 PLAN-CORRECTNESS-1-010, disputed in `reviews/plan/round-1/fixes-1.md`.
+  Candidate: print the git branch, or rename the field.
+- A `main` merge mid-run can change `/ocelle-land` itself (#96 added `landing-record.mjs start`); a landing begun on
+  the old skill merged `main` before `start.sha`, so the landing-review commit is counted in phase 1. Evidence: 026
+  `reviews/landing.json`, `start.sha` bb1f7ce after 74e702d and 2ec8d0a. Candidate: `/ocelle-land` re-reads its skill
+  after the merge-tree check, or `landing-record.mjs start` takes an explicit commit.
+- #63 again: phase 1 ended on an operator acceptance, and after the `main` merge `tdd-check.sh`'s base lane exits 2.
+  Evidence: 026 `reviews/phase-1/operator-accepted.md` (8e42d58), landing L1-01. Candidate: #63.
+- `tdd-check.sh`'s worktree has no npm install, so three hygiene tests (cargo-pins, operator-id, rust-toolchain) fail
+  at HEAD in every phase of 001; every code phase ended on an operator acceptance. Evidence:
+  001-stack-specialist-implementers `approvals.md` rows `tdd-gap-phase-1` and `tdd-gap-phases-2-8`. Candidate: #63.
+- The base lane exits 2 once later phases or `main` add test files whose modules do not exist at a phase's base; the
+  count grew from 11 to 13 files during the landing fixes. Evidence: 001 `tdd-gap-merge-artifact-landing`, phase 1
+  round 6 (R6-01, 596cfca). Candidate: #63 (run only the phase's own tests on the base).
+- The last phase's review window runs to HEAD, so every landing commit makes it stale and breaks its docs-only
+  exemption. Evidence: 001 phase 9 round 4 (R4-01, 4a03063), `tdd-gap-last-phase-landing-window` (4e59cf3).
+  Candidate: end the last phase's window at the landing `start.sha`.
+- `tdd-check.sh`'s worktree shares `target/`, leaving a kitty-stub binary built with the deleted worktree's
+  `CARGO_MANIFEST_DIR`; three openapi tests then fail in the checkout until `cargo clean -p kitty-stub`. Evidence: 001
+  phase 5 round 5 (R5-02, a5f03d7). Candidate: #63 (own `CARGO_TARGET_DIR` for the check worktree).
+- A dev-dependency bump on `main` (`@eslint/js` 10.0.1, `no-useless-assignment`) turned already-accepted phases red in
+  CI after a main merge, so three phases needed fix rounds at landing. Evidence: 001 phase 2 round 5 (R5-03, a9115fc),
+  operator rounds 8a7013b and 75beee0.
+
+## 2026-12-27
+
+- `tdd-check.sh`'s worktree still has no npm install: op 016's only test file (`dependabot-ignores.test.mjs`, needs
+  `yaml`) was SKIPPED in the red, base and head lanes, so the phase could not reach `pass` and was operator-accepted
+  on direct runs. Evidence: op-016-types-node-major-guard phase 1 `reviews/phase-1/tdd-check.json`, round 1 (R1-01),
+  operator acceptance 782312d. Candidate: #63.
+- `red.sh` reported `red: true` for op 016 although it skipped the phase's own test file; the exit 1 came from three
+  unrelated worktree failures (cargo-pins 9, operator-id 6, rust-toolchain 5). Evidence:
+  op-016-types-node-major-guard `reviews/phase-1/red-phase.log` (a601172). Candidate: `red.sh` fails closed when a red
+  commit's test files are skipped.
+- In lane sessions under auto mode, `gh api` reads of pull requests and check logs are denied, so lanes reproduce
+  gates locally and need CI results relayed; pushes with piped extras were denied where a bare `git push` passed.
+  Evidence: the Dependabot lane (#140 to #143) and the op 016 landing (#145). Candidate: `/ocelle-land` and the lane
+  brief say the orchestrator supplies CI results.
+- `op-new.sh` numbers ops on their own sequence: triage 023 became op 016. Evidence: 1127a79. No fix needed; noted so
+  the records are not misread.
+- `op-new.sh` reads op numbers from `main` only, so it handed out 016 a second time while
+  `ops/016-types-node-major-guard` was still open on PR #145; the open-kitty op was renumbered to 017 by hand.
+  Evidence: op-017-open-kitty-rename scaffold 6cdc54e, renumber ce0f522. Candidate: #61 (number ops across open
+  branches, or reserve the number at triage approval).
+- `base.sh` writes `reviews/phase-N/base.sha` and leaves it untracked, so the tree is dirty before the first
+  delegation and the flow does not say who commits it; the orchestrator committed it alone. Evidence:
+  op-017-open-kitty-rename 7058b48. Candidate: `base.sh` commits `base.sha` itself, or `/ocelle-run` step 4.1 says
+  the orchestrator commits it.
+- `tdd-check.sh` runs up to three times per round: the implementer generates `tdd-check.json` and must delete it as
+  outside its role, the orchestrator runs it for the round, and the reviewer re-runs it to bind the candidate head.
+  Evidence: op-017-open-kitty-rename phase 1, a0c1e22 and the re-run in review round 1 (d82b657). Candidate: one
+  owner for `tdd-check.json` per round, bound to the head the reviewer reviews.
+- The hygiene gate needs `pnpm install` first: triage 024 could not run `scripts/check-hygiene.mjs` because `yaml`
+  was missing in a fresh lane container. Evidence: triage/024-open-kitty-rename.md (759b13d), implement report for
+  op-017 phase 1. Candidate: the lane brief or a session setup step installs dependencies before the first gate.
+
+## 2026-12-23
+
+- After an operator-directed merge of `origin/main` into a mission branch, `tdd-check.sh` judges the "final tests on
+  base" lane on every test file changed in `base..HEAD`, so main's own new tests join the set and crash against the
+  pre-merge base (exit 2, "unusable red evidence") although the phase's own tests fail there with assertions.
+  Evidence: 012-port-architect-andy phase 2 `check-final-tests-on-base.log` (f52ed5b): the 10
+  `scripts/supply-chain/*.test.mjs` files from feature 003 via merge b47fc8d; review round 4 R4-02; re-acceptance
+  5b4c0aa. Candidate: have `story_test_changes` use only the test changes of the branch's own (non-merge,
+  first-parent) commits since the phase base.
+- The approved receipt contract had `phase-status N` judge the receipt against the head of the latest review round,
+  while `/ocelle-run` runs it before Renata writes that round, so every receipt from round 2 on would have been
+  stale. The implementer of phase 1 caught it; it took a plan amendment (option a: HEAD by default, `--head` for
+  round heads) and a plan re-approval. Evidence: 012-port-architect-andy phase 1 implementer report, amendment
+  0c662a1, re-approval e76f488. Candidate: in the plan squad's correctness lens, check every status check against the
+  order in which the orchestrator calls it.
+- The plan squad and analysis missed that the workflows' new agent steps had no scope check, although FR-017 required
+  one; Renata caught it in phase 4. Evidence: 012-port-architect-andy phase 4 round 1 R1-03 (1efd04e), fix 1b2114f.
+  Candidate: have `/speckit-squad-analyze` map each FR that names a workflow to a task that edits that workflow.
+- Three real defects in the new gates were caught by phase review before landing: a merge commit dropping the other
+  parent's receipt (phase 1 R2-01, fix 2e6ba0c), `record-gate.sh architecture` committing a decision record bound to
+  a receipt that breaks the history rules (phase 3 R1-02, fix 2e3b9b3), and the missing FR-017 scope checks above.
+  Evidence: 012-port-architect-andy review rounds a1d8d18, 8c40395, 1efd04e.
+- Installed copies updated by hand can drift silently: a hand-updated `SKILL.md` kept a final newline that
+  `install.sh` does not render, and `sync-check.mjs` compares trimmed bodies, so only a reviewer re-running
+  `install.sh` saw it. Evidence: 012-port-architect-andy phase 2 round 1 R1-02 (605dfb8), fix a07f3e2. Candidate:
+  always re-render with `install.sh`; optionally make `sync-check.mjs` byte-exact for rendered copies.
+- A reviewer quoted the operator id in a review round while reporting where it occurs, adding a hygiene finding to an
+  append-only record. Evidence: 012-port-architect-andy phase 3 round 1 line 90 (8c40395). Candidate: say in the
+  review command that a review writes "the operator" and gives hygiene findings as file:line only.
+- The auto-mode classifier refused the landing session's read-only `gh api` calls for PR #136 and its check runs, so
+  CI on the final candidate had to be checked by the orchestrator. Evidence: 012-port-architect-andy landing,
+  2026-12-23. Candidate: an allow rule or documented route for read-only PR and check-run queries in landing.
+- `red.sh` refuses to record a red commit that also touches a test entry point: adding a new test file needs its
+  `void import(...)` line in the directory's `index.js` (or `entry-points.test.mjs` fails), and `index.js` is outside
+  `test_pathspec`, so the commit counts as not tests-only. The red evidence was taken from the reviewer's
+  reproduction and accepted by the operator. Evidence: 003-security-age-exceptions phase 2, red commit 044706d
+  (`red.sh 2 fix-5`: red true, recorded false), review round 6 R6-02 (9bc3c68), acceptance f977a5c. Candidate: let
+  `red.sh` treat an `index.js` whose change is only `void import('./*.test.mjs')` lines as test wiring.
+- The `tdd-check.sh` scaffold lane becomes unusable red evidence (exit 2) when a later green commit adds an export
+  that the final tests import: here `lockfileClosure`, added in green 361e742, is missing from scaffold e41c9fc.
+  Evidence: 003-security-age-exceptions phase 2 `check-final-tests-on-scaffold.log` (00bde13), review round 6
+  R6-03, acceptance f977a5c. Candidate: have the scaffold step stub every export the final tests import, or let
+  `tdd-check.sh` fall back to the red commits when the scaffold cannot load them.
+- The #63 worktree gap also hid this op's own tests: in the `red.sh` and `tdd-check.sh` worktrees, test files that
+  import `yaml` are skipped, so two fix rounds' red runs were red only through unrelated `yaml` failures and the
+  right-reason red had to be run by hand in the installed checkout. Evidence: 003-security-age-exceptions phase 2
+  `red-fix-4.log` and `red-fix-4-checkout.log` (a754fc4), `red-fix-5-checkout.log` (3f0d999), review round 5
+  R5-N1. Candidate: #63 / mission 014.
+- A pull request with a merge conflict gets no `pull_request` CI run, and a review round read only SonarCloud's
+  checks as current: two pushed candidates had no Gate jobs at all until `main` was merged again. Evidence: PR #92,
+  review round 7 R7-01 (07bce60); conflict in `package.json` from #129, resolved by merge 4f17c09; run 51080259725
+  green. Candidate: before each review round, check that the candidate merges cleanly with `main` and has a CI run
+  for its head SHA.
+
 ## 2026-12-22
 
 - The #63 worktree gap recurred: in the `tdd-check.sh` worktree the spawn-based hygiene tests (cargo-pins #9,
