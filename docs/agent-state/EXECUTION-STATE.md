@@ -586,3 +586,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: #96 (#52 specialists) merged by orchestrator fcf060a (CI 26/26 + Sonar OK on de224b2). Squash-record branch being cut. Unblocks the Ocelle base lane (#9, #10, #13) and scorecard duty.
 - 2026-12-28: squash-record branch landing-record/001-stack-specialist-implementers created at fcf060a, gate row 6d8395e.
 - 2026-12-28: squash-record PR #155 opened (e8c6e4e); operator merges. W1-A lane standing by.
+- 2026-12-28: 026 phase 1 accepted r1 (8e42d58, #63 only); 802/802 in place. Squash-record PR #155 for operator.
