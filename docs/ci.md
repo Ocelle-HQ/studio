@@ -215,7 +215,7 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 
 | Gate | Gate job | Proof leg | Leg timeout |
 |---|---|---|---|
-| `hygiene` | 25 s | 336 s (27 plants; run 52222116959, see below) | 10 min |
+| `hygiene` | 25 s | 592 s (27 plants, after #150; job 161872978759), up from 336 s (run 52222116959) | 15 min (stopgap; 10 min again after #164) |
 | `rust` | 84 s | 97 s | 6 min |
 | `contract` | 163 s | 374 s (9 plants) | 10 min |
 | `mission-shell` | 28 s | 65 s (5 plants) | 8 min |

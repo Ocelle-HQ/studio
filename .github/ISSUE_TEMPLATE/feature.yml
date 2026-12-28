@@ -1,0 +1,40 @@
+name: Feature
+description: A new capability or a change to an existing one.
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: The need behind the request, and who has it. Describe the problem before the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: What shows the need is real (examples, user reports, measurements).
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance
+      description: What must be true for this feature to count as done.
+    validations:
+      required: true
+  - type: textarea
+    id: related
+    attributes:
+      label: Related issues
+      description: Link related issues as full URLs, for example https://github.com/Ocelle-HQ/studio/issues/NUMBER. Write "none" if there are none.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How you would solve it, and the alternatives you considered.
+    validations:
+      required: false

@@ -1,0 +1,52 @@
+{
+  "feature": "specs/010-community-files-and-licence-check",
+  "followed_up": [],
+  "head": null,
+  "landing": {
+    "commits": [
+      "ed2a82f61f91318969dca30eeea724800dc4bc07",
+      "9eb5770d0da7f1daaa52fb16957b381edb81da0b",
+      "d507d6a4a0a8fa4420cddf2ed93b90da1d85dabd",
+      "261959f7416782a466b3a6cbb5fa25bbbc4496b9",
+      "caacfb70cb34be99c2a2f4afe6a23d778ce6b20c",
+      "0d8d2f2c9325c52360e6caf266b5559e062e503f",
+      "440d7c1260a22acf6fdfe07ed2edc401579903bf",
+      "2e51677d2348a6d08bb38a7fc2208ff98b4ce607",
+      "8cf87246949d8694c347eb3a6a68ec22a24968da",
+      "2cf184e917bf018ce8ac9b518fac8dc44d78b42f",
+      "84a94461bf4518bc20ea8a2096b5f41eee45f5dd",
+      "e5a719957aae33088f891f781d6340eb1d0a0c57",
+      "513edda65066bd6cfe59a83dca13bbc5bd496a4b",
+      "0fefc33a8399a12838d76e6c17aa286276b8c958",
+      "b72d3b6ecae605afdc5992610fe266bacf68b834"
+    ],
+    "count": 15
+  },
+  "phases": {
+    "1": {
+      "commits": [
+        "1c7bdd9aaf8a902f5023409df4011ce977f3806c",
+        "ec96167e9b2be6ccfa6605a062ec8aca202b3b5e",
+        "d50db1ea6b3c5d7c19eaca3265b85fc3828b9800"
+      ],
+      "count": 3
+    },
+    "2": {
+      "commits": [
+        "d1bd196c85afa725536b884b2ba54edcfcc838c7",
+        "92360ad83a74480e7e69322f095371c4d4eaf9db"
+      ],
+      "count": 2
+    },
+    "3": {
+      "commits": [
+        "6bcf7ec7e173ac87c6fd5e105a82fbea2e3be6fd",
+        "e47b091ebe739714af508e2733871e2f6e2192c6",
+        "b9a20bde5f94e019d4ff6af310e112a075580f96"
+      ],
+      "count": 3
+    }
+  },
+  "pr": 74,
+  "squash": null
+}
