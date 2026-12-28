@@ -140,8 +140,12 @@ numbers and expands aliases more than once).
 session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): only workflow and action files named `*.yml` or `*.yaml` are decoded
 as above, and only those can give the "is not YAML" finding. Every other scanned file under `.github/actions/` (the
 scan takes every file there) keeps the raw-text scan it had before the C6/C7 amendment: line by line, the
-age-setting matcher, the pnpmfile mention, R13 and R14, with spec 003 FR-017's YAML `#` comment rule and raw line
-numbers. Such a file need not be YAML (a shell helper, a README), so it never gives the "is not YAML" finding.
+age-setting matcher, the pnpmfile mention, R13 and R14, with raw line numbers and no comment rule: every line
+counts, so a shell comment naming `pnpmfile` is a finding and the C6 comment forms (`echo "\" #"; …`) hide nothing
+(per operator Q3 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28; it replaces the Q1
+reading that kept spec 003 FR-017's YAML `#` rule there, and the raw-line comment stripper `yamlCode` goes). *Rationale*
+(Q3): a line-level `#` rule cannot tell a comment from a `#` inside shell quoting, which is how C6 hid a route; with
+no such file tracked today, counting every line costs nothing. Such a file need not be YAML (a shell helper, a README), so it never gives the "is not YAML" finding.
 Checked 2026-12-28 with `git ls-files`: every tracked file under `.github/workflows/` and `.github/actions/` is a
 `*.yml` file today, so FR-011 holds. Shell quoting is not decoded (Q2 (a)): `--pnpm''file`, `--pnpm""file` and
 `$'\x70npmfile'` spell `--pnpmfile` / `pnpmfile` only once a shell reads them, and the rule, which does not parse

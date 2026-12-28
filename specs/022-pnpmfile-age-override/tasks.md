@@ -168,10 +168,15 @@ imports `yaml`, so in the `red.sh` and tdd-check worktrees it fails to load (#63
 
 **Amended 2026-12-28 at the spec re-approval (2fc4186)**, per operator Q1 (a) / Q2 (a), relayed by orchestrator
 session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: only `*.yml` / `*.yaml` workflow and action files are decoded and can
-give the "is not YAML" finding; every other file under `.github/actions/` keeps the raw-text scan, `yamlCode`
-included (spec US3 scenario 13, FR-003, FR-005; contract "Decoded YAML" and its Q1/Q2 note; research R-02; plan
-Design 3). T019 gains two cases for it. Shell-quoting obfuscation (`--pnpm''file`, `$'\x70npmfile'`) is out of scope
+give the "is not YAML" finding; every other file under `.github/actions/` keeps the raw-text scan (spec US3
+scenario 13, FR-003, FR-005; contract "Decoded YAML" and its Q1/Q2 note; research R-02; plan Design 3). T019 gains
+two cases for it. Shell-quoting obfuscation (`--pnpm''file`, `$'\x70npmfile'`) is out of scope
 (#153): no task and no test asserts it either way.
+
+**Amended 2026-12-28**, per operator Q3 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: in
+those other files under `.github/actions/` every line counts, with no `#` comment rule, and `yamlCode` is removed
+entirely (spec US3 scenario 13, FR-005; contract Q3 note; research R-02; plan Design 3). T019 gains two red cases for
+it; T013's spec 003 note covers the FR-017 comment-rule change.
 
 - [ ] T019 [US3] Prerequisites: T018. Modifies `scripts/supply-chain/workspace.test.mjs` and
   `scripts/hygiene/security-age-exception.test.mjs` (red commit), then `scripts/supply-chain/workspace.mjs` and
@@ -198,7 +203,11 @@ Design 3). T019 gains two cases for it. Shell-quoting obfuscation (`--pnpm''file
      is not named `*.yml` / `*.yaml`: a non-YAML helper file (`.github/actions/x/setup.sh` holding
      `pnpm install --pnpmfile tools/hook.cjs` on its second line) gives the one pnpmfile hook route finding, token
      `--pnpmfile`, on raw line 2; and a non-YAML file whose text is not YAML (`.github/actions/x/notes.txt` holding
-     `key: [unclosed`, no route) gives no finding at all, in particular no "is not YAML" one. Existing workflow and
+     `key: [unclosed`, no route) gives no finding at all, in particular no "is not YAML" one. Per operator Q3 (a), two
+     no-comment-rule cases in such a file (for example `.github/actions/x/run.sh`): a line
+     `echo "\" #"; pnpm install --pnpmfile x` gives exactly one pnpmfile hook route finding, token `--pnpmfile`, on
+     its raw line; and a comment line `# pnpmfile` gives exactly one pnpmfile hook route finding, token `pnpmfile`, on
+     its raw line. Existing workflow and
      action fixtures that the parser rejects (for example a plain `run` value holding `: `) are rewritten into valid
      YAML that decodes to the same command (a quoted or block scalar), keeping their expectations; an expectation
      changes only where this amendment changes it (a hit in a quoted, plain or folded multi-line scalar now names the
@@ -216,17 +225,18 @@ Design 3). T019 gains two cases for it. Shell-quoting obfuscation (`--pnpm''file
      (keys as `<key>:`, string values decoded, other scalars as their source text, aliases not followed), splits each
      at newlines and runs the existing per-line matchers on each decoded line, with lines from the node ranges (a
      literal block's own line), keeping one finding per file, line and message. Only files named `*.yml` / `*.yaml`
-     take this path; any other file under `.github/actions/` keeps the raw-line path with the YAML comment stripper
-     (`yamlCode`), which stays for those files only (operator Q1 (a)). `workspace.mjs` imports no package. In `scripts/check-hygiene.mjs` `securityAgeExceptionFindings`, pass
+     take this path; any other file under `.github/actions/` is scanned line by line on its raw lines with no comment
+     rule, every line counting (operator Q1 (a), Q3 (a)); remove the raw-line YAML comment stripper (`yamlCode`)
+     entirely. `workspace.mjs` imports no package. In `scripts/check-hygiene.mjs` `securityAgeExceptionFindings`, pass
      the loaded `yaml` module to `checkAgeOverrides`. Messages, `.npmrc` and `package.json` handling unchanged. Run
      `pnpm test:scripts` and `node scripts/check-hygiene.mjs` (0 findings on today's tree, FR-011); commit
      (`fix(hygiene): decoded YAML for workflows and actions (022 analysis C6/C7)`, signed off).
 
 **Checkpoint**: every R1–R14 form yields a finding in tests (SC-001), and so do the C4 and C5 forms, a bare mention
 and the C6 and C7 decoded-YAML forms; a `*.yml` / `*.yaml` workflow or action that is not YAML is a finding, a
-non-YAML helper file under `.github/actions/` is scanned as raw text, and a non-YAML file gives no "is not YAML"
-finding; the four ignore forms and
-YAML comments give none; today's tree passes (SC-003).
+non-YAML helper file under `.github/actions/` is scanned as raw text with every line counting (a `#` comment line
+included), and a non-YAML file gives no "is not YAML" finding; the four ignore forms and YAML comments in `*.yml` /
+`*.yaml` files give none; today's tree passes (SC-003).
 
 ---
 
@@ -302,9 +312,11 @@ its pattern.
   and US2 scenario 14 of `specs/003-security-age-exceptions/spec.md`, on the `age override` row of
   `specs/003-security-age-exceptions/data-model.md`, and a one-line pointer from the `checkAgeOverrides` row of
   `specs/003-security-age-exceptions/contracts/cli.md` to `contracts/hygiene-findings.md` (plan Design 7). The note
-  also says that workflow and action files are matched on their decoded YAML, so FR-017's YAML `#` comment rule no
-  longer applies to them, age settings included, and the pointer names the `checkAgeOverrides(files, yaml)`
-  signature (analysis C6/C7 amendment).
+  also says that `*.yml` / `*.yaml` workflow and action files are matched on their decoded YAML and every other file
+  under `.github/actions/` on all its raw lines with no comment rule, so FR-017's YAML `#` comment rule no longer
+  applies to any workflow or action file, age settings included (analysis C6/C7 amendment; per operator Q3 (a),
+  relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28), and the pointer names the
+  `checkAgeOverrides(files, yaml)` signature.
 - [ ] T014 [P] [US4] In `docs/ci.md`: the "age override" paragraph lists the hook routes (or points to this spec's
   table) and says no allowance exists; § Performance budgets: the `hygiene` row gets the leg time measured in T010
   and 27 plants (plan Design 6). Mention #139 where the paragraph notes the gate runs its checks before pnpm.

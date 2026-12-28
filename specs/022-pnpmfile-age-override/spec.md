@@ -73,11 +73,18 @@ and `-` around the occurrence) and the implementer's extra cases: `npm config ge
 Q2 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28. Q1 (a): of the workflow and action
 files, only `*.yml` and `*.yaml` files are decoded as YAML, and only those can give the "is not YAML" finding. Every
 other scanned file under `.github/actions/` (a helper script, a README) keeps the raw-text scan it had before the
-analysis C6/C7 amendment: line by line, with the same matchers (age settings, the pnpmfile mention rule, R13 and R14)
-and the same comment rule (spec 003 FR-017's YAML `#` rule). Q2 (a): obfuscation that shell quoting decodes in static
+analysis C6/C7 amendment: line by line, with the same matchers (age settings, the pnpmfile mention rule, R13 and
+R14); its comment rule is replaced by Q3 below. Q2 (a): obfuscation that shell quoting decodes in static
 text, such as `--pnpm''file` or `$'\x70npmfile'`, is accepted residual risk, out of scope, with follow-up issue #153;
 the rule does not parse shell. US3 scenario 12, Edge Cases, FR-003, FR-005, FR-006, SC-001, SC-003, Out of scope and
 Assumptions follow.
+
+**Amended**: 2026-12-28, per operator Q3 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28.
+In a scanned file under `.github/actions/` that is not named `*.yml` or `*.yaml` (raw-text scan per Q1 (a)), every
+line counts: there is no `#` comment rule, so spec 003 FR-017's YAML `#` rule no longer applies to any workflow or
+action file. A shell comment such as `# pnpmfile` in such a file is a finding, and so is a route after a `#` that a
+line-level rule would have taken for a comment (`echo "\" #"; pnpm install --pnpmfile x`). US3 scenario 13, Edge
+Cases, FR-005, SC-001 and SC-003 follow.
 
 ## Background
 
@@ -253,6 +260,9 @@ on each.
     `pnpm install --pnpmfile tools/hook.cjs`, **When** the hygiene rule runs, **Then** it fails with "age override"
     naming the token, on that raw line, as before the decoded-YAML amendment; and such a file whose text is not YAML
     (for example `key: [unclosed`) gives no "is not YAML" finding (per operator Q1 (a), relayed by orchestrator
+    session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28). In such a file every line counts, with no comment rule: a line
+    `echo "\" #"; pnpm install --pnpmfile x` fails with one finding naming `--pnpmfile`, and a comment line
+    `# pnpmfile` fails with one finding (per operator Q3 (a), relayed by orchestrator
     session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28).
 
 ---
@@ -323,9 +333,10 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   2026-12-28).
 - Any other scanned file under `.github/actions/` (a helper script, a README, a `.json`) is not decoded as YAML and
   never gives the "is not YAML" finding; it keeps the raw-text scan, line by line, with the age-setting matcher, the
-  pnpmfile mention rule, R13 and R14, and spec 003 FR-017's YAML `#` comment rule, as before the analysis C6/C7
-  amendment (per operator Q1 (a)). So in such a file a `#` after whitespace outside a quote on its line still starts
-  a comment.
+  pnpmfile mention rule, R13 and R14, as before the analysis C6/C7 amendment (per operator Q1 (a)). Every line of
+  such a file counts: there is no comment rule, so a shell comment `# pnpmfile` is a finding, and so is a route after
+  a `#` on its line (`echo "\" #"; pnpm install --pnpmfile x`) (per operator Q3 (a), relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28).
 - Shell quoting that spells a route only once the shell decodes it (`--pnpm''file`, `--pnpm""file`,
   `$'\x70npmfile'`) is not decoded: the rule does not parse shell (accepted residual risk, Out of scope, #153).
 
@@ -366,10 +377,11 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   the only exceptions to the pnpmfile mention rule of FR-003 (analysis C4/C5 amendment).
 - **FR-005**: Comments MUST NOT count: in a workflow or action `*.yml` / `*.yaml` file, YAML comments as the YAML
   parser defines them (a `#` inside a block or quoted scalar is content and counts, a shell comment in a `run` block
-  included); in any other scanned file under `.github/actions/`, the line-by-line YAML `#` rule of spec 003 FR-017,
-  unchanged (operator Q1 (a)); in an `.npmrc`, `#` / `;` comment lines as in spec 003 FR-017 (analysis C6/C7
-  amendment; it replaces the line-by-line YAML `#` rule of spec 003 FR-017 for workflow and action `*.yml` /
-  `*.yaml` files, for age settings too).
+  included); in an `.npmrc`, `#` / `;` comment lines as in spec 003 FR-017 (analysis C6/C7 amendment; it replaces
+  the line-by-line YAML `#` rule of spec 003 FR-017 for workflow and action `*.yml` / `*.yaml` files, for age
+  settings too). In any other scanned file under `.github/actions/` there are no comments: every line counts, a line
+  that starts with `#` included, and spec 003 FR-017's YAML `#` rule no longer applies there either, for age settings
+  too (per operator Q3 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28).
 - **FR-006**: Each finding MUST name the file, the line where one is known (0 otherwise; in a workflow or action
   `*.yml` / `*.yaml` file, the line the YAML parser gives for the key or value, or for the line within a literal block
   scalar; in any other scanned file under `.github/actions/`, the raw line), and in its message that the cause is a
@@ -419,12 +431,15 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   matched token in its message, and by no finding for each of the four ignore forms (FR-004). Decoded YAML is shown by
   the analysis C6 and C7 probe forms (US3 scenario 12), each one finding, and by a workflow that is not YAML; the
   raw-text scan of a non-YAML action file by a helper file holding a route (one finding on its raw line) and by a
-  non-YAML action file whose text is not YAML (no "is not YAML" finding) (US3 scenario 13, operator Q1 (a)).
+  non-YAML action file whose text is not YAML (no "is not YAML" finding) (US3 scenario 13, operator Q1 (a)); and in
+  such a file, by `echo "\" #"; pnpm install --pnpmfile x` (one finding, token `--pnpmfile`) and a `# pnpmfile`
+  comment line (one finding) (US3 scenario 13, operator Q3 (a)).
 - **SC-002**: The L1-01 reproduction (a tracked `.pnpmfile.cjs` lowering `minimumReleaseAge` to 0) now fails hygiene,
   run with the gate's own command (FR-013).
 - **SC-003**: The hygiene rule reports zero findings on today's tree, and zero for the ignore forms of FR-004
   (`--ignore-pnpmfile` among them) and for comments (YAML comments as the parser defines them in `*.yml` / `*.yaml`
-  workflow and action files; spec 003 FR-017's `#` rule in other action files; `.npmrc` comments).
+  workflow and action files; `.npmrc` comments). Other files under `.github/actions/` have no comment rule (operator
+  Q3 (a)).
 - **SC-004**: Every new plant fails the hygiene gate with its expected pattern in the proof leg, and the proof leg's
   wall time grows by no more than one hygiene run per new plant (CI stays lean).
 

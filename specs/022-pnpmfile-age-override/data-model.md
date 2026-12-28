@@ -34,8 +34,9 @@ not valid YAML is one finding. `package.json` scripts and `.npmrc` lines are sca
 Since the operator Q1 (a) amendment (2026-12-28, per operator Q1 (a) / Q2 (a), relayed by orchestrator
 session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28) that applies to `*.yml` and `*.yaml` workflow and action files only;
 only they can give the "is not YAML" finding. "Scanned text" of any other file under `.github/actions/` is its raw
-lines, with spec 003 FR-017's YAML `#` comment rule, as before the C6/C7 amendment. Shell quoting in scanned text is
-not decoded (Q2 (a); spec Out of scope, #153).
+lines, every line counting: no comment rule, so a `#` line is scanned too (per operator Q3 (a), relayed by
+orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28; it replaces the Q1 reading that kept spec 003 FR-017's
+YAML `#` rule there). Shell quoting in scanned text is not decoded (Q2 (a); spec Out of scope, #153).
 
 ## Age-override finding (extended)
 

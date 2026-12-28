@@ -26,8 +26,9 @@ session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28; research R-02):
   Q1 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28. Only these can give the "is not
   YAML" finding. The scanned set is unchanged: every other file under `.github/actions/` (a helper script, a README)
   keeps the raw-text scan it had before the analysis C6/C7 amendment, line by line, with the age-setting matcher,
-  the pnpmfile mention, R13 and R14, and spec 003 FR-017's YAML `#` comment rule (a `#` at the line start or after
-  whitespace, outside a quote on that line, starts a comment); its findings carry the raw line number, and it never
+  the pnpmfile mention, R13 and R14. Every line counts: there is no comment rule, so a `#` (at the line start or
+  anywhere else) starts nothing and a shell comment naming `pnpmfile` is a finding (per operator Q3 (a), relayed by
+  orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28). Its findings carry the raw line number, and it never
   gives the "is not YAML" finding, whatever its text. `package.json` scripts (decoded by `JSON.parse`) and `.npmrc`
   files (`#` / `;` comment lines) are unchanged.
 - Parse: each file with the `yaml` package that `scripts/check-hygiene.mjs` already loads (`parseDocument`). A
@@ -87,8 +88,8 @@ Rules:
   value is echoed beyond a token that itself holds `pnpmfile`.
 - No finding for the ignore forms `--ignore-pnpmfile` / `ignore-pnpmfile` / `ignore_pnpmfile` (also inside
   `npm_config_ignore_pnpmfile`) / `ignorePnpmfile`, comments (in a workflow or action `*.yml` / `*.yaml` file, YAML
-  comments only: a `#` inside a scalar is content; in another action file, spec 003 FR-017's line `#` rule), reads such as `$HOME`, longer names such as
-  `PNPM_HOME`, or another tool's `--config <file>`. Any other occurrence of `pnpmfile` is a finding: a `.pnpmfile.`
+  comments only: a `#` inside a scalar is content; another file under `.github/actions/` has no comments, per
+  operator Q3 (a)), reads such as `$HOME`, longer names such as `PNPM_HOME`, or another tool's `--config <file>`. Any other occurrence of `pnpmfile` is a finding: a `.pnpmfile.`
   path after `rm`, a path such as `.pnpmfile-plant.cjs`, and the bare word in an `echo` included.
 - A workspace document that is not a plain object (missing, empty, scalar, list) has no keys: no FR-002 finding, no
   throw (research R-03).
@@ -176,9 +177,18 @@ Rules:
   re-approval at 2fc4186, approvals.md row 2026-12-28T00:38:59Z).
 - Q1 (a): only `*.yml` and `*.yaml` workflow and action files are decoded as YAML, and only those can give the "is
   not YAML" finding (row renamed). Every other scanned file under `.github/actions/` keeps the raw-text scan (section
-  "Decoded YAML", Which files): the mention rule, R13, R14 and the age forms, line by line, with spec 003 FR-017's
-  `#` comment rule and raw line numbers. Changed: the "not YAML" row's source, the pnpmfile and R14 rows' `line`
+  "Decoded YAML", Which files): the mention rule, R13, R14 and the age forms, line by line, with raw line numbers
+  (its comment rule is replaced by the Q3 amendment below). Changed: the "not YAML" row's source, the pnpmfile and R14 rows' `line`
   column, the comment bullet. Unchanged: message forms, plant patterns P1–P4, the Library signature.
 - Q2 (a): shell quoting that decodes a route in static text (`--pnpm''file`, `$'\x70npmfile'`) is not decoded and
   gives no finding: the rule does not parse shell. Accepted residual risk, spec Out of scope, follow-up issue #153.
   No row changes.
+
+## Amendment 2026-12-28 (operator Q3)
+
+- Per operator Q3 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28.
+- In a file under `.github/actions/` not named `*.yml` / `*.yaml` (raw-text scan, Q1 (a)) every line counts: no `#`
+  comment rule, so spec 003 FR-017's YAML `#` rule applies to no workflow or action file. `echo "\" #"; pnpm install
+  --pnpmfile x` on such a line gives one pnpmfile hook route finding (token `--pnpmfile`), and a line `# pnpmfile`
+  gives one. Changed: "Decoded YAML" Which files, the comment bullet. Unchanged: rows, message forms, plant patterns
+  P1–P4, the Library signature.

@@ -24,7 +24,10 @@ hygiene gate alone `node .github/scripts/locked-fetch.mjs yaml ajv`.
    `"npm_config_pnpm\x66ile": x` each fail with the decoded token on the parser's line; a workflow and an action
    `*.yml` that are not YAML each fail with the "is not YAML" finding; per operator Q1 (a), a non-YAML helper file under
    `.github/actions/` (for example `.github/actions/x/setup.sh` holding `pnpm install --pnpmfile x`) fails on its raw
-   line, and a non-YAML file there whose text is not YAML gives no "is not YAML" finding; a YAML comment `# pnpmfile` outside any scalar still passes and
+   line, and a non-YAML file there whose text is not YAML gives no "is not YAML" finding; per operator Q3 (a), in such
+   a file `echo "\" #"; pnpm install --pnpmfile x` fails once (token `--pnpmfile`) and a comment line `# pnpmfile`
+   fails once, since no comment rule applies there; a YAML comment `# pnpmfile` outside any scalar in a `*.yml` still
+   passes and
    an env key `HOME:` still fails), the R14 `HOME` cases
    (`HOME=` fails; `$HOME`, `PNPM_HOME` pass), the `--ignore-pnpmfile`, comment and other-tool `--config` cases, the
    missing / empty / list-valued workspace cases, the `packageManager` pin case (the part before `+` is

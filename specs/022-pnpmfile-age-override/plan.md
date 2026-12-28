@@ -59,9 +59,14 @@ finding each).
 Amended 2026-12-28 at the spec re-approval (2fc4186), per operator Q1 (a) / Q2 (a), relayed by orchestrator
 session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: only `*.yml` and `*.yaml` workflow and action files are decoded as YAML
 and can give the "is not YAML" finding; every other scanned file under `.github/actions/` keeps the raw-text scan
-(the mention rule, R13, R14 and the age forms, with spec 003 FR-017's `#` comment rule). Shell-quoting obfuscation
+(the mention rule, R13, R14 and the age forms). Shell-quoting obfuscation
 in static text (`--pnpm''file`, `$'\x70npmfile'`) is accepted residual risk, out of scope, follow-up #153. Design 3,
 T019 and Risks follow.
+
+Amended 2026-12-28, per operator Q3 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: in
+those other files under `.github/actions/` every line counts, with no `#` comment rule (replacing the Q1 reading that
+kept spec 003 FR-017's `#` rule there), and `yamlCode` is removed entirely. Design 3, Design 7, T013, T019 and Risks
+follow.
 
 ## Technical Context
 
@@ -156,8 +161,10 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    file, line and message are kept once. YAML comments never reach a decoded scalar.
    File types (operator Q1 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): only a
    workflow or action file whose name ends `.yml` or `.yaml` is decoded and can give the "is not YAML" finding. Any
-   other file under `.github/actions/` keeps today's raw-line path: `lines(file, text, yamlCode)`, so the raw-line
-   YAML comment stripper (`yamlCode`) stays, used for these files only, and their findings carry raw line numbers.
+   other file under `.github/actions/` is scanned as raw lines with no comment rule: every line counts, a `#` line
+   and text after a `#` included, and its findings carry raw line numbers (per operator Q3 (a), relayed by
+   orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28). The raw-line YAML comment stripper (`yamlCode`) is
+   removed entirely; no file type uses it.
    Shell quoting (`--pnpm''file`, `$'\x70npmfile'`) is not decoded: no shell parsing (operator Q2 (a), Out of scope,
    #153). `.npmrc` lines and `package.json` scripts keep their handling.
 4. **Messages (FR-006)**: `contracts/hygiene-findings.md` (pnpmfile hook route; config-location route for R14; "is not
@@ -175,8 +182,9 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    17 plants) is corrected to the measured leg time and 27 plants.
 7. **Docs (FR-010)**: the same dated amendment note, pointing to this spec and its route table, under spec 003
    FR-017, on its US2 scenario 14 and on the `age override` row of its `data-model.md` (the note also says that
-   workflow and action files are matched on their decoded YAML, so FR-017's YAML `#` comment rule no longer applies
-   to them, for age settings too; analysis C6/C7); a one-line pointer from the `checkAgeOverrides` row of its
+   `*.yml` / `*.yaml` workflow and action files are matched on their decoded YAML and other files under
+   `.github/actions/` on every raw line, so FR-017's YAML `#` comment rule no longer applies to any workflow or action
+   file, for age settings too; analysis C6/C7, operator Q3 (a)); a one-line pointer from the `checkAgeOverrides` row of its
    `contracts/cli.md` to `contracts/hygiene-findings.md` (which gives the new `checkAgeOverrides(files, yaml)`
    signature); `docs/ci.md` "age override"
    paragraph lists the routes and says no allowance exists.
@@ -262,14 +270,13 @@ specs/003-security-age-exceptions/contracts/cli.md   # checkAgeOverrides pointer
   as issue #139 (plan gate note: follow-up issue); not changed here.
 - **Textual limit**: a route assembled by computed code is not seen (spec Out of scope), nor one that only shell
   quoting spells in static text (`--pnpm''file`, `$'\x70npmfile'`; accepted residual risk per operator Q2 (a),
-  follow-up issue #153). A non-YAML helper file under `.github/actions/` keeps the raw-line `#` comment rule (operator
-  Q1 (a)), so the C6 comment forms (`echo "\" #"; …`) still hide a route there; none exists today (every file under
-  `.github/actions/` is `*.yml`).
+  follow-up issue #153).
 - **Harmless mentions now fail** (analysis C4/C5 amendment): a later workflow, action, script or `.npmrc` line that
   names `pnpmfile` for a harmless reason (an `echo`, a path such as `.pnpmfile-plant.cjs`) fails hygiene; the fix is
   to drop or reword it, or to use an ignore form. Phases 2–4 add no such line outside comments (the ci.yml header
   comment does not count, FR-005). Since the analysis C6/C7 amendment a shell comment inside a `run` block counts
-  too (it is YAML content), so a phase 2–4 edit of a `run` block holds no such mention, age setting or `HOME=` even
+  too (it is YAML content), and since operator Q3 (a) so does any line of a non-YAML file under `.github/actions/`,
+  comment lines included, so a phase 2–4 edit of a `run` block holds no such mention, age setting or `HOME=` even
   after a `#`.
 - **tdd-check worktrees lack `node_modules`** (#63, standing accept: approvals.md row 2026-12-27T21:53:42Z,
   `tdd-gap-phases-1-4`): the fixture test needs `yaml`, so `tdd-check.sh` may fail in its worktree for that reason
