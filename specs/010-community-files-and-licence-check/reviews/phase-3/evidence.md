@@ -181,3 +181,32 @@ globally). The scratch worktree was removed afterwards.
   security-pointer wording `/private\s+vulnerability\s+report/i`, the `\r?\n` split) have no adjacent quantifiers over
   overlapping classes, so none has the backtracking shape of OP-02. None was changed.
 - Not run: `tdd-check.sh` (not this role's step), `red.sh` (no behaviour defect, so no red).
+
+## Landing: main merge 4bbe1f2
+
+Merging `origin/main` (`58a9e14`) into the branch as `4bbe1f2` left a semantic conflict: main grew the hygiene plant
+descriptor to 27 entries (the pnpmfile hook routes, 022) while 010 added two (the licence field and the SECURITY.md
+e-mail). The textual resolution put main's 27 entries first and 010's two last, all with main's `ciCommand`, and
+appended 010's two patterns to main's expected list. Checked on `4bbe1f2`: 29 entries, one distinct `ciCommand`
+(the detectors run with node first), 29 distinct `expectFailPattern`s, the expected list in descriptor order. The
+index-based assertions in `the plant descriptor names the unique label and commits no token literal` (`plants[14]`,
+`[17]`, `[18..20]`, `[21]`, `[22]`, `[23]`, `24 + i`) still name main's entries, because 010's sit at 27 and 28; only
+the count assertion was stale.
+
+Runs in a detached scratch worktree outside the repository, packages from `pnpm install --frozen-lockfile --offline`
+(shared store, nothing installed globally); the scratch worktree was removed afterwards.
+
+- Before, on `4bbe1f2`: `node --test scripts/hygiene/hygiene.test.mjs`: exit 1, `# pass 87`, `# fail 1`, `not ok 68 -
+  the plant descriptor names the unique label and commits no token literal`, `29 !== 27` at
+  `hygiene.test.mjs:926`.
+- Fix commit `2cf184e`: `assert.equal(plants.length, 29)`.
+- After, on `2cf184e`:
+  - `node --test scripts/hygiene/hygiene.test.mjs`: exit 0, `# tests 88`, `# pass 88`, `# fail 0`.
+  - `pnpm lint`: exit 0 (`eslint . --max-warnings 0`), with pnpm's engine warning that the local Node patch
+    version differs from the pinned `22.22.2`.
+  - `pnpm test:scripts`: exit 0, `# tests 1509`, `# pass 1509`, `# fail 0`, `# skipped 0`.
+  - `pnpm test:terminology`: exit 0, `# tests 13`, `# pass 13`, `# fail 0`.
+  - `node tooling/speckit/bin/sync-check.mjs`: exit 0, `sync-check: ... in sync`.
+  - `node scripts/check-hygiene.mjs`: exit 0, `hygiene: 0 finding(s)`.
+  - `node --test tooling/speckit/test/*.test.mjs`: exit 0, `# tests 875`, `# pass 875`, `# fail 0`, `# skipped 0`.
+- Not run: `tdd-check.sh` (not this role's step), `red.sh` (a landing fold of a stale count, no behaviour change).
