@@ -264,7 +264,7 @@ test('the repository root-files.json is valid and holds the five required root f
 });
 
 test('the repository routing.json is the one of contracts/routing-config.md: rust-randy with the Rust host patterns, no other specialist', () => {
-  let config = null;
+  let config;
   try {
     config = JSON.parse(readFileSync(routingFile, 'utf8'));
   } catch {
