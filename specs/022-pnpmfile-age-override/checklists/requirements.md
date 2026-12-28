@@ -75,3 +75,9 @@
   2026-12-28): in a non-YAML file under `.github/actions/` every line counts, with no `#` comment rule, so a shell
   comment naming `pnpmfile` there is a finding. US3 scenario 13, Edge Cases, FR-005, SC-001 and SC-003 follow, each
   testable as hygiene output; no such file is tracked today, so FR-011 holds.
+- Analysis U1/U2/I3 fold-in (2026-12-28, per operator U1 (a), relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): GitHub expressions (`--pnpm${{ '' }}file`, `H${{ '' }}OME=`), text
+  worked out at run time, and a shell line continuation inside a word (`--pnpm\` then `file` on the next line) are
+  accepted residual risk in Out of scope, follow-up #153; FR-003 names `.github/workflows/*.yml` / `*.yaml`, the
+  files scanned there since spec 003. Edge Cases, FR-003 and Out of scope follow; no requirement gains a test, and
+  FR-011 holds.

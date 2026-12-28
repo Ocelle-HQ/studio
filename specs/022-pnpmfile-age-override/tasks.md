@@ -178,6 +178,13 @@ those other files under `.github/actions/` every line counts, with no `#` commen
 entirely (spec US3 scenario 13, FR-005; contract Q3 note; research R-02; plan Design 3). T019 gains two red cases for
 it; T013's spec 003 note covers the FR-017 comment-rule change.
 
+**Amended 2026-12-28 after analysis U1, U2 and I1** (`analysis-report.md` at 6cff874), per operator U1 (a), relayed
+by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: GitHub expressions (`--pnpm${{ '' }}file`,
+`H${{ '' }}OME=`) and a shell line continuation inside a word (`--pnpm\` then `file` on the next line) are out of
+scope (#153), with the Q2 (a) shell-quoting forms: no task and no test asserts them either way. T019's text now
+records the `workflowFindings` skip of its green commit (analysis I1; plan Design 3); T019 stays checked and no code
+changes.
+
 - [X] T019 [US3] Prerequisites: T018. Modifies `scripts/supply-chain/workspace.test.mjs` and
   `scripts/hygiene/security-age-exception.test.mjs` (red commit), then `scripts/supply-chain/workspace.mjs` and
   `scripts/check-hygiene.mjs` (green commit); no other path. Implements decoded-YAML matching for workflow and action
@@ -228,7 +235,10 @@ it; T013's spec 003 note covers the FR-017 comment-rule change.
      take this path; any other file under `.github/actions/` is scanned line by line on its raw lines with no comment
      rule, every line counting (operator Q1 (a), Q3 (a)); remove the raw-line YAML comment stripper (`yamlCode`)
      entirely. `workspace.mjs` imports no package. In `scripts/check-hygiene.mjs` `securityAgeExceptionFindings`, pass
-     the loaded `yaml` module to `checkAgeOverrides`. Messages, `.npmrc` and `package.json` handling unchanged. Run
+     the loaded `yaml` module to `checkAgeOverrides`; in `workflowFindings`, skip a workflow or composite action file
+     only when the parser throws a `YAMLParseError`, so the "is not YAML" finding prints (a non-YAML workflow makes the
+     run exit 1 with that finding instead of failing closed with exit 2; any other error still fails closed; plan
+     Design 3, analysis I1, a deviation the operator accepted into review as documented). Messages, `.npmrc` and `package.json` handling unchanged. Run
      `pnpm test:scripts` and `node scripts/check-hygiene.mjs` (0 findings on today's tree, FR-011); commit
      (`fix(hygiene): decoded YAML for workflows and actions (022 analysis C6/C7)`, signed off).
 

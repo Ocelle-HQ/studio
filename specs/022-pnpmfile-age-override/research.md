@@ -149,7 +149,14 @@ no such file tracked today, counting every line costs nothing. Such a file need 
 Checked 2026-12-28 with `git ls-files`: every tracked file under `.github/workflows/` and `.github/actions/` is a
 `*.yml` file today, so FR-011 holds. Shell quoting is not decoded (Q2 (a)): `--pnpm''file`, `--pnpm""file` and
 `$'\x70npmfile'` spell `--pnpmfile` / `pnpmfile` only once a shell reads them, and the rule, which does not parse
-shell, gives no finding for them. That is accepted residual risk (spec Out of scope), with follow-up issue #153.
+shell, gives no finding for them. Nor does a line continuation inside a word (`--pnpm\` then `file` on the next
+line, in a `run: |` block or a `package.json` script), which POSIX treats as quoting: bash reads it as `--pnpmfile`
+(analysis U2). That is accepted residual risk (spec Out of scope), with follow-up issue #153.
+GitHub expressions are not evaluated either (per operator U1 (a), relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): GitHub fills in a `${{ … }}` expression in a `run` or `env` value
+before the shell runs, so `--pnpm${{ '' }}file` runs as `--pnpmfile` and `H${{ '' }}OME=` as `HOME=`, and the
+analysis probe got no finding for either. That text is worked out at run time, like computed code: accepted residual
+risk (spec Out of scope), with follow-up issue #153.
 
 The route table (spec; R-01) stays the record of what pnpm loads and how each route was probed; the rule no longer
 keeps a form list per route for scanned text. History of the replaced form lists, kept for the record: R11 matched an

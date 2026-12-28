@@ -45,8 +45,8 @@ YAML `#` rule there). Shell quoting in scanned text is not decoded (Q2 (a); spec
 hook route; config-location route for R14): `contracts/hygiene-findings.md`. Validation: `line` is 0 when unknown;
 `message` never contains the value of a setting (only the matched token; for a pnpmfile mention the token is the run
 of letters, digits, `-`, `_` and `.` holding the word, so a value shows only where it itself holds `pnpmfile`, and
-never past `=`, `:`, a quote, `/` or a space). In a workflow or action file `line` comes from the YAML node range:
-the line of a decoded line within a literal block scalar (`|`), otherwise the line where the key or scalar starts;
+never past `=`, `:`, a quote, `/` or a space). In a workflow or action `*.yml` / `*.yaml` file `line` comes from the
+YAML node range: the line of a decoded line within a literal block scalar (`|`), otherwise the line where the key or scalar starts;
 the "is not YAML" finding has `line` 0 (analysis C6/C7 amendment). In any other scanned file under
 `.github/actions/` (not `*.yml` / `*.yaml`), `line` is the raw line number (operator Q1 (a)). Findings with the same `file`, `line` and
 `message` are reported once.

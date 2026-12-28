@@ -68,6 +68,14 @@ those other files under `.github/actions/` every line counts, with no `#` commen
 kept spec 003 FR-017's `#` rule there), and `yamlCode` is removed entirely. Design 3, Design 7, T013, T019 and Risks
 follow.
 
+Amended 2026-12-28, analysis U1, U2 and I1 (`analysis-report.md` at 6cff874), per operator U1 (a), relayed by
+orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: GitHub expressions (`${{ … }}`, such as
+`--pnpm${{ '' }}file` or `H${{ '' }}OME=`), which GitHub fills in before the shell runs, are text worked out at run
+time and accepted residual risk, out of scope, follow-up #153; a shell line continuation inside a word (`--pnpm\`
+then `file` on the next line) joins the shell-quoting examples (U2). I1: Design 3 records the `workflowFindings` skip
+that the T019 green commit (23443ee) made, a deviation the operator accepted into review as documented. Design 3, T019
+and Risks follow.
+
 ## Technical Context
 
 **Language/Version**: Node.js 22 ESM scripts (`.mjs`), as the existing hygiene rule
@@ -165,8 +173,17 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    and text after a `#` included, and its findings carry raw line numbers (per operator Q3 (a), relayed by
    orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28). The raw-line YAML comment stripper (`yamlCode`) is
    removed entirely; no file type uses it.
-   Shell quoting (`--pnpm''file`, `$'\x70npmfile'`) is not decoded: no shell parsing (operator Q2 (a), Out of scope,
-   #153). `.npmrc` lines and `package.json` scripts keep their handling.
+   Shell quoting (`--pnpm''file`, `$'\x70npmfile'`, a line continuation inside a word: `--pnpm\` then `file` on the
+   next line) is not decoded: no shell parsing (operator Q2 (a), Out of scope, #153). GitHub expressions
+   (`--pnpm${{ '' }}file`, `H${{ '' }}OME=`) are not evaluated: GitHub fills them in before the shell runs, so they
+   are text worked out at run time (per operator U1 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck,
+   2026-12-28; Out of scope, #153). `.npmrc` lines and `package.json` scripts keep their handling.
+   Other workflow rules (analysis I1; deviation accepted by the operator into review as documented): in
+   `scripts/check-hygiene.mjs`, `workflowFindings` (workflow triggers, gate structure, composite actions) skips a
+   workflow or composite action file only when the YAML parser throws a `YAMLParseError`, so the "is not YAML"
+   finding prints. A non-YAML workflow therefore makes the run exit 1 with that finding instead of failing closed
+   with exit 2; any other error still fails closed. The skipped files (`.github/workflows/*.yml` / `*.yaml`,
+   `.github/actions/*/action.yml` / `action.yaml`) are all decoded files, so none escapes both rules.
 4. **Messages (FR-006)**: `contracts/hygiene-findings.md` (pnpmfile hook route; config-location route for R14; "is not
    YAML" for a workflow or action file, analysis C6/C7).
 5. **No allowance (FR-007)**: no code path reads an exception, variable or flag for these findings; a test asserts
@@ -269,8 +286,10 @@ specs/003-security-age-exceptions/contracts/cli.md   # checkAgeOverrides pointer
   by the same pull request; they hold no registry credential, and the hygiene gate fails that pull request. Tracked
   as issue #139 (plan gate note: follow-up issue); not changed here.
 - **Textual limit**: a route assembled by computed code is not seen (spec Out of scope), nor one that only shell
-  quoting spells in static text (`--pnpm''file`, `$'\x70npmfile'`; accepted residual risk per operator Q2 (a),
-  follow-up issue #153).
+  quoting spells in static text (`--pnpm''file`, `$'\x70npmfile'`, a line continuation inside a word: `--pnpm\` then
+  `file` on the next line; accepted residual risk per operator Q2 (a), follow-up issue #153), nor one that only a
+  GitHub expression spells once GitHub fills it in (`--pnpm${{ '' }}file`, `H${{ '' }}OME=`; accepted residual risk
+  per operator U1 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28, follow-up issue #153).
 - **Harmless mentions now fail** (analysis C4/C5 amendment): a later workflow, action, script or `.npmrc` line that
   names `pnpmfile` for a harmless reason (an `echo`, a path such as `.pnpmfile-plant.cjs`) fails hygiene; the fix is
   to drop or reword it, or to use an ignore form. Phases 2–4 add no such line outside comments (the ci.yml header

@@ -86,6 +86,14 @@ action file. A shell comment such as `# pnpmfile` in such a file is a finding, a
 line-level rule would have taken for a comment (`echo "\" #"; pnpm install --pnpmfile x`). US3 scenario 13, Edge
 Cases, FR-005, SC-001 and SC-003 follow.
 
+**Amended**: 2026-12-28, analysis U1, U2 and I3 (`analysis-report.md` at 6cff874), per operator U1 (a), relayed by
+orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28. U1 (a): a GitHub expression (`${{ … }}`) in a workflow or
+action file is filled in by GitHub before the shell runs, so it is text worked out at run time; a route it spells
+(`--pnpm${{ '' }}file`, `H${{ '' }}OME=`) is accepted residual risk, out of scope, with follow-up issue #153. U2: a
+shell line continuation inside a word (`--pnpm\` then `file` on the next line) is named among the shell-quoting
+examples of the Q2 (a) residual (#153). I3: FR-003 names `.github/workflows/*.yml` / `*.yaml`, the files the check
+has scanned there since spec 003. Edge Cases, FR-003 and Out of scope follow.
+
 ## Background
 
 Mission 003 (#92, `specs/003-security-age-exceptions/`) holds every npm version to a 14-day release-age floor
@@ -338,7 +346,13 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   a `#` on its line (`echo "\" #"; pnpm install --pnpmfile x`) (per operator Q3 (a), relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28).
 - Shell quoting that spells a route only once the shell decodes it (`--pnpm''file`, `--pnpm""file`,
-  `$'\x70npmfile'`) is not decoded: the rule does not parse shell (accepted residual risk, Out of scope, #153).
+  `$'\x70npmfile'`, or a line continuation inside a word: `--pnpm\` then `file` on the next line) is not decoded: the
+  rule does not parse shell (accepted residual risk, Out of scope, #153). A YAML escaped line break is decoded
+  (analysis C6/C7 amendment); a shell backslash-newline is not.
+- A GitHub expression (`${{ … }}`) that spells a route only once GitHub fills it in before the shell runs
+  (`--pnpm${{ '' }}file`, `H${{ '' }}OME=`) is not evaluated: it is text worked out at run time (accepted residual
+  risk, Out of scope, #153; per operator U1 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck,
+  2026-12-28).
 
 ## Requirements *(mandatory)*
 
@@ -351,10 +365,10 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
 - **FR-002**: The rule MUST fail with "age override" on a `pnpmfile`, `globalPnpmfile` or `configDependencies` key at
   the top level of any tracked `pnpm-workspace.yaml`, whatever the key's value, including null, empty and list
   values (R3–R5; D1).
-- **FR-003**: In every place the age-override check already scans (`.github/workflows/*`, `.github/actions/**`, the
-  `scripts` of any `package.json`, any `.npmrc`), the rule MUST fail with "age override" on the text as it is decoded
-  for use: for a workflow or action file named `*.yml` or `*.yaml`, every key and scalar value as YAML decodes it
-  (escapes and escaped line breaks resolved; per operator C6/C7 decision (a), relayed by orchestrator
+- **FR-003**: In every place the age-override check already scans (`.github/workflows/*.yml` / `*.yaml`,
+  `.github/actions/**`, the `scripts` of any `package.json`, any `.npmrc`), the rule MUST fail with "age override" on
+  the text as it is decoded for use: for a workflow or action file named `*.yml` or `*.yaml`, every key and scalar
+  value as YAML decodes it (escapes and escaped line breaks resolved; per operator C6/C7 decision (a), relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28), and such a file that is not valid YAML is itself a finding; for any
   other scanned file under `.github/actions/`, its raw lines, and it never gives the "is not YAML" finding (per
   operator Q1 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28); for a `package.json`, each
@@ -463,10 +477,16 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   since the scanned text is judged as text, not as a parsed shell program. Workflow and action files are decoded as
   YAML first (analysis C6/C7 amendment), but what a shell command does with the decoded text is not judged.
 - Shell-quoting obfuscation in static text: a route that only appears once the shell decodes its quoting, such as
-  `--pnpm''file`, `--pnpm""file` or `$'\x70npmfile'`, gives no finding. The rule does not parse shell; this is
-  accepted residual risk, with follow-up issue #153 (per operator Q2 (a), relayed by orchestrator
+  `--pnpm''file`, `--pnpm""file`, `$'\x70npmfile'` or a line continuation inside a word (`--pnpm\` then `file` on
+  the next line, in a `run: |` block or a `package.json` script), gives no finding. The rule does not parse shell;
+  this is accepted residual risk, with follow-up issue #153 (per operator Q2 (a), relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28). YAML escapes are still decoded (analysis C6/C7 amendment); shell
   escapes and quotes are not.
+- GitHub expressions in a workflow or action file: a route that only appears once GitHub fills in a `${{ … }}`
+  expression before the shell runs, such as `--pnpm${{ '' }}file` or `H${{ '' }}OME=`, gives no finding. The
+  expression is text worked out at run time, like computed code; the rule does not evaluate expressions. This is
+  accepted residual risk, with follow-up issue #153 (per operator U1 (a), relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28).
 - Telling a harmless mention of the word `pnpmfile` (an `echo`, a path such as `.pnpmfile-plant.cjs`) from a
   setting: dropped by the analysis C4/C5 amendment (operator decision (b), relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28). Only the four ignore forms are exempt; any other mention is removed

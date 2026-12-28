@@ -51,7 +51,7 @@ Matched tokens (research R-02), case-insensitive unless stated:
 
 - Pnpmfile mention (FR-003; per operator C4/C5 decision (b), relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): every occurrence of `pnpmfile`, case-insensitive, anywhere in a
-  scanned line or script outside comments (for a workflow or action, a decoded line), whatever comes before or after
+  scanned line or script outside comments (for a workflow or action `*.yml` / `*.yaml` file, a decoded line), whatever comes before or after
   it, is a finding, unless it is one of the
   ignore forms: the occurrence is directly preceded by `ignore-`, `ignore_` or (for `Pnpmfile`) `ignore`, exactly as
   written in `ignore-pnpmfile`, `ignore_pnpmfile`, `ignorePnpmfile` and `--ignore-pnpmfile` (FR-004), so
@@ -192,3 +192,17 @@ Rules:
   --pnpmfile x` on such a line gives one pnpmfile hook route finding (token `--pnpmfile`), and a line `# pnpmfile`
   gives one. Changed: "Decoded YAML" Which files, the comment bullet. Unchanged: rows, message forms, plant patterns
   P1–P4, the Library signature.
+
+## Amendment 2026-12-28 (analysis U1, U2, I1, I2)
+
+- Per operator U1 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28.
+- U1 (a): a GitHub expression (`${{ … }}`) in a workflow or action file is not evaluated. GitHub fills it in before
+  the shell runs, so it is text worked out at run time: `--pnpm${{ '' }}file` and `H${{ '' }}OME=` give no finding.
+  Accepted residual risk, spec Out of scope, follow-up issue #153.
+- U2: a shell line continuation inside a word (`--pnpm\` then `file` on the next line) is one more shell-quoting form
+  of the Q2 (a) residual and gives no finding (#153).
+- I1: the other workflow rules of `scripts/check-hygiene.mjs` (`workflowFindings`) skip a file only when the YAML
+  parser throws a `YAMLParseError`, so the "is not YAML" finding prints; a non-YAML workflow exits 1 with that
+  finding instead of failing closed (exit 2), and any other error still fails closed (plan Design 3).
+- I2: the pnpmfile mention bullet names `*.yml` / `*.yaml` workflow and action files for decoded lines.
+- Unchanged: rows, message forms, plant patterns P1–P4, the Library signature.
