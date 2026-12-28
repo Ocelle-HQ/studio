@@ -52,6 +52,23 @@ loaded the hook). Each fix to a form list had so far left a new form out. The ro
 pnpm loads, with the C4 and C5 probe results in the R11 and R12 rows. US3 scenarios 3, 5, 9 and 10 and a new scenario
 11, Edge Cases, FR-003, FR-004, SC-001, Out of scope and Assumptions follow.
 
+**Amended**: 2026-12-28, analysis C6 and C7 (`analysis-report.md` at a95fd5e), per operator C6/C7 decision (a),
+relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: workflow and action files are matched on their
+decoded YAML, not on their raw lines. Each file is parsed as YAML; every key and scalar value, as YAML decodes it
+(escapes such as `\x66` and `\u0070` and escaped line breaks resolved, no YAML comments), is matched by the same rules
+as before, and each finding carries the line the YAML parser gives for it. A workflow or action file that is not
+valid YAML is a finding. A `#` inside a block or quoted scalar is content, not a comment, so it counts, a shell
+comment in a `run: |` block included. Reason: analysis C6 found that the line-by-line comment rule dropped text after
+a `#` that YAML and the shell treat as content (a quoted `"\" #"`, a `\ #` in a block scalar), and C7 found that YAML
+escapes and escaped line breaks spell a route the raw text does not show; in both, a probe step loaded a hook and the
+rule reported nothing. `package.json` scripts (already decoded by the JSON reader) and `.npmrc` files are unchanged.
+US3 scenario 5 and a new scenario 12, Edge Cases, FR-003, FR-005, FR-006, SC-001, SC-003, Out of scope and
+Assumptions follow. The same decision confirms, as operator-confirmed, three earlier choices of the pnpmfile mention
+rule (the ignore forms are matched case-sensitively and exactly as written; a separator may come before or after the
+word but not inside it, so `pnpm-file` is not a mention; the matched token is the run of letters, digits, `.`, `_`
+and `-` around the occurrence) and the implementer's extra cases: `npm config get pnpmfile`, `pnpm c get pnpmfile`,
+`xnpm config set pnpmfile y`, `pnpm run c set pnpmfile y` and `… && echo set pnpmfile` each give one finding.
+
 ## Background
 
 Mission 003 (#92, `specs/003-security-age-exceptions/`) holds every npm version to a 14-day release-age floor
@@ -187,8 +204,8 @@ on each.
 4. **Given** `--ignore-pnpmfile`, `ignore-pnpmfile`, `ignorePnpmfile` or `ignore_pnpmfile` in a script, workflow or
    `.npmrc`, **When** the hygiene rule runs, **Then** it reports no finding for it (turning hooks off is not an
    override).
-5. **Given** the word `pnpmfile` only in a YAML or `.npmrc` comment, **When** the hygiene rule runs, **Then** it
-   reports no finding (comments do not count, as in spec 003 FR-017).
+5. **Given** the word `pnpmfile` only in a YAML comment (as the YAML parser defines one, outside any scalar) or an
+   `.npmrc` comment, **When** the hygiene rule runs, **Then** it reports no finding (comments do not count, FR-005).
 6. **Given** a script or step `pnpm add --config pnpm-plugin-x`, or one that writes `configDependencies:`,
    `globalPnpmfile:` or `pnpmfile:` into a workspace file, **When** the hygiene rule runs, **Then** it fails with
    "age override" (R13).
@@ -214,6 +231,14 @@ on each.
     `node .pnpmfile-plant.cjs`, **When** the hygiene rule runs, **Then** it fails with "age override" naming a
     pnpmfile hook route and the matched token (pnpmfile mention rule; analysis C4/C5 amendment). Only the ignore forms
     of scenario 4 give no finding. Scenarios 1–3, 9 and 10 are cases of this rule.
+12. **Given** a workflow or action step whose decoded YAML holds a route that its raw text hides or seems to comment
+    out, such as `- run: "echo \" #\"; pnpm install --pnpmfile tools/hook.cjs"`, a `run: |` block line
+    `echo x\ # ; echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc` or `echo ok # pnpmfile`, `- run: "pnpm install
+    --pnpm\x66ile tools/hook.cjs"`, `- run: "echo \u0070npmfile=x >> ~/.npmrc"`, a double-quoted `run` split by an
+    escaped line break inside `--pnpmfile`, or an env key `"npm_config_pnpm\x66ile": x`, **When** the hygiene rule
+    runs, **Then** it fails with "age override" naming the decoded token, on the line the YAML parser gives (analysis
+    C6/C7 amendment). **Given** a workflow or action file that is not valid YAML, **Then** it fails with "age
+    override" saying the file is not YAML.
 
 ---
 
@@ -265,6 +290,20 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   (FR-001).
 - A bare `--config` flag of another tool is not R13; a `--config.<key>=` form is R8 or R14 only for the keys they list.
 - An age setting and a hook route on the same line give one finding per kind, not a crash; the message says which.
+- A separator may come before or after the word `pnpmfile`, not inside it: `pnpm-file` or `pnpm_file` is not the word
+  and gives no finding (operator-confirmed with the C6/C7 decision). The ignore forms are matched case-sensitively, as
+  written, and the matched token is the run of letters, digits, `.`, `_` and `-` around the occurrence (both
+  operator-confirmed). A read or another command that names the key (`npm config get pnpmfile`,
+  `pnpm c get pnpmfile`, `xnpm config set pnpmfile y`, `pnpm run c set pnpmfile y`, `… && echo set pnpmfile`) is a
+  mention: one finding each (operator-confirmed).
+- In a workflow or action file the rule reads the YAML as YAML decodes it (analysis C6/C7 amendment): a `#` inside a
+  block scalar (`run: |`) or a quoted scalar is content, so text after it counts, a shell comment in a `run` block
+  included (one more harmless mention, as decision (b) accepts); only a YAML comment outside any scalar does not
+  count. YAML escapes (`\x66`, `\u0070`, `\"`) and escaped line breaks in a double-quoted scalar are resolved before
+  matching, so a route they spell is found. A key and a value are each read whole, so an env key `HOME:` is still
+  `HOME` being set (R14). An anchored value reused through an alias is read once, where it is written.
+- A workflow or action file that is not valid YAML is a finding (fail closed, as for a nested `pnpm-workspace.yaml`):
+  the rule cannot read what it holds. GitHub cannot run such a file either, so no working file is lost.
 
 ## Requirements *(mandatory)*
 
@@ -278,7 +317,11 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   the top level of any tracked `pnpm-workspace.yaml`, whatever the key's value, including null, empty and list
   values (R3–R5; D1).
 - **FR-003**: In every place the age-override check already scans (`.github/workflows/*`, `.github/actions/**`, the
-  `scripts` of any `package.json`, any `.npmrc`), the rule MUST fail with "age override" on:
+  `scripts` of any `package.json`, any `.npmrc`), the rule MUST fail with "age override" on the text as it is decoded
+  for use: for a workflow or action file, every key and scalar value as YAML decodes it (escapes and escaped line
+  breaks resolved; per operator C6/C7 decision (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck,
+  2026-12-28), and a workflow or action file that is not valid YAML is itself a finding; for a `package.json`, each
+  script as JSON decodes it; for an `.npmrc`, its lines. In that text the rule fails on:
   a **pnpmfile mention**: any occurrence of the word `pnpmfile`, in any case, whatever comes before or after it
   (`--pnpmfile`, `--global-pnpmfile`, `--config.pnpmfile`, `npm_config_pnpmfile`, `NPM_CONFIG_GLOBAL-PNPMFILE`,
   `global_pnpmfile`, `globalPnpmfile`, `pnpmfile=`, `"pnpmfile"=`, `pnpmfile[]=`, `pnpmfile:`, a `pnpm config set`,
@@ -295,10 +338,14 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
 - **FR-004**: The ignore forms `--ignore-pnpmfile`, `ignore-pnpmfile`, `ignorePnpmfile` and `ignore_pnpmfile`, as
   written, MUST NOT produce a finding, including inside a longer name such as `npm_config_ignore_pnpmfile`. They are
   the only exceptions to the pnpmfile mention rule of FR-003 (analysis C4/C5 amendment).
-- **FR-005**: Comments MUST NOT count, with the same comment rules as spec 003 FR-017 (YAML `#`, `.npmrc` `#` / `;`).
-- **FR-006**: Each finding MUST name the file, the line where one is known (0 otherwise), and in its message that the
-  cause is a pnpmfile hook route (or, for R14, a config-location route), so it can be told apart from an age-setting
-  finding.
+- **FR-005**: Comments MUST NOT count: in a workflow or action file, YAML comments as the YAML parser defines them
+  (a `#` inside a block or quoted scalar is content and counts, a shell comment in a `run` block included); in an
+  `.npmrc`, `#` / `;` comment lines as in spec 003 FR-017 (analysis C6/C7 amendment; it replaces the line-by-line YAML
+  `#` rule of spec 003 FR-017 for workflow and action files, for age settings too).
+- **FR-006**: Each finding MUST name the file, the line where one is known (0 otherwise; in a workflow or action
+  file, the line the YAML parser gives for the key or value, or for the line within a literal block scalar), and in
+  its message that the cause is a pnpmfile hook route (or, for R14, a config-location route, or a workflow or action
+  file that is not YAML), so it can be told apart from an age-setting finding.
 - **FR-007**: There MUST be no allowance mechanism: no exceptions-file kind, environment variable, marker or flag
   that turns these findings off (D1). Removing the route is the only fix.
 - **FR-008**: Each new behaviour MUST be written test-first: the hygiene tests gain failing cases for FR-001 to FR-006
@@ -340,11 +387,12 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   `npm config set`. The pnpmfile mention rule is also shown by the analysis C4 and C5 forms
   (`pnpm set --location project pnpmfile y`, `npm set pnpmfile y`, `"pnpmfile"=x`, `'pnpmfile' = x` and
   `pnpmfile[]=x` in an `.npmrc` and in a workflow `echo`) and by a bare mention (`echo pnpmfile`), each with the
-  matched token in its message, and by no finding for each of the four ignore forms (FR-004).
+  matched token in its message, and by no finding for each of the four ignore forms (FR-004). Decoded YAML is shown by
+  the analysis C6 and C7 probe forms (US3 scenario 12), each one finding, and by a workflow that is not YAML.
 - **SC-002**: The L1-01 reproduction (a tracked `.pnpmfile.cjs` lowering `minimumReleaseAge` to 0) now fails hygiene,
   run with the gate's own command (FR-013).
 - **SC-003**: The hygiene rule reports zero findings on today's tree, and zero for the ignore forms of FR-004
-  (`--ignore-pnpmfile` among them) and for comments.
+  (`--ignore-pnpmfile` among them) and for comments (YAML comments as the parser defines them; `.npmrc` comments).
 - **SC-004**: Every new plant fails the hygiene gate with its expected pattern in the proof leg, and the proof leg's
   wall time grows by no more than one hygiene run per new plant (CI stays lean).
 
@@ -361,9 +409,12 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   `pnpm-workspace.yaml` files.
 - A hook route the rule cannot see as text: a route name assembled by computed code at run time (for example split
   strings joined by a script) in the scanned places. The rule is textual; R13 and R14 close the named forms only,
-  which include any literal `.pnpmfile.` path in the scanned text (R13) but not one assembled from parts.
+  which include any literal `.pnpmfile.` path in the scanned text (R13) but not one assembled from parts. YAML
+  escapes and escaped line breaks in a workflow or action file are not computed code: the YAML is decoded before
+  matching (analysis C6/C7 amendment).
 - Telling a harmless mention of a `.pnpmfile.` path (an `rm` clean-up) from a write: dropped at the phase 1 gate,
-  since the scanned text is judged as text, not as a parsed shell or YAML program.
+  since the scanned text is judged as text, not as a parsed shell program. Workflow and action files are decoded as
+  YAML first (analysis C6/C7 amendment), but what a shell command does with the decoded text is not judged.
 - Telling a harmless mention of the word `pnpmfile` (an `echo`, a path such as `.pnpmfile-plant.cjs`) from a
   setting: dropped by the analysis C4/C5 amendment (operator decision (b), relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28). Only the four ignore forms are exempt; any other mention is removed
@@ -385,7 +436,11 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   any scanned place hold `pnpmfile=` / `global-pnpmfile=` text or an `npm config set` (checked 2026-12-27 for the
   analysis C3 amendment), so the wider R11 and R12 keep FR-011. No scanned place holds the word `pnpmfile` at all
   outside comments (checked 2026-12-28 with `git grep -i` over workflows, actions and `.npmrc` files and a read of
-  every tracked `package.json` `scripts`, for the analysis C4/C5 amendment), so the mention rule keeps FR-011.
+  every tracked `package.json` `scripts`, for the analysis C4/C5 amendment), so the mention rule keeps FR-011. Today's
+  workflow and action files are valid YAML, and their decoded keys and values hold no age setting, `pnpmfile`,
+  `configDependencies`, bare `--config`, R14 flag or variable, or `HOME` / `XDG_CONFIG_HOME` assignment (checked
+  2026-12-28 by decoding each with the repository's `yaml` package, for the analysis C6/C7 amendment), so decoded
+  matching keeps FR-011.
 - The hygiene rule keeps working on tracked files plus the root `pnpm-workspace.yaml` it already parses; reading a
-  nested `pnpm-workspace.yaml` uses the same YAML parser.
+  nested `pnpm-workspace.yaml`, and decoding workflow and action files, use the same YAML parser.
 - Plants follow the existing hygiene plant format and the proof leg's one-run-per-plant model.

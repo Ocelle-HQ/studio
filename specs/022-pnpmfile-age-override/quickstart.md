@@ -1,6 +1,7 @@
 # Quickstart: validate the pnpmfile age-override refusals
 
-Prerequisites: repository root, `pnpm install --frozen-lockfile` done (the hygiene tests need `yaml`), or for the
+Prerequisites: repository root, `pnpm install --frozen-lockfile` done (the hygiene tests, and since T019
+`workspace.test.mjs`, need `yaml`), or for the
 hygiene gate alone `node .github/scripts/locked-fetch.mjs yaml ajv`.
 
 1. Unit and fixture tests (red first, then green):
@@ -16,7 +17,13 @@ hygiene gate alone `node .github/scripts/locked-fetch.mjs yaml ajv`.
    `'pnpmfile' = x` or `pnpmfile[]=x`, `echo '"pnpmfile"=x' >> ~/.npmrc`, `echo "pnpmfile[]=x" >> ~/.npmrc`,
    `echo pnpmfile` and `node .pnpmfile-plant.cjs` each fail, the message naming the matched token; the ignore forms
    `--ignore-pnpmfile`, `ignore-pnpmfile=true`, `ignorePnpmfile: true` and `npm_config_ignore_pnpmfile=true` pass),
-   the R14 `HOME` cases
+   the decoded-YAML cases (analysis C6/C7 amendment: in a workflow, `- run: "echo \" #\"; pnpm install --pnpmfile x"`,
+   a `run: |` line `echo x\ # ; echo "pnpmfile=x" >> ~/.npmrc`, `echo "a\" #" && pnpm config set pnpmfile x` and
+   `echo ok # pnpmfile` in a `run: |` block, `"pnpm install --pnpm\x66ile x"`, `"echo \u0070npmfile=x >> ~/.npmrc"`,
+   a double-quoted `run` split by an escaped line break inside `--pnpmfile`, and the env key
+   `"npm_config_pnpm\x66ile": x` each fail with the decoded token on the parser's line; a workflow and an action that
+   are not YAML each fail with the "is not YAML" finding; a YAML comment `# pnpmfile` outside any scalar still passes and
+   an env key `HOME:` still fails), the R14 `HOME` cases
    (`HOME=` fails; `$HOME`, `PNPM_HOME` pass), the `--ignore-pnpmfile`, comment and other-tool `--config` cases, the
    missing / empty / list-valued workspace cases, the `packageManager` pin case (the part before `+` is
    `pnpm@11.18.0`) and the plant descriptor case to pass. No test title quotes a rule message or plant pattern (research R-04).

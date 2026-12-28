@@ -26,6 +26,11 @@ route by route: any occurrence of `pnpmfile` in scanned text, except the ignore 
 `ignorePnpmfile`, `ignore_pnpmfile` and `--ignore-pnpmfile`, is one pnpmfile mention finding. The groups above only
 sort the routes for plants (FR-009); they are unchanged, and R13's `configDependencies` / bare `--config` forms and
 R14 keep their own forms.
+Since the analysis C6/C7 amendment (2026-12-28, per operator C6/C7 decision (a), relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28) "scanned text" of a workflow or action file means its decoded YAML:
+every key (read as `<key>:`) and scalar value as the `yaml` parser decodes it, escapes and escaped line breaks
+resolved and YAML comments gone, split into decoded lines (contract "Decoded YAML"). A workflow or action file that is
+not valid YAML is one finding. `package.json` scripts and `.npmrc` lines are scanned as before.
 
 ## Age-override finding (extended)
 
@@ -34,7 +39,10 @@ R14 keep their own forms.
 hook route; config-location route for R14): `contracts/hygiene-findings.md`. Validation: `line` is 0 when unknown;
 `message` never contains the value of a setting (only the matched token; for a pnpmfile mention the token is the run
 of letters, digits, `-`, `_` and `.` holding the word, so a value shows only where it itself holds `pnpmfile`, and
-never past `=`, `:`, a quote, `/` or a space).
+never past `=`, `:`, a quote, `/` or a space). In a workflow or action file `line` comes from the YAML node range:
+the line of a decoded line within a literal block scalar (`|`), otherwise the line where the key or scalar starts;
+the "is not YAML" finding has `line` 0 (analysis C6/C7 amendment). Findings with the same `file`, `line` and
+`message` are reported once.
 
 ## Hygiene plant
 

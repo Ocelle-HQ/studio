@@ -45,12 +45,25 @@ later spelling. R13's `configDependencies` and bare `--config` forms, R14, the w
 tracked-file check are unchanged; the route table R1–R14 stays the record of what pnpm loads. Design 3 follows; the
 same pass folds the analysis low I4 into Design 10.
 
+Amended 2026-12-28 after analysis C6 and C7 (`analysis-report.md` at a95fd5e), per operator C6/C7 decision (a),
+relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: workflow and action files are matched on their
+decoded YAML, parsed with the `yaml` package `scripts/check-hygiene.mjs` already uses, with line numbers from the node
+ranges; a workflow or action file that is not valid YAML is a finding. A `#` inside a block or quoted scalar is now
+content (C6), and YAML escapes and escaped line breaks are resolved before matching (C7). Design 3 follows; T019
+(red then green) lands it before phase 2. The same decision records as operator-confirmed the mention rule's three
+earlier choices (case-sensitive exact ignore forms; separators around the word, not inside it; the token is the
+`[A-Za-z0-9._-]` run around the hit) and the implementer's extra cases (`npm config get pnpmfile`,
+`pnpm c get pnpmfile`, `xnpm config set pnpmfile y`, `pnpm run c set pnpmfile y`, `… && echo set pnpmfile`: one
+finding each).
+
 ## Technical Context
 
 **Language/Version**: Node.js 22 ESM scripts (`.mjs`), as the existing hygiene rule
 
-**Primary Dependencies**: Node built-ins in `scripts/supply-chain/*`; `yaml` only in `scripts/check-hygiene.mjs` (already
-a dependency); pnpm 11.18.0 as the system under study, not a runtime dependency
+**Primary Dependencies**: Node built-ins in `scripts/supply-chain/*`; `yaml` (already a dependency) loaded only by
+`scripts/check-hygiene.mjs`, which passes it into `checkAgeOverrides(files, yaml)` for workflow and action files
+(analysis C6/C7 amendment), and imported by `scripts/supply-chain/workspace.test.mjs` to pass it the same way; pnpm
+11.18.0 as the system under study, not a runtime dependency
 
 **Storage**: N/A
 
@@ -115,7 +128,7 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    (FR-011). `check-hygiene.mjs` calls it for the root workspace (already parsed; skipped when that parse failed,
    which already reports) and for each other listed `pnpm-workspace.yaml`, parsed the same way, reporting "is not
    YAML" on failure.
-3. **Scanned text (FR-003–FR-005, R-02)**: `checkAgeOverrides` keeps its places and comment rules and adds the R-02
+3. **Scanned text (FR-003–FR-005, R-02)**: `checkAgeOverrides` keeps its places and adds the R-02
    matchers: the pnpmfile mention matcher (every case-insensitive occurrence of `pnpmfile` in a line or script,
    whatever surrounds it, except an occurrence directly preceded by `ignore-`, `ignore_`, or `ignore` before
    `Pnpmfile`, as the four ignore forms are written; the token is the run of letters, digits, `-`, `_` and `.`
@@ -125,7 +138,18 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    and `XDG_CONFIG_HOME` or `HOME` being set). Each match gives its own finding with the matched token; overlapping
    matches on one span give one, and the same token twice on a line gives one (contract). The ignore forms and other
    tools' `--config <file>` never match.
-4. **Messages (FR-006)**: `contracts/hygiene-findings.md` (pnpmfile hook route; config-location route for R14).
+   Decoded YAML (analysis C6/C7 amendment, per operator decision (a); contract "Decoded YAML", research R-02):
+   `checkAgeOverrides(files, yaml)` takes the `yaml` module from its caller (`check-hygiene.mjs` passes the one it
+   already loads; `workspace.mjs` still imports no package). For a workflow or action file it calls
+   `yaml.parseDocument(text)`; any parse error gives the one "is not YAML" finding (line 0) for that file. Otherwise it
+   visits every scalar node (`yaml.visit`, aliases not followed): a key's decoded text plus `:`, a string value's
+   decoded value, another scalar's source text; it splits that text at newlines and runs the same per-line matchers
+   (age setting, mention, R13, R14) on each decoded line. The line is the node's start line from its range (offset
+   to line); for a literal block scalar (`|`) the header line + 1 + the decoded line's index. Findings with the same
+   file, line and message are kept once. The raw-line YAML comment stripper (`yamlCode`) is removed: YAML comments
+   never reach a decoded scalar. `.npmrc` lines and `package.json` scripts keep their handling.
+4. **Messages (FR-006)**: `contracts/hygiene-findings.md` (pnpmfile hook route; config-location route for R14; "is not
+   YAML" for a workflow or action file, analysis C6/C7).
 5. **No allowance (FR-007)**: no code path reads an exception, variable or flag for these findings; a test asserts
    that an exceptions-file entry or environment variable does not silence a pnpmfile finding.
 6. **Plants (FR-009)**: P1–P4 as research R-04 (overlays) and `contracts/hygiene-findings.md` (patterns; P4 is the
@@ -134,11 +158,15 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    asserts P1's generator writes exactly `.pnpmfile.cjs` and holds the self-delete, and P2–P4 have one edit each.
    Test titles and passing-test output never quote a rule message or plant pattern, since the proof leg fails when a
    pattern appears in the clean run (`scripts/gate-proof/lib.mjs`); check locally with `node scripts/gate-proof.mjs
-   leg --gate hygiene`. After the proof leg runs, `docs/ci.md` § Performance budgets: the stale `hygiene` row (84 s,
+   leg --gate hygiene`. P4's edit of `ci.yml` must leave valid YAML (decoded-YAML matching, analysis C6/C7), or its
+   finding becomes the "is not YAML" one. After the proof leg runs, `docs/ci.md` § Performance budgets: the stale `hygiene` row (84 s,
    17 plants) is corrected to the measured leg time and 27 plants.
 7. **Docs (FR-010)**: the same dated amendment note, pointing to this spec and its route table, under spec 003
-   FR-017, on its US2 scenario 14 and on the `age override` row of its `data-model.md`; a one-line pointer from the
-   `checkAgeOverrides` row of its `contracts/cli.md` to `contracts/hygiene-findings.md`; `docs/ci.md` "age override"
+   FR-017, on its US2 scenario 14 and on the `age override` row of its `data-model.md` (the note also says that
+   workflow and action files are matched on their decoded YAML, so FR-017's YAML `#` comment rule no longer applies
+   to them, for age settings too; analysis C6/C7); a one-line pointer from the `checkAgeOverrides` row of its
+   `contracts/cli.md` to `contracts/hygiene-findings.md` (which gives the new `checkAgeOverrides(files, yaml)`
+   signature); `docs/ci.md` "age override"
    paragraph lists the routes and says no allowance exists.
 8. **Gate checks before pnpm (FR-013, R-06)**: the hygiene step of `.github/workflows/ci.yml` and the `ciCommand` of
    every hygiene plant become `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm
@@ -164,7 +192,8 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
 Phases, in implementation order (red tests committed alone before the code that turns them green):
 
 1. **Rule** (Design 1–5, 9): red cases in `workspace.test.mjs` and `security-age-exception.test.mjs`, then the code
-   in `workspace.mjs` and `check-hygiene.mjs`.
+   in `workspace.mjs` and `check-hygiene.mjs`; amendments T016–T017 (C3), T018 (C4/C5) and T019 (C6/C7, decoded
+   YAML), each red then green.
 2. **Gate command** (Design 8): the `hygiene.test.mjs` command-order assertion (red), then ci.yml, every
    `ciCommand` in `plant.json` and `docs/ci.md`'s command line together.
 3. **Plants** (Design 6): `plant.json` P1–P4 with the `hygiene.test.mjs` list and overlay assertions, one commit;
@@ -191,10 +220,10 @@ specs/022-pnpmfile-age-override/
 
 ```text
 scripts/
-├── check-hygiene.mjs                       # wiring: pnpmfile paths, every pnpm-workspace.yaml
+├── check-hygiene.mjs                       # wiring: pnpmfile paths, every pnpm-workspace.yaml, yaml into checkAgeOverrides
 ├── supply-chain/
 │   ├── workspace.mjs                       # checkPnpmfiles, checkWorkspaceHookKeys, R-02 matchers in checkAgeOverrides
-│   └── workspace.test.mjs                  # unit cases, R1–R14, pnpmfile mention, ignore forms, comments, other-tool --config, pnpm pin
+│   └── workspace.test.mjs                  # unit cases, R1–R14, pnpmfile mention, ignore forms, comments, decoded YAML, other-tool --config, pnpm pin
 └── hygiene/
     ├── security-age-exception.test.mjs     # fixture repos: tracked pnpmfile paths, nested / missing / empty / list workspaces, no allowance
     └── hygiene.test.mjs                    # plant patterns P1–P4 and overlays; gate command order
@@ -223,6 +252,12 @@ specs/003-security-age-exceptions/contracts/cli.md   # checkAgeOverrides pointer
 - **Harmless mentions now fail** (analysis C4/C5 amendment): a later workflow, action, script or `.npmrc` line that
   names `pnpmfile` for a harmless reason (an `echo`, a path such as `.pnpmfile-plant.cjs`) fails hygiene; the fix is
   to drop or reword it, or to use an ignore form. Phases 2–4 add no such line outside comments (the ci.yml header
-  comment does not count, FR-005).
-- **tdd-check worktrees lack `node_modules`** (#63): the fixture test needs `yaml`, so `tdd-check.sh` may fail in its
-  worktree for that reason alone; report it as the known gap, not as a red/green failure.
+  comment does not count, FR-005). Since the analysis C6/C7 amendment a shell comment inside a `run` block counts
+  too (it is YAML content), so a phase 2–4 edit of a `run` block holds no such mention, age setting or `HOME=` even
+  after a `#`.
+- **tdd-check worktrees lack `node_modules`** (#63, standing accept: approvals.md row 2026-12-27T21:53:42Z,
+  `tdd-gap-phases-1-4`): the fixture test needs `yaml`, so `tdd-check.sh` may fail in its worktree for that reason
+  alone; report it as the known gap, not as a red/green failure. Since T019 (analysis C6/C7) `workspace.test.mjs`
+  imports `yaml` too, so in a tdd-check or `red.sh` worktree the whole file fails to load: `red.sh 1 fix-6` is red
+  for that reason as well, and the implementer confirms the new cases' assertion failures in a checkout with
+  dependencies and records that in the red commit body, as `reviews/phase-1/round-3-fixes.md` did.

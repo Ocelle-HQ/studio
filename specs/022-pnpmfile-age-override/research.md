@@ -104,6 +104,38 @@ session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): in the places FR-003 lists, outsi
 Overlapping matches on the same span give one finding: the longer token wins. Two different tokens on one line
 (`--pnpmfile .pnpmfile.cjs`) give two findings; the same token twice gives one.
 
+**Decoded YAML for workflows and actions** (amended 2026-12-28 for analysis C6 and C7, per operator C6/C7 decision
+(a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): the "scanned text" of a workflow or action
+file is its decoded YAML, not its raw lines. Each file is parsed with the `yaml` package (2.9.1, already loaded by
+`scripts/check-hygiene.mjs`); every scalar node, key or value, is matched as YAML decodes it, split at its newlines,
+each decoded line matched as a scanned line was before; keys read as `<key>:`; non-string scalars as their source
+text; aliases not followed. Lines come from the node ranges: a literal block scalar's decoded line `i` is on the
+header line + 1 + `i`, any other scalar's hits on its start line. Parse errors (also `MULTIPLE_DOCS`, `DUPLICATE_KEY`)
+give one "is not YAML" finding for the file, fail closed as R-03. Probed 2026-12-28 with `yaml` 2.9.1: a `run: |`
+block's node range starts on the `run:` line and its value holds `#` and everything after it; `"pnpm install
+--pnpm\x66ile t"` decodes to `pnpm install --pnpmfile t`; the three tracked files (`.github/workflows/ci.yml`,
+`.github/workflows/contract-drift.yml`, `.github/actions/node/action.yml`) parse with no error or warning, and their
+decoded scalars hold no age setting, `pnpmfile`, `configDependencies`, bare `--config`, R14 flag or variable, or
+`HOME` / `XDG_CONFIG_HOME` assignment, so FR-011 holds. The same three earlier mention-rule choices stand,
+operator-confirmed with this decision: the ignore forms case-sensitive and exact; separators around the word, not
+inside it (`pnpm-file` is not a mention); the token the `[A-Za-z0-9._-]` run around the hit. So do the implementer's
+extra mention cases (`npm config get pnpmfile`, `pnpm c get pnpmfile`, `xnpm config set pnpmfile y`,
+`pnpm run c set pnpmfile y`, `… && echo set pnpmfile`: one finding each).
+
+*Rationale*: GitHub runs the decoded value. The raw-line rule dropped text after any `#` that followed whitespace
+outside a quote it tracked on one line, but in a block scalar or a quoted scalar `#` is content, and its quote
+tracking ignored `\"` (analysis C6: three probe steps loaded a hook, `checkAgeOverrides` returned `[]`); and
+double-quoted escapes and escaped line breaks spell a route the raw text never shows (analysis C7: four probe forms).
+Decoding removes both classes at once instead of adding forms to a comment stripper, the lesson of C4/C5. The cost:
+a shell comment in a `run` block now counts (`echo ok # pnpmfile`), one more harmless mention decision (b) accepts;
+none exists today. `package.json` scripts are already decoded by `JSON.parse`; an `.npmrc` key spelled with `\u`
+escapes was probed against pnpm 11.18.0 and not loaded (analysis C7), so `.npmrc` stays line-based.
+
+*Alternatives considered*: a better raw-line comment stripper that knows block scalars, quote escapes and `\ `
+(would chase each next YAML form, as the form lists did); recording the C6/C7 forms as accepted residual risk in Out
+of scope (analysis option 2, not chosen); matching the parsed JavaScript value instead of the nodes (loses line
+numbers and expands aliases more than once).
+
 The route table (spec; R-01) stays the record of what pnpm loads and how each route was probed; the rule no longer
 keeps a form list per route for scanned text. History of the replaced form lists, kept for the record: R11 matched an
 `.npmrc` key at the start of a line until the analysis C3 amendment widened it to `pnpmfile=` text anywhere (operator
@@ -211,7 +243,9 @@ new generated file under `.github/actions/` (fork option (b), not chosen).
 **Decision**: extend `scripts/supply-chain/workspace.mjs` (`checkAgeOverrides` gains the R-02 matchers; a new
 `checkWorkspaceHookKeys(parsed, file)` for R-03; a new `checkPnpmfiles(files)` for FR-001) and wire them in
 `securityAgeExceptionFindings` in `scripts/check-hygiene.mjs`, where `files` already lists tracked and untracked,
-non-ignored files. Node built-ins only in the library, as today; `yaml` stays in the hygiene script. The two new
+non-ignored files. Node built-ins only in the library, as today; `yaml` stays loaded by the hygiene script, which
+since the analysis C6/C7 amendment passes the module into `checkAgeOverrides(files, yaml)` to decode workflow and
+action files (R-02), so the library still imports no package; its unit tests import `yaml` to pass it. The two new
 exports extend the Library table of `specs/003-security-age-exceptions/contracts/cli.md` (this feature's contract
 lists them).
 

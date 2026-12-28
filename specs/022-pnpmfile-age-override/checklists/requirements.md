@@ -54,3 +54,12 @@
   bare `--config` forms, R14, FR-001 and FR-002 are unchanged. US3 scenarios 3, 4 and 11, Edge Cases, FR-003, FR-004,
   SC-001, SC-003, Out of scope and Assumptions follow, each testable as hygiene output; today's scanned places hold no
   `pnpmfile` mention outside comments, so FR-011 holds.
+- Analysis C6/C7 amendment (2026-12-28, per operator C6/C7 decision (a), relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck): workflow and action files are matched on their decoded YAML (every key and
+  scalar value, escapes and escaped line breaks resolved, no YAML comments), with lines from the YAML parser, and a
+  workflow or action file that is not valid YAML is a finding; a `#` inside a block or quoted scalar counts.
+  `package.json` scripts and `.npmrc` files are unchanged. The three earlier mention-rule choices (case-sensitive
+  exact ignore forms; separators around the word, not inside it; the token is the `[A-Za-z0-9._-]` run around the
+  hit) and the implementer's extra cases are operator-confirmed. US3 scenarios 5 and 12, Edge Cases, FR-003, FR-005,
+  FR-006, SC-001, SC-003, Out of scope and Assumptions follow, each testable as hygiene output; today's workflow and
+  action files are valid YAML and their decoded text holds none of the forms, so FR-011 holds.

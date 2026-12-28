@@ -12,16 +12,40 @@ config-location cause, so it never reads like an age-setting finding (`a release
 | FR-001 a listed path with a segment starting `.pnpmfile.` (any case; `.pnpmfile.cjs`, `.pnpmfile.mjs`, `.pnpmfile.cjs.js`, `.pnpmfile.cjs/index.js`, …) outside `node_modules/` | the listed path as written (for a directory, each listed file under it) | 0 | `age override: a pnpmfile hook (pnpmfile hooks are never allowed; remove the file)` |
 | FR-002 workspace key | the `pnpm-workspace.yaml` path | 0 | `age override: pnpmfile hook route: key '<key>' loads a pnpmfile (never allowed)` |
 | R-03 nested workspace not YAML | the nested path | 0 | `age override: <path> is not YAML, so its hook keys cannot be read` |
-| FR-003 pnpmfile mention (R6–R13 forms that hold the word), or R13 `configDependencies` / bare `--config`, in a workflow / action / `.npmrc` line | the file | the line | `age override: pnpmfile hook route: '<matched text>' loads a pnpmfile (never allowed)` |
+| FR-003 workflow or action file not YAML (analysis C6/C7) | the file | 0 | `age override: <path> is not YAML, so its age settings and hook routes cannot be read` |
+| FR-003 pnpmfile mention (R6–R13 forms that hold the word), or R13 `configDependencies` / bare `--config`, in a workflow / action decoded key or value, or an `.npmrc` line | the file | the line (Decoded YAML below) | `age override: pnpmfile hook route: '<matched text>' loads a pnpmfile (never allowed)` |
 | FR-003 pnpmfile mention, or R13 `configDependencies` / bare `--config`, in a `package.json` script | the file | 0 | `age override: pnpmfile hook route: '<matched text>' loads a pnpmfile (never allowed) (scripts.<name>)` |
-| FR-003 R14 in a workflow / action / `.npmrc` line | the file | the line | `age override: config-location route: '<matched text>' makes pnpm read settings from a file this rule does not scan (never allowed)` |
+| FR-003 R14 in a workflow / action decoded key or value, or an `.npmrc` line | the file | the line (Decoded YAML below) | `age override: config-location route: '<matched text>' makes pnpm read settings from a file this rule does not scan (never allowed)` |
 | FR-003 R14 in a `package.json` script | the file | 0 | `age override: config-location route: '<matched text>' makes pnpm read settings from a file this rule does not scan (never allowed) (scripts.<name>)` |
+
+Decoded YAML (workflow and action files; per operator C6/C7 decision (a), relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28; research R-02):
+
+- Which files: every file the rule already scans as a workflow or action (`.github/workflows/*.yml` / `*.yaml`, every
+  file under `.github/actions/`); the set is unchanged. `package.json` scripts (decoded by `JSON.parse`) and `.npmrc`
+  files (`#` / `;` comment lines) are unchanged.
+- Parse: each file with the `yaml` package that `scripts/check-hygiene.mjs` already loads (`parseDocument`). A
+  document with parse errors (including more than one document) gives the "is not YAML" finding above, line 0, and
+  no other finding for that file. Warnings are not errors.
+- What is matched: every scalar node of the document, keys and values alike, at any depth, as YAML decodes it:
+  escapes (`\"`, `\x66`, `\u0070`, …) and escaped line breaks of double-quoted scalars resolved, block and flow
+  folding applied, no YAML comments (a `#` inside a scalar is content). A string scalar is matched as its decoded
+  value; a scalar that decodes to another type (number, boolean, null) is matched as its source text. A mapping key
+  is matched as its decoded text followed by `:` (so an env key `HOME` reads `HOME:` and matches R14 as before). An
+  alias is not followed: the anchored node is matched once, where it is written. Each decoded value is split at its
+  newlines, and each resulting line is matched as one scanned line was before (the age-setting matcher, the pnpmfile
+  mention, R13 and R14; segments for the bare `--config` rule end at a newline as at a line end).
+- Line: from the node's range in the source. For a literal block scalar (`|`), a decoded line's number is the header
+  line plus one plus its index in the decoded value, so a hit in a `run: |` block names its own line. For every other
+  scalar (plain, quoted, folded `>`), every hit names the line where the scalar starts.
+- Duplicates: findings with the same file, line and message are reported once.
 
 Matched tokens (research R-02), case-insensitive unless stated:
 
 - Pnpmfile mention (FR-003; per operator C4/C5 decision (b), relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): every occurrence of `pnpmfile`, case-insensitive, anywhere in a
-  scanned line or script outside comments, whatever comes before or after it, is a finding, unless it is one of the
+  scanned line or script outside comments (for a workflow or action, a decoded line), whatever comes before or after
+  it, is a finding, unless it is one of the
   ignore forms: the occurrence is directly preceded by `ignore-`, `ignore_` or (for `Pnpmfile`) `ignore`, exactly as
   written in `ignore-pnpmfile`, `ignore_pnpmfile`, `ignorePnpmfile` and `--ignore-pnpmfile` (FR-004), so
   `npm_config_ignore_pnpmfile` gives none and `IGNORE-PNPMFILE` or `ignorepnpmfile` is a mention. The matched text is
@@ -56,7 +80,8 @@ Rules:
   `XDG_CONFIG_HOME`, `HOME`, `.pnpmfile.cjs`), never the value after `=`, `:` or a space, so no path or secret from a
   value is echoed beyond a token that itself holds `pnpmfile`.
 - No finding for the ignore forms `--ignore-pnpmfile` / `ignore-pnpmfile` / `ignore_pnpmfile` (also inside
-  `npm_config_ignore_pnpmfile`) / `ignorePnpmfile`, comments, reads such as `$HOME`, longer names such as
+  `npm_config_ignore_pnpmfile`) / `ignorePnpmfile`, comments (in a workflow or action, YAML comments only: a `#`
+  inside a scalar is content), reads such as `$HOME`, longer names such as
   `PNPM_HOME`, or another tool's `--config <file>`. Any other occurrence of `pnpmfile` is a finding: a `.pnpmfile.`
   path after `rm`, a path such as `.pnpmfile-plant.cjs`, and the bare word in an `echo` included.
 - A workspace document that is not a plain object (missing, empty, scalar, list) has no keys: no FR-002 finding, no
@@ -77,7 +102,7 @@ Rules:
 
 | Export | Purpose |
 |---|---|
-| `checkAgeOverrides(files)` (existing) | also returns the pnpmfile mention, R13 and R14 findings above for the scanned places |
+| `checkAgeOverrides(files, yaml)` (existing; `yaml` parameter added by the analysis C6/C7 amendment) | also returns the pnpmfile mention, R13 and R14 findings above for the scanned places; `yaml` is the `yaml` module namespace, passed in by `scripts/check-hygiene.mjs` (and by the tests), used to decode workflow and action files, so the module itself still imports nothing beyond Node built-ins |
 | `checkPnpmfiles(paths)` (new) | FR-001 findings for the listed paths; reads no content |
 | `checkWorkspaceHookKeys(parsed, file)` (new) | FR-002 findings for one parsed workspace document; no keys for a non-plain-object value |
 
@@ -119,3 +144,22 @@ Rules:
 - Unchanged: R13's `configDependencies` and bare `--config` forms, R14, the FR-001 and FR-002 rows, the message
   forms, plant patterns P1–P4 and the Library exports. `<matched text>` for a mention is the token holding the word
   (the R12 whole-command span of the analysis C3 note no longer applies).
+
+## Amendment 2026-12-28 (analysis C6 and C7)
+
+- Decoded YAML: per operator C6/C7 decision (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28,
+  on analysis C6 and C7 (`analysis-report.md` at a95fd5e). Workflow and action files are matched on their decoded YAML
+  (section "Decoded YAML" above), with lines from the node ranges, and a workflow or action file that is not valid
+  YAML is a finding (new row). Reason: C6, the line-by-line YAML comment rule dropped text after a `#` that is content
+  in a quoted or block scalar (`"echo \" #\"; pnpm install --pnpmfile x"`; in a `run: |` block,
+  `echo x\ # ; echo "pnpmfile=x" >> ~/.npmrc`); C7, YAML escapes and escaped line breaks (`--pnpm\x66ile`,
+  `\u0070npmfile=`, `"npm_config_pnpm\x66ile":`) spell a route the raw text does not show. Each probe loaded a hook
+  past the rule. A shell comment in a `run` block now counts (`echo ok # pnpmfile` is a mention).
+- Operator-confirmed, unchanged: the ignore forms are matched case-sensitively and exactly as written; a separator may
+  come before or after the word, not inside it (`pnpm-file` is not a mention); the matched token is the
+  `[A-Za-z0-9._-]` run around the occurrence; `npm config get pnpmfile`, `pnpm c get pnpmfile`,
+  `xnpm config set pnpmfile y`, `pnpm run c set pnpmfile y` and `… && echo set pnpmfile` each give one finding.
+- Changed: the workflow / action rows' `line` (Decoded YAML), the Library signature `checkAgeOverrides(files, yaml)`,
+  and the comment rule for workflows and actions (age settings included). Unchanged: message forms of the existing
+  rows, `package.json` and `.npmrc` handling, plant patterns P1–P4 (a plant that edits a workflow must keep it valid
+  YAML, or its finding becomes the "is not YAML" one).
