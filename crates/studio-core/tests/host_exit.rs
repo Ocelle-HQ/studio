@@ -1,6 +1,6 @@
 //! FR-021: no service process outlives a host that exits without `stop()`.
 //!
-//! The host is the `host` mode of `kitty-fake-service`: it runs `Core` on its own runtime with its own project root
+//! The host is the `host` mode of `studio-fake-service`: it runs `Core` on its own runtime with its own project root
 //! (`<root>/inner`), supervising another copy of the fake in `ready` mode, and then exits through
 //! `std::process::exit`. The service is the host's direct child and writes its own pid to `<root>/inner/service.pid`.
 #![cfg(target_os = "linux")]

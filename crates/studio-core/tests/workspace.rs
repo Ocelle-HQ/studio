@@ -1,5 +1,5 @@
 //! FR-005: the Cargo workspace has exactly the expected members. Removing one from the root `members` list fails
-//! this test. WP07 added `kitty-stub` to the expected set when it added the crate.
+//! this test. WP07 added the stub crate (now `studio-stub`) to the expected set.
 
 use std::collections::BTreeSet;
 use std::process::Command;

@@ -1,5 +1,5 @@
 //! FR-023, US6 (IC-07): where the status service binary is found. The operator's order is a configured absolute path,
-//! then `KITTY_MISSION_STATUS_SERVICE`, then absolute PATH entries; an explicit choice never falls back.
+//! then `STUDIO_MISSION_STATUS_SERVICE`, then absolute PATH entries; an explicit choice never falls back.
 //!
 //! Every no-fallback and every skip case below keeps a valid fallback candidate in place, so a missing rule would
 //! make the case return that candidate instead of passing for the wrong reason. The environment is an explicit

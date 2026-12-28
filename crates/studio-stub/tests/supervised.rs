@@ -1,6 +1,6 @@
-//! Decision 01M50M47K1PNKP9KHCGGDBQZ0A, A-07: `kitty-core` supervises the real `kitty-stub` binary as a stand-in for
+//! Decision 01M50M47K1PNKP9KHCGGDBQZ0A, A-07: `studio-core` supervises the real `studio-stub` binary as a stand-in for
 //! the Mission Status service. Cargo hands `CARGO_BIN_EXE_studio-stub` only to this package's tests, so the proof
-//! lives here, with `kitty-core` as a dev-dependency.
+//! lives here, with `studio-core` as a dev-dependency.
 //!
 //! The oracles (`examples.json`, `routes.json`, `changes.json`) are read from `contracts/fixtures/` on disk, never
 //! from the stub.
@@ -21,7 +21,7 @@ const STUB: &str = env!("CARGO_BIN_EXE_studio-stub");
 const MISSION_ID: &str = "01JZAB3C4D5E6F7G8H9JKMNPQR";
 const DEADLINE: Duration = Duration::from_secs(15);
 
-// ---- The panic counter (a deliberate copy of kitty-core's tests/common; it cannot be shared across packages) ------
+// ---- The panic counter (a deliberate copy of studio-core's tests/common; it cannot be shared across packages) ------
 
 fn panic_counter() -> &'static AtomicUsize {
     static COUNT: AtomicUsize = AtomicUsize::new(0);
@@ -60,7 +60,7 @@ impl Discovery for StubDiscovery {
     }
 }
 
-/// A scratch project root with no `.kitty-stub/fixtures`, removed on drop.
+/// A scratch project root with no `.studio-stub/fixtures`, removed on drop.
 struct Scratch(PathBuf);
 
 impl Scratch {
@@ -78,7 +78,7 @@ impl Drop for Scratch {
     }
 }
 
-/// The pids of the `kitty-stub` processes launched for exactly this project root (`--...project-root=<root>`).
+/// The pids of the `studio-stub` processes launched for exactly this project root (`--...project-root=<root>`).
 #[cfg(target_os = "linux")]
 fn live_stubs_of(root: &Path) -> Vec<i32> {
     let needle = root.display().to_string();

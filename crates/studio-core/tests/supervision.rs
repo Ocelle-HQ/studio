@@ -1,6 +1,6 @@
 //! Supervision scenarios (IC-08; FR-016 to FR-022, SC-003, NFR-005, NFR-006).
 //!
-//! Every scenario drives `spawn_supervisor` with a recording sink and the `kitty-fake-service` binary, and asserts the
+//! Every scenario drives `spawn_supervisor` with a recording sink and the `studio-fake-service` binary, and asserts the
 //! exact state sequence, the generations, the `left_initial_start` flag and the `RecordingSleeper` log. No scenario
 //! leaves a process behind: the rig kills, by pid, whatever a failing test left running.
 #![cfg(unix)]
@@ -359,7 +359,7 @@ fn kill_if_fake(pid: i32) {
     }
 }
 
-/// The pids of the `kitty-fake-service` processes whose command line names `root` as the whole value of a flag.
+/// The pids of the `studio-fake-service` processes whose command line names `root` as the whole value of a flag.
 fn live_fakes_of(root: &Path) -> Vec<i32> {
     let needle = root.display().to_string();
     let mut pids = Vec::new();
@@ -402,7 +402,7 @@ async fn wait_no_fakes(what: &str, root: &Path, limit: Duration) {
     }
 }
 
-/// Kills, by pid, every `kitty-fake-service` whose command line names `root`: the processes this test's own
+/// Kills, by pid, every `studio-fake-service` whose command line names `root`: the processes this test's own
 /// scratch directory started, including a grandchild that was spawned too late to be in a pid file.
 fn kill_fakes_of(root: &Path) {
     for round in 0..2 {

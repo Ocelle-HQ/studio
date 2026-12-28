@@ -15,7 +15,7 @@ fn workspace_fixtures() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../contracts/fixtures")
 }
 
-/// Copies every `mission-status.*.json` file (the bundle included) into `<root>/.kitty-stub/fixtures`.
+/// Copies every `mission-status.*.json` file (the bundle included) into `<root>/.studio-stub/fixtures`.
 fn install_fixture_copy(root: &Path) -> PathBuf {
     let dir = root.join(".studio-stub").join("fixtures");
     std::fs::create_dir_all(&dir).unwrap();

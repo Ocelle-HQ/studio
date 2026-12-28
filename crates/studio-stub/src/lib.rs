@@ -1,8 +1,8 @@
-//! `kitty-stub`: a loopback HTTP and SSE stand-in for spec-kitty's Mission Status service, normative contract
+//! `studio-stub`: a loopback HTTP and SSE stand-in for spec-kitty's Mission Status service, normative contract
 //! `contracts/stub-http.md`, extended by `contracts/stub-http-delta.md` of the kitty-core mission.
 //!
 //! - Reads serve the route's default example, or a selected example or fixture whose schema fits the route
-//!   (`X-Kitty-Stub-Fixture` wins over `X-Kitty-Stub-Example`); refusals are `application/problem+json` with the
+//!   (`X-Studio-Stub-Fixture` wins over `X-Studio-Stub-Example`); refusals are `application/problem+json` with the
 //!   example's own status.
 //! - `GET /api/v1/events` replays `changes.json` deterministically, then sends heartbeats. A scoped request with a
 //!   `streamCursor` or `Last-Event-ID` cursor resumes after the matching item, or after the last `log-truncated`.

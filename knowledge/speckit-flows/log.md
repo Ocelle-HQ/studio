@@ -99,8 +99,8 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 - The last phase's review window runs to HEAD, so every landing commit makes it stale and breaks its docs-only
   exemption. Evidence: 001 phase 9 round 4 (R4-01, 4a03063), `tdd-gap-last-phase-landing-window` (4e59cf3).
   Candidate: end the last phase's window at the landing `start.sha`.
-- `tdd-check.sh`'s worktree shares `target/`, leaving a kitty-stub binary built with the deleted worktree's
-  `CARGO_MANIFEST_DIR`; three openapi tests then fail in the checkout until `cargo clean -p kitty-stub`. Evidence: 001
+- `tdd-check.sh`'s worktree shares `target/`, leaving a stub binary (now `studio-stub`) built with the deleted worktree's
+  `CARGO_MANIFEST_DIR`; three openapi tests then fail in the checkout until the stub crate is cleaned (`cargo clean -p studio-stub` today). Evidence: 001
   phase 5 round 5 (R5-02, a5f03d7). Candidate: #63 (own `CARGO_TARGET_DIR` for the check worktree).
 - A dev-dependency bump on `main` (`@eslint/js` 10.0.1, `no-useless-assignment`) turned already-accepted phases red in
   CI after a main merge, so three phases needed fix rounds at landing. Evidence: 001 phase 2 round 5 (R5-03, a9115fc),

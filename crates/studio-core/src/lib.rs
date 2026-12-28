@@ -1,7 +1,7 @@
-//! Kitty core: the shared host core used by Kitty Desktop and Kitty Dashboard.
+//! Studio core: the shared host core used by Ocelle Studio (desktop) and Ocelle Studio (dashboard).
 //!
 //! `Core` (module `facade`) supervises one status service per project and relays its contract; the rest of the
-//! public surface of `contracts/kitty-core-api.md` is re-exported here.
+//! public surface of `kitty-specs/kitty-core-01M50D10/contracts/kitty-core-api.md` is re-exported here.
 
 pub mod client;
 pub mod contract;

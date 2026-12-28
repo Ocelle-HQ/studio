@@ -1,6 +1,6 @@
 //! NFR-003 evidence (IC-05): the time from a change's last byte being flushed by the service to `next()` returning
 //! it. This is a measurement, not a gate, so it is `#[ignore]`. Run it with
-//! `cargo test -p kitty-core --test latency -- --ignored --nocapture`.
+//! `cargo test -p studio-core --test latency -- --ignored --nocapture`.
 
 mod common;
 

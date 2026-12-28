@@ -1,4 +1,5 @@
-//! The `Core` facade (IC-09): one supervised service per project, behind the surface of `contracts/kitty-core-api.md`.
+//! The `Core` facade (IC-09): one supervised service per project, behind the surface of
+//! `kitty-specs/kitty-core-01M50D10/contracts/kitty-core-api.md`.
 //!
 //! `Core` wraps the supervisor of IC-08. It implements the supervisor's [`StatusSink`] with a `watch` (the current
 //! status) plus a `broadcast` of 64 (every transition), both updated under one publishing lock, so that a subscriber
@@ -26,7 +27,8 @@ use crate::supervisor::{
 /// How many transitions a slow subscriber can fall behind before it gets `Lagged` (NFR-004).
 const TRANSITION_CAPACITY: usize = 64;
 
-/// Everything `Core::start` needs. The defaults of each field are in `contracts/kitty-core-api.md`.
+/// Everything `Core::start` needs. The defaults of each field are in
+/// `kitty-specs/kitty-core-01M50D10/contracts/kitty-core-api.md`.
 pub struct CoreConfig {
     /// Canonicalised at start (A-06).
     pub project_root: std::path::PathBuf,

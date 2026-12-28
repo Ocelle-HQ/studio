@@ -184,7 +184,7 @@ function legRange(text, pattern) {
       if (c === '{' && depth === 2) start = i;
     } else if (c === ']' || c === '}') {
       if (c === '}' && depth === 2 && start !== -1) {
-        let leg = null;
+        let leg;
         try {
           leg = JSON.parse(text.slice(start, i + 1));
         } catch {

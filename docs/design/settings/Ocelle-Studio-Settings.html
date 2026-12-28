@@ -15782,7 +15782,7 @@ card(`<div class="mini">${['Light','Dark','System'].map((t,i)=>`<button class="c
 card(row('Density','Change the spacing between items in lists and forms.',seg('density',['Regular','Compact']))+row('Reduce motion','Limit transitions and animated status changes.',seg('motion',['System','On','Off'])),'Interface')+
 card(row('Dashboard layout','Choose which widgets appear for this project.',btn('go:6','Customize','PanelsTopLeft','secondary',true)))
 const pathFor=i=>web?tools[i][4]:(p.toolScope==='Project'&&p.projectPaths[i])||p.paths[i]||tools[i][4]
-const source=i=>!web&&p.toolScope==='Project'&&p.projectPaths[i]?'Project override':!web&&p.paths[i]?'Application override':i===2?'KITTY_MISSION_STATUS_SERVICE':'PATH'
+const source=i=>!web&&p.toolScope==='Project'&&p.projectPaths[i]?'Project override':!web&&p.paths[i]?'Application override':i===2?'STUDIO_MISSION_STATUS_SERVICE':'PATH'
 const problem=i=>i!==0&&!repaired.has(i)&&(bad||i===3&&optional)
 const offline=()=>problem(2)
 const state=i=>problem(i)&&i===2?['danger','Missing']:problem(i)&&i===1?['warning','Incompatible']:problem(i)&&i===3?['info','Optional']:['success','Available']
@@ -15891,7 +15891,7 @@ else if(k==='test')test=['success',tools[selected][0]+' responded · v'+tools[se
 else{(p.toolScope==='Project'?p.projectPaths:p.paths)[selected]=draft;repaired.add(selected);test=['success','Path applied. The connection test passed.'];if(![1,2,3].some(problem)){page=3}notify('Path saved for this preview')}
 break
 case 'auto':delete (p.toolScope==='Project'?p.projectPaths:p.paths)[selected];repaired.delete(selected);if(problem(selected))page=4;edit(selected);break
-case 'install':modal('Set up '+tools[selected][0],'<p>Install a compatible release using your normal package manager. In External tools, select Browse and choose <strong>'+tools[selected][2]+'</strong>, then test the connection.</p>'+note('info',selected===2?'The host also checks KITTY_MISSION_STATUS_SERVICE before searching PATH.':'Automatic discovery checks the host’s PATH.')+btn('close','Done','','primary'));return
+case 'install':modal('Set up '+tools[selected][0],'<p>Install a compatible release using your normal package manager. In External tools, select Browse and choose <strong>'+tools[selected][2]+'</strong>, then test the connection.</p>'+note('info',selected===2?'The host also checks STUDIO_MISSION_STATUS_SERVICE before searching PATH.':'Automatic discovery checks the host’s PATH.')+btn('close','Done','','primary'));return
 case 'scan':recent=new Date().toTimeString().slice(0,8);notify(page===8?'Scan complete · 3 found, 1 optional':offline()?'Checks complete · Review external tools':'Checks complete · All services available');break
 case 'copy':{const report='Ocelle Studio · ocelle-studio · '+recent+'\nMission Status '+(offline()?'offline':'online')+'\nSpec Kit reader ready';navigator.clipboard?.writeText(report).then(()=>notify('Report copied')).catch(()=>modal('Diagnostic report','<pre>'+report+'</pre>'))||modal('Diagnostic report','<pre>'+report+'</pre>');return}
 case 'toggle':let l=p.enabled.includes(v)?p.enabled:p.off;l.splice(l.indexOf(v),1);(l===p.enabled?p.off:p.enabled).push(v);break

@@ -211,8 +211,8 @@ repository holds none: README, docs, comments, scripts and shell support files a
 
 ### Scaffold
 
-- [ ] T034 [US3] Run `.specify/extensions/story/scripts/base.sh 3`.
-- [ ] T035 [US3] Scaffold commit, with no test file. It adds `scripts/hygiene/crate-names.mjs`, which imports Node built-ins only and exports `CHECKED`, `ALLOWED` and `EXCLUDED` as empty frozen arrays and `crateNameFindings(file, text)` returning `[]`; nothing calls it. It also adds `void import('./crate-names.test.mjs');` to `scripts/hygiene/index.js`. Commit (`chore(005-rust-crate-rename): phase 3 scaffold`, signed off) and run `.specify/extensions/story/scripts/scaffold.sh 3`, which must report `"recorded": true`. The `index.js` import goes in the scaffold (plan.md phase 3, research R5) because `red.sh` refuses a red commit that changes a file outside `test_pathspec`, and `index.js` is not a test file. `pnpm test:scripts` reports the missing test file on the scaffold commit only. Prerequisites: T034. Paths: adds `scripts/hygiene/crate-names.mjs`; modifies `scripts/hygiene/index.js`.
+- [X] T034 [US3] Run `.specify/extensions/story/scripts/base.sh 3`.
+- [X] T035 [US3] Scaffold commit, with no test file. It adds `scripts/hygiene/crate-names.mjs`, which imports Node built-ins only and exports `CHECKED`, `ALLOWED` and `EXCLUDED` as empty frozen arrays and `crateNameFindings(file, text)` returning `[]`; nothing calls it. It also adds `void import('./crate-names.test.mjs');` to `scripts/hygiene/index.js`. Commit (`chore(005-rust-crate-rename): phase 3 scaffold`, signed off) and run `.specify/extensions/story/scripts/scaffold.sh 3`, which must report `"recorded": true`. The `index.js` import goes in the scaffold (plan.md phase 3, research R5) because `red.sh` refuses a red commit that changes a file outside `test_pathspec`, and `index.js` is not a test file. `pnpm test:scripts` reports the missing test file on the scaffold commit only. Prerequisites: T034. Paths: adds `scripts/hygiene/crate-names.mjs`; modifies `scripts/hygiene/index.js`.
 
 ### Red (test files only, one commit)
 
@@ -220,7 +220,7 @@ Every test is in `scripts/hygiene/crate-names.test.mjs`, imports only Node built
 a title starting with `crate-names:`, so quickstart §5's `grep -n 'crate-names'` finds it in `pnpm test:scripts` output
 (verify-1 note). Every checked name in the file is assembled from parts.
 
-- [ ] T036 [US3] Matcher cases, `crate-names: groups …` (research R4; data-model.md Checked name.group, Checked name.pattern, Checked name.exception):
+- [X] T036 [US3] Matcher cases, `crate-names: groups …` (research R4; data-model.md Checked name.group, Checked name.pattern, Checked name.exception):
   - group A with each separator (`-`, `_`, spaces and tabs, one LF, one CRLF: `kitty\r\ncore`, `kitty \r\n core`) and each suffix (`core`, `stub`, `fake`, followed by anything, for example `-test-ports`, `.kitty-stub`, `X-Kitty-Stub-Example`), case-insensitive, all matched;
   - two line breaks between the words not matched;
   - `kitty` preceded by a letter or a digit not matched;
@@ -229,7 +229,7 @@ a title starting with `crate-names:`, so quickstart §5's `grep -n 'crate-names'
   - the `spec` exception: "Spec Kitty core" and "spec-kitty-dashboard" not reported, "Spec  \n\n Kitty core" reported.
 
   Serves FR-012.
-- [ ] T037 [US1] Allowed-form cases, `crate-names: allowed forms …` (research R4 `ALLOWED`; data-model.md AllowedForm):
+- [X] T037 [US1] Allowed-form cases, `crate-names: allowed forms …` (research R4 `ALLOWED`; data-model.md AllowedForm):
   - (a) the record path alone, and with a path below it, pass;
   - (a) the record path followed by `-`, `_` or `.` and a name, by a `..` segment that leads to a checked name, or preceded by a path character, is reported;
   - (a) **a full stop directly after the bare record path** (`… see <record path>.`) is reported (verify-1 note on PLAN-SECURITY-1-001);
@@ -238,7 +238,7 @@ a title starting with `crate-names:`, so quickstart §5's `grep -n 'crate-names'
   - the exact README note text of contracts/names.md §1 yields no finding, as written and with CRLF line ends.
 
   Serves FR-011 and FR-013.
-- [ ] T038 [US3] Exclusion cases, `crate-names: exclusions …`, one per FR-010 item with its scope (research R4 `EXCLUDED`; data-model.md Exclusion.scope):
+- [X] T038 [US3] Exclusion cases, `crate-names: exclusions …`, one per FR-010 item with its scope (research R4 `EXCLUDED`; data-model.md Exclusion.scope):
   - item 1: `kitty-specs/`, `.kittify/` and `vendor/` paths not reported;
   - item 2: `specs/`, `ops/` and `triage/` paths not reported;
   - item 3: a name inside `LEGACY` of `scripts/hygiene/legacy-refs.mjs` is not reported, one outside it is;
@@ -249,21 +249,21 @@ a title starting with `crate-names:`, so quickstart §5's `grep -n 'crate-names'
   - a path not on the list (for example `README.md`, `docs/ci.md`) is reported.
 
   Serves FR-010 and US3-4.
-- [ ] T039 [US3] Finding-shape cases, `crate-names: finding …` (data-model.md Finding.rule, Finding.file, Finding.line, Finding.message):
+- [X] T039 [US3] Finding-shape cases, `crate-names: finding …` (data-model.md Finding.rule, Finding.file, Finding.line, Finding.message):
   - each finding is `{ rule: 'old-crate-name', file, line, message: 'old crate-owned name (value withheld)' }`;
   - `line` is the 1-based line of `kitty` for a match wrapped across a line break;
   - the message and every other field never contain the matched text.
 
   Serves FR-012.
-- [ ] T040 [US3] Runner cases, `crate-names: runner …` (research R5, contracts/names.md §2, PLAN-FRONTEND-1-001). Each spawns `node scripts/check-hygiene.mjs` (the repository's runner, by its path from the test file) against a temporary git repository holding an assembled checked name in a committed text file:
+- [X] T040 [US3] Runner cases, `crate-names: runner …` (research R5, contracts/names.md §2, PLAN-FRONTEND-1-001). Each spawns `node scripts/check-hygiene.mjs` (the repository's runner, by its path from the test file) against a temporary git repository holding an assembled checked name in a committed text file:
   - `--scan-dir <dir>` and `--scan-dir <dir> --record <file>` (the form gate-proof `assemble` uses): no `[old-crate-name]` line in the output;
   - the default mode, `--root <temporary repository>` (analysis C1): the output holds an `[old-crate-name]` line naming that file and line, and never the matched text. This case is red on the scaffold (the check is not wired in) and green after T044. It imports `yaml` through the runner, which resolves in the story worktree under mission 014 and in the hygiene job through the locked fetch.
-- [ ] T041 [US1] Tree test, `crate-names: tree …` (FR-012, SC-001, US1-4). It lists the repository's files as the runner does (`git ls-files -co --exclude-standard` from the repository root), runs `crateNameFindings` on each readable text file, and asserts the result is empty. On failure it prints every `file:line`, never the matched text.
-- [ ] T042 [US3] Commit T036–T041 alone (`test(005-rust-crate-rename): phase 3 red — old-name check`, signed off). Run `.specify/extensions/story/scripts/red.sh 3 phase`: it must report `"tests_only": true, "red": true, "exit_code": 1`. In a checkout without workspace `node_modules` (locked fetch only), run `pnpm test:scripts 2>&1 | grep -n 'crate-names'` and keep the output, which shows the crate-names tests failing, for T050. Against the no-behaviour scaffold the tree test and the two `--scan-dir` runner cases pass; the matcher, allowed-form, exclusion and finding cases and the default-mode runner case fail.
+- [X] T041 [US1] Tree test, `crate-names: tree …` (FR-012, SC-001, US1-4). It lists the repository's files as the runner does (`git ls-files -co --exclude-standard` from the repository root), runs `crateNameFindings` on each readable text file, and asserts the result is empty. On failure it prints every `file:line`, never the matched text.
+- [X] T042 [US3] Commit T036–T041 alone (`test(005-rust-crate-rename): phase 3 red — old-name check`, signed off). Run `.specify/extensions/story/scripts/red.sh 3 phase`: it must report `"tests_only": true, "red": true, "exit_code": 1`. In a checkout without workspace `node_modules` (locked fetch only), run `pnpm test:scripts 2>&1 | grep -n 'crate-names'` and keep the output, which shows the crate-names tests failing, for T050. Against the no-behaviour scaffold the tree test and the two `--scan-dir` runner cases pass; the matcher, allowed-form, exclusion and finding cases and the default-mode runner case fail.
 
 ### Green
 
-- [ ] T043 [US3] Implement `scripts/hygiene/crate-names.mjs` per research R4, with Node built-ins only and every name built from parts (data-model.md Checked name.group, Checked name.pattern, Checked name.exception, AllowedForm, Exclusion.scope, Finding.rule, Finding.file, Finding.line, Finding.message):
+- [X] T043 [US3] Implement `scripts/hygiene/crate-names.mjs` per research R4, with Node built-ins only and every name built from parts (data-model.md Checked name.group, Checked name.pattern, Checked name.exception, AllowedForm, Exclusion.scope, Finding.rule, Finding.file, Finding.line, Finding.message):
   - `CHECKED` (groups A–C, line break `\r?\n`, a whole-text scan);
   - the `spec` exception;
   - `ALLOWED` masks (a) and (b), bounded as R4 says, applied before matching;
@@ -271,8 +271,8 @@ a title starting with `crate-names:`, so quickstart §5's `grep -n 'crate-names'
   - `crateNameFindings`.
 
   Serves FR-010, FR-012 and FR-013.
-- [ ] T044 [US3] In `scripts/check-hygiene.mjs`, call `crateNameFindings` only in the default branch, over the `listFiles(root)` set, beside `configFindings`. Do not call it in `scanFiles` or `scanText`, over `DEFAULT_STATIC`, or for `--storybook-static`, `--scan-dir` or `--record` (research R5; contracts/names.md §2). Findings go through the existing `print`. Commit (`feat(005-rust-crate-rename): phase 3 — old-name check`, signed off). On this commit the matcher, allowed-form, exclusion, finding and runner cases (the default-mode case included) pass. The tree test and `node scripts/check-hygiene.mjs` fail, listing every remaining `FINDING [old-crate-name] <path>:<line>` line; keep that output for T050.
-- [ ] T045 [P] [US4] Sweep `README.md` (FR-009, FR-011, FR-013; US4 scenarios 1 and 3):
+- [X] T044 [US3] In `scripts/check-hygiene.mjs`, call `crateNameFindings` only in the default branch, over the `listFiles(root)` set, beside `configFindings`. Do not call it in `scanFiles` or `scanText`, over `DEFAULT_STATIC`, or for `--storybook-static`, `--scan-dir` or `--record` (research R5; contracts/names.md §2). Findings go through the existing `print`. Commit (`feat(005-rust-crate-rename): phase 3 — old-name check`, signed off). On this commit the matcher, allowed-form, exclusion, finding and runner cases (the default-mode case included) pass. The tree test and `node scripts/check-hygiene.mjs` fail, listing every remaining `FINDING [old-crate-name] <path>:<line>` line; keep that output for T050.
+- [X] T045 [P] [US4] Sweep `README.md` (FR-009, FR-011, FR-013; US4 scenarios 1 and 3):
   - line 3: "Ocelle Studio (desktop)";
   - lines 223 and 252–253: Ocelle Studio (desktop) and Ocelle Studio (dashboard);
   - line 226: reword "the mission-shell and kitty-core missions" into an FR-013 form;
@@ -281,26 +281,26 @@ a title starting with `crate-names:`, so quickstart §5's `grep -n 'crate-names'
   - in "Run the stub as the service", keep the build and start lines in the code block and move the host line into prose that does not read as a command (contracts/names.md §1, SC-005).
 
   No bare record path is followed directly by a full stop (wrap it in backticks or reword).
-- [ ] T046 [P] [US4] Sweep the crate docs, comments and test-support strings, with no behaviour change (FR-009, FR-013):
+- [X] T046 [P] [US4] Sweep the crate docs, comments and test-support strings, with no behaviour change (FR-009, FR-013):
   - in `crates/studio-core/src/`: `lib.rs` (lines 1, 4), `endpoint.rs:6`, `facade.rs` (lines 1, 29), `forward.rs:48`, and `discovery.rs` (leave the FR-013 phrase at line 19 as it is);
   - `crates/studio-stub/src/lib.rs` (lines 1–5) and `crates/studio-stub/src/main.rs` (lines 1, 9);
   - every remaining comment or message in `crates/studio-*/tests/**`.
 
   "Kitty core"/"Kitty stub" become "Studio core"/"Studio stub", the hosts become Ocelle Studio (desktop) and (dashboard), and each bare `contracts/kitty-core-api.md` citation becomes `kitty-specs/kitty-core-01M50D10/contracts/kitty-core-api.md`.
-- [ ] T047 [P] [US4] In the host doc comments, change `apps/desktop/src-tauri/src/main.rs:1` to "Ocelle Studio (desktop) placeholder: …" and `apps/dashboard/server/src/main.rs:1` to "Ocelle Studio (dashboard) placeholder: …" (FR-009, US4-3).
-- [ ] T048 [P] [US4] Sweep the scripts and shell support files (FR-009, FR-013):
+- [X] T047 [P] [US4] In the host doc comments, change `apps/desktop/src-tauri/src/main.rs:1` to "Ocelle Studio (desktop) placeholder: …" and `apps/dashboard/server/src/main.rs:1` to "Ocelle Studio (dashboard) placeholder: …" (FR-009, US4-3).
+- [X] T048 [P] [US4] Sweep the scripts and shell support files (FR-009, FR-013):
   - `.gitattributes:29` names `studio-stub`;
   - `scripts/contract/generate.mjs:78` names `crates/studio-stub`;
   - `packages/mission-shell/src/client/fixture.ts:48` names `X-Studio-Stub-Example`;
   - in `packages/mission-shell/README.md`, line 3 names Ocelle Studio (desktop) and Ocelle Studio (dashboard); line 186's `` `kitty-core` `` becomes `` `studio-core` `` (keep "the kitty-core mission"); line 228's `` `kitty-core` `` becomes `` `studio-core` ``;
   - leave line 85, `packages/mission-shell/src/ui/copy.ts`, `packages/mission-shell/test/shell/banners.test.ts` and `packages/mission-ui/**` group C untouched (FR-010 items 5, 6).
-- [ ] T049 [P] [US3] Update the docs:
+- [X] T049 [P] [US3] Update the docs:
   - `docs/hygiene.md` "Rules" gains an `old-crate-name` entry: what it rejects (groups A–C), the whole-text scan across one line break, the `spec` exception, the two FR-013 forms, a pointer to `EXCLUDED` in `scripts/hygiene/crate-names.mjs`, and that it runs in the default scan only;
   - the hygiene row of `docs/ci.md` (line 18) names the check;
   - confirm `git grep -n -i kitty docs/ci.md` shows no checked name, so the `docs/ci.md` rename edit is a no-op after op 004.
 
   Serves FR-012.
-- [ ] T050 [US1] Confirm the sweep is complete and the exclusions are untouched (US1-4, SC-001, FR-010):
+- [X] T050 [US1] Confirm the sweep is complete and the exclusions are untouched (US1-4, SC-001, FR-010):
   - the tree test passes, and `node scripts/check-hygiene.mjs` prints no `[old-crate-name]` line;
   - with `B3=$(cat FEATURE/reviews/phase-3/base.sha)`: `git diff --quiet "$B3" HEAD -- kitty-specs .kittify vendor ops triage packages/mission-shell/src/ui/copy.ts packages/mission-shell/test/shell/banners.test.ts`, and `git diff --name-only "$B3" HEAD -- specs | grep -v '^specs/005-rust-crate-rename/'` is empty;
   - `git diff "$B3" HEAD -- scripts/hygiene/legacy-refs.mjs scripts/hygiene/rules.mjs scripts/hygiene/hygiene.test.mjs` touches neither the `LEGACY` block nor the four anchored lines.

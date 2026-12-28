@@ -45,7 +45,7 @@ fn is_safe_target(target: &str) -> bool {
 impl ContractClient {
     /// Relays one `GET` of `path_and_query` (which must start with `/api/v1/`) and returns the response as soon as its
     /// head arrives. `read_timeout` bounds connecting and the response head only: the body is the caller's, with no
-    /// cap and no deadline from kitty-core (FS-08).
+    /// cap and no deadline from Studio core (FS-08).
     pub async fn forward(
         &self,
         path_and_query: &str,

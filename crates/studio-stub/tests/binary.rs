@@ -287,7 +287,7 @@ fn script_len() -> usize {
         .len()
 }
 
-/// CODE-TEST-003, NFR-004: three separate `kitty-stub` processes, playing the script with real (scaled) delays, write
+/// CODE-TEST-003, NFR-004: three separate `studio-stub` processes, playing the script with real (scaled) delays, write
 /// byte-identical event streams, heartbeats excluded, both mission-scoped and unscoped. Unlike the in-process test,
 /// each run builds its own router, fixtures and serialiser state in a fresh process, so nondeterminism that varies by
 /// process (hash seeds, timing) shows up as a difference.

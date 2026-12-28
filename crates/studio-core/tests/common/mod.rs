@@ -1,4 +1,4 @@
-//! The shared harness of every kitty-core integration test (IC-04): the in-process stub, the raw-TCP fake with its
+//! The shared harness of every studio-core integration test (IC-04): the in-process stub, the raw-TCP fake with its
 //! request log, the panic counter, scratch directories and the fake-service scenario writer.
 //!
 //! Rules this module keeps for its users: every wait here has a deadline, every spawned task is aborted when its
@@ -544,7 +544,7 @@ impl Drop for TempDir {
     }
 }
 
-/// Writes `<root>/kitty-fake-service.json`.
+/// Writes `<root>/studio-fake-service.json`.
 pub fn write_scenario(root: &Path, launches: &[&str], crash_after_ms: Option<u64>) {
     let mut scenario = json!({ "launches": launches });
     if let Some(ms) = crash_after_ms {
@@ -631,7 +631,7 @@ pub async fn wait_gone(what: &str, pid: i32, limit: Duration) {
     }
 }
 
-/// The pids of the `kitty-fake-service` processes whose command line names `root` as the whole value of a flag
+/// The pids of the `studio-fake-service` processes whose command line names `root` as the whole value of a flag
 /// (`--flag=<root>`): the exact scratch root, so another test's fake, or one of a nested root, never matches.
 #[cfg(target_os = "linux")]
 pub fn live_fakes_of(root: &Path) -> Vec<i32> {

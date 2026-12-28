@@ -3,7 +3,7 @@
 use std::fmt;
 use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 
-/// The only address kitty-core talks to.
+/// The only address Studio core talks to.
 const LOOPBACK: Ipv4Addr = Ipv4Addr::LOCALHOST;
 
 /// A refused endpoint address. Raised before any socket is opened.

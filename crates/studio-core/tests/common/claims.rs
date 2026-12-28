@@ -5,7 +5,7 @@
 //! so a client that polls a port nobody has bound yet can connect to itself and occupy exactly the port the service
 //! is about to bind. Scenarios that assert an exact sequence therefore draw from 20000..30000, which the OS never
 //! hands to a client socket. Between test processes running side by side, a port is claimed by holding an exclusive
-//! `flock` on `<tmp>/kitty-core-test-ports/<port>` (the owner's pid is written inside for humans). The kernel drops
+//! `flock` on `<tmp>/studio-core-test-ports/<port>` (the owner's pid is written inside for humans). The kernel drops
 //! the lock when its owner dies, so a dead owner's claim is free at once and needs no takeover; owners also remove
 //! their claim files when they release a port and at process exit.
 #![allow(dead_code)]

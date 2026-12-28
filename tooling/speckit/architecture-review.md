@@ -51,7 +51,7 @@ change the contract to make the finding go away.
 
 | Unit | Boundary rule | Governing source |
 |---|---|---|
-| `crates/` (`kitty-core`, `kitty-stub`) | The Rust core. Dependencies point from the hosts to the core, never from the core to a host. I/O lives only in adapters. | Constitution II, III |
+| `crates/` (`studio-core`, `studio-stub`) | The Rust core. Dependencies point from the hosts to the core, never from the core to a host. I/O lives only in adapters. | Constitution II, III |
 | `apps/desktop` (Tauri) and `apps/dashboard` (server) | The hosts: the only place for fetching, routing and refresh. Loopback binding, their own Host and Origin checks, no credentials in a webview, no network from the desktop webview. Read Spec Kitty only through published contracts and documented `--json` verbs. | Constitution II |
 | `apps/storybook` | Stories and visual baselines for the screens; no host logic. | Constitution I, IV |
 | `packages/mission-ui` | Lit screens and pattern elements: data in through properties, intents out as events, no I/O. | Constitution I |
@@ -160,7 +160,7 @@ execution. The example is illustrative:
   "head": "<full reviewed candidate SHA>",
   "topics": [
     {"id": "boundaries", "assessment": "checked", "evidence": "constitution II; packages/mission-shell/src/client imports only the client port"},
-    {"id": "compatibility", "assessment": "checked", "evidence": "contracts/ and crates/kitty-core/src/contract.rs change together with their fixtures"},
+    {"id": "compatibility", "assessment": "checked", "evidence": "contracts/ and crates/studio-core/src/contract.rs change together with their fixtures"},
     {"id": "sequencing", "assessment": "checked", "evidence": "plan phase 2 needs only phase 1's validator"},
     {"id": "graph-and-inventory", "assessment": "not-applicable", "evidence": "no workspace member, export or generated artifact changes"},
     {"id": "enforcement", "assessment": "unknown", "evidence": "the no-I/O gate could not run here", "finding": "ARCH-001"},
