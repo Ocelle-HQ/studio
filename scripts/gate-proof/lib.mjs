@@ -113,22 +113,120 @@ export function loadPlants(root, gate) {
 }
 
 const liveChildren = new Set();
+/** Traced runs: each is the leader of its own process group (spawned detached), killed as a group. */
+const liveGroups = new Set();
+/** Per-leg trace directories still on disk (removed when the leg ends, or by the signal and exit path). */
+const liveTraceDirs = new Set();
 
-/** Run the plant's optional `prepare` command, then its command; a failing prepare is the run's result. */
-async function runPrepared(plant, cwd) {
+/**
+ * Run the plant's optional `prepare` command (always `sh -c`, untraced), then its command with `runner`; a failing
+ * prepare is the run's result and is flagged `prepareFailed`.
+ */
+async function runPrepared(plant, cwd, runner = run) {
   if (plant.prepare) {
     const prep = await run(plant.prepare, cwd);
-    if (prep.status !== 0) return { ...prep, output: `prepare '${plant.prepare}' failed\n${prep.output}` };
-    const main = await run(commandOf(plant), cwd);
+    if (prep.status !== 0) return { ...prep, output: `prepare '${plant.prepare}' failed\n${prep.output}`, prepareFailed: true };
+    const main = await runner(commandOf(plant), cwd);
     return { ...main, ms: prep.ms + main.ms };
   }
-  return run(commandOf(plant), cwd);
+  return runner(commandOf(plant), cwd);
 }
 
-/** Kill every command started by `run` (used by the SIGINT/SIGTERM cleanup path). */
+/** Kill every command started by `run`, and every traced run's whole process group (SIGINT/SIGTERM cleanup path). */
 export function killChildren() {
   for (const c of liveChildren) c.kill('SIGKILL');
+  for (const c of liveGroups) {
+    try {
+      process.kill(-c.pid, 'SIGKILL');
+    } catch {
+      // the group is already gone
+    }
+  }
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// Stage-traced runner (plan D3, research R4)
+// ---------------------------------------------------------------------------------------------------------------
+
+/**
+ * Gates whose clean and planted runs use the stage-traced bash runner, so each run records its refusing stage. Every
+ * other gate keeps `run()` (`sh -c`, not detached, no trace) and records `refusingStage: null`.
+ */
+export const STAGE_TRACED_GATES = new Set(['hygiene']);
+
+const TRACE_MARKER = '+gate-proof-stage+ ';
+const TRACE_VARS = ['PS4', 'BASH_XTRACEFD', 'BASH_ENV'];
+/**
+ * The run's BASH_ENV. The trace settings are shell variables, not exported: bash run as root ignores an inherited PS4,
+ * and exported trace variables would reach every nested bash. BASH_ENV itself is unset so no child reads this file.
+ */
+const TRACE_ENV_TEXT = [`PS4='${TRACE_MARKER}'`, 'BASH_XTRACEFD=3', 'export -n PS4 BASH_XTRACEFD', 'unset BASH_ENV', 'set -x', ''].join('\n');
+
+/** Write the per-leg trace environment file (mode 0600) in a fresh `gp-trace-` directory under the temp dir. */
+function makeTraceEnv() {
+  const dir = mkdtempSync(join(tmpdir(), 'gp-trace-'));
+  liveTraceDirs.add(dir);
+  const file = join(dir, 'bash-env.sh');
+  writeFileSync(file, TRACE_ENV_TEXT, { mode: 0o600 });
+  return { dir, file };
+}
+
+function removeTraceDir(dir) {
+  rmSync(dir, { recursive: true, force: true });
+  liveTraceDirs.delete(dir);
+}
+
+/** Remove every trace directory still registered (signal and exit path). */
+export function removeTraceDirs() {
+  for (const dir of [...liveTraceDirs]) removeTraceDir(dir);
+}
+
+/**
+ * `bash -c <command>`, detached into its own process group, with fd 3 a pipe read apart from stdout and stderr. The
+ * output patterns are matched against is stdout and stderr only, byte for byte the command's own.
+ */
+function runTraced(command, cwd, bashEnv) {
+  const t0 = Date.now();
+  const env = { ...process.env };
+  for (const k of TRACE_VARS) delete env[k];
+  env.BASH_ENV = bashEnv;
+  return new Promise((resolveRun) => {
+    const child = spawn('bash', ['-c', command], { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe', 'pipe'] });
+    liveGroups.add(child);
+    const chunks = [];
+    const trace = [];
+    let done = false;
+    const finish = (status) => {
+      if (done) return;
+      done = true;
+      liveGroups.delete(child);
+      resolveRun({ status, output: Buffer.concat(chunks).toString('utf8'), trace: Buffer.concat(trace).toString('utf8'), ms: Date.now() - t0 });
+    };
+    child.stdout.on('data', (d) => chunks.push(d));
+    child.stderr.on('data', (d) => chunks.push(d));
+    child.stdio[3].on('data', (d) => trace.push(d));
+    child.on('error', (err) => {
+      chunks.push(Buffer.from(`cannot start bash: ${err.message}\n`));
+      finish(127);
+    });
+    child.on('close', (code, signal) => finish(code ?? (signal ? 128 : 1)));
+  });
+}
+
+/**
+ * The refusing stage of a traced run: the highest k such that stages 0 to k appear, in that order, as marker lines
+ * whose text equals the stage exactly. fd 3 lines are untrusted: other lines, and lines out of order, are ignored.
+ * Returns -1 when no stage appears.
+ */
+function tracedStage(trace, stages) {
+  let k = -1;
+  for (const line of String(trace).split('\n')) {
+    if (k + 1 < stages.length && line.startsWith(TRACE_MARKER) && line.slice(TRACE_MARKER.length) === stages[k + 1]) k += 1;
+  }
+  return k;
+}
+
+const stagesOf = (plant) => commandOf(plant).split(' && ');
 
 function run(command, cwd, env) {
   const t0 = Date.now();
@@ -148,11 +246,6 @@ function run(command, cwd, env) {
 function git(cwd, args) {
   const r = spawnSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 26 });
   return { status: r.status ?? 1, out: r.stdout ?? '', err: r.stderr ?? '' };
-}
-
-/** The clean run: the plant's own command (its gate's `ciCommand`), after any `prepare`. */
-async function cleanRun(gate, plant, cwd) {
-  return runPrepared(plant, cwd);
 }
 
 /**
@@ -240,31 +333,122 @@ export function restorePlant(cwd, targets, created = []) {
   }
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// Run records (data-model.md Run record, Proof fragment) and the identity checks of plan D7
+// ---------------------------------------------------------------------------------------------------------------
+
+const CLEAN_RUN_KEYS = ['id', 'exit', 'ms', 'startMs', 'worker', 'refusingStage'];
+const PLANTED_RUN_KEYS = ['id', 'expectFailPattern', 'exit', 'ms', 'startMs', 'worker', 'refusingStage', 'matched'];
+
+/** Fragment order of `runs`: the clean run first, then the planted runs in ascending plant id. */
+const runOrder = (a, b) => (a.id === 'clean' ? -1 : b.id === 'clean' ? 1 : a.id - b.id);
+
 /**
- * One proof leg for one gate in `cwd`: clean run, plant(s), planted run(s), restore. Returns a fragment.
- * Throws (after restoring) if any invariant fails, so a green leg means a fully proven gate.
- * @param {{cwd: string, gate: string, ctx?: object, local?: boolean}} o
+ * The run checks of a fragment against its plants (FR-004, FR-009), shared by `runLeg` and `assemble`, which prefixes
+ * each problem with the gate. Exactly one clean run with exit 0; exactly one run per plant index, with that plant's
+ * expectFailPattern, an exit of at least 1 and `matched: true`; no other run; for a stage-traced gate, no planted run
+ * without a refusing stage. Returns the problems, empty when every check holds.
+ * @param {{runs: unknown, jobs: unknown, plants: {expectFailPattern: string}[], traced: boolean}} o
  */
-export async function runLeg({ cwd, gate, ctx = {}, local = false }) {
-  const plantRoot = join(cwd, 'gates/plants');
-  const plants = loadPlants(cwd, gate);
-  const t0 = Date.now();
-  const clean = await cleanRun(gate, plants[0], cwd);
+export function runProblems({ runs, jobs, plants, traced }) {
   const problems = [];
+  if (jobs === undefined) problems.push('jobs missing');
+  else if (!Number.isInteger(jobs) || jobs < 1 || jobs > 32) problems.push(`jobs must be an integer from 1 to 32, got ${jobs}`);
+  if (!Array.isArray(runs)) return [...problems, 'runs missing'];
+  const cleans = runs.filter((r) => r?.id === 'clean');
+  if (cleans.length !== 1) problems.push(`expected exactly one clean run, got ${cleans.length}`);
+  for (const c of cleans) if (c.exit !== 0) problems.push(`clean run exited ${c.exit}`);
+  const byId = new Map();
+  for (const r of runs) {
+    const allowed = r?.id === 'clean' ? CLEAN_RUN_KEYS : PLANTED_RUN_KEYS;
+    for (const key of Object.keys(r ?? {})) if (!allowed.includes(key)) problems.push(`run ${r.id} has key '${key}' its shape does not allow`);
+    if (r?.id === 'clean') continue;
+    if (!Number.isInteger(r?.id) || r.id < 0 || r.id >= plants.length) {
+      problems.push(`unknown run ${r?.id}`);
+      continue;
+    }
+    byId.set(r.id, [...(byId.get(r.id) ?? []), r]);
+  }
+  plants.forEach((plant, id) => {
+    const label = `${id} '${plant.expectFailPattern}'`;
+    const got = byId.get(id) ?? [];
+    if (got.length === 0) {
+      problems.push(`run missing for plant ${label}`);
+      return;
+    }
+    if (got.length > 1) problems.push(`run duplicated for plant ${label}`);
+    for (const r of got) {
+      if (r.expectFailPattern !== plant.expectFailPattern) {
+        problems.push(`run ${id} expectFailPattern '${r.expectFailPattern}' differs from plant '${plant.expectFailPattern}'`);
+      }
+      if (r.exit === 0) problems.push(`planted run ${label} exited 0`);
+      else if (!Number.isInteger(r.exit) || r.exit < 1) problems.push(`planted run ${label} exited ${r.exit}`);
+      if (r.matched !== true) problems.push(`planted run ${label} not matched`);
+      if (traced && (r.refusingStage === null || r.refusingStage === undefined)) problems.push(`no refusing stage in the trace of plant ${id}`);
+    }
+  });
+  return [...new Set(problems)];
+}
+
+/**
+ * One proof leg for one gate in `cwd`: clean run, plant(s), planted run(s), restore, one plant after another in
+ * place. Returns the fragment, with one run record per run (`runs`) and `jobs`, and the problems. `onRun(record,
+ * command)` is called as each run ends, so a caller can log it. A stage-traced gate (STAGE_TRACED_GATES) runs its clean
+ * and planted commands with the traced bash runner and records each run's refusing stage; its trace file is removed
+ * when the leg ends. Throws (after restoring) when a plant cannot be applied or restored.
+ * @param {{cwd: string, gate: string, ctx?: object, local?: boolean, onRun?: (run: object, command: string) => void}} o
+ */
+export async function runLeg({ cwd, gate, ctx = {}, local = false, onRun = () => {} }) {
+  const plants = loadPlants(cwd, gate);
+  const traced = STAGE_TRACED_GATES.has(gate);
+  const trace = traced ? makeTraceEnv() : null;
+  try {
+    return await legRuns({ cwd, gate, ctx, local, onRun, plants, traced, runner: traced ? (c, d) => runTraced(c, d, trace.file) : run });
+  } finally {
+    if (trace) removeTraceDir(trace.dir);
+  }
+}
+
+async function legRuns({ cwd, gate, ctx, local, onRun, plants, traced, runner }) {
+  const plantRoot = join(cwd, 'gates/plants');
+  const t0 = Date.now();
+  const runs = [];
+  const problems = [];
+  const clean = await runPrepared(plants[0], cwd, runner);
+  let cleanStage = null;
+  if (traced && !clean.prepareFailed) {
+    const stages = stagesOf(plants[0]);
+    const k = tracedStage(clean.trace, stages);
+    if (clean.status === 0 && k + 1 !== stages.length) problems.push(`clean run trace shows ${k + 1} of ${stages.length} stages`);
+    if (clean.status !== 0 && k >= 0) cleanStage = k;
+  }
+  const cleanRecord = { id: 'clean', exit: clean.status, ms: clean.ms, startMs: 0, worker: 0, refusingStage: cleanStage };
+  runs.push(cleanRecord);
+  onRun(cleanRecord, commandOf(plants[0]));
   if (clean.status !== 0) {
     const tail = sanitise(String(clean.output).replace(ANSI, '').trimEnd().split('\n').slice(-25).join('\n'), ctx).slice(-EXCERPT_MAX);
-    problems.push(`clean run exited ${clean.status}; last output (sanitised):\n${tail}`);
+    problems.unshift(`clean run exited ${clean.status}; last output (sanitised):\n${tail}`);
   }
   const tokenAbsent = plants.every((p) => !clean.output.includes(p.expectFailPattern));
   if (!tokenAbsent) problems.push('a plant token appears in the clean output');
   const planted = [];
-  for (const plant of plants) {
+  for (const [id, plant] of plants.entries()) {
     let written = [];
     const created = [];
     try {
       written = await applyPlant(cwd, plantRoot, plant, created);
-      const r = await runPrepared(plant, cwd);
-      planted.push({ plant, r, matched: r.output.includes(plant.expectFailPattern) });
+      const startMs = Date.now() - t0;
+      const r = await runPrepared(plant, cwd, runner);
+      const matched = r.output.includes(plant.expectFailPattern);
+      let refusingStage = null;
+      if (traced) {
+        const k = r.prepareFailed ? 'prepare' : tracedStage(r.trace, stagesOf(plant));
+        refusingStage = k === -1 ? null : k;
+      }
+      const record = { id, expectFailPattern: plant.expectFailPattern, exit: r.status, ms: r.ms, startMs, worker: 0, refusingStage, matched };
+      planted.push({ plant, r, matched });
+      runs.push(record);
+      onRun(record, commandOf(plant));
     } finally {
       restorePlant(cwd, written, created);
     }
@@ -273,6 +457,9 @@ export async function runLeg({ cwd, gate, ctx = {}, local = false }) {
     if (r.status === 0) problems.push(`planted run of '${plant.expectFailPattern}' exited 0`);
     if (!matched) problems.push(`token '${plant.expectFailPattern}' not found in planted output`);
   }
+  runs.sort(runOrder);
+  // The clean exit has its own problem above, with the output tail.
+  problems.push(...runProblems({ runs, jobs: 1, plants, traced }).filter((p) => !p.startsWith('clean run exited ')));
   let cleanAfter = true;
   if (local) {
     const st = git(cwd, ['status', '--porcelain']);
@@ -287,6 +474,8 @@ export async function runLeg({ cwd, gate, ctx = {}, local = false }) {
     tokenAbsentFromCleanOutput: tokenAbsent,
     durationMs: Date.now() - t0,
     excerpt: planted.map((p) => excerptAround(p.r.output, p.plant.expectFailPattern, ctx)).join('\n---\n').slice(0, EXCERPT_MAX),
+    jobs: 1,
+    runs,
     ...(local ? { localWorktreeCleanAfterRestore: cleanAfter } : {}),
   };
   return { fragment, problems };
@@ -302,6 +491,8 @@ export const GATING_STEP_ID = 'gate';
 /** Keys a gating step may carry: anything else (working-directory, shell, if, continue-on-error, uses, ...) can change what the exit status means. */
 const GATING_STEP_KEYS = new Set(['id', 'name', 'run', 'env']);
 const ALL_STEP_KEYS = new Set(['name', 'env', 'run']);
+/** `defaults.run` keys that would change how a gating step runs (plan D10). */
+const RUN_DEFAULT_KEYS = ['shell', 'working-directory'];
 /** The one aggregation command of the `all` job: prints each need's result, fails unless every one is success. */
 export const ALL_RUN = [
   `echo "$NEEDS" | jq -r 'to_entries[] | "\\(.key): \\(.value.result)"'`,
@@ -357,7 +548,8 @@ const asList = (v) => (Array.isArray(v) ? v.map(String) : v === undefined || v =
  * (gates/dormant.json, see `dormantProblems`). Also checked: `all.needs` is exactly the gate jobs plus the proof-leg jobs
  * and proof, and every gate's
  * `ciCommand` (from its plants) equals the `run:` of the one step with `id: gate` in that gate job, which must carry
- * no `if:`. Returns the list of problems, empty when coverage holds.
+ * no `if:`. No workflow or gate-job `defaults.run` may set `shell` or `working-directory`, and no gate job may set
+ * `container:` (plan D10). Returns the list of problems, empty when coverage holds.
  * @param {{doc: object, plantDirs: string[], fragmentIds?: string[]|null, ciCommands?: Record<string, string[]>|null}} o
  */
 export function coverageProblems({ doc, plantDirs: plants, fragmentIds = null, ciCommands = null }) {
@@ -403,6 +595,20 @@ export function coverageProblems({ doc, plantDirs: plants, fragmentIds = null, c
     const extra = [...have].filter((x) => !want.has(x));
     if (missing.length) problems.push(`job 'all' needs lacks: ${missing.join(', ')} (every gate job, every proof-leg job and proof must be required)`);
     if (extra.length) problems.push(`job 'all' needs has extra: ${extra.join(', ')} (not a gate job, proof-leg job or proof)`);
+  }
+  // Plan D10: a gating step runs under the runner's default `bash -e {0}`, which the proof's traced runner mirrors. No
+  // workflow or gate-job default may change its shell or directory, and no gate job may run in a container.
+  const runDefaults = (holder) => (holder?.defaults?.run && typeof holder.defaults.run === 'object' ? holder.defaults.run : {});
+  for (const key of RUN_DEFAULT_KEYS) {
+    if (key in runDefaults(doc)) problems.push(`workflow defaults.run.${key} must not be set (gating steps run under the runner's default bash -e {0})`);
+  }
+  for (const id of jobIds) {
+    const job = jobs[id];
+    if (!job || typeof job !== 'object') continue;
+    for (const key of RUN_DEFAULT_KEYS) {
+      if (key in runDefaults(job)) problems.push(`job '${id}' must not set defaults.run.${key} (its gating step runs under the runner's default bash -e {0})`);
+    }
+    if ('container' in job) problems.push(`job '${id}' must not set container: (its gating step runs on the runner itself, under its default bash -e {0})`);
   }
   for (const [id, job] of Object.entries(jobs)) {
     if (job && typeof job === 'object' && 'continue-on-error' in job) {
@@ -493,9 +699,17 @@ export const invariantOk = (g) =>
   g.cleanExit === 0 && Number.isInteger(g.plantedExit) && g.plantedExit >= 1 && g.patternMatched === true &&
   g.tokenAbsentFromCleanOutput === true && g.localWorktreeCleanAfterRestore !== false;
 
+/** A gate's slowest run, `clean (<ms> ms)` or `plant <id> (<ms> ms)`; with jobs > 1 its ms is contended wall time. */
+function slowestRun(g) {
+  const runs = Array.isArray(g.runs) ? g.runs : [];
+  if (runs.length === 0) return '-';
+  const top = runs.reduce((a, b) => (b.ms > a.ms ? b : a));
+  return `${top.id === 'clean' ? 'clean' : `plant ${top.id}`} (${top.ms} ms${g.jobs > 1 ? ', contended wall time' : ''})`;
+}
+
 export function renderProofMd(record) {
   const rows = record.gates.map((g) =>
-    `| ${g.gate} | ${g.cleanExit} | ${g.plantedExit} | ${g.patternMatched} | ${g.tokenAbsentFromCleanOutput} | ${g.durationMs} |`);
+    `| ${g.gate} | ${g.cleanExit} | ${g.plantedExit} | ${g.patternMatched} | ${g.tokenAbsentFromCleanOutput} | ${g.durationMs} | ${slowestRun(g)} |`);
   return [
     '# Gate proof record',
     '',
@@ -506,8 +720,8 @@ export function renderProofMd(record) {
     `Rendering image: \`${record.image}\``,
     `Generated: ${record.generatedAt}`,
     '',
-    '| Gate | Clean exit | Planted exit | Token in planted output | Token absent from clean output | Duration (ms) |',
-    '|---|---|---|---|---|---|',
+    '| Gate | Clean exit | Planted exit | Token in planted output | Token absent from clean output | Duration (ms) | Slowest run |',
+    '|---|---|---|---|---|---|---|',
     ...rows,
     '',
   ].join('\n');
@@ -558,6 +772,17 @@ export async function assemble({ root, fragmentsDir, outDir, snapshotOf, commit 
   const sha = commit ?? git(root, ['rev-parse', 'HEAD']).out.trim();
   const record = buildRecord({ fragments, commit: sha, snapshotOf, image: visualImage(root) });
   if (record.verdict !== 'pass') problems.push('verdict is fail: an invariant does not hold for at least one gate');
+  // Run checks against the checkout's plants (plan D7). A gate without plants is a coverage problem, reported above.
+  for (const g of fragments) {
+    let plants;
+    try {
+      plants = loadPlants(root, g.gate);
+    } catch {
+      continue;
+    }
+    const found = runProblems({ runs: g.runs, jobs: g.jobs, plants, traced: STAGE_TRACED_GATES.has(g.gate) });
+    problems.push(...found.map((p) => `${g.gate}: ${p}`));
+  }
   problems.push(...(await validateRecord(root, record)).map((p) => `schema: ${p}`));
   if (problems.length) return { ok: false, problems };
   const stage = mkdtempSync(join(tmpdir(), 'gp-stage-'));
@@ -588,9 +813,13 @@ export async function assemble({ root, fragmentsDir, outDir, snapshotOf, commit 
 
 const activeWorktrees = new Map();
 
-/** Synchronously remove every throwaway worktree still registered (signal and exit path). */
+/**
+ * Synchronously stop every command and traced process group still running, and remove every throwaway worktree and
+ * trace directory still registered (signal and exit path).
+ */
 export function cleanupWorktrees() {
   killChildren();
+  removeTraceDirs();
   for (const [base, { root, wt }] of activeWorktrees) {
     git(root, ['worktree', 'remove', '--force', wt]);
     git(root, ['worktree', 'prune']);

@@ -56,7 +56,7 @@ is `hygiene` (the id `STAGE_TRACED_GATES` will hold), so no test seam is needed.
 `lib.mjs`, it reads it through the module namespace (`import * as lib`) and asserts that it exists, so the red run
 fails by assertion and not by a missing import; T007 adds the seam.
 
-- [ ] T001 [P] [US1] In `scripts/gate-proof/gate-proof.test.mjs`, add the per-run breakdown tests (plan D9 phase 1,
+- [X] T001 [P] [US1] In `scripts/gate-proof/gate-proof.test.mjs`, add the per-run breakdown tests (plan D9 phase 1,
   first bullet). A fixture gate with a clean command and three plants (refused at different stages) produces:
   - a fragment `runs` with exactly one `"clean"` entry and one entry per plant index, each carrying exactly the
     fields of its shape (clean or planted) in data-model.md Run record: the clean entry `Run record.id`, `.exit`,
@@ -68,7 +68,7 @@ fails by assertion and not by a missing import; T007 adds the seam.
   A second fixture leg with one plant whose pattern does not match (the leg fails) prints the lines of the runs that
   completed before the problem lines on stderr (spec US1 AS3, contracts/leg-cli.md "On a failing leg").
   Needs: none. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
-- [ ] T002 [P] [US1] In the same file, add the refusing-stage, trace-robustness and trace-cleanup tests (plan D9
+- [X] T002 [P] [US1] In the same file, add the refusing-stage, trace-robustness and trace-cleanup tests (plan D9
   phase 1, second, third and fourth bullets). They run on a traced fixture gate:
   - the last-started stage is recorded;
   - a failing `prepare` gives `"prepare"`;
@@ -85,14 +85,14 @@ fails by assertion and not by a missing import; T007 adds the seam.
     signal is ordered by the marker file.
 
   Needs: none. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
-- [ ] T003 [P] [US1] In the same file, add the untraced-gate tests (plan D9 phase 1, fifth bullet). An untraced
+- [X] T003 [P] [US1] In the same file, add the untraced-gate tests (plan D9 phase 1, fifth bullet). An untraced
   fixture gate runs through `sh -c` and records `refusingStage: null`, and `prepare` and generators keep `sh` without
   xtrace. Add the in-place path test (eighth bullet): with no `--jobs` option (phase 1 has none; the default is 1),
   same plants, `plant.json` order, in place in the checkout, same exits and matches as the pre-change leg. Add the
   command-bytes test (seventh bullet): the command the runner receives equals `ciCommand` byte for byte, for traced
   and untraced gates.
   Needs: none. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
-- [ ] T004 [P] [US3] In the same file, add the identity and `PROOF.md` tests for the leg and for `assemble` (plan D9
+- [X] T004 [P] [US3] In the same file, add the identity and `PROOF.md` tests for the leg and for `assemble` (plan D9
   phase 1, sixth bullet; plan D7; data-model.md Proof fragment):
   - a run missing, a run duplicated, a run with an unknown id, a run with the wrong `expectFailPattern`, a planted run
     with `exit` 0 and a planted run with `matched: false` each fail in `runLeg`'s validation and in `assemble`, with
@@ -110,7 +110,7 @@ fails by assertion and not by a missing import; T007 adds the seam.
     assertions; only the fragments they build change. Their mutations (`mutate`, `extra`) still apply on top.
 
   Needs: none. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
-- [ ] T005 [P] [US3] In the same file, add the coverage tests (plan D10). `coverageProblems` on a parsed copy of the
+- [X] T005 [P] [US3] In the same file, add the coverage tests (plan D10). `coverageProblems` on a parsed copy of the
   real `ci.yml`:
   - refuses `defaults.run.shell` and `defaults.run.working-directory` at workflow level;
   - refuses the same on a gate job;
@@ -118,7 +118,7 @@ fails by assertion and not by a missing import; T007 adds the seam.
   - accepts the unmodified `ci.yml`.
 
   Needs: none. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
-- [ ] T006 Commit T001 to T005 alone (tests only, `test(gate-proof): …` subject, signed off) and run
+- [X] T006 Commit T001 to T005 alone (tests only, `test(gate-proof): …` subject, signed off) and run
   `.specify/extensions/story/scripts/red.sh 1 phase`. Expected: `red: true`, with assertion failures only, on the
   new tests and on the existing tests that expect `assemble` to accept the migrated fragments (T004 migration
   bullet): at this head the record schema's gate item has `additionalProperties: false` and refuses `runs` and
@@ -130,7 +130,7 @@ fails by assertion and not by a missing import; T007 adds the seam.
 
 ### Green: implementation
 
-- [ ] T007 [US1] In `scripts/gate-proof/lib.mjs`, add the traced runner per plan D3:
+- [X] T007 [US1] In `scripts/gate-proof/lib.mjs`, add the traced runner per plan D3:
   - `STAGE_TRACED_GATES = new Set(['hygiene'])`;
   - the per-leg `BASH_ENV` file (mode 0600, under `mkdtempSync(join(tmpdir(), 'gp-trace-'))`, contents as in D3),
     with inherited `PS4`, `BASH_XTRACEFD` and `BASH_ENV` stripped;
@@ -141,7 +141,7 @@ fails by assertion and not by a missing import; T007 adds the seam.
   trace file and the process groups for the SIGINT/SIGTERM path (`cleanupWorktrees`/`killChildren`), and remove the
   trace file on every exit path (red tests: T002 cleanup bullet).
   Needs: T006. Paths: M `scripts/gate-proof/lib.mjs`.
-- [ ] T008 [US1] [US3] In `scripts/gate-proof/lib.mjs` `runLeg`, build `runs` and `jobs` per data-model.md Proof
+- [X] T008 [US1] [US3] In `scripts/gate-proof/lib.mjs` `runLeg`, build `runs` and `jobs` per data-model.md Proof
   fragment (`Proof fragment.runs`, `Proof fragment.jobs`), each run with the fields of its shape: data-model.md
   `Run record.id`, `.exit`, `.ms`, `.startMs`, `.worker`, `.refusingStage` on both shapes, and `Run record.expectFailPattern`
   and `Run record.matched` on planted runs only. Sort `runs` before the fragment is written: the `"clean"` entry
@@ -149,12 +149,12 @@ fails by assertion and not by a missing import; T007 adds the seam.
   data-model.md Proof fragment (plan D7), with the problem texts of contracts/leg-cli.md. Fail the leg on the D3
   trace rules. Keep every existing fragment field and its meaning.
   Needs: T007. Paths: M `scripts/gate-proof/lib.mjs`.
-- [ ] T009 [US1] In `scripts/gate-proof.mjs`, print one line per run when it ends and the summary line, per
+- [X] T009 [US1] In `scripts/gate-proof.mjs`, print one line per run when it ends and the summary line, per
   contracts/leg-cli.md; on a failing leg, print the completed runs' lines before the problems. Do not add `--jobs` or
   `--deadline-ms` yet (phase 2, T019): the fragment's `jobs` is always 1 in phase 1. Update the header comment
   (FR-012).
   Needs: T008. Paths: M `scripts/gate-proof.mjs`.
-- [ ] T010 [US3] In `kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json`, make `runs`
+- [X] T010 [US3] In `kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json`, make `runs`
   and `jobs` required on every gate item, with the two run shapes of plan D7 (`oneOf`, each
   `additionalProperties: false`): the clean shape with data-model.md `Run record.id`, `.exit`, `.ms`, `.startMs`,
   `.worker`, `.refusingStage`; the planted shape with those and `Run record.expectFailPattern` and
@@ -165,7 +165,7 @@ fails by assertion and not by a missing import; T007 adds the seam.
   that T006 left red).
   Needs: T009. Paths: M `kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json`,
   M `scripts/gate-proof/lib.mjs`.
-- [ ] T011 [US3] In `scripts/gate-proof/lib.mjs` `coverageProblems`, add the D10 rule: refuse workflow-level
+- [X] T011 [US3] In `scripts/gate-proof/lib.mjs` `coverageProblems`, add the D10 rule: refuse workflow-level
   `defaults.run.shell` or `defaults.run.working-directory`, the same on a gate job, and `container:` on a gate job.
   Keep the messages in the style of the existing coverage problems.
   Needs: T010. Paths: M `scripts/gate-proof/lib.mjs`.

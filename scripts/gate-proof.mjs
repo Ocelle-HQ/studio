@@ -1,6 +1,12 @@
 #!/usr/bin/env node
 // Gate proof harness (FR-015, research R8).
 //   gate-proof.mjs leg --gate <id> [--out <dir>]              clean run, plant, planted run, restore; writes <dir>/<id>.json
+//                                                             One plant after another, in place. Prints one line per run
+//                                                             as it ends (exit, ms, start, worker, refusing stage), then
+//                                                             a summary line; the fragment holds the same runs and jobs.
+//                                                             Stage-traced gates (hygiene) run their clean and planted
+//                                                             commands as `bash -c` with xtrace on fd 3 to name the
+//                                                             refusing stage; every other gate keeps `sh -c`.
 //   gate-proof.mjs coverage [--fragments <dir>]               job ids minus {proof, proof-leg, all} == matrix == plants == fragments
 //   gate-proof.mjs assemble [--fragments <dir>] [--out <dir>] record + PROOF.md, schema-validated, hygiene-scanned, fail closed
 //   gate-proof.mjs [local] [--only <id>] [--out <dir>] [--ref <rev>]
@@ -44,11 +50,26 @@ function writeFragment(out, fragment) {
   writeFileSync(join(out, `${fragment.gate}.json`), `${JSON.stringify(fragment, null, 2)}\n`);
 }
 
+/** The contracts/leg-cli.md line of one run record; `command` is the run's ciCommand (for the stage head). */
+function runLine(gate, r, command) {
+  const stage = r.refusingStage === null ? '-' : String(r.refusingStage);
+  const tail = `worker ${r.worker} start ${r.startMs} ms exit ${r.exit} ${r.ms} ms stage ${stage}`;
+  if (r.id === 'clean') return `gate-proof: ${gate} run clean ${tail}`;
+  let head = '';
+  if (r.refusingStage === 'prepare') head = ' (prepare)';
+  else if (r.refusingStage !== null) head = ` (${command.split(' && ')[r.refusingStage].trim().split(/\s+/).slice(0, 3).join(' ')})`;
+  return `gate-proof: ${gate} run plant ${r.id} '${r.expectFailPattern}' ${tail}${head}`;
+}
+
 async function leg(o) {
   if (!o.gate) return fail('leg needs --gate <id>');
-  const { fragment, problems } = await runLeg({ cwd: process.cwd(), gate: o.gate, ctx: ctxFor(process.cwd()) });
+  const ctx = ctxFor(process.cwd());
+  const onRun = (r, command) => process.stdout.write(`${sanitise(runLine(o.gate, r, command), ctx)}\n`);
+  const { fragment, problems } = await runLeg({ cwd: process.cwd(), gate: o.gate, ctx, onRun });
   if (problems.length) return fail([`leg '${o.gate}' failed:`, ...problems.map((p) => `  ${p}`)]);
   writeFragment(resolve(o.out ?? 'proof-output/fragments'), fragment);
+  const sum = fragment.runs.reduce((s, r) => s + r.ms, 0);
+  process.stdout.write(`gate-proof: ${o.gate} runs ${fragment.runs.length}, sum ${sum} ms, jobs ${fragment.jobs}, leg ${fragment.durationMs} ms\n`);
   process.stdout.write(`gate-proof: ${o.gate} proven (clean 0, planted ${fragment.plantedExit}, ${fragment.durationMs} ms)\n`);
   return 0;
 }
