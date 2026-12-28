@@ -572,3 +572,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: #149 lane started (triage 026), session_01PdRUzJWnxVDjsUS2Z2CqWm, branch claude/op-026-approvals-staleness. Next triage: 027.
 - 2026-12-28: triage 026 (#149) approved as mission (dddab48): rows only, node port too.
 - 2026-12-28: 026 spec approved (c826864).
+- 2026-12-28: 022 C6/C7 -> operator: match on decoded YAML (T019); Pim's 3 choices + Ivan's extra cases confirmed; spec re-approval after amendment.
