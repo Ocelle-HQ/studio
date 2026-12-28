@@ -204,7 +204,10 @@ catches any that are.
 The hygiene gate runs the sync check. `pnpm hygiene` is
 `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs`, so drift fails the gate before the
 content rules run. `pnpm test:scripts` includes `tooling/speckit/test/sync-check.test.mjs` and
-`tooling/speckit/test/guard-commit.test.mjs`. The gate's CI command is unchanged. The hygiene plant
+`tooling/speckit/test/guard-commit.test.mjs`. The gate's CI command now calls the two detectors with node before
+`pnpm test:scripts` and `pnpm test:terminology`
+(`node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`),
+so a refused pnpmfile hook is reported before pnpm runs (specs/022-pnpmfile-age-override, FR-013). The hygiene plant
 `extension story: scripts/verdict.sh differs` hand-edits an installed copy to prove that drift fails the gate.
 
 ## Recovery

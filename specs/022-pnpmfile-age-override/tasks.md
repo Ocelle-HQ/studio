@@ -314,18 +314,18 @@ FR-013). No code or test changes.
 
 ### Red
 
-- [ ] T011 [US4] Add to `tooling/speckit/test/review-plan.test.mjs` (or the test that already covers the security
+- [X] T011 [US4] Add to `tooling/speckit/test/review-plan.test.mjs` (or the test that already covers the security
   area patterns of `tooling/speckit/governance/classes.json`) a case that a changed `.pnpmfile.mjs`, a nested
   `packages/x/.pnpmfile.cjs.js` and a root `.pnpmfile.cjs` each route to the `security` area (plan Design 10). Commit alone (`test(governance): …`) and run `red.sh 4 phase`: `red: true`.
 
 ### Green
 
-- [ ] T012 [P] [US4] In the security area patterns of `tooling/speckit/governance/classes.json`, replace
+- [X] T012 [P] [US4] In the security area patterns of `tooling/speckit/governance/classes.json`, replace
   `.pnpmfile.cjs` with `.pnpmfile.*` (plan Design 10: `review-plan.mjs` matches patterns against basenames too, so
   this covers every lower-case FR-001 name except files under a `.pnpmfile.cjs/` directory; those and upper- or
   mixed-case names such as `.PNPMFILE.CJS` are not routed, since matching is case-sensitive, and fail hygiene;
   analysis I4).
-- [ ] T013 [P] [US4] Amend spec 003 with the same dated note pointing to this spec and its route table: under FR-017
+- [X] T013 [P] [US4] Amend spec 003 with the same dated note pointing to this spec and its route table: under FR-017
   and US2 scenario 14 of `specs/003-security-age-exceptions/spec.md`, on the `age override` row of
   `specs/003-security-age-exceptions/data-model.md`, and a one-line pointer from the `checkAgeOverrides` row of
   `specs/003-security-age-exceptions/contracts/cli.md` to `contracts/hygiene-findings.md` (plan Design 7). The note
@@ -334,7 +334,7 @@ FR-013). No code or test changes.
   applies to any workflow or action file, age settings included (analysis C6/C7 amendment; per operator Q3 (a),
   relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28), and the pointer names the
   `checkAgeOverrides(files, yaml)` signature.
-- [ ] T014 [P] [US4] Prerequisites: T010 (measured leg time), T011. Modifies `docs/ci.md`, `README.md` and
+- [X] T014 [P] [US4] Prerequisites: T010 (measured leg time), T011. Modifies `docs/ci.md`, `README.md` and
   `docs/development-workflow.md`; no other path. In `docs/ci.md`: the "age override" paragraph lists the hook routes
   (or points to this spec's table) and says no allowance exists; § Performance budgets: the `hygiene` row gets the
   leg time measured in T010 and 27 plants (plan Design 6). Mention #139 where the paragraph notes the gate runs its
@@ -346,7 +346,7 @@ FR-013). No code or test changes.
   integration: replace "The gate's CI command is unchanged" with a sentence that the gate's CI command now calls the
   two detectors with node before `pnpm test:scripts` and `pnpm test:terminology`, so a refused pnpmfile hook is
   reported before pnpm runs (FR-013; this spec). ARCH-009 amendment (above).
-- [ ] T015 Run `pnpm hygiene`, `node tooling/speckit/bin/sync-check.mjs` and `pnpm test:scripts`; commit T012–T014
+- [X] T015 Run `pnpm hygiene`, `node tooling/speckit/bin/sync-check.mjs` and `pnpm test:scripts`; commit T012–T014
   (`docs(hygiene): …`, signed off).
 
 ---

@@ -157,6 +157,18 @@ file, makes the gate fail with its own message.
     `pnpm-workspace.yaml` (a `minimum-release-age` config key or flag, or a `pnpm_config_minimum_release_age*`
     environment variable, in a workflow, a composite action, a `package.json` script or an `.npmrc`), or a
     `minimumReleaseAge` other than 20160, **Then** the hygiene gate fails ("age override").
+
+    **Amended 2026-12-28 by [specs/022-pnpmfile-age-override](../022-pnpmfile-age-override/spec.md) (FR-010):** a
+    pnpmfile hook route is also an age override, with no allowance (no exception entry, variable or flag silences it):
+    a tracked path with a segment that starts `.pnpmfile.` (any case), the `pnpm-workspace.yaml` keys `pnpmfile`,
+    `globalPnpmfile` and `configDependencies`, any mention of `pnpmfile` in the scanned places other than the four
+    `ignore-pnpmfile` forms, `configDependencies` and a bare `--config` in a pnpm add / install command, and the
+    config-location routes. The routes are R1–R14 of [the hook-route table of spec
+    022](../022-pnpmfile-age-override/spec.md#hook-routes-in-pnpm-11180), the findings are in [its
+    `contracts/hygiene-findings.md`](../022-pnpmfile-age-override/contracts/hygiene-findings.md). `*.yml` / `*.yaml`
+    workflow and action files are matched on their decoded YAML, and every other file under `.github/actions/` on all
+    its raw lines with no comment rule, so the YAML `#` comment rule of FR-017 no longer applies to any workflow or
+    action file, age settings included.
 15. **Given** an entry whose `added` date is after today or before the UTC date of its `published` time, or a linked
     entry whose `added` date is before its parent's `added`, **Then** the gate fails ("added date") (Context,
     "Necessity"; operator answer Q7 (a)).
@@ -331,6 +343,18 @@ or that Cargo's age rule is review only, without the qualifier; every gate list 
   variable (any case, with or without the exclude suffix), in `.github/workflows/*`, `.github/actions/**`, the
   `scripts` of any `package.json`, or an `.npmrc`; and when `minimumReleaseAge` is not exactly 20160. Comments do not
   count (operator decision, PLAN-SECURITY-1-003 → a, "Fix in this op").
+
+  **Amended 2026-12-28 by [specs/022-pnpmfile-age-override](../022-pnpmfile-age-override/spec.md) (FR-010):** a
+  pnpmfile hook route is also an age override, with no allowance (no exception entry, variable or flag silences it): a
+  tracked path with a segment that starts `.pnpmfile.` (any case), the `pnpm-workspace.yaml` keys `pnpmfile`,
+  `globalPnpmfile` and `configDependencies`, any mention of `pnpmfile` in the scanned places other than the four
+  `ignore-pnpmfile` forms, `configDependencies` and a bare `--config` in a pnpm add / install command, and the
+  config-location routes. The routes are R1–R14 of [the hook-route table of spec
+  022](../022-pnpmfile-age-override/spec.md#hook-routes-in-pnpm-11180), the findings are in [its
+  `contracts/hygiene-findings.md`](../022-pnpmfile-age-override/contracts/hygiene-findings.md). `*.yml` / `*.yaml`
+  workflow and action files are matched on their decoded YAML, and every other file under `.github/actions/` on all
+  its raw lines with no comment rule, so the YAML `#` comment rule of FR-017 no longer applies to any workflow or
+  action file, age settings included.
 - **FR-018**: The `supply-chain` gate MUST list every entry of the file (kind, `ecosystem:package@version`, advisory,
   effective expiry) in its job summary (`$GITHUB_STEP_SUMMARY`) and as one `::warning` annotation each, on every run
   with a readable file, before any check, so a failing run shows them too; with zero entries the summary says "0
