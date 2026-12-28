@@ -39,6 +39,19 @@ or CI step can write such a setting into a user config pnpm reads at run time (`
 contributor's own machine, not CI steps. R11 and R12 rows, US3 scenario 10, FR-003, SC-001, Out of scope and
 Assumptions follow.
 
+**Amended**: 2026-12-28, analysis C4 and C5 (`analysis-report.md` at 0b1990d), per operator C4/C5 decision (b),
+relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: "refuse any pnpmfile mention". In the scanned
+places, any occurrence of the word `pnpmfile` (any case, whatever comes before or after it, `globalPnpmfile` and
+`.pnpmfile.` paths included) is a finding naming the matched token. The only exceptions are the ignore forms
+`ignore-pnpmfile`, `ignorePnpmfile`, `ignore_pnpmfile` and `--ignore-pnpmfile`. This one "pnpmfile mention" rule
+replaces the separate scanned-text forms of R6–R13 that name a pnpmfile. R13's `configDependencies` and bare
+`--config` forms, R14, the workspace-key check (FR-002) and the tracked-file check (FR-001) stay as they were.
+Reason: analysis C4 found the `pnpm set` / `npm set` alias of `config set` outside R12 (a probe wrote a workspace
+`pnpmfile` key and loaded the hook), and C5 found a quoted or `[]` `pnpmfile` key in an `.npmrc` outside R11 (a probe
+loaded the hook). Each fix to a form list had so far left a new form out. The route table stays as the record of what
+pnpm loads, with the C4 and C5 probe results in the R11 and R12 rows. US3 scenarios 3, 5, 9 and 10 and a new scenario
+11, Edge Cases, FR-003, FR-004, SC-001, Out of scope and Assumptions follow.
+
 ## Background
 
 Mission 003 (#92, `specs/003-security-age-exceptions/`) holds every npm version to a 14-day release-age floor
@@ -85,13 +98,20 @@ marker was written. The plan's research re-confirms this table against the bundl
 | R8 | `--config.pnpmfile=<path>` / `--config.global-pnpmfile=<path>` | loads the named file | loaded under `install` |
 | R9 | `npm_config_pnpmfile` / `npm_config_global_pnpmfile` environment variables, any case, `-` / `_` / `.` or no separator inside `global pnpmfile` (`npm_config_global-pnpmfile`) | loads the named file | loaded (`npm_config_global-pnpmfile` and `NPM_CONFIG_GLOBAL-PNPMFILE` too) |
 | R10 | `pnpm_config_pnpmfile` / `pnpm_config_global_pnpmfile` environment variables, any case and separator as R9 | loads the named file | loaded; printed 0 (`pnpm_config_global-pnpmfile` not loaded; refused anyway) |
-| R11 | `pnpmfile=` / `global-pnpmfile=` (any spelling) in an `.npmrc`, or anywhere else in the scanned text, such as a step that writes it into `$HOME/.npmrc` or `$HOME/.config/pnpm/rc` (analysis C3 amendment) | loads the named file from the `.npmrc`, or from the user config the text is written into | loaded (`.npmrc`); pnpm reads both user config files (research R-01) |
-| R12 | `pnpm config set pnpmfile …` / `pnpm config set global-pnpmfile …`, also with pnpm's global options before `config`, options between `config` and `set`, or the alias `pnpm c`; and `npm config set` of the same keys, in the same forms (analysis C3 amendment) | writes R11 or a user config | follows R11 |
+| R11 | `pnpmfile=` / `global-pnpmfile=` (any spelling) in an `.npmrc`, or anywhere else in the scanned text, such as a step that writes it into `$HOME/.npmrc` or `$HOME/.config/pnpm/rc` (analysis C3 amendment); the key may also be quoted (`"pnpmfile"=`, `'pnpmfile' =`) or an array key (`pnpmfile[]=`) (analysis C5) | loads the named file from the `.npmrc`, or from the user config the text is written into | loaded (`.npmrc`); pnpm reads both user config files (research R-01); the quoted and `[]` keys loaded too (analysis C5 probe); `PNPMFILE=`, `globalPnpmfile=` and `global.pnpmfile=` were not loaded (refused anyway) |
+| R12 | `pnpm config set pnpmfile …` / `pnpm config set global-pnpmfile …`, also with pnpm's global options before `config`, options between `config` and `set`, the alias `pnpm c`, or the top-level alias `pnpm set`; and `npm config set` / `npm set` of the same keys, in the same forms (analysis C3 amendment; aliases: analysis C4) | writes R11, R3 or a user config | follows R11; `pnpm set --location project pnpmfile hook.cjs` wrote `pnpmfile:` into `pnpm-workspace.yaml` and the next `pnpm run x` loaded the hook (analysis C4 probe); npm 10.9.9 refuses `pnpmfile` as an option for `npm config set` and `npm set` (refused anyway) |
 | R13 | A run-time write of a workspace hook key: `pnpm add` / `pnpm install` with the bare `--config` flag (saves the dependency to `configDependencies`), or the key names `configDependencies`, `globalPnpmfile` or `pnpmfile:` written by a script or step; or a run-time write of a default pnpmfile: a `.pnpmfile.` path that is the target of a write (`cp` / `mv` / `ln` / `install` destination, `>` / `>>` / `tee`), or any other mention of a `.pnpmfile.` path, `rm` arguments included | writes R3–R5 into `pnpm-workspace.yaml`, or creates R1 / R2, while the job runs | `pnpm add --help` lists `--config  Save the dependency to configurational dependencies`; then as R5; `cp <hook> .pnpmfile.cjs` before `pnpm run x` loaded the hook (spec check 2 probe) |
 | R14 | Config-location settings: `--userconfig` / `--globalconfig`, `--config.userconfig=` / `--config.globalconfig=`, `npm_config_userconfig` / `npm_config_globalconfig` and their `pnpm_config_*` forms (any case and separator), `XDG_CONFIG_HOME`, and `HOME` (the variable itself, not a longer name such as `PNPM_HOME`) | pnpm reads `pnpmfile=` (and any age setting) from a file the rule does not scan, such as a tracked `cfg.rc`, `<dir>/pnpm/rc`, or, through `HOME` with `XDG_CONFIG_HOME` unset, `<dir>/.config/pnpm/rc` and `<dir>/.npmrc` | `--config.userconfig=`, `npm_config_userconfig`, `npm_config_globalconfig` and `XDG_CONFIG_HOME` each loaded a hook (round 1 probe); `HOME=<dir>` loaded a hook from `<dir>/.config/pnpm/rc` and from `<dir>/.npmrc` (spec check 2 probe) |
 
 Not a route: `pnpmfile` under the `pnpm` field of `package.json` (probed: not loaded by pnpm 11.18.0), and
 `--ignore-pnpmfile` / `ignore-pnpmfile`, which turns hooks off.
+
+The table records what pnpm loads; it is not the list of forms the rule matches in scanned text. In the scanned places
+the rule has a single **pnpmfile mention** rule: any occurrence of the word `pnpmfile`, except the ignore forms, is a
+finding (FR-003, FR-004). It covers every form of R6–R12 and R13's `globalPnpmfile`, `pnpmfile:` and `.pnpmfile.`
+path forms, and any later form of a route that names a pnpmfile. R13's `configDependencies` and bare `--config`
+forms and R14 do not hold the word, so they keep their own forms (per operator C4/C5 decision (b), relayed by
+orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -145,9 +165,9 @@ enough. The issue names these keys.
 
 A contributor passes `--pnpmfile`, `--global-pnpmfile` or `--config.pnpmfile=` to pnpm, or sets
 `npm_config_pnpmfile` / `pnpm_config_pnpmfile` (or a `global_pnpmfile` form), or writes `pnpmfile=` in an `.npmrc`
-or anywhere else in the scanned text, or runs `pnpm config set` / `npm config set` of a pnpmfile key, or `pnpm add --config`, or writes a workspace hook key or a default pnpmfile from a script (R13), or points pnpm
-at another config file or home directory (R14), in any place the age-override check already scans. The hygiene rule
-fails with "age override".
+or anywhere else in the scanned text, or runs `pnpm config set` / `pnpm set` / `npm config set` / `npm set` of a pnpmfile key, or `pnpm add --config`, or writes a workspace hook key or a default pnpmfile from a script (R13), or
+otherwise mentions `pnpmfile` other than in an ignore form, or points pnpm at another config file or home directory
+(R14), in any place the age-override check already scans. The hygiene rule fails with "age override".
 
 **Why this priority**: these routes need a hook file too, which US1 or a tracked path would usually expose, but a hook
 can live at any path, so the route itself must be refused.
@@ -161,10 +181,12 @@ on each.
    **Then** it fails with `[security-age-exception] package.json: age override` naming the script.
 2. **Given** a workflow step with `env: npm_config_pnpmfile: tools/hook.cjs` (or `PNPM_CONFIG_PNPMFILE`, or a
    `global_pnpmfile` form), **When** the hygiene rule runs, **Then** it fails with "age override" on that line.
-3. **Given** an `.npmrc` line `pnpmfile=tools/hook.cjs` or `global-pnpmfile=…`, **When** the hygiene rule runs,
-   **Then** it fails with "age override" on that line.
-4. **Given** `--ignore-pnpmfile` in a script or workflow, **When** the hygiene rule runs, **Then** it reports no
-   finding for it (turning hooks off is not an override).
+3. **Given** an `.npmrc` line `pnpmfile=tools/hook.cjs`, `global-pnpmfile=…`, `"pnpmfile"=tools/hook.cjs`,
+   `'pnpmfile' = tools/hook.cjs` or `pnpmfile[]=tools/hook.cjs`, **When** the hygiene rule runs, **Then** it fails
+   with "age override" on that line (analysis C5 amendment).
+4. **Given** `--ignore-pnpmfile`, `ignore-pnpmfile`, `ignorePnpmfile` or `ignore_pnpmfile` in a script, workflow or
+   `.npmrc`, **When** the hygiene rule runs, **Then** it reports no finding for it (turning hooks off is not an
+   override).
 5. **Given** the word `pnpmfile` only in a YAML or `.npmrc` comment, **When** the hygiene rule runs, **Then** it
    reports no finding (comments do not count, as in spec 003 FR-017).
 6. **Given** a script or step `pnpm add --config pnpm-plugin-x`, or one that writes `configDependencies:`,
@@ -186,6 +208,12 @@ on each.
     (`echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc`, `printf "global-pnpmfile=x\n" > "$HOME/.npmrc"`), or runs
     `npm config set pnpmfile tools/hook.cjs`, **When** the hygiene rule runs, **Then** it fails with "age override"
     naming a pnpmfile hook route (R11, R12; analysis C3 amendment). `ignore-pnpmfile=` still gives no finding.
+11. **Given** any other mention of the word `pnpmfile` in a workflow step, action, script or `.npmrc` line, such as
+    `pnpm set --location project pnpmfile tools/hook.cjs`, `npm set pnpmfile x`,
+    `echo '"pnpmfile"=x' >> ~/.npmrc`, `echo "pnpmfile[]=x" >> ~/.npmrc`, `echo pnpmfile`, `PNPMFILE=x` or
+    `node .pnpmfile-plant.cjs`, **When** the hygiene rule runs, **Then** it fails with "age override" naming a
+    pnpmfile hook route and the matched token (pnpmfile mention rule; analysis C4/C5 amendment). Only the ignore forms
+    of scenario 4 give no finding. Scenarios 1–3, 9 and 10 are cases of this rule.
 
 ---
 
@@ -223,11 +251,16 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   one, because pnpm uses the nearest workspace file for commands run below it.
 - `pnpm-workspace.yaml` that is not YAML already fails today ("is not YAML"); the new key check needs no separate
   finding for it.
-- Upper case, `-` / `_` / `.` separators and `--key value` vs `--key=value` forms all count, as for the age setting.
-- A path such as `.pnpmfile-plant.cjs` or `specs/022-pnpmfile-age-override/` is not a default pnpmfile: only a path
-  segment starting `.pnpmfile.` is (R2's Node resolution). The same test decides which mentions in scanned text are
-  R13 (US3 scenario 9).
-- A clean-up step that removes a default pnpmfile (`rm -f .pnpmfile.cjs`) is an R13 finding like any other mention:
+- Upper case, `-` / `_` / `.` separators, quotes, `[]` and `--key value` vs `--key=value` forms all count: in
+  scanned text any occurrence of the word `pnpmfile` counts, whatever surrounds it (pnpmfile mention rule).
+- A tracked file such as `.pnpmfile-plant.cjs` or `specs/022-pnpmfile-age-override/` is not a default pnpmfile: only
+  a path segment starting `.pnpmfile.` is (R2's Node resolution, FR-001). In scanned text the mention rule applies
+  instead: `node .pnpmfile-plant.cjs` or a `specs/022-pnpmfile-age-override/` path in a step is a finding (analysis
+  C4/C5 amendment).
+- The ignore forms are exactly `ignore-pnpmfile`, `ignorePnpmfile`, `ignore_pnpmfile` and `--ignore-pnpmfile`, as
+  written; a variable that holds one of them (`npm_config_ignore_pnpmfile`) gives no finding, and any other spelling
+  is a mention.
+- A clean-up step that removes a default pnpmfile (`rm -f .pnpmfile.cjs`) is a finding like any other mention:
   the rule does not judge what a command does with the path. None is needed, since a tracked pnpmfile already fails
   (FR-001).
 - A bare `--config` flag of another tool is not R13; a `--config.<key>=` form is R8 or R14 only for the keys they list.
@@ -245,21 +278,23 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   the top level of any tracked `pnpm-workspace.yaml`, whatever the key's value, including null, empty and list
   values (R3–R5; D1).
 - **FR-003**: In every place the age-override check already scans (`.github/workflows/*`, `.github/actions/**`, the
-  `scripts` of any `package.json`, any `.npmrc`), the rule MUST fail with "age override" on a hook-route setting:
-  the `pnpmfile` / `global-pnpmfile` config keys in any spelling (`pnpmfile`, `global-pnpmfile`, `globalPnpmfile`,
-  `global_pnpmfile`), as a flag (`--pnpmfile`, `--global-pnpmfile`, `--config.pnpmfile`,
-  `--config.global-pnpmfile`, with a space or `=`), a `pnpm config set` or `npm config set` argument, an
-  `npm_config_*` or `pnpm_config_*` environment variable (any case, any separator), or the key followed by `=`
-  anywhere in a scanned line or script, not only as an `.npmrc` key at the start of a line (R6–R12; `pnpm config set`
-  and `npm config set` in every R12 form of the table; `ignore-pnpmfile=` stays FR-004; analysis C3 amendment); a
-  run-time write of a workspace hook key: `pnpm add` / `pnpm install` with the bare `--config` flag, or the key names
-  `configDependencies`, `globalPnpmfile` or `pnpmfile:`, or a path with a segment starting `.pnpmfile.` (any case)
-  that is the target of a write (`cp` / `mv` / `ln` / `install` destination, `>` / `>>` / `tee`) or any other mention
-  of such a path, whatever command it belongs to, `rm` included (R13); and a
+  `scripts` of any `package.json`, any `.npmrc`), the rule MUST fail with "age override" on:
+  a **pnpmfile mention**: any occurrence of the word `pnpmfile`, in any case, whatever comes before or after it
+  (`--pnpmfile`, `--global-pnpmfile`, `--config.pnpmfile`, `npm_config_pnpmfile`, `NPM_CONFIG_GLOBAL-PNPMFILE`,
+  `global_pnpmfile`, `globalPnpmfile`, `pnpmfile=`, `"pnpmfile"=`, `pnpmfile[]=`, `pnpmfile:`, a `pnpm config set`,
+  `pnpm set`, `npm config set` or `npm set` argument, a `.pnpmfile.` path after any command, `rm` included, or the
+  bare word in an `echo`), except the ignore forms of FR-004; each finding names the matched token. This one rule
+  covers every scanned-text form of R6–R12 and R13's key-name and `.pnpmfile.` path forms (per operator C4/C5
+  decision (b), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28; it replaces the separate R6–R13
+  form lists of the analysis C3 amendment and earlier);
+  a run-time write of `configDependencies`: `pnpm add` / `pnpm install` with the bare `--config` flag, or the key
+  name `configDependencies` (R13); and a
   config-location setting: the `userconfig` / `globalconfig` flags and `--config.` forms, their `npm_config_*` /
   `pnpm_config_*` variables, and `XDG_CONFIG_HOME` or `HOME` being set (the variable itself, not a read such as
   `$HOME` and not a longer name such as `PNPM_HOME`) (R14).
-- **FR-004**: `--ignore-pnpmfile` and the `ignore-pnpmfile` setting MUST NOT produce a finding.
+- **FR-004**: The ignore forms `--ignore-pnpmfile`, `ignore-pnpmfile`, `ignorePnpmfile` and `ignore_pnpmfile`, as
+  written, MUST NOT produce a finding, including inside a longer name such as `npm_config_ignore_pnpmfile`. They are
+  the only exceptions to the pnpmfile mention rule of FR-003 (analysis C4/C5 amendment).
 - **FR-005**: Comments MUST NOT count, with the same comment rules as spec 003 FR-017 (YAML `#`, `.npmrc` `#` / `;`).
 - **FR-006**: Each finding MUST name the file, the line where one is known (0 otherwise), and in its message that the
   cause is a pnpmfile hook route (or, for R14, a config-location route), so it can be told apart from an age-setting
@@ -302,11 +337,14 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   write of a `.pnpmfile.` path (`cp` to it, a `>` redirect to it) and by `rm -f .pnpmfile.cjs` alone,
   R14 both by `XDG_CONFIG_HOME` and by `HOME` being set, R11 both by an `.npmrc` key and by a workflow step that
   writes `pnpmfile=` into a user config (`echo "pnpmfile=…" >> ~/.npmrc`), and R12 both by `pnpm config set` and by
-  `npm config set`.
+  `npm config set`. The pnpmfile mention rule is also shown by the analysis C4 and C5 forms
+  (`pnpm set --location project pnpmfile y`, `npm set pnpmfile y`, `"pnpmfile"=x`, `'pnpmfile' = x` and
+  `pnpmfile[]=x` in an `.npmrc` and in a workflow `echo`) and by a bare mention (`echo pnpmfile`), each with the
+  matched token in its message, and by no finding for each of the four ignore forms (FR-004).
 - **SC-002**: The L1-01 reproduction (a tracked `.pnpmfile.cjs` lowering `minimumReleaseAge` to 0) now fails hygiene,
   run with the gate's own command (FR-013).
-- **SC-003**: The hygiene rule reports zero findings on today's tree, and zero for `--ignore-pnpmfile` and for
-  comments.
+- **SC-003**: The hygiene rule reports zero findings on today's tree, and zero for the ignore forms of FR-004
+  (`--ignore-pnpmfile` among them) and for comments.
 - **SC-004**: Every new plant fails the hygiene gate with its expected pattern in the proof leg, and the proof leg's
   wall time grows by no more than one hygiene run per new plant (CI stays lean).
 
@@ -326,6 +364,10 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
   which include any literal `.pnpmfile.` path in the scanned text (R13) but not one assembled from parts.
 - Telling a harmless mention of a `.pnpmfile.` path (an `rm` clean-up) from a write: dropped at the phase 1 gate,
   since the scanned text is judged as text, not as a parsed shell or YAML program.
+- Telling a harmless mention of the word `pnpmfile` (an `echo`, a path such as `.pnpmfile-plant.cjs`) from a
+  setting: dropped by the analysis C4/C5 amendment (operator decision (b), relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28). Only the four ignore forms are exempt; any other mention is removed
+  or reworded.
 
 ## Assumptions
 
@@ -333,13 +375,17 @@ passes. Read FR-017, spec 003's data-model and `docs/ci.md`: they name the hook 
 - pnpm reads a pnpmfile only through the routes in the table, as far as the research found; the plan squad's round 1
   probes added R13, R14 and the Node-resolution forms of R2, spec check 2 added `HOME` to R14 and default-pnpmfile
   writes to R13 (widened at the phase 1 gate to every mention, `rm` included), the analysis C3 amendment widened R11
-  to `pnpmfile=` text anywhere in the scanned places and R12 to `npm config set`, and a later finding of another route
-  is a spec amendment. Probed as not a route: a `pnpm` field of `package.json`, and `config-dependencies` set by
+  to `pnpmfile=` text anywhere in the scanned places and R12 to `npm config set`, analysis C4 and C5 found the
+  `pnpm set` alias and quoted or `[]` `.npmrc` keys and replaced the scanned-text form lists with the pnpmfile mention
+  rule, and a later finding of another route is a spec amendment (a new form of a route that names a pnpmfile is
+  already a mention). Probed as not a route: a `pnpm` field of `package.json`, and `config-dependencies` set by
   environment or `.npmrc`.
 - No scanned place needs to name a `.pnpmfile.` path: today's workflows, actions, `package.json` scripts and
   `.npmrc` files hold none (checked 2026-12-27), so refusing the `rm` clean-up costs no current workflow. Nor does
   any scanned place hold `pnpmfile=` / `global-pnpmfile=` text or an `npm config set` (checked 2026-12-27 for the
-  analysis C3 amendment), so the wider R11 and R12 keep FR-011.
+  analysis C3 amendment), so the wider R11 and R12 keep FR-011. No scanned place holds the word `pnpmfile` at all
+  outside comments (checked 2026-12-28 with `git grep -i` over workflows, actions and `.npmrc` files and a read of
+  every tracked `package.json` `scripts`, for the analysis C4/C5 amendment), so the mention rule keeps FR-011.
 - The hygiene rule keeps working on tracked files plus the root `pnpm-workspace.yaml` it already parses; reading a
   nested `pnpm-workspace.yaml` uses the same YAML parser.
 - Plants follow the existing hygiene plant format and the proof leg's one-run-per-plant model.

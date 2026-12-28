@@ -10,8 +10,8 @@ One of R1–R14 (spec table; research R-01). Groups, used for plants (FR-009):
 |---|---|---|
 | tracked pnpmfile | R1, R2 | the hygiene file list (`git ls-files -co --exclude-standard`): any path with a segment matching `/^\.pnpmfile\./i` (Node's resolution of the default names), outside `node_modules/` |
 | workspace key | R3, R4, R5 | top-level keys `pnpmfile`, `globalPnpmfile`, `configDependencies` of every listed `pnpm-workspace.yaml` (parsed); a document that is not a plain object (missing, empty, comments only, scalar, list) has no keys |
-| command-line flag | R6, R7, R8, R12, R13, R14 flag forms | scanned text (research R-02) |
-| environment variable / `.npmrc` | R9, R10, R11, R14 variable forms | scanned text (research R-02) |
+| command-line flag | R6, R7, R8, R12, R13, R14 flag forms | scanned text (research R-02): the pnpmfile mention rule for every form that holds the word `pnpmfile`; R13's bare `--config` and R14's flags by their own forms |
+| environment variable / `.npmrc` | R9, R10, R11, R14 variable forms | scanned text (research R-02): the pnpmfile mention rule for every form that holds the word; R14's variables by their own forms |
 
 R13's key-name form (`configDependencies`, `globalPnpmfile`, `pnpmfile:` written by a script or step) and its
 default-pnpmfile form (any `.pnpmfile.` path, `rm` arguments included, since the phase 1 gate) are scanned text too
@@ -20,13 +20,21 @@ R14's variable forms include `XDG_CONFIG_HOME` and `HOME` being set.
 R11 (`pnpmfile=` / `global-pnpmfile=` in any spelling) is matched anywhere in a scanned line or script, not only as an
 `.npmrc` key, and R12 includes `npm config set`, since the analysis C3 amendment (2026-12-27); the groups are
 unchanged.
+Since the analysis C4/C5 amendment (2026-12-28, per operator C4/C5 decision (b), relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28) the scanned-text forms of R6–R13 that hold the word are not matched
+route by route: any occurrence of `pnpmfile` in scanned text, except the ignore forms `ignore-pnpmfile`,
+`ignorePnpmfile`, `ignore_pnpmfile` and `--ignore-pnpmfile`, is one pnpmfile mention finding. The groups above only
+sort the routes for plants (FR-009); they are unchanged, and R13's `configDependencies` / bare `--config` forms and
+R14 keep their own forms.
 
 ## Age-override finding (extended)
 
 `{ code: 'age override', file, line, message }` from `scripts/supply-chain/workspace.mjs`, mapped by
 `scripts/check-hygiene.mjs` to `{ rule: 'security-age-exception', file, line, message }`. New message forms (pnpmfile
 hook route; config-location route for R14): `contracts/hygiene-findings.md`. Validation: `line` is 0 when unknown;
-`message` never contains the value of a setting (only the matched token).
+`message` never contains the value of a setting (only the matched token; for a pnpmfile mention the token is the run
+of letters, digits, `-`, `_` and `.` holding the word, so a value shows only where it itself holds `pnpmfile`, and
+never past `=`, `:`, a quote, `/` or a space).
 
 ## Hygiene plant
 

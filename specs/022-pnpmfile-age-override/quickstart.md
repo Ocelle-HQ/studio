@@ -11,7 +11,12 @@ hygiene gate alone `node .github/scripts/locked-fetch.mjs yaml ajv`.
    pnpmfile y`, `pnpm c set pnpmfile y`, `pnpm -C "a b" config set pnpmfile y`,
    `pnpm config set --location project pnpmfile y` and `npm config set pnpmfile y` fail), the widened R11 cases
    (`echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc` and `printf "global-pnpmfile=x\n" > "$HOME/.npmrc"` in a workflow
-   step fail; `ignore-pnpmfile=true` passes; analysis C3 amendment), the R14 `HOME` cases
+   step fail; `ignore-pnpmfile=true` passes; analysis C3 amendment), the pnpmfile mention cases (analysis C4/C5
+   amendment: `pnpm set --location project pnpmfile y`, `npm set pnpmfile y`, an `.npmrc` `"pnpmfile"=x`,
+   `'pnpmfile' = x` or `pnpmfile[]=x`, `echo '"pnpmfile"=x' >> ~/.npmrc`, `echo "pnpmfile[]=x" >> ~/.npmrc`,
+   `echo pnpmfile` and `node .pnpmfile-plant.cjs` each fail, the message naming the matched token; the ignore forms
+   `--ignore-pnpmfile`, `ignore-pnpmfile=true`, `ignorePnpmfile: true` and `npm_config_ignore_pnpmfile=true` pass),
+   the R14 `HOME` cases
    (`HOME=` fails; `$HOME`, `PNPM_HOME` pass), the `--ignore-pnpmfile`, comment and other-tool `--config` cases, the
    missing / empty / list-valued workspace cases, the `packageManager` pin case (the part before `+` is
    `pnpm@11.18.0`) and the plant descriptor case to pass. No test title quotes a rule message or plant pattern (research R-04).

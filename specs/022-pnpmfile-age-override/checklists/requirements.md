@@ -47,3 +47,10 @@
   spelling anywhere in the scanned places, not only an `.npmrc` key, and R12 covers `npm config set`; D2 and Out of
   scope cover a contributor's own machine, not CI steps. FR-003, US3 scenario 10 and SC-001 follow, each testable as
   hygiene output; today's scanned places hold neither form, so FR-011 holds.
+- Analysis C4/C5 amendment (2026-12-28, per operator C4/C5 decision (b), relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck): in the scanned places any mention of the word `pnpmfile` is a finding naming the
+  matched token, except the ignore forms `ignore-pnpmfile`, `ignorePnpmfile`, `ignore_pnpmfile` and
+  `--ignore-pnpmfile`; this one rule replaces the R6–R13 scanned-text form lists, and R13's `configDependencies` /
+  bare `--config` forms, R14, FR-001 and FR-002 are unchanged. US3 scenarios 3, 4 and 11, Edge Cases, FR-003, FR-004,
+  SC-001, SC-003, Out of scope and Assumptions follow, each testable as hygiene output; today's scanned places hold no
+  `pnpmfile` mention outside comments, so FR-011 holds.

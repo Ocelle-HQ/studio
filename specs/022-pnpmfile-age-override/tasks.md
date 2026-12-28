@@ -109,7 +109,48 @@ tests live in a `node:test` file, so no `tdd-exempt.md` is needed.
   R12); messages and the longer-token rule unchanged. Run `pnpm test:scripts` and `node scripts/check-hygiene.mjs`
   (0 findings on today's tree, FR-011); commit (`fix(hygiene): …`, signed off).
 
-**Checkpoint**: every R1–R14 form yields a finding in tests (SC-001); today's tree passes (SC-003).
+### Analysis C4/C5 amendment (the pnpmfile mention rule; red first)
+
+**Amended 2026-12-28 after analysis C4 and C5** (`analysis-report.md` at 0b1990d; per operator C4/C5 decision (b),
+relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): in the scanned places any occurrence of the
+word `pnpmfile` (any case, any separator, `globalPnpmfile` and `.pnpmfile.` paths included) is a finding naming the
+matched token; the only exceptions are `ignore-pnpmfile`, `ignorePnpmfile`, `ignore_pnpmfile` and
+`--ignore-pnpmfile` (spec FR-003, FR-004; contract "Pnpmfile mention"; research R-02). R13's `configDependencies` and
+bare `--config` forms, R14, FR-001 and FR-002 are unchanged. T001–T006, T016 and T017 stay checked; T018 reworks the
+rule, test-first, before phase 2. Two existing no-finding cases of `workspace.test.mjs` become findings (`echo
+pnpmfile` and `node .pnpmfile-plant.cjs` in the "ignore forms, comments …" test), and R12 findings now name the token
+`pnpmfile` / `global-pnpmfile` / `globalPnpmfile`, not the whole command span. The red tests live in a `node:test`
+file, so no `tdd-exempt.md` is needed.
+
+- [ ] T018 [US3] Prerequisites: T017. Modifies `scripts/supply-chain/workspace.test.mjs` (red commit), then
+  `scripts/supply-chain/workspace.mjs` (green commit); no other path. Implements the pnpmfile mention rule (analysis
+  C4, C5), test-first, in two commits:
+  1. Red: in `workspace.test.mjs` add `checkAgeOverrides` cases per contract "Pnpmfile mention" and data-model.md
+     "Age-override finding" (`line` where known, `message` holds the matched token only): one pnpmfile hook route
+     finding each, in a workflow line and in a `package.json` script, for `pnpm set --location project pnpmfile y`
+     and `npm set pnpmfile y` (C4; token `pnpmfile`), `echo '"pnpmfile"=x' >> ~/.npmrc` and
+     `echo "pnpmfile[]=x" >> ~/.npmrc` (C5; token `pnpmfile`), `PNPMFILE=x` (token `PNPMFILE`), `echo pnpmfile`
+     (token `pnpmfile`) and `node .pnpmfile-plant.cjs` (token `.pnpmfile-plant.cjs`); in an `.npmrc`,
+     `"pnpmfile"=hook.cjs`, `'pnpmfile' = hook.cjs` and `pnpmfile[]=hook.cjs` (C5) each give one finding on their
+     line. Two tokens on one line (`pnpm install --pnpmfile .pnpmfile.cjs`) give two findings; the same token twice
+     gives one. Change the existing expectations the amendment changes: move `echo pnpmfile` and
+     `node .pnpmfile-plant.cjs` out of the no-finding list into findings, and make the R12 cases expect the key token
+     instead of the command span. No finding: `--ignore-pnpmfile`, `ignore-pnpmfile=true`, `ignorePnpmfile: true`,
+     `npm_config_ignore_pnpmfile=true`, and a bare `pnpmfile` inside a YAML or `.npmrc` comment. The R13
+     `configDependencies` / bare `--config` and R14 cases stay as they are. Titles never quote a rule message.
+     Commit alone (`test(hygiene): pnpmfile mention red cases (022 analysis C4/C5)`, signed off) and run
+     `.specify/extensions/story/scripts/red.sh 1 fix-5`: `red: true`, failures on the new and changed mention cases
+     only.
+  2. Green: in `checkAgeOverrides` (plan Design 3) replace the R6–R10 flag and variable matchers, the R11 key
+     matcher, `r12Matches` and R13's `globalPnpmfile`, `pnpmfile:` and `.pnpmfile.` path matchers with the one
+     mention matcher of the contract (case-insensitive `pnpmfile`, an occurrence directly preceded by `ignore-`,
+     `ignore_`, or `ignore` before `Pnpmfile` skipped; token the run of letters, digits, `-`, `_` and `.` around
+     it); keep R13's bare `--config` and `configDependencies` matchers, R14, comment rules, messages and the
+     longer-token rule. Run `pnpm test:scripts` and `node scripts/check-hygiene.mjs` (0 findings on today's tree,
+     FR-011); commit (`fix(hygiene): pnpmfile mention rule (022 analysis C4/C5)`, signed off).
+
+**Checkpoint**: every R1–R14 form yields a finding in tests (SC-001), and so do the C4 and C5 forms and a bare
+mention; the four ignore forms give none; today's tree passes (SC-003).
 
 ---
 
@@ -178,7 +219,9 @@ its pattern.
 
 - [ ] T012 [P] [US4] In the security area patterns of `tooling/speckit/governance/classes.json`, replace
   `.pnpmfile.cjs` with `.pnpmfile.*` (plan Design 10: `review-plan.mjs` matches patterns against basenames too, so
-  this covers every FR-001 name except files under a `.pnpmfile.cjs/` directory, which fail hygiene).
+  this covers every lower-case FR-001 name except files under a `.pnpmfile.cjs/` directory; those and upper- or
+  mixed-case names such as `.PNPMFILE.CJS` are not routed, since matching is case-sensitive, and fail hygiene;
+  analysis I4).
 - [ ] T013 [P] [US4] Amend spec 003 with the same dated note pointing to this spec and its route table: under FR-017
   and US2 scenario 14 of `specs/003-security-age-exceptions/spec.md`, on the `age override` row of
   `specs/003-security-age-exceptions/data-model.md`, and a one-line pointer from the `checkAgeOverrides` row of
@@ -193,7 +236,7 @@ its pattern.
 
 ## Dependencies & execution order
 
-- Phase 1 (T001–T006, then T016 → T017) → Phase 2 → Phase 3 → Phase 4. Phase 3's plants need Phase 1's findings and Phase 2's command; Phase 4's
+- Phase 1 (T001–T006, then T016 → T017 → T018) → Phase 2 → Phase 3 → Phase 4. Phase 3's plants need Phase 1's findings and Phase 2's command; Phase 4's
   timing row needs Phase 3's measured leg.
 - Within a phase: red commit and `red.sh` first, then green.
 

@@ -10,10 +10,10 @@
 The hygiene rule `security-age-exception` refuses every route by which pnpm 11.18.0 loads a pnpmfile hook, as an
 "age override", with no allowance (D1): any tracked path Node resolves for `.pnpmfile.cjs` / `.pnpmfile.mjs`, the
 `pnpmfile`, `globalPnpmfile` and `configDependencies` keys of any tracked `pnpm-workspace.yaml`, and, in the places
-the check already scans, the `--pnpmfile` family of flags, `npm_config_*` / `pnpm_config_*` pnpmfile variables in
-any spelling, `pnpmfile=` / `global-pnpmfile=` text anywhere in a scanned line (an `.npmrc` key or a step that writes
-a user config), `pnpm config set` / `npm config set` of a pnpmfile key, run-time writes of the workspace hook keys
-(R13) and config-location settings (R14). The hygiene gate runs its detectors with `node` before any `pnpm` command, so a
+the check already scans, any mention of the word `pnpmfile` other than the four ignore forms (one rule that covers
+the `--pnpmfile` family of flags, the `npm_config_*` / `pnpm_config_*` pnpmfile variables, `pnpmfile=` text in any
+spelling, quoting or `[]` form, `pnpm` / `npm` `config set` and `set` of a pnpmfile key, and R13's key names and
+`.pnpmfile.` paths), R13's `configDependencies` and bare `--config` forms, and config-location settings (R14). The hygiene gate runs its detectors with `node` before any `pnpm` command, so a
 refused hook never runs before it is reported (FR-013). Test-first, in `scripts/supply-chain/workspace.mjs` and its
 wiring in `scripts/check-hygiene.mjs`; four hygiene plants; spec 003 (FR-017, US2 scenario 14, data-model,
 cli.md) and `docs/ci.md` amended.
@@ -34,6 +34,16 @@ of a line, and R12 also matches `npm config set` of those keys, so a CI step tha
 config is refused; D2 covers a contributor's own machine, not CI steps. Design 3 follows. The same pass folds the
 analysis lows: contract R12 defines `[flags]` after `set` (I3), Risks cite #139 (U2), and Design 10 uses
 `.pnpmfile.*` (I2).
+
+Amended 2026-12-28 after analysis C4 and C5 (`analysis-report.md` at 0b1990d), per operator C4/C5 decision (b),
+relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28 ("refuse any pnpmfile mention"): in the scanned
+places any occurrence of the word `pnpmfile` (any case, any separator, `globalPnpmfile` and `.pnpmfile.` paths
+included) is a finding naming the matched token; the only exceptions are `ignore-pnpmfile`, `ignorePnpmfile`,
+`ignore_pnpmfile` and `--ignore-pnpmfile`. This single pnpmfile mention rule replaces the R6–R13 form lists for
+scanned text, so the `pnpm set` / `npm set` alias (C4) and quoted or `[]` `.npmrc` keys (C5) are refused with any
+later spelling. R13's `configDependencies` and bare `--config` forms, R14, the workspace-key check and the
+tracked-file check are unchanged; the route table R1–R14 stays the record of what pnpm loads. Design 3 follows; the
+same pass folds the analysis low I4 into Design 10.
 
 ## Technical Context
 
@@ -57,8 +67,9 @@ hygiene gate's command
 from 105 s for 23 plants (run 51049836905, `docs/ci.md`) to ≈125 s for 27, inside its 10-minute timeout (research
 R-04)
 
-**Constraints**: no allowance mechanism (D1); no false positive on today's tree, `--ignore-pnpmfile` or comments (a
-`.pnpmfile.` path after `rm` is a finding since the phase 1 gate); findings never echo a setting's value; CI stays
+**Constraints**: no allowance mechanism (D1); no false positive on today's tree, the four ignore forms or comments (any other
+mention of `pnpmfile` in scanned text is a finding since the analysis C4/C5 amendment, a `.pnpmfile.` path after `rm`
+included); findings never echo a setting's value; CI stays
 lean (no new job or gate)
 
 **Scale/Scope**: 14 hook routes, 3 code functions, 4 plants, 1 gate command (ci.yml and every hygiene plant), 1
@@ -69,7 +80,7 @@ governance pattern, 5 docs
 | Note | Settled in |
 |---|---|
 | SPEC-1-01 spellings vs workspace keys | research R-03: workspace keys are exact camelCase (`pnpmfile`, `globalPnpmfile`, `configDependencies`); pnpm 11 does not read other spellings there. The spellings edge case applies to scanned text (R-02). |
-| SPEC-1-02 bare mention of `pnpmfile` | research R-02: only a hook-route *setting* is a finding. Since spec check 2 (SPEC-2-02 (a)) a mention of a `.pnpmfile.` path other than after `rm` is an R13 setting, and since the phase 1 gate (2026-12-27, operator option 2 "Drop the rm exemption") every mention is, `rm -f .pnpmfile.cjs` included. |
+| SPEC-1-02 bare mention of `pnpmfile` | research R-02: only a hook-route *setting* is a finding. Since spec check 2 (SPEC-2-02 (a)) a mention of a `.pnpmfile.` path other than after `rm` is an R13 setting, and since the phase 1 gate (2026-12-27, operator option 2 "Drop the rm exemption") every mention is, `rm -f .pnpmfile.cjs` included. Superseded on 2026-12-28 by the analysis C4/C5 amendment (operator decision (b)): any mention of the word `pnpmfile` other than the four ignore forms is a finding. |
 | SPEC-1-03 nested workspace not YAML | research R-03: a finding (`<path> is not YAML, so its hook keys cannot be read`), fail closed. |
 | SPEC-1-04 SC-004 and the budget | research R-04: each planted run stops at the detector, at most four more planted runs; expected ≈125 s for 27 plants (corrected in squad round 1 from a stale 84 s baseline). |
 | SPEC-1-05 operator id | the spec gate row in `approvals.md` carries the operator id and the D1/D2 note; cited above, not copied. |
@@ -105,14 +116,15 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    which already reports) and for each other listed `pnpm-workspace.yaml`, parsed the same way, reporting "is not
    YAML" on failure.
 3. **Scanned text (FR-003–FR-005, R-02)**: `checkAgeOverrides` keeps its places and comment rules and adds the R-02
-   matchers: flags, separator-tolerant environment variables, `pnpm config set` and `npm config set` (every R12 form
-   of the contract, `[flags]` after `set` as the contract defines them), the R11 key matcher (`pnpmfile=` /
-   `global-pnpmfile=` in any spelling, anywhere in the line or script, in every scanned place, not only `.npmrc`;
-   analysis C3 amendment), R13
-   (bare `--config` inside a `pnpm add` / `install` / `i` segment; the workspace key names; any `.pnpmfile.` path
-   segment, `rm` arguments included) and R14 (config-location flags, variables, and `XDG_CONFIG_HOME` or
-   `HOME` being set). Each match gives its own finding with the matched token; overlapping
-   matches on one span give one (contract). `ignore` forms and other tools' `--config <file>` never match.
+   matchers: the pnpmfile mention matcher (every case-insensitive occurrence of `pnpmfile` in a line or script,
+   whatever surrounds it, except an occurrence directly preceded by `ignore-`, `ignore_`, or `ignore` before
+   `Pnpmfile`, as the four ignore forms are written; the token is the run of letters, digits, `-`, `_` and `.`
+   holding it; analysis C4/C5 amendment), which replaces the earlier per-route flag, variable, R11 key, R12
+   `config set` and R13 key-name and `.pnpmfile.` path matchers; R13 without the word (bare `--config` inside a
+   `pnpm add` / `install` / `i` segment; the word `configDependencies`); and R14 (config-location flags, variables,
+   and `XDG_CONFIG_HOME` or `HOME` being set). Each match gives its own finding with the matched token; overlapping
+   matches on one span give one, and the same token twice on a line gives one (contract). The ignore forms and other
+   tools' `--config <file>` never match.
 4. **Messages (FR-006)**: `contracts/hygiene-findings.md` (pnpmfile hook route; config-location route for R14).
 5. **No allowance (FR-007)**: no code path reads an exception, variable or flag for these findings; a test asserts
    that an exceptions-file entry or environment variable does not silence a pnpmfile finding.
@@ -140,11 +152,12 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    compared: a hash change with the same version is the same release, and a version change always changes the part
    before `+`. A value with no `+` is compared whole.
 10. **Review routing**: the security area pattern `.pnpmfile.cjs` in `tooling/speckit/governance/classes.json`
-    becomes `.pnpmfile.*`, so routing uses the same definition of a pnpmfile as FR-001. `review-plan.mjs`
-    `suggestAreas` matches each pattern against the whole path and its basename, `*` standing for any run of
-    characters other than `/`, so `.pnpmfile.*` matches `.pnpmfile.cjs`, `.pnpmfile.mjs` and `.pnpmfile.cjs.js` at any
-    depth. A file under a `.pnpmfile.cjs/` directory (`.pnpmfile.cjs/index.js`) is not matched by basename; it fails
-    hygiene (FR-001), so it cannot land (analysis I2). Whether `scripts/supply-chain/**` and `scripts/check-hygiene.mjs` join the security area is left to a
+    becomes `.pnpmfile.*`, so routing covers the lower-case FR-001 names. `review-plan.mjs` `suggestAreas` matches
+    each pattern against the whole path and its basename, case-sensitively, `*` standing for any run of characters
+    other than `/`, so `.pnpmfile.*` matches `.pnpmfile.cjs`, `.pnpmfile.mjs` and `.pnpmfile.cjs.js` at any depth.
+    Two kinds of FR-001 path are not routed: a file under a `.pnpmfile.cjs/` directory (`.pnpmfile.cjs/index.js`,
+    not matched by basename) and an upper- or mixed-case name (`.PNPMFILE.CJS`, which FR-001 refuses in any case).
+    Both fail hygiene (FR-001), so neither can land (analysis I2, I4). Whether `scripts/supply-chain/**` and `scripts/check-hygiene.mjs` join the security area is left to a
     follow-up issue, raised at the landing pass: it changes review routing for every supply-chain change, beyond this
     mission's routes.
 
@@ -181,7 +194,7 @@ scripts/
 ├── check-hygiene.mjs                       # wiring: pnpmfile paths, every pnpm-workspace.yaml
 ├── supply-chain/
 │   ├── workspace.mjs                       # checkPnpmfiles, checkWorkspaceHookKeys, R-02 matchers in checkAgeOverrides
-│   └── workspace.test.mjs                  # unit cases, R1–R14, ignore forms, comments, other-tool --config, pnpm pin
+│   └── workspace.test.mjs                  # unit cases, R1–R14, pnpmfile mention, ignore forms, comments, other-tool --config, pnpm pin
 └── hygiene/
     ├── security-age-exception.test.mjs     # fixture repos: tracked pnpmfile paths, nested / missing / empty / list workspaces, no allowance
     └── hygiene.test.mjs                    # plant patterns P1–P4 and overlays; gate command order
@@ -207,5 +220,9 @@ specs/003-security-age-exceptions/contracts/cli.md   # checkAgeOverrides pointer
   by the same pull request; they hold no registry credential, and the hygiene gate fails that pull request. Tracked
   as issue #139 (plan gate note: follow-up issue); not changed here.
 - **Textual limit**: a route assembled by computed code is not seen (spec Out of scope).
+- **Harmless mentions now fail** (analysis C4/C5 amendment): a later workflow, action, script or `.npmrc` line that
+  names `pnpmfile` for a harmless reason (an `echo`, a path such as `.pnpmfile-plant.cjs`) fails hygiene; the fix is
+  to drop or reword it, or to use an ignore form. Phases 2–4 add no such line outside comments (the ci.yml header
+  comment does not count, FR-005).
 - **tdd-check worktrees lack `node_modules`** (#63): the fixture test needs `yaml`, so `tdd-check.sh` may fail in its
   worktree for that reason alone; report it as the known gap, not as a red/green failure.
