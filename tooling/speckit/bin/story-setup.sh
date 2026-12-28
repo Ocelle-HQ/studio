@@ -13,7 +13,7 @@
 #      of specs/014, "R-02"). Offline from the shared
 #      store, no network fallback: a store miss fails with the package named (ERR_PNPM_NO_OFFLINE_TARBALL or
 #      ERR_PNPM_NO_OFFLINE_META). --ignore-scripts: no lifecycle script of the root or a workspace package runs.
-#      --ignore-pnpmfile: no .pnpmfile.cjs hook of the run commit runs.
+#      --ignore-pnpmfile: no pnpmfile of the run commit (.pnpmfile.mjs or another) runs.
 #      --trust-lockfile: pnpm 11 otherwise re-verifies every lockfile entry against its supply-chain policy over the
 #      network even with --offline (a store miss then asks the registry, or hangs without one); offline, only
 #      packages already in the store are linked.
