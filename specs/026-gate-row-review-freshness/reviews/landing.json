@@ -1,0 +1,31 @@
+{
+  "feature": "specs/026-gate-row-review-freshness",
+  "followed_up": [],
+  "head": null,
+  "landing": {
+    "commits": [
+      "bb1f7ce860633dba2e7d7dd1b7d2483a3ca75711"
+    ],
+    "count": 1
+  },
+  "phases": {
+    "1": {
+      "commits": [
+        "db96810f1d7f6152acba6242b620d032be506ab4",
+        "f9b18850fd095852af44b6f9b6fe10fad0f861f8",
+        "50886fb8ae85fc5e11163fc0f706b9bc2ca46121",
+        "8f1182ff89ba772e4f86538716362519dabcf98b",
+        "5651c97abe3e443ba1dee7cc67b3eba424475652",
+        "235661fabde7ac75fbf1c3244cd8c13301fedb99",
+        "1bc77c7fc3f4e36f4a794bd021c99f297bf83b85",
+        "8e42d58908d054b63f5aff9943a9800b5d631241",
+        "210517d7c315b4464e40c347892bb39ca95fb2c2",
+        "8fd0c1a35650a53ea0dfcf98629b974803b56c7d",
+        "2ec8d0ae035ceaf510517956610375028a27d981"
+      ],
+      "count": 11
+    }
+  },
+  "pr": 156,
+  "squash": null
+}

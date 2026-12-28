@@ -79,7 +79,7 @@ phase_problems() {
   [[ "$tdd" == pass || "$tdd" == exempt ]] || echo "phase $phase: tdd-check.json status is '$tdd'"
   thead=$(sed -n 's/.*"head":"\([0-9a-f]*\)".*/\1/p' "$tj" | head -n 1)
   rhead=$(story_field "$dir/round-$round.md" head)
-  story_same_code "$thead" "$rhead" "$feature_rel" || echo "phase $phase: tdd-check.json ($thead) did not check the reviewed code ($rhead)"
+  story_same_code "$rhead" "$thead" "$feature_rel" || echo "phase $phase: tdd-check.json ($thead) did not check the reviewed code ($rhead)"
 }
 
 if [[ "$mode" == units ]]; then

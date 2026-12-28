@@ -173,6 +173,14 @@ test('a workflow loop bound that differs from bounds.json is drift', () => {
   hasProblem(d, /studio-story step rounds has max_iterations 3, .*review_rounds_per_batch is 4/);
 });
 
+test('every tracked tooling/speckit/test/*.test.mjs is named in package.json test:scripts (CI runs only that list)', () => {
+  const list = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).scripts['test:scripts'].split(/\s+/);
+  const tracked = execFileSync('git', ['ls-files', '--', 'tooling/speckit/test/*.test.mjs'], { cwd: repo, encoding: 'utf8' })
+    .split('\n').filter(Boolean);
+  assert.ok(tracked.length > 0, 'git ls-files found no tooling/speckit/test/*.test.mjs');
+  assert.deepEqual(tracked.filter((f) => !list.includes(f)), []);
+});
+
 test('missing canonical sources are a usage error', () => {
   const d = mkdtempSync(join(tmpdir(), 'sync-check-empty-'));
   temps.push(d);

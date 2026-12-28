@@ -6,6 +6,21 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2026-12-28
 
+- The gate-row fix proved itself on its own records: after the feature-gate row (8fd0c1a) `units.sh --require-all`
+  stayed ok and the phase verdict stayed fresh, with no refresh round (contrast op 013 round 3, op 017 round 2).
+  Evidence: 026-gate-row-review-freshness `reviews/landing/round-1.md` (2ec8d0a).
+- The plan squad caught a one-way-comparison bug before any code: landing's `tdd-check.sh` re-run would still have
+  failed #149 on `units.sh:82`'s argument order. Evidence: 026 `reviews/plan/round-1/refute.md` (PLAN-FRESH-1-001,
+  operator fork a).
+- `check-prerequisites.sh` and `setup-plan.sh` print `BRANCH` as the feature directory name, which led a lens to a
+  false branch-header finding. Evidence: 026 PLAN-CORRECTNESS-1-010, disputed in `reviews/plan/round-1/fixes-1.md`.
+  Candidate: print the git branch, or rename the field.
+- A `main` merge mid-run can change `/ocelle-land` itself (#96 added `landing-record.mjs start`); a landing begun on
+  the old skill merged `main` before `start.sha`, so the landing-review commit is counted in phase 1. Evidence: 026
+  `reviews/landing.json`, `start.sha` bb1f7ce after 74e702d and 2ec8d0a. Candidate: `/ocelle-land` re-reads its skill
+  after the merge-tree check, or `landing-record.mjs start` takes an explicit commit.
+- #63 again: phase 1 ended on an operator acceptance, and after the `main` merge `tdd-check.sh`'s base lane exits 2.
+  Evidence: 026 `reviews/phase-1/operator-accepted.md` (8e42d58), landing L1-01. Candidate: #63.
 - `tdd-check.sh`'s worktree has no npm install, so three hygiene tests (cargo-pins, operator-id, rust-toolchain) fail
   at HEAD in every phase of 001; every code phase ended on an operator acceptance. Evidence:
   001-stack-specialist-implementers `approvals.md` rows `tdd-gap-phase-1` and `tdd-gap-phases-2-8`. Candidate: #63.
