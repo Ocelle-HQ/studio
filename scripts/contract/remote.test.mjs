@@ -146,3 +146,62 @@ test('a successful fetch keeps its directory until cleanup() and leaves none aft
   result.cleanup();
   assert.deepEqual(leftovers(tmp), [], 'no contract-remote-* directory remains after cleanup()');
 });
+
+// ---- ancestryOnMain (feature 008 Phase 3, research R4, data-model.md "Core-main ancestry outcome") ----------------
+// It tells "main was fetched and the commit is not in its history" (false) apart from "main cannot be fetched" (it
+// throws `cannot fetch <name> main`, without url, path or git stderr). Every call runs in a private TMPDIR, so the
+// count of contract-main-* entries is exact.
+const mainLeftovers = (tmp) => readdirSync(tmp).filter((n) => n.startsWith('contract-main-'));
+
+/** A local repository with one commit on `main` (or on `trunk` only, when `main` is false) and one on a side branch. */
+function stubMainRepo({ main = true } = {}) {
+  const dir = temp('remote-main-');
+  const trunk = main ? 'main' : 'trunk';
+  git(dir, 'init', '-q', '-b', trunk);
+  writeFileSync(join(dir, 'f.txt'), 'one\n');
+  git(dir, 'add', '-A');
+  git(dir, 'commit', '-q', '-m', 'one');
+  const onMain = git(dir, 'rev-parse', 'HEAD');
+  git(dir, 'checkout', '-q', '-b', 'side');
+  writeFileSync(join(dir, 'f.txt'), 'two\n');
+  git(dir, 'commit', '-q', '-am', 'side only');
+  const sideOnly = git(dir, 'rev-parse', 'HEAD');
+  git(dir, 'checkout', '-q', trunk);
+  return { url: dir, onMain, sideOnly };
+}
+
+test('ancestryOnMain: true for a commit on main, false for a side-branch commit and for an unknown sha; nothing left behind', () => {
+  const up = stubMainRepo();
+  for (const [label, sha, expected] of [['on main', up.onMain, true], ['side branch', up.sideOnly, false], ['unknown', 'e'.repeat(40), false]]) {
+    const { tmp, result, error } = inPrivateTmp(() => remote.ancestryOnMain(sha, { url: up.url, name: 'Spec Kitty core' }));
+    assert.equal(error, null, `${label}: main is fetched, no error`);
+    assert.equal(result, expected, label);
+    assert.deepEqual(mainLeftovers(tmp), [], `${label}: no contract-main-* entry remains`);
+  }
+});
+
+test('ancestryOnMain: an unreachable url and a repository without main throw "cannot fetch <name> main", without url or path', () => {
+  const missing = join(temp('remote-gone-'), 'no-such-repository');
+  const noMain = stubMainRepo({ main: false });
+  for (const [label, url, sha] of [['unreachable url', missing, 'e'.repeat(40)], ['no main branch', noMain.url, noMain.onMain]]) {
+    const { tmp, error } = inPrivateTmp(() => remote.ancestryOnMain(sha, { url, name: 'Spec Kitty core' }));
+    assert.ok(error instanceof Error, `${label}: it throws`);
+    assert.equal(error.message, 'cannot fetch Spec Kitty core main', `${label}: the message names the remote, not the url`);
+    assert.ok(!error.message.includes(url) && !error.message.includes(tmp), `${label}: no url or path in the message`);
+    assert.ok(error.cause instanceof Error, `${label}: the git error is kept as the cause`);
+    assert.deepEqual(mainLeftovers(tmp), [], `${label}: no contract-main-* entry remains`);
+  }
+});
+
+test('isOnUpstreamMain keeps its behaviour over ancestryOnMain: false for an unreachable url, true on main; nothing left behind', () => {
+  assert.equal(typeof remote.ancestryOnMain, 'function', 'remote.mjs exports ancestryOnMain');
+  const up = stubMainRepo();
+  const missing = join(temp('remote-gone-'), 'no-such-repository');
+  const gone = inPrivateTmp(() => remote.isOnUpstreamMain(up.onMain, { url: missing }));
+  assert.equal(gone.error, null, 'an unreachable url does not throw');
+  assert.equal(gone.result, false, 'an unreachable url reads as not on main');
+  assert.deepEqual(mainLeftovers(gone.tmp), []);
+  const on = inPrivateTmp(() => remote.isOnUpstreamMain(up.onMain, { url: up.url }));
+  assert.equal(on.result, true);
+  assert.deepEqual(mainLeftovers(on.tmp), []);
+});

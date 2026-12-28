@@ -290,6 +290,52 @@ test('common.mjs is the one home of the release pattern: isReleaseTag, releaseOr
   assert.equal(common.isReleaseCandidate('service-v1.2.3'), false);
 });
 
+// The core commit field of data-model.md "Pin record.coreSha" (research R3): 40 lowercase hex on every provenance.
+const VALID_CORE_SHA = '0123456789abcdef0123456789abcdef01234567';
+const BAD_CORE_SHAS = [
+  ['missing', undefined],
+  ['39 hex', 'a'.repeat(39)],
+  ['41 hex', 'a'.repeat(41)],
+  ['upper-case hex', 'A'.repeat(40)],
+  ['a non-hex character', `${'a'.repeat(39)}g`],
+];
+const PROVENANCES = [['main', asMainPin], ['tag', asTagPin('service-v0.1.0-rc.5')], ['branch', asBranchPin]];
+const withCoreSha = (value) => (p) => {
+  if (value === undefined) delete p.coreSha;
+  else p.coreSha = value;
+};
+const CORE_SHA_MESSAGE = 'a pin needs coreSha, the Spec Kitty core commit of the lane weights (40 lowercase hex; re-pin with pnpm contract:update)';
+
+test('C8: the core commit field is required on every provenance and must be 40 lowercase hex, with and without --require-main (US4 scenarios 5 and 6)', async () => {
+  const root = tempRepo();
+  for (const [provenance, as] of PROVENANCES) {
+    for (const [label, value] of BAD_CORE_SHAS) {
+      editPin(root, (p) => { as(p); withCoreSha(value)(p); });
+      for (const requireMain of [false, true]) {
+        const r = await check(root, undefined, { requireMain });
+        const name = `${provenance} pin, coreSha ${label}, requireMain=${requireMain}`;
+        assert.ok(r.problems.length > 0, `${name}: refused`);
+        assert.ok(tokens(r).every((t) => t === TOKENS.pinProvenance), `${name}: only the provenance token, got ${tokens(r).join(', ')}`);
+        assert.ok(r.problems.some((p) => p.message === CORE_SHA_MESSAGE), `${name}: the message names the field, the shape and the re-pin command`);
+      }
+    }
+  }
+});
+
+test('C8: a valid 40-lowercase-hex coreSha passes on every provenance; with --require-main a branch pin fails for its own reason only', async () => {
+  const root = tempRepo();
+  for (const [provenance, as] of PROVENANCES) {
+    editPin(root, (p) => { as(p); p.coreSha = VALID_CORE_SHA; });
+    assert.deepEqual(tokens(await check(root)), [], `${provenance} pin passes`);
+    const strict = await check(root, undefined, { requireMain: true });
+    const expected = provenance === 'branch' ? [TOKENS.pinProvenance] : [];
+    assert.deepEqual(tokens(strict), expected, `${provenance} pin with --require-main`);
+    assert.ok(strict.problems.every((p) => /branch pin; --require-main/.test(p.message) && !p.message.includes('coreSha')), `${provenance} pin: a --require-main refusal is the branch reason, never coreSha`);
+  }
+  editPin(root, (p) => { asMainPin(p); delete p.coreSha; });
+  assert.ok((await check(root)).problems.some((p) => p.message === CORE_SHA_MESSAGE), 'the same main pin without coreSha is refused');
+});
+
 test('check.mjs imports no network code: none of remote, update, verify-remote, drift or node:child_process is in its import graph (R2)', () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const seen = new Set();
