@@ -23,7 +23,7 @@ libc = { workspace = true }
 studio-stub = { path = "../studio-stub" }
 
 [[bin]]
-name = "kitty-fake-service"
+name = "studio-fake-service"
 path = "src/bin/studio-fake-service.rs"
 test = false
 doc = false

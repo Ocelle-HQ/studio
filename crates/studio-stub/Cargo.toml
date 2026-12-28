@@ -7,7 +7,7 @@ license.workspace = true
 publish = false
 
 [[bin]]
-name = "kitty-stub"
+name = "studio-stub"
 path = "src/main.rs"
 
 [dependencies]
