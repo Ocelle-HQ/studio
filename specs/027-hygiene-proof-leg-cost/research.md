@@ -58,9 +58,38 @@ See `research/measure-dee076e.md` for the full data.
   the clean run in the checkout and then plants; workers 1 to N-1 take plants from the start. The queue is
   `plant.json` order, because no plant field records a cost. In hygiene's `plant.json` the node-test plant is index
   2, so with N = 4 worker 3 takes it in the first round, beside the clean run.
-- Pool-mix measurement (to do at the start of phase 2, before its code): run the clean run and the node-test plant
-  together with the scans, as the pool schedules them, for N = 3, 4 and 5, and record here each leg duration and
-  the chosen N. Until then N = 4 is provisional.
+- Pool-mix measurement (phase 2, T013), at f7f8960 (the phase 2 base; it holds main dffa390 and so #150, 58a9e14).
+  Setup as the hygiene proof job: a disposable clone in the session scratchpad with only the locked fetch
+  (`node .github/scripts/locked-fetch.mjs yaml ajv`) in `node_modules/`, no workspace install,
+  `pnpm_config_verify_deps_before_run=false`, Node v22.24.0, a 4-vCPU container (Xeon 2.1 GHz) as uid 0, nothing else
+  running. Phase 1's harness cannot pool yet, so a throwaway driver (not committed) drove the commands as plan D1
+  schedules them: N worktrees of `HEAD` under `proof-output/worktrees/gp-pool-*`, the clean run in the checkout on
+  worker 0 and then plants in `w0`, workers 1 to N-1 taking plants from the start, one queue in `plant.json` order,
+  each plant applied with `applyPlant`, the exact `ciCommand` run as `bash -e -c`, then `restorePlant` and
+  `git status --porcelain` in the worktree. Leg wall time counts from before the first `git worktree add` to after the
+  last `git worktree remove`. CPU time is the user + sys time of every child; load is `/proc/loadavg` (1-minute)
+  sampled every 5 s. One run per N, in the order 4, 3, 5.
+
+  | N | Leg wall (ms) | Worktree setup (ms) | CPU (s) | Load mean / max | Clean run (ms) | Node-test plant: start / ms | 25 scan plants: ms min-max (mean), last end | Sum of run ms |
+  |---:|---:|---:|---:|---|---:|---|---|---:|
+  | 3 | 208 067 | 1 244 | 699.8 | 6.86 / 8.37 | 163 223 | 11 096 / 160 923 (worker 2, second round) | 9 460-15 428 (11 466), 206 847 | 610 843 |
+  | 4 | **191 428** | 1 576 | 712.6 | 5.98 / 8.18 | 188 528 | 1 584 / 186 268 (worker 3, first round) | 10 626-20 105 (14 454), 188 451 | 736 206 |
+  | 5 | 215 636 | 2 128 | 741.8 | 8.08 / 9.94 | 211 536 | 2 138 / 211 234 (worker 3, first round) | 11 069-25 759 (19 366), 171 588 | 907 094 |
+
+  In every run all 27 planted runs exited 1 with their pattern matched, the clean run exited 0 with no token, and
+  every worktree was clean after each restore. Reading:
+  - The two `test:scripts` runs set the leg. Alone they take about 120-130 s each (the serial breakdown below); in the
+    mix they take 160-211 s, because `node --test` already runs 3 file processes each and the scans contend with them.
+  - N = 3 delays the node-test plant to the second round (worker 2 takes it after its first scan), and the last scans
+    end with it, at about 207 s. N = 5 adds a fourth scan stream beside the two suites, which slows both suites to
+    about 211 s. N = 4 starts the node-test plant beside the clean run and finishes the scans just as the suites end.
+  - CPU is about 700-740 CPU-s for every N, so the floor is about 175-185 s on 4 vCPU; N = 4 is within about 10 s of
+    it.
+  - **N = 4 stays** (plan D6): it has the lowest leg wall time. plan.md, contracts/leg-cli.md and quickstart.md keep 4.
+  - Plan D8 trigger: this head holds #150, and its pooled leg at N = 4 took 191 s locally, below the 250 s trigger.
+    Scaled by R1's CI/local ratio (336/282) that is about 228 s in CI, inside SC-001's 300 s with little margin. This
+    is not the FR-011 headroom figure (T022 measures it with the harness itself at the phase head) and not an SC-001
+    figure (L2).
 - Serial breakdown on the new harness (local), phase 1 head b26dd00 (plan D11; not the FR-011 Before figure).
   `node scripts/gate-proof.mjs leg --gate hygiene --out proof-output/frag1`, no `--jobs` (so `jobs` 1), on a 4-vCPU
   agent container as uid 0, with a full local install (not the locked fetch only). The base already holds #150
@@ -80,7 +109,7 @@ See `research/measure-dee076e.md` for the full data.
   9.7 s against about 7 s. This serial figure is the input to phase 2's pool-mix measurement (T013), not an SC-001
   figure.
 
-**Decision**: use a pool of N pristine worktrees for hygiene, N fixed by the pool-mix measurement (provisionally 4).
+**Decision**: use a pool of N pristine worktrees for hygiene, N = 4, fixed by the pool-mix measurement (T013).
 **Rationale**: every planted run stays the exact command, on a tree holding only its own plant. Only the schedule
 changes.
 **Alternatives**:

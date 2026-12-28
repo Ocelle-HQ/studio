@@ -198,7 +198,7 @@ fails as described and leaves no process.
 
 ### Measurement first
 
-- [ ] T013 [US2] Measure the full pool mix locally before writing phase 2 code (plan Phases, phase 2; research.md
+- [X] T013 [US2] Measure the full pool mix locally before writing phase 2 code (plan Phases, phase 2; research.md
   R2). At the phase 1 head, with only the locked fetch, run the clean run, the node-test plant and the 25 scans
   together with N = 3, 4 and 5. Use a throwaway script under `proof-output/` or the scratchpad; do not commit it. If
   phase 1's harness cannot yet run a pool, drive the commands directly. Record the leg wall time, CPU time and load
