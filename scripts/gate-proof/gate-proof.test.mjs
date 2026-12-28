@@ -1675,6 +1675,8 @@ test('ci.yml: every proof-leg entry sets jobs and deadline_ms, and the leg step 
   for (const e of entries) {
     assert.ok(Number.isInteger(e.jobs) && e.jobs >= 1 && e.jobs <= 32, `${e.gate} jobs ${e.jobs}`);
     if (e.gate === 'hygiene') {
+      // FR-006: no raised timeout. The leg keeps its 10 minutes (the #168 stopgap of 15 is undone by this mission).
+      assert.equal(e.timeout, 10, `hygiene proof-leg timeout ${e.timeout}`);
       assert.ok(e.jobs > 1, `hygiene runs a pool: jobs ${e.jobs}`);
       assert.ok(Number.isInteger(e.deadline_ms) && e.deadline_ms > 0, `hygiene deadline_ms ${e.deadline_ms}`);
       assert.ok(e.deadline_ms <= e.timeout * 60000 - 120000, `hygiene deadline_ms ${e.deadline_ms} within timeout ${e.timeout} min minus 120000 ms`);
