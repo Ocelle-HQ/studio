@@ -309,13 +309,13 @@ a title starting with `crate-names:`, so quickstart §5's `grep -n 'crate-names'
 
 ### Evidence
 
-- [ ] T051 [US3] Run the phase-3 checks on the phase head, in a checkout without workspace `node_modules` (after `node .github/scripts/locked-fetch.mjs yaml ajv`, before any `pnpm install`, quickstart §5), and write their output to `FEATURE/evidence/phase-3.txt`:
+- [X] T051 [US3] Run the phase-3 checks on the phase head, in a checkout without workspace `node_modules` (after `node .github/scripts/locked-fetch.mjs yaml ajv`, before any `pnpm install`, quickstart §5), and write their output to `FEATURE/evidence/phase-3.txt`:
   - `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`: no finding beyond `FEATURE/evidence/base-hygiene.txt`, and no `[old-crate-name]` line;
   - `pnpm test:scripts 2>&1 | grep -n 'crate-names'`: the crate-names tests pass;
   - the T042 red output and the T044 tree-test output;
   - `cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen`;
   - `.specify/extensions/story/scripts/tdd-check.sh 3`: status `pass`, check 2 an `ERR_MODULE_NOT_FOUND` counted red, check 3 an assertion red.
-- [ ] T052 [US3] Redact with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/phase-3.txt`, then commit it (`docs(005-rust-crate-rename): phase 3 evidence`, signed off).
+- [X] T052 [US3] Redact with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/phase-3.txt`, then commit it (`docs(005-rust-crate-rename): phase 3 evidence`, signed off).
 
 **Checkpoint**: The check is in the hygiene gate and the tree is clean (SC-001, US1-4, US4).
 
