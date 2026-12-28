@@ -176,7 +176,7 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 
 | Gate | Gate job | Proof leg | Leg timeout |
 |---|---|---|---|
-| `hygiene` | 25 s | 243 s (27 plants; local, see below) | 10 min |
+| `hygiene` | 25 s | 336 s (27 plants; run 52222116959, see below) | 10 min |
 | `rust` | 84 s | 97 s | 6 min |
 | `contract` | 163 s | 374 s (9 plants) | 10 min |
 | `mission-shell` | 28 s | 65 s (5 plants) | 8 min |
@@ -187,10 +187,11 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 | `manifest` | 24 s | 31 s (2 plants) | 3 min |
 | `vendor` | 33 s | 52 s (1 plant) | 5 min |
 
-The `hygiene` leg time is a local sandbox measurement, not a CI time: 243 s for 27 plants
-(`node scripts/gate-proof.mjs leg --gate hygiene` at 190a9ee, specs/022-pnpmfile-age-override phase 3 review). It
-replaces the 84 s for 17 plants of this run until the `Gate: proof (hygiene)` time of the specs/022 pull-request run
-replaces it. Every other figure in the table is from run 50823081041.
+The `hygiene` leg time is from run 52222116959 (PR #162, specs/022-pnpmfile-age-override, at `fa8e368`, the landing
+merge with `main`): `gate-proof: hygiene proven` in 336385 ms for 27 plants, job 04:10:35Z to 04:16:28Z. It replaces
+the 84 s for 17 plants of this run. The leg grew by about 131 s over about 205 s on `main` (run 52205472026, at `85b82e7`), more than the planned about 20 s
+for the four specs/022 plants, mostly because every planted run that reaches `pnpm test:scripts` repeats a larger
+suite. Every other figure in the table is from run 50823081041.
 
 `proof` took 20 s and `all` 2 s. The critical path is `proof (contract)` → `proof` → `all`, about 400 s, with
 `proof (eslint)` next at 308 s. The eslint leg runs the full type-aware lint (551 files) 13 times; `pnpm lint` uses
