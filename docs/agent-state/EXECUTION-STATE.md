@@ -573,3 +573,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: triage 026 (#149) approved as mission (dddab48): rows only, node port too.
 - 2026-12-28: 026 spec approved (c826864).
 - 2026-12-28: 022 C6/C7 -> operator: match on decoded YAML (T019); Pim's 3 choices + Ivan's extra cases confirmed; spec re-approval after amendment.
+- 2026-12-28: 026 squad r1 forks: F1 a (scope-check denies approvals.md), F2 c (object-format hash), F3 a (order contract, units.sh:82 swap), F4 a (control bytes -> stale).
