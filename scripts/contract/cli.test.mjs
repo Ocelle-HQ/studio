@@ -53,9 +53,9 @@ const asBranch = (pin) => {
 // Every spawned child may use git's file protocol only, and its core remote is a path that does not exist under this
 // test's temporary directory, so no child reaches the real Spec Kitty core (research R4, PLAN-CI-PERF-1-001).
 const NO_CORE = join(temp('contract-nocore-'), 'no-such-core');
-const childEnv = (env = {}) => ({ ...process.env, GIT_ALLOW_PROTOCOL: 'file', CONTRACT_CORE_URL: NO_CORE, ...env });
-const run = (root, script, args = [], env = {}) => {
-  const r = spawnSync(process.execPath, [join(root, 'scripts/contract', script), ...args], { cwd: root, encoding: 'utf8', env: childEnv(env) });
+const run = (root, script, args = [], overrides = {}) => {
+  const env = { ...process.env, GIT_ALLOW_PROTOCOL: 'file', CONTRACT_CORE_URL: NO_CORE, ...overrides };
+  const r = spawnSync(process.execPath, [join(root, 'scripts/contract', script), ...args], { cwd: root, encoding: 'utf8', env });
   return { code: r.status, out: `${r.stdout}${r.stderr}`, stderr: r.stderr };
 };
 
