@@ -616,3 +616,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 027 plan r1 forks: F1 b (deadline hygiene only), F2 b (bash hygiene only), F3 a (keep scope), F4 b (clean run in checkout), F5 a (coverage refuses defaults.run/container on gates).
 - 2026-12-28: 027 spec re-approved f19fc08, plan approved 0e4b553 (pool + hygiene deadline; expect 130-170 s).
 - 2026-12-28: 014 phase 5 accepted r10 (16d21e5, merge artifact); retro facts (lint not run, #164 timeout) go to PR body / main later.
+- 2026-12-28: #150 (014 story test suites, #63) merged by orchestrator 58a9e14 (26/26 + Sonar OK on 8997106). #63 closed. 027 plan re-approved e8c42e6, tasks d5c41ae; Before 371745 ms (run 52228653090). 005/006/008/009 now unblocked by 014.
