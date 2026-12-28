@@ -595,3 +595,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 014 phase 5 operator round 4 (0483a99, test-list rule narrowed). 022 phase 1 accepted r4 (d8110b4); R4-01/ARCH-008 added to #153.
 - 2026-12-28: 022 phase 2 accepted r1 (e3044fc); ARCH-009 -> add 2 docs lines to phase 4 T014.
 - 2026-12-28: 022 tasks re-approved (ad75df1); phase 3 next.
+- 2026-12-28: 022 phase 3 accepted r1 (9862d96); proof leg 243 s local for 27 plants.
