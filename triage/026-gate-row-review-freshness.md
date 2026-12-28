@@ -9,7 +9,9 @@ in_scope: [149]
 out_of_scope: []
 semver: none
 spec_prompt: "Mission per triage 026 for #149: story_same_code (story common.sh, both the tooling/speckit and .specify copies) and its port sameArchitectureContent (architecture-evidence.mjs, research R-5) treat <feature>/approvals.md gate rows as review-only evidence, so a gate row recorded after a phase's last approved round leaves that review (and its tdd-check.json and architecture receipt) fresh and units.sh --require-all passes in landing; test-first with fixtures where a feature or plan gate row keeps an approved phase fresh and where a code change, a change to any other feature file, and a non-gate edit of approvals.md still make it stale; the exclusion stays narrow (gate-only records, nothing else)."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-28T00:16:18Z
 ---
 # Triage 026: Gate rows in approvals.md must not make an approved review stale
 
