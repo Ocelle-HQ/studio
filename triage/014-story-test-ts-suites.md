@@ -8,6 +8,7 @@ target: "story-test-ts-suites"
 in_scope: [63]
 out_of_scope: [62]
 semver: none
+followed_up: [001-dependabot-ignores/phase-1]
 spec_prompt: "Make the story flow's test-first evidence work for TypeScript and Svelte per triage 014: add a mission-shell suite (vitest projects logic and unit, svelte-check typecheck) to tooling/speckit/bin/story-test.sh under the 0/1/other exit contract, decide whether mission-ui and storybook TS tests join or are out of scope, install Node dependencies offline from the shared pnpm store in setup_command with a measured cost per worktree, make the two hygiene tests of #63 pass in a temporary worktree with a test that reproduces it, so an unchanged base exits 0; state how tdd-check behaves until #62 lands."
 status: approved
 decided_by: "human:MOES-Media"
