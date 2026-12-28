@@ -576,3 +576,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 026 squad r1 forks: F1 a (scope-check denies approvals.md), F2 c (object-format hash), F3 a (order contract, units.sh:82 swap), F4 a (control bytes -> stale).
 - 2026-12-28: 022 spec re-approved at 2fc4186 (fbae1b2); Q1 yml/yaml only; Q2 shell-quoting residual -> #153.
 - 2026-12-28: 026 spec re-approved 651dc9d + plan approved 645ccd3.
+- 2026-12-28: 022 Q3 -> every line counts for non-YAML action files (yamlCode removed).
