@@ -142,6 +142,24 @@ See `research/measure-dee076e.md` for the full data.
     `node scripts/gate-proof.mjs local` assembled a record of 11 gates, verdict pass, every gate entry with `runs` and
     `jobs: 1` (local mode runs every leg one plant after another; its hygiene leg took 546 224 ms there).
 
+- Pooled leg after main 7b9f35a (#168, #74), at eb34b9d (the merge d2ecd5a plus the timeout restore; the harness is
+  unchanged since adf6d1f). #74 adds 2 hygiene plants, so the leg has 29 plants and 30 runs; main's serial leg with
+  #74 took 9 min 35 s in CI. Same setup as the T022 runs (disposable clone, locked fetch of `yaml` and `ajv` only, no
+  workspace install, 4 vCPU, uid 0, nothing else running), quickstart step 3 with `--jobs 4`, one run:
+
+  | Run | Leg `durationMs` | Sum of run ms | Clean run: start / ms (worker 0) | Node-test plant: start / ms (worker 3) | 27 scan plants: ms min-max (mean), last end | Sync plant (ms) |
+  |---|---:|---:|---|---|---|---:|
+  | 29 plants | **225 134** | 847 405 | 1 864 / 222 135 | 1 873 / 222 954 | 12 107-18 732 (14 897), 210 108 | 107 |
+
+  - 30 run lines, the summary and `proven`. The 27 earlier plants' patterns and refusing stages equal
+    `research/measure-dee076e.jsonl` (0 differences). The two new plants, 27 `[licence-field]
+    packages/mission-shell/package.json` and 28 `[email-address] SECURITY.md`, are refused at stage 1
+    (`check-hygiene.mjs`). Workers 1 and 2 took the 27 scans; the checkout was clean and only the checkout was a
+    worktree afterwards.
+  - 225.1 s is below plan D8's 250 s trigger: no fork. By R1's ratio (336/282) about 268 s in CI, inside SC-001's
+    300 s by about 30 s. The scans now end about 12 s before the two `test:scripts` runs, so further plants start to
+    lengthen the leg directly.
+
 **Decision**: use a pool of N pristine worktrees for hygiene, N = 4, fixed by the pool-mix measurement (T013).
 **Rationale**: every planted run stays the exact command, on a tree holding only its own plant. Only the schedule
 changes.
