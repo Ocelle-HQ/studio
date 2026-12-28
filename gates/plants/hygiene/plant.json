@@ -1,7 +1,7 @@
 [
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "plant-hygiene-token",
     "overlays": [
       {
@@ -13,7 +13,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "email-address",
     "overlays": [
       {
@@ -25,7 +25,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "plant-hygiene-node-test",
     "overlays": [
       {
@@ -41,7 +41,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "plant-caret-pin",
     "overlays": [
       {
@@ -57,7 +57,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "is not pinned to a 40-hex SHA",
     "overlays": [
       {
@@ -73,7 +73,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[rust-toolchain-pin]",
     "overlays": [
       {
@@ -89,7 +89,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "a legacy rust-toolchain file overrides",
     "overlays": [
       {
@@ -101,7 +101,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[legacy-issue-ref] kitty-specs/plant-hygiene-legacy-ref.md",
     "overlays": [
       {
@@ -113,7 +113,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[private-repo-ref] plant-hygiene-private-repo.txt",
     "overlays": [
       {
@@ -125,7 +125,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[sandbox-path] plant-hygiene-sandbox.txt",
     "overlays": [
       {
@@ -137,7 +137,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[private-host] plant-hygiene-host.txt",
     "overlays": [
       {
@@ -149,7 +149,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[credential-shape] plant-hygiene-key.txt",
     "overlays": [
       {
@@ -161,7 +161,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[email-address] .kittify/plant-hygiene-record.md",
     "overlays": [
       {
@@ -173,7 +173,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[email-address] apps/storybook/plant-hygiene.stories.mdx",
     "overlays": [
       {
@@ -185,7 +185,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "sha256 differs from VENDOR.json",
     "overlays": [
       {
@@ -201,7 +201,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "not recorded in VENDOR.json (extra file)",
     "overlays": [
       {
@@ -213,7 +213,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "a committed .npmrc is not allowed",
     "overlays": [
       {
@@ -225,7 +225,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "extension story: scripts/verdict.sh differs",
     "overlays": [
       {
@@ -241,7 +241,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[private-repo-ref] plant-hygiene-operator-id.txt",
     "overlays": [
       {
@@ -253,7 +253,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[private-repo-ref] ops/999-plant-hygiene/approvals.md",
     "overlays": [
       {
@@ -265,7 +265,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[private-repo-ref] ops/999-plant-hygiene/contracts/x.md",
     "overlays": [
       {
@@ -277,7 +277,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[security-age-exception] package.json: age override",
     "overlays": [
       {
@@ -293,7 +293,7 @@
   },
   {
     "gate": "hygiene",
-    "ciCommand": "pnpm hygiene && pnpm test:scripts && pnpm test:terminology",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
     "expectFailPattern": "[security-age-exception] .github/security-age-exceptions.json: npm:semver@7.8.5: advisory",
     "overlays": [
       {

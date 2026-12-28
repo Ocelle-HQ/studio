@@ -258,13 +258,13 @@ included), and a non-YAML file gives no "is not YAML" finding; the four ignore f
 
 ### Red
 
-- [ ] T007 [US4] In `scripts/hygiene/hygiene.test.mjs`, next to its single-`ciCommand` assertion, assert the hygiene
+- [X] T007 [US4] In `scripts/hygiene/hygiene.test.mjs`, next to its single-`ciCommand` assertion, assert the hygiene
   `ciCommand` starts with `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs` before any
   `pnpm` (research R-06). Commit alone (`test(hygiene): …`, signed off) and run `red.sh 2 phase`: `red: true`.
 
 ### Green
 
-- [ ] T008 [US4] In one commit (`ci(hygiene): …`, signed off), change the hygiene step `run` in
+- [X] T008 [US4] In one commit (`ci(hygiene): …`, signed off), change the hygiene step `run` in
   `.github/workflows/ci.yml` and the `ciCommand` of every hygiene entry in `gates/plants/hygiene/plant.json` to
   `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`
   (data-model.md `Hygiene plant.ciCommand`: exactly this command, for every plant); update the ci.yml header comment and `docs/ci.md` § Running the gates locally to the same command. Run

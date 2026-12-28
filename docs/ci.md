@@ -373,7 +373,7 @@ Without them nothing proposes fixes automatically, but the manual path above sti
 
 ```bash
 pnpm install --frozen-lockfile                          # or, for hygiene alone: node .github/scripts/locked-fetch.mjs yaml ajv
-pnpm hygiene && pnpm test:scripts && pnpm test:terminology                      # Gate: hygiene
+node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology   # Gate: hygiene
 pnpm contract:check && pnpm test:contract                                       # Gate: contract
 pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic   # Gate: mission-shell
 pnpm lint                                                                       # Gate: eslint
