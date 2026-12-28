@@ -627,7 +627,7 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
   the run red". Run `node scripts/check-hygiene.mjs`.
   Prerequisites: T041.
   Modifies: `docs/ci.md`, `README.md`.
-- [ ] T045 [US3] Verify and record: `node --test scripts/contract/drift.test.mjs
+- [X] T045 [US3] Verify and record: `node --test scripts/contract/drift.test.mjs
   scripts/contract/contract-drift-workflow.test.mjs` green; `pnpm contract:check && pnpm test:contract` green; the
   contract gate proof green; `node scripts/check-hygiene.mjs` reports no finding outside the rule of the hygiene note
   above, with its known findings listed, not reported as clean (SC-003; SC-005 is met only once triage 011 is merged
