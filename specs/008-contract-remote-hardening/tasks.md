@@ -558,10 +558,10 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
 
 ### Tests (red) for Phase 5
 
-- [ ] T038 Run `.specify/extensions/story/scripts/base.sh 5` before any change.
+- [X] T038 Run `.specify/extensions/story/scripts/base.sh 5` before any change.
   Prerequisites: T037.
   Adds: `specs/008-contract-remote-hardening/reviews/phase-5/base.sha`.
-- [ ] T039 [P] [US3] In `scripts/contract/drift.test.mjs` (research R6; `data-model.md` Drift outcome `Exit` and
+- [X] T039 [P] [US3] In `scripts/contract/drift.test.mjs` (research R6; `data-model.md` Drift outcome `Exit` and
   `Precedence`; contracts/drift-exit-codes.md): an rc pin with identical bytes and a newer stable release exits 5,
   with the stable-release line naming the stable tag and the pinned rc tag, (a) when the newest tag is stable and
   (b) when the newest tag is a newer rc (`service-v0.1.0-rc.5` pin, `service-v0.1.0`, newest `service-v0.2.0-rc.1`;
@@ -576,7 +576,7 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
   line.
   Prerequisites: T038.
   Modifies: `scripts/contract/drift.test.mjs`.
-- [ ] T040 [P] [US3] Create `scripts/contract/contract-drift-workflow.test.mjs`, offline (research R6). Run test:
+- [X] T040 [P] [US3] Create `scripts/contract/contract-drift-workflow.test.mjs`, offline (research R6). Run test:
   extract the drift step's `run:` block from `.github/workflows/contract-drift.yml` as text and run it with `bash`,
   with a stub `node` first on `PATH` and a private `GITHUB_STEP_SUMMARY`; for each stub exit 0 to 5 assert the step's
   exit code equals the stub's; for non-zero exits stdout carries `::error title=Contract drift (exit N)::` followed
@@ -589,7 +589,7 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
   exits are {1, 2, 3, 4, 5}, and the README's red range reads "1 to 5" (contracts/drift-exit-codes.md). Anchor on headings and blocks, never on line numbers; no npm dependency.
   Prerequisites: T038.
   Adds: `scripts/contract/contract-drift-workflow.test.mjs`.
-- [ ] T041 Commit T039–T040 alone, signed off: `test(008-contract-remote-hardening): phase 5 red — Stable release
+- [X] T041 Commit T039–T040 alone, signed off: `test(008-contract-remote-hardening): phase 5 red — Stable release
   over an rc pin: exit 5`. Run `.specify/extensions/story/scripts/red.sh 5 phase`; it must report `"red":true` and
   `"recorded":true`, and `red-phase.log` must show `drift.test.mjs` and `contract-drift-workflow.test.mjs` run, not
   skipped. The failures must be exit 0 where 5 is expected, the missing stable line on exits 2 to 4 and after a newer
@@ -600,7 +600,7 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
 
 ### Implementation for Phase 5
 
-- [ ] T042 [P] [US3] In `scripts/contract/drift.mjs` (research R6): `drift()` gains an optional second parameter `{
+- [X] T042 [P] [US3] In `scripts/contract/drift.mjs` (research R6): `drift()` gains an optional second parameter `{
   releaseTags, fetchRef }` defaulting to the remote.mjs functions; call `releaseTags()` once (it also gives the newest
   tag; no extra network call); right after the tag list of an rc tag pin compute `newerStable` (release tags that are
   not rc and order above the pin, by `releaseOrder`); the stable-release line names the newest of `newerStable` and
@@ -612,7 +612,7 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
   stable release is newer than the rc pin" (FR-007, FR-008; `data-model.md` Drift outcome `Exit`, `Precedence`).
   Prerequisites: T041.
   Modifies: `scripts/contract/drift.mjs`.
-- [ ] T043 [P] [US3] In `.github/workflows/contract-drift.yml`, add the arm `5) msg="A stable release (see the job
+- [X] T043 [P] [US3] In `.github/workflows/contract-drift.yml`, add the arm `5) msg="A stable release (see the job
   summary) is newer than the release-candidate pin; the contract bytes are unchanged. This run stays red until the
   contract is re-pinned to the stable release with pnpm contract:update --tag <tag> --sha <commit> (docs/ci.md,
   Contract drift). PR gates are unaffected." ;;` (the existing `::error title=Contract drift (exit $code)::` line then
@@ -620,7 +620,7 @@ at L289-292); `README.md` L432-447 (the exit prose, and "Exit 1 to 5 turn the ru
   check itself failed" (the `*)` arm) and 5 as red until re-pinned (FR-007, FR-008; contracts/drift-exit-codes.md).
   Prerequisites: T041.
   Modifies: `.github/workflows/contract-drift.yml`.
-- [ ] T044 [P] [US3] Docs (FR-008, FR-013 part): in `docs/ci.md`, "Contract drift", add row 5 to the exit table
+- [X] T044 [P] [US3] Docs (FR-008, FR-013 part): in `docs/ci.md`, "Contract drift", add row 5 to the exit table
   (L278-284) and rewrite the stable-release sentence of "When to re-pin" (L289-292): a stable release newer than the
   rc pin makes the run exit 5 and stay red until re-pinned, even with unchanged bytes. In `README.md` L432-447
   ("Upstream drift alert"), add 5 to "Exit codes: …" and change "Exit 1 to 4 turn the run red" to "Exit 1 to 5 turn

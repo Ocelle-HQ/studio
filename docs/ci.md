@@ -462,13 +462,19 @@ commits on upstream `main` between releases never alert. Each exit code means:
 | 2 | Upstream was unreachable. |
 | 3 | Error, including an upstream with no release tag. |
 | 4 | Every pinned file is gone. |
+| 5 | The newest release has the pinned bytes, but a stable release is newer than the release-candidate pin. |
+
+Exits 1 to 4 take precedence over 5. A `main` or `branch` pin never exits 5.
 
 Exit 4 also covers a rename of every file within the same paths; the new names are then listed as added. A `main` pin
 would still be compared with upstream `main`.
 
-**When to re-pin:** at the first non-rc `service-v*` release (for example `service-v0.1.0`). From then on, the summary
-carries the line "Stable release: … Re-pin to it". If the release changes a contract file, the run is also red
-(exit 1). Re-pin with `pnpm contract:update --tag <that tag> --sha <its commit>`, after reading the diff. The contract
+**When to re-pin:** at the first non-rc `service-v*` release (for example `service-v0.1.0`). From then on, while the pin
+is a release candidate and any stable release is newer than it (even when the newest tag is a newer release
+candidate), every summary after the tag list carries the line "Stable release: `<stable>` is newer than the pinned
+release candidate `<pin>`. Re-pin to it". With unchanged contract bytes the run exits 5 and stays red until the
+re-pin; if the release changes a contract file, the run exits 1 (drift), and exits 2 to 4 also keep their code. Re-pin
+with `pnpm contract:update --tag <that tag> --sha <its commit>`, after reading the diff. The contract
 is still `1.0.0-SNAPSHOT`, so expect its `info.version` to change at the release.
 
 The re-pin also records the core commit as `coreSha`: core HEAD, or the commit given with `--core-sha <sha>`. Before it

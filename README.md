@@ -454,7 +454,9 @@ the pin is a release candidate; for a `main` pin it fetches upstream `main`. Exi
 are listed), 2 upstream unreachable (never reported as "no drift"), 3 any other error, 4 the pinned tree removed or
 relocated (every pinned file is gone upstream; all are listed, and the summary names the new location when upstream's
 `pins/read-service.source.yaml` records one; a rename of every file within the same paths also lands here, with the
-new names listed as added). Exit 1 to 4 turn the run red, so GitHub notifies. It needs no install and no secret and has a read-only token.
+new names listed as added), 5 a stable release is newer than the release-candidate pin while the contract bytes are
+unchanged (exits 1 to 4 take precedence; the run stays red until the re-pin). Exit 1 to 5 turn the run red, so GitHub
+notifies. It needs no install and no secret and has a read-only token.
 
 GitHub disables scheduled workflows in a public repository after 60 days without repository activity. If the repository
 goes quiet, re-enable the workflow from the Actions tab (or run it by hand), or the alert silently stops.
