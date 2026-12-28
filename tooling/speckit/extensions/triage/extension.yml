@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: triage
   name: "Studio Issue Triage and Ops"
-  version: "2.0.0"
+  version: "2.1.0"
   description: "Triage issues into a mission, an op, a fold, no work or an operator decision, with a change class that sets the review depth; set up ops: small governed changes that still run test-first with independent review"
   author: Ocelle-HQ
   repository: https://github.com/Ocelle-HQ/studio

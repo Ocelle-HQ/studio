@@ -55,7 +55,9 @@ stand-in needs an operator-approved exception with scope and a sunset.
 Packages use the `@ocelle/studio-*` scope, custom elements and events the `studio-` prefix (`studio-missions-screen`,
 `studio-open-mission`), crates the `studio-` prefix. The `ocelle-` prefix belongs to the component library and is
 never used for Studio's own elements. New code uses the new names; existing names change in the rename PR, not
-piecemeal.
+piecemeal. During the Ocelle migration (#9 to #14), the custom elements and events that issue #6 (ADR-0089) renames
+may instead be renamed screen by screen, each with the screen being migrated; every other rename still happens in the
+rename PR.
 
 ### VII. Public-repository hygiene
 
@@ -119,4 +121,4 @@ This constitution supersedes other development guidance in the repository where 
 through a pull request labelled as a governance-security change and need operator approval. Exceptions are recorded
 in the pull request with scope, rationale and sunset criteria, and need operator approval.
 
-**Version**: 1.0.0 | **Ratified**: pending operator approval | **Last Amended**: 2026-12-22
+**Version**: 1.1.0 | **Ratified**: pending operator approval | **Last Amended**: 2026-12-27
