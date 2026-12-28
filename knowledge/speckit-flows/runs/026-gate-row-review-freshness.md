@@ -1,7 +1,7 @@
 ---
 type: Run Summary
 title: 026-gate-row-review-freshness
-generated: { by: process:story-summary, at: 2026-12-28T01:22:54Z }
+generated: { by: process:story-summary, at: 2026-12-28T01:39:48Z }
 ---
 
 # Totals
