@@ -24,8 +24,10 @@
 # .github/actions/node with the lockfile's exact versions and integrity and the 14-day minimumReleaseAge, younger only
 # for a valid, unexpired entry in .github/security-age-exceptions.json (.github/scripts/locked-fetch.mjs); there pnpm
 # runs package.json scripts only, and `pnpm_config_verify_deps_before_run: false` stops pnpm 11 from trying to install
-# before `pnpm run`. The supply-chain gate needs Node only. The other gates (and their proof legs) run
-# `pnpm install --frozen-lockfile` from the public registry instead.
+# before `pnpm run`. The hygiene gate runs its detectors with `node` (sync-check.mjs, check-hygiene.mjs) before any
+# `pnpm` call, so a pnpmfile hook added by the pull request cannot run before the check (specs/022, FR-013); the
+# other gates' `pnpm install` residual is #139. The supply-chain gate needs Node only. The other gates (and their
+# proof legs) run `pnpm install --frozen-lockfile` from the public registry instead.
 
 name: CI
 
@@ -68,7 +70,7 @@ jobs:
         env:
           HYGIENE_FORBIDDEN_NAMES: ${{ secrets.HYGIENE_FORBIDDEN_NAMES }}
           HYGIENE_PRIVATE_REPOS: ${{ secrets.HYGIENE_PRIVATE_REPOS }}
-        run: pnpm hygiene && pnpm test:scripts && pnpm test:terminology
+        run: node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology
 
   rust:
     name: "Gate: rust"

@@ -176,7 +176,7 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 
 | Gate | Gate job | Proof leg | Leg timeout |
 |---|---|---|---|
-| `hygiene` | 25 s | 84 s (17 plants) | 10 min |
+| `hygiene` | 25 s | 336 s (27 plants; run 52222116959, see below) | 10 min |
 | `rust` | 84 s | 97 s | 6 min |
 | `contract` | 163 s | 374 s (9 plants) | 10 min |
 | `mission-shell` | 28 s | 65 s (5 plants) | 8 min |
@@ -186,6 +186,12 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 | `data-driven` | 33 s | 55 s (5 plants) | 3 min |
 | `manifest` | 24 s | 31 s (2 plants) | 3 min |
 | `vendor` | 33 s | 52 s (1 plant) | 5 min |
+
+The `hygiene` leg time is from run 52222116959 (PR #162, specs/022-pnpmfile-age-override, at `fa8e368`, the landing
+merge with `main`): `gate-proof: hygiene proven` in 336385 ms for 27 plants, job 04:10:35Z to 04:16:28Z. It replaces
+the 84 s for 17 plants of this run. The leg grew by about 131 s over about 205 s on `main` (run 52205472026, at `85b82e7`), more than the planned about 20 s
+for the four specs/022 plants, mostly because every planted run that reaches `pnpm test:scripts` repeats a larger
+suite. Every other figure in the table is from run 50823081041.
 
 `proof` took 20 s and `all` 2 s. The critical path is `proof (contract)` → `proof` → `all`, about 400 s, with
 `proof (eslint)` next at 308 s. The eslint leg runs the full type-aware lint (551 files) 13 times; `pnpm lint` uses
@@ -338,6 +344,30 @@ in that spec's `data-model.md`.
   the entry, and they do not fail it.
   With no entries it makes no advisory lookup and reports "0 entries (no advisory lookup)". It fails closed when a
   service is unreachable, answers an error or does not answer within 90 s.
+- **pnpmfile hooks are an age override (specs/022).** A pnpmfile hook can change any setting pnpm reads, the age rule
+  included, so the hygiene gate also fails ("age override") on every pnpmfile hook route, with no allowance: no
+  exception entry, environment variable or flag silences it. It refuses a tracked path with a segment that starts
+  `.pnpmfile.` (any case); the `pnpmfile`, `globalPnpmfile` and `configDependencies` keys of any
+  `pnpm-workspace.yaml`; and, in a workflow, a composite action, a `package.json` script or an `.npmrc`, any mention
+  of the word `pnpmfile` (flags, environment variables, `.npmrc` keys, `pnpm config set`, `.pnpmfile.` paths) other
+  than the four `ignore-pnpmfile` forms; the word `configDependencies`; a bare `--config` in a `pnpm add` / `install`
+  command; and the config-location settings (`--userconfig`, `--globalconfig` and their variables, `XDG_CONFIG_HOME`,
+  `HOME`). The only exemptions are the four `ignore-pnpmfile` forms. `*.yml` / `*.yaml` workflow and action files
+  are matched on their decoded YAML (one that is not YAML is a finding), every other file under `.github/actions/` on
+  all its raw lines. The routes are R1–R14 of the
+  [hook-route table](../specs/022-pnpmfile-age-override/spec.md#hook-routes-in-pnpm-11180); the messages are in
+  [contracts/hygiene-findings.md](../specs/022-pnpmfile-age-override/contracts/hygiene-findings.md).
+- **The hygiene gate checks before pnpm runs (specs/022 FR-013).** The gate step runs both detectors with node,
+  `node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs`, before `pnpm test:scripts` and
+  `pnpm test:terminology`, and so does every hygiene plant's command, so a refused pnpmfile is reported before pnpm
+  could load it. No pnpm command, `pnpm --version` included, may run in the checkout before the hygiene gate step.
+  That holds today: in `.github/actions/node` the pinned `pnpm/action-setup` (73e46992, v6.1.1) runs `npm ci` and
+  `pnpm self-update` in its own directory outside the checkout, and `actions/setup-node` (8fccf151, v7.2.0) does no
+  pnpm caching (ARCH-001, confirmed from their sources in execution receipt
+  `specs/022-pnpmfile-age-override/reviews/execution/architecture-3.json`). No check enforces it: re-confirm it when
+  either pin or `.github/actions/node` changes. The other jobs still run `pnpm install --frozen-lockfile`, which would
+  load a hook added by the same pull request; they hold no registry credential and the hygiene gate fails that pull
+  request (#139).
 
 **Adding an entry.** On the pull request that moves to the fix:
 
@@ -373,7 +403,7 @@ Without them nothing proposes fixes automatically, but the manual path above sti
 
 ```bash
 pnpm install --frozen-lockfile                          # or, for hygiene alone: node .github/scripts/locked-fetch.mjs yaml ajv
-pnpm hygiene && pnpm test:scripts && pnpm test:terminology                      # Gate: hygiene
+node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology   # Gate: hygiene
 pnpm contract:check && pnpm test:contract                                       # Gate: contract
 pnpm --filter @moes-media/mission-shell typecheck && pnpm --filter @moes-media/mission-shell test:logic   # Gate: mission-shell
 pnpm lint                                                                       # Gate: eslint

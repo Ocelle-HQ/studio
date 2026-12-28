@@ -13,7 +13,7 @@ usage error. Plants never pass it: they run the gate's `ciCommand` on the real c
 |---|---|---|
 | `validateEntries(file, lockfiles, now)`: every offline defect code except `exclusion` and `age override` | `exceptions.mjs` | the hygiene rule, the locked fetch, `check.mjs` |
 | `checkWorkspaceAgreement(parsedWorkspace, entries)`: `exclusion`, and `minimumReleaseAge` = 20160 (`age override`); takes YAML its caller parsed | `workspace.mjs` | the hygiene rule only |
-| `checkAgeOverrides(files)`: `age override` outside `pnpm-workspace.yaml` (research R-13) | `workspace.mjs` | the hygiene rule only |
+| `checkAgeOverrides(files)`: `age override` outside `pnpm-workspace.yaml` (research R-13). Amended 2026-12-28: now `checkAgeOverrides(files, yaml)`, with the pnpmfile hook routes; see [specs/022-pnpmfile-age-override `contracts/hygiene-findings.md`](../../022-pnpmfile-age-override/contracts/hygiene-findings.md) | `workspace.mjs` | the hygiene rule only |
 | `editExclusions(workspaceText, items)`: line editor for the `minimumReleaseAgeExclude` block (research R-08) | `workspace.mjs` | `add`, `add-linked`, `prune` |
 | OSV, npm registry and crates index clients; `fetch`, per-request timeout, deadline and clock injected | `osv.mjs` | `check.mjs` |
 

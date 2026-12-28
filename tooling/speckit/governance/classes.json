@@ -120,7 +120,7 @@
     { "area": "visual", "patterns": ["apps/storybook/**", "packages/**/*.stories.ts"] },
     { "area": "rust-host", "patterns": ["crates/**", "apps/desktop/src-tauri/**", "apps/dashboard/server/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"] },
     { "area": "contract", "patterns": ["contracts/**", "packages/*/src/contract/**", "crates/*/src/contract.rs", "scripts/contract/**"] },
-    { "area": "security", "patterns": [".github/**", "scripts/hygiene/**", "tooling/speckit/**", ".specify/**", ".claude/**", ".npmrc", "pnpm-workspace.yaml", ".pnpmfile.cjs"] },
+    { "area": "security", "patterns": [".github/**", "scripts/hygiene/**", "tooling/speckit/**", ".specify/**", ".claude/**", ".npmrc", "pnpm-workspace.yaml", ".pnpmfile.*"] },
     { "area": "ci-perf", "patterns": [".github/workflows/**", "scripts/gate-proof*", "scripts/gate-proof/**", "gates/**"] },
     { "area": "docs-hygiene", "patterns": ["**/*.md", "docs/**", "LICENSE"] }
   ],

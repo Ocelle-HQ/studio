@@ -6,6 +6,24 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2026-12-28
 
+- 022's analysis ran 7 times and each re-analysis found a new spelling bypass (C3 to C7, U1) until the rule became
+  "any pnpmfile mention" plus decoded YAML. Evidence: 022-pnpmfile-age-override `analysis-report.md` history, operator
+  decisions C4/C5 (b) and C6/C7 (a). Candidate: lens guidance for security text rules to start from decoded input and
+  a mention rule, not enumerated spellings.
+- `analysis-status.sh --final` exited 0 (`ok:true`) with `critical:1`. Evidence: 022 at 6822eb0. Candidate: `--final`
+  fails on critical > 0.
+- `scope-check.sh` refuses a branch name as its base ("base must be a commit sha"). Evidence: 022, the first squad
+  round. Candidate: resolve refs, or say so in the usage.
+- One lane commit carries the orchestrator's `Claude-Session` trailer instead of the lane's. Evidence: 022 c48fc18.
+  Candidate: lanes take the trailer only from their own reminder.
+- #63 again: all 4 phases of 022 ended on operator accepts; each red was shown in a checkout with dependencies
+  (`red-*-local.log`). Evidence: 022 `reviews/phase-1` to `phase-4`. Candidate: #63.
+- The local hygiene proof leg (243 s) was about twice the plan's estimate, and in CI (336 s) it grew 131 s over
+  `main`, mostly from the larger `test:scripts` each planted run repeats; the operator accepted the growth for this
+  landing. Evidence: 022 phase 3 review R1-02, landing L1-04, run 52222116959. Candidate: #164 (cut per-plant time); plan
+  estimates for plants count the per-plant `test:scripts` time.
+- As in 026, a landing begun before the #96 merge had no `start.sha` step; 022's `start.sha` was generated against
+  the pre-landing head c024deb. Evidence: 022 990fbe0. Candidate: the 026 entry above.
 - The gate-row fix proved itself on its own records: after the feature-gate row (8fd0c1a) `units.sh --require-all`
   stayed ok and the phase verdict stayed fresh, with no refresh round (contrast op 013 round 3, op 017 round 2).
   Evidence: 026-gate-row-review-freshness `reviews/landing/round-1.md` (2ec8d0a).

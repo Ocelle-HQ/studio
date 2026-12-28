@@ -1,0 +1,51 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 2,
+  "head": "bca1237989466ee627a2fd82b4345ef9dac4deb1",
+  "input_digest": "sha256:62f77bba7a9b80165b7e15af619ee2771c8de9d7107f09ac522d1daca4b0ce04",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I-III units (crates/, apps/, packages/, contracts/, vendor/ocelle) untouched: git diff 2ee1f763..HEAD touches scripts/check-hygiene.mjs, scripts/supply-chain/workspace.mjs and tests only outside specs/. The amended tasks (T016-T019) keep the round-1 split: scripts/supply-chain/workspace.mjs imports only ./exceptions.mjs and takes the yaml module as a parameter of checkAgeOverrides(files, yaml) (workspace.mjs:212-218, plan Design 3), so the library still imports no package; scripts/check-hygiene.mjs:308 is the one wiring point. The only other importer, scripts/supply-chain/check.mjs:31, takes EditRefusal/editExclusions only. Phases 2-4 (T007-T015) keep their round-1 placement."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "No change to contracts/, Rust structs or generated frontend types. The documented interface changed: checkAgeOverrides gains a second parameter (yaml); its only caller, scripts/check-hygiene.mjs:308, passes it (grep over scripts/ and tooling/), and T013 now names the checkAgeOverrides(files, yaml) signature in the spec 003 contracts/cli.md pointer and records the FR-017 comment-rule change for workflow and action files, so the spec 003 interface and this feature contract move together in Phase 4. Finding format FINDING [rule] file[:line]: message unchanged (contracts/hygiene-findings.md); FR-011 holds on today's tree (probe: node scripts/check-hygiene.mjs -> hygiene: 0 finding(s))."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "tasks.md Dependencies: Phase 1 (T001-T006, then T016 -> T017 -> T018 -> T019) -> 2 -> 3 -> 4; T016-T019 are checked and committed (b3eeb3f..23443ee, red before green each). Phase 3 starts from the amended Phase 1 state without hidden work: in a disposable copy of HEAD, the R-04 overlays give P1 '.pnpmfile.cjs: age override: a pnpmfile hook', P2 key 'configDependencies', P3 '--pnpmfile' (plus the second '.pnpmfile-plant.cjs' finding the contract records) and P4 'npm_config_pnpmfile' on .github/workflows/ci.yml:71 (env key decoded), so every contract plant pattern still matches after the mention and decoded-YAML amendments. T008's new run line holds no pnpmfile mention, age setting or HOME= (plan Risks, harmless mentions). T012 now replaces .pnpmfile.cjs with .pnpmfile.* and T011 tests three names, settling round-1 ARCH-002. The phase 1 review loop is still open (reviews/phase-1 round-3 changes_requested, then the amendments): the next phase-1 architecture receipt and Renata round must cover T016-T019 before Phase 2 starts."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, package export or generated artifact changes. workspace.test.mjs now imports yaml: yaml 2.9.1 is a root devDependency (package.json:71) and the hygiene job fetches yaml and ajv (.github/workflows/ci.yml:63), the only job that runs test:scripts. File-class inventories agree: wfFiles in check-hygiene.mjs:135 equals WORKFLOW_FILE (workspace.mjs:181) and actionFiles (action.ya?ml) is a subset of ACTION_YAML_FILE (:182), so every file workflowFindings skips on a YAMLParseError is decoded by the age rule. classes.json:118 still holds .pnpmfile.cjs (T012 pending); review-plan.mjs:182-189 suggestAreas matches * as [^/]* on basenames, so .pnpmfile.* routes .pnpmfile.mjs and packages/x/.pnpmfile.cjs.js as T012 states. gates/plants/hygiene/plant.json still 23 entries until T010."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Probes in a disposable copy of HEAD (scratch dir, node_modules linked): tracked .github/workflows/zz.yml variants - multiple documents, duplicate key, unclosed flow sequence, tab indent and a stray scalar after '...' each print the security-age-exception 'is not YAML' finding with exit 1; an unresolved alias fails closed (exit 2, 'hygiene: fail closed'); a !!binary tag parses and reaches the workflow rules (exit 1). So the workflowFindings YAMLParseError skip (check-hygiene.mjs:140-158, analysis I1, left to the phase review) relaxes no gate: no invalid workflow passes. No suppression path reaches the new findings (add() at check-hygiene.mjs:283-308, no allowance per Design 5; FR-007 cases in security-age-exception.test.mjs). The setup-step pnpm residual of round 1 is still unrecorded: see ARCH-001."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "On the HEAD copy with node v22.24.0 (CI pins 22.22.2) and pnpm 11.18.0: node tooling/speckit/bin/sync-check.mjs exit 0; node scripts/check-hygiene.mjs 0 finding(s) exit 0; node --test scripts/supply-chain/workspace.test.mjs scripts/hygiene/security-age-exception.test.mjs scripts/hygiene/hygiene.test.mjs tooling/speckit/test/review-plan.test.mjs 169/169 pass; node scripts/gate-proof.mjs coverage ok. Not run: the full pnpm test:scripts and the hygiene proof leg (P1-P4 do not exist until T010). .github/ unchanged since round 1 (git diff 2ee1f763..HEAD -- .github empty). contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json not touched. Other missions: a later workflow or action adding a pnpmfile mention, HOME= or a broken *.yml now fails hygiene by design (plan Risks)."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from execution receipt 1 ARCH-001, still open: FR-013 and the P1 tamper proof cover the gate step only. Any pnpm invocation in the workspace, even pnpm --version, loads a root pnpmfile, so a pnpm call added to a hygiene job setup step before the gate step would run the hook unseen, and P1 cannot catch it because setup runs before the plant is applied.",
+      "evidence": "research.md R-06 (Residual) and plan.md Risks still name only the other jobs' pnpm install (#139); tasks.md T008/T014 do not mention setup steps. .github/actions/node/action.yml and the pnpm/action-setup pin are unchanged since round 1, so the hygiene job still runs no pnpm in the workspace before the gate step today.",
+      "remedy": "When T008/T014 touch the ci.yml header comment and docs/ci.md, record that no pnpm command, including --version, may run in the workspace before the hygiene gate step and that P1 does not prove this for setup steps; re-check whenever pnpm/action-setup or .github/actions/node changes."
+    }
+  ]
+}
