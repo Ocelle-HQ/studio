@@ -9,7 +9,9 @@ in_scope: [179, 180]
 out_of_scope: []
 semver: none
 spec_prompt: "Mission per triage 028 for #179 and #180, on PR #178's pooled hygiene leg as baseline (start after #178 lands on main): phase 1 (#179) cuts the user+sys CPU of scripts/check-hygiene.mjs and its rule helpers with findings (set, text, printed order) and exit status identical for every tree and every CLI mode, proven by an equivalence check over the clean tree and every hygiene plant against the baseline scanner plus a control with one rule disabled that makes it fail; phase 2 (#180) re-measures test:scripts per file at the phase 1 head and shortens its critical path by regrouping the slowest test files or sharing their expensive setup, with the same test names and assertions (name diff plus a control that deletes one test); no hygiene rule, plant, test assertion, ci.yml job, matrix entry or timeout changes, no new dependency, no skipped or removed test and no new hygiene or supply-chain exception; test-first, CPU and CI leg time before and after recorded."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-28T22:54:45Z
 ---
 # Triage 028: Cut the CPU of the pooled hygiene proof leg (check-hygiene scan, test:scripts critical path)
 
