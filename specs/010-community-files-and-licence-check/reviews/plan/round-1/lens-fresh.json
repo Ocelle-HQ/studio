@@ -1,0 +1,98 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:b01da26aa70f9e4de85fba6a339d9bc5c6b6cf8af1e229e1f05a981f645eaa61",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 2,
+      "title": "Research R4's per-form field lists contradict spec US4 scenario 1, and the template test would enforce the wrong set",
+      "evidence": [
+        "spec.md:134-135 (US4 scenario 1): 'they choose bug, feature or epic, each asking for the fields triage-tara reads (problem, evidence, acceptance, related issues)'",
+        "research.md:47-49 (R4 Fields): 'bug: problem, steps or evidence, expected vs actual, related issues; feature: problem, proposal, acceptance, related issues; epic: goal, child issues, acceptance'. The bug form has no acceptance, the feature form has no evidence, and the epic form has no problem, evidence or related issues",
+        "spec.md:198-201 (FR-011): the test checks 'the fields of User Story 4 scenario 1' in each form. R4 does not say whether a field is identified by body item `id` or by `attributes.label`, so the assertion is undefined"
+      ],
+      "claim": "FR-011's test is meant to guarantee that every form carries the four fields triage reads. R4 replaces that with a different set per form, so the planned test would pass forms that lack fields the spec requires: an epic with no problem, evidence or related issues, and a bug with no acceptance. Because the matching rule is unspecified, an implementer could also satisfy the test with a label substring found anywhere in the form, which makes it weak.",
+      "remedies": [
+        "Rewrite research R4 and data-model 'Templates' so that every form has body items with fixed ids `problem`, `evidence`, `acceptance` and `related` (any extra form-specific fields come on top, for example steps or child issues), and have the test assert those ids on non-markdown items in each of bug.yml, feature.yml and epic.yml.",
+        "Amend spec US4 scenario 1 and FR-011 to list the per-form fields R4 chose, with an operator decision recorded, and state that fields are matched by body item `id`."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 2,
+      "title": "The template test checks only top-level keys, so issue forms that GitHub rejects would still pass",
+      "evidence": [
+        "research.md:47 (R4): 'every form has `name`, `description`, `body`' plus named fields, and nothing about the body items' own schema",
+        "GitHub docs, 'Common validation errors when creating issue forms' (github/docs content/communities/using-templates-to-encourage-useful-issues-and-pull-requests/common-validation-errors-when-creating-issue-forms.md), section headings: 'Body must contain at least one non-markdown field', 'Body must have unique ids', 'Body must have unique labels', 'Body[i]: required key type is missing', 'Body[i]: `x` is not a valid input type', 'Body[i]: `id` can only contain numbers, letters, -, _', 'Body[i]: `x` is not a permitted key', 'Body cannot be empty'",
+        "spec.md:217-219 (SC-002) and US4: the purpose is that a reporter actually gets the bug, feature and epic choice in GitHub's UI"
+      ],
+      "claim": "A form with `name`, `description`, a `body` list and the right labels can still be invalid for GitHub, for example because of a duplicate id, an unknown `type`, a missing `attributes.label`, a disallowed key or a markdown-only body. GitHub then shows a validation error and does not offer the form. The planned test would be green while US4 scenario 1 fails in production, and nothing else in CI reads `.github/ISSUE_TEMPLATE/`. The same gap applies to `config.yml`: GitHub requires `name`, `url` and `about` on each `contact_links` item, but R4 asserts only the `url`.",
+      "remedies": [
+        "Extend research R4 and contracts/community-files.md so that `templateProblems` also checks the issue-form rules: allowed top-level keys; each body item's `type` in {markdown, textarea, input, dropdown, checkboxes}; `attributes.label` as a string on every non-markdown item; ids matching [A-Za-z0-9_-] and unique; labels unique; at least one non-markdown item. For `config.yml`, every `contact_links` item has `name`, `url` and `about`. Add one SC-004 variant per rule class (for example a duplicate id or an unknown type) that must fail."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 2,
+      "title": "The Constitution Check marks VII 'Pass' and calls the hygiene failure 'not caused by this mission', but this mission's own files fail it",
+      "evidence": [
+        "plan.md:53: '| VII. Hygiene | Pass | ... Known dependency: gate records that name the operator id fail `private-repo-ref` until triage 011 lands on main ...; not caused by this mission. |'",
+        "scripts/hygiene/rules.mjs:168 `PRIVATE_OWNER` (the org name matched outside an `@` scope) and :250-251 (finding 'private-repo-ref'). A probe with the same pattern over `git ls-files -co --exclude-standard` matches only files of this feature: spec.md:13 and spec.md:185 ('human:<operator org id>'), approvals.md:7, triage/010-licence-readme-community-files.md:13 and reviews/spec/check-1-fixes.md and check-2.md",
+        ".specify/memory/constitution.md § VII: 'The hygiene gate (`npm run hygiene`) must pass on every commit that lands.' spec.md:221 SC-003: 'All active gates stay green.'",
+        "scripts/gate-proof/lib.mjs runLeg: a clean run that exits non-zero is a problem ('clean run exited ...'), so the hygiene proof leg is red as well, not only the hygiene job"
+      ],
+      "claim": "The failing lines were introduced by this mission's spec, approvals and triage record, so the plan's 'not caused by this mission' is false and 'Pass' is wrong. In practice every phase's green run of the hygiene gate, the hygiene proof leg and `all` are red on this branch, and the plan never says how phase green evidence (VIII: 'A check that did not run is reported as not run, never as a pass') is recorded under that condition, or that landing depends on 011. A reviewer reading 'Pass' would accept a red gate.",
+      "remedies": [
+        "Change plan.md Constitution Check VII to 'Blocked on triage 011': name the failing files, state that the branch must merge main after 011 lands and show a green hygiene gate and proof leg before the landing review, and state that each phase's green evidence records `pnpm hygiene` as failing only on `private-repo-ref` in those files (listed), with the new tests' own results shown separately.",
+        "Remove the operator org id from the prose the mission controls (spec.md:13 and :185, for example 'the operator'), so that only the tooling-mandated records (approvals.md, the triage record) depend on 011, and record that in the plan."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 1,
+      "title": "The licence plant generator writes into a directory that does not exist, so the proof leg throws",
+      "evidence": [
+        "research.md:23-26 (R2): 'a `generator` overlay writing an untracked `plant-licence/package.json` ... (assembled in the generator, as `plant-hygiene.txt` is)'. The model it names, gates/plants/hygiene/plant.json (`plant-hygiene.txt`), is a bare `require('fs').writeFileSync(...)` at the repository root",
+        "Probe in an empty scratch directory: `node -e \"require('fs').writeFileSync('plant-licence/package.json','{}')\"` gave 'Error: ENOENT: no such file or directory, open 'plant-licence/package.json'', exit=1",
+        "scripts/gate-proof/lib.mjs:192-194: 'if (r.status !== 0) throw new Error(`plant generator failed ...`)'. In restorePlant (lib.mjs:207-219) only the file is removed (`rmSync(join(cwd, t), { force: true })`); the directory stays"
+      ],
+      "claim": "If the generator copies the existing pattern, it fails, and the licence plant (FR-002) is never shown to be caught. The leftover empty directory after a run with mkdir is harmless to git, but the plan should not leave the mechanism to trial and error.",
+      "remedies": [
+        "Specify the generator as `mkdirSync('plant-licence',{recursive:true})` followed by `writeFileSync`, assembling the manifest in the same command.",
+        "Use an `edits` overlay instead (as the existing `plant-caret-pin` plant does), replacing `\"license\": \"Apache-2.0\"` with `\"license\": \"MIT\"` in packages/mission-shell/package.json, with expectFailPattern `[licence-field] packages/mission-shell/package.json`. restorePlant restores it from HEAD, and it proves the rule on a real tracked manifest, which matches quickstart Phase 1."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 1,
+      "title": "The new issue forms become hygiene 'gate texts', so a form that names a shell script makes that script a gate",
+      "evidence": [
+        "scripts/check-hygiene.mjs:175-180: gateTexts includes `files.filter((p) => /^\\.github\\/.*\\.ya?ml$/.test(p) ...)`, and every `.sh` file named in those texts goes through `gateShellScripts` and `checkGateScripts` ('A listed script one of them names is checked like any other')",
+        "scripts/hygiene/hygiene.test.mjs:985-1001: naming `tooling/speckit/bin/scope-check.sh` in a gate text makes it flagged as `[changed-files-gate]`",
+        "plan.md Source Code: `.github/ISSUE_TEMPLATE/{bug,feature,epic}.yml, config.yml  # NEW` match that regex. spec.md:129-130 asserts that only `.github/workflows/` and `.github/actions/` are read as workflow and structure files, and is silent on this path"
+      ],
+      "claim": "Issue forms are not gate commands, but the hygiene gate treats them as such. A bug form whose help text mentions, for example, the scope check or another evidence script would turn hygiene red with a misleading `changed-files-gate` finding against governance tooling. Nobody reading the plan would expect this.",
+      "remedies": [
+        "Narrow check-hygiene.mjs:176 to `^\\.github\\/(?:workflows|actions)\\/` in Phase 3, with a test that an issue form naming a `.sh` file does not make it a gate script, and correct the spec's statement to match."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-006",
+      "severity": 1,
+      "title": "Research reuses cargo-pins.mjs helpers 'by export', but they are private and the plan does not list cargo-pins.mjs as touched",
+      "evidence": [
+        "research.md:16-17: 'TOML is read with the line-based reader pattern of `scripts/hygiene/cargo-pins.mjs` ...; its helpers are reused by export rather than copied.'",
+        "scripts/hygiene/cargo-pins.mjs:14 `function stripComment`, :27 `const unquote`, :68 `function* logicalLines`, :82 `function parseHeader`: none is exported. The only exports are checkCargoManifest (:138), workspaceMembers (:207) and checkCargoPins (:247)",
+        "plan.md Source Code and the Phase 1 'Touches' column list licence.mjs, check-hygiene.mjs, index.js, plant.json and README, but not cargo-pins.mjs"
+      ],
+      "claim": "Phase 1 has to change cargo-pins.mjs (a gate rule other code depends on) to follow R1, but the plan omits it. Reviewers of Phase 1 will then see an unplanned change to the cargo-pin rule's module, or the implementer will copy the helpers, which R1 forbids.",
+      "remedies": [
+        "Add `scripts/hygiene/cargo-pins.mjs  # export stripComment, unquote, logicalLines, parseHeader (no behaviour change)` to plan.md Source Code and to Phase 1 'Touches'."
+      ]
+    }
+  ]
+}

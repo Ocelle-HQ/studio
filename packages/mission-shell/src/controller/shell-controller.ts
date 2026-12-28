@@ -4,7 +4,36 @@
 // Svelte, no I/O. Time comes only from the injected scheduler and clock. Nothing of the controller's own is caught
 // (NFR-007); only host calls are guarded, in core/host.ts.
 import type { Change, ConnectionState, MissionStatusClient } from '../client/port';
-import type { DriftCopyResult, DriftFindingKey, FolderEntry, OpsLoadMoreError } from '@moes-media/mission-ui';
+import type {
+  DriftCopyResult,
+  DriftFindingKey,
+  FolderEntry,
+  OpsLoadMoreError,
+  RetryLoadDetail,
+  ShellNavigateDetail,
+  SkArtifactRetryLoadDetail,
+  SkBrowseFolderDetail,
+  SkConfirmOpenProjectDetail,
+  SkCopyCommandDetail,
+  SkDriftRetryLoadDetail,
+  SkFilterChangeDetail,
+  SkLoadMoreDetail,
+  SkOpenArtifactDetail,
+  SkOpenLinkDetail,
+  SkOpenMissionDetail,
+  SkOpenProjectDetail,
+  SkOpsRetryLoadDetail,
+  SkRescanDriftDetail,
+  SkRetryLoadDetail,
+  SkSearchDetail,
+  SkSelectArtifactDetail,
+  SkSelectFindingDetail,
+  SkSelectWorkPackageDetail,
+  SkViewArtifactsDetail,
+  ToggleDrawerDetail,
+  ToggleFlyoutDetail,
+  TreeToggleDetail,
+} from '@moes-media/mission-ui';
 import {
   createConnectionPresenter,
   type ConnectionPresenter,
@@ -35,7 +64,7 @@ import {
 } from '../core/scheduler';
 import { INTENT_TABLE } from '../intents/table';
 import { readKey } from './read-key';
-import { buildSnapshot, type PickerState, type ShellSnapshot, type SlotRead } from './snapshot';
+import { buildSnapshot, dataLoaded, type PickerState, type ShellSnapshot, type SlotRead } from './snapshot';
 
 export type { ShellSnapshot } from './snapshot';
 
@@ -55,40 +84,43 @@ export interface ShellControllerOptions {
 }
 
 /**
- * The commands the intent table calls (plan IC-05). Each takes the event's detail as it arrived and reads it tolerantly, so a
- * malformed detail does nothing rather than throw; `mode` lets the table guard the dashboard (FR-015). Not part of the public
- * `ShellController`.
+ * The commands the intent table calls (plan IC-05). Each is typed by the detail the screens export for its event (FR-003), and
+ * every field read names a field that every member of that type has (`field`, `text`); a member's own field is read only after
+ * `member` has narrowed a union detail on its `target`. So a field renamed in the type, or in any one member of a union, is a
+ * type error here. At run time the detail still arrives
+ * untrusted (the lookup in `intent()` is untyped), so each command reads it tolerantly: a malformed detail does nothing rather
+ * than throw. `mode` lets the table guard the dashboard (FR-015). Not part of the public `ShellController`.
  */
 export interface IntentCommands {
   readonly mode: ShellMode;
-  navigateHref(detail: unknown): void;
-  toggleFolder(detail: unknown): void;
-  toggleDrawer(detail: unknown): void;
-  toggleFlyout(detail: unknown): void;
+  navigateHref(detail: ShellNavigateDetail): void;
+  toggleFolder(detail: TreeToggleDetail): void;
+  toggleDrawer(detail: ToggleDrawerDetail): void;
+  toggleFlyout(detail: ToggleFlyoutDetail): void;
   retryChrome(): void;
-  openMission(detail: unknown): void;
+  openMission(detail: SkOpenMissionDetail): void;
   openMissions(): void;
-  openArtifacts(detail: unknown): void;
-  openArtifact(detail: unknown): void;
-  openWorkPackage(detail: unknown): void;
-  search(detail: unknown): void;
-  filterChange(detail: unknown): void;
-  loadMoreMissions(detail: unknown): void;
-  loadMoreOps(detail: unknown): void;
-  retryWorkPackage(detail: unknown): void;
-  retryArtifact(detail: unknown): void;
-  retryDrift(detail: unknown): void;
-  retryOps(detail: unknown): void;
-  selectFinding(detail: unknown): void;
-  rescanDrift(detail: unknown): void;
-  openLink(detail: unknown): void;
-  copyCommand(detail: unknown): Promise<void>;
-  openProject(detail: unknown): void;
+  openArtifacts(detail: SkViewArtifactsDetail): void;
+  openArtifact(detail: SkSelectArtifactDetail | SkOpenArtifactDetail): void;
+  openWorkPackage(detail: SkSelectWorkPackageDetail): void;
+  search(detail: SkSearchDetail): void;
+  filterChange(detail: SkFilterChangeDetail): void;
+  loadMoreMissions(detail: SkLoadMoreDetail): void;
+  loadMoreOps(detail: SkLoadMoreDetail): void;
+  retryWorkPackage(detail: SkRetryLoadDetail): void;
+  retryArtifact(detail: SkArtifactRetryLoadDetail): void;
+  retryDrift(detail: SkDriftRetryLoadDetail): void;
+  retryOps(detail: SkOpsRetryLoadDetail): void;
+  selectFinding(detail: SkSelectFindingDetail): void;
+  rescanDrift(detail: SkRescanDriftDetail): void;
+  openLink(detail: SkOpenLinkDetail): void;
+  copyCommand(detail: SkCopyCommandDetail): Promise<void>;
+  openProject(detail: SkOpenProjectDetail): void;
   requestOpenProject(): Promise<void>;
-  retryProjects(detail: unknown): Promise<void>;
-  browseFolder(detail: unknown): Promise<void>;
-  confirmOpenProject(detail: unknown): void;
-  retryFolders(detail: unknown): Promise<void>;
+  retryProjects(detail: RetryLoadDetail): Promise<void>;
+  browseFolder(detail: SkBrowseFolderDetail): Promise<void>;
+  confirmOpenProject(detail: SkConfirmOpenProjectDetail): void;
+  retryFolders(detail: RetryLoadDetail): Promise<void>;
 }
 
 export interface ShellController {
@@ -135,13 +167,34 @@ const defaultScheduler: ShellScheduler = {
   clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
 };
 
-function field(detail: unknown, name: string): unknown {
+/**
+ * A field name that every member of the detail type D has. Not distributive: `keyof` of a union is the keys its members share,
+ * so a name that only some members have (or that one member renamed) is rejected (review R1-01).
+ */
+type DetailKey<D> = keyof D & string;
+
+/**
+ * Reads one field of an intent detail. The name must be a field of every member of the detail's type, so a field renamed in the
+ * screen's exported type, or in one member of a union detail, fails here (FR-003); a member's own field is read through
+ * `member` first. The read stays tolerant because the detail is untrusted at run time. Exported for the type tests only; not
+ * part of the package's surface.
+ */
+export function field<D>(detail: D, name: NoInfer<DetailKey<D>>): unknown {
   return typeof detail === 'object' && detail !== null && name in detail ? (detail as Record<string, unknown>)[name] : undefined;
 }
 
-function text(detail: unknown, name: string): string | undefined {
+/** `field`, kept only when the value is a string. */
+export function text<D>(detail: D, name: NoInfer<DetailKey<D>>): string | undefined {
   const value = field(detail, name);
   return typeof value === 'string' ? value : undefined;
+}
+
+/**
+ * Narrows a union detail discriminated by `target` to the members with the given target, when the untrusted detail carries it;
+ * otherwise `undefined`. The member's own fields are then read with `field` and `text` on the result.
+ */
+export function member<D extends { target: string }, T extends D['target']>(detail: D, target: T): Extract<D, { target: T }> | undefined {
+  return field(detail, 'target') === target ? (detail as Extract<D, { target: T }>) : undefined;
 }
 
 function driftScope(destination: Destination): string | null {
@@ -230,6 +283,9 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   let release: (() => void) | null = null;
   let releaseRefocus: (() => void) | null = null;
   let epoch = 0;
+  // The degraded banner episode (FR-006, research R5): whether data was on screen when the condition entered
+  // {service-missing, contract-mismatch}; kept across a switch between the two, ended on leaving the set and in `detach`.
+  let bannerEpisode: { dataLoaded: boolean } | null = null;
 
   const scheduler = createReadScheduler({
     scheduler: timers,
@@ -280,7 +336,22 @@ export function createShellController(options: ShellControllerOptions): ShellCon
       now,
       picker,
       noProject: client === null && mode === 'dashboard',
+      ...(bannerEpisode === null ? {} : { bannerDataLoaded: bannerEpisode.dataLoaded }),
     });
+  }
+
+  /**
+   * Opens or ends the degraded banner episode for the presenter's current condition. Called where the condition can change
+   * (`attach`, the presenter's `onChange`, `onState`), before `emit`; never from `build`, which stays free of state
+   * changes (research R5).
+   */
+  function trackBannerEpisode(): void {
+    const condition = presenter?.condition() ?? null;
+    if (condition !== 'service-missing' && condition !== 'contract-mismatch') {
+      bannerEpisode = null;
+      return;
+    }
+    if (bannerEpisode === null) bannerEpisode = { dataLoaded: dataLoaded({ destination, read: effective }) };
   }
 
   function emit(): void {
@@ -332,6 +403,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     releaseRefocus = null;
     presenter?.dispose();
     presenter = null;
+    bannerEpisode = null;
   }
 
   function attach(next: MissionStatusClient | null): void {
@@ -346,11 +418,20 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     }
     const mine = epoch;
     const current = next.connection.state;
-    presenter = createConnectionPresenter({ scheduler: timers, initial: current, onChange: emit });
+    presenter = createConnectionPresenter({
+      scheduler: timers,
+      initial: current,
+      onChange: () => {
+        trackBannerEpisode();
+        emit();
+      },
+    });
     gate.reset(current);
     // A client that is already connected has had its first connected: the open gate issues the displayed set (a bypass,
     // never a resync).
     scheduler.setDisplayed(displayedKeys(destination));
+    // A client that is already degraded starts its episode here, with this client's (empty) slots.
+    trackBannerEpisode();
     const unsubscribe = next.subscribe((change) => onChange(mine, change));
     const unwatch = next.connection.onChange((state) => onState(mine, state));
     release = (): void => {
@@ -380,6 +461,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     presenter?.setState(state);
     if (observed === 'first-connected') scheduler.requestAll('navigation');
     else if (observed === 'reconnected' && presenter?.refused() === true) scheduler.requestAll('resync');
+    trackBannerEpisode();
     emit();
   }
 
@@ -450,9 +532,9 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   };
 
   // ---- navigation ----
-  /** Shows a destination: all the state work, and no `routeChanged`. */
-  function show(requested: Destination): void {
-    if (destroyed) return;
+  /** Shows a destination: all the state work, and no `routeChanged`. Answers whether it re-selected the one shown. */
+  function show(requested: Destination): boolean {
+    if (destroyed) return false;
     // The picker does not exist on the dashboard: `/projects` is Missions there, as in parseRoute.
     const hosted: Destination = requested.screen === 'projects' && !pickerAllowed ? { screen: 'missions' } : requested;
     // A null client on the desktop shows the picker whatever is asked for (ARCH-001).
@@ -472,13 +554,15 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     if (rescanKey !== null && !shown.has(rescanKey)) rescanKey = null;
     if (next.screen === 'projects') void loadProjects();
     emit();
+    return same;
   }
 
-  /** A navigation the shell makes itself: the state first, then `routeChanged` with the canonical route. */
+  /** A navigation the shell makes itself: the state first, then `routeChanged` with the canonical route. Another
+   *  destination is a push; re-selecting the one shown re-reads it, like Refresh, so it is a replace (US4). */
   function navigate(next: Destination): void {
     if (destroyed) return;
-    show(next);
-    safeRouteChanged(host, formatRoute(destination));
+    const same = show(next);
+    safeRouteChanged(host, formatRoute(destination), same);
   }
 
   /** A route the host set: normalised, and announced once only when it was not already canonical (no echo loop). */
@@ -488,7 +572,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     show(normalised.destination);
     // Announce what is shown when it is not the route given: a normalisation, or the null-client coercion.
     const shown = formatRoute(destination);
-    if (!normalised.canonical || shown !== normalised.route) safeRouteChanged(host, shown);
+    if (!normalised.canonical || shown !== normalised.route) safeRouteChanged(host, shown, true);
   }
 
   function explicitRefresh(trigger: 'refresh' | 'refocus'): void {
@@ -561,50 +645,52 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   const go = (next: Destination): void => {
     if (isValidDestination(next)) navigate(next);
   };
-  const hrefDestination = (d: unknown): Destination => parseRoute((text(d, 'href') ?? '').replace(/^#/, ''), mode);
+  const hrefDestination = (d: ShellNavigateDetail): Destination => parseRoute((text(d, 'href') ?? '').replace(/^#/, ''), mode);
 
-  function openMission(d: unknown): void {
+  function openMission(d: SkOpenMissionDetail): void {
     const missionId = text(d, 'missionId');
     if (missionId !== undefined) go({ screen: 'pipeline', missionId });
   }
-  function openArtifacts(d: unknown): void {
+  function openArtifacts(d: SkViewArtifactsDetail): void {
     const missionId = text(d, 'missionId');
     if (missionId !== undefined) go({ screen: 'artifacts', missionId });
   }
-  function openArtifact(d: unknown): void {
+  function openArtifact(d: SkSelectArtifactDetail | SkOpenArtifactDetail): void {
     const missionId = text(d, 'missionId');
     const path = text(d, 'path');
     if (missionId !== undefined && path !== undefined) go({ screen: 'artifacts', missionId, path });
   }
-  function openWorkPackage(d: unknown): void {
+  function openWorkPackage(d: SkSelectWorkPackageDetail): void {
     const missionId = text(d, 'missionId');
     const wpId = text(d, 'wpId');
     if (missionId !== undefined && wpId !== undefined) go({ screen: 'work-packages', missionId, wpId });
   }
-  function retryDrift(d: unknown): void {
+  function retryDrift(d: SkDriftRetryLoadDetail): void {
     const missionId = text(d, 'missionId');
     const key: ResourceKey = missionId === undefined ? { kind: 'drift' } : { kind: 'drift', missionId };
     if (isValidDestination({ screen: 'drift', ...(missionId === undefined ? {} : { missionId }) })) retry(key);
   }
-  function retryWorkPackage(d: unknown): void {
-    const missionId = text(d, 'missionId');
-    const wpId = text(d, 'wpId');
+  function retryWorkPackage(d: SkRetryLoadDetail): void {
+    const target = text(d, 'target');
+    const wp = target === 'work-package' || target === 'detail' ? member(d, target) : undefined;
+    if (wp === undefined) return;
+    const missionId = text(wp, 'missionId');
+    const wpId = text(wp, 'wpId');
     if (missionId === undefined || wpId === undefined) return;
     if (!isValidDestination({ screen: 'work-packages', missionId, wpId })) return;
-    const target = text(d, 'target');
-    if (target === 'work-package') retry({ kind: 'wp', missionId, wpId });
-    else if (target === 'detail') retry({ kind: 'wp-detail', missionId, wpId });
+    retry({ kind: target === 'work-package' ? 'wp' : 'wp-detail', missionId, wpId });
   }
-  function retryArtifact(d: unknown): void {
+  function retryArtifact(d: SkArtifactRetryLoadDetail): void {
     const missionId = text(d, 'missionId');
     if (missionId === undefined) return;
     const target = text(d, 'target');
-    const path = text(d, 'path');
+    const content = member(d, 'content');
+    const path = content === undefined ? undefined : text(content, 'path');
     if (!isValidDestination({ screen: 'artifacts', missionId, ...(path === undefined ? {} : { path }) })) return;
     if (target === 'content' && path !== undefined) retry({ kind: 'artifact', missionId, path });
     else if (target === 'listing') retry({ kind: 'artifacts', missionId });
   }
-  function findingOf(d: unknown): DriftFindingKey | null {
+  function findingOf(d: SkSelectFindingDetail): DriftFindingKey | null {
     const missionId = text(d, 'missionId');
     const kind = text(d, 'kind');
     const artifactPath = text(d, 'artifactPath');
@@ -666,7 +752,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
       attach(next);
       emit();
       // A given route is announced when it was not canonical; a defaulted one when it moves the host's screen.
-      if (route === undefined ? target.route !== previous : !target.canonical) safeRouteChanged(host, target.route);
+      if (route === undefined ? target.route !== previous : !target.canonical) safeRouteChanged(host, target.route, true);
     },
     setCopy(copy) {
       mutate(() => {
@@ -683,7 +769,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     refresh() {
       explicitRefresh('refresh');
       // The Refresh flow counts as a navigation the shell made itself (R-02).
-      if (!destroyed && (destination.screen === 'artifacts' || destination.screen === 'ops')) safeRouteChanged(host, formatRoute(destination));
+      if (!destroyed && (destination.screen === 'artifacts' || destination.screen === 'ops')) safeRouteChanged(host, formatRoute(destination), true);
     },
     windowRefocused: () => explicitRefresh('refocus'),
     intent(tag, event, detail) {
@@ -739,6 +825,6 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   };
 
   attach(options.client);
-  if (options.route !== undefined && !initial.canonical) safeRouteChanged(host, initial.route);
+  if (options.route !== undefined && !initial.canonical) safeRouteChanged(host, initial.route, true);
   return controller;
 }

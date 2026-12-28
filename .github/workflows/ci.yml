@@ -276,7 +276,8 @@ jobs:
         gate: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor, supply-chain]
         include:
           - gate: hygiene
-            timeout: 10
+            # 15, not 10: stopgap until #164 (mission 027) cuts the leg; 027 restores 10.
+            timeout: 15
             pnpm: 'true'
             fetch: yaml ajv
             install: 'false'

@@ -22,11 +22,17 @@ flag and is confirmed or amended by the operator at CP-1 (`plan.md`, "Design rev
 | `degraded: contract-mismatch` | `shell-connection-banners--contract-mismatch-1280` | `danger` | `assertive` | Incompatible service | The Mission Status service speaks a different contract version than this app. Data that was already loaded stays visible. |
 | subscription `refused` | `shell-connection-banners--live-updates-off-1280` | `neutral` | `polite` | Live updates are off | The service refused the change stream. Views are not updated automatically; navigate or refresh to read again. |
 
-- **When no data has been loaded yet** (CP-1 amendment A2), the two degraded banners drop the sentence "Data that was
-  already loaded stays visible.": `service-missing` reads "The Mission Status service could not be found or started."
-  and `contract-mismatch` reads "The Mission Status service speaks a different contract version than this app."
-  Titles, tones and announce levels are unchanged. Host overrides are shown as given.
+- **When no data was on screen as the degraded episode started** (CP-1 amendment A2), the two degraded banners drop
+  the sentence "Data that was already loaded stays visible.": `service-missing` reads "The Mission Status service
+  could not be found or started." and `contract-mismatch` reads "The Mission Status service speaks a different
+  contract version than this app." The with-data or without-data choice is made when the condition enters
+  `service-missing` or `contract-mismatch` and is kept for the episode: across navigation, and across a switch
+  between the two degraded conditions (the title and body follow the new condition; only the choice is kept). It is
+  reset when the connection recovers (the condition leaves the two) or when the client is replaced, so a later
+  episode chooses afresh (studio#30). Titles, tones and announce levels are unchanged. Host overrides are shown as
+  given.
 - **While a degraded banner is shown** (CP-1 amendment A1), the shell does not show the chrome error or its Retry.
+  The snapshot computes this rule (`chrome.status`, `chrome.errorMessage`); the view derives nothing.
 - The two degraded bodies can be overridden by the host through `ShellOptions.copy` (`contracts/shell-api.md`), for
   example to explain an unsigned or quarantined service binary on the desktop.
 - **Timing (NFR-004)**:

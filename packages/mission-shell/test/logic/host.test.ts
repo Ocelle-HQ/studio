@@ -112,16 +112,16 @@ describe('the host wrappers (FR-012, NFR-007)', () => {
     for (const host of [{}, { openExternalLink: boom, openProject: boom, routeChanged: boom }]) {
       expect(safeOpenExternalLink(host, 'https://example.test')).toBeUndefined();
       expect(safeOpenProject(host, { key: 'k' })).toBeUndefined();
-      expect(safeRouteChanged(host, '/missions')).toBeUndefined();
+      expect(safeRouteChanged(host, '/missions', false)).toBeUndefined();
     }
     // A member that returns a rejecting promise must not become an unhandled rejection.
     safeOpenExternalLink({ openExternalLink: asyncReject }, 'https://example.test');
     safeOpenProject({ openProject: asyncReject }, { key: 'k' });
-    safeRouteChanged({ routeChanged: asyncReject }, '/missions');
+    safeRouteChanged({ routeChanged: asyncReject }, '/missions', false);
     await flushMicrotasks();
     safeOpenExternalLink({ openExternalLink: (href) => void seen.push(href) }, 'https://example.test');
     safeOpenProject({ openProject: (target) => void seen.push(target) }, { location: 'l' });
-    safeRouteChanged({ routeChanged: (route) => void seen.push(route) }, '/ops');
+    safeRouteChanged({ routeChanged: (route) => void seen.push(route) }, '/ops', false);
     expect(seen).toEqual(['https://example.test', { location: 'l' }, '/ops']);
   });
 

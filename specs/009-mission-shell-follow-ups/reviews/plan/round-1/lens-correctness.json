@@ -1,0 +1,109 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:955b7d199f7bf824e70fd06332148105246b5a88e38d3da7d953d3e5c871d4a0",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "Typing the IntentCommands parameters does not make a renamed detail field fail in the shell; the implementations still read fields by string literal",
+      "evidence": [
+        "research.md § R1: 'The INTENT_TABLE handlers ((c, d) => c.search(d)) stay as they are: d is already typed by Handler<MissionUiIntents[T][E]>, so once the commands take typed details, a renamed field is a type error at the handler.'",
+        "packages/mission-shell/src/intents/table.ts:31 and :57: the handler's d is MissionUiIntents['sk-missions-screen']['sk-search'], i.e. SkSearchDetail (src/generated/elements.d.ts:172), the same type research R1 puts on IntentCommands.search. Renaming a field of SkSearchDetail changes both sides at once, so the handler still type-checks.",
+        "packages/mission-shell/src/controller/shell-controller.ts:626-643: the implementations read details by string name: search: (d) => controller.setQuery(text(d, 'query') ?? ''), filterChange: text(d, 'filter'), loadMoreMissions: text(d, 'cursor'), and so on. text() (:142-145) takes name: string, so nothing ties 'query' to keyof SkSearchDetail.",
+        "spec.md § User Story 1 scenario 3: 'When a detail field is renamed in the screen's exported detail type, Then the shell fails svelte-check'; § User Story 1: 'a renamed intent detail field is a type error in the shell ..., not a silent undefined at run time'."
+      ],
+      "claim": "Under R1, a renamed field fails svelte-check only in the new intent-types.test.ts, whose positive twin is a sample literal. The shell code that consumes the field (text(d, 'query')) still compiles and returns undefined at run time: the silent breakage US1 is meant to remove. If the person doing the rename (for example #6) also updates the test sample, the gate goes green and the command silently does nothing. The R1 statement that the rename 'is a type error at the handler' is false, because both sides of the handler use the same type.",
+      "remedies": [
+        "Change R1 and the Phase 1 plan so that each implementation's field names are checked against the detail type while the run-time read stays tolerant. For example, make the accessors generic, as in text<D>(detail: D, name: keyof D & string), and type each command as (d: SkSearchDetail) => controller.setQuery(text(d, 'query') ?? ''). Then a rename fails in shell-controller.ts itself. Keep intent-types.test.ts as the proof, and add to quickstart step 1 that the rename must fail in src/controller/shell-controller.ts, not only in the test files."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "The banner latch is not reset by setClient: a client swap from one degraded client to another keeps the old project's with-data choice",
+      "evidence": [
+        "research.md § R5: the episode 'Ends when the condition leaves the set (null, connecting, reconnecting, live-updates-off)'; data-model.md § Banner episode: 'Leaves when: condition leaves the set'. Neither mentions setClient.",
+        "packages/mission-shell/src/controller/shell-controller.ts:657-669: setClient runs detach(), resetSession(), attach(next) and then emit(). There is no build() between the old presenter and the new one. :349 creates the new presenter with initial: next.connection.state, and src/core/connection.ts:124-128 maps an initial 'degraded: service-missing' to the condition service-missing at once. :270 reads condition only at build time.",
+        "shell-controller.ts:101: 'setClient ... drops all state'. Slots are cleared (:660 scheduler.setDisplayed([])), so the new project has no data loaded."
+      ],
+      "claim": "Under R5, a degraded client A whose episode latched dataLoaded=true, replaced by a client B that is degraded from the start, never shows the controller a condition outside the set. The episode carries over, and B's banner says 'Data that was already loaded stays visible.' while nothing of B is loaded. This breaks CP-1 A2 and spec US2 scenario 4 (a new episode's body must match its own data state). setClient 'drops all state', but the plan leaves this one piece of state out.",
+      "remedies": [
+        "In research R5 and the data-model episode table, state that detach()/setClient ends the episode (bannerEpisode = null), and say where the transition is observed (on each build, or in onState/attach). Add a banner-latch.test.ts case: degraded client with data → setClient(degraded client, nothing loaded) → the without-data body."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "Phase 2 inverts an existing logic assertion that research cites as precedent, and Phase 3's safeRouteChanged signature conflicts with existing two-argument calls; neither test file is in the plan",
+      "evidence": [
+        "packages/mission-shell/test/logic/controller.test.ts:323-328: after setConnectionState(inner, 'degraded: service-missing'), 'expect(snapshot.chrome.status).toBe('error');'. With the rule moved into chromeOf (research R4, spec US2 table row service-missing/error → ready), this assertion must become 'ready'.",
+        "research.md § R4: 'through the controller snapshot (as controller.test.ts:328 already does)'. It cites the line as precedent, not as a test that changes. plan.md § Phases row 2 'Touches' lists 'snapshot.ts, shell-controller.ts, MissionShell.svelte, chrome.test.ts, banner-latch.test.ts, README, connection-presentation.md': no controller.test.ts.",
+        "research.md § R9: 'safeRouteChanged(host, route, replace) (:69-75) always passes { replace }'. packages/mission-shell/test/logic/host.test.ts:120 and :124 call safeRouteChanged(host, route) with two arguments. plan.md § Phases row 3 does not list host.test.ts."
+      ],
+      "claim": "The plan's file list and red evidence for Phase 2 leave out an existing test that the green change must rewrite. A reviewer sees an existing assertion flip with no mention in the plan, or the implementer keeps the view-side rule to keep it green. Phase 3 likewise breaks typecheck in host.test.ts if the new parameter is required. An implementer who keeps to the scope of 'Touches' cannot keep the gate green (FR-013).",
+      "remedies": [
+        "Add controller.test.ts (line 328 becomes 'ready', and the errorMessage is empty) to Phase 2's Touches, and correct R4's citation. In R9, either make safeRouteChanged's replace parameter explicit and list host.test.ts:120/:124 under Phase 3, or say how existing callers stay valid."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "navigate also fires for a re-selected current destination, so replace:false makes the host push a duplicate entry; the spec table says it fires only on a move to another destination",
+      "evidence": [
+        "spec.md § User Story 4 table: 'Shell-made navigation (navigate) | the user or the shell moves to another destination | false (push)'; § User Story 4: '... so Back does not walk through duplicate entries'.",
+        "packages/mission-shell/src/controller/shell-controller.ts:460 'const same = formatRoute(destination) === formatRoute(next);', :469 'Re-selecting the current destination reads its own data fresh', :478-481 navigate always calls safeRouteChanged(host, formatRoute(destination)), including when same is true.",
+        "packages/mission-shell/README.md:125-126: 'Skip a route equal to the host's current one. Refresh and re-selecting the current destination can fire the same route again.'"
+      ],
+      "claim": "The spec's 'When it fires' column contradicts the code. Re-selecting the current destination calls routeChanged with the unchanged route, and under R9 that call carries replace:false (push). A host that trusts the new flag, which is the stated purpose of US4, pushes a duplicate history entry. Refresh gets replace:true for exactly this reason. Re-selection does not.",
+      "remedies": [
+        "Pass replace:true from navigate when same is true (re-selection is a re-read, like Refresh). Add the row to the US4 table, R9 and route-changed.test.ts.",
+        "Keep replace:false. Correct the US4 table to 'every navigate, including re-selecting the current destination', and state in README/shell-api.md that the host must still skip a route equal to its current one."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "R8's mutation claim for the epoch guards does not hold with a client that honours unsubscribe",
+      "evidence": [
+        "research.md § R8: 'a logic test with two fake clients: setClient(b), then client a emits a change and a state; the snapshot does not change. Mutation: remove mine !== epoch (shell-controller.ts:363, :378) → fails.'",
+        "packages/mission-shell/src/controller/shell-controller.ts:327-335: detach() runs release?.() (the unsubscribe and unwatch made at :354-359) before the next client attaches.",
+        "packages/mission-shell/src/client/fixture.ts:236 (active = false on unsubscribe) and :248 (stateListeners.delete(listener)): a released fixture client never calls the shell's listeners again."
+      ],
+      "claim": "With the repository's fixture client, or any fake client that honours its unsubscribe function, a released client cannot reach onChange or onState. Removing the epoch check does not fail the R8 test: it passes vacuously, and the mutation evidence that Phase 4's no-behaviour exemption relies on (plan.md § Constitution Check VIII) would be false. The guard can only be reached by a client that keeps the listener after release (or that delivers during detach).",
+      "remedies": [
+        "Specify in R8 that the fake client keeps and calls the captured listener and state callback after its unsubscribe and unwatch have run (a 'leaky' client), and record that the test fails with the guard removed and passes with it in place."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "R3 replaces the handle-shape type test with a tautology",
+      "evidence": [
+        "research.md § R3: 'entry.test.ts:36-41 changes from an object-literal comparison to toEqualTypeOf<MountedShell>()'.",
+        "packages/mission-shell/src/ui/mount.ts:30: 'export function mountShell(target: Element, options: ShellOptions): MountedShell', so ReturnType<typeof mountShell> is MountedShell by declaration.",
+        "packages/mission-shell/test/shell/entry.test.ts:36-41 today pins the four members with their signatures as a literal type."
+      ],
+      "claim": "After the change, expectTypeOf<ReturnType<typeof mountShell>>().toEqualTypeOf<MountedShell>() holds for any MountedShell, so an added, removed or retyped handle member no longer fails typecheck. The plan removes an existing guard of the public surface in a feature whose purpose is to tighten that surface (US1).",
+      "remedies": [
+        "Keep the literal comparison and point it at the export: expectTypeOf<shell.MountedShell>().toEqualTypeOf<{ setRoute(...); setClient(...); setCopy(...); destroy(): void }>(), and add the ReturnType check next to it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 1,
+      "title": "One-way assignability does not stop ShellOptions drifting from ShellControllerOptions, contrary to R2",
+      "evidence": [
+        "research.md § R2: 'ShellOptions is assignable to Omit<ShellControllerOptions, 'afterRender'> (so the two cannot drift)'; data-model.md § ShellOptions: 'Invariant: assignable to Omit<ShellControllerOptions, 'afterRender'>'.",
+        "packages/mission-shell/src/controller/shell-controller.ts:42-55: every member except client and mode is optional. A new optional controller option, or a ShellOptions member narrowed to a subtype, keeps ShellOptions assignable."
+      ],
+      "claim": "With only the one-way check, a new optional controller option that is not added to ShellOptions passes the test unnoticed (the key test pins only ShellOptions' own keys), so the 'cannot drift' claim is wrong.",
+      "remedies": [
+        "Assert mutual equality: expectTypeOf<ShellOptions>().toEqualTypeOf<Omit<ShellControllerOptions, 'afterRender'>>(), and update R2 and the data-model invariant to match."
+      ]
+    }
+  ]
+}

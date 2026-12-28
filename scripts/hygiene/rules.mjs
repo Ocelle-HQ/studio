@@ -296,6 +296,15 @@ const EMAIL_SCOPE_EXTRA = [
   /\.snap$/,
 ];
 const KITTIFY_FILE = /^\.kittify\//;
+// The community files (specs/010, research R3): the strictest mode. Every address is a finding, the reserved example
+// domains, `.invalid` and noreply addresses included; only the scp form `git@host:` is skipped, as everywhere.
+const COMMUNITY_FILES = [
+  /^CONTRIBUTING\.md$/,
+  /^SECURITY\.md$/,
+  /^CODE_OF_CONDUCT\.md$/,
+  /^\.github\/ISSUE_TEMPLATE\//,
+  /^\.github\/pull_request_template\.md$/,
+];
 
 function publicRepoLineFindings(file, n, lineText, repoMatchers, operatorRecords = false) {
   const out = [];
@@ -315,10 +324,15 @@ function publicRepoLineFindings(file, n, lineText, repoMatchers, operatorRecords
     if (re.test(lineText)) out.push(finding('credential-shape', file, n, `${kind} (value withheld)`));
   }
   const strictEmail = !EMAIL_SCOPE.some((re) => re.test(file)) && EMAIL_SCOPE_EXTRA.some((re) => re.test(file));
-  if (strictEmail || KITTIFY_FILE.test(file)) {
+  const communityEmail = COMMUNITY_FILES.some((re) => re.test(file));
+  if (communityEmail || strictEmail || KITTIFY_FILE.test(file)) {
     for (const m of lineText.matchAll(EMAIL_WITH_LOCAL)) {
       // an scp-style git remote (`git@host:org/repo`) is not a person's address
       if (m[1] === 'git' && lineText[m.index + m[0].length] === ':') continue;
+      if (communityEmail) {
+        out.push(finding('email-address', file, n, 'e-mail address in a community file, where no address passes (value withheld)'));
+        continue;
+      }
       const allowed = emailAllowed(m[2]) || (!strictEmail && noreplyAddress(`${m[1]}@${m[2]}`));
       if (!allowed) out.push(finding('email-address', file, n, 'personal e-mail address in a record, story, fixture or snapshot (value withheld)'));
     }

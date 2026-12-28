@@ -1,0 +1,61 @@
+name: Bug
+description: Something does not work as documented.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security issue?** Do not open a public issue for a vulnerability. Follow
+        [SECURITY.md](https://github.com/Ocelle-HQ/studio/blob/main/SECURITY.md) and use GitHub private vulnerability
+        reporting: [report privately](https://github.com/Ocelle-HQ/studio/security/advisories/new).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What goes wrong, and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Logs, screenshots, the commit or branch you tested, and the environment (OS, Node, browser).
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance
+      description: What must be true for this bug to count as fixed.
+    validations:
+      required: true
+  - type: textarea
+    id: related
+    attributes:
+      label: Related issues
+      description: Link related issues as full URLs, for example https://github.com/Ocelle-HQ/studio/issues/NUMBER. Write "none" if there are none.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+    validations:
+      required: true

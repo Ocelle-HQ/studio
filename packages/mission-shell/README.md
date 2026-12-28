@@ -31,7 +31,7 @@ the shell's surface. The full contract is `kitty-specs/mission-shell-01M50D2J/co
 |---|---|
 | `.` | The port only: `MissionStatusClient` and its types, `CLIENT_OPERATIONS`, `CONNECTION_STATES`, `CHANGE_KINDS`, `READ_OPS`, `toStreamCursorString`. Unchanged. |
 | `./testing` | The in-memory fixture adapter. Unchanged. |
-| `./shell` | New. `mountShell`, `MissionShell`, `formatRoute`, `parseRoute` and the types `Destination`, `ShellMode`, `ShellHost`, `ShellScheduler`, `ShellCopyOverrides` and `ShellOptions`. |
+| `./shell` | New. `mountShell`, `MissionShell`, `formatRoute`, `parseRoute` and the types `Destination`, `ShellMode`, `ShellHost`, `ShellScheduler`, `ShellCopyOverrides`, `ShellOptions` and `MountedShell` (the handle `mountShell` returns). |
 
 `test/package.test.ts` pins exactly these three entries.
 
@@ -57,7 +57,7 @@ const shell = mountShell(document.querySelector('#app')!, {
     openExternalLink: (href) => { /* re-validate the scheme, never navigate the window, show the destination first */ },
     copyText: async (text) => 'copied',
     onWindowRefocus: (listener) => { /* add a visibility or focus listener */ return () => {}; },
-    routeChanged: (route) => { /* push to the host's history */ },
+    routeChanged: (route, change) => { /* change?.replace ? replace the host's history entry : push one */ },
   },
 });
 ```
@@ -110,20 +110,22 @@ A Svelte host can render `<MissionShell {client} {mode} {route} {host} />` from 
 
 On the dashboard, `/projects` parses to Missions.
 
-`routeChanged(route)` runs after each navigation the shell makes itself. When the host sets a route that is not
-canonical, it runs once with the canonical route. It does not run for a host-set route that the shell shows exactly as
-given, so a host cannot create an echo loop. It does run when the shell shows a different screen than the one asked for:
-a null client on the desktop shows `/projects` whatever route is set, and `setClient` with no route announces the default
-route when that moves the screen.
+`routeChanged(route, change)` runs with the canonical route. It does not run for a host-set route that the shell shows
+exactly as given, so a host cannot create an echo loop. It does run when the shell shows a different screen than the one
+asked for: a null client on the desktop shows `/projects` whatever route is set.
 
-Two rules for a host that binds `routeChanged` to its history:
+The shell always passes `change`, and `change.replace` tells the host whether to *push* a history entry or *replace* the
+current one, so Back does not walk through duplicate or rewritten entries. A host that ignores `change` stays correct.
 
-- A call made synchronously inside `setRoute`, `setClient` or `mountShell` is a canonicalisation of the route the host
-  itself just gave (for example an unknown route becoming `/missions`, or a null-client desktop becoming `/projects`).
-  The same holds for the default route that `setClient` with no route announces. Handle it with history *replace*, not
-  *push*, so Back does not return to the route that was rewritten.
-- Skip a route equal to the host's current one. Refresh and re-selecting the current destination can fire the same
-  route again.
+| Call site | When it fires | `replace` |
+|---|---|---|
+| Shell-made navigation | the user or the shell moves to another destination | `false` (push) |
+| Shell-made navigation re-selecting the current destination | the route is unchanged; the destination's data is re-read, like Refresh | `true` |
+| `setRoute` | the route the host set was not canonical, or was coerced | `true` |
+| `setClient(client, route)` | the given route was not canonical | `true` |
+| `setClient(client)` without a route | the default route moves the host's screen | `true` |
+| Refresh on Artifact or Ops | Refresh has been requested | `true` |
+| `mountShell` | the `route` option was not canonical | `true` |
 
 ### Refresh policy (summary)
 
@@ -147,8 +149,11 @@ design review (CP-1):
 
 - Reconnecting shows only after 1 s. A shorter drop shows nothing.
 - While a degraded banner is shown, the shell hides its own chrome error and Retry. The banner explains the cause.
-- A degraded banner says "Data that was already loaded stays visible." only when data is on screen. With nothing
-  loaded, the body is the first sentence alone.
+  The snapshot computes this (`chrome.status` and `chrome.errorMessage`); the view derives nothing.
+- A degraded banner says "Data that was already loaded stays visible." only when data was on screen as the degraded
+  episode started. With nothing loaded then, the body is the first sentence alone. The choice is kept for the whole
+  episode: navigating, and a switch between the two degraded conditions, keep it, so the banner has no text change to
+  announce. It is made afresh when the connection recovers and degrades again, or when the client is replaced.
 - A host can replace the two degraded titles and bodies through `copy`, or later through `setCopy`. The shell shows an
   override as given: the loaded-data rule above applies to the default text only, and an override is the host's own
   wording, shown in both cases. Removing an override brings the default and its rule back.
@@ -166,7 +171,7 @@ never throws because of it.
 | `openProject(target)` | Nothing happens |
 | `listFolders(location)` | The folder dialog shows its error state |
 | `onWindowRefocus(listener)` | No refresh on refocus |
-| `routeChanged(route)` | Nothing happens |
+| `routeChanged(route, change)` | Nothing happens |
 
 `openExternalLink(href)` has obligations. The shell has already checked that the scheme is exactly http, https or
 mailto (case-insensitive). The href is still untrusted document content. The host **MUST** re-validate the scheme
