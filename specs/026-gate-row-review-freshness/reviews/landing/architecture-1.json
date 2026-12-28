@@ -1,0 +1,51 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "landing",
+  "round": 1,
+  "base": "fcf060a13b7f3a4babdea74f837c4deccc84f697",
+  "head": "bb262001f76efee0b9da0ef6cdfa64fe2bbb70c7",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I to III. git diff base..head outside the feature directory touches only tooling/speckit (bin/architecture-evidence.mjs, bin/scope-check.sh, extensions/story/scripts common.sh and units.sh, four test suites), the two .specify install copies, docs/development-workflow.md, package.json, knowledge/speckit-flows (log and run summary) and triage/026; no crates/, apps/, packages/, contracts/ or vendor/ path. The freshness rule still lives only in story_same_code (common.sh:107) with story_gate_rows_only, and sameArchitectureContent (architecture-evidence.mjs:162). grep at head finds no new caller from #96: the consumers are units.sh:82, verdict.sh:40 and :58 (both copies) and architecture-evidence.mjs:365, each passing the reference first (FR-012). The merge brought #96 in (merge 74e702d, base fcf060a); the two sides overlap only in docs/development-workflow.md, package.json, scope-check.sh and sync-check.test.mjs."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "No contracts/, Rust struct, generated type or wire format changed. The accepted grammar is pinned to record-gate.sh's feature row. #96 changed record-gate.sh (git diff merge-base..fcf060a), adding --approvals for docs/governance/<name>-approvals.md, but the feature-row printf and header at record-gate.sh:117-118 are unchanged, and the new gate names (squash-record) fit the 40-byte gate and 24-byte choice limits. Rows written by --approvals go to docs/governance/, outside <feature>/approvals.md, so any change there stays a content change (fail closed). fold-history.sh (#96 keeps reviews/landing/start.sha and still writes refs/studio/prefold) leaves the tree-based comparison intact. Real records on the integrated tree: story_same_code 5651c97 8fd0c1a (phase head, then the feature-gate row) gives same, the reverse order gives different, and sameArchitectureContent gives true for the first order."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Single phase. Phase receipt reviews/phase-1/architecture-1.json was clean (one note). Phase round 1 was changes_requested on R1-01 only (the environment-only tdd-check failure), and the operator accepted the phase at the escalation gate (reviews/phase-1/operator-accepted.md). After that: the feature gate row 8fd0c1a, the merge of origin/main 74e702d, landing round 1 approved (2ec8d0a), landing start, landing record, run summary and retro. None of these changes code outside review-only paths except the merge, which this receipt judges. architecture-check.sh landing-input: base equals origin/main fcf060a, which is an ancestor of head. Earlier findings: execution ARCH-001 and ARCH-003 are settled (phase receipt). Execution ARCH-002 (spec Terms omit mode 100644) is still open as phase R1-03, a spec wording note, and the code is narrower. Execution ARCH-004 did not occur: redact-sandbox-paths.sh leaves the feature's approvals.md byte-identical. Landing review L1-02 (merge before start.sha, so the merge falls in phase 1's bucket of landing.json) is an orchestrator bookkeeping matter, not an architecture one."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "node tooling/speckit/bin/sync-check.mjs exit 0 at head: both common.sh and units.sh copies match. The merge resolution of package.json test:scripts is the union: #96's suites (review-plan-phase, phase-paths, studio-story-workflow, scope-check, verdict, landing-record, fold-history, triage-status, record-gate, profile-scorecard, guard-rails) plus same-content.test.mjs. The sync-check.test.mjs check (every tracked tooling/speckit/test/*.test.mjs is listed) passes at head. scope-check.sh and architecture-evidence.mjs have no install copy. No workspace member, package export, generated artifact or vendored pin changes."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII and IX. Read the merge resolution of scope-check.sh: $approvals is in operator (which reaches planner and implement) and in the denied list of every delegated role, including #96's scorecard role, and #96's squash role keeps exactly $fd/approvals.md plus $fd/reviews/landing.json. squash is the orchestrator's gated post-merge branch, whose approvals row is written by record-gate.sh squash-record (ocelle-land squash record, steps 2 and 4). That matches FR-011's premise that only record-gate.sh, run by the orchestrator, writes the file. Disposable probe in a scratch clone of head: one commit appending a line to the feature's approvals.md. scope-check exit 1 for triage, review, landing, spec-check, analyze, lens, refute, verify, planner, implement, architecture and scorecard. squash exit 0 with the feature set to 026 and exit 1 with another feature. The grammar guards (mode 100644, prefix cmp, LF, NUL, object-format HEAD length, regex under LC_ALL=C) are unchanged since the phase receipt's 700-case bash and node parity probe. See ARCH-001 for the FR-011 test's role list."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Observed at head bb26200 in place (node v22.24.0 while .nvmrc pins 22.22.2; git 2.43.0; object format sha1). npm run test:scripts exit 0: 1017 tests, 1017 pass, 0 fail. npm run hygiene: 0 findings. sync-check.mjs exit 0. A targeted node --test of same-content, architecture-evidence, architecture-gates, sync-check, scope-check, record-gate, verdict, fold-history and landing-record: 296 pass, 0 fail. Not run: the cargo and Rust suites and the full CI (no Rust path changed), and tdd-check.sh on the merged head, which landing L1-01 says cannot give a clean red result once #96's suites are in the final tests. Upstream pins contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json are untouched. Effect on other missions after merge: every in-flight mission inherits the narrowed rule and the approvals.md denial, and record-gate.sh stays the only writer."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The FR-011 test in architecture-gates.test.mjs loops over a fixed ROLES list from before #96, without squash and scorecard. A delegated role added to scope-check.sh later would not be checked for the approvals.md denial by that loop (landing L1-04)",
+      "evidence": "architecture-gates.test.mjs:795 ROLES has 11 roles. scope-check.sh at head defines 13. scope-check.test.mjs covers the squash allowance and the scorecard denial, and the scratch probe confirmed both, so nothing is unenforced today",
+      "remedy": "In a later change, derive the role list from scope-check.sh or assert that ROLES plus squash equals its role set. Nothing needed before merge"
+    }
+  ]
+}
