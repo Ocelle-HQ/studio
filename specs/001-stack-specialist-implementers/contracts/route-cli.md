@@ -24,7 +24,7 @@ The scorecard uses it for amendment windows (FR-026).
 | Exit | Meaning | Stdout |
 |---|---|---|
 | 0 | routed | the JSON line |
-| 1 | refused: invalid config (contract routing-config, including `root-files.json`), non-implementer, path matched by two specialists, path token with a `..` segment or changed by normalisation, chosen profile without `.claude/agents/<p>.md`, no current feature, phase not in `tasks.md`, unreadable `route.json`, existing `route.json` naming a profile outside the implementer set or a different profile, `--record` with the chosen profile's agent file differing from HEAD | nothing; reason on stderr |
+| 1 | refused: invalid config (contract routing-config, including `root-files.json`), non-implementer, path matched by two specialists, path token with a `..` segment or changed by normalisation, chosen profile without `.claude/agents/<p>.md`, no current feature, phase not in `tasks.md`, unreadable `route.json`, existing `route.json` naming a profile outside the implementer set or a different profile, `--record` with the chosen profile's agent file differing from HEAD, `--record` with a record path that resolves outside the feature directory (for example through a symlink), git not found in its fixed locations (`git not found in ...`) | nothing; reason on stderr |
 | 2 | usage | nothing |
 
 Rules (FR-004), on the phase paths left after FR-003:

@@ -15,7 +15,7 @@ Inputs of `measure`/`generate`/`check` (FR-030): `specs/*/`, `ops/*/` (routing r
 `reviews/history-map.txt`), `triage/*.md`, `.claude/agents/*.md` and its history on the checked-out commit
 (amendment windows, FR-026), `git log` of HEAD (revert messages: `This reverts commit <sha>`), `classes.json`
 (`finding_categories`, `scorecard.min_sample`), `docs/governance/remote-signals.json`. No other ref, no network, no
-clock. Exit 0 ok, 1 invalid input (malformed JSON record) or check mismatch, 2 usage.
+clock. Exit 0 ok, 1 invalid input (malformed JSON record), check mismatch or no git in the fixed locations, 2 usage.
 
 Amendment windows (research R11, FR-026): each window of a profile is identified by the hash of its stack (Ivan:
 general notes) section, computed with `bin/lib/profile-section.mjs` from the history of `.claude/agents/<p>.md`. A
@@ -38,9 +38,16 @@ gh api --method GET repos/<scorecard.repository>/commits/<sha>/check-runs?filter
 
 `--method GET` is always given; paging is in the query string only (no `-f`/`-F` fields); the repository slug comes
 from `classes.json` `scorecard.repository`, never from the local remote or `GH_REPO`. It writes every queried SHA; a
-SHA it could not read is `{"read": false}`. It never changes GitHub state. A test with a stub `gh` on `PATH` asserts
-the exact argv of every call, and a fixture with two runs of one check name on one SHA (one failed, one passed)
-gives `reruns: 1, flaky: 1`; a rerun on a pre-fold head SHA is attributed through the history map; a rerun on a
+SHA it could not read is `{"read": false}`. It never changes GitHub state.
+
+Binaries: the scorecard never looks up git or gh on `PATH`. It runs the first git in `GIT_LOCATIONS` (imported from
+`route-implementer.mjs`) and the first gh in `GH_LOCATIONS` (`/usr/bin/gh`, `/usr/local/bin/gh`,
+`/opt/homebrew/bin/gh`) that exists. With no git in those locations it refuses with exit 1 (`git not found in ...`).
+With no gh in those locations, refresh reads nothing and records every queried SHA as `{"read": false}`. Tests
+inject stubs through the exported `cli(argv, { gitBin, ghBin })`.
+
+A test with a stub `gh` passed as `ghBin` asserts the exact argv of every call, and a fixture with two runs of one
+check name on one SHA (one failed, one passed) gives `reruns: 1, flaky: 1`; a rerun on a pre-fold head SHA is attributed through the history map; a rerun on a
 landing record's `head` (the final candidate) is queried and counted in that feature's "unattributed" row, never
 dropped (US7 s18, PLAN-FRESH-2-006).
 
