@@ -31,6 +31,11 @@ session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28) "scanned text" of a workflow or ac
 every key (read as `<key>:`) and scalar value as the `yaml` parser decodes it, escapes and escaped line breaks
 resolved and YAML comments gone, split into decoded lines (contract "Decoded YAML"). A workflow or action file that is
 not valid YAML is one finding. `package.json` scripts and `.npmrc` lines are scanned as before.
+Since the operator Q1 (a) amendment (2026-12-28, per operator Q1 (a) / Q2 (a), relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28) that applies to `*.yml` and `*.yaml` workflow and action files only;
+only they can give the "is not YAML" finding. "Scanned text" of any other file under `.github/actions/` is its raw
+lines, with spec 003 FR-017's YAML `#` comment rule, as before the C6/C7 amendment. Shell quoting in scanned text is
+not decoded (Q2 (a); spec Out of scope, #153).
 
 ## Age-override finding (extended)
 
@@ -41,7 +46,8 @@ hook route; config-location route for R14): `contracts/hygiene-findings.md`. Val
 of letters, digits, `-`, `_` and `.` holding the word, so a value shows only where it itself holds `pnpmfile`, and
 never past `=`, `:`, a quote, `/` or a space). In a workflow or action file `line` comes from the YAML node range:
 the line of a decoded line within a literal block scalar (`|`), otherwise the line where the key or scalar starts;
-the "is not YAML" finding has `line` 0 (analysis C6/C7 amendment). Findings with the same `file`, `line` and
+the "is not YAML" finding has `line` 0 (analysis C6/C7 amendment). In any other scanned file under
+`.github/actions/` (not `*.yml` / `*.yaml`), `line` is the raw line number (operator Q1 (a)). Findings with the same `file`, `line` and
 `message` are reported once.
 
 ## Hygiene plant

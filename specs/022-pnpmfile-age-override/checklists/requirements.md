@@ -63,3 +63,11 @@
   hit) and the implementer's extra cases are operator-confirmed. US3 scenarios 5 and 12, Edge Cases, FR-003, FR-005,
   FR-006, SC-001, SC-003, Out of scope and Assumptions follow, each testable as hygiene output; today's workflow and
   action files are valid YAML and their decoded text holds none of the forms, so FR-011 holds.
+- Operator Q1/Q2 amendment (2026-12-28, per operator Q1 (a) / Q2 (a), relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): only `*.yml` and `*.yaml` workflow and action files are decoded as
+  YAML and can give the "is not YAML" finding; every other scanned file under `.github/actions/` keeps the raw-text
+  scan (mention rule, R13, R14, age forms; spec 003 FR-017's `#` rule). Shell-quoting obfuscation in static text
+  (`--pnpm''file`, `$'\x70npmfile'`) is accepted residual risk in Out of scope, follow-up #153. US3 scenario 12 and a
+  new scenario 13, Edge Cases, FR-003, FR-005, FR-006, SC-001, SC-003, Out of scope and Assumptions follow, each
+  testable as hygiene output; every file under `.github/workflows/` and `.github/actions/` is `*.yml` today, so
+  FR-011 holds.

@@ -166,6 +166,13 @@ before phase 2. The red tests live in `node:test` files, so no `tdd-exempt.md` i
 imports `yaml`, so in the `red.sh` and tdd-check worktrees it fails to load (#63, standing accept, approvals.md row
 2026-12-27T21:53:42Z).
 
+**Amended 2026-12-28 at the spec re-approval (2fc4186)**, per operator Q1 (a) / Q2 (a), relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: only `*.yml` / `*.yaml` workflow and action files are decoded and can
+give the "is not YAML" finding; every other file under `.github/actions/` keeps the raw-text scan, `yamlCode`
+included (spec US3 scenario 13, FR-003, FR-005; contract "Decoded YAML" and its Q1/Q2 note; research R-02; plan
+Design 3). T019 gains two cases for it. Shell-quoting obfuscation (`--pnpm''file`, `$'\x70npmfile'`) is out of scope
+(#153): no task and no test asserts it either way.
+
 - [ ] T019 [US3] Prerequisites: T018. Modifies `scripts/supply-chain/workspace.test.mjs` and
   `scripts/hygiene/security-age-exception.test.mjs` (red commit), then `scripts/supply-chain/workspace.mjs` and
   `scripts/check-hygiene.mjs` (green commit); no other path. Implements decoded-YAML matching for workflow and action
@@ -187,7 +194,11 @@ imports `yaml`, so in the `red.sh` and tdd-check worktrees it fails to load (#63
      action that are not valid YAML (an unclosed flow sequence; a duplicate key) give exactly the one "is not YAML"
      finding of the contract, line 0; an `env` key `HOME: tools/cfg` still gives its R14 finding (key read as
      `HOME:`). No finding: `# pnpmfile=x` as a YAML comment on its own line and after a plain scalar
-     (`- run: echo hi # pnpmfile=x`). Existing workflow and
+     (`- run: echo hi # pnpmfile=x`). Per operator Q1 (a), two raw-text cases for a file under `.github/actions/` that
+     is not named `*.yml` / `*.yaml`: a non-YAML helper file (`.github/actions/x/setup.sh` holding
+     `pnpm install --pnpmfile tools/hook.cjs` on its second line) gives the one pnpmfile hook route finding, token
+     `--pnpmfile`, on raw line 2; and a non-YAML file whose text is not YAML (`.github/actions/x/notes.txt` holding
+     `key: [unclosed`, no route) gives no finding at all, in particular no "is not YAML" one. Existing workflow and
      action fixtures that the parser rejects (for example a plain `run` value holding `: `) are rewritten into valid
      YAML that decodes to the same command (a quoted or block scalar), keeping their expectations; an expectation
      changes only where this amendment changes it (a hit in a quoted, plain or folded multi-line scalar now names the
@@ -204,14 +215,17 @@ imports `yaml`, so in the `red.sh` and tdd-check worktrees it fails to load (#63
      with `yaml.parseDocument`, reports the "is not YAML" finding on a parse error, otherwise visits every scalar node
      (keys as `<key>:`, string values decoded, other scalars as their source text, aliases not followed), splits each
      at newlines and runs the existing per-line matchers on each decoded line, with lines from the node ranges (a
-     literal block's own line), keeping one finding per file, line and message; remove the raw-line YAML comment
-     stripper. `workspace.mjs` imports no package. In `scripts/check-hygiene.mjs` `securityAgeExceptionFindings`, pass
+     literal block's own line), keeping one finding per file, line and message. Only files named `*.yml` / `*.yaml`
+     take this path; any other file under `.github/actions/` keeps the raw-line path with the YAML comment stripper
+     (`yamlCode`), which stays for those files only (operator Q1 (a)). `workspace.mjs` imports no package. In `scripts/check-hygiene.mjs` `securityAgeExceptionFindings`, pass
      the loaded `yaml` module to `checkAgeOverrides`. Messages, `.npmrc` and `package.json` handling unchanged. Run
      `pnpm test:scripts` and `node scripts/check-hygiene.mjs` (0 findings on today's tree, FR-011); commit
      (`fix(hygiene): decoded YAML for workflows and actions (022 analysis C6/C7)`, signed off).
 
 **Checkpoint**: every R1–R14 form yields a finding in tests (SC-001), and so do the C4 and C5 forms, a bare mention
-and the C6 and C7 decoded-YAML forms; a workflow or action that is not YAML is a finding; the four ignore forms and
+and the C6 and C7 decoded-YAML forms; a `*.yml` / `*.yaml` workflow or action that is not YAML is a finding, a
+non-YAML helper file under `.github/actions/` is scanned as raw text, and a non-YAML file gives no "is not YAML"
+finding; the four ignore forms and
 YAML comments give none; today's tree passes (SC-003).
 
 ---

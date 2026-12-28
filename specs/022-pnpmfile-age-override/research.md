@@ -136,6 +136,17 @@ escapes was probed against pnpm 11.18.0 and not loaded (analysis C7), so `.npmrc
 of scope (analysis option 2, not chosen); matching the parsed JavaScript value instead of the nodes (loses line
 numbers and expands aliases more than once).
 
+**File types and shell quoting** (amended 2026-12-28 per operator Q1 (a) / Q2 (a), relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): only workflow and action files named `*.yml` or `*.yaml` are decoded
+as above, and only those can give the "is not YAML" finding. Every other scanned file under `.github/actions/` (the
+scan takes every file there) keeps the raw-text scan it had before the C6/C7 amendment: line by line, the
+age-setting matcher, the pnpmfile mention, R13 and R14, with spec 003 FR-017's YAML `#` comment rule and raw line
+numbers. Such a file need not be YAML (a shell helper, a README), so it never gives the "is not YAML" finding.
+Checked 2026-12-28 with `git ls-files`: every tracked file under `.github/workflows/` and `.github/actions/` is a
+`*.yml` file today, so FR-011 holds. Shell quoting is not decoded (Q2 (a)): `--pnpm''file`, `--pnpm""file` and
+`$'\x70npmfile'` spell `--pnpmfile` / `pnpmfile` only once a shell reads them, and the rule, which does not parse
+shell, gives no finding for them. That is accepted residual risk (spec Out of scope), with follow-up issue #153.
+
 The route table (spec; R-01) stays the record of what pnpm loads and how each route was probed; the rule no longer
 keeps a form list per route for scanned text. History of the replaced form lists, kept for the record: R11 matched an
 `.npmrc` key at the start of a line until the analysis C3 amendment widened it to `pnpmfile=` text anywhere (operator

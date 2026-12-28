@@ -12,17 +12,23 @@ config-location cause, so it never reads like an age-setting finding (`a release
 | FR-001 a listed path with a segment starting `.pnpmfile.` (any case; `.pnpmfile.cjs`, `.pnpmfile.mjs`, `.pnpmfile.cjs.js`, `.pnpmfile.cjs/index.js`, …) outside `node_modules/` | the listed path as written (for a directory, each listed file under it) | 0 | `age override: a pnpmfile hook (pnpmfile hooks are never allowed; remove the file)` |
 | FR-002 workspace key | the `pnpm-workspace.yaml` path | 0 | `age override: pnpmfile hook route: key '<key>' loads a pnpmfile (never allowed)` |
 | R-03 nested workspace not YAML | the nested path | 0 | `age override: <path> is not YAML, so its hook keys cannot be read` |
-| FR-003 workflow or action file not YAML (analysis C6/C7) | the file | 0 | `age override: <path> is not YAML, so its age settings and hook routes cannot be read` |
-| FR-003 pnpmfile mention (R6–R13 forms that hold the word), or R13 `configDependencies` / bare `--config`, in a workflow / action decoded key or value, or an `.npmrc` line | the file | the line (Decoded YAML below) | `age override: pnpmfile hook route: '<matched text>' loads a pnpmfile (never allowed)` |
+| FR-003 workflow or action `*.yml` / `*.yaml` file not YAML (analysis C6/C7; only these files, operator Q1 (a)) | the file | 0 | `age override: <path> is not YAML, so its age settings and hook routes cannot be read` |
+| FR-003 pnpmfile mention (R6–R13 forms that hold the word), or R13 `configDependencies` / bare `--config`, in a workflow / action decoded key or value, a raw line of another action file (operator Q1 (a)), or an `.npmrc` line | the file | the line (Decoded YAML below; the raw line otherwise) | `age override: pnpmfile hook route: '<matched text>' loads a pnpmfile (never allowed)` |
 | FR-003 pnpmfile mention, or R13 `configDependencies` / bare `--config`, in a `package.json` script | the file | 0 | `age override: pnpmfile hook route: '<matched text>' loads a pnpmfile (never allowed) (scripts.<name>)` |
-| FR-003 R14 in a workflow / action decoded key or value, or an `.npmrc` line | the file | the line (Decoded YAML below) | `age override: config-location route: '<matched text>' makes pnpm read settings from a file this rule does not scan (never allowed)` |
+| FR-003 R14 in a workflow / action decoded key or value, a raw line of another action file (operator Q1 (a)), or an `.npmrc` line | the file | the line (Decoded YAML below; the raw line otherwise) | `age override: config-location route: '<matched text>' makes pnpm read settings from a file this rule does not scan (never allowed)` |
 | FR-003 R14 in a `package.json` script | the file | 0 | `age override: config-location route: '<matched text>' makes pnpm read settings from a file this rule does not scan (never allowed) (scripts.<name>)` |
 
 Decoded YAML (workflow and action files; per operator C6/C7 decision (a), relayed by orchestrator
 session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28; research R-02):
 
-- Which files: every file the rule already scans as a workflow or action (`.github/workflows/*.yml` / `*.yaml`, every
-  file under `.github/actions/`); the set is unchanged. `package.json` scripts (decoded by `JSON.parse`) and `.npmrc`
+- Which files: of the files the rule already scans as a workflow or action, only those named `*.yml` or `*.yaml`
+  (`.github/workflows/*.yml` / `*.yaml`, and any `*.yml` / `*.yaml` file under `.github/actions/`), per operator
+  Q1 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28. Only these can give the "is not
+  YAML" finding. The scanned set is unchanged: every other file under `.github/actions/` (a helper script, a README)
+  keeps the raw-text scan it had before the analysis C6/C7 amendment, line by line, with the age-setting matcher,
+  the pnpmfile mention, R13 and R14, and spec 003 FR-017's YAML `#` comment rule (a `#` at the line start or after
+  whitespace, outside a quote on that line, starts a comment); its findings carry the raw line number, and it never
+  gives the "is not YAML" finding, whatever its text. `package.json` scripts (decoded by `JSON.parse`) and `.npmrc`
   files (`#` / `;` comment lines) are unchanged.
 - Parse: each file with the `yaml` package that `scripts/check-hygiene.mjs` already loads (`parseDocument`). A
   document with parse errors (including more than one document) gives the "is not YAML" finding above, line 0, and
@@ -80,8 +86,8 @@ Rules:
   `XDG_CONFIG_HOME`, `HOME`, `.pnpmfile.cjs`), never the value after `=`, `:` or a space, so no path or secret from a
   value is echoed beyond a token that itself holds `pnpmfile`.
 - No finding for the ignore forms `--ignore-pnpmfile` / `ignore-pnpmfile` / `ignore_pnpmfile` (also inside
-  `npm_config_ignore_pnpmfile`) / `ignorePnpmfile`, comments (in a workflow or action, YAML comments only: a `#`
-  inside a scalar is content), reads such as `$HOME`, longer names such as
+  `npm_config_ignore_pnpmfile`) / `ignorePnpmfile`, comments (in a workflow or action `*.yml` / `*.yaml` file, YAML
+  comments only: a `#` inside a scalar is content; in another action file, spec 003 FR-017's line `#` rule), reads such as `$HOME`, longer names such as
   `PNPM_HOME`, or another tool's `--config <file>`. Any other occurrence of `pnpmfile` is a finding: a `.pnpmfile.`
   path after `rm`, a path such as `.pnpmfile-plant.cjs`, and the bare word in an `echo` included.
 - A workspace document that is not a plain object (missing, empty, scalar, list) has no keys: no FR-002 finding, no
@@ -163,3 +169,16 @@ Rules:
   and the comment rule for workflows and actions (age settings included). Unchanged: message forms of the existing
   rows, `package.json` and `.npmrc` handling, plant patterns P1–P4 (a plant that edits a workflow must keep it valid
   YAML, or its finding becomes the "is not YAML" one).
+
+## Amendment 2026-12-28 (operator Q1 and Q2)
+
+- Per operator Q1 (a) / Q2 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28 (spec
+  re-approval at 2fc4186, approvals.md row 2026-12-28T00:38:59Z).
+- Q1 (a): only `*.yml` and `*.yaml` workflow and action files are decoded as YAML, and only those can give the "is
+  not YAML" finding (row renamed). Every other scanned file under `.github/actions/` keeps the raw-text scan (section
+  "Decoded YAML", Which files): the mention rule, R13, R14 and the age forms, line by line, with spec 003 FR-017's
+  `#` comment rule and raw line numbers. Changed: the "not YAML" row's source, the pnpmfile and R14 rows' `line`
+  column, the comment bullet. Unchanged: message forms, plant patterns P1–P4, the Library signature.
+- Q2 (a): shell quoting that decodes a route in static text (`--pnpm''file`, `$'\x70npmfile'`) is not decoded and
+  gives no finding: the rule does not parse shell. Accepted residual risk, spec Out of scope, follow-up issue #153.
+  No row changes.

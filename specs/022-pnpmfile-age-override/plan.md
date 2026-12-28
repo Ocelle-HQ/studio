@@ -56,6 +56,13 @@ earlier choices (case-sensitive exact ignore forms; separators around the word, 
 `pnpm c get pnpmfile`, `xnpm config set pnpmfile y`, `pnpm run c set pnpmfile y`, `… && echo set pnpmfile`: one
 finding each).
 
+Amended 2026-12-28 at the spec re-approval (2fc4186), per operator Q1 (a) / Q2 (a), relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: only `*.yml` and `*.yaml` workflow and action files are decoded as YAML
+and can give the "is not YAML" finding; every other scanned file under `.github/actions/` keeps the raw-text scan
+(the mention rule, R13, R14 and the age forms, with spec 003 FR-017's `#` comment rule). Shell-quoting obfuscation
+in static text (`--pnpm''file`, `$'\x70npmfile'`) is accepted residual risk, out of scope, follow-up #153. Design 3,
+T019 and Risks follow.
+
 ## Technical Context
 
 **Language/Version**: Node.js 22 ESM scripts (`.mjs`), as the existing hygiene rule
@@ -146,8 +153,13 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    decoded value, another scalar's source text; it splits that text at newlines and runs the same per-line matchers
    (age setting, mention, R13, R14) on each decoded line. The line is the node's start line from its range (offset
    to line); for a literal block scalar (`|`) the header line + 1 + the decoded line's index. Findings with the same
-   file, line and message are kept once. The raw-line YAML comment stripper (`yamlCode`) is removed: YAML comments
-   never reach a decoded scalar. `.npmrc` lines and `package.json` scripts keep their handling.
+   file, line and message are kept once. YAML comments never reach a decoded scalar.
+   File types (operator Q1 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28): only a
+   workflow or action file whose name ends `.yml` or `.yaml` is decoded and can give the "is not YAML" finding. Any
+   other file under `.github/actions/` keeps today's raw-line path: `lines(file, text, yamlCode)`, so the raw-line
+   YAML comment stripper (`yamlCode`) stays, used for these files only, and their findings carry raw line numbers.
+   Shell quoting (`--pnpm''file`, `$'\x70npmfile'`) is not decoded: no shell parsing (operator Q2 (a), Out of scope,
+   #153). `.npmrc` lines and `package.json` scripts keep their handling.
 4. **Messages (FR-006)**: `contracts/hygiene-findings.md` (pnpmfile hook route; config-location route for R14; "is not
    YAML" for a workflow or action file, analysis C6/C7).
 5. **No allowance (FR-007)**: no code path reads an exception, variable or flag for these findings; a test asserts
@@ -248,7 +260,11 @@ specs/003-security-age-exceptions/contracts/cli.md   # checkAgeOverrides pointer
 - **Hooks in other gate jobs** (R-06 residual): the jobs that run `pnpm install --frozen-lockfile` load a hook added
   by the same pull request; they hold no registry credential, and the hygiene gate fails that pull request. Tracked
   as issue #139 (plan gate note: follow-up issue); not changed here.
-- **Textual limit**: a route assembled by computed code is not seen (spec Out of scope).
+- **Textual limit**: a route assembled by computed code is not seen (spec Out of scope), nor one that only shell
+  quoting spells in static text (`--pnpm''file`, `$'\x70npmfile'`; accepted residual risk per operator Q2 (a),
+  follow-up issue #153). A non-YAML helper file under `.github/actions/` keeps the raw-line `#` comment rule (operator
+  Q1 (a)), so the C6 comment forms (`echo "\" #"; …`) still hide a route there; none exists today (every file under
+  `.github/actions/` is `*.yml`).
 - **Harmless mentions now fail** (analysis C4/C5 amendment): a later workflow, action, script or `.npmrc` line that
   names `pnpmfile` for a harmless reason (an `echo`, a path such as `.pnpmfile-plant.cjs`) fails hygiene; the fix is
   to drop or reword it, or to use an ignore form. Phases 2–4 add no such line outside comments (the ci.yml header
