@@ -631,3 +631,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: operator merged #168 (acec7a7, hygiene timeout 15 min). Told 010 (go land #74), 009, 008, W1-B, 027 (restore 10) to merge main. Work graph artifact created and updated.
 - 2026-12-28: 005 phase 1 accepted r1 (4c3d8ce) per operator's advance decision Q2/Q5(a)/T006(a); only blocker was check 2 blind to moved tests. Phase 2 next after main merge.
 - 2026-12-28: merged #74 (010) as 7b9f35a after CI 26/26 on ff08012 (hygiene proof 9m35s), Sonar OK, no exception entries. Follow-ups filed #169-#174. W1-C doing squash record.
+- 2026-12-28: 009 retro written (operator: write all 7). Merged #68 as ffdf0fa (CI 26/26, Sonar OK, no exception entries). Squash-record gate 831a441 on landing-record/009 branch. 010 squash record PR #175 opened (operator merges).
