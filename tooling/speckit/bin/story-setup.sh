@@ -7,11 +7,13 @@
 #      story_run_tests_at exports; a hand run takes it from the main checkout of this worktree). Another version, or
 #      another package manager, is exit 2 with "pnpm <version> not available offline" before pnpm starts: pnpm would
 #      otherwise fetch and run the version the commit names (research R-02).
-#   2. pnpm install --frozen-lockfile --offline --ignore-scripts --trust-lockfile --reporter=append-only, with the
-#      main checkout's resolved pnpm binary and version switching off (npm_config_manage_package_manager_versions,
-#      the form pnpm 11.18 honours; reviews/phase-1/measurements.md of specs/014, "R-02"). Offline from the shared
+#   2. pnpm install --frozen-lockfile --offline --ignore-scripts --ignore-pnpmfile --trust-lockfile
+#      --reporter=append-only, with the main checkout's resolved pnpm binary and version switching off
+#      (npm_config_manage_package_manager_versions, the form pnpm 11.18 honours; reviews/phase-1/measurements.md
+#      of specs/014, "R-02"). Offline from the shared
 #      store, no network fallback: a store miss fails with the package named (ERR_PNPM_NO_OFFLINE_TARBALL or
 #      ERR_PNPM_NO_OFFLINE_META). --ignore-scripts: no lifecycle script of the root or a workspace package runs.
+#      --ignore-pnpmfile: no .pnpmfile.cjs hook of the run commit runs.
 #      --trust-lockfile: pnpm 11 otherwise re-verifies every lockfile entry against its supply-chain policy over the
 #      network even with --offline (a store miss then asks the registry, or hangs without one); offline, only
 #      packages already in the store are linked.

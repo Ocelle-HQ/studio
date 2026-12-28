@@ -14,7 +14,7 @@
 # The landing start (reviews/landing/start.sha, written by landing-record.mjs start) is kept too, so the landing
 # record's last phase still ends at a commit of the folded history.
 # Then one commit remaps base.sha, scaffold.sha and red-commits of every phase and reviews/landing/start.sha to the
-# new SHAs and appends a section
+# new SHAs (a red-commits line keeps any field after its SHA, such as tooling=<tree>) and appends a section
 # to <feature>/reviews/history-map.txt (old -> new for every commit of the range that maps to a new one). Review files
 # keep the SHAs they were written with; the story scripts compare code by tree, so a fold does not stale them.
 #
@@ -74,7 +74,8 @@ for dir in "$feature"/reviews/phase-*; do
   [[ -f "$dir/base.sha" ]] && add_keep "$(tr -d '[:space:]' < "$dir/base.sha")"
   if [[ -f "$dir/scaffold.sha" ]]; then s=$(tr -d '[:space:]' < "$dir/scaffold.sha"); add_keep "$s"; add_keep "$s^"; fi
   if [[ -f "$dir/red-commits" ]]; then
-    while read -r _ s; do [[ -n "${s:-}" ]] || continue; add_keep "$s"; add_keep "$s^"; done < "$dir/red-commits"
+    # A line is "<label> <sha>" or "<label> <sha> tooling=<tree>" (red.sh); the SHA is the second field.
+    while read -r _ s _; do [[ -n "${s:-}" ]] || continue; add_keep "$s"; add_keep "$s^"; done < "$dir/red-commits"
   fi
 done
 start_file="$feature/reviews/landing/start.sha"
@@ -181,7 +182,8 @@ for dir in "$feature"/reviews/phase-*; do
   [[ -d "$dir" ]] || continue
   for f in base.sha scaffold.sha; do [[ -f "$dir/$f" ]] && remap "$(tr -d '[:space:]' < "$dir/$f")" > "$dir/$f"; done
   if [[ -f "$dir/red-commits" ]]; then
-    tmp=$(mktemp); while read -r l s; do [[ -n "${s:-}" ]] && echo "$l $(remap "$s")"; done < "$dir/red-commits" > "$tmp"; mv "$tmp" "$dir/red-commits"
+    # Remap the SHA (second field) and write the fields after it (tooling=<tree>) back unchanged.
+    tmp=$(mktemp); while read -r l s rest; do [[ -n "${s:-}" ]] && echo "$l $(remap "$s")${rest:+ $rest}"; done < "$dir/red-commits" > "$tmp"; mv "$tmp" "$dir/red-commits"
   fi
 done
 [[ -f "$start_file" ]] && remap "$(tr -d '[:space:]' < "$start_file")" > "$start_file"
