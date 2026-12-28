@@ -600,3 +600,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 014 landing r1 CHANGES_REQUESTED: L1-01 fold-history reads 2 fields vs 014's 3-field red-commits (would drop red evidence). Operator: fix now; round 6 abac10a; L1-05 -> #161.
 - 2026-12-28: 022 phase 4 accepted r2 (a71b3a3); feature gate next.
 - 2026-12-28: 022 feature approved (c024deb); PR #162 opened; operator granted orchestrator merge when green; no fold/trim.
+- 2026-12-28: 022 landing: main merged fa8e368, CI 24/24, landing r1 0 blocking; proof leg 336 s (+131 s) accepted by operator, follow-up #164; retro write.
