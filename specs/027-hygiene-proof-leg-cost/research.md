@@ -109,6 +109,39 @@ See `research/measure-dee076e.md` for the full data.
   9.7 s against about 7 s. This serial figure is the input to phase 2's pool-mix measurement (T013), not an SC-001
   figure.
 
+- Pooled leg on the new harness (local, phase 2, T021 and T022), at adf6d1f, the phase 2 implementation head (later
+  phase 2 commits change only this file and tasks.md). It holds main dffa390 and so #150 (58a9e14); #150 was merged
+  into this branch before phase 2, so the headroom is measured on the phase head itself, with no local merge
+  (operator answer C). Setup as the hygiene proof job: a disposable clone with only the locked fetch of `yaml` and
+  `ajv` in `node_modules/`, no workspace install, `pnpm_config_verify_deps_before_run=false`, Node v22.24.0, a 4-vCPU
+  container as uid 0, nothing else running. Command:
+  `node scripts/gate-proof.mjs leg --gate hygiene --jobs 4 --out proof-output/frag4` (quickstart step 3), run twice.
+  `test:scripts` is 1416 tests here (the phase's new tests included).
+
+  | Run | Leg `durationMs` | Sum of run ms | Clean run: start / ms (worker 0) | Node-test plant: start / ms (worker 3) | 25 scan plants: ms min-max (mean), last end | Sync plant (ms) |
+  |---|---:|---:|---|---|---|---:|
+  | 1 | **211 938** | 747 045 | 1 884 / 209 270 | 1 897 / 209 744 | 10 322-14 611 (13 118), 170 600 | 85 |
+  | 2 | **215 074** | 760 369 | 1 804 / 213 267 | 1 815 / 212 867 | 10 469-14 478 (13 366), 175 033 | 93 |
+
+  - Both legs printed 28 run lines, the summary line and `proven`. The 27 plants' patterns and refusing stages equal
+    `research/measure-dee076e.jsonl` (index 1 for 25 plants, 2 for `plant-hygiene-node-test`, 0 for the sync plant;
+    0 differences in both runs), every planted run exited 1 with its pattern matched, and the clean run exited 0.
+    Workers 1 and 2 took all 25 scans; worker 3 took the node-test plant in the first round. Afterwards
+    `git status --porcelain` was empty and `git worktree list` showed only the checkout.
+  - The leg is set by the two `test:scripts` runs (about 210 s each under contention); the scans end about 40 s
+    before them. Against the serial breakdown at b26dd00 (492 534 ms, full install) the pooled leg is 57 % shorter.
+  - **Headroom (FR-011, plan D8):** 211.9 s and 215.1 s locally on a head that holds #150, below the 250 s trigger, so
+    no D8 fork is raised. By R1's CI/local ratio (336/282) that is about 252-256 s in CI, inside SC-001's 300 s by
+    about 45 s; the CI figures are L1 and L2's.
+  - Quickstart step 4 at adf6d1f (same clone): `--jobs 4 --deadline-ms 5000` exited 1 with
+    `deadline reached; unfinished: clean, 0 'plant-hygiene-token', ...` (every run, as none had finished), and
+    afterwards no `check-hygiene`, `test:scripts` or `node --test` process was left, `git status --porcelain` was empty
+    and only the checkout was a worktree. `leg --gate rust --jobs 2` was refused with the contract message.
+  - Quickstart step 5 at adf6d1f, in the agent checkout with a full local install (local mode needs the offline frozen
+    install, so this is not the hygiene job's setup): `node scripts/gate-proof.mjs coverage` printed `coverage ok`, and
+    `node scripts/gate-proof.mjs local` assembled a record of 11 gates, verdict pass, every gate entry with `runs` and
+    `jobs: 1` (local mode runs every leg one plant after another; its hygiene leg took 546 224 ms there).
+
 **Decision**: use a pool of N pristine worktrees for hygiene, N = 4, fixed by the pool-mix measurement (T013).
 **Rationale**: every planted run stays the exact command, on a tree holding only its own plant. Only the schedule
 changes.

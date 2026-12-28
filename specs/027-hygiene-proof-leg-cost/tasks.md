@@ -297,12 +297,12 @@ fails as described and leaves no process.
   `local --ref <rev>` checks runs and coverage against the checkout's `plant.json` and `ci.yml`, so `<rev>` must
   have the same `gates/plants/*/plant.json` as the checkout (ARCH-006).
   Needs: T019. Paths: M `docs/ci.md`.
-- [ ] T021 Run `node --test scripts/gate-proof`, `pnpm test:scripts`, `node scripts/check-hygiene.mjs`,
+- [X] T021 Run `node --test scripts/gate-proof`, `pnpm test:scripts`, `node scripts/check-hygiene.mjs`,
   `node tooling/speckit/bin/sync-check.mjs`, `node scripts/gate-proof.mjs coverage` and quickstart steps 3 to 5.
   Repeat T012's D8 check (`scripts/check-hygiene.mjs` and the `test:scripts` entry of `package.json` unchanged from
   the merge-base). Record the pooled local figures in research.md § R2.
   Needs: T018, T019, T020. Paths: M `specs/027-hygiene-proof-leg-cost/research.md`.
-- [ ] T022 [US2] Headroom measurement (plan D11, D8 trigger). Make a throwaway local merge of the phase head with
+- [X] T022 [US2] Headroom measurement (plan D11, D8 trigger). Make a throwaway local merge of the phase head with
   `origin/claude/tooling-story-test-suites`, record that branch's head SHA, run quickstart step 3 there and record
   the leg duration and breakdown in research.md § R2 (the feature summary quotes it at landing, L1). Do not commit
   the merge or push it. If the leg takes more than 250 s, write the D8 trigger fork into research.md and report it.
