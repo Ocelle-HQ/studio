@@ -112,8 +112,11 @@ export function changelogTopVersionOf(changelogText) {
   return m ? m[1] : null;
 }
 
-/** Build the pin record for the vendored files on disk. `retrievedAt` is informational. */
-export function buildPin({ root = ROOT, sha, committerDate, retrievedAt, provenance = 'main', branch, reason, tag }) {
+/**
+ * Build the pin record for the vendored files on disk. `retrievedAt` is informational. `coreSha`, on every provenance,
+ * is the Spec Kitty core commit the producer lane weights were compared at (research R3).
+ */
+export function buildPin({ root = ROOT, sha, committerDate, retrievedAt, provenance = 'main', branch, reason, tag, coreSha }) {
   return {
     repo: REPO,
     sha,
@@ -122,6 +125,7 @@ export function buildPin({ root = ROOT, sha, committerDate, retrievedAt, provena
     provenance,
     ...(provenance === 'branch' ? { branch, reason } : {}),
     ...(provenance === 'tag' ? { tag } : {}),
+    coreSha,
     paths: [...UPSTREAM_PATHS],
     infoVersion: infoVersionOf(readText(root, LAYOUT.openapi)),
     changelogTopVersion: changelogTopVersionOf(readText(root, LAYOUT.changelog)),

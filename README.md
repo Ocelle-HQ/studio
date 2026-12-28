@@ -585,7 +585,9 @@ The screens are typed from a pinned copy of the Spec Kitty Mission Status contra
 [open-kitty/spec-kitty](https://github.com/open-kitty/spec-kitty), formerly `spec-kitty/spec-kitty`), vendored byte for byte under
 `contracts/spec-kitty/` with a `PIN.json` record. `pnpm contract:generate` writes `types.generated.ts` and
 `fixtures.generated.ts` under `packages/mission-ui/src/contract/`; never edit either by hand. `pnpm contract:update --tag
-<release tag> --sha <sha>` re-pins to a release (network; the tag must resolve upstream to that sha), `pnpm
+<release tag> --sha <sha>` re-pins to a release (network; the tag must resolve upstream to that sha). It records the Spec
+Kitty core commit as `coreSha` (core HEAD, or `--core-sha <sha>`), compares the producer lane weights there and refuses
+on a mismatch; the `--from-repo` form needs `--core-from-repo <dir> --core-sha <sha>`. `pnpm
 contract:verify-remote` confirms the vendored bytes equal upstream (network). Fixtures
 are valid contract documents; the only deviations are the two named relaxations in `scripts/contract/registry.mjs`.
 

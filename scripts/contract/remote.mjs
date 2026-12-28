@@ -18,7 +18,13 @@ export const repoUrl = () => {
 };
 
 /** The producer's repository (lane weights); CONTRACT_CORE_URL overrides it the same way, for tests. */
-export const coreRepoUrl = () => process.env.CONTRACT_CORE_URL || `https://github.com/${CORE_REPO}.git`;
+export const coreRepoUrl = () => {
+  const override = process.env.CONTRACT_CORE_URL;
+  if (!override) return `https://github.com/${CORE_REPO}.git`;
+  // update writes the core commit it read from this remote into PIN.json: an override is said as loudly as repoUrl's.
+  process.stderr.write('NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream.\n');
+  return override;
+};
 
 // The release pattern lives in common.mjs (one definition, shared with gate C8); releaseOrder stays importable here.
 export { releaseOrder };
@@ -94,6 +100,32 @@ export function readCommitFromRepo(repoPath, sha) {
 }
 
 /**
+ * The core handle (`{ commit, file(path), cleanup }`, the shape fetchRef returns) for a commit of a local Spec Kitty core
+ * checkout: the commit is checked with `git cat-file -e` and each file is read with `git cat-file blob`, so neither the
+ * working tree nor the contract paths are read, and nothing is written. Fails closed on an unknown sha or a missing
+ * file; the messages never contain `repoPath`.
+ */
+export function readCoreFromRepo(repoPath, sha) {
+  if (!/^[0-9a-f]{40}$/.test(sha ?? '')) throw new Error('the core sha must be 40 lowercase hex characters');
+  try {
+    git(repoPath, ['cat-file', '-e', `${sha}^{commit}`]);
+  } catch {
+    throw new Error(`core commit ${sha} does not exist in the given core repository`);
+  }
+  return {
+    commit: sha,
+    file(path) {
+      try {
+        return git(repoPath, ['cat-file', 'blob', `${sha}:${path}`]);
+      } catch {
+        throw new Error(`core commit ${sha} has no file ${path}`);
+      }
+    },
+    cleanup: () => {},
+  };
+}
+
+/**
  * Whether `sha` is an ancestor of `ref` in the git directory `dir`; fails closed: an unknown commit, an unknown ref
  * or any git error is "not an ancestor".
  */
@@ -106,17 +138,33 @@ export function isAncestor(dir, sha, ref) {
   }
 }
 
-/** Fetch the commit history of upstream `main` (no blobs) into a temporary repository and test the ancestry of `sha`. */
-export function isOnUpstreamMain(sha, { url = repoUrl() } = {}) {
+/**
+ * Fetch the commit history of `main` of `url` (no blobs) into a fresh contract-main-* directory and test the ancestry
+ * of `sha`: true, or false when `sha` is not in main's history (also a sha the repository does not know). When `main`
+ * cannot be fetched it throws `cannot fetch <name> main`, which holds no url, path or git output (the git error is the
+ * `cause`), so an unreachable remote is never read as "not an ancestor". The directory is removed in every case.
+ */
+export function ancestryOnMain(sha, { url, name }) {
   const dir = mkdtempSync(join(tmpdir(), 'contract-main-'));
   try {
-    git(dir, ['init', '-q']);
-    git(dir, ['fetch', '-q', '--filter=blob:none', '--no-tags', url, 'main']);
+    try {
+      git(dir, ['init', '-q']);
+      git(dir, ['fetch', '-q', '--filter=blob:none', '--no-tags', url, 'main']);
+    } catch (cause) {
+      throw new Error(`cannot fetch ${name} main`, { cause });
+    }
     return isAncestor(dir, sha, 'FETCH_HEAD');
-  } catch {
-    return false;
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+/** The contract's main ancestry, as before ancestryOnMain: any failure, an unreachable remote too, is "not on main". */
+export function isOnUpstreamMain(sha, { url = repoUrl() } = {}) {
+  try {
+    return ancestryOnMain(sha, { url, name: 'upstream' });
+  } catch {
+    return false;
   }
 }
 

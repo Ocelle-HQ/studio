@@ -40,9 +40,11 @@ export const TOKENS = {
 
 /**
  * The producer's lane weights: the one value copied from the producer instead of read from the vendored contract.
- * Source: spec-kitty src/specify_cli/status/progress.py, symbol DEFAULT_LANE_WEIGHTS (used by
- * compute_weighted_progress), at commit 9f41e48fe0e8b00cd040690598e90c37d82ea4a2. `contract:verify-remote`
- * re-verifies it against the pinned commit. A change here goes together with the declared values in overlays.mjs.
+ * Source: Spec Kitty core src/specify_cli/status/progress.py, symbol DEFAULT_LANE_WEIGHTS (used by
+ * compute_weighted_progress). PIN.json `coreSha` is the one record of the core commit these values were compared at:
+ * `pnpm contract:update` compares them there before it writes the pin and refuses on a mismatch. (They were first
+ * copied from core commit 9f41e48fe0e8b00cd040690598e90c37d82ea4a2; that is history, not the comparison point.)
+ * A change here goes together with the declared values in overlays.mjs.
  */
 export const PRODUCER_LANE_WEIGHTS = {
   planned: 0, claimed: 0.05, in_progress: 0.3, for_review: 0.6, in_review: 0.7, approved: 0.8, done: 1, blocked: 0, canceled: 0,
@@ -99,6 +101,7 @@ function checkPin(root, { requireMain = false } = {}) {
  * Pure: the C8 problems of one pin record. `provenance` is `main`, `tag` or `branch`; `branch` implies a non-empty
  * `branch` label and `reason`; `tag` implies a `tag` that is a release tag (isReleaseTag, checked offline) and neither of those; `main`
  * implies none of them. With `requireMain` (the PR-readiness form) the pin must be verifiable upstream: `main` or `tag`.
+ * Every pin carries `coreSha`, the Spec Kitty core commit of the lane weights, as 40 lowercase hex.
  */
 export function provenanceProblems(pin, { requireMain = false } = {}) {
   const out = [];
@@ -115,6 +118,9 @@ export function provenanceProblems(pin, { requireMain = false } = {}) {
     if (Object.hasOwn(pin, 'branch') || Object.hasOwn(pin, 'reason')) out.push(problem(TOKENS.pinProvenance, 'a tag pin carries neither branch nor reason'));
   } else {
     out.push(problem(TOKENS.pinProvenance, `provenance must be main, tag or branch, got ${JSON.stringify(pin.provenance ?? null)}`));
+  }
+  if (typeof pin.coreSha !== 'string' || !/^[0-9a-f]{40}$/.test(pin.coreSha)) {
+    out.push(problem(TOKENS.pinProvenance, 'a pin needs coreSha, the Spec Kitty core commit of the lane weights (40 lowercase hex; re-pin with pnpm contract:update)'));
   }
   return out;
 }

@@ -4,32 +4,11 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { LAYOUT, ROOT, listFiles, readPin } from './common.mjs';
-import { PRODUCER_LANE_WEIGHTS } from './check.mjs';
+import { compareLaneWeights, extractLaneWeights } from './lane-weights.mjs';
 import { coreRepoUrl, fetchRef, isOnUpstreamMain, resolveTag } from './remote.mjs';
 
-const NINE = Object.keys(PRODUCER_LANE_WEIGHTS);
-
-/**
- * Pure: the nine lane weights of `DEFAULT_LANE_WEIGHTS` in the text of src/specify_cli/status/progress.py.
- * Throws when the dict or any of the nine lanes is missing. (`genesis` and `uninitialized` are not display lanes.)
- */
-export function extractLaneWeights(pythonText) {
-  const dict = /DEFAULT_LANE_WEIGHTS[^=\n]*=\s*\{([^}]*)\}/.exec(pythonText);
-  if (!dict) throw new Error('DEFAULT_LANE_WEIGHTS not found in progress.py');
-  const out = {};
-  for (const lane of NINE) {
-    const m = new RegExp(`["']${lane}["']\\s*:\\s*([0-9]*\\.?[0-9]+)`).exec(dict[1]);
-    if (!m) throw new Error(`DEFAULT_LANE_WEIGHTS has no weight for the lane ${lane}`);
-    out[lane] = Number(m[1]);
-  }
-  return out;
-}
-
-/** Pure: the lanes whose extracted weight differs from PRODUCER_LANE_WEIGHTS, as messages. */
-export function compareLaneWeights(extracted) {
-  return NINE.filter((lane) => extracted[lane] !== PRODUCER_LANE_WEIGHTS[lane])
-    .map((lane) => `lane weight ${lane}: producer ${extracted[lane]}, PRODUCER_LANE_WEIGHTS ${PRODUCER_LANE_WEIGHTS[lane]}`);
-}
+// The lane-weight reader moved to lane-weights.mjs (network-free, shared with contract:update); re-exported here.
+export { compareLaneWeights, extractLaneWeights };
 
 /**
  * Pure: what verify-remote may do with a pin. A `branch` pin is a local lane commit and cannot be compared with

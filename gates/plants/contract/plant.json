@@ -153,5 +153,21 @@
         ]
       }
     ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "a pin needs coreSha",
+    "overlays": [
+      {
+        "target": "contracts/spec-kitty/PIN.json",
+        "edits": [
+          {
+            "find": "\"coreSha\": \"",
+            "replace": "\"coreSha\": \"X"
+          }
+        ]
+      }
+    ]
   }
 ]

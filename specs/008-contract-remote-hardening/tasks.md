@@ -275,10 +275,10 @@ command in "When to re-pin" (L289-292).
 
 ### Tests (red) for Phase 3
 
-- [ ] T015 Run `.specify/extensions/story/scripts/base.sh 3` before any change.
+- [X] T015 Run `.specify/extensions/story/scripts/base.sh 3` before any change.
   Prerequisites: T014.
   Adds: `specs/008-contract-remote-hardening/reviews/phase-3/base.sha`.
-- [ ] T016 [US2] Change the existing tests of `scripts/contract/update.test.mjs` that the intended behaviour breaks
+- [X] T016 [US2] Change the existing tests of `scripts/contract/update.test.mjs` that the intended behaviour breaks
   (PLAN-CORRECTNESS-1-004): the exact key set returned by `parseUpdateArgs` (`:61`) gains `coreSha` and
   `coreFromRepo`; (c) (`:71-73`), (d) (`:96`) and "--branch overrides" (`:139`) pass `--core-from-repo` and
   `--core-sha` of a stub core; (d) keeps its path-leak assertions and extends them to the stub core's directory name
@@ -287,7 +287,7 @@ command in "When to re-pin" (L289-292).
   one weight changed for the mismatch cases), and optionally a side branch and no `main`.
   Prerequisites: T015.
   Modifies: `scripts/contract/update.test.mjs`.
-- [ ] T017 [US2] In the same file, add the in-process tests (research R4; injected `deps`, stub `readCore`,
+- [X] T017 [US2] In the same file, add the in-process tests (research R4; injected `deps`, stub `readCore`,
   `isOnUpstreamMain` and `ancestryOnMain` where simpler): update records core HEAD by default (`coreSha` in the
   written pin equals the stub core's `commit`; US2 scenario 2); `--core-sha`, where a `core.commit` that differs from
   it is refused; a core commit that is not an ancestor of core `main` is refused with exit 2 and `not an ancestor of
@@ -306,7 +306,7 @@ command in "When to re-pin" (L289-292).
   "Core-main ancestry outcome").
   Prerequisites: T016.
   Modifies: `scripts/contract/update.test.mjs`.
-- [ ] T018 [US2] In the same file, add the spawned tests: `update.mjs` against a contract stub
+- [X] T018 [US2] In the same file, add the spawned tests: `update.mjs` against a contract stub
   (`CONTRACT_REMOTE_URL`), with a private TMPDIR and `GIT_ALLOW_PROTOCOL=file`. Each of three core failures exits 2
   and leaves zero `contract-remote-*` and `contract-main-*` entries: an unreachable `CONTRACT_CORE_URL`, with
   `contract:update: fail closed:` and no `not an ancestor` in the output; a stub core whose weights differ; `--core-sha`
@@ -317,14 +317,14 @@ command in "When to re-pin" (L289-292).
   contract fetch and asserts that `at.cleanup()` ran. No output contains an absolute path.
   Prerequisites: T017.
   Modifies: `scripts/contract/update.test.mjs`.
-- [ ] T019 [P] [US2] In `scripts/contract/remote.test.mjs`, add `ancestryOnMain` tests through the namespace import,
+- [X] T019 [P] [US2] In `scripts/contract/remote.test.mjs`, add `ancestryOnMain` tests through the namespace import,
   against stub repositories with a private TMPDIR (research R4): true for a commit on `main`; false for a side-branch
   commit and for an unknown sha; it throws `cannot fetch <name> main` for an unreachable url and for a repository
   without a `main` branch, and the message contains no url or path; zero `contract-main-*` entries remain in every
   case; `isOnUpstreamMain` still returns false for an unreachable url (`data-model.md` "Core-main ancestry outcome").
   Prerequisites: T015.
   Modifies: `scripts/contract/remote.test.mjs`.
-- [ ] T020 [P] [US4] In `scripts/contract/check.test.mjs`, add a table: a missing `coreSha` and malformed ones (39 and
+- [X] T020 [P] [US4] In `scripts/contract/check.test.mjs`, add a table: a missing `coreSha` and malformed ones (39 and
   41 hex characters, upper-case hex, a non-hex character) on main, tag and branch pins, with and without
   `requireMain`, each fail with the `pin provenance` token and "a pin needs coreSha" naming the field, the shape and
   `pnpm contract:update` (US4 scenarios 5 and 6; FR-009; `data-model.md` `Pin record.coreSha`; research R3). A valid
@@ -332,14 +332,14 @@ command in "When to re-pin" (L289-292).
   reason, not for coreSha).
   Prerequisites: T015.
   Modifies: `scripts/contract/check.test.mjs`.
-- [ ] T021 [P] [US2] In `scripts/contract/cli.test.mjs`: the spawn helper `run` (`:53`) defaults the child
+- [X] T021 [P] [US2] In `scripts/contract/cli.test.mjs`: the spawn helper `run` (`:53`) defaults the child
   environment to `GIT_ALLOW_PROTOCOL=file` and a `CONTRACT_CORE_URL` naming a path that does not exist under the
   test's temporary directory, overridable per call (research R4, PLAN-CI-PERF-1-001); next to the
   `CONTRACT_REMOTE_URL` notice test (`:194-202`), add a `CONTRACT_CORE_URL` notice test: `NOTICE: CONTRACT_CORE_URL
   is set` is printed on stderr only when the override is set (PLAN-SECURITY-1-002).
   Prerequisites: T015.
   Modifies: `scripts/contract/cli.test.mjs`.
-- [ ] T022 Commit T016–T021 alone, signed off: `test(008-contract-remote-hardening): phase 3 red — Core commit
+- [X] T022 Commit T016–T021 alone, signed off: `test(008-contract-remote-hardening): phase 3 red — Core commit
   recorded and compared at update`. Run `.specify/extensions/story/scripts/red.sh 3 phase`; it must report
   `"red":true` and `"recorded":true`, and `red-phase.log` must show `update.test.mjs`, `remote.test.mjs`,
   `check.test.mjs` and `cli.test.mjs` run, not skipped. The failures must be the missing behaviour (no `coreSha`
@@ -351,7 +351,7 @@ command in "When to re-pin" (L289-292).
 
 ### Implementation for Phase 3
 
-- [ ] T023 [P] [US2] Create `scripts/contract/lane-weights.mjs`, network-free: `PROGRESS_PY =
+- [X] T023 [P] [US2] Create `scripts/contract/lane-weights.mjs`, network-free: `PROGRESS_PY =
   'src/specify_cli/status/progress.py'`, `extractLaneWeights` and `compareLaneWeights`, moved from
   `scripts/contract/verify-remote.mjs` (`:16-32`), which now imports them from there, re-exports both
   (`scripts/contract/check.test.mjs:15` imports them from `./verify-remote.mjs`, and no test file changes in this
@@ -361,7 +361,7 @@ command in "When to re-pin" (L289-292).
   Prerequisites: T022.
   Adds: `scripts/contract/lane-weights.mjs`.
   Modifies: `scripts/contract/verify-remote.mjs`.
-- [ ] T024 [P] [US2] In `scripts/contract/remote.mjs` (research R4): add `readCoreFromRepo(repoPath, sha)` beside
+- [X] T024 [P] [US2] In `scripts/contract/remote.mjs` (research R4): add `readCoreFromRepo(repoPath, sha)` beside
   `readTreeFromRepo`, returning `{ commit, file(path), cleanup }`, checking the commit with `git cat-file -e
   <sha>^{commit}` and reading with `git cat-file blob <sha>:<path>`, no `UPSTREAM_PATHS`, no working tree, no path in
   any message; add `ancestryOnMain(sha, { url, name })`: in a fresh `contract-main-*` directory, `git init` and `git
@@ -373,7 +373,7 @@ command in "When to re-pin" (L289-292).
   when the override is set, as `repoUrl()` does (`data-model.md` "Core-main ancestry outcome").
   Prerequisites: T022.
   Modifies: `scripts/contract/remote.mjs`.
-- [ ] T025 [P] [US4] `buildPin` in `scripts/contract/common.mjs` takes `coreSha` and writes it top level on every
+- [X] T025 [P] [US4] `buildPin` in `scripts/contract/common.mjs` takes `coreSha` and writes it top level on every
   provenance (`data-model.md` `Pin record.coreSha`; research R3). In `scripts/contract/check.mjs`
   `provenanceProblems`, a missing `coreSha` or one that is not `/^[0-9a-f]{40}$/` gives "a pin needs coreSha, the
   Spec Kitty core commit of the lane weights (40 lowercase hex; re-pin with pnpm contract:update)" under
@@ -382,7 +382,7 @@ command in "When to re-pin" (L289-292).
   weights were compared at; 9f41e48 may stay only as the commit the values were first copied from (research R3).
   Prerequisites: T022.
   Modifies: `scripts/contract/common.mjs`, `scripts/contract/check.mjs`.
-- [ ] T026 [US2] In `scripts/contract/update.mjs` (research R4): `parseUpdateArgs` accepts `--core-sha <sha>` (40
+- [X] T026 [US2] In `scripts/contract/update.mjs` (research R4): `parseUpdateArgs` accepts `--core-sha <sha>` (40
   lowercase hex) and `--core-from-repo <dir>`, returns `coreSha` and `coreFromRepo`, and throws (exit 2) for an
   invalid `--core-sha`, `--core-from-repo` without `--from-repo`, or a `--from-repo` run missing either `--core-*`
   option, naming the missing option. Network path: core is read with `fetchRef(coreSha ?? 'HEAD', { url:
@@ -399,13 +399,13 @@ command in "When to re-pin" (L289-292).
   `Pin record.coreSha`, "Core-main ancestry outcome"; contracts/pin-record.md, update options).
   Prerequisites: T023, T024, T025.
   Modifies: `scripts/contract/update.mjs`.
-- [ ] T027 [P] [US4] In `gates/plants/contract/plant.json`, add one entry with the same `gate` and `ciCommand` as the
+- [X] T027 [P] [US4] In `gates/plants/contract/plant.json`, add one entry with the same `gate` and `ciCommand` as the
   others: overlay target `contracts/spec-kitty/PIN.json`, find `"coreSha": "`, replace `"coreSha": "X`,
   `expectFailPattern` `a pin needs coreSha` (FR-011 coreSha plant; US4 scenario 4; research R3). The anchor exists
   only after T028.
   Prerequisites: T022.
   Modifies: `gates/plants/contract/plant.json`.
-- [ ] T028 [US2] Re-pin the current PIN.json once the code is green against stubs: run the real `pnpm
+- [X] T028 [US2] Re-pin the current PIN.json once the code is green against stubs: run the real `pnpm
   contract:update --tag service-v0.1.0-rc.5 --sha c4ae9879fb032518153be8c32b33fa591d7a1772` (network; research R7).
   The diff must be `coreSha` added and `retrievedAt` changed in `contracts/spec-kitty/PIN.json`, and nothing else:
   vendored bytes, hashes, generated types and fixtures unchanged (`data-model.md` `Pin record.coreSha`, `Pin
@@ -415,7 +415,7 @@ command in "When to re-pin" (L289-292).
   --stat` in the phase evidence file.
   Prerequisites: T026.
   Modifies: `contracts/spec-kitty/PIN.json`, `specs/008-contract-remote-hardening/reviews/phase-3/evidence.md`.
-- [ ] T029 [P] [US2] Docs (FR-013 part): in `README.md` L583-585 (the re-pin sentence of "The Mission Status
+- [X] T029 [P] [US2] Docs (FR-013 part): in `README.md` L583-585 (the re-pin sentence of "The Mission Status
   contract"), the re-pin records the Spec Kitty core commit as `coreSha`, compares the lane weights there and refuses
   on a mismatch, and the `--from-repo` form needs `--core-from-repo <dir> --core-sha <sha>`. In `docs/ci.md`,
   "Contract drift": the pin paragraph (L262-271) adds `coreSha` to what PIN.json records, and the re-pin command in

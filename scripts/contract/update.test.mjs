@@ -370,7 +370,7 @@ test('the core options are checked at parse time: shape, --core-from-repo only w
   assert.throws(() => parseUpdateArgs(['--from-repo', 'x', '--sha', S, '--core-from-repo', 'core']), (err) => /--from-repo needs --core-sha <sha>/.test(err.message) && !/needs[^;]*--core-from-repo <dir>/.test(err.message));
 
   const log = [];
-  const seam = (name) => (...args) => {
+  const seam = (name) => () => {
     log.push(name);
     throw new Error(`${name} called`);
   };
