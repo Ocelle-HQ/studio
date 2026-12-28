@@ -63,7 +63,7 @@ cross-cutting checks (gate, gate proof, hygiene, quickstart) are tasks inside ea
 
 Not a review phase. Implementation does not start until this task is done (plan.md row VIII, Risks).
 
-- [ ] T000 Run by the lane orchestrator itself, outside any delegated step; no implementer agent ever merges
+- [X] T000 Run by the lane orchestrator itself, outside any delegated step; no implementer agent ever merges
   (operator decision (a) on analysis U1, 2026-12-21; plan.md row VIII and Risks "Merge of main before Phase 1"). This
   merge is the operator's recorded exception to the `ocelle-run` rule "never merge `main` during a run". Only after
   mission 014 (triage 014, branch `claude/tooling-story-test-suites`, Studio #63) is on main, and before `base.sh 1` (T001), merge

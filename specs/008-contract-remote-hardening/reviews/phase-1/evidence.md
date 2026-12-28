@@ -8,7 +8,15 @@ is reported unusable and every file reports `# skipped 0`.
 
 ## T000 story-test.sh (all contract test files run)
 
-The lane orchestrator's own T000 output was not handed to this step. The same runner, `story-test.sh` in a fresh
+Lane orchestrator's T000 run (added after the implement step): `story-test.sh` through `story_run_tests_at` in a
+fresh worktree of the merge commit 11a748c (`git merge` of origin/main 58a9e14, mission 014 landed), redacted by the
+story redactor. Runner status 0. All 14 `scripts/contract/*.test.mjs` tracked at 11a748c ran (`remote.test.mjs` is
+new in phase 1), `check.test.mjs`, `cli.test.mjs` and `update.test.mjs` among them. Over every node:test report in
+the run: tests 2151, pass 2151, fail 0, skipped 0. No hygiene finding was raised, so there are no known findings of
+plan.md row VII to list.
+
+Earlier note from the implement step, kept: the orchestrator's T000 output was not handed to that step. The same
+runner, `story-test.sh` in a fresh
 worktree (run by `red.sh` on the red commit, which descends from the merge 11a748c), ran all 15 tracked
 `scripts/contract/*.test.mjs`, `check.test.mjs`, `cli.test.mjs` and `update.test.mjs` among them, none skipped:
 
