@@ -629,3 +629,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 008 phase 2 approved r1 (0 blocking, 3 notes); phase 3 implementing, base 446ebe7, head a4c9fad.
 - 2026-12-28: 009 operator: landing-window gate row accept (c5190e3); skip history fold (no force-push). Landing review running.
 - 2026-12-28: operator merged #168 (acec7a7, hygiene timeout 15 min). Told 010 (go land #74), 009, 008, W1-B, 027 (restore 10) to merge main. Work graph artifact created and updated.
+- 2026-12-28: 005 phase 1 accepted r1 (4c3d8ce) per operator's advance decision Q2/Q5(a)/T006(a); only blocker was check 2 blind to moved tests. Phase 2 next after main merge.
