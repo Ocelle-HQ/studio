@@ -635,3 +635,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 005 phase 2 accepted r1 (8bc265a, main-merge artifact). Operator: T054/T055 hygiene plant index (19->29 legs after 010) gets a tasks-only fix + new analysis before phase 4 (option a). 009 squash record PR #177 opened (operator merges).
 - 2026-12-28: 027 phase 2 implemented (pooled leg ~268 s CI est., D8 not triggered). Operator overruled ARCH-001 (SC-002 = all plants at head) -> gate 9ec28e9. Review next.
 - 2026-12-28: 027: my amended subject on the ARCH-001 decision record (9ec28e9) was refused (append-only history check). Re-recorded on new branch claude/op-027-proof-leg-time-r2 from 1cedd9a (620b65a, phase-status ready). Lane moved there; old branch left for operator to delete. Lesson: never amend record-gate.sh subjects for architecture decision records.
+- 2026-12-28: operator merged #175 (010 squash record) and #177 (009 squash record).
