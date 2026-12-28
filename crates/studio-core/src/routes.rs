@@ -52,7 +52,7 @@ fn table() -> &'static [RouteEntry] {
     TABLE.get_or_init(|| {
         serde_json::from_str(ROUTES_JSON).unwrap_or_else(|e| {
             // Unreachable for a gate-checked build; an empty table makes every operation `UnknownOperation`.
-            eprintln!("kitty-core: embedded routes.json does not parse: {e}");
+            eprintln!("studio-core: embedded routes.json does not parse: {e}");
             Vec::new()
         })
     })

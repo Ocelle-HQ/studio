@@ -1,7 +1,7 @@
-//! `kitty-fake-service`: the supervised stand-in every supervision scenario runs (IC-08). Test-only; never shipped.
+//! `studio-fake-service`: the supervised stand-in every supervision scenario runs (IC-08). Test-only; never shipped.
 //!
-//! It takes exactly the two launch arguments, reads `<root>/kitty-fake-service.json`, picks its mode from the
-//! launch index kept in `<root>/kitty-fake-service.count`, records how it was launched in `<root>/launch-<n>.json`
+//! It takes exactly the two launch arguments, reads `<root>/studio-fake-service.json`, picks its mode from the
+//! launch index kept in `<root>/studio-fake-service.count`, records how it was launched in `<root>/launch-<n>.json`
 //! and serves `GET /api/v1/openapi.yaml` on `127.0.0.1:<port>`. Every request line is appended to
 //! `<root>/requests.log` (and to `<root>/requests-<n>.log` for launch `n`). It never prints an absolute path to
 //! stdout.
@@ -63,7 +63,7 @@ fn run() -> i32 {
         }
     }
     let [first, second] = args.as_slice() else {
-        eprintln!("usage: kitty-fake-service {ROOT_FLAG}<dir> {PORT_FLAG}<n>");
+        eprintln!("usage: studio-fake-service {ROOT_FLAG}<dir> {PORT_FLAG}<n>");
         return 2;
     };
     let mut root = None;
@@ -76,11 +76,11 @@ fn run() -> i32 {
         }
     }
     let (Some(root), Some(port)) = (root, port) else {
-        eprintln!("usage: kitty-fake-service {ROOT_FLAG}<dir> {PORT_FLAG}<n>");
+        eprintln!("usage: studio-fake-service {ROOT_FLAG}<dir> {PORT_FLAG}<n>");
         return 2;
     };
 
-    let Some(scenario) = read_json(&root.join("kitty-fake-service.json")) else {
+    let Some(scenario) = read_json(&root.join("studio-fake-service.json")) else {
         eprintln!("no readable scenario file");
         return 2;
     };
@@ -99,7 +99,7 @@ fn run() -> i32 {
         return 2;
     }
 
-    let count_path = root.join("kitty-fake-service.count");
+    let count_path = root.join("studio-fake-service.count");
     let n: usize = std::fs::read_to_string(&count_path)
         .ok()
         .and_then(|t| t.trim().parse().ok())
@@ -144,7 +144,7 @@ fn run() -> i32 {
         eprintln!("cannot write the launch record");
         return 2;
     }
-    println!("kitty-fake-service: mode {mode}, launch {n}, port {port}");
+    println!("studio-fake-service: mode {mode}, launch {n}, port {port}");
     let _ = std::io::stdout().flush();
 
     match mode.as_str() {

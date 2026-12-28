@@ -1,4 +1,4 @@
-//! `kitty-stub [--fixtures <dir>] [--port <n> | --mission-status.port=<n>] [--mission-status.project-root=<dir>]
+//! `studio-stub [--fixtures <dir>] [--port <n> | --mission-status.port=<n>] [--mission-status.project-root=<dir>]
 //! [--heartbeat-ms <ms>] [--time-scale <f>] [--header-timeout-ms <ms>] [--openapi <file>]
 //! [--select <operationId>=<Schema.name>]... [--select-fixture <operationId>=<fixture>]...`
 //! (contracts/stub-http.md of the Phase 0 bootstrap mission, extended by this mission's contracts/stub-http-delta.md).
@@ -6,7 +6,7 @@
 //! Binds `127.0.0.1` only (no flag changes the address), prints `listening <addr>` from the bound listener as the
 //! first stdout line, and exits on SIGINT or SIGTERM.
 //!
-//! The fixtures directory is the first of: `--fixtures`; `<project-root>/.kitty-stub/fixtures` when
+//! The fixtures directory is the first of: `--fixtures`; `<project-root>/.studio-stub/fixtures` when
 //! `--mission-status.project-root` names a project that has one; the workspace's `contracts/fixtures`, compiled in.
 //! The resolved path is never printed. The document served at `GET /api/v1/openapi.yaml` is `--openapi`, else
 //! `<fixtures>/mission-status.openapi.json` when it exists (otherwise the route answers 404; a default that
@@ -24,7 +24,7 @@ use std::time::Duration;
 use axum::body::Bytes;
 use studio_stub::{app, run_server, Fixtures, Options, Selection};
 
-const USAGE: &str = "usage: kitty-stub [--fixtures <dir>] [--port <n> | --mission-status.port=<n>] \
+const USAGE: &str = "usage: studio-stub [--fixtures <dir>] [--port <n> | --mission-status.port=<n>] \
                   [--mission-status.project-root=<dir>] [--heartbeat-ms <ms>] [--time-scale <f>] \
                   [--header-timeout-ms <ms>] [--openapi <file>] [--select <operationId>=<Schema.name>]... \
                   [--select-fixture <operationId>=<fixture>]...";
@@ -111,7 +111,7 @@ fn parse(mut args: impl Iterator<Item = String>) -> Result<Args, String> {
     }
     let fixtures = fixtures
         .or_else(|| {
-            let copy = project_root?.join(".kitty-stub").join("fixtures");
+            let copy = project_root?.join(".studio-stub").join("fixtures");
             copy.is_dir().then_some(copy)
         })
         .unwrap_or_else(|| PathBuf::from(WORKSPACE_FIXTURES));
@@ -175,26 +175,26 @@ async fn main() -> ExitCode {
     let mut args = match parse(std::env::args().skip(1)) {
         Ok(args) => args,
         Err(e) => {
-            eprintln!("kitty-stub: {e}\n{USAGE}");
+            eprintln!("studio-stub: {e}\n{USAGE}");
             return ExitCode::from(2);
         }
     };
     let fixtures = match Fixtures::load(&args.fixtures) {
         Ok(fixtures) => fixtures,
         Err(e) => {
-            eprintln!("kitty-stub: {}", scrub(&e, &args.fixtures));
+            eprintln!("studio-stub: {}", scrub(&e, &args.fixtures));
             return ExitCode::FAILURE;
         }
     };
     // The overflow check needs the scripted delays, so it runs once the fixtures are loaded, before the stub listens.
     if let Err(e) = fixtures.check_time_scale(args.time_scale) {
-        eprintln!("kitty-stub: {e}\n{USAGE}");
+        eprintln!("studio-stub: {e}\n{USAGE}");
         return ExitCode::from(2);
     }
     let fixtures = match fixtures.with_selections(std::mem::take(&mut args.selections)) {
         Ok(fixtures) => fixtures,
         Err(e) => {
-            eprintln!("kitty-stub: {e}\n{USAGE}");
+            eprintln!("studio-stub: {e}\n{USAGE}");
             return ExitCode::from(2);
         }
     };
@@ -202,14 +202,14 @@ async fn main() -> ExitCode {
         Ok(Some(doc)) => fixtures.with_openapi_document(doc),
         Ok(None) => fixtures,
         Err(e) => {
-            eprintln!("kitty-stub: {e}");
+            eprintln!("studio-stub: {e}");
             return ExitCode::FAILURE;
         }
     };
     match run(args, fixtures).await {
         Ok(()) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("kitty-stub: {e}");
+            eprintln!("studio-stub: {e}");
             ExitCode::FAILURE
         }
     }

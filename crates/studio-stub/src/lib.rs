@@ -42,8 +42,8 @@ pub const API_PREFIX: &str = "/api/v1";
 pub const OPENAPI_PATH: &str = "/api/v1/openapi.yaml";
 /// The test-support route; not part of the contract.
 pub const LAST_REQUEST_PATH: &str = "/__stub/last-request";
-const FIXTURE_HEADER: &str = "x-kitty-stub-fixture";
-const EXAMPLE_HEADER: &str = "x-kitty-stub-example";
+const FIXTURE_HEADER: &str = "x-studio-stub-fixture";
+const EXAMPLE_HEADER: &str = "x-studio-stub-example";
 const JSON: &str = "application/json";
 const YAML: &str = "application/yaml";
 const PROBLEM_JSON: &str = "application/problem+json";
@@ -349,7 +349,7 @@ pub async fn run_server(
                 }
                 if reports.should_report(Instant::now()) {
                     eprintln!(
-                        "kitty-stub: accept: {e} (retrying; {} similar suppressed so far)",
+                        "studio-stub: accept: {e} (retrying; {} similar suppressed so far)",
                         reports.suppressed()
                     );
                 }

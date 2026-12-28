@@ -24,7 +24,7 @@ fn spawner() -> io::Result<&'static Sender<Request>> {
     let started = SPAWNER.get_or_init(|| {
         let (tx, rx) = channel::<Request>();
         std::thread::Builder::new()
-            .name("kitty-core-spawner".into())
+            .name("studio-core-spawner".into())
             .spawn(move || {
                 // `rx` lives as long as the sender in the static, that is, as long as the process.
                 for request in rx {

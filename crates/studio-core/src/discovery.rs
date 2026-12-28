@@ -3,7 +3,9 @@
 //! The lookup order is the operator's decision, and an explicit choice never falls back:
 //!
 //! 1. a configured path, which must be absolute;
-//! 2. otherwise the `KITTY_MISSION_STATUS_SERVICE` variable, which must be absolute and non-empty;
+//! 2. otherwise the `STUDIO_MISSION_STATUS_SERVICE` variable, which must be absolute and non-empty. A service
+//!    variable that began `KITTY_` is ignored, with no alias: with only that set, the core goes on to step 3 and
+//!    searches `PATH` for `mission-status-api` (the default binary name);
 //! 3. otherwise a `PATH` search for the configured binary name over absolute entries only (relative and empty
 //!    entries are skipped, since they would resolve against whatever the current directory happens to be);
 //! 4. otherwise [`MissingReason::NotFound`].
@@ -24,7 +26,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 /// The environment variable that names the service binary.
-pub const SERVICE_VAR: &str = "KITTY_MISSION_STATUS_SERVICE";
+pub const SERVICE_VAR: &str = "STUDIO_MISSION_STATUS_SERVICE";
 
 /// The default binary name searched for on `PATH`.
 pub const DEFAULT_BINARY_NAME: &str = "mission-status-api";

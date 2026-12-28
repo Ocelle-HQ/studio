@@ -21,5 +21,5 @@ hyper-util = { workspace = true }
 
 [dev-dependencies]
 tower = { workspace = true }
-# The supervised stand-in test (tests/supervised.rs): Cargo hands `CARGO_BIN_EXE_kitty-stub` only to this package's tests.
+# The supervised stand-in test (tests/supervised.rs): Cargo hands `CARGO_BIN_EXE_studio-stub` only to this package's tests.
 studio-core = { path = "../studio-core" }
