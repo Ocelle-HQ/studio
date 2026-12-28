@@ -11,7 +11,7 @@ import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { comparePinnedFiles, LAYOUT, REPO, ROOT } from './common.mjs';
-import { classify, exitCodeFor, relocationFrom } from './drift.mjs';
+import { classify, drift, exitCodeFor, relocationFrom } from './drift.mjs';
 import { repoUrl } from './remote.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -87,10 +87,17 @@ const tagPinFor = (files, tag) => {
   delete pin.provenance;
   return `${JSON.stringify({ ...pin, provenance: 'tag', tag }, null, 2)}\n`;
 };
+/** The stable-release line of research R6: the newest stable release above an rc tag pin, and that pin. */
+const stableLine = (stable, pinTag) => `Stable release: \`${stable}\` is newer than the pinned release candidate \`${pinTag}\`. `
+  + 'Re-pin to it (docs/ci.md, "Contract drift").';
 
 /** Spawn drift.mjs; a private TMPDIR keeps every fetch directory inside the test's own temporary tree. */
 function run(root, url, { summary } = {}) {
-  const env = { ...process.env, CONTRACT_REMOTE_URL: url, TMPDIR: temp('drift-tmp-') };
+  // No real network: git may use local paths only, and the core remote is a path that does not exist (research R4).
+  const env = {
+    ...process.env, CONTRACT_REMOTE_URL: url, TMPDIR: temp('drift-tmp-'), GIT_ALLOW_PROTOCOL: 'file',
+    CONTRACT_CORE_URL: join(temp('drift-core-'), 'missing.git'),
+  };
   delete env.GITHUB_STEP_SUMMARY;
   if (summary) env.GITHUB_STEP_SUMMARY = summary;
   const r = spawnSync(process.execPath, [join(root, 'scripts/contract/drift.mjs')], { cwd: root, encoding: 'utf8', env });
@@ -274,7 +281,7 @@ test('drift, tag pin: a newer release that changes a file is drift, and a stable
     '## Contract drift', '',
     `Upstream \`open-kitty/spec-kitty-events\` release \`service-v0.1.0\` (\`${ga}\`), the newest \`service-v*\` tag, `
       + `compared with the pinned \`service-v0.1.0-rc.1\` (\`${PIN_SHA}\`).`, '',
-    'Stable release: `service-v0.1.0` is not a release candidate, and the pin is. Re-pin to it (docs/ci.md, "Contract drift").', '',
+    stableLine('service-v0.1.0', 'service-v0.1.0-rc.1'), '',
     'Drift: 1 file differs from PIN.json. Review with `pnpm contract:update` and re-pin.', '',
     '### Added (0)', '', '### Removed (0)', '', '### Changed (1)', '', '- `mission-status/openapi.yaml`', '',
   ].join('\n'));
@@ -286,6 +293,229 @@ test('drift, tag pin: an upstream with no release tag is an error, exit 3, never
   outputs.push(r);
   assert.equal(r.code, 3, r.stdout);
   assert.equal(r.stdout, ['## Contract drift', '', 'Error: upstream `open-kitty/spec-kitty-events` has no `service-v*` release tag to compare with.', ''].join('\n'));
+});
+
+// Phase 5 (US3, research R6): a stable release newer than an rc tag pin. The comparison line names the newest release
+// tag; the stable-release line names the newest stable release above the pin.
+const releaseLine = (tag, commit, pinTag) => `Upstream \`open-kitty/spec-kitty-events\` release \`${tag}\` (\`${commit}\`), the newest \`service-v*\` tag, `
+  + `compared with the pinned \`${pinTag}\` (\`${PIN_SHA}\`).`;
+
+test('drift, rc tag pin: a newer stable release with identical bytes exits 5, run after run, until the re-pin', () => {
+  const up = upstream(UPSTREAM);
+  commitTagged(up.url, {}, 'service-v0.1.0-rc.1');
+  const ga = commitTagged(up.url, {}, 'service-v0.1.0');
+  const root = project(tagPinFor(UPSTREAM, 'service-v0.1.0-rc.1'));
+  const expected = [
+    '## Contract drift', '',
+    releaseLine('service-v0.1.0', ga, 'service-v0.1.0-rc.1'), '',
+    stableLine('service-v0.1.0', 'service-v0.1.0-rc.1'), '',
+    'In sync: 3 files match PIN.json.', '',
+  ].join('\n');
+  const runs = [1, 2].map(() => {
+    const summary = join(temp('drift-summary-'), 'summary.md');
+    const r = run(root, up.url, { summary });
+    outputs.push(r);
+    return { ...r, summary: readFileSync(summary, 'utf8') };
+  });
+  for (const r of runs) {
+    assert.equal(r.code, 5);
+    assert.equal(r.stdout, expected);
+    assert.equal(r.summary, expected);
+  }
+});
+
+test('drift, rc tag pin: a stable release that is not the newest tag (a newer rc is) still exits 5 and names it', () => {
+  const up = upstream(UPSTREAM);
+  commitTagged(up.url, {}, 'service-v0.1.0-rc.5');
+  commitTagged(up.url, {}, 'service-v0.1.0');
+  const rc = commitTagged(up.url, {}, 'service-v0.2.0-rc.1');
+  const r = run(project(tagPinFor(UPSTREAM, 'service-v0.1.0-rc.5')), up.url);
+  outputs.push(r);
+  assert.equal(r.code, 5);
+  assert.equal(r.stdout, [
+    '## Contract drift', '',
+    releaseLine('service-v0.2.0-rc.1', rc, 'service-v0.1.0-rc.5'), '',
+    stableLine('service-v0.1.0', 'service-v0.1.0-rc.5'), '',
+    'In sync: 3 files match PIN.json.', '',
+  ].join('\n'));
+});
+
+test('drift, rc tag pin: with several newer stable releases the line names the newest of them, exit 5', () => {
+  const up = upstream(UPSTREAM);
+  commitTagged(up.url, {}, 'service-v0.1.0-rc.5');
+  commitTagged(up.url, {}, 'service-v0.1.0');
+  commitTagged(up.url, {}, 'service-v0.1.10');
+  commitTagged(up.url, {}, 'service-v0.1.9');
+  const rc = commitTagged(up.url, {}, 'service-v0.2.0-rc.1');
+  const r = run(project(tagPinFor(UPSTREAM, 'service-v0.1.0-rc.5')), up.url);
+  outputs.push(r);
+  assert.equal(r.code, 5);
+  assert.equal(r.stdout, [
+    '## Contract drift', '',
+    releaseLine('service-v0.2.0-rc.1', rc, 'service-v0.1.0-rc.5'), '',
+    stableLine('service-v0.1.10', 'service-v0.1.0-rc.5'), '',
+    'In sync: 3 files match PIN.json.', '',
+  ].join('\n'));
+});
+
+test('drift, rc tag pin: only newer release candidates (and an older stable release) exit 0 with no stable line', () => {
+  const up = upstream(UPSTREAM);
+  commitTagged(up.url, {}, 'service-v0.0.9');
+  commitTagged(up.url, {}, 'service-v0.1.0-rc.1');
+  commitTagged(up.url, {}, 'service-v0.1.0-rc.2');
+  const rc3 = commitTagged(up.url, {}, 'service-v0.1.0-rc.3');
+  const r = run(project(tagPinFor(UPSTREAM, 'service-v0.1.0-rc.1')), up.url);
+  outputs.push(r);
+  assert.equal(r.code, 0);
+  assert.equal(r.stdout, [
+    '## Contract drift', '',
+    releaseLine('service-v0.1.0-rc.3', rc3, 'service-v0.1.0-rc.1'), '',
+    'In sync: 3 files match PIN.json.', '',
+  ].join('\n'));
+});
+
+test('drift, stable tag pin: a newer stable release with identical bytes is unchanged, exit 0 with no stable line', () => {
+  const up = upstream(UPSTREAM);
+  commitTagged(up.url, {}, 'service-v0.1.0');
+  const next = commitTagged(up.url, {}, 'service-v0.2.0');
+  const r = run(project(tagPinFor(UPSTREAM, 'service-v0.1.0')), up.url);
+  outputs.push(r);
+  assert.equal(r.code, 0);
+  assert.equal(r.stdout, [
+    '## Contract drift', '',
+    releaseLine('service-v0.2.0', next, 'service-v0.1.0'), '',
+    'In sync: 3 files match PIN.json.', '',
+  ].join('\n'));
+});
+
+test('drift, main pin: stable release tags upstream never exit 5; HEAD is compared, exit 0', () => {
+  const up = upstream(UPSTREAM);
+  commitTagged(up.url, {}, 'service-v0.1.0-rc.1');
+  const head = commitTagged(up.url, {}, 'service-v0.1.0');
+  const r = run(project(pinFor(UPSTREAM)), up.url);
+  outputs.push(r);
+  assert.equal(r.code, 0);
+  assert.equal(r.stdout, [
+    '## Contract drift', '',
+    `Upstream \`open-kitty/spec-kitty-events\` HEAD \`${head}\` compared with the pinned \`${PIN_SHA}\`.`, '',
+    'In sync: 3 files match PIN.json.', '',
+  ].join('\n'));
+});
+
+test('drift, rc tag pin: drift (exit 1) wins over 5 and carries the stable line when the newest tag is a newer rc', () => {
+  const up = upstream(UPSTREAM);
+  commitTagged(up.url, {}, 'service-v0.1.0-rc.1');
+  commitTagged(up.url, {}, 'service-v0.1.0');
+  const rc = commitTagged(up.url, { 'mission-status/openapi.yaml': 'openapi: 3.1.1\n' }, 'service-v0.2.0-rc.1');
+  const r = run(project(tagPinFor(UPSTREAM, 'service-v0.1.0-rc.1')), up.url);
+  outputs.push(r);
+  assert.equal(r.code, 1);
+  assert.equal(r.stdout, [
+    '## Contract drift', '',
+    releaseLine('service-v0.2.0-rc.1', rc, 'service-v0.1.0-rc.1'), '',
+    stableLine('service-v0.1.0', 'service-v0.1.0-rc.1'), '',
+    'Drift: 1 file differs from PIN.json. Review with `pnpm contract:update` and re-pin.', '',
+    '### Added (0)', '', '### Removed (0)', '', '### Changed (1)', '', '- `mission-status/openapi.yaml`', '',
+  ].join('\n'));
+});
+
+test('drift, rc tag pin: the whole pinned tree removed (exit 4) wins over 5 and carries the stable line', () => {
+  const up = upstream({}, { 'contracts/fixtures/other.json': '{}\n' });
+  commitTagged(up.url, {}, 'service-v0.1.0-rc.1');
+  commitTagged(up.url, {}, 'service-v0.1.0');
+  const rc = commitTagged(up.url, {}, 'service-v0.2.0-rc.1');
+  const r = run(project(tagPinFor(UPSTREAM, 'service-v0.1.0-rc.1')), up.url);
+  outputs.push(r);
+  assert.equal(r.code, 4);
+  assert.equal(r.stdout, [
+    '## Contract drift', '',
+    releaseLine('service-v0.2.0-rc.1', rc, 'service-v0.1.0-rc.1'), '',
+    stableLine('service-v0.1.0', 'service-v0.1.0-rc.1'), '',
+    `Removed or relocated: every pinned file (3) is gone from upstream \`contracts/mission-status\` and \`contracts/_shared\`. `
+      + 'This is not ordinary drift: upstream removed or moved the pinned contract tree. Re-pinning to a new source is an operator decision (docs/ci.md, "Contract drift").', '',
+    'New location: upstream names none (no `pins/read-service.source.yaml` with a GitHub repository, a tag and a commit).', '',
+    ...removedList(),
+  ].join('\n'));
+});
+
+/**
+ * Run drift() in-process with injected `releaseTags` and `fetchRef` (research R6). The real remote is a local stub
+ * holding the same tags, and git may use local paths only, so not even a drift() that ignores the injection reaches
+ * the network.
+ */
+function driftInProcess(fetchRef) {
+  const up = upstream(UPSTREAM);
+  const tags = {
+    'service-v0.1.0-rc.1': commitTagged(up.url, {}, 'service-v0.1.0-rc.1'),
+    'service-v0.1.0': commitTagged(up.url, {}, 'service-v0.1.0'),
+    'service-v0.2.0-rc.1': commitTagged(up.url, {}, 'service-v0.2.0-rc.1'),
+  };
+  const root = project(tagPinFor(UPSTREAM, 'service-v0.1.0-rc.1'));
+  const saved = Object.fromEntries(['CONTRACT_REMOTE_URL', 'CONTRACT_CORE_URL', 'GIT_ALLOW_PROTOCOL', 'TMPDIR'].map((k) => [k, process.env[k]]));
+  Object.assign(process.env, {
+    CONTRACT_REMOTE_URL: up.url, CONTRACT_CORE_URL: join(temp('drift-core-'), 'missing.git'), GIT_ALLOW_PROTOCOL: 'file', TMPDIR: temp('drift-tmp-'),
+  });
+  let listed = 0;
+  const fetched = [];
+  try {
+    const r = drift(root, {
+      releaseTags: () => {
+        listed += 1;
+        return { ...tags };
+      },
+      fetchRef: (ref) => {
+        fetched.push(ref);
+        return fetchRef(ref);
+      },
+    });
+    outputs.push({ stdout: r.text, stderr: '' });
+    return { ...r, listed, fetched };
+  } finally {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+}
+const afterTagList = (line) => [
+  '## Contract drift', '', line, '', stableLine('service-v0.1.0', 'service-v0.1.0-rc.1'), '',
+].join('\n');
+
+test('drift(), rc tag pin: a failed git fetch after the tag list keeps exit 2 and carries the stable line', () => {
+  const r = driftInProcess((ref) => {
+    throw Object.assign(new Error(`Command failed: git fetch -q --depth 1 upstream ${ref}\nfatal: unreachable`), { status: 128 });
+  });
+  assert.equal(r.code, 2);
+  assert.equal(r.listed, 1);
+  assert.deepEqual(r.fetched, ['refs/tags/service-v0.2.0-rc.1']);
+  assert.equal(r.text, afterTagList('Upstream unreachable: the git fetch of `open-kitty/spec-kitty-events` failed, so nothing was compared.'));
+});
+
+test('drift(), rc tag pin: an error of the fetch after the tag list keeps exit 3 and carries the stable line', () => {
+  const r = driftInProcess(() => {
+    throw new Error('the fetch broke\nsecond line');
+  });
+  assert.equal(r.code, 3);
+  assert.equal(r.listed, 1);
+  assert.equal(r.text, afterTagList('Error: the fetch broke'));
+});
+
+test('drift(), rc tag pin: a failing reader after the fetch keeps exit 3 and carries the stable line', () => {
+  let cleaned = 0;
+  const r = driftInProcess(() => ({
+    commit: 'c'.repeat(40),
+    contractFiles: () => {
+      throw new Error('cannot read the tree\nsecond line');
+    },
+    file: () => '',
+    cleanup: () => {
+      cleaned += 1;
+    },
+  }));
+  assert.equal(r.code, 3);
+  assert.equal(r.listed, 1);
+  assert.equal(cleaned, 1);
+  assert.equal(r.text, afterTagList('Error: cannot read the tree'));
 });
 
 test('classify: in sync, drift, or the whole pinned tree removed (never "in sync" when anything was removed)', () => {
@@ -323,7 +553,7 @@ test('the upstream is open-kitty/spec-kitty-events (the contract moved there fro
 });
 
 test('drift: no run printed a contract plant token', () => {
-  assert.equal(outputs.length, 12);
+  assert.equal(outputs.length, 24);
   for (const r of outputs) assertNoPlantToken(r);
   assert.equal(PLANT_TOKENS.length > 1, true);
 });
