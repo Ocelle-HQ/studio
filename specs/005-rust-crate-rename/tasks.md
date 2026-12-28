@@ -187,14 +187,14 @@ variable each have no effect (US2 scenarios 1–5).
 
 ### Evidence
 
-- [ ] T032 [US2] Run the phase-2 checks on the phase head and write their output to `FEATURE/evidence/phase-2.txt`:
+- [X] T032 [US2] Run the phase-2 checks on the phase head and write their output to `FEATURE/evidence/phase-2.txt`:
   - `cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen`;
   - `cargo test --workspace --frozen -- --list` on the phase-2 base and head: every base test is present (renamed where needed), and the only additions are T023–T025;
   - `git grep -nE '#\[ignore' -- crates` shows no new entry;
   - `node tooling/speckit/bin/sync-check.mjs; node scripts/check-hygiene.mjs` (as CI runs it: locked fetch, no `pnpm install`), with no finding beyond `FEATURE/evidence/base-hygiene.txt`;
   - `.specify/extensions/story/scripts/tdd-check.sh 2`: status `pass`, check 2 a build failure (the uncoded `env!("CARGO_BIN_EXE_studio-*")` error) counted red, check 3 an assertion red. `pass` is expected only with mission 014's amendment 4 in place (T002 (iii), analysis Q4 (a)); without it, report the status verbatim and stop: the case returns to the operator;
   - a note for the phase-2 review (analysis C2): the renames of the spawner thread name (FR-006a), the `studio-stub:`/`studio-core:` stderr prefixes and the fake service's usage and stdout lines have no phase-2 red, because no existing test asserts them and FR-007 adds none; they are guarded against regression by the FR-012 tree test (T041) from phase 3 on.
-- [ ] T033 [US2] Redact with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/phase-2.txt`, then commit it (`docs(005-rust-crate-rename): phase 2 evidence`, signed off).
+- [X] T033 [US2] Redact with `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/phase-2.txt`, then commit it (`docs(005-rust-crate-rename): phase 2 evidence`, signed off).
 
 **Checkpoint**: Every owned name is new, and the old ones have no effect (US2 scenarios 1–5).
 
