@@ -1,0 +1,100 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:7c4e678f896b411a6b4ea7f5a079d8a6d36d13b61eb3d001c2a7ecb4e5823e05",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 3,
+      "title": "The routing record that pins fix rounds is writable by the implementer and is trusted without any check",
+      "evidence": [
+        "spec.md FR-027 (lines 440-446): '/ocelle-run MUST take a fix round's profile from the routing record and MUST NOT re-run the script for it' and 'the implement procedure commits it with the phase's evidence'",
+        "contracts/route-cli.md:33: '/ocelle-run uses --record at \"implement phase N\" and reads route.json (never re-runs the script) at \"fix phase N\"'",
+        "plan.md § Source Code: 'story/commands/speckit.story.implement.md  # commit route.json with the phase evidence' (the implementer, scope role implement, commits the file)",
+        "tooling/speckit/bin/scope-check.sh:13 anchors deny list names base.sha, scaffold.sha, red-commits, tdd-exempt.md, round-*-fixes.md but not route.json; :24 '[implement]='*''; :36 implement denied list has no route.json, so the implement role may create or rewrite reviews/phase-N/route.json",
+        ".claude/skills/ocelle-run/SKILL.md:120: '\"fix phase N\" to the same routed `profile` (scope `implement`)'"
+      ],
+      "claim": "The implementer-set refusal (FR-006, US2, SC-003) only runs inside route-implementer.mjs. Fix rounds read route.json directly, and the implementer that receives the uncommitted record is allowed by scope-check to commit any content in it (for example profile reviewer-renata, or another implementer). No script then checks that the profile in the record is in the implementer set or that it matches what the router computes. A role-separation control (constitution IX) is enforced at the first delegation but not at the fix delegations, and the same record attributes the phase on the scorecard (FR-021), so it can also be forged to move phases between profiles.",
+      "remedies": [
+        "Make the record an anchor and validate it on every use: add */reviews/phase-*/route.json to the anchors denied to implement and review in scope-check.sh; have the orchestrator commit route.json alone right after `route-implementer.mjs N --record` and before delegating (as for base.sha), not the implementer; and at 'fix phase N' have /ocelle-run run `route-implementer.mjs N` without --record (which re-validates the config, the implementer set, the agent file and refuses on disagreement) and delegate to that profile only when it equals the record. Add a route-implementer test where route.json names reviewer-renata and a scope-check test where the implement role touches route.json."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 3,
+      "title": "Stack review lenses follow the paths tasks.md names, not the paths the phase actually changes",
+      "evidence": [
+        "spec.md FR-013 (lines 472-477): 'The review lenses for a phase MUST be the class's review lenses plus the stack lens of every stack the phase paths touch'; Words (line 34): 'Phase paths: the repository paths named in the tasks of one tasks.md phase'",
+        "research.md R5: '`review-plan.mjs phase N` returns the class's `review_lenses` + approved areas (as today) + every stack lens whose patterns match a phase path'; R3: phase paths come from task-line tokens only",
+        "tooling/speckit/bin/scope-check.sh:24 '[implement]='*'': nothing limits an implementer to the paths its tasks name",
+        "tooling/speckit/governance/classes.json:96 rust-host lens: 'loopback binding, Host and Origin checks, supervision and panics' (security boundaries a missed lens would not review)"
+      ],
+      "claim": "Routing must use declared paths because it runs before any code exists, but review runs after the change and judges `git diff base..HEAD` (speckit.story.review.md step 2). A phase whose tasks name only docs/ or tooling/ but whose diff touches crates/ or apps/desktop/src-tauri/ (by mistake or by an implementer straying) is reviewed without the rust-host lens, so loopback and Host/Origin checks are not looked at, and the change can merge. This changes what may merge: the lens set that reviews a diff is decided by text the diff does not have to agree with.",
+      "remedies": [
+        "Compute the stack lenses in `review-plan.mjs phase N` from the union of the tasks.md phase paths and `git diff --name-only <base.sha>..HEAD` for the phase (both matched through classes.json stack_lenses), and add a review-plan test where the tasks name only docs/ but the diff touches crates/ and the rust-host lens is listed. Keep routing on tasks.md paths only."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 3,
+      "title": "US7 scenario 12 and FR-030 forbid the hygiene gate from reading the scorecard and snapshot, which constitution VII requires it to scan; the guard-rails test omits the hygiene gate and the commit guard",
+      "evidence": [
+        "spec.md US7 scenario 12 (lines 287-289): 'none of them runs the scorecard script or its check mode, and none reads the scorecard, the remote-signal snapshot or the measurement output' with 'the hygiene gate' named first; FR-030 (lines 535-536)",
+        ".specify/memory/constitution.md:58-61: 'no absolute home, user or temporary paths ... appear in code, fixtures, logs, evidence or docs ... The hygiene gate (npm run hygiene) must pass on every commit that lands'",
+        "scripts/check-hygiene.mjs:39-44 lists every tracked and untracked file with `git ls-files -co` and :83 runs scanText on each, so the gate reads docs/governance/profile-scorecard.md and remote-signals.json today",
+        "spec.md FR-022: the scorecard quotes finding text (ID, phase, lens, text) from review files, i.e. free text that can carry paths or names",
+        "research.md R12 file list: review-plan.mjs, route-implementer.mjs, sync-check.mjs, record-gate.sh, scope-check.sh, tooling/speckit/extensions/*/scripts/, .github/workflows/*.yml; it omits scripts/check-hygiene.mjs, scripts/hygiene/**, package.json scripts and tooling/speckit/bin/guard-commit.sh (a PreToolUse gate)"
+      ],
+      "claim": "Taken literally, the scenario requires excluding the generated scorecard and snapshot from the hygiene scan, a public-repo hygiene regression on a file that republishes review text; an implementer satisfying US7 s12 test-first would add that exclusion. At the same time the planned guard-rails test does not check the hygiene gate or guard-commit at all, so the one property FR-024 wants (no gate runs the scorecard or decides on its values) is untested for them.",
+      "remedies": [
+        "Reword US7 s12, FR-024 and FR-030 so the rule is 'no gate runs the scorecard script in any mode or decides on metric, candidate or snapshot values'; state that the hygiene content scan of all tracked files keeps covering docs/governance/profile-scorecard.md and remote-signals.json, with a hygiene test that a planted sandbox path in the scorecard fails the gate. Extend R12's file list with scripts/check-hygiene.mjs, scripts/hygiene/*.mjs, the hygiene and test:scripts entries of package.json, and tooling/speckit/bin/guard-commit.sh, checking them for running profile-scorecard rather than for mentioning docs/governance/."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 2,
+      "title": "Refresh mode does not pin the HTTP method, the target repository or the SHA format of what it puts into the API path",
+      "evidence": [
+        "contracts/scorecard-cli.md:16-17: '`refresh` is the only mode that uses `gh api` (GET only) ... It never changes GitHub state' (no mechanism given)",
+        "research.md R9: 'gh api repos/{owner}/{repo}/commits/{sha}/check-runs?per_page=100&page=N'; the head SHAs come from landing records",
+        "probe: `gh api --help` prints 'The default HTTP request method is GET normally and POST if any parameters were added' and '{owner}, {repo} ... get replaced with values from the repository of the current directory or the repository specified in the GH_REPO environment variable'",
+        "tooling/speckit/bin/scope-check.sh:36: the implement denied list covers */reviews/landing/* but not */reviews/landing.json, so landing.json (the source of the SHAs) is writable by implement-scope steps"
+      ],
+      "claim": "'GET only' is a promise, not a property: adding -f/-F for paging (the natural refactor of the explicit page loop) silently turns the call into a POST with the operator's token. {owner}/{repo} resolves from the working directory's remote or GH_REPO, so a session with a fork or proxy remote reads another repository's checks into a committed snapshot. SHAs read from a committed file are interpolated into the API path without a stated format check.",
+      "remedies": [
+        "In contracts/scorecard-cli.md and R9 require: `gh api --method GET` on every call, invoked with execFile argument arrays (no shell); paging through the query string only, never -f/-F/--input; the repository slug read from a committed setting (for example classes.json or routing-free governance config) and passed explicitly instead of {owner}/{repo}; every SHA checked against ^[0-9a-f]{40}$ before use. Add a refresh test with a stub gh on PATH that records argv and asserts --method GET, the configured slug, and refusal of a malformed SHA."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-005",
+      "severity": 2,
+      "title": "Post-merge records reach main through pull requests with no class, triage or review, and their content is not checked",
+      "evidence": [
+        "research.md R8: '`squash <feature-dir> <sha>` records the squash-merge SHA after the operator merged; `/ocelle-land` step 5 commits it on a short branch and opens a PR that the operator merges'",
+        "spec.md FR-030 (lines 533-535): 'the orchestrator runs refresh and regeneration and commits the snapshot and the scorecard together' (no branch, triage record or review named)",
+        "contracts/landing-record.md:11: squash refuses only when '`<sha>` not a commit' or squash already set; nothing checks that the SHA is on main, single-parent, or that the PR changes only that field",
+        "tooling/speckit/bin/guard-commit.sh:27-31 treats specs/*, docs/* and *.md as non-code, so these commits need no linked approved triage record"
+      ],
+      "claim": "The plan adds two recurring paths by which orchestrator-written commits are proposed to main outside the triage and review flow. Neither path limits what the commit may contain, and squash mode accepts any commit SHA, so a wrong or crafted SHA (or other edits riding in the same PR) misattributes feature-level reverts on every later scorecard. The operator is asked to merge without a review file or a mechanical check that the PR touched only the expected record.",
+      "remedies": [
+        "Name the flow for both PRs in /ocelle-land and /ocelle-run (for example a docs-only op class with its triage record, or an explicit operator gate) and give each a mechanical check: squash mode verifies `git merge-base --is-ancestor <sha> origin/main` and that the commit has one parent, and a scope-check role (for example `landing-record`) allows only */reviews/landing.json for the squash PR and only docs/governance/profile-scorecard.md and remote-signals.json for the refresh PR; also deny */reviews/landing.json to the implement role in scope-check.sh."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-006",
+      "severity": 1,
+      "title": "Phase paths are not normalised, so `..` and `./` change which rule and which ignore applies",
+      "evidence": [
+        "spec.md FR-003 (lines 410-415): a path token has 'no spaces, no scheme, no leading / or ~'; 'Paths under specs/ and ops/ MUST be ignored'",
+        "research.md R3 strips trailing punctuation only; contracts/routing-config.md:26 forbids `..` segments in patterns but nothing forbids them in phase paths"
+      ],
+      "claim": "A task token such as `specs/../tooling/speckit/bin/verdict.sh` is dropped as a feature record and `crates/../docs/x.md` matches crates/**, so a phase touching tooling or docs can route as stack:rust-randy and its stack lenses follow the wrong stack. Impact is limited (the result is still an implementer), but routing and lens selection should not depend on spelling.",
+      "remedies": [
+        "In FR-003 and R3: normalise each token with POSIX path normalisation before matching and refuse (exit 1, naming the token) any token that still contains a `..` segment or that normalisation changes; add one route-implementer test case for each."
+      ]
+    }
+  ]
+}

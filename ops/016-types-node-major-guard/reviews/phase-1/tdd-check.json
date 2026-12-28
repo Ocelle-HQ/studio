@@ -1,0 +1,1 @@
+{"phase":"1","status":"fail","class":"bounded-op","base":"51b012afb4ef3bedf89d4fa1bb60864fb6bbf5af","head":"188d5ce2ae3a37395097ecc01f4111584b9745ec","red_commits":[{"label":"phase","sha":"36d37fb42054526125516a5b86b7d98ce5d38c2e","exit_code":1}],"final_tests_on_base_exit":1,"final_tests_on_scaffold_exit":null,"head_exit":1,"problems":["tests fail at HEAD (exit 1)"]}

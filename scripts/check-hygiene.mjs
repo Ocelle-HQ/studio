@@ -53,7 +53,7 @@ function listFiles(root) {
 // The username rule: the OS username of the account running the gate, plus HYGIENE_FORBIDDEN_NAMES (comma separated,
 // for example from a CI secret, since a CI runner's own account name is not the one that leaks).
 function currentNames() {
-  let name = '';
+  let name;
   try {
     name = userInfo().username;
   } catch {
@@ -92,7 +92,7 @@ function symlinkFindings(root) {
   const realRoot = realpathSync(root);
   const resolved = links.map(({ path, blob }) => {
     const target = git(root, ['cat-file', 'blob', blob]);
-    let real = null;
+    let real;
     try {
       real = relative(realRoot, realpathSync(join(root, path))).split(sep).join('/');
     } catch {
