@@ -21,6 +21,29 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 - A dev-dependency bump on `main` (`@eslint/js` 10.0.1, `no-useless-assignment`) turned already-accepted phases red in
   CI after a main merge, so three phases needed fix rounds at landing. Evidence: 001 phase 2 round 5 (R5-03, a9115fc),
   operator rounds 8a7013b and 75beee0.
+- Fail-closed branches an implementer adds beyond the research notes reach review untested: phase 1 of 010 needed two
+  fix rounds because the reviewer's mutations removed branches with every test green (10 in round 1, 2 more in round
+  2, including a multi-line string that hides the only `license` line). Evidence: 010-community-files-and-licence-check
+  `reviews/phase-1/round-1.md` (R1-02), `round-2.md` (R2-02), `mutation-fix-1.log`, `mutation-fix-2.log`. Candidate:
+  the implement skill asks for a mutation probe of every fail-closed branch before the phase goes to review.
+- The lane commits `tdd-check.sh`'s outputs after running it, so the recorded `head` is never HEAD and the reviewer
+  reruns the check in every round. Evidence: 010 phase 1 rounds 1-3, phase 2 round 1, phase 3 round 1 (each review
+  notes the head mismatch and reruns). Candidate: `tdd-check.sh` judges HEAD minus its own output commit, or commits
+  its outputs itself.
+- A relayed operator decision that overrides an approved plan step (implement before mission 014, against T029's
+  stop-and-ask) lived only in session messages until the phase 3 reviewer flagged it. Evidence: 010 phase 3 round 1
+  (R1-03); gate row `implement-before-014` recorded afterwards. Candidate: the orchestrator records a relayed
+  decision as a gate row when it relays it.
+- `redact-sandbox-paths.sh --verify` accepts only commits that are pure redactions, so implementers and reviewers
+  cannot use it to show that new evidence holds no sandbox paths and fall back to grep. Evidence: 010 phase 1 round 2
+  fix and phase 3 round 1 reports. Candidate: a `--scan` mode that checks added lines for sandbox paths.
+- In a lane session `gh api` reads of the PR and its check runs were refused, so `/ocelle-land` steps 0, 2.3 and 4.1
+  (read the PR, classify red checks, match CI to the candidate) fell to the orchestrator. Evidence: 010 landing.
+  Candidate: `/ocelle-land` names the orchestrator as the CI reader for lane sessions.
+- The fold question was asked in both the lane and the orchestrator, and the two answers crossed (operator: fold and
+  force-push; orchestrator default: keep unfolded). Evidence: 010 landing, fold 32 to 9 commits, archive
+  `archive/claude/w1-design-c-community-prefold`. Candidate: a gate question goes to one place, and the lane waits
+  for that answer.
 
 ## 2026-12-27
 
