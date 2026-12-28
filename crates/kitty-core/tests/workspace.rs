@@ -5,19 +5,19 @@ use std::collections::BTreeSet;
 use std::process::Command;
 
 const EXPECTED: [&str; 4] = [
-    "kitty-core",
-    "kitty-dashboard",
-    "kitty-desktop",
-    "kitty-stub",
+    "studio-core",
+    "studio-dashboard",
+    "studio-desktop",
+    "studio-stub",
 ];
 
 /// Where each member lives, relative to the workspace root. The dashboard crate is `apps/dashboard/server`, so the
 /// app root `apps/dashboard/` stays free for the web frontend of #21 (CODE-BOUNDARY-007).
 const MANIFESTS: [(&str, &str); 4] = [
-    ("kitty-core", "crates/kitty-core/Cargo.toml"),
-    ("kitty-dashboard", "apps/dashboard/server/Cargo.toml"),
-    ("kitty-desktop", "apps/desktop/src-tauri/Cargo.toml"),
-    ("kitty-stub", "crates/kitty-stub/Cargo.toml"),
+    ("studio-core", "crates/studio-core/Cargo.toml"),
+    ("studio-dashboard", "apps/dashboard/server/Cargo.toml"),
+    ("studio-desktop", "apps/desktop/src-tauri/Cargo.toml"),
+    ("studio-stub", "crates/studio-stub/Cargo.toml"),
 ];
 
 /// `cargo metadata --no-deps` for the workspace that contains this crate, as raw JSON text.
