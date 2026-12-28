@@ -532,9 +532,9 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   };
 
   // ---- navigation ----
-  /** Shows a destination: all the state work, and no `routeChanged`. */
-  function show(requested: Destination): void {
-    if (destroyed) return;
+  /** Shows a destination: all the state work, and no `routeChanged`. Answers whether it re-selected the one shown. */
+  function show(requested: Destination): boolean {
+    if (destroyed) return false;
     // The picker does not exist on the dashboard: `/projects` is Missions there, as in parseRoute.
     const hosted: Destination = requested.screen === 'projects' && !pickerAllowed ? { screen: 'missions' } : requested;
     // A null client on the desktop shows the picker whatever is asked for (ARCH-001).
@@ -554,13 +554,15 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     if (rescanKey !== null && !shown.has(rescanKey)) rescanKey = null;
     if (next.screen === 'projects') void loadProjects();
     emit();
+    return same;
   }
 
-  /** A navigation the shell makes itself: the state first, then `routeChanged` with the canonical route. */
+  /** A navigation the shell makes itself: the state first, then `routeChanged` with the canonical route. Another
+   *  destination is a push; re-selecting the one shown re-reads it, like Refresh, so it is a replace (US4). */
   function navigate(next: Destination): void {
     if (destroyed) return;
-    show(next);
-    safeRouteChanged(host, formatRoute(destination));
+    const same = show(next);
+    safeRouteChanged(host, formatRoute(destination), same);
   }
 
   /** A route the host set: normalised, and announced once only when it was not already canonical (no echo loop). */
@@ -570,7 +572,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     show(normalised.destination);
     // Announce what is shown when it is not the route given: a normalisation, or the null-client coercion.
     const shown = formatRoute(destination);
-    if (!normalised.canonical || shown !== normalised.route) safeRouteChanged(host, shown);
+    if (!normalised.canonical || shown !== normalised.route) safeRouteChanged(host, shown, true);
   }
 
   function explicitRefresh(trigger: 'refresh' | 'refocus'): void {
@@ -750,7 +752,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
       attach(next);
       emit();
       // A given route is announced when it was not canonical; a defaulted one when it moves the host's screen.
-      if (route === undefined ? target.route !== previous : !target.canonical) safeRouteChanged(host, target.route);
+      if (route === undefined ? target.route !== previous : !target.canonical) safeRouteChanged(host, target.route, true);
     },
     setCopy(copy) {
       mutate(() => {
@@ -767,7 +769,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     refresh() {
       explicitRefresh('refresh');
       // The Refresh flow counts as a navigation the shell made itself (R-02).
-      if (!destroyed && (destination.screen === 'artifacts' || destination.screen === 'ops')) safeRouteChanged(host, formatRoute(destination));
+      if (!destroyed && (destination.screen === 'artifacts' || destination.screen === 'ops')) safeRouteChanged(host, formatRoute(destination), true);
     },
     windowRefocused: () => explicitRefresh('refocus'),
     intent(tag, event, detail) {
@@ -823,6 +825,6 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   };
 
   attach(options.client);
-  if (options.route !== undefined && !initial.canonical) safeRouteChanged(host, initial.route);
+  if (options.route !== undefined && !initial.canonical) safeRouteChanged(host, initial.route, true);
   return controller;
 }

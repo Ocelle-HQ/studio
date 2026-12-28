@@ -18,9 +18,19 @@ export interface ShellHost {
   listFolders?(location: string): Promise<{ location: string; folders: FolderEntry[] }>;
   /** Subscribe to "the window became visible or focused again"; returns an unsubscribe function. */
   onWindowRefocus?(listener: () => void): () => void;
-  /** Called after each navigation the shell makes itself, and once with the canonical form when a host-set route
-   *  was not canonical. Never called for a host-set route that is already canonical. */
-  routeChanged?(route: string): void;
+  /**
+   * Called with the canonical route each time the shown route changes or is re-announced, and `change.replace` tells
+   * a push from a replace (spec 009 US4). The shell always passes `change`; a host may ignore it. Call sites:
+   * - `navigate` to another destination: `{ replace: false }` (push);
+   * - `navigate` re-selecting the current destination (same route, its data re-read): `{ replace: true }`;
+   * - `setRoute` with a route that was not canonical, or was coerced: `{ replace: true }`;
+   * - `setClient` with a given route that was not canonical: `{ replace: true }`;
+   * - `setClient` without a route, when the default route moves the host's screen: `{ replace: true }`;
+   * - Refresh on `artifacts` or `ops`, once it has been requested: `{ replace: true }`;
+   * - initial mount, when the `route` option was not canonical: `{ replace: true }`.
+   * Never called for a host-set route that is already canonical.
+   */
+  routeChanged?(route: string, change?: { readonly replace: boolean }): void;
 }
 
 export type ProjectsListing = { readonly ok: true; readonly entries: ProjectEntry[] } | { readonly ok: false };
@@ -65,10 +75,10 @@ export function safeOpenProject(host: ShellHost, target: { key: string } | { loc
   }
 }
 
-/** `host.routeChanged(route)`; absent or failing does nothing. */
-export function safeRouteChanged(host: ShellHost, route: string): void {
+/** `host.routeChanged(route, { replace })`; absent or failing does nothing. `replace` is required so no call site can omit it. */
+export function safeRouteChanged(host: ShellHost, route: string, replace: boolean): void {
   try {
-    absorbRejection(host.routeChanged?.(route));
+    absorbRejection(host.routeChanged?.(route, { replace }));
   } catch {
     // The host's failure; the fallback is nothing.
   }

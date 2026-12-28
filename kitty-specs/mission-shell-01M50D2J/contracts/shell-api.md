@@ -35,9 +35,19 @@ export interface ShellHost {
   listFolders?(location: string): Promise<{ location: string; folders: FolderEntry[] }>;
   /** Subscribe to "the window became visible or focused again"; returns an unsubscribe function. */
   onWindowRefocus?(listener: () => void): () => void;
-  /** Called after each navigation the shell makes itself, and once with the canonical form when a host-set route
-   * was not canonical. Never called for a host-set route that is already canonical. */
-  routeChanged?(route: string): void;
+  /**
+   * Called with the canonical route; `change.replace` tells a history push from a replace (studio#30). The shell
+   * always passes `change`; a host may ignore it. Call sites and their `replace` value:
+   * - navigation the shell makes itself, to another destination: `false` (push);
+   * - navigation re-selecting the current destination (same route, its data re-read like Refresh): `true`;
+   * - `setRoute` with a route that was not canonical, or was coerced: `true`;
+   * - `setClient` with a given route that was not canonical: `true`;
+   * - `setClient` without a route, when the default route moves the host's screen: `true`;
+   * - Refresh on `artifacts` or `ops`: `true`;
+   * - initial mount, when the `route` option was not canonical: `true`.
+   * Never called for a host-set route that is already canonical.
+   */
+  routeChanged?(route: string, change?: { readonly replace: boolean }): void;
 }
 
 /** Declared once here; structurally identical to the fixture adapter's Scheduler (a type test asserts both ways). */

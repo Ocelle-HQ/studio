@@ -301,10 +301,10 @@ flipping any call site's `replace` (including the `navigate` re-selection) fails
 
 ### Tests (red) for Phase 3
 
-- [ ] T021 Run `.specify/extensions/story/scripts/base.sh 3` before any change.
+- [X] T021 Run `.specify/extensions/story/scripts/base.sh 3` before any change.
   Prerequisites: T020.
   Adds: `specs/009-mission-shell-follow-ups/reviews/phase-3/base.sha`.
-- [ ] T022 [P] [US4] Create `packages/mission-shell/test/logic/route-changed.test.ts` with a fake `ShellHost` that
+- [X] T022 [P] [US4] Create `packages/mission-shell/test/logic/route-changed.test.ts` with a fake `ShellHost` that
   records `(route, change)`: one case per row of spec US4 scenario 1 (navigate to another destination
   `{ replace: false }`; navigate re-selecting the current destination `{ replace: true }` with the same route;
   `setRoute` normalised; `setClient` with a non-canonical route; `setClient` without a route; Refresh on `artifacts`
@@ -313,12 +313,12 @@ flipping any call site's `replace` (including the `navigate` re-selection) fails
   `routeChanged(route: string)` is still a valid `ShellHost` (research R9; `data-model.md` `ShellHost.routeChanged`).
   Prerequisites: T021.
   Adds: `packages/mission-shell/test/logic/route-changed.test.ts`.
-- [ ] T023 [P] [US4] In `packages/mission-shell/test/logic/host.test.ts`, pass an explicit `false` as the third
+- [X] T023 [P] [US4] In `packages/mission-shell/test/logic/host.test.ts`, pass an explicit `false` as the third
   argument of the `safeRouteChanged` calls at `:115`, `:120` and `:124`; keep the `:124` assertion on the route alone
   (research R9; `data-model.md` `safeRouteChanged` `replace`).
   Prerequisites: T021.
   Modifies: `packages/mission-shell/test/logic/host.test.ts`.
-- [ ] T024 Commit T022–T023 alone, signed off: `test(009-mission-shell-follow-ups): phase 3 red — routeChanged
+- [X] T024 Commit T022–T023 alone, signed off: `test(009-mission-shell-follow-ups): phase 3 red — routeChanged
   replace`. Run `.specify/extensions/story/scripts/red.sh 3 phase` and check it prints `"red":true` and
   `"recorded":true`, with `red-phase.log` showing a failure per call site, including the re-selection row. Record the
   `test:logic` (and `typecheck`) output at that commit in the phase evidence file as a supplementary record.
@@ -327,7 +327,7 @@ flipping any call site's `replace` (including the `navigate` re-selection) fails
 
 ### Implementation for Phase 3
 
-- [ ] T025 [US4] In `packages/mission-shell/src/core/host.ts`, change the member to
+- [X] T025 [US4] In `packages/mission-shell/src/core/host.ts`, change the member to
   `routeChanged?(route: string, change?: { readonly replace: boolean }): void` and rewrite its JSDoc (`:20-22`) to
   list every call site of the US4 table with its `replace` value; make `safeRouteChanged(host, route, replace: boolean)`
   (`:69-75`) take `replace` as a required parameter and always pass `{ replace }` (FR-009; research R9;
@@ -335,14 +335,14 @@ flipping any call site's `replace` (including the `navigate` re-selection) fails
   Cases).
   Prerequisites: T024.
   Modifies: `packages/mission-shell/src/core/host.ts`.
-- [ ] T026 [US4] In `packages/mission-shell/src/controller/shell-controller.ts`, pass `replace` at each call site:
+- [X] T026 [US4] In `packages/mission-shell/src/controller/shell-controller.ts`, pass `replace` at each call site:
   `navigate` (`:481`) `false` when it moves to another destination and `true` when it re-selects the current one
   (compare `formatRoute(destination)` before and after `show`, or have `show` return `same`; mechanism is the
   implementer's); `setRoute` normalise (`:491`) `true`; `setClient` both branches (`:669`) `true`; Refresh (`:686`)
   `true`, call left where it is; initial mount (`:742`) `true` (research R9).
   Prerequisites: T025.
   Modifies: `packages/mission-shell/src/controller/shell-controller.ts`.
-- [ ] T027 [P] [US4] Document the change (US4 scenario 3): in `packages/mission-shell/README.md`, the mount example
+- [X] T027 [P] [US4] Document the change (US4 scenario 3): in `packages/mission-shell/README.md`, the mount example
   (`:60`) becomes `(route, change) => …` choosing replace or push from `change?.replace`; the Routes section
   (`:113-126`) replaces the two host-side heuristics (`:119-126`) with the `replace` table of spec US4 scenario 1; the
   Host interface row (`:169`) becomes `routeChanged(route, change)`. In
@@ -350,7 +350,7 @@ flipping any call site's `replace` (including the `navigate` re-selection) fails
   with its `replace` value (`studio#N` for issue references). Run `node scripts/check-hygiene.mjs`.
   Prerequisites: T024.
   Modifies: `packages/mission-shell/README.md`, `kitty-specs/mission-shell-01M50D2J/contracts/shell-api.md`.
-- [ ] T028 [US4] Verify and record: the four gate commands green. Flip each call site's `replace` once (including
+- [X] T028 [US4] Verify and record: the four gate commands green. Flip each call site's `replace` once (including
   the `navigate` re-selection), record that `route-changed.test.ts` fails, and restore (quickstart step 3, SC-002).
   Commit the phase, signed off: `feat(009-mission-shell-follow-ups): phase 3 — routeChanged replace`, with the ticked
   tasks.
