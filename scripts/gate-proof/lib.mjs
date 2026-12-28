@@ -185,7 +185,7 @@ export function removeTraceDirs() {
  * `bash -c <command>`, detached into its own process group, with fd 3 a pipe read apart from stdout and stderr. The
  * output patterns are matched against is stdout and stderr only, byte for byte the command's own.
  */
-function runTraced(command, cwd, bashEnv) {
+function runTraced(command, cwd, bashEnv, live = null) {
   const t0 = Date.now();
   const env = { ...process.env };
   for (const k of TRACE_VARS) delete env[k];
@@ -193,6 +193,7 @@ function runTraced(command, cwd, bashEnv) {
   return new Promise((resolveRun) => {
     const child = spawn('bash', ['-c', command], { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe', 'pipe'] });
     liveGroups.add(child);
+    live?.add(child);
     const chunks = [];
     const trace = [];
     let done = false;
@@ -200,7 +201,11 @@ function runTraced(command, cwd, bashEnv) {
       if (done) return;
       done = true;
       liveGroups.delete(child);
-      resolveRun({ status, output: Buffer.concat(chunks).toString('utf8'), trace: Buffer.concat(trace).toString('utf8'), ms: Date.now() - t0 });
+      live?.delete(child);
+      resolveRun({
+        status, output: Buffer.concat(chunks).toString('utf8'), trace: Buffer.concat(trace).toString('utf8'), ms: Date.now() - t0,
+        killed: child.gpKilled === true,
+      });
     };
     child.stdout.on('data', (d) => chunks.push(d));
     child.stderr.on('data', (d) => chunks.push(d));
@@ -346,9 +351,10 @@ const runOrder = (a, b) => (a.id === 'clean' ? -1 : b.id === 'clean' ? 1 : a.id 
 /**
  * The run checks of a fragment against its plants (FR-004, FR-009), shared by `runLeg` and `assemble`, which prefixes
  * each problem with the gate. Exactly one clean run with exit 0; exactly one run per plant index, with that plant's
- * expectFailPattern, an exit of at least 1 and `matched: true`; no other run; for a stage-traced gate, no planted run
- * without a refusing stage. Returns the problems, empty when every check holds.
- * @param {{runs: unknown, jobs: unknown, plants: {expectFailPattern: string}[], traced: boolean}} o
+ * expectFailPattern, an exit of at least 1 and `matched: true`; no other run; for a stage-traced gate, every planted
+ * run names a refusing stage: `"prepare"` or the index of one of the stages of its `ciCommand`. Returns the problems,
+ * empty when every check holds.
+ * @param {{runs: unknown, jobs: unknown, plants: {ciCommand?: string, expectFailPattern: string}[], traced: boolean}} o
  */
 export function runProblems({ runs, jobs, plants, traced }) {
   const problems = [];
@@ -385,81 +391,224 @@ export function runProblems({ runs, jobs, plants, traced }) {
       else if (!Number.isInteger(r.exit) || r.exit < 1) problems.push(`planted run ${label} exited ${r.exit}`);
       if (r.matched !== true) problems.push(`planted run ${label} not matched`);
       if (traced && (r.refusingStage === null || r.refusingStage === undefined)) problems.push(`no refusing stage in the trace of plant ${id}`);
+      else if (traced && r.refusingStage !== 'prepare') {
+        const n = String(commandOf(plant) ?? '').split(' && ').length;
+        if (!Number.isInteger(r.refusingStage) || r.refusingStage < 0 || r.refusingStage >= n) {
+          problems.push(`refusing stage ${r.refusingStage} of plant ${id} is out of range (${n} stages)`);
+        }
+      }
     }
   });
   return [...new Set(problems)];
 }
 
 /**
- * One proof leg for one gate in `cwd`: clean run, plant(s), planted run(s), restore, one plant after another in
- * place. Returns the fragment, with one run record per run (`runs`) and `jobs`, and the problems. `onRun(record,
+ * Leg options (data-model.md Leg options) from their raw command-line values (strings, or undefined when absent).
+ * `--jobs` is an integer from 1 to 32 (default 1); `--deadline-ms` an integer > 0 (default none). `--jobs` > 1 and
+ * `--deadline-ms` need the stage-traced runner. Returns the parsed values and the problems (contracts/leg-cli.md).
+ * @param {{gate: string, jobs?: string, deadlineMs?: string}} o
+ */
+export function legOptions({ gate, jobs, deadlineMs }) {
+  const problems = [];
+  let n = 1;
+  let deadline = null;
+  if (jobs !== undefined) {
+    if (/^\d+$/.test(String(jobs)) && Number(jobs) >= 1 && Number(jobs) <= 32) n = Number(jobs);
+    else problems.push(`--jobs must be an integer from 1 to 32, got ${jobs}`);
+  }
+  if (deadlineMs !== undefined) {
+    if (/^\d+$/.test(String(deadlineMs)) && Number(deadlineMs) > 0) deadline = Number(deadlineMs);
+    else problems.push(`--deadline-ms must be an integer greater than 0, got ${deadlineMs}`);
+  }
+  if (!STAGE_TRACED_GATES.has(gate) && (n > 1 || deadline !== null)) problems.push(`--jobs > 1 and --deadline-ms need the stage-traced runner; gate ${gate} has none`);
+  return { jobs: n, deadlineMs: deadline, problems };
+}
+
+/**
+ * One proof leg for one gate in `cwd`: the clean run, then each plant applied, its planted run, and the plant
+ * restored. Returns the fragment, with one run record per run (`runs`) and `jobs`, and the problems. `onRun(record,
  * command)` is called as each run ends, so a caller can log it. A stage-traced gate (STAGE_TRACED_GATES) runs its clean
  * and planted commands with the traced bash runner and records each run's refusing stage; its trace file is removed
- * when the leg ends. Throws (after restoring) when a plant cannot be applied or restored.
- * @param {{cwd: string, gate: string, ctx?: object, local?: boolean, onRun?: (run: object, command: string) => void}} o
+ * when the leg ends.
+ *
+ * With `jobs` 1 (the default) everything runs one after another, in place in `cwd`. With `jobs` N > 1 (stage-traced
+ * gates only, plan D1) the checkout must be clean (D2); N worktrees of HEAD are made once under
+ * proof-output/worktrees/gp-pool-*; worker 0 runs the clean run in `cwd` and then plants in w0, workers 1 to N-1 take
+ * plants in their worktrees from the start, all from one queue in plant.json order; after each restore the worktree
+ * must be clean again (D4). `deadlineMs` (stage-traced gates only, D5) kills every live run's process group when
+ * reached and fails the leg, naming the unfinished runs. The pool and the trace file are removed on every exit path.
+ * Throws (after restoring) when a plant cannot be applied or restored.
+ * @param {{cwd: string, gate: string, ctx?: object, local?: boolean, onRun?: (run: object, command: string) => void,
+ *   jobs?: number, deadlineMs?: number|null}} o
  */
-export async function runLeg({ cwd, gate, ctx = {}, local = false, onRun = () => {} }) {
+export async function runLeg({ cwd, gate, ctx = {}, local = false, onRun = () => {}, jobs = 1, deadlineMs = null }) {
+  const t0 = Date.now();
   const plants = loadPlants(cwd, gate);
   const traced = STAGE_TRACED_GATES.has(gate);
+  if (!Number.isInteger(jobs) || jobs < 1 || jobs > 32) return { fragment: null, problems: [`--jobs must be an integer from 1 to 32, got ${jobs}`] };
+  if (!traced && (jobs > 1 || deadlineMs !== null)) {
+    return { fragment: null, problems: [`--jobs > 1 and --deadline-ms need the stage-traced runner; gate ${gate} has none`] };
+  }
+  if (jobs > 1) {
+    const st = git(cwd, ['status', '--porcelain']);
+    if (st.status !== 0 || st.out.trim() !== '') return { fragment: null, problems: ['checkout not clean; commit first (--jobs > 1 runs plants in worktrees of HEAD)'] };
+  }
   const trace = traced ? makeTraceEnv() : null;
+  let pool = null;
   try {
-    return await legRuns({ cwd, gate, ctx, local, onRun, plants, traced, runner: traced ? (c, d) => runTraced(c, d, trace.file) : run });
+    if (jobs > 1) pool = makePool(cwd, jobs, ctx);
+    return await legRuns({ cwd, gate, ctx, local, onRun, plants, traced, trace, jobs, deadlineMs, t0, dirs: pool ? pool.wts : [cwd] });
   } finally {
+    if (pool) removePool(pool);
     if (trace) removeTraceDir(trace.dir);
   }
 }
 
-async function legRuns({ cwd, gate, ctx, local, onRun, plants, traced, runner }) {
+/** N pristine worktrees of HEAD, `<base>/w<k>`, under a fresh proof-output/worktrees/gp-pool-* base (plan D1). */
+function makePool(root, n, ctx) {
+  const parent = join(root, 'proof-output', 'worktrees');
+  mkdirSync(parent, { recursive: true });
+  const base = mkdtempSync(join(parent, 'gp-pool-'));
+  const wts = [];
+  activeWorktrees.set(base, { root, wts });
+  const pool = { root, base, wts };
+  for (let k = 0; k < n; k += 1) {
+    const wt = join(base, `w${k}`);
+    const add = git(root, ['worktree', 'add', '--detach', wt, 'HEAD']);
+    if (add.status !== 0) {
+      removePool(pool);
+      throw new Error(`git worktree add failed: ${sanitise(add.err, ctx)}`);
+    }
+    wts.push(wt);
+  }
+  return pool;
+}
+
+function removePool({ root, base, wts }) {
+  for (const wt of wts) git(root, ['worktree', 'remove', '--force', wt]);
+  git(root, ['worktree', 'prune']);
+  rmSync(base, { recursive: true, force: true });
+  activeWorktrees.delete(base);
+}
+
+/** The run's label in the deadline message: `clean`, or `<id> '<expectFailPattern>'`. */
+const unfinishedLabel = (plants, id) => (id === 'clean' ? 'clean' : `${id} '${plants[id].expectFailPattern}'`);
+
+async function legRuns({ cwd, gate, ctx, local, onRun, plants, traced, trace, jobs, deadlineMs, t0, dirs }) {
   const plantRoot = join(cwd, 'gates/plants');
-  const t0 = Date.now();
   const runs = [];
   const problems = [];
-  const clean = await runPrepared(plants[0], cwd, runner);
-  let cleanStage = null;
-  if (traced && !clean.prepareFailed) {
-    const stages = stagesOf(plants[0]);
-    const k = tracedStage(clean.trace, stages);
-    if (clean.status === 0 && k + 1 !== stages.length) problems.push(`clean run trace shows ${k + 1} of ${stages.length} stages`);
-    if (clean.status !== 0 && k >= 0) cleanStage = k;
-  }
-  const cleanRecord = { id: 'clean', exit: clean.status, ms: clean.ms, startMs: 0, worker: 0, refusingStage: cleanStage };
-  runs.push(cleanRecord);
-  onRun(cleanRecord, commandOf(plants[0]));
-  if (clean.status !== 0) {
-    const tail = sanitise(String(clean.output).replace(ANSI, '').trimEnd().split('\n').slice(-25).join('\n'), ctx).slice(-EXCERPT_MAX);
-    problems.unshift(`clean run exited ${clean.status}; last output (sanitised):\n${tail}`);
-  }
-  const tokenAbsent = plants.every((p) => !clean.output.includes(p.expectFailPattern));
-  if (!tokenAbsent) problems.push('a plant token appears in the clean output');
   const planted = [];
-  for (const [id, plant] of plants.entries()) {
+  const pending = new Set(['clean', ...plants.keys()]);
+  // Every live traced run of this leg; the deadline kills each one's whole process group.
+  const live = new Set();
+  const state = { deadline: false };
+  const runner = traced
+    ? (c, d) => (state.deadline ? { status: 128, output: '', trace: '', ms: 0, killed: true } : runTraced(c, d, trace.file, live))
+    : run;
+  // Trace directory and worktree paths never reach a record, a log line or a problem (constitution VII).
+  const hideTrace = (text) => (trace ? String(text).split(trace.dir).join('<trace>') : String(text));
+  const ctxIn = (dir) => (dir === cwd ? ctx : { ...ctx, cwd: dir, repoRoot: [ctx.repoRoot ?? [], ctx.cwd ?? cwd].flat() });
+  let timer = null;
+  if (deadlineMs !== null) {
+    timer = setTimeout(() => {
+      state.deadline = true;
+      for (const child of live) {
+        child.gpKilled = true;
+        try {
+          process.kill(-child.pid, 'SIGKILL');
+        } catch {
+          // the group is already gone
+        }
+      }
+    }, deadlineMs);
+  }
+
+  let cleanOutput = '';
+  const cleanRun = async () => {
+    const startMs = Date.now() - t0;
+    const clean = await runPrepared(plants[0], cwd, runner);
+    if (clean.killed) return;
+    pending.delete('clean');
+    cleanOutput = clean.output;
+    let cleanStage = null;
+    if (traced && !clean.prepareFailed) {
+      const stages = stagesOf(plants[0]);
+      const k = tracedStage(clean.trace, stages);
+      if (clean.status === 0 && k + 1 !== stages.length) problems.push(`clean run trace shows ${k + 1} of ${stages.length} stages`);
+      if (clean.status !== 0 && k >= 0) cleanStage = k;
+    }
+    const record = { id: 'clean', exit: clean.status, ms: clean.ms, startMs, worker: 0, refusingStage: cleanStage };
+    runs.push(record);
+    onRun(record, commandOf(plants[0]));
+    if (clean.status !== 0) {
+      const tail = sanitise(hideTrace(clean.output).replace(ANSI, '').trimEnd().split('\n').slice(-25).join('\n'), ctx).slice(-EXCERPT_MAX);
+      problems.unshift(`clean run exited ${clean.status}; last output (sanitised):\n${tail}`);
+    }
+    if (!plants.every((p) => !clean.output.includes(p.expectFailPattern))) problems.push('a plant token appears in the clean output');
+  };
+
+  /** One plant in `dir` by worker `w`; returns false when the worker must stop (its worktree is not clean). */
+  const plantRun = async ({ plant, id }, w, dir) => {
     let written = [];
     const created = [];
     try {
-      written = await applyPlant(cwd, plantRoot, plant, created);
+      written = await applyPlant(dir, plantRoot, plant, created);
+      if (state.deadline) return false;
       const startMs = Date.now() - t0;
-      const r = await runPrepared(plant, cwd, runner);
+      const r = await runPrepared(plant, dir, runner);
+      if (r.killed) return false;
+      pending.delete(id);
       const matched = r.output.includes(plant.expectFailPattern);
       let refusingStage = null;
       if (traced) {
         const k = r.prepareFailed ? 'prepare' : tracedStage(r.trace, stagesOf(plant));
         refusingStage = k === -1 ? null : k;
       }
-      const record = { id, expectFailPattern: plant.expectFailPattern, exit: r.status, ms: r.ms, startMs, worker: 0, refusingStage, matched };
-      planted.push({ plant, r, matched });
+      const record = { id, expectFailPattern: plant.expectFailPattern, exit: r.status, ms: r.ms, startMs, worker: w, refusingStage, matched };
+      planted.push({ id, plant, r, matched, ctx: ctxIn(dir) });
       runs.push(record);
       onRun(record, commandOf(plant));
     } finally {
-      restorePlant(cwd, written, created);
+      restorePlant(dir, written, created);
     }
+    if (dir !== cwd) {
+      const st = git(dir, ['status', '--porcelain']);
+      if (st.status !== 0 || st.out.trim() !== '') {
+        problems.push(`worktree not clean after restoring plant ${id}`);
+        return false;
+      }
+    }
+    return true;
+  };
+
+  const queue = plants.map((plant, id) => ({ plant, id }));
+  const errors = [];
+  const worker = async (w) => {
+    try {
+      if (w === 0) await cleanRun();
+      while (!state.deadline && errors.length === 0 && queue.length > 0) {
+        if (!(await plantRun(queue.shift(), w, dirs[w]))) return;
+      }
+    } catch (err) {
+      errors.push(err);
+    }
+  };
+  try {
+    await Promise.all(dirs.map((_, w) => worker(w)));
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  for (const { plant, r, matched } of planted) {
-    if (r.status === 0) problems.push(`planted run of '${plant.expectFailPattern}' exited 0`);
-    if (!matched) problems.push(`token '${plant.expectFailPattern}' not found in planted output`);
+  if (errors.length) throw errors[0];
+  if (state.deadline) {
+    const unfinished = [...pending].sort(runOrderOfIds).map((id) => unfinishedLabel(plants, id));
+    return { fragment: null, problems: [`deadline reached; unfinished: ${unfinished.join(', ')}`, ...problems] };
   }
+
   runs.sort(runOrder);
+  planted.sort((a, b) => a.id - b.id);
   // The clean exit has its own problem above, with the output tail.
-  problems.push(...runProblems({ runs, jobs: 1, plants, traced }).filter((p) => !p.startsWith('clean run exited ')));
+  problems.push(...runProblems({ runs, jobs, plants, traced }).filter((p) => !p.startsWith('clean run exited ')));
   let cleanAfter = true;
   if (local) {
     const st = git(cwd, ['status', '--porcelain']);
@@ -468,18 +617,21 @@ async function legRuns({ cwd, gate, ctx, local, onRun, plants, traced, runner })
   }
   const fragment = {
     gate,
-    cleanExit: clean.status,
+    cleanExit: runs[0]?.id === 'clean' ? runs[0].exit : null,
     plantedExit: Math.min(...planted.map((p) => p.r.status)),
     patternMatched: planted.every((p) => p.matched),
-    tokenAbsentFromCleanOutput: tokenAbsent,
+    tokenAbsentFromCleanOutput: plants.every((p) => !cleanOutput.includes(p.expectFailPattern)),
     durationMs: Date.now() - t0,
-    excerpt: planted.map((p) => excerptAround(p.r.output, p.plant.expectFailPattern, ctx)).join('\n---\n').slice(0, EXCERPT_MAX),
-    jobs: 1,
+    excerpt: planted.map((p) => excerptAround(hideTrace(p.r.output), p.plant.expectFailPattern, p.ctx)).join('\n---\n').slice(0, EXCERPT_MAX),
+    jobs,
     runs,
     ...(local ? { localWorktreeCleanAfterRestore: cleanAfter } : {}),
   };
   return { fragment, problems };
 }
+
+/** `clean` first, then plant ids ascending (the order of the deadline message). */
+const runOrderOfIds = (a, b) => (a === 'clean' ? -1 : b === 'clean' ? 1 : a - b);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Coverage
@@ -814,14 +966,14 @@ export async function assemble({ root, fragmentsDir, outDir, snapshotOf, commit 
 const activeWorktrees = new Map();
 
 /**
- * Synchronously stop every command and traced process group still running, and remove every throwaway worktree and
- * trace directory still registered (signal and exit path).
+ * Synchronously stop every command and traced process group still running, and remove every throwaway worktree (local
+ * mode and the leg's pool) and trace directory still registered (signal and exit path).
  */
 export function cleanupWorktrees() {
   killChildren();
   removeTraceDirs();
-  for (const [base, { root, wt }] of activeWorktrees) {
-    git(root, ['worktree', 'remove', '--force', wt]);
+  for (const [base, { root, wts }] of activeWorktrees) {
+    for (const wt of wts) git(root, ['worktree', 'remove', '--force', wt]);
     git(root, ['worktree', 'prune']);
     rmSync(base, { recursive: true, force: true });
   }
@@ -836,7 +988,7 @@ export async function localGateRun({ root, gate, ctx, ref = 'HEAD' }) {
   const base = mkdtempSync(join(parent, 'gp-wt-'));
   const wt = join(base, 'wt');
   let added = false;
-  activeWorktrees.set(base, { root, wt });
+  activeWorktrees.set(base, { root, wts: [wt] });
   try {
     const add = git(root, ['worktree', 'add', '--detach', wt, ref]);
     if (add.status !== 0) throw new Error(`git worktree add failed: ${sanitise(add.err, ctx)}`);

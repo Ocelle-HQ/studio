@@ -212,7 +212,7 @@ fails as described and leaves no process.
 
 ### Red: tests first (one tests-only commit, then `red.sh 2 phase`)
 
-- [ ] T014 [P] [US2] In `scripts/gate-proof/gate-proof.test.mjs`, add the pool tests (plan D9 phase 2, first to
+- [X] T014 [P] [US2] In `scripts/gate-proof/gate-proof.test.mjs`, add the pool tests (plan D9 phase 2, first to
   fourth bullets):
   - all plants run exactly once, each in isolation, with results keyed by identity;
   - the fragment's `runs` is in data-model.md order (`"clean"` first, then ascending `id`) even though the pooled
@@ -237,7 +237,7 @@ fails as described and leaves no process.
     `<repo>`-relative paths.
 
   Needs: T013. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
-- [ ] T015 [P] [US2] In the same file, add the deadline, option and signal tests (plan D9 phase 2, fifth to seventh
+- [X] T015 [P] [US2] In the same file, add the deadline, option and signal tests (plan D9 phase 2, fifth to seventh
   bullets, and the D9 rules):
   - a plant running `sleep 600` under `--deadline-ms` fails the leg with "deadline reached; unfinished: …" naming it,
     and leaves no process of its group;
@@ -252,7 +252,7 @@ fails as described and leaves no process.
 
   No wall-clock assertions.
   Needs: T013. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
-- [ ] T016 [P] [US2] In the same file, add the `ci.yml` wiring test (plan D9 phase 2, last bullet):
+- [X] T016 [P] [US2] In the same file, add the `ci.yml` wiring test (plan D9 phase 2, last bullet):
   - every `proof-leg` `include` entry has `jobs`;
   - hygiene's `deadline_ms` is at most `timeout` × 60 000 − 120 000;
   - every other entry's `deadline_ms` is empty;
@@ -261,13 +261,13 @@ fails as described and leaves no process.
   The existing layout test in `scripts/hygiene/supply-chain-gate.test.mjs` (the supply-chain `include` entry's
   `gate`, `timeout`, `pnpm`, `fetch`, `install` on consecutive lines) stays as it is; T019 keeps it passing.
   Needs: T013. Paths: M `scripts/gate-proof/gate-proof.test.mjs`.
-- [ ] T017 Commit T014 to T016 alone (tests only, signed off) and run `.specify/extensions/story/scripts/red.sh 2
+- [X] T017 Commit T014 to T016 alone (tests only, signed off) and run `.specify/extensions/story/scripts/red.sh 2
   phase`. Expected: `red: true`, with assertion failures only, on the new tests.
   Needs: T014, T015, T016. Paths: none (commit and red record only).
 
 ### Green: implementation
 
-- [ ] T018 [US2] In `scripts/gate-proof/lib.mjs`, implement the pool (plan D1, D2, D4) and the deadline (plan D5) per
+- [X] T018 [US2] In `scripts/gate-proof/lib.mjs`, implement the pool (plan D1, D2, D4) and the deadline (plan D5) per
   data-model.md Leg options (`Leg options.--jobs`, `Leg options.--deadline-ms`) and Pool worktree:
   - N worktrees created once;
   - worker 0 runs the clean run in the checkout, then plants in `w0`;
@@ -281,7 +281,7 @@ fails as described and leaves no process.
   `--jobs 1` keeps the phase 1 in-place path. Move the pool to `scripts/gate-proof/pool.mjs` (Node built-ins only)
   if `lib.mjs` would otherwise grow past comfortable review size.
   Needs: T017. Paths: M `scripts/gate-proof/lib.mjs`; A `scripts/gate-proof/pool.mjs` only if the pool moves there.
-- [ ] T019 [US2] In `scripts/gate-proof.mjs`, accept `--jobs N` (integer from 1 to 32) and `--deadline-ms M`
+- [X] T019 [US2] In `scripts/gate-proof.mjs`, accept `--jobs N` (integer from 1 to 32) and `--deadline-ms M`
   (integer > 0), refusing other values with the contracts/leg-cli.md messages, and refuse both (`--jobs` > 1) for
   untraced gates. The summary line stays exactly as contracts/leg-cli.md gives it (`jobs <N>` shows contention). In
   `.github/workflows/ci.yml`, add `jobs` (hygiene: the N fixed in T013, every other gate 1) and `deadline_ms`
@@ -290,7 +290,7 @@ fails as described and leaves no process.
   `scripts/hygiene/supply-chain-gate.test.mjs` still holds (ARCH-005). Change the leg step per plan D6, with
   no timeout, job or matrix entry change. Update the `gate-proof.mjs` and `ci.yml` header comments (FR-012).
   Needs: T018. Paths: M `scripts/gate-proof.mjs`, M `.github/workflows/ci.yml`.
-- [ ] T020 [US2] In `docs/ci.md`, describe the proof leg's new behaviour (pool, traced runner, per-run lines,
+- [X] T020 [US2] In `docs/ci.md`, describe the proof leg's new behaviour (pool, traced runner, per-run lines,
   deadline, the D10 coverage rule) and add the FR-011 Before figure from the orchestrator (plan D11). Leave
   placeholders, marked "to be filled at landing (tasks.md L1, L2)", for the #150 outcome (L1) and the final-head
   after figures (L2). Update the local commands block, including `--jobs` and "commit first", and state that
