@@ -604,3 +604,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: #162 (022, #131 pnpmfile hooks) merged by orchestrator dee076e (operator grant; 26/26 after one rerun of Gate: rust kitty-core timeout -> #167; Sonar OK). #131 closed.
 - 2026-12-28: 014 fold-history fix resolved; phase 5 accepted r7 (9b18837, merge artifact); landing re-check next.
 - 2026-12-28: 014 landing r2 approved (645f556), retro 3dee985 (no operator prompt), landing.json d27bc76; #150 conflicts with main after #162; lane merging main.
+- 2026-12-28: #150 merged main (a1dd3c7); CI red: eslint no-useless-assignment x2 + Sonar S8786 (security B). Operator round p5 r8 7597c12.
