@@ -1,7 +1,7 @@
 ---
 type: Run Summary
 title: 010-community-files-and-licence-check
-generated: { by: process:story-summary, at: 2026-12-27T23:07:34Z }
+generated: { by: process:story-summary, at: 2026-12-28T01:36:05Z }
 ---
 
 # Totals
