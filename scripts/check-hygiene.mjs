@@ -13,6 +13,7 @@ import {
   checkWorkflowTriggers, forbiddenNames, privateRepoNames, RULE_EXCEPTIONS, scanText,
 } from './hygiene/rules.mjs';
 import { checkCargoPins } from './hygiene/cargo-pins.mjs';
+import { crateNameFindings } from './hygiene/crate-names.mjs';
 import { checkLicences } from './hygiene/licence.mjs';
 import { checkRustToolchainPin } from './hygiene/rust-toolchain.mjs';
 import { validateEntries } from './supply-chain/exceptions.mjs';
@@ -313,6 +314,15 @@ function securityAgeExceptionFindings(root, files, yaml) {
   return findings;
 }
 
+function oldCrateNameFindings(root, files) {
+  const findings = [];
+  for (const f of files) {
+    const text = readText(join(root, f));
+    if (text !== null) findings.push(...crateNameFindings(f, text));
+  }
+  return findings;
+}
+
 function readOptional(path) {
   try {
     return readFileSync(path, 'utf8');
@@ -363,6 +373,9 @@ async function main() {
     findings.push(...scanFiles(staticPaths(join(root, DEFAULT_STATIC)), (p) => relative(root, p), { names, privateRepos }));
     const yaml = await import('yaml');
     findings.push(...configFindings(root, files, yaml), ...pngFindings(root, files, opts.storiesIndex));
+    // The old crate-owned names (specs/005-rust-crate-rename, FR-012): over the listed files of this default scan
+    // only, never the built output, --scan-dir or the --record files (research R5).
+    findings.push(...oldCrateNameFindings(root, files));
     findings.push(...await workflowFindings(root, files));
   }
   for (const rec of opts.records) {
