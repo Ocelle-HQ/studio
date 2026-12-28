@@ -1,11 +1,12 @@
-// pnpm contract:verify-remote (needs the network, not a CI gate): the pinned sha exists remotely, the vendored bytes
-// equal the upstream bytes, and the producer's lane weights still equal PRODUCER_LANE_WEIGHTS in check.mjs.
+// pnpm contract:verify-remote (needs the network, not a CI gate): PIN.json has a valid coreSha, the pinned sha exists
+// remotely, coreSha is on Spec Kitty core main, the vendored bytes equal the upstream bytes, and the producer's lane
+// weights at coreSha still equal PRODUCER_LANE_WEIGHTS in check.mjs. A core HEAD past coreSha is information only.
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { LAYOUT, ROOT, listFiles, readPin } from './common.mjs';
 import { compareLaneWeights, extractLaneWeights } from './lane-weights.mjs';
-import { coreRepoUrl, fetchRef, isOnUpstreamMain, resolveTag } from './remote.mjs';
+import { ancestryOnMain, coreRepoUrl, fetchRef, isOnUpstreamMain, remoteHead, resolveTag } from './remote.mjs';
 
 // The lane-weight reader moved to lane-weights.mjs (network-free, shared with contract:update); re-exported here.
 export { compareLaneWeights, extractLaneWeights };
@@ -22,8 +23,15 @@ export function provenanceDecision(pin, { requireMain = false } = {}) {
     : { verifiable: false, exitCode: 0, message: base };
 }
 
+const CORE_SHA = /^[0-9a-f]{40}$/;
+
 async function main() {
   const pin = readPin(ROOT);
+  // on every provenance, before the branch pin's early exit: the lane weights are compared at this core commit
+  if (typeof pin.coreSha !== 'string' || !CORE_SHA.test(pin.coreSha)) {
+    process.stdout.write('contract:verify-remote: PIN.json has no valid coreSha (the Spec Kitty core commit of the lane weights, 40 lowercase hex); re-pin with pnpm contract:update\n');
+    return 1;
+  }
   const decision = provenanceDecision(pin, { requireMain: process.argv.includes('--require-main') });
   if (!decision.verifiable) {
     process.stdout.write(`contract:verify-remote: ${decision.message}\n`);
@@ -39,6 +47,12 @@ async function main() {
     process.stdout.write(`contract:verify-remote: ${pin.sha} is not an ancestor of upstream main; a main pin needs a commit that is on main\n`);
     return 1;
   }
+  // core main cannot be fetched: ancestryOnMain throws `cannot fetch Spec Kitty core main`, which reaches the
+  // fail-closed handler below (exit 2); it is never reported as "not an ancestor"
+  if (!ancestryOnMain(pin.coreSha, { url: coreRepoUrl(), name: 'Spec Kitty core' })) {
+    process.stdout.write(`contract:verify-remote: coreSha ${pin.coreSha} is not an ancestor of Spec Kitty core main; re-pin with pnpm contract:update\n`);
+    return 1;
+  }
   const problems = [];
   const at = fetchRef(pin.sha);
   try {
@@ -51,14 +65,17 @@ async function main() {
       else if (!readFileSync(join(vendorDir, f)).equals(upstream[f])) problems.push(`bytes differ from upstream: ${f}`);
     }
     for (const f of Object.keys(upstream)) if (!local.includes(f)) problems.push(`upstream but not vendored: ${f}`);
-    // the producer's lane weights live in Spec Kitty core, not in the contract repository: read them at core's HEAD
-    const core = fetchRef('HEAD', { url: coreRepoUrl() });
+    // the producer's lane weights live in Spec Kitty core, not in the contract repository: read them at the recorded
+    // core commit, so an unrelated core commit never moves the result
+    const core = fetchRef(pin.coreSha, { url: coreRepoUrl() });
     try {
       problems.push(...compareLaneWeights(extractLaneWeights(core.file('src/specify_cli/status/progress.py'))));
     } finally {
       core.cleanup();
     }
-    process.stdout.write(`contract:verify-remote: pin ${pin.sha} exists; ${local.length} vendored files compared with ${Object.keys(upstream).length} upstream files; lane weights compared\n`);
+    process.stdout.write(`contract:verify-remote: pin ${pin.sha} exists; ${local.length} vendored files compared with ${Object.keys(upstream).length} upstream files; lane weights compared at core ${pin.coreSha}\n`);
+    const coreHead = remoteHead({ url: coreRepoUrl() });
+    if (coreHead !== pin.coreSha) process.stdout.write(`contract:verify-remote: core HEAD ${coreHead} differs from the recorded ${pin.coreSha} (information)\n`);
     const head = fetchRef('HEAD');
     try {
       const was = at.treeIds();

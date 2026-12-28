@@ -657,7 +657,9 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
   runs the gate (read at run time, skipped under 4 characters), not another person's login; the vendored YAML is not
   scanned for it. C1 compares `PIN.json` with the files, so editing both together passes C1; the comparison with
   upstream is `pnpm contract:verify-remote`, which needs the network and is not a CI gate. The producer's lane weights
-  are the one value copied from spec-kitty (`PRODUCER_LANE_WEIGHTS`); `contract:verify-remote` re-verifies them.
+  are the one value copied from spec-kitty (`PRODUCER_LANE_WEIGHTS`); `contract:verify-remote` re-verifies them at
+  the `PIN.json` `coreSha` (not core HEAD), after checking that coreSha is on core `main`, and reports a core HEAD
+  that has moved past it as information only.
 - **CLI state files are scanned like everything else.** The spec-kitty CLI writes absolute paths into its own records
   (the charter's `source_path:` line, and the review `feedback_path` and retrospective `record_path` values in
   `kitty-specs/*/status.json` and `status.events.jsonl`). Hygiene exempts none of them: scrub such a value (for example

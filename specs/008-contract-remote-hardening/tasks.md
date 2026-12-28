@@ -461,10 +461,10 @@ exits 1 with `not an ancestor of Spec Kitty core main`; core `main` cannot be fe
 
 ### Tests (red) for Phase 4
 
-- [ ] T031 Run `.specify/extensions/story/scripts/base.sh 4` before any change.
+- [X] T031 Run `.specify/extensions/story/scripts/base.sh 4` before any change.
   Prerequisites: T030.
   Adds: `specs/008-contract-remote-hardening/reviews/phase-4/base.sha`.
-- [ ] T032 [US2] In `scripts/contract/cli.test.mjs`, add the verify-remote cases (research R5), spawned through the
+- [X] T032 [US2] In `scripts/contract/cli.test.mjs`, add the verify-remote cases (research R5), spawned through the
   helper `run` with a private TMPDIR, a stub contract upstream (`upstream()`, `:142`) and, where named, a stub core
   (add a helper: a local repository holding only `src/specify_cli/status/progress.py`, with `main` and optionally a
   side branch). Cases: (a) stub core commit X on `main` with matching weights and a later HEAD with different
@@ -480,7 +480,7 @@ exits 1 with `not an ancestor of Spec Kitty core main`; core `main` cannot be fe
   `Pin record.coreSha`, "Core-main ancestry outcome"; contracts/pin-record.md, verify-remote order).
   Prerequisites: T031.
   Modifies: `scripts/contract/cli.test.mjs`.
-- [ ] T033 Commit T032 alone, signed off: `test(008-contract-remote-hardening): phase 4 red — verify-remote reads
+- [X] T033 Commit T032 alone, signed off: `test(008-contract-remote-hardening): phase 4 red — verify-remote reads
   weights at the recorded commit`. Run `.specify/extensions/story/scripts/red.sh 4 phase`; it must report
   `"red":true` and `"recorded":true`, and `red-phase.log` must show `cli.test.mjs` run, not skipped. The failures
   must be the missing behaviour (weights read at HEAD, no coreSha
@@ -490,11 +490,11 @@ exits 1 with `not an ancestor of Spec Kitty core main`; core `main` cannot be fe
 
 ### Implementation for Phase 4
 
-- [ ] T034 [P] [US2] In `scripts/contract/remote.mjs`, add `remoteHead({ url })`: `git ls-remote <url> HEAD`
+- [X] T034 [P] [US2] In `scripts/contract/remote.mjs`, add `remoteHead({ url })`: `git ls-remote <url> HEAD`
   through the module's git runner, with no temporary directory, returning the sha (research R5 step 6).
   Prerequisites: T033.
   Modifies: `scripts/contract/remote.mjs`.
-- [ ] T035 [US2] In `scripts/contract/verify-remote.mjs`, in this order (research R5; contracts/pin-record.md):
+- [X] T035 [US2] In `scripts/contract/verify-remote.mjs`, in this order (research R5; contracts/pin-record.md):
   1. on every provenance, before `provenanceDecision` (`:47-52`), a missing `coreSha` or one that is not 40
      lowercase hex prints `contract:verify-remote: PIN.json has no valid coreSha (the Spec Kitty core commit of the
      lane weights, 40 lowercase hex); re-pin with pnpm contract:update` and exits 1; a branch pin with a valid
@@ -512,12 +512,12 @@ exits 1 with `not an ancestor of Spec Kitty core main`; core `main` cannot be fe
      `Pin record.coreSha`, "Core-main ancestry outcome").
   Prerequisites: T034.
   Modifies: `scripts/contract/verify-remote.mjs`.
-- [ ] T036 [P] [US2] Docs (FR-013 part): `README.md` L641-642 (the `contract` bullet) and
+- [X] T036 [P] [US2] Docs (FR-013 part): `README.md` L641-642 (the `contract` bullet) and
   `docs/ci.md` L294-295: verify-remote reads the lane weights at PIN.json `coreSha`, checks that coreSha is on core
   `main`, and reports core HEAD as information. Run `node scripts/check-hygiene.mjs`.
   Prerequisites: T033.
   Modifies: `README.md`, `docs/ci.md`.
-- [ ] T037 [US2] Verify and record: `pnpm contract:check && pnpm test:contract` green; `pnpm contract:verify-remote`
+- [X] T037 [US2] Verify and record: `pnpm contract:check && pnpm test:contract` green; `pnpm contract:verify-remote`
   with `CONTRACT_CORE_URL` naming a path that does not exist exits 2 with "fail closed: cannot fetch Spec Kitty core
   main", not exit 1 "not an ancestor" (offline, quickstart Phase 4); if the network is reachable, the real `pnpm
   contract:verify-remote` prints "lane weights compared at core <coreSha>" (and the information line when core HEAD

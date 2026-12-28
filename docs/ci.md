@@ -480,7 +480,11 @@ re-pin. A local re-pin, `pnpm contract:update --from-repo <dir> --sha <sha> --co
 `--core-*` options.
 
 `PIN.json` `repo` must equal the tooling's `REPO` (check C1). `contract:verify-remote` reads the producer's lane weights
-from core (`open-kitty/spec-kitty` HEAD), because the contract repository does not hold them.
+from core (`open-kitty/spec-kitty`), because the contract repository does not hold them, at the `PIN.json` `coreSha`,
+not core HEAD. On every provenance it first refuses (exit 1) a missing or malformed `coreSha`. For a main or tag pin it
+then checks that coreSha is an ancestor of core `main`: exit 1 when it is not, exit 2 (`fail closed: cannot fetch Spec
+Kitty core main`) when core `main` cannot be fetched. A core HEAD that differs from coreSha is printed as information
+and does not change the exit code.
 
 ## `main` ruleset (operator actions)
 

@@ -159,6 +159,17 @@ export function ancestryOnMain(sha, { url, name }) {
   }
 }
 
+/**
+ * The commit `HEAD` of `url` points at, read with `git ls-remote <url> HEAD` through the module's git runner: no
+ * temporary directory, nothing written. Throws when git fails or the remote advertises no HEAD.
+ */
+export function remoteHead({ url }) {
+  const line = git(tmpdir(), ['ls-remote', url, 'HEAD']).split('\n').find((l) => l.endsWith('\tHEAD'));
+  const sha = line?.split('\t')[0];
+  if (!/^[0-9a-f]{40}$/.test(sha ?? '')) throw new Error('the remote advertises no HEAD');
+  return sha;
+}
+
 /** The contract's main ancestry, as before ancestryOnMain: any failure, an unreachable remote too, is "not on main". */
 export function isOnUpstreamMain(sha, { url = repoUrl() } = {}) {
   try {
