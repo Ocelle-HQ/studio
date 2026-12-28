@@ -582,3 +582,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 022 T019 green (23443ee); U1 ${{ }} expressions -> residual under #153 (comment added).
 - 2026-12-28: #52 landing review r2 approved (8279724), CI 26/26 on 40a1a41; standing row tdd-gap-last-phase-landing-window 4e59cf3; phase 9 accepted eb25441. Feature gate next.
 - 2026-12-28: #52 feature approved (bbcb5e3), retro: write all five; L2-03 -> #154; PR #96 updated + ready; orchestrator merges when green on final head.
+- 2026-12-28: 022 spec re-approved at 6822eb0 (a812a21). #52 feature approved, final head de224b2, CI watching; squash-record branch approved.
