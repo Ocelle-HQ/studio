@@ -4,12 +4,18 @@
 #   requirements are rewritten to the new `=x.y.z`, and actions stay on a full commit SHA with the version comment.
 # - Cooldown 14 days on every ecosystem: Dependabot does not propose a version younger than the rule the direct pins
 #   follow (and pnpm's minimumReleaseAge would refuse it anyway). Security updates are not delayed by the cooldown.
+# - A security update to a version younger than 14 days needs an entry in .github/security-age-exceptions.json (and,
+#   for npm, its exact minimumReleaseAgeExclude item), the only way past the age rule. Dependabot cannot add either, so
+#   its pull request stays red until a maintainer adds them to its branch (docs/ci.md, "Supply chain").
 # - Grouped and weekly, so a normal week costs at most three update pull requests (one per ecosystem; majors come
 #   separately), each one full CI run. ocelle-components' report counted 1,697 runs in one week (#4).
 # - npm: no registry credential is configured on purpose; since #8 every npm package comes from the public registry.
 #   The vendored @ocelle/* packages under vendor/ocelle/ are never updated here (their bytes are pinned by VENDOR.json;
 #   `pnpm vendor:ocelle` moves them), and lit stays at the exact version the vendored @ocelle/elements pins, so the
 #   bundle keeps one lit copy (#8, #50).
+# - npm also skips @types/node majors (the runtime is Node 22.22.2, #59), postcss-lit 1.4.2 only (it breaks the
+#   stylelint gate) and @playwright/test (bumped by hand with the scripts/visual.sh image). Each ignore says why and
+#   when it can be lifted; docs/ci.md, "Supply chain", has the same and the manual Playwright bump procedure.
 version: 2
 
 updates:
@@ -28,6 +34,19 @@ updates:
       - vendor/**
     ignore:
       - dependency-name: lit
+      # The runtime is Node 22.22.2 (package.json engines.node); a newer @types/node major declares APIs it lacks (#59).
+      # Lift together with the move of engines.node to a newer major.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+      # postcss-lit 1.4.2 (2026-12-05) moved @babel/parser from ^7.16.2 to ^8.0.7, which resolves to 8.1.5; the
+      # stylelint gate then fails with "SyntaxError: Unexpected token '>' (218:47)", parsing a TypeScript file as JSX.
+      # Upstream has no issue for it (43081j/postcss-lit#49 is related but older). Only 1.4.2 is skipped, so a later
+      # release is proposed again; remove this entry once a newer release is accepted or 1.4.2 is out of range.
+      - dependency-name: postcss-lit
+        versions: ['1.4.2']
+      # Bumped by hand together with the scripts/visual.sh image, which Dependabot cannot edit (docs/ci.md). The hygiene
+      # rule dependabot-playwright-ignore keeps this entry, unrestricted, while the playwright-tag rule exists.
+      - dependency-name: '@playwright/test'
     commit-message:
       prefix: build
       include: scope

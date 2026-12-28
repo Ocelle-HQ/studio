@@ -1,0 +1,100 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:ddcbc6b8b59b6777308ec7a2476cee208a60a5b9d67d51951ce4098bcfe9f91c",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "The supply-chain gate has no YAML parser, but its offline validation is the hygiene rule's call, which includes the pnpm-workspace.yaml agreement that needs YAML",
+      "evidence": [
+        "contracts/cli.md § check.mjs: 'check.mjs | Offline validation only (the same library call the hygiene rule makes)' and 'check.mjs --online | Offline validation, then: ...'. This is the supply-chain gate command.",
+        "research.md R-06: the supply-chain job runs with 'Node built-ins only, no install, no fetch: node scripts/supply-chain/check.mjs --online'",
+        "research.md R-07: the locked fetch skips 'the pnpm-workspace.yaml agreement (that needs YAML; the hygiene gate checks it)'",
+        "data-model.md § Defects: 'exclusion' (the minimumReleaseAgeExclude agreement) is a defect of the offline rule",
+        "scripts/check-hygiene.mjs:2 'Zero dependencies except `yaml`' and :104/:226 `await import('yaml')`: the hygiene rule's YAML comes from the locked-fetched package, which the supply-chain job does not have",
+        "contracts/cli.md § add / prune: both rewrite the minimumReleaseAgeExclude item in pnpm-workspace.yaml, which also needs YAML or a stated line editor"
+      ],
+      "claim": "As written, `check.mjs --online` in the no-install supply-chain job either imports `yaml` and crashes (exit 2 on every PR and push, so the gate is red), or it quietly skips the 'exclusion' check while the contract says it is the same call as the hygiene rule. The artifacts never say which subset of the offline validation the gate runs, or how add/prune edit pnpm-workspace.yaml without a YAML package.",
+      "remedies": [
+        "Split the library into a built-ins-only `validate(file, lockfiles, now)` (every defect except `exclusion`) and a hygiene-only `checkExclusions(parsedWorkspace)`. In cli.md, say that `check.mjs` and `check.mjs --online` run the built-ins-only part (as the locked fetch does, R-07) and leave the `exclusion` code to the hygiene gate. Say that add/prune edit the `minimumReleaseAgeExclude` block with a line editor for pnpm-workspace.yaml's fixed shape (or that they need a local install of `yaml`), and plan a test for that editor."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 2,
+      "title": "With the empty file, the spec says CI is unchanged and nothing goes online, but the plan adds an always-on Cargo age check that calls index.crates.io and can turn PRs red",
+      "evidence": [
+        "spec.md SC-005: 'With the empty file (the normal state), CI results and the installed packages are unchanged.'",
+        "spec.md US1 scenario 4: 'Given no entries at all ... every check behaves exactly as today, no network call is made for exceptions'; FR-009: 'With zero entries it MUST make no network call'",
+        "research.md R-06: 'With zero entries it makes no OSV call and prints \"0 entries\"; the cargo age check always runs'. contracts/cli.md: the gate command then runs 'the Cargo age check over every registry crate in Cargo.lock via https://index.crates.io/…'",
+        "plan.md § Risks and research.md R-05 Consequence: 'Dependabot cargo PR #46 ... will be red on this gate until its crates are 14 days old'. That is a changed CI result with an empty file.",
+        "Probe: node script over Cargo.lock (63 registry crates) against index.crates.io at 2026-12-21: 63 crates, none younger than 14 days, none missing pubtime. So R-05's facts hold, and every clean supply-chain run makes 63 network requests."
+      ],
+      "claim": "FR-011 allows the automated Cargo check, but SC-005, US1 scenario 4 and FR-009 (zero entries, no network call) were written for an advisory-only check. The supply-chain gate command makes 63 network requests with zero entries and changes CI results for young crates. Tasks and tests drawn from SC-005 / FR-009 will either assert something false or push the implementer to drop the Cargo check.",
+      "remedies": [
+        "Amend the spec in the squad fix: FR-009 and US1 scenario 4 say 'no advisory (api.osv.dev) call' with zero entries. SC-005 excepts the new Cargo age check: with the empty file, results change only where a locked crate is younger than 14 days, as FR-011 intends. The gate's empty-state line names both results, for example '0 entries (no advisory lookup); cargo: N crates >= 14 days', as quickstart.md already shows."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "Spec text the plan says it replaces is still in spec.md, and one Assumption is now false",
+      "evidence": [
+        "spec.md § Assumptions: 'Expiry is computed from the registry publish time (npm time[version], crates.io `created_at`) ... it is not re-read online. ... an earlier one only makes the entry expire sooner.'",
+        "research.md R-04 / data-model.md § Online check results: the publish time is re-read online and 'publish time differs' exits 1; crates.io time comes from the sparse index `pubtime`, not `created_at`. R-04 says an earlier-than-real time 'makes removal unsafe', which contradicts the spec's 'only makes the entry expire sooner'.",
+        "spec.md US2 scenario 11 and FR-009: fail when the record 'disagrees with the recorded evidence in a field the check uses'. plan.md § Decisions: Q6 B 'replaces' this (print, do not fail).",
+        "spec.md FR-002 'the vulnerable range the version fixes' (unnamed) vs data-model `fixes`. spec.md SC-002 '10 defect kinds ... plus split-exclusion and unused-entry' vs data-model's 16 codes (plan § SPEC-2-06).",
+        "plan.md § Decisions: 'resolved here and applied to the spec by the squad fix'. approvals.md records only the spec gate (Q6), so these edits have not been made."
+      ],
+      "claim": "spec.md is the approved source the tasks and the verifier read, and on these points it now contradicts the design. FR-009 read literally makes Q6 B a requirement failure. The Assumption says to implement no online publish-time check, while R-04 makes one fail closed. The 'created_at' field does not exist in the sparse index the plan uses.",
+      "remedies": [
+        "In the squad fix, apply all of these to spec.md together. Rewrite the publish-time Assumption to match R-04 (pubtime, re-read online, mismatch fails). Narrow US2 scenario 11 and FR-009 to the Q6 B 'no longer supports the entry' test, with differences printed. Name the `fixes` field in FR-002. Restate SC-002 against the data-model defect codes."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "The plan does not say how a supply-chain plant can reach the online path: plants must run the exact CI command, with no --now",
+      "evidence": [
+        "scripts/gate-proof/lib.mjs:96-110: 'Every plant declares the gate's `ciCommand` (coverage binds it to ci.yml) ... no plant may carry its own `command`'. lib.mjs:403-417: ciCommand must equal the `run:` of the `id: gate` step.",
+        "contracts/cli.md: `--now` is how tests and plants control the clock, but the gate's run: is `node scripts/supply-chain/check.mjs --online` (research R-06), so plants run on the real clock.",
+        "contracts/cli.md: `--online` runs the offline validation first. A planted advisory entry therefore has to pass 'expired', 'unused entry' (version in pnpm-lock.yaml) and evidence consistency at real time before any OSV call.",
+        "plan.md § Risks: 'The supply-chain plants that prove the online path need api.osv.dev; their expected failure pattern names the specific defect'. No plant is specified."
+      ],
+      "claim": "FR-010 needs plants proving that the online check fails. A plant that copies a historical advisory entry fails offline as 'expired', which proves nothing the hygiene plant does not already prove. Only a run-time generated entry can reach the online stage: `published` near the run time, for a version that is in the lockfile, plus a matching exclusion overlay, with 'publish time mismatch' as the failure. A Cargo.lock overlay naming a version absent from the index also does. Without this in the plan, the proof leg will likely prove only the offline path, or be dropped.",
+      "remedies": [
+        "Name the supply-chain plants in plan.md or research R-06. (a) A generator writes an advisory entry for a locked npm version (for example semver@7.8.5 with real OSV evidence) with `published`/`expires` set at run time, plus the matching minimumReleaseAgeExclude overlay, and expects 'publish time mismatch'. (b) A Cargo.lock overlay changes one crate's version to one absent from the index and expects the cargo fail-closed message. Both depend only on the real clock and the ciCommand."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 1,
+      "title": "Exit code for network errors disagrees between cli.md and data-model.md, and the locked fetch reads the file at a path cli.md misdescribes",
+      "evidence": [
+        "contracts/cli.md: 'Exit codes: 0 pass, 1 policy failure (a finding, a refusal), 2 usage or an unexpected error'. data-model.md § Online check results: 'network error, HTTP error other than 404, malformed or non-OSV JSON | 1 (fail closed)'. .github/scripts/locked-fetch.mjs:18 uses 2 for a network error.",
+        "contracts/cli.md § locked-fetch: 'Reads .github/security-age-exceptions.json next to pnpm-workspace.yaml'. pnpm-workspace.yaml is at the root (locked-fetch.mjs:204 join(root, 'pnpm-workspace.yaml')), so the file is at <root>/.github/, not next to it."
+      ],
+      "claim": "Tests written from one artifact will fail against the other on the network-error exit code. The 'next to' wording invites `join(root, 'security-age-exceptions.json')`, which would read no file, and the fetch would then grant nothing or fail closed against the --root fixtures.",
+      "remedies": [
+        "Pick one exit code for network or service errors in the online check (1, as data-model says, or 2, matching locked-fetch) and state it in both files. Reword locked-fetch: 'reads <--root>/.github/security-age-exceptions.json'."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 1,
+      "title": "The spec misstates where pnpm splits a scoped name from its version",
+      "evidence": [
+        "spec.md § Edge Cases: 'A scoped npm package (@scope/name@1.2.3): the name/version split is on the last @, as pnpm does.'",
+        "Pinned pnpm 11.18.0 dist/pnpm.cjs:126211-126214 parseVersionPolicyRule: `const atIndex = isScoped ? pattern.indexOf(\"@\", 1) : pattern.indexOf(\"@\")`, so the split is on the first @ after position 0, as research R-01 says."
+      ],
+      "claim": "Valid items give the same result either way, but the spec states pnpm's behaviour wrongly, and a parser built to it ('last @') would disagree with pnpm on malformed items the exclusion check must reject.",
+      "remedies": [
+        "Change the edge case to: 'the split is on the first @ after a leading scope @, as pnpm 11.18.0 parseVersionPolicyRule does (research R-01)'."
+      ]
+    }
+  ]
+}

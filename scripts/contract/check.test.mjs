@@ -12,6 +12,7 @@ import { PRODUCER_LANE_WEIGHTS, actorProblems, jsonOracleProblems, runChecks, wo
 import { generateFixturesSource, loadBulk, loadExamples } from './generate.mjs';
 import { buildFixtures as realBuild } from './overlays.mjs';
 import { FIXTURES } from './registry.mjs';
+import { forbiddenNames } from '../hygiene/rules.mjs';
 import { compareLaneWeights, extractLaneWeights } from './verify-remote.mjs';
 
 // Literal tokens, deliberately NOT imported from check.mjs: a test that reads the expected token from the code under
@@ -644,10 +645,28 @@ const hygieneCase = async (apply) => {
 test('C6: a planted absolute path in a fixture value gives hygiene', () => hygieneCase(() => `see ${'/' + 'home' + '/'}someone/x.ts`));
 test('C6: a token-shaped string in a fixture value gives hygiene', () => hygieneCase(() => `${'ghp'}_${'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8'}`));
 test('C6: an e-mail address in a fixture value gives hygiene', () => hygieneCase(() => `person${'@'}corp.test`));
-test('C6: the current OS username (read at run time) in a fixture value gives hygiene', () => {
+// The username rule applies the hygiene rules' shared-account exclusion (FR-012, plan D8): a shared account such as
+// `root` gives no name, any other account name of 4 or more characters is still flagged. The username is injected
+// through runChecks' `username` option, never through an environment variable.
+const usernameCase = async (username, text) => {
+  const root = tempRepo();
+  const deps = await mutateDocs(root, (d) => {
+    d.detailEarly.friendlyName = text;
+  });
+  return tokens(await check(root, deps, { username }));
+};
+
+test('C6: the current OS username (read at run time) in a fixture value gives hygiene, unless it is a shared account', async () => {
   const name = userInfo().username;
-  assert.ok(name.length >= 4, 'the executing account needs a username of 4 or more characters for this case');
-  return hygieneCase(() => `Mission of ${name}`);
+  const expected = forbiddenNames(name).length > 0 ? [TOKENS.hygiene] : [];
+  assert.deepEqual(await usernameCase(undefined, `Mission of ${name}`), expected);
+});
+test('C6: under the shared account root, fixture text containing the word root is not flagged (FR-012, US2-5)', async () => {
+  assert.deepEqual(await usernameCase('root', 'Mission root of the run'), []);
+});
+test('C6: a non-shared account name present in fixture text is still flagged (FR-012, US2-6)', async () => {
+  assert.deepEqual(await usernameCase('zelda-example', 'Mission of nobody in particular'), [], 'positive control: text without the name');
+  assert.deepEqual(await usernameCase('zelda-example', 'Mission of Zelda-Example'), [TOKENS.hygiene]);
 });
 test('C6: an allow-listed example e-mail address passes', async () => {
   const root = tempRepo();

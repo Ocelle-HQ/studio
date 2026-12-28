@@ -1,0 +1,119 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:30d33056b387a9f6907673d87149fd1f060fdb31a083efc97f5b584d81a9bca0",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "The red commit as planned includes package.json, which red.sh and tdd-check.sh reject as a non-test change",
+      "evidence": [
+        "plan.md § Phasing step 1: \"Red: the guard test and its `package.json` entry (implementer; `red.sh`).\"",
+        ".specify/extensions/story/story-config.yml test_pathspec lists only test globs (\"**/*.test.mjs ... tooling/speckit/test/** ...\"); package.json is not among them",
+        ".specify/extensions/story/scripts/red.sh: records the commit \"only when the commit is tests-only and the test command exits 1\" (tests_only=false when story_non_test_changes is non-empty)",
+        ".specify/extensions/story/scripts/tdd-check.sh: problems+=(\"red commit $label ($sha) changes non-test files: $non_test\")",
+        ".specify/extensions/story/commands/speckit.story.implement.md step 5: \"Change only test files (the `test_pathspec` ...)\"",
+        "tooling/speckit/bin/story-test.sh: \"node --test over every tracked *.test.mjs, one file at a time\", so the guard runs at the red commit without any package.json entry"
+      ],
+      "claim": "Following the plan, red.sh reports tests_only false and records nothing, and tdd-check.sh fails the phase, so the phase can never show valid red evidence (constitution VIII). The package.json entry is not needed for the red run because story-test.sh discovers every tracked *.test.mjs file.",
+      "remedies": [
+        "Make the red commit contain only tooling/speckit/test/constitution-ii.test.mjs, and move the test:scripts entry in package.json to the implementer's green commit, in plan.md § Phasing and § Summary item 4, and in data-model.md if it names the commit."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "The orchestrator's constitution commit has no slot between implement and tdd-check in the story workflow or the run procedure, and the implementer is required to leave all tests passing",
+      "evidence": [
+        "plan.md § Phasing: \"2. Green: the `rust-host` lens text (implementer). The guard still fails on G2, G3, G6 and G7 until step 3; the implementer reports that and stops. 3. Green: the constitution edit (orchestrator, operator text). 4. `tdd-check.sh 1` ...\"",
+        ".specify/workflows/studio-story/workflow.yml: the step after `implement` is the `batches` loop whose first step is `tdd-check`, then `review`; no step for an orchestrator commit",
+        ".claude/skills/ocelle-run/SKILL.md § 4 Implement, by phase: step 1 delegates \"implement phase N\", step 2 starts with `$S/tdd-check.sh N` and the review; no orchestrator edit in between",
+        ".specify/extensions/story/commands/speckit.story.implement.md step 8: \"Then run the project's fast checks ... All tests must pass.\"",
+        "tooling/speckit/bin/scope-check.sh: denied[implement] includes `.specify/memory/constitution.md`, so a review-round fix by the implementer cannot repair a failing guard"
+      ],
+      "claim": "Run through the workflow or the run procedure as written, tdd-check runs right after the implementer with the guard failing at HEAD (status fail), the review records a blocking finding, and the fix step goes to an implementer who may not touch the constitution. The implementer's own step 8 also cannot be met. The plan depends on an orchestration that the flow does not have, and it does not say how the phase is run instead.",
+      "remedies": [
+        "Have the orchestrator commit the constitution edit before base.sh for phase 1, so the phase base already holds the operator's text. The guard is still red at the base through G8 (the lens text), and the implementer's green commit makes all tests pass. Update plan.md § Phasing and § P3 to match.",
+        "Keep the order, but state in plan.md § Phasing that the orchestrator runs phase 1 by hand, with an explicit stop between the implementer's report and tdd-check.sh for the constitution commit. Also state that the implementer's step 8 exception (guard failing on G2, G3, G6 and G7 only) is an approved deviation recorded in tasks.md."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "The spec's Assumptions say tdd-exempt.md and \"sync check's existing tests\"; the plan says a red guard test and no exemption, and sync-check does not read classes.json",
+      "evidence": [
+        "spec.md § Assumptions: \"Prose has no behaviour to test, so the phase records `tdd-exempt.md` with the reason. The `rust-host` lens text (D6 (b)) is checked by the sync check's existing tests, not a new red test.\"",
+        "research.md § R2: \"a guard test ... is the phase's red commit. No `tdd-exempt.md`.\"; plan.md § P1 G8 pins the lens text",
+        "tooling/speckit/bin/sync-check.mjs:7 canonical sources are \"VERSION,COMMIT,constraints.txt,extensions/<id>/,workflows/<id>/,governance/bounds.json\"; classes.json is not read (also research.md § R3: \"the lens text has no copy\")",
+        "node tooling/speckit/bin/review-plan.mjs current: \"tdd\":\"required\" for this feature"
+      ],
+      "claim": "The approved spec and the plan disagree on how the phase meets constitution VIII. The spec's claim that sync-check's tests check the lens text is false for the repository, so FR-008's lens requirement would go unchecked if the spec were followed. The analysis and phase review will read both documents and get two answers.",
+      "remedies": [
+        "Replace the last Assumptions bullet in spec.md with the plan's approach: a guard test is the phase's red commit, there is no tdd-exempt.md, and the guard pins the lens text (classes.json is not covered by sync-check)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "Guard assertions G1, G4 and G6 compare sentences that are hard-wrapped across lines in the constitution; the plan does not say to normalise whitespace",
+      "evidence": [
+        ".specify/memory/constitution.md:21-22: \"...through published\" / \"contracts and documented `--json` CLI verbs, never by parsing another tool's files, worktrees or logs.\" (the G1 sentence spans a line break)",
+        ".specify/memory/constitution.md:22-25: the binding/Host/Origin sentence and the architectural-change sentence each span lines (G4)",
+        ".specify/memory/constitution.md:105 holds \"(II, VII), elements over CSS (V), ... independent review of every\" at 117 characters; adding \"; II now also allows the Spec Kit reader\" forces a rewrap that can split the G6 string",
+        "plan.md § P1: \"G1 | Principle II contains the Spec Kitty sentence exactly as at the mission base\"; \"At the base, G2, G3, G6, G7 (date) and G8 fail\" (so G1 and G4 are expected to pass at the base)",
+        "quickstart.md step 2: \"`grep -cF` of the D8 sentence and of the D7 scoping sentence ... each finds exactly one line\", which assumes each sentence sits on one line, while plan.md § P3 says only \"the scoping sentence as one line\""
+      ],
+      "claim": "A literal substring test fails on G1 and G4 at the base and at HEAD, which makes the red evidence wrong (G1 counted as failing) and green unreachable. G6 and the quickstart grep may fail depending on how the orchestrator wraps the edit. The plan does not fix either the comparison rule or the layout of the inserted text.",
+      "remedies": [
+        "State in plan.md § P1 that the guard collapses runs of whitespace (including newlines) to one space in both the section text and the expected literals before comparing G1 to G4 and G6. State in § P3 how the D8 sentence and the scoping sentence are laid out (each unbroken on one line, or wrapped), and align quickstart.md step 2 with that layout (for example, grep on whitespace-normalised text)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "SC-002 contradicts the operator-approved D7 scoping sentence (SPEC-2-01, which plan P4 leaves to the squad fix)",
+      "evidence": [
+        "spec.md § SC-002: \"Principle I, and every sentence of principle II other than the Spec Kitty sentence and the new allowance, is unchanged in meaning\"",
+        "spec.md § Decision points, surrounding edits: \"Scoping sentence (FR-006), added as principle II's last sentence: \\\"This principle binds the product hosts and their adapters, not Studio's own development tooling.\\\"\"",
+        "plan.md § P4: \"exempt the D7 scoping sentence in SC-002 (SPEC-2-01)\"; data-model.md: sentence (6) \"the D7 scoping sentence\"",
+        "reviews/spec/check-2.md SPEC-2-01: \"It also narrows the reach of \\\"I/O lives only in adapters under `apps/*` and `crates/*`\\\"\""
+      ],
+      "claim": "Read literally, SC-002 fails on the operator's own approved text, because the scoping sentence is a third new sentence and it changes the reach of sentence (1). The plan's guard (G3, G4) and the data model already treat it as an approved addition, so the spec and plan disagree until the spec is fixed.",
+      "remedies": [
+        "In spec.md SC-002, exempt the D7 scoping sentence as well (\"other than the Spec Kitty sentence, the new allowance and the D7 scoping sentence\"), and add FR-005's clause that the meaning of the rest may change only as far as the operator's chosen text requires."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "The US4 / SC-004 citation search hits vendored Ocelle files that cite a different constitution's \"II\", and its \"(II)\" pattern misses the amended text; research R4 omits the vendored hits",
+      "evidence": [
+        "git grep -i \"constitution II\" fabdea9 -- vendor: vendor/ocelle/elements/dist/ocelle-pill-tag.js:3 \"a state pill under constitution II\", vendor/ocelle/elements/dist/ocelle-status-indicator.js:4 \"(constitution II, plan decision 3)\", vendor/ocelle/styles/dist/base.css:40 \"(constitution II)\"",
+        "spec.md § US4 Independent Test: the history exclusions are \"`kitty-specs/`, `triage/`, `ops/`, `specs/` records other than this mission, and the superseded `.kittify/charter/`\"; `vendor/` is not excluded",
+        "research.md § R4: the search \"found only the constitution itself, history records (`triage/`, `ops/004…`), and `.claude/skills/speckit-converge/SKILL.md:225`\"",
+        "spec.md § US4: case-insensitive pattern \"(II)\", which does not match \"(II, VII; II now also allows the Spec Kit reader)\" but does match every \"(ii)\" in this mission's spec (SPEC-2-02; plan.md § P4)"
+      ],
+      "claim": "Run as written at the final commit, the SC-004 search finds three vendored citations of \"constitution II\" that concern the Ocelle design library's constitution and do not agree with Studio's principle II. Strictly, SC-004 then fails, or the reviewer has to make an exception the spec does not state. R4's statement of the base search result is wrong for the repository.",
+      "remedies": [
+        "In spec.md US4, exclude `vendor/` (vendored third-party code governed by its own constitution) from the search, make the \"(II\" pattern case-sensitive and add \"(II, VII\" (SPEC-2-02). Correct research.md R4 to list the vendored hits and why they are out of scope."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 1,
+      "title": "Plan P4 says the spec will state the meaning of \"feature folders\" (SPEC-2-03), but the spec does not state it yet",
+      "evidence": [
+        "plan.md § P4: \"state in the spec that \\\"feature folders\\\" in D8 means a Spec Kit project's feature folders (`specs/` by default)\"",
+        "research.md § R5: \"the spec states this (SPEC-2-03, squad fix)\"",
+        "spec.md § Background terms: \"Spec Kit: the tool whose state lives in a project's `.specify/` directory and feature folders (`specs/`)\"; no statement ties the D8 phrase to that reading or checks it against US2 scenario 2"
+      ],
+      "claim": "R5 says the spec states the reading, but it does not, so R5 and the spec disagree until the squad fix lands. Without that statement, US2 scenario 2 (\"cannot be read as including Spec Kitty paths\") depends on an unstated reading of the operator's wording.",
+      "remedies": [
+        "Add to spec.md (Terms or Edge Cases) that \"feature folders\" in D8 means a Spec Kit project's feature folders (`specs/<NNN-name>/` by default), never `kitty-specs/`, and point US2 scenario 2 at that reading."
+      ]
+    }
+  ]
+}
