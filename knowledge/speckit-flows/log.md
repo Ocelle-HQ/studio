@@ -20,7 +20,7 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
   (`red-*-local.log`). Evidence: 022 `reviews/phase-1` to `phase-4`. Candidate: #63.
 - The local hygiene proof leg (243 s) was about twice the plan's estimate, and in CI (336 s) it grew 131 s over
   `main`, mostly from the larger `test:scripts` each planted run repeats; the operator accepted the growth for this
-  landing. Evidence: 022 phase 3 review R1-02, landing L1-04, run 52222116959. Candidate: the operator's follow-up issue to cut per-plant time; plan
+  landing. Evidence: 022 phase 3 review R1-02, landing L1-04, run 52222116959. Candidate: #164 (cut per-plant time); plan
   estimates for plants count the per-plant `test:scripts` time.
 - As in 026, a landing begun before the #96 merge had no `start.sha` step; 022's `start.sha` was generated against
   the pre-landing head c024deb. Evidence: 022 990fbe0. Candidate: the 026 entry above.
