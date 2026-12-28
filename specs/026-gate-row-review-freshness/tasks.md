@@ -38,7 +38,9 @@ stale. `units.sh` passes the review head first. No delegated role may write `app
   second repository with `--object-format=sha256` for S7 and its T8 sub-case. Run cases S1 to S7 and T1 to T15
   through both `story_same_code` (`bash -c 'set -euo pipefail; source …/common.sh; story_same_code "$1" "$2" "$3"'`)
   and `sameArchitectureContent(gitText, F, a, b, gitBytes)` with the suite's own readers. Assert the expected answer
-  from each implementation; T14 is node only and T15 bash only. Cover every field rule of data-model.md Gate row (at,
+  from each implementation; T14 is node only and T15 bash only. Add T16 (spec Edge Cases, FR-007): with `git
+  rev-parse --show-object-format` made to fail or answer something else for the comparison (a `git` wrapper first on
+  `PATH` for bash and an injected reader for node), S1 reports different in both. Cover every field rule of data-model.md Gate row (at,
   gate, choice, operator, head, note) and each condition of data-model.md Gate-only change. Import only symbols that
   exist today (plan D7). Put case ids in test names.
 - [ ] T002 [P] [US1] [US2] In `tooling/speckit/test/architecture-gates.test.mjs`, add E1, E2 (without and after
@@ -59,9 +61,12 @@ stale. `units.sh` passes the review head first. No delegated role may write `app
 
 - [ ] T006 [US1] [US2] [US3] In `tooling/speckit/extensions/story/scripts/common.sh`, add `story_gate_rows_only A B P`
   per plan D2 steps 4 to 8, D3 and D5. Write it as a subshell function with an `EXIT` trap or explicit cleanup, with
-  no `RETURN` trap, and match under `LC_ALL=C`. It must enforce every field rule of data-model.md Gate row, each
-  condition of data-model.md Gate-only change, and the object-format HEAD length from `git rev-parse
-  --show-object-format`. In `story_same_code`, add `:(exclude)$feature_rel/approvals.md` to the diff (D2 step 2),
+  no `RETURN` trap, and match under `LC_ALL=C`. It must enforce each field rule: `Gate row.at` (bounded
+  UTC time), `Gate row.gate` (at most 40 bytes, not `architecture`), `Gate row.choice` (at most 24 bytes),
+  `Gate row.operator`, `Gate row.head` (the object-format length from `git rev-parse --show-object-format`, any
+  other answer or an error stale) and `Gate row.note` (`-`, or at most 1200 bytes with at most 200 outside
+  0x80-0xBF, no `|` or control byte), all in data-model.md. It must also enforce each condition of data-model.md
+  Gate-only change. In `story_same_code`, add `:(exclude)$feature_rel/approvals.md` to the diff (D2 step 2),
   then return the same content when `git diff --quiet A B -- P` (step 3) succeeds or when `story_gate_rows_only`
   does. Rewrite the comment above `story_same_code` per D6: review-only paths, the one-way order, and the node
   counterpart.
@@ -74,7 +79,8 @@ stale. `units.sh` passes the review head first. No delegated role may write `app
     to the diff;
   - add the approvals-only `--name-only` step;
   - add the gate-only check with `Buffer` prefix comparison, the A-ends-in-LF rule, the suffix LF and NUL rules, the
-    object-format length, and the latin1 grammar with the same limits as T006 (data-model.md Gate row);
+    object-format length, and the latin1 grammar with the same field rules as T006 (data-model.md `Gate row.at`, `.gate`, `.choice`,
+    `.operator`, `.head`, `.note`);
   - fail closed when `gitBytes` is missing;
   - add the non-exported `gitBytes(root)` next to `gitIn` and pass it at the line 316 call;
   - update the function's doc comment and the provenance line per D6.
