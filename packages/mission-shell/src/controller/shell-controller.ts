@@ -85,7 +85,9 @@ export interface ShellControllerOptions {
 
 /**
  * The commands the intent table calls (plan IC-05). Each is typed by the detail the screens export for its event (FR-003), and
- * every field read is tied to that type, so a renamed field is a type error here. At run time the detail still arrives
+ * every field read names a field that every member of that type has (`field`, `text`); a member's own field is read only after
+ * `member` has narrowed a union detail on its `target`. So a field renamed in the type, or in any one member of a union, is a
+ * type error here. At run time the detail still arrives
  * untrusted (the lookup in `intent()` is untyped), so each command reads it tolerantly: a malformed detail does nothing rather
  * than throw. `mode` lets the table guard the dashboard (FR-015). Not part of the public `ShellController`.
  */
@@ -165,20 +167,34 @@ const defaultScheduler: ShellScheduler = {
   clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
 };
 
-/** A field name of any member of the detail type D (distributive, so a union detail may name a member's own field). */
-type DetailKey<D> = D extends unknown ? keyof D & string : never;
+/**
+ * A field name that every member of the detail type D has. Not distributive: `keyof` of a union is the keys its members share,
+ * so a name that only some members have (or that one member renamed) is rejected (review R1-01).
+ */
+type DetailKey<D> = keyof D & string;
 
 /**
- * Reads one field of an intent detail. The name is tied to the detail's type, so a field renamed in the screen's exported
- * type fails here (FR-003); the read stays tolerant because the detail is untrusted at run time.
+ * Reads one field of an intent detail. The name must be a field of every member of the detail's type, so a field renamed in the
+ * screen's exported type, or in one member of a union detail, fails here (FR-003); a member's own field is read through
+ * `member` first. The read stays tolerant because the detail is untrusted at run time. Exported for the type tests only; not
+ * part of the package's surface.
  */
-function field<D>(detail: D, name: NoInfer<DetailKey<D>>): unknown {
+export function field<D>(detail: D, name: NoInfer<DetailKey<D>>): unknown {
   return typeof detail === 'object' && detail !== null && name in detail ? (detail as Record<string, unknown>)[name] : undefined;
 }
 
-function text<D>(detail: D, name: NoInfer<DetailKey<D>>): string | undefined {
+/** `field`, kept only when the value is a string. */
+export function text<D>(detail: D, name: NoInfer<DetailKey<D>>): string | undefined {
   const value = field(detail, name);
   return typeof value === 'string' ? value : undefined;
+}
+
+/**
+ * Narrows a union detail discriminated by `target` to the members with the given target, when the untrusted detail carries it;
+ * otherwise `undefined`. The member's own fields are then read with `field` and `text` on the result.
+ */
+export function member<D extends { target: string }, T extends D['target']>(detail: D, target: T): Extract<D, { target: T }> | undefined {
+  return field(detail, 'target') === target ? (detail as Extract<D, { target: T }>) : undefined;
 }
 
 function driftScope(destination: Destination): string | null {
@@ -624,19 +640,21 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     if (isValidDestination({ screen: 'drift', ...(missionId === undefined ? {} : { missionId }) })) retry(key);
   }
   function retryWorkPackage(d: SkRetryLoadDetail): void {
-    const missionId = text(d, 'missionId');
-    const wpId = text(d, 'wpId');
+    const target = text(d, 'target');
+    const wp = target === 'work-package' || target === 'detail' ? member(d, target) : undefined;
+    if (wp === undefined) return;
+    const missionId = text(wp, 'missionId');
+    const wpId = text(wp, 'wpId');
     if (missionId === undefined || wpId === undefined) return;
     if (!isValidDestination({ screen: 'work-packages', missionId, wpId })) return;
-    const target = text(d, 'target');
-    if (target === 'work-package') retry({ kind: 'wp', missionId, wpId });
-    else if (target === 'detail') retry({ kind: 'wp-detail', missionId, wpId });
+    retry({ kind: target === 'work-package' ? 'wp' : 'wp-detail', missionId, wpId });
   }
   function retryArtifact(d: SkArtifactRetryLoadDetail): void {
     const missionId = text(d, 'missionId');
     if (missionId === undefined) return;
     const target = text(d, 'target');
-    const path = text(d, 'path');
+    const content = member(d, 'content');
+    const path = content === undefined ? undefined : text(content, 'path');
     if (!isValidDestination({ screen: 'artifacts', missionId, ...(path === undefined ? {} : { path }) })) return;
     if (target === 'content' && path !== undefined) retry({ kind: 'artifact', missionId, path });
     else if (target === 'listing') retry({ kind: 'artifacts', missionId });
