@@ -1,0 +1,56 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "ci-perf",
+  "input_digest": "sha256:8ec30a5afef4416f6958113b543fa2c363dfcc5bb8644d8b0e0c15ba835da8f1",
+  "findings": [
+    {
+      "id": "PLAN-CI-PERF-1-001",
+      "severity": 2,
+      "title": "Nothing checks that the new same-content suite is actually listed in test:scripts, so leaving it out would go unnoticed in CI",
+      "evidence": [
+        "plan.md § Technical Context, Testing: \"one new suite tooling/speckit/test/same-content.test.mjs, added to test:scripts in package.json\"; § D8: \"only the new suite added to test:scripts\"",
+        "package.json:35 test:scripts names each tooling/speckit/test/*.test.mjs file one by one. There is no directory entry point, so the guard in scripts/hygiene/entry-points.test.mjs:1-4 (directory entry points only) does not cover these files",
+        ".github/workflows/ci.yml:71: the hygiene gate runs `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`. A tracked test file that test:scripts does not name is never run by any required CI job",
+        "scripts/terminology.test.mjs:50-53 (TESTS-005) records this exact failure mode: \"CI runs `pnpm test:scripts` (the hygiene job) and never ran `test:terminology`\". It fixed it with a listing assertion for named files only",
+        "tooling/speckit/bin/story-test.sh:23 (tdd-check) runs every tracked *.test.mjs through `git ls-files`. Red/green evidence would therefore pass locally while CI never runs the suite. The two signals would disagree, and nothing would report it"
+      ],
+      "claim": "This suite is the only one that runs the T1-T12 staleness guards in both implementations (SC-002, SC-003). These guards hold back a loosened merge gate. If the package.json line is missing, or later dropped while the list is edited, tdd-check still passes, the hygiene gate stays green, and the guards stop running in CI. A missing gate would then count as success. The plan's Constitution Check row for IX relies on these guards, but no check in the plan enforces that CI runs them.",
+      "remedies": [
+        "Add to D7 (in the red commit) an assertion, modelled on scripts/terminology.test.mjs:53, that package.json test:scripts lists tooling/speckit/test/same-content.test.mjs. Better: assert that every tracked tooling/speckit/test/*.test.mjs is listed there, so the guard covers future suites too. Add the case to the plan's file list."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-002",
+      "severity": 2,
+      "title": "D4 leaves the node byte-reader API open, so a red test written against it could be classed as unusable rather than red",
+      "evidence": [
+        "plan.md § D4: \"Either add a gitBytes(root) helper beside gitIn ... and pass it as an optional fifth argument, or have the injected git take an options flag. The implementer picks\"",
+        "tooling/speckit/bin/architecture-evidence.mjs:243 `function gitIn(root)` is not exported. The exports today are lines 46-253 (sameArchitectureContent(git, feature, a, b) at :155)",
+        "tooling/speckit/bin/story-test.sh:41: `elif grep -qE 'SyntaxError|ERR_MODULE_NOT_FOUND' <<< \"$out\"; then log \"node: $f unusable ...\"; bump 2`",
+        "Probe: `node --test --test-reporter=tap x.test.mjs`, where x.test.mjs imports a named export that m.mjs lacks. Result: exit 1, output contains \"SyntaxError: The requested module './m.mjs' does ...\". story-test.sh would therefore class it as exit 2 (unusable), not 1 (red)",
+        "plan.md § D7: \"all in the red commit\"; § Constitution Check VIII: \"The red commit holds every test of D7, red on today's code for the US1 cases\""
+      ],
+      "claim": "The red commit comes before the fix, so the new suite must load and run against today's architecture-evidence.mjs. If the red test imports a helper the green commit adds (for example an exported gitBytes), the whole file fails with SyntaxError. story-test.sh then reports unusable evidence (exit 2) instead of a red assertion failure. The bash cases in the same file do not run either. The plan does not say how the test calls the node comparison, so whether the red signal is valid is left to chance.",
+      "remedies": [
+        "Pin in D4/D7 how the test calls the node side so it loads on today's code. For example: the test builds its own text and byte readers with execFileSync and calls the existing export sameArchitectureContent(git, feature, a, b[, bytes]), which today ignores the extra argument. State that the red suite imports no symbol the fix adds."
+      ]
+    },
+    {
+      "id": "PLAN-CI-PERF-1-003",
+      "severity": 1,
+      "title": "D8's one shared fixture repository, with one branch per case, is only safe if the cases run one at a time",
+      "evidence": [
+        "plan.md § D8: \"the comparison suite builds the base once and makes each case a branch from A\"",
+        "plan.md § D7: S1/S2 create rows with the real record-gate.sh. record-gate.sh:103-105 appends to the working tree's approvals.md and commits from the checked-out HEAD, so each case needs its branch checked out in the shared working tree",
+        "Measured locally: node --test tooling/speckit/test/architecture-gates.test.mjs takes 22.1 s of the 24.0 s wall time of the whole test:scripts list. That makes speed-ups such as `{ concurrency: true }` inside a suite tempting"
+      ],
+      "claim": "If cases build their branch commits inside their own test bodies, they share one working tree and HEAD. They are correct only while node:test runs them serially (the default within a file). Turning on concurrency later for speed would let cases commit onto each other's branches. Comparisons would then flip at random, and a flaky guard suite gives false signal on a merge gate.",
+      "remedies": [
+        "In D8, build every case commit one after another in a `before` hook (or with plumbing: hash-object, mktree/commit-tree, so no checkout is needed). Each test then only compares fixed commit ids, read-only, and stays correct under concurrency."
+      ]
+    }
+  ]
+}
