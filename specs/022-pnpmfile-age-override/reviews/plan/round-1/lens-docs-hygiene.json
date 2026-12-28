@@ -1,0 +1,55 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:1f9c2b0130a64f6c1314d641b4aed99192ee4aba79ce9f0c51fa9bb074870ac4",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 2,
+      "title": "The proof-leg baseline and expected time cite a superseded measurement (17 plants, 84 s), not today's 23 plants",
+      "evidence": [
+        "research.md § R-04 Budget: \"the hygiene proof leg took 84 s for 17 plants (docs/ci.md, Performance budgets) ... Four plants add about 20 s (≈104 s)\"",
+        "plan.md § Technical Context, Performance Goals: \"the hygiene gate stays ≈25 s; the hygiene proof leg grows by ≈20 s (4 plants × ≈5 s) from 84 s\"",
+        "gates/plants/hygiene/plant.json holds 23 entries today (probe: node -e reading the file and printing its length printed 23)",
+        "docs/ci.md:226-227 (run 51049836905, the run that landed mission 003): \"Gate: hygiene ... 30 s\", \"Gate: proof (hygiene) ... 105 s (23 plants)\"; docs/ci.md:232: \"at 105 s for 23 plants (84 s for 17 in run 50823081041)\"",
+        "docs/ci.md:179 table row still reads \"| hygiene | 25 s | 84 s (17 plants) | 10 min |\", which is itself stale against :227"
+      ],
+      "claim": "The plan and research take the stale row at docs/ci.md:179 as the baseline. The latest recorded leg is 105 s for 23 plants, and the gate job took 30 s, so after P1 to P4 the leg will have 27 plants and take about 125 s, not about 104 s. The figure is still inside the 10-minute timeout, so the SC-004 verdict does not change. But design step 6 is to update the plant count and the timing row in docs/ci.md, and if the implementer starts from 17 plants the doc will be wrong again (17+4=21 instead of 27). A reviewer checking SC-004 against \"≈104 s\" would also judge a correct run as an overrun.",
+      "remedies": [
+        "Correct research R-04 and plan Technical Context to baseline 105 s for 23 plants (run 51049836905, docs/ci.md:227) and gate job 30 s, expected about 125 s for 27 plants. Have plan Design step 6 name the docs/ci.md:179 row explicitly as stale (17 plants, 84 s) and set it to the measured 27-plant figure."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "FR-010 amends only spec 003 FR-017, but spec 003 also defines \"age override\" in its data-model, US2 scenario 14 and contracts, and docs/ci.md sends readers to the data-model",
+      "evidence": [
+        "spec.md FR-010: \"Spec 003 FR-017 MUST be amended (a dated note pointing to this spec) ... and docs/ci.md's description of \\\"age override\\\" MUST list them\"; plan.md § Design 7 and § Source Code list only specs/003-security-age-exceptions/spec.md (FR-017 amendment note) and docs/ci.md",
+        "specs/003-security-age-exceptions/data-model.md:90: \"| `age override` | an age setting outside the `pnpm-workspace.yaml` keys `minimumReleaseAge` / `minimumReleaseAgeExclude` (research R-13), or `minimumReleaseAge` ≠ 20160 | W |\"",
+        "specs/003-security-age-exceptions/spec.md:156-159 (US2 scenario 14) lists the age-override places without hook routes; specs/003-security-age-exceptions/contracts/cli.md:16: \"`checkAgeOverrides(files)`: `age override` outside `pnpm-workspace.yaml` (research R-13)\"",
+        "docs/ci.md:310-311: \"the field rules are in that spec's `data-model.md`\"; specs/003-security-age-exceptions/contracts/cli.md:24 points findings at \"the defect code of data-model.md\""
+      ],
+      "claim": "US4 acceptance 2 says that a reader who looks up what counts as an age override must find the hook routes. In spec 003 the canonical definition of each defect code is the data-model table, and both docs/ci.md and cli.md send readers there. After this change, data-model.md:90 still says an age override is an age setting or minimumReleaseAge ≠ 20160. That is now inaccurate: a tracked .pnpmfile.cjs with no age setting is reported as \"age override\". The new nested-workspace \"is not YAML\" variant is not in it either. The amendment would sit in one of four places that state the definition, and the other three would contradict it.",
+      "remedies": [
+        "Extend FR-010 and plan Design 7: add the same dated amendment note (pointing to this spec and its R1-R12 table) to the `age override` row of specs/003-security-age-exceptions/data-model.md and to US2 scenario 14. In contracts/cli.md, add a one-line pointer from `checkAgeOverrides` to specs/022-pnpmfile-age-override/contracts/hygiene-findings.md, and add those files to plan § Source Code.",
+        "Keep FR-010 as written, and have the FR-017 amendment note say explicitly that it also supersedes the definitions in data-model.md:90, US2 scenario 14 and cli.md:16, so a reader at FR-017 knows the other three are outdated."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 1,
+      "title": "Two section references in the design point at headings that do not exist",
+      "evidence": [
+        "quickstart.md step 4: \"see `docs/ci.md` § proof leg and `scripts/gate-proof`\". The headings of docs/ci.md (grep '^#') are Lean gate set, Architecture, Dormant gates, Vendored packages, Run budget per change, Performance budgets, Rust caching, Supply chain, Security age exceptions, Running the gates locally, Contract drift, `main` ruleset. There is no \"proof leg\" section: the proof leg is described under \"Architecture\" (docs/ci.md:53). The leg runner is scripts/gate-proof.mjs, and scripts/gate-proof/ is a directory of its helpers",
+        "contracts/hygiene-findings.md line 3: \"Extends `specs/003-security-age-exceptions/contracts/cli.md` § check-hygiene\". The heading there is \"## `scripts/check-hygiene.mjs` (existing; new rule)\" (cli.md:20)"
+      ],
+      "claim": "A reader who follows either pointer finds no section of that name. The cost is small, but these references are the only route from the new contract and quickstart to the documents they extend.",
+      "remedies": [
+        "Change quickstart step 4 to `docs/ci.md` § Architecture (the proof leg) and `scripts/gate-proof.mjs`. Change the contract's reference to cli.md § `scripts/check-hygiene.mjs` (existing; new rule)."
+      ]
+    }
+  ]
+}
