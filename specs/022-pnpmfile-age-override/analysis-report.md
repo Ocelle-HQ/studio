@@ -1,101 +1,116 @@
 ---
-analyzed_at: 2026-12-28T00:28:18Z
-input_digest: sha256:7aedc39923fd3fc396a55359a448d1f6940c35754c63734c35e1b49571df2731
+analyzed_at: 2026-12-28T01:01:30Z
+input_digest: sha256:e266371d0011a476f8cbabb580d805e82541e3042265d5c132127deb1c62f502
 critical: 0
-high: 2
-medium: 0
-low: 0
+high: 0
+medium: 1
+low: 4
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
 Feature: `specs/022-pnpmfile-age-override` (spec.md, plan.md, tasks.md, data-model.md, research.md,
-contracts/hygiene-findings.md, quickstart.md), checked against `.specify/memory/constitution.md`. This run follows
-the analysis C4/C5 amendment (fd11ffa: the pnpmfile mention rule, per operator C4/C5 decision (b)) and T018 (red
-03641bd, green 0caaa1b, red evidence a95fd5e). It was run at HEAD a95fd5e. `.specify/extensions.yml` registers no
-`before_analyze` or `after_analyze` hook, so no hook ran.
+contracts/hygiene-findings.md, quickstart.md), checked against `.specify/memory/constitution.md`. This run comes after
+the analysis C6/C7 amendment (2fc4186), the spec re-approval (fbae1b2), the operator Q1/Q2 fold-in (b61e24e), the Q3
+fold-in (4669604) and T019 (red c9a9842, green 23443ee, red evidence 6cff874). It was run at HEAD 6cff874.
+`.specify/extensions.yml` registers no `before_analyze` or `after_analyze` hook, so no hook ran.
 
-The amendment is consistent across the artifacts. The spec amendment note, the note under the route table, US3
-scenarios 3, 4, 5, 9, 10 and 11, Edge Cases, FR-003, FR-004, SC-001, Out of scope and Assumptions, plan Summary,
-Technical Context, Design 3 and Risks, research R-01 and R-02, contract "Pnpmfile mention" and its 2026-12-28 note,
-data-model, quickstart step 1 and tasks T018 all state the same rule: in the scanned places, any occurrence of
-`pnpmfile` in any case is a finding naming its token, except `ignore-pnpmfile`, `ignorePnpmfile`, `ignore_pnpmfile`
-and `--ignore-pnpmfile` as written. R13's `configDependencies` and bare `--config` forms, R14, FR-001 and FR-002 stay
-unchanged. At a95fd5e, `node --test scripts/supply-chain/workspace.test.mjs` passes (45 of 45),
-`scripts/hygiene/security-age-exception.test.mjs` and `scripts/hygiene/hygiene.test.mjs` pass (104 of 104), and
-`node scripts/check-hygiene.mjs` reports 0 findings, so FR-011 holds. `git grep -i pnpmfile` over `.github/workflows`,
-`.github/actions` and `.npmrc` files finds nothing, as the Assumptions say.
+The amendments agree across the artifacts. The spec amendment notes, US3 scenarios 5, 12 and 13, Edge Cases, FR-003,
+FR-005, FR-006, SC-001, SC-003, Out of scope and Assumptions, plan Summary, Technical Context, Design 3, 6 and 7 and
+Risks, research R-02, the contract's "Decoded YAML" section and its C6/C7, Q1/Q2 and Q3 notes, data-model,
+quickstart step 1, and tasks T013 and T019 all state the same rules:
+
+- Only `*.yml` / `*.yaml` workflow and action files are decoded as YAML. Only those files can give the "is not YAML"
+  finding.
+- Every other file under `.github/actions/` is scanned on its raw lines, and every line counts.
+- Shell quoting is accepted residual risk (#153).
+
+The code at 23443ee does what the contract says: `decodedYamlLines`, the `WORKFLOW_FILE` / `ACTION_YAML_FILE` /
+`ACTION_FILE` branches, `yamlCode` removed, and findings with the same file, line and message kept once. At 6cff874:
+
+- `node --test scripts/supply-chain/workspace.test.mjs scripts/hygiene/security-age-exception.test.mjs
+  scripts/hygiene/hygiene.test.mjs` passes (158 of 158).
+- `node scripts/check-hygiene.mjs` reports 0 findings, so FR-011 holds.
+- `git ls-files` shows that the only tracked workflow and action files are three `*.yml` files.
 
 Earlier findings now resolved:
 
-- C4: `checkAgeOverrides` returns a finding for `pnpm set --location project pnpmfile y` and `npm set pnpmfile y` (T018
-  cases).
-- C5: the quoted and `[]` `.npmrc` keys and their workflow `echo` forms are findings (T018 cases).
-- I4: plan Design 10 (plan.md:L154-160) and T012 (tasks.md:L220-224) now say upper- and mixed-case names are not
-  routed.
+- C6: a `#` inside a quoted or block scalar is content. The three C6 probe forms and `echo ok # pnpmfile` in a
+  `run: |` block are T019 cases.
+- C7: `\x66`, `\u0070`, escaped line breaks and an escaped env key are decoded before matching (T019 cases).
 
-New in this run: C6 and C7. Both come from one design point, older than this amendment. The rule scans the raw lines
-of a workflow or action file, but GitHub runs the decoded YAML value. Where the two differ, a route that the shell
-runs is not seen. The probes ran `checkAgeOverrides` at a95fd5e on a workflow in a scratch directory. The
-repository's `yaml` package decoded the same file, and `bash -c` ran the decoded commands.
+The probes ran `checkAgeOverrides` at 23443ee in a scratch directory outside the repository. They confirmed:
+
+- An anchored literal block reports its finding on the right line, and so does a literal block with a header comment
+  and a blank first line.
+- A YAML stream with several documents gives the "is not YAML" finding.
+- A flow-mapping key with escapes is decoded.
+- `!!str`, unknown-tag and `!!int` double-quoted scalars are decoded.
+
+They also turned up the forms in U1 and U2 below.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| C6 | Coverage | HIGH | spec.md:L280-294 (FR-003), L298 (FR-005); contracts/hygiene-findings.md:L22-29; research.md:L77-79; plan.md:L118-127 (Design 3); code `yamlCode` in scripts/supply-chain/workspace.mjs:L67-78 | FR-005 exempts YAML `#` comments. The rule drops everything after a `#` that follows whitespace outside a quote it tracks on that one line, and the code applies that to every workflow and action line. But in a block scalar (`run: \|`) and in a quoted scalar, `#` is content, not a YAML comment. The quote tracking also ignores escapes. In the probe, three steps loaded a hook, and `checkAgeOverrides` returned `[]` for the file: (1) `- run: "echo \" #\"; pnpm install --pnpmfile tools/hook.cjs"` (YAML decodes `\"`, the code ends the quote there); (2) in a `run: \|` block, `echo x\ # ; echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc` (bash prints `x #` and runs the write, because `\ ` keeps `#` inside a word); (3) in the same block, `echo "a\" #" && pnpm config set pnpmfile tools/hook.cjs`. The same blind spot hides age settings (spec 003 FR-017) and R14 `HOME=` in such lines. So a CI step can load a hook or lower the floor, and the rule reports nothing. The mention rule's closed set of exceptions (the four ignore forms) is defeated by an exception the spec never meant to include. | Operator decision, then a spec amendment, as for C4/C5. Option 1 (closes C6 and C7 together): scan workflows and actions as YAML. Parse each file with the `yaml` package that `check-hygiene.mjs` already uses, then run the matchers on every decoded key and scalar value, which holds no YAML comments. Take line numbers from the node ranges. A file that is not YAML is a finding (fail closed, as R-03 does for nested workspaces). This changes FR-005 for workflows and actions to "YAML comments as the YAML parser defines them". A `#` inside a block scalar then counts, including a shell comment such as `echo ok # pnpmfile`: one more harmless mention, in line with decision (b). Update FR-003, FR-005, Edge Cases, contract "Matched tokens" and Rules, research R-02, plan Design 3 and quickstart step 1. Add red cases (the three probe lines, plus a YAML comment that still gives no finding) in `workspace.test.mjs` before the code (a new T019 in the style of T018). Option 2: record the forms as accepted residual risk in Out of scope. |
-| C7 | Coverage | HIGH | spec.md:L280-294 (FR-003), L362-364 (Out of scope); contracts/hygiene-findings.md:L22-29; research.md:L81-89 | YAML double-quoted scalars decode escapes before GitHub runs them, and the rule matches raw text. In the probe, `- run: "pnpm install --pnpm\x66ile tools/hook.cjs"`, `- run: "echo \u0070npmfile=tools/hook.cjs >> ~/.npmrc"`, a double-quoted `run` split by an escaped line break (`"pnpm install --pnpm\` then `file tools/hook.cjs"` on the next line), and the env key `"npm_config_pnpm\x66ile": tools/hook.cjs` all decode to `--pnpmfile`, `pnpmfile=` or `npm_config_pnpmfile` (R6, R11, R9). `checkAgeOverrides` returned `[]`. Out of scope excludes only "a route name assembled by computed code at run time". These forms are static text that the workflow's YAML loader decodes, not run-time code. So they fall inside FR-003, and the mention rule ("any later spelling is refused") does not hold for them. `package.json` scripts are not affected, because `JSON.parse` already decodes `\u` escapes. An `.npmrc` key `"\u0070npmfile"=hook.cjs` was probed against pnpm 11.18.0 and not loaded. | Same operator decision as C6. Option 1 of C6 (match on decoded YAML) closes it. Option 2: add YAML escapes and escaped line breaks to Out of scope next to the computed-code limit, with the reason. Red cases for option 1: the four probe forms. |
+| U1 | Underspecification | MEDIUM | spec.md:L457-469 (Out of scope: computed code, shell quoting), L340-341 (Edge Cases); research.md R-02 "File types and shell quoting"; plan.md:L271-273 (Risks, textual limit) | GitHub decodes one more layer in a workflow file before the shell runs it: expressions (`${{ … }}`) in `run` and `env` values. No artifact names this layer. In the probe, `- run: pnpm install --pnpm${{ '' }}file tools/hook.cjs` and `- run: H${{ '' }}OME=tools/cfg pnpm i` each returned `[]`. GitHub would substitute the empty string, so the step runs `--pnpmfile` and `HOME=`. Out of scope excludes "a route name assembled by computed code at run time" and shell quoting (operator Q2 (a), #153). GitHub's expression evaluation probably falls under "computed code at run time", but the text does not say so. It is static workflow text, the same kind of text the C7 reasoning brought inside FR-003 for YAML escapes. | Operator classification, recorded in the spec. Option 1: name GitHub expressions in Out of scope next to computed code and shell quoting, as accepted residual risk, and add the form to #153. Option 2: refuse it. For example, treat any `${{` in a decoded line that also holds a fragment of a route word as a finding. This needs a spec amendment and red cases, as with T019. |
+| U2 | Underspecification | LOW | spec.md:L340-341 (Edge Cases), L465-469 (Out of scope: shell quoting) | Two forms give no finding: a shell line continuation inside a word in a `run: \|` block (`pnpm install --pnpm\` then `file tools/hook.cjs` on the next line), and the same in a `package.json` script (`"pnpm install --pnpm\\\nfile x"`). In the probe, `checkAgeOverrides` returned `[]` for both, and `bash` turned the first into `--pnpmfile`. POSIX counts backslash-newline as quoting, so this falls under the operator's Q2 (a) residual. The spec's examples (`''`, `""`, `$'…'`) do not show it. The YAML escaped line break is covered (C7), so a reader may think every escaped line break is covered. | Add backslash-newline line continuation to the Edge Cases and Out of scope examples of shell quoting, and to #153. No code change. |
+| I1 | Inconsistency | LOW | plan.md:L153-161 (Design 3); tasks.md:L223-233 (T019 green); code `workflowFindings` in scripts/check-hygiene.mjs:L140-158 | The T019 green commit also changed `workflowFindings`. A workflow or composite action that `yaml` rejects (`YAMLParseError`) is now skipped by the workflow-trigger, gate-structure and composite-action rules, which used to throw and fail closed. The skip is needed so that the "is not YAML" finding prints, and the run still exits 1 on that finding. Plan Design 3 and T019 step 2 describe only "pass the loaded `yaml` module". The change is recorded only in the 23443ee commit body. The skipped set is a subset of the decoded set (`.github/workflows/[^/]+\.ya?ml`, `.github/actions/[^/]+/action\.ya?ml`), so no file escapes both rules. | Add one sentence to plan Design 3 (and optionally the contract's Parse bullet): the other workflow rules skip a file the YAML parser rejects, and the "is not YAML" finding fails the run in their place. |
+| I2 | Inconsistency | LOW | contracts/hygiene-findings.md:L54 (Pnpmfile mention: "for a workflow or action, a decoded line"); data-model.md:L48 ("In a workflow or action file `line` comes from the YAML node range") | Terminology drift since Q1 (a): two sentences still say "workflow or action" without the `*.yml` / `*.yaml` qualifier. Since Q1 (a), a non-YAML file under `.github/actions/` is scanned on its raw lines. The data-model fixes this in its next sentence. The contract's "Decoded YAML" section and Rules give the qualifier. | Add "`*.yml` / `*.yaml`" to both sentences, as FR-005 and FR-006 do. |
+| I3 | Inconsistency | LOW | spec.md:L354-355 (FR-003 lists `.github/workflows/*`); contracts/hygiene-findings.md:L24-26; code `WORKFLOW_FILE` in scripts/supply-chain/workspace.mjs:L181 | FR-003 lists `.github/workflows/*` as a scanned place. The contract and the code scan only `.github/workflows/*.yml` / `*.yaml`, as the rule has since spec 003. A non-YAML file there is not scanned at all: in the probe, `.github/workflows/x.sh` holding `pnpm install --pnpmfile x` returned `[]`. A non-YAML file under `.github/actions/` is scanned on its raw lines (Q1 (a)). This is older than this mission, and the same is true of any helper script outside the scanned places (Out of scope: "Changing which places the age-override check scans"). The wording still disagrees, and a reader may expect such a file under workflows to get the raw-text scan, like its counterpart under actions. | Write `.github/workflows/*.yml` / `*.yaml` in FR-003, or say there that other files under `.github/workflows/` are not scanned (GitHub does not run them). |
 
 **Coverage Summary Table:**
 
 | Requirement Key | Has Task? | Task IDs | Notes |
 |-----------------|-----------|----------|-------|
-| FR-001 (tracked pnpmfile paths, R1/R2) | Yes | T001, T002, T004, T005 | Node-resolution forms and case in T001; fixture paths in T002 |
-| FR-002 (workspace keys, any value, nested workspaces) | Yes | T001, T002, T004, T005 | Nested and not-YAML cases in T002 |
-| FR-003 (pnpmfile mention, R13 `configDependencies` / bare `--config`, R14) | Yes | T001, T004, T016, T017, T018 | Mention rule in T018 (03641bd, 0caaa1b). Gaps in raw-line scanning of YAML: C6 (comment stripping), C7 (YAML escapes) |
-| FR-004 (four ignore forms, no finding) | Yes | T001, T002, T016, T018 | All four forms and `npm_config_ignore_pnpmfile` in T018 |
-| FR-005 (comments do not count) | Yes | T001, T016, T018 | YAML and `.npmrc` comment cases in T018. The YAML comment definition is C6 |
-| FR-006 (file, line, distinguishable message, matched token) | Yes | T001, T004, T016, T018 | data-model constraints cited in T004, T016 and T018 |
-| FR-007 (no allowance) | Yes | T002, T004 | Exceptions-file entry and environment variable cases |
-| FR-008 (test-first) | Yes | T003, T007, T009, T011, T016, T018 | T018 red commit 03641bd alone, `red.sh 1 fix-5` recorded in a95fd5e |
-| FR-009 (one plant per route group) | Yes | T009, T010 | P1-P4. Contract notes P3 now gives two findings, and its pattern still matches the first |
-| FR-010 (spec 003 and docs/ci.md amended) | Yes | T013, T014 | |
-| FR-011 (today's tree passes, no finding changes) | Yes | T002, T006, T015, T017, T018 | `node scripts/check-hygiene.mjs` reports 0 at a95fd5e |
-| FR-012 (research recorded against bundled pnpm) | Yes | T001 | research.md R-01; pin tripwire in T001 |
-| FR-013 (gate checks before any pnpm command) | Yes | T007, T008, T010 | P1 self-deleting hook is the tamper proof |
-| SC-001 (14 of 14 routes, C4/C5 forms, bare mention, ignore forms) | Yes | T001, T002, T006, T016, T018 | |
+| FR-001 (tracked pnpmfile paths, R1/R2) | Yes | T001, T002, T004, T005 | |
+| FR-002 (workspace keys, any value, nested workspaces) | Yes | T001, T002, T004, T005 | |
+| FR-003 (pnpmfile mention, R13 `configDependencies` / bare `--config`, R14; decoded YAML; raw-text non-YAML action files) | Yes | T001, T004, T016, T017, T018, T019 | Decoded YAML and the Q1 (a) raw-text cases are in T019. GitHub expressions: U1. `.github/workflows/*` wording: I3 |
+| FR-004 (four ignore forms, no finding) | Yes | T001, T002, T016, T018 | |
+| FR-005 (comments: YAML comments as the parser defines them; `.npmrc` comment lines; none in other action files) | Yes | T001, T016, T018, T019 | The YAML comment and Q3 (a) no-comment-rule cases are in T019 |
+| FR-006 (file, line, distinguishable message, matched token) | Yes | T001, T004, T016, T018, T019 | Node-range lines and literal block lines are in T019 |
+| FR-007 (no allowance) | Yes | T002, T004 | |
+| FR-008 (test-first) | Yes | T003, T007, T009, T011, T016, T018, T019 | T019 red commit c9a9842 stands alone. `red.sh 1 fix-6` and a local run with dependencies (8 failing, by assertion) are recorded in 6cff874 |
+| FR-009 (one plant per route group) | Yes | T009, T010 | Design 6: P4's edit must keep ci.yml valid YAML |
+| FR-010 (spec 003 and docs/ci.md amended) | Yes | T013, T014 | T013's note covers the FR-017 comment-rule change and the new signature |
+| FR-011 (today's tree passes, no finding changes) | Yes | T002, T006, T015, T017, T018, T019 | `node scripts/check-hygiene.mjs` reports 0 findings at 6cff874 |
+| FR-012 (research recorded against bundled pnpm) | Yes | T001 | |
+| FR-013 (gate checks before any pnpm command) | Yes | T007, T008, T010 | |
+| SC-001 (14 of 14 routes, C4/C5 forms, bare mention, ignore forms, C6/C7 forms, Q1/Q3 cases) | Yes | T001, T002, T006, T016, T018, T019 | |
 | SC-002 (L1-01 reproduction fails with gate command) | Yes | T002, T010 | |
-| SC-003 (zero findings today, ignore forms, comments) | Yes | T001, T006, T016, T018 | |
-| SC-004 (plants fail with pattern; leg time bounded) | Yes | T010, T014 | 23 existing + 4 = 27 plants |
+| SC-003 (zero findings today, ignore forms, comments) | Yes | T001, T006, T016, T018, T019 | |
+| SC-004 (plants fail with pattern; leg time bounded) | Yes | T010, T014 | |
 
 **Constrained-Field Coverage:**
 
 | Field (`Entity.field`) | Canonical Location | Implementing Task IDs | Coverage / Consistency Notes |
 |------------------------|--------------------|-----------------------|------------------------------|
-| `Age-override finding.line` (0 when unknown) | data-model.md:L34-37 | T004, T016, T018 | Cited in T004 (tasks.md:L76), T016 (L94-95) and T018 (L129, "`line` where known"). Consistent. |
-| `Age-override finding.message` (matched token only; a mention token is the run of letters, digits, `-`, `_`, `.`) | data-model.md:L34-37 | T004, T016, T018 | Cited in T004 (tasks.md:L76-77), T016 (L95) and T018 (L129, L146-147). The T018 token rule matches the data-model text and the code's `TOKEN_CHAR`. Consistent. |
-| `Hygiene plant.ciCommand` (node-first command, every plant) | data-model.md:L41-46 | T008, T010 | Cited in T008 (tasks.md:L174) and T010 (L199). T008's command is the same as data-model.md:L45. Consistent. |
-| `Hygiene plant.expectFailPattern` (no line number) | data-model.md:L46 | T010 | Cited in T010 (tasks.md:L198-199) with "no line numbers". Consistent. |
-| Hook route (groups) | data-model.md:L5-28 | T001, T004, T005, T018 | A grouping table with no field constraints, so this check does not apply. The C4/C5 note (L23-28) matches the amendment. |
+| `Age-override finding.line` (0 when unknown; from the YAML node range in `*.yml` / `*.yaml`; raw line in other action files) | data-model.md:L43-52 | T004, T016, T018, T019 | T019 (tasks.md:L187) cites data-model.md "Age-override finding" with "`line` from the node range". It also states the literal-block line and "is not YAML" line 0 rules, which match data-model.md:L48-51. Consistent. |
+| `Age-override finding.message` (matched token only; mention token is the run of letters, digits, `-`, `_`, `.`) | data-model.md:L43-52 | T004, T016, T018, T019 | T019 (tasks.md:L187-188) cites it: "`message` holds the matched token only". Consistent. |
+| `Hygiene plant.ciCommand` (node-first command, every plant) | data-model.md:L56-61 | T008, T010 | Consistent, unchanged since the last run. |
+| `Hygiene plant.expectFailPattern` (no line number) | data-model.md:L61 | T010 | Consistent, unchanged. |
+| Hook route (groups) | data-model.md:L5-39 | T001, T004, T005, T018, T019 | A grouping table with no field constraints, so this check does not apply. The C6/C7, Q1 and Q3 notes (L29-39) match the spec. |
 
 **Constitution Alignment Issues:** none.
 
-- VII: no absolute paths. Fixtures sit in temp dirs made at run time, and findings echo only the matched token. The
-  probes above ran in a scratch directory outside the repository.
-- VIII: T018 went test-first. Red commit 03641bd came alone, before green 0caaa1b, and a95fd5e records the red
-  evidence (`fix-5`).
-- IX: decision (b) is the operator's, relayed by the orchestrator. Agents never merge.
+- VII: there are no absolute paths in the artifacts or in this report. The probes ran in a scratch directory outside
+  the repository. Findings echo only the matched token.
+- VIII: T019 went test-first. Red commit c9a9842 came alone, before green 23443ee. 6cff874 records `red.sh 1 fix-6`,
+  plus a local run with dependencies for the #63 gap, as T019 step 1 asks.
+- IX: decisions C6/C7 (a), Q1 (a), Q2 (a) and Q3 (a) are the operator's, relayed by the orchestrator and cited with
+  the approvals row. Agents never merge.
 - X: every commit task uses `git commit -s` and a conventional subject.
 
-C6 and C7 do not lower a standard without approval. They are gaps in what the rule sees, and the spec says such a gap
-is closed by a spec amendment (spec.md:L374-382).
+U1 does not lower a standard without approval. It is an unnamed form at the edge of an accepted residual, and it
+needs the operator's classification. The spec says a newly found route form is closed by a spec amendment
+(spec.md:L478-485).
 
-**Unmapped Tasks:** none. T003, T006 and T015 are the commit-and-verify steps for their phases' mapped tasks. T016,
-T017 and T018 map to FR-003, FR-004 and SC-001.
+**Unmapped Tasks:** none. T003, T006 and T015 are the commit-and-verify steps for their phases' mapped tasks. T016 to
+T019 map to FR-003, FR-005, FR-006 and SC-001.
 
 **Metrics:**
 
 - Total Requirements: 17 (FR-001 to FR-013, SC-001 to SC-004)
-- Total Tasks: 18 (T001 to T018)
+- Total Tasks: 19 (T001 to T019)
 - Coverage %: 100 (17 of 17 requirements with at least one task)
 - Ambiguity Count: 0
 - Duplication Count: 0
@@ -103,13 +118,13 @@ T017 and T018 map to FR-003, FR-004 and SC-001.
 
 ## Next Actions
 
-- No CRITICAL issue. Two HIGH findings need an operator decision before phase 2 builds on the rule:
-  - C6: a `#` that is content in YAML (block scalar, quoted scalar, escaped quote or space) is dropped as a comment,
-    so a route after it is not seen.
-  - C7: YAML double-quoted escapes (`\x66`, `\u0070`, an escaped line break) spell a route that the raw-text rule
-    does not see.
-- One decision covers both. Either match on the decoded YAML of workflows and actions (amend FR-003, FR-005, Edge
-  Cases, contract, research R-02, plan Design 3 and quickstart; add red cases in
-  `scripts/supply-chain/workspace.test.mjs` before changing `scripts/supply-chain/workspace.mjs` and
-  `scripts/check-hygiene.mjs`, as a new T019 in the style of T018), or record both as accepted residual risk in spec
-  Out of scope. Re-run `/speckit-squad-analyze` afterwards.
+- No CRITICAL or HIGH issue. Phase 2 (T007, T008) may proceed.
+- U1 (MEDIUM): ask the operator whether GitHub expressions (`--pnpm${{ '' }}file`) are accepted residual risk. If so,
+  name them in spec Out of scope and #153. Otherwise amend FR-003 and add red cases in
+  `scripts/supply-chain/workspace.test.mjs` before changing `scripts/supply-chain/workspace.mjs`.
+- LOW, optional, folded into the next spec or plan edit:
+  - U2: name backslash-newline line continuation among the shell-quoting examples.
+  - I1: record the `workflowFindings` skip in plan Design 3.
+  - I2: add the `*.yml` / `*.yaml` qualifier to contract L54 and data-model L48.
+  - I3: align FR-003's `.github/workflows/*` with the `*.yml` / `*.yaml` scope.
+- Re-run `/speckit-squad-analyze` after any spec, plan or task edit.
