@@ -625,3 +625,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: #168 green 26/26 (hygiene leg 538.8 s under new 15 min), Sonar OK; awaiting operator merge.
 - 2026-12-28: #155 merged by operator (dffa390). 009 feature approved 1409ead; operator: orchestrator merges #68 after landing reviews pass + CI green.
 - 2026-12-28: archived 24 finished child sessions (all PRs merged: #42 #43 #47 #49 #55 #66 #67 #92 #93 #104 #129 #136 #145 #147 #149 #150 #162, W1-A, and 6 review sessions). Kept: 009, 008, 027, W1-B, W1-C, W2 Spec Kit core, W2 hosts.
+- 2026-12-28: 027 phase 1 accepted at r1 (11d6794); only blocker was main-merge dffa390 (specs/001 files only), standing pre-approval. Phase 2 (T013 pool-mix measurement) started.
