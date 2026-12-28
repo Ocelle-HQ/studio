@@ -1,7 +1,7 @@
 {
   "feature": "specs/001-stack-specialist-implementers",
   "followed_up": [],
-  "head": null,
+  "head": "de224b258b7b336e67815920e209a5edda33a988",
   "landing": {
     "commits": [
       "d6925ee36d979fd18e0b200ca37630cf3aa0d0d8",
@@ -214,5 +214,5 @@
     }
   },
   "pr": 96,
-  "squash": null
+  "squash": "fcf060a13b7f3a4babdea74f837c4deccc84f697"
 }
