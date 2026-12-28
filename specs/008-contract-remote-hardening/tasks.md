@@ -105,10 +105,10 @@ original error and zero `contract-remote-*` entries in a private TMPDIR, and on 
 
 ### Tests (red) for Phase 1
 
-- [ ] T001 Run `.specify/extensions/story/scripts/base.sh 1` before any change.
+- [X] T001 Run `.specify/extensions/story/scripts/base.sh 1` before any change.
   Prerequisites: T000.
   Adds: `specs/008-contract-remote-hardening/reviews/phase-1/base.sha` (written by `base.sh`).
-- [ ] T002 [US1] Create `scripts/contract/remote.test.mjs` (research R1). Each case calls `fetchRef` with a private
+- [X] T002 [US1] Create `scripts/contract/remote.test.mjs` (research R1). Each case calls `fetchRef` with a private
   `TMPDIR` (set `process.env.TMPDIR` around the call, or spawn a child; `os.tmpdir()` reads it per call) and counts
   `contract-remote-*` entries before and after; local stub repositories only (`GIT_ALLOW_PROTOCOL=file`). Cases:
   `init` fails (injected `run` that throws on `init` and delegates every other call to real git); `fetch` fails
@@ -121,7 +121,7 @@ original error and zero `contract-remote-*` entries in a private TMPDIR, and on 
   uses a TMPDIR that is a file.
   Prerequisites: T001.
   Adds: `scripts/contract/remote.test.mjs`.
-- [ ] T003 Commit T002 alone, signed off: `test(008-contract-remote-hardening): phase 1 red — fetchRef leaves
+- [X] T003 Commit T002 alone, signed off: `test(008-contract-remote-hardening): phase 1 red — fetchRef leaves
   nothing behind`. Run `.specify/extensions/story/scripts/red.sh 1 phase`; it must report `"red":true` and
   `"recorded":true`. Every failure must be a leftover directory or a seam that is not used yet (the injected
   `run`/`rm` ignored), not a typo or a load error.
@@ -130,7 +130,7 @@ original error and zero `contract-remote-*` entries in a private TMPDIR, and on 
 
 ### Implementation for Phase 1
 
-- [ ] T004 [US1] In `scripts/contract/remote.mjs`, change `fetchRef` (`:141-159`) to
+- [X] T004 [US1] In `scripts/contract/remote.mjs`, change `fetchRef` (`:141-159`) to
   `fetchRef(ref, { url = repoUrl(), rm = rmSync, run = git } = {})`: every git call of `fetchRef`, including those of
   the returned helpers, goes through `run` (same signature as the module's `git(cwd, args, opts)`); the four steps
   after `mkdtempSync` sit in one `try { … } catch (err) { try { rm(dir, { recursive: true, force: true }) } catch {}
@@ -138,7 +138,7 @@ original error and zero `contract-remote-*` entries in a private TMPDIR, and on 
   `cleanup`) and `exitCodeFor` in `scripts/contract/drift.mjs` stay unchanged (FR-001, FR-002; research R1).
   Prerequisites: T003.
   Modifies: `scripts/contract/remote.mjs`.
-- [ ] T005 [US1] Verify and record: `node --test scripts/contract/remote.test.mjs` green; `pnpm contract:check &&
+- [X] T005 [US1] Verify and record: `node --test scripts/contract/remote.test.mjs` green; `pnpm contract:check &&
   pnpm test:contract` green (drift's exit 2 on a failed fetch unchanged, US1 scenario 5); `node
   scripts/check-hygiene.mjs` reports no finding outside the rule of the hygiene note above, and its known findings
   are listed (file and rule, value withheld), not reported as clean. Record the outputs, and T000's `story-test.sh`

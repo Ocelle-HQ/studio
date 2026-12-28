@@ -136,24 +136,39 @@ export function isOnUpstreamMain(sha, { url = repoUrl() } = {}) {
 
 /**
  * Fetch `ref` (a sha, HEAD or refs/tags/<tag>) at depth 1 into a fresh temporary repository; returns helpers and a
- * cleanup function. An annotated tag is peeled to its commit.
+ * cleanup function. An annotated tag is peeled to its commit. When any git step after the directory exists fails, the
+ * directory is removed and the original error is rethrown (a failed removal never replaces it). `rm` and `run` are
+ * seams for the tests: the directory removal and the git runner (the module's `git(cwd, args, opts)` signature); every
+ * git call here, including those of the returned helpers, goes through `run`.
  */
-export function fetchRef(ref, { url = repoUrl() } = {}) {
+export function fetchRef(ref, { url = repoUrl(), rm = rmSync, run = git } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'contract-remote-'));
-  git(dir, ['init', '-q']);
-  git(dir, ['fetch', '-q', '--depth', '1', url, ref]);
-  const commit = git(dir, ['rev-parse', 'FETCH_HEAD^{commit}']).trim();
+  let commit;
+  let committerDate;
+  try {
+    run(dir, ['init', '-q']);
+    run(dir, ['fetch', '-q', '--depth', '1', url, ref]);
+    commit = run(dir, ['rev-parse', 'FETCH_HEAD^{commit}']).trim();
+    committerDate = run(dir, ['show', '-s', '--format=%cI', commit]).trim();
+  } catch (err) {
+    try {
+      rm(dir, { recursive: true, force: true });
+    } catch {
+      // The original git error is the one the caller needs; a failed removal must not replace it.
+    }
+    throw err;
+  }
   return {
     dir,
     commit,
-    committerDate: git(dir, ['show', '-s', '--format=%cI', commit]).trim(),
+    committerDate,
     /** Every file below the vendored upstream paths: relative-to-`contracts/` path -> Buffer. */
     contractFiles() {
-      const names = git(dir, ['ls-tree', '-r', '--name-only', commit, '--', ...UPSTREAM_PATHS]).split('\n').filter(Boolean);
-      return Object.fromEntries(names.map((n) => [n.slice('contracts/'.length), git(dir, ['cat-file', 'blob', `${commit}:${n}`], { buffer: true })]));
+      const names = run(dir, ['ls-tree', '-r', '--name-only', commit, '--', ...UPSTREAM_PATHS]).split('\n').filter(Boolean);
+      return Object.fromEntries(names.map((n) => [n.slice('contracts/'.length), run(dir, ['cat-file', 'blob', `${commit}:${n}`], { buffer: true })]));
     },
-    treeIds: () => Object.fromEntries(UPSTREAM_PATHS.map((p) => [p, git(dir, ['rev-parse', `${commit}:${p}`]).trim()])),
-    file: (path) => git(dir, ['show', `${commit}:${path}`]),
+    treeIds: () => Object.fromEntries(UPSTREAM_PATHS.map((p) => [p, run(dir, ['rev-parse', `${commit}:${p}`]).trim()])),
+    file: (path) => run(dir, ['show', `${commit}:${path}`]),
     cleanup: () => rmSync(dir, { recursive: true, force: true }),
   };
 }
