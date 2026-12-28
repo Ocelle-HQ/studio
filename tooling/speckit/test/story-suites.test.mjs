@@ -7,9 +7,9 @@
 // Run: node --test tooling/speckit/test/story-suites.test.mjs
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { storyEnv } from './lib/story-env.mjs';
@@ -316,6 +316,55 @@ for (const [name, args] of [
     assert.equal(r.stdout.trim(), '', 'no selection is printed');
   });
 }
+
+// git runs from the first of route-implementer.mjs's GIT_LOCATIONS that exists, never from PATH (round-9 OP-04,
+// SonarCloud S4036), as in landing-record.mjs and profile-scorecard.mjs. cli(argv, { gitBin }) takes the git to run.
+const cliWithGit = (d, args, gitBin) => {
+  const code = `const m = await import(${JSON.stringify(pathToFileURL(CLI).href)});
+if (typeof m.cli !== 'function') { process.stderr.write('story-suites.mjs exports no cli(argv, { gitBin })\\n'); process.exit(99); }
+m.cli(JSON.parse(process.argv[1]), { gitBin: JSON.parse(process.argv[2]) });`;
+  return spawnSync(process.execPath, ['--input-type=module', '-e', code, JSON.stringify(args), JSON.stringify(gitBin)], { cwd: d, encoding: 'utf8', env: storyEnv() });
+};
+// A directory holding a planted `git` that only leaves a marker and fails; returns { dir, marker }.
+function plantedGit() {
+  const dir = mkdtempSync(join(tmpdir(), 'planted-git-'));
+  temps.push(dir);
+  const marker = join(dir, 'called');
+  writeFileSync(join(dir, 'git'), `#!/bin/sh\necho "$*" >> '${marker}'\nexit 1\n`);
+  chmodSync(join(dir, 'git'), 0o755);
+  return { dir, marker };
+}
+const range = () => {
+  const d = cliRepo();
+  const from = git(d, 'rev-parse', 'HEAD').trim();
+  return { d, from, to: commit(d, { 'docs/a.md': '# A\n' }) };
+};
+
+test('CLI: a git found first on PATH is not the one run', () => {
+  const { d, from, to } = range();
+  const planted = plantedGit();
+  const r = spawnSync(process.execPath, [CLI, '--from', from, '--to', to], { cwd: d, encoding: 'utf8', env: storyEnv({ PATH: `${planted.dir}${delimiter}${process.env.PATH}` }) });
+  assert.ok(!existsSync(planted.marker), `the git on PATH ran: ${existsSync(planted.marker) ? readFileSync(planted.marker, 'utf8') : ''}`);
+  assert.equal(r.status, 0, quote(r.stdout + r.stderr));
+  assert.deepEqual(parse(r.stdout), sel([]));
+});
+
+test('CLI: the injected git is the one run', () => {
+  const { d, from, to } = range();
+  const planted = plantedGit();
+  const r = cliWithGit(d, ['--from', from, '--to', to], join(planted.dir, 'git'));
+  assert.ok(existsSync(planted.marker), `the injected git did not run: ${quote(r.stdout + r.stderr)}`);
+  assert.equal(r.status, 2, quote(r.stdout + r.stderr));
+  assert.equal(r.stdout, '', 'no selection is printed');
+});
+
+test('CLI: without a git in the fixed locations it refuses with exit 2 and prints no selection', () => {
+  const { d, from, to } = range();
+  const r = cliWithGit(d, ['--from', from, '--to', to], null);
+  assert.equal(r.status, 2, quote(r.stdout + r.stderr));
+  assert.equal(r.stdout, '');
+  assert.equal(r.stderr, 'story-suites: git not found in /usr/bin, /usr/local/bin, /opt/homebrew/bin, /bin\n');
+});
 
 // ---- FR-016: Rust compile-red on base (plan D12, contracts/story-suites.md, exit-mapping.md) ----
 // The pure `compileRed(base, scaffold, overlaid, added)` over recorded runner result files (data-model.md "Run result
