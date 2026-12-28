@@ -296,3 +296,12 @@ test('a today-like tree that turns hooks off passes; a hook flag or an rm clean-
     assert.deepEqual(ruleLines(dir), [`${RULE} package.json: ${AO}: pnpmfile hook route: '${DOT}cjs' loads a pnpmfile (never allowed) (scripts.clean)`]);
   });
 });
+
+// Analysis C6/C7 (contracts/hygiene-findings.md "Decoded YAML"): a tracked workflow is matched on its decoded YAML,
+// so one the parser rejects is a finding of the rule on its path, not a fail closed.
+test('a tracked workflow that the YAML parser rejects is one finding of the rule on its path', () => {
+  const wf = '.github/workflows/ci.yml';
+  withRepo({ extra: { [wf]: 'on: [push\njobs:\n  a:\n    runs-on: ubuntu-latest\n' } }, (dir) => {
+    assert.deepEqual(ruleLines(dir), [`${RULE} ${wf}: ${AO}: ${wf} is not YAML, so its age settings and hook routes cannot be read`]);
+  });
+});

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import * as YAML from 'yaml';
 import { exclusionItems } from './exceptions.mjs';
 import * as workspace from './workspace.mjs';
 import { EditRefusal, checkAgeOverrides, checkWorkspaceAgreement, editExclusions, splitExclusionItem } from './workspace.mjs';
@@ -72,7 +73,7 @@ test('age override: minimumReleaseAge other than 20160, or absent', () => {
   assert.deepEqual(checkWorkspaceAgreement({ minimumReleaseAge: '20160' }, []).map((f) => f.code), ['age override']);
 });
 
-const overrides = (files) => checkAgeOverrides(files).map((f) => `${f.code}|${f.file}|${f.line}`);
+const overrides = (files) => checkAgeOverrides(files, YAML).map((f) => `${f.code}|${f.file}|${f.line}`);
 
 test('age override: an environment variable in a workflow (R-13)', () => {
   const text = 'name: ci\non: push\njobs:\n  a:\n    env:\n      pnpm_config_minimum_release_age: "0"\n    steps: []\n';
@@ -88,7 +89,7 @@ test('age override: a --config flag in a composite action (R-13)', () => {
 
 test('age override: a --config flag in a package.json script (R-13)', () => {
   const text = `${JSON.stringify({ name: 'x', scripts: { build: 'vite build', setup: 'pnpm install --config.minimum-release-age=0' } }, null, 2)}\n`;
-  const found = checkAgeOverrides([{ file: 'packages/a/package.json', text }]);
+  const found = checkAgeOverrides([{ file: 'packages/a/package.json', text }], YAML);
   assert.deepEqual(found.map((f) => `${f.code}|${f.file}`), ['age override|packages/a/package.json']);
   assert.match(found[0].message, /scripts\.setup/);
 });
@@ -163,7 +164,7 @@ const pnpmfiles = (paths) => lib('checkPnpmfiles')(paths);
 const hookKeys = (parsed, file = 'pnpm-workspace.yaml') => lib('checkWorkspaceHookKeys')(parsed, file);
 
 // Findings of checkAgeOverrides as `file|line|message`, for one file.
-const scan = (file, text) => checkAgeOverrides([{ file, text }]).map((f) => `${f.file}|${f.line}|${f.message}`);
+const scan = (file, text) => checkAgeOverrides([{ file, text }], YAML).map((f) => `${f.file}|${f.line}|${f.message}`);
 const WF = '.github/workflows/ci.yml';
 const ACTION = '.github/actions/node/action.yml';
 const step = (run) => `jobs:\n  a:\n    steps:\n      - run: ${run}\n`; // the run is on line 4
@@ -328,9 +329,10 @@ test('scanned text: run-time writes of workspace hook keys and pnpm add --config
   assert.deepEqual(scan(WF, step('pnpm add --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
   assert.deepEqual(scan(WF, step('pnpm install --config pnpm-plugin-x')), [`${WF}|4|${HOOK('--config')}`]);
   assert.deepEqual(scan('package.json', scripts({ p: 'pnpm i --config=pnpm-plugin-x' })), [`package.json|0|${HOOK('--config')} (scripts.p)`]);
-  assert.deepEqual(scan(WF, step("echo 'configDependencies: {}' >> pnpm-workspace.yaml")), [`${WF}|4|${HOOK('configDependencies')}`]);
-  assert.deepEqual(scan(WF, step("echo 'globalPnpmfile: x.cjs' >> pnpm-workspace.yaml")), [`${WF}|4|${HOOK('globalPnpmfile')}`]);
-  assert.deepEqual(scan(WF, step("echo 'pnpmfile: x.cjs' >> pnpm-workspace.yaml")), [`${WF}|4|${HOOK('pnpmfile')}`]);
+  // a plain YAML scalar cannot hold `: `, so these runs are double-quoted (decoded YAML, analysis C6/C7)
+  assert.deepEqual(scan(WF, step(`"echo 'configDependencies: {}' >> pnpm-workspace.yaml"`)), [`${WF}|4|${HOOK('configDependencies')}`]);
+  assert.deepEqual(scan(WF, step(`"echo 'globalPnpmfile: x.cjs' >> pnpm-workspace.yaml"`)), [`${WF}|4|${HOOK('globalPnpmfile')}`]);
+  assert.deepEqual(scan(WF, step(`"echo 'pnpmfile: x.cjs' >> pnpm-workspace.yaml"`)), [`${WF}|4|${HOOK('pnpmfile')}`]);
   assert.deepEqual(scan('package.json', scripts({ w: "printf 'pnpmfile : x' >> pnpm-workspace.yaml" })), [`package.json|0|${HOOK('pnpmfile')} (scripts.w)`]);
 });
 
@@ -391,13 +393,14 @@ test('scanned text: a default pnpmfile path after a line continuation or in a fo
     assert.deepEqual(scan(WF, job(`      - run: |\n          ${cmd} \\\n          rm ${target}\n`)), [`${WF}|6|${HOOK(target)}`], cmd);
     assert.deepEqual(scan('package.json', scripts({ w: `${cmd} \\\nrm ${target}` })), [`package.json|0|${HOOK(target)} (scripts.w)`], cmd);
   }
-  // R3-01: YAML folds these scalars into one line, `echo x | tee rm .pnpmfile.cjs`
+  // R3-01: YAML folds these scalars into one line, `echo x | tee rm .pnpmfile.cjs`; a hit in a folded, plain or
+  // quoted multi-line scalar names the line where the scalar starts (decoded YAML, analysis C6/C7)
   for (const [body, line] of [
-    [`      - run: >\n          echo x | tee\n          rm ${target}\n`, 6],
-    [`      - run: >-\n          echo x | tee\n          rm ${target}\n`, 6],
-    [`      - run: echo x | tee\n          rm ${target}\n`, 5],
-    [`      - run: "echo x | tee\n          rm ${target}"\n`, 5],
-    [`      - run: 'echo x | tee\n          rm ${target}'\n`, 5],
+    [`      - run: >\n          echo x | tee\n          rm ${target}\n`, 4],
+    [`      - run: >-\n          echo x | tee\n          rm ${target}\n`, 4],
+    [`      - run: echo x | tee\n          rm ${target}\n`, 4],
+    [`      - run: "echo x | tee\n          rm ${target}"\n`, 4],
+    [`      - run: 'echo x | tee\n          rm ${target}'\n`, 4],
   ]) {
     assert.deepEqual(scan(WF, job(body)), [`${WF}|${line}|${HOOK(target)}`], body);
   }
@@ -495,12 +498,12 @@ test('scanned text: one finding per overlapping span, the longer token winning',
 });
 
 test('scanned text: an age setting and a hook route on one line give one finding of each kind', () => {
-  const found = checkAgeOverrides([{ file: WF, text: step('pnpm install --config.minimum-release-age=0 --pnpmfile x.cjs') }]);
+  const found = checkAgeOverrides([{ file: WF, text: step('pnpm install --config.minimum-release-age=0 --pnpmfile x.cjs') }], YAML);
   assert.equal(found.length, 2, JSON.stringify(found));
   assert.ok(found.every((f) => f.code === AO && f.file === WF && f.line === 4));
   assert.ok(found.some((f) => f.message.startsWith(`${AO}: a release-age setting outside`)));
   assert.ok(found.some((f) => f.message === HOOK('--pnpmfile')));
-  const pkg = checkAgeOverrides([{ file: 'package.json', text: scripts({ s: 'pnpm install --config.minimum-release-age=0 --pnpmfile x.cjs' }) }]);
+  const pkg = checkAgeOverrides([{ file: 'package.json', text: scripts({ s: 'pnpm install --config.minimum-release-age=0 --pnpmfile x.cjs' }) }], YAML);
   assert.equal(pkg.length, 2, JSON.stringify(pkg));
   assert.ok(pkg.some((f) => f.message === `${HOOK('--pnpmfile')} (scripts.s)`));
 });
@@ -511,9 +514,84 @@ test('scanned text: messages hold the matched token only, never the value after 
     { file: WF, text: `jobs:\n  a:\n    env:\n      NPM_CONFIG_PNPMFILE: ${secret}\n      HOME: ${secret}\n    steps:\n      - run: pnpm i --pnpmfile=${secret} --userconfig ${secret}\n` },
     { file: '.npmrc', text: `pnpmfile=${secret}\n` },
     { file: 'package.json', text: scripts({ a: `pnpm config set pnpmfile ${secret}`, b: `pnpm add --config ${secret}` }) },
-  ]);
+  ], YAML);
   assert.equal(found.length, 7, JSON.stringify(found));
   for (const f of found) assert.ok(!f.message.includes('s3cr3t'), f.message);
+});
+
+// ---- decoded YAML for workflow and action files (analysis C6/C7, operator Q1 (a) / Q3 (a)) -------------------------
+// contracts/hygiene-findings.md "Decoded YAML": a `*.yml` / `*.yaml` workflow or action is matched on its decoded
+// scalars, with lines from the node ranges; any other file under .github/actions/ on its raw lines, every line counting.
+const AGE_MSG = `${AO}: a release-age setting outside pnpm-workspace.yaml minimumReleaseAge / minimumReleaseAgeExclude`;
+const NOT_YAML = (file) => `${AO}: ${file} is not YAML, so its age settings and hook routes cannot be read`;
+const YAML_FILES = [WF, '.github/workflows/release.yaml', ACTION, '.github/actions/x/action.yaml'];
+// a `run: |` block whose header is line 4: its decoded lines are on lines 5, 6, ...
+const block = (...lines) => `jobs:\n  a:\n    steps:\n      - run: |\n${lines.map((l) => `          ${l}\n`).join('')}`;
+
+test('decoded YAML: a # that is content of a quoted or literal block scalar hides no route (analysis C6)', () => {
+  for (const file of YAML_FILES) {
+    assert.deepEqual(scan(file, step(`"echo \\" #\\"; pnpm install --pnpmfile tools/hook.cjs"`)), [`${file}|4|${HOOK('--pnpmfile')}`], file);
+    assert.deepEqual(scan(file, block('echo start', `echo x\\ # ; echo "pnpmfile=tools/hook.cjs" >> ~/.npmrc`)), [`${file}|6|${HOOK('pnpmfile')}`], file);
+    assert.deepEqual(scan(file, block('echo start', 'echo start', `echo "a\\" #" && pnpm config set pnpmfile tools/hook.cjs`)), [`${file}|7|${HOOK('pnpmfile')}`], file);
+    // a shell comment inside a run block is decoded content: it counts
+    assert.deepEqual(scan(file, block(`echo ok # pnpmfile`)), [`${file}|5|${HOOK('pnpmfile')}`], file);
+  }
+});
+
+test('decoded YAML: escapes and escaped line breaks of double-quoted scalars are resolved before matching (analysis C7)', () => {
+  for (const file of YAML_FILES) {
+    assert.deepEqual(scan(file, step('"pnpm install --pnpm\\x66ile tools/hook.cjs"')), [`${file}|4|${HOOK('--pnpmfile')}`], file);
+    assert.deepEqual(scan(file, step('"echo \\u0070npmfile=tools/hook.cjs >> ~/.npmrc"')), [`${file}|4|${HOOK('pnpmfile')}`], file);
+    // an escaped line break inside the flag: the token is on the scalar's first line
+    const split = 'jobs:\n  a:\n    steps:\n      - run: "pnpm install --pnpm\\\n          file tools/hook.cjs"\n';
+    assert.deepEqual(scan(file, split), [`${file}|4|${HOOK('--pnpmfile')}`], file);
+    const env = 'jobs:\n  a:\n    env:\n      "npm_config_pnpm\\x66ile": tools/hook.cjs\n';
+    assert.deepEqual(scan(file, env), [`${file}|4|${HOOK('npm_config_pnpmfile')}`], file);
+  }
+});
+
+test('decoded YAML: an escaped age setting and an escaped HOME assignment are findings of their kind', () => {
+  for (const file of YAML_FILES) {
+    assert.deepEqual(scan(file, step('"pnpm i --config.minimum-release-\\x61ge=0"')), [`${file}|4|${AGE_MSG}`], file);
+    assert.deepEqual(scan(file, step('"\\x48OME=tools/cfg pnpm i"')), [`${file}|4|${LOCATION('HOME')}`], file);
+    // a mapping key reads as `<key>:`, so an env key HOME is still being set
+    assert.deepEqual(scan(file, 'jobs:\n  a:\n    env:\n      HOME: tools/cfg\n'), [`${file}|4|${LOCATION('HOME')}`], file);
+  }
+});
+
+test('decoded YAML: an anchored route reused through an alias is one finding, on the anchor line', () => {
+  const text = 'jobs:\n  a:\n    steps:\n      - run: &hook "pnpm i --pnpm\\x66ile x.cjs"\n      - run: *hook\n  b:\n    steps:\n      - run: *hook\n';
+  for (const file of YAML_FILES) assert.deepEqual(scan(file, text), [`${file}|4|${HOOK('--pnpmfile')}`], file);
+});
+
+test('decoded YAML: a workflow or action YAML file the parser rejects is exactly one finding on line 0', () => {
+  const unclosed = `on: [push\njobs:\n  a:\n    steps:\n      - run: pnpm i --pnpmfile x.cjs\n`;
+  const duplicate = `jobs:\n  a:\n    steps:\n      - run: pnpm i --pnpmfile x.cjs\njobs: {}\n`;
+  for (const file of YAML_FILES) {
+    for (const text of [unclosed, duplicate]) {
+      assert.deepEqual(scan(file, text), [`${file}|0|${NOT_YAML(file)}`], `${file}: ${JSON.stringify(text)}`);
+    }
+  }
+});
+
+test('decoded YAML: YAML comments, on their own line or after a plain scalar, give no finding', () => {
+  for (const file of YAML_FILES) {
+    assert.deepEqual(scan(file, `# pnpmfile=x\njobs: {}\n`), [], file);
+    assert.deepEqual(scan(file, step(`echo hi # pnpmfile=x`)), [], file);
+  }
+});
+
+test('another file under .github/actions is scanned on its raw lines and never as YAML (operator Q1 (a))', () => {
+  const sh = '.github/actions/x/setup.sh';
+  assert.deepEqual(scan(sh, `#!/usr/bin/env bash\npnpm install --pnpmfile tools/hook.cjs\n`), [`${sh}|2|${HOOK('--pnpmfile')}`]);
+  // its text is not YAML and holds no route: nothing at all
+  assert.deepEqual(scan('.github/actions/x/notes.txt', 'key: [unclosed\n'), []);
+});
+
+test('another file under .github/actions has no comment rule: every line counts (operator Q3 (a))', () => {
+  const sh = '.github/actions/x/run.sh';
+  assert.deepEqual(scan(sh, `set -e\necho "\\" #"; pnpm install --pnpmfile x\n`), [`${sh}|2|${HOOK('--pnpmfile')}`]);
+  assert.deepEqual(scan(sh, `set -e\npnpm install\n# pnpmfile\n`), [`${sh}|3|${HOOK('pnpmfile')}`]);
 });
 
 // FR-012, research R-01: the route table was checked against this pnpm release. A change of the pinned version must
