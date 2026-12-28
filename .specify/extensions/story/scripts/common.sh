@@ -98,13 +98,21 @@ story_test_changes() {
   git diff --name-only --diff-filter=d "$1" "$2" -- "${specs[@]}"
 }
 
-# True when the code (everything outside the evidence paths) is the same at two commits: the feature's reviews/
-# directory and the run summaries are evidence about the code, not code. Tree-based, so it survives a history fold.
+# True when the code is the same at two commits outside the review-only paths. Usage: story_same_code A B <feature>
+# Review-only paths are evidence about the code, not code: the feature's reviews/ directory, the knowledge run
+# directory (runs/ under knowledge_dir) and gate rows appended to the feature's approvals.md (story_gate_rows_only).
+# One-way: A is the reference commit (the commit the evidence was written for, or the reviewed commit) and B the commit
+# judged against it; gate rows may be added from A to B, never removed. So every caller passes the reference first
+# (units.sh: the round's head, then the tdd-check.json head; verdict.sh: the round's base or head, then the phase base
+# or end). Tree-based, so it survives a history fold. Any error means different. The node counterpart, which applies
+# the same rule, is sameArchitectureContent in tooling/speckit/bin/architecture-evidence.mjs (spec 026).
 story_same_code() {
   local a="$1" b="$2" feature_rel="$3" kdir
   kdir=$(story_config knowledge_dir); kdir=${kdir:-knowledge/speckit-flows}
   git cat-file -e "$a^{commit}" 2>/dev/null && git cat-file -e "$b^{commit}" 2>/dev/null || return 1
-  git diff --quiet "$a" "$b" -- . ":(exclude)$feature_rel/reviews" ":(exclude)$kdir/runs"
+  git diff --quiet "$a" "$b" -- . ":(exclude)$feature_rel/reviews" ":(exclude)$kdir/runs" ":(exclude)$feature_rel/approvals.md" || return 1
+  git diff --quiet "$a" "$b" -- "$feature_rel/approvals.md" && return 0
+  story_gate_rows_only "$a" "$b" "$feature_rel/approvals.md" || return 1
 }
 
 # The uncommitted changes (modified, staged or untracked) under the tooling the flow judges with, one porcelain line
@@ -206,6 +214,46 @@ story_cargo_members() {
   (( code == 0 )) || return 1
   printf '%s' "$out"
 }
+
+# True only when the approvals file P (relative to the root) changed from commit A to commit B by complete gate rows
+# appended at its end (spec 026 data-model.md, Gate-only change): P is mode 100644 at both, A's file is empty or ends in
+# LF, B's file is A's bytes followed by a suffix that ends in LF, holds no NUL, and whose every line is a gate row as
+# record-gate.sh writes it, with a HEAD as long as the repository's object format makes it. Usage:
+# story_gate_rows_only A B P. Bytes are matched under LC_ALL=C. It runs in a subshell whose EXIT trap removes its
+# temporary directory (a RETURN trap would outlive the function in bash and fire in the callers). Any error: false.
+story_gate_rows_only() (
+  export LC_ALL=C
+  local a=$1 b=$2 p=$3 tmp ma mb la lb fmt h ctl re line g c n lead
+  tmp=$(mktemp -d) || exit 1
+  trap 'rm -rf -- "$tmp"' EXIT
+  ma=$(git ls-tree --full-tree "$a" -- "$p") && mb=$(git ls-tree --full-tree "$b" -- "$p") || exit 1
+  [[ "$ma" == "100644 blob "* && "$mb" == "100644 blob "* ]] || exit 1
+  git cat-file blob "$a:$p" > "$tmp/a" && git cat-file blob "$b:$p" > "$tmp/b" || exit 1
+  la=$(wc -c < "$tmp/a") && lb=$(wc -c < "$tmp/b") || exit 1
+  la=${la//[[:space:]]/}; lb=${lb//[[:space:]]/}
+  [[ "$la" =~ ^[0-9]+$ && "$lb" =~ ^[0-9]+$ ]] && (( lb > la )) || exit 1
+  if (( la > 0 )); then
+    [[ "$(tail -c 1 "$tmp/a" | od -An -tx1 | tr -d ' \n')" == 0a ]] || exit 1
+    cmp -s -n "$la" "$tmp/a" "$tmp/b" || exit 1
+  fi
+  tail -c +"$(( la + 1 ))" "$tmp/b" > "$tmp/s" || exit 1
+  [[ "$(tail -c 1 "$tmp/s" | od -An -tx1 | tr -d ' \n')" == 0a ]] || exit 1
+  tr -d '\000' < "$tmp/s" | cmp -s - "$tmp/s" || exit 1
+  fmt=$(git rev-parse --show-object-format 2>/dev/null) || exit 1
+  case "$fmt" in sha1) h=40 ;; sha256) h=64 ;; *) exit 1 ;; esac
+  # The control bytes 0x01-0x1F and 0x7F. A bash string cannot hold NUL (an escape for it would end the string),
+  # so NUL is refused by the tr check above instead.
+  ctl=$'\001-\037\177'
+  re='^\| ([0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z) \| ([a-z0-9]+(-[a-z0-9]+)*) \| ([a-z]+(-[a-z]+)*) \| human:([A-Za-z0-9._-]{1,64}) \| ([0-9a-f]{'"$h"'}) \| ([^|'"$ctl"']+) \|$'
+  while IFS= read -r line; do
+    [[ "$line" =~ $re ]] || exit 1
+    g=${BASH_REMATCH[5]}; c=${BASH_REMATCH[7]}; n=${BASH_REMATCH[11]}
+    (( ${#g} <= 40 && ${#c} <= 24 && ${#n} <= 1200 )) && [[ "$g" != architecture ]] || exit 1
+    lead=$(printf '%s' "$n" | tr -d '\200-\277' | wc -c) || exit 1
+    (( ${lead//[[:space:]]/} <= 200 )) || exit 1
+  done < "$tmp/s"
+  exit 0
+)
 
 # Runs setup and tests in a detached worktree of a commit. Prints the test exit code, or 2 if preparation or log
 # capture fails. The output goes to the log through the redaction script.

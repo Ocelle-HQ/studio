@@ -1,0 +1,69 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:8ec30a5afef4416f6958113b543fa2c363dfcc5bb8644d8b0e0c15ba835da8f1",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 2,
+      "title": "Note bound of 800 bytes accepts 800-character ASCII notes that record-gate.sh can never write, contrary to FR-004 and the spec's Terms",
+      "evidence": [
+        "spec.md:48-49 (Terms): note is \"`-` or one line of at most 200 characters without `|`\"; spec.md:150 FR-004: \"MUST be no wider than the format `record-gate.sh` writes\"",
+        "tooling/speckit/bin/record-gate.sh:37: `[[ ${#note} -le 200 ...` counts characters in the caller's locale (bytes in C, code points in UTF-8), so a note of 201 or more ASCII bytes is refused in every locale",
+        "plan.md:93 \"note at most 800\" and plan.md:101 \"Note, any bytes but `|`, LF and NUL, 1 to 800 bytes\"; research.md R-3 \"A byte bound of 800 (200 four-byte characters) accepts everything\"; plan.md:160 T8 tests only \"a note of 801 bytes\" as the boundary"
+      ],
+      "claim": "800 bytes is the right ceiling only for 4-byte characters. For ASCII the plan accepts notes four times longer than record-gate.sh can write (201 to 800 ASCII bytes), so the review-only channel is wider than the operator approved in Q1 (\"only rows in record-gate.sh's row format\") and wider than FR-004 allows. This change decides what may merge, so it must not loosen beyond the approved rule (constitution: \"Quality and security standards are not relaxed without explicit operator approval\"). A byte-deterministic rule that both bash (LC_ALL=C) and node can apply identically exists, so the parity argument in R-3 does not force the wide bound.",
+      "remedies": [
+        "In D3, R-3 and data-model.md, bound the note by both rules: at most 800 bytes in total and at most 200 bytes that are not UTF-8 continuation bytes (0x80-0xBF). In valid UTF-8 that count equals bash's character count, and for invalid input it is never higher than bash's count, so every note record-gate.sh writes is still accepted. Both sides compute it on bytes (bash: `LC_ALL=C tr -d '\\200-\\277' | wc -c`; node: count bytes outside 0x80-0xBF). Add T8 sub-cases for a 201-byte ASCII note (different) and a 200-character 4-byte UTF-8 note (same)."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 2,
+      "title": "Gate rows whose notes hold CR, ESC and other control bytes become review-only, giving a post-review way to hide or disguise rows in the audit record",
+      "evidence": [
+        "plan.md:103-104: \"It does not refuse CR or other control bytes inside the note, so FR-004 makes the comparison accept them too\"; plan.md:152 S5 requires \"a CR mid-note\" to be accepted as same",
+        "research.md R-3: tightening is refused because it is \"not needed for safety: the note is free text the operator writes\"",
+        ".specify/memory/constitution.md:85-86: \"The separation of roles is procedural, not a sandbox ... every profile has Write and Bash\"; .claude/settings.json:3-12 allows Bash and Write, and only the record-gate.sh invocations are in \"ask\", so an agent can append a well-formed row with printf without the operator seeing it",
+        "spec.md:49 Terms say the note is \"one line\"; .claude/skills/ocelle-land/SKILL.md:55 has the landing pass read `approvals.md` to audit the operator's decisions"
+      ],
+      "claim": "R-3 assumes the operator wrote the note, but the constitution says roles are procedural, so any agent can append bytes in the gate-row shape. After this change those bytes never make a review stale. A lone CR is a line ending in CommonMark/GFM rendering and moves the terminal cursor back to the start of the line. ESC sequences (for example ESC[2K, ESC[8m, cursor movement) can blank or overwrite a row when the file or `git log -p` is shown in a terminal. So a post-review append can make the human-facing record of operator decisions look different from its bytes, which is exactly what landing and the operator audit. These bytes are not needed. record-gate.sh only fails to refuse them; nothing in the flow writes them. If they are refused, the only cost is fail closed: one more review round on a row that should not exist.",
+      "remedies": [
+        "Narrow the note class in D3 to exclude C0 controls and DEL (0x00-0x1F, 0x7F) as well as `|`, so a row whose note holds them is not a gate row (stale). Amend FR-004's second sentence in spec.md (\"A row record-gate.sh can write MUST be accepted\") to except notes with control bytes. Turn S5's mid-note CR into a T8 sub-case (different) and add an ESC sub-case.",
+        "Keep the comparison as planned, and in the same change make record-gate.sh refuse control bytes in the note, so the writable format and the accepted format both exclude them. This needs the spec Assumption \"no change to record-gate.sh\" lifted by the operator."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-003",
+      "severity": 2,
+      "title": "D5 allows a `trap ... RETURN` cleanup that is not function-local in bash: it outlives the helper and later runs rm -rf at the caller's top level",
+      "evidence": [
+        "plan.md:118-120 (D5): \"Temporary files go in one `mktemp -d`, removed on every return path (a `trap … RETURN` local to the function, or explicit cleanup before each return)\"",
+        "Probe (bash 5.2.21): `f() { local tmp; tmp=$(mktemp -d); trap 'rm -rf \"$tmp\"' RETURN; return 0; }; f; trap -p RETURN` still prints the trap after f returns",
+        "Probe: a script with `set -euo pipefail`, then `f; source ./inc.sh`, exits 1 with \"tmp: unbound variable\": the leftover RETURN trap runs when the top-level `source` returns",
+        "tooling/speckit/extensions/story/scripts/units.sh:13 and verdict.sh:14 source common.sh and call story_same_code (units.sh:82, verdict.sh:40 and :58) in the same shell"
+      ],
+      "claim": "Bash has no function-local RETURN traps unless `functrace` or `declare -t` is set. The trap stays installed for the rest of the shell. It fires again whenever a later `source` or `.` returns at the top level, and the trap string is expanded with dynamic scoping at that time. Under `set -u` the caller aborts. Without `set -u`, it runs `rm -rf` on whatever variable of that name is in scope then, which can be a different directory. A comparison that decides what may merge should not be able to delete files outside its own temporary directory or kill its caller depending on what the caller does next.",
+      "remedies": [
+        "In D5, drop the RETURN-trap option. Either make the helper a subshell function, `story_gate_rows_only() ( d=$(mktemp -d) || exit 1; trap 'rm -rf \"$d\"' EXIT; ... )`, so the trap and `LC_ALL=C` both stay inside it, or clean up explicitly before every return. Add a test that sources common.sh, calls story_same_code on a gate-only case, then sources a file under `set -u` and checks that the shell survives and `trap -p RETURN` is empty."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-004",
+      "severity": 1,
+      "title": "The grammar still accepts rows record-gate.sh cannot write into approvals.md here: a 64-hex HEAD in this SHA-1 repository, gate `architecture`, and timestamps that are not real times",
+      "evidence": [
+        "plan.md:90: HEAD `([0-9a-f]{40}|[0-9a-f]{64})`, time `[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z`, gate `[a-z0-9]+(-[a-z0-9]+)*`",
+        "spec.md:48: \"HEAD is a 40-character lower-case hex commit id\"; plan.md:96-100 and research.md R-2 widen it to 64 and leave the choice to the squad",
+        "tooling/speckit/bin/record-gate.sh:25-31 and :45-96: gate `architecture` writes a decision record under reviews/ and exits, so it never writes an `architecture` row to approvals.md; record-gate.sh:104 writes the time with `date -u +%Y-%m-%dT%H:%M:%SZ`, which never gives month 99 or hour 99"
+      ],
+      "claim": "FR-004 says the accepted format must be no wider than what record-gate.sh writes. Each extra row shape is small, but together they let rows into the review-only channel that the tool itself could not have written. A 64-hex HEAD is possible only in a SHA-256 repository, and both sides can ask git which object format the repository uses instead of accepting both lengths everywhere.",
+      "remedies": [
+        "In D3, R-2 and data-model.md: require the HEAD length to match `git rev-parse --show-object-format` (40 for sha1, 64 for sha256) on both sides; refuse the gate `architecture`; bound the time fields (month 01-12, day 01-31, hour 00-23, minute and second 00-59). Add T8 sub-cases for a 64-hex HEAD in the SHA-1 fixture, an `architecture` gate row and month 13."
+      ]
+    }
+  ]
+}
