@@ -620,3 +620,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: Operator: start lanes waiting on 014. W1-B (session_01PdRUzJe7V7LbMpHQWog44V) implements 005 then 006 (merge main first). New implementation lanes: 008 session_01PdRUzHsEWGJxVZRhtii2Re (PR #72), 009 session_01PdRUzKZafQdEo8QXMM6qLr (PR #68); W1-C stays on 010. W1-C is waiting on a Bash permission prompt.
 - 2026-12-28: 005 main merged eb8abcca (lint/tests green). T003: operator accepts 82b1ba9d (#142/#143 sha2 KAT + block-buffer pin) as compatible; test moves with contract.rs.
 - 2026-12-28: MAIN RED after #150: hygiene proof leg 592 s > 10 min (job 161872978759). Operator: stopgap 15 min. PR #168 opened (operator merges); 027 restores 10. #74 CI same cancel; Sonar OK.
+- 2026-12-28: 010 phase 3 accepted r3 (513edda; #63 cleared, base artifact only). 009 phase 2 approved r1.
