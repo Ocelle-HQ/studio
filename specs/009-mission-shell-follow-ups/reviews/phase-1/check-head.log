@@ -40,13 +40,13 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1.2s using pnpm v11.18.0
+Done in 1.3s using pnpm v11.18.0
 story-test: run set: mission-shell (required: mission-shell)
 story-test: mission-shell: packages/mission-shell/test/binding.test.ts: covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)
 story-test: mission-shell: packages/mission-shell/test/shell/entry.test.ts: covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)
 story-test: mission-shell: svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output machine-verbose
-1798476781332 START "<tmp>/packages/mission-shell"
-1798476781335 COMPLETED 740 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
+1798476901694 START "<tmp>/packages/mission-shell"
+1798476901698 COMPLETED 740 FILES 0 ERRORS 0 WARNINGS 0 FILES_WITH_PROBLEMS
 story-test: mission-shell: vitest run --project logic --reporter=json --reporter=story-vitest-reporter.mjs
 JSON report written to <tmp>/vitest.json
 story-test: mission-shell: svelte-check: exit 0
