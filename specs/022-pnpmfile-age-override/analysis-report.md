@@ -1,59 +1,57 @@
 ---
-analyzed_at: 2026-12-28T01:11:15Z
-input_digest: sha256:62f77bba7a9b80165b7e15af619ee2771c8de9d7107f09ac522d1daca4b0ce04
+analyzed_at: 2026-12-28T02:40:43Z
+input_digest: sha256:ed321967de72edc3bc70e8fbad6392857b2c4eebde1fec6f8a2e060ccdac8812
 critical: 0
 high: 0
-medium: 0
-low: 1
+medium: 1
+low: 2
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
 Feature: `specs/022-pnpmfile-age-override` (spec.md, plan.md, tasks.md, data-model.md, research.md,
-contracts/hygiene-findings.md, quickstart.md, approvals.md), checked against `.specify/memory/constitution.md`. This
-run was made at HEAD 014e8a4. The previous report (6822eb0, run at 34e0a79) had one CRITICAL finding, D1.
-`.specify/extensions.yml` registers no `before_analyze` or `after_analyze` hook, so no hook ran.
+contracts/hygiene-findings.md, quickstart.md, approvals.md, phase reviews), checked against
+`.specify/memory/constitution.md`. This run was made at HEAD 214a11a. The previous report (bca1237, run at 014e8a4)
+had no CRITICAL or HIGH finding and one LOW finding, I1. `.specify/extensions.yml` registers no `before_analyze` or
+`after_analyze` hook, so no hook ran.
 
-Changes since 34e0a79:
+Changes to the analysed files since 014e8a4:
 
-- a812a21 adds an approvals.md row: 2026-12-28T01:09:07Z, `spec approve`, `human:MOES-Media`, HEAD 6822eb0. Its note
-  is "Q3 a, U1 a residual #153, lows folded, workflowFindings change to review".
-- 014e8a4 rewords the I1 `workflowFindings` skip in three places: the plan amendment note (plan.md:L75-77), plan
-  Design 3 (L182) and T019 step 2 (tasks.md:L241). It also adds a sentence to the contract's I1 bullet
-  (contracts/hygiene-findings.md:L204-207). All four now say "a documented deviation, not operator-accepted, for the
-  phase review to judge". Before, they said the operator had accepted it.
-- spec.md, research.md, data-model.md and quickstart.md are unchanged. No code or test changed.
+- spec.md, data-model.md, research.md, quickstart.md and contracts/hygiene-findings.md are unchanged.
+- tasks.md: T007 and T008 are checked (phase 2 done: red 16599a2, green 70f1c64). 214a11a adds an ARCH-009
+  amendment note to Phase 4 (tasks.md:L304-310) and widens T014 (tasks.md:L337-348) to `README.md` (`Gate: hygiene`
+  row) and `docs/development-workflow.md` (§ Hygiene gate integration), with prerequisites T010 and T011.
+- plan.md: the matching amendment note (plan.md:L80-84), Design 7 (L214-216), phase 4 (L247-248) and Project
+  Structure (L281-282).
 
-D1 from the previous report is resolved:
+Outside the analysed files: phase 1 was accepted by the operator at round 4 (`reviews/phase-1/operator-accepted.md`,
+`human:MOES-Media`, 2026-12-28T02:03:31Z) and phase 2 at round 1 (`reviews/phase-2/operator-accepted.md`, same id,
+2026-12-28T02:27:25Z), both under the standing #63 tdd-gap acceptance (approvals.md row 2026-12-27T21:53:42Z).
 
-- Q3 (a) and U1 (a) now each have a row with the operator's id (VIII). U1 (a) accepts a security residual, and that
-  acceptance is now recorded with the operator's id (IX, "not relaxed without explicit operator approval").
-- The new spec approval is at 6822eb0. spec.md has not changed since 34e0a79, so the approval covers the spec text at
-  HEAD (IX).
-- The I1 deviation is no longer described as operator-accepted, which matches the note "workflowFindings change to
-  review". No artifact still calls it accepted: a grep for "operator accepted", "accepted by the operator" and
-  "accepted into review" finds only the #63 tdd-gap row in the phase 1 reviews, which is unrelated.
+I1 from the previous report is resolved. Phase 1 review round 4 (`reviews/phase-1/round-4.md:L63-66`) judged the
+`workflowFindings` `YAMLParseError` skip acceptable. The skipped files are a subset of the files the age rule decodes,
+so no invalid workflow passes. No fix task is needed.
 
-At 014e8a4:
+The ARCH-009 amendment is accurate. `README.md:L491` still gives the hygiene gate as "`pnpm hygiene` and
+`pnpm test:scripts`". `docs/development-workflow.md:L207` still says "The gate's CI command is unchanged". The CI step
+(`.github/workflows/ci.yml:L73`) and the single plant `ciCommand` are both
+`node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology`.
+T014's new text names both stale lines and the command they should give. T012, T013 and T014 still touch different
+files, so the `[P]` markers hold.
 
+At 214a11a:
+
+- `node scripts/check-hygiene.mjs` reports 0 findings and exits 0 (FR-011).
 - `node --test scripts/supply-chain/workspace.test.mjs scripts/hygiene/security-age-exception.test.mjs
   scripts/hygiene/hygiene.test.mjs` passes (158 of 158).
-- `node scripts/check-hygiene.mjs` reports 0 findings and exits 0, so FR-011 holds.
-
-The I1 skip does not relax a gate:
-
-- It only changes how a non-YAML workflow or composite action fails: exit 1 with the "is not YAML" finding, where
-  before it was exit 2 (scripts/check-hygiene.mjs:L141-150). The gate still fails.
-- Any other error still fails closed.
-- The skipped files are a subset of the decoded files, so none escapes both rules.
-
-Leaving the skip to the phase review follows IX. It is not a constitution conflict. One gap remains in how that review
-is followed up (I1 below).
+- `node scripts/gate-proof.mjs coverage` prints `coverage ok`.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I1 | Underspecification | LOW | plan.md:L75-77, L182-187; tasks.md:L188, L238-241; contracts/hygiene-findings.md:L204-207; spec.md:L338-341 (Edge Case "not valid YAML is a finding"); tasks.md:L222-223 (T019 fixture case) | The `workflowFindings` skip is "for the phase review to judge", but nothing says what happens if the review rejects it. The code is already in green commit 23443ee, under T019, which is checked. No open task would undo or replace it. The review's options are also limited. The spec Edge Case and T019's fixture case (through the real script) require the "is not YAML" finding to print, so a plain return to the old crash (exit 2 before any output) would break them. A compliant alternative is to print the findings, then exit 2. | No action is needed unless the phase 1 review rejects the skip. If it does, add a red-then-green fix task that keeps the "is not YAML" finding printed and changes only the exit path. Re-run `/speckit-squad-analyze` after that change. |
+| C8 | Coverage | MEDIUM | spec.md:L420-423 (FR-013); research.md:L279 (R-06); tasks.md:L293-297 (T010); reviews/phase-2/round-1.md:L33 (ARCH-010) | FR-013 requires the gate to run no repository hook code before its check. The phase 2 review (ARCH-010, note) found that the hygiene job runs `pnpm/action-setup` (11.18.0, `run_install: false`) before the gate step. It asked for confirmation, at the landing review or in the phase 3 proof leg, that this action runs no pnpm command with the checkout as its working directory. The reviewer could not inspect the action source. No task, plan line or research entry records this check. R-06 covers only the gate step and the plant commands, and T010 runs the proof leg locally, where `action-setup` does not run. ARCH-009 was folded into T014, but ARCH-010 has no home in tasks.md. | Add the ARCH-010 confirmation to T010 (or to a phase 3 or landing checklist line): cite the `action-setup` source at the pinned commit, or a CI log of the hygiene job, showing no pnpm command runs in the checkout before the gate step. If one does, R-06 and FR-013 need a spec or plan amendment. |
+| I5 | Inconsistency | LOW | data-model.md:L56-60 (`Hygiene plant.ciCommand`: exactly this command, every plant); tasks.md:L261-263 (T007); scripts/hygiene/hygiene.test.mjs:L885-890; reviews/phase-2/round-1.md:L32 (R1-01) | data-model.md and T008 fix the hygiene `ciCommand` as an exact string, but T007's test checks only the node-first prefix. A plant command `<detectors> && pnpm hygiene && pnpm test:scripts` passes the test (the reviewer's probe at a47ccd0). The repository satisfies the exact form today, and the security property (FR-013) is the prefix, which the test does enforce. Only the tail of the command is untested. | Optional: either assert equality with the data-model command (test first, in a later phase), or reword data-model.md to say the prefix is the enforced part. No action blocks implementation. |
+| U3 | Underspecification | LOW | plan.md:L80-84; tasks.md:L306-310; approvals.md (last `tasks approve` row 2026-12-27T21:19:55Z at 20c3321) | plan.md and tasks.md cite "operator answer (a)" for ARCH-009, relayed by the orchestrator session. No approvals.md row records that answer with the operator's id. It widens docs scope only and relaxes no standard. The last `tasks approve` row (at 20c3321) predates 214a11a and the other later task edits, so the tasks gate after this analysis is where the operator's id would cover it. | When the operator records the tasks gate (`tooling/speckit/bin/record-gate.sh tasks approve`), name ARCH-009 (a) in the note. No artifact text change is needed. |
 
 **Coverage Summary Table:**
 
@@ -61,7 +59,7 @@ is followed up (I1 below).
 |-----------------|-----------|----------|-------|
 | FR-001 (tracked pnpmfile paths, R1/R2) | Yes | T001, T002, T004, T005 | |
 | FR-002 (workspace keys, any value, nested workspaces) | Yes | T001, T002, T004, T005 | |
-| FR-003 (pnpmfile mention, R13 / R14; decoded YAML in `.github/workflows/*.yml` / `*.yaml` and action `*.yml` / `*.yaml`; raw-text other action files) | Yes | T001, T004, T016, T017, T018, T019 | GitHub expressions and backslash-newline are out of scope (#153). No task asserts them (tasks.md:L181-186) |
+| FR-003 (pnpmfile mention, R13 / R14; decoded YAML in workflow and action `*.yml` / `*.yaml`; raw-text other action files) | Yes | T001, T004, T016, T017, T018, T019 | GitHub expressions and shell quoting are out of scope (#153) |
 | FR-004 (four ignore forms, no finding) | Yes | T001, T002, T016, T018 | |
 | FR-005 (comments: YAML comments as the parser defines them; `.npmrc` comment lines; none in other action files) | Yes | T001, T016, T018, T019 | |
 | FR-006 (file, line, distinguishable message, matched token) | Yes | T001, T004, T016, T018, T019 | |
@@ -69,9 +67,9 @@ is followed up (I1 below).
 | FR-008 (test-first) | Yes | T003, T007, T009, T011, T016, T018, T019 | |
 | FR-009 (one plant per route group) | Yes | T009, T010 | |
 | FR-010 (spec 003 and docs/ci.md amended) | Yes | T013, T014 | |
-| FR-011 (today's tree passes, no finding changes) | Yes | T002, T006, T015, T017, T018, T019 | 0 findings at 014e8a4 |
+| FR-011 (today's tree passes, no finding changes) | Yes | T002, T006, T015, T017, T018, T019 | 0 findings at 214a11a |
 | FR-012 (research recorded against bundled pnpm) | Yes | T001 | |
-| FR-013 (gate checks before any pnpm command) | Yes | T007, T008, T010 | |
+| FR-013 (gate checks before any pnpm command) | Yes | T007, T008, T010, T014 | T007/T008 done. T014 updates README and development-workflow (ARCH-009). Setup-step check open (C8) |
 | SC-001 (14 of 14 routes, C4/C5 forms, bare mention, ignore forms, C6/C7 forms, Q1/Q3 cases) | Yes | T001, T002, T006, T016, T018, T019 | |
 | SC-002 (L1-01 reproduction fails with gate command) | Yes | T002, T010 | |
 | SC-003 (zero findings today, ignore forms, comments) | Yes | T001, T006, T016, T018, T019 | |
@@ -81,23 +79,24 @@ is followed up (I1 below).
 
 | Field (`Entity.field`) | Canonical Location | Implementing Task IDs | Coverage / Consistency Notes |
 |------------------------|--------------------|-----------------------|------------------------------|
-| `Age-override finding.line` (0 when unknown; from the YAML node range in `*.yml` / `*.yaml`; raw line in other action files) | data-model.md:L43-52 | T004, T016, T018, T019 | T019 cites data-model.md "Age-override finding" with "`line` from the node range". Consistent and unchanged. |
+| `Age-override finding.line` (0 when unknown; YAML node range in `*.yml` / `*.yaml`; raw line in other action files) | data-model.md:L43-52 | T004, T016, T018, T019 | Consistent and unchanged. |
 | `Age-override finding.message` (matched token only) | data-model.md:L43-52 | T004, T016, T018, T019 | Consistent and unchanged. |
-| `Hygiene plant.ciCommand` (node-first command, every plant) | data-model.md:L56-61 | T008, T010 | Consistent and unchanged. |
+| `Hygiene plant.ciCommand` (node-first command, exactly, every plant) | data-model.md:L56-60 | T008, T010 | T008 and T010 cite it. ci.yml:L73 and all 23 plants hold the exact command. The test enforces only the prefix (I5). |
 | `Hygiene plant.expectFailPattern` (no line number) | data-model.md:L61 | T010 | Consistent and unchanged. |
 | Hook route (groups) | data-model.md:L5-39 | T001, T004, T005, T018, T019 | A grouping table with no field constraints, so this check does not apply. |
 
 **Constitution Alignment Issues:** none.
 
-- VII: no absolute paths in the artifacts or in this report.
-- VIII: every operator decision the artifacts cite now has an approvals.md row with the operator's id. The latest is
-  2026-12-28T01:09:07Z, for Q3 (a), U1 (a) and sending the `workflowFindings` change to review. On test-first,
-  T019's red commit c9a9842 stands alone, before green 23443ee. 014e8a4 changes no code.
-- IX: the spec approval at 6822eb0 covers spec.md at HEAD. The I1 deviation is left to the independent phase review,
-  not settled by an agent. The skip does not relax the gate: a non-YAML workflow still fails it.
-- X: a812a21 and 014e8a4 are signed off and have conventional subjects.
+- VII: the artifacts and this report hold no absolute paths. Hygiene reports 0 findings at 214a11a.
+- VIII: phase 2 red commit 16599a2 changes only `scripts/hygiene/hygiene.test.mjs`, before green 70f1c64. The red
+  failure is shown in `reviews/phase-2/red-phase-local.log`, under the accepted #63 gap. The ARCH-009 answer is
+  cited but not yet recorded with the operator's id (U3). It relaxes nothing, and the tasks gate will record it.
+- IX: phases 1 and 2 were accepted without approval by the operator, with the operator's id. The I1 deviation was
+  judged by the independent phase 1 review, not by an agent acting alone. The tasks text at HEAD still needs the
+  operator's tasks gate (U3).
+- X: the commits since 014e8a4 are signed off and have conventional subjects.
 
-**Unmapped Tasks:** none. T003, T006 and T015 are the commit-and-verify steps for their phases' mapped tasks.
+**Unmapped Tasks:** none. T003, T006 and T015 are the commit-and-verify steps for the mapped tasks of their phases.
 
 **Metrics:**
 
@@ -110,8 +109,10 @@ is followed up (I1 below).
 
 ## Next Actions
 
-- No CRITICAL or HIGH finding. Implementation can go on with Phase 2 (T007, T008) after the tasks gate.
-- I1 (LOW): the phase 1 review should judge the `workflowFindings` skip of 23443ee, as plan Design 3 and T019 say. If
-  it rejects the skip, add a red-then-green fix task that keeps the "is not YAML" finding printed (spec Edge Case,
-  T019 fixture case) and then fails closed. Re-run `/speckit-squad-analyze` after that.
-- No spec, plan or task text change is needed now.
+- No CRITICAL or HIGH finding. After the tasks gate, implementation can continue with Phase 3 (T009, T010).
+- C8 (MEDIUM): add the ARCH-010 check to T010 or a landing checklist line. It should confirm from the pinned
+  `pnpm/action-setup` source or a CI log that no pnpm command runs in the checkout before the hygiene gate step.
+  Edit tasks.md manually, then re-run `/speckit-squad-analyze`.
+- U3 (LOW): name ARCH-009 (a) in the note of the next `record-gate.sh tasks approve`.
+- I5 (LOW): optional. Tighten the `ciCommand` test to the exact data-model command, or reword data-model.md to say
+  the prefix is what is enforced.
