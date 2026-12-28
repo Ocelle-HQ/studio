@@ -69,7 +69,7 @@ function fixture(reviewer) {
 
 function verdict(d) {
   const r = spawnSync('bash', ['.specify/extensions/story/scripts/verdict.sh', '1'], { cwd: d, encoding: 'utf8' });
-  let out = null;
+  let out;
   try {
     out = JSON.parse(r.stdout);
   } catch {
