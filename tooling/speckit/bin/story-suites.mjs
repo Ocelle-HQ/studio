@@ -430,7 +430,10 @@ function main(argv) {
     paths.push(path);
     if (status === 'D') deleted.push(path);
   }
-  const feature = opts.feature?.replace(/\/+$/, '');
+  // Trailing slashes are trimmed by index, not with /\/+$/, which backtracks quadratically on a long inner slash run.
+  let end = opts.feature?.length ?? 0;
+  while (end > 0 && opts.feature[end - 1] === '/') end -= 1;
+  const feature = opts.feature?.slice(0, end);
   const keep = (p) => !feature || !(p === feature || p.startsWith(`${feature}/`));
   const testPathspec = configValue(top, 'test_pathspec').split(/\s+/).filter(Boolean);
   return select(paths.filter(keep), { testPathspec, deleted: deleted.filter(keep) });
