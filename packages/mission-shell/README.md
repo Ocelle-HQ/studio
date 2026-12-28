@@ -147,8 +147,11 @@ design review (CP-1):
 
 - Reconnecting shows only after 1 s. A shorter drop shows nothing.
 - While a degraded banner is shown, the shell hides its own chrome error and Retry. The banner explains the cause.
-- A degraded banner says "Data that was already loaded stays visible." only when data is on screen. With nothing
-  loaded, the body is the first sentence alone.
+  The snapshot computes this (`chrome.status` and `chrome.errorMessage`); the view derives nothing.
+- A degraded banner says "Data that was already loaded stays visible." only when data was on screen as the degraded
+  episode started. With nothing loaded then, the body is the first sentence alone. The choice is kept for the whole
+  episode: navigating, and a switch between the two degraded conditions, keep it, so the banner has no text change to
+  announce. It is made afresh when the connection recovers and degrades again, or when the client is replaced.
 - A host can replace the two degraded titles and bodies through `copy`, or later through `setCopy`. The shell shows an
   override as given: the loaded-data rule above applies to the default text only, and an override is the host's own
   wording, shown in both cases. Removing an override brings the default and its rule back.

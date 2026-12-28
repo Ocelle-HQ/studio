@@ -38,3 +38,22 @@ As planned, these pass at the red commit and are regression guards, not red evid
 - `banner-latch.test.ts`: the recovery case (US2 scenario 4), the `setClient` case and the host override case, in both
   read modes. T020's mutations "episode kept open when the condition leaves the degraded set" and "episode kept open in
   `detach()`" are their proof.
+
+## T020: gates and mutations
+
+On the implementation tree (committed as the phase 2 `feat` commit): `pnpm --filter @moes-media/mission-shell typecheck`
+(`svelte-check found 0 errors and 0 warnings`), `pnpm --filter @moes-media/mission-shell test:logic` (17 files, 403
+tests passed), `pnpm lint` (exit 0) and `pnpm lint:styles` (exit 0). `node scripts/check-hygiene.mjs`: 0 findings.
+
+Each mutation of quickstart step 2 was applied alone, `test:logic` run once, and the file restored:
+
+| Mutation | `test:logic` | Failing tests |
+|---|---|---|
+| rule removed from `case 'project'` of `chromeOf` only | exit 1, 3 failed | `chrome.test.ts` service-missing and contract-mismatch, data error, project layout; `controller.test.ts` connecting -> degraded: service-missing |
+| rule removed from `case 'mission'` only | exit 1, 2 failed | `chrome.test.ts` service-missing and contract-mismatch, data error, mission layout |
+| banner body from `dataLoaded(input)` every time | exit 1, 4 failed | `banner-latch.test.ts` navigation case and condition-switch case, unsubscribed and subscribed |
+| episode kept open in `detach()` | exit 1, 2 failed | `banner-latch.test.ts` `setClient` case, unsubscribed and subscribed |
+| episode kept open when the condition leaves the degraded set | exit 1, 2 failed | `banner-latch.test.ts` recovery case (US2 scenario 4), unsubscribed and subscribed |
+
+The last two runs are the proof of the `setClient` and recovery latch cases, which pass at the red commit (regression
+guards).

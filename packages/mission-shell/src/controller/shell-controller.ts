@@ -64,7 +64,7 @@ import {
 } from '../core/scheduler';
 import { INTENT_TABLE } from '../intents/table';
 import { readKey } from './read-key';
-import { buildSnapshot, type PickerState, type ShellSnapshot, type SlotRead } from './snapshot';
+import { buildSnapshot, dataLoaded, type PickerState, type ShellSnapshot, type SlotRead } from './snapshot';
 
 export type { ShellSnapshot } from './snapshot';
 
@@ -283,6 +283,9 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   let release: (() => void) | null = null;
   let releaseRefocus: (() => void) | null = null;
   let epoch = 0;
+  // The degraded banner episode (FR-006, research R5): whether data was on screen when the condition entered
+  // {service-missing, contract-mismatch}; kept across a switch between the two, ended on leaving the set and in `detach`.
+  let bannerEpisode: { dataLoaded: boolean } | null = null;
 
   const scheduler = createReadScheduler({
     scheduler: timers,
@@ -333,7 +336,22 @@ export function createShellController(options: ShellControllerOptions): ShellCon
       now,
       picker,
       noProject: client === null && mode === 'dashboard',
+      ...(bannerEpisode === null ? {} : { bannerDataLoaded: bannerEpisode.dataLoaded }),
     });
+  }
+
+  /**
+   * Opens or ends the degraded banner episode for the presenter's current condition. Called where the condition can change
+   * (`attach`, the presenter's `onChange`, `onState`), before `emit`; never from `build`, which stays free of state
+   * changes (research R5).
+   */
+  function trackBannerEpisode(): void {
+    const condition = presenter?.condition() ?? null;
+    if (condition !== 'service-missing' && condition !== 'contract-mismatch') {
+      bannerEpisode = null;
+      return;
+    }
+    if (bannerEpisode === null) bannerEpisode = { dataLoaded: dataLoaded({ destination, read: effective }) };
   }
 
   function emit(): void {
@@ -385,6 +403,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     releaseRefocus = null;
     presenter?.dispose();
     presenter = null;
+    bannerEpisode = null;
   }
 
   function attach(next: MissionStatusClient | null): void {
@@ -399,11 +418,20 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     }
     const mine = epoch;
     const current = next.connection.state;
-    presenter = createConnectionPresenter({ scheduler: timers, initial: current, onChange: emit });
+    presenter = createConnectionPresenter({
+      scheduler: timers,
+      initial: current,
+      onChange: () => {
+        trackBannerEpisode();
+        emit();
+      },
+    });
     gate.reset(current);
     // A client that is already connected has had its first connected: the open gate issues the displayed set (a bypass,
     // never a resync).
     scheduler.setDisplayed(displayedKeys(destination));
+    // A client that is already degraded starts its episode here, with this client's (empty) slots.
+    trackBannerEpisode();
     const unsubscribe = next.subscribe((change) => onChange(mine, change));
     const unwatch = next.connection.onChange((state) => onState(mine, state));
     release = (): void => {
@@ -433,6 +461,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     presenter?.setState(state);
     if (observed === 'first-connected') scheduler.requestAll('navigation');
     else if (observed === 'reconnected' && presenter?.refused() === true) scheduler.requestAll('resync');
+    trackBannerEpisode();
     emit();
   }
 

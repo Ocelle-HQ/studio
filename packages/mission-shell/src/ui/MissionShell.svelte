@@ -98,11 +98,6 @@
   const snapshot = $derived(mirror.snapshot);
   const navigation = $derived(navigationOf(snapshot));
   const Screen = $derived(SCREENS[snapshot.destination.screen]);
-  // While a degraded banner explains the cause, the chrome shows no error and no Retry of its own (CP-1 A1). Any other
-  // chrome error, with no banner, is shown as before.
-  const degraded = $derived(snapshot.connection.condition === 'service-missing' || snapshot.connection.condition === 'contract-mismatch');
-  const chromeStatus = $derived(degraded && snapshot.chrome.status === 'error' ? 'ready' : snapshot.chrome.status);
-  const chromeError = $derived(degraded ? '' : snapshot.chrome.errorMessage);
 </script>
 
 <sk-mission-shell
@@ -115,8 +110,8 @@
   footerItem={navigation.footerItem}
   project={snapshot.chrome.project}
   mission={snapshot.chrome.mission}
-  status={chromeStatus}
-  errorMessage={chromeError}
+  status={snapshot.chrome.status}
+  errorMessage={snapshot.chrome.errorMessage}
   drawerOpen={snapshot.session.drawerOpen}
   flyoutOpen={snapshot.session.flyoutOpen}
 >

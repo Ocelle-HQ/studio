@@ -197,10 +197,10 @@ close in detach), `packages/mission-shell/src/ui/MissionShell.svelte`,
 
 ### Tests (red) for Phase 2
 
-- [ ] T011 Run `.specify/extensions/story/scripts/base.sh 2` before any change.
+- [X] T011 Run `.specify/extensions/story/scripts/base.sh 2` before any change.
   Prerequisites: T010.
   Adds: `specs/009-mission-shell-follow-ups/reviews/phase-2/base.sha`.
-- [ ] T012 [P] [US2] Create `packages/mission-shell/test/logic/chrome.test.ts`: table-driven over the 8 rows of spec
+- [X] T012 [P] [US2] Create `packages/mission-shell/test/logic/chrome.test.ts`: table-driven over the 8 rows of spec
   US2 scenario 1, read through the controller snapshot (as `controller.test.ts:317-333` reads `snapshot.chrome`;
   `chromeOf` stays unexported), asserting `chrome.status` and `chrome.errorMessage` (`data-model.md`
   `ChromeSnapshot.status`, `ChromeSnapshot.errorMessage`). Run the degraded rows on one project-layout and one
@@ -208,7 +208,7 @@ close in detach), `packages/mission-shell/src/ui/MissionShell.svelte`,
   "no project open" row (null condition, `error`, unchanged).
   Prerequisites: T011.
   Adds: `packages/mission-shell/test/logic/chrome.test.ts`.
-- [ ] T013 [P] [US2] Create `packages/mission-shell/test/logic/banner-latch.test.ts`, comparing the whole
+- [X] T013 [P] [US2] Create `packages/mission-shell/test/logic/banner-latch.test.ts`, comparing the whole
   `snapshot().connection.copy` (title and body) in each case (research R5; `data-model.md` Banner episode,
   `SnapshotInput.bannerDataLoaded`): degrade with nothing loaded → navigate to a destination with data → copy
   unchanged; recover → degrade again with data → the loaded variant (US2 scenario 4); degrade with nothing loaded →
@@ -220,11 +220,11 @@ close in detach), `packages/mission-shell/src/ui/MissionShell.svelte`,
   `build()` would fail.
   Prerequisites: T011.
   Adds: `packages/mission-shell/test/logic/banner-latch.test.ts`.
-- [ ] T014 [P] [US2] In `packages/mission-shell/test/logic/controller.test.ts` at `:328`, assert `chrome.status`
+- [X] T014 [P] [US2] In `packages/mission-shell/test/logic/controller.test.ts` at `:328`, assert `chrome.status`
   `'ready'` (not `'error'`) under `service-missing`, and `chrome.errorMessage` empty (research R4).
   Prerequisites: T011.
   Modifies: `packages/mission-shell/test/logic/controller.test.ts`.
-- [ ] T015 Commit T012–T014 alone, signed off: `test(009-mission-shell-follow-ups): phase 2 red — Snapshot owns the
+- [X] T015 Commit T012–T014 alone, signed off: `test(009-mission-shell-follow-ups): phase 2 red — Snapshot owns the
   degraded rules`. Run `.specify/extensions/story/scripts/red.sh 2 phase` and check it prints `"red":true` and
   `"recorded":true`; `red-phase.log` must show the red evidence failing for the right reason: degraded chrome rows on
   both layouts, `controller.test.ts:328`, the navigation-within-episode latch case and the condition switch with a
@@ -236,7 +236,7 @@ close in detach), `packages/mission-shell/src/ui/MissionShell.svelte`,
 
 ### Implementation for Phase 2
 
-- [ ] T016 [US2] In `packages/mission-shell/src/controller/snapshot.ts`, apply the degraded rule in `chromeOf`
+- [X] T016 [US2] In `packages/mission-shell/src/controller/snapshot.ts`, apply the degraded rule in `chromeOf`
   (`:304`) in both `case 'project'` (`:309`) and `case 'mission'` (`:321`): when `input.condition` is
   `service-missing` or `contract-mismatch`, an `error` status becomes `ready` and `errorMessage` becomes empty;
   otherwise unchanged (FR-005; research R4; `data-model.md` `ChromeSnapshot.status`, `ChromeSnapshot.errorMessage`).
@@ -245,7 +245,7 @@ close in detach), `packages/mission-shell/src/ui/MissionShell.svelte`,
   from data).
   Prerequisites: T015.
   Modifies: `packages/mission-shell/src/controller/snapshot.ts`.
-- [ ] T017 [US2] In `packages/mission-shell/src/controller/shell-controller.ts`, add the per-client
+- [X] T017 [US2] In `packages/mission-shell/src/controller/shell-controller.ts`, add the per-client
   `bannerEpisode: { dataLoaded: boolean } | null` (`data-model.md` Banner episode): start it when the condition is in
   {`service-missing`, `contract-mismatch`} while none is open, recording `dataLoaded` at that moment; keep it across
   a switch between the two; end it when the condition leaves the set and in `detach()` (`:327-335`). Evaluate the
@@ -254,12 +254,12 @@ close in detach), `packages/mission-shell/src/ui/MissionShell.svelte`,
   `SnapshotInput.bannerDataLoaded` while an episode is open.
   Prerequisites: T016.
   Modifies: `packages/mission-shell/src/controller/shell-controller.ts`.
-- [ ] T018 [P] [US2] In `packages/mission-shell/src/ui/MissionShell.svelte`, delete the derived `degraded`,
+- [X] T018 [P] [US2] In `packages/mission-shell/src/ui/MissionShell.svelte`, delete the derived `degraded`,
   `chromeStatus` and `chromeError` (`:101-105`) and read `snapshot.chrome.status` and `snapshot.chrome.errorMessage`
   directly; no other view change (US2 scenario 2, SC-003; plan Risks: keep the edit this small).
   Prerequisites: T016.
   Modifies: `packages/mission-shell/src/ui/MissionShell.svelte`.
-- [ ] T019 [P] [US2] Rewrite (not append) the banner passage of `packages/mission-shell/README.md` (`:149-151`) and
+- [X] T019 [P] [US2] Rewrite (not append) the banner passage of `packages/mission-shell/README.md` (`:149-151`) and
   CP-1 A2 in `kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md` (`:25-28`): the chrome rule is
   computed in the snapshot; the with-data or without-data body is chosen when the degraded episode starts, kept across
   navigation and across a switch between the two degraded conditions, and reset on recovery or when the client is
@@ -268,7 +268,7 @@ close in detach), `packages/mission-shell/src/ui/MissionShell.svelte`,
   Prerequisites: T015.
   Modifies: `packages/mission-shell/README.md`,
   `kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md`.
-- [ ] T020 [US2] Verify and record: the four gate commands green (`typecheck`, `test:logic`, `pnpm lint`,
+- [X] T020 [US2] Verify and record: the four gate commands green (`typecheck`, `test:logic`, `pnpm lint`,
   `pnpm lint:styles`). Run each mutation of quickstart step 2 once, record that it fails, and restore it: rule removed
   from the `case 'project'` branch only; from the `case 'mission'` branch only; banner body computed from
   `dataLoaded(input)` every time (the navigation case fails); episode kept open in `detach()` (the `setClient` case
