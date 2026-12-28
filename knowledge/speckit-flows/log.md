@@ -6,6 +6,32 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2026-12-28
 
+- A landing fix to an earlier phase can never be fresh again: `verdict.sh` ends phase 3's window at phase 4's
+  `base.sha`, and the last phase's window runs to HEAD. The operator's `tdd-gap-landing-window` row in `approvals.md`
+  does not help, because `units.sh` reads only `operator-accepted.md`, so `--require-all` stays false.
+  Evidence: 009 phase 3 round 3 (fc7b832), gate c5190e3, landing L1-04. Candidate: `units.sh` honours an operator gate
+  row naming the phases, or landing commits after `start.sha` fall outside every phase window.
+- The story scripts write `SPECIFY_FEATURE_DIRECTORY` into `.specify/feature.json`. A read-only `units.sh` run against
+  001, made to check a precedent, repointed the 009 checkout, and the landing reviewer caught it. Evidence: 009 landing
+  L1-02. Candidate: read-only scripts (`units.sh`, `verdict.sh`) do not persist the feature.
+- A fresh lane checkout has no `.specify/feature.json`, which is gitignored, so `guard-commit.sh` refused the T000
+  merge commit until the file was written. Writing it in the same Bash call did not help, because the hook runs first.
+  Evidence: 009 merge 36d1f6e. Candidate: `guard-commit.sh` falls back to the branch's single `specs/*/triage.ref`.
+- `base.sh` writes `base.sha` without committing it, while `route.sh` commits its routing record after the base. An
+  implementer running `scope-check.sh implement <base.sha>` therefore sees the orchestrator's `route.json` as outside
+  its scope. In phases 2, 3 and 4 the implementers reported false scope failures; each check passed from the
+  pre-delegation HEAD. Evidence: 009 phases 2-4 implement reports, routing commits e9e36fc, bb6c5b7, baf4866.
+  Candidate: the implement procedure names the pre-delegation HEAD as the scope base, or `base.sh` commits with the
+  routing record.
+- `summary.sh --commit` regenerates the run summary from scratch, which drops the landing-fold base that 009's tasks
+  (strategy step 5) require there. Evidence: 009 d9802b5, regenerated at 886cfb6, re-added 2f8153f. Candidate: the
+  summary takes the fold base from `reviews/landing/start.sha` or `landing.json`.
+- The hygiene proof leg hit its 10-minute timeout on 009's c5190e3, and on main's dffa390 and 58a9e14 too; locally it
+  took 624 s. #168 raised it to 15 minutes, and 009 has that change through the merge 95f16c7. Evidence: 009 landing
+  L1-01. Candidate: #164.
+- `tdd-check.sh 3` at landing ran more than 10 minutes in the lane, and the reviewer's runs stopped at 280 s and
+  1500 s inside the speckit fixture suites. In phases 1-3 it took a few minutes. Evidence: 009 landing round 1 (Not
+  run), lane background run after bd17a0f. Candidate: #164 family (check worktree cost).
 - 022's analysis ran 7 times and each re-analysis found a new spelling bypass (C3 to C7, U1) until the rule became
   "any pnpmfile mention" plus decoded YAML. Evidence: 022-pnpmfile-age-override `analysis-report.md` history, operator
   decisions C4/C5 (b) and C6/C7 (a). Candidate: lens guidance for security text rules to start from decoded input and
