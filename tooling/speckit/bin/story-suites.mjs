@@ -13,10 +13,13 @@
 // or 2 on a git or usage error (nothing printed on stdout). The paths are those changed between the two commits
 // (renames as a deletion plus an addition), without the --feature directory's. test_pathspec comes from the story
 // configuration (the installed copy first, then the source copy), as the flow reads it.
+// Every git it runs is the first of route-implementer.mjs's GIT_LOCATIONS that exists, never one found on PATH; a
+// run with none of them refuses with exit 2 (a git error). cli(argv, { gitBin }) takes the git to run, for the tests.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { GIT_LOCATIONS } from './route-implementer.mjs';
 
 export const SUITES = ['node', 'contract', 'cargo', 'mission-shell'];
 
@@ -411,7 +414,7 @@ function configValue(top, key) {
   return '';
 }
 
-function main(argv) {
+function main(argv, gitBin) {
   const opts = {};
   for (let i = 0; i < argv.length; i += 2) {
     const [k, v] = [argv[i], argv[i + 1]];
@@ -419,7 +422,8 @@ function main(argv) {
     opts[k.slice(2)] = v;
   }
   if (!opts.from || !opts.to) throw new Error('usage: story-suites.mjs --from <sha> --to <sha> [--feature <rel-dir>]');
-  const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  if (!gitBin) throw new Error(`git not found in ${GIT_LOCATIONS.map((p) => dirname(p)).join(', ')}`);
+  const git = (...args) => execFileSync(gitBin, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   const top = git('rev-parse', '--show-toplevel').trim();
   for (const rev of [opts.from, opts.to]) git('rev-parse', '--verify', '--quiet', `${rev}^{commit}`);
   const lines = git('-C', top, 'diff', '--name-status', '--no-renames', '-z', opts.from, opts.to, '--').split('\0');
@@ -439,11 +443,27 @@ function main(argv) {
   return select(paths.filter(keep), { testPathspec, deleted: deleted.filter(keep) });
 }
 
-if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
+/**
+ * Runs one command line: prints the selection and returns, or writes the error and exits 2. Exported for the tests,
+ * which pass the git to run.
+ * @param {string[]} argv
+ * @param {{ gitBin?: string | null }} [opts]  gitBin: the git to run (null = none found in the fixed locations)
+ */
+export function cli(argv, { gitBin = GIT_LOCATIONS.find((loc) => existsSync(loc)) ?? null } = {}) {
   try {
-    process.stdout.write(`${JSON.stringify(main(process.argv.slice(2)))}\n`);
+    process.stdout.write(`${JSON.stringify(main(argv, gitBin))}\n`);
   } catch (e) {
     process.stderr.write(`story-suites: ${String(e.stderr || e.message).trim()}\n`);
     process.exit(2);
   }
 }
+
+// Run as a script only when argv[1] is this file; under node -e argv[1] is the first argument, which may name nothing.
+const invoked = () => {
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+};
+if (process.argv[1] && invoked()) cli(process.argv.slice(2));
