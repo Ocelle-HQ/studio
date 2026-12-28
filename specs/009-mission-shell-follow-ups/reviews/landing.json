@@ -1,7 +1,7 @@
 {
   "feature": "specs/009-mission-shell-follow-ups",
   "followed_up": [],
-  "head": null,
+  "head": "6bd863a308809f6138832f3645fb44c56b56e240",
   "landing": {
     "commits": [
       "eb88d103de5f4601f10124f48fac18e4b922a4cf",
@@ -72,5 +72,5 @@
     }
   },
   "pr": 68,
-  "squash": null
+  "squash": "ffdf0fac031eb1bf183b20d812657ac1baa897c5"
 }
