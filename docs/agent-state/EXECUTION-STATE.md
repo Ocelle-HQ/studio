@@ -580,3 +580,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: #52 phase 1 accepted r6 (b7d476f; merge-artifact row extended to the 2 landing-fix test files, same cause), phase 5 accepted r5 (40a1a41). R5-02 shared target/ posted on #63.
 - 2026-12-28: 026 tasks approved (b3515a1); implementing.
 - 2026-12-28: 022 T019 green (23443ee); U1 ${{ }} expressions -> residual under #153 (comment added).
+- 2026-12-28: #52 landing review r2 approved (8279724), CI 26/26 on 40a1a41; standing row tdd-gap-last-phase-landing-window 4e59cf3; phase 9 accepted eb25441. Feature gate next.
