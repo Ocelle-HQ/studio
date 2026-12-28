@@ -64,3 +64,24 @@ No known findings to list.
 ## pnpm lint
 
 Exit 0.
+
+## node scripts/gate-proof.mjs leg --gate contract (out: a temporary directory outside the repository, at 6f22bd6)
+
+Run on the clean, committed tree of the implementation commit 6f22bd6 (tested candidate). Exit 0.
+
+```text
+gate-proof: contract proven (clean 0, planted 1, 319572 ms)
+```
+
+The fragment `contract.json` reports `cleanExit 0`, `plantedExit 1`, `patternMatched true` and
+`tokenAbsentFromCleanOutput true`. In `scripts/gate-proof/lib.mjs` `patternMatched` is `every` planted run matching
+its pattern and `tokenAbsentFromCleanOutput` is `every` plant pattern absent from the clean run, over all eleven
+contract plants: both the tag plant (`is not a service-v release tag`) and the new coreSha plant (`a pin needs
+coreSha`) are caught, and neither pattern is in the clean run (SC-004, SC-005). The record's excerpt is truncated
+at its size limit and shows only the first two plants.
+
+## Scope check
+
+`tooling/speckit/bin/scope-check.sh implement <base.sha>` lists one path outside the implement role:
+`specs/008-contract-remote-hardening/reviews/phase-3/route.json`. The orchestrator's routing record commit 2b92356
+wrote it after the recorded base 446ebe7. No phase 3 implement commit (5448b1c, 6f22bd6) touches it.

@@ -424,7 +424,7 @@ command in "When to re-pin" (L289-292).
   exit table to Phase 5, and the verify-remote sentence (L294-295) to Phase 4. Run `node scripts/check-hygiene.mjs`.
   Prerequisites: T022.
   Modifies: `README.md`, `docs/ci.md`.
-- [ ] T030 [US2] Verify and record: `pnpm contract:check && pnpm test:contract` green on the re-pinned PIN.json;
+- [X] T030 [US2] Verify and record: `pnpm contract:check && pnpm test:contract` green on the re-pinned PIN.json;
   removing `coreSha` from PIN.json makes `pnpm contract:check` fail with "a pin needs coreSha", then restore
   (quickstart Phase 3); the contract gate proof is green with both new plants caught and neither pattern in the clean
   run (SC-004, SC-005); `node scripts/check-hygiene.mjs` reports no finding outside the rule of the hygiene note
