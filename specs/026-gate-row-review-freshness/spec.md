@@ -38,17 +38,34 @@ operator answered its two open questions on 2026-12-28 (relayed by orchestrator 
 | Q1: how narrow is "gate-only"? | Only rows in `record-gate.sh`'s row format, appended after the existing rows, are review-only. Not the whole file. |
 | Q2: parity with the node port? | Yes. The node port gets the same rule and is tested on the same cases. |
 
+The operator decided four forks of plan squad round 1 on 2026-12-28 (relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck; `reviews/plan/round-1/refute.md`). They amend this spec where noted:
+
+| Fork | Operator decision |
+|---|---|
+| PLAN-ARCHITECTURE-1-001: who may write `approvals.md`? | (a) Enforce it in this mission: `scope-check.sh` refuses `approvals.md` for every delegated role (FR-011). |
+| PLAN-CORRECTNESS-1-004: how long is the HEAD cell? | (c) The length of the repository's object format: 40 hex for `sha1`, 64 for `sha256` (Terms, FR-004). |
+| PLAN-FRESH-1-001: which way does the comparison run? | (a) One way, with an order contract: A is the reference commit, B the commit judged against it; `units.sh` passes the review head first (FR-012). |
+| PLAN-SECURITY-1-002: control bytes in the note? | (a) A note holding a C0 control byte or DEL is not a gate row, although `record-gate.sh` does not refuse it (FR-004). |
+
 Terms used below:
 
 - **Freshness comparison**: the check that decides whether two commits have the same content for the flow's
-  evidence (`story_same_code` and `sameArchitectureContent`).
+  evidence (`story_same_code` and `sameArchitectureContent`). It is one-way: A is the reference commit (the commit
+  the evidence was written for or the reviewed commit) and B is the commit judged against it. Gate rows may be
+  added from A to B, never removed (FR-012).
 - **Gate row**: one line of `approvals.md` in the format `record-gate.sh` writes:
   `| <time> | <gate> | <choice> | human:<operator> | <HEAD> | <note> |`, where time is a UTC timestamp
-  `YYYY-MM-DDTHH:MM:SSZ`, gate and choice are lower-case words joined by hyphens (within `record-gate.sh`'s length
-  limits), operator is 1 to 64 characters from letters, digits, `.`, `_` and `-`, HEAD is a 40-character lower-case hex commit id, and note is `-`
-  or one line of at most 200 characters without `|`.
-- **Gate-only change**: between commit A and commit B, `approvals.md` exists in both, B's file starts with A's file
-  byte for byte, and everything B adds after it is one or more complete gate rows, each ending in a newline.
+  `YYYY-MM-DDTHH:MM:SSZ` with month 01-12, day 01-31, hour 00-23 and minute and second 00-59, gate and choice are
+  lower-case words joined by hyphens (within `record-gate.sh`'s length limits, gate not `architecture`, which
+  `record-gate.sh` records elsewhere), operator is 1 to 64 characters from letters, digits, `.`, `_` and `-`, HEAD is
+  a lower-case hex commit id as long as the repository's object format makes it (40 for `sha1`, 64 for `sha256`, as
+  `git rev-parse --show-object-format` reports), and note is `-` or one line of 1 to 1200 bytes with at most 200
+  characters, a character counted as a byte outside 0x80-0xBF, without `|` and without control bytes (0x00-0x1F,
+  0x7F).
+- **Gate-only change**: between commit A and commit B, `approvals.md` exists in both, A's file is empty or ends in
+  a newline, B's file starts with A's file byte for byte, and everything B adds after it is one or more complete gate
+  rows, each ending in a newline.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -75,6 +92,9 @@ architecture receipt for the phase is still current.
    the same as in 1.
 4. **Given** a feature with Andy whose phase receipt was written at commit A, **When** only gate rows are appended
    up to commit B, **Then** the node comparison of A and B reports the same content and the receipt is current.
+5. **Given** an approved last round and a feature-gate row recorded after it, **When** landing re-runs
+   `tdd-check.sh` at the new HEAD (with or without the history fold), so that `tdd-check.json`'s head holds the gate
+   row and the round's head does not, **Then** `units.sh --require-all` exits 0.
 
 ---
 
@@ -99,11 +119,19 @@ comparison report different content, in both implementations.
 3. **Given** an approved round at A, **When** an existing row of `approvals.md` is edited, removed or reordered, or
    its header is changed, at B, **Then** it is stale.
 4. **Given** an approved round at A, **When** text that is not a gate row is appended to `approvals.md` (a malformed
-   row, a short HEAD, a row with an extra cell, free text, a row without a trailing newline), **Then** it is stale.
+   row, a short HEAD, a HEAD of the other object format, a row with an extra cell, free text, a row without a
+   trailing newline, a gate `architecture` row, an impossible time such as month 13, a note over 200 characters or
+   over 1200 bytes, a note holding CR, ESC or another control byte), **Then** it is stale.
 5. **Given** an approved round at A, **When** a gate row is appended and a code file also changes at B, **Then** it
    is stale.
 6. **Given** an approved round at A, **When** `approvals.md` did not exist at A and exists at B, or existed at A and
    is deleted at B, **Then** it is stale.
+7. **Given** gate rows at the reference commit A that are missing at the judged commit B (the reverse of story 1),
+   **When** the comparison runs, **Then** it is stale.
+8. **Given** `approvals.md` at A does not end in a newline, **When** a gate row is appended at B, **Then** it is
+   stale (the row joins A's last line).
+9. **Given** a delegated role step (any `scope-check.sh` role), **When** it adds, edits or deletes a feature's or
+   op's `approvals.md`, **Then** `scope-check.sh` rejects the step.
 
 ---
 
@@ -132,6 +160,11 @@ architecture receipt can never disagree about whether the same pair of commits h
   against the repository, only its format.
 - A note cell that is `-`: a gate row.
 - Windows line endings or trailing spaces in an appended row: not a gate row (stale).
+- The repository's object format cannot be read, or is neither `sha1` nor `sha256`: no appended row is a gate row
+  (stale, FR-007).
+- A gate row recorded after `tdd-check.sh` ran and before the review round's head: `units.sh` reports the pair as
+  not the same, as it does today; re-running `tdd-check.sh` clears it. No story workflow step records an
+  `approvals.md` gate there.
 - Architecture decision records (`reviews/architecture-decision-*.md`) are already under `reviews/` and keep their
   current treatment.
 - A feature directory under `ops/` and one under `specs/` are treated the same.
@@ -148,7 +181,9 @@ architecture receipt can never disagree about whether the same pair of commits h
 - **FR-003**: The freshness comparison MUST keep reporting different content for any change outside `approvals.md`
   and the existing review-only paths, whether or not gate rows were appended at the same time.
 - **FR-004**: The gate-row format the comparison accepts MUST be no wider than the format `record-gate.sh` writes for
-  an ordinary gate (field by field as defined under Terms). A row `record-gate.sh` can write MUST be accepted.
+  an ordinary gate (field by field as defined under Terms). A row `record-gate.sh` can write MUST be accepted, except
+  a row whose note holds a control byte (0x00-0x1F or 0x7F): `record-gate.sh` does not refuse one, but such a row is
+  not a gate row (operator decision on PLAN-SECURITY-1-002).
 - **FR-005**: The shell comparison (`story_same_code`) and the node comparison (`sameArchitectureContent`) MUST apply
   the same rule and give the same answer on every case in this spec.
 - **FR-006**: Every consumer of the comparison (the review freshness check, the red/green check's head check, the
@@ -162,11 +197,18 @@ architecture receipt can never disagree about whether the same pair of commits h
 - **FR-010**: The documentation of the review-only paths (the comment above `story_same_code`, the doc comment of
   `sameArchitectureContent`, and wherever research R-5's rule is relied on) MUST describe the new rule and where it is
   implemented.
+- **FR-011**: No delegated role may write `approvals.md`: `scope-check.sh` MUST treat `*/approvals.md` as an
+  operator record, like an architecture decision record, and reject any role step that adds, edits or deletes one.
+  Only `record-gate.sh`, run by the orchestrator between delegations, writes it.
+- **FR-012**: The comparison MUST be one-way (Terms): every consumer passes the reference commit as A and the judged
+  commit as B. The review freshness check passes the round's head as A and the `tdd-check.json` head as B, so a
+  red/green check re-run after a later gate row still matches the reviewed code.
 
 ### Key Entities
 
 - **Gate row**: one operator answer as `record-gate.sh` writes it (see Terms).
-- **Approvals file**: `<feature>/approvals.md`, a header followed by gate rows, appended to only by `record-gate.sh`.
+- **Approvals file**: `<feature>/approvals.md`, a header followed by gate rows, appended to only by `record-gate.sh`;
+  an operator record that no delegated role may write (FR-011).
 - **Review-only paths**: the parts of the repository whose changes never make evidence stale: `<feature>/reviews/`,
   the knowledge run directory and, after this feature, gate-only changes to `<feature>/approvals.md`.
 
@@ -184,8 +226,10 @@ architecture receipt can never disagree about whether the same pair of commits h
 
 ## Assumptions
 
-- `record-gate.sh` stays the only writer of `approvals.md` and keeps its current row format. A later change to that
-  format must update the comparison in the same change (out of scope here).
+- `record-gate.sh` stays the only writer of `approvals.md` and keeps its current row format. For delegated roles
+  this is enforced by `scope-check.sh` (FR-011); the orchestrator and the operator remain trusted, as the
+  constitution's procedural role separation already assumes. A later change to the row format must update the
+  comparison in the same change (out of scope here).
 - Op 017's and mission 014's records are not edited. Mission 014 can run `units.sh` again once this lands.
 - The run-summary staleness noted in ops/017 round 2 is out of scope.
 - No other path is added to the review-only set.
