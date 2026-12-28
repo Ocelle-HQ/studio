@@ -27,6 +27,11 @@ const SECURITY_ROUTES = new Set([`${REPO}/security/policy`, `${REPO}/security/ad
 // The six PR prompts, each a Markdown heading whose text starts with the prompt.
 const PROMPTS = ['linked issue', 'triage record', 'change class', 'test-first evidence', 'gates run', 'sign-off'];
 const CODE_OWNER = /code[\s_-]?owner/i;
+// A Markdown heading opens with up to three spaces, one to six `#` and a space or tab; the rest of the line, trimmed, is
+// its text. The opening is matched alone and the text sliced off, so no pattern can backtrack. A line holding a lone
+// carriage return, U+2028 or U+2029 is not a heading (the earlier `(.*)$` never matched across them).
+const HEADING_OPEN = /^ {0,3}#{1,6}[ \t]/;
+const LINE_TERMINATOR = /[\r\u2028\u2029]/;
 const MAX = 40;
 
 const isMap = (v) => v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Error);
@@ -34,8 +39,8 @@ const isText = (v) => typeof v === 'string' && v.trim() !== '';
 
 /** An untrusted value as one printable-ASCII token of at most 40 characters (`...` appended when cut). */
 function show(value) {
-  const json = JSON.stringify(value);
-  const text = (json === undefined ? String(value) : json)
+  // JSON.stringify gives undefined for undefined, a function, a symbol or a toJSON that returns undefined.
+  const text = (JSON.stringify(value) ?? String(value))
     .replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, '0')}`);
   return text.length > MAX ? `${text.slice(0, MAX)}...` : text;
 }
@@ -121,9 +126,9 @@ function configProblems(doc) {
 function prProblems(text) {
   if (typeof text !== 'string') return ['missing'];
   const headings = text.split(/\r?\n/)
-    .map((l) => /^ {0,3}#{1,6}[ \t]+(.*)$/.exec(l))
+    .map((l) => (LINE_TERMINATOR.test(l) ? null : HEADING_OPEN.exec(l)))
     .filter(Boolean)
-    .map((m) => m[1].trim().toLowerCase());
+    .map((m) => m.input.slice(m[0].length).trim().toLowerCase());
   const out = PROMPTS.filter((p) => !headings.some((h) => h.startsWith(p))).map((p) => `missing prompt: ${p}`);
   // CODEOWNERS does not exist (studio#4): the template must not claim code-owner review.
   if (CODE_OWNER.test(text)) out.push('claims code-owner review');
