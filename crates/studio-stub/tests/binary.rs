@@ -25,7 +25,7 @@ fn start() -> (Running, SocketAddr) {
 /// Starts the binary on an ephemeral port with a 50 ms heartbeat and the given extra arguments.
 fn start_with(extra: &[&str]) -> (Running, SocketAddr) {
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../contracts/fixtures");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_kitty-stub"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_studio-stub"))
         .args(["--port", "0", "--heartbeat-ms", "50"])
         .args(extra)
         .arg("--fixtures")
@@ -33,7 +33,7 @@ fn start_with(extra: &[&str]) -> (Running, SocketAddr) {
         .stdout(Stdio::piped())
         .stderr(Stdio::inherit())
         .spawn()
-        .expect("kitty-stub starts");
+        .expect("studio-stub starts");
     let stdout = child.stdout.take().expect("stdout piped");
     let running = Running(child);
     let mut line = String::new();
@@ -203,14 +203,14 @@ fn rejects_an_unusable_time_scale_with_the_usage_exit() {
         "1e300",
         "1.7976931348623157e308",
     ] {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_kitty-stub"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_studio-stub"))
             .args(["--port", "0", "--time-scale", scale, "--fixtures"])
             .arg(&fixtures)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("kitty-stub starts");
+            .expect("studio-stub starts");
         let deadline = Instant::now() + Duration::from_secs(10);
         while child.try_wait().unwrap().is_none() {
             if Instant::now() >= deadline {
@@ -228,7 +228,7 @@ fn rejects_an_unusable_time_scale_with_the_usage_exit() {
         );
         let stderr = String::from_utf8_lossy(&out.stderr);
         assert!(stderr.contains("--time-scale"), "{scale}: {stderr}");
-        assert!(stderr.contains("usage: kitty-stub"), "{scale}: {stderr}");
+        assert!(stderr.contains("usage: studio-stub"), "{scale}: {stderr}");
     }
     // Positive control: a small positive scale starts and serves.
     let (_stub, addr) = start_with(&["--time-scale", "0.001"]);
@@ -329,7 +329,7 @@ fn separate_processes_stream_identical_bytes() {
 #[test]
 fn conflicting_route_templates_exit_non_zero_without_listening() {
     let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../contracts/fixtures");
-    let dir = std::env::temp_dir().join(format!("kitty-stub-conflict-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("studio-stub-conflict-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for name in ["routes", "examples", "fixtures", "changes"] {
         let file = format!("mission-status.{name}.json");
@@ -350,12 +350,12 @@ fn conflicting_route_templates_exit_non_zero_without_listening() {
     routes.as_array_mut().unwrap().push(extra);
     std::fs::write(&path, routes.to_string()).unwrap();
 
-    let out = Command::new(env!("CARGO_BIN_EXE_kitty-stub"))
+    let out = Command::new(env!("CARGO_BIN_EXE_studio-stub"))
         .args(["--port", "0", "--fixtures"])
         .arg(&dir)
         .stdin(Stdio::null())
         .output()
-        .expect("kitty-stub runs");
+        .expect("studio-stub runs");
     let _ = std::fs::remove_dir_all(&dir);
     assert!(!out.status.success(), "{out:?}");
     assert!(
@@ -380,13 +380,13 @@ fn conflicting_route_templates_exit_non_zero_without_listening() {
 fn sigterm_right_after_listening_is_a_clean_exit() {
     let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../contracts/fixtures");
     let round = |label: &str| {
-        let mut child = Command::new(env!("CARGO_BIN_EXE_kitty-stub"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_studio-stub"))
             .args(["--port", "0", "--fixtures"])
             .arg(&fixtures)
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())
             .spawn()
-            .expect("kitty-stub starts");
+            .expect("studio-stub starts");
         let mut trigger = Command::new("sh")
             .args(["-c", "read _; kill -TERM \"$0\"", &child.id().to_string()])
             .stdin(Stdio::piped())
@@ -426,4 +426,88 @@ fn sigterm_right_after_listening_is_a_clean_exit() {
         }
     });
     assert_eq!(ran.into_inner(), 400);
+}
+
+/// A project root under the system temp dir with a fixture copy in `<root>/<dir>/fixtures` whose project is named
+/// `copied-project` (the workspace fixtures name it `example-project`), removed on drop.
+struct ProjectRoot(PathBuf);
+
+impl ProjectRoot {
+    fn with_copy_in(tag: &str, dir: &str) -> Self {
+        let root = std::env::temp_dir().join(format!("studio-stub-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let copy = root.join(dir).join("fixtures");
+        std::fs::create_dir_all(&copy).unwrap();
+        let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../contracts/fixtures");
+        for name in ["routes", "examples", "fixtures", "changes", "openapi"] {
+            let file = format!("mission-status.{name}.json");
+            std::fs::copy(source.join(&file), copy.join(&file)).unwrap();
+        }
+        let path = copy.join("mission-status.examples.json");
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert_eq!(text.matches("\"example-project\"").count(), 3);
+        std::fs::write(
+            &path,
+            text.replace("\"example-project\"", "\"copied-project\""),
+        )
+        .unwrap();
+        ProjectRoot(root)
+    }
+}
+
+impl Drop for ProjectRoot {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+/// Starts the binary with only a project root (no `--fixtures`) and returns the `name` of `GET /api/v1/project`. The
+/// `listening` line is awaited for at most 5 s, so a stub that never announces fails the test instead of hanging it.
+fn project_name_with_root(root: &ProjectRoot) -> String {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_studio-stub"))
+        .args(["--port", "0", "--time-scale", "0"])
+        .arg(format!(
+            "--mission-status.project-root={}",
+            root.0.display()
+        ))
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::inherit())
+        .spawn()
+        .expect("studio-stub starts");
+    let mut stdout = BufReader::new(child.stdout.take().expect("stdout piped"));
+    let running = Running(child);
+    let (tx, rx) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut line = String::new();
+        let _ = stdout.read_line(&mut line);
+        let _ = tx.send(line);
+    });
+    let line = rx
+        .recv_timeout(Duration::from_secs(5))
+        .expect("a listening line within 5 s");
+    let addr: SocketAddr = line
+        .trim_end()
+        .strip_prefix("listening ")
+        .unwrap_or_else(|| panic!("announcement: {line:?}"))
+        .parse()
+        .expect("announced address parses");
+    let reply = http_get(addr, "/api/v1/project", &addr.to_string());
+    drop(running);
+    assert!(reply.starts_with("HTTP/1.1 200 "), "{reply}");
+    let body = &reply[reply.find("\r\n\r\n").expect("head ends") + 4..];
+    serde_json::from_str::<serde_json::Value>(body).expect("JSON body")["name"]
+        .as_str()
+        .expect("a project name")
+        .to_owned()
+}
+
+/// US2-3, FR-006 (research R6): with a project root and no `--fixtures`, the stub reads
+/// `<root>/.studio-stub/fixtures`, and a copy in the old directory (its name assembled from parts) is not read.
+#[test]
+fn the_default_fixtures_directory_is_the_studio_one_and_the_old_one_is_not_read() {
+    let old = ProjectRoot::with_copy_in("old-default-dir", &format!(".{}-stub", "kitty"));
+    assert_eq!(project_name_with_root(&old), "example-project");
+    let new = ProjectRoot::with_copy_in("new-default-dir", ".studio-stub");
+    assert_eq!(project_name_with_root(&new), "copied-project");
 }

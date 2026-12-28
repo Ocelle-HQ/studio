@@ -146,7 +146,7 @@ struct Scratch(PathBuf);
 
 impl Scratch {
     fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("kitty-stub-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("studio-stub-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Scratch(dir)
@@ -181,7 +181,7 @@ fn run_bounded(case: &str, cmd: &mut Command, expected_code: i32) -> Output {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("kitty-stub starts"),
+            .expect("studio-stub starts"),
     );
     let drain = |mut pipe: Box<dyn Read + Send>| {
         std::thread::spawn(move || {
@@ -217,7 +217,7 @@ fn start(mut cmd: Command) -> (Running, BufReader<ChildStdout>, SocketAddr) {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("kitty-stub starts"),
+            .expect("studio-stub starts"),
     );
     let mut stdout = BufReader::new(child.0.stdout.take().expect("stdout piped"));
     let (tx, rx) = mpsc::channel();
@@ -239,7 +239,7 @@ fn start(mut cmd: Command) -> (Running, BufReader<ChildStdout>, SocketAddr) {
 }
 
 fn command(args: &[&str]) -> Command {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_kitty-stub"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_studio-stub"));
     cmd.args(["--port", "0", "--time-scale", "0"]).args(args);
     cmd
 }

@@ -14,7 +14,7 @@ use common::claims::{release_port, unique_port};
 use common::{assert_no_panics, gone, kill_fakes_of, live_fakes_of, wait_gone, wait_no_fakes};
 use common::{within, write_scenario, TempDir};
 
-const FAKE: &str = env!("CARGO_BIN_EXE_kitty-fake-service");
+const FAKE: &str = env!("CARGO_BIN_EXE_studio-fake-service");
 
 /// Kills what this test started, by exact scratch root, and gives the ports back, whatever happens.
 struct Cleanup {

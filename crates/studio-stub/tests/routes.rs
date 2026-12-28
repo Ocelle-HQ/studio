@@ -47,15 +47,20 @@ fn allowed(route: &Value, schema: &str, status: Option<u64>) -> bool {
     }
 }
 
+/// Bounded: a stream route whose selection header were not honoured would never end its body.
 async fn select_example(path: &str, key: &str) -> Reply {
-    send(
-        stub(),
-        get(path)
-            .header("x-kitty-stub-example", key)
-            .body(Body::empty())
-            .unwrap(),
+    tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        send(
+            stub(),
+            get(path)
+                .header("x-studio-stub-example", key)
+                .body(Body::empty())
+                .unwrap(),
+        ),
     )
     .await
+    .expect("a finite response within 5 s")
 }
 
 #[tokio::test]
@@ -188,7 +193,7 @@ async fn a_fixture_is_selected_by_name() {
     let reply = send(
         stub(),
         get("/api/v1/project")
-            .header("x-kitty-stub-fixture", "projectAllNull")
+            .header("x-studio-stub-fixture", "projectAllNull")
             .body(Body::empty())
             .unwrap(),
     )
@@ -205,7 +210,7 @@ async fn a_fixture_is_selected_by_name() {
     let refusal = send(
         stub(),
         get("/api/v1/drift")
-            .header("x-kitty-stub-fixture", "refusalScanUnreadable")
+            .header("x-studio-stub-fixture", "refusalScanUnreadable")
             .body(Body::empty())
             .unwrap(),
     )
@@ -225,8 +230,8 @@ async fn the_fixture_header_wins_over_the_example_header() {
     let reply = send(
         stub(),
         get("/api/v1/project")
-            .header("x-kitty-stub-example", "Project.example")
-            .header("x-kitty-stub-fixture", "projectEmpty")
+            .header("x-studio-stub-example", "Project.example")
+            .header("x-studio-stub-fixture", "projectEmpty")
             .body(Body::empty())
             .unwrap(),
     )
@@ -244,7 +249,7 @@ async fn unknown_selection_keys_are_404() {
     let fx = send(
         stub(),
         get("/api/v1/project")
-            .header("x-kitty-stub-fixture", "nope")
+            .header("x-studio-stub-fixture", "nope")
             .body(Body::empty())
             .unwrap(),
     )
@@ -412,10 +417,13 @@ async fn events_serve_an_allowed_stream_refusal_and_reject_anything_else() {
         options(),
     );
     let req = get("/api/v1/events")
-        .header("x-kitty-stub-example", "StreamRefusal.synthetic-500")
+        .header("x-studio-stub-example", "StreamRefusal.synthetic-500")
         .body(Body::empty())
         .unwrap();
-    let reply = send(router, req).await;
+    // Bounded: if the header were not honoured, the default stream would never end.
+    let reply = tokio::time::timeout(std::time::Duration::from_secs(5), send(router, req))
+        .await
+        .expect("a finite response within 5 s");
     assert_eq!(reply.status, StatusCode::BAD_REQUEST);
     assert_eq!(
         reply.json(),

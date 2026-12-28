@@ -79,7 +79,7 @@ async fn an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_i
     let by_example = send(
         router.clone(),
         get(CONTENT)
-            .header("x-kitty-stub-example", "ArtifactContent.markdown")
+            .header("x-studio-stub-example", "ArtifactContent.markdown")
             .body(Body::empty())
             .unwrap(),
     )
@@ -93,7 +93,7 @@ async fn an_artifact_refusal_selection_is_a_404_problem_and_a_header_overrides_i
     let by_fixture = send(
         router.clone(),
         get(CONTENT)
-            .header("x-kitty-stub-fixture", "contentCsv")
+            .header("x-studio-stub-fixture", "contentCsv")
             .body(Body::empty())
             .unwrap(),
     )
@@ -192,7 +192,7 @@ struct Scratch(PathBuf);
 #[allow(dead_code)]
 impl Scratch {
     fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("kitty-stub-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("studio-stub-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Scratch(dir)
@@ -227,7 +227,7 @@ fn run_bounded(case: &str, cmd: &mut Command, expected_code: i32) -> Output {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("kitty-stub starts"),
+            .expect("studio-stub starts"),
     );
     let drain = |mut pipe: Box<dyn Read + Send>| {
         std::thread::spawn(move || {
@@ -263,7 +263,7 @@ fn start(mut cmd: Command) -> (Running, BufReader<ChildStdout>, SocketAddr) {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("kitty-stub starts"),
+            .expect("studio-stub starts"),
     );
     let mut stdout = BufReader::new(child.0.stdout.take().expect("stdout piped"));
     let (tx, rx) = mpsc::channel();
@@ -285,7 +285,7 @@ fn start(mut cmd: Command) -> (Running, BufReader<ChildStdout>, SocketAddr) {
 }
 
 fn command(args: &[&str]) -> Command {
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_kitty-stub"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_studio-stub"));
     cmd.args(["--port", "0", "--time-scale", "0", "--fixtures"])
         .arg(fixtures_dir())
         .args(args);
@@ -385,10 +385,51 @@ fn a_bad_selection_is_a_usage_error_before_listening() {
         let stdout = String::from_utf8_lossy(&out.stdout);
         assert!(!stdout.contains("listening"), "{name}: {stdout}");
         let stderr = String::from_utf8_lossy(&out.stderr);
-        assert!(stderr.contains("usage: kitty-stub"), "{name}: {stderr}");
+        assert!(stderr.contains("usage: studio-stub"), "{name}: {stderr}");
         ran += 1;
     }
     assert_eq!(ran, 7);
     // Positive control: a valid selection starts.
     let (_ok, _addr) = spawn(&["--select", "getArtifactContent=ArtifactRefusal.not-found"]);
+}
+
+/// US2-2, FR-005 (research R6): an old selection header alone has no effect, so the read answers byte-identically to
+/// the same read with no selection header. The old names are assembled from parts. The new headers with the same
+/// values are the positive control: each of them changes the body.
+#[tokio::test]
+async fn an_old_selection_header_alone_has_no_effect() {
+    const OLD_EXAMPLE: &str = concat!("x-", "kitty", "-stub-example");
+    const OLD_FIXTURE: &str = concat!("x-", "kitty", "-stub-fixture");
+    let read = |header: Option<(&str, &str)>| {
+        let mut req = get("/api/v1/project");
+        if let Some((name, value)) = header {
+            req = req.header(name, value);
+        }
+        send(
+            app(loaded(), common::options()),
+            req.body(Body::empty()).unwrap(),
+        )
+    };
+    let default = read(None).await;
+    assert_eq!(default.status, 200);
+    assert_eq!(
+        default.json(),
+        oracle("examples")["Project.example"]["value"]
+    );
+    for (old, new, value) in [
+        (OLD_EXAMPLE, "x-studio-stub-example", "Project.all-null"),
+        (OLD_FIXTURE, "x-studio-stub-fixture", "projectEmpty"),
+    ] {
+        let by_old = read(Some((old, value))).await;
+        assert_eq!(by_old.status, default.status, "old header, {value}");
+        assert_eq!(
+            by_old.content_type(),
+            default.content_type(),
+            "old header, {value}"
+        );
+        assert_eq!(by_old.body, default.body, "old header, {value}");
+        let by_new = read(Some((new, value))).await;
+        assert_eq!(by_new.status, 200, "{new}: {value}");
+        assert_ne!(by_new.body, default.body, "{new}: {value}");
+    }
 }

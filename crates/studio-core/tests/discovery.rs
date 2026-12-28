@@ -405,3 +405,89 @@ fn an_injected_discovery_is_used_unchanged() {
     // NFR-005: no panic was seen in this process (the counter is process-wide, so it also flags failing siblings).
     assert_no_panics();
 }
+
+// ---- US2-4: the service variable is read from a real process environment --------------------------------------------
+
+/// Set only in the child process of `the_studio_service_variable_is_read_and_the_old_one_is_ignored`; it never
+/// changes the environment of this test process.
+const CHILD_VAR: &str = "STUDIO_DISCOVERY_TEST_CHILD";
+
+/// Not a test of its own: the child process of `the_studio_service_variable_is_read_and_the_old_one_is_ignored`.
+/// Without [`CHILD_VAR`] it returns at once. With it, it runs `DefaultDiscovery::from_process` (the only reader of
+/// the process environment) and prints one line with the result.
+#[test]
+fn discovery_process_for_the_service_variable_test() {
+    if std::env::var_os(CHILD_VAR).is_none() {
+        return;
+    }
+    let result =
+        DefaultDiscovery::from_process(None, studio_core::discovery::DEFAULT_BINARY_NAME.into())
+            .locate();
+    match result {
+        Ok(path) => println!("DISCOVERY found {}", path.display()),
+        Err(missing) => println!("DISCOVERY missing {:?} {}", missing.reason, missing.detail),
+    }
+}
+
+/// Re-runs this test binary, filtered to the helper above, with a cleared environment holding only `PATH` (one
+/// absolute directory with no `mission-status-api`), [`CHILD_VAR`] and `extra`; returns the helper's result line.
+/// The child is waited for at most 10 s.
+fn discovery_in_child(path_dir: &Path, extra: (&str, &Path)) -> String {
+    let mut child = std::process::Command::new(std::env::current_exe().expect("test binary"))
+        .args([
+            "--exact",
+            "discovery_process_for_the_service_variable_test",
+            "--nocapture",
+            "--test-threads=1",
+        ])
+        .env_clear()
+        .env("PATH", path_dir)
+        .env(CHILD_VAR, "1")
+        .env(extra.0, extra.1)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .expect("start the discovery process");
+    let start = std::time::Instant::now();
+    let status = loop {
+        if let Some(status) = child.try_wait().expect("try_wait") {
+            break status;
+        }
+        if start.elapsed() > std::time::Duration::from_secs(10) {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("the discovery process still runs after 10 s");
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    };
+    let mut out = String::new();
+    std::io::Read::read_to_string(&mut child.stdout.take().expect("stdout"), &mut out)
+        .expect("read stdout");
+    assert!(status.success(), "the discovery process: {status:?}\n{out}");
+    // libtest may print `test <name> ... ` on the same line before the helper's output.
+    out.lines()
+        .find_map(|line| line.split_once("DISCOVERY ").map(|(_, rest)| rest))
+        .unwrap_or_else(|| panic!("no result line in:\n{out}"))
+        .to_owned()
+}
+
+/// US2-4, FR-004 (research R6; data-model.md State rule): in a real process environment the core uses
+/// `STUDIO_MISSION_STATUS_SERVICE`, and with only the old variable (its name assembled from parts) set it ignores it
+/// and goes on to the `PATH` search, which finds nothing here.
+#[test]
+fn the_studio_service_variable_is_read_and_the_old_one_is_ignored() {
+    let dir = TempDir::new("disc-process-env");
+    let service = make_exe(dir.path(), "service-from-variable");
+    let path_dir = dir.path().join("bin");
+    std::fs::create_dir(&path_dir).expect("mkdir");
+    assert!(!path_dir.join(NAME).exists());
+
+    let by_new = discovery_in_child(&path_dir, ("STUDIO_MISSION_STATUS_SERVICE", &service));
+    assert_eq!(by_new, format!("found {}", service.display()));
+
+    let old = concat!("KITTY", "_MISSION_STATUS_SERVICE");
+    let by_old = discovery_in_child(&path_dir, (old, &service));
+    assert!(by_old.starts_with("missing NotFound "), "{by_old}");
+    assert!(by_old.contains("not found on PATH"), "{by_old}");
+}

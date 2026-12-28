@@ -34,7 +34,7 @@ static NEXT: AtomicU32 = AtomicU32::new(0);
 /// The claim directory, checked to be ours so that a foreign one fails by name instead of looping.
 fn claim_dir() -> PathBuf {
     use std::os::unix::fs::MetadataExt as _;
-    let dir = std::env::temp_dir().join("kitty-core-test-ports");
+    let dir = std::env::temp_dir().join("studio-core-test-ports");
     std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("create {}: {e}", dir.display()));
     let meta = std::fs::metadata(&dir).unwrap_or_else(|e| panic!("stat {}: {e}", dir.display()));
     // SAFETY: geteuid has no arguments.

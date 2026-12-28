@@ -148,14 +148,14 @@ async fn last_request_records_the_previous_api_call() {
     // A later request replaces the record; reading the record does not.
     let (code, _) = status(
         router.clone(),
-        get("/api/v1/project").header("x-kitty-stub-example", "Project.example"),
+        get("/api/v1/project").header("x-studio-stub-example", "Project.example"),
     )
     .await;
     assert_eq!(code, StatusCode::OK);
     let (_, body) = status(router.clone(), get("/__stub/last-request")).await;
     let (_, again) = status(router, get("/__stub/last-request")).await;
     assert_eq!(body["path"], "/api/v1/project");
-    assert_eq!(body["headers"]["x-kitty-stub-example"], "Project.example");
+    assert_eq!(body["headers"]["x-studio-stub-example"], "Project.example");
     assert_eq!(body, again);
 }
 

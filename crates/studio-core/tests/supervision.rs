@@ -32,7 +32,7 @@ use studio_core::supervisor::{
     StatusSink, SupervisorConfig, SupervisorHandle, CAUSE_BUDGET, CAUSE_BUDGET_503,
 };
 
-const FAKE: &str = env!("CARGO_BIN_EXE_kitty-fake-service");
+const FAKE: &str = env!("CARGO_BIN_EXE_studio-fake-service");
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -262,7 +262,7 @@ fn write_scenario_with(root: &Path, launches: &[&str], extra: &[(&str, Value)]) 
     for (key, value) in extra {
         scenario[*key] = value.clone();
     }
-    std::fs::write(root.join("kitty-fake-service.json"), scenario.to_string())
+    std::fs::write(root.join("studio-fake-service.json"), scenario.to_string())
         .expect("write the scenario");
 }
 
@@ -353,7 +353,7 @@ fn kill_if_fake(pid: i32) {
     let Ok(cmdline) = std::fs::read(format!("/proc/{pid}/cmdline")) else {
         return;
     };
-    if String::from_utf8_lossy(&cmdline).contains("kitty-fake-service") {
+    if String::from_utf8_lossy(&cmdline).contains("studio-fake-service") {
         // SAFETY: one pid of a process this test started.
         unsafe { libc::kill(pid, libc::SIGKILL) };
     }
@@ -379,7 +379,7 @@ fn live_fakes_of(root: &Path) -> Vec<i32> {
             arg.strip_suffix(&needle)
                 .is_some_and(|flag| flag.starts_with("--") && flag.ends_with('='))
         });
-        if ours && String::from_utf8_lossy(&cmdline).contains("kitty-fake-service") {
+        if ours && String::from_utf8_lossy(&cmdline).contains("studio-fake-service") {
             pids.push(pid);
         }
     }
@@ -1556,7 +1556,7 @@ async fn a_missing_or_unrunnable_binary_is_stopped_without_a_retry_loop() {
 
 // ---- A dying host takes the service with it (PDEATHSIG) -------------------------------------------------------------
 
-const HOST_ROOT_VAR: &str = "KITTY_SUPERVISION_TEST_HOST_ROOT";
+const HOST_ROOT_VAR: &str = "STUDIO_SUPERVISION_TEST_HOST_ROOT";
 
 /// Not a test of its own: the child process of `a_dying_host_takes_its_service_with_it`. Without the variable it
 /// returns at once. With it, it supervises a `ready` service on its own runtime and then exits the process through

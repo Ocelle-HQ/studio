@@ -1,5 +1,5 @@
 //! Decision 01M50M47K1PNKP9KHCGGDBQZ0A, A-07: `kitty-core` supervises the real `kitty-stub` binary as a stand-in for
-//! the Mission Status service. Cargo hands `CARGO_BIN_EXE_kitty-stub` only to this package's tests, so the proof
+//! the Mission Status service. Cargo hands `CARGO_BIN_EXE_studio-stub` only to this package's tests, so the proof
 //! lives here, with `kitty-core` as a dev-dependency.
 //!
 //! The oracles (`examples.json`, `routes.json`, `changes.json`) are read from `contracts/fixtures/` on disk, never
@@ -17,7 +17,7 @@ use studio_core::{
     RestartPolicy, StreamEvent, StreamScope, SupervisionState, Timings, TokioSleeper,
 };
 
-const STUB: &str = env!("CARGO_BIN_EXE_kitty-stub");
+const STUB: &str = env!("CARGO_BIN_EXE_studio-stub");
 const MISSION_ID: &str = "01JZAB3C4D5E6F7G8H9JKMNPQR";
 const DEADLINE: Duration = Duration::from_secs(15);
 
@@ -66,7 +66,7 @@ struct Scratch(PathBuf);
 impl Scratch {
     fn new() -> Self {
         let dir =
-            std::env::temp_dir().join(format!("kitty-stub-supervised-{}", std::process::id()));
+            std::env::temp_dir().join(format!("studio-stub-supervised-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("create the scratch root");
         Scratch(std::fs::canonicalize(&dir).expect("canonical scratch root"))
     }
@@ -102,7 +102,7 @@ fn live_stubs_of(root: &Path) -> Vec<i32> {
         let stub = cmdline
             .split(|b| *b == 0)
             .next()
-            .is_some_and(|argv0| String::from_utf8_lossy(argv0).ends_with("kitty-stub"));
+            .is_some_and(|argv0| String::from_utf8_lossy(argv0).ends_with("studio-stub"));
         if ours && stub {
             pids.push(pid);
         }

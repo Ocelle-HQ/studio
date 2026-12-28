@@ -17,7 +17,7 @@ fn workspace_fixtures() -> PathBuf {
 
 /// Copies every `mission-status.*.json` file (the bundle included) into `<root>/.kitty-stub/fixtures`.
 fn install_fixture_copy(root: &Path) -> PathBuf {
-    let dir = root.join(".kitty-stub").join("fixtures");
+    let dir = root.join(".studio-stub").join("fixtures");
     std::fs::create_dir_all(&dir).unwrap();
     for name in ["routes", "examples", "fixtures", "changes", "openapi"] {
         let file = format!("mission-status.{name}.json");
@@ -33,7 +33,7 @@ struct Scratch(PathBuf);
 
 impl Scratch {
     fn new(tag: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!("kitty-stub-{tag}-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("studio-stub-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         Scratch(dir)
@@ -87,14 +87,14 @@ impl Running {
 
 /// Starts the stub and waits at most [`DEADLINE`] for its `listening` line.
 fn spawn(args: &[String]) -> (Running, SocketAddr, String) {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_kitty-stub"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_studio-stub"))
         .args(["--time-scale", "0"])
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("kitty-stub starts");
+        .expect("studio-stub starts");
     let mut stdout = BufReader::new(child.stdout.take().unwrap());
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
@@ -123,13 +123,13 @@ fn spawn(args: &[String]) -> (Running, SocketAddr, String) {
 
 /// Runs the stub to its exit within [`DEADLINE`]; a stub still running then is killed and the test fails by name.
 fn run_bounded(case: &str, args: &[&str], expected_code: i32) -> Output {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_kitty-stub"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_studio-stub"))
         .args(args)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("kitty-stub starts");
+        .expect("studio-stub starts");
     let drain = |mut pipe: Box<dyn Read + Send>| {
         std::thread::spawn(move || {
             let mut bytes = Vec::new();
@@ -261,7 +261,7 @@ fn both_port_spellings_together_are_a_usage_error_and_so_is_the_space_form() {
         assert_eq!(out.status.code(), Some(2), "{name}: {out:?}");
         assert!(!String::from_utf8_lossy(&out.stdout).contains("listening"));
         assert!(
-            String::from_utf8_lossy(&out.stderr).contains("usage: kitty-stub"),
+            String::from_utf8_lossy(&out.stderr).contains("usage: studio-stub"),
             "{name}"
         );
         ran += 1;

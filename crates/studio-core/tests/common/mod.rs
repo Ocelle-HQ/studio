@@ -524,7 +524,7 @@ impl TempDir {
     pub fn new(label: &str) -> Self {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let unique = format!(
-            "kitty-core-{label}-{}-{}",
+            "studio-core-{label}-{}-{}",
             std::process::id(),
             NEXT.fetch_add(1, Ordering::SeqCst)
         );
@@ -551,7 +551,7 @@ pub fn write_scenario(root: &Path, launches: &[&str], crash_after_ms: Option<u64
         scenario["crashAfterMs"] = json!(ms);
     }
     let text = serde_json::to_string_pretty(&scenario).expect("scenario serializes");
-    std::fs::write(root.join("kitty-fake-service.json"), text).expect("write scenario");
+    std::fs::write(root.join("studio-fake-service.json"), text).expect("write scenario");
 }
 
 /// Holds `port` on 127.0.0.1. Each connection is answered with `answer` (when given) after `hold` (when given), then
@@ -653,7 +653,7 @@ pub fn live_fakes_of(root: &Path) -> Vec<i32> {
             arg.strip_suffix(&needle)
                 .is_some_and(|flag| flag.starts_with("--") && flag.ends_with('='))
         });
-        if ours && String::from_utf8_lossy(&cmdline).contains("kitty-fake-service") {
+        if ours && String::from_utf8_lossy(&cmdline).contains("studio-fake-service") {
             pids.push(pid);
         }
     }

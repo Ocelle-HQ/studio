@@ -100,7 +100,7 @@ async fn harness_smoke() {
         let dir = TempDir::new("smoke");
         kept = dir.path().to_path_buf();
         write_scenario(dir.path(), &["ready", "crash-after"], Some(50));
-        let text = std::fs::read_to_string(dir.path().join("kitty-fake-service.json")).unwrap();
+        let text = std::fs::read_to_string(dir.path().join("studio-fake-service.json")).unwrap();
         let value: serde_json::Value = serde_json::from_str(&text).unwrap();
         assert_eq!(
             value["launches"],

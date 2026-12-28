@@ -18,7 +18,7 @@ use studio_core::endpoint::ServiceEndpoint;
 use studio_core::status::{connection_state_hint, CoreStatus, DegradedReason, SupervisionState};
 use studio_core::{Core, ReadOutcome, ReadRequest, StartError, StreamOpenError, StreamScope};
 
-const FAKE: &str = env!("CARGO_BIN_EXE_kitty-fake-service");
+const FAKE: &str = env!("CARGO_BIN_EXE_studio-fake-service");
 
 // ---- The hint table -----------------------------------------------------------------------------------------------
 
@@ -556,14 +556,14 @@ async fn an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched() {
     // Nothing was launched: discovery never ran, there is no launch record or count, and no process of this root.
     assert_eq!(discovery.calls(), 0);
     assert!(!rig.launch_exists(0));
-    assert!(!rig.root.join("kitty-fake-service.count").exists());
+    assert!(!rig.root.join("studio-fake-service.count").exists());
     assert_eq!(live_fakes_of(&rig.root), Vec::<i32>::new());
     // Positive control: the same rig with the embedded pin launches the service.
     let (second, mut second_watcher) = start(&rig);
     within("ready", second_watcher.wait_for_nth("ready", "Ready", 1)).await;
     assert!(rig.launch_exists(0));
     assert_eq!(
-        std::fs::read_to_string(rig.root.join("kitty-fake-service.count")).expect("count"),
+        std::fs::read_to_string(rig.root.join("studio-fake-service.count")).expect("count"),
         "1"
     );
     within("stop", second.stop()).await.expect("stop succeeds");

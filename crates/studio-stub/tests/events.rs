@@ -155,17 +155,22 @@ async fn the_stream_is_byte_identical_across_ten_runs() {
 #[tokio::test]
 async fn a_selected_stream_refusal_is_problem_json_with_its_status() {
     let example = &oracle("examples")["StreamRefusal.cursor-without-mission"];
-    let reply = send(
-        stub(),
-        get("/api/v1/events")
-            .header(
-                "x-kitty-stub-example",
-                "StreamRefusal.cursor-without-mission",
-            )
-            .body(Body::empty())
-            .unwrap(),
+    // Bounded: if the header were not honoured, the default stream would never end.
+    let reply = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        send(
+            stub(),
+            get("/api/v1/events")
+                .header(
+                    "x-studio-stub-example",
+                    "StreamRefusal.cursor-without-mission",
+                )
+                .body(Body::empty())
+                .unwrap(),
+        ),
     )
-    .await;
+    .await
+    .expect("a finite response within 5 s");
     assert_eq!(
         reply.status.as_u16() as u64,
         example["value"]["status"].as_u64().unwrap()
