@@ -613,3 +613,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: private vulnerability reporting ON (operator, verified). #74 still 21cda37, dirty; pinged 010 lane.
 - 2026-12-28: 027 spec-check: cost is 25/27 plants x ~7 s check-hygiene + 2 test:scripts runs; SPEC-1-05 operator: C (local merge with #150 head + CI re-measure after).
 - 2026-12-28: 027 spec approved (5e220d4); re-measure after #150 non-blocking.
+- 2026-12-28: 027 plan r1 forks: F1 b (deadline hygiene only), F2 b (bash hygiene only), F3 a (keep scope), F4 b (clean run in checkout), F5 a (coverage refuses defaults.run/container on gates).
