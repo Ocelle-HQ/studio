@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { CORE_REPO, RELEASE_TAG_PREFIX, REPO, UPSTREAM_PATHS } from './common.mjs';
+import { CORE_REPO, RELEASE_TAG_PREFIX, REPO, UPSTREAM_PATHS, releaseOrder } from './common.mjs';
 
 const git = (cwd, args, opts = {}) => execFileSync('git', args, { cwd, encoding: opts.buffer ? 'buffer' : 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
 
@@ -20,22 +20,8 @@ export const repoUrl = () => {
 /** The producer's repository (lane weights); CONTRACT_CORE_URL overrides it the same way, for tests. */
 export const coreRepoUrl = () => process.env.CONTRACT_CORE_URL || `https://github.com/${CORE_REPO}.git`;
 
-const RELEASE = new RegExp(`^${RELEASE_TAG_PREFIX}(\\d{1,4})\\.(\\d{1,4})\\.(\\d{1,4})(?:-rc\\.(\\d{1,4}))?$`);
-
-/**
- * Pure: a sort key of a release tag (`service-vX.Y.Z` or `service-vX.Y.Z-rc.N`), or null for any other name. A release
- * candidate sorts below its release, and rc numbers compare as numbers.
- */
-export function releaseOrder(tag) {
-  const m = RELEASE.exec(tag);
-  if (!m) return null;
-  const [major, minor, patch] = [m[1], m[2], m[3]].map(Number);
-  const rc = m[4] === undefined ? 9999 : Number(m[4]);
-  return ((major * 1e4 + minor) * 1e4 + patch) * 1e4 + rc;
-}
-
-/** Pure: whether a release tag is a release candidate. */
-export const isReleaseCandidate = (tag) => /-rc\.\d+$/.test(tag);
+// The release pattern lives in common.mjs (one definition, shared with gate C8); releaseOrder stays importable here.
+export { releaseOrder };
 
 /** The release tags of `url` (git ls-remote): tag name -> commit, annotated tags peeled. Throws when git fails. */
 export function releaseTags({ url = repoUrl() } = {}) {

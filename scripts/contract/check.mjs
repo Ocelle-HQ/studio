@@ -11,7 +11,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { parse as parseYaml } from 'yaml';
 import { forbiddenNames, scanText } from '../hygiene/rules.mjs';
 import {
-  LAYOUT, REPO, ROOT, changelogTopVersionOf, infoVersionOf, listFiles, readPin, readText, vendoredDigest, vendoredHashes,
+  LAYOUT, REPO, ROOT, changelogTopVersionOf, infoVersionOf, isReleaseTag, listFiles, readPin, readText, vendoredDigest, vendoredHashes,
 } from './common.mjs';
 import { FIXTURE_FILES, generateBundleSource, generateFixturesSource, generateJsonSources, generateTypesSource, importTs, loadBulk } from './generate.mjs';
 import { FIXTURES, RELAXATIONS, errorAllowed, relaxationSchemas } from './registry.mjs';
@@ -97,7 +97,7 @@ function checkPin(root, { requireMain = false } = {}) {
 // ---- C8 ---------------------------------------------------------------------------------------------------------
 /**
  * Pure: the C8 problems of one pin record. `provenance` is `main`, `tag` or `branch`; `branch` implies a non-empty
- * `branch` label and `reason`; `tag` implies a non-empty `tag` (an upstream release tag) and neither of those; `main`
+ * `branch` label and `reason`; `tag` implies a `tag` that is a release tag (isReleaseTag, checked offline) and neither of those; `main`
  * implies none of them. With `requireMain` (the PR-readiness form) the pin must be verifiable upstream: `main` or `tag`.
  */
 export function provenanceProblems(pin, { requireMain = false } = {}) {
@@ -111,6 +111,7 @@ export function provenanceProblems(pin, { requireMain = false } = {}) {
     if (Object.hasOwn(pin, 'branch') || Object.hasOwn(pin, 'reason') || Object.hasOwn(pin, 'tag')) out.push(problem(TOKENS.pinProvenance, 'a main pin carries neither branch, reason nor tag'));
   } else if (pin.provenance === 'tag') {
     if (!filled(pin.tag)) out.push(problem(TOKENS.pinProvenance, 'a tag pin needs a non-empty tag'));
+    else if (!isReleaseTag(pin.tag)) out.push(problem(TOKENS.pinProvenance, `tag ${pin.tag} is not a service-v release tag (service-v<major>.<minor>.<patch>[-rc.<n>])`));
     if (Object.hasOwn(pin, 'branch') || Object.hasOwn(pin, 'reason')) out.push(problem(TOKENS.pinProvenance, 'a tag pin carries neither branch nor reason'));
   } else {
     out.push(problem(TOKENS.pinProvenance, `provenance must be main, tag or branch, got ${JSON.stringify(pin.provenance ?? null)}`));

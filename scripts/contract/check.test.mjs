@@ -260,7 +260,7 @@ test('C8: a tag pin whose tag is a service-v release passes, with and without --
   }
 });
 
-test('C8: a tag pin whose tag is not a service-v release fails offline under pin provenance, naming the pattern (US4 scenario 2)', async () => {
+test('C8: a tag pin whose tag is not a service-v release fails offline under the provenance token, naming the pattern (US4 scenario 2)', async () => {
   const root = tempRepo();
   for (const tag of INVALID_TAGS) {
     editPin(root, asTagPin(tag));

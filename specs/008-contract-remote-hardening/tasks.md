@@ -172,10 +172,10 @@ anchored on `"tag": "service-v`, R3); `README.md` L588-591.
 
 ### Tests (red) for Phase 2
 
-- [ ] T006 Run `.specify/extensions/story/scripts/base.sh 2` before any change.
+- [X] T006 Run `.specify/extensions/story/scripts/base.sh 2` before any change.
   Prerequisites: T005.
   Adds: `specs/008-contract-remote-hardening/reviews/phase-2/base.sha`.
-- [ ] T007 [US4] In `scripts/contract/check.test.mjs`, add a table test of tag pins through C8, built like the
+- [X] T007 [US4] In `scripts/contract/check.test.mjs`, add a table test of tag pins through C8, built like the
   existing tag-pin test (`:230-237`: `editPin` to `provenance: 'tag'`, no `branch`/`reason`): `service-v0.1.0-rc.5`
   and `service-v1.2.3` pass (US4 scenario 1); `v1.0`, `service-v1`, `service-v1.0.0-beta`, `service-v1.0`,
   `service-v1.0.0-rc`, `service-v1.0.0-rc.1x`, `service-v10000.0.0` and `service-v1.0.0-rc.10000` (wider than the
@@ -186,12 +186,12 @@ anchored on `"tag": "service-v`, R3); `README.md` L588-591.
   `isReleaseTag` agrees with the table (US4 scenario 3; FR-010; `data-model.md` Release tag).
   Prerequisites: T006.
   Modifies: `scripts/contract/check.test.mjs`.
-- [ ] T008 [US4] In the same file, add the import-graph test (research R2), copying the pattern of
+- [X] T008 [US4] In the same file, add the import-graph test (research R2), copying the pattern of
   `scripts/contract/drift.test.mjs:348-366`: walk check.mjs's static import graph and assert that none of
   `remote.mjs`, `update.mjs`, `verify-remote.mjs`, `drift.mjs` and `node:child_process` is in it (FR-010).
   Prerequisites: T007.
   Modifies: `scripts/contract/check.test.mjs`.
-- [ ] T009 Commit T007–T008 alone, signed off: `test(008-contract-remote-hardening): phase 2 red — C8 checks the tag
+- [X] T009 Commit T007–T008 alone, signed off: `test(008-contract-remote-hardening): phase 2 red — C8 checks the tag
   name offline`. Run `.specify/extensions/story/scripts/red.sh 2 phase`; it must report `"red":true` and
   `"recorded":true`, and `red-phase.log` must show `check.test.mjs` run, not skipped. The failures must be the
   invalid tag rows and the missing `common.mjs` exports; the import-graph test passes at this commit (a guard).
@@ -200,7 +200,7 @@ anchored on `"tag": "service-v`, R3); `README.md` L588-591.
 
 ### Implementation for Phase 2
 
-- [ ] T010 [US4] Move `RELEASE` (the regex), `releaseOrder` and `isReleaseCandidate` from
+- [X] T010 [US4] Move `RELEASE` (the regex), `releaseOrder` and `isReleaseCandidate` from
   `scripts/contract/remote.mjs` (`:23-38`) to `scripts/contract/common.mjs` and add `isReleaseTag(tag)` there
   (research R2; `data-model.md` Release tag: one definition in `common.mjs`). `remote.mjs` (`releaseTags`,
   `latestReleaseTag`) and `scripts/contract/drift.mjs` (`:15`, `isReleaseCandidate`) import them from
@@ -209,20 +209,20 @@ anchored on `"tag": "service-v`, R3); `README.md` L588-591.
   test file changes in this implementation commit. `common.mjs` stays network-free.
   Prerequisites: T009.
   Modifies: `scripts/contract/common.mjs`, `scripts/contract/remote.mjs`, `scripts/contract/drift.mjs`.
-- [ ] T011 [US4] In `scripts/contract/check.mjs` `provenanceProblems` (`:103-119`), for a tag pin whose `tag` fails
+- [X] T011 [US4] In `scripts/contract/check.mjs` `provenanceProblems` (`:103-119`), for a tag pin whose `tag` fails
   `isReleaseTag` (imported from `./common.mjs`), add "tag <tag> is not a service-v release tag
   (service-v<major>.<minor>.<patch>[-rc.<n>])" under `TOKENS.pinProvenance`, with or without `--require-main`
   (FR-009; research R2; `data-model.md` `Pin record.tag`; contracts/pin-record.md). check.mjs imports nothing new
   besides `common.mjs`.
   Prerequisites: T010.
   Modifies: `scripts/contract/check.mjs`.
-- [ ] T012 [P] [US4] In `gates/plants/contract/plant.json`, add one entry with the same `gate` and `ciCommand` as the
+- [X] T012 [P] [US4] In `gates/plants/contract/plant.json`, add one entry with the same `gate` and `ciCommand` as the
   others: overlay target `contracts/spec-kitty/PIN.json`, find `"tag": "service-v`, replace `"tag": "v`,
   `expectFailPattern` `is not a service-v release tag` (FR-011 tag plant; US4 scenario 4; research R3). The anchor
   quotes no version and occurs exactly once in PIN.json.
   Prerequisites: T009.
   Modifies: `gates/plants/contract/plant.json`.
-- [ ] T013 [P] [US4] In `README.md` (L588-591, the pin paragraph of "The Mission Status contract"), say that C8
+- [X] T013 [P] [US4] In `README.md` (L588-591, the pin paragraph of "The Mission Status contract"), say that C8
   requires a tag pin's tag to be a `service-v<major>.<minor>.<patch>[-rc.<n>]` release name, offline (FR-013 part).
   Run `node scripts/check-hygiene.mjs`.
   Prerequisites: T009.

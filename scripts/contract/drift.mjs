@@ -11,8 +11,8 @@
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RELEASE_TAG_PREFIX, REPO, ROOT, UPSTREAM_PATHS, comparePinnedFiles, readText, LAYOUT } from './common.mjs';
-import { fetchRef, isReleaseCandidate, latestReleaseTag } from './remote.mjs';
+import { RELEASE_TAG_PREFIX, REPO, ROOT, UPSTREAM_PATHS, comparePinnedFiles, isReleaseCandidate, readText, LAYOUT } from './common.mjs';
+import { fetchRef, latestReleaseTag } from './remote.mjs';
 
 const HEADING = '## Contract drift';
 /** Upstream's pin of the extracted read service, whose release carries the contract bundles (upstream ADR 2026-10-29-1). */

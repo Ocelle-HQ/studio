@@ -137,5 +137,21 @@
         ]
       }
     ]
+  },
+  {
+    "gate": "contract",
+    "ciCommand": "pnpm contract:check && pnpm test:contract",
+    "expectFailPattern": "is not a service-v release tag",
+    "overlays": [
+      {
+        "target": "contracts/spec-kitty/PIN.json",
+        "edits": [
+          {
+            "find": "\"tag\": \"service-v",
+            "replace": "\"tag\": \"v"
+          }
+        ]
+      }
+    ]
   }
 ]

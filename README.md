@@ -592,7 +592,9 @@ are valid contract documents; the only deviations are the two named relaxations 
 The pin is the release tag `service-v0.1.0-rc.5` (`provenance: "tag"` in `PIN.json`; the contract file is still
 versioned `1.0.0-SNAPSHOT`). `PIN.json` `repo` must equal the upstream the tooling fetches (C1). `pnpm contract:check
 --require-main` accepts a tag or main pin and refuses a pin taken from a branch, and a pin from a local checkout
-(`contract:update --from-repo`) is always a branch pin, so a tag or main pin is taken over the network.
+(`contract:update --from-repo`) is always a branch pin, so a tag or main pin is taken over the network. C8 also requires,
+offline and with or without `--require-main`, that a tag pin's `tag` is a release name
+`service-v<major>.<minor>.<patch>[-rc.<n>]` (each number 1 to 4 digits); any other tag fails under `pin provenance`.
 
 ### Timed clean-clone check (NFR-001, SC-001)
 
