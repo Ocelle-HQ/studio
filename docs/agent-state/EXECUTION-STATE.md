@@ -602,3 +602,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 022 feature approved (c024deb); PR #162 opened; operator granted orchestrator merge when green; no fold/trim.
 - 2026-12-28: 022 landing: main merged fa8e368, CI 24/24, landing r1 0 blocking; proof leg 336 s (+131 s) accepted by operator, follow-up #164; retro write.
 - 2026-12-28: #162 (022, #131 pnpmfile hooks) merged by orchestrator dee076e (operator grant; 26/26 after one rerun of Gate: rust kitty-core timeout -> #167; Sonar OK). #131 closed.
+- 2026-12-28: 014 fold-history fix resolved; phase 5 accepted r7 (9b18837, merge artifact); landing re-check next.
