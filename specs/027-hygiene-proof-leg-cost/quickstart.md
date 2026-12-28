@@ -9,6 +9,7 @@ ordinary user (plan D3).
    52222116959).
 1. Unit tests: `node --test scripts/gate-proof`. Every D9 case passes.
 2. The leg one plant at a time: `node scripts/gate-proof.mjs leg --gate hygiene --jobs 1 --out proof-output/frag1`.
+   At the phase 1 head, before `--jobs` exists, run it without `--jobs 1` (the default is 1).
    It prints one line per run, 28 in all, then the summary line and "proven". The fragment's `runs` holds 28 entries
    and `jobs` is 1. The refusing stages match `research/measure-dee076e.jsonl`: index 1 for 25 plants, 2 for
    `plant-hygiene-node-test`, and 0 for the sync plant.
@@ -25,7 +26,7 @@ ordinary user (plan D3).
 6. Pool mix (start of phase 2): measure the leg with N = 3, 4 and 5, and record the durations and the chosen N in
    research.md § R2.
 7. Headroom (FR-011): merge `claude/tooling-story-test-suites` locally into a throwaway branch, record its head SHA,
-   repeat step 3, and record the result in the feature summary. Over 250 s raises the fork of plan D8.
+   repeat step 3, and record the result in research.md § R2; the feature summary quotes it at landing. Over 250 s raises the fork of plan D8.
 8. CI (FR-011): the hygiene proof leg runs in CI at the phase 1 head (the serial breakdown on the new harness, not
    the Before figure) and at the final head, twice. Each final-head leg takes at most 300 s (SC-001).
 9. After #150 (FR-011): if #150 is on main before this feature merges, merge main, run the hygiene proof leg in CI,

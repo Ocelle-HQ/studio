@@ -37,13 +37,15 @@ every other harness output. On a failing leg, the lines of the runs that complet
 
 - 0: every invariant holds (FR-002 to FR-004, FR-013).
 - 1: any problem. Problems go to stderr as today, plus:
-  - `deadline reached; unfinished: <id> '<expectFailPattern>', ...`
+  - `deadline reached; unfinished: <id> '<expectFailPattern>', ...` (an unfinished clean run is named `clean`)
   - `checkout not clean; commit first (--jobs > 1 runs plants in worktrees of HEAD)`
   - `worktree not clean after restoring plant <id>`
   - `run missing/duplicated/unknown for plant <id>`
   - `no refusing stage in the trace of plant <id>`
   - `clean run trace shows <k> of <n> stages`
   - `--jobs > 1 and --deadline-ms need the stage-traced runner; gate <gate> has none`
+  - `--jobs must be an integer from 1 to 32, got <value>`
+  - `--deadline-ms must be an integer greater than 0, got <value>`
 
 ## CI
 

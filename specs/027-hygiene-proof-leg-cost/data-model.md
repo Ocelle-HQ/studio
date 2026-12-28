@@ -55,7 +55,7 @@ No proof record or `PROOF.md` is committed, so no older record must stay valid.
 | Option | Default | Rule |
 |---|---|---|
 | `--jobs N` | 1 | Integer from 1 to 32. With 1, plants run in place in the checkout, one after another (today's path). With N > 1, the leg runs at most N commands at once, the clean run included: the worktree pool of N (D1), and the checkout must be clean (D2). N > 1 is refused for a gate without the stage-traced runner. |
-| `--deadline-ms M` | none | Integer > 0. Without it the leg has no deadline. When given and reached, every live run's process group is killed and the leg fails, naming the unfinished plants. Refused for a gate without the stage-traced runner. CI passes it for hygiene only (480000, plan D5); `local` mode never passes it. |
+| `--deadline-ms M` | none | Integer > 0. Without it the leg has no deadline. When given and reached, every live run's process group is killed and the leg fails, naming the unfinished runs (`clean` for the clean run, `<id> '<expectFailPattern>'` for a plant). Refused for a gate without the stage-traced runner. CI passes it for hygiene only (480000, plan D5); `local` mode never passes it. |
 
 ## Pool worktree (transient)
 

@@ -192,13 +192,17 @@ See `research.md` for the reasoning and the rejected alternatives. In short:
     - trace robustness: a hostile `PS4`, `BASH_XTRACEFD` and `BASH_ENV` in the parent environment change nothing; a
       stage that runs `bash -c 'set -x; echo child'` leaves the child's trace on its own stderr, unchanged, and adds no
       marker line; when the tests run as root the stage is still found (the BASH_ENV path is uid-independent);
+    - trace cleanup (FR-008): after a traced leg that ends proven, one that fails, and one stopped by SIGINT or
+      SIGTERM (sent once a marker file shows the run started), the run's process group is gone and no `gp-trace-`
+      entry is left under the leg's `TMPDIR`;
     - an untraced fixture gate still runs through `sh -c`, records `refusingStage: null`, and `prepare` and generators
       keep `sh` without xtrace;
     - identity matching in the leg and in `assemble`: a run missing, duplicated or unknown, and a wrong
       `expectFailPattern`, each fail naming the plant or run; `assemble` refuses a fragment without `runs` or `jobs`,
-      accepts one with both, and refuses an unknown run key;
+      accepts one with both, and refuses an unknown run key; `renderProofMd` shows each gate's slowest run, labelled
+      as contended wall time when `jobs` > 1 and not otherwise;
     - the command bytes the runner receives equal `ciCommand`;
-    - `--jobs 1` path: same plants, same order (`plant.json`), runs in place in the checkout, same exits and matches
+    - the default (`--jobs 1`) path, with no `--jobs` option yet: same plants, same order (`plant.json`), runs in place in the checkout, same exits and matches
       as before the change;
     - coverage refuses `defaults.run` (`shell` or `working-directory`) at workflow level and on any gate job, and
       `container:` on a gate job (D10).
@@ -209,9 +213,14 @@ See `research.md` for the reasoning and the rejected alternatives. In short:
       `proof-output/worktrees/` removed on every exit path;
     - a fixture whose clean command walks the filesystem from the root while a pool worktree holds its plant
       (ordered by a marker file, not by time) makes the leg fail with the token-in-clean-output problem (D1, R3);
+    - fixed costs once (SC-004): a leg with `--jobs N` adds exactly N worktrees and creates exactly one trace file,
+      and one more plant in the fixture adds exactly one run and nothing else; a pooled leg's excerpt, log lines and
+      problems hold no pool base or trace directory path (Constitution Check VII);
     - the deadline kills every live group and names the unfinished plants; a leg without `--deadline-ms` arms no
       deadline (the option parses to none and the fixture leg completes every run); `--deadline-ms` and `--jobs` > 1
-      are refused for an untraced gate;
+      are refused for an untraced gate; an unfinished clean run is named `clean` in the deadline message;
+    - option values: `--jobs` outside 1 to 32 or not an integer, and `--deadline-ms` not an integer > 0, are refused
+      with the contracts/leg-cli.md messages; the bounds 1, 32 and 1 are accepted (data-model.md Leg options);
     - SIGINT and SIGTERM stop every run's group and remove the worktrees and the trace file;
     - the `ci.yml` wiring: each `include` entry has `jobs`; hygiene's `deadline_ms` is at most `timeout` × 60 000
       minus 120 000; every other entry's `deadline_ms` is empty; the leg step passes `--jobs` and passes
