@@ -923,7 +923,7 @@ test('the plant descriptor names the unique label and commits no token literal',
     assert.ok(replace.includes(find.trimEnd().replace(/[",]+$/, '')), target);
     assert.ok(replace.includes(added) && !find.includes(added), target);
   });
-  assert.equal(plants.length, 27);
+  assert.equal(plants.length, 29);
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
   // the detectors run with node before any pnpm call, so no pnpmfile hook loads before the check (022 FR-013, R-06)
   const detectors = 'node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs';
