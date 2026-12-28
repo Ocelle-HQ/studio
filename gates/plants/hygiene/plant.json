@@ -302,5 +302,65 @@
         "generator": "node scripts/supply-chain/plant-entry.mjs --advisory GHSA-bad"
       }
     ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] .pnpmfile.cjs: age override: a pnpmfile hook",
+    "overlays": [
+      {
+        "target": ".pnpmfile.cjs",
+        "generated": "a NEW UNTRACKED root pnpmfile whose code, if pnpm ever loads it, deletes itself and registers no hook; proves a pnpmfile is refused by the check that runs with node before any pnpm command, and that a hook which erases itself is still reported (specs/022-pnpmfile-age-override, research R-04)",
+        "generator": "node -e \"require('fs').writeFileSync('.pnpmfile.cjs','require(\\'fs\\').unlinkSync(__filename);\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] pnpm-workspace.yaml: age override: pnpmfile hook route: key 'configDependencies'",
+    "overlays": [
+      {
+        "target": "pnpm-workspace.yaml",
+        "edits": [
+          {
+            "find": "minimumReleaseAge: 20160\n",
+            "replace": "minimumReleaseAge: 20160\nconfigDependencies: {}\n"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[security-age-exception] package.json: age override: pnpmfile hook route: '--pnpmfile'",
+    "overlays": [
+      {
+        "target": "package.json",
+        "edits": [
+          {
+            "find": "\"storybook\": \"pnpm --filter @moes-media/storybook-app storybook\",",
+            "replace": "\"storybook\": \"pnpm --filter @moes-media/storybook-app storybook --pnpmfile .pnpmfile-plant.cjs\","
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "age override: pnpmfile hook route: 'npm_config_pnpmfile'",
+    "overlays": [
+      {
+        "target": ".github/workflows/ci.yml",
+        "edits": [
+          {
+            "find": "          HYGIENE_PRIVATE_REPOS: ${{ secrets.HYGIENE_PRIVATE_REPOS }}\n",
+            "replace": "          HYGIENE_PRIVATE_REPOS: ${{ secrets.HYGIENE_PRIVATE_REPOS }}\n          npm_config_pnpmfile: plant-hook.cjs\n"
+          }
+        ]
+      }
+    ]
   }
 ]

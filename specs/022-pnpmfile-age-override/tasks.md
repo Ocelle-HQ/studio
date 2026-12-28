@@ -282,7 +282,7 @@ its pattern.
 
 ### Red
 
-- [ ] T009 [US4] In `scripts/hygiene/hygiene.test.mjs` append the four P1–P4 patterns of
+- [X] T009 [US4] In `scripts/hygiene/hygiene.test.mjs` append the four P1–P4 patterns of
   `contracts/hygiene-findings.md` (assembled from parts) to the deep-equal pattern list, and assert P1's generator
   writes exactly `.pnpmfile.cjs` holding the self-delete, and P2–P4 have one edit each (data-model.md "Hygiene
   plant": `gate`, `ciCommand`, `expectFailPattern`, `overlays`). Commit alone (`test(hygiene): …`) and run
@@ -290,7 +290,7 @@ its pattern.
 
 ### Green
 
-- [ ] T010 [US4] Append P1–P4 to `gates/plants/hygiene/plant.json` with overlays as research R-04 and patterns as
+- [X] T010 [US4] Append P1–P4 to `gates/plants/hygiene/plant.json` with overlays as research R-04 and patterns as
   `contracts/hygiene-findings.md` (P4 the message part alone, no line numbers; data-model.md
   `Hygiene plant.expectFailPattern`), `ciCommand` as T008 (data-model.md `Hygiene plant.ciCommand`). Run
   `pnpm test:scripts` and `node scripts/gate-proof.mjs leg --gate hygiene`; record the leg's wall time. Commit
