@@ -605,3 +605,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 014 fold-history fix resolved; phase 5 accepted r7 (9b18837, merge artifact); landing re-check next.
 - 2026-12-28: 014 landing r2 approved (645f556), retro 3dee985 (no operator prompt), landing.json d27bc76; #150 conflicts with main after #162; lane merging main.
 - 2026-12-28: #150 merged main (a1dd3c7); CI red: eslint no-useless-assignment x2 + Sonar S8786 (security B). Operator round p5 r8 7597c12.
+- 2026-12-28: 014 r8 fixes in (1e62c37): eslint green; Sonar still B from S4036 (vulnerability type). Operator round p5 r9 b40748f (git from fixed locations).
