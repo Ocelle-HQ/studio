@@ -4,28 +4,51 @@
 node scripts/gate-proof.mjs leg --gate <id> [--jobs N] [--deadline-ms M] [--out <dir>]
 ```
 
+`--jobs` > 1 and `--deadline-ms` are accepted only for a gate with the stage-traced runner (hygiene, plan D3).
+
 ## Log lines (stdout, one per run, printed when the run ends)
 
 ```text
-gate-proof: <gate> run clean exit <n> <ms> ms stage <k|->
-gate-proof: <gate> run plant <id> '<expectFailPattern>' exit <n> <ms> ms stage <k> (<stage head>)
+gate-proof: <gate> run clean worker <w> start <startMs> ms exit <n> <ms> ms stage <k|->
+gate-proof: <gate> run plant <id> '<expectFailPattern>' worker <w> start <startMs> ms exit <n> <ms> ms stage <k|prepare|-> (<stage head>)
 ```
 
-`<stage head>` is the first three words of the refusing stage, for example `node scripts/check-hygiene.mjs`. The
-final line is unchanged: `gate-proof: <gate> proven (clean 0, planted <n>, <ms> ms)`. Lines are sanitised like
-every other harness output.
+- `stage` is `-` when `refusingStage` is `null`: the clean run exiting 0, and every run of a gate without the
+  stage-traced runner. The `(<stage head>)` part is then omitted. For a failed `prepare` it is `prepare`, and the
+  stage head is `(prepare)`.
+- `<stage head>` is up to the first three words of the refusing stage's text in `ciCommand`, sanitised. For the
+  hygiene stages:
+  - 0: `node tooling/speckit/bin/sync-check.mjs`
+  - 1: `node scripts/check-hygiene.mjs`
+  - 2: `pnpm test:scripts`
+  - 3: `pnpm test:terminology`
+- With `--jobs` > 1, `<ms>` is contended wall time; `start` and `worker` show which runs overlapped.
+
+Before the final line, one summary line:
+
+```text
+gate-proof: <gate> runs <count>, sum <sum of run ms> ms, jobs <N>, leg <durationMs> ms
+```
+
+The final line is unchanged: `gate-proof: <gate> proven (clean 0, planted <n>, <ms> ms)`. Lines are sanitised like
+every other harness output. On a failing leg, the lines of the runs that completed are printed before the problems.
 
 ## Exit status
 
 - 0: every invariant holds (FR-002 to FR-004, FR-013).
 - 1: any problem. Problems go to stderr as today, plus:
-  - `deadline reached; unfinished: ...`
+  - `deadline reached; unfinished: <id> '<expectFailPattern>', ...`
   - `checkout not clean; commit first (--jobs > 1 runs plants in worktrees of HEAD)`
   - `worktree not clean after restoring plant <id>`
   - `run missing/duplicated/unknown for plant <id>`
+  - `no refusing stage in the trace of plant <id>`
+  - `clean run trace shows <k> of <n> stages`
+  - `--jobs > 1 and --deadline-ms need the stage-traced runner; gate <gate> has none`
 
 ## CI
 
 `ci.yml` `proof-leg` step:
-`node scripts/gate-proof.mjs leg --gate ${{ matrix.gate }} --jobs ${{ matrix.jobs }} --out proof-output/fragments`.
-Each `include` entry sets `jobs`: hygiene 4, every other gate 1.
+`node scripts/gate-proof.mjs leg --gate ${{ matrix.gate }} --jobs ${{ matrix.jobs }}`, plus
+`--deadline-ms ${{ matrix.deadline_ms }}` only when `deadline_ms` is not empty, then `--out proof-output/fragments`.
+Each `include` entry sets `jobs` (hygiene 4, every other gate 1) and `deadline_ms` (hygiene `480000`, at most its
+`timeout` × 60 000 minus 120 000; every other gate `''`).

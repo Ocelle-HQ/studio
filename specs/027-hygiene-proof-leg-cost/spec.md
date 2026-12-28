@@ -151,23 +151,25 @@ with a named reason.
   is that run's result, as today.
 - A plant whose overlay creates new directories, or new untracked files at the repository root: they exist only for
   that plant's run and are removed afterwards.
-- A planted run that hangs: the leg must still end within the job timeout and report which plant did not finish. A
-  silent cancellation is not acceptable.
+- A planted run of the hygiene leg that hangs: the leg must still end within the job timeout and report which plant
+  did not finish. A silent cancellation is not acceptable there. The other gates' legs keep today's behaviour: a
+  hanging run ends in the job's cancellation, which fails `all` closed (FR-007).
 - The runner is interrupted (SIGINT or SIGTERM): every child process and every temporary tree the leg created is
   cleaned up, as the current cleanup path does for worktrees.
 - `gate-proof.mjs local` (every gate in a throwaway worktree of a revision) keeps working for every gate, the hygiene
   gate included.
 - Other gates' legs (rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor,
   supply-chain) behave as today, unless the plan shows that the same change applies to them unchanged. They are not
-  required to get faster.
+  required to get faster. They keep today's shell and runner, record each run's duration and exit status (FR-001),
+  and record no refusing stage (FR-013).
 - A plant's output is very large: excerpts and sanitising keep their current limits.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The leg MUST record, for the clean run and for each planted run, its duration and exit status, and for
-  each planted run its refusing stage (FR-013). It MUST print them in the job log and write them into the gate's
+- **FR-001**: The leg MUST record, for the clean run and for each planted run, its duration and exit status, and,
+  in the hygiene leg, for each planted run its refusing stage (FR-013). It MUST print them in the job log and write them into the gate's
   proof fragment, in a form `gate-proof.mjs assemble` validates. The record and `PROOF.md` MAY show them.
 - **FR-002**: Every planted run MUST execute the gate's `ciCommand`, exactly as `ci.yml` declares it and coverage
   checks it, on a tree that holds that plant and nothing else from other plants. No stage may be skipped, reordered,
@@ -186,8 +188,10 @@ with a named reason.
   change.
 - **FR-006**: The hygiene leg MUST meet SC-001 without raising any job's `timeout-minutes`, without adding a CI job
   or matrix entry, and without adding a workspace install or a dependency to the hygiene proof job.
-- **FR-007**: The leg MUST stay within the job timeout under failure, too. A planted run that does not finish MUST
-  end the leg with a failure naming the plant, before the job timeout.
+- **FR-007**: The hygiene leg MUST stay within the job timeout under failure, too. A planted run that does not finish
+  MUST end the leg with a failure naming the plant, before the job timeout. The other gates' legs keep today's
+  behaviour, where a run that does not finish ends in the job's cancellation (operator decision on
+  PLAN-ARCHITECTURE-1-002, option (b), 2026-12-28).
 - **FR-008**: The leg MUST leave the job's checkout as it found it, and on SIGINT or SIGTERM it MUST stop its child
   processes and remove the temporary trees it created.
 - **FR-009**: The existing guards MUST keep holding: `loadPlants` refuses a `command` override, coverage binds
@@ -208,8 +212,9 @@ with a named reason.
     duration and per-run breakdown are recorded too.
 - **FR-012**: The comments that describe the proof (the header of `ci.yml`, the header of `gate-proof.mjs`, and the
   docs that describe the proof leg) MUST describe the new behaviour.
-- **FR-013**: The refusing stage of each planted run MUST be named in the leg's log and its proof fragment, determined
-  without changing the command the planted run executes (FR-002). For SC-002 the refusing stages before the change
+- **FR-013**: The refusing stage of each planted run of the hygiene leg MUST be named in the leg's log and its proof
+  fragment (the other gates' legs record none: operator decision on PLAN-ARCHITECTURE-1-004, option (b),
+  2026-12-28), determined without changing the command the planted run executes (FR-002). For SC-002 the refusing stages before the change
   are those of the stage-by-stage measurement on the base commit (`research/measure-dee076e.jsonl`, or the same
   method re-run on the base used for FR-011 if it differs from dee076e), because the leg before the change does not
   record them; the refusing stages after the change are those the leg records in CI under FR-011.

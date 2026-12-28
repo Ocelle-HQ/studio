@@ -22,17 +22,47 @@ See `research/measure-dee076e.md` for the full data.
 
 - Four `check-hygiene.mjs` runs at once took 7.7 s wall (28.5 s user). One run alone took 6.6 s. The scaling is
   near-linear on 4 vCPU.
-- `git worktree add --detach` of `HEAD` takes about 2 s. In that worktree, `check-hygiene.mjs` exits 0 with the
-  locked fetch only, because module resolution walks up from `proof-output/worktrees/...` to the checkout's
-  `node_modules/`. Running it there took 7.2 s.
-- Estimate for the hygiene leg with 4 workers:
+- `git worktree add --detach` of `HEAD` takes about 2 s here (0.36 s in the architecture lens's probe at c046af4).
+- Worktree equivalence probe (squad round 1, PLAN-FRESH-1-003 (b)), at 084cb92: a disposable clone in the session
+  scratchpad, the locked fetch of `yaml` and `ajv` only, `pnpm_config_verify_deps_before_run=false`, a worktree made
+  by `git worktree add --detach proof-output/worktrees/<probe> HEAD`. In it, the full hygiene `ciCommand` run with
+  `bash -e -c` exited 0 in 51.5 s wall (91.2 s user, 32.1 s sys). `test:scripts` passed 1063 of 1063 tests and
+  `test:terminology` 13 of 13. None of the 27 plants' `expectFailPattern`s appeared in the output. Module resolution
+  walks up from `proof-output/worktrees/...` to the checkout's `node_modules/`. The architecture lens probed the four
+  stages one by one in a worktree at c046af4 with the same result. This equivalence is shown once, here, not per leg
+  (plan D1).
+- CPU budget (squad round 1, PLAN-CI-PERF-1-001 (a)). The pool changes the schedule, not the CPU work, so the leg's
+  floor is total CPU / 4.
+
+  | Item | CPU-s (user + sys) | Source |
+  |---|---:|---|
+  | one `check-hygiene.mjs` scan | about 7 | R1; lens probe at c046af4: 6.9 s real, 7.0 s user |
+  | one `test:scripts` run | about 110 | lens probe at c046af4: 42.6 s real, 79.9 s user, 29.8 s sys (about 2.6 CPUs busy) |
+  | full clean `ciCommand` in a worktree | about 123 | the probe above |
+  | hygiene leg on main (26 scans, 2 `test:scripts`, the rest) | about 410-450 | sum of the above |
+
+  - Main: the floor is about 105-115 s locally and, scaled by R1's CI/local ratio (336/282), about 125-135 s in CI.
+  - #150's head: CI measured the serial leg at 365 002 ms and 589 387 ms (`research/measure-dee076e.md` § Reading).
+    The extra 29-253 s of serial wall time comes from the two `test:scripts` runs. At about 2.6 CPUs that is roughly
+    75-650 more CPU-s, so the CI floor is about 150-300 s before any contention or packing loss. At the slowest #150
+    run observed, the floor alone reaches SC-001's 300 s. The pool cannot promise headroom for #150; the FR-011
+    headroom measurement shows what is left, and plan D8's trigger decides whether a fork follows.
+- Estimate for the hygiene leg on main with 4 workers:
   - The 25 cheap plants take about 7 rounds of about 8 s, so about 55 s.
   - They run alongside the clean run and the node-test plant. Those two are `test:scripts`-bound at about 50 s each,
-    and they contend for the same CPU.
-  - Total CPU work is about 450 CPU-seconds, so the floor on 4 vCPU is about 115 s. The expected leg is about
-    100-130 s locally and about 130-170 s in CI, against about 282 s and about 336 s today.
+    and they contend for the same CPU. `node --test` already runs `availableParallelism() - 1` = 3 file processes,
+    so two `test:scripts` runs plus scans oversubscribe 4 vCPU.
+  - The expected leg is about 100-130 s locally and about 130-170 s in CI, against about 282 s and about 336 s today.
+    These figures leave out the contention of the mix, which was never measured with `test:scripts` in it.
+- Concurrency accounting (plan D1): N counts every concurrent command stream, the clean run included. Worker 0 runs
+  the clean run in the checkout and then plants; workers 1 to N-1 take plants from the start. The queue is
+  `plant.json` order, because no plant field records a cost. In hygiene's `plant.json` the node-test plant is index
+  2, so with N = 4 worker 3 takes it in the first round, beside the clean run.
+- Pool-mix measurement (to do at the start of phase 2, before its code): run the clean run and the node-test plant
+  together with the scans, as the pool schedules them, for N = 3, 4 and 5, and record here each leg duration and
+  the chosen N. Until then N = 4 is provisional.
 
-**Decision**: use a pool of N pristine worktrees, with `--jobs 4` for hygiene.
+**Decision**: use a pool of N pristine worktrees for hygiene, N fixed by the pool-mix measurement (provisionally 4).
 **Rationale**: every planted run stays the exact command, on a tree holding only its own plant. Only the schedule
 changes.
 **Alternatives**:
@@ -40,15 +70,29 @@ changes.
   because a pool worktree is proven clean after each restore (D4).
 - Copies of the checkout made with `cp -r`: slower, and they carry ignored files the gate never sees anyway.
 - Containers: they need new tooling in the job, which FR-006 rules out.
+- The clean run in a pool worktree as the first queue item: rejected by the operator (PLAN-FRESH-1-003, option (a)
+  not chosen). The clean run stays in the checkout, as today.
 
 ## R3. Placement of the worktrees
 
-- They go under `proof-output/worktrees/`, which `localGateRun` already uses. It is git-ignored, so the clean run's
-  `check-hygiene.mjs` in the checkout never sees them: `ls-files -co --exclude-standard` skips them.
+- They go under `proof-output/worktrees/`, which `localGateRun` already uses. It is git-ignored.
+- The pool base comes from `mkdtempSync(join(root, 'proof-output', 'worktrees', 'gp-pool-'))`, not from the PID, so a
+  repeated PID (another PID namespace on a shared checkout, or a stale directory after SIGKILL) cannot make one leg
+  remove another's worktrees.
 - Module resolution reaches the checkout's `node_modules/`.
 - The system temp dir was rejected. Resolution from there would not find `yaml` or `ajv`, so symlinking
   `node_modules/` into each worktree would be needed. `node_modules/` in `.gitignore` has a trailing slash, which
   does not match a symlink, so the symlink would show up as untracked and be scanned.
+- Isolation property. The clean run runs in the checkout while planted worktrees exist beneath it (plan D1). It stays
+  blind to them only because every hygiene stage ignores git-ignored paths:
+  - `check-hygiene.mjs` enumerates with `git ls-files -co --exclude-standard`;
+  - `scripts/terminology.mjs` walks only `packages/` and `crates/`;
+  - `sync-check.mjs` walks named directories;
+  - `test:scripts` passed with a planted worktree in place (architecture lens probe at c046af4: the full `ciCommand`
+    in the clone root exited 0 with no token while `plant-hygiene-node-test` was applied in a worktree).
+
+  A future stage that walks the filesystem from the root would see a planted tree. The failure is closed: the
+  plant's token appears in the clean output and the leg fails. A D9 fixture shows this.
 
 ## R4. Refusing stage (D3, FR-013)
 
@@ -56,30 +100,70 @@ changes.
   that started.
 - Bash's `BASH_XTRACEFD` sends the `set -x` trace to a chosen file descriptor. The harness opens fd 3 as a pipe of its
   own, so the trace never mixes with stdout or stderr.
-- A fixed `PS4` marker, for example `+gate-proof-stage+ `, starts each trace line. The harness matches each trace
-  line's command against `ciCommand.split(' && ')` in order. Any nested commands in the trace come from the stages'
-  own subprocesses: pnpm runs scripts with `sh`, not bash, so they do not inherit xtrace. They are ignored, because
-  only exact stage matches count.
+- The trace settings cannot travel through the environment (squad round 1, PLAN-ARCHITECTURE-1-001):
+  - Bash run as root does not import `PS4` from the environment. Probe (bash 5.2.21, uid 0):
+    `env PS4='+gp+ ' BASH_XTRACEFD=3 bash -x -c 'true && bash -c "set -x; echo child" && false'` writes `+ true`,
+    `+ bash -c ...`, `+ echo child` and `+ false` to fd 3, with no marker. As uid 65534 the marker appears. Agents
+    and local containers often run as root; CI does not.
+  - Exported `PS4` and `BASH_XTRACEFD` reach every nested bash, so a stage's own `set -x` child writes its trace,
+    marker included, to fd 3 instead of its own stderr. The earlier claim that "nested commands cannot interfere" was
+    wrong for bash children.
+- So the harness passes them through a `BASH_ENV` file it writes (mode 0600, in a `mkdtemp` directory), and removes
+  any inherited `PS4`, `BASH_XTRACEFD` and `BASH_ENV` from the run's environment. The file holds:
+
+  ```bash
+  PS4='+gate-proof-stage+ '
+  BASH_XTRACEFD=3
+  export -n PS4 BASH_XTRACEFD
+  unset BASH_ENV
+  set -x
+  ```
+
+  Probe (uid 0): fd 3 gets exactly `+gate-proof-stage+ true`, `+gate-proof-stage+ bash -c ...` and
+  `+gate-proof-stage+ false`, and the child's trace stays on its stderr. Bash reads `BASH_ENV` for a non-interactive
+  shell whatever the uid. Dropping only `PS4` would leave `BASH_XTRACEFD` inherited, which is not enough.
+- fd 3 lines are untrusted: a descendant still holds fd 3 and could write to it. The harness counts only marker lines
+  whose text equals a stage of `ciCommand.split(' && ')` exactly, in stage order. The refusing stage is the highest k
+  such that stages 0 to k appear in that order.
+- A planted run whose trace shows no stage fails the leg, naming the plant. A clean run that exits 0 must show every
+  stage, which checks per leg that each hygiene stage traces verbatim. All four hygiene stages are simple commands
+  (`node ...`, `pnpm ...`), whose xtrace text equals their source text.
 - dash, Ubuntu's `sh`, has no `XTRACEFD`. Its trace would go to stderr, mixed with the output that patterns are
   matched against.
-- GitHub runs a `run:` step without `shell:` as `bash -e {0}`, and `ci.yml` sets no default shell. So bash is closer
-  to what CI runs than today's `sh`.
+- GitHub runs a `run:` step without `shell:` as `bash -e {0}`, and `ci.yml` sets no default shell; coverage enforces
+  that from phase 1 (R8). So bash is closer to what CI runs than today's `sh`.
+- Scope (operator decision on PLAN-ARCHITECTURE-1-004, option (b)): the traced bash runner serves only the hygiene
+  gate's clean and planted runs. `prepare`, overlay generators and `localGateRun`'s offline install keep `sh -c`
+  without xtrace for every gate; their lines would otherwise mix into the stage trace. A failing `prepare` records
+  `refusingStage: "prepare"`.
 
-**Decision**: run the clean and planted commands with bash, xtrace on fd 3 and a fixed `PS4`.
-**Fork F1** (operator, constitution IX): the switch from `sh` to bash.
+**Decision**: run the hygiene gate's clean and planted commands with bash, xtrace on fd 3, the trace settings in a
+`BASH_ENV` file. Every other gate keeps `sh`.
+**Fork F1** (operator, constitution IX): decided 2026-12-28, bash with xtrace for hygiene only
+(PLAN-ARCHITECTURE-1-004 (b)).
 **Alternatives**:
 - Run the stages one by one as separate shells, as the measurement script did: rejected, because it replaces the
   command (FR-002).
 - Infer the stage from output markers: rejected as fragile, because no stage guarantees a marker.
+- Pass `PS4` and `BASH_XTRACEFD` through the environment: rejected, see above.
+- Bash with xtrace for every gate (PLAN-ARCHITECTURE-1-004 (a)): not chosen by the operator.
 
 ## R5. Deadline and process groups (D5, FR-007, FR-008)
 
 - `spawn('sh', ['-c', ...])` followed by `child.kill()` signals only the shell. `pnpm` and `node --test`
   grandchildren keep running.
 - Spawning each run with `detached: true` makes it a process-group leader, and `process.kill(-pid, 'SIGKILL')` then
-  ends the whole run.
-- The default deadline is 480 s. The 10-minute job also spends about 30-60 s on checkout, Node setup and the fetch,
-  plus the upload.
+  ends the whole run. The traced runner (hygiene) spawns this way.
+- The deadline has no default (operator decision on PLAN-ARCHITECTURE-1-002, option (b)). One default sized for
+  hygiene would have killed legs that pass today inside their own timeout (contract at 374 s with 10 min, eslint once
+  at 422 s with 12 min, `docs/ci.md`), and would never fire before cancellation for gates at or under 8 min.
+- CI passes `--deadline-ms 480000` for hygiene only: its 10-minute timeout (600 000 ms) minus a 120 000 ms budget.
+  The job spends about 30-60 s on checkout, Node setup and the fetch, plus the upload; the budget doubles that. A D9
+  test reads `ci.yml` and keeps `deadline_ms` ≤ `timeout` × 60 000 − 120 000.
+- The other gates' legs keep today's silent cancellation at their job timeout, which fails `all` closed. `local` mode
+  runs without a deadline.
+- Deadline tests run inside `test:scripts`, under the leg's heaviest load (PLAN-FRESH-1-005). Their fixtures never
+  end on their own and they assert outcomes only (plan D9).
 
 ## R6. Why the gate's commands are left alone (D8)
 
@@ -88,11 +172,27 @@ changes.
 - A faster `test:scripts` means splitting `architecture-gates.test.mjs`, which changes the set of test files (also
   FR-005) and belongs to the speckit tooling that #150 is changing right now. The risk of a conflict with #150 is
   high.
-- D1 alone is expected to meet SC-001 (R2). Both changes are filed as follow-up candidates and recorded in the
-  feature summary.
+- D1 alone is expected to meet SC-001 on main (R2). It is not expected to buy headroom for #150's suite (R2, CPU
+  budget). Both changes are filed as follow-up candidates and recorded in the feature summary. Plan D8's trigger
+  raises a fork for the operator if the FR-011 headroom or post-#150 figure is too high (operator decision on
+  PLAN-CI-PERF-1-001, option (a)).
 
 ## R7. Other gates
 
-`--jobs 1` (the default) keeps today's in-place, one-after-another path for every other gate. The workspace-install
-gates (eslint, contract, and others) would need per-package `node_modules` links inside each worktree, which only a
-`pnpm install` in that worktree creates. That is out of scope (spec Assumptions).
+The other gates keep today's runner (`sh -c`, not detached, no xtrace), `--jobs 1` and no deadline (operator decisions
+on PLAN-ARCHITECTURE-1-004 and -002, option (b)). Their legs only add the per-run log lines and the `runs` and `jobs`
+fields, with `refusingStage: null`, which `assemble` then checks (FR-001, FR-009). `--jobs` > 1 and `--deadline-ms`
+are refused for them. The workspace-install gates (eslint, contract, and others) would in any case need per-package
+`node_modules` links inside each worktree, which only a `pnpm install` in that worktree creates. That is out of scope
+(spec Assumptions).
+
+## R8. Coverage of the default shell (D10)
+
+- `coverageProblems` checks keys on the gating step only (`GATING_STEP_KEYS`, lib.mjs). A probe on the parsed real
+  `ci.yml` (squad round 1, PLAN-SECURITY-1-001) found 0 problems after adding `jobs.hygiene.defaults.run.shell:
+  'true {0}'`, and 0 after a workflow-level `defaults`. Such a default would turn the gating step into a no-op while
+  coverage and the proof leg stay green.
+- The gap predates this feature, but D3 makes "the gating step runs under `bash -e {0}`" a premise of the proof.
+- Decision (operator, PLAN-SECURITY-1-001 (a)): phase 1 adds a red test and a coverage rule refusing `defaults.run`
+  (`shell`, `working-directory`) at workflow level and on every gate job, and `container:` on a gate job. Today's
+  `ci.yml` has none of them.
