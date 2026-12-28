@@ -325,7 +325,9 @@ describe('the connection gate (FS-01, FS-02), observed before the fake scheduler
     expect(client.reads).toEqual([]);
     const snapshot = controller.snapshot();
     expect(snapshot.screen).toMatchObject({ status: 'error' });
-    expect(snapshot.chrome.status).toBe('error');
+    // CP-1 A1, in the snapshot (research R4): while the degraded banner explains the cause, the chrome shows no error.
+    expect(snapshot.chrome.status).toBe('ready');
+    expect(snapshot.chrome.errorMessage).toBe('');
     expect(snapshot.connection.condition).toBe('service-missing');
     // A2: nothing was loaded, so the sentence about loaded data is dropped.
     expect(snapshot.connection.copy).toEqual(SHELL_COPY.degradedWithoutData['service-missing']);
