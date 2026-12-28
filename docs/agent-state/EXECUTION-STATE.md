@@ -584,3 +584,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: #52 feature approved (bbcb5e3), retro: write all five; L2-03 -> #154; PR #96 updated + ready; orchestrator merges when green on final head.
 - 2026-12-28: 022 spec re-approved at 6822eb0 (a812a21). #52 feature approved, final head de224b2, CI watching; squash-record branch approved.
 - 2026-12-28: #96 (#52 specialists) merged by orchestrator fcf060a (CI 26/26 + Sonar OK on de224b2). Squash-record branch being cut. Unblocks the Ocelle base lane (#9, #10, #13) and scorecard duty.
+- 2026-12-28: squash-record branch landing-record/001-stack-specialist-implementers created at fcf060a, gate row 6d8395e.
