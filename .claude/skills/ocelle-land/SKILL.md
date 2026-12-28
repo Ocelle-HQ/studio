@@ -24,12 +24,19 @@ $ARGUMENTS
    commits by SHA; a rebase, hand squash or reword breaks it. Update a branch by merging `origin/main`
    (`git merge --signoff origin/main`), never by rebasing, and only after the fold.
 3. **Every commit is signed off** (`git commit -s`) with a conventional subject (`<type>(landing): …`).
-4. **Delegate roles to their profiles**: code to the profile `node tooling/speckit/bin/route-implementer.mjs N` prints
-   (today `implementer-ivan`), spec and plan changes to `planner-pim`, triage
-   to `triage-tara`, reviews to `reviewer-renata`, architecture receipts to `architect-andy`. Clean tree and
-   `BASE=$(git rev-parse HEAD)` before each; after it `tooling/speckit/bin/scope-check.sh <role> "$BASE"` (roles
-   `implement`, `planner`, `triage`, `review`, `landing`, `architecture`). Give `architect-andy` only the stage, the
-   round, the feature and the paths of the committed decision records (FR-004), never your view of the candidate.
+4. **Delegate roles to their profiles**: code to the routed implementer, spec and plan changes to `planner-pim`,
+   triage to `triage-tara`, reviews to `reviewer-renata`, architecture receipts to `architect-andy`. The routed
+   implementer of a phase that has a routing record `reviews/phase-N/route.json` is the `profile` in that file: never re-run the router for it. Only for a phase
+   without a record (for example a contributor PR) run `node tooling/speckit/bin/route-implementer.mjs N` without
+   `--record` and delegate to the `profile` it prints; a non-zero exit is a refusal, so stop. A phase the plan marks
+   as an operator round has no record and is not routed either: you fix it with the operator's approval, as
+   `/ocelle-run` step 4.1 says. Never pick an implementer yourself. The landed implementer profiles are
+   `implementer-ivan` (the default) and `rust-randy`; the routing rule and the specialists that have not landed yet
+   are in `docs/development-workflow.md` ("Implementer routing"). Clean tree and `BASE=$(git rev-parse HEAD)`
+   before each delegation; after it `tooling/speckit/bin/scope-check.sh <role> "$BASE"` (roles `implement`,
+   `planner`, `triage`, `review`, `landing`, `architecture`; your own squash-record branch uses `squash`, § 5).
+   Give `architect-andy` only the stage, the round, the feature and the paths of the committed decision records
+   (FR-004), never your view of the candidate.
 5. **Outward actions need the operator's yes** unless already authorized for exactly that action: a push, a PR
    comment or body edit, a label, a review request, ready-for-review, a branch deletion (always its own yes).
    Settings, rulesets and secrets are the operator's; never change them.
@@ -53,6 +60,11 @@ Script locations: `S=.specify/extensions/story/scripts`, `T=.specify/extensions/
 `git fetch origin main <pr-branch>`; work on the PR branch in a clean tree. Read the PR, its issues, comments,
 reviews and CI runs. A mission or op PR carries `specs/NNN-*/` or `ops/NNN-*/`: read `triage.ref` (or `op.md`'s
 `triage:`), `approvals.md`, the run summary and every phase's latest review.
+
+On a mission or op PR, start the landing record before any landing commit:
+`node $B/landing-record.mjs start <feature-dir>` writes `<feature-dir>/reviews/landing/start.sha` (HEAD, once), and
+you commit it alone (`chore(landing): record the landing start`). Every commit after it is a landing commit, which no
+phase counts; the landing fold keeps and remaps it.
 
 ## 1. Viability, scaled to the PR
 
@@ -79,8 +91,10 @@ reviews and CI runs. A mission or op PR carries `specs/NNN-*/` or `ops/NNN-*/`: 
 4. **Targeted local checks** for the surfaces changed: Rust `cargo fmt --check`, `cargo clippy -- -D warnings`,
    `cargo test`; the frontend gates in `package.json`; `npm run hygiene`; for governance changes
    `node tooling/speckit/bin/sync-check.mjs` and `node --test tooling/speckit/test/*.test.mjs`.
-5. **Folds, test first.** Mission or op PR: a finding becomes an operator round (rule 9), then the routed implementer
-   follows the story fix procedure, `$S/tdd-check.sh N`, a `reviewer-renata` round and `$S/verdict.sh N`.
+5. **Folds, test first.** Mission or op PR: a finding becomes an operator round (rule 9), then the profile in the
+   phase's `route.json` follows the story fix procedure (never re-routed; rule 4), `$S/tdd-check.sh N`, a
+   `reviewer-renata` round with no `lenses=` (the review procedure applies the lenses of
+   `node $B/review-plan.mjs phase N` itself) and `$S/verdict.sh N`.
    Contributor or chore PR: one fold commit per remediation, red first for a bug fix.
 6. **Second opinion, fresh**, when the class has `landing_review` (`review-plan.mjs current`) or the PR is
    substantive without a class: one `reviewer-renata` pass over `origin/main...HEAD` with a landing brief
@@ -102,6 +116,12 @@ reviews and CI runs. A mission or op PR carries `specs/NNN-*/` or `ops/NNN-*/`: 
    change to review files; it changes no verdict, test or SHA record. It never touches architecture receipts
    (`architecture-*.json`) or decision records (`architecture-*-decision.md`): receipts are redacted before their
    first commit and decision records hold no paths, and the validator refuses either once a later commit changes it.
+9. **Landing record** (mission and op PRs), after the last fold and the last merge of `main`, so the SHAs are final:
+   `node $B/landing-record.mjs write <feature-dir> --pr <N>`. It writes `<feature-dir>/reviews/landing.json`: per
+   phase the first-parent non-merge commits from after its `base.sha` up to and including the next phase's base (the
+   last phase up to `start.sha`), the landing bucket after `start.sha`, and `followed_up` copied from the triage
+   record (FR-028). `squash` and `head` stay `null`. Commit it alone (`docs(landing): landing record`). A refusal
+   (exit 1) names a missing or inconsistent record: fix the record, never hand-edit `landing.json`.
 
 ## 3. Deliverable hygiene
 
@@ -151,5 +171,27 @@ it comes after step 7's last merge of `origin/main`, step 8's redaction, the §3
 
 ## 5. After the operator merges
 
-Verify the squash holds the PR's final tree and CI on `main` is green. Keep the folded branch and its archive on the
-remote: they hold the commits the evidence names. Ask before deleting any other branch.
+`git fetch origin main`. Take the squash commit `<sha>` on `origin/main` and the PR's merged head `<head>` (the final
+candidate of § 4.1, after the landing record, summary, `docs(landing)` and `docs(retro)` commits). Verify the squash:
+`git merge-tree --write-tree <sha>^ <head>` must succeed without conflicts and print `<sha>`'s tree
+(`git rev-parse <sha>^{tree}`). The squash is the head merged onto the `main` of merge time, so this also holds when
+`main` moved after the branch's last merge of `main`. If it fails, stop and report it to the operator; record
+neither SHA. Then verify that CI on `main` is green.
+
+**Squash record** (mission and op PRs). Ask the operator (squash-record gate: approve / skip). Only after the answer,
+and only on approve:
+
+1. Cut a short branch from the fetched `origin/main` (`git switch -c landing-record/<feature> origin/main`);
+   `BASE=$(git rev-parse HEAD)`.
+2. With `SPECIFY_FEATURE_DIRECTORY=<feature-dir>` (the landed feature, whose own branch is already merged), run
+   `$B/record-gate.sh squash-record approve`. Its row in the landed feature's `approvals.md` is the branch's first
+   commit.
+3. `node $B/landing-record.mjs squash <feature-dir> <sha> <head>`. It refuses a SHA that is not a single-parent commit
+   on `origin/main` and a head that fails the merge-tree check above, and records neither then. Commit
+   `<feature-dir>/reviews/landing.json` alone (`docs(landing): record the squash of <feature>`).
+4. `SPECIFY_FEATURE_DIRECTORY=<feature-dir> $B/scope-check.sh squash "$BASE"` must pass: the branch touches exactly
+   that feature's `reviews/landing.json` and `approvals.md`.
+5. With the operator's yes, push the branch and open its pull request. The operator merges it; you never do.
+
+Keep the folded branch and its archive on the remote: they hold the commits the evidence names. Ask before deleting
+any other branch.

@@ -41,12 +41,14 @@ const git = (d, ...args) => execFileSync('git', args, { cwd: d, encoding: 'utf8'
 function run(cwd, ...args) {
   const cli = cwd === null ? CLI : join(cwd, 'tooling/speckit/bin/review-plan.mjs');
   const p = spawnSync(process.execPath, [cli, ...args], { cwd: cwd ?? speckit, encoding: 'utf8', env });
-  let json = null;
+  let json;
   try { json = JSON.parse(p.stdout); } catch { json = null; }
   return { code: p.status, out: p.stdout, err: p.stderr, json };
 }
 
-const planOf = (cls, areas = CLASSES.classes[cls].required_areas ?? []) => {
+// An any-of group of required_areas (#52, FR-012) is satisfied by its first member, frontend for
+// cross-runtime-contract, the area these costs were written for.
+const planOf = (cls, areas = (CLASSES.classes[cls].required_areas ?? []).map((a) => (Array.isArray(a) ? a[0] : a))) => {
   const r = run(null, 'plan', cls, ...(areas.length ? ['--areas', areas.join(',')] : []));
   assert.equal(r.code, 0, r.err);
   return r.json;
