@@ -571,3 +571,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: #52 Sonar green; operator rounds p1 r5 8a7013b + p5 r4 75beee0 (eslint 10 sites); phase 2 accepted r6 043573a. 022 C4/C5 -> operator: refuse any pnpmfile mention (except ignore forms).
 - 2026-12-28: #149 lane started (triage 026), session_01PdRUzJWnxVDjsUS2Z2CqWm, branch claude/op-026-approvals-staleness. Next triage: 027.
 - 2026-12-28: triage 026 (#149) approved as mission (dddab48): rows only, node port too.
+- 2026-12-28: 026 spec approved (c826864).
