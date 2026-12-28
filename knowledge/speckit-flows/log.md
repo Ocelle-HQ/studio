@@ -102,6 +102,11 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
   force-push; orchestrator default: keep unfolded). Evidence: 010 landing, fold 32 to 9 commits, archive
   `archive/claude/w1-design-c-community-prefold`. Candidate: a gate question goes to one place, and the lane waits
   for that answer.
+- `landing-record.mjs start` writes only HEAD, so a landing that began before the tool reached its branch (via a
+  `main` merge mid-landing) cannot record its true start; 010's `start.sha` was generated at a checkout of the last
+  phase-3 commit, as 022 and 026 did. Evidence: 010-community-files-and-licence-check `reviews/landing/start.sha`
+  (0fefc33, start b9a20bd, tool arrived with main merge 4bbe1f2). Candidate: `landing-record.mjs start --at <sha>`,
+  refusing a SHA off the first-parent line.
 
 ## 2026-12-27
 
