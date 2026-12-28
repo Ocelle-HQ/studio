@@ -83,7 +83,8 @@ changed paths.
 | `architect-andy` | architecture lens and receipts | `lens-architecture.json`, `reviews/<stage>/architecture-N.json` | code, tests, decision records |
 
 The implementer never approves its own work. `scope-check.sh <role> <base>` checks after each delegation that a
-profile touched only what its role may. Operator decisions (`decide.sh`, `accept.sh`, `record-gate.sh`) take the
+profile touched only what its role may. A feature's `approvals.md` is an operator record no role may write: only
+`record-gate.sh`, run by the orchestrator between delegations, appends its gate rows. Operator decisions (`decide.sh`, `accept.sh`, `record-gate.sh`) take the
 operator id from `git config studio.operator` (or `STUDIO_OPERATOR`), never from git's `user.name`.
 `.claude/settings.json` makes each of those calls ask the human, and denies setting `studio.operator` from a session.
 Routine flow steps run without prompts: the flow's other scripts, each allowed by its exact path (`story-test.sh`
@@ -151,7 +152,10 @@ gives Andy only the stage, the round, the feature, the phase and the paths of th
 
 **Receipts.** A receipt (`ocelle-architecture-review/v1`) binds its input: the tasks digest after tasks, the phase
 base and candidate for a phase, the base `origin/main` and candidate at landing. It is current while the candidate's
-content outside the review-only paths is unchanged. Andy redacts it before its first commit and commits it alone,
+content outside the review-only paths is unchanged. The review-only paths are the feature's `reviews/` directory, the
+knowledge run directory and gate rows appended to the feature's `approvals.md` in `record-gate.sh`'s format (any other
+change to that file is a content change); `story_same_code` in the story `common.sh` and `sameArchitectureContent` in
+`architecture-evidence.mjs` apply this one rule, comparing the reference commit to the judged one. Andy redacts it before its first commit and commits it alone,
 under scope role `architecture`, the only role that may write one. The validator refuses a receipt that is missing,
 stale, uncommitted, changed or deleted by a later commit, added together with another file, unredacted, holding
 `human:`, or blocking. A phase review round binds its receipt (`architecture_receipt`, `architecture_digest`) and

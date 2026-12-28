@@ -18,7 +18,7 @@
 // Provenance: ported from Ocelle-HQ/ocelle-components tooling/speckit/bin/architecture-evidence.mjs at
 // 53196e3f0c44a02e12defddb05e8a98fc4751522. Kept: canonical JSON (no duplicate keys), the six-topic inventory, ARCH-NNN
 // finding ids, an operator route is always blocking, an unknown topic needs a blocking finding, only committed bytes
-// count, gap-free receipt series, content-equal freshness outside review-only paths, exact landing base. "The source"
+// count, gap-free receipt series, content-equal freshness outside review-only paths (and gate-row appends to approvals.md), exact landing base. "The source"
 // below is that file and its feature (161 in the source repository) at 53196e3f. Adapted seams (research R-1 to R-4):
 //   1. activation: architectureApplies() reads the approved triage record's class in
 //      tooling/speckit/governance/classes.json (architecture_review) and the committed architecture_legacy list,
@@ -151,16 +151,59 @@ export function architectureReview(bytes, expected, sameContent = (a, b) => a ==
   return { ...judge(findings), findings: receipt.findings, digest: architectureDigest(bytes) };
 }
 
-/** Same content outside the review-only paths (story_same_code; research R-5). */
-export function sameArchitectureContent(git, feature, a, b) {
+/**
+ * Same content outside the review-only paths (research R-5, superseded for the path set by spec 026 research R-1):
+ * the feature's reviews/ directory, the knowledge run directory and gate rows appended to the feature's approvals.md.
+ * The node counterpart of story_same_code in the story extension's common.sh; both apply the same rule (spec 026
+ * FR-005). One-way: `a` is the reference commit, `b` the commit judged against it; gate rows may be added from a to b,
+ * never removed. `git` returns text, `gitBytes` (same arguments) a Buffer; without `gitBytes` an approvals.md change is
+ * different. Any error: false.
+ */
+export function sameArchitectureContent(git, feature, a, b, gitBytes) {
   if (!SHA_RE.test(a ?? '') || !SHA_RE.test(b ?? '')) return false;
+  const approvals = `${feature}/approvals.md`;
   try {
     git('cat-file', '-e', `${a}^{commit}`);
     git('cat-file', '-e', `${b}^{commit}`);
-    return git('diff', '--name-only', '--no-renames', a, b, '--', '.', `:(exclude)${feature}/reviews`, `:(exclude)${KNOWLEDGE_RUNS}`).trim() === '';
+    if (git('diff', '--name-only', '--no-renames', a, b, '--', '.', `:(exclude)${feature}/reviews`, `:(exclude)${KNOWLEDGE_RUNS}`, `:(exclude)${approvals}`).trim() !== '') return false;
+    if (git('diff', '--name-only', '--no-renames', a, b, '--', approvals).trim() === '') return true;
+    return typeof gitBytes === 'function' && gateRowsOnly(git, gitBytes, a, b, approvals);
   } catch {
     return false;
   }
+}
+
+/** A gate row as record-gate.sh writes it, matched on latin1 text (one char per byte), with an h-hex HEAD (plan D3). */
+const gateRow = (h) => new RegExp('^\\| ([0-9]{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12][0-9]|3[01])T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]Z) '
+  + `\\| ([a-z0-9]+(?:-[a-z0-9]+)*) \\| ([a-z]+(?:-[a-z]+)*) \\| human:([A-Za-z0-9._-]{1,64}) \\| ([0-9a-f]{${h}}) \\| ([^|\\x00-\\x1f\\x7f]+) \\|$`);
+
+/**
+ * True only when `path` changed from a to b by complete gate rows appended at its end (spec 026 data-model.md,
+ * Gate-only change; plan D2 steps 4 to 8): mode 100644 at both, a's bytes empty or ending in LF, b's bytes a's bytes
+ * followed by a suffix that ends in LF, holds no NUL, and whose every line is a gate row with a HEAD as long as the
+ * repository's object format makes it. Bytes are compared as bytes; text decoding would map invalid UTF-8 to U+FFFD.
+ */
+function gateRowsOnly(git, gitBytes, a, b, path) {
+  for (const c of [a, b]) if (!git('ls-tree', '--full-tree', c, '--', path).startsWith('100644 blob ')) return false;
+  const aBuf = gitBytes('cat-file', 'blob', `${a}:${path}`);
+  const bBuf = gitBytes('cat-file', 'blob', `${b}:${path}`);
+  if (!Buffer.isBuffer(aBuf) || !Buffer.isBuffer(bBuf)) return false;
+  if (aBuf.length > 0 && aBuf[aBuf.length - 1] !== 0x0a) return false;
+  if (bBuf.length <= aBuf.length || Buffer.compare(bBuf.subarray(0, aBuf.length), aBuf) !== 0) return false;
+  const suffix = bBuf.subarray(aBuf.length);
+  if (suffix[suffix.length - 1] !== 0x0a || suffix.includes(0x00)) return false;
+  const format = String(git('rev-parse', '--show-object-format')).replace(/\n+$/, '');
+  const h = format === 'sha1' ? 40 : format === 'sha256' ? 64 : 0;
+  if (h === 0) return false;
+  const re = gateRow(h);
+  const lines = suffix.toString('latin1').split('\n').slice(0, -1);
+  return lines.every((line) => {
+    const m = re.exec(line);
+    if (!m) return false;
+    const [, , gate, choice, , , note] = m;
+    return gate.length <= 40 && gate !== 'architecture' && choice.length <= 24 && note.length <= 1200
+      && note.replace(/[\x80-\xbf]/g, '').length <= 200;
+  });
 }
 
 /**
@@ -245,6 +288,12 @@ function gitIn(root) {
   return (...args) => execFileSync(GIT, args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
 }
 
+/** git from the fixed system locations, run in `root`; stdout as a Buffer (no text decoding; spec 026 plan D4). */
+function gitBytes(root) {
+  check(GIT, 'git not found in /usr/bin, /usr/local/bin, /opt/homebrew/bin or /bin');
+  return (...args) => execFileSync(GIT, args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 64 * 1024 * 1024 });
+}
+
 /**
  * The checks record-gate.sh architecture runs on receipt K before it writes a decision record (plan D11; review
  * phase 3 round 1, R1-02 and R1-08): the feature's D3 history (as every mode below runs it), then the receipt's
@@ -313,7 +362,7 @@ function cli(argv) {
   if (isInput) check(git('status', '--porcelain', '--untracked-files=all').trim() === '', 'architecture review needs a clean committed candidate (the tree is not clean)');
 
   const head = git('rev-parse', 'HEAD').trim();
-  const same = (a, b) => sameArchitectureContent(git, feature, a, b);
+  const same = (a, b) => sameArchitectureContent(git, feature, a, b, gitBytes(root));
   const expected = { stage };
   const candidate = judged || head;
   if (stage === 'execution') {

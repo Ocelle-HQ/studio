@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Checks that a delegated role touched only the files it may. Usage: scope-check.sh <role> <base-sha>
 # Looks at commits since <base-sha> plus staged, unstaged and untracked changes. A path is in scope when it matches
-# one of the role's allowed patterns and none of its denied patterns. Prints
+# one of the role's allowed patterns and none of its denied patterns. No role may write an operator architecture
+# decision record or a feature's approvals.md: both are operator records, written only by record-gate.sh. Prints
 #   {"role":"...","ok":true|false,"outside":["path", ...]}
 # Exit 0 allows the step, 1 rejects paths outside its scope, and 2 means the check could not run.
 set -euo pipefail
@@ -15,7 +16,12 @@ anchors="*/reviews/phase-*/base.sha */reviews/phase-*/scaffold.sha */reviews/pha
 # one (plan D11), so its glob is in operator and in the denied list of every role.
 receipts="$F/reviews/execution/architecture-*.json $F/reviews/phase-*/architecture-*.json $F/reviews/landing/architecture-*.json $O/reviews/execution/architecture-*.json $O/reviews/phase-*/architecture-*.json $O/reviews/landing/architecture-*.json"
 decisions="*/reviews/*/architecture-*-decision.md"
-operator="*/operator-accepted.md triage/* $decisions"
+# approvals.md is an operator record too (spec 026 FR-011, plan D10): only record-gate.sh, run by the orchestrator
+# between delegations, appends gate rows to it, and the freshness comparison treats appended gate rows as review-only
+# on that premise. So it is in operator and in the denied list of every role. The glob matches approvals.md at any
+# depth ([[ == ]] lets * cross /), wider than specs/NNN-x and ops/NNN-x on purpose: a wider match fails closed.
+approvals="*/approvals.md"
+operator="*/operator-accepted.md triage/* $decisions $approvals"
 declare -A allowed=(
   [triage]='triage/*'
   [review]="$F/reviews/phase-* $O/reviews/phase-*"
@@ -30,17 +36,17 @@ declare -A allowed=(
   [architecture]="$receipts"
 )
 declare -A denied=(
-  [triage]="$decisions"
-  [review]="$anchors */operator-accepted.md $receipts $decisions"
-  [landing]="$receipts $decisions"
-  [spec-check]="$decisions"
-  [analyze]="$decisions"
-  [lens]="$decisions"
-  [refute]="$decisions"
-  [verify]="$decisions"
+  [triage]="$decisions $approvals"
+  [review]="$anchors */operator-accepted.md $receipts $decisions $approvals"
+  [landing]="$receipts $decisions $approvals"
+  [spec-check]="$decisions $approvals"
+  [analyze]="$decisions $approvals"
+  [lens]="$decisions $approvals"
+  [refute]="$decisions $approvals"
+  [verify]="$decisions $approvals"
   [planner]="$receipts $verdicts $operator */reviews/plan/round-*/lens-*.json */reviews/plan/round-*/refute.md */reviews/plan/round-*/verify-*.md */reviews/plan/round-*/input.json */reviews/spec/check-[0-9].md */reviews/spec/check-[0-9][0-9].md */reviews/phase-*"
   [implement]="$receipts $verdicts $operator */reviews/plan/* */reviews/spec/* */reviews/landing/* */analysis-report.md */reviews/phase-*/tdd-check.json .specify/memory/constitution.md"
-  [architecture]="$decisions"
+  [architecture]="$decisions $approvals"
 )
 [[ -n "$role" && -n "${allowed[$role]+x}" ]] || { echo "scope-check: role must be one of: ${!allowed[*]}" >&2; exit 2; }
 [[ "$base" =~ ^[0-9a-f]{7,64}$ ]] && git cat-file -e "$base^{commit}" 2>/dev/null || { echo "scope-check: base must be a commit sha" >&2; exit 2; }
