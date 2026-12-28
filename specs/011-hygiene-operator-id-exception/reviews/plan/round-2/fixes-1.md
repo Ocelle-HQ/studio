@@ -1,0 +1,10 @@
+# Squad round 2: fixes 1
+
+"The id" is the string `PRIVATE_OWNER` in `scripts/hygiene/rules.mjs` matches; it is not spelled out here.
+
+| ID | Resolution | Where |
+|----|------------|-------|
+| PLAN-FRESH-2-001 | fixed | plan.md D3 T-MODE: the end to end half asserts on stdout, as the existing `repo()` tests do, not on the exit code (a throwaway repository always exits 1 on its unrelated `[lockfile]`, `[vendor-integrity]` and `[workflow-missing]` findings): `--root <dir>` prints no `[private-repo-ref]` line for either file; `--root <dir> --record specs/011-x/approvals.md` prints `[private-repo-ref] specs/011-x/approvals.md` exactly once. plan.md D3 Red state: T-MODE's end to end half fails before D2 (both files reported by the repository scan; the approvals line printed twice under `--record`), the `plainScan` assertions already pass. |
+| PLAN-FRESH-2-002 | fixed | data-model.md § RuleException `filePatterns`: aligned with spec.md FR-002's capturing `(specs\|ops)` and `(reviews\|checklists)`; no flags; each `.source` is the FR-002 text. plan.md D3 T-LIST: the `.source` of each of the four patterns, in order, equals the FR-002 text with `/` as `\/`. plan.md D3 edited `--list-allowed` test: the second line contains each pattern's `.source` from `rules.RULE_EXCEPTIONS`, joined by ` \| `, instead of a hand-written `(specs\|ops)\/` fragment. spec.md unchanged (FR-002 is the source of truth). |
+| PLAN-FRESH-2-003 | fixed | plan.md D5 rule table: the Notes cell writes `specs/NNN-*/` or `ops/NNN-*/` in words, no raw pipe; a new D5 bullet states that rule-table cells hold no raw `\|` (escape any pipe a cell must show). quickstart.md step 8: render `docs/hygiene.md` with the repository's markdown-it and check that the `private-repo-ref` row has exactly three cells. |
+| Operator request (SPEC-4-01) | fixed | plan.md D3 T-REF: `Human:<id>` and `HUMAN:<id>` (the `human:` prefix in another letter case) are reference forms, so findings in an allowed record; `human:` is case-sensitive (operator answer "keep it strict", relayed by the orchestrator). Plan only; spec.md unchanged so spec check 4 stays fresh. |

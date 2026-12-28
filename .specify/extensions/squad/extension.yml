@@ -3,7 +3,7 @@ schema_version: "1.0"
 extension:
   id: squad
   name: "Studio Spec Check and Adversarial Plan Squad"
-  version: "2.0.0"
+  version: "2.1.0"
   description: "A spec-only check after specify, and an adversarial review squad on spec and plan after the plan phase (lenses chosen by change class), with refute, operator forks, fix and verify; every status fails closed on missing, malformed or stale evidence"
   author: Ocelle-HQ
   repository: https://github.com/Ocelle-HQ/studio

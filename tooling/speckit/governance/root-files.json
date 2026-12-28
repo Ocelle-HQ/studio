@@ -1,0 +1,1 @@
+{ "root_files": ["Cargo.lock", "Cargo.toml", "package.json", "pnpm-lock.yaml", "rust-toolchain.toml"] }

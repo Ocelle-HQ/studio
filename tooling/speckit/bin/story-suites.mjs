@@ -1,0 +1,469 @@
+#!/usr/bin/env node
+// Suite selection for the story flow (specs/014 plan D4, contracts/story-suites.md, data-model.md "Selection"; FR-008).
+// The one place the path-to-suite mapping lives. A suite is selected when it owns a changed path; a changed shared
+// input selects every suite. A suite whose tests merely read a changed path it does not own is not selected: the
+// selection covers the phase's own tests, and CI is the regression gate for the rest (PLAN-FRESH-1-004 b).
+// It also holds FR-016's rule for Rust compile-red on base (compileRed), FR-018's rule for a missing relative module on
+// base (moduleRed: Node, vitest `logic` and svelte-check TS2307) and the combination of the per-suite rules
+// (countBase), which tdd-check.sh applies to the final-tests-on-base run (plan D12, D14, O5 a).
+//
+//   node story-suites.mjs --from <sha> --to <sha> [--feature <rel-dir>]
+//
+// run in the main checkout, prints {"suites":[...],"uncovered":[...],"svelte_only":[...],"shared":[...]} and exits 0,
+// or 2 on a git or usage error (nothing printed on stdout). The paths are those changed between the two commits
+// (renames as a deletion plus an addition), without the --feature directory's. test_pathspec comes from the story
+// configuration (the installed copy first, then the source copy), as the flow reads it.
+// Every git it runs is the first of route-implementer.mjs's GIT_LOCATIONS that exists, never one found on PATH; a
+// run with none of them refuses with exit 2 (a git error). cli(argv, { gitBin }) takes the git to run, for the tests.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { GIT_LOCATIONS } from './route-implementer.mjs';
+
+export const SUITES = ['node', 'contract', 'cargo', 'mission-shell'];
+
+// Shared inputs: every root input outside a suite's owned set that a suite's own build or run reads.
+const SHARED_FILES = new Set([
+  'pnpm-lock.yaml',
+  'pnpm-workspace.yaml',
+  'package.json',
+  '.npmrc',
+  '.nvmrc',
+  'tsconfig.base.json',
+  'Cargo.toml',
+  'Cargo.lock',
+  'rust-toolchain.toml',
+]);
+const SHARED_DIRS = ['contracts/', 'tooling/speckit/', '.specify/extensions/story/'];
+
+// The mission-shell suite owns packages/mission-shell and the directories of its transitive `workspace:` dependencies
+// (a drift test in tooling/speckit/test/story-suites.test.mjs holds this list to the manifests).
+export const MISSION_SHELL_DIRS = ['packages/mission-shell', 'packages/mission-ui', 'vendor/ocelle'];
+
+const IGNORED_DIRS = ['knowledge/speckit-flows/runs/'];
+const CARGO_DIRS = [/^crates\//, /^apps\/[^/]+\/src-tauri\//, /^apps\/dashboard\/server\//];
+const MS = 'packages/mission-shell/';
+
+const under = (path, dir) => path.startsWith(dir.endsWith('/') ? dir : `${dir}/`);
+
+// A git pathspec (the :(glob) magic or a plain fnmatch pattern) as a RegExp over repository-relative paths.
+function pathspecRegExp(spec) {
+  let glob = spec;
+  let star = '.*';
+  const magic = /^:\(([^)]*)\)(.*)$/.exec(spec);
+  if (magic) {
+    const words = magic[1].split(',');
+    if (words.includes('exclude')) return null;
+    glob = magic[2];
+    if (words.includes('glob')) star = '[^/]*';
+  }
+  let re = '';
+  for (let i = 0; i < glob.length; i++) {
+    const c = glob[i];
+    if (c === '*' && glob[i + 1] === '*' && star !== '.*') {
+      const slashAfter = glob[i + 2] === '/';
+      const slashBefore = i === 0 || glob[i - 1] === '/';
+      if (slashBefore && slashAfter) {
+        re += '(?:.*/)?';
+        i += 2;
+      } else {
+        re += '.*';
+        i += 1;
+      }
+    } else if (c === '*') {
+      re += star;
+    } else if (c === '?') {
+      re += '[^/]';
+    } else {
+      re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    }
+  }
+  // A plain pathspec also matches everything below a directory it names.
+  return new RegExp(magic && star !== '.*' ? `^${re}$` : `^${re}(?:/.*)?$`);
+}
+
+// The suites that own a path (a set; a *.test.mjs file inside mission-shell's directories is owned by both).
+function owners(path) {
+  const out = new Set();
+  if (path.startsWith('scripts/contract/')) {
+    out.add(/^scripts\/contract\/[^/]+\.test\.mjs$/.test(path) || !path.endsWith('.test.mjs') ? 'contract' : 'node');
+  } else if (path.endsWith('.test.mjs') || path.startsWith('scripts/') || path.startsWith('tooling/speckit/test/') || path.startsWith('gates/plants/')) {
+    out.add('node');
+  }
+  if (CARGO_DIRS.some((re) => re.test(path))) out.add('cargo');
+  if (MISSION_SHELL_DIRS.some((d) => under(path, d))) out.add('mission-shell');
+  return out;
+}
+
+// The suite that runs a test file, or null when no suite runs it (it is then uncovered when changed).
+function runnerOf(path) {
+  if (/^scripts\/contract\/[^/]+\.test\.mjs$/.test(path)) return 'contract';
+  if (path.endsWith('.test.mjs') || path.startsWith('tooling/speckit/test/')) return 'node';
+  if (path.startsWith('gates/plants/') && !path.endsWith('.selftest.ts')) return 'node';
+  if (/^(crates\/[^/]+|apps\/[^/]+\/src-tauri|apps\/dashboard\/server)\/tests\//.test(path)) return 'cargo';
+  if (path.startsWith(`${MS}test/`)) return 'mission-shell';
+  return null;
+}
+
+/**
+ * The selection for a set of changed paths (repository-relative, the feature directory already dropped).
+ * @param {string[]} paths every path changed in the range, deletions included
+ * @param {{testPathspec: string[], deleted?: string[]}} options test_pathspec of the story configuration; `deleted`
+ *   names the paths that no longer exist at the end of the range: they select their owners, but a deleted test file
+ *   is never uncovered or svelte_only (it cannot run)
+ * @returns {{suites: string[], uncovered: string[], svelte_only: string[], shared: string[]}}
+ */
+export function select(paths, { testPathspec = [], deleted = [] } = {}) {
+  const specs = testPathspec.map(pathspecRegExp).filter(Boolean);
+  const isTest = (p) => specs.some((re) => re.test(p));
+  const gone = new Set(deleted);
+  const chosen = new Set();
+  const shared = [];
+  const tests = [];
+  const svelteOnly = [];
+  for (const path of [...new Set(paths)].filter(Boolean)) {
+    if (IGNORED_DIRS.some((d) => under(path, d))) continue;
+    if (SHARED_FILES.has(path) || SHARED_DIRS.some((d) => under(path, d))) {
+      shared.push(path);
+      for (const s of SUITES) chosen.add(s);
+    }
+    for (const s of owners(path)) chosen.add(s);
+    if (gone.has(path) || !isTest(path)) continue;
+    tests.push(path);
+    if (path.startsWith(`${MS}test/`) && path.endsWith('.test.ts') && !path.startsWith(`${MS}test/logic/`)) svelteOnly.push(path);
+  }
+  const uncovered = tests.filter((p) => {
+    const r = runnerOf(p);
+    return r === null || !chosen.has(r);
+  });
+  return { suites: SUITES.filter((s) => chosen.has(s)), uncovered, svelte_only: svelteOnly, shared };
+}
+
+// ---- FR-016: Rust compile-red on base (plan D12, contracts/story-suites.md, exit-mapping.md) ----
+// The cargo test paths of test_pathspec: the only files a counted build error may sit in.
+export const CARGO_TEST_PATHS = [/^crates\/[^/]+\/tests\//, /^apps\/[^/]+\/src-tauri\/tests\//, /^apps\/dashboard\/server\/tests\//];
+// The unresolved-item codes FR-016 accepts (operator scope amendment, 2026-12-21).
+export const UNRESOLVED_ITEM_CODES = ['E0425', 'E0412', 'E0433', 'E0599', 'E0432'];
+const isCargoTest = (p) => typeof p === 'string' && CARGO_TEST_PATHS.some((re) => re.test(p));
+// A worktree-relative path as it may appear in a reason; anything else (absolute, outside the worktree, not a string)
+// is shown as null, so no path outside the worktree reaches tdd-check.json (constitution VII).
+const isRel = (p) => typeof p === 'string' && p !== '' && !p.startsWith('/') && !/^[A-Za-z]:[\\/]/.test(p) && !p.split('/').includes('..');
+const shown = (p) => (isRel(p) ? p : 'null');
+const list = (x) => (Array.isArray(x) ? x : []);
+
+/**
+ * FR-016's conditions for the cargo suite of the final-tests-on-base run (plan D12).
+ * @param {object|null} base the base run's result file ({suites:{cargo:{exit, build_errors[], unattributed, orphan_tests[]}}})
+ * @param {object|null} scaffold the scaffold run's result file, or null when the phase has no scaffold.sha
+ * @param {string[]} overlaid the overlaid paths (STORY_TEST_OVERLAY)
+ * @param {{bins: {package: string, name: string}[], packages: {name: string, dir: string}[]}} added bin targets and
+ *   workspace member packages present at HEAD and not at base (cargo metadata)
+ * @returns {{accepted: boolean, reason: string}}
+ */
+export function compileRed(base, scaffold, overlaid, added) {
+  const no = (why) => ({ accepted: false, reason: `cargo: ${why}` });
+  const cargo = base?.suites?.cargo;
+  if (!cargo || cargo.exit !== 2) return no(`the base run's cargo suite gave ${cargo ? cargo.exit : 'no result'}, not 2`);
+  const over = new Set(list(overlaid));
+  const errors = list(cargo.build_errors);
+  const orphans = list(cargo.orphan_tests);
+  const bins = list(added?.bins);
+  const packages = list(added?.packages);
+  if (!(cargo.unattributed === 0 || cargo.unattributed === undefined)) {
+    return no(`${cargo.unattributed} error(s) without a code or a primary span (a syntax error, for example), or a failure no compiler message explains (unattributed)`);
+  }
+  if (!errors.length && !orphans.length) return no('exit 2 with no recorded build error and no orphan test (a failure FR-016 does not cover)');
+  // Conditions 1 and 2: every error's files are overlaid cargo test files, every code an unresolved-item code or a
+  // CARGO_BIN_EXE_<name> error for a bin target the phase adds to the same package.
+  const counted = [];
+  for (const e of errors) {
+    const files = list(e?.files);
+    if (!files.length) return no(`an error${e?.code ? ` ${e.code}` : ''} with no file`);
+    for (const f of files) {
+      if (!isRel(f) || !isCargoTest(f) || !over.has(f)) return no(`error ${e.code ?? (e.bin_exe ? `CARGO_BIN_EXE_${e.bin_exe}` : 'without a code')} located in ${shown(f)}, not an overlaid cargo test file`);
+    }
+    if (e.code === null && typeof e.bin_exe === 'string') {
+      if (!bins.some((b) => b?.package === e.package && b?.name === e.bin_exe)) {
+        return no(`CARGO_BIN_EXE_${e.bin_exe} in ${files.map(shown).join(', ')}: no bin target ${e.bin_exe} of package ${e.package} was added between base and HEAD (it exists on base, or HEAD does not have it)`);
+      }
+      counted.push(`CARGO_BIN_EXE_${e.bin_exe} in ${files.join(', ')}`);
+    } else if (UNRESOLVED_ITEM_CODES.includes(e.code)) {
+      counted.push(`${e.code} in ${files.join(', ')}`);
+    } else {
+      return no(`error ${e.code ?? 'without a code'} in ${files.map(shown).join(', ')} is not an unresolved-item code (${UNRESOLVED_ITEM_CODES.join(', ')})`);
+    }
+    if (!list(e.targets).length) return no(`error ${e.code ?? e.bin_exe} in ${files.join(', ')} names no test target`);
+  }
+  for (const f of orphans) {
+    if (!isRel(f) || !isCargoTest(f) || !over.has(f)) return no(`orphan test ${shown(f)} is not an overlaid cargo test file`);
+  }
+  // Condition 3 (per test binary, PLAN-FRESH-2-004 b) and 5 (amendment 5).
+  const sc = scaffold?.suites?.cargo;
+  const name = orphans.length && !errors.length ? orphans.map(shown).join(', ') : null;
+  if (!scaffold) return no(`no scaffold.sha: the scaffold run gives no assertion red${name ? ` for ${name}` : ''}`);
+  if (!sc || sc.exit !== 1) return no(`the scaffold run's cargo suite gave ${sc ? sc.exit : 'no result'}, not 1${name ? ` (${name})` : ''}`);
+  const failed = list(sc.failed_binaries);
+  const failedSrc = new Set(failed.map((b) => b?.src));
+  for (const e of errors) {
+    for (const t of list(e.targets)) {
+      if (!isRel(t) || !failedSrc.has(t)) return no(`test target ${shown(t)} of error ${e.code ?? `CARGO_BIN_EXE_${e.bin_exe}`} does not fail on the scaffold (only another binary failed there)`);
+    }
+  }
+  const roots = new Set(list(sc.test_targets).map((b) => b?.src));
+  for (const f of orphans) {
+    const pkg = packages.find((p) => typeof p?.dir === 'string' && f.startsWith(`${p.dir}/`));
+    if (!pkg) return no(`${f}: not in a package the phase adds (no workspace member at HEAD that base lacks)`);
+    const ok = roots.has(f) || failedSrc.has(f) ? failedSrc.has(f) : failed.some((b) => b?.package === pkg.name);
+    if (!ok) return no(`${f}: its test binary does not fail on the scaffold`);
+  }
+  const reasons = [];
+  if (counted.length) reasons.push(`rust compile-red: unresolved items in overlaid tests (${counted.join('; ')})`);
+  if (orphans.length) reasons.push(`rust new package: overlaid tests of a package the phase adds (${orphans.join(', ')})`);
+  return { accepted: true, reason: reasons.join('; ') };
+}
+
+/**
+ * The counted exit of the final-tests-on-base run (plan D12 "Combining the rules", O5 a), for a raw exit of 2: 1 when
+ * at least one suite gave 2, every suite that gave 2 is accepted by its own rule (`verdicts[<suite>]`; for a suite with
+ * `tools`, such as mission-shell, each tool that gave 2 under `verdicts['<suite>.<tool>']`) and every other suite gave
+ * 0 or 1; otherwise 2. Any `outside` entry keeps the run at 2 (R1-04), and so do no result file, no scaffold, and a
+ * result in which no suite gave 2 (the raw 2 then came from outside the suites, for example an uncovered file). Every
+ * reason is kept: a refusal for want of a scaffold still lists each rule's own reason (which names the files).
+ * @returns {{exit: 1|2, reasons: string[]}} for 1 every accepted reason, for 2 every reason it stays 2
+ */
+export function countBase(base, scaffold, verdicts = {}) {
+  const suites = base?.suites;
+  if (!suites || typeof suites !== 'object' || !Object.keys(suites).length) return { exit: 2, reasons: ['no run result file with suites for the base run'] };
+  const accepted = [];
+  const refused = scaffold ? [] : ['no scaffold.sha: no rule counts an unusable base run as red without a scaffold run'];
+  const judge = (key, label) => {
+    const v = verdicts?.[key];
+    if (v?.accepted === true) accepted.push(String(v.reason));
+    else refused.push(v?.reason ? String(v.reason) : `${label}: gave 2 and no rule accepts it`);
+  };
+  for (const [id, s] of Object.entries(suites)) {
+    const tools = s && typeof s.tools === 'object' && s.tools !== null ? Object.entries(s.tools) : [];
+    const outside = [...list(s?.outside), ...tools.flatMap(([, t]) => list(t?.outside))];
+    if (outside.length) refused.push(`${id}: ${outside.length} result entr${outside.length === 1 ? 'y' : 'ies'} outside the worktree (outside[])`);
+    if (s?.exit === 0 || s?.exit === 1) continue;
+    if (s?.exit !== 2) {
+      refused.push(`${id}: no usable exit in the result file`);
+    } else if (tools.length) {
+      const two = tools.filter(([, t]) => t?.exit === 2);
+      if (!two.length) refused.push(`${id}: gave 2 with no tool that gave 2`);
+      for (const [tool, t] of tools) {
+        if (t?.exit === 2) judge(`${id}.${tool}`, `${id} ${tool}`);
+        else if (t?.exit !== 0 && t?.exit !== 1) refused.push(`${id} ${tool}: no usable exit in the result file`);
+      }
+    } else {
+      judge(id, id);
+    }
+  }
+  if (refused.length) return { exit: 2, reasons: refused };
+  if (!accepted.length) return { exit: 2, reasons: ['no suite gave 2 in the result file: the run\'s 2 came from outside the suites'] };
+  return { exit: 1, reasons: accepted };
+}
+
+// ---- FR-018: missing relative module on base (plan D14, contracts/story-suites.md, exit-mapping.md) ----
+// Operator scope amendments 2 (ii) and 3, answers O3 (a) and O5 (a).
+export const MODULE_REASON = 'missing relative module in overlaid tests';
+const MS_TEST = 'packages/mission-shell/test/';
+const MS_LOGIC = /^packages\/mission-shell\/test\/logic\/.+\.test\.ts$/;
+const isRelSpec = (s) => typeof s === 'string' && /^(\.{1,2}(\/|$)|\/|file:)/.test(s);
+// A specifier as it may appear in a reason: a path specifier (`/…`, `file:`) could name a place outside the worktree.
+const shownSpec = (s) => (typeof s !== 'string' ? 'null' : /^(\/|file:|[A-Za-z]:)/.test(s) ? '<path specifier>' : s);
+
+// The per-file part of FR-018 for one suite or tool: every file that gave 2 has exactly the signal module-not-found
+// and module errors that `check` accepts (conditions 1 and 2); `scaffoldOk` then judges condition 3 per file.
+function judgeModuleFiles(label, entry, { pre = [], check, scaffold, scaffoldOk }) {
+  const no = (why) => ({ accepted: false, reason: `${label}: ${why}` });
+  const outside = list(entry?.outside);
+  if (outside.length) return no(`${outside.length} result entr${outside.length === 1 ? 'y' : 'ies'} outside the worktree (outside[])`);
+  for (const why of pre) if (why) return no(why);
+  const files = entry?.files && typeof entry.files === 'object' ? Object.entries(entry.files) : [];
+  for (const [f, e] of files) if (![0, 1, 2].includes(e?.exit)) return no(`${shown(f)}: no usable exit in the result file`);
+  const two = files.filter(([, e]) => e.exit === 2);
+  if (!two.length) return no('gave 2 with no file that gave 2 (a failure FR-018 does not cover)');
+  const counted = [];
+  for (const [f, e] of two) {
+    if (!isRel(f)) return no(`${shown(f)}: not a worktree-relative file`);
+    const signals = list(e.signals);
+    if (!(signals.length === 1 && signals[0] === 'module-not-found')) return no(`${f}: signals ${signals.join(', ') || 'none'}, not module-not-found alone`);
+    const errors = list(e.module_errors);
+    if (!errors.length) return no(`${f}: module-not-found with no module error recorded (no hook record, or a message that names no specifier and importer)`);
+    for (const m of errors) {
+      if (!isRelSpec(m?.specifier)) return no(`${f}: specifier ${shownSpec(m?.specifier)} is a bare package, not a relative module or a path`);
+      const why = check(f, m);
+      if (why) return no(why);
+      counted.push(`${f} imports ${shownSpec(m.specifier)}`);
+    }
+  }
+  if (!scaffold) return no(`no scaffold.sha: the scaffold run gives no assertion red for ${two.map(([f]) => f).join(', ')}`);
+  for (const [f] of two) {
+    const why = scaffoldOk(f);
+    if (why) return no(why);
+  }
+  return { accepted: true, reason: `${MODULE_REASON} (${label}: ${counted.join('; ')})` };
+}
+
+// FR-018 condition 2 for vitest and svelte-check: the TypeScript candidates of a specifier, none at base, one at HEAD.
+function candidatesWhy(f, m, exists) {
+  const cands = list(m.candidates).filter(isRel);
+  const atBase = cands.find((c) => exists('base', c));
+  if (atBase) return `${f}: ${shownSpec(m.specifier)}: candidate ${atBase} exists at base already`;
+  if (!cands.some((c) => exists('head', c))) return `${f}: no candidate of ${shownSpec(m.specifier)} exists at HEAD (${cands.join(', ') || 'none inside the worktree'})`;
+  return null;
+}
+
+/**
+ * FR-018's rule for the final-tests-on-base run (plan D14): a missing relative module the phase adds, imported by an
+ * overlaid test, counts as red when the scaffold run gives the same file an assertion red.
+ * @param {object|null} base the base run's result file (per-file `node`/`contract` entries, mission-shell `tools`)
+ * @param {object|null} scaffold the scaffold run's result file, or null when the phase has no scaffold.sha
+ * @param {string[]} overlaid the overlaid paths (STORY_TEST_OVERLAY)
+ * @param {(commit: 'base'|'head'|'scaffold', path: string) => boolean} existsAt whether a worktree-relative file exists
+ *   in that commit's tree (tdd-check.sh backs it with git cat-file on the base, HEAD and scaffold commits)
+ * @returns {Record<string, {accepted: boolean, reason: string}>} one verdict per suite or tool that gave 2, under
+ *   countBase's keys: `node`, `contract`, `mission-shell.logic`, `mission-shell.svelte_check`
+ */
+export function moduleRed(base, scaffold, overlaid, existsAt) {
+  const over = new Set(list(overlaid));
+  const exists = (commit, p) => isRel(p) && typeof existsAt === 'function' && existsAt(commit, p) === true;
+  const suites = base?.suites && typeof base.suites === 'object' ? base.suites : {};
+  const out = {};
+  // Node (`node`, `contract`): the error in the test file's own process, for an import in an overlaid test file;
+  // the resolved file absent at base and present at HEAD; that file exit 1 on the scaffold.
+  for (const id of ['node', 'contract']) {
+    const s = suites[id];
+    if (s?.exit !== 2) continue;
+    const sc = scaffold?.suites?.[id];
+    out[id] = judgeModuleFiles(id, s, {
+      check: (f, m) => {
+        if (!isRel(m.importer) || !over.has(m.importer)) return `${f}: the error is raised for an import in ${shown(m.importer)}, not in an overlaid test file`;
+        if (m.own_process !== true) return `${f}: the error is raised in a child process the test starts (own_process false), not in the test file's own process`;
+        if (!isRel(m.resolved)) return `${f}: ${shownSpec(m.specifier)} resolves to null (outside the worktree)`;
+        if (exists('base', m.resolved)) return `${f}: ${m.resolved} exists at base already`;
+        if (!exists('head', m.resolved)) return `${f}: ${m.resolved} does not exist at HEAD`;
+        return null;
+      },
+      scaffold,
+      scaffoldOk: (f) => {
+        const e = sc?.files?.[f];
+        if (e?.exit === 1) return null;
+        const errs = list(s.files[f].module_errors).filter((m) => isRel(m.resolved) && !exists('scaffold', m.resolved)).map((m) => m.resolved);
+        return `${f} gives ${e ? e.exit : 'no result'} on the scaffold, not 1${errs.length ? ` (${errs.join(', ')} not in the scaffold)` : ''}`;
+      },
+    });
+  }
+  const ms = suites['mission-shell'];
+  const tools = ms?.tools && typeof ms.tools === 'object' ? ms.tools : {};
+  const sms = scaffold?.suites?.['mission-shell'];
+  // vitest `logic`: an overlaid test/logic/**/*.test.ts whose import error names it as importer; a candidate at HEAD
+  // and none at base; no unhandled error in the run; the file a failed assertion and no file-level error on the
+  // scaffold (its entry exit 1).
+  if (ms?.exit === 2 && tools.logic?.exit === 2) {
+    const unhandled = list(tools.logic.unhandled);
+    out['mission-shell.logic'] = judgeModuleFiles('mission-shell logic', tools.logic, {
+      pre: [unhandled.length ? `${unhandled.length} unhandled error(s) in the vitest run (logic.unhandled[])` : null],
+      check: (f, m) => {
+        if (!MS_LOGIC.test(f) || !over.has(f)) return `${f}: not an overlaid test/logic/**/*.test.ts file`;
+        if (m.importer !== f) return `${f}: the import error names ${shown(m.importer)} as importer, not the test file`;
+        return candidatesWhy(f, m, exists);
+      },
+      scaffold,
+      scaffoldOk: (f) => {
+        const e = sms?.tools?.logic?.files?.[f];
+        return e?.exit === 1 ? null : `${f} has no failed assertion without a file-level error on the scaffold (logic gives ${e ? e.exit : 'no result'})`;
+      },
+    });
+  }
+  // svelte-check TS2307 (O3 a): an overlaid file under mission-shell test/**; a candidate at HEAD and none at base; no
+  // tool-level problem; on the scaffold the mission-shell suite 1 and the file red (a failed vitest assertion in it,
+  // or a svelte-check entry of exit 1 for it).
+  if (ms?.exit === 2 && tools.svelte_check?.exit === 2) {
+    const problems = list(tools.svelte_check.problems);
+    out['mission-shell.svelte_check'] = judgeModuleFiles('mission-shell svelte_check', tools.svelte_check, {
+      pre: [problems.length ? `tool-level problem(s): ${problems.map(String).join('; ')}` : null],
+      check: (f, m) => {
+        if (!f.startsWith(MS_TEST) || !over.has(f)) return `${f}: not an overlaid file under ${MS_TEST}`;
+        if (m.importer !== f) return `${f}: the diagnostic's importer ${shown(m.importer)} is not the file`;
+        return candidatesWhy(f, m, exists);
+      },
+      scaffold,
+      scaffoldOk: (f) => {
+        if (sms?.exit !== 1) return `the scaffold run's mission-shell suite gave ${sms ? sms.exit : 'no result'}, not 1`;
+        const red = sms.tools?.logic?.files?.[f]?.exit === 1 || sms.tools?.svelte_check?.files?.[f]?.exit === 1;
+        return red ? null : `${f} is not red on the scaffold (no failed assertion and no test-located diagnostic in it)`;
+      },
+    });
+  }
+  return out;
+}
+
+// ---- CLI ----
+function configValue(top, key) {
+  for (const f of ['.specify/extensions/story/story-config.yml', 'tooling/speckit/extensions/story/story-config.yml']) {
+    const file = join(top, f);
+    if (!existsSync(file)) continue;
+    const m = new RegExp(`^${key}:[ \\t]*(.*)$`, 'm').exec(readFileSync(file, 'utf8'));
+    if (!m) return '';
+    const v = m[1].trim();
+    return v.length >= 2 && v.startsWith('"') && v.endsWith('"') ? v.slice(1, -1) : v;
+  }
+  return '';
+}
+
+function main(argv, gitBin) {
+  const opts = {};
+  for (let i = 0; i < argv.length; i += 2) {
+    const [k, v] = [argv[i], argv[i + 1]];
+    if (!['--from', '--to', '--feature'].includes(k) || v === undefined || v === '') throw new Error(`usage: story-suites.mjs --from <sha> --to <sha> [--feature <rel-dir>] (got '${k}')`);
+    opts[k.slice(2)] = v;
+  }
+  if (!opts.from || !opts.to) throw new Error('usage: story-suites.mjs --from <sha> --to <sha> [--feature <rel-dir>]');
+  if (!gitBin) throw new Error(`git not found in ${GIT_LOCATIONS.map((p) => dirname(p)).join(', ')}`);
+  const git = (...args) => execFileSync(gitBin, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  const top = git('rev-parse', '--show-toplevel').trim();
+  for (const rev of [opts.from, opts.to]) git('rev-parse', '--verify', '--quiet', `${rev}^{commit}`);
+  const lines = git('-C', top, 'diff', '--name-status', '--no-renames', '-z', opts.from, opts.to, '--').split('\0');
+  const paths = [];
+  const deleted = [];
+  for (let i = 0; i + 1 < lines.length; i += 2) {
+    const [status, path] = [lines[i], lines[i + 1]];
+    paths.push(path);
+    if (status === 'D') deleted.push(path);
+  }
+  // Trailing slashes are trimmed by index, not with /\/+$/, which backtracks quadratically on a long inner slash run.
+  let end = opts.feature?.length ?? 0;
+  while (end > 0 && opts.feature[end - 1] === '/') end -= 1;
+  const feature = opts.feature?.slice(0, end);
+  const keep = (p) => !feature || !(p === feature || p.startsWith(`${feature}/`));
+  const testPathspec = configValue(top, 'test_pathspec').split(/\s+/).filter(Boolean);
+  return select(paths.filter(keep), { testPathspec, deleted: deleted.filter(keep) });
+}
+
+/**
+ * Runs one command line: prints the selection and returns, or writes the error and exits 2. Exported for the tests,
+ * which pass the git to run.
+ * @param {string[]} argv
+ * @param {{ gitBin?: string | null }} [opts]  gitBin: the git to run (null = none found in the fixed locations)
+ */
+export function cli(argv, { gitBin = GIT_LOCATIONS.find((loc) => existsSync(loc)) ?? null } = {}) {
+  try {
+    process.stdout.write(`${JSON.stringify(main(argv, gitBin))}\n`);
+  } catch (e) {
+    process.stderr.write(`story-suites: ${String(e.stderr || e.message).trim()}\n`);
+    process.exit(2);
+  }
+}
+
+// Run as a script only when argv[1] is this file; under node -e argv[1] is the first argument, which may name nothing.
+const invoked = () => {
+  try {
+    return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]);
+  } catch {
+    return false;
+  }
+};
+if (process.argv[1] && invoked()) cli(process.argv.slice(2));

@@ -1,0 +1,657 @@
+# Local run at red commit c9a98428c511efd29c1a7c3d5d06277470eec67e in a checkout with dependencies (#63):
+# node --test scripts/hygiene/security-age-exception.test.mjs scripts/supply-chain/workspace.test.mjs
+TAP version 13
+# Subtest: a defective entry is reported on the exceptions file with its id and code; a valid one and the empty file are not
+ok 1 - a defective entry is reported on the exceptions file with its id and code; a valid one and the empty file are not
+  ---
+  duration_ms: 306.850747
+  type: 'test'
+  ...
+# Subtest: a missing exceptions file is malformed (fail closed)
+ok 2 - a missing exceptions file is malformed (fail closed)
+  ---
+  duration_ms: 95.660724
+  type: 'test'
+  ...
+# Subtest: a minimumReleaseAgeExclude that disagrees with the entries is reported on pnpm-workspace.yaml
+ok 3 - a minimumReleaseAgeExclude that disagrees with the entries is reported on pnpm-workspace.yaml
+  ---
+  duration_ms: 200.612874
+  type: 'test'
+  ...
+# Subtest: an age override in a package.json script or minimumReleaseAge other than 20160 is reported
+ok 4 - an age override in a package.json script or minimumReleaseAge other than 20160 is reported
+  ---
+  duration_ms: 198.500388
+  type: 'test'
+  ...
+# Subtest: the invalid-entry hygiene plant: its generator command makes the rule print the literal pattern, no expired
+ok 5 - the invalid-entry hygiene plant: its generator command makes the rule print the literal pattern, no expired
+  ---
+  duration_ms: 812.665929
+  type: 'test'
+  ...
+# Subtest: an age override in pnpm-workspace.yaml is reported, not a fail closed, on the merged hygiene API
+ok 6 - an age override in pnpm-workspace.yaml is reported, not a fail closed, on the merged hygiene API
+  ---
+  duration_ms: 119.148114
+  type: 'test'
+  ...
+# Subtest: an exclusion or an age value behind a << merge key is checked like a written one
+ok 7 - an exclusion or an age value behind a << merge key is checked like a written one
+  ---
+  duration_ms: 278.082054
+  type: 'test'
+  ...
+# Subtest: a pnpm-workspace.yaml that is not YAML is a finding of the rule, not a fail closed
+ok 8 - a pnpm-workspace.yaml that is not YAML is a finding of the rule, not a fail closed
+  ---
+  duration_ms: 104.352425
+  type: 'test'
+  ...
+# Subtest: an empty, comment-only or missing pnpm-workspace.yaml is an age override (minimumReleaseAge missing)
+ok 9 - an empty, comment-only or missing pnpm-workspace.yaml is an age override (minimumReleaseAge missing)
+  ---
+  duration_ms: 544.189146
+  type: 'test'
+  ...
+# Subtest: a tracked root pnpmfile that lowers the release age is one finding on its path (SC-002)
+ok 10 - a tracked root pnpmfile that lowers the release age is one finding on its path (SC-002)
+  ---
+  duration_ms: 110.793905
+  type: 'test'
+  ...
+# Subtest: a tracked ESM pnpmfile in a package directory is one finding on its path, whatever it holds
+ok 11 - a tracked ESM pnpmfile in a package directory is one finding on its path, whatever it holds
+  ---
+  duration_ms: 106.820758
+  type: 'test'
+  ...
+# Subtest: Node-resolved pnpmfile paths are tracked pnpmfiles; dashed names and undotted names are not
+ok 12 - Node-resolved pnpmfile paths are tracked pnpmfiles; dashed names and undotted names are not
+  ---
+  duration_ms: 101.028348
+  type: 'test'
+  ...
+# Subtest: each hook key of the root workspace file is one finding naming the key
+ok 13 - each hook key of the root workspace file is one finding naming the key
+  ---
+  duration_ms: 948.346699
+  type: 'test'
+  ...
+# Subtest: a hook key behind a << merge key is checked like a written one
+ok 14 - a hook key behind a << merge key is checked like a written one
+  ---
+  duration_ms: 100.798288
+  type: 'test'
+  ...
+# Subtest: a nested tracked workspace file: its hook keys are findings on its path, and one that cannot be parsed fails closed as a finding
+ok 15 - a nested tracked workspace file: its hook keys are findings on its path, and one that cannot be parsed fails closed as a finding
+  ---
+  duration_ms: 303.582622
+  type: 'test'
+  ...
+# Subtest: a missing, empty or comments-only root workspace keeps exactly its existing finding next to a pnpmfile one (FR-011)
+ok 16 - a missing, empty or comments-only root workspace keeps exactly its existing finding next to a pnpmfile one (FR-011)
+  ---
+  duration_ms: 504.088312
+  type: 'test'
+  ...
+# Subtest: no exceptions-file entry and no environment variable silences a pnpmfile finding (FR-007)
+ok 17 - no exceptions-file entry and no environment variable silences a pnpmfile finding (FR-007)
+  ---
+  duration_ms: 193.885057
+  type: 'test'
+  ...
+# Subtest: a today-like tree that turns hooks off passes; a hook flag or an rm clean-up next to it is one finding on its script
+ok 18 - a today-like tree that turns hooks off passes; a hook flag or an rm clean-up next to it is one finding on its script
+  ---
+  duration_ms: 293.313
+  type: 'test'
+  ...
+# Subtest: a tracked workflow that the YAML parser rejects is one finding of the rule on its path
+not ok 19 - a tracked workflow that the YAML parser rejects is one finding of the rule on its path
+  ---
+  duration_ms: 98.131247
+  type: 'test'
+  location: '<repo>/scripts/hygiene/security-age-exception.test.mjs:302:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    hygiene: fail closed: Flow sequence in block collection must be sufficiently indented and end with a ] at line 2, column 1:
+    
+    on: [push
+    jobs:
+    ^
+    
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: |-
+    hygiene: fail closed: Flow sequence in block collection must be sufficiently indented and end with a ] at line 2, column 1:
+    
+    on: [push
+    jobs:
+    ^
+    
+    
+  operator: 'doesNotMatch'
+  stack: |-
+    ruleLines (file://<repo>/scripts/hygiene/security-age-exception.test.mjs:69:10)
+    file://<repo>/scripts/hygiene/security-age-exception.test.mjs:305:22
+    withRepo (file://<repo>/scripts/hygiene/security-age-exception.test.mjs:200:16)
+    TestContext.<anonymous> (file://<repo>/scripts/hygiene/security-age-exception.test.mjs:304:3)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: derived items: one name@a||b per npm package, versions in semver order, cargo left out
+ok 20 - derived items: one name@a||b per npm package, versions in semver order, cargo left out
+  ---
+  duration_ms: 2.028661
+  type: 'test'
+  ...
+# Subtest: items split on the first @ after a scope, as pnpm 11.18.0 does (R-01)
+ok 21 - items split on the first @ after a scope, as pnpm 11.18.0 does (R-01)
+  ---
+  duration_ms: 0.274769
+  type: 'test'
+  ...
+# Subtest: no entries and no exclusion key, or an empty list, agree
+ok 22 - no entries and no exclusion key, or an empty list, agree
+  ---
+  duration_ms: 0.297539
+  type: 'test'
+  ...
+# Subtest: the exact derived items agree, in any item order
+ok 23 - the exact derived items agree, in any item order
+  ---
+  duration_ms: 0.234185
+  type: 'test'
+  ...
+# Subtest: exclusion: an npm package with entries and no item
+ok 24 - exclusion: an npm package with entries and no item
+  ---
+  duration_ms: 0.263333
+  type: 'test'
+  ...
+# Subtest: exclusion: a bare name, a wildcard, a range, an unmatched package or a different version set
+ok 25 - exclusion: a bare name, a wildcard, a range, an unmatched package or a different version set
+  ---
+  duration_ms: 0.36711
+  type: 'test'
+  ...
+# Subtest: exclusion: one package split over two items (pnpm first match wins)
+ok 26 - exclusion: one package split over two items (pnpm first match wins)
+  ---
+  duration_ms: 0.187814
+  type: 'test'
+  ...
+# Subtest: exclusion: versions out of semver order are not the derived item
+ok 27 - exclusion: versions out of semver order are not the derived item
+  ---
+  duration_ms: 0.162213
+  type: 'test'
+  ...
+# Subtest: age override: minimumReleaseAge other than 20160, or absent
+ok 28 - age override: minimumReleaseAge other than 20160, or absent
+  ---
+  duration_ms: 0.279652
+  type: 'test'
+  ...
+# Subtest: age override: an environment variable in a workflow (R-13)
+ok 29 - age override: an environment variable in a workflow (R-13)
+  ---
+  duration_ms: 1.721218
+  type: 'test'
+  ...
+# Subtest: age override: a --config flag in a composite action (R-13)
+ok 30 - age override: a --config flag in a composite action (R-13)
+  ---
+  duration_ms: 0.248397
+  type: 'test'
+  ...
+# Subtest: age override: a --config flag in a package.json script (R-13)
+ok 31 - age override: a --config flag in a package.json script (R-13)
+  ---
+  duration_ms: 0.394014
+  type: 'test'
+  ...
+# Subtest: age override: an .npmrc key (R-13)
+ok 32 - age override: an .npmrc key (R-13)
+  ---
+  duration_ms: 0.276861
+  type: 'test'
+  ...
+# Subtest: age override: comments and text outside the scanned places pass (R-13)
+ok 33 - age override: comments and text outside the scanned places pass (R-13)
+  ---
+  duration_ms: 0.336824
+  type: 'test'
+  ...
+# Subtest: editExclusions inserts the block after minimumReleaseAge when absent
+ok 34 - editExclusions inserts the block after minimumReleaseAge when absent
+  ---
+  duration_ms: 1.12079
+  type: 'test'
+  ...
+# Subtest: editExclusions replaces the items of an existing block, the rest byte-identical
+ok 35 - editExclusions replaces the items of an existing block, the rest byte-identical
+  ---
+  duration_ms: 0.146581
+  type: 'test'
+  ...
+# Subtest: editExclusions removes the block when no npm entries remain
+ok 36 - editExclusions removes the block when no npm entries remain
+  ---
+  duration_ms: 0.161038
+  type: 'test'
+  ...
+# Subtest: editExclusions refuses (exit 1) any other shape of pnpm-workspace.yaml
+ok 37 - editExclusions refuses (exit 1) any other shape of pnpm-workspace.yaml
+  ---
+  duration_ms: 0.44538
+  type: 'test'
+  ...
+# Subtest: checkPnpmfiles: every path Node resolves for the default pnpmfile names, any case, any directory
+ok 38 - checkPnpmfiles: every path Node resolves for the default pnpmfile names, any case, any directory
+  ---
+  duration_ms: 0.350416
+  type: 'test'
+  ...
+# Subtest: checkPnpmfiles: node_modules, dashed names and names without the leading dot are not tracked pnpmfiles
+ok 39 - checkPnpmfiles: node_modules, dashed names and names without the leading dot are not tracked pnpmfiles
+  ---
+  duration_ms: 0.152375
+  type: 'test'
+  ...
+# Subtest: checkWorkspaceHookKeys: each top-level key with any value is one finding on the given file
+ok 40 - checkWorkspaceHookKeys: each top-level key with any value is one finding on the given file
+  ---
+  duration_ms: 0.345641
+  type: 'test'
+  ...
+# Subtest: checkWorkspaceHookKeys: kebab spellings, nested keys and non-object documents give none and never throw
+ok 41 - checkWorkspaceHookKeys: kebab spellings, nested keys and non-object documents give none and never throw
+  ---
+  duration_ms: 0.108647
+  type: 'test'
+  ...
+# Subtest: scanned text: the pnpmfile flags in a workflow, an action and a package.json script (R6-R8)
+ok 42 - scanned text: the pnpmfile flags in a workflow, an action and a package.json script (R6-R8)
+  ---
+  duration_ms: 1.319841
+  type: 'test'
+  ...
+# Subtest: scanned text: npm_config / pnpm_config pnpmfile variables in any case and separator (R9-R10)
+ok 43 - scanned text: npm_config / pnpm_config pnpmfile variables in any case and separator (R9-R10)
+  ---
+  duration_ms: 0.890355
+  type: 'test'
+  ...
+# Subtest: scanned text: pnpmfile keys in an .npmrc, in any spelling, with their line (R11)
+ok 44 - scanned text: pnpmfile keys in an .npmrc, in any spelling, with their line (R11)
+  ---
+  duration_ms: 0.217808
+  type: 'test'
+  ...
+# Subtest: scanned text: pnpm config set of a pnpmfile key (R12)
+ok 45 - scanned text: pnpm config set of a pnpmfile key (R12)
+  ---
+  duration_ms: 0.209312
+  type: 'test'
+  ...
+# Subtest: scanned text: pnpm config set of a pnpmfile key after pnpm global options (R12, operator decision R1-03)
+ok 46 - scanned text: pnpm config set of a pnpmfile key after pnpm global options (R12, operator decision R1-03)
+  ---
+  duration_ms: 0.346112
+  type: 'test'
+  ...
+# Subtest: scanned text: pnpm config set of a pnpmfile key with config options, the c alias or a quoted option value (R12, ARCH-004)
+ok 47 - scanned text: pnpm config set of a pnpmfile key with config options, the c alias or a quoted option value (R12, ARCH-004)
+  ---
+  duration_ms: 1.602355
+  type: 'test'
+  ...
+# Subtest: scanned text: a pnpmfile key followed by = anywhere in a workflow line or a script (R11, analysis C3)
+ok 48 - scanned text: a pnpmfile key followed by = anywhere in a workflow line or a script (R11, analysis C3)
+  ---
+  duration_ms: 0.619588
+  type: 'test'
+  ...
+# Subtest: scanned text: npm config set of a pnpmfile key, in a workflow and a script (R12, analysis C3)
+ok 49 - scanned text: npm config set of a pnpmfile key, in a workflow and a script (R12, analysis C3)
+  ---
+  duration_ms: 0.502622
+  type: 'test'
+  ...
+# Subtest: scanned text: run-time writes of workspace hook keys and pnpm add --config (R13)
+ok 50 - scanned text: run-time writes of workspace hook keys and pnpm add --config (R13)
+  ---
+  duration_ms: 0.228885
+  type: 'test'
+  ...
+# Subtest: scanned text: a default pnpmfile path that is written or mentioned (R13)
+ok 51 - scanned text: a default pnpmfile path that is written or mentioned (R13)
+  ---
+  duration_ms: 0.48055
+  type: 'test'
+  ...
+# Subtest: scanned text: a default pnpmfile path is a finding after rm too, there is no rm exemption (R13, phase 1 gate)
+ok 52 - scanned text: a default pnpmfile path is a finding after rm too, there is no rm exemption (R13, phase 1 gate)
+  ---
+  duration_ms: 0.570145
+  type: 'test'
+  ...
+# Subtest: scanned text: a default pnpmfile path in a substitution or after a newline inside rm's command is a finding (R13)
+ok 53 - scanned text: a default pnpmfile path in a substitution or after a newline inside rm's command is a finding (R13)
+  ---
+  duration_ms: 0.433384
+  type: 'test'
+  ...
+# Subtest: scanned text: a default pnpmfile path after a line continuation or in a folded YAML scalar is a finding (R13, ARCH-005, R3-01)
+not ok 54 - scanned text: a default pnpmfile path after a line continuation or in a folded YAML scalar is a finding (R13, ARCH-005, R3-01)
+  ---
+  duration_ms: 1.957353
+  type: 'test'
+  location: '<repo>/scripts/supply-chain/workspace.test.mjs:388:1'
+  failureType: 'testCodeFailure'
+  error: |-
+          - run: >
+              echo x | tee
+              rm .pnpmfile.cjs
+    
+    + actual - expected
+    
+      [
+    +   ".github/workflows/ci.yml|6|age override: pnpmfile hook route: '.pnpmfile.cjs' loads a pnpmfile (never allowed)"
+    -   ".github/workflows/ci.yml|4|age override: pnpmfile hook route: '.pnpmfile.cjs' loads a pnpmfile (never allowed)"
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: ".github/workflows/ci.yml|4|age override: pnpmfile hook route: '.pnpmfile.cjs' loads a pnpmfile (never allowed)"
+  actual:
+    0: ".github/workflows/ci.yml|6|age override: pnpmfile hook route: '.pnpmfile.cjs' loads a pnpmfile (never allowed)"
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/supply-chain/workspace.test.mjs:405:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: scanned text: config-location flags, variables and HOME / XDG_CONFIG_HOME being set (R14)
+ok 55 - scanned text: config-location flags, variables and HOME / XDG_CONFIG_HOME being set (R14)
+  ---
+  duration_ms: 0.539979
+  type: 'test'
+  ...
+# Subtest: scanned text: ignore forms, comments, HOME reads and other tools' --config give no finding
+ok 56 - scanned text: ignore forms, comments, HOME reads and other tools' --config give no finding
+  ---
+  duration_ms: 0.593245
+  type: 'test'
+  ...
+# Subtest: scanned text: any pnpmfile mention is a finding naming its token, in a workflow line and a script (analysis C4/C5)
+ok 57 - scanned text: any pnpmfile mention is a finding naming its token, in a workflow line and a script (analysis C4/C5)
+  ---
+  duration_ms: 0.591087
+  type: 'test'
+  ...
+# Subtest: scanned text: quoted and [] pnpmfile keys in an .npmrc give one finding on their line (analysis C5)
+ok 58 - scanned text: quoted and [] pnpmfile keys in an .npmrc give one finding on their line (analysis C5)
+  ---
+  duration_ms: 0.116074
+  type: 'test'
+  ...
+# Subtest: scanned text: two mention tokens on one line give two findings, the same token twice gives one
+ok 59 - scanned text: two mention tokens on one line give two findings, the same token twice gives one
+  ---
+  duration_ms: 0.173749
+  type: 'test'
+  ...
+# Subtest: scanned text: the four ignore forms and comments give no pnpmfile mention finding
+ok 60 - scanned text: the four ignore forms and comments give no pnpmfile mention finding
+  ---
+  duration_ms: 0.296995
+  type: 'test'
+  ...
+# Subtest: scanned text: one finding per overlapping span, the longer token winning
+ok 61 - scanned text: one finding per overlapping span, the longer token winning
+  ---
+  duration_ms: 0.133905
+  type: 'test'
+  ...
+# Subtest: scanned text: an age setting and a hook route on one line give one finding of each kind
+ok 62 - scanned text: an age setting and a hook route on one line give one finding of each kind
+  ---
+  duration_ms: 0.243073
+  type: 'test'
+  ...
+# Subtest: scanned text: messages hold the matched token only, never the value after it
+ok 63 - scanned text: messages hold the matched token only, never the value after it
+  ---
+  duration_ms: 0.278966
+  type: 'test'
+  ...
+# Subtest: decoded YAML: a \# that is content of a quoted or literal block scalar hides no route (analysis C6)
+not ok 64 - decoded YAML: a \# that is content of a quoted or literal block scalar hides no route (analysis C6)
+  ---
+  duration_ms: 0.401889
+  type: 'test'
+  location: '<repo>/scripts/supply-chain/workspace.test.mjs:531:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    .github/workflows/ci.yml
+    + actual - expected
+    
+    + []
+    - [
+    -   ".github/workflows/ci.yml|4|age override: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed)"
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: ".github/workflows/ci.yml|4|age override: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed)"
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/supply-chain/workspace.test.mjs:533:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: decoded YAML: escapes and escaped line breaks of double-quoted scalars are resolved before matching (analysis C7)
+not ok 65 - decoded YAML: escapes and escaped line breaks of double-quoted scalars are resolved before matching (analysis C7)
+  ---
+  duration_ms: 0.299744
+  type: 'test'
+  location: '<repo>/scripts/supply-chain/workspace.test.mjs:541:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    .github/workflows/ci.yml
+    + actual - expected
+    
+    + []
+    - [
+    -   ".github/workflows/ci.yml|4|age override: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed)"
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: ".github/workflows/ci.yml|4|age override: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed)"
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/supply-chain/workspace.test.mjs:543:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: decoded YAML: an escaped age setting and an escaped HOME assignment are findings of their kind
+not ok 66 - decoded YAML: an escaped age setting and an escaped HOME assignment are findings of their kind
+  ---
+  duration_ms: 0.236437
+  type: 'test'
+  location: '<repo>/scripts/supply-chain/workspace.test.mjs:553:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    .github/workflows/ci.yml
+    + actual - expected
+    
+    + []
+    - [
+    -   '.github/workflows/ci.yml|4|age override: a release-age setting outside pnpm-workspace.yaml minimumReleaseAge / minimumReleaseAgeExclude'
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '.github/workflows/ci.yml|4|age override: a release-age setting outside pnpm-workspace.yaml minimumReleaseAge / minimumReleaseAgeExclude'
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/supply-chain/workspace.test.mjs:555:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: decoded YAML: an anchored route reused through an alias is one finding, on the anchor line
+not ok 67 - decoded YAML: an anchored route reused through an alias is one finding, on the anchor line
+  ---
+  duration_ms: 0.258068
+  type: 'test'
+  location: '<repo>/scripts/supply-chain/workspace.test.mjs:562:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    .github/workflows/ci.yml
+    + actual - expected
+    
+    + []
+    - [
+    -   ".github/workflows/ci.yml|4|age override: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed)"
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: ".github/workflows/ci.yml|4|age override: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed)"
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/supply-chain/workspace.test.mjs:564:41)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: decoded YAML: a workflow or action YAML file the parser rejects is exactly one finding on line 0
+not ok 68 - decoded YAML: a workflow or action YAML file the parser rejects is exactly one finding on line 0
+  ---
+  duration_ms: 0.447237
+  type: 'test'
+  location: '<repo>/scripts/supply-chain/workspace.test.mjs:567:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    .github/workflows/ci.yml: "on: [push\njobs:\n  a:\n    steps:\n      - run: pnpm i --pnpmfile x.cjs\n"
+    + actual - expected
+    
+      [
+    +   ".github/workflows/ci.yml|5|age override: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed)"
+    -   '.github/workflows/ci.yml|0|age override: .github/workflows/ci.yml is not YAML, so its age settings and hook routes cannot be read'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '.github/workflows/ci.yml|0|age override: .github/workflows/ci.yml is not YAML, so its age settings and hook routes cannot be read'
+  actual:
+    0: ".github/workflows/ci.yml|5|age override: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed)"
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/supply-chain/workspace.test.mjs:572:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: decoded YAML: YAML comments, on their own line or after a plain scalar, give no finding
+ok 69 - decoded YAML: YAML comments, on their own line or after a plain scalar, give no finding
+  ---
+  duration_ms: 0.206343
+  type: 'test'
+  ...
+# Subtest: another file under .github/actions is scanned on its raw lines and never as YAML (operator Q1 (a))
+ok 70 - another file under .github/actions is scanned on its raw lines and never as YAML (operator Q1 (a))
+  ---
+  duration_ms: 0.52954
+  type: 'test'
+  ...
+# Subtest: another file under .github/actions has no comment rule: every line counts (operator Q3 (a))
+not ok 71 - another file under .github/actions has no comment rule: every line counts (operator Q3 (a))
+  ---
+  duration_ms: 0.254337
+  type: 'test'
+  location: '<repo>/scripts/supply-chain/workspace.test.mjs:591:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + []
+    - [
+    -   ".github/actions/x/run.sh|2|age override: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed)"
+    - ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: ".github/actions/x/run.sh|2|age override: pnpmfile hook route: '--pnpmfile' loads a pnpmfile (never allowed)"
+  actual:
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<repo>/scripts/supply-chain/workspace.test.mjs:593:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the pinned pnpm release is the one research R-01 checked
+ok 72 - the pinned pnpm release is the one research R-01 checked
+  ---
+  duration_ms: 0.33489
+  type: 'test'
+  ...
+1..72
+# tests 72
+# suites 0
+# pass 64
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5484.454258

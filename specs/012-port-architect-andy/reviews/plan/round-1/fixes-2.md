@@ -1,0 +1,6 @@
+# Squad round 1: fixes 2
+
+| ID | Resolution | Where |
+|----|------------|-------|
+| PLAN-CORRECTNESS-1-006 | fixed | plan.md new D12 (`fold-history.sh` keeps each receipt and decision-record adding commit and its parent, like red commits, so each is rebuilt alone with its own message; verifies paths and subject; refuses a design fold over them), D3 "History" (checks read the folded history, rely on D12), D7 step 7 fold, D8, D9 (`/ocelle-run` step 4, `/ocelle-land` step 7, docs "History folds"), D10 fold tests in `architecture-gates.test.mjs`, Constitution Check IX, Technical Context (23 files), Project Structure, proposed phases 3 and 4; spec.md FR-009, US3 scenario 8, edge case "History folds"; research.md R-12; data-model.md receipt; contracts/cli.md; quickstart.md §4 |
+| PLAN-FRESH-1-005 | fixed | plan.md D12 (the decision-record commit keeps its subject `docs(gate): architecture <stage> <K> by the operator` and stays alone through phase and landing folds), D11 (refers to D12), D10 (phase fold over a decision-record commit; landing fold over an execution receipt and its record); spec.md FR-009, US3 scenario 8, edge case; data-model.md decision record; contracts/cli.md; research.md R-12; quickstart.md §4. The fork decision (a) and the record-gate.sh-only writer are unchanged. |

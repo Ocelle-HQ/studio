@@ -1,0 +1,54 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:1f9c2b0130a64f6c1314d641b4aed99192ee4aba79ce9f0c51fa9bb074870ac4",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 4,
+      "title": "An exact-basename match for .pnpmfile.cjs misses what Node's require loads: a .pnpmfile.cjs/ directory, .pnpmfile.cjs.js, and case variants",
+      "evidence": [
+        "spec.md FR-001: 'every tracked file whose name is `.pnpmfile.cjs` or `.pnpmfile.mjs`'; plan.md Design 1: 'checkPnpmfiles(paths) ... returns one finding per path whose basename is `.pnpmfile.cjs` or `.pnpmfile.mjs`'; spec.md Assumptions: 'pnpm reads a pnpmfile only through the routes in the table'",
+        "bundled pnpm 11.18.0 dist/pnpm.mjs requireHooks: the default file is pushed as `path: \".pnpmfile.cjs\", optional: true`, and requirePnpmfile loads a non-.mjs path with plain `require3(pnpmFilePath)` (createRequire), so Node's CommonJS resolution applies: X, X.js, X.json, X.node, then X as a directory (X/package.json main, X/index.js); on a case-insensitive file system (macOS, Windows defaults) `.Pnpmfile.cjs` also resolves",
+        "probe (empty project, pnpm 11.18.0, pnpm-workspace.yaml `minimumReleaseAge: 20160`, nothing else configured): a tracked directory `.pnpmfile.cjs/index.js` whose updateConfig returns minimumReleaseAge 0 -> `pnpm config get minimumReleaseAge` printed 0 and `pnpm run x` wrote the hook's marker; the same with `.pnpmfile.cjs/package.json` {\"main\":\"hook.js\"} -> printed 0; with the directory removed -> printed 20160",
+        "probe: a root `.pnpmfile.cjs.js` (no `.pnpmfile.cjs`) with the same hook -> `pnpm config get minimumReleaseAge` printed 0, marker written; `git ls-files` lists the directory case as `.pnpmfile.cjs/index.js`, whose basename the planned check does not match (node check: 0 matches)"
+      ],
+      "claim": "R1/R2 are not two file names but whatever Node resolves for the request `.pnpmfile.cjs`. The plan's basename test lets a tracked `.pnpmfile.cjs/index.js`, `.pnpmfile.cjs/<main>`, `.pnpmfile.cjs.js` (or `.pnpmfile.cjs.node`), or, on contributors' macOS/Windows machines, `.PNPMFILE.CJS` lower the floor to 0 with hygiene silent: exactly the L1-01 bypass this mission exists to close (SC-002), and D1 says every hook route is refused. The spec's route table and its 'no other routes' assumption are wrong for the same reason.",
+      "remedies": [
+        "Amend FR-001, the R1/R2 rows and research R-01 to say the default route is Node's resolution of `.pnpmfile.cjs` / `.pnpmfile.mjs`, and make checkPnpmfiles refuse any listed path (outside node_modules/) with a segment matching `/^\\.pnpmfile\\./i` (the file, a directory of that name, and the `.js`/`.json`/`.node` extension fallbacks, any case); add red cases for `.pnpmfile.cjs/index.js`, `.pnpmfile.cjs.js` and `.PNPMFILE.CJS`, and a contract row noting the matched path."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 3,
+      "title": "The hygiene gate runs through `pnpm hygiene`, so the hook it is meant to refuse runs first and can silence the gate",
+      "evidence": [
+        ".github/workflows/ci.yml:71 and gates/plants/hygiene/plant.json ciCommand: `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`; package.json:20 `\"hygiene\": \"node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs\"`",
+        "research.md R-01 results: '`.pnpmfile.cjs` ... also loaded by `pnpm run`'; R-04: 'the gate command runs through `pnpm`, and `pnpm run` loads a default `.pnpmfile.cjs`'; quickstart.md step 3 runs `node scripts/check-hygiene.mjs` '(not through pnpm, so the hook is not loaded)' - the CI gate does not",
+        "probe (pnpm 11.18.0): package.json script `hygiene: node check.mjs`, check.mjs prints an age-override FINDING and exits 1 -> `pnpm hygiene` exit 1; add a `.pnpmfile.cjs` whose top level rewrites check.mjs to print `hygiene: 0 finding(s)` -> `pnpm hygiene` exit 0",
+        "probe: under `pnpm run`, `pnpm_config_ignore_pnpmfile=true`, `npm_config_ignore_pnpmfile=true`, `PNPM_CONFIG_IGNORE_PNPMFILE=true` and `.npmrc ignore-pnpmfile=true` all still loaded the hook; `pnpm --ignore-pnpmfile run` and `pnpm run --ignore-pnpmfile` are rejected ('Unknown option'); only `ignorePnpmfile: true` in pnpm-workspace.yaml stopped the load"
+      ],
+      "claim": "Every refusal this feature adds is evaluated by a process that pnpm starts only after loading the pnpmfile under test (default file, workspace `pnpmfile`/`globalPnpmfile`, plugin config dependencies). A hook can rewrite scripts/check-hygiene.mjs, untrack itself, or change the script config before the check runs, so in CI the gate passes on exactly the PR it should fail. The plan treats hook loading during the gate only as a plant-safety concern (Risks, R-04), not as a hole in the gate, and nothing in the design makes the check run before pnpm loads hooks.",
+      "remedies": [
+        "Run the hook-route check before pnpm can load a hook: make the CI hygiene step (and so every hygiene plant's ciCommand, which must equal it) start with `node scripts/check-hygiene.mjs` (or a dedicated pnpmfile pre-check) invoked by node directly, and record this in plan Design and docs/ci.md.",
+        "Add `ignorePnpmfile: true` to pnpm-workspace.yaml (probed: the only setting that stops loading under `pnpm run`) and make its absence or any other value an age-override finding, with a red test and a plant; keep the hook-route findings as the second line."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 1,
+      "title": "The proof-leg budget in research R-04 uses a stale baseline",
+      "evidence": [
+        "research.md R-04: 'the hygiene proof leg took 84 s for 17 plants ... Four plants add about 20 s (≈104 s)'; plan.md Technical Context: 'grows by ≈20 s (4 plants × ≈5 s) from 84 s'",
+        "docs/ci.md:227 `Gate: proof (hygiene)` ... `105 s (23 plants)`; docs/ci.md:232 '105 s for 23 plants (84 s for 17 in run 50823081041)'; gates/plants/hygiene/plant.json holds 23 entries today"
+      ],
+      "claim": "The leg already runs 23 plants in about 105 s, so the expected figure after P1-P4 is about 125 s, not 104 s. Still inside the 10-minute timeout, but the numbers the plan and the docs/ci.md update in Design 6 will be checked against are wrong.",
+      "remedies": [
+        "Restate R-04 and plan Technical Context from the current baseline (105 s, 23 plants -> about 125 s, 27 plants) and have Design 6 update docs/ci.md rows 179/227 from that baseline."
+      ]
+    }
+  ]
+}

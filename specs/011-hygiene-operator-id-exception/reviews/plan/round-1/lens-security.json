@@ -1,0 +1,43 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "security",
+  "input_digest": "sha256:5a4ea5ca723ea0093219c6f666933f70e7954849f4f628e4ddfda54dcbefdd57",
+  "findings": [
+    {
+      "id": "PLAN-SECURITY-1-001",
+      "severity": 3,
+      "title": "The reference-form denylist lets common organisation references through as bare: search qualifiers, query parameters, escaped or encoded slashes, and e-mail addresses",
+      "evidence": [
+        "spec.md:26 (Background): the operator allows the id in records 'while keeping it out of everything else and out of any organisation or repository reference'",
+        "plan.md:41 (Technical Context, Constraints): 'fail closed (a path or a form not explicitly allowed stays a finding)', but plan.md D2 (lines 96-102), research.md R2 (line 21) and data-model.md:24 ('anything else ... | bare') classify every match as bare unless it hits one of four listed reference forms. That is fail-open for forms nobody listed",
+        "plan.md:102: 'A `:` before the match (`human:<id>`) ... [is] bare'. So the GitHub search qualifiers `org:<id>` and `user:<id>`, for example in `https://github.com/search?q=org:<id>`, are bare, although they are organisation references by definition",
+        "Probe: a node script imported scripts/hygiene/rules.mjs, built the id from the PRIVATE_OWNER source without printing it, and applied the plan's D2 classifier. Each of `<id>\\/x` (markdown-escaped slash, renders as `<id>/x`), `<id>&#47;x` (HTML entity, renders as `<id>/x` on GitHub), `<id>%2Fx` (URL-encoded slash), `?q=org:<id>+x`, `?owner=<id>&repo=x` and `<id>@users.noreply.github.com` gave 'today finding=true; plan classifies bare (exempt in records)=true'",
+        "scripts/hygiene/rules.mjs:62-68 (EMAIL_SCOPE) does not cover specs/, ops/ or triage/, so once private-repo-ref stops firing, no other rule catches an e-mail address built on the id in a record",
+        "plan.md D3 T-REF lists only `<id>/<name>`, `github.com/<id>`, `https://github.com/<id>/x`, `git@github.com:<id>/x`, `<id>.github.io`, `<id>:main` and `\\<id>`; no test pins the forms above"
+      ],
+      "claim": "Inside an allowed record, the plan lets the gate accept organisation and repository references that the operator kept out. A GitHub org search, an API query that names the owner, a markdown-escaped or HTML-entity path that renders as `<id>/<repo>`, a URL-encoded path, and an e-mail address on the id are all findings today and would all pass. FR-004 and the triage both let the plan add reference forms, and the plan's own constraint says unlisted forms fail closed. The design does the opposite: anything not on its denylist is bare. In a public repository, that widens the exception beyond the operator's decision.",
+      "remedies": [
+        "Extend the reference forms in plan.md D2, research.md R2 and data-model.md, and pin each one in T-REF: a match preceded by `=`; a match preceded by `org:`, `user:` or `owner:` (case-insensitive), so a `:` before the match stays bare only in `human:<id>` and after a space (`decided_by: <id>`); a match followed by `\\`, `%`, `&` or `@`. Keep the remaining bare contexts in the spec's Edge Cases (start or end of line, a space, `\"`, `|`, `,`, `.` at line end) bare, and add a T-REF case for each new form."
+      ]
+    },
+    {
+      "id": "PLAN-SECURITY-1-002",
+      "severity": 2,
+      "title": "The exception keys on the raw `--record` argument, the documented check for text bound for a PR, and nothing verifies SC-004's PR-description clause",
+      "evidence": [
+        "scripts/check-hygiene.mjs:267: `findings.push(...scanText(rec, text, ...))`. The `--record` path is passed to scanText verbatim as `file`, not as a `git ls-files` path",
+        "research.md:33-35 (R3): 'isOperatorRecord(file) tests the file argument of scanText ... check-hygiene.mjs ... passes each path as git prints it'. This holds for the repository scan only, not for `--record`",
+        "docs/hygiene.md:13: '--record path/to/log # one more file, e.g. a log you are about to paste into a PR'; docs/hygiene.md:75-80: '(or a log you paste into a pull request) ... node scripts/check-hygiene.mjs --record <file>'",
+        "spec.md SC-004: zero literal occurrences in '... config or the pull request description'; plan.md:184: 'The PR description repeats scope, rationale and sunset (filled by /ocelle-land)'; quickstart.md:17 (step 5) checks only `git diff main...HEAD`. No step checks the PR description",
+        "The PR description must explain an exception about the id, which makes spelling the id out there likely. A draft kept beside the feature, e.g. `specs/011-.../pr-description.md`, matches the FR-002 pattern `^(specs|ops)/[0-9]{3,}-[a-z0-9-]+/[^/]+\\.md$`, so `--record` on it would report no bare id"
+      ],
+      "claim": "The plan assumes the rule only ever sees repository-listed record paths, but `--record` passes any caller-chosen path. The docs name `--record` as the way to check text before it is pasted into a pull request. The PR body and PR comments are public and are not flow records, so the exception should never cover them. Yet a draft stored under a record directory gets the exception. Also, SC-004's ban on the id in the pull request description has no verification step in the plan or the quickstart, so the clause would only be checked by eye.",
+      "remedies": [
+        "Apply the record-path exception only to files from the repository listing: pass an explicit option (e.g. `operatorRecords: true`) from the git-listed scan in check-hygiene.mjs and not for `--record` or `--scan-dir`, so those modes keep today's behaviour. Add a test in which `--record specs/011-x/x.md` holding the bare id still fails. Also add a quickstart and landing step that writes the PR description to a file outside the record paths and runs `node scripts/check-hygiene.mjs --record <file>` on it to verify SC-004."
+      ]
+    }
+  ]
+}
