@@ -621,3 +621,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 005 main merged eb8abcca (lint/tests green). T003: operator accepts 82b1ba9d (#142/#143 sha2 KAT + block-buffer pin) as compatible; test moves with contract.rs.
 - 2026-12-28: MAIN RED after #150: hygiene proof leg 592 s > 10 min (job 161872978759). Operator: stopgap 15 min. PR #168 opened (operator merges); 027 restores 10. #74 CI same cancel; Sonar OK.
 - 2026-12-28: 010 phase 3 accepted r3 (513edda; #63 cleared, base artifact only). 009 phase 2 approved r1.
+- 2026-12-28: 009 phase 3 approved r1; R1-01 stale routeChanged docs: operator (b) fix at landing as docs fold. 010 start.sha (a) b9a20bd.
