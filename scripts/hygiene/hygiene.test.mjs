@@ -883,6 +883,11 @@ test('the plant descriptor names the unique label and commits no token literal',
   assert.equal(plants[22].overlays[0].edits, undefined);
   assert.doesNotMatch(JSON.stringify(plants[22]), /\d{4}-\d{2}-\d{2}/);
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
+  // the detectors run with node before any pnpm call, so no pnpmfile hook loads before the check (022 FR-013, R-06)
+  const detectors = 'node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs';
+  const [ciCommand] = plants.map((p) => p.ciCommand);
+  assert.ok(ciCommand.startsWith(`${detectors} && `), ciCommand);
+  assert.ok(ciCommand.indexOf('pnpm') > detectors.length, ciCommand);
   assert.deepEqual(rules('gates/plants/hygiene/plant.json', text), []);
   // the descriptor commits neither a token body nor an address: both are assembled when the generator runs
   assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}/.test(text.replaceAll("'@'", '')));
