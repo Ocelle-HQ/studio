@@ -89,3 +89,51 @@ test/logic/intent-types.test.ts:320  Error: Type 'SkConfirmOpenProjectDetail' do
 test/shell/entry.test.ts:38  Error: '"<tmp>/packages/mission-shell/src/shell"' has no exported member named 'MountedShell'. Did you mean 'mountShell'?
 test/shell/entry.test.ts:44  Error: '"<tmp>/packages/mission-shell/src/shell"' has no exported member named 'MountedShell'. Did you mean 'mountShell'?
 ```
+
+## T010: gates and rename probes after the typing
+
+Gates on the implementation tree (before the phase commit):
+
+```text
+svelte-check found 0 errors and 0 warnings
+ Test Files  15 passed (15)
+      Tests  363 passed (363)
+lint exit=0
+lint:styles exit=0
+```
+
+(`pnpm --filter @moes-media/mission-shell typecheck`, `pnpm --filter @moes-media/mission-shell test:logic`,
+`pnpm lint`, `pnpm lint:styles`.)
+
+### Probe 1: `query` in `SkSearchDetail`
+
+`packages/mission-ui/src/elements/sk-missions-screen/sk-missions-screen.ts:51` renamed locally to `queryRenamed`,
+then `pnpm --filter @moes-media/mission-shell typecheck`: exit 1, then undone (`git checkout -- <file>`). It fails in
+`src/controller/shell-controller.ts` (the typed read `text(d, 'query')`) as well as in `intent-types.test.ts` and
+`binding.test.ts`:
+
+```text
+svelte-check found 5 errors and 0 warnings in 5 files
+packages/mission-shell/../mission-ui/src/elements/sk-missions-screen/sk-missions-screen.ts:290:38 Error: Object literal may only specify known properties, and 'query' does not exist in type 'SkSearchDetail'.
+packages/mission-shell/src/controller/shell-controller.ts:663:48 Error: Argument of type '"query"' is not assignable to parameter of type '"queryRenamed"'.
+packages/mission-shell/test/binding.test.ts:115:20 Error: Object literal may only specify known properties, and 'query' does not exist in type 'SkSearchDetail'.
+packages/mission-shell/test/logic/intent-types.test.ts:142:38 Error: Object literal may only specify known properties, and 'query' does not exist in type 'SkSearchDetail'.
+packages/mission-shell/test/shell/intents.test.ts:132:45 Error: Object literal may only specify known properties, and 'query' does not exist in type 'SkSearchDetail'.
+```
+
+### Probe 2: `filter` in `SkFilterChangeDetail`
+
+`packages/mission-ui/src/elements/sk-filter-toggle-group/sk-filter-toggle-group.ts:12` renamed locally to
+`filterRenamed`, then the same typecheck: exit 1, then undone. It fails in `src/controller/shell-controller.ts` (the
+typed read `text(d, 'filter')`) as well as in `intent-types.test.ts` and `binding.test.ts`:
+
+```text
+svelte-check found 7 errors and 0 warnings in 6 files
+packages/mission-shell/../mission-ui/src/elements/sk-filter-toggle-group/sk-filter-toggle-group.ts:104:44 Error: Object literal may only specify known properties, and 'filter' does not exist in type 'SkFilterChangeDetail'.
+packages/mission-shell/../mission-ui/src/elements/sk-missions-screen/sk-missions-screen.ts:280:32 Error: Property 'filter' does not exist on type 'SkFilterChangeDetail'.
+packages/mission-shell/src/controller/shell-controller.ts:664:55 Error: Argument of type '"filter"' is not assignable to parameter of type '"filterRenamed"'.
+packages/mission-shell/test/binding.test.ts:117:27 Error: Object literal may only specify known properties, and 'filter' does not exist in type 'SkFilterChangeDetail'.
+packages/mission-shell/test/logic/intent-types.test.ts:153:44 Error: Object literal may only specify known properties, and 'filter' does not exist in type 'SkFilterChangeDetail'.
+packages/mission-shell/test/shell/intents.test.ts:144:52 Error: Object literal may only specify known properties, and 'filter' does not exist in type 'SkFilterChangeDetail'.
+packages/mission-shell/test/shell/intents.test.ts:150:56 Error: Object literal may only specify known properties, and 'filter' does not exist in type 'SkFilterChangeDetail'.
+```

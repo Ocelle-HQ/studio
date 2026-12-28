@@ -31,7 +31,7 @@ the shell's surface. The full contract is `kitty-specs/mission-shell-01M50D2J/co
 |---|---|
 | `.` | The port only: `MissionStatusClient` and its types, `CLIENT_OPERATIONS`, `CONNECTION_STATES`, `CHANGE_KINDS`, `READ_OPS`, `toStreamCursorString`. Unchanged. |
 | `./testing` | The in-memory fixture adapter. Unchanged. |
-| `./shell` | New. `mountShell`, `MissionShell`, `formatRoute`, `parseRoute` and the types `Destination`, `ShellMode`, `ShellHost`, `ShellScheduler`, `ShellCopyOverrides` and `ShellOptions`. |
+| `./shell` | New. `mountShell`, `MissionShell`, `formatRoute`, `parseRoute` and the types `Destination`, `ShellMode`, `ShellHost`, `ShellScheduler`, `ShellCopyOverrides`, `ShellOptions` and `MountedShell` (the handle `mountShell` returns). |
 
 `test/package.test.ts` pins exactly these three entries.
 

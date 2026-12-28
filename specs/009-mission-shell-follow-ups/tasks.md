@@ -89,10 +89,10 @@ and typed field reads), `packages/mission-shell/test/shell/entry.test.ts`,
 
 ### Tests (red) for Phase 1
 
-- [ ] T001 Run `.specify/extensions/story/scripts/base.sh 1` before any change.
+- [X] T001 Run `.specify/extensions/story/scripts/base.sh 1` before any change.
   Prerequisites: T000.
   Adds: `specs/009-mission-shell-follow-ups/reviews/phase-1/base.sha` (written by `base.sh`).
-- [ ] T002 [P] [US1] In `packages/mission-shell/test/shell/entry.test.ts`: retarget the object-literal shape check
+- [X] T002 [P] [US1] In `packages/mission-shell/test/shell/entry.test.ts`: retarget the object-literal shape check
   (`:36-41`) to `expectTypeOf<shell.MountedShell>().toEqualTypeOf<{ setRoute…; setClient…; setCopy…; destroy… }>()`
   (the red import) and add `expectTypeOf<ReturnType<typeof shell.mountShell>>().toEqualTypeOf<shell.MountedShell>()`
   beside it (research R3; `data-model.md` `MountedShell.setRoute`, `MountedShell.setClient`, `MountedShell.setCopy`,
@@ -104,21 +104,21 @@ and typed field reads), `packages/mission-shell/test/shell/entry.test.ts`,
   unchanged: a type export adds no runtime key.
   Prerequisites: T001.
   Modifies: `packages/mission-shell/test/shell/entry.test.ts`.
-- [ ] T003 [P] [US1] Create `packages/mission-shell/test/logic/intent-types.test.ts`: for every `IntentCommands`
+- [X] T003 [P] [US1] Create `packages/mission-shell/test/logic/intent-types.test.ts`: for every `IntentCommands`
   method that consumes a detail, one positive call typed by the screen's exported detail type and one
   `@ts-expect-error` call with a wrong field name (pattern of `packages/mission-shell/test/port-coverage.test.ts`:
   every `@ts-expect-error` has a positive twin). At run time it only constructs and never calls, so it passes in the
   `logic` project (research R1).
   Prerequisites: T001.
   Adds: `packages/mission-shell/test/logic/intent-types.test.ts`.
-- [ ] T004 [P] [US1] [US5] In `packages/mission-shell/test/binding.test.ts`: type the samples for `sk-search`,
+- [X] T004 [P] [US1] [US5] In `packages/mission-shell/test/binding.test.ts`: type the samples for `sk-search`,
   `sk-load-more` and `sk-filter-change` (`:118-120`) with `SkSearchDetail`, `SkLoadMoreDetail` and
   `SkFilterChangeDetail` (FR-004); remove the self-checking positive control that sets and removes `loadingmore`
   (`:86-90`) and leave a comment naming Studio #9–#14 as the place for a binding-exercising replacement (FR-010, US5
   scenario 1). This file is type-checked only; do not count it as run-time evidence (spec Edge Cases).
   Prerequisites: T001.
   Modifies: `packages/mission-shell/test/binding.test.ts`.
-- [ ] T005 Commit T002–T004 alone, signed off: `test(009-mission-shell-follow-ups): phase 1 red — Typed surface`.
+- [X] T005 Commit T002–T004 alone, signed off: `test(009-mission-shell-follow-ups): phase 1 red — Typed surface`.
   Run `.specify/extensions/story/scripts/red.sh 1 phase` and check it prints `"red":true` and `"recorded":true` and
   that `red-phase.log` shows the mission-shell `svelte-check` failures (the red evidence). Also record in the phase
   evidence file the T000 `story-test.sh` check and the failing `pnpm --filter @moes-media/mission-shell typecheck`
@@ -130,20 +130,20 @@ and typed field reads), `packages/mission-shell/test/shell/entry.test.ts`,
 
 ### Implementation for Phase 1
 
-- [ ] T006 [P] [US1] Declare `ShellOptions` explicitly in `packages/mission-shell/src/ui/options.ts` as an interface
+- [X] T006 [P] [US1] Declare `ShellOptions` explicitly in `packages/mission-shell/src/ui/options.ts` as an interface
   with exactly `client`, `host?`, `mode`, `route?`, `scheduler?`, `clock?`, `copy?`, with the same types as
   `ShellControllerOptions` minus `afterRender`, not derived by `Omit` (FR-001; research R2; `data-model.md`
   `ShellOptions.client`, `ShellOptions.host`, `ShellOptions.mode`, `ShellOptions.route`, `ShellOptions.scheduler`,
   `ShellOptions.clock`, `ShellOptions.copy`). Update the header comment.
   Prerequisites: T005.
   Modifies: `packages/mission-shell/src/ui/options.ts`.
-- [ ] T007 [P] [US1] In `packages/mission-shell/src/ui/mount.ts`, remove the private `ShellExports` duplicate
+- [X] T007 [P] [US1] In `packages/mission-shell/src/ui/mount.ts`, remove the private `ShellExports` duplicate
   (`:19-23`) in favour of `Pick<MountedShell, 'setRoute' | 'setClient' | 'setCopy'>`; in
   `packages/mission-shell/src/shell.ts` add `export type { MountedShell } from './ui/mount'` (FR-002; research R3;
   `data-model.md` `MountedShell`).
   Prerequisites: T005.
   Modifies: `packages/mission-shell/src/ui/mount.ts`, `packages/mission-shell/src/shell.ts`.
-- [ ] T008 [US1] In `packages/mission-shell/src/controller/shell-controller.ts`, type the `IntentCommands` methods
+- [X] T008 [US1] In `packages/mission-shell/src/controller/shell-controller.ts`, type the `IntentCommands` methods
   (`:62-92`) with the screens' exported detail types (`SkSearchDetail`, `SkLoadMoreDetail`, `SkFilterChangeDetail`
   and every other detail a command consumes, through the imports `src/generated/elements.d.ts` already uses), and
   tie every field read in the command implementations (today `text(detail: unknown, name: string)` at `:142-145`,
@@ -152,11 +152,11 @@ and typed field reads), `packages/mission-shell/test/shell/entry.test.ts`,
   run-time `IntentLookup` (`:149-153`) unchanged.
   Prerequisites: T005.
   Modifies: `packages/mission-shell/src/controller/shell-controller.ts`.
-- [ ] T009 [P] [US1] Add `MountedShell` to the surface table of `packages/mission-shell/README.md` (`:34`) (FR-002,
+- [X] T009 [P] [US1] Add `MountedShell` to the surface table of `packages/mission-shell/README.md` (`:34`) (FR-002,
   US1 scenario 2). Run `node scripts/check-hygiene.mjs`.
   Prerequisites: T005.
   Modifies: `packages/mission-shell/README.md`.
-- [ ] T010 [US1] Verify and record: run `pnpm --filter @moes-media/mission-shell typecheck`,
+- [X] T010 [US1] Verify and record: run `pnpm --filter @moes-media/mission-shell typecheck`,
   `pnpm --filter @moes-media/mission-shell test:logic`, `pnpm lint` and `pnpm lint:styles` (all green). Then run
   two rename probes, one at a time, undoing each before the next (quickstart step 1, SC-001): rename `query` in
   `SkSearchDetail` locally, run `typecheck`, and record that it fails in

@@ -4,7 +4,36 @@
 // Svelte, no I/O. Time comes only from the injected scheduler and clock. Nothing of the controller's own is caught
 // (NFR-007); only host calls are guarded, in core/host.ts.
 import type { Change, ConnectionState, MissionStatusClient } from '../client/port';
-import type { DriftCopyResult, DriftFindingKey, FolderEntry, OpsLoadMoreError } from '@moes-media/mission-ui';
+import type {
+  DriftCopyResult,
+  DriftFindingKey,
+  FolderEntry,
+  OpsLoadMoreError,
+  RetryLoadDetail,
+  ShellNavigateDetail,
+  SkArtifactRetryLoadDetail,
+  SkBrowseFolderDetail,
+  SkConfirmOpenProjectDetail,
+  SkCopyCommandDetail,
+  SkDriftRetryLoadDetail,
+  SkFilterChangeDetail,
+  SkLoadMoreDetail,
+  SkOpenArtifactDetail,
+  SkOpenLinkDetail,
+  SkOpenMissionDetail,
+  SkOpenProjectDetail,
+  SkOpsRetryLoadDetail,
+  SkRescanDriftDetail,
+  SkRetryLoadDetail,
+  SkSearchDetail,
+  SkSelectArtifactDetail,
+  SkSelectFindingDetail,
+  SkSelectWorkPackageDetail,
+  SkViewArtifactsDetail,
+  ToggleDrawerDetail,
+  ToggleFlyoutDetail,
+  TreeToggleDetail,
+} from '@moes-media/mission-ui';
 import {
   createConnectionPresenter,
   type ConnectionPresenter,
@@ -55,40 +84,41 @@ export interface ShellControllerOptions {
 }
 
 /**
- * The commands the intent table calls (plan IC-05). Each takes the event's detail as it arrived and reads it tolerantly, so a
- * malformed detail does nothing rather than throw; `mode` lets the table guard the dashboard (FR-015). Not part of the public
- * `ShellController`.
+ * The commands the intent table calls (plan IC-05). Each is typed by the detail the screens export for its event (FR-003), and
+ * every field read is tied to that type, so a renamed field is a type error here. At run time the detail still arrives
+ * untrusted (the lookup in `intent()` is untyped), so each command reads it tolerantly: a malformed detail does nothing rather
+ * than throw. `mode` lets the table guard the dashboard (FR-015). Not part of the public `ShellController`.
  */
 export interface IntentCommands {
   readonly mode: ShellMode;
-  navigateHref(detail: unknown): void;
-  toggleFolder(detail: unknown): void;
-  toggleDrawer(detail: unknown): void;
-  toggleFlyout(detail: unknown): void;
+  navigateHref(detail: ShellNavigateDetail): void;
+  toggleFolder(detail: TreeToggleDetail): void;
+  toggleDrawer(detail: ToggleDrawerDetail): void;
+  toggleFlyout(detail: ToggleFlyoutDetail): void;
   retryChrome(): void;
-  openMission(detail: unknown): void;
+  openMission(detail: SkOpenMissionDetail): void;
   openMissions(): void;
-  openArtifacts(detail: unknown): void;
-  openArtifact(detail: unknown): void;
-  openWorkPackage(detail: unknown): void;
-  search(detail: unknown): void;
-  filterChange(detail: unknown): void;
-  loadMoreMissions(detail: unknown): void;
-  loadMoreOps(detail: unknown): void;
-  retryWorkPackage(detail: unknown): void;
-  retryArtifact(detail: unknown): void;
-  retryDrift(detail: unknown): void;
-  retryOps(detail: unknown): void;
-  selectFinding(detail: unknown): void;
-  rescanDrift(detail: unknown): void;
-  openLink(detail: unknown): void;
-  copyCommand(detail: unknown): Promise<void>;
-  openProject(detail: unknown): void;
+  openArtifacts(detail: SkViewArtifactsDetail): void;
+  openArtifact(detail: SkSelectArtifactDetail | SkOpenArtifactDetail): void;
+  openWorkPackage(detail: SkSelectWorkPackageDetail): void;
+  search(detail: SkSearchDetail): void;
+  filterChange(detail: SkFilterChangeDetail): void;
+  loadMoreMissions(detail: SkLoadMoreDetail): void;
+  loadMoreOps(detail: SkLoadMoreDetail): void;
+  retryWorkPackage(detail: SkRetryLoadDetail): void;
+  retryArtifact(detail: SkArtifactRetryLoadDetail): void;
+  retryDrift(detail: SkDriftRetryLoadDetail): void;
+  retryOps(detail: SkOpsRetryLoadDetail): void;
+  selectFinding(detail: SkSelectFindingDetail): void;
+  rescanDrift(detail: SkRescanDriftDetail): void;
+  openLink(detail: SkOpenLinkDetail): void;
+  copyCommand(detail: SkCopyCommandDetail): Promise<void>;
+  openProject(detail: SkOpenProjectDetail): void;
   requestOpenProject(): Promise<void>;
-  retryProjects(detail: unknown): Promise<void>;
-  browseFolder(detail: unknown): Promise<void>;
-  confirmOpenProject(detail: unknown): void;
-  retryFolders(detail: unknown): Promise<void>;
+  retryProjects(detail: RetryLoadDetail): Promise<void>;
+  browseFolder(detail: SkBrowseFolderDetail): Promise<void>;
+  confirmOpenProject(detail: SkConfirmOpenProjectDetail): void;
+  retryFolders(detail: RetryLoadDetail): Promise<void>;
 }
 
 export interface ShellController {
@@ -135,11 +165,18 @@ const defaultScheduler: ShellScheduler = {
   clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
 };
 
-function field(detail: unknown, name: string): unknown {
+/** A field name of any member of the detail type D (distributive, so a union detail may name a member's own field). */
+type DetailKey<D> = D extends unknown ? keyof D & string : never;
+
+/**
+ * Reads one field of an intent detail. The name is tied to the detail's type, so a field renamed in the screen's exported
+ * type fails here (FR-003); the read stays tolerant because the detail is untrusted at run time.
+ */
+function field<D>(detail: D, name: NoInfer<DetailKey<D>>): unknown {
   return typeof detail === 'object' && detail !== null && name in detail ? (detail as Record<string, unknown>)[name] : undefined;
 }
 
-function text(detail: unknown, name: string): string | undefined {
+function text<D>(detail: D, name: NoInfer<DetailKey<D>>): string | undefined {
   const value = field(detail, name);
   return typeof value === 'string' ? value : undefined;
 }
@@ -561,32 +598,32 @@ export function createShellController(options: ShellControllerOptions): ShellCon
   const go = (next: Destination): void => {
     if (isValidDestination(next)) navigate(next);
   };
-  const hrefDestination = (d: unknown): Destination => parseRoute((text(d, 'href') ?? '').replace(/^#/, ''), mode);
+  const hrefDestination = (d: ShellNavigateDetail): Destination => parseRoute((text(d, 'href') ?? '').replace(/^#/, ''), mode);
 
-  function openMission(d: unknown): void {
+  function openMission(d: SkOpenMissionDetail): void {
     const missionId = text(d, 'missionId');
     if (missionId !== undefined) go({ screen: 'pipeline', missionId });
   }
-  function openArtifacts(d: unknown): void {
+  function openArtifacts(d: SkViewArtifactsDetail): void {
     const missionId = text(d, 'missionId');
     if (missionId !== undefined) go({ screen: 'artifacts', missionId });
   }
-  function openArtifact(d: unknown): void {
+  function openArtifact(d: SkSelectArtifactDetail | SkOpenArtifactDetail): void {
     const missionId = text(d, 'missionId');
     const path = text(d, 'path');
     if (missionId !== undefined && path !== undefined) go({ screen: 'artifacts', missionId, path });
   }
-  function openWorkPackage(d: unknown): void {
+  function openWorkPackage(d: SkSelectWorkPackageDetail): void {
     const missionId = text(d, 'missionId');
     const wpId = text(d, 'wpId');
     if (missionId !== undefined && wpId !== undefined) go({ screen: 'work-packages', missionId, wpId });
   }
-  function retryDrift(d: unknown): void {
+  function retryDrift(d: SkDriftRetryLoadDetail): void {
     const missionId = text(d, 'missionId');
     const key: ResourceKey = missionId === undefined ? { kind: 'drift' } : { kind: 'drift', missionId };
     if (isValidDestination({ screen: 'drift', ...(missionId === undefined ? {} : { missionId }) })) retry(key);
   }
-  function retryWorkPackage(d: unknown): void {
+  function retryWorkPackage(d: SkRetryLoadDetail): void {
     const missionId = text(d, 'missionId');
     const wpId = text(d, 'wpId');
     if (missionId === undefined || wpId === undefined) return;
@@ -595,7 +632,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     if (target === 'work-package') retry({ kind: 'wp', missionId, wpId });
     else if (target === 'detail') retry({ kind: 'wp-detail', missionId, wpId });
   }
-  function retryArtifact(d: unknown): void {
+  function retryArtifact(d: SkArtifactRetryLoadDetail): void {
     const missionId = text(d, 'missionId');
     if (missionId === undefined) return;
     const target = text(d, 'target');
@@ -604,7 +641,7 @@ export function createShellController(options: ShellControllerOptions): ShellCon
     if (target === 'content' && path !== undefined) retry({ kind: 'artifact', missionId, path });
     else if (target === 'listing') retry({ kind: 'artifacts', missionId });
   }
-  function findingOf(d: unknown): DriftFindingKey | null {
+  function findingOf(d: SkSelectFindingDetail): DriftFindingKey | null {
     const missionId = text(d, 'missionId');
     const kind = text(d, 'kind');
     const artifactPath = text(d, 'artifactPath');
