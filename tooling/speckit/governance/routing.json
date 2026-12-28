@@ -1,0 +1,10 @@
+{
+  "default": "implementer-ivan",
+  "implementers": ["implementer-ivan", "rust-randy"],
+  "specialists": [
+    {
+      "profile": "rust-randy",
+      "patterns": ["crates/**", "apps/desktop/src-tauri/**", "apps/dashboard/server/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+    }
+  ]
+}

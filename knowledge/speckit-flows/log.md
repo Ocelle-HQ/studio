@@ -4,6 +4,24 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-28
+
+- `tdd-check.sh`'s worktree has no npm install, so three hygiene tests (cargo-pins, operator-id, rust-toolchain) fail
+  at HEAD in every phase of 001; every code phase ended on an operator acceptance. Evidence:
+  001-stack-specialist-implementers `approvals.md` rows `tdd-gap-phase-1` and `tdd-gap-phases-2-8`. Candidate: #63.
+- The base lane exits 2 once later phases or `main` add test files whose modules do not exist at a phase's base; the
+  count grew from 11 to 13 files during the landing fixes. Evidence: 001 `tdd-gap-merge-artifact-landing`, phase 1
+  round 6 (R6-01, 596cfca). Candidate: #63 (run only the phase's own tests on the base).
+- The last phase's review window runs to HEAD, so every landing commit makes it stale and breaks its docs-only
+  exemption. Evidence: 001 phase 9 round 4 (R4-01, 4a03063), `tdd-gap-last-phase-landing-window` (4e59cf3).
+  Candidate: end the last phase's window at the landing `start.sha`.
+- `tdd-check.sh`'s worktree shares `target/`, leaving a kitty-stub binary built with the deleted worktree's
+  `CARGO_MANIFEST_DIR`; three openapi tests then fail in the checkout until `cargo clean -p kitty-stub`. Evidence: 001
+  phase 5 round 5 (R5-02, a5f03d7). Candidate: #63 (own `CARGO_TARGET_DIR` for the check worktree).
+- A dev-dependency bump on `main` (`@eslint/js` 10.0.1, `no-useless-assignment`) turned already-accepted phases red in
+  CI after a main merge, so three phases needed fix rounds at landing. Evidence: 001 phase 2 round 5 (R5-03, a9115fc),
+  operator rounds 8a7013b and 75beee0.
+
 ## 2026-12-27
 
 - `tdd-check.sh`'s worktree still has no npm install: op 016's only test file (`dependabot-ignores.test.mjs`, needs

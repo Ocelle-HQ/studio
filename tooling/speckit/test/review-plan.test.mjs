@@ -46,7 +46,9 @@ function run(cwd, ...args) {
   return { code: p.status, out: p.stdout, err: p.stderr, json };
 }
 
-const planOf = (cls, areas = CLASSES.classes[cls].required_areas ?? []) => {
+// An any-of group of required_areas (#52, FR-012) is satisfied by its first member, frontend for
+// cross-runtime-contract, the area these costs were written for.
+const planOf = (cls, areas = (CLASSES.classes[cls].required_areas ?? []).map((a) => (Array.isArray(a) ? a[0] : a))) => {
   const r = run(null, 'plan', cls, ...(areas.length ? ['--areas', areas.join(',')] : []));
   assert.equal(r.code, 0, r.err);
   return r.json;
