@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { test, before, after } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import * as common from './common.mjs';
 import { LAYOUT, REPO, ROOT } from './common.mjs';
 import { PRODUCER_LANE_WEIGHTS, actorProblems, jsonOracleProblems, runChecks, workPackageFailures } from './check.mjs';
 import { generateFixturesSource, loadBulk, loadExamples } from './generate.mjs';
@@ -237,6 +239,76 @@ test('C8: a tag pin needs a tag label and carries neither branch nor reason; an 
   const root = tempRepo();
   editPin(root, (p) => { p.provenance = 'nope'; });
   assert.match((await check(root)).problems[0].message, /main, tag or branch/);
+});
+
+// The release tag pattern of data-model.md "Release tag": service-v<major>.<minor>.<patch>[-rc.<n>], 1 to 4 digits each.
+const VALID_TAGS = ['service-v0.1.0-rc.5', 'service-v1.2.3', 'service-v9999.9999.9999-rc.9999'];
+const INVALID_TAGS = [
+  'v1.0', 'service-v1', 'service-v1.0.0-beta', 'service-v1.0', 'service-v1.0.0-rc', 'service-v1.0.0-rc.1x',
+  'service-v10000.0.0', 'service-v1.0.0-rc.10000',
+];
+const TAG_PATTERN = 'service-v<major>.<minor>.<patch>[-rc.<n>]';
+const asTagPin = (tag) => (p) => { p.provenance = 'tag'; p.tag = tag; delete p.branch; delete p.reason; };
+
+test('C8: a tag pin whose tag is a service-v release passes, with and without --require-main (US4 scenario 1)', async () => {
+  const root = tempRepo();
+  for (const tag of VALID_TAGS) {
+    editPin(root, asTagPin(tag));
+    for (const requireMain of [false, true]) {
+      assert.deepEqual(tokens(await check(root, undefined, { requireMain })), [], `${tag} requireMain=${requireMain}`);
+    }
+  }
+});
+
+test('C8: a tag pin whose tag is not a service-v release fails offline under pin provenance, naming the pattern (US4 scenario 2)', async () => {
+  const root = tempRepo();
+  for (const tag of INVALID_TAGS) {
+    editPin(root, asTagPin(tag));
+    for (const requireMain of [false, true]) {
+      const r = await check(root, undefined, { requireMain });
+      const label = `${tag} requireMain=${requireMain}`;
+      assert.deepEqual(tokens(r), [TOKENS.pinProvenance], label);
+      assert.ok(r.problems[0].message.includes(`tag ${tag} is not a service-v release tag`), `${label}: ${r.problems[0].message}`);
+      assert.ok(r.problems[0].message.includes(TAG_PATTERN), `${label}: ${r.problems[0].message}`);
+    }
+  }
+});
+
+test('common.mjs is the one home of the release pattern: isReleaseTag, releaseOrder, isReleaseCandidate (US4 scenario 3)', () => {
+  assert.equal(typeof common.isReleaseTag, 'function', 'common.mjs exports isReleaseTag');
+  assert.equal(typeof common.releaseOrder, 'function', 'common.mjs exports releaseOrder');
+  assert.equal(typeof common.isReleaseCandidate, 'function', 'common.mjs exports isReleaseCandidate');
+  for (const tag of VALID_TAGS) {
+    assert.equal(common.isReleaseTag(tag), true, tag);
+    assert.notEqual(common.releaseOrder(tag), null, tag);
+  }
+  for (const tag of INVALID_TAGS) {
+    assert.equal(common.isReleaseTag(tag), false, tag);
+    assert.equal(common.releaseOrder(tag), null, tag);
+  }
+  assert.equal(common.isReleaseCandidate('service-v0.1.0-rc.5'), true);
+  assert.equal(common.isReleaseCandidate('service-v1.2.3'), false);
+});
+
+test('check.mjs imports no network code: none of remote, update, verify-remote, drift or node:child_process is in its import graph (R2)', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+  const seen = new Set();
+  const graph = new Set();
+  const visit = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const text = readFileSync(file, 'utf8');
+    for (const m of text.matchAll(/^\s*(?:import|export)\s[^;]*?from\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]|\bimport\(\s*['"]([^'"]+)['"]/gm)) {
+      const spec = m[1] ?? m[2] ?? m[3];
+      graph.add(spec);
+      if (spec.startsWith('./') || spec.startsWith('../')) visit(resolve(dirname(file), spec));
+    }
+  };
+  visit(join(here, 'check.mjs'));
+  const files = [...seen].map((f) => relative(here, f).replaceAll('\\', '/')).sort();
+  assert.ok(files.includes('common.mjs') && files.includes('generate.mjs') && files.includes('overlays.mjs'), `the walk follows relative imports: ${files.join(', ')}`);
+  for (const f of ['remote.mjs', 'update.mjs', 'verify-remote.mjs', 'drift.mjs']) assert.ok(!files.includes(f), `${f} is in check.mjs's import graph: ${files.join(', ')}`);
+  for (const spec of ['node:child_process', 'child_process']) assert.ok(!graph.has(spec), `${spec} is in check.mjs's import graph`);
 });
 
 test('C1: PIN.json repo must be the upstream the tooling fetches (REPO)', async () => {
