@@ -623,3 +623,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: 010 phase 3 accepted r3 (513edda; #63 cleared, base artifact only). 009 phase 2 approved r1.
 - 2026-12-28: 009 phase 3 approved r1; R1-01 stale routeChanged docs: operator (b) fix at landing as docs fold. 010 start.sha (a) b9a20bd.
 - 2026-12-28: #168 green 26/26 (hygiene leg 538.8 s under new 15 min), Sonar OK; awaiting operator merge.
+- 2026-12-28: #155 merged by operator (dffa390). 009 feature approved 1409ead; operator: orchestrator merges #68 after landing reviews pass + CI green.
