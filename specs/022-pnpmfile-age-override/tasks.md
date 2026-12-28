@@ -238,7 +238,7 @@ changes.
      the loaded `yaml` module to `checkAgeOverrides`; in `workflowFindings`, skip a workflow or composite action file
      only when the parser throws a `YAMLParseError`, so the "is not YAML" finding prints (a non-YAML workflow makes the
      run exit 1 with that finding instead of failing closed with exit 2; any other error still fails closed; plan
-     Design 3, analysis I1, a deviation the operator accepted into review as documented). Messages, `.npmrc` and `package.json` handling unchanged. Run
+     Design 3, analysis I1, a documented deviation, not operator-accepted, for the phase review to judge). Messages, `.npmrc` and `package.json` handling unchanged. Run
      `pnpm test:scripts` and `node scripts/check-hygiene.mjs` (0 findings on today's tree, FR-011); commit
      (`fix(hygiene): decoded YAML for workflows and actions (022 analysis C6/C7)`, signed off).
 

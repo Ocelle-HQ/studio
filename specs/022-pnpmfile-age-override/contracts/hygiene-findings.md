@@ -203,6 +203,7 @@ Rules:
   of the Q2 (a) residual and gives no finding (#153).
 - I1: the other workflow rules of `scripts/check-hygiene.mjs` (`workflowFindings`) skip a file only when the YAML
   parser throws a `YAMLParseError`, so the "is not YAML" finding prints; a non-YAML workflow exits 1 with that
-  finding instead of failing closed (exit 2), and any other error still fails closed (plan Design 3).
+  finding instead of failing closed (exit 2), and any other error still fails closed (plan Design 3). This is a
+  documented deviation, not operator-accepted, for the phase review to judge.
 - I2: the pnpmfile mention bullet names `*.yml` / `*.yaml` workflow and action files for decoded lines.
 - Unchanged: rows, message forms, plant patterns P1–P4, the Library signature.

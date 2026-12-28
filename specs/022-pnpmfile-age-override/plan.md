@@ -73,7 +73,8 @@ orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 2026-12-28: GitHub expressions (`
 `--pnpm${{ '' }}file` or `H${{ '' }}OME=`), which GitHub fills in before the shell runs, are text worked out at run
 time and accepted residual risk, out of scope, follow-up #153; a shell line continuation inside a word (`--pnpm\`
 then `file` on the next line) joins the shell-quoting examples (U2). I1: Design 3 records the `workflowFindings` skip
-that the T019 green commit (23443ee) made, a deviation the operator accepted into review as documented. Design 3, T019
+that the T019 green commit (23443ee) made, a documented deviation, not operator-accepted, for the phase review to
+judge. Design 3, T019
 and Risks follow.
 
 ## Technical Context
@@ -178,7 +179,7 @@ Post-design re-check (after squad round 1): pass; no violation, so no Complexity
    (`--pnpm${{ '' }}file`, `H${{ '' }}OME=`) are not evaluated: GitHub fills them in before the shell runs, so they
    are text worked out at run time (per operator U1 (a), relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck,
    2026-12-28; Out of scope, #153). `.npmrc` lines and `package.json` scripts keep their handling.
-   Other workflow rules (analysis I1; deviation accepted by the operator into review as documented): in
+   Other workflow rules (analysis I1; a documented deviation, not operator-accepted, for the phase review to judge): in
    `scripts/check-hygiene.mjs`, `workflowFindings` (workflow triggers, gate structure, composite actions) skips a
    workflow or composite action file only when the YAML parser throws a `YAMLParseError`, so the "is not YAML"
    finding prints. A non-YAML workflow therefore makes the run exit 1 with that finding instead of failing closed
