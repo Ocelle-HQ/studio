@@ -650,3 +650,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: #182 opened (008 squash record, operator merges). 027 final head a7640e0 (landing receipt 2 clean; two post-8aa9eba CI runs 250291/301104 ms); #178 body patched; CI watch (bg bko2bn5y4). Main SonarCloud gate red pre-existing (new-code period since import; 36 vulns) — asked operator about an issue.
 - 2026-12-29: 028 tasks approved 751912cf (+ spec re-approve 50c5a8d0 for TAP wording); implementation waits for #178 on main.
 - 2026-12-29: #182 merged by operator (bf0c817): 008 complete; 008 session archived. Filed #183 (SonarCloud main gate red, new-code period). Wave 2: Spec Kit core 018 now waits only on 005.
+- 2026-12-29: #178 CI 24/26 at a7640e0 (hygiene 344212 ms); SonarCloud PR gate C: S8707x2 + S4036 in research scripts, S4036 lib.mjs:194. Operator: fix research scripts + code fix /bin/bash via phase 2 fix loop (no mark-safe).
