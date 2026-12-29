@@ -72,6 +72,42 @@ pub struct SupervisorConfig {
     pub env_passthrough: Vec<std::ffi::OsString>,
 }
 
+/// Test seams of the supervisor (Studio #31, FR-008, FR-009). Not part of the documented API and exempt from semver.
+/// [`SupervisorHooks::default`] is the production behaviour: the procfs scan on Linux (`None` elsewhere) and no
+/// injected spawn fault.
+#[doc(hidden)]
+#[derive(Clone)]
+pub struct SupervisorHooks {
+    /// Asks whether the process group `pgid` owns the listening socket on `port`: `Some(true)` it does,
+    /// `Some(false)` a foreign socket answers, `None` cannot tell. Called as `(pgid, port)`.
+    pub ownership_probe: Arc<dyn Fn(i32, u16) -> Option<bool> + Send + Sync>,
+    /// Consulted with the attempt number within one launch (1, then 2) before each real spawn: `Some(e)` makes that
+    /// attempt fail with `e`, `None` goes on to the real spawn.
+    pub spawn_fault: Arc<dyn Fn(u32) -> Option<io::Error> + Send + Sync>,
+}
+
+impl Default for SupervisorHooks {
+    fn default() -> Self {
+        Self {
+            ownership_probe: Arc::new(default_ownership_probe),
+            spawn_fault: Arc::new(|_attempt| None),
+        }
+    }
+}
+
+/// The production ownership probe: the procfs scan on Linux; elsewhere there is none.
+fn default_ownership_probe(pgid: i32, port: u16) -> Option<bool> {
+    #[cfg(target_os = "linux")]
+    {
+        process::procfs::group_owns_listener(pgid, port)
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (pgid, port);
+        None
+    }
+}
+
 /// The supervisor task ended abnormally.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SupervisorPanicked;
@@ -262,6 +298,19 @@ pub fn spawn_supervisor(
         capture,
         failures,
     }
+}
+
+/// [`spawn_supervisor`] with test seams (Studio #31, FR-008, FR-009). Hidden: not part of the documented API.
+#[doc(hidden)]
+pub fn spawn_supervisor_with_hooks(
+    config: SupervisorConfig,
+    hooks: SupervisorHooks,
+    sink: Arc<dyn StatusSink>,
+    runtime: &Handle,
+) -> SupervisorHandle {
+    // Phase 3 scaffold (Studio #31): the hooks are not consulted yet.
+    drop(hooks);
+    spawn_supervisor(config, sink, runtime)
 }
 
 enum Raced<T> {
