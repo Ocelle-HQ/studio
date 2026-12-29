@@ -1,0 +1,2129 @@
+[WARN] Unsupported engine: wanted: {"node":"22.22.2"} (current: {"node":"v22.24.0","pnpm":"11.18.0"})
+Scope: all 7 workspace projects
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +546
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: <home>/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 546, reused 545, downloaded 0, added 546, done
+
+devDependencies:
++ @apidevtools/json-schema-ref-parser 16.1.1
++ @custom-elements-manifest/analyzer 0.11.0
++ @eslint/js 10.0.1
++ @playwright/test 1.62.1
++ @storybook/addon-docs 10.6.1
++ @storybook/web-components-vite 10.6.1
++ @sveltejs/vite-plugin-svelte 6.2.4
++ @types/node 22.20.4
++ @vitest/browser 4.1.11
++ @vitest/browser-playwright 4.1.11
++ ajv 8.20.0
++ ajv-formats 3.0.1
++ eslint 10.16.0
++ eslint-plugin-lit 2.4.0
++ eslint-plugin-svelte 3.24.1
++ openapi-typescript 7.13.0
++ postcss-html 2.0.1
++ postcss-lit 1.4.1
++ storybook 10.6.1
++ stylelint 17.0.0
++ stylelint-declaration-strict-value 1.13.0
++ svelte 5.60.2
++ svelte-check 4.7.9
++ svelte-eslint-parser 1.13.0
++ typescript 5.9.3
++ typescript-eslint 8.75.0
++ vite 7.3.6
++ vitest 4.1.11
++ yaml 2.9.1
+
+Done in 1.1s using pnpm v11.18.0
+story-test: run set: contract (required: contract)
+TAP version 13
+# Subtest: makeArtifactListing(1000): one thousand unique paths in byte order, nested, not truncated
+ok 1 - makeArtifactListing(1000): one thousand unique paths in byte order, nested, not truncated
+  ---
+  duration_ms: 12.329519
+  type: 'test'
+  ...
+# Subtest: makeArtifactListing: the truncated form differs only in the flag; the same call twice is the same document
+ok 2 - makeArtifactListing: the truncated form differs only in the flag; the same call twice is the same document
+  ---
+  duration_ms: 21.948456
+  type: 'test'
+  ...
+# Subtest: makeArtifactListing: any size up to 1000, the forced paths included and counted, a size over the contract limit refused
+ok 3 - makeArtifactListing: any size up to 1000, the forced paths included and counted, a size over the contract limit refused
+  ---
+  duration_ms: 2.198168
+  type: 'test'
+  ...
+# Subtest: makeLargeMarkdown: a 256 KiB markdown document of exactly the requested size, made of short lines, with structure
+ok 4 - makeLargeMarkdown: a 256 KiB markdown document of exactly the requested size, made of short lines, with structure
+  ---
+  duration_ms: 14.920251
+  type: 'test'
+  ...
+# Subtest: makeLongLine: one unbroken line of exactly the requested size, past the pre-parse line limit
+ok 5 - makeLongLine: one unbroken line of exactly the requested size, past the pre-parse line limit
+  ---
+  duration_ms: 7.20267
+  type: 'test'
+  ...
+# Subtest: makeOverBudgetMarkdown: a valid document under the size cap with far more blocks than the budget allows, every line short
+ok 6 - makeOverBudgetMarkdown: a valid document under the size cap with far more blocks than the budget allows, every line short
+  ---
+  duration_ms: 17.026965
+  type: 'test'
+  ...
+# Subtest: the media type follows the extension and the kind follows the path, as the contract says
+ok 7 - the media type follows the extension and the kind follows the path, as the contract says
+  ---
+  duration_ms: 0.873878
+  type: 'test'
+  ...
+# Subtest: no generator is a registry entry: the stored fixtures stay small
+ok 8 - no generator is a registry entry: the stored fixtures stay small
+  ---
+  duration_ms: 0.153782
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 230.156517
+story-test: contract: scripts/contract/bulk.test.mjs exit 0
+TAP version 13
+# Subtest: determinism: two generations give equal strings
+ok 1 - determinism: two generations give equal strings
+  ---
+  duration_ms: 515.778535
+  type: 'test'
+  ...
+# Subtest: inlined: the bundle has no $ref key anywhere
+ok 2 - inlined: the bundle has no $ref key anywhere
+  ---
+  duration_ms: 150.411499
+  type: 'test'
+  ...
+# Subtest: follows the pin: a changed vendored scalar changes the bundle; an untouched copy gives the committed text
+ok 3 - follows the pin: a changed vendored scalar changes the bundle; an untouched copy gives the committed text
+  ---
+  duration_ms: 216.656165
+  type: 'test'
+  ...
+# Subtest: a self-referencing schema makes generation reject, and the gate reports one bundle problem
+ok 4 - a self-referencing schema makes generation reject, and the gate reports one bundle problem
+  ---
+  duration_ms: 262.577807
+  type: 'test'
+  ...
+# Subtest: R6-09: this file neither prints nor titles the plant token
+ok 5 - R6-09: this file neither prints nor titles the plant token
+  ---
+  duration_ms: 0.452693
+  type: 'test'
+  ...
+1..5
+# tests 5
+# suites 0
+# pass 5
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2065.378687
+story-test: contract: scripts/contract/bundle.test.mjs exit 0
+TAP version 13
+# Subtest: positive control: the committed sequence passes every invariant
+ok 1 - positive control: the committed sequence passes every invariant
+  ---
+  duration_ms: 335.213041
+  type: 'test'
+  ...
+# Subtest: the committed sequence: five items in the specified order, delays 0 then 250, one mission id from the vendored examples
+ok 2 - the committed sequence: five items in the specified order, delays 0 then 250, one mission id from the vendored examples
+  ---
+  duration_ms: 0.385283
+  type: 'test'
+  ...
+# Subtest: invariant data: a data field outside its event schema is refused, naming the schema
+ok 3 - invariant data: a data field outside its event schema is refused, naming the schema
+  ---
+  duration_ms: 28.218488
+  type: 'test'
+  ...
+# Subtest: invariant data: lifecycle and truncation data are each checked against their own schema
+ok 4 - invariant data: lifecycle and truncation data are each checked against their own schema
+  ---
+  duration_ms: 66.963673
+  type: 'test'
+  ...
+# Subtest: invariant kinds: a sequence without a log-truncated item is refused
+ok 5 - invariant kinds: a sequence without a log-truncated item is refused
+  ---
+  duration_ms: 18.561694
+  type: 'test'
+  ...
+# Subtest: invariant kinds: an unknown event name is refused
+ok 6 - invariant kinds: an unknown event name is refused
+  ---
+  duration_ms: 9.790763
+  type: 'test'
+  ...
+# Subtest: invariant mission: an item of another mission is refused
+ok 7 - invariant mission: an item of another mission is refused
+  ---
+  duration_ms: 13.650303
+  type: 'test'
+  ...
+# Subtest: invariant offsets: a scopedId offset that does not increase is refused
+ok 8 - invariant offsets: a scopedId offset that does not increase is refused
+  ---
+  duration_ms: 13.381294
+  type: 'test'
+  ...
+# Subtest: invariant truncation: a log-truncated item with a scopedId is refused
+ok 9 - invariant truncation: a log-truncated item with a scopedId is refused
+  ---
+  duration_ms: 18.713889
+  type: 'test'
+  ...
+# Subtest: invariant scoped: a status-transition item without a scopedId is refused
+ok 10 - invariant scoped: a status-transition item without a scopedId is refused
+  ---
+  duration_ms: 18.916228
+  type: 'test'
+  ...
+# Subtest: invariant pattern: a scopedId that is not a StreamCursorString is refused (leading zero, upper-case hex)
+ok 11 - invariant pattern: a scopedId that is not a StreamCursorString is refused (leading zero, upper-case hex)
+  ---
+  duration_ms: 31.296186
+  type: 'test'
+  ...
+# Subtest: invariant cursor: a scopedId that differs from the cursor inside its data is refused
+ok 12 - invariant cursor: a scopedId that differs from the cursor inside its data is refused
+  ---
+  duration_ms: 36.589934
+  type: 'test'
+  ...
+# Subtest: invariant envelope: a negative delay, an extra item field and a missing items list are refused
+ok 13 - invariant envelope: a negative delay, an extra item field and a missing items list are refused
+  ---
+  duration_ms: 39.499755
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1539.290781
+story-test: contract: scripts/contract/changes-json.test.mjs exit 0
+TAP version 13
+# Subtest: positive control: the repository itself passes every check, and the checks counted real inputs
+ok 1 - positive control: the repository itself passes every check, and the checks counted real inputs
+  ---
+  duration_ms: 2898.766994
+  type: 'test'
+  ...
+# Subtest: positive control: a temporary copy passes too
+ok 2 - positive control: a temporary copy passes too
+  ---
+  duration_ms: 1123.384039
+  type: 'test'
+  ...
+# Subtest: C1: one flipped byte in a vendored file fails the pin hash check
+ok 3 - C1: one flipped byte in a vendored file fails the pin hash check
+  ---
+  duration_ms: 2833.78994
+  type: 'test'
+  ...
+# Subtest: C1: an extra vendored file gives file set
+ok 4 - C1: an extra vendored file gives file set
+  ---
+  duration_ms: 2426.827005
+  type: 'test'
+  ...
+# Subtest: C1: a deleted vendored file gives file set (a deleted example also leaves examples.json and the bundle stale and off its oracle)
+ok 5 - C1: a deleted vendored file gives file set (a deleted example also leaves examples.json and the bundle stale and off its oracle)
+  ---
+  duration_ms: 3746.419308
+  type: 'test'
+  ...
+# Subtest: C1: a 39-hex sha gives pin metadata (and the two headers that quote it go stale)
+ok 6 - C1: a 39-hex sha gives pin metadata (and the two headers that quote it go stale)
+  ---
+  duration_ms: 904.12198
+  type: 'test'
+  ...
+# Subtest: C1: a wrong infoVersion gives pin metadata (and the types header goes stale)
+ok 7 - C1: a wrong infoVersion gives pin metadata (and the types header goes stale)
+  ---
+  duration_ms: 890.082381
+  type: 'test'
+  ...
+# Subtest: C1: a wrong changelogTopVersion gives pin metadata
+ok 8 - C1: a wrong changelogTopVersion gives pin metadata
+  ---
+  duration_ms: 825.956265
+  type: 'test'
+  ...
+# Subtest: C8: a branch pin without a reason gives the C8 token
+ok 9 - C8: a branch pin without a reason gives the C8 token
+  ---
+  duration_ms: 918.978859
+  type: 'test'
+  ...
+# Subtest: C8: a branch pin without a branch label, a missing provenance and an unknown provenance each give the C8 token
+ok 10 - C8: a branch pin without a branch label, a missing provenance and an unknown provenance each give the C8 token
+  ---
+  duration_ms: 4024.978459
+  type: 'test'
+  ...
+# Subtest: C8: a main pin that carries a branch or a reason gives the C8 token
+ok 11 - C8: a main pin that carries a branch or a reason gives the C8 token
+  ---
+  duration_ms: 3016.901468
+  type: 'test'
+  ...
+# Subtest: C8: --require-main refuses a branch pin, and passes a main pin (positive control)
+ok 12 - C8: --require-main refuses a branch pin, and passes a main pin (positive control)
+  ---
+  duration_ms: 3144.838154
+  type: 'test'
+  ...
+# Subtest: C8: the repository pins a release tag of upstream, and a tag pin passes --require-main
+ok 13 - C8: the repository pins a release tag of upstream, and a tag pin passes --require-main
+  ---
+  duration_ms: 853.174484
+  type: 'test'
+  ...
+# Subtest: C8: a tag pin needs a tag label and carries neither branch nor reason; an unknown provenance names tag
+ok 14 - C8: a tag pin needs a tag label and carries neither branch nor reason; an unknown provenance names tag
+  ---
+  duration_ms: 3786.601016
+  type: 'test'
+  ...
+# Subtest: C8: a tag pin whose tag is a service-v release passes, with and without --require-main (US4 scenario 1)
+ok 15 - C8: a tag pin whose tag is a service-v release passes, with and without --require-main (US4 scenario 1)
+  ---
+  duration_ms: 4304.73996
+  type: 'test'
+  ...
+# Subtest: C8: a tag pin whose tag is not a service-v release fails offline under the provenance token, naming the pattern (US4 scenario 2)
+ok 16 - C8: a tag pin whose tag is not a service-v release fails offline under the provenance token, naming the pattern (US4 scenario 2)
+  ---
+  duration_ms: 10738.365309
+  type: 'test'
+  ...
+# Subtest: common.mjs is the one home of the release pattern: isReleaseTag, releaseOrder, isReleaseCandidate (US4 scenario 3)
+ok 17 - common.mjs is the one home of the release pattern: isReleaseTag, releaseOrder, isReleaseCandidate (US4 scenario 3)
+  ---
+  duration_ms: 0.479918
+  type: 'test'
+  ...
+# Subtest: C8: the core commit field is required on every provenance and must be 40 lowercase hex, with and without --require-main (US4 scenarios 5 and 6)
+ok 18 - C8: the core commit field is required on every provenance and must be 40 lowercase hex, with and without --require-main (US4 scenarios 5 and 6)
+  ---
+  duration_ms: 20449.352262
+  type: 'test'
+  ...
+# Subtest: C8: a valid 40-lowercase-hex coreSha passes on every provenance; with --require-main a branch pin fails for its own reason only
+ok 19 - C8: a valid 40-lowercase-hex coreSha passes on every provenance; with --require-main a branch pin fails for its own reason only
+  ---
+  duration_ms: 4615.819177
+  type: 'test'
+  ...
+# Subtest: check.mjs imports no network code: none of remote, update, verify-remote, drift or node:child_process is in its import graph (R2)
+ok 20 - check.mjs imports no network code: none of remote, update, verify-remote, drift or node:child_process is in its import graph (R2)
+  ---
+  duration_ms: 1.235166
+  type: 'test'
+  ...
+# Subtest: C1: PIN.json repo must be the upstream the tooling fetches (REPO)
+ok 21 - C1: PIN.json repo must be the upstream the tooling fetches (REPO)
+  ---
+  duration_ms: 2149.241246
+  type: 'test'
+  ...
+# Subtest: C2: one changed character in types.generated.ts gives types stale
+ok 22 - C2: one changed character in types.generated.ts gives types stale
+  ---
+  duration_ms: 719.236713
+  type: 'test'
+  ...
+# Subtest: C3: a changed character in fixtures.generated.ts gives fixtures stale
+ok 23 - C3: a changed character in fixtures.generated.ts gives fixtures stale
+  ---
+  duration_ms: 666.021058
+  type: 'test'
+  ...
+# Subtest: C3: a changed overlay gives fixtures stale
+ok 24 - C3: a changed overlay gives fixtures stale
+  ---
+  duration_ms: 644.351483
+  type: 'test'
+  ...
+# Subtest: C4: an extra property is a closed-shape violation
+ok 25 - C4: an extra property is a closed-shape violation
+  ---
+  duration_ms: 669.031006
+  type: 'test'
+  ...
+# Subtest: C4: an actor outside SYNTHETIC_ACTORS is a closed-shape violation
+ok 26 - C4: an actor outside SYNTHETIC_ACTORS is a closed-shape violation
+  ---
+  duration_ms: 828.372487
+  type: 'test'
+  ...
+# Subtest: C4: a host field on a valid-kind fixture is a closed-shape violation (it is not stripped silently)
+ok 27 - C4: a host field on a valid-kind fixture is a closed-shape violation (it is not stripped silently)
+  ---
+  duration_ms: 755.278834
+  type: 'test'
+  ...
+# Subtest: C4: a relaxed registry entry that passes the strict schema gives relaxation
+ok 28 - C4: a relaxed registry entry that passes the strict schema gives relaxation
+  ---
+  duration_ms: 670.581213
+  type: 'test'
+  ...
+# Subtest: C4: a relaxed fixture with a second defect outside the allowed paths gives relaxation
+ok 29 - C4: a relaxed fixture with a second defect outside the allowed paths gives relaxation
+  ---
+  duration_ms: 699.982265
+  type: 'test'
+  ...
+# Subtest: C4: a phases-open fixture with a known phase name and a wrong basis gives relaxation
+ok 30 - C4: a phases-open fixture with a known phase name and a wrong basis gives relaxation
+  ---
+  duration_ms: 707.342571
+  type: 'test'
+  ...
+# Subtest: C4: an export missing from the registry gives unregistered fixture (the regenerated file differs too)
+ok 31 - C4: an export missing from the registry gives unregistered fixture (the regenerated file differs too)
+  ---
+  duration_ms: 832.503213
+  type: 'test'
+  ...
+# Subtest: C4: a registry key without an export gives unregistered fixture
+ok 32 - C4: a registry key without an export gives unregistered fixture
+  ---
+  duration_ms: 711.652398
+  type: 'test'
+  ...
+# Subtest: C5 rule a: lane counts must equal the tally of the work packages
+ok 33 - C5 rule a: lane counts must equal the tally of the work packages
+  ---
+  duration_ms: 707.133895
+  type: 'test'
+  ...
+# Subtest: C5 rule b: wpTotal must equal the sum of the nine counts
+ok 34 - C5 rule b: wpTotal must equal the sum of the nine counts
+  ---
+  duration_ms: 724.827965
+  type: 'test'
+  ...
+# Subtest: C5 rule c: blockedCount must equal the blocked count
+ok 35 - C5 rule c: blockedCount must equal the blocked count
+  ---
+  duration_ms: 724.862445
+  type: 'test'
+  ...
+# Subtest: C5 rule d: doneCount must equal the done count
+ok 36 - C5 rule d: doneCount must equal the done count
+  ---
+  duration_ms: 727.085622
+  type: 'test'
+  ...
+# Subtest: C5 rule e: a finite, in-range but wrong weightedPercentage is rejected (the old 41.6667)
+ok 37 - C5 rule e: a finite, in-range but wrong weightedPercentage is rejected (the old 41.6667)
+  ---
+  duration_ms: 757.062564
+  type: 'test'
+  ...
+# Subtest: C5 rule e: a NaN weightedPercentage is rejected
+ok 38 - C5 rule e: a NaN weightedPercentage is rejected
+  ---
+  duration_ms: 740.47963
+  type: 'test'
+  ...
+# Subtest: C5 rule f: lifecycleStatus must follow the rule order
+ok 39 - C5 rule f: lifecycleStatus must follow the rule order
+  ---
+  duration_ms: 730.85141
+  type: 'test'
+  ...
+# Subtest: C5 rule g: acceptedAt non-null implies a null nextAction
+ok 40 - C5 rule g: acceptedAt non-null implies a null nextAction
+  ---
+  duration_ms: 738.981639
+  type: 'test'
+  ...
+# Subtest: C5 rule h: the implement phase status must follow the lane counts
+ok 41 - C5 rule h: the implement phase status must follow the lane counts
+  ---
+  duration_ms: 722.971233
+  type: 'test'
+  ...
+# Subtest: C5 unknown-lane tally: counting an unknown lane as planned is rejected
+ok 42 - C5 unknown-lane tally: counting an unknown lane as planned is rejected
+  ---
+  duration_ms: 701.739509
+  type: 'test'
+  ...
+# Subtest: C5 covers the bulk pages: a wrong bulk declared value is rejected
+ok 43 - C5 covers the bulk pages: a wrong bulk declared value is rejected
+  ---
+  duration_ms: 754.309459
+  type: 'test'
+  ...
+# Subtest: C5 WorkPackage fixtures: each rule fails a fixture built to violate exactly it, and passes when reverted
+ok 44 - C5 WorkPackage fixtures: each rule fails a fixture built to violate exactly it, and passes when reverted
+  ---
+  duration_ms: 4496.175327
+  type: 'test'
+  ...
+# Subtest: C4 WorkPackage fixtures: an actor outside SYNTHETIC_ACTORS is a violation on every kind (history actor, reviewer, cycle reviewer)
+ok 45 - C4 WorkPackage fixtures: an actor outside SYNTHETIC_ACTORS is a violation on every kind (history actor, reviewer, cycle reviewer)
+  ---
+  duration_ms: 2944.985763
+  type: 'test'
+  ...
+# Subtest: C4 covers the Ops bulk pages: a work package id that breaks the pattern is a violation naming the page; the untouched generator passes
+ok 46 - C4 covers the Ops bulk pages: a work package id that breaks the pattern is a violation naming the page; the untouched generator passes
+  ---
+  duration_ms: 1360.993537
+  type: 'test'
+  ...
+# Subtest: C4 Ops fixtures: an actor outside SYNTHETIC_ACTORS is a violation on a single Op and on a page item, and a known one is not (positive control)
+ok 47 - C4 Ops fixtures: an actor outside SYNTHETIC_ACTORS is a violation on a single Op and on a page item, and a known one is not (positive control)
+  ---
+  duration_ms: 3307.464375
+  type: 'test'
+  ...
+# Subtest: C4: the Ops handles are allowed on Ops fixtures only (a Work Package fixture with actor operator is refused; positive control: an Ops fixture with it passes)
+ok 48 - C4: the Ops handles are allowed on Ops fixtures only (a Work Package fixture with actor operator is refused; positive control: an Ops fixture with it passes)
+  ---
+  duration_ms: 2079.353621
+  type: 'test'
+  ...
+# Subtest: C4 Ops fixtures: a foreign vocabulary word is refused unless the fixture is registered with ops-vocab-open
+ok 49 - C4 Ops fixtures: a foreign vocabulary word is refused unless the fixture is registered with ops-vocab-open
+  ---
+  duration_ms: 1412.807035
+  type: 'test'
+  ...
+# Subtest: C4 Ops fixtures: a second defect next to a foreign word, and a known word registered as relaxed, both give relaxation
+ok 50 - C4 Ops fixtures: a second defect next to a foreign word, and a known word registered as relaxed, both give relaxation
+  ---
+  duration_ms: 1363.205593
+  type: 'test'
+  ...
+# Subtest: C4: a relaxed fixture whose schema differs from its relaxation schema gives relaxation
+ok 51 - C4: a relaxed fixture whose schema differs from its relaxation schema gives relaxation
+  ---
+  duration_ms: 701.883305
+  type: 'test'
+  ...
+# Subtest: C4: the new relaxations let nothing else through: an unknown verdict next to an unknown lane still violates
+ok 52 - C4: the new relaxations let nothing else through: an unknown verdict next to an unknown lane still violates
+  ---
+  duration_ms: 708.249524
+  type: 'test'
+  ...
+# Subtest: C5 WorkPackage rules: the ten contract examples satisfy every rule (a violating example is escalated, never relaxed)
+ok 53 - C5 WorkPackage rules: the ten contract examples satisfy every rule (a violating example is escalated, never relaxed)
+  ---
+  duration_ms: 180.523512
+  type: 'test'
+  ...
+# Subtest: C5 WorkPackage rules: each rule has a negative case that names it, and the unmutated document passes (positive control)
+ok 54 - C5 WorkPackage rules: each rule has a negative case that names it, and the unmutated document passes (positive control)
+  ---
+  duration_ms: 176.874732
+  type: 'test'
+  ...
+# Subtest: C5 WorkPackage rules: equal times with ascending event ids are in order (positive control for the tie rule)
+ok 55 - C5 WorkPackage rules: equal times with ascending event ids are in order (positive control for the tie rule)
+  ---
+  duration_ms: 17.423918
+  type: 'test'
+  ...
+# Subtest: actorProblems: handles of actor, history actors, the latest reviewer and detail cycle reviewers must be synthetic
+ok 56 - actorProblems: handles of actor, history actors, the latest reviewer and detail cycle reviewers must be synthetic
+  ---
+  duration_ms: 94.283225
+  type: 'test'
+  ...
+# Subtest: producer lane weights: the nine weights extracted from a captured excerpt equal the constant
+ok 57 - producer lane weights: the nine weights extracted from a captured excerpt equal the constant
+  ---
+  duration_ms: 0.496685
+  type: 'test'
+  ...
+# Subtest: producer lane weights: a changed weight, a missing lane and a missing dict are rejected
+ok 58 - producer lane weights: a changed weight, a missing lane and a missing dict are rejected
+  ---
+  duration_ms: 0.633755
+  type: 'test'
+  ...
+# Subtest: C6: a planted absolute path in a fixture value gives hygiene
+ok 59 - C6: a planted absolute path in a fixture value gives hygiene
+  ---
+  duration_ms: 757.625515
+  type: 'test'
+  ...
+# Subtest: C6: a token-shaped string in a fixture value gives hygiene
+ok 60 - C6: a token-shaped string in a fixture value gives hygiene
+  ---
+  duration_ms: 689.182994
+  type: 'test'
+  ...
+# Subtest: C6: an e-mail address in a fixture value gives hygiene
+ok 61 - C6: an e-mail address in a fixture value gives hygiene
+  ---
+  duration_ms: 816.838763
+  type: 'test'
+  ...
+# Subtest: C6: the current OS username (read at run time) in a fixture value gives hygiene, unless it is a shared account
+ok 62 - C6: the current OS username (read at run time) in a fixture value gives hygiene, unless it is a shared account
+  ---
+  duration_ms: 718.700518
+  type: 'test'
+  ...
+# Subtest: C6: under the shared account root, fixture text containing the word root is not flagged (FR-012, US2-5)
+ok 63 - C6: under the shared account root, fixture text containing the word root is not flagged (FR-012, US2-5)
+  ---
+  duration_ms: 768.524599
+  type: 'test'
+  ...
+# Subtest: C6: a non-shared account name present in fixture text is still flagged (FR-012, US2-6)
+ok 64 - C6: a non-shared account name present in fixture text is still flagged (FR-012, US2-6)
+  ---
+  duration_ms: 1665.001031
+  type: 'test'
+  ...
+# Subtest: C6: an allow-listed example e-mail address passes
+ok 65 - C6: an allow-listed example e-mail address passes
+  ---
+  duration_ms: 790.193489
+  type: 'test'
+  ...
+# Subtest: C7: a stream identifier in an element file gives provisional
+ok 66 - C7: a stream identifier in an element file gives provisional
+  ---
+  duration_ms: 680.886094
+  type: 'test'
+  ...
+# Subtest: C7: a stream identifier in a Svelte source gives provisional
+ok 67 - C7: a stream identifier in a Svelte source gives provisional
+  ---
+  duration_ms: 734.458023
+  type: 'test'
+  ...
+# Subtest: C7: the contract directory itself may name stream identifiers
+ok 68 - C7: the contract directory itself may name stream identifiers
+  ---
+  duration_ms: 760.486905
+  type: 'test'
+  ...
+# Subtest: guard: a registry one entry short of its exports is reported with both counts
+ok 69 - guard: a registry one entry short of its exports is reported with both counts
+  ---
+  duration_ms: 728.921061
+  type: 'test'
+  ...
+# Subtest: guard: a PIN.files of 203 keys against 204 files gives file set
+ok 70 - guard: a PIN.files of 203 keys against 204 files gives file set
+  ---
+  duration_ms: 697.870317
+  type: 'test'
+  ...
+# Subtest: guard: the floors fail when the vendored set shrinks by one file together with its pin (a pin-derived guard would stay green)
+ok 71 - guard: the floors fail when the vendored set shrinks by one file together with its pin (a pin-derived guard would stay green)
+  ---
+  duration_ms: 708.620257
+  type: 'test'
+  ...
+#  ✘  Can't resolve $ref: ENOENT: no such file or directory '<tmp>/contracts/spec-kitty/mission-status/schemas/WorkPackageDetail.yaml' at \#/get/responses/200/content/application~1json/schema
+#  ✘  Can't resolve $ref: ENOENT: no such file or directory '<tmp>/contracts/spec-kitty/mission-status/schemas/ReviewCycle.yaml' at \#/properties/reviewCycles/items
+#  ✘  Can't resolve $ref: ENOENT: no such file or directory '<tmp>/contracts/spec-kitty/mission-status/schemas/Workspace.yaml' at \#/properties/workspace
+# Subtest: guard: a vendored set missing a named anchor file gives guard and names the file
+ok 72 - guard: a vendored set missing a named anchor file gives guard and names the file
+  ---
+  duration_ms: 6401.297642
+  type: 'test'
+  ...
+# Subtest: guard: a C7 scan that does not include index.ts gives guard
+ok 73 - guard: a C7 scan that does not include index.ts gives guard
+  ---
+  duration_ms: 678.622143
+  type: 'test'
+  ...
+# Subtest: guard: a C7 scan over no files gives guard
+ok 74 - guard: a C7 scan over no files gives guard
+  ---
+  duration_ms: 682.133111
+  type: 'test'
+  ...
+# Subtest: checkBulk validates each generator output against the contract, and the checks counted every one of them
+ok 75 - checkBulk validates each generator output against the contract, and the checks counted every one of them
+  ---
+  duration_ms: 0.311026
+  type: 'test'
+  ...
+# Subtest: checkBulk: a listing generator that emits an invalid entry gives the violation token, naming the listing
+ok 76 - checkBulk: a listing generator that emits an invalid entry gives the violation token, naming the listing
+  ---
+  duration_ms: 744.795419
+  type: 'test'
+  ...
+# Subtest: checkBulk: a content generator that emits an invalid document gives the violation token for all three contents
+ok 77 - checkBulk: a content generator that emits an invalid document gives the violation token for all three contents
+  ---
+  duration_ms: 793.210608
+  type: 'test'
+  ...
+# Subtest: checkBulk: a listing of another size than 1000 entries gives guard (a stand-in of ten entries would validate and prove nothing)
+ok 78 - checkBulk: a listing of another size than 1000 entries gives guard (a stand-in of ten entries would validate and prove nothing)
+  ---
+  duration_ms: 790.707656
+  type: 'test'
+  ...
+# Subtest: checkBulk: a generated document written into the stored fixtures gives guard (the content of the large generator, whole)
+ok 79 - checkBulk: a generated document written into the stored fixtures gives guard (the content of the large generator, whole)
+  ---
+  duration_ms: 723.058032
+  type: 'test'
+  ...
+# Subtest: checkBulk: a generated Drift finding written into the stored fixtures gives guard (the generated source quotes no keys, so the probe is a value)
+ok 80 - checkBulk: a generated Drift finding written into the stored fixtures gives guard (the generated source quotes no keys, so the probe is a value)
+  ---
+  duration_ms: 1473.101601
+  type: 'test'
+  ...
+# Subtest: checkBulk: the stored fixtures file over its size ceiling gives guard, and the clean file is well under it (positive control)
+ok 81 - checkBulk: the stored fixtures file over its size ceiling gives guard, and the clean file is well under it (positive control)
+  ---
+  duration_ms: 886.831744
+  type: 'test'
+  ...
+# Subtest: C4: an Artifact relaxed fixture with a deviation its relaxation does not cover fails even the relaxed schema (the reverted-must-fail token)
+ok 82 - C4: an Artifact relaxed fixture with a deviation its relaxation does not cover fails even the relaxed schema (the reverted-must-fail token)
+  ---
+  duration_ms: 2105.098345
+  type: 'test'
+  ...
+# Subtest: C4: an Artifact relaxed fixture that holds a known kind or code passes the strict schema, so its relaxation entry is stale
+ok 83 - C4: an Artifact relaxed fixture that holds a known kind or code passes the strict schema, so its relaxation entry is stale
+  ---
+  duration_ms: 2254.549141
+  type: 'test'
+  ...
+# Subtest: C4 Drift: the bulk report of 1000 findings is a bulkDocuments row: counted there, validated and clean, with no second channel
+ok 84 - C4 Drift: the bulk report of 1000 findings is a bulkDocuments row: counted there, validated and clean, with no second channel
+  ---
+  duration_ms: 0.248226
+  type: 'test'
+  ...
+# Subtest: C5 Drift: the bulk report goes through its row's coherence hook (driftFailures), naming the report
+ok 85 - C5 Drift: the bulk report goes through its row's coherence hook (driftFailures), naming the report
+  ---
+  duration_ms: 665.226901
+  type: 'test'
+  ...
+# Subtest: C4 Drift: a bulk generator that returns 1001 findings breaks maxItems, and the equality is checked in the gate itself
+ok 86 - C4 Drift: a bulk generator that returns 1001 findings breaks maxItems, and the equality is checked in the gate itself
+  ---
+  duration_ms: 779.537437
+  type: 'test'
+  ...
+# Subtest: C4 Drift: a foreign vocabulary word registered as a valid fixture (the relaxation withdrawn) is rejected by the closed schema
+ok 87 - C4 Drift: a foreign vocabulary word registered as a valid fixture (the relaxation withdrawn) is rejected by the closed schema
+  ---
+  duration_ms: 710.977517
+  type: 'test'
+  ...
+# Subtest: C4 Drift: a vocabulary fixture registered as relaxed whose words are all in the contract set gives relaxation (a stale entry)
+ok 88 - C4 Drift: a vocabulary fixture registered as relaxed whose words are all in the contract set gives relaxation (a stale entry)
+  ---
+  duration_ms: 779.540295
+  type: 'test'
+  ...
+# Subtest: C4 Drift: a relaxed Drift fixture with a second defect (a bad path next to a foreign kind) gives relaxation
+ok 89 - C4 Drift: a relaxed Drift fixture with a second defect (a bad path next to a foreign kind) gives relaxation
+  ---
+  duration_ms: 796.398786
+  type: 'test'
+  ...
+# Subtest: C5 Drift: each rule fails a report built to violate exactly it
+ok 90 - C5 Drift: each rule fails a report built to violate exactly it
+  ---
+  duration_ms: 3064.701693
+  type: 'test'
+  ...
+# Subtest: JSON staleness: one changed value in each generated file is reported, naming that file and no other
+ok 91 - JSON staleness: one changed value in each generated file is reported, naming that file and no other
+  ---
+  duration_ms: 2289.03815
+  type: 'test'
+  ...
+# Subtest: JSON staleness: a missing generated file is reported as missing, naming it
+ok 92 - JSON staleness: a missing generated file is reported as missing, naming it
+  ---
+  duration_ms: 707.648373
+  type: 'test'
+  ...
+# Subtest: JSON staleness: a changed vendored example leaves examples.json stale (the gate regenerates from the YAML)
+ok 93 - JSON staleness: a changed vendored example leaves examples.json stale (the gate regenerates from the YAML)
+  ---
+  duration_ms: 1457.987694
+  type: 'test'
+  ...
+# Subtest: JSON oracle: an examples.json value that differs from its YAML is named; the committed file passes (positive control)
+ok 94 - JSON oracle: an examples.json value that differs from its YAML is named; the committed file passes (positive control)
+  ---
+  duration_ms: 51.917983
+  type: 'test'
+  ...
+# Subtest: JSON oracle: a host fixture in fixtures.json and a default example of the wrong schema are both named
+ok 95 - JSON oracle: a host fixture in fixtures.json and a default example of the wrong schema are both named
+  ---
+  duration_ms: 33.267434
+  type: 'test'
+  ...
+# Subtest: change sequence: an invalid committed changes.json fails the gate with the change-sequence token only
+ok 96 - change sequence: an invalid committed changes.json fails the gate with the change-sequence token only
+  ---
+  duration_ms: 699.603236
+  type: 'test'
+  ...
+# Subtest: change sequence: an unreadable changes.json fails the gate rather than passing with no items
+ok 97 - change sequence: an unreadable changes.json fails the gate rather than passing with no items
+  ---
+  duration_ms: 746.044238
+  type: 'test'
+  ...
+# Subtest: bundled document: a missing or altered bundle is named; the clean copy passes (positive control)
+ok 98 - bundled document: a missing or altered bundle is named; the clean copy passes (positive control)
+  ---
+  duration_ms: 2135.839634
+  type: 'test'
+  ...
+1..98
+# tests 98
+# suites 0
+# pass 98
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 156336.946279
+story-test: contract: scripts/contract/check.test.mjs exit 0
+TAP version 13
+# Subtest: check.mjs --require-main on a branch pin exits non-zero and prints the C8 token
+ok 1 - check.mjs --require-main on a branch pin exits non-zero and prints the C8 token
+  ---
+  duration_ms: 3893.706587
+  type: 'test'
+  ...
+# Subtest: check.mjs --require-main on a main pin exits 0 (positive control)
+ok 2 - check.mjs --require-main on a main pin exits 0 (positive control)
+  ---
+  duration_ms: 3626.328893
+  type: 'test'
+  ...
+# Subtest: check.mjs without the flag on a branch pin exits 0
+ok 3 - check.mjs without the flag on a branch pin exits 0
+  ---
+  duration_ms: 3323.74516
+  type: 'test'
+  ...
+# Subtest: provenanceDecision: a branch pin is not verifiable upstream (exit 0), and exit non-zero with --require-main
+ok 4 - provenanceDecision: a branch pin is not verifiable upstream (exit 0), and exit non-zero with --require-main
+  ---
+  duration_ms: 0.762911
+  type: 'test'
+  ...
+# Subtest: verify-remote.mjs spawned on a branch pin: not verifiable upstream, exit 0; --require-main reaches it and exits non-zero
+ok 5 - verify-remote.mjs spawned on a branch pin: not verifiable upstream, exit 0; --require-main reaches it and exits non-zero
+  ---
+  duration_ms: 1313.868928
+  type: 'test'
+  ...
+# Subtest: provenanceDecision: a tag pin is verifiable upstream, with or without --require-main
+ok 6 - provenanceDecision: a tag pin is verifiable upstream, with or without --require-main
+  ---
+  duration_ms: 0.257756
+  type: 'test'
+  ...
+# Subtest: releaseOrder: release candidates sort numerically and below their release; other names are not releases
+ok 7 - releaseOrder: release candidates sort numerically and below their release; other names are not releases
+  ---
+  duration_ms: 2.486301
+  type: 'test'
+  ...
+# Subtest: resolveTag and latestReleaseTag read tags with git ls-remote, annotated tags peeled to their commit
+ok 8 - resolveTag and latestReleaseTag read tags with git ls-remote, annotated tags peeled to their commit
+  ---
+  duration_ms: 558.106865
+  type: 'test'
+  ...
+# Subtest: ancestry: isAncestor is true on main, false for a side-branch sha, false (fail closed) for an unknown sha
+ok 9 - ancestry: isAncestor is true on main, false for a side-branch sha, false (fail closed) for an unknown sha
+  ---
+  duration_ms: 270.887756
+  type: 'test'
+  ...
+# Subtest: ancestry: isOnUpstreamMain fetches main from the given url and decides the same
+ok 10 - ancestry: isOnUpstreamMain fetches main from the given url and decides the same
+  ---
+  duration_ms: 357.207392
+  type: 'test'
+  ...
+# Subtest: ancestry: update.mjs refuses to write a main pin for a side-branch sha, and leaves the files as they were
+ok 11 - ancestry: update.mjs refuses to write a main pin for a side-branch sha, and leaves the files as they were
+  ---
+  duration_ms: 861.133506
+  type: 'test'
+  ...
+# Subtest: ancestry: verify-remote.mjs exits non-zero for a main pin whose sha is on a side branch only
+ok 12 - ancestry: verify-remote.mjs exits non-zero for a main pin whose sha is on a side branch only
+  ---
+  duration_ms: 862.833385
+  type: 'test'
+  ...
+# Subtest: CONTRACT_REMOTE_URL: the notice is printed only when the override is set
+ok 13 - CONTRACT_REMOTE_URL: the notice is printed only when the override is set
+  ---
+  duration_ms: 3797.909631
+  type: 'test'
+  ...
+# Subtest: CONTRACT_CORE_URL: the core notice is printed on stderr only when the override is set
+ok 14 - CONTRACT_CORE_URL: the core notice is printed on stderr only when the override is set
+  ---
+  duration_ms: 3956.438737
+  type: 'test'
+  ...
+# Subtest: verify-remote (a): core HEAD moved past the recorded coreSha with other weights: compared at coreSha, exit 0, HEAD reported as information
+not ok 15 - verify-remote (a): core HEAD moved past the recorded coreSha with other weights: compared at coreSha, exit 0, HEAD reported as information
+  ---
+  duration_ms: 2061.788433
+  type: 'test'
+  location: '<tmp>/scripts/contract/cli.test.mjs:291:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    main: exit 0
+    contract:verify-remote: pin aa0c833aa6df3d66353239900e93f623367a84b0 exists; 204 vendored files compared with 204 upstream files; lane weights compared
+    contract:verify-remote: upstream head aa0c833aa6df3d66353239900e93f623367a84b0; contract paths unchanged since the pin
+    contract:verify-remote: lane weight claimed: producer 0.1, PRODUCER_LANE_WEIGHTS 0.05
+    contract:verify-remote: lane weight done: producer 0.9, PRODUCER_LANE_WEIGHTS 1
+    contract:verify-remote: 2 problem(s)
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/scripts/contract/cli.test.mjs:299:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: verify-remote (a): core HEAD equal to the recorded coreSha: compared at coreSha, exit 0, no information line
+not ok 16 - verify-remote (a): core HEAD equal to the recorded coreSha: compared at coreSha, exit 0, no information line
+  ---
+  duration_ms: 1763.943851
+  type: 'test'
+  location: '<tmp>/scripts/contract/cli.test.mjs:309:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    contract:verify-remote: pin d14e8d82166f95330f92e8fb00dc3a894d35cdc0 exists; 204 vendored files compared with 204 upstream files; lane weights compared
+    contract:verify-remote: upstream head d14e8d82166f95330f92e8fb00dc3a894d35cdc0; contract paths unchanged since the pin
+    contract:verify-remote: ok
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/scripts/contract/cli.test.mjs:316:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: verify-remote (b): a missing or malformed coreSha exits 1 naming coreSha and pnpm contract:update, on main, tag and branch pins
+not ok 17 - verify-remote (b): a missing or malformed coreSha exits 1 naming coreSha and pnpm contract:update, on main, tag and branch pins
+  ---
+  duration_ms: 1835.587879
+  type: 'test'
+  location: '<tmp>/scripts/contract/cli.test.mjs:320:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    main pin, coreSha missing: exit 1
+    contract:verify-remote: pin eb9206cb5cba9c35fc9ab90c0e67ab3f60bceaef exists; 204 vendored files compared with 204 upstream files; lane weights compared
+    contract:verify-remote: upstream head eb9206cb5cba9c35fc9ab90c0e67ab3f60bceaef; contract paths unchanged since the pin
+    contract:verify-remote: ok
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/scripts/contract/cli.test.mjs:330:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: verify-remote (b): a branch pin with a valid coreSha keeps the "not verifiable upstream" exit; a branch pin without one does not
+not ok 18 - verify-remote (b): a branch pin with a valid coreSha keeps the "not verifiable upstream" exit; a branch pin without one does not
+  ---
+  duration_ms: 1660.571301
+  type: 'test'
+  location: '<tmp>/scripts/contract/cli.test.mjs:338:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    contract:verify-remote: not verifiable upstream (local lane commit)
+    
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/scripts/contract/cli.test.mjs:351:10)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: verify-remote (c): a coreSha on a stub-core side branch only, with matching weights, exits 1 "not an ancestor of Spec Kitty core main"
+not ok 19 - verify-remote (c): a coreSha on a stub-core side branch only, with matching weights, exits 1 "not an ancestor of Spec Kitty core main"
+  ---
+  duration_ms: 1915.505404
+  type: 'test'
+  location: '<tmp>/scripts/contract/cli.test.mjs:355:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    main: exit 1
+    contract:verify-remote: pin a1ed46a770ee907185f1183aefee46c6d2b15f4d exists; 204 vendored files compared with 204 upstream files; lane weights compared
+    contract:verify-remote: upstream head a1ed46a770ee907185f1183aefee46c6d2b15f4d; contract paths unchanged since the pin
+    contract:verify-remote: ok
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    
+    
+    0 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 0
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/scripts/contract/cli.test.mjs:362:12)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: verify-remote (d): core main cannot be fetched (unreachable core, or no main branch): exit 2 fail closed, never "not an ancestor"
+not ok 20 - verify-remote (d): core main cannot be fetched (unreachable core, or no main branch): exit 2 fail closed, never "not an ancestor"
+  ---
+  duration_ms: 1731.963822
+  type: 'test'
+  location: '<tmp>/scripts/contract/cli.test.mjs:370:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    main pin, unreachable core: the exact fail-closed line
+    contract:verify-remote: fail closed: Command failed: git fetch -q --depth 1 <tmp>/no-such-core HEAD
+    fatal: '<tmp>/no-such-core' does not appear to be a git repository
+    fatal: Could not read from remote repository.
+    
+    Please make sure you have the correct access rights
+    and the repository exists.
+    
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_REMOTE_URL is set; the remote is overridden and nothing here is verified against upstream.
+    NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream.
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (file://<tmp>/scripts/contract/cli.test.mjs:381:14)
+    Test.runInAsyncScope (node:async_hooks:214:14)
+    Test.run (node:internal/test_runner/test:1047:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+    Test.postRun (node:internal/test_runner/test:1173:19)
+    Test.run (node:internal/test_runner/test:1101:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+1..20
+# tests 20
+# suites 0
+# pass 14
+# fail 6
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 34989.750162
+story-test: contract: scripts/contract/cli.test.mjs exit 1 (assertion failures)
+TAP version 13
+# Subtest: makeDriftReport(1000) holds exactly 1000 findings and validates against the closed DriftReport schema
+ok 1 - makeDriftReport(1000) holds exactly 1000 findings and validates against the closed DriftReport schema
+  ---
+  duration_ms: 126.396411
+  type: 'test'
+  ...
+# Subtest: the validator is live: a 1001st finding breaks maxItems (positive control of the equality above)
+ok 2 - the validator is live: a 1001st finding breaks maxItems (positive control of the equality above)
+  ---
+  duration_ms: 46.342837
+  type: 'test'
+  ...
+# Subtest: the count is a parameter: 0, 1 and 999 findings, each valid; the default is 1000
+ok 3 - the count is a parameter: 0, 1 and 999 findings, each valid; the default is 1000
+  ---
+  duration_ms: 53.920336
+  type: 'test'
+  ...
+# Subtest: deterministic: two calls are deep-equal, and the scan time is a fixed literal, not a clock
+ok 4 - deterministic: two calls are deep-equal, and the scan time is a fixed literal, not a clock
+  ---
+  duration_ms: 8.298997
+  type: 'test'
+  ...
+# Subtest: the findings are in byte order of (missionId, kind, artifactPath), keys unique, lane rows sorted: no failed rule
+ok 5 - the findings are in byte order of (missionId, kind, artifactPath), keys unique, lane rows sorted: no failed rule
+  ---
+  duration_ms: 5.935932
+  type: 'test'
+  ...
+# Subtest: all three kinds, both severities and every source code occur, with the contract pairs of summary and remedy
+ok 6 - all three kinds, both severities and every source code occur, with the contract pairs of summary and remedy
+  ---
+  duration_ms: 1.154817
+  type: 'test'
+  ...
+# Subtest: synthetic only: the hygiene rules find no path, e-mail or account name in the output
+ok 7 - synthetic only: the hygiene rules find no path, e-mail or account name in the output
+  ---
+  duration_ms: 17.290439
+  type: 'test'
+  ...
+# Subtest: driftFailures is live: a duplicate key, a swapped pair and an unsorted lane row are each named (positive control for the sorted result above)
+ok 8 - driftFailures is live: a duplicate key, a swapped pair and an unsorted lane row are each named (positive control for the sorted result above)
+  ---
+  duration_ms: 0.604368
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1191.031401
+story-test: contract: scripts/contract/drift-bulk.test.mjs exit 0
+TAP version 13
+# Subtest: the registry holds the 17 Drift entries with their schema and kind, and the relaxed ones name drift-vocabulary-open
+ok 1 - the registry holds the 17 Drift entries with their schema and kind, and the relaxed ones name drift-vocabulary-open
+  ---
+  duration_ms: 1.164492
+  type: 'test'
+  ...
+# Subtest: the six contract examples are carried through byte for byte (deep-equal to the vendored example)
+ok 2 - the six contract examples are carried through byte for byte (deep-equal to the vendored example)
+  ---
+  duration_ms: 0.914166
+  type: 'test'
+  ...
+# Subtest: a fixture is a copy: mutating it does not change the vendored example the next build reads
+ok 3 - a fixture is a copy: mutating it does not change the vendored example the next build reads
+  ---
+  duration_ms: 14.343016
+  type: 'test'
+  ...
+# Subtest: each vocabulary overlay carries exactly one foreign word in its own field, and no other field is foreign
+ok 4 - each vocabulary overlay carries exactly one foreign word in its own field, and no other field is foreign
+  ---
+  duration_ms: 0.36465
+  type: 'test'
+  ...
+# Subtest: reportUnknownSourceCode: a code outside the four, matching the contract pattern, so it needs no relaxation
+ok 5 - reportUnknownSourceCode: a code outside the four, matching the contract pattern, so it needs no relaxation
+  ---
+  duration_ms: 0.416698
+  type: 'test'
+  ...
+# Subtest: reportOneSidedLane: one row with a null persisted lane, one with a null derived lane, none with both null
+ok 6 - reportOneSidedLane: one row with a null persisted lane, one with a null derived lane, none with both null
+  ---
+  duration_ms: 0.153951
+  type: 'test'
+  ...
+# Subtest: reportManyLanes: one finding with exactly 40 distinct, sorted lane rows
+ok 7 - reportManyLanes: one finding with exactly 40 distinct, sorted lane rows
+  ---
+  duration_ms: 0.456599
+  type: 'test'
+  ...
+# Subtest: reportLongSlugMission and reportMissionUnlisted each name one Mission the populated report does not
+ok 8 - reportLongSlugMission and reportMissionUnlisted each name one Mission the populated report does not
+  ---
+  duration_ms: 0.325601
+  type: 'test'
+  ...
+# Subtest: reportScoped: every finding belongs to one Mission; reportScopedForeign: the same plus exactly one finding of another
+ok 9 - reportScoped: every finding belongs to one Mission; reportScopedForeign: the same plus exactly one finding of another
+  ---
+  duration_ms: 4.467372
+  type: 'test'
+  ...
+# Subtest: every Drift report is coherent: sorted, unique keys, sorted lane rows, no row with equal sides
+ok 10 - every Drift report is coherent: sorted, unique keys, sorted lane rows, no row with equal sides
+  ---
+  duration_ms: 0.890506
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1230.638565
+story-test: contract: scripts/contract/drift-fixtures.test.mjs exit 0
+TAP version 13
+# Subtest: drift: the upstream files equal the pin, exit 0
+ok 1 - drift: the upstream files equal the pin, exit 0
+  ---
+  duration_ms: 180.981766
+  type: 'test'
+  ...
+# Subtest: drift: one changed file and one added file are listed per category, exit 1
+ok 2 - drift: one changed file and one added file are listed per category, exit 1
+  ---
+  duration_ms: 225.488113
+  type: 'test'
+  ...
+# Subtest: drift: an upstream that cannot be fetched (a local path that does not exist) is unreachable, exit 2
+ok 3 - drift: an upstream that cannot be fetched (a local path that does not exist) is unreachable, exit 2
+  ---
+  duration_ms: 85.124677
+  type: 'test'
+  ...
+# Subtest: drift: a malformed PIN.json is an error, exit 3, before any fetch
+ok 4 - drift: a malformed PIN.json is an error, exit 3, before any fetch
+  ---
+  duration_ms: 108.013138
+  type: 'test'
+  ...
+# Subtest: drift: the whole pinned tree removed upstream, with a new location named by upstream, exit 4
+ok 5 - drift: the whole pinned tree removed upstream, with a new location named by upstream, exit 4
+  ---
+  duration_ms: 134.336187
+  type: 'test'
+  ...
+# Subtest: drift: the whole pinned tree removed upstream and no new location named, exit 4
+ok 6 - drift: the whole pinned tree removed upstream and no new location named, exit 4
+  ---
+  duration_ms: 157.335362
+  type: 'test'
+  ...
+# Subtest: drift: an upstream pin file with values that are not a plain repository, tag and commit names no location
+ok 7 - drift: an upstream pin file with values that are not a plain repository, tag and commit names no location
+  ---
+  duration_ms: 129.929694
+  type: 'test'
+  ...
+# Subtest: drift: some pinned files removed but not all is ordinary drift, exit 1
+ok 8 - drift: some pinned files removed but not all is ordinary drift, exit 1
+  ---
+  duration_ms: 107.299066
+  type: 'test'
+  ...
+# Subtest: drift, tag pin: compares the newest release tag, not main; main moving alone is in sync, exit 0
+ok 9 - drift, tag pin: compares the newest release tag, not main; main moving alone is in sync, exit 0
+  ---
+  duration_ms: 230.792921
+  type: 'test'
+  ...
+# Subtest: drift, tag pin: a newer release that changes a file is drift, and a stable release says to re-pin, exit 1
+ok 10 - drift, tag pin: a newer release that changes a file is drift, and a stable release says to re-pin, exit 1
+  ---
+  duration_ms: 231.115096
+  type: 'test'
+  ...
+# Subtest: drift, tag pin: an upstream with no release tag is an error, exit 3, never "in sync"
+ok 11 - drift, tag pin: an upstream with no release tag is an error, exit 3, never "in sync"
+  ---
+  duration_ms: 104.995172
+  type: 'test'
+  ...
+# Subtest: classify: in sync, drift, or the whole pinned tree removed (never "in sync" when anything was removed)
+ok 12 - classify: in sync, drift, or the whole pinned tree removed (never "in sync" when anything was removed)
+  ---
+  duration_ms: 0.162002
+  type: 'test'
+  ...
+# Subtest: relocationFrom: reads repository, tag and commit from a pin lockfile; anything unexpected is null
+ok 13 - relocationFrom: reads repository, tag and commit from a pin lockfile; anything unexpected is null
+  ---
+  duration_ms: 1.256039
+  type: 'test'
+  ...
+# Subtest: the upstream is open-kitty/spec-kitty-events (the contract moved there from open-kitty/spec-kitty)
+ok 14 - the upstream is open-kitty/spec-kitty-events (the contract moved there from open-kitty/spec-kitty)
+  ---
+  duration_ms: 0.15761
+  type: 'test'
+  ...
+# Subtest: drift: no run printed a contract plant token
+ok 15 - drift: no run printed a contract plant token
+  ---
+  duration_ms: 0.32495
+  type: 'test'
+  ...
+# Subtest: comparePinnedFiles: added, removed and changed are sorted lists of contracts-relative paths
+ok 16 - comparePinnedFiles: added, removed and changed are sorted lists of contracts-relative paths
+  ---
+  duration_ms: 0.246045
+  type: 'test'
+  ...
+# Subtest: exitCodeFor: only a failed git fetch is unreachable; every other error is 3
+ok 17 - exitCodeFor: only a failed git fetch is unreachable; every other error is 3
+  ---
+  duration_ms: 0.181841
+  type: 'test'
+  ...
+# Subtest: drift.mjs imports Node built-ins, common.mjs and remote.mjs only (F-41)
+ok 18 - drift.mjs imports Node built-ins, common.mjs and remote.mjs only (F-41)
+  ---
+  duration_ms: 2.441142
+  type: 'test'
+  ...
+1..18
+# tests 18
+# suites 0
+# pass 18
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1921.246078
+story-test: contract: scripts/contract/drift.test.mjs exit 0
+TAP version 13
+# Subtest: examples.json: exactly the 77 vendored examples, no _index, keys sorted
+ok 1 - examples.json: exactly the 77 vendored examples, no _index, keys sorted
+  ---
+  duration_ms: 139.745087
+  type: 'test'
+  ...
+# Subtest: examples.json: every entry is deep-equal to an independent YAML parse of its file, with the schema of its name
+ok 2 - examples.json: every entry is deep-equal to an independent YAML parse of its file, with the schema of its name
+  ---
+  duration_ms: 62.014276
+  type: 'test'
+  ...
+# Subtest: JSON emitter: a byte order mark and the bidi controls are written as escapes and parse back unchanged
+ok 3 - JSON emitter: a byte order mark and the bidi controls are written as escapes and parse back unchanged
+  ---
+  duration_ms: 0.591243
+  type: 'test'
+  ...
+# Subtest: examples.json and fixtures.json: the committed files hold no raw BOM or RLO character
+ok 4 - examples.json and fixtures.json: the committed files hold no raw BOM or RLO character
+  ---
+  duration_ms: 0.129701
+  type: 'test'
+  ...
+# Subtest: fixtures.json: exactly the valid registry fixtures, keyed by registry name
+ok 5 - fixtures.json: exactly the valid registry fixtures, keyed by registry name
+  ---
+  duration_ms: 0.253464
+  type: 'test'
+  ...
+# Subtest: fixtures.json: a host and a relaxed fixture are absent, a valid one is present (positive control)
+ok 6 - fixtures.json: a host and a relaxed fixture are absent, a valid one is present (positive control)
+  ---
+  duration_ms: 0.190133
+  type: 'test'
+  ...
+# Subtest: fixtures.json: every value validates against its registry schema with no relaxation
+ok 7 - fixtures.json: every value validates against its registry schema with no relaxation
+  ---
+  duration_ms: 3960.273197
+  type: 'test'
+  ...
+# Subtest: fixtures.json: the committed file is the generator output of the same documents the .ts emitter writes
+ok 8 - fixtures.json: the committed file is the generator output of the same documents the .ts emitter writes
+  ---
+  duration_ms: 153.788458
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 5145.621579
+story-test: contract: scripts/contract/fixtures-json.test.mjs exit 0
+TAP version 13
+# Subtest: the Ops inventory: 14 contract-derived and 22 overlay fixtures, registered under the right schemas
+ok 1 - the Ops inventory: 14 contract-derived and 22 overlay fixtures, registered under the right schemas
+  ---
+  duration_ms: 1.217492
+  type: 'test'
+  ...
+# Subtest: contract-derived Ops fixtures are the vendored examples, byte for byte as data
+ok 2 - contract-derived Ops fixtures are the vendored examples, byte for byte as data
+  ---
+  duration_ms: 73.461892
+  type: 'test'
+  ...
+# Subtest: every Ops overlay except the four foreign-vocabulary ones validates against the strict contract
+ok 3 - every Ops overlay except the four foreign-vocabulary ones validates against the strict contract
+  ---
+  duration_ms: 654.00375
+  type: 'test'
+  ...
+# Subtest: overlays cover every outcome, closer, mode and evidence kind of the contract (positive controls for the sweep)
+ok 4 - overlays cover every outcome, closer, mode and evidence kind of the contract (positive controls for the sweep)
+  ---
+  duration_ms: 0.392402
+  type: 'test'
+  ...
+# Subtest: single-row overlays carry the one state they are named for
+ok 5 - single-row overlays carry the one state they are named for
+  ---
+  duration_ms: 0.220664
+  type: 'test'
+  ...
+# Subtest: redaction overlay: redacted is true and the value carries both markers; the 512 value is cut and redacted
+ok 6 - redaction overlay: redacted is true and the value carries both markers; the 512 value is cut and redacted
+  ---
+  duration_ms: 0.071593
+  type: 'test'
+  ...
+# Subtest: hostile evidence is inert text: markup, a javascript address, an unbroken 512-character token, a bidirectional override
+ok 7 - hostile evidence is inert text: markup, a javascript address, an unbroken 512-character token, a bidirectional override
+  ---
+  duration_ms: 0.172372
+  type: 'test'
+  ...
+# Subtest: pages: mixed has a next page and a cursor; empty-with-skipped has no items and a skipped count; order is service order
+ok 8 - pages: mixed has a next page and a cursor; empty-with-skipped has no items and a skipped count; order is service order
+  ---
+  duration_ms: 0.101397
+  type: 'test'
+  ...
+# Subtest: ops-vocab-open: the four foreign-vocabulary overlays fail strict, pass relaxed, and every strict error is at an allowed place
+ok 9 - ops-vocab-open: the four foreign-vocabulary overlays fail strict, pass relaxed, and every strict error is at an allowed place
+  ---
+  duration_ms: 230.811362
+  type: 'test'
+  ...
+# Subtest: ops-vocab-open is narrow: a second defect, a foreign status, a non-string and another field still fail the relaxed schema
+ok 10 - ops-vocab-open is narrow: a second defect, a foreign status, a non-string and another field still fail the relaxed schema
+  ---
+  duration_ms: 200.28637
+  type: 'test'
+  ...
+# Subtest: ops-vocab-open does not exempt a fixture that is not registered with it: the same document, registered valid, is refused
+ok 11 - ops-vocab-open does not exempt a fixture that is not registered with it: the same document, registered valid, is refused
+  ---
+  duration_ms: 20.488713
+  type: 'test'
+  ...
+# Subtest: ops-field-length: none was needed, so it is not registered
+ok 12 - ops-field-length: none was needed, so it is not registered
+  ---
+  duration_ms: 0.279822
+  type: 'test'
+  ...
+# Subtest: every Ops actor handle is in the allow-list, and the allow-list rejects a handle that is not
+ok 13 - every Ops actor handle is in the allow-list, and the allow-list rejects a handle that is not
+  ---
+  duration_ms: 0.836115
+  type: 'test'
+  ...
+# Subtest: no Ops fixture carries an absolute path, an e-mail address, a credential-shaped string or a real-looking host
+ok 14 - no Ops fixture carries an absolute path, an e-mail address, a credential-shaped string or a real-looking host
+  ---
+  duration_ms: 1.125041
+  type: 'test'
+  ...
+# Subtest: the generated fixtures source escapes bidirectional controls, so the committed file holds no raw one
+ok 15 - the generated fixtures source escapes bidirectional controls, so the committed file holds no raw one
+  ---
+  duration_ms: 84.85624
+  type: 'test'
+  ...
+# Subtest: the generated fixtures source escapes the Arabic letter mark as well (positive control: a plain letter stays raw)
+ok 16 - the generated fixtures source escapes the Arabic letter mark as well (positive control: a plain letter stays raw)
+  ---
+  duration_ms: 35.013063
+  type: 'test'
+  ...
+1..16
+# tests 16
+# suites 0
+# pass 16
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2341.910143
+story-test: contract: scripts/contract/ops.test.mjs exit 0
+TAP version 13
+# Subtest: tallyLanes counts the nine known lanes and leaves null and unknown lanes uncounted
+ok 1 - tallyLanes counts the nine known lanes and leaves null and unknown lanes uncounted
+  ---
+  duration_ms: 1.780468
+  type: 'test'
+  ...
+# Subtest: tallyLanes of nothing is nine zeros
+ok 2 - tallyLanes of nothing is nine zeros
+  ---
+  duration_ms: 0.22202
+  type: 'test'
+  ...
+# Subtest: the overlays build exactly the registered fixtures, in registry order
+ok 3 - the overlays build exactly the registered fixtures, in registry order
+  ---
+  duration_ms: 0.234361
+  type: 'test'
+  ...
+# Subtest: every detail fixture carries the declared derived values of contract-pin.md
+ok 4 - every detail fixture carries the declared derived values of contract-pin.md
+  ---
+  duration_ms: 0.331241
+  type: 'test'
+  ...
+# Subtest: phases-open fixtures carry three and seven phases whose names are outside the enum
+ok 5 - phases-open fixtures carry three and seven phases whose names are outside the enum
+  ---
+  duration_ms: 0.214442
+  type: 'test'
+  ...
+# Subtest: detailUnknownLane has one unknown-lane and one null-lane work package, uncounted
+ok 6 - detailUnknownLane has one unknown-lane and one null-lane work package, uncounted
+  ---
+  duration_ms: 0.168079
+  type: 'test'
+  ...
+# Subtest: detailAllComplete: accepted-at is null and the next action is the consolidate sentence
+ok 7 - detailAllComplete: accepted-at is null and the next action is the consolidate sentence
+  ---
+  duration_ms: 0.193942
+  type: 'test'
+  ...
+# Subtest: actors come only from SYNTHETIC_ACTORS and exist on detailBadges
+ok 8 - actors come only from SYNTHETIC_ACTORS and exist on detailBadges
+  ---
+  duration_ms: 0.399651
+  type: 'test'
+  ...
+# Subtest: host stale appears only on host-kind pages, on exactly the declared items
+ok 9 - host stale appears only on host-kind pages, on exactly the declared items
+  ---
+  duration_ms: 0.384779
+  type: 'test'
+  ...
+# Subtest: page shapes: counts, next-page flags
+ok 10 - page shapes: counts, next-page flags
+  ---
+  duration_ms: 0.470941
+  type: 'test'
+  ...
+# Subtest: projectUnknownHealth: a project whose health is outside the enum, every other member as the example
+ok 11 - projectUnknownHealth: a project whose health is outside the enum, every other member as the example
+  ---
+  duration_ms: 87.647139
+  type: 'test'
+  ...
+# Subtest: projectSchemaDrift and projectAllNull: the vendored examples, byte for byte
+ok 12 - projectSchemaDrift and projectAllNull: the vendored examples, byte for byte
+  ---
+  duration_ms: 56.65016
+  type: 'test'
+  ...
+# Subtest: projectLong: a 255-character branch, a 64-character version and a long name, all matching the contract patterns
+ok 13 - projectLong: a 255-character branch, a 64-character version and a long name, all matching the contract patterns
+  ---
+  duration_ms: 0.353013
+  type: 'test'
+  ...
+# Subtest: wpPopulated: in progress after two events, three subtasks equal to detailPopulated, one dependency, the same owned files
+ok 14 - wpPopulated: in progress after two events, three subtasks equal to detailPopulated, one dependency, the same owned files
+  ---
+  duration_ms: 0.205906
+  type: 'test'
+  ...
+# Subtest: the lane overlays end their history on the lane and carry the review the table of contract-pin.md gives
+ok 15 - the lane overlays end their history on the lane and carry the review the table of contract-pin.md gives
+  ---
+  duration_ms: 0.21657
+  type: 'test'
+  ...
+# Subtest: wpReady and wpBlocked: readiness follows the dependencies, ready to start only when satisfied
+ok 16 - wpReady and wpBlocked: readiness follows the dependencies, ready to start only when satisfied
+  ---
+  duration_ms: 0.178967
+  type: 'test'
+  ...
+# Subtest: named cases: cancellation, history, staleness, nulls and the long and bulk documents
+ok 17 - named cases: cancellation, history, staleness, nulls and the long and bulk documents
+  ---
+  duration_ms: 0.2694
+  type: 'test'
+  ...
+# Subtest: detail fixtures: the one-member variations of detailPopulated
+ok 18 - detail fixtures: the one-member variations of detailPopulated
+  ---
+  duration_ms: 0.233358
+  type: 'test'
+  ...
+# Subtest: the thirty Artifact Viewer documents are registered under the names of contracts/contract-pin.md, in that order
+ok 19 - the thirty Artifact Viewer documents are registered under the names of contracts/contract-pin.md, in that order
+  ---
+  duration_ms: 0.0542
+  type: 'test'
+  ...
+# Subtest: the thirteen examples are the vendored examples, untouched
+ok 20 - the thirteen examples are the vendored examples, untouched
+  ---
+  duration_ms: 45.174377
+  type: 'test'
+  ...
+# Subtest: listingWithOpenFiles: the populated entries untouched plus one entry per open path, in byte order, none truncated
+ok 21 - listingWithOpenFiles: the populated entries untouched plus one entry per open path, in byte order, none truncated
+  ---
+  duration_ms: 0.498648
+  type: 'test'
+  ...
+# Subtest: listingEmpty, listingUnreadableRows, listingLongNames and listingDeep have the shapes the stories need
+ok 22 - listingEmpty, listingUnreadableRows, listingLongNames and listingDeep have the shapes the stories need
+  ---
+  duration_ms: 0.187186
+  type: 'test'
+  ...
+# Subtest: the unknown-kind pair: one listing entry and its content share a path and a kind outside the twelve
+ok 23 - the unknown-kind pair: one listing entry and its content share a path and a kind outside the twelve
+  ---
+  duration_ms: 0.097613
+  type: 'test'
+  ...
+# Subtest: refusalUnknownCode: a code outside the seven with status 500
+ok 24 - refusalUnknownCode: a code outside the seven with status 500
+  ---
+  duration_ms: 0.065605
+  type: 'test'
+  ...
+# Subtest: contentFeatures: every markdown element of the renderer, at path plan.md, and never the whole word the terminology check forbids
+ok 25 - contentFeatures: every markdown element of the renderer, at path plan.md, and never the whole word the terminology check forbids
+  ---
+  duration_ms: 0.663503
+  type: 'test'
+  ...
+# Subtest: contentHostile: hostile text at research.md, with no credential-shaped string
+ok 26 - contentHostile: hostile text at research.md, with no credential-shaped string
+  ---
+  duration_ms: 0.336509
+  type: 'test'
+  ...
+# Subtest: the media-type overlays: path and media type changed, the content kept short
+ok 27 - the media-type overlays: path and media type changed, the content kept short
+  ---
+  duration_ms: 0.185916
+  type: 'test'
+  ...
+# Subtest: contentBom starts with U+FEFF and counts its three bytes; the prompt and the review cycle carry their kinds and paths
+ok 28 - contentBom starts with U+FEFF and counts its three bytes; the prompt and the review cycle carry their kinds and paths
+  ---
+  duration_ms: 0.094371
+  type: 'test'
+  ...
+1..28
+# tests 28
+# suites 0
+# pass 28
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1263.625877
+story-test: contract: scripts/contract/overlays.test.mjs exit 0
+TAP version 13
+# Subtest: the inventory has 157 fixtures: 134 valid, 4 host, 19 relaxed (30 of them are the Artifact Viewer documents, 17 the Drift documents, 36 the Ops documents)
+ok 1 - the inventory has 157 fixtures: 134 valid, 4 host, 19 relaxed (30 of them are the Artifact Viewer documents, 17 the Drift documents, 36 the Ops documents)
+  ---
+  duration_ms: 4.243889
+  type: 'test'
+  ...
+# Subtest: every relaxation named by a fixture exists, and every relaxation is used
+ok 2 - every relaxation named by a fixture exists, and every relaxation is used
+  ---
+  duration_ms: 1.056033
+  type: 'test'
+  ...
+# Subtest: phases-open: three phases with unknown names fail strict and pass relaxed
+ok 3 - phases-open: three phases with unknown names fail strict and pass relaxed
+  ---
+  duration_ms: 439.004439
+  type: 'test'
+  ...
+# Subtest: phases-open keeps the name-conditioned basis rule: a known name with a wrong basis fails the relaxed run
+ok 4 - phases-open keeps the name-conditioned basis rule: a known name with a wrong basis fails the relaxed run
+  ---
+  duration_ms: 81.779612
+  type: 'test'
+  ...
+# Subtest: lane-open: an unknown lane value fails strict and passes relaxed; a number still fails relaxed
+ok 5 - lane-open: an unknown lane value fails strict and passes relaxed; a number still fails relaxed
+  ---
+  duration_ms: 147.158118
+  type: 'test'
+  ...
+# Subtest: the allowed-path patterns cover the relaxation and nothing wider
+ok 6 - the allowed-path patterns cover the relaxation and nothing wider
+  ---
+  duration_ms: 0.274295
+  type: 'test'
+  ...
+# Subtest: each new relaxation: passes relaxed, fails strict, every strict error at an allowed place, reverted-must-fail
+ok 7 - each new relaxation: passes relaxed, fails strict, every strict error at an allowed place, reverted-must-fail
+  ---
+  duration_ms: 693.805186
+  type: 'test'
+  ...
+# Subtest: wp-lane-open and detail-lane-open: a number or an object is still refused, a null lane is accepted only where the contract allows it
+ok 8 - wp-lane-open and detail-lane-open: a number or an object is still refused, a null lane is accepted only where the contract allows it
+  ---
+  duration_ms: 179.933069
+  type: 'test'
+  ...
+# Subtest: the omittable relaxations remove only their own members from required
+ok 9 - the omittable relaxations remove only their own members from required
+  ---
+  duration_ms: 72.438865
+  type: 'test'
+  ...
+# Subtest: the allowed patterns of the new relaxations cover them and nothing wider
+ok 10 - the allowed patterns of the new relaxations cover them and nothing wider
+  ---
+  duration_ms: 0.485489
+  type: 'test'
+  ...
+# Subtest: artifact-kind-open: an unknown kind fails strict at the kind alone and passes relaxed, in a listing and in a content
+ok 11 - artifact-kind-open: an unknown kind fails strict at the kind alone and passes relaxed, in a listing and in a content
+  ---
+  duration_ms: 60.443378
+  type: 'test'
+  ...
+# Subtest: artifact-kind-open lets nothing else through: a number, an empty string and a second defect still fail relaxed
+ok 12 - artifact-kind-open lets nothing else through: a number, an empty string and a second defect still fail relaxed
+  ---
+  duration_ms: 107.566852
+  type: 'test'
+  ...
+# Subtest: refusal-code-open: an unknown code fails strict at /code alone and passes relaxed; the status rules of the seven stay
+ok 13 - refusal-code-open: an unknown code fails strict at /code alone and passes relaxed; the status rules of the seven stay
+  ---
+  duration_ms: 169.189712
+  type: 'test'
+  ...
+# Subtest: the allowed patterns of the Artifact relaxations cover them and nothing wider
+ok 14 - the allowed patterns of the Artifact relaxations cover them and nothing wider
+  ---
+  duration_ms: 0.248234
+  type: 'test'
+  ...
+# Subtest: drift-vocabulary-open: the pristine example passes both schemas (positive control for every case below)
+ok 15 - drift-vocabulary-open: the pristine example passes both schemas (positive control for every case below)
+  ---
+  duration_ms: 95.040721
+  type: 'test'
+  ...
+# Subtest: drift-vocabulary-open: each of the five vocabulary fields and both lane words fails strict (red) and passes relaxed (green), at an allowed path only
+ok 16 - drift-vocabulary-open: each of the five vocabulary fields and both lane words fails strict (red) and passes relaxed (green), at an allowed path only
+  ---
+  duration_ms: 376.665736
+  type: 'test'
+  ...
+# Subtest: drift-vocabulary-open: only the vocabulary is open. A number, an empty word, a null where null is not allowed and a second defect still fail
+ok 17 - drift-vocabulary-open: only the vocabulary is open. A number, an empty word, a null where null is not allowed and a second defect still fail
+  ---
+  duration_ms: 615.362061
+  type: 'test'
+  ...
+# Subtest: drift-vocabulary-open: the allowed-path pattern covers the seven fields and nothing wider
+ok 18 - drift-vocabulary-open: the allowed-path pattern covers the seven fields and nothing wider
+  ---
+  duration_ms: 0.314975
+  type: 'test'
+  ...
+# Subtest: drift-vocabulary-open: the relaxed schema does not leak into the strict one, and the pristine schema is untouched
+ok 19 - drift-vocabulary-open: the relaxed schema does not leak into the strict one, and the pristine schema is untouched
+  ---
+  duration_ms: 49.199352
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4152.910216
+story-test: contract: scripts/contract/registry.test.mjs exit 0
+TAP version 13
+# Subtest: init fails: the injected run error is rethrown unchanged and no directory remains
+ok 1 - init fails: the injected run error is rethrown unchanged and no directory remains
+  ---
+  duration_ms: 26.921889
+  type: 'test'
+  ...
+# Subtest: fetch fails on an unreachable local URL: the git error is rethrown and no directory remains
+ok 2 - fetch fails on an unreachable local URL: the git error is rethrown and no directory remains
+  ---
+  duration_ms: 14.642677
+  type: 'test'
+  ...
+# Subtest: fetch fails on a missing ref of a reachable repository: the git error is rethrown and no directory remains
+ok 3 - fetch fails on a missing ref of a reachable repository: the git error is rethrown and no directory remains
+  ---
+  duration_ms: 28.160208
+  type: 'test'
+  ...
+# Subtest: rev-parse fails on a tag that names a tree: the git error is rethrown and no directory remains
+ok 4 - rev-parse fails on a tag that names a tree: the git error is rethrown and no directory remains
+  ---
+  duration_ms: 52.557947
+  type: 'test'
+  ...
+# Subtest: show fails: the injected run error is rethrown unchanged and no directory remains
+ok 5 - show fails: the injected run error is rethrown unchanged and no directory remains
+  ---
+  duration_ms: 52.608913
+  type: 'test'
+  ...
+# Subtest: a removal failure still rethrows the original git error
+ok 6 - a removal failure still rethrows the original git error
+  ---
+  duration_ms: 43.535003
+  type: 'test'
+  ...
+# Subtest: a successful fetch keeps its directory until cleanup() and leaves none after it
+ok 7 - a successful fetch keeps its directory until cleanup() and leaves none after it
+  ---
+  duration_ms: 51.112193
+  type: 'test'
+  ...
+# Subtest: ancestryOnMain: true for a commit on main, false for a side-branch commit and for an unknown sha; nothing left behind
+ok 8 - ancestryOnMain: true for a commit on main, false for a side-branch commit and for an unknown sha; nothing left behind
+  ---
+  duration_ms: 171.26576
+  type: 'test'
+  ...
+# Subtest: ancestryOnMain: an unreachable url and a repository without main throw "cannot fetch <name> main", without url or path
+ok 9 - ancestryOnMain: an unreachable url and a repository without main throw "cannot fetch <name> main", without url or path
+  ---
+  duration_ms: 121.400377
+  type: 'test'
+  ...
+# Subtest: isOnUpstreamMain keeps its behaviour over ancestryOnMain: false for an unreachable url, true on main; nothing left behind
+ok 10 - isOnUpstreamMain keeps its behaviour over ancestryOnMain: false for an unreachable url, true on main; nothing left behind
+  ---
+  duration_ms: 144.810658
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 833.790588
+story-test: contract: scripts/contract/remote.test.mjs exit 0
+TAP version 13
+# Subtest: routes: the operationIds equal the set parsed from the vendored YAML, ten of them
+ok 1 - routes: the operationIds equal the set parsed from the vendored YAML, ten of them
+  ---
+  duration_ms: 15.263262
+  type: 'test'
+  ...
+# Subtest: routes: sorted by operationId; only streamEvents is a stream, with no response schema and no default example
+ok 2 - routes: sorted by operationId; only streamEvents is a stream, with no response schema and no default example
+  ---
+  duration_ms: 0.194545
+  type: 'test'
+  ...
+# Subtest: routes: every read has a default example of its response schema, and that example exists
+ok 3 - routes: every read has a default example of its response schema, and that example exists
+  ---
+  duration_ms: 45.761398
+  type: 'test'
+  ...
+# Subtest: routes: the full refusal map of every route equals the hand-written map
+ok 4 - routes: the full refusal map of every route equals the hand-written map
+  ---
+  duration_ms: 0.249698
+  type: 'test'
+  ...
+# Subtest: routes: no refusal map holds a default entry, and every status is a number in ascending order
+ok 5 - routes: no refusal map holds a default entry, and every status is a number in ascending order
+  ---
+  duration_ms: 0.225175
+  type: 'test'
+  ...
+# Subtest: routes: every refusal schema is declared as application/problem+json in the YAML for each of its statuses
+ok 6 - routes: every refusal schema is declared as application/problem+json in the YAML for each of its statuses
+  ---
+  duration_ms: 3.94295
+  type: 'test'
+  ...
+# Subtest: routes: the committed routes.json is the generator output, formatted with two spaces and a trailing newline
+ok 7 - routes: the committed routes.json is the generator output, formatted with two spaces and a trailing newline
+  ---
+  duration_ms: 0.339668
+  type: 'test'
+  ...
+# Subtest: synthetic: a path whose only refusal is the default Problem response yields an empty refusal map
+ok 8 - synthetic: a path whose only refusal is the default Problem response yields an empty refusal map
+  ---
+  duration_ms: 1.734618
+  type: 'test'
+  ...
+# Subtest: synthetic: a numbered refusal declared as application/json is not a refusal; the same as problem+json is (positive control)
+ok 9 - synthetic: a numbered refusal declared as application/json is not a refusal; the same as problem+json is (positive control)
+  ---
+  duration_ms: 1.480516
+  type: 'test'
+  ...
+# Subtest: synthetic: an explicit null in the default-example map is accepted; a read missing from the map fails generation
+ok 10 - synthetic: an explicit null in the default-example map is accepted; a read missing from the map fails generation
+  ---
+  duration_ms: 1.308628
+  type: 'test'
+  ...
+# Subtest: synthetic: a default example that does not exist, or is of another schema, fails generation (positive control passes)
+ok 11 - synthetic: a default example that does not exist, or is of another schema, fails generation (positive control passes)
+  ---
+  duration_ms: 1.04094
+  type: 'test'
+  ...
+# Subtest: synthetic: a map entry for an operation the contract does not have fails generation
+ok 12 - synthetic: a map entry for an operation the contract does not have fails generation
+  ---
+  duration_ms: 0.51466
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1095.729982
+story-test: contract: scripts/contract/routes-json.test.mjs exit 0
+TAP version 13
+# Subtest: (a) the vendored bytes are the committed blobs: a working-tree edit and an untracked file do not enter
+ok 1 - (a) the vendored bytes are the committed blobs: a working-tree edit and an untracked file do not enter
+  ---
+  duration_ms: 44.151403
+  type: 'test'
+  ...
+# Subtest: (b) a missing sha throws, without the path in the message; a tree lacking a vendored path fails closed
+ok 2 - (b) a missing sha throws, without the path in the message; a tree lacking a vendored path fails closed
+  ---
+  duration_ms: 85.744331
+  type: 'test'
+  ...
+# Subtest: (c) --from-repo without --sha is refused; --sha alone takes the network path (injected fetcher, no real fetch)
+ok 3 - (c) --from-repo without --sha is refused; --sha alone takes the network path (injected fetcher, no real fetch)
+  ---
+  duration_ms: 0.971182
+  type: 'test'
+  ...
+# NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream.
+# Subtest: (d) a full update from a uniquely named directory vendors the committed bytes and leaks the path nowhere
+ok 4 - (d) a full update from a uniquely named directory vendors the committed bytes and leaks the path nowhere
+  ---
+  duration_ms: 3329.114523
+  type: 'test'
+  ...
+# Subtest: --tag pins a release tag: it must resolve upstream to --sha, and the pin records provenance tag
+ok 5 - --tag pins a release tag: it must resolve upstream to --sha, and the pin records provenance tag
+  ---
+  duration_ms: 0.99201
+  type: 'test'
+  ...
+# Subtest: --branch overrides the label read from git; --branch without --from-repo is refused
+ok 6 - --branch overrides the label read from git; --branch without --from-repo is refused
+  ---
+  duration_ms: 50.390506
+  type: 'test'
+  ...
+# NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream.
+# NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream.
+# NOTICE: CONTRACT_CORE_URL is set; the core remote is overridden and nothing here is verified against upstream.
+# Subtest: core HEAD is recorded by default: coreSha is the core handle commit, its main ancestry asked at the core url (US2 scenario 2)
+ok 7 - core HEAD is recorded by default: coreSha is the core handle commit, its main ancestry asked at the core url (US2 scenario 2)
+  ---
+  duration_ms: 1298.818035
+  type: 'test'
+  ...
+# Subtest: --core-sha: a core handle whose commit differs from it is refused and nothing is written
+ok 8 - --core-sha: a core handle whose commit differs from it is refused and nothing is written
+  ---
+  duration_ms: 21.217256
+  type: 'test'
+  ...
+# Subtest: a core commit that is not an ancestor of core main is refused; only the core check gets the core url (US2 scenario 8)
+ok 9 - a core commit that is not an ancestor of core main is refused; only the core check gets the core url (US2 scenario 8)
+  ---
+  duration_ms: 25.02576
+  type: 'test'
+  ...
+# Subtest: core main cannot be fetched: the error propagates unchanged, never as "not an ancestor", and nothing is written (US2 scenario 11)
+ok 10 - core main cannot be fetched: the error propagates unchanged, never as "not an ancestor", and nothing is written (US2 scenario 11)
+  ---
+  duration_ms: 22.783989
+  type: 'test'
+  ...
+# Subtest: a lane-weight mismatch at the core commit is refused, naming the commit and each differing lane (US2 scenario 5)
+ok 11 - a lane-weight mismatch at the core commit is refused, naming the commit and each differing lane (US2 scenario 5)
+  ---
+  duration_ms: 20.969969
+  type: 'test'
+  ...
+# Subtest: --from-repo with --core-from-repo and --core-sha reads the local core checkout, no network seam, and records coreSha (US2 scenario 6)
+ok 12 - --from-repo with --core-from-repo and --core-sha reads the local core checkout, no network seam, and records coreSha (US2 scenario 6)
+  ---
+  duration_ms: 2630.780927
+  type: 'test'
+  ...
+# Subtest: the core options are checked at parse time: shape, --core-from-repo only with --from-repo, both on --from-repo (US2 scenario 7)
+ok 13 - the core options are checked at parse time: shape, --core-from-repo only with --from-repo, both on --from-repo (US2 scenario 7)
+  ---
+  duration_ms: 0.912089
+  type: 'test'
+  ...
+# Subtest: readCoreFromRepo reads one file at a commit of a local core checkout; an unknown sha and a missing file throw without the path
+ok 14 - readCoreFromRepo reads one file at a commit of a local core checkout; an unknown sha and a missing file throw without the path
+  ---
+  duration_ms: 54.11869
+  type: 'test'
+  ...
+# Subtest: a core read that throws after the contract fetch still runs the contract handle cleanup()
+ok 15 - a core read that throws after the contract fetch still runs the contract handle cleanup()
+  ---
+  duration_ms: 22.687768
+  type: 'test'
+  ...
+# Subtest: spawned: an unreachable core remote fails closed with exit 2, no "not an ancestor", nothing written, nothing left behind
+ok 16 - spawned: an unreachable core remote fails closed with exit 2, no "not an ancestor", nothing written, nothing left behind
+  ---
+  duration_ms: 819.85956
+  type: 'test'
+  ...
+# Subtest: spawned: a stub core whose lane weights differ fails closed with exit 2, nothing written, nothing left behind
+ok 17 - spawned: a stub core whose lane weights differ fails closed with exit 2, nothing written, nothing left behind
+  ---
+  duration_ms: 920.820299
+  type: 'test'
+  ...
+# Subtest: spawned: --core-sha of a stub-core commit outside main fails closed with exit 2, nothing written, nothing left behind
+ok 18 - spawned: --core-sha of a stub-core commit outside main fails closed with exit 2, nothing written, nothing left behind
+  ---
+  duration_ms: 1087.702235
+  type: 'test'
+  ...
+# Subtest: spawned: a stub core without a main branch: the fetch by sha succeeds, core main cannot be fetched, exit 2, never "not an ancestor"
+ok 19 - spawned: a stub core without a main branch: the fetch by sha succeeds, core main cannot be fetched, exit 2, never "not an ancestor"
+  ---
+  duration_ms: 958.34566
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 12455.95698
+story-test: contract: scripts/contract/update.test.mjs exit 0
+story-test: contract: ran 15 of 15 files
+story-test: contract: exit 1

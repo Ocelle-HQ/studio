@@ -460,7 +460,9 @@ the pin is a release candidate; for a `main` pin it fetches upstream `main`. Exi
 are listed), 2 upstream unreachable (never reported as "no drift"), 3 any other error, 4 the pinned tree removed or
 relocated (every pinned file is gone upstream; all are listed, and the summary names the new location when upstream's
 `pins/read-service.source.yaml` records one; a rename of every file within the same paths also lands here, with the
-new names listed as added). Exit 1 to 4 turn the run red, so GitHub notifies. It needs no install and no secret and has a read-only token.
+new names listed as added), 5 a stable release is newer than the release-candidate pin while the contract bytes are
+unchanged (exits 1 to 4 take precedence; the run stays red until the re-pin). Exit 1 to 5 turn the run red, so GitHub
+notifies. It needs no install and no secret and has a read-only token.
 
 GitHub disables scheduled workflows in a public repository after 60 days without repository activity. If the repository
 goes quiet, re-enable the workflow from the Actions tab (or run it by hand), or the alert silently stops.
@@ -601,14 +603,18 @@ The screens are typed from a pinned copy of the Spec Kitty Mission Status contra
 [open-kitty/spec-kitty](https://github.com/open-kitty/spec-kitty), formerly `spec-kitty/spec-kitty`), vendored byte for byte under
 `contracts/spec-kitty/` with a `PIN.json` record. `pnpm contract:generate` writes `types.generated.ts` and
 `fixtures.generated.ts` under `packages/mission-ui/src/contract/`; never edit either by hand. `pnpm contract:update --tag
-<release tag> --sha <sha>` re-pins to a release (network; the tag must resolve upstream to that sha), `pnpm
+<release tag> --sha <sha>` re-pins to a release (network; the tag must resolve upstream to that sha). It records the Spec
+Kitty core commit as `coreSha` (core HEAD, or `--core-sha <sha>`), compares the producer lane weights there and refuses
+on a mismatch; the `--from-repo` form needs `--core-from-repo <dir> --core-sha <sha>`. `pnpm
 contract:verify-remote` confirms the vendored bytes equal upstream (network). Fixtures
 are valid contract documents; the only deviations are the two named relaxations in `scripts/contract/registry.mjs`.
 
 The pin is the release tag `service-v0.1.0-rc.5` (`provenance: "tag"` in `PIN.json`; the contract file is still
 versioned `1.0.0-SNAPSHOT`). `PIN.json` `repo` must equal the upstream the tooling fetches (C1). `pnpm contract:check
 --require-main` accepts a tag or main pin and refuses a pin taken from a branch, and a pin from a local checkout
-(`contract:update --from-repo`) is always a branch pin, so a tag or main pin is taken over the network.
+(`contract:update --from-repo`) is always a branch pin, so a tag or main pin is taken over the network. C8 also requires,
+offline and with or without `--require-main`, that a tag pin's `tag` is a release name
+`service-v<major>.<minor>.<patch>[-rc.<n>]` (each number 1 to 4 digits); any other tag fails under `pin provenance`.
 
 ### Timed clean-clone check (NFR-001, SC-001)
 
@@ -659,7 +665,9 @@ No lint gate is complete. These are documented, not gated; reviewers must catch 
   runs the gate (read at run time, skipped under 4 characters), not another person's login; the vendored YAML is not
   scanned for it. C1 compares `PIN.json` with the files, so editing both together passes C1; the comparison with
   upstream is `pnpm contract:verify-remote`, which needs the network and is not a CI gate. The producer's lane weights
-  are the one value copied from spec-kitty (`PRODUCER_LANE_WEIGHTS`); `contract:verify-remote` re-verifies them.
+  are the one value copied from spec-kitty (`PRODUCER_LANE_WEIGHTS`); `contract:verify-remote` re-verifies them at
+  the `PIN.json` `coreSha` (not core HEAD), after checking that coreSha is on core `main`, and reports a core HEAD
+  that has moved past it as information only.
 - **CLI state files are scanned like everything else.** The spec-kitty CLI writes absolute paths into its own records
   (the charter's `source_path:` line, and the review `feedback_path` and retrospective `record_path` values in
   `kitty-specs/*/status.json` and `status.events.jsonl`). Hygiene exempts none of them: scrub such a value (for example

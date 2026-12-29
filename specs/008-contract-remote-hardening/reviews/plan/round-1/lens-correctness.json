@@ -1,0 +1,127 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:9ef4a5b43cf9a5f2dbfc96b5d1ca8ee295796dc7fa1b211633302fb348e0adda",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "The --from-repo core read uses readCommitFromRepo, which cannot read a Spec Kitty core checkout",
+      "evidence": [
+        "research.md § R4: \"`--from-repo` path: `--core-from-repo <dir>` and `--core-sha <sha>` both required, read with `readCommitFromRepo(dir, sha)`; never the network.\"",
+        "scripts/contract/remote.mjs:95-96: `readCommitFromRepo(repoPath, sha)` calls `readTreeFromRepo(repoPath, sha)` with the default `paths = UPSTREAM_PATHS` (L73), and L88-90 throws `commit ${sha} has no files below ${p}` when `contracts/mission-status` or `contracts/_shared` is missing",
+        "docs/ci.md L256-257 (\"Contract drift\"): \"Upstream commit `a212ccdf` (2026-11-01) removed `contracts/mission-status` and `contracts/_shared` from core.\"",
+        "scripts/contract/remote.mjs:97-107: the object readCommitFromRepo returns has `commit`, `committerDate`, `branchLabel`, `contractFiles`, `cleanup` and no `file(path)` reader, while the lane weights are read with `core.file('src/specify_cli/status/progress.py')` (verify-remote.mjs:78)"
+      ],
+      "claim": "On any core commit after a212ccdf, the planned from-repo core read throws \"has no files below contracts/mission-status\" before it reaches progress.py. Even where it did not throw, it returns no reader for progress.py. User Story 2 scenario 6 and FR-004 (a local re-pin that records the core sha and compares the lane weights) therefore cannot work as designed. A stub-based test that injects `readCore` would hide this.",
+      "remedies": [
+        "In research.md R4 and plan Phase 3, read the core checkout with a new local reader (for example `readFileFromRepo(dir, sha, PROGRESS_PY)` in remote.mjs, using `git cat-file -e <sha>^{commit}` and `git cat-file blob <sha>:<path>`, with messages that leave out the path). It must not go through readTreeFromRepo/UPSTREAM_PATHS. Plan a red test against a stub core repository that has only `src/specify_cli/status/progress.py`, with no injected `readCore`."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "The new core read and the lane-weight refusal in update run outside the try/finally, so update leaks contract-remote-* directories",
+      "evidence": [
+        "scripts/contract/update.mjs:55 and :64: `at = fetch(opts.sha);` runs before the `try {` at L67, whose `finally { at.cleanup(); }` is at L83-85",
+        "research.md § R4: \"The comparison runs after both reads and before L67; a mismatch throws `lane weights at core <sha> differ ...` → exit 2\". Core is read with `fetchRef(coreSha ?? 'HEAD', { url: coreRepoUrl() })`, and no cleanup of the core fetch is mentioned",
+        "spec.md User Story 1: running `pnpm contract:update` while upstream is unreachable \"leaves no `contract-remote-*` directory in the system temporary directory (#26)\""
+      ],
+      "claim": "Put where R4 says, three paths leave a directory behind. A core fetch failure (core unreachable, or a `--core-sha` that does not exist) leaks the contract fetch's directory. A mismatch refusal leaks the contract fetch's directory and the core fetch's directory. A successful core read leaks the core directory unless something calls its cleanup. That re-creates the #26 defect in one of the three commands User Story 1 names, in the same mission that fixes it in fetchRef.",
+      "remedies": [
+        "In research.md R4 and plan Phase 3: read core and compare inside a try/finally that cleans up both `at` and the core fetch (or read core first and release it before the contract fetch). Add a Phase 3 red test: with a private TMPDIR, an unreachable CONTRACT_CORE_URL and a lane-weight mismatch each leave zero `contract-remote-*` entries after update fails with exit 2."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "Phase 1 test design disagrees between plan and research, and its init case is vacuous",
+      "evidence": [
+        "plan.md § Phases, row 1: \"... and an injected failure for `show`\"",
+        "research.md § R1: \"the `show` step is covered by moving it inside the same try block ... The reviewer checks by inspection that `show` is inside the block\", plus \"init via a TMPDIR that is a file\"",
+        "reviews/spec/check-3.md SPEC-3-01 fix: \"The plan's tests cover a failure in every step after the directory is created, including the committerDate `show`, as FR-001 requires.\"",
+        "Probe: `touch afile; TMPDIR=$PWD/afile node -e \"...fs.mkdtempSync(path.join(os.tmpdir(),'contract-remote-'))\"` prints `mkdtemp throws ENOTDIR`. With a TMPDIR that is a file, mkdtempSync fails, so no directory is created and the init/catch path never runs",
+        "Probe (git 2.43.0): `git tag treetag 'HEAD^{tree}'`, then `git fetch -q --depth 1 ../up refs/tags/treetag` gives fetch=0 and `git rev-parse 'FETCH_HEAD^{commit}'` gives 128. So the rev-parse case research names can be built"
+      ],
+      "claim": "The plan says `show` gets an injected failure. Research says it does not and is checked by inspection. Neither defines the seam: the only seam planned is `rm`, which cannot make `show` fail. The init case research picks tests mkdtemp failing, not init failing after the directory exists, so it passes before and after the fix. FR-001 / SC-001 coverage of the init and show steps, which SPEC-3-01's fix asked for, is therefore not met by a test that can fail.",
+      "remedies": [
+        "Choose one design and write it in both plan.md and research.md: a `git` runner seam on fetchRef (for example `fetchRef(ref, { url, rm, run })`) that lets a test fail `init` and `show` after mkdtemp. Drop the TMPDIR-is-a-file case.",
+        "Keep only the `rm` seam, state in plan.md (not only research.md) that `init` and `show` are covered by inspection, and record that as a deviation from SPEC-3-01's fix for the operator."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "Existing update tests encode the old argument contract; the plan does not account for changing them",
+      "evidence": [
+        "scripts/contract/update.test.mjs:61: `assert.deepEqual(parseUpdateArgs(['--sha', 'a'.repeat(40)]), { sha, fromRepo: undefined, branch: undefined, reason: undefined, tag: undefined })` (exact key set)",
+        "scripts/contract/update.test.mjs:71,73: `runUpdate({ argv: ['--from-repo', 'x', '--sha', sha] ...})` expects to reach `readCommitFromRepo` (`['local', sha]`)",
+        "scripts/contract/update.test.mjs:96: test (d) runs a full `--from-repo` update without `--core-from-repo`/`--core-sha` and asserts `code === 0`. scripts/contract/update.test.mjs:139 does the same for `--branch`",
+        "spec.md User Story 2 scenario 7 / research.md § R4: a `--from-repo` re-pin without both `--core-*` options \"refuses ... exit 2\"; spec.md FR-012: \"FR-002 (kept behaviour) is covered by the existing tests\""
+      ],
+      "claim": "After Phase 3, four existing tests fail on the intended behaviour, not on a defect: (c), (d), \"--branch overrides\", and the parseUpdateArgs deepEqual. Test (d) is the only end-to-end proof that a from-repo update leaks no path. Phase 3 lists only new red tests, so whoever implements it will either edit these in the green commit, with no record of why, or weaken them.",
+      "remedies": [
+        "In plan Phase 3, list the existing update.test.mjs cases that change and how: add the `--core-from-repo`/`--core-sha` arguments and a stub core repository to (c), (d) and \"--branch overrides\", and extend the deepEqual key set. Keep (d)'s path-leak assertions, now also covering the core directory name. Put these edits in the red commit so they fail first."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "verify-remote on a branch pin without coreSha still exits 0, against User Story 2 scenario 3; the operator question SPEC-3-04 asked for was not raised",
+      "evidence": [
+        "spec.md User Story 2 scenario 3: \"Given a pin without a recorded core commit, When verify-remote runs, Then it fails with a message naming the missing field and the re-pin command\" (no provenance exception); FR-005: \"MUST fail when the field is missing or malformed\"",
+        "research.md § R5: \"Branch pins keep today's early exit ... (SPEC-3-04 resolved this way)\"; verify-remote.mjs:49-52 returns exit 0 for a branch pin before any check",
+        "reviews/spec/check-3.md SPEC-3-04 fix: \"The plan states verify-remote's behaviour for a `branch` pin. If that is a product choice, the plan raises it as an operator question.\""
+      ],
+      "claim": "Under R5, a branch pin with no coreSha makes verify-remote exit 0, which contradicts the spec's unconditional scenario 3 and FR-005. The plan settles a choice the spec check routed to the operator, and records it only in research.md as \"resolved\". plan.md says nothing about it.",
+      "remedies": [
+        "In verify-remote, check the coreSha shape for every provenance before the branch early exit: exit 1 with the field and re-pin message. Add that case to the Phase 4 red tests.",
+        "Keep the early exit. In plan.md, raise it as an operator question with the spec amendment it needs (User Story 2 scenario 3 and FR-005 limited to main and tag pins)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 2,
+      "title": "The planned exit-5 annotation leaves out content User Story 3 scenario 1 requires, and the table test does not check it",
+      "evidence": [
+        "spec.md User Story 3 scenario 1: the `::error title=Contract drift (exit 5)::` annotation says \"that a stable release is newer than the release-candidate pin, that the contract bytes are unchanged, and that the run stays red until the contract is re-pinned to the stable release with `pnpm contract:update` (docs/ci.md, \"Contract drift\")\"",
+        "research.md § R6: `5) msg=\"A stable release (see the job summary) is newer than the release-candidate pin. Re-pin to it with pnpm contract:update --tag <tag> --sha <commit> (docs/ci.md, Contract drift). PR gates are unaffected.\" ;;`, which says neither \"contract bytes are unchanged\" nor \"stays red until re-pinned\"",
+        "plan.md § Phases row 5: the workflow test only asserts \"the workflow's `case` maps 1, 2, 4, 5 with distinct messages\""
+      ],
+      "claim": "Built as researched, the exit-5 annotation fails the spec's acceptance scenario on two of its three required statements, and the planned test would still pass.",
+      "remedies": [
+        "Rewrite the R6 exit-5 message to say all three things: a stable release is newer than the rc pin, the contract bytes are unchanged, and the run stays red until re-pinned with pnpm contract:update (docs/ci.md, \"Contract drift\"). Extend the Phase 5 workflow test to assert those phrases in the `5)` arm."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-007",
+      "severity": 2,
+      "title": "Exits 2 and 3 after the tag list lose the stable-release line, and the plan does not say how to keep it",
+      "evidence": [
+        "spec.md User Story 3 scenario 4: for runs that end in drift (1), \"a failed fetch after the tag list (2), an error after the tag list (3) or removed (4)\" with a newer stable release, \"the existing exit code wins over 5 and the summary still carries the stable-release line\"",
+        "scripts/contract/drift.mjs:122-127: a throw from `fetchRef(refs/tags/<latest>)` (L118) returns `{ code, text: [HEADING, '', line, ''] }` with no `release`. L144-145 does the same for errors after the fetch",
+        "research.md § R6: \"codes 1–4 keep precedence; the summary names the newest of `newerStable`\". plan.md Phases row 5 tests only \"1–4 win over 5\""
+      ],
+      "claim": "Today the stable line exists only inside `summarise`, which the exit 2 and exit 3 paths never call. The plan neither moves the line onto those paths nor tests that it is there, so scenario 4's \"summary still carries the stable-release line\" is not met for 2 and 3, and nothing would detect it.",
+      "remedies": [
+        "In research.md R6, compute `newerStable` right after the tag list and append the stable-release line to the text of every later return (1, 2, 3, 4). In plan Phase 5, assert the line in the summary for each of those exits, using a stub where the tag fetch fails after `ls-remote` succeeds for 2."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-008",
+      "severity": 1,
+      "title": "Quickstart expects a verify-remote line the design never defines",
+      "evidence": [
+        "quickstart.md Phase 4: \"`pnpm contract:verify-remote` (network) prints \\\"lane weights compared at core <coreSha>\\\"\"",
+        "research.md § R5 defines only \"PIN.json has no valid coreSha; re-pin with pnpm contract:update\" and \"core HEAD <sha> differs from the recorded <sha> (information)\". The current line, verify-remote.mjs:82, ends \"...; lane weights compared\""
+      ],
+      "claim": "The manual check in quickstart looks for text that no planned change produces, so a correct implementation would look wrong to whoever verifies it.",
+      "remedies": [
+        "Either add to R5 that the summary line becomes \"lane weights compared at core <coreSha>\" (and assert it in the Phase 4 test), or change quickstart Phase 4 to the lines R5 defines."
+      ]
+    }
+  ]
+}
