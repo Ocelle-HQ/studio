@@ -9,7 +9,7 @@ function runStages(cmd, pattern) {
   const out = [];
   for (const s of cmd.split(' && ')) {
     const t0 = Date.now();
-    const r = spawnSync('sh', ['-c', s], { cwd: root, env, encoding: 'utf8', maxBuffer: 1 << 28 });
+    const r = spawnSync('/bin/sh', ['-c', s], { cwd: root, env, encoding: 'utf8', maxBuffer: 1 << 28 });
     const o = (r.stdout ?? '') + (r.stderr ?? '');
     out.push({ stage: s.split(' ').slice(0, 3).join(' '), ms: Date.now() - t0, status: r.status, hit: pattern ? o.includes(pattern) : null });
     if (r.status !== 0) break;

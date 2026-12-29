@@ -1,26 +1,35 @@
-import { readFileSync } from 'node:fs';
-const [, , jsonl, plantJson, ...logs] = process.argv;
-const base = readFileSync(jsonl, 'utf8').trim().split('\n').map(JSON.parse).filter((r) => 'i' in r);
-const plants = JSON.parse(readFileSync(plantJson, 'utf8'));
+// SC-002 check for the hygiene proof leg's CI logs (landing task L2). No arguments: every input is a fixed file next
+// to this script or in the repository's plant set. Usage: node specs/027-hygiene-proof-leg-cost/research/sc002-compare.mjs
+// It compares each ci-*.log here with plant.json and with measure-dee076e.jsonl, matching runs to plants by plant id
+// and exact expectFailPattern (ARCH-008): the clean run exits 0, every plant is refused with its own pattern, and the
+// plants of the dee076e measurement are refused at the stage recorded there.
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+const here = new URL('./', import.meta.url);
+const read = (rel, base = here) => readFileSync(fileURLToPath(new URL(rel, base)), 'utf8');
+const logs = readdirSync(fileURLToPath(here)).filter((f) => /^ci-[0-9a-f]+-job-\d+\.log$/.test(f)).sort();
+const base = read('measure-dee076e.jsonl').trim().split('\n').map((l) => JSON.parse(l)).filter((r) => 'i' in r);
+const plants = JSON.parse(read('../../../gates/plants/hygiene/plant.json'));
 const list = plants.plants || plants;
 const baseStage = new Map(base.map((r) => [r.i, { pattern: r.pattern, stage: r.stages.findIndex((s) => s.hit) }]));
 let bad = 0;
+if (logs.length === 0) { bad++; console.log('no ci-*.log files found'); }
 for (const log of logs) {
-  const lines = readFileSync(log, 'utf8').split('\n');
   const runs = new Map();
   let clean = null;
-  for (const l of lines) {
-    let m = l.match(/^gate-proof: hygiene run plant (\d+) '(.*)' worker (\d+) start \d+ ms exit (\d+) \d+ ms stage (\d+) /);
-    if (m) { runs.set(+m[1], { pattern: m[2], exit: +m[4], stage: +m[5] }); continue; }
-    m = l.match(/^gate-proof: hygiene run clean worker \d+ start \d+ ms exit (\d+) /);
-    if (m) clean = +m[1];
+  for (const l of read(log).split('\n')) {
+    let m = /^gate-proof: hygiene run plant (\d+) '(.*)' worker (\d+) start \d+ ms exit (\d+) \d+ ms stage (\d+) /.exec(l);
+    if (m) { runs.set(Number(m[1]), { pattern: m[2], exit: Number(m[4]), stage: Number(m[5]) }); continue; }
+    m = /^gate-proof: hygiene run clean worker \d+ start \d+ ms exit (\d+) /.exec(l);
+    if (m) clean = Number(m[1]);
   }
   const out = [];
   if (clean !== 0) { bad++; out.push('clean not exit 0'); }
   if (runs.size !== list.length) { bad++; out.push(`runs ${runs.size} != plants ${list.length}`); }
   list.forEach((p, id) => {
     const r = runs.get(id);
-    if (!r) { bad++; return out.push(`plant ${id} missing`); }
+    if (!r) { bad++; out.push(`plant ${id} missing`); return; }
     if (r.pattern !== p.expectFailPattern) { bad++; out.push(`plant ${id} pattern differs`); }
     if (r.exit === 0) { bad++; out.push(`plant ${id} not refused`); }
     const b = baseStage.get(id);
@@ -29,7 +38,7 @@ for (const log of logs) {
       if (b.stage !== r.stage) { bad++; out.push(`plant ${id} stage ${r.stage} != base ${b.stage}`); }
     } else out.push(`new plant ${id} '${r.pattern}' refused at stage ${r.stage}`);
   });
-  console.log(log.split('/').pop(), `clean ${clean}, ${runs.size} plant runs, base plants compared ${[...baseStage.keys()].length}`);
+  console.log(log, `clean ${clean}, ${runs.size} plant runs, base plants compared ${baseStage.size}`);
   out.forEach((o) => console.log('  ' + o));
 }
 console.log(bad ? `SC-002 FAIL (${bad})` : 'SC-002 ok');

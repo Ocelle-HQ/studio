@@ -174,7 +174,7 @@ See `research/measure-dee076e.md` for the full data.
     baseline. Every per-run line of both jobs is kept in `research/ci-b9883493-job-162068801653.log` and
     `research/ci-b9883493-job-162092014520.log`.
   - SC-002 check, by plant id and exact `expectFailPattern` (ARCH-008; `research/sc002-compare.mjs`, run as
-    `node specs/027-hygiene-proof-leg-cost/research/sc002-compare.mjs <measure-dee076e.jsonl> <plant.json> <logs…>`):
+    `node specs/027-hygiene-proof-leg-cost/research/sc002-compare.mjs`, no arguments: it reads every `ci-*.log` next to it):
     in both jobs the clean run exits 0, all 29 plants are refused, each run's pattern equals its plant's pattern, and
     the 27 plants of `measure-dee076e.jsonl` (ids 0-26) are refused at the stage recorded there (stage 1 for 25,
     stage 2 for `plant-hygiene-node-test`, stage 0 for the sync plant). The plants added since (#74): id 27
@@ -192,6 +192,10 @@ See `research/measure-dee076e.md` for the full data.
     code head. An earlier run at 2522232 (job 162162255865) was cancelled by a later push after 14 of 30 runs, so it
     is not counted. Each leg took a little longer than its summed run time divided by 4 (242-331 s across the four
     runs), so the floor varies with the runner, not a fixed 330 s (ARCH-002).
+  - Third run at a7640e08 (docs and receipts after 9fa511d8): job 162168228601, proven in 344 212 ms (summed
+    1 332 267 ms, clean run 273 760 ms). Its per-run lines are not committed. SonarCloud then flagged
+    `lib.mjs:194` (S4036). The operator's fix changes harness code (phase 2 round 2), so L2's two runs move to the
+    head after that fix.
 
 **Decision**: use a pool of N pristine worktrees for hygiene, N = 4, fixed by the pool-mix measurement (T013).
 **Rationale**: every planted run stays the exact command, on a tree holding only its own plant. Only the schedule
