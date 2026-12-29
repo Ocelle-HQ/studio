@@ -1,0 +1,63 @@
+{
+  "feature": "specs/027-hygiene-proof-leg-cost",
+  "followed_up": [],
+  "head": null,
+  "landing": {
+    "commits": [
+      "bc970dd93ec165bf75e82961ad6ae9236a658856",
+      "c6be3a7890882c6a0cf5d4e49fbf77833026c5e6",
+      "152defd83a1d9a4a8f1e0509c660abe43a601549",
+      "19eab2d559b2dc922c3c0cfcc827ac23098ce23a",
+      "673860d82f85177f7fa555b80eb07f7731869c6e",
+      "856f3ab84bd42a406dadef4035bb902828604665",
+      "8be52600fa4c532338c0bdd527fde678d71f6e0c",
+      "e91d19f550bce80c1dc1cf623ccaa947984ca305",
+      "5979ac852cd604765b6812135cec9c3775d00e61",
+      "704509d77810eaecd239407333696f3fa6028ea3",
+      "23494f7fbab5e28080792eed448585cdd81bf615",
+      "604e5582eaac5b0a7a98087abc5f524a126109dc"
+    ],
+    "count": 12
+  },
+  "phases": {
+    "1": {
+      "commits": [
+        "37fc73e012ae04ff92af92eed276555375198255",
+        "06e71652956f0281400eee019d6d344040a10119",
+        "bda3c0ecc0a9508e5d89951f86c727aa03cbf120",
+        "04fd3689e7fd73659e2f139b5db05023a209c271",
+        "b26dd003850baeda7f3613db1a53334c51af6550",
+        "f1ff563ef9c0e33dc2dba1918166997022bcbd71",
+        "695523e14778263f8de3ca7c5d988100d9942132",
+        "ef01346220b63da06ed8e4e703ba12f983cfa061",
+        "378ad189794aeab3fed388c3cb511640cf7e9698",
+        "11d67945b32344644460827b69a030e5dbc1da55"
+      ],
+      "count": 10
+    },
+    "2": {
+      "commits": [
+        "26efd19a4f32a575d86511f5a453c9724113282c",
+        "f7f8960f79b22d2c2f98c951a50d962b13e2a473",
+        "a15affd6557e61d7c73e2269fc3c4da2e032c5ad",
+        "b4b2c13da855a785afc45beb6bd0291bab33311c",
+        "4fba48e8ded02ab32e22174f55129f20e166c9f1",
+        "adf6d1fbd9f26c1b276d8030ead10bd2fb973965",
+        "fc203625cf083d35e6f42ecc730abcfc992aed0a",
+        "bf7af947c380d54018f836baa2917b8f18508562",
+        "22c7ac6361cc33dc3fc521890c911ab5d2e7db09",
+        "eb34b9da021020997ae79ed5fe674a5e0d63a414",
+        "6290f112e730d8279ef44533b12584f37aa9e9d5",
+        "507b0cd999f2ab8317a93a0d2a244f5684429a6c",
+        "1cedd9adf6287677f1ace3f402f7225b907293b3",
+        "620b65ab67210e372de3a1aab793b4baf5a748c3",
+        "74ad9f226d762655025029bfa51c8e0fcde57315",
+        "4d2a09c772947351e9289813a016b95cc0e71857",
+        "b8db2fa5ea0f7ffc2694bd45c7572381356ff537"
+      ],
+      "count": 17
+    }
+  },
+  "pr": 178,
+  "squash": null
+}
