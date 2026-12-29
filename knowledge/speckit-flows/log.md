@@ -37,6 +37,33 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
   - `summary.sh` dropping the landing-fold base on regeneration (regenerated at landing, not committed; section kept
     at a09dbca and e51e5a9).
 
+- Merging `main` at each phase boundary (the orchestrator's rule) puts merge commits in the range that the landing fold
+  needs, so `fold-history.sh` refuses it ("history has merge commits; fold before merging main"). The tasks planned a
+  landing fold from phase 1's `base.sha` (analysis I4) that could no longer run. Evidence: 005-rust-crate-rename merges
+  4019ae03, 5877839d and 0dad7002; operator gate `fold-landing skip` (f7dfb248). Candidate: `/ocelle-run` either folds
+  each phase before its boundary merge or states that the boundary merges rule out a landing fold, and the tasks
+  template stops planning one in that case.
+- A boundary merge of `main` made after a phase's approval makes that phase stale ("code changed after review round 1"),
+  and each one needed an operator acceptance. Evidence: 005-rust-crate-rename phase 2 accept 8bc265a (merge 5877839d)
+  and phase 3 accept 46c0b8c (merge 0dad7002 plus a tasks-only fix). Candidate: `story_same_code` treats a merge of
+  `main` whose diff from the reviewed head equals `main`'s own change as the same code, or a scripted "main-merge"
+  acceptance.
+- If the implementer runs `tdd-check.sh` before committing evidence and task ticks, `units.sh` refuses the phase ("did not
+  check the reviewed code"), because `story_same_code` counts `evidence/` and `tasks.md` as code. The re-run took about
+  an hour. Evidence: 005-rust-crate-rename phase 3, tdd-check head 0d653136 against reviewed head 670a91ef; re-run
+  committed at db370f36. Candidate: the implement skill runs `tdd-check.sh` last, after the evidence commit, or the
+  freshness diff excludes the feature's `evidence/` and checkbox-only `tasks.md` changes.
+- An exported `SPECIFY_FEATURE_DIRECTORY` leaks into the tooling fixture tests that `tdd-check.sh` runs at head, which
+  makes the head result invalid. Evidence: 005-rust-crate-rename phase 3 review round 1, "What I could not do". Candidate:
+  `tdd-check.sh` and `red.sh` unset it for the test run.
+- `accept.sh` writes the fixed text "not approved" into every acceptance file, including acceptances of phases whose
+  round was approved and only went stale. Evidence: 005-rust-crate-rename `reviews/phase-2/operator-accepted.md` and
+  `reviews/phase-3/operator-accepted.md`; landing review L1-05. Candidate: `accept.sh` words the reason from the
+  verdict (approved but stale, or changes requested).
+- Plans that name a shared plant leg by its index go stale when another mission appends legs. Evidence:
+  005-rust-crate-rename "index 18", which became 29 after missions 009/010; tasks-only fix 2f7419dd and re-approval
+  750a4c0. Candidate: plans and tasks name plant legs by `expectFailPattern` and say "append at the end".
+
 ## 2026-12-28
 
 - A landing fix to an earlier phase can never be fresh again: `verdict.sh` ends phase 3's window at phase 4's
