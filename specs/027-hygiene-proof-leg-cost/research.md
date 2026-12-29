@@ -196,6 +196,16 @@ See `research/measure-dee076e.md` for the full data.
     1 332 267 ms, clean run 273 760 ms). Its per-run lines are not committed. SonarCloud then flagged
     `lib.mjs:194` (S4036). The operator's fix changes harness code (phase 2 round 2), so L2's two runs move to the
     head after that fix.
+  - L2 at the final code head 7bb778c7 (after the phase 2 review fixes 8d6f5ea5 and 9d3a5366, and the merge of main
+    49948b7f, the crate rename specs/005, which adds plant id 29 `[old-crate-name] plant-hygiene-crate-name.txt`:
+    30 plants, 31 runs). Both runs are of run 52602426456 at 09f346bb, which differs from 7bb778c7 only in
+    `reviews/phase-2/operator-accepted.md` (a run at 7bb778c7 itself, 52602334685, was cancelled by that push). Job
+    162771679052 (attempt 1): proven in 251 146 ms (summed 993 271 ms, clean run 214 551 ms). Job 162777905047
+    (attempt 2): proven in 326 846 ms (summed 1 277 739 ms, clean run 255 932 ms). Both are at most 480 000 ms and
+    below the 592 s serial baseline (SC-001 as amended). `sc002-compare.mjs`, which now reads each log's plant set at
+    the log's own commit, passes for both (`research/ci-09f346bb-job-162771679052.log`,
+    `research/ci-09f346bb-job-162777905047.log`): clean run exit 0, all 30 plants refused by their own pattern, ids
+    0-26 at their dee076e stage, ids 27-29 at stage 1. These two runs replace the earlier pairs as L2's evidence.
 
 **Decision**: use a pool of N pristine worktrees for hygiene, N = 4, fixed by the pool-mix measurement (T013).
 **Rationale**: every planted run stays the exact command, on a tree holding only its own plant. Only the schedule

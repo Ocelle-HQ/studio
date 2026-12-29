@@ -216,7 +216,7 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 
 | Gate | Gate job | Proof leg | Leg timeout |
 |---|---|---|---|
-| `hygiene` | 25 s | 250-342 s (29 plants, `--jobs 4`; jobs 162068801653, 162092014520, 162158214490, 162163808235), down from 592 s serial after #150 (job 161872978759) | 10 min |
+| `hygiene` | 25 s | 251-327 s at the final code head (30 plants, `--jobs 4`; jobs 162771679052, 162777905047), down from 592 s serial after #150 (job 161872978759) | 10 min |
 | `rust` | 84 s | 97 s | 6 min |
 | `contract` | 163 s | 374 s (9 plants) | 10 min |
 | `mission-shell` | 28 s | 65 s (5 plants) | 8 min |
@@ -234,17 +234,19 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
   larger `test:scripts` suite runs in the clean run and in the node-test plant: `main`'s serial hygiene leg then took
   about 592 s and was cancelled at its 10-minute timeout (job 161872978759).
 - After #150, serial: about 592 s, cancelled (job 161872978759), as above.
-- After, pooled with `--jobs 4` (29 plants, 30 runs). All four runs proven:
-  - at `b9883493` (the PR #178 merge of `main` `fd58bb47`): job 162068801653, 341 571 ms (run time summed over the
-    4 workers 1 322 449 ms, clean run 281 900 ms); job 162092014520 (run 52394937829, attempt 2), 327 506 ms (summed
-    1 259 207 ms, clean run 263 321 ms);
-  - at the final code and workflow head, after the merge of `main` `8aa9eba` (later commits change only docs,
-    research and review files): job 162158214490 at `9fa511d8`, 250 291 ms (summed 966 554 ms, clean run
-    224 941 ms); job 162163808235 at `c615a3b6`, 301 104 ms (summed 1 160 470 ms, clean run 246 674 ms).
-  In all four, every plant was refused at the same stage as at `dee076e`, and the two plants added since (#74) at
-  stage 1. The per-run lines are kept in `specs/027-hygiene-proof-leg-cost/research/`. The leg is CPU-bound on the
-  4-vCPU runner: in each run it took a little longer than its summed run time divided by 4 (242-331 s across the
-  four), and the summed time itself varies by runner by up to about 25%. SC-001 was amended to "proven, at most
+- After, pooled with `--jobs 4`. Every run proven:
+  - at the final code and workflow head `7bb778c7` (after the merge of `main` `49948b7f`, 30 plants, 31 runs; later
+    commits change only docs, research and review files), measured at `09f346bb`, which differs from it only in one
+    review file (run 52602426456): job 162771679052 (attempt 1), 251 146 ms (run time summed over the 4 workers
+    993 271 ms, clean run 214 551 ms); job 162777905047 (attempt 2), 326 846 ms (summed 1 277 739 ms, clean run
+    255 932 ms);
+  - earlier, at heads before the phase 2 review fixes (29 plants, 30 runs): job 162068801653 at `b9883493`,
+    341 571 ms; job 162092014520 at `b9883493`, 327 506 ms; job 162158214490 at `9fa511d8`, 250 291 ms; job
+    162163808235 at `c615a3b6`, 301 104 ms.
+  In every run, each plant was refused at the same stage as at `dee076e`, and the three plants added since (#74 and
+  specs/005) at stage 1. The per-run lines are kept in `specs/027-hygiene-proof-leg-cost/research/`. The leg is
+  CPU-bound on the 4-vCPU runner: in each run it took a little longer than its summed run time divided by 4 (242-331 s
+  across the six), and the summed time itself varies by runner by up to about 30%. SC-001 was amended to "proven, at most
   480 s" by operator decision. The original 300 s goal moved to #179 (a faster `check-hygiene.mjs`) and #180 (a
   shorter `test:scripts` critical path).
 
