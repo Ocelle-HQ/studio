@@ -1,6 +1,6 @@
 ---
-analyzed_at: 2026-12-21T21:52:50Z
-input_digest: sha256:99aa40950d3c93662afcedb9a4705e5ee9c23c462769b43147bb6eb74793760b
+analyzed_at: 2026-12-29T00:18:59Z
+input_digest: sha256:4ee38d0eced4970b8eecf27ba3b31d4c37edee62b0aa1bff9abe66f327fe72a9
 critical: 0
 high: 0
 medium: 0
@@ -10,19 +10,47 @@ coverage: 100
 
 ## Specification Analysis Report
 
-Feature `specs/005-rust-crate-rename` at `2125025` (branch `claude/w1-design-rust-005-rename`). This re-run follows
-the previous report (9a70fb4, at 70e6996: I4 medium). Since then, only 2125025 has changed an analysed file. It edits
-tasks.md: the "History fold" note (:384-389) and Notes U2 (:521-524). spec.md, plan.md, research.md, data-model.md,
-contracts/names.md and quickstart.md are byte-identical to c961f5d, so the plan approval recorded at HEAD c961f5d
-still covers them.
+Feature `specs/005-rust-crate-rename` at `2f7419dd` (branch `claude/w1-design-rust-005-rename`). This re-run follows
+the previous report (772e853c, no finding) and the tasks gate approval at 772e853c. Since then, two changes touch
+analysed inputs:
 
-Check failures the operator has accepted (phase 1 and phase 4 check 2; Q2, Q3, Q5) are not findings.
+- tasks.md: phases 1-3 ticked as implemented, and 2f7419dd (operator decision (a), tasks-only fix) rewrites T054 and
+  T055 and adds the Notes line "Plant leg index after missions 009/010" (tasks.md:335, :339, :531-533).
+- `.specify/memory/constitution.md` 1.0.0 to 1.1.0 (via the merge of `origin/main`): II now allows the Spec Kit reader
+  adapter, and VI lets the custom elements and events that issue #6 renames be renamed screen by screen. Neither
+  touches crates, so plan.md:78 (VI: every crate-owned name renamed together) still passes.
 
-I checked the edit against `tooling/speckit/bin/fold-history.sh` (:47-53: ancestor check, merge-commit refusal,
-refusal of commits on `main`; :62-73: kept commits for every phase's `base.sha`, scaffold and red commits),
-`.claude/skills/ocelle-land/SKILL.md` §2 step 7, `.claude/skills/ocelle-run/SKILL.md` §4 step 4, tasks.md:29-30
-(`BASE` is T003's merge commit) and the branch history (`git rev-list --merges <merge-base>..HEAD` counts 1, the
-design-time merge). `.specify/extensions.yml` has no `hooks.before_analyze` or `hooks.after_analyze` entries.
+spec.md, plan.md, research.md, data-model.md, contracts/names.md and quickstart.md are byte-identical to 772e853c and
+to c961f5d (the last plan approval). `.specify/extensions.yml` has no `hooks.before_analyze` or `hooks.after_analyze`
+entries.
+
+### The T054/T055 fix against the current tree
+
+I checked it against `scripts/hygiene/hygiene.test.mjs` and `gates/plants/hygiene/plant.json` at 2f7419dd
+(`origin/main` fd58bb47 is an ancestor of HEAD and also has 29 legs):
+
+- plant.json holds 29 legs, indices 0-28; the last is `[email-address] SECURITY.md` (index 28), so the next index is
+  29, as T054 and T055 say.
+- The descriptor test's expected `expectFailPattern` list (hygiene.test.mjs:831-869) ends with the SECURITY.md entry
+  (:868); T054 appends after it. With the leg absent, the `deepEqual` at :831 fails first with an assertion error, so
+  the red is an assertion red, not a crash on `plants[29]` being undefined.
+- The generated-target loop is `[...plants.slice(7, 14), ...plants.slice(15, 17)]` (:874); T054's
+  `[..., plants[29]]` matches it. T055's generator contains `writeFileSync('plant-hygiene-crate-name.txt'`, which is
+  what the loop asserts.
+- `assert.equal(plants.length, 29)` is at :926; T054 raises it to 30.
+- Legs 18-28 have their own index assertions (:879-925; 27 and 28 have none beyond the list). Appending at the end
+  shifts none of them, so research R7's reason ("appending keeps the existing index assertions valid") still holds.
+- The allow-list anchor that T054 leaves alone is the comment at :204 and the `for` line at :205. That is what
+  `EXCLUDED` item 4 in `scripts/hygiene/crate-names.mjs` anchors on, and T054 now names it by content, not by line.
+- The other readers of the hygiene plant.json (`operator-id.test.mjs:326`, `security-age-exception.test.mjs:122`,
+  `scripts/supply-chain/plant-entry.test.mjs:116`) look up legs by `expectFailPattern`, so the new leg does not affect
+  them. The FR-010 item 7 exclusion (`crate-names.mjs` `PLANT_PATTERN`, scope `plant-leg`) matches by pattern, not by
+  index.
+
+**Operator-decided, not a finding:** plan.md:142, :229, research.md:95, :191-200 and data-model.md:85 still say
+"index 18" / "the other 18 legs". The Notes line (tasks.md:531-533) records the operator's decision (a) to fix this in
+tasks only and says T054/T055 govern. The positional wording in data-model.md ("appended as the last leg") agrees with
+T055, and no field constraint (`target`, `expectFailPattern`) differs, so this is not an F-pass field mismatch.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
@@ -31,12 +59,13 @@ No finding.
 
 ### Previous findings
 
-| Previous | Was | Status at 2125025 | Where |
-|----------|-----|-------------------|-------|
-| I4 | medium | **Resolved.** The "History fold" note and Notes U2 now say that the landing fold's range base is always phase 1's `FEATURE/reviews/phase-1/base.sha`, whether or not phases 2 and 3 were folded per phase, and that this replaces ocelle-land step 7's default "latest remap commit or PR base", with the reason (the range from the PR base holds the design-time merge commit and T003's merge; a later remap commit would leave phase 1 out). This works with `fold-history.sh`: phase 1's `base.sha` is `BASE` (T003's merge commit) or later, so `base.sha..HEAD` excludes that merge; ocelle-run §4 step 4.1 forbids merging `main` during a run, so the range holds no merge commit and no commit on `main`; and the fold runs before T062's merge (I3 sentence kept). If phases 2 and 3 were folded per phase, the landing fold re-folds them from phase 1's base; the script keeps every phase's `base.sha`, scaffold and red commits and appends to `history-map.txt`, so the evidence stays intact. | tasks.md:384-389, :521-527 |
+| Previous | Was | Status at 2f7419dd | Where |
+|----------|-----|--------------------|-------|
+| I4 | medium | Resolved at 2125025; unchanged. | tasks.md:384-389, :521-527 |
 | I3 | medium | Resolved at 70e6996; unchanged. | tasks.md:381, :471 |
 
-The edit adds no requirement, task or path and does not change task order. Nothing in it touches the constitution.
+The edit adds no requirement or path and does not change task order or prerequisites (T054 after T053, T055 after
+T054). Phase 4 still opens red before green.
 
 **Coverage Summary Table:**
 
@@ -79,14 +108,16 @@ The edit adds no requirement, task or path and does not change task order. Nothi
 | Finding.message | data-model.md Finding | T039, T043 | consistent (fixed withheld text) |
 | Exclusion.scope | data-model.md Exclusion | T038, T043 | consistent (closed list of seven) |
 | AllowedForm | data-model.md AllowedForm | T037, T043 | cited without a field name; consistent |
-| Gate plant leg.target | data-model.md Gate plant leg | T054, T055 | consistent (index 18) |
+| Gate plant leg.target | data-model.md:83-85 | T054, T055 | consistent: appended as the last leg; the index is computed from plant.json (29 at 29 legs) per the tasks.md Notes line, which supersedes the stale "(index 18)" |
 | Gate plant leg.expectFailPattern | data-model.md Gate plant leg | T054, T055 | consistent |
 
-**Constitution Alignment Issues:** none. The spec gate and the plan gate (re-approved at HEAD c961f5d) are recorded
-with the operator's id. Since then, no planning artifact other than tasks.md has changed. The operator-accepted
-check-2 results (Q2, Q3, Q5) are recorded through `accept.sh` with the operator's id (VIII, IX) and are not findings.
+**Constitution Alignment Issues:** none. The spec, plan (re-approved at c961f5d) and tasks (772e853c) gates are
+recorded with the operator's id. The 1.1.0 amendments (II Spec Kit reader; VI screen-by-screen element renames) do
+not apply to this crate rename. The check-2 results the operator accepted (Q2, Q3, Q5) are recorded through
+`accept.sh` (VIII, IX) and are not findings. The tasks fix changes tasks.md after the tasks approval, so the tasks gate
+needs to record a new answer.
 
-**Unmapped Tasks:** none. T001–T006 and T062–T063 are preconditions and landing tasks with no story, by design.
+**Unmapped Tasks:** none. T001-T006 and T062-T063 are preconditions and landing tasks with no story, by design.
 
 **Metrics:**
 
@@ -99,5 +130,8 @@ check-2 results (Q2, Q3, Q5) are recorded through `accept.sh` with the operator'
 
 ### Next Actions
 
-- No finding of any severity. I3 and I4 are resolved. You may go to the tasks gate.
-- No spec, plan or tasks change is needed.
+- No finding of any severity. The T054/T055 fix matches the current descriptor test and plant.json (29 legs). Next
+  leg is 29; the length assertion becomes 30.
+- The tasks gate needs a fresh operator answer on the changed tasks.md, then phase 4 (T053) can start.
+- No spec or plan change is needed. Per operator decision (a), the stale "index 18" wording in plan.md, research.md
+  and data-model.md stays, and the tasks.md Notes line governs.
