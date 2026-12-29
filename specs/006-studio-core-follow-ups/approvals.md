@@ -10,3 +10,4 @@ Recorded by tooling/speckit/bin/record-gate.sh; one row per gate answer.
 | 2026-12-21T21:45:46Z | plan | approve | human:MOES-Media | 1e6d257a7d821f6ff580c42f716171966c1413d3 | re-approval after post-gate operator decisions and analysis fixes; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | 2026-12-21T21:49:33Z | tasks | approve | human:MOES-Media | 845e9317c0448510656c4b7b10a4731d2c1db4ad | re-approval after post-gate decisions and fixes; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | 2026-12-29T19:41:17Z | plan | approve | human:MOES-Media | 1ef16d6069c4f05ec82a2c49ef077f97766020eb | Re-approved by MOES-Media after D1-D3 (incl. 2 forced departures); relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
+| 2026-12-29T19:41:17Z | tasks | approve | human:MOES-Media | f72c29374834ce4c02e294e322a8eefb87eb0806 | Re-approved by MOES-Media after D1-D3 (incl. 2 forced departures); relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
