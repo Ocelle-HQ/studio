@@ -32,7 +32,7 @@ that wrote it (when 4 or more characters); the equivalence tool's tests assert t
 |---|---|
 | `baseline` | revision of the baseline scanner |
 | `head` | revision of the new scanner |
-| `scanners` | `{baseline: {dir_label, blobs: {check-hygiene.mjs, rules.mjs}}, new: {...}, control: {...}}`: the git blob ids of the `check-hygiene.mjs` and `rules.mjs` each side loaded (`dir_label` is a fixed label, never a path) |
+| `scanners` | `{baseline: {dir_label, blobs: [{path, blob}]}, new: {...}, control: {..., emitter}}`: the git blob ids of every module of the D1 set (`scripts/check-hygiene.mjs` and every module it imports under `scripts/`, the same list as `baseline.json`'s `scanner`) as each side loaded it; `emitter` is the repository path of the module the control rule was disabled in (`dir_label` is a fixed label, never a path) |
 | `env` | the fixed environment (git config isolation, `HOME` set, per-case `HYGIENE_*` presence; values withheld; `username_forbidden` boolean only, never the name) |
 | `cases[]` | one per compared run: `{tree: "clean" \| "plant:<index>:<expectFailPattern>" \| "fixture:<name>", mode, argv, expected_exit, baseline: {stdout, count_line, exit}, new: {stdout, count_line, exit}, same}` with `stdout` a digest and `count_line` the closing count line (plants and the clean tree only) |
 | `scanner_refused` | number of plant cases with `expected_exit: 1` |
@@ -47,8 +47,10 @@ case per index, same count, each `expectFailPattern` equal to the entry's); ever
 appears; on the clean tree and every plant both sides exit 0 or 1, never 2, with a non-empty count line, and their
 exit equals `expected_exit`; `scanner_refused` equals the number of plants the pooled leg sees refused by the scanner
 (27 at the baseline, spec Background), checked by the reviewer; `scanners.baseline.blobs` equal
-`baseline.json`'s, `scanners.new.blobs` equal HEAD's, and `scanners.control.blobs` differ from HEAD's in the module
-that emits the control rule; `differences == 0`; `control.exit == 1`.
+`baseline.json`'s `scanner` (same paths, same blobs), `scanners.new.blobs` equal HEAD's for the same module set,
+`scanners.control.emitter` is the module of that set that emits the control rule (by the D6 rule extraction), and
+`scanners.control.blobs` differ from HEAD's in that module and equal HEAD's in every other; `differences == 0`;
+`control.exit == 1`.
 
 ## `scripts/hygiene/fixtures/equivalence-expected.json` (D4, D6; not evidence, not redacted)
 

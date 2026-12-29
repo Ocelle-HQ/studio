@@ -54,18 +54,22 @@ here.
 
 ## R2. Why a guard is safe, and how it is proven (D3)
 
-A guard is a test `need(text)` such that `regex matches the text it runs on ⇒ need(line)`. Then skipping the regex
-when `need(line)` is false changes no output. The same holds for a file when `need(fileText)` is false, because every
-line is a substring of the file text.
+A guard is a test `need(text)` such that `regex matches the text it runs on ⇒ need(text)`. Then skipping the regex
+when `need(text)` is false changes no output. When the regex runs on the raw line, the same holds for a file when
+`need(fileText)` is false, because every line is a substring of the file text.
 
-The text a regex runs on is not always the raw line: a helper may rewrite the line first. A rewrite that only removes
-text (`stripAllowed`, stripping a CI root) cannot make a literal appear, so a literal read off the regex stays a
-necessary condition on the raw line. A rewrite that can create a match breaks that: `pathFindings` (`rules.mjs`
-around line 384) and `absolutePath` for kitty records (around line 100) turn `\/` into `/` before matching. Probed at
-31f3a435: a JSON-escaped home path line does not contain `/home/`, yet `scanText` returns `user-path`; an escaped
-runner path under `strictCi` returns `ci-path` and `user-path`. So these guards use literals the unescape cannot
-create (slash-free substrings such as `home`, `Users`, `:\` and a slash-free segment of each CI root), or the rule
-stays unguarded and only gets the hoisting.
+The text a regex runs on is not always the raw line: a helper may rewrite the line first, and any rewrite can create
+a match. Adding text can (`pathFindings`, `rules.mjs` around line 384, and `absolutePath` for kitty records, around
+line 100, turn `\/` into `/` before matching; probed at 31f3a435: a JSON-escaped home path line does not contain
+`/home/`, yet `scanText` returns `user-path`; an escaped runner path under `strictCi` returns `ci-path` and
+`user-path`). Removing text can too, because deleting a middle segment joins its neighbours: probed at 6d8d26ed, a
+line without `strictCi` holding `/hom`, then the `/__w/` CI root, then `e/` and a name has no `home` substring, yet
+`scanText` returns `user-path`, because `pathFindings` strips the root and joins the rest into a home path.
+`stripAllowed` removes text the same way. So neither a literal read off the regex (`/home/`) nor a slash-free one
+(`home`) is a necessary condition on the raw line for a regex whose text is rewritten. For those regexes the guard is
+evaluated on the rewritten text, after every rewrite, where the regex would run, and there is no raw-line or
+whole-file guard; where no literal of the rewritten text is clear, the rule stays unguarded and only gets the
+hoisting.
 
 Guards are literal: a substring or a set of characters, read off the regex (for example `HOST_PORT` cannot match
 without a `:` followed by a digit; `URL_HOST` without `://`; `SCP_REMOTE` without `@` and `:`; each credential shape
@@ -82,10 +86,11 @@ character classes that admit `\n`).
 Three layers prove it:
 1. **Guard unit tests** (`scripts/hygiene/line-guards.test.mjs`, new): for every guarded regex, every one of the
    test's own lines (built from fragments in the file) that the regex matches, after the helper's rewrites, passes the
-   guard, including crafted escaped inputs; lines without the needed literal fail it; every table entry has a
+   guard on the rewritten text, including crafted escaped inputs and a stripped CI root that joins its neighbours; lines without the needed literal fail it; every table entry has a
    matching line. These are among the phase's red tests (D7).
 2. **Fixture equivalence in `test:scripts`** (`scripts/hygiene/equivalence-fixtures.test.mjs`, new): the scanner's
-   output on runtime-built fixtures, at least one line per guarded regex and the JSON-escaped path forms among them,
+   output on runtime-built fixtures, at least one line per guarded regex and the JSON-escaped path forms and the
+   stripped-root join among them,
    equals expected output recorded from the baseline scanner (D4).
 3. **The full equivalence check** (`scripts/hygiene/equivalence.mjs`, new, not a test file): baseline scanner versus
    new scanner on the clean tree, every plant and every fixture, run at the phase 1 head as evidence (D4).
@@ -119,8 +124,10 @@ baseline scanner from git; the full check is about 60 scans (clean tree, 29 plan
   an expected exit. It writes `specs/028-hygiene-leg-cpu/evidence/equivalence.json` (data-model) and exits non-zero
   on the first difference, naming the tree or fixture, the mode and both outputs. `--control <rule>` disables that
   rule in the source of a temporary copy of the new scanner (not by filtering its output, which would show a
-  difference even if both sides ran the same code) and must exit 1 (FR-007); both sides' loaded `check-hygiene.mjs`
-  and `rules.mjs` blob ids are recorded and checked against `evidence/baseline.json` and HEAD.
+  difference even if both sides ran the same code) and must exit 1 (FR-007); each side's blob ids for the whole D1 module set (`check-hygiene.mjs` and every module it
+  imports under `scripts/`) are recorded and checked against `evidence/baseline.json` and HEAD, and the control copy
+  differs from HEAD in exactly the module that emits the control rule, so a control rule emitted outside `rules.mjs`
+  (for example `licence-field` in `licence.mjs`) is checked the same way.
 
 **Alternatives rejected:**
 - *(b) A frozen copy of the baseline scanner in the repository.* A second copy of every gate rule that must never

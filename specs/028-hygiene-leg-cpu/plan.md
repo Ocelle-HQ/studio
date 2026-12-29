@@ -11,8 +11,8 @@ Two phases on PR #178's pooled hygiene leg, started only after #178 is on `main`
 **Phase 1 (#179)** makes one hygiene scan cheaper without changing a byte of its output. The scan's CPU is almost all
 per line × per rule in `scripts/hygiene/rules.mjs` (research R1: 93 % in `scanText`, half of it in
 `publicRepoLineFindings`). The change hoists work that depends only on the file or on nothing out of the per-line
-loop, and guards each line rule, and each file, with a literal necessary condition for the text the rule's regex
-actually runs on, so lines that cannot match skip the regex (D2, D3). Rules, their order, the loop and the file
+loop, and guards each line rule with a literal necessary condition for the text the rule's regex actually runs on
+(and each file, for regexes that run on the raw line), so lines that cannot match skip the regex (D2, D3). Rules, their order, the loop and the file
 listing stay as they are. Equivalence is proven three ways: guard unit tests (the red tests), fixture equivalence
 against expected output recorded from the baseline scanner in `test:scripts`, and a committed tool that compares the
 baseline and new scanners on the clean tree, every plant and every fixture, with a control that must fail (D4, D7).
@@ -104,19 +104,24 @@ them per line keep working (they compute the file context themselves when none i
 with default options, as `scripts/contract/check.mjs` calls it, keeps its exact result.
 
 **D3 Literal guards per line and per file.** Each guarded regex gets a guard `need(text)` with the property
-`regex matches the text it runs on ⇒ need(line)` (research R2). The text a regex runs on is the line after every
-rewrite its helper applies first. A rewrite that only removes text (`stripAllowed`, stripping a CI root) cannot make a
-literal appear, so it leaves a guard read off the regex valid; a rewrite that can create a match does not: the `\/` →
-`/` unescape in `pathFindings` (`rules.mjs` around line 384) and in `absolutePath` for kitty records (around line 100)
-turns a raw line without `/home/` into one with it. A guard is therefore a necessary condition on the raw line for the
-rewritten text: for `pathFindings` and the kitty record path the guard uses only literals the unescape cannot create
-(slash-free substrings such as `home`, `Users`, `:\` and a slash-free segment of each CI root); where no such literal
-is clear, the rule stays unguarded and only gets D2's hoisting. A guard is a literal: a substring or one of a set of
+`regex matches the text it runs on ⇒ need(text)` (research R2). The text a regex runs on is the line after every
+rewrite its helper applies first. Any rewrite can create a match, including one that only removes text: deleting a
+middle segment joins its neighbours. In `pathFindings` (`rules.mjs` around line 384) the line goes through
+`stripAllowed`, the `\/` → `/` unescape and, without `strictCi`, the removal of each CI root (`CI_ROOTS`, around
+line 10); a raw line holding `/hom`, then the `/__w/` root, then `e/` and a name contains no `home`, yet after the
+root is stripped it is a home path and `scanText` returns `user-path`. The kitty record path is unescaped in
+`absolutePath` (around line 100). So a guard is never read off the raw line for a regex whose text a helper rewrites:
+for those regexes (the `CI_ROOTS` matches under `strictCi`, the two unix and the Windows `user-path` regexes, the
+kitty record path test) the guard is evaluated on the rewritten text, at the point the regex would run, after every
+rewrite before it; they get no raw-line and no whole-file guard. Where no literal of the rewritten text is clear, the
+rule stays unguarded and only gets D2's hoisting. Only regexes that run on the raw line get a raw-line and whole-file
+guard. A guard is a literal: a substring or one of a set of
 characters. For an `i`-flagged regex without the `u` flag the guard compares `toUpperCase()` of the literal and of the
 text (the regex's own case folding maps through upper case, so `µ` and `μ` match each other while a `toLowerCase()`
 check would miss them); guard literals are ASCII; an `iu` regex, and the matchers built from the scan environment
 (`nameMatchers` for `os-username`, `repoMatchers` for `private-repo-ref`), stay unguarded. Before the per-line loop
-the guard is also evaluated on the whole file text; a regex whose guard fails on the file is skipped for every line.
+the guard of each regex that runs on the raw line is also evaluated on the whole file text; such a regex whose guard
+fails on the file is skipped for every line.
 A guard is never computed by running the rule's regex on the whole file. Guards are keyed by guarded regex, not by
 rule id (`credential-shape` has 10 regexes, `plant-hygiene-token` 3, `sandbox-path` 4, `private-host` 3 (`URL_HOST`,
 `HOST_PORT`, `SCP_REMOTE`), `user-path` 3): one exported table in `rules.mjs` (`LINE_GUARDS`, entries
@@ -140,7 +145,9 @@ tests iterate the table. The order of rules within a line and the order of findi
   - `compare --baseline <rev>` compares both scanners on the clean tree, every plant applied with `applyPlant` to a git
     checkout of HEAD, and every fixture in every mode; it writes `evidence/equivalence.json`. Each plant and clean-tree
     case must exit 0 or 1 with a count line; exit 2 there is a tool error; each case carries an expected exit.
-  - `--control <rule>` disables that rule in the source of a temporary copy of the new scanner and must exit 1.
+  - `--control <rule>` disables that rule in the source of the module that emits it (found by D6's rule extraction,
+    any module of the D1 set) in a temporary copy of the new scanner and must exit 1. Each side's evidence records
+    the blob ids of the whole D1 module set; the control copy differs from HEAD in exactly the emitting module.
   - Small form for the tool's own tests: `--tree <dir>` (repeatable), `--baseline-scanner <dir>`, `--new-scanner
     <dir>` and `--fixtures <module>` select only those inputs; the default (none of them) is the full evidence run.
     `equivalence.test.mjs` uses only the small form.
@@ -166,7 +173,8 @@ the scanner. SC-001 is judged on user+sys CPU only (FR-009).
   file, a 100 000-character line, files without an extension, upper-case and multi-dot names, findings on the first
   and last line, several findings on one line, allow-listed and exempted lines, the operator-id exception at a record
   path, JSON-escaped paths (a home path and a macOS users path with every slash escaped, a Windows double-backslash
-  path, each CI root under `strictCi`, an escaped kitty record path), each producing its finding, symlinks whose
+  path, each CI root under `strictCi`, an escaped kitty record path), a line without `strictCi` whose stripped CI root
+  joins its neighbours into a home path (D3), each producing its finding, symlinks whose
   targets are fixed relative
   literals with no machine path, a `.gitignore`d and a not ignored untracked file, the Storybook static output with
   `project.json`, a PNG snapshot and a stories index, and each CLI mode including the fail-closed ones (unknown
@@ -194,11 +202,14 @@ the scanner. SC-001 is judged on user+sys CPU only (FR-009).
 - `scripts/hygiene/line-guards.test.mjs`: its own lines, built from fragments in the file (it does not import the
   fixture builder), at least one matching line per `LINE_GUARDS` entry; for every entry, every own line the regex
   matches passes the guard, checked against the text the helper's regex runs on, including crafted JSON-escaped
-  inputs for `pathFindings` and the kitty record path; lines without the literal fail it; every table entry has a
-  matching line; an `i` guard passes on a non-ASCII case pair (`µ`/`μ`).
+  inputs for `pathFindings` and the kitty record path and a line without `strictCi` in which stripping a CI root
+  joins its neighbours into a home path (the guard passes on the rewritten text, the `user-path` finding is returned
+  by `pathFindings`, and no entry of a rewritten regex is evaluated on the raw line); lines without the literal fail
+  it; every table entry has a matching line; an `i` guard passes on a non-ASCII case pair (`µ`/`μ`).
 - `scripts/hygiene/equivalence.test.mjs` (small form only): equal outputs pass, a one-line difference fails and is
   named with tree, mode and both lines, `record` then `compare` round-trips, `record` refuses to overwrite without
-  `--force`, `--control` fails, a pair of scanners that both fail closed (exit 2) on a tree is a tool error and never a
+  `--force`, `--control` fails and records blobs for the whole module set that differ from HEAD's only in the
+  emitting module (for a rule emitted in `rules.mjs` and for one emitted in another module of the set), a pair of scanners that both fail closed (exit 2) on a tree is a tool error and never a
   pass, non-empty parent `HYGIENE_*` values do not change the output, and the OS username (when 4 or more characters)
   is absent from what `record` and `compare --evidence` write.
 - `scripts/test-inventory.test.mjs` (D10): runs the tool only on tiny fixture commands after `--`, never the default

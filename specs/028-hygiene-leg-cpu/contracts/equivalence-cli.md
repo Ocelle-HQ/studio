@@ -58,7 +58,8 @@ It refuses to overwrite an existing `--out` file without `--force` (exit 2). Exi
    `--tree`, each side must exit 0 or 1 and print a count line; exit 2, an empty count line or an exit other than the
    expected one is a tool error, also when both sides agree.
 4. Compares stdout byte for byte and exit status. Writes the evidence record (`data-model.md`, `equivalence.json`)
-   with the blob ids of the `check-hygiene.mjs` and `rules.mjs` each side loaded.
+   with the blob ids of every module of the scanner's module set (`scripts/check-hygiene.mjs` and every module it
+   imports under `scripts/`, plan D1) as each side loaded it.
 5. Exit 0 when every case is the same; 1 at the first difference, printing `tree`, `mode`, and the first differing
    line of each output (line text of fixtures only; for the clean tree and plants, the finding line as the gate prints
    it); 2 on a tool error (bad revision, a scanner that exits with a status not in 0-2, exit 2 or a missing count line
@@ -66,8 +67,10 @@ It refuses to overwrite an existing `--out` file without `--force` (exit 2). Exi
 
 `--control <rule>`: the "new" scanner is a temporary copy of the working tree's scanner in which that rule is
 disabled in the source of the module that emits it (its finding is never pushed), not by filtering the output after
-the run. The command must exit 1; the evidence records it as `control`, with the control copy's blob ids, which must
-differ from HEAD's in that module. Exit 0 under `--control` is printed as a failure of the check itself (exit 1 with
+the run. The command must exit 1; the evidence records it as `control`, with the control copy's blob ids for the whole
+module set and the path of the emitting module, found by the same rule extraction the fixture coverage check uses
+(plan D6); the blobs must differ from HEAD's in that module and equal HEAD's in every other. A rule that no module
+of the set emits, or that more than one emits, is a tool error (exit 2). Exit 0 under `--control` is printed as a failure of the check itself (exit 1 with
 `control not detected`).
 
 Temporary directories and worktrees are removed on exit; the working tree is never modified.
