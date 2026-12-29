@@ -150,7 +150,7 @@ and the loopback constructor refuses port 0.
 
 ### Scaffold
 
-- [ ] T014 [US3] [US4] [US5] Scaffold commit (no test file): `Digest::is_unavailable` with an `unimplemented!` body and
+- [X] T014 [US3] [US4] [US5] Scaffold commit (no test file): `Digest::is_unavailable` with an `unimplemented!` body and
   the unused variant `Actual::PinUnreadable { detail: String }` in `crates/studio-core/src/contract.rs`
   (data-model.md `Digest.is_unavailable`, `Actual.PinUnreadable.detail`); `ChangeStream::endpoint` and
   `ChangeStream::generation` with `unimplemented!` bodies in `crates/studio-core/src/sse.rs` (data-model.md
@@ -163,7 +163,7 @@ and the loopback constructor refuses port 0.
 
 ### Red tests (commit alone, then `red.sh 2 phase`)
 
-- [ ] T015 [P] [US3] [US5] Write `crates/studio-core/tests/pin_unreadable.rs` (FR-002, FR-003, FR-010; research.md R3):
+- [X] T015 [P] [US3] [US5] Write `crates/studio-core/tests/pin_unreadable.rs` (FR-002, FR-003, FR-010; research.md R3):
   - a core started with an unreadable pin publishes `Mismatch { expected, actual: Actual::PinUnreadable { .. } }`,
     not `Unparseable`, and `expected.is_unavailable()` is true; a digest of real content (the digest a served
     contract reports in a digest mismatch) gives false (US3 scenarios 1, 2);
@@ -172,38 +172,38 @@ and the loopback constructor refuses port 0.
   - an unreadable pin with an unreachable service reports the pin outcome (Edge Cases: pin checked first);
   - the low-level supervisor entry point (`spawn_supervisor`) given an unparseable pin publishes the same
     `PinUnreadable` mismatch, not `ServiceMissing(CannotExecute)` (US5 scenario 6)
-- [ ] T016 [P] [US4] Write `crates/studio-core/tests/stream_generation.rs` (FR-004; research.md R4): a stream opened
+- [X] T016 [P] [US4] Write `crates/studio-core/tests/stream_generation.rs` (FR-004; research.md R4): a stream opened
   against generation N reports N and its endpoint; a stream that never connected (its only item "unavailable" or
   "refused") reports the generation and endpoint it was opened against; after a restart to N+1 the old stream's
   generation differs from `core.status().generation` and a new stream's matches (US4 scenarios 1, 2)
-- [ ] T017 [P] [US5] Write `crates/studio-core/tests/endpoint_port_zero.rs` (FR-011; data-model.md
+- [X] T017 [P] [US5] Write `crates/studio-core/tests/endpoint_port_zero.rs` (FR-011; data-model.md
   `ServiceEndpoint.loopback`): `loopback(0)` is `Err(EndpointError::ZeroPort)`; in the same test function `loopback(1)`
   and `loopback(65535)` are `Ok` (US5 scenario 5)
-- [ ] T018 [US5] Mechanically update the `loopback` calls of the integration tests to the `Result` (`.expect(..)`), in
+- [X] T018 [US5] Mechanically update the `loopback` calls of the integration tests to the `Result` (`.expect(..)`), in
   `crates/studio-core/tests/common/mod.rs`, `reads.rs`, `latency.rs`, `status_mapping.rs`, `contract_check.rs` and
   `stream.rs` under `crates/studio-core/tests/` (find them with `grep -rn "::loopback(" crates/studio-core/tests`);
   no assertion changes (FR-011, FR-017; research.md R9)
 
 ### Green
 
-- [ ] T019 [US3] Implement `Digest::is_unavailable` (true exactly for the all-zero placeholder) in
+- [X] T019 [US3] Implement `Digest::is_unavailable` (true exactly for the all-zero placeholder) in
   `crates/studio-core/src/contract.rs` and make `unreadable_pin` in `crates/studio-core/src/facade.rs` publish
   `Actual::PinUnreadable` (data-model.md `Digest.is_unavailable`, `Actual.PinUnreadable.detail`) (FR-002, FR-003)
-- [ ] T020 [US5] In `crates/studio-core/src/supervisor/mod.rs` map `CheckOutcome::PinUnparseable` to
+- [X] T020 [US5] In `crates/studio-core/src/supervisor/mod.rs` map `CheckOutcome::PinUnparseable` to
   `StartOutcome::Mismatch(Mismatch { expected: Digest::unavailable(), actual: Actual::PinUnreadable { .. } })`
   (FR-010; research.md R3)
-- [ ] T021 [US4] In `crates/studio-core/src/sse.rs` store the private `endpoint: ServiceEndpoint` in every
+- [X] T021 [US4] In `crates/studio-core/src/sse.rs` store the private `endpoint: ServiceEndpoint` in every
   `ChangeStream` `ContractClient::open` returns (live and ended) and implement `endpoint()` and `generation()`
   (data-model.md `ChangeStream.endpoint`, `ChangeStream.generation`) (FR-004)
-- [ ] T022 [US5] In `crates/studio-core/src/endpoint.rs` make `loopback(0)` return `Err(EndpointError::ZeroPort)`
+- [X] T022 [US5] In `crates/studio-core/src/endpoint.rs` make `loopback(0)` return `Err(EndpointError::ZeroPort)`
   (data-model.md `ServiceEndpoint.loopback`) (FR-011)
-- [ ] T023 [P] [US3] [US4] Crate-level docs in `crates/studio-core/src/lib.rs`: hosts match `Actual` with a wildcard
+- [X] T023 [P] [US3] [US4] Crate-level docs in `crates/studio-core/src/lib.rs`: hosts match `Actual` with a wildcard
   arm and handle `PinUnreadable` as a broken installation; stream generation vs `CoreStatus::generation` (FR-003,
   FR-004)
-- [ ] T024 [P] [US3] [US4] In `crates/studio-core/README.md` add "Handling contract mismatches" (`PinUnreadable`,
+- [X] T024 [P] [US3] [US4] In `crates/studio-core/README.md` add "Handling contract mismatches" (`PinUnreadable`,
   `Digest::is_unavailable`, broken installation, not an incompatible service) and the stream-generation host guidance
   (drop a stream whose generation is older) (FR-003, FR-004; contracts/rust-api.md § Host guidance)
-- [ ] T025 [P] [US3] [US4] In the root `README.md` core section rewrite the "A broken pin" paragraph for
+- [X] T025 [P] [US3] [US4] In the root `README.md` core section rewrite the "A broken pin" paragraph for
   `Actual::PinUnreadable` and `Digest::is_unavailable`, add a stream-generation entry, both linking to
   `crates/studio-core/README.md`; `contracts/spec-kitty/mission-status/CHANGELOG.md` is not touched (FR-003, US3
   scenario 4)

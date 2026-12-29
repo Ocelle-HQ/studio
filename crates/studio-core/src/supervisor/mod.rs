@@ -27,7 +27,7 @@ use tokio::task::JoinHandle;
 use tokio::time::Instant;
 
 use crate::client::{ContractClient, Timings, TransportFailure};
-use crate::contract::{Actual, CheckOutcome, ContractPin, Mismatch};
+use crate::contract::{Actual, CheckOutcome, ContractPin, Digest, Mismatch};
 use crate::discovery::{Discovery, MissingReason, ServiceMissing};
 use crate::endpoint::ServiceEndpoint;
 use crate::status::{CoreStatus, DegradedReason, SupervisionState};
@@ -566,10 +566,13 @@ impl Machine {
                 }
                 Attempt::PinUnparseable(detail) => {
                     guard.stop(grace).await;
-                    return StartOutcome::Missing(missing(
-                        MissingReason::CannotExecute,
-                        format!("the pinned contract cannot be read: {detail}"),
-                    ));
+                    // The same status the facade publishes for an unreadable pin (FR-010).
+                    return StartOutcome::Mismatch(Mismatch {
+                        expected: Digest::unavailable(),
+                        actual: Actual::PinUnreadable {
+                            detail: format!("the pinned contract cannot be read: {detail}"),
+                        },
+                    });
                 }
                 Attempt::Cmd(cmd) => {
                     guard.stop(grace).await;

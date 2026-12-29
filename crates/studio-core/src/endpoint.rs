@@ -39,6 +39,9 @@ impl ServiceEndpoint {
     /// An endpoint for `127.0.0.1:<port>` with the reserved generation 0 (tests and lower-level use). Port 0 is
     /// refused with [`EndpointError::ZeroPort`]: nothing listens on it.
     pub fn loopback(port: u16) -> Result<Self, EndpointError> {
+        if port == 0 {
+            return Err(EndpointError::ZeroPort);
+        }
         Ok(Self::unsupervised(port))
     }
 

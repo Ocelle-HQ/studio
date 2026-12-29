@@ -419,10 +419,17 @@ core, and tell it apart from a missing service by `CoreStatus::degraded` (see
 [`crates/studio-core/README.md`](crates/studio-core/README.md), Studio #31).
 
 **A broken pin.** If the pinned contract itself cannot be parsed, Studio core launches nothing and the status is
-`Stopped` with `ContractMismatch`. This is the only status that case produces. Its `Mismatch.expected` is an all-zero
-placeholder digest (`Digest::unavailable()`, not public), and `Mismatch.actual` is `Actual::Unparseable { detail }`. Do
-not display that digest or compare it with a real one: no document hashes to it. Show the `detail` instead.
-`ContractPin::embedded()` is the pin hosts use.
+`Stopped` with `ContractMismatch`. This is the only status that case produces. Its `Mismatch.actual` is
+`Actual::PinUnreadable { detail }`, and its `Mismatch.expected` is an all-zero placeholder digest for which
+`Digest::is_unavailable()` is true. Treat it as a broken installation, not as an incompatible service (that one is
+`Actual::Unparseable`, a served contract that could not be parsed). Do not display the placeholder or compare it with a
+real digest: no document hashes to it. Show the `detail` instead. `ContractPin::embedded()` is the pin hosts use. See
+[`crates/studio-core/README.md`](crates/studio-core/README.md), "Handling contract mismatches" (Studio #31).
+
+**Check a stream's generation.** `stream.generation()` and `stream.endpoint()` name the service generation and
+endpoint a `ChangeStream` was opened against, also for a stream that ended at once. After a restart, drop a stream whose
+generation is older than `core.status().generation` (see [`crates/studio-core/README.md`](crates/studio-core/README.md),
+Studio #31).
 
 **Run the stub as the service.** The stub accepts the service's two launch options, so it can stand in for the service
 under supervision:

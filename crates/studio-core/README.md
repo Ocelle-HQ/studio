@@ -37,6 +37,30 @@ last status, `Stopped` with `DegradedReason::SupervisorPanicked` (the last gener
 nothing after it. The core cannot recover from it: `retry()` does nothing and `stop()` returns `Err(SupervisorPanicked)`.
 Drop the `Core` and start a new one. `connection_state_hint` maps the status to `degraded: service-missing`.
 
+**Drop a stream whose generation is older.** A `ChangeStream` reports the endpoint and the service generation it was
+opened against: `stream.endpoint()` and `stream.generation()`. A stream that never connected, whose only item is
+`StreamEvent::Unavailable` or `StreamEvent::Refused`, reports them as well. After a restart the core's generation moves
+on, so compare `stream.generation()` with `core.status().generation`: a stream with an older generation belongs to a
+service that has since been replaced. Drop it and open a new one; a stream opened after the restart has the current
+generation. An endpoint built with `ServiceEndpoint::loopback` has generation 0.
+
+## Handling contract mismatches
+
+`Actual`, the `actual` of a `Mismatch`, is `#[non_exhaustive]`: match it with a wildcard arm, so a later variant does
+not break the host.
+
+**`Actual::PinUnreadable { detail }` is a broken installation.** The contract the host was built with (its
+`ContractPin`, normally `ContractPin::embedded()`) cannot be parsed, so nothing was compared. Tell the user that this
+installation is broken and needs reinstalling, not that the service is incompatible. Studio core launches nothing in
+this case and publishes `Stopped` with `DegradedReason::ContractMismatch`; the low-level supervisor
+(`spawn_supervisor`) reports the same mismatch.
+
+The `expected` digest of that mismatch is an all-zero placeholder: `Digest::is_unavailable()` is true for it, and false
+for the digest of any document. Do not display that digest or compare it with a real one; show the `detail` instead.
+
+`Actual::Unparseable { detail }` keeps its meaning: the pin was read, and the contract the *service* served could not be
+parsed. That one is an incompatible or broken service.
+
 ## Known limits
 
 - **A panic and a missing service share one hint value.** `connection_state_hint` returns `degraded: service-missing`

@@ -361,11 +361,14 @@ struct Live {
 pub struct ChangeStream {
     queue: VecDeque<StreamEvent>,
     live: Option<Live>,
+    /// The endpoint `ContractClient::open` was given, for a live and an ended stream alike (FR-004).
+    endpoint: ServiceEndpoint,
 }
 
 impl fmt::Debug for ChangeStream {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("ChangeStream")
+            .field("endpoint", &self.endpoint)
             .field("queued", &self.queue.len())
             .field("live", &self.live.is_some())
             .finish()
@@ -373,22 +376,23 @@ impl fmt::Debug for ChangeStream {
 }
 
 impl ChangeStream {
-    fn ended(terminal: StreamEvent) -> Self {
+    fn ended(endpoint: ServiceEndpoint, terminal: StreamEvent) -> Self {
         Self {
             queue: VecDeque::from([terminal]),
             live: None,
+            endpoint,
         }
     }
 
     /// The endpoint this stream was opened against, for a live stream and for one that ended at once alike.
     pub fn endpoint(&self) -> ServiceEndpoint {
-        unimplemented!("ChangeStream::endpoint")
+        self.endpoint
     }
 
     /// The service generation this stream was opened against: `self.endpoint().generation()`. Compare it with
     /// `CoreStatus::generation`; a stream of an older generation belongs to a service that has since been replaced.
     pub fn generation(&self) -> u64 {
-        unimplemented!("ChangeStream::generation")
+        self.endpoint.generation()
     }
 
     /// The next item, or `None` once the terminal item was delivered.
@@ -545,12 +549,17 @@ impl ContractClient {
 
     async fn open(&self, target: &str) -> ChangeStream {
         let deadline = Instant::now() + self.timings.read_timeout;
-        let (connection, response) =
-            match timeout_at(deadline, self.send_stream_request(target)).await {
-                Ok(Ok(pair)) => pair,
-                Ok(Err(failure)) => return ChangeStream::ended(unavailable(reason_of(&failure))),
-                Err(_) => return ChangeStream::ended(unavailable(UnavailableReason::Timeout)),
-            };
+        let (connection, response) = match timeout_at(deadline, self.send_stream_request(target))
+            .await
+        {
+            Ok(Ok(pair)) => pair,
+            Ok(Err(failure)) => {
+                return ChangeStream::ended(self.endpoint, unavailable(reason_of(&failure)))
+            }
+            Err(_) => {
+                return ChangeStream::ended(self.endpoint, unavailable(UnavailableReason::Timeout))
+            }
+        };
         let status = response.status().as_u16();
         let content_type = response.headers().get(CONTENT_TYPE).cloned();
         let body = response.into_body();
@@ -564,6 +573,7 @@ impl ContractClient {
                     last_byte: Instant::now(),
                     idle_limit: self.timings.idle_limit,
                 }),
+                endpoint: self.endpoint,
             };
         }
         let terminal = match read_terminal_body(body, deadline).await {
@@ -583,7 +593,7 @@ impl ContractClient {
                 body: Some(body),
             },
         };
-        ChangeStream::ended(terminal)
+        ChangeStream::ended(self.endpoint, terminal)
     }
 
     /// Exactly `Host` and `Accept`; never a `Last-Event-ID` (FR-004, FR-008).

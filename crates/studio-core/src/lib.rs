@@ -2,6 +2,20 @@
 //!
 //! `Core` (module `facade`) supervises one status service per project and relays its contract; the rest of the
 //! public surface of `kitty-specs/kitty-core-01M50D10/contracts/kitty-core-api.md` is re-exported here.
+//!
+//! # Contract mismatches
+//!
+//! [`contract::Actual`] is `#[non_exhaustive]`: match it with a wildcard arm. Handle
+//! [`contract::Actual::PinUnreadable`] as a broken installation (the pinned contract the host was built with cannot
+//! be parsed; reinstall), not as an incompatible service. Its `Mismatch::expected` is a placeholder for which
+//! [`Digest::is_unavailable`] is true: do not display it or compare it with a real digest; show the `detail`.
+//! `Actual::Unparseable` keeps its meaning: the *served* contract could not be parsed.
+//!
+//! # Stream generations
+//!
+//! A [`ChangeStream`] reports the endpoint and the service generation it was opened against
+//! ([`ChangeStream::endpoint`], [`ChangeStream::generation`]), also when it ended at once with its only item. After
+//! a restart, [`CoreStatus::generation`] moves on: drop a stream whose generation is older and open a new one.
 
 pub mod client;
 pub mod contract;

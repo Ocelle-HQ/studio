@@ -55,7 +55,7 @@ impl Digest {
     /// Whether this digest is the placeholder of an unreadable pin (the `expected` of an
     /// [`Actual::PinUnreadable`] mismatch), not the digest of a document. Never display or compare it as a digest.
     pub fn is_unavailable(&self) -> bool {
-        unimplemented!("Digest::is_unavailable")
+        *self == Self::unavailable()
     }
 
     pub fn as_bytes(&self) -> &[u8; 32] {
