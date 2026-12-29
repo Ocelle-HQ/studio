@@ -196,6 +196,16 @@ fn parse_document(bytes: &[u8]) -> Result<Value, ParseError> {
 /// and the block indicators `- `, `? ` and `: ` seen so far on the current line outside flow collections. The sum is a
 /// conservative counter: it may count a plain document deeper than it is (`a: b` counts one), never shallower on one
 /// line.
+///
+/// Some refinements keep that promise on lines the rule above alone would count too low (review round 1, R1-01):
+/// - A UTF-8 byte-order mark at the start of a line is skipped as one column, as YAML skips it, so the line counts as
+///   indented. `---` after it is not a document marker (YAML reads it as the start of a plain scalar).
+/// - A document marker (`---` or `...` at column 0, then a blank or the line end) ends everything open, as it does in
+///   YAML (an open quoted scalar or flow collection is an error there, a block scalar ends), and what follows it on
+///   the line starts a node, as at the start of a line.
+/// - In a flow sequence an entry with a `:` or an explicit key `? ` is an implicit single-pair mapping (`[a: b]`), one
+///   level more; the block indicators before the outermost flow collection still count on the lines it continues
+///   on; and a block sequence at column 0 under a column-0 key (`a:` then `- x`) is one level inside it.
 fn nesting_exceeds(bytes: &[u8], limit: usize) -> bool {
     NestingScan::new(limit).run(bytes)
 }
@@ -208,14 +218,41 @@ enum Scalar {
     Double,
 }
 
+/// An open flow collection: a sequence or a mapping, and for a sequence whether its current entry is an implicit
+/// single-pair mapping (`[a: b]`), one level more.
+#[derive(Clone, Copy)]
+struct FlowLevel {
+    sequence: bool,
+    pair: bool,
+}
+
 struct NestingScan {
     limit: usize,
     flow: usize,
+    /// The open flow collections, innermost last; never longer than `limit` + 1.
+    open: Vec<FlowLevel>,
+    /// How many of them have an implicit pair open.
+    pairs: usize,
+    /// The block indicators on the line where the outermost open flow collection began: they still hold on the lines
+    /// the collection continues on.
+    flow_base: usize,
+    /// Whether the last column-0 line that did not start a block sequence had a block `:` indicator, so that a block
+    /// sequence at column 0 is its value.
+    root_key: bool,
+    /// 1 while the lines are in a column-0 block sequence under a column-0 key (`root_key`), else 0.
+    root_sequence: usize,
+    /// Whether the current line has had a block `:` indicator.
+    colon: bool,
     indents: Vec<usize>,
     scalar: Scalar,
     /// Block-scalar content: lines indented more than `parent` belong to it; `content` is the indentation of its
     /// first non-blank line once seen.
     block: Option<(usize, Option<usize>)>,
+}
+
+/// Whether `line` starts with a document marker: `---` or `...`, then a blank or the line end.
+fn is_document_marker(line: &[u8]) -> bool {
+    (line.starts_with(b"---") || line.starts_with(b"...")) && is_blank_or_end(line.get(3))
 }
 
 /// Whether `b` ends a token: a space, a tab or the line end.
@@ -228,6 +265,12 @@ impl NestingScan {
         Self {
             limit,
             flow: 0,
+            open: Vec::new(),
+            pairs: 0,
+            flow_base: 0,
+            root_key: false,
+            root_sequence: 0,
+            colon: false,
             indents: Vec::new(),
             scalar: Scalar::None,
             block: None,
@@ -235,7 +278,34 @@ impl NestingScan {
     }
 
     fn too_deep(&self, compact: usize) -> bool {
-        self.flow + self.indents.len() + compact > self.limit
+        self.flow
+            + self.pairs
+            + self.root_sequence
+            + self.indents.len()
+            + compact.max(self.flow_base)
+            > self.limit
+    }
+
+    /// Opens an implicit pair in the current entry of the innermost flow sequence; `true` when it adds a level.
+    fn open_pair(&mut self) -> bool {
+        match self.open.last_mut() {
+            Some(level) if level.sequence && !level.pair => {
+                level.pair = true;
+                self.pairs += 1;
+                true
+            }
+            _ => false,
+        }
+    }
+
+    /// Ends the implicit pair of the innermost flow collection's current entry, if one is open.
+    fn close_pair(&mut self) {
+        if let Some(level) = self.open.last_mut() {
+            if level.pair {
+                level.pair = false;
+                self.pairs -= 1;
+            }
+        }
     }
 
     fn run(mut self, bytes: &[u8]) -> bool {
@@ -244,8 +314,31 @@ impl NestingScan {
 
     /// Scans one line (without its newline); `true` as soon as the depth exceeds the limit.
     fn line(&mut self, line: &[u8]) -> bool {
-        let indent = line.iter().take_while(|b| **b == b' ').count();
-        let blank = line[indent..].iter().all(|b| b.is_ascii_whitespace());
+        // A byte-order mark at column 0 is one column wide: `skip` bytes, `bom` columns.
+        let (skip, bom) = if line.starts_with(UTF8_BOM) {
+            (UTF8_BOM.len(), 1)
+        } else {
+            (0, 0)
+        };
+        // Byte positions on this line minus `shift` are columns.
+        let shift = skip - bom;
+        if skip == 0 && is_document_marker(line) {
+            self.flow = 0;
+            self.open.clear();
+            self.pairs = 0;
+            self.flow_base = 0;
+            self.root_key = false;
+            self.root_sequence = 0;
+            self.indents.clear();
+            self.scalar = Scalar::None;
+            self.block = None;
+            return self.tokens(line, 3, 0, 0);
+        }
+        let spaces = line[skip..].iter().take_while(|b| **b == b' ').count();
+        // The first byte after the indentation, and its column.
+        let first = skip + spaces;
+        let indent = bom + spaces;
+        let blank = line[first..].iter().all(|b| b.is_ascii_whitespace());
         if let Some((parent, content)) = self.block {
             if blank {
                 return false;
@@ -260,13 +353,21 @@ impl NestingScan {
             }
             self.block = None;
         }
-        let mut at = indent;
+        let mut at = first;
         if self.scalar == Scalar::None && self.flow == 0 {
-            if blank || line[indent] == b'#' {
+            if blank || line[first] == b'#' {
                 return false;
             }
             if indent == 0 {
                 self.indents.clear();
+                let sequence = line[first] == b'-' && is_blank_or_end(line.get(first + 1));
+                self.root_sequence = usize::from(sequence && self.root_key);
+                if !sequence {
+                    self.colon = false;
+                    let too_deep = self.tokens(line, at, indent, shift);
+                    self.root_key = self.colon;
+                    return too_deep;
+                }
             } else {
                 while self.indents.last().is_some_and(|top| *top > indent) {
                     self.indents.pop();
@@ -279,8 +380,14 @@ impl NestingScan {
                 return true;
             }
         } else if self.scalar != Scalar::None {
-            at = 0;
+            at = skip;
         }
+        self.tokens(line, at, indent, shift)
+    }
+
+    /// Scans `line` from byte `at` on, where a node may start (outside a quoted scalar), with the line's indentation
+    /// column `indent`; byte positions minus `shift` are columns. `true` as soon as the depth exceeds the limit.
+    fn tokens(&mut self, line: &[u8], mut at: usize, indent: usize, shift: usize) -> bool {
         // Where the current node starts, for the indentation a block scalar's content needs.
         let mut node_column = indent;
         let mut node_start = self.scalar == Scalar::None;
@@ -323,34 +430,58 @@ impl NestingScan {
                     node_start = false;
                 }
                 b'[' | b'{' if node_start || self.flow > 0 => {
+                    if self.flow == 0 {
+                        self.flow_base = compact;
+                    }
                     self.flow += 1;
+                    self.open.push(FlowLevel {
+                        sequence: b == b'[',
+                        pair: false,
+                    });
                     node_start = true;
                     if self.too_deep(compact) {
                         return true;
                     }
                 }
                 b']' | b'}' if self.flow > 0 => {
+                    self.close_pair();
+                    self.open.pop();
                     self.flow -= 1;
+                    if self.flow == 0 {
+                        self.flow_base = 0;
+                    }
                     node_start = false;
                 }
-                b',' if self.flow > 0 => node_start = true,
+                b',' if self.flow > 0 => {
+                    self.close_pair();
+                    node_start = true;
+                }
                 b'-' | b'?' if node_start && self.flow == 0 && is_blank_or_end(next) => {
                     compact += 1;
-                    node_column = at + 2;
+                    node_column = at + 2 - shift;
                     if self.too_deep(compact) {
                         return true;
                     }
                 }
-                b'?' if node_start && is_blank_or_end(next) => {}
-                b':' if is_blank_or_end(next)
-                    || (self.flow > 0 && matches!(next, Some(b',' | b']' | b'}'))) =>
-                {
+                // In a flow collection: an explicit key, or any `:` (also one a JSON-like key is followed by without a
+                // space, or one inside a plain scalar, which over-counts), opens an implicit pair in a sequence entry.
+                b'?' if node_start && is_blank_or_end(next) => {
+                    if self.open_pair() && self.too_deep(compact) {
+                        return true;
+                    }
+                }
+                b':' if self.flow > 0 => {
+                    if self.open_pair() && self.too_deep(compact) {
+                        return true;
+                    }
+                    node_start = is_blank_or_end(next) || matches!(next, Some(b',' | b']' | b'}'));
+                }
+                b':' if is_blank_or_end(next) => {
+                    self.colon = true;
                     node_start = true;
-                    if self.flow == 0 {
-                        compact += 1;
-                        if self.too_deep(compact) {
-                            return true;
-                        }
+                    compact += 1;
+                    if self.too_deep(compact) {
+                        return true;
                     }
                 }
                 b'|' | b'>' if node_start && self.flow == 0 => {
@@ -367,7 +498,7 @@ impl NestingScan {
                 }
                 _ => {
                     if node_start && self.flow == 0 {
-                        node_column = node_column.max(at);
+                        node_column = node_column.max(at - shift);
                     }
                     node_start = false;
                 }

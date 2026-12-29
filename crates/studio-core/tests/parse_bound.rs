@@ -249,6 +249,31 @@ fn case_2_yaml_led_flow_nesting_is_refused_by_the_pre_pass_within_the_budget() {
     assert_no_panics();
 }
 
+/// Review round 1, R1-01: `--- ` and then `[` up to `DOCUMENT_CAP` (before the fix admitted, and 13 to 117 s in
+/// `yaml_serde`), and a byte-order mark and then `- ` up to `DOCUMENT_CAP`, are refused by the pre-pass within the
+/// budget.
+#[test]
+fn nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_within_the_budget() {
+    let (marker, bom) = on_own_runtime(async {
+        let mut marker = b"--- ".to_vec();
+        marker.resize(DOCUMENT_CAP, b'[');
+        let marker = first_start(marker, budget()).await;
+        let mut bom = b"\xEF\xBB\xBF".to_vec();
+        while bom.len() + 2 <= DOCUMENT_CAP {
+            bom.extend_from_slice(b"- ");
+        }
+        let bom = first_start(bom, budget()).await;
+        (marker, bom)
+    });
+    let marker = timely("`--- ` and 4 MiB of `[`", marker, budget());
+    let detail = unparseable_detail("`--- ` and 4 MiB of `[`", &marker.status);
+    assert_eq!(detail, TOO_DEEP, "`--- ` and 4 MiB of `[`");
+    let bom = timely("a byte-order mark and 4 MiB of `- `", bom, budget());
+    let detail = unparseable_detail("a byte-order mark and 4 MiB of `- `", &bom.status);
+    assert_eq!(detail, TOO_DEEP, "a byte-order mark and 4 MiB of `- `");
+    assert_no_panics();
+}
+
 /// `levels` compact block-sequence indicators on one line at column 0, then a scalar: `- - … - x`.
 fn compact(levels: usize) -> Vec<u8> {
     let mut document = "- ".repeat(levels).into_bytes();
@@ -286,46 +311,70 @@ fn case_3_compact_same_line_block_nesting_is_counted_by_the_pre_pass() {
     assert_no_panics();
 }
 
-/// The pinned bundle in YAML form, padded towards `DOCUMENT_CAP` with comment lines, which leave its digest unchanged.
-fn padded_yaml_bundle() -> Vec<u8> {
+/// Case 4's start budget: fixed, so the margin below the parse does not rest on a timing taken in the same run.
+const CASE_4_BUDGET: Duration = Duration::from_millis(150);
+/// How many times longer than `CASE_4_BUDGET` the fastest of the measured parses must be.
+const CASE_4_FACTOR: u32 = 5;
+/// How many times case 4 parses its document before the start, to take the fastest.
+const CASE_4_RUNS: usize = 3;
+
+/// The pinned bundle in YAML form, `size` bytes at most, slow to parse by construction. Before it come lines
+/// `openapi: [[…]]` (127 `[`, then as many `]`): flow nesting at the pre-pass limit, which is what makes `yaml_serde`
+/// slow (research.md R6), under a key the bundle has. Each line is a duplicate of the bundle's own `openapi` key,
+/// and the last value of a duplicated key wins, so the digest is the pin's.
+fn slow_matching_yaml_bundle(size: usize) -> Vec<u8> {
     let pinned = std::fs::read(fixtures_dir().join("mission-status.openapi.json"))
         .expect("read the pinned bundle");
     let value: serde_json::Value = serde_json::from_slice(&pinned).expect("the bundle is JSON");
-    let mut document = yaml_serde::to_string(&value)
-        .expect("the bundle serialises as YAML")
-        .into_bytes();
-    let line = format!("# {}\n", "padding ".repeat(9));
-    while document.len() + line.len() <= DOCUMENT_CAP {
+    let bundle = yaml_serde::to_string(&value).expect("the bundle serialises as YAML");
+    let line = format!("openapi: {}{}\n", "[".repeat(127), "]".repeat(127));
+    let mut document = Vec::with_capacity(size);
+    while document.len() + line.len() + bundle.len() <= size {
         document.extend_from_slice(line.as_bytes());
     }
+    document.extend_from_slice(bundle.as_bytes());
     document
 }
 
 /// Case 4: a matching document that is not JSON-led and whose parse outlives the budget ends the first start attempt
-/// as budget spent, not as a contract mismatch and not ready late.
+/// as budget spent, not as a contract mismatch and not ready late. The budget is fixed and the document is slow by
+/// construction: the fastest of several parses, measured first, must take `CASE_4_FACTOR` times the budget, so a
+/// contended measurement can only widen the margin. The document is half of `DOCUMENT_CAP` in the unoptimised
+/// test profile and the whole of it in an optimised build, where `yaml_serde` is several times faster.
 #[test]
 fn case_4_a_matching_parse_that_outlives_the_budget_spends_the_budget() {
-    let document = padded_yaml_bundle();
-    let pinned = ContractPin::embedded()
-        .digest()
-        .expect("the pin is readable");
-    // The parse time, measured first: the budget is set below it.
-    let began = Instant::now();
-    let parsed = digest_of(&document);
-    let parse_time = began.elapsed();
-    assert_eq!(
-        parsed.as_ref().ok(),
-        Some(&pinned),
-        "positive control: the padded YAML bundle matches the pin ({parsed:?})"
-    );
+    let size = if cfg!(debug_assertions) {
+        DOCUMENT_CAP / 2
+    } else {
+        DOCUMENT_CAP
+    };
+    let document = slow_matching_yaml_bundle(size);
     assert!(
         !matches!(document.first(), Some(b'{' | b'[')),
         "positive control: the document is not JSON-led"
     );
-    let budget = parse_time / 2;
+    let pinned = ContractPin::embedded()
+        .digest()
+        .expect("the pin is readable");
+    let budget = CASE_4_BUDGET;
+    let mut fastest = Duration::MAX;
+    for _ in 0..CASE_4_RUNS {
+        let began = Instant::now();
+        let parsed = digest_of(&document);
+        fastest = fastest.min(began.elapsed());
+        assert_eq!(
+            parsed.as_ref().ok(),
+            Some(&pinned),
+            "positive control: the slow YAML bundle matches the pin ({parsed:?})"
+        );
+    }
+    eprintln!(
+        "timing: case 4: fastest parse of {CASE_4_RUNS} {fastest:?} ({} bytes), budget {budget:?}",
+        document.len()
+    );
     assert!(
-        budget > Duration::from_millis(50),
-        "the parse took only {parse_time:?}; too fast to set a budget below it"
+        fastest >= budget * CASE_4_FACTOR,
+        "positive control: the fastest parse ({fastest:?}) must take {CASE_4_FACTOR} times the budget {budget:?}"
     );
 
     let outcome = on_own_runtime(first_start(document, budget));
@@ -333,13 +382,13 @@ fn case_4_a_matching_parse_that_outlives_the_budget_spends_the_budget() {
     assert_eq!(
         outcome.status.state,
         SupervisionState::Crashed,
-        "case 4: expected the attempt to end as budget spent (parse {parse_time:?}, budget {budget:?}), got {:?}",
+        "case 4: expected the attempt to end as budget spent (fastest parse {fastest:?}, budget {budget:?}), got {:?}",
         outcome.status
     );
     assert_eq!(
         outcome.failures.first().map(String::as_str),
         Some(CAUSE_BUDGET),
-        "case 4: parse {parse_time:?}, budget {budget:?}"
+        "case 4: fastest parse {fastest:?}, budget {budget:?}"
     );
     assert!(!outcome.failures.iter().any(|f| f == CAUSE_BUDGET_503));
     assert_no_panics();
