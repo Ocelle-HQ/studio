@@ -652,3 +652,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: #182 merged by operator (bf0c817): 008 complete; 008 session archived. Filed #183 (SonarCloud main gate red, new-code period). Wave 2: Spec Kit core 018 now waits only on 005.
 - 2026-12-29: #178 CI 24/26 at a7640e0 (hygiene 344212 ms); SonarCloud PR gate C: S8707x2 + S4036 in research scripts, S4036 lib.mjs:194. Operator: fix research scripts + code fix /bin/bash via phase 2 fix loop (no mark-safe).
 - 2026-12-29: 005 phase 4 accepted 1d349e3 (pre-planned blind spot); feature approved 239bee4; /ocelle-land next for #95. 027 #178 Sonar fix loop running (round-2 7be60e6, /bin/bash, fail closed <4.1). Work graph updated (v 1798508915-3f12).
+- 2026-12-29: operator grants merge authority for PR #95 (005) when CI is green and /ocelle-land reviews are approved.
