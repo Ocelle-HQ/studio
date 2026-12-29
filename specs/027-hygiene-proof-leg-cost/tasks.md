@@ -334,8 +334,16 @@ final head first, so that L2's acceptance runs are taken at the head that merges
   - SC-001: each leg is proven and at most 480 000 ms, and below the serial post-#150 baseline (about 592 s,
     cancelled). If either is not, stop and report; do not merge. Over 300 000 ms with #150 in the final head raises
     the D8 fork; it fired, and the operator amended SC-001 (plan D8; the 300 s goal is #179/#180).
-  - SC-002: each run's refusing stages in the CI log equal `research/measure-dee076e.jsonl` (index 1 for 25 plants,
-    2 for `plant-hygiene-node-test`, 0 for the sync plant), with the same plants and patterns.
+  - SC-002 covers every plant in `plant.json` at the final head (operator ARCH-001 overrule,
+    `reviews/phase-2/architecture-1-decision.md`). For each run, compare the CI log's run lines in two parts:
+    - The 27 plants of `research/measure-dee076e.jsonl` (matched by `expectFailPattern`): each is refused with its
+      pattern matched, at the refusing stage recorded there (index 1 for 25 plants, 2 for `plant-hygiene-node-test`,
+      0 for the sync plant). Any difference fails SC-002.
+    - Each plant added to `plant.json` since dee076e (at 29 plants: ids 27 `[licence-field]` and 28
+      `[email-address]`, from #74): it is refused with its own `expectFailPattern` matched. Record its id, pattern
+      and refusing stage in `docs/ci.md` and research.md § R2. A plant that is not refused, or whose pattern does not
+      match, fails SC-002.
+    - If SC-002 fails in either run, stop and report; do not merge.
   - The feature summary quotes these figures, T022's headroom figure (and its D8 fork, if raised) and L1's outcome.
 
   Needs: L1. Paths: M `docs/ci.md`, M `specs/027-hygiene-proof-leg-cost/research.md`.
