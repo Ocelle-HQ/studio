@@ -107,15 +107,15 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
 
 ### Green (2): baseline and expected output from the unchanged scanner
 
-- [ ] T011 [US1] Write `specs/028-hygiene-leg-cpu/evidence/baseline.json` per data-model.md `baseline.json`
+- [X] T011 [US1] Write `specs/028-hygiene-leg-cpu/evidence/baseline.json` per data-model.md `baseline.json`
   (`revision` = the D1 baseline commit, `scanner` = blob ids of the D1 module set, `main_ci` = the two baseline CI
   runs at `main` 31f51699, run 52614443800 attempts 1 and 2 with their job ids and figures as data-model.md lists
   them, `pr178_ci` = the PR #178 reference runs).
-- [ ] T012 [US1] Run `node scripts/hygiene/equivalence.mjs record --baseline <baseline sha>` to write
+- [X] T012 [US1] Run `node scripts/hygiene/equivalence.mjs record --baseline <baseline sha>` to write
   `scripts/hygiene/fixtures/equivalence-expected.json` from the baseline scanner (data-model.md expected file:
   `baseline`, `in_process[]`, `cli[]`). This is the only commit that ever
   writes the file (plan D4); commit it together with T011 and T013 and nothing else.
-- [ ] T013 [US1] Create `scripts/hygiene/equivalence-fixtures.test.mjs` per plan D4 (first bullet) and D6: builds the
+- [X] T013 [US1] Create `scripts/hygiene/equivalence-fixtures.test.mjs` per plan D4 (first bullet) and D6: builds the
   fixtures in a temporary directory, runs every in-process option set (including the default options
   `scripts/contract/check.mjs` uses) and each CLI mode once (fixture root as `cwd` and `--root`, relative arguments,
   D8 environment), compares with the expected file's `in_process[]` and `cli[]` (data-model.md); asserts the expected file's `baseline.revision` and blob ids equal
@@ -125,7 +125,7 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
 
 ### Green (3): the speed-up
 
-- [ ] T014 [US1] In `scripts/hygiene/rules.mjs`, apply plan D2: hoist the file-only tests and the allow-list
+- [X] T014 [US1] In `scripts/hygiene/rules.mjs`, apply plan D2: hoist the file-only tests and the allow-list
   selection out of the per-line loop, build `pathFindings`' regexes and the Windows path regex once per module; keep
   exported signatures and the default-options result of `scanText(file, text)`; no `g` flag on a regex used with
   `.test()`. The allow-list entries stay intact, comment and `linePattern` lines included, among them the two lines

@@ -101,9 +101,9 @@ function absolutePath(value) {
   return v.startsWith('/') || /^[A-Za-z]:[\\/]/.test(v) || v.startsWith('\\\\');
 }
 
-function kittyLineFindings(file, n, lineText) {
+function kittyLineFindings(file, n, lineText, ctx = fileContext(file)) {
   const out = [];
-  if (KITTY_RECORD.test(file)) {
+  if (ctx.kittyRecord) {
     for (const m of lineText.matchAll(JSON_STRING_FIELD)) {
       if (ACTOR_KEY.test(m[1]) && !neutralActor(m[2])) {
         out.push(finding('cli-identity', file, n, `${m[1]} holds a name that is not <user> or a neutral actor (value withheld)`));
@@ -113,7 +113,7 @@ function kittyLineFindings(file, n, lineText) {
       }
     }
   }
-  if (KITTY_FILE.test(file)) {
+  if (ctx.kittyFile) {
     for (const m of lineText.matchAll(EMAIL_WITH_LOCAL)) {
       if (!noreplyAddress(`${m[1]}@${m[2]}`) && !emailAllowed(m[2])) {
         out.push(finding('email-address', file, n, 'e-mail address that is not a noreply address (value withheld)'));
@@ -306,14 +306,14 @@ const COMMUNITY_FILES = [
   /^\.github\/pull_request_template\.md$/,
 ];
 
-function publicRepoLineFindings(file, n, lineText, repoMatchers, operatorRecords = false) {
+function publicRepoLineFindings(file, n, lineText, repoMatchers, operatorRecords = false, ctx = fileContext(file)) {
   const out = [];
-  if (RECORD_FILE.test(file) && bareIssueRefs(lineText).length > 0) {
+  if (ctx.recordFile && bareIssueRefs(lineText).length > 0) {
     out.push(finding('legacy-issue-ref', file, n, 'bare issue reference in a mission record; namespace it (legacy#N, spec-kitty#N, spec-kitty-design#N, studio#N); see kitty-specs/LEGACY-REFERENCES.md'));
   }
   // The operator-id exception applies only in the repository scan (operatorRecords), only at a record path, and only
   // when every organisation-name match on the line is bare; the repository-name matchers are never relaxed.
-  const ownerHit = PRIVATE_OWNER.test(lineText) && !(operatorRecords && isOperatorRecord(file) && onlyBareOwner(lineText));
+  const ownerHit = PRIVATE_OWNER.test(lineText) && !(operatorRecords && ctx.operatorRecord && onlyBareOwner(lineText));
   if (ownerHit || repoMatchers.some((re) => re.test(lineText))) {
     out.push(finding('private-repo-ref', file, n, 'reference to a former private repository (value withheld)'));
   }
@@ -323,9 +323,8 @@ function publicRepoLineFindings(file, n, lineText, repoMatchers, operatorRecords
   for (const [kind, re] of CREDENTIAL_SHAPES) {
     if (re.test(lineText)) out.push(finding('credential-shape', file, n, `${kind} (value withheld)`));
   }
-  const strictEmail = !EMAIL_SCOPE.some((re) => re.test(file)) && EMAIL_SCOPE_EXTRA.some((re) => re.test(file));
-  const communityEmail = COMMUNITY_FILES.some((re) => re.test(file));
-  if (communityEmail || strictEmail || KITTIFY_FILE.test(file)) {
+  const { strictEmail, communityEmail } = ctx;
+  if (communityEmail || strictEmail || ctx.kittifyFile) {
     for (const m of lineText.matchAll(EMAIL_WITH_LOCAL)) {
       // an scp-style git remote (`git@host:org/repo`) is not a person's address
       if (m[1] === 'git' && lineText[m.index + m[0].length] === ':') continue;
@@ -344,16 +343,36 @@ function isPlaceholderName(seg) {
   return PLACEHOLDER_NAMES.has(seg) || /^\$\{[^}]*\}$/.test(seg);
 }
 
-function isAllowed(file, lineText) {
-  return ALLOW_LIST.some((entry) => entry.file === file && entry.linePattern?.test(lineText));
+// `entries`: the allow-list entries of this file, selected once per file by fileContext (plan D2).
+function isAllowed(file, lineText, entries = ALLOW_LIST.filter((entry) => entry.file === file)) {
+  return entries.some((entry) => entry.linePattern?.test(lineText));
 }
 
 /** Remove the allow-listed key/value text of strip-style entries before the path scan. */
-function stripAllowed(file, lineText) {
-  return ALLOW_LIST.reduce(
-    (text, entry) => (entry.filePattern?.test(file) ? text.replace(entry.stripPattern, '') : text),
-    lineText,
-  );
+function stripAllowed(file, lineText, entries = ALLOW_LIST.filter((entry) => entry.filePattern?.test(file))) {
+  return entries.reduce((text, entry) => text.replace(entry.stripPattern, ''), lineText);
+}
+
+/**
+ * The facts the line rules take from the file path alone, computed once per file instead of once per line (plan D2):
+ * the path scopes of the e-mail, record, kitty and community rules, the operator-id exception's record paths and the
+ * allow-list entries that apply to the file.
+ */
+function fileContext(file) {
+  const emailScope = EMAIL_SCOPE.some((re) => re.test(file));
+  return {
+    isNpmrc: file === '.npmrc' || file.endsWith('/.npmrc'),
+    emailScope,
+    strictEmail: !emailScope && EMAIL_SCOPE_EXTRA.some((re) => re.test(file)),
+    communityEmail: COMMUNITY_FILES.some((re) => re.test(file)),
+    kittifyFile: KITTIFY_FILE.test(file),
+    kittyRecord: KITTY_RECORD.test(file),
+    kittyFile: KITTY_FILE.test(file),
+    recordFile: RECORD_FILE.test(file),
+    operatorRecord: isOperatorRecord(file),
+    allowEntries: ALLOW_LIST.filter((entry) => entry.file === file),
+    stripEntries: ALLOW_LIST.filter((entry) => entry.filePattern?.test(file)),
+  };
 }
 
 const TOKEN_SHAPES = [
@@ -460,8 +479,8 @@ function isPlaceholderValue(raw) {
   return /^\(\\S[+*]\)/.test(v);
 }
 
-function pathFindings(file, lineNo, lineText, strictCi = false) {
-  let text = stripAllowed(file, lineText).replace(/\\\//g, '/');
+function pathFindings(file, lineNo, lineText, strictCi = false, ctx = fileContext(file)) {
+  let text = stripAllowed(file, lineText, ctx.stripEntries).replace(/\\\//g, '/');
   const out = [];
   if (strictCi) {
     // Published output (a built site, a record) must never carry a runner path: flag instead of strip.
@@ -471,17 +490,13 @@ function pathFindings(file, lineNo, lineText, strictCi = false) {
   } else {
     for (const root of CI_ROOTS) text = text.replace(root, '');
   }
-  const unix = [
-    [HOME, new RegExp(HOME + '([^/\\s"\'`\\\\]+)', 'g')],
-    [USERS, new RegExp(USERS + '([^/\\s"\'`\\\\]+)', 'g')],
-  ];
-  for (const [, re] of unix) {
+  // HOME_PATH, USERS_PATH and WIN_PATH are built once per module (plan D2); matchAll never moves their lastIndex.
+  for (const re of [HOME_PATH, USERS_PATH]) {
     for (const m of text.matchAll(re)) {
       if (!isPlaceholderName(m[1])) out.push(finding('user-path', file, lineNo, 'absolute user path'));
     }
   }
-  const win = /[A-Za-z]:\\{1,2}Users\\{1,2}([^\\/\s"'`]+)/g;
-  for (const m of text.matchAll(win)) {
+  for (const m of text.matchAll(WIN_PATH)) {
     if (!isPlaceholderName(m[1])) out.push(finding('user-path', file, lineNo, 'absolute user path'));
   }
   return out;
@@ -498,7 +513,8 @@ function pathFindings(file, lineNo, lineText, strictCi = false) {
  */
 export function scanText(file, text, options = {}) {
   const out = [];
-  const isNpmrc = file === '.npmrc' || file.endsWith('/.npmrc');
+  const ctx = fileContext(file);
+  const { isNpmrc } = ctx;
   const nameMatchers = (options.names ?? []).map(nameRegex);
   const repoMatchers = (options.privateRepos ?? privateRepoNames()).map(repoNameRegex);
   const lines = text.split(/\r?\n/);
@@ -532,16 +548,16 @@ export function scanText(file, text, options = {}) {
     if (b && !/^<[^<>\s]+>/.test(stripQuotes(b[1]))) {
       out.push(finding('bearer-literal', file, n, 'Authorization Bearer with a literal value'));
     }
-    if (EMAIL_SCOPE.some((re) => re.test(file))) {
+    if (ctx.emailScope) {
       for (const m of lineText.matchAll(EMAIL)) {
         if (!emailAllowed(m[1])) out.push(finding('email-address', file, n, 'e-mail address (value withheld)'));
       }
     }
-    out.push(...kittyLineFindings(file, n, lineText));
-    out.push(...publicRepoLineFindings(file, n, lineText, repoMatchers, options.operatorRecords === true));
+    out.push(...kittyLineFindings(file, n, lineText, ctx));
+    out.push(...publicRepoLineFindings(file, n, lineText, repoMatchers, options.operatorRecords === true, ctx));
     if (!options.skipPaths) {
-      for (const f of pathFindings(file, n, lineText, options.strictCi === true)) {
-        if (!isAllowed(file, lineText)) out.push(f);
+      for (const f of pathFindings(file, n, lineText, options.strictCi === true, ctx)) {
+        if (!isAllowed(file, lineText, ctx.allowEntries)) out.push(f);
       }
       if ([...lineText.matchAll(SCRATCHPAD)].length > 0) {
         out.push(finding('scratchpad-path', file, n, 'agent scratchpad path (embeds the OS user id)'));
