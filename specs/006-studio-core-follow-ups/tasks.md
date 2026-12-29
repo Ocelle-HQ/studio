@@ -210,7 +210,7 @@ and the loopback constructor refuses port 0.
 
 ### Acceptance
 
-- [ ] T026 [US3] [US4] [US5] Phase 2 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-2/`:
+- [X] T026 [US3] [US4] [US5] Phase 2 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-2/`:
   `cargo fmt --all --check`; `cargo clippy --workspace --all-targets --frozen -- -D warnings`;
   `cargo test --workspace --frozen`; `npm run hygiene`; `cargo build -p studio-core --examples --frozen` then the
   quickstart runs of `pin_unreadable`, `stream_generation`, `endpoint_port_zero` (1 run each);

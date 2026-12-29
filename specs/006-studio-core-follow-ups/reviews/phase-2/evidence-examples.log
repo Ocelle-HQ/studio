@@ -1,0 +1,4 @@
+$ cargo build -p studio-core --examples --frozen  (HEAD 25c1cf45)
+warning: target filter `examples` specified, but no targets matched; this is a no-op
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.03s
+exit 0

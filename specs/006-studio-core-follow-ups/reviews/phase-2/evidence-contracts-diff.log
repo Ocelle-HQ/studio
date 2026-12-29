@@ -1,0 +1,2 @@
+$ git diff --stat a8ab7d7d -- contracts/  (HEAD 25c1cf45)
+exit 0

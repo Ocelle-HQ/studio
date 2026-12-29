@@ -1,0 +1,7 @@
+$ cargo clippy --workspace --all-targets --frozen -- -D warnings  (HEAD 25c1cf45)
+    Checking studio-dashboard v0.0.0 (<repo>/apps/dashboard/server)
+    Checking studio-stub v0.0.0 (<repo>/crates/studio-stub)
+    Checking studio-core v0.0.0 (<repo>/crates/studio-core)
+    Checking studio-desktop v0.0.0 (<repo>/apps/desktop/src-tauri)
+    Finished `dev` profile [unoptimized + debuginfo] target(s) in 3.72s
+exit 0
