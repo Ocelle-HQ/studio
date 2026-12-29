@@ -92,12 +92,13 @@ exits non-zero with its `expectFailPattern` (contract: `specs/027-hygiene-proof-
   records (`runs`) and `jobs`, and `assemble` refuses a fragment whose runs do not match the plants one to one (a run
   missing, duplicated or unknown, a wrong pattern, a planted run that exited 0 or did not match). `PROOF.md` shows each
   gate's slowest run. On a failing leg the lines of the completed runs come before the problems.
-- **Traced runner (hygiene only).** Hygiene's clean and planted commands run as `bash -c <ciCommand>` in their own
-  process group, with an xtrace on a separate file descriptor whose settings come from a per-leg `BASH_ENV` file
+- **Traced runner (hygiene only).** Hygiene's clean and planted commands run as `/bin/bash -c <ciCommand>` (a fixed
+  path, not a `PATH` lookup; the run's `PATH` is unchanged) in their own process group, with an xtrace on a separate file descriptor whose settings come from a per-leg `BASH_ENV` file
   (mode 0600, under the temp dir, removed when the leg ends). So each planted run names the stage that refused it
   (0 `sync-check.mjs`, 1 `check-hygiene.mjs`, 2 `pnpm test:scripts`, 3 `pnpm test:terminology`) while the output its
-  pattern is matched against stays the command's own stdout and stderr. Every other gate keeps `sh -c` and records no
-  stage.
+  pattern is matched against stays the command's own stdout and stderr. The leg first probes `/bin/bash` and refuses,
+  before any run, when it is older than 4.1 (no `BASH_XTRACEFD`): "stage tracing needs bash 4.1 or later at /bin/bash
+  (found X.Y)". Every other gate keeps `sh -c` and records no stage.
 - **Pool (hygiene, `--jobs 4` in CI).** With `--jobs N` > 1 the checkout must be committed and clean (`git status
   --porcelain` empty), or the leg refuses to start. The leg makes N worktrees of `HEAD` once, under
   `proof-output/worktrees/gp-pool-*`. Worker 0 runs the clean run in the checkout and then takes plants in `w0`;

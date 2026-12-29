@@ -182,7 +182,34 @@ export function removeTraceDirs() {
 }
 
 /**
- * `bash -c <command>`, detached into its own process group, with fd 3 a pipe read apart from stdout and stderr. The
+ * The traced runner's shell: a fixed path, never a PATH lookup (javascript:S4036). Only the runner is fixed; the run's
+ * environment, PATH included, is the parent's, so ciCommand resolves its own commands as before.
+ */
+const TRACED_BASH = '/bin/bash';
+/** BASH_XTRACEFD, which carries the trace on fd 3, needs bash 4.1 or later. */
+const MIN_BASH = [4, 1];
+
+/**
+ * The version of TRACED_BASH as `major.minor` (BASH_VERSINFO), or null when it cannot be run or read. The probe's
+ * environment has no trace variables, so a BASH_ENV in the parent never runs here.
+ */
+export function probeBashVersion() {
+  const env = { ...process.env };
+  for (const k of TRACE_VARS) delete env[k];
+  const r = spawnSync(TRACED_BASH, ['-c', 'echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"'], { env, encoding: 'utf8', timeout: 10000 });
+  const v = r.status === 0 ? String(r.stdout).trim() : '';
+  return /^\d+\.\d+$/.test(v) ? v : null;
+}
+
+/** The problem when `version` (`major.minor` or null) cannot carry the stage trace, else null. */
+function bashVersionProblem(version) {
+  const m = /^(\d+)\.(\d+)$/.exec(String(version ?? ''));
+  const ok = m && (Number(m[1]) > MIN_BASH[0] || (Number(m[1]) === MIN_BASH[0] && Number(m[2]) >= MIN_BASH[1]));
+  return ok ? null : `stage tracing needs bash ${MIN_BASH.join('.')} or later at ${TRACED_BASH} (found ${m ? version : 'none'})`;
+}
+
+/**
+ * `/bin/bash -c <command>`, detached into its own process group, with fd 3 a pipe read apart from stdout and stderr. The
  * output patterns are matched against is stdout and stderr only, byte for byte the command's own.
  */
 function runTraced(command, cwd, bashEnv, live = null) {
@@ -191,7 +218,7 @@ function runTraced(command, cwd, bashEnv, live = null) {
   for (const k of TRACE_VARS) delete env[k];
   env.BASH_ENV = bashEnv;
   return new Promise((resolveRun) => {
-    const child = spawn('bash', ['-c', command], { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe', 'pipe'] });
+    const child = spawn(TRACED_BASH, ['-c', command], { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe', 'pipe'] });
     liveGroups.add(child);
     live?.add(child);
     const chunks = [];
@@ -211,7 +238,7 @@ function runTraced(command, cwd, bashEnv, live = null) {
     child.stderr.on('data', (d) => chunks.push(d));
     child.stdio[3].on('data', (d) => trace.push(d));
     child.on('error', (err) => {
-      chunks.push(Buffer.from(`cannot start bash: ${err.message}\n`));
+      chunks.push(Buffer.from(`cannot start ${TRACED_BASH}: ${err.message}\n`));
       finish(127);
     });
     child.on('close', (code, signal) => finish(code ?? (signal ? 128 : 1)));
@@ -437,17 +464,23 @@ export function legOptions({ gate, jobs, deadlineMs }) {
  * plants in their worktrees from the start, all from one queue in plant.json order; after each restore the worktree
  * must be clean again (D4). `deadlineMs` (stage-traced gates only, D5) kills every live run's process group when
  * reached and fails the leg, naming the unfinished runs. The pool and the trace file are removed on every exit path.
+ * A stage-traced gate first probes /bin/bash (`probeBash`, once per leg) and refuses the leg before any run when it is
+ * older than 4.1, which has no BASH_XTRACEFD.
  * Throws (after restoring) when a plant cannot be applied or restored.
  * @param {{cwd: string, gate: string, ctx?: object, local?: boolean, onRun?: (run: object, command: string) => void,
- *   jobs?: number, deadlineMs?: number|null}} o
+ *   jobs?: number, deadlineMs?: number|null, probeBash?: () => string|null}} o
  */
-export async function runLeg({ cwd, gate, ctx = {}, local = false, onRun = () => {}, jobs = 1, deadlineMs = null }) {
+export async function runLeg({ cwd, gate, ctx = {}, local = false, onRun = () => {}, jobs = 1, deadlineMs = null, probeBash = probeBashVersion }) {
   const t0 = Date.now();
   const plants = loadPlants(cwd, gate);
   const traced = STAGE_TRACED_GATES.has(gate);
   if (!Number.isInteger(jobs) || jobs < 1 || jobs > 32) return { fragment: null, problems: [`--jobs must be an integer from 1 to 32, got ${jobs}`] };
   if (!traced && (jobs > 1 || deadlineMs !== null)) {
     return { fragment: null, problems: [`--jobs > 1 and --deadline-ms need the stage-traced runner; gate ${gate} has none`] };
+  }
+  if (traced) {
+    const tooOld = bashVersionProblem(probeBash());
+    if (tooOld) return { fragment: null, problems: [tooOld] };
   }
   if (jobs > 1) {
     const st = git(cwd, ['status', '--porcelain']);
