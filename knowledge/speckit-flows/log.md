@@ -6,6 +6,41 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 
 ## 2026-12-29
 
+- 027 estimated the pooled hygiene leg's CI time from a serial CI/local ratio (336/282, about 1.19). That predicted
+  about 252-268 s. CI took 328-342 s, a ratio of about 1.7: under the pool, each `check-hygiene.mjs` run competes with
+  two internally parallel `test:scripts` runs on 4 vCPU and goes from about 7 s to 17-40 s. Plan D8's trigger fired.
+  Evidence: 027 research.md § R2; jobs 162068801653 and 162092014520. Candidate: ci-perf plans size a pooled target
+  from summed CPU / runner cores, or from a CI run of the pool, not from a serial ratio.
+- After the amendment, 027's SC-001 bound ("at most 480 s") equals the leg's own `--deadline-ms`, so a proven leg meets
+  it by definition: only "proven" can fail. Evidence: 027 spec check 3 SPEC-3-02, analysis U3, execution receipt 3.
+  Candidate: the spec check flags a speed criterion that is no stricter than a fail-closed limit of the same run.
+- Amending the subject of a committed architecture decision record (9ec28e9) made `architecture-check.sh` refuse it, and
+  the lane restarted on `claude/op-027-proof-leg-time-r2` from 1cedd9a. Evidence: 027 phase 2 decision, re-recorded
+  as 620b65a. Candidate: `record-gate.sh` or the docs warn that decision-record commits are bound by their message and
+  are never amended.
+- Auto mode refused to push the agent-written SC-001 amendment (152defd8) as "undermining oversight". It refused again
+  after the orchestrator relayed the operator's approval. Only a permission grant in the lane session let it through,
+  about 1.5 hours later. Evidence: 027 landing, push of 152defd8 and 19eab2d5. Candidate: when an operator decision
+  relaxes an acceptance criterion, the orchestrator records the decision first (an `approvals.md` row naming it), so
+  the lane's amendment follows a recorded decision and does not precede it.
+- One amendment to an approved criterion took 7 agent calls and 3 gates before landing could go on: planner, spec
+  check, verify, analysis twice, tasks fix, Andy receipt. Every approved artifact goes stale on any edit.
+  Evidence: 027 commits 152defd8 to 704509d7. Candidate: none proposed; measure in CI before the spec fixes a number.
+- `verdict.sh` takes only a phase number, so it cannot validate a landing round. 027's landing round 1 was checked
+  only by `scope-check.sh`. Evidence: 027 `reviews/landing/round-1.md` (c6be3a78). Candidate: `verdict.sh` accepts
+  `landing`.
+- In 027's landing review, `pkill -f "story/scripts/tdd-check.sh 2"` also killed a `tdd-check.sh` process the reviewer
+  had not started. Evidence: 027 landing round 1 report. Candidate: profiles stop only the processes they started,
+  by pid.
+- A `tdd-check.sh` worktree with the checkout's `node_modules` symlinked in let `pnpm install --frozen-lockfile` write
+  through into the checkout's ignored `node_modules`. Evidence: 027 landing round 1 report; related #63. Candidate:
+  `tdd-check.sh` refuses a symlinked `node_modules`, or installs into a real directory.
+- Worked: 027's per-run log lines (worker, start, ms, stage) made the CI miss diagnosable from the log alone. Critical
+  path, worker load and the CPU floor were all visible without a re-run. Evidence: jobs 162068801653 and
+  162092014520.
+- Worked: 027 matched SC-002 by plant id and exact pattern. `email-address` is a substring of four plant patterns, one
+  of them added since the base measurement, so a loose match would have paired the wrong runs. Evidence: 027
+  execution receipt 3 (ARCH-008), `research/sc002-compare.mjs`.
 - Phase 3's implementer checked only `pnpm test:contract`. Its new `cli.test.mjs` spawn helper dropped `NODE_OPTIONS`,
   which the spawn guard in `test:scripts` refuses, so the failure surfaced first in the orchestrator's `tdd-check.sh 3`
   and cost a review round. Evidence: 008 phase 3 tdd-check 0846cd7 (`head_exit 1`), round 1 R1-01 (363c6d6), fix
