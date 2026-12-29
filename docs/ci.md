@@ -80,6 +80,42 @@ pins, under the same age rule pnpm applies. Tests: `scripts/gate-proof/locked-fe
 **Hygiene secrets.** The hygiene gate step reads `HYGIENE_FORBIDDEN_NAMES` and `HYGIENE_PRIVATE_REPOS` from repository
 secrets, in that step only. On a fork pull request they are empty, and the rules still run with their built-in lists.
 
+## The proof leg (specs/027)
+
+`node scripts/gate-proof.mjs leg --gate <id> [--jobs N] [--deadline-ms M]` runs the gate's `ciCommand` once on the
+clean tree and once per plant, and fails unless the clean run exits 0 without any plant's token and every planted run
+exits non-zero with its `expectFailPattern` (contract: `specs/027-hygiene-proof-leg-cost/contracts/leg-cli.md`).
+
+- **Per-run lines.** Each run prints one line when it ends: `run clean` or `run plant <id> '<pattern>'`, its worker,
+  its start offset, its exit status, its time and its refusing stage. A summary line follows
+  (`runs <count>, sum <ms> ms, jobs <N>, leg <ms> ms`), then the unchanged `proven` line. The fragment holds the same
+  records (`runs`) and `jobs`, and `assemble` refuses a fragment whose runs do not match the plants one to one (a run
+  missing, duplicated or unknown, a wrong pattern, a planted run that exited 0 or did not match). `PROOF.md` shows each
+  gate's slowest run. On a failing leg the lines of the completed runs come before the problems.
+- **Traced runner (hygiene only).** Hygiene's clean and planted commands run as `/bin/bash -c <ciCommand>` (a fixed
+  path, not a `PATH` lookup; the run's `PATH` is unchanged) in their own process group, with an xtrace on a separate file descriptor whose settings come from a per-leg `BASH_ENV` file
+  (mode 0600, under the temp dir, removed when the leg ends). So each planted run names the stage that refused it
+  (0 `sync-check.mjs`, 1 `check-hygiene.mjs`, 2 `pnpm test:scripts`, 3 `pnpm test:terminology`) while the output its
+  pattern is matched against stays the command's own stdout and stderr. The leg first probes `/bin/bash` and refuses,
+  before any run, when it is older than 4.1 (no `BASH_XTRACEFD`): "stage tracing needs bash 4.1 or later at /bin/bash
+  (found X.Y)". Every other gate keeps `sh -c` and records no stage.
+- **Pool (hygiene, `--jobs 4` in CI).** With `--jobs N` > 1 the checkout must be committed and clean (`git status
+  --porcelain` empty), or the leg refuses to start. The leg makes N worktrees of `HEAD` once, under
+  `proof-output/worktrees/gp-pool-*`. Worker 0 runs the clean run in the checkout and then takes plants in `w0`;
+  workers 1 to N-1 take plants in their worktrees from the start; the queue is `plant.json` order. So at most N
+  commands run at once, the clean run included. After each plant the worktree is restored and must be clean again,
+  or the leg fails naming the plant. The worktrees are removed when the leg ends, on success, failure, SIGINT or
+  SIGTERM. N = 4 was the fastest of 3, 4 and 5 in the local pool-mix measurement (specs/027 research.md § R2). With
+  `jobs` > 1 a run's time is contended wall time; compare per-run costs with `--jobs 1`. `--jobs` > 1 is refused for
+  a gate without the traced runner.
+- **Deadline (hygiene only).** `--deadline-ms M` has no default. When reached, the leg kills every live run's process
+  group and fails with `deadline reached; unfinished: ...`, naming the unfinished runs (`clean` for the clean run).
+  CI passes `480000` for hygiene: its 10-minute timeout minus 120 s for checkout, setup, the locked fetch and the
+  upload. The other legs keep ending at their job timeout, which fails `all` closed.
+- **No default shell under a gating step.** Coverage refuses a workflow or gate-job `defaults.run.shell` or
+  `defaults.run.working-directory` and a gate-job `container:`, so every gating step runs under the runner's default
+  `bash -e {0}`, which the traced runner mirrors.
+
 ## Dormant gates
 
 `gates/dormant.json` lists the gates whose plants are kept as reference but which have no job: `typecheck`,
@@ -180,7 +216,7 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 
 | Gate | Gate job | Proof leg | Leg timeout |
 |---|---|---|---|
-| `hygiene` | 25 s | 592 s (27 plants, after #150; job 161872978759), up from 336 s (run 52222116959) | 15 min (stopgap; 10 min again after #164) |
+| `hygiene` | 25 s | 251-327 s at the final code head (30 plants, `--jobs 4`; jobs 162771679052, 162777905047), down from 592 s serial after #150 (job 161872978759) | 10 min |
 | `rust` | 84 s | 97 s | 6 min |
 | `contract` | 163 s | 374 s (9 plants) | 10 min |
 | `mission-shell` | 28 s | 65 s (5 plants) | 8 min |
@@ -191,7 +227,30 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 | `manifest` | 24 s | 31 s (2 plants) | 3 min |
 | `vendor` | 33 s | 52 s (1 plant) | 5 min |
 
-The `hygiene` leg time is from run 52222116959 (PR #162, specs/022-pnpmfile-age-override, at `fa8e368`, the landing
+**Hygiene proof leg, before and after specs/027 (FR-011).**
+
+- Before: `main`'s push run 52228653090 at `dee076e`, job 161511122373 (`Gate: proof (hygiene)`, success),
+  `gate-proof: hygiene proven (clean 0, planted 1, 371745 ms)`: 27 plants, one after another. Since #150 landed, its
+  larger `test:scripts` suite runs in the clean run and in the node-test plant: `main`'s serial hygiene leg then took
+  about 592 s and was cancelled at its 10-minute timeout (job 161872978759).
+- After #150, serial: about 592 s, cancelled (job 161872978759), as above.
+- After, pooled with `--jobs 4`. Every run proven:
+  - at the final code and workflow head `7bb778c7` (after the merge of `main` `49948b7f`, 30 plants, 31 runs; later
+    commits change only docs, research and review files), measured at `09f346bb`, which differs from it only in one
+    review file (run 52602426456): job 162771679052 (attempt 1), 251 146 ms (run time summed over the 4 workers
+    993 271 ms, clean run 214 551 ms); job 162777905047 (attempt 2), 326 846 ms (summed 1 277 739 ms, clean run
+    255 932 ms);
+  - earlier, at heads before the phase 2 review fixes (29 plants, 30 runs): job 162068801653 at `b9883493`,
+    341 571 ms; job 162092014520 at `b9883493`, 327 506 ms; job 162158214490 at `9fa511d8`, 250 291 ms; job
+    162163808235 at `c615a3b6`, 301 104 ms.
+  In every run, each plant was refused at the same stage as at `dee076e`, and the three plants added since (#74 and
+  specs/005) at stage 1. The per-run lines are kept in `specs/027-hygiene-proof-leg-cost/research/`. The leg is
+  CPU-bound on the 4-vCPU runner: in each run it took a little longer than its summed run time divided by 4 (242-331 s
+  across the six), and the summed time itself varies by runner by up to about 30%. SC-001 was amended to "proven, at most
+  480 s" by operator decision. The original 300 s goal moved to #179 (a faster `check-hygiene.mjs`) and #180 (a
+  shorter `test:scripts` critical path).
+
+The `hygiene` leg time in the table is from specs/027 (above). Before it, the leg time was from run 52222116959 (PR #162, specs/022-pnpmfile-age-override, at `fa8e368`, the landing
 merge with `main`): `gate-proof: hygiene proven` in 336385 ms for 27 plants, job 04:10:35Z to 04:16:28Z. It replaces
 the 84 s for 17 plants of this run. The leg grew by about 131 s over about 205 s on `main` (run 52205472026, at `85b82e7`), more than the planned about 20 s
 for the four specs/022 plants, mostly because every planted run that reaches `pnpm test:scripts` repeats a larger
@@ -414,12 +473,18 @@ pnpm lint                                                                       
 pnpm vendor:check                                                               # Gate: vendor
 node scripts/supply-chain/check.mjs --online                                    # Gate: supply-chain
 cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen   # Gate: rust
-node scripts/gate-proof.mjs leg --gate hygiene --out proof-output/fragments    # one proof leg (commit first: it restores from HEAD)
+node scripts/gate-proof.mjs leg --gate hygiene --out proof-output/fragments    # one proof leg, one plant after another (commit first: it restores from HEAD)
+node scripts/gate-proof.mjs leg --gate hygiene --jobs 4 --out proof-output/fragments    # as in CI: a pool of 4 worktrees (commit first: it refuses a dirty checkout)
 node scripts/gate-proof.mjs coverage
 ```
 
+For the hygiene leg the locked fetch is enough, as in its CI job. `--deadline-ms M` adds the CI deadline; local mode
+never passes one.
+
 `node scripts/gate-proof.mjs` (local mode) proves every active gate in a throwaway worktree, with an offline frozen
-install, so run one online `pnpm install --frozen-lockfile` first. Delete a locked-fetch `node_modules` before a
+install, so run one online `pnpm install --frozen-lockfile` first. `local --ref <rev>` runs the legs in a worktree of
+`<rev>`, but checks their runs and coverage against the checkout's `gates/plants/*/plant.json` and `ci.yml`, so `<rev>`
+must have the same `gates/plants/*/plant.json` as the checkout. Delete a locked-fetch `node_modules` before a
 later `pnpm install`. The `contract` gate flags the name of the account running it (`root` included), so run it as a
 personal account, not as a shared one such as `root` (CI runs as `runner`).
 

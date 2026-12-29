@@ -1,0 +1,84 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:78525615f217e9fdde78ceb88205a4a12e42011c2b922a19d031f99e2dbc19f9",
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-1-001",
+      "severity": 3,
+      "title": "D3 relies on a PS4 marker passed through the environment, which bash ignores when it runs as root",
+      "evidence": [
+        "plan.md § D3: \"Each run is `bash -c <ciCommand>` with `BASH_XTRACEFD=3`, `-x`, and a fixed `PS4` marker\"; research.md § R4: \"A fixed `PS4` marker, for example `+gate-proof-stage+ `, starts each trace line\"",
+        "probe (bash 5.2.21, uid 0, this container): `PS4='+gp+ ' bash -xc 'true'` traced `+ true`, so the inherited marker was dropped; the same command under `setpriv --reuid=65534` traced `+gp+ true`",
+        "research.md header: the measurements ran in \"the orchestrator's container\"; `id -u` here is 0, the uid the implementer, Vera and quickstart steps 2-4 run as; CI runs as the non-root runner user",
+        "probe: `BASH_XTRACEFD=3 PS4='+gp+ ' bash -xc \"bash nested.sh && echo done\" 3>fd3 2>err` where nested.sh does `set -x`: the nested script's trace went to fd 3 and stderr was empty, so the variables reach every bash below the stage too"
+      ],
+      "claim": "Whether a trace line carries the marker depends on the uid. As root (local containers, the agents of this mission) bash falls back to `+ `, so a matcher keyed on the marker finds no stage and the leg fails, or the harness behaves differently locally and in CI. That is the same \"green in CI, red locally\" split the hygiene gate exists to avoid, and the unit tests in test:scripts would depend on it. The marker also does not separate nesting levels as R4 implies: a nested bash inherits PS4 (when not root) and BASH_XTRACEFD, so a nested `set -x` script writes marked lines to fd 3 and drops its trace from the stderr that patterns are matched against. No tooling script uses `set -x` today (grep over tooling/speckit/bin, scripts, .specify/scripts), so that part is latent.",
+      "remedies": [
+        "Revise D3 and R4. Drop the env-passed PS4: remove PS4 from the child env so bash uses its default `+ ` for root and non-root alike. Count only trace lines that exactly equal `+ <stage>` for a stage of `ciCommand.split(' && ')`, in order. Record in R4 that BASH_XTRACEFD is inherited by nested bash. Add D9 tests that (a) identify the stage with PS4 unset and with a hostile PS4 in the parent env, and (b) still identify the stage when a stage runs a nested `set -x` bash script. Update quickstart step 2 to match."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-002",
+      "severity": 3,
+      "title": "The default 480 s deadline applies to every leg, shorter than the contract and eslint jobs allow and longer than six others",
+      "evidence": [
+        "data-model.md § Leg options: \"`--deadline-ms M` | 480000 | Integer > 0. When it is reached, every live run's process group is killed and the leg fails\", with no restriction to `--jobs` > 1 or to hygiene; plan.md § D5 sets the default for 8 min \"of the 10-minute job\"",
+        ".github/workflows/ci.yml:279-329: proof-leg timeouts are hygiene 10, rust 6, contract 10, mission-shell 8, eslint 12, stylelint 4, no-io 3, data-driven 3, manifest 3, vendor 5, supply-chain 8 minutes",
+        "docs/ci.md:177-188: contract leg 374 s and eslint leg 308 s (422 s before `--concurrency=auto`); gh run 52228653090 on main (dee076e): proof (contract) job 05:03:55Z to 05:09:15Z, proof (eslint) 05:03:55Z to 05:08:54Z",
+        "plan.md § Constraints: \"Other gates' legs keep today's behaviour (`--jobs 1`)\"; spec.md § Edge Cases: other gates' legs \"behave as today\""
+      ],
+      "claim": "One hygiene-sized default turns into a new failure mode for every other required proof leg. The contract leg (374 s, 10-min job) and the eslint leg (12-min job, once 422 s) would be killed at 480 s on a slow runner, where today the job timeout would let them pass, so `all` goes red for reasons unrelated to the change. For the six gates whose job timeout is under 8 min, the deadline never fires before the job is cancelled, so FR-007's \"before the job timeout\" does not hold for them either. The deadline is not bound to the timeout it exists to beat.",
+      "remedies": [
+        "Bind the deadline to each leg's own job timeout. Either compute it in ci.yml from a matrix field next to `timeout` and pass `--deadline-ms` for every include entry, or pass it for hygiene only and have no deadline when the option is absent. Add a D9 test that reads the real ci.yml and checks, for every proof-leg entry that passes `--deadline-ms`, that it is below `timeout` × 60 000 minus a stated setup allowance. Update data-model.md and contracts/leg-cli.md to match."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-003",
+      "severity": 2,
+      "title": "The plan adds only `runs` to the record schema, but the fragment also gains `jobs` and the gate items are closed",
+      "evidence": [
+        "kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json:62: gate items have \"additionalProperties\": false",
+        "data-model.md § Proof fragment: \"Additions: `runs` ... `jobs`: integer ≥ 1\" and \"The record schema accepts `runs` and `jobs` as optional properties\"",
+        "plan.md § D7 lists only `runs`; plan.md § Source Code: \"gate-proof-record.schema.json   # optional runs[]\""
+      ],
+      "claim": "If the tasks follow the plan rather than the data model, a fragment that carries `jobs` makes `assemble` fail closed on every run, or `jobs` is quietly left out of the fragment. The run-record item shape (`id` \"clean\" or integer, `refusingStage` integer or null, `matched`) is not specified for the schema either, so the record schema and the harness could disagree.",
+      "remedies": [
+        "Align plan.md D7 and Source Code with data-model.md. The schema gains optional `runs` (items: `id` \"clean\" or integer ≥ 0, `expectFailPattern` string, `exit` integer, `ms` integer ≥ 0, `refusingStage` integer ≥ 0 or null, `matched` boolean, additionalProperties false) and optional `jobs` (integer ≥ 1). Add a D9 test that `assemble` accepts a fragment with both, accepts one without them, and refuses an unknown run key."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-004",
+      "severity": 2,
+      "title": "Where the sh-to-bash switch reaches is not stated: run() serves every gate, the generators, prepare and the offline install",
+      "evidence": [
+        "scripts/gate-proof/lib.mjs:133-146: `run()` spawns `sh -c` and is the one runner for `runPrepared` (clean and planted runs of all 11 active gates), the overlay generators (lib.mjs:214) and `localGateRun`'s offline install (lib.mjs:616)",
+        "plan.md § Complexity Tracking F1: \"shell for planted and clean runs\"; plan.md § Constitution Check IX: \"Bash in place of sh (D3) is called out as fork F1 for the squad\"; plan.md § Constraints: other gates keep today's behaviour with `--jobs 1`",
+        "data-model.md § Run record: `refusingStage` is \"null on the clean run when it exits 0\" and otherwise an integer, which is undefined for a planted run whose `prepare` fails before any stage starts (spec.md § Edge Cases keeps \"a failing prepare is that run's result\")",
+        "checked: every active gate's ciCommand (gates/plants/*/plant.json) is an `&&` chain of simple commands, so the exact `+ <stage>` match works for all 11 today; nothing in the plan keeps it that way"
+      ],
+      "claim": "Phase 1 switches the shell, and adds xtrace and fd 3, for the clean and planted runs of every proof leg, not only hygiene. Nothing scopes `--jobs 1` to \"today's path\" for the shell. The plan does not say whether generators, `prepare` and the offline install move to bash with xtrace (with xtrace, their lines would mix into the stage trace). It also does not say what the leg does when no stage can be identified: a prepare failure, a future ciCommand with a pipe, `;`, a subshell or an env prefix, or bash failing to start. F1 changes how every required proof leg executes its command, which constitution IX leaves to the operator, not to the squad.",
+      "remedies": [
+        "State in D3 that bash with xtrace on fd 3 runs the ciCommand of every leg, clean and planted, and that generators, `prepare` and the offline install keep `sh` without xtrace. Define `refusingStage` for a failed prepare (for example the string \"prepare\") and make the leg fail, with a named reason, when a planted run's stage cannot be identified. Add D9 tests for both. Route F1 to the operator as a governance choice before phase 1 opens, with its scope stated as every proof leg."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-005",
+      "severity": 1,
+      "title": "Isolation between the clean run and the pool rests on an unstated property of every hygiene stage",
+      "evidence": [
+        "plan.md § Summary, phase 2: \"the leg runs the clean run in the checkout, as today. The planted runs go to a pool ... under the ignored `proof-output/worktrees/`\"; research.md § R2 estimates the clean run \"alongside\" the pool, while the plan does not say whether the clean run is concurrent or first",
+        "research.md § R3 relies on `ls-files -co --exclude-standard` (scripts/check-hygiene.mjs:48); scripts/terminology.mjs:24-60 walks only packages/ and crates/; tooling/speckit/bin/sync-check.mjs:61-64 walks named directories",
+        "probe (disposable clone at c046af4 in the session scratchpad, yaml and ajv copied, pnpm_config_verify_deps_before_run=false): `git worktree add --detach` took 0.36 s. In the worktree, sync-check, check-hygiene and test:terminology exited 0, and `pnpm test:scripts` exited 0 (1063 tests, 48 s). With plant-hygiene-node-test applied there, the full ciCommand exited 1 with the token. With that planted worktree in place, the full ciCommand in the clone root exited 0 with no token in its output."
+      ],
+      "claim": "The design holds today: the probe shows it. But a planted worktree under the checkout stays invisible to the clean run only because every stage enumerates files through git or through named directories. A later stage or test that walks the filesystem from the root would see the planted trees during a concurrent clean run. The token-absence check makes that fail closed, so it shows up as a flaky red rather than a false green. No test or comment records the dependency.",
+      "remedies": [
+        "State in D1 whether the clean run runs concurrently with the pool. Record in R3 that pool isolation needs every gate stage to ignore git-ignored paths. Add a D9 fixture test in which the clean command walks the filesystem from the root, showing the result the design accepts (a named failure, or a serialised clean run)."
+      ]
+    }
+  ]
+}

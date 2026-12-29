@@ -1,0 +1,92 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 1,
+  "head": "f2686b5a03e15d9fadd1279baf6666b18d9a10ed",
+  "input_digest": "sha256:cd3073df4de5cafffc729aaf4b3fb53109467b207f4a6c1607fd909e3b3851a7",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "CI proof harness only; constitution I-III units (crates/, apps/, packages/, contracts/, vendor/ocelle) are untouched (plan Constitution Check, Project Structure; git diff origin/main...HEAD touches only specs/027 and triage/027). Responsibilities stay in the existing harness: tasks T007/T008/T010/T011/T018 put runner, identity checks, assemble checks and the coverage rule in scripts/gate-proof/lib.mjs, T009/T019 put option parsing and log lines in scripts/gate-proof.mjs, and an optional pool.mjs keeps Node built-ins only (plan Structure Decision), so the hygiene and rust legs still need no workspace install (scripts/gate-proof.mjs header). The concurrent clean run in the checkout stays blind to pool worktrees under the git-ignored proof-output/ (.gitignore:59) because every hygiene stage enumerates through git or named paths: scripts/check-hygiene.mjs:48 (git ls-files -co --exclude-standard), scripts/terminology.mjs walk of named dirs, package.json:35 test:scripts names explicit paths; research R3 and the T014 filesystem-walk fixture make a future root walk fail closed."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "No change to contracts/ (contracts/spec-kitty/PIN.json untouched), Rust structs or generated frontend types. The changed interface is the proof record schema kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json (gate items additionalProperties:false): T010 adds required runs and jobs per data-model.md Run record and Proof fragment; no record is committed (plan Constitution Check I-VI), so no older record must stay valid. Its other reader, scripts/hygiene/supply-chain-gate.test.mjs:61, reads only the gate enum. Probe: validateRecord on a legacy gate item returns [] and on one with runs/jobs returns additional-properties errors at this head, which is what makes ARCH-001 a real ordering issue. The CLI surface (contracts/leg-cli.md) keeps the existing summary line and adds options that default to today."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Phase 1 (evidence, identity, traced runner, coverage rule, still serial) precedes phase 2 (pool, deadline, CI wiring, docs); phase 2 needs only phase 1 runs[] and identity checks (tasks.md Dependencies; plan Phases). Each phase opens with a tests-only red commit (T006, T017) and T013 measures before phase 2 code. Two ordering defects: the existing assemble/invariantOk tests built on the legacy fragmentFor helper (scripts/gate-proof/gate-proof.test.mjs:74-82, used at :56-60, :85-95, :168-171) cannot pass both before and after T010, and no task migrates them (ARCH-001); landing step L2 merges main after L1 took the SC-001 runs, so the acceptance runs can bind to a head that is not merged (ARCH-002, also analysis-report.md I1).",
+      "finding": "ARCH-001"
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "No workspace member, package export, dependency or Spec Kit copy changes (plan Technical Context: yaml and ajv stay the only fetched packages). The test file stays in test:scripts through the scripts/gate-proof directory entry (package.json:35), so an added scripts/gate-proof/pool.mjs needs no inventory change. Consumers of the touched files checked in both directions: lib.mjs is imported only by scripts/gate-proof.mjs, its test and the evidence script specs/027-hygiene-proof-leg-cost/research/measure-stages.mjs; the schema is read by lib.mjs:21 and supply-chain-gate.test.mjs:61; ci.yml proof-leg include entries are pinned by the regex at supply-chain-gate.test.mjs:50 (ARCH-005)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Identity matching is enforced twice, in runLeg and in assemble against loadPlants (data-model.md validation list; T004/T008/T010), and assemble stays fail closed (lib.mjs:549-590). loadPlants still refuses a command override (lib.mjs:108-110). D10 enforces the bash -e default-shell premise in coverageProblems (T005/T011); .github/workflows/ci.yml sets no defaults, shell or container today, so the rule changes no verdict. Probe of D3 in a disposable scratch directory as uid 0 with bash 5.2.21: a BASH_ENV file setting PS4 and BASH_XTRACEFD=3 as unexported variables, unset BASH_ENV and set -x, with hostile PS4/BASH_XTRACEFD in the parent stripped, gave marker lines on fd 3 for each top-level stage up to the failing one, and a nested bash -c set -x traced to its own stderr with the default prefix only. Limits: the order rule for runs (ARCH-004) is stated but unenforced; refusing-stage text matches only simple commands, which all four hygiene stages are (plan D3 checks it per leg on the clean run)."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "node --test scripts/gate-proof exit 0 (59 pass) on Node v22.24.0 at this head; the change has no code yet (tasks only). No timeout, job or matrix entry change (FR-006, plan D6). Upstream pins contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json are untouched. Other missions: #150 (mission 014) grows test:scripts; the plan claims no headroom for it and routes a short figure to the operator via the D8 trigger. Not run here: pnpm test:scripts, the full hygiene leg and CI, which belong to T012/T021 and L1/L2."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "No task migrates the existing assemble and invariantOk tests to fragments with runs and jobs, and they cannot pass on both sides of T010.",
+      "evidence": "scripts/gate-proof/gate-proof.test.mjs:74-82 fragmentFor builds legacy fragments used by passing assemble tests (:56-60, :85-95 and others) and invariantOk tests (:168-171). The schema gate item has additionalProperties:false, so adding runs/jobs in the red commit breaks those tests at red (contradicting T006 every existing test still passes), while T010 makes runs/jobs required and adds run checks against loadPlants, which breaks them at green; T010 Paths list only the schema and lib.mjs. Probe: validateRecord accepts the legacy item and refuses one with runs/jobs at this head.",
+      "remedy": "In tasks.md, name the migration of fragmentFor/writeFragments to fragments with jobs and one run per plant of loadPlants(ROOT, g), and place it: either in the phase 1 red commit with T006 amended to expect those existing assemble tests red by assertion, or in T010 with the test file added to its Paths."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "Landing steps L1 and L2 are ordered so that the SC-001 acceptance runs can be taken at a head that is not the merged one.",
+      "evidence": "tasks.md L2 Needs: L1 and, if #150 is on main, merges main after L1; spec FR-011 After and SC-001 require at least two CI runs at the final head; L2 records only one run. Also analysis-report.md I1 at this input digest.",
+      "remedy": "Make the order conditional: if #150 is on main, merge main first and take L1 two runs at the resulting head (which also gives the post-#150 figure); otherwise take L1 and file the follow-up. Mirror it in plan D11 and quickstart steps 8-9."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Hygiene N is fixed at 4 in plan D6, contracts/leg-cli.md CI section and quickstart step 3, while T013 measures N = 3, 4 and 5 and T019 wires the N T013 fixes.",
+      "evidence": "tasks.md T013, T019; plan D6; analysis-report.md I2.",
+      "remedy": "Have T013 or T019 update plan D6, the contract and quickstart when N is not 4, or state 4 as the default unless T013 shows a clear gain."
+    },
+    {
+      "id": "ARCH-004",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The data-model rule that runs holds clean first then plants in id order is neither built nor enforced.",
+      "evidence": "data-model.md Proof fragment runs; no T001/T014 assertion, no sort in T008/T018, not in the validation list; with --jobs > 1 runs finish out of order (analysis-report.md U1).",
+      "remedy": "Sort runs by id before writing and assert the order in T001 and T014, or drop the order rule from the data model."
+    },
+    {
+      "id": "ARCH-005",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "An existing test pins the layout of the proof-leg include entries, so where T019 inserts jobs and deadline_ms matters.",
+      "evidence": "scripts/hygiene/supply-chain-gate.test.mjs:50 matches gate, timeout, pnpm, fetch, install on consecutive lines; T019 does not mention it.",
+      "remedy": "Add jobs and deadline_ms after install in each include entry, or update that test in the same phase."
+    },
+    {
+      "id": "ARCH-006",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "In local mode with --ref, assemble would check runs against the checkout plant.json, not the plants of the revision the legs ran.",
+      "evidence": "lib.mjs localGateRun runs runLeg in a worktree of ref, while assemble uses root; data-model.md checks runs against loadPlants in the checkout. Coverage already has the same coupling today.",
+      "remedy": "State in docs/ci.md (T020) that local --ref needs the same plant.json as the checkout, or check against the worktree plants."
+    }
+  ]
+}
