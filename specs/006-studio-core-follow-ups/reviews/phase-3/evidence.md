@@ -38,13 +38,22 @@ the test.
 Green commit: d48f3859 (T027, T034 to T039; the commit body records T027's re-read of `match_verdict`, `owner_check`
 and `foreign_listener` against research.md R7). Docs commit: b6dcf443 (T040, T041).
 
-After the red commit the tests changed only by addition: 70 lines added, none removed (`evidence-diffs.log`). These
+Fix commit: 8bfd2be9. The first `tdd-check.sh 3` run, at 4a94c68c, reported `pass`, but its scaffold log showed
+the second input of the T035 regression failing on the scaffold. That input was a BOM, `" \r\n\t"` and then the
+bundle, and the base's YAML retry refuses a tab in that position. T035 asks for a case that passes on the base, so
+the fix commit drops the tab. The case still covers whitespace between the mark and the JSON. It now passes on the
+phase base with the scaffold's supervisor (checked in a throwaway worktree) and at HEAD. That run's outputs were
+superseded and are not committed.
+
+After the red commit the tests changed only by addition: 71 lines added, none removed (`evidence-diffs.log`). These
 are the T035 regression (`a_byte_order_mark_before_the_pinned_bundle_still_matches`), the T039 regression
 (`a_busy_executable_is_still_cannot_execute`), and one `eprintln!` of the measured time in `parse_bound` and in
 `owner_scan_blocking`. No red assertion changed.
 
-Tested candidate: b6dcf443. Its `crates/` differs from d48f3859 only in `crates/studio-core/README.md`
-(`evidence-diffs.log`), so the repeat runs taken at d48f3859 hold for it. Each log names its commit on its first line.
+Tested candidate: 8bfd2be9. Its `crates/` differs from d48f3859 only in `crates/studio-core/README.md` and in the
+input of the T035 case quoted in `evidence-diffs.log`. That case has no timing assertion. The repeat runs taken at
+d48f3859 therefore hold for the candidate's timing assertions, and `evidence-parse_bound-at-candidate.log` is one
+`parse_bound` run at the candidate. Each log names its commit on its first line.
 
 | Check | Log | Result |
 |---|---|---|
@@ -57,6 +66,7 @@ Tested candidate: b6dcf443. Its `crates/` differs from d48f3859 only in `crates/
 | `owner_scan_blocking`, 100 runs under load | `evidence-owner_scan_blocking.log` | 100 of 100 passed. Worst timer lateness 5.3 ms (limit 50 ms) |
 | `retry_drain`, 100 runs under load | `evidence-retry_drain.log` | 100 of 100 passed |
 | `spawn_transient`, 1 run | `evidence-spawn_transient.log` | 5 passed |
+| `parse_bound`, 1 run at the candidate | `evidence-parse_bound-at-candidate.log` | 5 passed |
 | leftover parse, admitted 4 MiB shapes, under load (not asserted) | `evidence-leftover-parse.log` | worst: flow nesting held at 128 and repeated, 5.97 s in the test profile under load (R11 records 8.86 s, the worst unloaded run, and 1.75 s in release) |
 | `git diff --stat 6907b9e6 HEAD -- crates/studio-core/tests/ crates/studio-core/src/facade.rs` | `evidence-diffs.log` | only the four new files. No existing test file, no `SupervisorConfig` literal and not `src/facade.rs` changed (D2) |
 | `git diff --stat 6907b9e6 HEAD -- contracts/` | `evidence-diffs.log` | empty: no contract change |
@@ -67,4 +77,4 @@ Tested candidate: b6dcf443. Its `crates/` differs from d48f3859 only in `crates/
 4 MiB, and 128 compact levels per line repeated to 4 MiB. It ran in the test profile, unloaded and under load, and in
 the release profile.
 
-`tdd-check.sh 3` runs after this commit and the tick commit. Its outputs are not part of this commit.
+`tdd-check.sh 3` runs last, after the evidence and tick commits. Its outputs are not part of these commits.
