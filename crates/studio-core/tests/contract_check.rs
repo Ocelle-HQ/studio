@@ -158,7 +158,8 @@ async fn transport_failures_are_reported() {
         let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         l.local_addr().unwrap().port()
     };
-    let refused = client(studio_core::endpoint::ServiceEndpoint::loopback(port));
+    let refused =
+        client(studio_core::endpoint::ServiceEndpoint::loopback(port).expect("a non-zero port"));
     let m = mismatch(check(&refused, &ContractPin::embedded()).await);
     assert_eq!(
         m.actual,

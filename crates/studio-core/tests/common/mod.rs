@@ -171,7 +171,7 @@ pub async fn stub(spec: StubSpec) -> RunningStub {
     });
     RunningStub {
         port,
-        endpoint: ServiceEndpoint::loopback(port),
+        endpoint: ServiceEndpoint::loopback(port).expect("a non-zero port"),
         task,
     }
 }
@@ -351,7 +351,7 @@ pub async fn raw_fake(script: Vec<Step>) -> RawFake {
     });
     RawFake {
         port,
-        endpoint: ServiceEndpoint::loopback(port),
+        endpoint: ServiceEndpoint::loopback(port).expect("a non-zero port"),
         log,
         task,
     }

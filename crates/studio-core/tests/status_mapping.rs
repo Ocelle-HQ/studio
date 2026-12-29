@@ -50,7 +50,7 @@ fn states() -> Vec<(&'static str, SupervisionState)> {
         (
             "Ready",
             SupervisionState::Ready {
-                endpoint: ServiceEndpoint::loopback(4001),
+                endpoint: ServiceEndpoint::loopback(4001).expect("a non-zero port"),
             },
         ),
         ("Crashed", SupervisionState::Crashed),
