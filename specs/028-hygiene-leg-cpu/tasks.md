@@ -21,7 +21,9 @@ PLAN-CORRECTNESS-1-003 (c)), phase 2 = #180. Between them the operator sets SC-0
 
 **Every commit** passes `node scripts/check-hygiene.mjs` on its own (run it first, commit only on 0 findings), is
 signed off and uses a conventional subject. Values that would trip a hygiene rule are assembled from fragments at run
-time, never written literally (plan D6, constitution VII).
+time, never written literally (plan D6, constitution VII). Every measurement embeds data-model.md Machine
+(`Machine.cpus`, `Machine.model`, `Machine.node`, `Machine.timer`, `Machine.where`). T018, T021 and T028 run on one
+machine (FR-015).
 
 ## Format: `[ID] [P?] [Story] Description`
 
@@ -37,7 +39,7 @@ identical to the baseline scanner for every tree, mode and scan environment (FR-
 equivalence in `test:scripts` and the full compare with its control (SC-004). The test inventory tool is in the phase
 1 head (plan D10).
 
-**Independent test**: quickstart.md "Phase 1" steps 1 to 6 pass at the phase head; `evidence/equivalence.json` has
+**Independent test**: quickstart.md "Phase 1" steps 1 to 8 pass at the phase head; `evidence/equivalence.json` has
 `differences: 0` and a detected control; `evidence/cpu.json` shows `reduction ≥ 0.40`.
 
 ### Red: tests first (one tests-only commit, then `red.sh 1 phase`)
@@ -85,13 +87,17 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
   with fixed relative targets, ignored and not ignored untracked files, the Storybook output, PNG snapshot and stories
   index, every CLI mode including the fail-closed ones); dates at least 50 years from any run date (D6 second bullet);
   one forbidden name and one private repository value present in the text (D8); nothing the OS username would flag.
+  The module also exports the D6 rule extraction (rule ids and their emitting module over the D1 module set,
+  recognising the emitting forms of D6 third bullet and failing on an unknown one), used by T008 and T013.
 - [ ] T008 [US1] Create `scripts/hygiene/equivalence.mjs` per contracts/equivalence-cli.md and plan D4 and D8:
   `record --baseline <rev>` (in-process section, CLI section with complete stdout and exit, baseline revision and
   blob ids; refuses to overwrite without `--force`), `compare --baseline <rev>` (clean tree with
   `--root <repository root>`, every plant applied with `applyPlant` to a git checkout of HEAD with its expected exit,
   every fixture in every mode; exit 2 on a both-fail-closed case or tool error), `--control <rule>` (rule disabled in
   the source of its emitting module found by D6's rule extraction), the small form, the explicit spawn environment of
-  D8, and evidence per data-model.md `equivalence.json` (outputs by digest, no OS username). T002 passes.
+  D8, and evidence per data-model.md `equivalence.json` (`equivalence.json.scanners`, `equivalence.json.env`,
+  `equivalence.json.cases[]` with `expected_exit`, `equivalence.json.scanner_refused`, `equivalence.json.differences`,
+  `equivalence.json.control`; outputs by digest, no OS username). T002 passes.
 - [ ] T009 [P] [US1] Create `scripts/test-inventory.mjs` per contracts/test-inventory-cli.md and plan D10 (default
   command read from `package.json`'s `test:scripts`, never a copy). T003 passes.
 - [ ] T010 [US1] Register the new test files: import `line-guards.test.mjs` and `equivalence.test.mjs` in
@@ -105,15 +111,15 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
   (`revision` = the D1 baseline commit, `scanner` = blob ids of the D1 module set, `pr178_ci` = the operator's two
   baseline runs).
 - [ ] T012 [US1] Run `node scripts/hygiene/equivalence.mjs record --baseline <baseline sha>` to write
-  `scripts/hygiene/fixtures/equivalence-expected.json` from the baseline scanner. This is the only commit that ever
+  `scripts/hygiene/fixtures/equivalence-expected.json` from the baseline scanner (data-model.md expected file:
+  `baseline`, `in_process[]`, `cli[]`). This is the only commit that ever
   writes the file (plan D4); commit it together with T011 and T013 and nothing else.
 - [ ] T013 [US1] Create `scripts/hygiene/equivalence-fixtures.test.mjs` per plan D4 (first bullet) and D6: builds the
   fixtures in a temporary directory, runs every in-process option set (including the default options
   `scripts/contract/check.mjs` uses) and each CLI mode once (fixture root as `cwd` and `--root`, relative arguments,
-  D8 environment), compares with the expected file; asserts the expected file's `baseline.revision` and blob ids equal
+  D8 environment), compares with the expected file's `in_process[]` and `cli[]` (data-model.md); asserts the expected file's `baseline.revision` and blob ids equal
   `evidence/baseline.json`, that it holds no absolute home, user or temporary path, drive letter or OS username, that
-  every rule id extracted from the D1 module set appears in it (D6 third bullet; the extractor fails on an unknown
-  emitting form), and the fixture dates rule (D6). Import it in `scripts/hygiene/index.js`. It passes on the
+  every rule id given by T007's rule extraction appears in it (D6 third bullet), and the fixture dates rule (D6). Import it in `scripts/hygiene/index.js`. It passes on the
   unchanged scanner.
 
 ### Green (3): the speed-up
@@ -145,7 +151,7 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
   `node tooling/speckit/bin/sync-check.mjs`, `node scripts/gate-proof.mjs coverage`,
   `node scripts/gate-proof.mjs leg --gate hygiene --jobs 4` (clean run exit 0, every plant refused with its pattern)
   and `node scripts/gate-proof.mjs leg --gate contract --jobs 4` (FR-010, plan D4).
-- [ ] T019 [US1] Check the diff from the baseline (quickstart.md "Phase 1" step 6): no change to the D8 functions,
+- [ ] T019 [US1] Check the diff from the baseline (quickstart.md "Phase 1" step 8): no change to the D8 functions,
   `gates/`, `.github/`, `pnpm-lock.yaml`, the allow list, rule exceptions, finding texts or existing tests (FR-001,
   FR-002, SC-006); `git log --oneline <baseline>..HEAD -- scripts/hygiene/fixtures/equivalence-expected.json` lists
   exactly one commit (plan D4). Record the result in `specs/028-hygiene-leg-cpu/evidence/equivalence.json` as
@@ -153,13 +159,13 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
 
 ### Phase 2 baseline at the phase 1 head (plan D9 step 1)
 
-- [ ] T020 [US1] With the code of the phase 1 head unchanged, record
+- [ ] T020 [US2] With the code of the phase 1 head unchanged, record
   `node scripts/test-inventory.mjs record --out specs/028-hygiene-leg-cpu/evidence/test-inventory-phase-1.txt`
   (data-model.md `test-inventory-phase-1.txt`).
-- [ ] T021 [US1] Measure `pnpm test:scripts` wall time and CPU (5 runs) and the pooled hygiene leg's time and total
-  CPU (at least 7 runs) at the phase 1 head on one machine, and add them to `evidence/leg.json` (`test_scripts[]` and
-  `local[]`, label `phase-1-head`, every run).
-- [ ] T022 [US1] Measure each `test:scripts` file's wall time alone (directory suites as a whole and file by file) and
+- [ ] T021 [US2] Measure `pnpm test:scripts` wall time and CPU (5 runs) and the pooled hygiene leg's time and total
+  CPU (at least 7 runs) at the phase 1 head on the machine of T018, and add them to `evidence/leg.json`
+  (data-model.md `leg.json.test_scripts[]` and `leg.json.local[]`, label `phase-1-head`, every run).
+- [ ] T022 [US2] Measure each `test:scripts` file's wall time alone (directory suites as a whole and file by file) and
   write `specs/028-hygiene-leg-cpu/evidence/phase-2-before.json` per data-model.md (`files[]`, `slowest`, no
   `target_s`). The orchestrator brings it to the operator for SC-002 before `base.sh 2`.
 
@@ -196,19 +202,25 @@ twice at the final head (SC-003, FR-016).
 - [ ] T027 [US2] Measure each `test:scripts` file's wall time alone again and write
   `specs/028-hygiene-leg-cpu/evidence/phase-2-after.json` (data-model.md, with `target_s` = SC-002); the slowest entry
   is within the target.
-- [ ] T028 [US2] Measure SC-007 per plan D11 on the machine of T021: `pnpm test:scripts` 5 runs and the pooled leg at
-  least 7 runs per head, phase 1 head and phase 2 head alternating; add the runs to `evidence/leg.json` and fill
-  `sc007` (ratio of medians ≤ 1.05 each; a ratio above 1.05 with overlapping ranges is recorded as inconclusive for
-  the operator).
+- [ ] T028 [US2] Measure SC-007 per plan D11 on the machine of T018 and T021: `pnpm test:scripts` 5 runs and the pooled leg at
+  least 7 runs per head, phase 1 head and phase 2 head alternating; add the runs to `evidence/leg.json`
+  (`leg.json.test_scripts[]`, `leg.json.local[]`) and fill data-model.md `leg.json.sc007` including its `verdict`.
 - [ ] T029 [US2] Run the gates at the phase head: `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`,
   `node tooling/speckit/bin/sync-check.mjs`, `node scripts/gate-proof.mjs coverage` and
   `node scripts/gate-proof.mjs leg --gate hygiene --jobs 4` (every plant, `plant-hygiene-node-test` included, applies
-  and is refused); record the leg in `evidence/leg.json` `local[]`, label `phase-2-head` (FR-015).
+  and is refused); record the leg in `evidence/leg.json` `leg.json.local[]`, label `phase-2-head` (FR-015). Check the
+  phase 2 diff from the phase 1 head (FR-001, FR-002, SC-006): only test files, the `test:scripts` list, directory
+  `index.js` files and evidence change; no test name, suite path or assertion changes; nothing under `gates/`,
+  `.github/`, `scripts/hygiene/rules.mjs`, `scripts/check-hygiene.mjs` or `pnpm-lock.yaml` changes; record it in
+  `evidence/leg.json` as `diff_check`.
 - [ ] T030 [US3] Record the CI measurement per plan D11 (CI bullet) in `specs/028-hygiene-leg-cpu/evidence/leg.json`
-  `ci[]` and `sc003`: two completed runs of `Gate: proof (hygiene)` at the phase 2 code head (the run the push
-  triggers and a re-run of that job), relayed by the orchestrator with run id, attempt, job id, head sha, leg time,
-  clean-run time and run-duration sum; if either is above 300 s, the improvement against 341.6 s and 327.5 s and the
-  floor with the local `--jobs 4` CPU term (FR-016, SC-003). This commit changes only `evidence/leg.json`.
+  (data-model.md `leg.json.ci[]` and `leg.json.sc003`, including `sc003.floor_s` and `sc003.floor_inputs`). The final
+  head is the last commit of phase 2 that changes anything but `evidence/leg.json`; two completed runs of
+  `Gate: proof (hygiene)` run on it (the run its push triggers and a re-run of that job), relayed by the orchestrator
+  with run id, attempt, job id, head sha, conclusion, leg time, clean-run time and run-duration sum. Measure the local
+  leg's total CPU at that head with `--jobs 4` (`leg.json.local[]`, label `final-head`) for the floor. If either CI run
+  is above 300 s, record the improvement against 341.6 s and 327.5 s and the floor (FR-016, SC-003). The recording
+  commit changes only `evidence/leg.json`, so the measured code is the final code.
 
 **Checkpoint**: `units.sh --require-all` passes.
 
