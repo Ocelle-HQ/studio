@@ -780,7 +780,10 @@ async fn a_refused_connection_and_a_silent_server_are_unavailable() {
     let port = probe.local_addr().expect("address").port();
     drop(probe);
     let mut stream = open(
-        &client(ServiceEndpoint::loopback(port).expect("a non-zero port")),
+        &client(
+            ServiceEndpoint::try_from(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
+                .expect("a non-zero port"),
+        ),
         mission(None),
     )
     .await;
@@ -855,7 +858,10 @@ async fn next_is_cancel_safe_and_a_dropped_stream_closes_the_connection() {
     }
     let _server = AbortOnDrop(server);
     let live = open(
-        &client(ServiceEndpoint::loopback(port).expect("a non-zero port")),
+        &client(
+            ServiceEndpoint::try_from(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
+                .expect("a non-zero port"),
+        ),
         mission(None),
     )
     .await;

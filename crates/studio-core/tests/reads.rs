@@ -484,7 +484,10 @@ async fn a_closed_port_is_connect_refused() {
     let port = probe.local_addr().unwrap().port();
     drop(probe);
     let outcome = read(
-        &client(ServiceEndpoint::loopback(port).expect("a non-zero port")),
+        &client(
+            ServiceEndpoint::try_from(SocketAddr::from(([127, 0, 0, 1], port)))
+                .expect("a non-zero port"),
+        ),
         project_request(),
     )
     .await;
@@ -665,7 +668,8 @@ async fn forward_refuses_traversal_separator_and_non_ascii_targets() {
 #[test]
 fn upstream_headers_are_exactly_host_and_accept() {
     let headers = upstream_request_headers(
-        &ServiceEndpoint::loopback(4173).expect("a non-zero port"),
+        &ServiceEndpoint::try_from(SocketAddr::from(([127, 0, 0, 1], 4173)))
+            .expect("a non-zero port"),
         HeaderValue::from_static("text/x"),
     );
     let names: BTreeSet<&str> = headers.keys().map(|k| k.as_str()).collect();

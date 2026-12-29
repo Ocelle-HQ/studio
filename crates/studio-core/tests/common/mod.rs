@@ -171,7 +171,8 @@ pub async fn stub(spec: StubSpec) -> RunningStub {
     });
     RunningStub {
         port,
-        endpoint: ServiceEndpoint::loopback(port).expect("a non-zero port"),
+        endpoint: ServiceEndpoint::try_from(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
+            .expect("a non-zero port"),
         task,
     }
 }
@@ -351,7 +352,8 @@ pub async fn raw_fake(script: Vec<Step>) -> RawFake {
     });
     RawFake {
         port,
-        endpoint: ServiceEndpoint::loopback(port).expect("a non-zero port"),
+        endpoint: ServiceEndpoint::try_from(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
+            .expect("a non-zero port"),
         log,
         task,
     }

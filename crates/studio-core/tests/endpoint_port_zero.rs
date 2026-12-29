@@ -5,7 +5,10 @@ use studio_core::endpoint::{EndpointError, ServiceEndpoint};
 
 #[test]
 fn loopback_refuses_port_zero_and_accepts_one_to_65535() {
-    assert_eq!(ServiceEndpoint::loopback(0), Err(EndpointError::ZeroPort));
+    assert_eq!(
+        ServiceEndpoint::loopback(0).err(),
+        Some(EndpointError::ZeroPort)
+    );
 
     // The bounds of the accepted range, with what an accepted endpoint holds.
     for port in [1, 65535] {

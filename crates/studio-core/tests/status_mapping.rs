@@ -50,7 +50,11 @@ fn states() -> Vec<(&'static str, SupervisionState)> {
         (
             "Ready",
             SupervisionState::Ready {
-                endpoint: ServiceEndpoint::loopback(4001).expect("a non-zero port"),
+                endpoint: ServiceEndpoint::try_from(std::net::SocketAddr::from((
+                    [127, 0, 0, 1],
+                    4001,
+                )))
+                .expect("a non-zero port"),
             },
         ),
         ("Crashed", SupervisionState::Crashed),

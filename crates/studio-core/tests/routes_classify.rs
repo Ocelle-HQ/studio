@@ -38,7 +38,8 @@ fn closed_endpoint() -> ServiceEndpoint {
     let listener = std::net::TcpListener::bind(("127.0.0.1", 0)).expect("bind a probe port");
     let port = listener.local_addr().expect("probe address").port();
     drop(listener);
-    ServiceEndpoint::loopback(port).expect("a non-zero port")
+    ServiceEndpoint::try_from(std::net::SocketAddr::from(([127, 0, 0, 1], port)))
+        .expect("a non-zero port")
 }
 
 async fn forward(target: &str) -> Result<u16, TransportFailure> {
