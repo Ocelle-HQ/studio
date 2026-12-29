@@ -165,8 +165,9 @@ the scanner. SC-001 is judged on user+sys CPU only (FR-009).
   per guarded regex of `LINE_GUARDS` (D3); binary and latin1 bytes, CRLF and CR and missing final newline, an empty
   file, a 100 000-character line, files without an extension, upper-case and multi-dot names, findings on the first
   and last line, several findings on one line, allow-listed and exempted lines, the operator-id exception at a record
-  path, JSON-escaped paths (`\/home\/…`, `\/Users\/…`, a Windows double-backslash path, each CI root under
-  `strictCi`, an escaped kitty record path), each producing its finding, symlinks whose targets are fixed relative
+  path, JSON-escaped paths (a home path and a macOS users path with every slash escaped, a Windows double-backslash
+  path, each CI root under `strictCi`, an escaped kitty record path), each producing its finding, symlinks whose
+  targets are fixed relative
   literals with no machine path, a `.gitignore`d and a not ignored untracked file, the Storybook static output with
   `project.json`, a PNG snapshot and a stories index, and each CLI mode including the fail-closed ones (unknown
   argument, missing `--scan-dir`, missing `--record`). Values that would trip a rule are assembled from fragments at
