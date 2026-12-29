@@ -155,3 +155,41 @@ async fn a_non_transient_error_is_cannot_execute_after_one_attempt() {
     assert_cannot_execute(&outcome);
     assert_no_panics();
 }
+
+/// Regression (T039, PLAN-CI-PERF-1-001): a real `ETXTBSY`. A private copy of the fake service is held open for
+/// writing, so every spawn of it fails with "text file busy", and the start reports "cannot execute" (the base did
+/// so too). The shared fake service is never opened for writing: other tests launch it in parallel.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_busy_executable_is_still_cannot_execute() {
+    let rig = CoreRig::new(&["ready"], None);
+    let scratch = TempDir::new("busy-fake");
+    let copy = scratch.path().join("studio-fake-service");
+    std::fs::copy(fake_service(), &copy).expect("copy the fake service");
+    let writer = std::fs::OpenOptions::new()
+        .write(true)
+        .open(&copy)
+        .expect("open the copy for writing");
+    let defaults = supervisor_config(&rig);
+    let config = SupervisorConfig {
+        discovery: Arc::new(FixedDiscovery(copy.clone())),
+        ..defaults
+    };
+    let sink = Arc::new(RecordingSink::default());
+    let handle = spawn_supervisor_with_hooks(
+        config,
+        SupervisorHooks::default(),
+        sink.clone(),
+        &tokio::runtime::Handle::current(),
+    );
+    let outcome = sink.first_outcome("the start ends").await;
+    assert_cannot_execute(&outcome);
+    let busy = io::Error::from_raw_os_error(libc::ETXTBSY).to_string();
+    match &outcome.degraded {
+        DegradedReason::ServiceMissing(m) => assert!(m.detail.contains(&busy), "{m:?}"),
+        other => panic!("expected the service to be missing, got {other:?}"),
+    }
+    within("stop", handle.stop()).await.expect("stop succeeds");
+    drop(writer);
+    assert!(!rig.launch_exists(0), "nothing was launched");
+    assert_no_panics();
+}

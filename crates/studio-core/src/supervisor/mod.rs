@@ -15,6 +15,7 @@ pub mod ports;
 pub(crate) mod process;
 pub(crate) mod spawner;
 
+use std::collections::VecDeque;
 use std::future::Future;
 use std::io;
 use std::process::ExitStatus;
@@ -273,6 +274,17 @@ pub fn spawn_supervisor(
     sink: Arc<dyn StatusSink>,
     runtime: &Handle,
 ) -> SupervisorHandle {
+    spawn_supervisor_with_hooks(config, SupervisorHooks::default(), sink, runtime)
+}
+
+/// [`spawn_supervisor`] with test seams (Studio #31, FR-008, FR-009). Hidden: not part of the documented API.
+#[doc(hidden)]
+pub fn spawn_supervisor_with_hooks(
+    config: SupervisorConfig,
+    hooks: SupervisorHooks,
+    sink: Arc<dyn StatusSink>,
+    runtime: &Handle,
+) -> SupervisorHandle {
     let last = LastStatus::new(sink);
     let sink: Arc<dyn StatusSink> = last.clone();
     let (commands, rx) = mpsc::unbounded_channel();
@@ -282,8 +294,10 @@ pub fn spawn_supervisor(
         failures: failures.clone(),
         policy: PolicyState::new(config.policy.clone()),
         cfg: config,
+        hooks,
         sink,
         rx,
+        pending: VecDeque::new(),
         runtime: runtime.clone(),
         capture: capture.clone(),
         generation: 1,
@@ -298,19 +312,6 @@ pub fn spawn_supervisor(
         capture,
         failures,
     }
-}
-
-/// [`spawn_supervisor`] with test seams (Studio #31, FR-008, FR-009). Hidden: not part of the documented API.
-#[doc(hidden)]
-pub fn spawn_supervisor_with_hooks(
-    config: SupervisorConfig,
-    hooks: SupervisorHooks,
-    sink: Arc<dyn StatusSink>,
-    runtime: &Handle,
-) -> SupervisorHandle {
-    // Phase 3 scaffold (Studio #31): the hooks are not consulted yet.
-    drop(hooks);
-    spawn_supervisor(config, sink, runtime)
 }
 
 enum Raced<T> {
@@ -386,8 +387,7 @@ enum Attempt {
     Mismatch(Mismatch),
     PinUnparseable(String),
     Exited(String),
-    /// Only the Linux ownership check can tell (it reads `/proc`).
-    #[cfg(target_os = "linux")]
+    /// The ownership probe found a foreign listener on the port (the default probe reads `/proc`, on Linux only).
     NotOwned,
     BudgetSpent {
         saw_503: bool,
@@ -411,8 +411,12 @@ enum Flow {
 
 struct Machine {
     cfg: SupervisorConfig,
+    hooks: SupervisorHooks,
     sink: Arc<dyn StatusSink>,
     rx: mpsc::UnboundedReceiver<Cmd>,
+    /// Stop and quit commands taken from `rx` by the drain before a `Stopped` publish, in order; `stopped()` reads
+    /// them before `rx` (FR-006).
+    pending: VecDeque<Cmd>,
     runtime: Handle,
     capture: Arc<OutputCapture>,
     failures: FailureLog,
@@ -455,7 +459,16 @@ impl Machine {
             .push(cause.to_owned());
     }
 
+    /// Publishes `Stopped`. First drains the commands queued so far: a retry queued before the publish is dropped,
+    /// so two quick retries give one start; stop and quit are kept, in order (Studio #31, FR-006). A retry that lands
+    /// between the drain and the publish is honoured (the accepted window of research.md R5).
     fn publish_stopped(&mut self, degraded: DegradedReason) {
+        while let Ok(cmd) = self.rx.try_recv() {
+            match cmd {
+                Cmd::Retry => {}
+                cmd => self.pending.push_back(cmd),
+            }
+        }
         self.publish(SupervisionState::Stopped, degraded, 0);
     }
 
@@ -500,7 +513,11 @@ impl Machine {
     /// `Stopped`: wait for `retry()`. A retry clears the crash history and runs discovery again.
     async fn stopped(&mut self) -> Flow {
         loop {
-            match self.rx.recv().await {
+            let next = match self.pending.pop_front() {
+                Some(cmd) => Some(cmd),
+                None => self.rx.recv().await,
+            };
+            match next {
                 Some(Cmd::Retry) => {
                     self.policy.reset();
                     return Flow::Continue;
@@ -596,7 +613,7 @@ impl Machine {
                 env_passthrough: self.cfg.env_passthrough.clone(),
             };
             let ring = self.capture.begin_child();
-            let child = match spawner::spawn_child(&self.runtime, build_command(&spec)).await {
+            let child = match self.spawn(&spec).await {
                 Ok(child) => child,
                 Err(e) => {
                     return StartOutcome::Missing(missing(
@@ -632,7 +649,6 @@ impl Machine {
                     cause = c;
                     true
                 }
-                #[cfg(target_os = "linux")]
                 Attempt::NotOwned => {
                     guard.stop(grace).await;
                     cause = CAUSE_NOT_OWNED.to_owned();
@@ -657,6 +673,73 @@ impl Machine {
             }
         }
         StartOutcome::Failed(cause)
+    }
+
+    /// Spawns the service through the spawner thread. A transient error (`ETXTBSY`, `EAGAIN`) is retried once,
+    /// immediately, with a fresh `Command`; any other error, or a second transient one, is returned (Studio #31,
+    /// FR-009). `hooks.spawn_fault` is consulted with the attempt number (1, then 2) before each real spawn.
+    async fn spawn(&self, spec: &LaunchSpec) -> io::Result<tokio::process::Child> {
+        let mut attempt = 1;
+        loop {
+            let spawned = match (self.hooks.spawn_fault)(attempt) {
+                Some(fault) => Err(fault),
+                None => spawner::spawn_child(&self.runtime, build_command(spec)).await,
+            };
+            match spawned {
+                Err(e) if attempt == 1 && is_transient(&e) => attempt = 2,
+                other => return other,
+            }
+        }
+    }
+
+    /// Runs the ownership probe on the blocking pool, so the scan of `/proc` never holds an async worker (Studio #31,
+    /// FR-008). The child's exit and a stop or quit command win over it. `Ok(None)` means the probe cannot tell (or
+    /// panicked).
+    async fn probe_owner(
+        &mut self,
+        guard: &mut ChildGuard,
+        port: u16,
+    ) -> Result<Option<bool>, Attempt> {
+        let probe = self.hooks.ownership_probe.clone();
+        let pgid = guard.pgid();
+        let scan = tokio::task::spawn_blocking(move || probe(pgid, port));
+        match race(guard, &mut self.rx, scan).await {
+            Raced::Exited(exit) => Err(Attempt::Exited(exit_cause(&exit))),
+            Raced::Cmd(cmd) => Err(Attempt::Cmd(cmd)),
+            // A probe that panicked cannot tell; the match or mismatch stands, as when `/proc` cannot be read.
+            Raced::Done(owned) => Ok(owned.unwrap_or(None)),
+        }
+    }
+
+    /// What a contract match is worth: the exit wins over it, then the ownership probe may refuse it, and after the
+    /// probe the exit is checked again. `None` means the match stands.
+    async fn owner_check(&mut self, guard: &mut ChildGuard, port: u16) -> Option<Attempt> {
+        if let Some(exited) = match_verdict(guard, |_| None) {
+            return Some(exited);
+        }
+        let owned = match self.probe_owner(guard, port).await {
+            Ok(owned) => owned,
+            Err(attempt) => return Some(attempt),
+        };
+        // The scan takes a while; a leader that died meanwhile has no fds left, and an answer from the port then came
+        // from a squatter or from a service that died right after answering.
+        if let Some(exited) = exit_beats_match(guard) {
+            return Some(exited);
+        }
+        (owned == Some(false)).then_some(Attempt::NotOwned)
+    }
+
+    /// `Some` when `port` is answered by a socket that is not the launched group's: [`Attempt::NotOwned`], or
+    /// [`Attempt::Exited`] when the leader died meanwhile. `None` when the group owns the listener or the probe cannot
+    /// tell.
+    async fn foreign_listener(&mut self, guard: &mut ChildGuard, port: u16) -> Option<Attempt> {
+        match self.probe_owner(guard, port).await {
+            Ok(Some(false)) => {}
+            Ok(_) => return None,
+            Err(attempt) => return Some(attempt),
+        }
+        // A leader that died during the scan has no fds left, so "not owned" would name the wrong cause.
+        Some(exit_beats_match(guard).unwrap_or(Attempt::NotOwned))
     }
 
     /// Polls the new port until the service is ready, has exited, or the budget is spent.
@@ -694,7 +777,7 @@ impl Machine {
             };
             match outcome {
                 CheckOutcome::Match { .. } => {
-                    if let Some(refused) = match_verdict(guard, |g| owner_check(g, port)) {
+                    if let Some(refused) = self.owner_check(guard, port).await {
                         return refused;
                     }
                     self.publish(
@@ -716,8 +799,7 @@ impl Machine {
                     _ => {
                         // A final answer only blames the service when the service gave it: a foreign listener on the
                         // picked port is retried on another port instead (an unreadable /proc keeps the mismatch).
-                        #[cfg(target_os = "linux")]
-                        if let Some(refused) = foreign_listener(guard, port) {
+                        if let Some(refused) = self.foreign_listener(guard, port).await {
                             return refused;
                         }
                         return Attempt::Mismatch(mismatch);
@@ -735,22 +817,10 @@ impl Machine {
     }
 }
 
-/// The Linux ownership check; elsewhere there is none and the match stands.
-fn owner_check(guard: &mut ChildGuard, port: u16) -> Option<Attempt> {
-    #[cfg(target_os = "linux")]
-    {
-        foreign_listener(guard, port)
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        let _ = (guard, port);
-        None
-    }
-}
-
 /// What a contract match is worth: the exit wins over it (a squatter may have answered for a service that already
 /// died), then `owner_check` may refuse it. `None` means the match stands. `owner_check` is a parameter so that a test
-/// can run the exit guard alone, as it is on targets without the ownership check.
+/// can run the exit guard alone. The supervisor passes "owned" here and runs the ownership probe afterwards, off the
+/// async worker, in `Machine::owner_check` (Studio #31, FR-008).
 fn match_verdict(
     guard: &mut ChildGuard,
     owner_check: impl FnOnce(&mut ChildGuard) -> Option<Attempt>,
@@ -773,20 +843,17 @@ fn exit_beats_match(guard: &mut ChildGuard) -> Option<Attempt> {
     }
 }
 
-/// `Some` when `port` is answered by a socket that is not the launched group's: [`Attempt::NotOwned`], or
-/// [`Attempt::Exited`] when the leader died meanwhile. `None` when the group owns the listener or the check cannot tell.
-#[cfg(target_os = "linux")]
-fn foreign_listener(guard: &mut ChildGuard, port: u16) -> Option<Attempt> {
-    if process::procfs::group_owns_listener(guard.pgid(), port) != Some(false) {
-        return None;
+/// Whether a spawn error is worth one immediate retry: text file busy or resource temporarily unavailable.
+fn is_transient(e: &io::Error) -> bool {
+    #[cfg(unix)]
+    {
+        matches!(e.raw_os_error(), Some(code) if code == libc::ETXTBSY || code == libc::EAGAIN)
     }
-    // The scan reads every process and takes a while; a leader that died meanwhile has no fds left, so "not owned"
-    // would name the wrong cause.
-    Some(match guard.try_wait() {
-        Ok(Some(status)) => Attempt::Exited(describe_exit(&status)),
-        Ok(None) => Attempt::NotOwned,
-        Err(e) => Attempt::Exited(format!("waiting for the service failed: {e}")),
-    })
+    #[cfg(not(unix))]
+    {
+        let _ = e;
+        false
+    }
 }
 
 #[cfg(all(test, target_os = "linux"))]

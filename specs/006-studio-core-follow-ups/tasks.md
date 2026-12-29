@@ -321,10 +321,10 @@ sink: Arc<dyn StatusSink>, runtime: &Handle) -> SupervisorHandle`, and `spawn_su
 
 ### Preconditions and scaffold
 
-- [ ] T027 [US5] Re-read `match_verdict`, `owner_check` and `foreign_listener` in
+- [X] T027 [US5] Re-read `match_verdict`, `owner_check` and `foreign_listener` in
   `crates/studio-core/src/supervisor/mod.rs` on the phase base (after op 004) and record any difference from research.md
   R7 in the phase report and green commit body (FR-008; research.md R7)
-- [ ] T028 [US5] Scaffold commit (no test file), in `crates/studio-core/src/supervisor/mod.rs` only:
+- [X] T028 [US5] Scaffold commit (no test file), in `crates/studio-core/src/supervisor/mod.rs` only:
   `#[doc(hidden)] pub struct SupervisorHooks` (`Clone`) with `ownership_probe` and `spawn_fault` and `impl Default`
   holding the production behaviour (procfs scan on Linux, `None` elsewhere; no injected spawn fault), and
   `#[doc(hidden)] pub fn spawn_supervisor_with_hooks(config: SupervisorConfig, hooks: SupervisorHooks, sink:
@@ -350,7 +350,7 @@ this phase. Every wait in T029 to T032 is bounded, so that on the scaffold a tes
 `std::sync` primitive uses `recv_timeout`/`wait_timeout` with `HARNESS_DEADLINE`. T030 keeps its own per-case
 timeout and `shutdown_background`.
 
-- [ ] T029 [P] [US5] Write `crates/studio-core/tests/retry_drain.rs` through `spawn_supervisor_with_hooks` (with
+- [X] T029 [P] [US5] Write `crates/studio-core/tests/retry_drain.rs` through `spawn_supervisor_with_hooks` (with
   `SupervisorHooks::default()`) with a counting `Discovery` whose first `locate()` fails at once and whose later calls
   wait on a gate, then fail (research.md R5). The gate is released for good, not one-shot (a flag behind a `Condvar`,
   or the test drops the channel's sender), so every `locate()` after the release returns at once; the wait itself is
@@ -366,7 +366,7 @@ timeout and `shutdown_background`.
   either way: a retry that lands after the drain and before the `Stopped` publish is honoured, which FR-006's first
   sentence does not name; spec.md stays as approved and the window is recorded here, in the plan and in R5 (analysis
   I3). Prerequisite: T028. Adds: `crates/studio-core/tests/retry_drain.rs`
-- [ ] T030 [P] [US5] Write `crates/studio-core/tests/parse_bound.rs`, every case on a runtime the test builds and ends
+- [X] T030 [P] [US5] Write `crates/studio-core/tests/parse_bound.rs`, every case on a runtime the test builds and ends
   with `shutdown_background`, every start attempt through `spawn_supervisor_with_hooks` with
   `SupervisorHooks::default()` (FR-007, SC-003; research.md R6; `Actual::Unparseable` and `Transport(Timeout)` as
   data-model.md § Actual defines them). The case numbers below are the ones research.md R11 and the quickstart
@@ -384,13 +384,13 @@ timeout and `shutdown_background`.
      sets: the first start attempt ends as budget spent, not a contract mismatch, within budget + 100 ms
 
   Prerequisite: T028. Adds: `crates/studio-core/tests/parse_bound.rs`
-- [ ] T031 [P] [US5] Write `crates/studio-core/tests/owner_scan_blocking.rs` through `spawn_supervisor_with_hooks`
+- [X] T031 [P] [US5] Write `crates/studio-core/tests/owner_scan_blocking.rs` through `spawn_supervisor_with_hooks`
   with `SupervisorHooks { ownership_probe: <injected>, ..SupervisorHooks::default() }`: on a current-thread runtime,
   an injected `ownership_probe` that records that it ran and then blocks 300 ms; the test asserts that the probe ran
   (so the binary fails where the hooks are not consulted, as on the scaffold) and that an unrelated timer fires no
   more than 50 ms late while the scan runs (US5 scenario 2, SC-004; data-model.md `SupervisorHooks.ownership_probe`)
   (FR-008). Prerequisite: T028. Adds: `crates/studio-core/tests/owner_scan_blocking.rs`
-- [ ] T032 [P] [US5] Write `crates/studio-core/tests/spawn_transient.rs` hook tests through
+- [X] T032 [P] [US5] Write `crates/studio-core/tests/spawn_transient.rs` hook tests through
   `spawn_supervisor_with_hooks` with `SupervisorHooks { spawn_fault: <injected>, ..SupervisorHooks::default() }`,
   counting attempts only through the injector (data-model.md `SupervisorHooks.spawn_fault`; research.md R8): `ETXTBSY`
   on attempt 1 → ready, injector called twice; `EAGAIN` on attempt 1 → ready; transient on attempts 1 and 2 → cannot
@@ -403,30 +403,30 @@ timeout and `shutdown_background`.
 
 ### Green
 
-- [ ] T034 [US5] In `crates/studio-core/src/contract.rs`: shape rule after skipping ASCII whitespace and a UTF-8 BOM
+- [X] T034 [US5] In `crates/studio-core/src/contract.rs`: shape rule after skipping ASCII whitespace and a UTF-8 BOM
   (`{`/`[` → JSON only, BOM stripped from the bytes given to `serde_json`); a linear nesting pre-pass before
   `yaml_serde` that counts flow nesting outside quoted scalars and comments, block indentation depth, and compact
   same-line block indicators (`- - - x`) as nesting, refusing above 128 as `Actual::Unparseable`; one deadline at
   `check_contract` entry applied to the fetch and to the `spawn_blocking` parse, a late parse reported as
   `Actual::Transport(TransportFailure::Timeout)` (FR-007; research.md R6)
-- [ ] T035 [US5] Add to `crates/studio-core/tests/parse_bound.rs` the regression case a UTF-8 BOM followed by the
+- [X] T035 [US5] Add to `crates/studio-core/tests/parse_bound.rs` the regression case a UTF-8 BOM followed by the
   pinned bundle (JSON) still matches (it passes on the base through the YAML retry, so it lands with T034, not in the
   red commit) (FR-007; PLAN-RUST-HOST-1-003)
-- [ ] T036 [US5] In `crates/studio-core/src/supervisor/mod.rs` make `Machine::publish_stopped` drain the command queue
+- [X] T036 [US5] In `crates/studio-core/src/supervisor/mod.rs` make `Machine::publish_stopped` drain the command queue
   with `try_recv` before publishing: drop `Cmd::Retry`, keep `Stop`/`Quit` in order in a local `VecDeque` that
   `stopped()` reads before `rx`; the drain→publish window stays as accepted (PLAN-CORRECTNESS-1-006 (a); see T029)
   (FR-006; research.md R5)
-- [ ] T037 [US5] In `crates/studio-core/src/supervisor/mod.rs` first invert the scaffold's delegation (D2):
+- [X] T037 [US5] In `crates/studio-core/src/supervisor/mod.rs` first invert the scaffold's delegation (D2):
   `spawn_supervisor_with_hooks` holds the body that starts the machine and keeps `hooks` in it, and
   `spawn_supervisor` becomes `spawn_supervisor_with_hooks(config, SupervisorHooks::default(), sink, runtime)`, so the
   facade and every existing caller run with the production hooks. Then keep `match_verdict` synchronous with its exit
   guard; only after the guard passes run `hooks.ownership_probe` in `spawn_blocking`, then re-check the child's exit
   before accepting the match; make `foreign_listener` async the same way; the existing unit tests stay unchanged
   (FR-008; research.md R7)
-- [ ] T038 [US5] In `crates/studio-core/src/supervisor/mod.rs` `start()`: consult `hooks.spawn_fault(attempt)` before
+- [X] T038 [US5] In `crates/studio-core/src/supervisor/mod.rs` `start()`: consult `hooks.spawn_fault(attempt)` before
   each real spawn through the spawner thread; retry once, immediately, with a fresh `Command` on `ETXTBSY` or `EAGAIN`;
   any other error or a second transient one keeps `ServiceMissing(CannotExecute)` (FR-009; research.md R8)
-- [ ] T039 [US5] Add to `crates/studio-core/tests/spawn_transient.rs` the real regression check (passes on the base, so
+- [X] T039 [US5] Add to `crates/studio-core/tests/spawn_transient.rs` the real regression check (passes on the base, so
   not in the red commit): copy the fake service (through the locator helper) into the test's own scratch directory
   (the existing `TempDir` helper of `crates/studio-core/tests/common/mod.rs`, used as it is; phase 4 hardens it), point
   a `FixedDiscovery` at the copy, start through `spawn_supervisor_with_hooks` with `SupervisorHooks::default()` (the

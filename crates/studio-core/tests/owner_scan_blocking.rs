@@ -132,6 +132,11 @@ async fn the_ownership_scan_does_not_stall_a_current_thread_runtime() {
         "no timer tick was due while the scan ran"
     );
     let worst = during.iter().copied().max().unwrap_or_default();
+    // The measured lateness, for the repeat evidence of research.md R11.
+    eprintln!(
+        "timing: owner_scan_blocking: worst lateness {worst:?} over {} ticks during the scan",
+        during.len()
+    );
     assert!(
         worst <= MAX_LATE,
         "a timer tick fired {worst:?} late while the scan ran (limit {MAX_LATE:?}; {} ticks due during the scan)",

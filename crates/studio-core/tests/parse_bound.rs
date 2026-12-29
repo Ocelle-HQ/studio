@@ -186,6 +186,11 @@ async fn first_start(document: Vec<u8>, budget: Duration) -> Option<Outcome> {
 fn timely(case: &str, outcome: Option<Outcome>, budget: Duration) -> Outcome {
     let outcome = outcome
         .unwrap_or_else(|| panic!("{case}: no outcome within the budget {budget:?} + 100 ms"));
+    // The measured time, for the repeat evidence of research.md R11.
+    eprintln!(
+        "timing: {case}: outcome after {:?}, budget {budget:?}",
+        outcome.after
+    );
     assert!(
         outcome.after <= budget + SLACK,
         "{case}: the outcome came {:?} after the start (budget {budget:?} + 100 ms)",
@@ -338,4 +343,26 @@ fn case_4_a_matching_parse_that_outlives_the_budget_spends_the_budget() {
     );
     assert!(!outcome.failures.iter().any(|f| f == CAUSE_BUDGET_503));
     assert_no_panics();
+}
+
+/// Regression (T035, PLAN-RUST-HOST-1-003): a UTF-8 byte-order mark before the pinned bundle (JSON) still matches.
+/// The JSON-only path strips the mark, which `serde_json` refuses; before the shape rule the YAML retry matched it.
+#[test]
+fn a_byte_order_mark_before_the_pinned_bundle_still_matches() {
+    let pinned = std::fs::read(fixtures_dir().join("mission-status.openapi.json"))
+        .expect("read the pinned bundle");
+    let mut marked = b"\xEF\xBB\xBF".to_vec();
+    marked.extend_from_slice(&pinned);
+    assert!(
+        serde_json::from_slice::<serde_json::Value>(&marked).is_err(),
+        "positive control: serde_json refuses a byte-order mark"
+    );
+    let expected = ContractPin::embedded()
+        .digest()
+        .expect("the pin is readable");
+    assert_eq!(digest_of(&marked), Ok(expected));
+    // Whitespace before the mark-stripped JSON is skipped as well.
+    let mut spaced = b"\xEF\xBB\xBF \r\n\t".to_vec();
+    spaced.extend_from_slice(&pinned);
+    assert_eq!(digest_of(&spaced), Ok(expected));
 }

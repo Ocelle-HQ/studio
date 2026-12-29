@@ -1,8 +1,13 @@
 //! Contract pin and document check (IC-06, FR-011 to FR-013).
 //!
 //! The pinned digest is derived at run time from the embedded bundle, never typed in (FR-012). Both sides, the
-//! pinned document and the served one, go through the same [`digest_of`]: parse (JSON first, YAML only when JSON
-//! fails), write the canonical form of `contracts/bundled-document.md`, hash it with SHA-256.
+//! pinned document and the served one, go through the same [`digest_of`]: parse, write the canonical form of
+//! `contracts/bundled-document.md`, hash it with SHA-256.
+//!
+//! **Bounded parsing (Studio #31, FR-007).** A document whose first byte, after a UTF-8 byte-order mark and ASCII
+//! whitespace, is `{` or `[` is parsed as JSON only (`serde_json` refuses nesting deeper than 128). Any other document
+//! first goes through a linear nesting pre-pass (at most 128 levels) and only then through `yaml_serde`, whose time grows
+//! faster than linearly with nesting. The check applies one deadline to the fetch and to the parse together.
 //!
 //! **Not authentication (R2-01).** Equal digests mean "the same contract". They do not mean "the binary we
 //! launched": any local process can serve the same document. The digest is not a trust boundary.
@@ -153,15 +158,224 @@ fn write_number(x: f64, out: &mut Vec<u8>) {
     }
 }
 
-/// `lowercase_hex(SHA-256(canonical(parse(bytes))))`. JSON is tried first; YAML only when JSON fails (R3-11).
+/// `lowercase_hex(SHA-256(canonical(parse(bytes))))`. A JSON-led document (first byte `{` or `[` after a UTF-8
+/// byte-order mark and ASCII whitespace) is parsed as JSON only, with the mark stripped; any other document must pass
+/// the nesting pre-pass and is then parsed as YAML (Studio #31, FR-007).
 pub fn digest_of(bytes: &[u8]) -> Result<Digest, ParseError> {
-    let value: Value = match serde_json::from_slice(bytes) {
-        Ok(value) => value,
-        Err(json_error) => yaml_serde::from_slice(bytes).map_err(|yaml_error| ParseError {
-            detail: format!("not JSON ({json_error}) and not YAML ({yaml_error})"),
-        })?,
-    };
+    let value = parse_document(bytes)?;
     Ok(Digest(Sha256::digest(canonical_json(&value)).into()))
+}
+
+const UTF8_BOM: &[u8] = b"\xEF\xBB\xBF";
+
+/// The deepest nesting the pre-pass admits before `yaml_serde` runs: the limit `serde_json` has for JSON.
+const MAX_NESTING: usize = 128;
+
+fn parse_document(bytes: &[u8]) -> Result<Value, ParseError> {
+    let unmarked = bytes.strip_prefix(UTF8_BOM).unwrap_or(bytes);
+    let lead = unmarked.iter().find(|b| !b.is_ascii_whitespace());
+    if matches!(lead, Some(b'{' | b'[')) {
+        return serde_json::from_slice(unmarked).map_err(|json_error| ParseError {
+            detail: format!("not JSON ({json_error})"),
+        });
+    }
+    if nesting_exceeds(bytes, MAX_NESTING) {
+        return Err(ParseError {
+            detail: format!("nesting deeper than {MAX_NESTING}"),
+        });
+    }
+    yaml_serde::from_slice(bytes).map_err(|yaml_error| ParseError {
+        detail: format!("not YAML ({yaml_error})"),
+    })
+}
+
+/// Whether a YAML document nests deeper than `limit`, by one linear pass (Studio #31, FR-007; research.md R6).
+///
+/// Outside quoted scalars, comments and block-scalar content, the depth at any point is the sum of the open flow
+/// collections (`[`, `{`), the block indentation levels (a stack of indentation widths; a line at column 0 counts 0)
+/// and the block indicators `- `, `? ` and `: ` seen so far on the current line outside flow collections. The sum is a
+/// conservative counter: it may count a plain document deeper than it is (`a: b` counts one), never shallower on one
+/// line.
+fn nesting_exceeds(bytes: &[u8], limit: usize) -> bool {
+    NestingScan::new(limit).run(bytes)
+}
+
+/// Inside which kind of scalar the scan is, across lines.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Scalar {
+    None,
+    Single,
+    Double,
+}
+
+struct NestingScan {
+    limit: usize,
+    flow: usize,
+    indents: Vec<usize>,
+    scalar: Scalar,
+    /// Block-scalar content: lines indented more than `parent` belong to it; `content` is the indentation of its
+    /// first non-blank line once seen.
+    block: Option<(usize, Option<usize>)>,
+}
+
+/// Whether `b` ends a token: a space, a tab or the line end.
+fn is_blank_or_end(b: Option<&u8>) -> bool {
+    matches!(b, None | Some(b' ' | b'\t' | b'\r'))
+}
+
+impl NestingScan {
+    fn new(limit: usize) -> Self {
+        Self {
+            limit,
+            flow: 0,
+            indents: Vec::new(),
+            scalar: Scalar::None,
+            block: None,
+        }
+    }
+
+    fn too_deep(&self, compact: usize) -> bool {
+        self.flow + self.indents.len() + compact > self.limit
+    }
+
+    fn run(mut self, bytes: &[u8]) -> bool {
+        bytes.split(|b| *b == b'\n').any(|line| self.line(line))
+    }
+
+    /// Scans one line (without its newline); `true` as soon as the depth exceeds the limit.
+    fn line(&mut self, line: &[u8]) -> bool {
+        let indent = line.iter().take_while(|b| **b == b' ').count();
+        let blank = line[indent..].iter().all(|b| b.is_ascii_whitespace());
+        if let Some((parent, content)) = self.block {
+            if blank {
+                return false;
+            }
+            let inside = match content {
+                Some(content) => indent >= content,
+                None => indent > parent,
+            };
+            if inside {
+                self.block = Some((parent, Some(content.unwrap_or(indent))));
+                return false;
+            }
+            self.block = None;
+        }
+        let mut at = indent;
+        if self.scalar == Scalar::None && self.flow == 0 {
+            if blank || line[indent] == b'#' {
+                return false;
+            }
+            if indent == 0 {
+                self.indents.clear();
+            } else {
+                while self.indents.last().is_some_and(|top| *top > indent) {
+                    self.indents.pop();
+                }
+                if self.indents.last() != Some(&indent) {
+                    self.indents.push(indent);
+                }
+            }
+            if self.too_deep(0) {
+                return true;
+            }
+        } else if self.scalar != Scalar::None {
+            at = 0;
+        }
+        // Where the current node starts, for the indentation a block scalar's content needs.
+        let mut node_column = indent;
+        let mut node_start = self.scalar == Scalar::None;
+        let mut compact = 0usize;
+        while at < line.len() {
+            let b = line[at];
+            match self.scalar {
+                Scalar::Single => {
+                    if b == b'\'' {
+                        if line.get(at + 1) == Some(&b'\'') {
+                            at += 1;
+                        } else {
+                            self.scalar = Scalar::None;
+                        }
+                    }
+                    at += 1;
+                    continue;
+                }
+                Scalar::Double => {
+                    if b == b'\\' {
+                        at += 1;
+                    } else if b == b'"' {
+                        self.scalar = Scalar::None;
+                    }
+                    at += 1;
+                    continue;
+                }
+                Scalar::None => {}
+            }
+            let next = line.get(at + 1);
+            match b {
+                b' ' | b'\t' | b'\r' => {}
+                b'#' if at == 0 || matches!(line[at - 1], b' ' | b'\t') => return false,
+                b'\'' if node_start => {
+                    self.scalar = Scalar::Single;
+                    node_start = false;
+                }
+                b'"' if node_start => {
+                    self.scalar = Scalar::Double;
+                    node_start = false;
+                }
+                b'[' | b'{' if node_start || self.flow > 0 => {
+                    self.flow += 1;
+                    node_start = true;
+                    if self.too_deep(compact) {
+                        return true;
+                    }
+                }
+                b']' | b'}' if self.flow > 0 => {
+                    self.flow -= 1;
+                    node_start = false;
+                }
+                b',' if self.flow > 0 => node_start = true,
+                b'-' | b'?' if node_start && self.flow == 0 && is_blank_or_end(next) => {
+                    compact += 1;
+                    node_column = at + 2;
+                    if self.too_deep(compact) {
+                        return true;
+                    }
+                }
+                b'?' if node_start && is_blank_or_end(next) => {}
+                b':' if is_blank_or_end(next)
+                    || (self.flow > 0 && matches!(next, Some(b',' | b']' | b'}'))) =>
+                {
+                    node_start = true;
+                    if self.flow == 0 {
+                        compact += 1;
+                        if self.too_deep(compact) {
+                            return true;
+                        }
+                    }
+                }
+                b'|' | b'>' if node_start && self.flow == 0 => {
+                    // A block scalar: the rest of this line is its header, the lines below indented more than the
+                    // node are its content.
+                    self.block = Some((node_column, None));
+                    return false;
+                }
+                b'&' | b'!' if node_start => {
+                    // An anchor or a tag: a property of the node that follows, which still starts a node.
+                    while at + 1 < line.len() && !matches!(line[at + 1], b' ' | b'\t') {
+                        at += 1;
+                    }
+                }
+                _ => {
+                    if node_start && self.flow == 0 {
+                        node_column = node_column.max(at);
+                    }
+                    node_start = false;
+                }
+            }
+            at += 1;
+        }
+        false
+    }
 }
 
 type PinDigest = Result<Digest, ParseError>;
@@ -262,13 +476,19 @@ pub enum CheckOutcome {
 impl ContractClient {
     /// Fetches the contract document and compares its digest with the pin's. Reports exactly what happened; the
     /// supervisor decides what a 503 or a refused connection means while starting.
+    ///
+    /// One deadline, `read_timeout` from entry, bounds the fetch and the parse together (Studio #31, FR-007): a parse
+    /// that outlives it is reported as `Actual::Transport(TransportFailure::Timeout)`, like a fetch that does. The
+    /// parse runs on the blocking pool and cannot be cancelled, so it finishes in the background; its work is bounded
+    /// by [`DOCUMENT_CAP`] and the nesting pre-pass.
     pub async fn check_contract(&self, pin: &ContractPin) -> CheckOutcome {
+        let deadline = tokio::time::Instant::now() + self.timings.read_timeout;
         let expected = match pin.digest() {
             Ok(digest) => digest,
             Err(e) => return CheckOutcome::PinUnparseable { detail: e.detail },
         };
         let mismatch = |actual| CheckOutcome::Mismatch(Mismatch { expected, actual });
-        let fetched = tokio::time::timeout(self.timings.read_timeout, self.fetch_document()).await;
+        let fetched = tokio::time::timeout_at(deadline, self.fetch_document()).await;
         let (status, body) = match fetched {
             Ok(Ok(answer)) => answer,
             Ok(Err(failure)) => return mismatch(Actual::Transport(failure)),
@@ -277,7 +497,10 @@ impl ContractClient {
         if status != 200 {
             return mismatch(Actual::Status { status });
         }
-        let parsed = tokio::task::spawn_blocking(move || digest_of(&body)).await;
+        let parse = tokio::task::spawn_blocking(move || digest_of(&body));
+        let Ok(parsed) = tokio::time::timeout_at(deadline, parse).await else {
+            return mismatch(Actual::Transport(TransportFailure::Timeout));
+        };
         match parsed {
             Ok(Ok(actual)) if actual == expected => CheckOutcome::Match { digest: actual },
             Ok(Ok(actual)) => mismatch(Actual::Digest(actual)),
