@@ -664,3 +664,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: #178 final head d63f60af CI 26/26 + Sonar OK; body finalized; ready for review; operator merges. Filed #185 (lib.mjs run() sh by PATH). 027 retro additions pending operator.
 - 2026-12-29: operator: add 027 retro lessons (recovery cost, landing-time flake, plant set grew under landing) before #178 merge; new receipt + CI then.
 - 2026-12-29: 027 retro additions 31eaf0c4, receipt 4 clean; #178 merged as 31f5169 by orchestrator on operator's 'merge 178' after CI 26/26 + Sonar OK on f3454797. Squash-record branch 7cd52862. 028 told to merge main and start phase 1.
+- 2026-12-29: #186 (027 squash record) opened, operator merges; main CI at 31f5169 24/25 (Sonar main = #183). 028 merged main ca306db5; operator: amend artifacts for 30th plant (a). SC-003 baseline relayed: main run 52614443800 jobs 162812759095 (397149 ms) and 162818079389 (311234 ms).
