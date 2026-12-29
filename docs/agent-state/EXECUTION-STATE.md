@@ -667,3 +667,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: #186 (027 squash record) opened, operator merges; main CI at 31f5169 24/25 (Sonar main = #183). 028 merged main ca306db5; operator: amend artifacts for 30th plant (a). SC-003 baseline relayed: main run 52614443800 jobs 162812759095 (397149 ms) and 162818079389 (311234 ms).
 - 2026-12-29: 028 spec 1f7ff481/plan 4825076d/tasks b19c50ae re-approved (operator); phase 1 starting.
 - 2026-12-29: #184 (005 squash record) merged 0a8075e and #186 (027 squash record) merged d4d0650 by orchestrator on operator's instruction. main now d4d0650; 027 lane done.
+- 2026-12-29: 006 phase 3 r2: operator chose refuse YAML aliases (R2-01 a) + bound %TAG (R2-02 a'); planner writes into FR-007/SPEC-1-10, re-approval next, then fix + r3.
