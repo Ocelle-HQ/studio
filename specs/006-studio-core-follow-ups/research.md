@@ -305,7 +305,7 @@ so review can see the margin.
 
 | Assertion | Test | Threshold | Measured worst case under load |
 |---|---|---|---|
-| terminal status after a panic (SC-002) | `panic_status` | 1 s | phase 1 |
+| terminal status after a panic (SC-002) | `panic_status` | 1 s | 92.4 ms (phase 1, at ece4f6e2: 100 of 100 runs, 200 samples, median 37.3 ms; both cases, the `Discovery` case timed from `Core::start`, the `PortPicker` case from the panic) |
 | JSON-led 4 MiB refusal (SC-003) | `parse_bound` 1 | budget + 100 ms | phase 3 |
 | YAML-led pre-pass refusal | `parse_bound` 2 | budget + 100 ms | phase 3 |
 | compact same-line block nesting (4 MiB of `- `) refused by the pre-pass | `parse_bound` 3 | budget + 100 ms | phase 3 |

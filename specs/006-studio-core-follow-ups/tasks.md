@@ -125,12 +125,12 @@ supervisor panic. Hosts #21 and #20 consume this phase first (FR-018).
   citing Studio #31 (FR-001, FR-005; contracts/rust-api.md § Host guidance)
 - [X] T011 [P] [US1] [US2] In the root `README.md` core section add `RouteMatch` to the wildcard list, a hint-table row
   for a supervisor panic and a `classify` entry linking to `crates/studio-core/README.md` (FR-001, FR-005)
-- [ ] T012 [US2] Run `panic_status` 100 times under load (quickstart.md) and record its worst case against 1 s in
+- [X] T012 [US2] Run `panic_status` 100 times under load (quickstart.md) and record its worst case against 1 s in
   `specs/006-studio-core-follow-ups/research.md` R11 (SC-002)
 
 ### Acceptance
 
-- [ ] T013 [US1] [US2] Phase 1 evidence, on the tested commit, redacted into
+- [X] T013 [US1] [US2] Phase 1 evidence, on the tested commit, redacted into
   `specs/006-studio-core-follow-ups/reviews/phase-1/`: `cargo fmt --all --check`;
   `cargo clippy --workspace --all-targets --frozen -- -D warnings`; `cargo test --workspace --frozen`;
   `npm run hygiene`; `cargo build -p studio-core --examples --frozen` then the quickstart loops for `routes_classify`
