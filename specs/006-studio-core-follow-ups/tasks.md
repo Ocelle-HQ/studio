@@ -333,7 +333,8 @@ sink: Arc<dyn StatusSink>, runtime: &Handle) -> SupervisorHandle`, and `spawn_su
   and no behaviour changes. A neutral body rather than `unimplemented!` lets the scaffold check show each new test
   failing on the behaviour it tests (no drain, no pre-pass, probe and injector never called), not on a stub.
   `SupervisorConfig`, `spawn_supervisor`, `src/facade.rs` and every test file are untouched (D2). Run
-  `scaffold.sh 3` (data-model.md § SupervisorConfig, `SupervisorHooks.ownership_probe`, `SupervisorHooks.spawn_fault`;
+  `scaffold.sh 3` (data-model.md § SupervisorHooks and spawn_supervisor_with_hooks, `SupervisorHooks.ownership_probe`,
+  `SupervisorHooks.spawn_fault`;
   contracts/rust-api.md hidden table) (FR-008, FR-009). Prerequisite: T027. Modifies:
   `crates/studio-core/src/supervisor/mod.rs`
 
@@ -343,13 +344,24 @@ Every red-test file below is a new binary. Each reaches the supervisor through `
 (imported with `use` as in Decision D2) with a `SupervisorConfig` literal that has no `hooks` field; T029 and T030
 pass `SupervisorHooks::default()`. On the phase base each fails to build with E0432 only; on the scaffold (neutral
 `spawn_supervisor_with_hooks`) and at the red commit each fails on its assertions. No existing test file is edited in
-this phase.
+this phase. Every wait in T029 to T032 is bounded, so that on the scaffold a test fails instead of hanging
+(`story-test.sh` has no run timeout; analysis U8): status and stop waits go through the `tests/common/mod.rs`
+`HARNESS_DEADLINE` helpers (`within`, or `tokio::time::timeout(HARNESS_DEADLINE, ..)`), and a blocking wait on a
+`std::sync` primitive uses `recv_timeout`/`wait_timeout` with `HARNESS_DEADLINE`. T030 keeps its own per-case
+timeout and `shutdown_background`.
 
 - [ ] T029 [P] [US5] Write `crates/studio-core/tests/retry_drain.rs` through `spawn_supervisor_with_hooks` (with
   `SupervisorHooks::default()`) with a counting `Discovery` whose first `locate()` fails at once and whose later calls
-  block on a `std::sync` channel until the test has sent both retries, then fail (research.md R5): after the first
-  `Stopped`, two back-to-back retries give exactly one more discovery (US5 scenario 4, SC-006); after observing that
-  drained `Stopped`, one further retry gives exactly one more discovery (US5 scenario 7, Edge Cases) (FR-006). The
+  wait on a gate, then fail (research.md R5). The gate is released for good, not one-shot (a flag behind a `Condvar`,
+  or the test drops the channel's sender), so every `locate()` after the release returns at once; the wait itself is
+  bounded by `HARNESS_DEADLINE`. Sequence: after the first `Stopped`, send two retries back to back, then release
+  the gate; wait (bounded) for the next `Stopped`; send one further retry and wait (bounded) for the next `Stopped`;
+  then `within("stop", handle.stop())`. Only after `handle.stop()` has returned does the test read the discovery
+  count, and it asserts exactly 3: the supervisor processes commands in order, so every earlier retry has run by then,
+  and the count is 2 after the double retry and 3 after the single one with the drain (US5 scenarios 4 and 7, SC-006,
+  Edge Cases) (FR-006). On the scaffold (neutral body, old machine, no drain) the queued second retry runs its own
+  discovery, so the count is 3 after the double retry and 4 at the end, and the test fails reliably and promptly on
+  that assertion; no count is read before `stop()` returns, so the result does not depend on timing. The
   operator-accepted drain→publish window (PLAN-CORRECTNESS-1-006 (a); research.md R5; plan § Risks) is not asserted
   either way: a retry that lands after the drain and before the `Stopped` publish is honoured, which FR-006's first
   sentence does not name; spec.md stays as approved and the window is recorded here, in the plan and in R5 (analysis

@@ -97,11 +97,19 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   plan's Risks.
 - **Test (deterministic)**: through `spawn_supervisor_with_hooks` (with `SupervisorHooks::default()`; R7, operator
   decision D2) with a counting `Discovery` whose `locate()` fails at once on
-  its first call and, on later calls, blocks on a `std::sync` channel until the test has sent both retries, then
-  fails. After observing the first `Stopped` the test sends two retries back to back and then releases the gate: the
-  supervisor takes retry 1 and blocks in `locate()`, so retry 2 is surely queued before the next `Stopped` is
-  published and is drained. Expect exactly one more discovery. Companion case (scenario 7): after observing that
-  drained `Stopped`, one further retry gives exactly one more discovery. 100 runs (SC-006), under load (quickstart).
+  its first call and, on later calls, waits on a gate until the test has sent both retries, then fails. The gate is
+  released for good (a flag behind a `Condvar`, or the sender dropped), so no `locate()` after the release blocks,
+  and the wait is bounded by `HARNESS_DEADLINE`. After observing the first `Stopped` the test sends two retries back
+  to back and then releases the gate: the supervisor takes retry 1 and waits in `locate()`, so retry 2 is surely
+  queued before the next `Stopped` is published and is drained. Companion case (scenario 7): after observing that
+  drained `Stopped`, the test sends one further retry and waits for the next `Stopped`. It then calls
+  `handle.stop()` and reads the discovery count only after `stop()` has returned: commands are processed in order,
+  so every earlier retry has run by then. Expect exactly 3 (2 after the double retry, 3 after the single one). On
+  the phase 3 scaffold, which delegates to the old machine without the drain, retry 2 runs its own discovery and
+  the count is 4 (3, then 4), so the test fails there reliably; reading the count before `stop()` would make that
+  outcome timing-dependent (analysis U8). Every wait (status, gate, stop) is bounded by the `HARNESS_DEADLINE`
+  helpers, so a run fails instead of hanging under `story-test.sh`, which has no run timeout. 100 runs (SC-006),
+  under load (quickstart).
 
 ## R6. Parse bound (FR-007, SPEC-1-10)
 
