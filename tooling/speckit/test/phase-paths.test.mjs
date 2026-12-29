@@ -32,8 +32,8 @@ const TASKS = [
   '',
   '## Phase 1: Setup',
   '',
-  `- [ ] T001 Write ${tick(p('crates', 'kitty-core', 'tests', 'a.rs'))} and tick ${tick(p('specs', '001-x', 'tasks.md'))}`,
-  `- [X] T002 Update ${tick('Cargo.toml')} in ${p('crates', 'kitty-core', 'src', 'lib.rs')}.`,
+  `- [ ] T001 Write ${tick(p('crates', 'studio-core', 'tests', 'a.rs'))} and tick ${tick(p('specs', '001-x', 'tasks.md'))}`,
+  `- [X] T002 Update ${tick('Cargo.toml')} in ${p('crates', 'studio-core', 'src', 'lib.rs')}.`,
   'Some prose in a phase that names `not/a-task-line.md` outside a task line.',
   '',
   '## Phase 2: Docs and UI',
@@ -117,19 +117,19 @@ test('backticked tokens count when they contain a slash or are a root file; spac
 test('an unbackticked word after "in" or "at" counts only under a top-level root or as a root file', async () => {
   const { extractPaths } = await lib();
   const lines = [
-    `- [ ] T001 Support in Lit/Svelte and ${'in'} ${p('crates', 'kitty-core', 'src')}, at ${p('apps', 'desktop', 'x.rs')}.`,
+    `- [ ] T001 Support in Lit/Svelte and ${'in'} ${p('crates', 'studio-core', 'src')}, at ${p('apps', 'desktop', 'x.rs')}.`,
     `- [ ] T002 Bump in package.json; refer to ${p('docs', 'not-after-in.md')} and in ${p('nowhere', 'x.md')})`,
   ];
-  assert.deepEqual(extractPaths(lines, OPTS), [p('apps', 'desktop', 'x.rs'), p('crates', 'kitty-core', 'src'), 'package.json']);
+  assert.deepEqual(extractPaths(lines, OPTS), [p('apps', 'desktop', 'x.rs'), p('crates', 'studio-core', 'src'), 'package.json']);
 });
 
 test('paths are sorted, unique, keep a trailing slash and drop the feature records under specs and ops', async () => {
   const { extractPaths } = await lib();
   const lines = [
-    `- [ ] T001 ${tick(p('docs', 'b.md'))} ${tick(p('crates', 'kitty-core') + '/')} ${tick(p('docs', 'b.md'))}`,
+    `- [ ] T001 ${tick(p('docs', 'b.md'))} ${tick(p('crates', 'studio-core') + '/')} ${tick(p('docs', 'b.md'))}`,
     `- [ ] T002 ${tick(p('specs', '001-x', 'tasks.md'))} ${tick(p('ops', '004-y', 'plan.md'))} ${tick(p('crates', '**'))}`,
   ];
-  assert.deepEqual(extractPaths(lines, OPTS), [p('crates', '**'), p('crates', 'kitty-core') + '/', p('docs', 'b.md')]);
+  assert.deepEqual(extractPaths(lines, OPTS), [p('crates', '**'), p('crates', 'studio-core') + '/', p('docs', 'b.md')]);
 });
 
 test('a token with a ".." segment is refused, naming the token, even under specs (US1 s11)', async () => {
@@ -143,7 +143,7 @@ test('a token with a ".." segment is refused, naming the token, even under specs
 
 test('a trailing ".." or "." segment is refused before trailing punctuation is stripped (review R1-01)', async () => {
   const { extractPaths } = await lib();
-  const backticked = [p('crates', '..'), p('crates', 'kitty-core', '..'), p('specs', '..'), p('crates', 'x', '.'), p('crates', 'x', '..') + ')'];
+  const backticked = [p('crates', '..'), p('crates', 'studio-core', '..'), p('specs', '..'), p('crates', 'x', '.'), p('crates', 'x', '..') + ')'];
   for (const token of backticked) {
     const shown = token.replace(/\)$/, '');
     assert.throws(() => extractPaths([`- [ ] T001 Edit ${tick(token)}`], OPTS), (e) => e instanceof Error && e.message.includes(shown), token);
@@ -167,14 +167,14 @@ test('a token that normalisation changes is refused; a normal one is returned un
     assert.throws(() => normalisePath(token), (e) => e.message.includes(token));
     assert.throws(() => extractPaths([`- [ ] T001 ${tick(token)}`], OPTS), (e) => e.message.includes(token));
   }
-  assert.equal(normalisePath(p('crates', 'kitty-core') + '/'), p('crates', 'kitty-core') + '/');
+  assert.equal(normalisePath(p('crates', 'studio-core') + '/'), p('crates', 'studio-core') + '/');
   assert.equal(normalisePath(p('crates', '**')), p('crates', '**'));
   assert.throws(() => normalisePath(p('a', '..', 'b')), (e) => e.message.includes(p('a', '..', 'b')));
 });
 
 test('phasePaths combines the parser and the extraction, and is null for an unknown phase', async () => {
   const { phasePaths } = await lib();
-  assert.deepEqual(phasePaths(TASKS, '1', OPTS), ['Cargo.toml', p('crates', 'kitty-core', 'src', 'lib.rs'), p('crates', 'kitty-core', 'tests', 'a.rs')]);
+  assert.deepEqual(phasePaths(TASKS, '1', OPTS), ['Cargo.toml', p('crates', 'studio-core', 'src', 'lib.rs'), p('crates', 'studio-core', 'tests', 'a.rs')]);
   assert.deepEqual(phasePaths(TASKS, '2', OPTS), [p('docs', 'guide.md'), p('packages', 'mission-ui', '**')]);
   assert.equal(phasePaths(TASKS, '9', OPTS), null);
 });
@@ -202,10 +202,10 @@ test('the glob matcher: ** spans segments, * stays in one, literals match exactl
 
 test('a named directory matches a pattern that covers its contents', async () => {
   const { matchesPattern } = await lib();
-  assert.equal(matchesPattern(p('crates', '**'), p('crates', 'kitty-core') + '/'), true);
-  assert.equal(matchesPattern(p('crates', '**'), p('crates', 'kitty-core', '**')), true);
+  assert.equal(matchesPattern(p('crates', '**'), p('crates', 'studio-core') + '/'), true);
+  assert.equal(matchesPattern(p('crates', '**'), p('crates', 'studio-core', '**')), true);
   assert.equal(matchesPattern(p('packages', 'mission-ui', '**'), 'packages/'), false);
-  assert.equal(matchesPattern(p('crates', '*', 'Cargo.toml'), p('crates', 'kitty-core') + '/'), false);
+  assert.equal(matchesPattern(p('crates', '*', 'Cargo.toml'), p('crates', 'studio-core') + '/'), false);
 });
 
 test('a pattern list matches with at least one positive pattern and no "!" exclusion', async () => {

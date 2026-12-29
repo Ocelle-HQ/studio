@@ -233,10 +233,10 @@ matrix and pins which baselines may be byte-identical.
 
 ## Host workspace
 
-The repository also holds the ground for the two hosts, Kitty Desktop and Kitty Dashboard (Phase 0, laid by the bootstrap mission in
+The repository also holds the ground for the two hosts, Ocelle Studio (desktop) and Ocelle Studio (dashboard) (Phase 0, laid by the bootstrap mission in
 `kitty-specs/phase0-bootstrap-01M4V5KK`): a
 Svelte 5 shell over the screens, a Rust workspace, a local stub of the Mission Status service, one shared set of contract
-data, and a scheduled upstream drift alert. The shell and the Rust core came with the mission-shell and kitty-core missions; real host behaviour arrives in #20
+data, and a scheduled upstream drift alert. The shell came with the mission-shell mission and the Rust core with the kitty-core mission; real host behaviour arrives in #20
 and #21, the real service in #22.
 
 ### Prerequisites
@@ -260,10 +260,10 @@ cargo build --workspace --locked
 | Path | What it is |
 |---|---|
 | `packages/mission-shell` | `@moes-media/mission-shell`, the Svelte 5 shell: the `MissionStatusClient` port, its fixture adapter, the generated element typings, the permanent binding check and, on the `./shell` entry, the mountable shell (`mountShell`, `MissionShell`) that hosts use for routing, layout, refresh and connection banners. No I/O ([its README](packages/mission-shell/README.md)). |
-| `crates/kitty-core` | the shared Rust core (the kitty-core mission, `kitty-specs/kitty-core-01M50D10`): it finds, starts, supervises and talks to the Mission Status service for both hosts ([Kitty core](#kitty-core)). Its `tests/workspace.rs` asserts the exact set of workspace members. |
-| `crates/kitty-stub` | `kitty-stub`, the loopback HTTP and SSE stand-in for the Mission Status service. `publish = false`. |
-| `apps/desktop/src-tauri` | the Kitty Desktop placeholder: a compile-only binary crate in Tauri's layout, so `#20` adds Tauri without moving files. |
-| `apps/dashboard/server` | the Kitty Dashboard placeholder: a compile-only binary crate (`#21`), below the app root so the dashboard's web frontend can live at `apps/dashboard/`. |
+| `crates/studio-core` | the shared Rust core (the kitty-core mission, `kitty-specs/kitty-core-01M50D10`): it finds, starts, supervises and talks to the Mission Status service for both hosts ([Studio core](#studio-core)). Its `tests/workspace.rs` asserts the exact set of workspace members. |
+| `crates/studio-stub` | `studio-stub`, the loopback HTTP and SSE stand-in for the Mission Status service. `publish = false`. |
+| `apps/desktop/src-tauri` | the Ocelle Studio (desktop) placeholder: a compile-only binary crate in Tauri's layout, so `#20` adds Tauri without moving files. |
+| `apps/dashboard/server` | the Ocelle Studio (dashboard) placeholder: a compile-only binary crate (`#21`), below the app root so the dashboard's web frontend can live at `apps/dashboard/`. |
 | `contracts/fixtures/` | the contract data that the shell's fixture adapter and the stub both read (below). |
 
 `Cargo.toml` at the root is the workspace (`crates/*`, `apps/desktop/src-tauri`, `apps/dashboard/server`). Every
@@ -289,10 +289,10 @@ contract.
 ### Run the stub
 
 ```bash
-cargo run -p kitty-stub -- --fixtures contracts/fixtures --port 0
+cargo run -p studio-stub -- --fixtures contracts/fixtures --port 0
 # first line on stdout: listening 127.0.0.1:<port>
 curl -s http://127.0.0.1:<port>/api/v1/project
-curl -s -H 'X-Kitty-Stub-Example: Project.<name>' http://127.0.0.1:<port>/api/v1/project
+curl -s -H 'X-Studio-Stub-Example: Project.<name>' http://127.0.0.1:<port>/api/v1/project
 curl -sN http://127.0.0.1:<port>/api/v1/events # the scripted sequence, then heartbeats
 curl -s http://127.0.0.1:<port>/__stub/last-request
 ```
@@ -306,9 +306,9 @@ curl -s http://127.0.0.1:<port>/__stub/last-request
 - **Options added by the kitty-core mission.** `--openapi <file>` serves a different contract document at `GET /api/v1/openapi.yaml`
   (the default is `<fixtures>/mission-status.openapi.json`); `--select <operationId>=<Schema.name>` and
   `--select-fixture <operationId>=<fixture>` (both repeatable) pick the example or fixture a route serves without any
-  `X-Kitty-Stub-*` header; `--mission-status.port=<n>` and `--mission-status.project-root=<dir>` are the two launch
-  options of the real service, so Kitty core can start the stub as it would start the service (`--port` and
-  `--mission-status.port` cannot be combined). Without `--fixtures`, the stub reads `<project-root>/.kitty-stub/fixtures`
+  `X-Studio-Stub-*` header; `--mission-status.port=<n>` and `--mission-status.project-root=<dir>` are the two launch
+  options of the real service, so Studio core can start the stub as it would start the service (`--port` and
+  `--mission-status.port` cannot be combined). Without `--fixtures`, the stub reads `<project-root>/.studio-stub/fixtures`
   when that directory exists, and otherwise the workspace's `contracts/fixtures`, whose path is fixed when the stub is built (the files are not embedded, so a copied binary does not find them). A selection that does not
   fit exits 2; an unreadable `--openapi` file exits 1.
 - It binds `127.0.0.1` only; no option changes the address.
@@ -316,8 +316,8 @@ curl -s http://127.0.0.1:<port>/__stub/last-request
   one `127.0.0.1:<port>` or `localhost:<port>` (`host`), when an `Origin` is repeated or present and not the stub's own
   origin, `http://127.0.0.1:<port>` or `http://localhost:<port>` (`origin`),
   or when any `Forwarded` or `X-Forwarded-*` header is present (`forwarded`).
-- **Selection headers.** A read serves its route's default example. `X-Kitty-Stub-Example: <Schema>.<name>` selects a
-  vendored example and `X-Kitty-Stub-Fixture: <name>` a valid fixture (the fixture header wins when both are sent). A
+- **Selection headers.** A read serves its route's default example. `X-Studio-Stub-Example: <Schema>.<name>` selects a
+  vendored example and `X-Studio-Stub-Fixture: <name>` a valid fixture (the fixture header wins when both are sent). A
   selection of the route's success schema is served `200 application/json`; one of the route's refusal schemas is served
   as `application/problem+json` with the example's own `status`, which must be one the route allows. Anything else is a
   400 `schema-mismatch`; an unknown name is a 404 (`no-example`, `no-fixture`), and a read with no default example is a
@@ -330,31 +330,37 @@ curl -s http://127.0.0.1:<port>/__stub/last-request
 - `GET /__stub/last-request` returns the method, path and headers of the most recent `/api/v1` request. The values of
   `authorization`, `proxy-authorization`, `cookie` and `set-cookie` are reported as `"[redacted]"`; the names are kept.
 
-### Kitty core
+### Studio core
 
-`crates/kitty-core` is the one place that talks to the Mission Status service for both hosts. For each project it
+`crates/studio-core` is the one place that talks to the Mission Status service for both hosts. For each project it
 finds the service binary, starts it, restarts it when it crashes, checks that it serves the pinned contract, and
 relays reads and the change stream. A host gets a status to show and a way to read; it never learns how the process is
-run. Kitty core does not interpret what the service says: it adds no refetch, no reconnect and no cursor store.
+run. Studio core does not interpret what the service says: it adds no refetch, no reconnect and no cursor store.
 
 Impact for host authors:
 
 - A service that serves a different contract than the pin is never read from. Reads and streams answer
   `ContractMismatch` without sending a request, and the status stays `Stopped`.
-- Kitty core talks to `127.0.0.1` only, and sends only a `Host` and an `Accept` header.
+- Studio core talks to `127.0.0.1` only, and sends only a `Host` and an `Accept` header.
 - Dropping the last `Core` clone kills the service's process group at once. Call `stop().await` for a graceful stop.
 
 **Find the service.** The lookup order is fixed, and an explicit choice never falls back:
 
 1. the host's configured path, which must be absolute;
-2. otherwise the `KITTY_MISSION_STATUS_SERVICE` environment variable, which must be absolute;
+2. otherwise the `STUDIO_MISSION_STATUS_SERVICE` environment variable, which must be absolute;
 3. otherwise a `PATH` search for the binary name (default `mission-status-api`), over absolute `PATH` entries only.
 
 A configured path or variable that is invalid gives `Stopped` with `service-missing`, and no later step is tried.
 Discovery runs at the first start, on `retry()` and at every restart after a crash, so a binary removed while the
 service was crashing gives `service-missing` at the next restart.
 
-**Start Kitty core.** `CoreConfig::new(project_root)` fills every field with the value in the second column below, so a
+The service variable is `STUDIO_MISSION_STATUS_SERVICE`, the stub's selection headers are `X-Studio-Stub-Example`
+and `X-Studio-Stub-Fixture`, and its default fixtures directory is `<project-root>/.studio-stub/fixtures`. Names
+that began `KITTY_`, `X-Kitty-` or `.kitty-` were removed without an alias and are no longer read. A service
+variable that began `KITTY_` is ignored: with only that set, the core searches `PATH` for `mission-status-api`.
+Rename a local fixtures directory to `.studio-stub/fixtures`.
+
+**Start Studio core.** `CoreConfig::new(project_root)` fills every field with the value in the second column below, so a
 host writes `CoreConfig { timings, ..CoreConfig::new(root) }` to change one. `CoreConfig` has no `Default`, no builder and
 is not `#[non_exhaustive]`. The ten fields and their defaults:
 
@@ -404,7 +410,7 @@ host asked for):
 
 The hint never goes back to `connecting`, not even after `retry()`.
 
-**A broken pin.** If the pinned contract itself cannot be parsed, Kitty core launches nothing and the status is
+**A broken pin.** If the pinned contract itself cannot be parsed, Studio core launches nothing and the status is
 `Stopped` with `ContractMismatch`. This is the only status that case produces. Its `Mismatch.expected` is an all-zero
 placeholder digest (`Digest::unavailable()`, not public), and `Mismatch.actual` is `Actual::Unparseable { detail }`. Do
 not display that digest or compare it with a real one: no document hashes to it. Show the `detail` instead.
@@ -414,13 +420,13 @@ not display that digest or compare it with a real one: no document hashes to it.
 under supervision:
 
 ```bash
-cargo build -p kitty-stub
-target/debug/kitty-stub --mission-status.project-root=<project-dir> --mission-status.port=0
-KITTY_MISSION_STATUS_SERVICE=<repo>/target/debug/kitty-stub <host command>
+cargo build -p studio-stub
+target/debug/studio-stub --mission-status.project-root=<project-dir> --mission-status.port=0
 ```
 
-It serves the pinned contract document, so the digest check passes. The supervised test in
-`crates/kitty-stub/tests/supervised.rs` is the pattern for a host's own tests.
+A host started with `STUDIO_MISSION_STATUS_SERVICE` set to the absolute path of `target/debug/studio-stub` runs the
+stub as its service (the hosts read it from #20). It serves the pinned contract document, so the digest check passes.
+The supervised test in `crates/studio-stub/tests/supervised.rs` is the pattern for a host's own tests.
 
 **Platform limits.**
 
@@ -473,7 +479,7 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D
 There is no Cargo build cache in CI. Its three plants under `gates/plants/rust/` are an unformatted line
 (`plant_fmt_rust`), a clippy `bool_comparison` (`plant_clippy_rust`) and a failing test (token
 `test plant_test_rust ... FAILED`, a line cargo prints only when that test fails), each an anchored edit of, or a test
-file in, `crates/kitty-core`, so none can be skipped by the compiler.
+file in, `crates/studio-core`, so none can be skipped by the compiler.
 
 The existing gates reach the new code too: `typecheck` runs `svelte-check` over the shell, `eslint`, `stylelint`,
 `no-io` and `data-driven` read `.svelte` files, `manifest` checks the generated element typings, `contract` checks the

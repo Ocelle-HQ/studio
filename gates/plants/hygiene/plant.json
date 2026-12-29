@@ -45,7 +45,7 @@
     "expectFailPattern": "plant-caret-pin",
     "overlays": [
       {
-        "target": "crates/kitty-core/Cargo.toml",
+        "target": "crates/studio-core/Cargo.toml",
         "edits": [
           {
             "find": "\n[dependencies]\n",
@@ -388,6 +388,18 @@
         "target": "SECURITY.md",
         "generated": "the TRACKED SECURITY.md with one line appended holding a run-time assembled address at the reserved example.com domain, which passes on the other e-mail paths; proves the community files' strictest e-mail mode (specs/010, research R3) and that no address literal is committed; restoring from HEAD undoes it",
         "generator": "node -e \"require('fs').appendFileSync('SECURITY.md','\\nContact: '+'security'+'@'+'example.com\\n')\""
+      }
+    ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[old-crate-name] plant-hygiene-crate-name.txt",
+    "overlays": [
+      {
+        "target": "plant-hygiene-crate-name.txt",
+        "generated": "a NEW UNTRACKED root file naming an old crate, assembled when the generator runs so no checked name is committed; proves the old crate-name check (specs/005-rust-crate-rename, FR-012, research R7)",
+        "generator": "node -e \"require('fs').writeFileSync('plant-hygiene-crate-name.txt','uses '+'kitty'+'-core'+'\\n')\""
       }
     ]
   }

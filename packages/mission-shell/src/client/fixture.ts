@@ -45,7 +45,7 @@ export interface ChangesEnvelope {
 export interface FixtureClientOptions {
   /** Example key per read, instead of the route's default example. A refusal example resolves as a refusal. For
    *  `streamEvents` (whose route has no default) a refusal example refuses every subscription with one `refused` change,
-   *  as the stub serves it on `/events` under `X-Kitty-Stub-Example`. */
+   *  as the stub serves it on `/events` under `X-Studio-Stub-Example`. */
   examples?: Partial<Record<ReadOp | 'streamEvents', string>>;
   /** Replacement data sets; each defaults to the file of contracts/fixtures. */
   fixtures?: { routes?: readonly RouteEntry[]; examples?: ExampleTable; changes?: ChangesEnvelope };

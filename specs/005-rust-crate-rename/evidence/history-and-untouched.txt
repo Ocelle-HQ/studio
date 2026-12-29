@@ -1,0 +1,42 @@
+# T058 — untouched trees and rename detection (SC-004, research R2, quickstart §6)
+
+BASE: eb8abcca (T003 merge). HEAD: c5b38b31. main as last merged: fd58bb47 (merged by 0dad7002).
+
+## 1. kitty-specs, .kittify, vendor
+
+$ git diff --quiet eb8abcca c5b38b31 -- kitty-specs .kittify vendor && echo unchanged
+(exit 1)
+
+The literal BASE..HEAD check prints nothing: main changed kitty-specs after BASE and the branch merged it.
+$ git diff --stat eb8abcca c5b38b31 -- kitty-specs .kittify vendor
+ .../contracts/connection-presentation.md           | 14 +++++++++----
+ .../mission-shell-01M50D2J/contracts/shell-api.md  | 24 +++++++++++++++++++---
+ kitty-specs/mission-shell-01M50D2J/data-model.md   |  2 +-
+ kitty-specs/mission-shell-01M50D2J/quickstart.md   |  2 +-
+ 4 files changed, 33 insertions(+), 9 deletions(-)
+$ git log --oneline eb8abcca..fd58bb47 -- kitty-specs .kittify vendor   # commits from main
+ffdf0fac feat(mission-shell): typed surface, snapshot chrome rule and routeChanged replace (009) (#68)
+$ git log --oneline --no-merges eb8abcca..c5b38b31 ^fd58bb47 -- kitty-specs .kittify vendor   # mission commits
+(none)
+
+The mission's net change against main as last merged:
+$ git diff --quiet fd58bb47 c5b38b31 -- kitty-specs .kittify vendor && echo unchanged
+unchanged
+
+## 2. Rename detection under crates
+
+$ git diff --find-renames --name-status eb8abcca c5b38b31 -- crates | grep -v '^R'
+
+No line: every path under crates is a detected rename (R), with no A, M or D. The new tests (T023-T025) were added
+inside existing, renamed test files, so the mission adds no file under crates.
+$ git diff --find-renames --name-status eb8abcca c5b38b31 -- crates | cut -c1 | sort | uniq -c
+     44 R
+
+## 3. History follows the move
+
+$ git log --follow --oneline -- crates/studio-core/src/lib.rs | tail -n 3
+0d653136 feat(005-rust-crate-rename): phase 3 — sweep to studio names
+24e5350a feat(005-rust-crate-rename): phase 1 — packages and paths
+485ba73b Import the existing code base
+
+485ba73b predates the move (24e5350a, phase 1): the history reaches commits from before the rename.

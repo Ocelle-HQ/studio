@@ -312,7 +312,7 @@ runs, or an empty selection.
   package commits the manifest and lockfile change before its red commit, normally in the scaffold commit. The runs
   of the final tests on base and on the scaffold install with HEAD's manifests and lockfile, then restore the run
   commit's before the tests.
-- **No retry.** Every worktree runs once. The kitty-core supervisor flake (#62) can fail a phase that selects cargo
+- **No retry.** Every worktree runs once. The studio-core supervisor flake (#62) can fail a phase that selects cargo
   at random: `tdd-check` then reports `fail`, with the failing test named in the log. Until op 004 lands, the
   operator's phase accept gate is the only way to accept such a phase; nothing reruns the suite.
 - **Rust final tests that do not build on base** (FR-016). Final tests in `tests/` that use API the phase adds fail
