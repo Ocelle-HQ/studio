@@ -211,7 +211,8 @@ twice at the final head (SC-003, FR-016).
   `node scripts/gate-proof.mjs leg --gate hygiene --jobs 4` (every plant, `plant-hygiene-node-test` included, applies
   and is refused); record the leg in `evidence/leg.json` `leg.json.local[]`, label `phase-2-head` (FR-015). Check the
   phase 2 diff from the phase 1 head (FR-001, FR-002, SC-006): only test files, the `test:scripts` list, directory
-  `index.js` files and evidence change; no test name, suite path or assertion changes; nothing under `gates/`,
+  `index.js` files and the feature's own records under `specs/028-hygiene-leg-cpu/` (evidence, reviews,
+  `approvals.md`, `tdd-exempt.md`) change; no test name, suite path or assertion changes; nothing under `gates/`,
   `.github/`, `scripts/hygiene/rules.mjs`, `scripts/check-hygiene.mjs` or `pnpm-lock.yaml` changes; record it in
   `evidence/leg.json` as `diff_check` (data-model.md "Diff check" and `leg.json.diff_check`).
 - [ ] T030 [US3] Record the CI measurement per plan D11 (CI bullet) in `specs/028-hygiene-leg-cpu/evidence/leg.json`
