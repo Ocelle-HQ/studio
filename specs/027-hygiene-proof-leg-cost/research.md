@@ -169,6 +169,17 @@ See `research/measure-dee076e.md` for the full data.
   - Operator decision (2026-12-28, option A): SC-001 is amended to proven, at most 480 s (the hygiene
     `--deadline-ms`) and below the serial baseline; the 300 s goal moves to #179 (faster `check-hygiene.mjs`, identical
     findings) and #180 (split the `test:scripts` critical path). The SC-001 300 s mentions above are history.
+  - L2 acceptance (SC-001 as amended, SC-002): both runs are at the final code and workflow head b9883493 (later
+    commits change only review, record and docs files). Both are proven, at most 480 000 ms, and below the serial
+    baseline. Every per-run line of both jobs is kept in `research/ci-b9883493-job-162068801653.log` and
+    `research/ci-b9883493-job-162092014520.log`.
+  - SC-002 check, by plant id and exact `expectFailPattern` (ARCH-008; `research/sc002-compare.mjs`, run as
+    `node specs/027-hygiene-proof-leg-cost/research/sc002-compare.mjs <measure-dee076e.jsonl> <plant.json> <logs…>`):
+    in both jobs the clean run exits 0, all 29 plants are refused, each run's pattern equals its plant's pattern, and
+    the 27 plants of `measure-dee076e.jsonl` (ids 0-26) are refused at the stage recorded there (stage 1 for 25,
+    stage 2 for `plant-hygiene-node-test`, stage 0 for the sync plant). The plants added since (#74): id 27
+    `[licence-field] packages/mission-shell/package.json` and id 28 `[email-address] SECURITY.md`, each refused by
+    its own pattern at stage 1 (`node scripts/check-hygiene.mjs`) in both jobs.
 
 **Decision**: use a pool of N pristine worktrees for hygiene, N = 4, fixed by the pool-mix measurement (T013).
 **Rationale**: every planted run stays the exact command, on a tree holding only its own plant. Only the schedule

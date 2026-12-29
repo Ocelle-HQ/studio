@@ -215,7 +215,7 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 
 | Gate | Gate job | Proof leg | Leg timeout |
 |---|---|---|---|
-| `hygiene` | 25 s | 592 s (27 plants, after #150; job 161872978759), up from 336 s (run 52222116959) | 10 min |
+| `hygiene` | 25 s | 328-342 s (29 plants, `--jobs 4`; jobs 162068801653, 162092014520), down from 592 s serial after #150 (job 161872978759) | 10 min |
 | `rust` | 84 s | 97 s | 6 min |
 | `contract` | 163 s | 374 s (9 plants) | 10 min |
 | `mission-shell` | 28 s | 65 s (5 plants) | 8 min |
@@ -232,11 +232,18 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
   `gate-proof: hygiene proven (clean 0, planted 1, 371745 ms)`: 27 plants, one after another. Since #150 landed, its
   larger `test:scripts` suite runs in the clean run and in the node-test plant: `main`'s serial hygiene leg then took
   about 592 s and was cancelled at its 10-minute timeout (job 161872978759).
-- After #150: to be filled at landing (tasks.md L1, L2).
-- After, at the final head (two CI runs, leg duration and per-run breakdown): to be filled at landing (tasks.md L1,
-  L2).
+- After #150, serial: about 592 s, cancelled (job 161872978759), as above.
+- After, pooled with `--jobs 4`, at `b9883493` (the PR #178 merge of `main` `fd58bb47`, 29 plants, 30 runs). Both
+  runs proven:
+  - job 162068801653: 341 571 ms, run time summed over the 4 workers 1 322 449 ms, clean run 281 900 ms;
+  - job 162092014520 (run 52394937829, attempt 2): 327 506 ms, summed 1 259 207 ms, clean run 263 321 ms.
+  In both, every plant was refused at the same stage as at `dee076e`, and the two plants added since (#74) at stage
+  1. The per-run lines are kept in `specs/027-hygiene-proof-leg-cost/research/`. The leg is CPU-bound on the 4-vCPU
+  runner, so its floor is the summed run time divided by 4, about 330 s. SC-001 was amended to "proven, at most
+  480 s" by operator decision. The original 300 s goal moved to #179 (a faster `check-hygiene.mjs`) and #180 (a
+  shorter `test:scripts` critical path).
 
-The `hygiene` leg time is from run 52222116959 (PR #162, specs/022-pnpmfile-age-override, at `fa8e368`, the landing
+The `hygiene` leg time in the table is from specs/027 (above). Before it, the leg time was from run 52222116959 (PR #162, specs/022-pnpmfile-age-override, at `fa8e368`, the landing
 merge with `main`): `gate-proof: hygiene proven` in 336385 ms for 27 plants, job 04:10:35Z to 04:16:28Z. It replaces
 the 84 s for 17 plants of this run. The leg grew by about 131 s over about 205 s on `main` (run 52205472026, at `85b82e7`), more than the planned about 20 s
 for the four specs/022 plants, mostly because every planted run that reaches `pnpm test:scripts` repeats a larger
