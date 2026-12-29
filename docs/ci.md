@@ -446,6 +446,11 @@ must resolve upstream to that sha. The re-pin changed 12 files, +157/−20:
 
 196 of the 200 old files are byte-identical. The literal file-count floor in `check.test.mjs` moved from 200 to 204.
 
+`PIN.json` also records `coreSha`: the Spec Kitty core (`open-kitty/spec-kitty`) commit at which the producer lane
+weights were compared with `PRODUCER_LANE_WEIGHTS` in `check.mjs`. It is the one record of that commit. Gate C8 requires
+it on every pin as 40 lowercase hex (`a pin needs coreSha` otherwise). A re-pin of the same contract commit that adds
+it changes only `coreSha` and `retrievedAt`.
+
 **What drift compares against.** For a tag pin, `drift.mjs` fetches the **newest `service-v*` release tag** of
 `open-kitty/spec-kitty-events`, by version, with a release candidate below its release. It does not fetch `main`, so
 commits on upstream `main` between releases never alert. Each exit code means:
@@ -457,17 +462,35 @@ commits on upstream `main` between releases never alert. Each exit code means:
 | 2 | Upstream was unreachable. |
 | 3 | Error, including an upstream with no release tag. |
 | 4 | Every pinned file is gone. |
+| 5 | The newest release has the pinned bytes, but a stable release is newer than the release-candidate pin. |
+
+Exits 1 to 4 take precedence over 5. A `main` or `branch` pin never exits 5.
 
 Exit 4 also covers a rename of every file within the same paths; the new names are then listed as added. A `main` pin
 would still be compared with upstream `main`.
 
-**When to re-pin:** at the first non-rc `service-v*` release (for example `service-v0.1.0`). From then on, the summary
-carries the line "Stable release: … Re-pin to it". If the release changes a contract file, the run is also red
-(exit 1). Re-pin with `pnpm contract:update --tag <that tag> --sha <its commit>`, after reading the diff. The contract
+**When to re-pin:** at the first non-rc `service-v*` release (for example `service-v0.1.0`). From then on, while the pin
+is a release candidate and any stable release is newer than it (even when the newest tag is a newer release
+candidate), every summary after the tag list carries the line "Stable release: `<stable>` is newer than the pinned
+release candidate `<pin>`. Re-pin to it". With unchanged contract bytes the run exits 5 and stays red until the
+re-pin; if the release changes a contract file, the run exits 1 (drift), and exits 2 to 4 also keep their code. Re-pin
+with `pnpm contract:update --tag <that tag> --sha <its commit>`, after reading the diff. The contract
 is still `1.0.0-SNAPSHOT`, so expect its `info.version` to change at the release.
 
+The re-pin also records the core commit as `coreSha`: core HEAD, or the commit given with `--core-sha <sha>`. Before it
+writes anything it refuses (exit 2) when that commit is not an ancestor of core `main`, when core `main` cannot be
+fetched (`cannot fetch Spec Kitty core main`), or when the lane weights at that commit differ from
+`PRODUCER_LANE_WEIGHTS`, naming each differing lane. A refusal on the weights is producer drift: resolve it before the
+re-pin. A local re-pin, `pnpm contract:update --from-repo <dir> --sha <sha> --core-from-repo <core dir> --core-sha
+<core sha>`, reads core from that checkout without the network and checks no core ancestry; it refuses without both
+`--core-*` options.
+
 `PIN.json` `repo` must equal the tooling's `REPO` (check C1). `contract:verify-remote` reads the producer's lane weights
-from core (`open-kitty/spec-kitty` HEAD), because the contract repository does not hold them.
+from core (`open-kitty/spec-kitty`), because the contract repository does not hold them, at the `PIN.json` `coreSha`,
+not core HEAD. On every provenance it first refuses (exit 1) a missing or malformed `coreSha`. For a main or tag pin it
+then checks that coreSha is an ancestor of core `main`: exit 1 when it is not, exit 2 (`fail closed: cannot fetch Spec
+Kitty core main`) when core `main` cannot be fetched. A core HEAD that differs from coreSha is printed as information
+and does not change the exit code.
 
 ## `main` ruleset (operator actions)
 
