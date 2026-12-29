@@ -216,6 +216,10 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   (`endpoint.rs`, `generation_zero_is_loopback_only`) and 1 production caller, `TryFrom<SocketAddr>` in `endpoint.rs`,
   which already refuses port 0 and so moves to a private infallible constructor. Two doc comments mention it
   (`endpoint.rs`, `status.rs`). None are in `crates/studio-stub` or `apps/`. All are updated in the same commit.
+  The callers in test binaries that exist on the phase base switch to
+  `ServiceEndpoint::try_from(SocketAddr::from(([127, 0, 0, 1], port))).expect(..)`, public and fallible before and
+  after the change, so they still build on the phase base, which `tdd-check.sh 2` requires of an existing binary
+  (tasks.md T018, OP-01); the new tests `endpoint_port_zero` and `stream_generation` cover `loopback`'s `Result`.
   Semver: **major** for this item (operator answer to SPEC-1-04); the plan's semver line records it and supersedes
   the triage record's `minor`.
 

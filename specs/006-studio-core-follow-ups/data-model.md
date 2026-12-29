@@ -61,8 +61,11 @@ against, for live and ended streams alike.
   each real spawn; default: always `None`, so every spawn goes through the spawner thread.
 
 There is no panic hook (FR-005 is tested through a panicking `Discovery` and `PortPicker`). `SupervisorConfig` has no
-`Default`, so every struct literal adds `hooks: SupervisorHooks::default()`: `src/facade.rs` and two literals in
-`tests/supervision.rs` (mechanical edits, FR-017: edited, not weakened). Not part of the documented API; exempt from
+`Default`, so every struct literal adds `hooks: SupervisorHooks::default()`: `src/facade.rs` and four literals in
+existing test binaries, two in `tests/supervision.rs`, one in `tests/panic_status.rs` and one in
+`tests/pin_unreadable.rs` (mechanical edits, FR-017: edited, not weakened). Those four edits cannot build on the
+phase 3 base, so `tdd-check.sh 3` cannot pass with this field as designed; the operator decides how (tasks.md, open
+question OP-02, whose option (a) moves the hooks to a separate hidden entry point and leaves every literal as it is). Not part of the documented API; exempt from
 semver.
 
 ## Test-support entities

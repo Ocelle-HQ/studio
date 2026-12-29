@@ -17,7 +17,7 @@ Hidden (`#[doc(hidden)]`, test seams, not part of the documented API, exempt fro
 
 | Item | Kind | Note | Requirement |
 |---|---|---|---|
-| `SupervisorConfig::hooks: SupervisorHooks` | new field of a hidden struct | breaks struct literals of `SupervisorConfig`; the three in the workspace (`src/facade.rs`, two in `tests/supervision.rs`) gain `hooks: SupervisorHooks::default()` as allowed mechanical edits (FR-017: edited, not weakened) | FR-008, FR-009 |
+| `SupervisorConfig::hooks: SupervisorHooks` | new field of a hidden struct | breaks struct literals of `SupervisorConfig`; the five in the workspace (`src/facade.rs`; in the tests two in `tests/supervision.rs`, one in `tests/panic_status.rs`, one in `tests/pin_unreadable.rs`) gain `hooks: SupervisorHooks::default()` as allowed mechanical edits (FR-017: edited, not weakened). The four test edits do not build on the phase 3 base: open question OP-02 in tasks.md | FR-008, FR-009 |
 | `SupervisorHooks { ownership_probe, spawn_fault }` with `impl Default` (production behaviour) | new | `Default`: procfs scan on Linux, `None` elsewhere; no injected spawn fault | FR-008, FR-009 |
 | `routes::all_operations() -> impl Iterator<Item = &'static RouteEntry>` | new | every table entry, for the classifier's table checks in `tests/` | FR-001 |
 

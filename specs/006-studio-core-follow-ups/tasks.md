@@ -35,9 +35,19 @@ profile-neutral: they assume nothing about who implements a phase.
   has exactly one scaffold commit (T002, T014, T028, T043), recorded with `scaffold.sh N`: with mission 014 the
   "final tests on scaffold" check is what lets the final tests' build failure on the phase base count as red (Notes).
   The red commit changes only files under `crates/studio-core/tests/` (and the feature directory).
-- **Existing tests** are edited only mechanically (FR-017: edited, not weakened): the `loopback` callers take the
-  `Result` (phase 2), two `SupervisorConfig` literals gain `hooks: SupervisorHooks::default()` (phase 3), the
-  fake-service path goes through one locator helper (phases 1 and 4). No test is removed, skipped or `#[ignore]`d.
+- **Existing tests** are edited only mechanically (FR-017: edited, not weakened), and every edit to a test binary that
+  exists on the phase base (including `crates/studio-core/tests/common/mod.rs`, which almost every binary includes)
+  must build against the phase base's code as well as against the scaffold and HEAD (OP-01, OP-02). Reason:
+  `tdd-check.sh` check 2 compiles HEAD's changed test files against the phase base, and `story-suites.mjs`
+  `compileRed` accepts a base build error only when it has an unresolved-item code (E0425, E0412, E0433, E0599,
+  E0432) and its test binary fails on the scaffold (condition 3, judged per binary). An existing binary passes on the
+  scaffold, so any base build error in it leaves the check at `fail`, which `verdict.sh` does not approve. Only the
+  phase's new test binaries may fail to build on the base, and only with those codes. So: the existing `loopback`
+  callers build their endpoint with `ServiceEndpoint::try_from(SocketAddr::from(([127, 0, 0, 1], port))).expect(..)`,
+  which is public and returns a `Result` both before and after the scaffold (phase 2, T018); the four existing
+  `SupervisorConfig` literals (`tests/supervision.rs` two, `tests/panic_status.rs`, `tests/pin_unreadable.rs`) are
+  subject to the open question OP-02 in phase 3; the fake-service path goes through one locator helper (phases 1
+  and 4). No test is removed, skipped or `#[ignore]`d.
 - **Regression assertions** (behaviour the base already has) go into a test function that also asserts the new
   behaviour, or are added with the green change, so that every new test function in a red commit fails.
 - **References to the issue**: new code comments, the crate README and the root README cite "Studio #31", never a bare
@@ -179,10 +189,28 @@ and the loopback constructor refuses port 0.
 - [X] T017 [P] [US5] Write `crates/studio-core/tests/endpoint_port_zero.rs` (FR-011; data-model.md
   `ServiceEndpoint.loopback`): `loopback(0)` is `Err(EndpointError::ZeroPort)`; in the same test function `loopback(1)`
   and `loopback(65535)` are `Ok` (US5 scenario 5)
-- [X] T018 [US5] Mechanically update the `loopback` calls of the integration tests to the `Result` (`.expect(..)`), in
-  `crates/studio-core/tests/common/mod.rs`, `reads.rs`, `latency.rs`, `status_mapping.rs`, `contract_check.rs` and
-  `stream.rs` under `crates/studio-core/tests/` (find them with `grep -rn "::loopback(" crates/studio-core/tests`);
-  no assertion changes (FR-011, FR-017; research.md R9)
+- [ ] T018 [US5] Mechanically change every `loopback` call of a test binary that exists on the phase base to
+  `ServiceEndpoint::try_from(SocketAddr::from(([127, 0, 0, 1], port))).expect("a non-zero port")`, where `port` is
+  the call's existing argument (add `use std::net::SocketAddr;` or write the full path where the file lacks it), so
+  that the file builds on the phase base (where `loopback` returns `ServiceEndpoint`) as well as on the scaffold and
+  at HEAD (where it returns a `Result`). `TryFrom<SocketAddr>` is public and returns
+  `Result<ServiceEndpoint, EndpointError>` on all three trees (`crates/studio-core/src/endpoint.rs`: base `a8ab7d7d`
+  lines 71-84, scaffold `40d783c1` from line 78, HEAD `f3cb4ff5` lines 81-94). Prerequisite: T014. Modifies (find
+  them with `grep -rn "::loopback(" crates/studio-core/tests`): `crates/studio-core/tests/common/mod.rs` (2 calls),
+  `crates/studio-core/tests/reads.rs` (2), `crates/studio-core/tests/stream.rs` (2),
+  `crates/studio-core/tests/latency.rs`, `crates/studio-core/tests/status_mapping.rs`,
+  `crates/studio-core/tests/contract_check.rs` and `crates/studio-core/tests/routes_classify.rs` (1 each). The
+  phase's new binaries `endpoint_port_zero.rs` and `stream_generation.rs` keep calling `loopback`: they cover its
+  `Result`. No assertion changes (FR-011, FR-017; research.md R9; OP-01)
+  - **Fix round (OP-01)**: phase 2 is implemented and its red commit `8f8d1060` made these callers
+    `::loopback(..).expect("a non-zero port")`, which does not build on the base (E0599), so `tdd-check.sh 2`
+    reports `fail` (round 1, R1-01). The red commit is not rewritten. One fix commit on top of HEAD, changing only
+    the eight files listed above, replaces each `ServiceEndpoint::loopback(<arg>).expect("a non-zero port")` (and the
+    `studio_core::endpoint::ServiceEndpoint::loopback(port).expect(..)` spelling in `latency.rs` and
+    `contract_check.rs`) by the `try_from` form, keeping `<arg>` (`port`, `4173`, `4001`), and changes nothing else.
+    Afterwards `grep -rn "::loopback(" crates/studio-core/tests` lists only `endpoint_port_zero.rs` and
+    `stream_generation.rs`. The fix commit is not a red commit: it is not recorded with `red.sh`; `red-commits`,
+    `scaffold.sha`, `base.sha` and every `src/` file stay as they are. T026 is then redone
 
 ### Green
 
@@ -210,13 +238,30 @@ and the loopback constructor refuses port 0.
 
 ### Acceptance
 
-- [X] T026 [US3] [US4] [US5] Phase 2 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-2/`:
+- [ ] T026 [US3] [US4] [US5] Phase 2 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-2/`:
   `cargo fmt --all --check`; `cargo clippy --workspace --all-targets --frozen -- -D warnings`;
   `cargo test --workspace --frozen`; `npm run hygiene`; `cargo build -p studio-core --examples --frozen` then the
   quickstart runs of `pin_unreadable`, `stream_generation`, `endpoint_port_zero` (1 run each);
-  `grep -rn "::loopback(" crates/ apps/` shows every call takes the `Result`; `git diff --stat <phase base> --
-  contracts/` is empty; `.specify/extensions/story/scripts/tdd-check.sh 2` (FR-002, FR-003, FR-004, FR-010, FR-011,
-  FR-017)
+  `grep -rn "::loopback(" crates/ apps/` shows that every remaining call takes the `Result` and that no test binary
+  which exists on the phase base calls `loopback` (only `endpoint.rs`'s unit test, `endpoint_port_zero.rs` and
+  `stream_generation.rs`); `git diff --stat <phase base> -- contracts/` is empty;
+  `.specify/extensions/story/scripts/tdd-check.sh 2` reports `pass` (FR-002, FR-003, FR-004, FR-010, FR-011, FR-017).
+  Prerequisites: T015 to T025. Modifies: the `evidence-*.log`, `evidence.md`, `tdd-check.json` and `check-*.log`
+  files under `specs/006-studio-core-follow-ups/reviews/phase-2/`
+  - **Redo after the OP-01 fix commit (T018)**: rerun every command above at the fix commit and overwrite the
+    evidence files it wrote (`evidence-fmt.log`, `evidence-clippy.log`, `evidence-test.log`, `evidence-hygiene.log`,
+    `evidence-examples.log`, `evidence-pin_unreadable.log`, `evidence-stream_generation.log`,
+    `evidence-endpoint_port_zero.log`, `evidence-loopback-grep.log`, `evidence-contracts-diff.log`, `evidence.md`),
+    then rerun `tdd-check.sh 2`, which rewrites `tdd-check.json` and its `check-*.log` files. Before it, in a
+    throwaway worktree of the phase base with the fix commit's `crates/studio-core/tests/` laid over it, run each
+    existing test binary (every `tests/*.rs` that exists on the base, `cargo test -p studio-core --frozen --test
+    <name>`) and record in `evidence.md` that each builds and passes there (`latency` stays ignored, as on the base).
+    `check-final-tests-on-base.log` must show build errors only in the new binaries (`pin_unreadable`,
+    `stream_generation`, `endpoint_port_zero`) with unresolved-item codes, and
+    `check-final-tests-on-scaffold.log` must show those three binaries failing on assertions or `unimplemented!`.
+    Also record `git diff 8f8d1060..HEAD -- crates/studio-core/tests/` in `evidence.md`: it holds only the T018
+    call-site changes (no assertion change), so the review can check that no test was weakened after red. The
+    red-phase logs (`red-phase.log`, `check-red-phase.log`) stay valid: the red commit is unchanged
 
 **Checkpoint**: the documented API of the mission is complete; the PR records the semver-major item (FR-011).
 
@@ -230,6 +275,49 @@ transient spawn error is retried once.
 **Independent test**: `retry_drain`, `parse_bound`, `owner_scan_blocking` and `spawn_transient` pass; each red case
 fails on the phase base.
 
+### Open question OP-02 (operator decision needed before phase 3 starts)
+
+Phase 3 as planned adds the field `#[doc(hidden)] pub hooks: SupervisorHooks` to `SupervisorConfig` (T028). Four
+`SupervisorConfig` struct literals exist in test binaries on the phase 3 base (checked with
+`grep -rn "SupervisorConfig {" crates/studio-core/tests` at `f3cb4ff5`): `crates/studio-core/tests/supervision.rs`
+two (in `fn config` of the test rig, line 462, and in the dying-host child, line 1574),
+`crates/studio-core/tests/panic_status.rs` one (line 183) and `crates/studio-core/tests/pin_unreadable.rs` one
+(`supervisor_config`, line 97); the fifth literal is `crates/studio-core/src/facade.rs` (line 238, not a test).
+Each lists every field. **No form of these four literals builds both on the phase 3 base and after the field
+exists**: `SupervisorConfig` (`crates/studio-core/src/supervisor/mod.rs` lines 60-73 at `f3cb4ff5`) has no `Default`,
+no constructor and no other base-available value a `..` struct update could start from, so a literal without
+`hooks` gives E0063 (missing field) at HEAD and a literal with it gives E0560 (no such field) on the base. Neither
+code is an unresolved-item code, and the three binaries pass on the scaffold, so `tdd-check.sh 3` would report
+`fail` (the R1-01 conflict, round 1 R1-05). Two further points rule out the suggested scaffold-only change:
+
+- adding the field with a `Default` (or a `..SupervisorConfig::default()` update) in the phase 3 scaffold commit does
+  not help: `tdd-check.sh` check 2 compiles every test file changed between the phase base and HEAD against the
+  phase base, whichever commit changed it, so the four edited literals still meet a base without the field (E0560)
+  or without `Default` (E0599 in a binary that passes on the scaffold);
+- the new binaries T029 to T032 must not write `hooks:` in a `SupervisorConfig` literal either: E0560 is not an
+  unresolved-item code, so even one new binary doing it fails condition 1 of `compileRed`.
+
+Options for the operator (the planner does not choose; a design change needs the operator):
+
+- **(a) Hooks outside `SupervisorConfig` (smallest change that keeps the tooling as it is; planner's suggestion).**
+  `SupervisorConfig` gains no field. The phase 3 scaffold adds `#[doc(hidden)] pub struct SupervisorHooks` as
+  planned and `#[doc(hidden)] pub fn spawn_supervisor_with_hooks(config: SupervisorConfig, hooks: SupervisorHooks,
+  sink, runtime) -> SupervisorHandle` with an `unimplemented!` body, beside the unchanged `spawn_supervisor`; green
+  makes `spawn_supervisor` call it with `SupervisorHooks::default()` and keeps the hooks in the machine. The four test
+  literals and the facade literal do not change (T033 is dropped, T028 no longer edits `src/facade.rs`). New tests
+  that inject a hook import `spawn_supervisor_with_hooks` and `SupervisorHooks` with `use`, so on the base they fail
+  with E0432 (an unresolved-item code) and on the scaffold by `unimplemented!` or assertion. Changes beside
+  tasks.md: data-model.md § SupervisorConfig, contracts/rust-api.md hidden table (row `SupervisorConfig::hooks`
+  becomes the new function, which breaks no literal), plan.md (Semver line, § Phases phase 3, project tree,
+  Constitution Check VIII), research.md R7 and R8 where they name the field.
+- **(b) Tooling change** (round 1 R1-01 option (b), extended): a separate tooling mission lets `compileRed` accept
+  E0560 / E0063 on lines the phase changed in files that exist on the base. It weakens the gate and needs its own
+  review; phase 3 waits for it.
+- **(c) Keep the field and accept `tdd-check.sh 3` = `fail` in writing.** `verdict.sh` refuses an approval whose
+  `tdd_check` is not `pass` or `exempt`, so this needs (b) or a waiver mechanism as well.
+
+Until the operator decides, T028 and T033 below stand as planned and phase 3 does not start.
+
 ### Preconditions and scaffold
 
 - [ ] T027 [US5] Re-read `match_verdict`, `owner_check` and `foreign_listener` in
@@ -240,9 +328,9 @@ fails on the phase base.
   `None` elsewhere; no injected spawn fault), and the `#[doc(hidden)] pub hooks: SupervisorHooks` field of
   `SupervisorConfig`, in `crates/studio-core/src/supervisor/mod.rs`, not yet consulted by the machine; the literal in
   `crates/studio-core/src/facade.rs` gains `hooks: SupervisorHooks::default()` (data-model.md
-  `SupervisorConfig.hooks`, `SupervisorHooks.ownership_probe`, `SupervisorHooks.spawn_fault`). The two literals in
-  `tests/supervision.rs` are a test file, so they move to the red commit (T033) (FR-008, FR-009;
-  contracts/rust-api.md hidden table)
+  `SupervisorConfig.hooks`, `SupervisorHooks.ownership_probe`, `SupervisorHooks.spawn_fault`). The four literals in
+  test files (T033) are not edited here (FR-008, FR-009; contracts/rust-api.md hidden table). **Blocked on OP-02**:
+  as written, the four test literals cannot build on the phase 3 base (open question above)
 
 ### Red tests (commit alone, then `red.sh 3 phase`)
 
@@ -276,8 +364,13 @@ fails on the phase base.
   injector (data-model.md `SupervisorHooks.spawn_fault`; research.md R8): `ETXTBSY` on attempt 1 → ready, injector
   called twice; `EAGAIN` on attempt 1 → ready; transient on attempts 1 and 2 → cannot execute, called exactly twice
   (Edge Cases: no third attempt); `EACCES` on attempt 1 → cannot execute, called once (US5 scenario 3) (FR-009)
-- [ ] T033 [US5] Mechanically add `hooks: SupervisorHooks::default()` to the two `SupervisorConfig` literals in
-  `crates/studio-core/tests/supervision.rs`; no assertion changes (FR-017; data-model.md `SupervisorConfig.hooks`)
+- [ ] T033 [US5] Mechanically add `hooks: SupervisorHooks::default()` to the four `SupervisorConfig` literals in
+  existing test binaries: `crates/studio-core/tests/supervision.rs` (two: `fn config` of the rig and the dying-host
+  child), `crates/studio-core/tests/panic_status.rs` (one) and `crates/studio-core/tests/pin_unreadable.rs` (one,
+  `supervisor_config`); no assertion changes (FR-017; data-model.md `SupervisorConfig.hooks`). Prerequisite: T028.
+  **Blocked on OP-02**: this edit gives E0560 on the phase 3 base in binaries that pass on the scaffold, so
+  `tdd-check.sh 3` cannot pass; under option (a) of the open question this task is dropped and the four literals
+  stay unchanged
 
 ### Green
 
@@ -544,8 +637,9 @@ recorded with `red.sh N phase`, which needs every red-test task of the phase.
   integration tests reach through the locator helper of T009, so phase 4 only changes where the helper looks.
 - **Within a phase**: preconditions and scaffold → red tests (one red commit) → green → evidence. Green tasks that edit
   `crates/studio-core/src/supervisor/mod.rs` (T007; T020; T036, T037, T038) run in order. T018 must be in the same red
-  commit as T015–T017, because the scaffold T014 breaks the integration tests' `loopback` calls; T033 likewise belongs
-  to the phase 3 red commit.
+  commit as T015–T017, because the scaffold T014 breaks the integration tests' `loopback` calls (in the implemented
+  phase 2 the OP-01 fix commit completes T018 after green, see T018). T033's placement waits for the open question
+  OP-02 (phase 3).
 - **User stories**: US1 and US2 are independent of each other; US3, US4 and the US5 items of phase 2 are independent
   of each other; US5 in phase 3 depends on the hooks scaffold T028; US6 depends on the locator helper T009.
 
@@ -573,8 +667,13 @@ recorded with `red.sh N phase`, which needs every red-test task of the phase.
   counts as red when the phase has a scaffold commit and the "final tests on scaffold" check gives an assertion red
   (exit 1), as FR-017 intends. This mission's implementation therefore depends on mission 014 having landed on `main`,
   with `main` merged into this branch before phase 1 (T001), and every phase has a scaffold commit (T002, T014, T028,
-  T043). With that in place each phase's `tdd-check.sh N` is expected to report `pass`; a `fail` is a finding for the
-  review, not something the implementer works around.
+  T043). Mission 014 judges that build failure per test binary (`story-suites.mjs` `compileRed`): a base build error
+  counts only with an unresolved-item code (E0425, E0412, E0433, E0599, E0432) and only in a binary that fails on the
+  scaffold. An existing binary passes on the scaffold, so only the phase's new binaries may fail to build on the base;
+  every edit to an existing binary must build there (rule "Existing tests", OP-01, OP-02; phase 2 round 1 R1-01 found
+  this after T018 had been implemented with `.expect(..)` on `loopback`). With that in place each phase's
+  `tdd-check.sh N` is expected to report `pass`; a `fail` is a finding for the review, not something the implementer
+  works around.
 - **Phase 4 and the scaffold check (analysis C2, I4).** The "final tests on scaffold" check overlays HEAD's
   versions of the changed files under `crates/*/tests/**` on the scaffold, but not `examples/`, so it compiles them
   against the scaffold's `examples/support/claims.rs`. The phase 4 scaffold (T043) therefore holds a copy of the
