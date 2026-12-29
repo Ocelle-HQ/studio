@@ -666,3 +666,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: 027 retro additions 31eaf0c4, receipt 4 clean; #178 merged as 31f5169 by orchestrator on operator's 'merge 178' after CI 26/26 + Sonar OK on f3454797. Squash-record branch 7cd52862. 028 told to merge main and start phase 1.
 - 2026-12-29: #186 (027 squash record) opened, operator merges; main CI at 31f5169 24/25 (Sonar main = #183). 028 merged main ca306db5; operator: amend artifacts for 30th plant (a). SC-003 baseline relayed: main run 52614443800 jobs 162812759095 (397149 ms) and 162818079389 (311234 ms).
 - 2026-12-29: 028 spec 1f7ff481/plan 4825076d/tasks b19c50ae re-approved (operator); phase 1 starting.
+- 2026-12-29: #184 (005 squash record) merged 0a8075e and #186 (027 squash record) merged d4d0650 by orchestrator on operator's instruction. main now d4d0650; 027 lane done.
