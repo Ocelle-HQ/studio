@@ -45,10 +45,17 @@ const MAX_EXACT: f64 = 9_007_199_254_740_992.0;
 pub struct Digest([u8; 32]);
 
 impl Digest {
-    /// A placeholder for "there is no expected digest": all zero. Only the facade uses it, for a pin that cannot be
-    /// parsed (WP09): a `Mismatch` needs an `expected`, and no document hashes to this value.
+    /// A placeholder for "there is no expected digest": all zero. The facade and the supervisor use it, for a pin
+    /// that cannot be parsed: a `Mismatch` needs an `expected`, and no document hashes to this value. Hosts test for
+    /// it with [`Digest::is_unavailable`].
     pub(crate) const fn unavailable() -> Self {
         Digest([0; 32])
+    }
+
+    /// Whether this digest is the placeholder of an unreadable pin (the `expected` of an
+    /// [`Actual::PinUnreadable`] mismatch), not the digest of a document. Never display or compare it as a digest.
+    pub fn is_unavailable(&self) -> bool {
+        unimplemented!("Digest::is_unavailable")
     }
 
     pub fn as_bytes(&self) -> &[u8; 32] {
@@ -217,9 +224,18 @@ impl ContractPin {
 #[non_exhaustive]
 pub enum Actual {
     Digest(Digest),
-    Status { status: u16 },
-    Unparseable { detail: String },
+    Status {
+        status: u16,
+    },
+    Unparseable {
+        detail: String,
+    },
     Transport(TransportFailure),
+    /// The pinned contract itself cannot be parsed, so nothing was compared: a broken installation, not an
+    /// incompatible service. Its `Mismatch.expected` is the placeholder for which [`Digest::is_unavailable`] is true.
+    PinUnreadable {
+        detail: String,
+    },
 }
 
 /// The served contract is not the pinned one (or could not be read). Fail closed (FR-011).

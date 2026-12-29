@@ -34,8 +34,9 @@ pub enum DegradedReason {
 pub struct CoreStatus {
     pub state: SupervisionState,
     pub degraded: DegradedReason,
-    /// Starts at 1; every launch publishes a `Starting` with the next number. Generation 0 is reserved for
-    /// `ServiceEndpoint::loopback`.
+    /// Starts at 1; every launch publishes a `Starting` with the next number. Generation 0 is reserved for the
+    /// endpoints `ServiceEndpoint::loopback` and `TryFrom<SocketAddr>` build. A stream reports the generation it was
+    /// opened against (`ChangeStream::generation`): one older than this belongs to a replaced service.
     pub generation: u64,
     /// The zero-based attempt of the current start: 0 for the first launch, 1 and 2 for busy-port retries.
     pub attempt: u32,

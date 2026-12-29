@@ -21,6 +21,7 @@ use crate::client::{
     connect, hyper_failure, Connection, ContractClient, TransportFailure, BODY_CAP,
 };
 use crate::contract::Mismatch;
+use crate::endpoint::ServiceEndpoint;
 use crate::routes::{entry, API_PREFIX};
 use crate::status::CoreStatus;
 
@@ -377,6 +378,17 @@ impl ChangeStream {
             queue: VecDeque::from([terminal]),
             live: None,
         }
+    }
+
+    /// The endpoint this stream was opened against, for a live stream and for one that ended at once alike.
+    pub fn endpoint(&self) -> ServiceEndpoint {
+        unimplemented!("ChangeStream::endpoint")
+    }
+
+    /// The service generation this stream was opened against: `self.endpoint().generation()`. Compare it with
+    /// `CoreStatus::generation`; a stream of an older generation belongs to a service that has since been replaced.
+    pub fn generation(&self) -> u64 {
+        unimplemented!("ChangeStream::generation")
     }
 
     /// The next item, or `None` once the terminal item was delivered.
