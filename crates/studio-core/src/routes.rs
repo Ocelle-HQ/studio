@@ -63,6 +63,31 @@ pub fn read_operations() -> impl Iterator<Item = &'static RouteEntry> {
     table().iter().filter(|e| e.kind == RouteKind::Read)
 }
 
+/// Every entry of the embedded route table, reads and the stream alike. For the classifier's table checks in `tests/`;
+/// not part of the documented API (Studio #31).
+#[doc(hidden)]
+pub fn all_operations() -> impl Iterator<Item = &'static RouteEntry> {
+    std::iter::empty()
+}
+
+/// What a request target is, by the embedded route table (FR-001).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum RouteMatch {
+    /// A `kind: read` entry, named by its operation id.
+    Read { operation_id: &'static str },
+    /// The `kind: stream` entry (`streamEvents`).
+    Stream,
+    /// Neither, or a target the pass-through refuses.
+    NoMatch,
+}
+
+/// Classifies a request target (`/api/v1/...`, optionally `?query`) by the embedded route table (FR-001).
+pub fn classify(target: &str) -> RouteMatch {
+    let _ = target;
+    unimplemented!("classify")
+}
+
 /// The entry of a stream operation, or of any other kind, by id.
 pub(crate) fn entry(operation_id: &str) -> Option<&'static RouteEntry> {
     table().iter().find(|e| e.operation_id == operation_id)

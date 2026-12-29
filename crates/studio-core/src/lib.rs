@@ -20,7 +20,7 @@ pub use discovery::{DefaultDiscovery, Discovery, ServiceMissing};
 pub use endpoint::ServiceEndpoint;
 pub use facade::{Core, CoreConfig, StartError, Subscription};
 pub use forward::upstream_request_headers;
-pub use routes::{read_operations, ReadRequest};
+pub use routes::{classify, read_operations, ReadRequest, RouteMatch};
 pub use sse::{ChangeStream, StreamEvent, StreamOpenError, StreamScope};
 pub use status::{connection_state_hint, CoreStatus, DegradedReason, SupervisionState};
 pub use supervisor::{

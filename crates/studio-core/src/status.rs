@@ -25,6 +25,8 @@ pub enum DegradedReason {
     None,
     ServiceMissing(ServiceMissing),
     ContractMismatch(Mismatch),
+    /// The supervisor task panicked; supervision has ended for good (FR-005).
+    SupervisorPanicked,
 }
 
 /// One published status. Every transition of the supervisor is one of these, in order.
