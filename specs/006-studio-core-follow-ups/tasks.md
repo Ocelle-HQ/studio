@@ -432,11 +432,11 @@ timeout and `shutdown_background`.
   a `FixedDiscovery` at the copy, start through `spawn_supervisor_with_hooks` with `SupervisorHooks::default()` (the
   binary already imports it, D2), hold only the copy open for writing, assert "cannot execute"; the shared fake is
   never opened for writing (FR-009; PLAN-CI-PERF-1-001)
-- [ ] T040 [P] [US5] In `crates/studio-core/README.md` add to "Host guidance" that `TransportFailure::Timeout` during
+- [X] T040 [P] [US5] In `crates/studio-core/README.md` add to "Host guidance" that `TransportFailure::Timeout` during
   the start check also covers a contract parse that outlived the start budget, and to "Known limits" the leftover
   parse thread (one per check, its measured worst case, a host's runtime drop waits for it) (FR-007; research.md R6;
   contracts/rust-api.md § Host guidance)
-- [ ] T041 [US5] Run `parse_bound`, `owner_scan_blocking` and `retry_drain` 100 times each under load, measure the
+- [X] T041 [US5] Run `parse_bound`, `owner_scan_blocking` and `retry_drain` 100 times each under load, measure the
   slowest 4 MiB document the pre-pass admits (not asserted) over at least these admitted shapes: the staircase of
   verify-3 (about 128 lines, each indented past the previous line's indicators and carrying about 128 − i compact
   indicators, real nesting about 8 Ki), repeated or padded to 4 MiB (one staircase is only about 1.4 MB, so

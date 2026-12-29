@@ -44,6 +44,13 @@ on, so compare `stream.generation()` with `core.status().generation`: a stream w
 service that has since been replaced. Drop it and open a new one; a stream opened after the restart has the current
 generation. An endpoint built with `ServiceEndpoint::loopback` has generation 0.
 
+**`TransportFailure::Timeout` during the start check also covers a slow contract parse.** The start check applies
+one deadline, the remaining start budget, to fetching the served contract and to parsing it (Studio #31). A served
+contract whose parse outlives that deadline is reported as `Actual::Transport(TransportFailure::Timeout)`, exactly as a
+fetch that outlives it: the core keeps polling until the budget is spent, and the attempt ends as budget spent (a
+crash under the restart policy), not as a contract mismatch. `Actual::Unparseable` still means that the served document
+could not be parsed, including one nested deeper than 128 levels.
+
 ## Handling contract mismatches
 
 `Actual`, the `actual` of a `Mismatch`, is `#[non_exhaustive]`: match it with a wildcard arm, so a later variant does
@@ -67,3 +74,10 @@ parsed. That one is an incompatible or broken service.
   for a supervisor panic as well as for a missing service, because the shell's `ConnectionState` strings are a
   contract with `packages/mission-shell/src/client/port.ts` and gain no new value. Tell the two apart by
   `CoreStatus::degraded`: `DegradedReason::SupervisorPanicked` against `DegradedReason::ServiceMissing(_)`.
+- **A contract parse cut off by the start budget keeps running.** The parse runs on the host runtime's blocking pool
+  and cannot be cancelled, so after a `TransportFailure::Timeout` it finishes in the background: at most one leftover
+  parse per contract check (one per readiness poll). Its work is bounded: the document is capped at 4 MiB, a JSON-led
+  document fails in `serde_json` at depth 128, and any other document passes a linear nesting pre-pass before
+  `yaml_serde` sees it (Studio #31). The slowest admitted 4 MiB document measured, flow nesting held at 128 and
+  repeated, took 1.75 s in a release build (8.86 s unoptimised). Dropping a tokio `Runtime` waits for its blocking
+  threads, so a host that drops its runtime right after such a check waits for that parse to finish.

@@ -336,11 +336,11 @@ so review can see the margin.
 | Assertion | Test | Threshold | Measured worst case under load |
 |---|---|---|---|
 | terminal status after a panic (SC-002) | `panic_status` | 1 s | 92.4 ms (phase 1, at ece4f6e2: 100 of 100 runs, 200 samples, median 37.3 ms; both cases, the `Discovery` case timed from `Core::start`, the `PortPicker` case from the panic) |
-| JSON-led 4 MiB refusal (SC-003) | `parse_bound` 1 | budget + 100 ms | phase 3 |
-| YAML-led pre-pass refusal | `parse_bound` 2 | budget + 100 ms | phase 3 |
-| compact same-line block nesting (4 MiB of `- `) refused by the pre-pass | `parse_bound` 3 | budget + 100 ms | phase 3 |
-| late matching parse → budget spent | `parse_bound` 4 | budget + 100 ms | phase 3 |
-| timer lateness during the scan (SC-004) | `owner_scan_blocking` | 50 ms | phase 3 |
-| leftover parse, slowest admitted 4 MiB document; shapes measured: staircase (≈128 lines, compact indicators carried onto deeper-indented lines, real nesting ≈8 Ki), flow nesting held at 128 repeated to 4 MiB, 128 compact levels per line repeated to 4 MiB; record the worst shape beside the value | measured, not asserted | none (README known limit) | phase 3 |
+| JSON-led 4 MiB refusal (SC-003) | `parse_bound` 1 | budget + 100 ms | 164.8 ms against a 2 s budget (median 76.6 ms; phase 3, at d48f3859, 100 of 100 runs under load) |
+| YAML-led pre-pass refusal | `parse_bound` 2 | budget + 100 ms | 158.3 ms against a 2 s budget (median 78.8 ms; phase 3, at d48f3859, 100 of 100 runs under load) |
+| compact same-line block nesting (4 MiB of `- `) refused by the pre-pass | `parse_bound` 3 | budget + 100 ms | 92.5 ms against a 2 s budget for 4 MiB of `- ` (median 47.8 ms); the 129-level line 144.4 ms, the admitted 128-level line 51.7 ms (phase 3, at d48f3859, 100 of 100 runs under load) |
+| late matching parse → budget spent | `parse_bound` 4 | budget + 100 ms | 18.8 ms past the budget at worst (168.5 ms against a budget of 149.7 ms; the budget is half the parse time measured in the same run, 235.0 ms the largest; slowest outcome 248.8 ms; phase 3, at d48f3859, 100 of 100 runs under load) |
+| timer lateness during the scan (SC-004) | `owner_scan_blocking` | 50 ms | 5.3 ms (median 1.8 ms, at least 26 ticks due during each 300 ms scan; phase 3, at d48f3859, 100 of 100 runs under load) |
+| leftover parse, slowest admitted 4 MiB document; shapes measured: staircase (≈128 lines, compact indicators carried onto deeper-indented lines, real nesting ≈8 Ki), flow nesting held at 128 repeated to 4 MiB, 128 compact levels per line repeated to 4 MiB; record the worst shape beside the value | measured, not asserted | none (README known limit) | worst shape: flow nesting held at 128 (`- ` and 127 `[`, repeated to 4 MiB, admitted and parsed): 8.86 s in the test profile (unoptimised; 5.97 s under load, worst of 5 each) and 1.75 s in the release profile. 128 compact levels per line repeated to 4 MiB: 3.13 s test profile, 1.01 s release. The staircase repeated to 4 MiB: 244 ms test profile, 36 ms release (`yaml_serde` stops at its own depth limit of 128); one staircase is 1.41 MB (phase 3, at d48f3859) |
 | readiness race (SC-008) | `readiness_race` | 100 of 100 runs | phase 4 |
-| retry drain (SC-006) | `retry_drain` | 100 of 100 runs | phase 3 |
+| retry drain (SC-006) | `retry_drain` | 100 of 100 runs | 100 of 100 (phase 3, at d48f3859, 100 of 100 runs under load) |
