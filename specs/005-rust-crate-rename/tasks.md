@@ -332,11 +332,11 @@ plant and the tree is green. The new leg fails with `[old-crate-name] plant-hygi
 ### Red
 
 - [ ] T053 [US3] Run `.specify/extensions/story/scripts/base.sh 4`. No scaffold and no `tdd-exempt.md` in this phase (analysis Q3 (a), T006 (b)). Prerequisites: T052. Paths: none changed besides what `base.sh` records.
-- [ ] T054 [US3] In `scripts/hygiene/hygiene.test.mjs`, test "the plant descriptor names the unique label and commits no token literal": append `'[old-crate-name] plant-hygiene-crate-name.txt'` to the expected `expectFailPattern` list, and add `plants[18]` to the "every generated plant writes exactly its target" loop (`[...plants.slice(7, 14), ...plants.slice(15, 17), plants[18]]`) (research R7; data-model.md Gate plant leg.target, Gate plant leg.expectFailPattern). Leave lines 203–204 (FR-010 item 4) untouched. Commit alone (`test(005-rust-crate-rename): phase 4 red — old-name plant leg`, signed off). Run `.specify/extensions/story/scripts/red.sh 4 phase`: it must report `"tests_only": true, "red": true, "exit_code": 1`. `yaml` resolves in the story worktree under mission 014 (T005 (b)); `red-phase.log` shows the descriptor test failing on the missing leg, with no `SKIPPED` line and no exit 2. If the red is not recorded, stop and return to the operator rather than writing a `tdd-exempt.md`. Prerequisites: T053. Paths: modifies `scripts/hygiene/hygiene.test.mjs`.
+- [ ] T054 [US3] In `scripts/hygiene/hygiene.test.mjs`, test "the plant descriptor names the unique label and commits no token literal": append `'[old-crate-name] plant-hygiene-crate-name.txt'` as the last entry of the expected `expectFailPattern` list (after the SECURITY.md entry); add the new leg, at the next index after the current last leg of `gates/plants/hygiene/plant.json` (29 with plant.json at 29 legs, indices 0–28), to the "every generated plant writes exactly its target" loop, so that with 29 legs it reads `[...plants.slice(7, 14), ...plants.slice(15, 17), plants[29]]`; and raise `assert.equal(plants.length, 29)` by one (to 30 with plant.json at 29 legs). Count the legs in plant.json when the task runs rather than trusting these numbers. Legs 21–28 keep their own assertions (the in-place edit, invalid-entry, hook-file and workspace-key/flag/variable checks; legs 27 and 28 are covered by the `expectFailPattern` list only) (research R7; data-model.md Gate plant leg.target, Gate plant leg.expectFailPattern). Leave untouched the allow-list test's `kitty-desktop` comment and loop ("only the three folders of the upstream example: kitty-desktop, ocelle-console and archive", FR-010 item 4). Commit alone (`test(005-rust-crate-rename): phase 4 red — old-name plant leg`, signed off). Run `.specify/extensions/story/scripts/red.sh 4 phase`: it must report `"tests_only": true, "red": true, "exit_code": 1`. `yaml` resolves in the story worktree under mission 014 (T005 (b)); `red-phase.log` shows the descriptor test failing on the missing leg, with no `SKIPPED` line and no exit 2. If the red is not recorded, stop and return to the operator rather than writing a `tdd-exempt.md`. Prerequisites: T053. Paths: modifies `scripts/hygiene/hygiene.test.mjs`.
 
 ### Green
 
-- [ ] T055 [US3] Append one leg at the end of `gates/plants/hygiene/plant.json` (index 18), following research R7 and the shape of the existing generated legs (data-model.md Gate plant leg):
+- [ ] T055 [US3] Append one leg at the end of `gates/plants/hygiene/plant.json` (the next index after the current last leg, 29 with plant.json at 29 legs; it must be the index T054 asserts), following research R7 and the shape of the existing generated legs (data-model.md Gate plant leg):
   - `gate: "hygiene"`;
   - the same `ciCommand` as the other legs;
   - `expectFailPattern: "[old-crate-name] plant-hygiene-crate-name.txt"`;
@@ -528,6 +528,9 @@ T049 docs/hygiene.md, docs/ci.md
 - **Phase-2 renames with no red (analysis C2)**: the spawner thread name, the stderr prefixes and the fake service's
   usage and stdout lines are guarded by the FR-012 tree test from phase 3 on, not by a phase-2 red; T032 tells the
   phase-2 review.
+- **Plant leg index after missions 009/010 (operator decision, tasks-only fix)**: plan.md, research.md R7 and
+  data-model.md say "index 18" / "the other 18 legs", written before missions 009/010 grew `gates/plants/hygiene/plant.json`
+  to 29 legs; T054 and T055 govern (append at the end, index computed from plant.json).
 - **No inline-test exemption**: every red test in this mission is in a crate's `tests/` or a `*.test.mjs` file, so no
   phase records `tdd-exempt.md` (kind `rust-inline`).
 
