@@ -644,3 +644,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: operator approved: 027 spec re-approval (option A SC-001) pending push of 152defd8; 028 SQ1 (a) 40% CPU + 300 s with fallback, SQ2 (a) no regression within 5%. Both lanes' pushes had been blocked by lane auto mode; operator allowed.
 - 2026-12-29: 008 feature approved (bf2e725), operator option C: rc.9999 bound to follow-up issue; /ocelle-land next for PR #72. 027 push still refused by lane auto mode; operator must allow it in the 027 session.
 - 2026-12-29: 008 fold-landing skip (1f3de32), #181 filed (rc.9999). 005 phase 3 accepted (46c0b8c), tasks re-approved (750a4c0), phase 4 next. 028 spec approved (ef1b9075), plan next.
+- 2026-12-29: operator grants merge authority for PR #72 (008) when CI is green and /ocelle-land passes. 008 retro: write as proposed. 028 plan fork PLAN-CORRECTNESS-1-003: (c) inventory tool in phase 1.
