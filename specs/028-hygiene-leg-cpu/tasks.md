@@ -108,8 +108,9 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
 ### Green (2): baseline and expected output from the unchanged scanner
 
 - [ ] T011 [US1] Write `specs/028-hygiene-leg-cpu/evidence/baseline.json` per data-model.md `baseline.json`
-  (`revision` = the D1 baseline commit, `scanner` = blob ids of the D1 module set, `pr178_ci` = the operator's two
-  baseline runs).
+  (`revision` = the D1 baseline commit, `scanner` = blob ids of the D1 module set, `main_ci` = the two baseline CI
+  runs at `main` 31f51699, run 52614443800 attempts 1 and 2 with their job ids and figures as data-model.md lists
+  them, `pr178_ci` = the PR #178 reference runs).
 - [ ] T012 [US1] Run `node scripts/hygiene/equivalence.mjs record --baseline <baseline sha>` to write
   `scripts/hygiene/fixtures/equivalence-expected.json` from the baseline scanner (data-model.md expected file:
   `baseline`, `in_process[]`, `cli[]`). This is the only commit that ever
@@ -127,12 +128,15 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
 - [ ] T014 [US1] In `scripts/hygiene/rules.mjs`, apply plan D2: hoist the file-only tests and the allow-list
   selection out of the per-line loop, build `pathFindings`' regexes and the Windows path regex once per module; keep
   exported signatures and the default-options result of `scanText(file, text)`; no `g` flag on a regex used with
-  `.test()`. T013 and every existing hygiene and contract test pass.
+  `.test()`. The allow-list entries stay intact, comment and `linePattern` lines included, among them the two lines
+  `scripts/hygiene/crate-names.mjs` anchors its old-crate-name exemption on (plan D2). T013 and every existing
+  hygiene and contract test pass.
 - [ ] T015 [US1] In `scripts/hygiene/rules.mjs` (and `scripts/check-hygiene.mjs` only to pass file context down),
   apply plan D3 with `LINE_GUARDS`: raw-line guards and whole-file guards only for regexes that run on the raw line;
   rewritten regexes guarded only on the rewritten text at the point the regex runs; rule order and finding order
   unchanged; no parallelism (D5); `listFiles`, `git()`, `walkDir`, `readText`, `symlinkFindings`, `parseArgs` and
-  `print` unchanged (D8). T001, T013 and every existing hygiene and contract test pass.
+  `print` unchanged (D8); the `rules.mjs` allow-list lines, including the two `crate-names.mjs` anchors on, stay
+  intact (plan D2). T001, T013 and every existing hygiene and contract test pass.
 
 ### Evidence and gates
 
@@ -191,7 +195,9 @@ twice at the final head (SC-003, FR-016).
   one file repeat, then split a file above the target into files of similar length; a directory suite is shortened by
   shared setup or by moving tests to a file under `tooling/speckit/test/` or a top-level `scripts/*.test.mjs`. Every
   test keeps its name, suite path and assertions; the `plant-hygiene-node-test` anchor stays in
-  `scripts/hygiene/hygiene.test.mjs` (FR-014).
+  `scripts/hygiene/hygiene.test.mjs`, and so do the two lines `scripts/hygiene/crate-names.mjs` anchors its
+  old-crate-name exemption on (the line holding "only the three folders of the upstream example" and the
+  `for (const folder of [` line directly after it), unchanged and adjacent (FR-014, plan D9).
 - [ ] T025 [US2] Register every new test file exactly once (FR-013): `tooling/speckit/test/` and top-level `scripts/`
   files in `package.json`'s `test:scripts` list, any file inside a directory suite in its `index.js`; no change to
   `test:story-flow`, the hygiene `ciCommand` or concurrency flags. `sync-check.mjs`, `entry-points.test.mjs` and
@@ -221,7 +227,9 @@ twice at the final head (SC-003, FR-016).
   `Gate: proof (hygiene)` run on it (the run its push triggers and a re-run of that job), relayed by the orchestrator
   with run id, attempt, job id, head sha, conclusion, leg time, clean-run time and run-duration sum. Measure the local
   leg's total CPU at that head with `--jobs 4` (`leg.json.local[]`, label `final-head`) for the floor. If either CI run
-  is above 300 s, record the improvement against 341.6 s and 327.5 s and the floor (FR-016, SC-003). The recording
+  is above 300 s, record the improvement against the baseline CI runs at `main` 31f51699 (397.1 s and 311.2 s,
+  `baseline.json` `main_ci`; the PR #178 figures 341.6 s and 327.5 s stay a reference) and the floor (FR-016,
+  SC-003). The recording
   commit changes only `evidence/leg.json`, so the measured code is the final code.
 
 **Checkpoint**: `units.sh --require-all` passes.

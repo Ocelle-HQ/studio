@@ -101,7 +101,12 @@ is read from.
 Global (`g`) regexes keep being used only through `matchAll` and `replace`, which reset `lastIndex`; a regex used with
 `.test()` is never given the `g` flag. The helpers keep their exported signatures, so callers and tests that call
 them per line keep working (they compute the file context themselves when none is passed). `scanText(file, text)`
-with default options, as `scripts/contract/check.mjs` calls it, keeps its exact result.
+with default options, as `scripts/contract/check.mjs` calls it, keeps its exact result. The allow-list entries in
+`rules.mjs` stay intact, comment lines and `linePattern` lines included, byte for byte: hoisting selects the entries
+that apply to a file, it never edits or moves their lines. Among them are the two lines
+`scripts/hygiene/crate-names.mjs` (`EXCLUDED` item 4, scope `anchored-lines`) anchors its old-crate-name exemption on
+(the comment line holding "the listbox example names three folders (" and its `linePattern` line); D3 leaves them
+intact too.
 
 **D3 Literal guards per line and per file.** Each guarded regex gets a guard `need(text)` with the property
 `regex matches the text it runs on ⇒ need(text)` (research R2). The text a regex runs on is the line after every
@@ -189,10 +194,12 @@ the scanner. SC-001 is judged on user+sys CPU only (FR-009).
   entry is at least 50 years from `Date.now()`, so the expected file never depends on the calendar.
 - A coverage check in the test asserts that every rule id the scanner can emit appears in the expected file at least
   once. The rule list is extracted from every module of the D1 set (`scripts/check-hygiene.mjs` and every module it
-  imports under `scripts/`, including `cargo-pins.mjs`, `licence.mjs`, `rust-toolchain.mjs` and
+  imports under `scripts/`, including `cargo-pins.mjs`, `licence.mjs`, `rust-toolchain.mjs`, `crate-names.mjs` and
   `vendor/integrity.mjs`), recognising `rule: '…'`, `const RULE = '…'`, `finding('…'` and a rule held in a variable
   assigned from one of those literals (as `security-age-exception` is at `check-hygiene.mjs` around line 265); the
-  extractor fails on an emitting form it does not recognise, so the list is never hand-maintained.
+  extractor fails on an emitting form it does not recognise, so the list is never hand-maintained. `crate-names.mjs`
+  emits `old-crate-name` through `const RULE = 'old-crate-name'`, so a fixture makes `old-crate-name` fire, its value
+  built from fragments at run time as `crate-names.mjs` builds it.
 - Cost bound: phase 1's new test files (`line-guards.test.mjs`, `equivalence.test.mjs`,
   `equivalence-fixtures.test.mjs` and `scripts/test-inventory.test.mjs`) together cost at most 5 s user+sys, measured
   as `node --test` over those four files alone, median of at least 5 runs on the phase's machine, every run recorded
@@ -252,7 +259,9 @@ ignored untracked file. The clock is handled by D6.
    shortened by shared setup, or by moving tests out of it to a file under `tooling/speckit/test/` or to a top-level
    `scripts/*.test.mjs`, named in the `test:scripts` list (never a new file inside a directory suite named in
    `package.json`, FR-013). `entry-points.test.mjs` and `story-test-lists.test.mjs` keep both destinations listed
-   exactly once. Keep the anchor of `plant-hygiene-node-test` in `scripts/hygiene/hygiene.test.mjs` (FR-014).
+   exactly once. Keep the anchor of `plant-hygiene-node-test` in `scripts/hygiene/hygiene.test.mjs`, and there too
+   the two lines `crate-names.mjs` anchors its old-crate-name exemption on (the line holding "only the three folders
+   of the upstream example" and the `for (const folder of [` line directly after it), unchanged and adjacent (FR-014).
 4. Measure again (FR-015, D11) and compare the inventory (D10).
 
 **D10 Test inventory** (FR-012, research R9; operator decision PLAN-CORRECTNESS-1-003 (c)). `scripts/test-inventory.mjs`
@@ -282,9 +291,13 @@ revision and every run, not only the median, in `evidence/cpu.json` and `evidenc
   trigger, and a second push would change the head or cancel the first run). The orchestrator relays run id, run
   attempt, job id, head sha, leg time, clean-run time and run-duration sum; both runs must be completed, not
   cancelled; the implementer records them in `evidence/leg.json`. If either run is above 300 s, the record gives the
-  improvement against 341.6 s and 327.5 s and the floor, per the spec's definition: max(the longest CI run of the
-  leg, total leg CPU / 4), the CPU term measured locally at the final head with `--jobs 4` and labelled a same-code
-  local figure, both inputs and their sources recorded.
+  improvement against the baseline, the two CI runs at `main` 31f51699 (run 52614443800, job `Gate: proof
+  (hygiene)`: attempt 1, job 162812759095, leg 397 149 ms, run sum 1 564 161 ms; attempt 2, job 162818079389, leg
+  311 234 ms, run sum 1 220 909 ms; `evidence/baseline.json` `main_ci`; operator decision (a), 2026-12-29, relayed
+  by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck), with the PR #178 figures (341.6 s and 327.5 s, `pr178_ci`) as a
+  reference, and the floor, per the spec's definition: max(the longest CI run of the leg, total leg CPU / 4), the
+  CPU term measured locally at the final head with `--jobs 4` and labelled a same-code local figure, both inputs and
+  their sources recorded.
 
 **D12 Evidence files and redaction.** Evidence lives in `specs/028-hygiene-leg-cpu/evidence/` (data-model). Every
 evidence file passes `tooling/speckit/bin/redact-sandbox-paths.sh` before commit, holds no absolute path and never

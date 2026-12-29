@@ -7,10 +7,18 @@ measure again at their own base (FR-009, FR-011). `/usr/bin/time` is not install
 keyword (`TIMEFORMAT='%R %U %S'`), which reports the user and system CPU of the command and its children, gives the
 same user+sys figure. CI's `ubuntu-latest` has `/usr/bin/time`.
 
+Re-check at the baseline revision, `main` 31f51699 (PR #178 and mission 005, which adds
+`scripts/hygiene/crate-names.mjs` and the 30th plant), in the same kind of container (4 vCPU), for research only:
+one clean-tree scan 11.5-12.0 s user+sys; `oldCrateNameFindings` about 141 ms of it (about 1 %); the pooled leg
+`node scripts/gate-proof.mjs leg --gate hygiene --jobs 4` proven, 31 runs, leg 201.6 s, run-duration sum 767.9 s,
+CPU 739 s, clean run 184.0 s, plant `plant-hygiene-node-test` 186.8 s.
+
 ## R1. Where one clean-tree scan spends its CPU
 
 - One default-mode scan of the clean tree (3 346 paths from `git ls-files -co --exclude-standard`): 11.6-12.9 s
   wall, 12.1-13.4 s user+sys, three runs. It is single-threaded (user+sys ≈ wall).
+- Re-checked at 31f51699: 11.5-12.0 s user+sys; the old-crate-name check added by mission 005
+  (`oldCrateNameFindings`, `crate-names.mjs`) takes about 141 ms (about 1 %), so the profile below still holds.
 - `node --cpu-prof`, one run, 12.3 s of samples. Inclusive time:
 
   | Frame | ms | Share |
@@ -98,8 +106,9 @@ Three layers prove it:
 ## R3. Where the equivalence check runs and what it compares against (triage Q2, SPEC-1-06)
 
 Constraints: the CI checkout has no history (`actions/checkout` without `fetch-depth`), so CI cannot read the
-baseline scanner from git; the full check is about 60 scans (clean tree, 29 plants, fixtures, two scanners), about
-400 CPU-s at today's cost, so it cannot run inside `test:scripts` (FR-008); no `ci.yml` job may change (FR-001).
+baseline scanner from git; the full check is about 60 scans (clean tree, every plant (30 at the baseline), fixtures,
+two scanners), about 400 CPU-s at today's cost, so it cannot run inside `test:scripts` (FR-008); no `ci.yml` job may
+change (FR-001).
 
 **Decision (D4):** two parts.
 - **In `test:scripts`, on every change:** the fixtures (D6) are built at run time in a temporary directory, the
@@ -210,8 +219,9 @@ For the CI figure (FR-016), `ci.yml` has only `pull_request` and `push` triggers
 runs, and FR-001 forbids a new trigger. The second run is therefore a re-run of the `Gate: proof (hygiene)` job in
 the same workflow run at the final sha (no new commit), recorded with run id, run attempt, job id and sha; both runs
 must be completed. The floor follows the spec's definition, max(longest run, total CPU / 4): CI's run-duration sum is
-wall time under the pool and tracks the leg itself (1 322 / 4 = 330.5 s against a 341.6 s leg), so the CPU term is
-the total leg CPU measured locally at the final head with `--jobs 4`, labelled a same-code local figure.
+wall time under the pool and tracks the leg itself (PR #178 reference: 1 322 / 4 = 330.5 s against a 341.6 s leg;
+baseline at 31f51699: 1 564.2 / 4 = 391.0 s against 397.1 s and 1 220.9 / 4 = 305.2 s against 311.2 s), so the CPU
+term is the total leg CPU measured locally at the final head with `--jobs 4`, labelled a same-code local figure.
 
 ## R8. Phase 2: what to change in `test:scripts`
 

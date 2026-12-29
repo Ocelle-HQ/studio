@@ -36,7 +36,8 @@ one `checks[]` entry; `ok` agrees with `checks[]` and must be `true`.
 |---|---|
 | `revision` | the `main` commit holding PR #178 that phase 1 starts from |
 | `scanner` | list of `{path, blob}` for `scripts/check-hygiene.mjs` and every module under `scripts/` it imports |
-| `pr178_ci` | the operator's baseline: two runs of `{job_id?, leg_ms, clean_run_s, run_sum_s}` (341 571 / 282 / 1 322 and 327 506 / 263 / 1 259) |
+| `main_ci` | the baseline CI runs at the baseline revision (`main` 31f51699, operator decision (a), 2026-12-29, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): two runs of `{sha, run_id, run_attempt, job_id, conclusion, leg_ms, clean_run_s, node_test_plant_s, run_sum_s}`, run 52614443800, job `Gate: proof (hygiene)`, both `success`: attempt 1, job 162812759095 (397 149 / 294.712 / 295.614 / 1 564.161) and attempt 2, a re-run of that job, job 162818079389 (311 234 / 260.250 / 259.755 / 1 220.909); SC-003's improvement is measured against these |
+| `pr178_ci` | the PR #178 reference (b9883493, 29 plants), not the baseline: two runs of `{job_id?, leg_ms, clean_run_s, run_sum_s}` (341 571 / 282 / 1 322 and 327 506 / 263 / 1 259) |
 
 ## `equivalence.json` (D4, FR-006, FR-007, SC-004)
 
@@ -59,7 +60,7 @@ Validation: the plant cases are exactly the entries of `gates/plants/hygiene/pla
 case per index, same count, each `expectFailPattern` equal to the entry's); every fixture in every mode it applies to
 appears; on the clean tree and every plant both sides exit 0 or 1, never 2, with a non-empty count line, and their
 exit equals `expected_exit`; `scanner_refused` equals the number of plants the pooled leg sees refused by the scanner
-(27 at the baseline, spec Background), checked by the reviewer; `scanners.baseline.blobs` equal
+(28 at the baseline, spec Background), checked by the reviewer; `scanners.baseline.blobs` equal
 `baseline.json`'s `scanner` (same paths, same blobs), `scanners.new.blobs` equal HEAD's for the same module set,
 `scanners.control.emitter` is the module of that set that emits the control rule (by the D6 rule extraction), and
 `scanners.control.blobs` differ from HEAD's in that module and equal HEAD's in every other; `differences == 0`;
@@ -94,7 +95,7 @@ no absolute home, user or temporary path, no drive letter, not the OS username; 
 | `sc007` | for each of test:scripts wall, leg time, leg CPU: `{phase1_median, phase2_median, phase1_range, phase2_range, ratio, verdict}`; `verdict` is `pass` (`ratio ≤ 1.05`), `fail` (`ratio > 1.05`, ranges disjoint) or `inconclusive` (`ratio > 1.05`, ranges overlap; goes to the operator, never a pass) |
 | `ci[]` | `{sha, run_id, run_attempt, job_id, conclusion, leg_ms, clean_run_s, run_sum_s}`, two at the final head: the same `run_id` and `sha`, attempts differing (the second a re-run of the job), both `completed`, not cancelled |
 | `diff_check` | Diff check (below) of phase 2 from the phase 1 head to the phase 2 head (T029): `checks[]` covers the allowed change set (test files, the `test:scripts` list, directory `index.js` files, the feature's own records under `specs/028-hygiene-leg-cpu/`), unchanged test names, suite paths and assertions, and no change under `gates/`, `.github/`, `scripts/hygiene/rules.mjs`, `scripts/check-hygiene.mjs` or `pnpm-lock.yaml`; validation `ok == true` |
-| `sc003` | `{both_within_300s, improvement_vs_baseline_s, floor_s, floor_inputs: {longest_ci_run_s, longest_ci_run_source, local_leg_cpu_s, local_leg_cpu_source}}`; `floor_s = max(longest_ci_run_s, local_leg_cpu_s / 4)`, the CPU term the total leg CPU measured locally at the final head with `--jobs 4` (a same-code local figure) |
+| `sc003` | `{both_within_300s, improvement_vs_baseline_s, floor_s, floor_inputs: {longest_ci_run_s, longest_ci_run_source, local_leg_cpu_s, local_leg_cpu_source}}`; `improvement_vs_baseline_s` is measured against `baseline.json` `main_ci`; `floor_s = max(longest_ci_run_s, local_leg_cpu_s / 4)`, the CPU term the total leg CPU measured locally at the final head with `--jobs 4` (a same-code local figure) |
 
 ## `phase-2-before.json` and `phase-2-after.json` (D9, FR-011, FR-015)
 

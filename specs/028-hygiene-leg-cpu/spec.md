@@ -22,16 +22,27 @@ head b9883493): CI hygiene proof leg 341 571 ms (run 1) and 327 506 ms (run 2); 
 
 CI's `Gate: proof (hygiene)` job proves that the hygiene gate still refuses what it must. It runs the gate's exact
 command (the hygiene `ciCommand`: the sync check, the hygiene scanner `scripts/check-hygiene.mjs`, `pnpm test:scripts`
-and `pnpm test:terminology`) once on the clean tree and once per plant listed in `gates/plants/hygiene/plant.json`
-(29 plants at the baseline). Mission 027 (#164, PR #178) runs the planted runs in a pool of 4 workers. That cut the CI
-leg from about 592 s to about 340 s, but left the gate's own code alone (027 plan D8, operator decision
+and `pnpm test:terminology`) once on the clean tree and once for every plant (30 at the baseline) listed in
+`gates/plants/hygiene/plant.json`. Mission 027 (#164, PR #178) runs the planted runs in a pool of 4 workers. That cut
+the CI leg from about 592 s to about 340 s, but left the gate's own code alone (027 plan D8, operator decision
 PLAN-CI-PERF-1-001 (a)) and amended 027's target from 300 s to 480 s. This mission carries the original 300 s goal.
 
 The leg is now bound by CPU, not by waiting:
 
-- **Baseline** (operator, PR #178's landing head b9883493, two CI runs): leg 341 571 ms and 327 506 ms; clean run
-  282 s and 263 s; sum of all runs' durations 1 322 s and 1 259 s, over 4 vCPU.
-- **The scanner** runs in about 28 of the 30 runs (27 plants are refused by it, so their runs stop after it). It is
+- **Baseline** (re-taken per the Assumptions at `main` 31f51699861dfdfaaf269ee103414b3b691c3a03, the commit holding
+  PR #178, which also holds mission 005's 30th plant `[old-crate-name] plant-hygiene-crate-name.txt`; operator
+  decision (a), 2026-12-29, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): CI run 52614443800, job
+  `Gate: proof (hygiene)`, both `success`, over 4 vCPU. Run A had a slower runner: the sums differ by about 28 %, the
+  same runner spread PR #178 saw.
+  - run A, attempt 1, job 162812759095: leg 397 149 ms; sum of all runs' durations 1 564 161 ms; clean run
+    294 712 ms; plant `plant-hygiene-node-test` 295 614 ms;
+  - run B, attempt 2 (a re-run of that job), job 162818079389: leg 311 234 ms; sum 1 220 909 ms; clean run
+    260 250 ms; plant `plant-hygiene-node-test` 259 755 ms.
+- **PR #178 reference** (operator, PR #178's landing head b9883493, 29 plants, two CI runs; kept as a reference, not
+  the baseline): leg 341 571 ms and 327 506 ms; clean run 282 s and 263 s; sum of all runs' durations 1 322 s and
+  1 259 s, over 4 vCPU.
+- **The scanner** runs in 30 of the 31 runs (the sync check refuses one plant first; 28 plants are refused by the
+  scanner, so their runs stop after it; `test:scripts` refuses `plant-hygiene-node-test`). It is
   CPU-bound text matching over about 3 000 files (027 research R1); under the pool's contention one scan takes
   17-40 s in CI against about 7 s alone.
 - **`test:scripts`** runs fully twice: in the clean run and in the plant `plant-hygiene-node-test`, which
@@ -245,7 +256,10 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
   `scripts/hygiene`, `entry-points.test.mjs` checks this) and is NOT named in `package.json`. `test:story-flow` and
   the hygiene `ciCommand` MUST NOT change. Node's test concurrency flags MUST NOT change.
 - **FR-014**: The test that `plant-hygiene-node-test` anchors on MUST stay in `scripts/hygiene/hygiene.test.mjs`, and
-  every plant's anchor MUST still be found where the plant expects it.
+  so MUST the two lines on which `scripts/hygiene/crate-names.mjs` (`EXCLUDED` item 4, scope `anchored-lines`)
+  anchors its old-crate-name exemption in that file: the line holding "only the three folders of the upstream
+  example" and the `for (const folder of [` line directly after it, unchanged and still adjacent. Every plant's
+  anchor MUST still be found where the plant expects it.
 - **FR-015**: At the phase 2 head the per-file wall times alone MUST be measured again, the slowest file MUST meet the
   target of SC-002, the pooled leg MUST pass locally with its time and total CPU recorded, and coverage MUST pass.
   In addition, `pnpm test:scripts` wall time and the local pooled leg's time and total CPU MUST be measured at the
@@ -282,10 +296,13 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
 - **SC-002**: After phase 2, the slowest `test:scripts` file alone runs within a target the operator sets from the
   phase 2 re-measurement (FR-011), recorded with the operator's decision before phase 2's implementation starts.
 - **SC-003**: Both CI runs of the `Gate: proof (hygiene)` leg at the final head take at most 300 s. If either does
-  not, the record gives the measured improvement against the baseline (341.6 s and 327.5 s) and the leg's floor, and
-  the operator judges whether the mission's goal is met. Confirmed by the operator at the spec gate (2026-12-29).
-- **SC-004**: The equivalence check reports zero differences over the clean tree, all 29 plants and every fixture,
-  and fails on its control (100 % of compared outputs identical, control detected).
+  not, the record gives the measured improvement against the baseline, the two CI runs at `main` 31f51699 (run
+  52614443800 attempts 1 and 2: 397.1 s and 311.2 s, Background), and the leg's floor, and the operator judges
+  whether the mission's goal is met. The PR #178 figures (341.6 s and 327.5 s at b9883493) stay recorded as a
+  reference. Confirmed by the operator at the spec gate (2026-12-29); baseline re-taken by operator decision (a),
+  2026-12-29, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.
+- **SC-004**: The equivalence check reports zero differences over the clean tree, every plant (30 at the baseline)
+  and every fixture, and fails on its control (100 % of compared outputs identical, control detected).
 - **SC-005**: The test count and the sorted test names with suite paths (duplicates kept) of `test:scripts` are
   identical at the phase 1 head and at the phase 2 head, and the deletion control is detected.
 - **SC-006**: A reviewer can confirm from the mission's diff that none of these items is added, removed or changed:
