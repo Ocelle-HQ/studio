@@ -368,6 +368,86 @@ const AUTH_ANY = new RegExp(AUTH);
 const QUOTED_KEY = new RegExp('"[^"\\n]*auth' + 'Token"(\\s*[:=]?\\s*)("[^"]*"|[^\\s,}]+)', 'ig');
 const BEARER = new RegExp('Authorization:\\s*Bearer\\s+(\\S+)', 'i');
 
+// ---- Literal guards (specs/028-hygiene-leg-cpu, plan D3). One entry per guarded regex: `need(text)` holds whenever the
+// regex matches `text`, the text the regex actually runs on (`on`): the raw line (`line`), the line after the path
+// rewrites of pathFindings (`path`: allow-list strip, `\/` unescaped, and without strictCi the CI roots removed), or a
+// JSON string value of a kitty record after `\/` is unescaped (`kitty-path`). A regex whose guard fails on its text
+// cannot match there, so the scanner may skip it; a `line` guard that fails on a whole file skips that regex for every
+// line of the file. Guards are literal: a substring, or one of a set of substrings. An `i` regex (never `iu`) is guarded
+// by comparing upper case, as its own case folding does. The matchers built from the scan environment (`nameMatchers`,
+// `repoMatchers`) are never guarded. Literals that would trip a rule are assembled from fragments.
+const HOME_PATH = new RegExp(HOME + '([^/\\s"\'`\\\\]+)', 'g');
+const USERS_PATH = new RegExp(USERS + '([^/\\s"\'`\\\\]+)', 'g');
+const WIN_PATH = /[A-Za-z]:\\{1,2}Users\\{1,2}([^\\/\s"'`]+)/g;
+const KITTY_ABSOLUTE = /^(?:\/|[A-Za-z]:[\\/]|\\\\)/;
+
+const has = (literal) => (text) => text.includes(literal);
+const hasUpper = (literal) => (text) => text.toUpperCase().includes(literal);
+const anyOf = (...literals) => (text) => literals.some((l) => text.includes(l));
+const allOf = (...needs) => (text) => needs.every((need) => need(text));
+const guard = (rule, regex, pattern, need, on = 'line') => Object.freeze({ rule, regex, pattern, need, on });
+const CREDENTIAL_NEEDS = [
+  allOf(has('-----BEGIN '), has('PRIVATE ' + 'KEY')),
+  anyOf('AK' + 'IA', 'AS' + 'IA'),
+  has('xo' + 'x'),
+  has('hooks.' + 'slack.com/services/'),
+  has('sk-' + 'ant-'),
+  anyOf('sk-' + 'proj-', 'sk-' + 'svc' + 'acct-', 'sk-' + 'admin-'),
+  has('sk-'),
+  has('AI' + 'za'),
+  has('k_' + 'live_'),
+  has('gl' + 'pat-'),
+];
+const CI_ROOT_NEEDS = [has(HOME + 'runner'), has('/github' + '/workspace'), has('/__' + 'w/'), has('/github' + '/home')];
+
+export const LINE_GUARDS = Object.freeze([
+  guard('plant-hygiene-token', 'TOKEN_SHAPES[0]', TOKEN_SHAPES[0], anyOf(...['p', 'o', 'u', 's', 'r'].map((c) => 'gh' + c + '_'))),
+  guard('plant-hygiene-token', 'TOKEN_SHAPES[1]', TOKEN_SHAPES[1], has('github' + '_pat_')),
+  guard('plant-hygiene-token', 'TOKEN_SHAPES[2]', TOKEN_SHAPES[2], has('npm' + '_')),
+  guard('auth-token-assignment', 'AUTH_ASSIGN', AUTH_ASSIGN, has(AUTH)),
+  guard('npmrc-auth', 'AUTH_ANY', AUTH_ANY, has(AUTH)),
+  guard('auth-token-key', 'QUOTED_KEY', QUOTED_KEY, hasUpper('AUTH' + 'TOKEN"')),
+  guard('bearer-literal', 'BEARER', BEARER, hasUpper('AUTHORIZATION:')),
+  guard('email-address', 'EMAIL', EMAIL, has('@')),
+  guard('email-address', 'EMAIL_WITH_LOCAL', EMAIL_WITH_LOCAL, has('@')),
+  guard('cli-identity', 'JSON_STRING_FIELD', JSON_STRING_FIELD, allOf(has('"'), has(':'))),
+  guard('cli-absolute-path', 'KITTY_ABSOLUTE', KITTY_ABSOLUTE, anyOf('/', '\\'), 'kitty-path'),
+  guard('legacy-issue-ref', 'BARE_REF', BARE_REF, has('#')),
+  guard('private-repo-ref', 'PRIVATE_OWNER', PRIVATE_OWNER, hasUpper('MO' + 'ES-' + 'MEDIA')),
+  guard('private-host', 'URL_HOST', URL_HOST, has('://')),
+  guard('private-host', 'HOST_PORT', HOST_PORT, allOf(anyOf(...'0123456789'.split('').map((d) => ':' + d)), has('.'))),
+  guard('private-host', 'SCP_REMOTE', SCP_REMOTE, allOf(has('@'), has(':'), has('.'))),
+  ...CREDENTIAL_SHAPES.map(([, re], i) => guard('credential-shape', `CREDENTIAL_SHAPES[${i}]`, re, CREDENTIAL_NEEDS[i])),
+  guard('scratchpad-path', 'SCRATCHPAD', SCRATCHPAD, has('/' + 'tmp/' + 'claude-')),
+  guard('sandbox-path', 'SANDBOX_PATHS[0]', SANDBOX_PATHS[0], has('/' + 'root/' + '.')),
+  guard('sandbox-path', 'SANDBOX_PATHS[1]', SANDBOX_PATHS[1], has('.' + 'claude/')),
+  guard('sandbox-path', 'SANDBOX_PATHS[2]', SANDBOX_PATHS[2], has('tmp/' + 'claude')),
+  guard('sandbox-path', 'SANDBOX_PATHS[3]', SANDBOX_PATHS[3], has('/' + 'var/' + 'folders/')),
+  guard('ledger-id', 'LEDGER_ID', LEDGER_ID, has('S' + 'K-')),
+  ...CI_ROOTS.map((re, i) => guard('ci-path', `CI_ROOTS[${i}]`, re, CI_ROOT_NEEDS[i], 'path')),
+  guard('user-path', 'HOME_PATH', HOME_PATH, has(HOME), 'path'),
+  guard('user-path', 'USERS_PATH', USERS_PATH, has(USERS), 'path'),
+  guard('user-path', 'WIN_PATH', WIN_PATH, allOf(has(':\\'), has('Users\\')), 'path'),
+]);
+
+/** The line as pathFindings matches it: allow-listed text stripped, `\/` unescaped, CI roots removed unless strictCi. */
+function pathText(file, lineText, strictCi) {
+  const text = stripAllowed(file, lineText).replace(/\\\//g, '/');
+  return strictCi ? text : CI_ROOTS.reduce((t, root) => t.replace(root, ''), text);
+}
+
+/**
+ * The texts one LINE_GUARDS entry's regex runs on for one line, as `scanText(file, …, options)` would run it: the line
+ * itself, the rewritten path text (before the CI roots are removed for the `ci-path` entries, which run only under
+ * strictCi), or each JSON string value of the line with `\/` unescaped.
+ */
+export function guardTexts(entry, file, lineText, options = {}) {
+  if (entry.on === 'line') return [lineText];
+  if (entry.on === 'kitty-path') return [...lineText.matchAll(JSON_STRING_FIELD)].map((m) => m[2].replace(/\\\//g, '/'));
+  if (entry.rule === 'ci-path') return [stripAllowed(file, lineText).replace(/\\\//g, '/')];
+  return [pathText(file, lineText, options.strictCi === true)];
+}
+
 function stripQuotes(v) {
   return v.replace(/^["'`]+|["'`,;]+$/g, '');
 }

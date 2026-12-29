@@ -77,7 +77,7 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
 
 ### Green (1): guards table, tools, fixture builder, registration
 
-- [ ] T006 [US1] In `scripts/hygiene/rules.mjs`, add the exported `LINE_GUARDS` table per plan D3 beside the regexes
+- [X] T006 [US1] In `scripts/hygiene/rules.mjs`, add the exported `LINE_GUARDS` table per plan D3 beside the regexes
   it guards: one entry per guarded regex that runs on the raw line, and for the rewritten regexes (`CI_ROOTS` under
   `strictCi`, the two unix and the Windows `user-path` regexes, the kitty record path) an entry whose `need` is
   evaluated on the rewritten text; ASCII literals, `toUpperCase()` comparison for `i` regexes without `u`; `iu`
