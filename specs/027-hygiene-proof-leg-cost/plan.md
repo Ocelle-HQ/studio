@@ -121,8 +121,14 @@ See `research.md` for the reasoning and the rejected alternatives. In short:
 - **D3 Refusing stage without changing the command (hygiene only).** `lib.mjs` holds
   `STAGE_TRACED_GATES = new Set(['hygiene'])`, used by `leg` and by `local` alike (operator decision on
   PLAN-ARCHITECTURE-1-004, option (b)).
-  - For a traced gate, the clean and planted `ciCommand` run as `bash -c <ciCommand>`, spawned `detached` in their own
-    process group, with fd 3 a separate pipe the harness reads apart from stdout and stderr.
+  - For a traced gate, the clean and planted `ciCommand` run as `/bin/bash -c <ciCommand>`, a fixed path rather than a
+    `PATH` lookup, spawned `detached` in their own process group, with fd 3 a separate pipe the harness reads apart
+    from stdout and stderr. The run's environment, `PATH` included, is unchanged for the `ciCommand` itself
+    (reviews/phase-2/round-2.md OP-01).
+  - Once per leg, before the pool starts any run, the leg probes `/bin/bash`'s version. Below 4.1 (no
+    `BASH_XTRACEFD`), or with no usable `/bin/bash`, it refuses the leg with "stage tracing needs bash 4.1 or later
+    at /bin/bash (found X.Y)" (or "found none") before any run starts, so a traced planted run still never records a
+    null stage (reviews/phase-2/round-2.md OP-02).
   - The trace settings do not travel through the environment, because bash run as root ignores an inherited `PS4`,
     and exported trace variables reach every nested bash (research.md § R4). The harness removes any inherited
     `PS4`, `BASH_XTRACEFD` and `BASH_ENV` from the run's environment and sets `BASH_ENV` to a file it writes once per

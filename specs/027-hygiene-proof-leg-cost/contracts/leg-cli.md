@@ -51,6 +51,9 @@ every other harness output. On a failing leg, the lines of the runs that complet
   - `no refusing stage in the trace of plant <id>`
   - `clean run trace shows <k> of <n> stages`
   - `--jobs > 1 and --deadline-ms need the stage-traced runner; gate <gate> has none`
+  - `stage tracing needs bash 4.1 or later at /bin/bash (found <X.Y>)`, or `(found none)` when `/bin/bash` is missing
+    or reports no version: a traced gate only, from the probe made once before the pool starts any run
+    (reviews/phase-2/round-2.md OP-01, OP-02)
   - `--jobs must be an integer from 1 to 32, got <value>`
   - `--deadline-ms must be an integer greater than 0, got <value>`
 
