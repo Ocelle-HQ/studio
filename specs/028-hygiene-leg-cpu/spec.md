@@ -57,7 +57,8 @@ Terms used below:
   `--storybook-static [dir]`; `--scan-dir <dir>`; one or more `--record <path>` (alone or with `--scan-dir`);
   `--stories-index <file>`; and an unknown argument (fails closed).
 - **Scan environment**: the inputs besides the tree that change the scanner's output: the OS username of the account
-  running it, `HYGIENE_FORBIDDEN_NAMES` and `HYGIENE_PRIVATE_REPOS`.
+  running it, `HYGIENE_FORBIDDEN_NAMES`, `HYGIENE_PRIVATE_REPOS`, and the clock (the scanner judges exception
+  entries' dates against the current time).
 - **Equivalence check**: a committed, repeatable procedure that runs the baseline scanner and the new scanner on the
   same tree, mode and scan environment and compares their outputs byte for byte.
 - **Pooled leg**: `node scripts/gate-proof.mjs leg --gate hygiene --jobs 4`, the command the CI job runs.
@@ -165,7 +166,9 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
   applies only to the default scan): the same lines are allowed or exempted, and `--list-allowed` prints the same
   text.
 - **Scan environment**: a username or a `HYGIENE_FORBIDDEN_NAMES` / `HYGIENE_PRIVATE_REPOS` value that matches text
-  in the tree produces the same findings in both scanners.
+  in the tree produces the same findings in both scanners. Fixtures whose expected output is committed must not
+  depend on who runs them or on the date: their findings do not change with the account's username, the CI secrets
+  or the calendar.
 - **Failing closed**: an unknown argument, a missing `--scan-dir` directory, a missing `--record` file, or an error
   while scanning still gives the same output and exit status (a missing record or directory is a finding; an error
   exits 2).
@@ -189,7 +192,7 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
   exception, hygiene plant, `ci.yml` job, matrix entry, timeout or deadline, or the hygiene `ciCommand` in `ci.yml`
   and `plant.json`. Every test that exists at the baseline revision MUST keep its name, its suite path and its
   assertions (phase 2 may move it to another file, FR-012). New tests with their own assertions MAY be added, as
-  FR-003, FR-004, FR-006, FR-007 and FR-008 require.
+  FR-003, FR-004, FR-006, FR-007, FR-008, FR-012 and FR-013 require.
 - **FR-002**: The mission MUST NOT add a dependency (runtime or development, direct or through a lockfile change),
   a hygiene exception or a supply-chain exception entry, and MUST NOT skip, remove, weaken or make conditional any
   test or gate check.
@@ -231,8 +234,10 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
 - **FR-012**: Phase 2 MAY only regroup tests into files or share setup that tests repeat; every test MUST keep its
   name, its suite path and its assertions. The sorted list of test names with suite paths reported by
   `pnpm test:scripts` at the phase 1 head and at the phase 2 head, with duplicates kept, MUST be identical and the
-  test counts equal, and a control that deletes one test MUST make that comparison fail. That assertions are
-  unchanged is confirmed by reviewing the diff (SC-006), not by the name comparison.
+  test counts equal, and a control that deletes one test MUST make that comparison fail. The tool that produces the
+  list, and its own tests, MUST be part of the phase 1 head (operator decision PLAN-CORRECTNESS-1-003 (c)), so both
+  lists cover the same test files. That assertions are unchanged is confirmed by reviewing the diff (SC-006), not by
+  the name comparison.
 - **FR-013**: Every new test file (in either phase) MUST be run by `pnpm test:scripts` exactly once. A new file under
   `tooling/speckit/test/` is named in the `package.json` `test:scripts` list, which the sync check keeps complete. A
   new file in a directory that `test:scripts` runs as a whole (`scripts/hygiene`, `scripts/gate-proof`,

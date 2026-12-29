@@ -54,23 +54,39 @@ here.
 
 ## R2. Why a guard is safe, and how it is proven (D3)
 
-A guard is a test `need(text)` such that `regex matches line ⇒ need(line)`. Then skipping the regex when
-`need(line)` is false changes no output. The same holds for a file when `need(fileText)` is false, because every
+A guard is a test `need(text)` such that `regex matches the text it runs on ⇒ need(line)`. Then skipping the regex
+when `need(line)` is false changes no output. The same holds for a file when `need(fileText)` is false, because every
 line is a substring of the file text.
 
-Guards are literal: a substring, a set of characters, or a case-folded substring for `i`-flagged regexes, read off
-the regex (for example `HOST_PORT` cannot match without a `:` followed by a digit; `URL_HOST` without `://`;
-`SCP_REMOTE` without `@` and `:`; each credential shape without its fixed prefix; the token shapes without `gh`,
-`github_pat_` or `npm_`; `pathFindings` without `/home/`, `/Users/`, `:\` or a CI root's literal). A guard is never
-derived by running the regex on the whole file, because a whole-text match differs from a line match at line
-boundaries (lookbehinds, `\b`, `^`/`$`, character classes that admit `\n`).
+The text a regex runs on is not always the raw line: a helper may rewrite the line first. A rewrite that only removes
+text (`stripAllowed`, stripping a CI root) cannot make a literal appear, so a literal read off the regex stays a
+necessary condition on the raw line. A rewrite that can create a match breaks that: `pathFindings` (`rules.mjs`
+around line 384) and `absolutePath` for kitty records (around line 100) turn `\/` into `/` before matching. Probed at
+31f3a435: a JSON-escaped home path line does not contain `/home/`, yet `scanText` returns `user-path`; an escaped
+runner path under `strictCi` returns `ci-path` and `user-path`. So these guards use literals the unescape cannot
+create (slash-free substrings such as `home`, `Users`, `:\` and a slash-free segment of each CI root), or the rule
+stays unguarded and only gets the hoisting.
+
+Guards are literal: a substring or a set of characters, read off the regex (for example `HOST_PORT` cannot match
+without a `:` followed by a digit; `URL_HOST` without `://`; `SCP_REMOTE` without `@` and `:`; each credential shape
+without its fixed prefix; the token shapes without `gh`, `github_pat_` or `npm_`). They are keyed by guarded regex,
+not by rule id: several rules run several regexes (`credential-shape` 10, `plant-hygiene-token` 3, `sandbox-path` 4,
+`private-host` 3, `user-path` 3), and a typo in one regex's literal must fail a test of its own. For `i`-flagged
+regexes, case folding is not `toLowerCase()`: probed on Node 22, `new RegExp('µ','i').test('μ')` and the `ς`/`σ` pair
+are true while a lower-case substring check is false and an upper-case check is true. So an `i` guard (without `u`)
+compares `toUpperCase()` of both sides with an ASCII literal; `iu` regexes and the matchers built from the scan
+environment (`os-username`, `private-repo-ref`) stay unguarded. A guard is never derived by running the regex on the
+whole file, because a whole-text match differs from a line match at line boundaries (lookbehinds, `\b`, `^`/`$`,
+character classes that admit `\n`).
 
 Three layers prove it:
-1. **Guard unit tests** (`scripts/hygiene/line-guards.test.mjs`, new): for every guarded rule, every fixture line
-   the rule matches passes the guard, and lines without the needed literal fail it. These are the phase's red tests
-   (D7).
+1. **Guard unit tests** (`scripts/hygiene/line-guards.test.mjs`, new): for every guarded regex, every one of the
+   test's own lines (built from fragments in the file) that the regex matches, after the helper's rewrites, passes the
+   guard, including crafted escaped inputs; lines without the needed literal fail it; every table entry has a
+   matching line. These are among the phase's red tests (D7).
 2. **Fixture equivalence in `test:scripts`** (`scripts/hygiene/equivalence-fixtures.test.mjs`, new): the scanner's
-   output on runtime-built fixtures equals expected output recorded from the baseline scanner (D4).
+   output on runtime-built fixtures, at least one line per guarded regex and the JSON-escaped path forms among them,
+   equals expected output recorded from the baseline scanner (D4).
 3. **The full equivalence check** (`scripts/hygiene/equivalence.mjs`, new, not a test file): baseline scanner versus
    new scanner on the clean tree, every plant and every fixture, run at the phase 1 head as evidence (D4).
 
@@ -82,19 +98,29 @@ baseline scanner from git; the full check is about 60 scans (clean tree, 29 plan
 
 **Decision (D4):** two parts.
 - **In `test:scripts`, on every change:** the fixtures (D6) are built at run time in a temporary directory, the
+  line rules run in process through `scanText` (including the default options the contract gate uses) and the
   scanner runs over them in each CLI mode, and the output is compared with expected output committed as
-  `scripts/hygiene/fixtures/equivalence-expected.json`. The expected file is written by running the **baseline**
-  scanner, in the phase's first commit, before the scanner changes, by the equivalence tool's `record` mode. It
-  holds only finding lines (rule, fixture-relative file, line number, message), which carry no value the rules
-  withhold, and exit statuses. So CI compares against the baseline without history.
+  `scripts/hygiene/fixtures/equivalence-expected.json`. The expected file is written by
+  `equivalence.mjs record --baseline <baseline sha>`, which extracts the **baseline** scanner from git and records
+  from it, so the file comes from the D1 baseline blobs whatever the working tree holds; it is recorded once, in
+  phase 1's green step (2), and carries the baseline revision and scanner blob ids, which the fixture test checks
+  against `evidence/baseline.json`. It holds an in-process section (fixture file, option set, findings) and, for each
+  CLI case, the complete stdout (finding lines and the count line) and the exit status. Every spawn runs at the
+  fixture root with relative arguments, so the stored text needs no rewriting and holds no machine path; finding
+  messages carry no value the rules withhold. So CI compares against the baseline without history.
 - **As phase evidence, once at the phase 1 head (and again after any later scanner change in the phase):**
   `node scripts/hygiene/equivalence.mjs compare --baseline <sha>` extracts the baseline revision's scanner
   (`git archive <sha> scripts/` into a temporary directory, with the checkout's `node_modules` linked for `yaml`),
-  then runs both scanners on the clean tree, on every hygiene plant applied to a temporary copy of the tree (with
-  `applyPlant` from `scripts/gate-proof/lib.mjs`), and on every fixture in every mode. It writes
-  `specs/028-hygiene-leg-cpu/evidence/equivalence.json` (data-model) and exits non-zero on the first difference,
-  naming the tree or fixture, the mode and both outputs. `--control <rule>` runs the same comparison against a copy
-  of the new scanner with that rule's findings dropped and must exit non-zero (FR-007).
+  then runs both scanners on the clean tree, on every hygiene plant applied (with `applyPlant` from
+  `scripts/gate-proof/lib.mjs`) to a git checkout of HEAD (`git worktree add --detach`, as gate-proof's
+  `localGateRun` does, with the untracked, not ignored files copied in), and on every fixture in every mode. The
+  scanner needs git (`git ls-files` in `listFiles` and the index read): on a plain copy both scanners exit 2 with
+  empty stdout and would compare equal. So exit 2 on the clean tree or a plant is a tool error, and each case carries
+  an expected exit. It writes `specs/028-hygiene-leg-cpu/evidence/equivalence.json` (data-model) and exits non-zero
+  on the first difference, naming the tree or fixture, the mode and both outputs. `--control <rule>` disables that
+  rule in the source of a temporary copy of the new scanner (not by filtering its output, which would show a
+  difference even if both sides ran the same code) and must exit 1 (FR-007); both sides' loaded `check-hygiene.mjs`
+  and `rules.mjs` blob ids are recorded and checked against `evidence/baseline.json` and HEAD.
 
 **Alternatives rejected:**
 - *(b) A frozen copy of the baseline scanner in the repository.* A second copy of every gate rule that must never
@@ -113,8 +139,13 @@ share is compared; a scanner that listed files another way could differ only und
 **Decision (D8):** the file listing is not changed: `listFiles`, `git()`, `walkDir`, `readText` and their calls keep
 their exact code (a reviewer checks the diff; the phase review confirms). The equivalence tool runs both scanners
 with `GIT_CONFIG_NOSYSTEM=1` and `GIT_CONFIG_GLOBAL` pointing at an empty file, the same `HOME`, and a fixed scan
-environment (`HYGIENE_FORBIDDEN_NAMES`, `HYGIENE_PRIVATE_REPOS` set per case, the OS username of the run recorded),
-and the fixtures include an untracked file ignored by a `.gitignore` and one that is not.
+environment (`HYGIENE_FORBIDDEN_NAMES`, `HYGIENE_PRIVATE_REPOS` set per case to a fake value or empty), and so does
+`equivalence-fixtures.test.mjs`, never with bare `...process.env` (CI's `test:scripts` step exports the `HYGIENE_*`
+secrets). The OS username is not recorded (constitution VII; at most a boolean that it was a forbidden name), and the
+fixtures hold no text `forbiddenNames(userInfo().username)` would flag, so the expected output does not depend on who
+runs it. The clock is part of the scan environment too (`check-hygiene.mjs` passes `Date.now()` to the exceptions
+validation): fixture exception dates are date-independent or at least 50 years from any run date (D6). The fixtures
+include an untracked file ignored by a `.gitignore` and one that is not.
 
 ## R5. Test-first for a change that must not change behaviour (SPEC-2-02)
 
@@ -122,30 +153,36 @@ FR-003 asks for a failing test before each behaviour change. Phase 1's scanner c
 definition, so a test of the scanner's output cannot be red before it. Two new units do have behaviour: the line and
 file guards (D3) and the equivalence tool (D4).
 
-**Decision (D7):** the phase 1 red commit holds the guard unit tests and the equivalence tool's tests (it detects a
-difference, names the first one, records and compares the expected file, fails on its control). They must fail on
+**Decision (D7):** the phase 1 red commit holds the guard unit tests, the equivalence tool's tests (it detects a
+difference, names the first one, records and compares the expected file, fails on its control, treats both scanners
+failing closed as a tool error), the inventory tool's tests (D10, moved into phase 1 by operator decision
+PLAN-CORRECTNESS-1-003 (c)) and the test-list assertion for top-level `scripts/*.test.mjs` (D9). They must fail on
 the base by assertion, never by a module resolution error: `story-test.sh` classifies "Cannot find module" and
 `ERR_MODULE_NOT_FOUND` as exit 2 (no evidence), which `red.sh` rejects. So the guards are exported from the existing
 `scripts/hygiene/rules.mjs` (the red test imports the module as a namespace and asserts the export, which fails with
-an assertion or a `TypeError`, exit 1), and the tool's tests spawn it and assert its exit status and output without
-copying the child's resolution error into the assertion message. The fixture equivalence test and its expected file
-are added in the first green commit, recorded from the unchanged scanner, before the scanner changes; it passes at
-every later commit. No `tdd-exempt.md`.
+an assertion or a `TypeError`, exit 1), `line-guards.test.mjs` holds its own lines and does not import the fixture
+builder, and the tools' tests spawn them and assert their exit status and output without copying the child's
+resolution error into the assertion message. The fixture builder lands with the equivalence tool in green step (1);
+the fixture equivalence test and its expected file (recorded with `record --baseline`) in green step (2), before the
+scanner changes; it passes at every later commit. Phase 1 needs no `tdd-exempt.md`.
 
-Phase 2's behaviour change is the test inventory tool (D10): its tests are phase 2's red commit. Moving tests between
-files changes no behaviour; the inventory comparison proves it.
+Phase 2 has no behaviour change left: moving tests between files and sharing setup change nothing a test could
+observe, and the inventory tool is already in phase 1. Phase 2 records `tdd-exempt.md` kind `no-behaviour` (allowed
+for the governance-security class; the reviewer judges), and the inventory comparison proves it.
 
 ## R6. What phase 1 may add to `test:scripts` (SPEC-2-03)
 
 `test:scripts` runs twice in the leg, so every CPU second phase 1 adds to it costs two. One run alone in the container
 at fd58bb47: 114 s wall, 217 s user+sys (160 user, 57 sys), 1 509 tests.
 
-**Decision (D6):** phase 1's new tests (guards, fixture equivalence, tool tests) together add at most 5 s of CPU
-(user+sys) to one `pnpm test:scripts` run, measured alone on the phase's machine as the difference between the run at
-the phase base and at the phase 1 head minus the scanner's own saving inside `test:scripts` (the existing hygiene tests
-that spawn the scanner get faster too). In practice: line rules are tested in process through `scanText` (no spawn);
-CLI modes share one fixture tree per mode and one spawn each (about 10 spawns, each about 0.3-0.5 CPU-s); the tool's
-tests run it on two tiny trees. The figure is recorded in `evidence/cpu.json`.
+**Decision (D6):** phase 1's new test files (`line-guards.test.mjs`, `equivalence.test.mjs`,
+`equivalence-fixtures.test.mjs` and `scripts/test-inventory.test.mjs`) together cost at most 5 s of CPU (user+sys),
+measured directly as `node --test` over those four files alone on the phase's machine, median of at least 5 runs,
+every run recorded in `evidence/cpu.json`. A difference of two whole `test:scripts` runs (about 217 CPU-s each, with
+more than 5 % run-to-run spread, R7) minus an unmeasured saving cannot decide a 5 s bound, so it is not used. In
+practice: line rules are tested in process through `scanText` (no spawn); CLI modes share one fixture tree per mode
+and one spawn each (about 10 spawns, each about 0.3-0.5 CPU-s); the tools' tests use the small form on tiny trees and
+tiny fixture commands.
 
 ## R7. Runs per figure for the 5 % bound (SPEC-2-01)
 
@@ -153,9 +190,21 @@ A single local pooled-leg run varies by more than 5 % (027 R2 saw 10-40 s spread
 not be decided by noise in either direction.
 
 **Decision (D11):** every figure SC-007 compares is a median on the same machine, taken in the same session with no
-other load: `pnpm test:scripts` wall time, median of 5 runs; the pooled leg's time and total CPU, median of 3 runs.
-Runs alternate between the two heads (phase 1 head, phase 2 head, phase 1 head, …) so drift in the machine affects
-both. SC-001's scan CPU is a median of 7 runs per scanner, alternating. All runs are recorded, not only the median.
+other load: `pnpm test:scripts` wall time, median of 5 runs; the pooled leg's time and total CPU, median of at least
+7 runs (three samples cannot resolve a 10-40 s spread against a 5 % bound of about 11 s). Runs alternate between the
+two heads (phase 1 head, phase 2 head, phase 1 head, …) so drift in the machine affects both. Each figure is judged by
+the ratio of the medians; a ratio above 1.05 whose two heads' run ranges overlap is recorded as inconclusive and goes
+to the operator, never a pass on its own. SC-001's scan CPU is a median of 7 runs per scanner, alternating, both
+scanners called as `node <scanner> --root <repository root>` with identical argv (default mode differs only in
+`parseArgs`, which D8 freezes), each run's exit status and count line recorded. All runs are recorded, not only the
+median.
+
+For the CI figure (FR-016), `ci.yml` has only `pull_request` and `push` triggers and cancels superseded pull request
+runs, and FR-001 forbids a new trigger. The second run is therefore a re-run of the `Gate: proof (hygiene)` job in
+the same workflow run at the final sha (no new commit), recorded with run id, run attempt, job id and sha; both runs
+must be completed. The floor follows the spec's definition, max(longest run, total CPU / 4): CI's run-duration sum is
+wall time under the pool and tracks the leg itself (1 322 / 4 = 330.5 s against a 341.6 s leg), so the CPU term is
+the total leg CPU measured locally at the final head with `--jobs 4`, labelled a same-code local figure.
 
 ## R8. Phase 2: what to change in `test:scripts`
 
@@ -187,12 +236,17 @@ one under `scripts/hygiene` and the other directory suites to that directory's `
 `node --test --test-reporter=spec` prints a tree of suites and tests. Names alone can repeat across files.
 
 **Decision (D10):** `scripts/test-inventory.mjs` (new) runs a test command with a machine-readable reporter
-(`--test-reporter=tap` is enough: each `ok`/`not ok` line with its name, indented by depth, and `# Subtest:` lines),
-builds for each test its suite path (ancestor names joined by ` > `) and name, sorts the list with duplicates kept,
-and either writes it (`record`) or compares it with a recorded list (`compare`), failing with the first missing or
-extra entry. The phase 1 head's list is recorded as `evidence/test-inventory-phase-1.txt`; the phase 2 head is
-compared against it; the control deletes one test in a temporary copy and must fail. Its own tests
-(`scripts/test-inventory.test.mjs`, listed in `test:scripts`) are phase 2's red commit.
+(`--test-reporter=tap` is enough: each `ok`/`not ok` line with its name, indented by depth, `# Subtest:` lines, and a
+YAML block with `type`), builds for each test its suite path (ancestor names joined by ` > `) and name, sorts the list
+with duplicates kept, and either writes it (`record`) or compares it with a recorded list (`compare`), failing with
+the first missing or extra entry. Entries are classified by the YAML `type: 'test'` field, not by "a subtest with no
+children": probed on Node 22, an empty `describe` prints `ok 2 - empty` with `type: 'suite'` and no children, and the
+run reports `# tests 2` where the leaf rule would count 3. The tool checks its count against the run's `# tests` line.
+The phase 1 head's list is recorded as `evidence/test-inventory-phase-1.txt`; the phase 2 head is compared against
+it; the control deletes one test in a temporary copy and must fail. The tool and its own tests
+(`scripts/test-inventory.test.mjs`, listed in `test:scripts`) are phase 1 deliverables (operator decision
+PLAN-CORRECTNESS-1-003 (c)), so both heads hold them and the lists can be identical as FR-012 requires; the tests run
+the tool only on tiny fixture commands after `--`, never the default `test:scripts` list.
 
 ## R10. Baseline revision
 
