@@ -41,6 +41,27 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 - Worked: 027 matched SC-002 by plant id and exact pattern. `email-address` is a substring of four plant patterns, one
   of them added since the base measurement, so a loose match would have paired the wrong runs. Evidence: 027
   execution receipt 3 (ARCH-008), `research/sc002-compare.mjs`.
+- 027's phase 2 had two operator rounds in a row (round 2 for SonarCloud, round 3 for a flaky test). Andy's phase
+  receipt 2 was written for round 2's fix, then its blocker was remediated in the plan, so no Renata round ever bound
+  it. `phase-input 2` then refused with exit 3 ("stale partial architecture round"). The only recovery the validator
+  accepts is a Renata round that binds the stale receipt: round 4 reviewed the old candidate 3a49885 and copied
+  findings already fixed at HEAD, ivan wrote a no-change fix note, and only round 5 decided the phase. That is one
+  extra Renata call and one extra implementer call, plus about 5 hours waiting for the operator. Evidence: 027
+  `reviews/phase-2/architecture-2.json` (79449c7), round-4.md (e788dd7), round-4-fixes.md (e25a713), round-5.md
+  (40b223d). Candidate: when a phase receipt is blocking and the next round is an operator round, the orchestrator
+  runs a Renata round first to bind the receipt; or `architecture-check.sh` accepts an operator round
+  (`reviewer: human:`) that names the receipt as binding it.
+- A race in 027's phase 2 pool test (plant 0 waited for a file plant 1 wrote before its process exited) passed every
+  phase round and failed only in landing, in 1 of 4 local `pnpm test:scripts` runs after a merge of main. It mattered
+  because `test:scripts` runs inside the hygiene gate and both proof-leg runs that reach it. Evidence: 027
+  round-3.md OP-03 (b707ce7), fix 9d3a536; the reproduction with a 1 s delay is in round-3-fixes.md (2c78fa4).
+  Candidate: the review procedure runs a phase's new concurrency tests several times (for example 5 isolated runs)
+  and flags any ordering assertion that waits on a signal sent before the process it orders has exited.
+- Main grew the hygiene plant set (29 to 30, specs/005) after 027's phase 2 was approved. This made the earlier CI logs
+  fail the SC-002 script, which compared every log with the current `plant.json`. It also staled phase 2 for a third
+  main-merge accept. Evidence: 027 merge 4adeba5, sc002-compare.mjs fix 7bb778c, accept 09f346b. Candidate:
+  evidence scripts read the plant set at each log's commit from the start; and units.sh does not count a merge of
+  main that leaves the phase's own paths unchanged as making the phase stale (#63).
 - Phase 3's implementer checked only `pnpm test:contract`. Its new `cli.test.mjs` spawn helper dropped `NODE_OPTIONS`,
   which the spawn guard in `test:scripts` refuses, so the failure surfaced first in the orchestrator's `tdd-check.sh 3`
   and cost a review round. Evidence: 008 phase 3 tdd-check 0846cd7 (`head_exit 1`), round 1 R1-01 (363c6d6), fix
