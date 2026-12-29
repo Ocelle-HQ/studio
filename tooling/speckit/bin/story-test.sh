@@ -31,7 +31,7 @@
 #             (<executable>)" line before it (a doc-test or lib unit-test failure adds no entry); any other non-zero
 #             run is 2. An overlaid cargo test file that lies in no workspace member package (cargo metadata
 #             --no-deps --offline) did not run: 2, with the log line "cargo: <file>: not in a workspace member
-#             package; its tests did not run" (operator scope amendment 5). No retry: a kitty-core supervisor flake
+#             package; its tests did not run" (operator scope amendment 5). No retry: a studio-core supervisor flake
 #             (#62) shows as 1, and tdd-check as "fail" (FR-010).
 #   mission-shell  packages/mission-shell (the root), as CI's "Gate: mission-shell" (plan D5, FR-002 to FR-004):
 #             svelte-check with the package typecheck script's flags and --output machine-verbose, and vitest run

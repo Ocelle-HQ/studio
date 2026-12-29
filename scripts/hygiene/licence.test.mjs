@@ -68,9 +68,9 @@ const CURRENT = {
   'apps/storybook/package.json': APACHE_PKG(),
   'packages/mission-shell/package.json': APACHE_PKG(),
   'packages/mission-ui/package.json': APACHE_PKG(),
-  'Cargo.toml': WORKSPACE.replace('members = ["crates/a"]', 'members = ["crates/kitty-core", "crates/kitty-stub", "apps/desktop/src-tauri", "apps/dashboard/server"]'),
-  'crates/kitty-core/Cargo.toml': MEMBER('license.workspace = true'),
-  'crates/kitty-stub/Cargo.toml': MEMBER('license.workspace = true'),
+  'Cargo.toml': WORKSPACE.replace('members = ["crates/a"]', 'members = ["crates/studio-core", "crates/studio-stub", "apps/desktop/src-tauri", "apps/dashboard/server"]'),
+  'crates/studio-core/Cargo.toml': MEMBER('license.workspace = true'),
+  'crates/studio-stub/Cargo.toml': MEMBER('license.workspace = true'),
   'apps/desktop/src-tauri/Cargo.toml': MEMBER('license.workspace = true'),
   'apps/dashboard/server/Cargo.toml': MEMBER('license.workspace = true'),
 };

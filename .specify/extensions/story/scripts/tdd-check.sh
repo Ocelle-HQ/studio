@@ -28,7 +28,7 @@
 # commit's before the tests (STORY_TEST_SETUP_OVERLAY, story-setup.sh). Red commits run with no overlay, and
 # test_pathspec excludes manifests, so a phase that adds a package commits it before its red commit (normally in the
 # scaffold commit); a red commit whose package is missing is unusable red evidence.
-# No retry (FR-010): every worktree runs once. A random cargo failure, such as the kitty-core supervisor flake (#62),
+# No retry (FR-010): every worktree runs once. A random cargo failure, such as the studio-core supervisor flake (#62),
 # is reported as "fail" with the test named in the log; the operator's phase accept gate is the only acceptance.
 # Rust compile-red on base (FR-016, plan D12): every run writes a result file (STORY_TEST_RESULT, outside the
 # worktree). A raw exit 2 of the final tests on base counts as red (1) only when story-suites.mjs accepts it: for the

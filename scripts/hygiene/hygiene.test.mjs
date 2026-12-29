@@ -866,12 +866,14 @@ test('the plant descriptor names the unique label and commits no token literal',
     ['[licence', 'field] packages/mission-shell/package.json'].join('-'),
     // the community files (specs/010, research R3): an address appended to SECURITY.md, reserved domain or not
     ['[email', 'address] SECURITY.md'].join('-'),
+    // the old crate names (specs/005-rust-crate-rename, research R7): a generated file naming an old crate
+    '[old-crate-name] plant-hygiene-crate-name.txt',
   ]);
   // the hand-edit plant edits a vendored file in place; restoring from HEAD undoes it
   assert.equal(plants[14].overlays[0].target, 'vendor/ocelle/styles/package.json');
   assert.equal(plants[14].overlays[0].edits.length, 1);
   // every generated plant writes exactly its target, which is untracked, so restoring removes it
-  for (const p of [...plants.slice(7, 14), ...plants.slice(15, 17)]) assert.ok(p.overlays[0].generator.includes(`writeFileSync('${p.overlays[0].target}'`), p.expectFailPattern);
+  for (const p of [...plants.slice(7, 14), ...plants.slice(15, 17), plants[29]]) assert.ok(p.overlays[0].generator.includes(`writeFileSync('${p.overlays[0].target}'`), p.expectFailPattern);
   // the Spec Kit drift plant edits an installed copy in place; restoring from HEAD undoes it
   assert.equal(plants[17].overlays[0].target, '.specify/extensions/story/scripts/verdict.sh');
   assert.equal(plants[17].overlays[0].edits.length, 1);
@@ -923,7 +925,7 @@ test('the plant descriptor names the unique label and commits no token literal',
     assert.ok(replace.includes(find.trimEnd().replace(/[",]+$/, '')), target);
     assert.ok(replace.includes(added) && !find.includes(added), target);
   });
-  assert.equal(plants.length, 29);
+  assert.equal(plants.length, 30);
   assert.equal(new Set(plants.map((p) => p.ciCommand)).size, 1);
   // the detectors run with node before any pnpm call, so no pnpmfile hook loads before the check (022 FR-013, R-06)
   const detectors = 'node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs';

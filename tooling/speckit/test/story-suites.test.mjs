@@ -75,9 +75,9 @@ for (const [path, suites] of [
   ['apps/storybook/scripts/build.test.mjs', ['node']],
   ['gates/plants/contract/plant.json', ['node']],
   ['gates/plants/no-io/fixture.ts', ['node']],
-  ['crates/kitty-core/src/lib.rs', ['cargo']],
-  ['crates/kitty-core/tests/supervisor.rs', ['cargo']],
-  ['crates/kitty-stub/tests/common/mod.rs', ['cargo']],
+  ['crates/studio-core/src/lib.rs', ['cargo']],
+  ['crates/studio-core/tests/supervisor.rs', ['cargo']],
+  ['crates/studio-stub/tests/common/mod.rs', ['cargo']],
   ['apps/desktop/src-tauri/src/main.rs', ['cargo']],
   ['apps/desktop/src-tauri/tests/ipc.rs', ['cargo']],
   ['apps/dashboard/server/src/main.rs', ['cargo']],
@@ -148,7 +148,7 @@ test('a docs-only change and an empty change both give the empty selection', () 
 });
 
 test('every suite is listed once, in the order node, contract, cargo, mission-shell', () => {
-  const got = select(['packages/mission-shell/src/a.ts', 'crates/kitty-core/src/lib.rs', 'scripts/contract/check.mjs', 'scripts/x.mjs', 'scripts/y.mjs']);
+  const got = select(['packages/mission-shell/src/a.ts', 'crates/studio-core/src/lib.rs', 'scripts/contract/check.mjs', 'scripts/x.mjs', 'scripts/y.mjs']);
   assert.deepEqual(got.suites, ALL);
 });
 

@@ -1,5 +1,5 @@
 [package]
-name = "kitty-dashboard"
+name = "studio-dashboard"
 version = "0.0.0"
 edition.workspace = true
 license.workspace = true

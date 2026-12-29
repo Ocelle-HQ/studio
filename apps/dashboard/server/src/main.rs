@@ -1,3 +1,3 @@
-//! Kitty Dashboard placeholder: builds and exits.
+//! Ocelle Studio (dashboard) placeholder: builds and exits.
 
 fn main() {}

@@ -75,7 +75,7 @@ export async function generateFixturesSource(root = ROOT, deps = {}) {
   return out;
 }
 
-// ---- contracts/fixtures/: the JSON the stub (crates/kitty-stub) and the shell's fixture adapter read ----------------
+// ---- contracts/fixtures/: the JSON the stub (crates/studio-stub) and the shell's fixture adapter read ----------------
 
 /** The files of contracts/fixtures/. The generator writes all but changes.json (the bundle is a separate generator); changes.json is authored by hand. */
 export const FIXTURE_FILES = {
