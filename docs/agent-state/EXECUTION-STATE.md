@@ -659,3 +659,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: 027 phase 2 batch 1 ended at operator round 3 without approval; operator's 'Fix now' (OP-03) = gate 'phase 2' more-rounds; Renata round 4 opens batch 2 (no record script beyond accept.sh). #184 (005 squash record) opened, operator merges. 006 phase 1 started (base 02aff29d).
 - 2026-12-29: 027 recovery (a): Renata r4 at 3a498851 binds receipt 2, then receipt 3 + r5 at HEAD (operator). 006 phase 1 approved a8ab7d7; phase 2 R1-01 plan/tooling conflict → operator round 2 f3cb4ff (fix tasks OP-01/OP-02), tasks re-approval next.
 - 2026-12-29: 006 operator decisions: D1 approve err()==Some rewrite; D2 (a) no new field, spawn_supervisor_with_hooks (design change; plan+tasks re-approval due); D3 (a) test-side tests/common/claims.rs.
+- 2026-12-29: 006 plan f72c293 + tasks 24ac349 re-approved (operator; D1-D3 applied, 2 forced departures, U9 not folded).
