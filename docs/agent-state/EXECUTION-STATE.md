@@ -655,3 +655,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: operator grants merge authority for PR #95 (005) when CI is green and /ocelle-land reviews are approved.
 - 2026-12-29: 027 phase-2 fix (OP-01/02) green, tdd-check pass; ARCH-001 doc fix; plan re-approved a455594. 005 fold skip f7dfb24 (operator), landing review approved, main merged; retro: write. Merge #95 under grant when CI green.
 - 2026-12-29: #95 (005) merged as 49948b7 under operator grant after CI 26/26 + Sonar OK on 22334cec. Squash-record branch cut (229c51d0). 006 next in W1-B; 018 Spec Kit core unblocked (operator go-ahead).
+- 2026-12-29: 027 OP-03 (pool test race) operator round recorded b707ce7 (phase-2 round 3). Operator: start 018 now; heads-up sent to W2 Spec Kit session (go-ahead typed there by operator).
