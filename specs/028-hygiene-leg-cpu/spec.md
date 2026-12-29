@@ -79,8 +79,8 @@ Terms used below:
 
 ### User Story 1 - The hygiene scanner costs less CPU and finds exactly the same things (Priority: P1)
 
-A maintainer waiting on CI wants the hygiene proof leg to finish sooner. The scanner runs about 28 times per leg, so
-every CPU second saved in one scan is saved about 28 times, and also frees CPU for the two `test:scripts` runs that
+A maintainer waiting on CI wants the hygiene proof leg to finish sooner. The scanner runs about 30 times per leg, so
+every CPU second saved in one scan is saved about 30 times, and also frees CPU for the two `test:scripts` runs that
 compete for the same 4 vCPU. A security reviewer needs certainty that the faster scanner refuses exactly what the old
 one refused: the same findings, the same text, the same order and the same exit status, on every tree.
 
@@ -187,6 +187,9 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
   them keep their exact output.
 - **The anchor of `plant-hygiene-node-test`** lives in `scripts/hygiene/hygiene.test.mjs`: phase 2 must leave it
   there so the plant still applies unchanged.
+- **Tests exempt by path**: a test whose text is exempt from a rule only because of the file it is in (for example
+  every test of `scripts/hygiene/crate-names.test.mjs`, under `crate-names.mjs` `EXCLUDED` item 7) would be refused
+  once moved; phase 2 leaves such tests in their file (FR-014).
 - **More test files cost more CPU**: each new file is another process with its own module loading and setup, so a
   split can shorten one file and lengthen the leg. Phase 2 measures the pooled leg's CPU as well as per-file times,
   and SC-007 bounds `test:scripts` wall time and the pooled leg's time and CPU against the phase 1 head.
@@ -259,7 +262,11 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
   so MUST the two lines on which `scripts/hygiene/crate-names.mjs` (`EXCLUDED` item 4, scope `anchored-lines`)
   anchors its old-crate-name exemption in that file: the line holding "only the three folders of the upstream
   example" and the `for (const folder of [` line directly after it, unchanged and still adjacent. Every plant's
-  anchor MUST still be found where the plant expects it.
+  anchor MUST still be found where the plant expects it. Every test in `scripts/hygiene/crate-names.test.mjs` MUST
+  stay in that file (its text is exempt from `old-crate-name` only through `EXCLUDED` item 7, scope `whole-file`).
+  More generally, a test whose text relies on a path-scoped exemption (a `crate-names.mjs` `EXCLUDED` entry, an
+  `ALLOW_LIST` entry or a `RULE_EXCEPTIONS` entry of `scripts/hygiene/rules.mjs`) MUST stay in the file that
+  exemption names, since FR-001 forbids widening an exemption to follow it.
 - **FR-015**: At the phase 2 head the per-file wall times alone MUST be measured again, the slowest file MUST meet the
   target of SC-002, the pooled leg MUST pass locally with its time and total CPU recorded, and coverage MUST pass.
   In addition, `pnpm test:scripts` wall time and the local pooled leg's time and total CPU MUST be measured at the

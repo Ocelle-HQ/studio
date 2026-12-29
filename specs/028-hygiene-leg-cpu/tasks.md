@@ -197,7 +197,9 @@ twice at the final head (SC-003, FR-016).
   test keeps its name, suite path and assertions; the `plant-hygiene-node-test` anchor stays in
   `scripts/hygiene/hygiene.test.mjs`, and so do the two lines `scripts/hygiene/crate-names.mjs` anchors its
   old-crate-name exemption on (the line holding "only the three folders of the upstream example" and the
-  `for (const folder of [` line directly after it), unchanged and adjacent (FR-014, plan D9).
+  `for (const folder of [` line directly after it), unchanged and adjacent; every test of
+  `scripts/hygiene/crate-names.test.mjs`, and any test whose text relies on a path-scoped exemption (`EXCLUDED`,
+  `ALLOW_LIST`, `RULE_EXCEPTIONS`), stays in its file (FR-014, plan D9).
 - [ ] T025 [US2] Register every new test file exactly once (FR-013): `tooling/speckit/test/` and top-level `scripts/`
   files in `package.json`'s `test:scripts` list, any file inside a directory suite in its `index.js`; no change to
   `test:story-flow`, the hygiene `ciCommand` or concurrency flags. `sync-check.mjs`, `entry-points.test.mjs` and
@@ -223,7 +225,8 @@ twice at the final head (SC-003, FR-016).
   `evidence/leg.json` as `diff_check` (data-model.md "Diff check" and `leg.json.diff_check`).
 - [ ] T030 [US3] Record the CI measurement per plan D11 (CI bullet) in `specs/028-hygiene-leg-cpu/evidence/leg.json`
   (data-model.md `leg.json.ci[]` and `leg.json.sc003`, including `sc003.floor_s` and `sc003.floor_inputs`). The final
-  head is the last commit of phase 2 that changes anything but `evidence/leg.json`; two completed runs of
+  head is the last commit of phase 2 that changes anything but `evidence/leg.json`; two completed runs, each with
+  conclusion `success`, of
   `Gate: proof (hygiene)` run on it (the run its push triggers and a re-run of that job), relayed by the orchestrator
   with run id, attempt, job id, head sha, conclusion, leg time, clean-run time and run-duration sum. Measure the local
   leg's total CPU at that head with `--jobs 4` (`leg.json.local[]`, label `final-head`) for the floor. If either CI run

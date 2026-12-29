@@ -12,7 +12,8 @@ node scripts/hygiene/equivalence.mjs compare --baseline <rev> [--evidence <file>
 
 - **Baseline extraction.** `--baseline <rev>` resolves `<rev>` to a commit, extracts `scripts/` of that commit with
   `git archive` into a temporary directory and links the checkout's `node_modules` beside it, so the baseline scanner
-  loads `yaml`. `--baseline-scanner <dir>` uses a scanner directory as given instead (small form only).
+  loads `yaml` (`scripts/check-hygiene.mjs` loads it through dynamic `import('yaml')`, which a static import scan
+  does not show). `--baseline-scanner <dir>` uses a scanner directory as given instead (small form only).
 - **Environment.** Every scanner spawn gets an explicit environment, never bare `...process.env`: `PATH`, the same
   `HOME`, `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL` set to an empty file, and each `HYGIENE_*` variable set to the
   case's fake value or empty (plan D8). Parent `HYGIENE_*` values never reach a spawn.

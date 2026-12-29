@@ -29,7 +29,9 @@ The CI leg is then measured twice against the baseline (SC-003, FR-016).
 
 **Language/Version**: Node.js 22 ESM (`package.json` engines and `.nvmrc` pin 22.22.2); `node --test`.
 
-**Primary Dependencies**: none new. The scanner keeps its one dependency (`yaml`, already in the lockfile). git
+**Primary Dependencies**: none new. The scanner keeps its one package dependency (`yaml`, already in the lockfile), loaded by
+`scripts/check-hygiene.mjs` through dynamic `import('yaml')`; every other D1 module imports only `node:` built-ins
+and other D1 modules. git
 (`archive`, `ls-files`, `rev-parse`) for the equivalence tool; `scripts/gate-proof/lib.mjs` (`applyPlant`,
 `loadPlants`) to apply plants.
 
@@ -262,6 +264,9 @@ ignored untracked file. The clock is handled by D6.
    exactly once. Keep the anchor of `plant-hygiene-node-test` in `scripts/hygiene/hygiene.test.mjs`, and there too
    the two lines `crate-names.mjs` anchors its old-crate-name exemption on (the line holding "only the three folders
    of the upstream example" and the `for (const folder of [` line directly after it), unchanged and adjacent (FR-014).
+   Tests of `scripts/hygiene/crate-names.test.mjs` stay in that file (exempt only through `crate-names.mjs`
+   `EXCLUDED` item 7, `whole-file`), and so does any test whose text relies on a path-scoped exemption
+   (`EXCLUDED`, `ALLOW_LIST`, `RULE_EXCEPTIONS`); no exemption is widened to follow a moved test (FR-001, FR-014).
 4. Measure again (FR-015, D11) and compare the inventory (D10).
 
 **D10 Test inventory** (FR-012, research R9; operator decision PLAN-CORRECTNESS-1-003 (c)). `scripts/test-inventory.mjs`
@@ -289,8 +294,8 @@ revision and every run, not only the median, in `evidence/cpu.json` and `evidenc
 - CI (FR-016): two runs of the `Gate: proof (hygiene)` job at the final head with no new commit: the job in the
   workflow run the final push triggers, then a re-run of that job in the same workflow run (FR-001 allows no new
   trigger, and a second push would change the head or cancel the first run). The orchestrator relays run id, run
-  attempt, job id, head sha, leg time, clean-run time and run-duration sum; both runs must be completed, not
-  cancelled; the implementer records them in `evidence/leg.json`. If either run is above 300 s, the record gives the
+  attempt, job id, head sha, conclusion, leg time, clean-run time and run-duration sum; both runs must be completed
+  with conclusion `success`, like the baseline runs; the implementer records them in `evidence/leg.json`. If either run is above 300 s, the record gives the
   improvement against the baseline, the two CI runs at `main` 31f51699 (run 52614443800, job `Gate: proof
   (hygiene)`: attempt 1, job 162812759095, leg 397 149 ms, run sum 1 564 161 ms; attempt 2, job 162818079389, leg
   311 234 ms, run sum 1 220 909 ms; `evidence/baseline.json` `main_ci`; operator decision (a), 2026-12-29, relayed
