@@ -367,3 +367,114 @@ fn a_byte_order_mark_before_the_pinned_bundle_still_matches() {
     spaced.extend_from_slice(&pinned);
     assert_eq!(digest_of(&spaced), Ok(expected));
 }
+
+/// `n` copies of `unit`.
+fn times(unit: &str, n: usize) -> String {
+    unit.repeat(n)
+}
+
+/// Review round 1, R1-01: nesting that follows a document marker (`---` or `...` at column 0 and a blank), with or
+/// without directives, tags or anchors before it, and block nesting after a UTF-8 byte-order mark, is counted as it
+/// is at the start of a line. So are the other shapes the re-check of the pre-pass found counted too low on one line:
+/// implicit single-pair mappings in a flow sequence (`[a: b]`, `["a":b]`, `[? a]`), the block indicators before a flow
+/// collection that continues on the next line, and a column-0 block sequence under a column-0 key. Each document is
+/// refused by the pre-pass itself ("nesting deeper than 128"), not by `yaml_serde`'s own depth limit, so the same
+/// shapes repeated to 4 MiB never reach `yaml_serde`.
+#[test]
+fn nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_by_the_pre_pass() {
+    let flow = times("[", 129);
+    let compact = format!("{}x", times("- ", 129));
+    let bom = "\u{FEFF}";
+    let cases: Vec<(&str, String)> = vec![
+        ("`--- [`", format!("--- {flow}")),
+        ("`---`, a tab, then `[`", format!("---\t{flow}")),
+        ("`--- {`", format!("--- {}", times("{", 129))),
+        ("`--- !!seq [`", format!("--- !!seq {flow}")),
+        ("`--- &a [`", format!("--- &a {flow}")),
+        ("`%YAML 1.2` then `--- [`", format!("%YAML 1.2\n--- {flow}")),
+        ("`--- - - …`", format!("--- {compact}")),
+        ("a second document `--- [`", format!("a: 1\n--- {flow}")),
+        ("`... [`", format!("a: 1\n... {flow}")),
+        (
+            "`--- [` after an unclosed quoted scalar",
+            format!("'text\n--- {flow}"),
+        ),
+        (
+            "`--- [` after an unclosed flow collection",
+            format!("a: [\n--- {flow}"),
+        ),
+        ("a byte-order mark, then `- - …`", format!("{bom}{compact}")),
+        (
+            "a byte-order mark, then `- [`",
+            format!("{bom}- {}", times("[", 128)),
+        ),
+        (
+            "a byte-order mark on a later line, then `- - …`",
+            format!("a: 1\n{bom}{compact}"),
+        ),
+        (
+            "implicit pairs in a flow sequence `[a: [a: …`",
+            format!("x: {}", times("[a: ", 64)),
+        ),
+        (
+            "JSON-like pairs in a flow sequence `[\"a\":[…`",
+            format!("x: {}", times("[\"a\":", 64)),
+        ),
+        (
+            "explicit keys in a flow sequence `[? [? …`",
+            format!("x: {}", times("[? ", 64)),
+        ),
+        (
+            "a flow collection opened after `- ` and continued on the next line",
+            format!("- {}\n{}", times("[", 64), times("[", 64)),
+        ),
+        (
+            "a column-0 block sequence under a column-0 key",
+            format!("a:\n{}x", times("- ", 128)),
+        ),
+    ];
+    let wrong: Vec<String> = cases
+        .into_iter()
+        .filter_map(|(case, document)| match digest_of(document.as_bytes()) {
+            Err(error) if error.detail == TOO_DEEP => None,
+            Err(error) => Some(format!("{case}: {}", error.detail)),
+            Ok(digest) => Some(format!("{case}: admitted and parsed ({digest:?})")),
+        })
+        .collect();
+    assert!(
+        wrong.is_empty(),
+        "not refused by the pre-pass:\n{}",
+        wrong.join("\n")
+    );
+}
+
+/// Review round 1, R1-01, the admitted side: 128 levels after a document marker are not refused by the pre-pass, nor
+/// are 127 compact levels after a byte-order mark (YAML skips the mark as one column, so the line counts as indented;
+/// research.md R6: an indented line adds one to the count) or under a column-0 key. `---` after a byte-order mark is
+/// not a document marker: YAML reads the line as a plain scalar, so the `[` in it open nothing.
+#[test]
+fn nesting_of_128_after_a_document_marker_or_a_byte_order_mark_is_admitted() {
+    let cases: Vec<(&str, String)> = vec![
+        (
+            "`--- ` and 128 `[`",
+            format!("--- {}{}", times("[", 128), times("]", 128)),
+        ),
+        (
+            "a byte-order mark and 127 `- `",
+            format!("\u{FEFF}{}x", times("- ", 127)),
+        ),
+        (
+            "`a:` and then 127 `- ` at column 0",
+            format!("a:\n{}x", times("- ", 127)),
+        ),
+        (
+            "a byte-order mark, then `--- ` and 129 `[` (a plain scalar)",
+            format!("\u{FEFF}--- {}", times("[", 129)),
+        ),
+    ];
+    for (case, document) in cases {
+        if let Err(error) = digest_of(document.as_bytes()) {
+            assert_ne!(error.detail, TOO_DEEP, "{case}: refused by the pre-pass");
+        }
+    }
+}
