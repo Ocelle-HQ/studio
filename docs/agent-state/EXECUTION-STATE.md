@@ -660,3 +660,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: 027 recovery (a): Renata r4 at 3a498851 binds receipt 2, then receipt 3 + r5 at HEAD (operator). 006 phase 1 approved a8ab7d7; phase 2 R1-01 plan/tooling conflict → operator round 2 f3cb4ff (fix tasks OP-01/OP-02), tasks re-approval next.
 - 2026-12-29: 006 operator decisions: D1 approve err()==Some rewrite; D2 (a) no new field, spawn_supervisor_with_hooks (design change; plan+tasks re-approval due); D3 (a) test-side tests/common/claims.rs.
 - 2026-12-29: 006 plan f72c293 + tasks 24ac349 re-approved (operator; D1-D3 applied, 2 forced departures, U9 not folded).
+- 2026-12-29: 027 phase 2 approved r5 (40b223d6) after recovery r4; main 49948b7 merged; accept 09f346b (standing). L2 CI at 09f346b (code = 7bb778c7): run 52602426456 att1 251146 ms, att2 326846 ms, 26/26 both, Sonar OK. Lane writing docs/landing; then #178 ready for operator merge.
