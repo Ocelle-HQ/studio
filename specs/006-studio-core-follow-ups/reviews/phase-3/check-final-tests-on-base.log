@@ -40,7 +40,7 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1.2s using pnpm v11.18.0
+Done in 1.1s using pnpm v11.18.0
 story-test: run set: cargo (required: cargo)
 story-test: cargo: cargo test --workspace --locked --offline --no-run --message-format=json
 error[E0432]: unresolved imports `studio_core::supervisor::spawn_supervisor_with_hooks`, `studio_core::supervisor::SupervisorHooks`
@@ -58,10 +58,10 @@ help: a similar name exists in the module
    |
 
 For more information about this error, try `rustc --explain E0432`.
-   Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
-   Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
    Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
    Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
+   Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
+   Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
 error: could not compile `studio-core` (test "spawn_transient") due to 1 previous error
 warning: build failed, waiting for other jobs to finish...
 story-test: cargo: build error E0432 in crates/studio-core/tests/spawn_transient.rs (test targets: crates/studio-core/tests/spawn_transient.rs)
