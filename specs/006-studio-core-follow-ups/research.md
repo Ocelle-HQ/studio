@@ -142,6 +142,19 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   slow: `yaml_serde` is super-linear in nesting (probe: `x: ` plus 32 Ki of `[` took 1.43 s, 4 MiB runs for hours),
   so without the pre-pass a YAML-led document, flow-nested or compact block-nested, would hold a blocking-pool thread
   for hours.
+- **Refinements (review round 1, R1-01)**: the three counts as first written under-counted some single lines, and a
+  document after a marker was not counted at all, so the pre-pass also applies these rules, each of which only counts
+  more:
+  1. a document marker (`---` or `...` at column 0, then a blank or the line end) ends everything open, as in YAML (an
+     open quoted scalar or flow collection is an error there, a block scalar ends), and what follows it on the line
+     starts a node, as at the start of a line (`--- [`, `--- !!seq [`, `--- &a [`, `%YAML 1.2` then `--- [`, a second
+     document);
+  2. a UTF-8 byte-order mark at column 0 is skipped as one column, as `yaml_serde` skips it, so the line counts as
+     indented; `---` after it is not a marker (`yaml_serde` reads the line as a plain scalar);
+  3. in a flow sequence, an entry with a `:` (any `:`, which over-counts one inside a plain scalar) or an explicit key
+     `? ` is an implicit single-pair mapping (`[a: b]`, `["a":b]`, `[? a]`), one level more;
+  4. the block indicators before the outermost flow collection still count on the lines it continues on;
+  5. a block sequence at column 0 under a column-0 key (`a:` then `- x`) is one level inside that mapping.
 - **Deadline**: `check_contract` computes one deadline at entry (`read_timeout`, which `await_ready` already caps at
   the remaining start budget) and applies it to the fetch and to the `spawn_blocking` parse. A parse that outlives it
   is reported as `Actual::Transport(TransportFailure::Timeout)`, exactly as a fetch that outlives it. `await_ready`
@@ -150,14 +163,19 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   a pre-pass refusal), a final mismatch. Reporting a late parse as `Unparseable` would turn a slow but valid document
   into a final mismatch, which the spec's "nothing existing changes meaning" forbids.
 - **Leftover work (SPEC-1-10)**: a blocking-pool thread cannot be cancelled, so a parse cut off by the deadline keeps
-  running, and tokio's `Runtime` drop waits for it. Its work is now bounded for every shape: the document is capped at
-  `DOCUMENT_CAP` (4 MiB); JSON-led input fails in `serde_json` at depth 128; other input passes the linear pre-pass
-  before `yaml_serde` sees it. At most one leftover parse exists per check (one per readiness poll). The worst case
-  (the slowest 4 MiB document the pre-pass admits) is measured in phase 3 over at least these admitted shapes: the
-  staircase (about 128 lines with compact indicators carried onto deeper-indented lines, real nesting about 8 Ki,
-  repeated or padded to 4 MiB); flow nesting held at 128 and repeated to 4 MiB; and 128 compact levels per line
-  repeated to 4 MiB. R11 records the worst value and the shape that gave it; the crate README's
-  "Known limits" section states it and that a host's runtime drop waits for it.
+  running, and tokio's `Runtime` drop waits for it. At most one leftover parse exists per check (one per readiness
+  poll; with the default timings, where `read_timeout` exceeds `start_timeout`, one per start). The attempt then ends
+  as budget spent, a crash, and each restart under the policy can leave one more, so up to `give_up_at` of them can
+  run at once before the policy gives up (more after a `retry()`). The work of each is bounded for nesting: the
+  document is capped at `DOCUMENT_CAP` (4 MiB); JSON-led input fails in `serde_json` at depth 128; other input passes
+  the linear pre-pass before `yaml_serde` sees it. The worst case (the slowest 4 MiB nesting shape the pre-pass
+  admits) is measured over the staircase, flow nesting held at 128, 128 compact levels per line, the same behind a
+  document marker and after a byte-order mark, implicit pairs in flow sequences, and duplicate keys holding flow
+  nesting; R11 records it and the crate README's "Known limits" section states it. **Not bounded (review round 1,
+  open)**: nesting is not the only thing that makes `yaml_serde` slow. `%TAG` directives (each checked against every
+  earlier one) and aliases (each alias materialises a copy of its anchor) grow with the square of the document's size
+  and pass the pre-pass; R11 records their measured growth. Bounding them changes which documents are refused, which
+  is a decision for the operator, not part of this fix.
 - **Tests (`parse_bound.rs`)**, each on a runtime the test builds and ends with `shutdown_background`, so a leftover
   parse cannot hang the test. Cases 1 to 4 are the red cases of tasks.md T030 and carry the same numbers in R11 and
   the quickstart `parse_bound` row:
@@ -171,10 +189,17 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
      repeated `- ` indicators is refused within budget + 100 ms; in the same test function, 128 compact levels are not
      refused by the pre-pass. On the base commit there is no pre-pass, so the 129-level line is not refused with
      `"nesting deeper than 128"`, which makes it red.
-  4. Deadline: a document that matches the pin but is not JSON-led (the pinned bundle in YAML form, padded towards
-     `DOCUMENT_CAP` with content that leaves the digest unchanged), whose parse time is measured first and is above
-     the start budget the test sets. The first start attempt ends as budget spent, not as a contract mismatch, within
-     budget + 100 ms. On the base commit the late parse matches and the start is ready late, which is the red.
+  4. Deadline: a document that matches the pin but is not JSON-led (the pinned bundle in YAML form, preceded by lines
+     `openapi: [[…]]` of flow nesting at the pre-pass limit, duplicates of the bundle's own key, whose last value
+     wins, so the digest is unchanged), slow to parse by construction. The start budget is fixed at 150 ms, and the
+     fastest of three parses measured first must take five times that (review round 1, R1-03: a budget derived from
+     one contended timing was flaky). The document is half of `DOCUMENT_CAP` in the test profile and all of it in an
+     optimised build. The first start attempt ends as budget spent, not as a contract mismatch, within budget +
+     100 ms. On the base commit the late parse matches and the start is ready late, which is the red.
+
+  Plus, from review round 1 (R1-01): small documents after a document marker or a byte-order mark, and the other
+  shapes of the refinements above, are refused by the pre-pass itself (not by `yaml_serde`'s depth limit), and
+  `--- ` then 4 MiB of `[`, and a byte-order mark then 4 MiB of `- `, are refused within budget + 100 ms.
 
   Plus one unnumbered regression case, added with the green change (tasks.md T035, it passes on the base through the
   YAML retry): a UTF-8 BOM followed by the pinned bundle (JSON) still matches. It has no timing assertion and no R11
@@ -201,6 +226,13 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
 - **Re-check**: op 004 (#62) changes this code path; the implementer re-reads `match_verdict`, `owner_check` and
   `foreign_listener` on the tree after op 004 before phase 3 and records any difference from this design in the
   phase's notes.
+- **`foreign_listener` (review round 1, R1-04)**: it runs the probe through the same race as `owner_check`, so on the
+  final-answer branch of `await_ready` a leader that exits while the probe runs ends the attempt as `Attempt::Exited`
+  (a crash, restarted under the policy), not as `Attempt::Mismatch`, whatever the probe would have said. Before
+  phase 3 the scan was synchronous and only an exit seen after a "not owned" answer gave `Exited`. On Linux the two
+  agree in practice (a dead group holds no socket, so the old scan answered "not owned"); off Linux, where the
+  default probe cannot tell, the old code kept the mismatch. This is the design of this section ("the same way"); the
+  phase 3 green commit's note that this branch "keeps its behaviour" was wrong.
 
 ## R8. Transient spawn retry (FR-009, SPEC-1-08)
 
@@ -339,8 +371,9 @@ so review can see the margin.
 | JSON-led 4 MiB refusal (SC-003) | `parse_bound` 1 | budget + 100 ms | 164.8 ms against a 2 s budget (median 76.6 ms; phase 3, at d48f3859, 100 of 100 runs under load) |
 | YAML-led pre-pass refusal | `parse_bound` 2 | budget + 100 ms | 158.3 ms against a 2 s budget (median 78.8 ms; phase 3, at d48f3859, 100 of 100 runs under load) |
 | compact same-line block nesting (4 MiB of `- `) refused by the pre-pass | `parse_bound` 3 | budget + 100 ms | 92.5 ms against a 2 s budget for 4 MiB of `- ` (median 47.8 ms); the 129-level line 144.4 ms, the admitted 128-level line 51.7 ms (phase 3, at d48f3859, 100 of 100 runs under load) |
-| late matching parse → budget spent | `parse_bound` 4 | budget + 100 ms | 18.8 ms past the budget at worst (168.5 ms against a budget of 149.7 ms; the budget is half the parse time measured in the same run, 235.0 ms the largest; slowest outcome 248.8 ms; phase 3, at d48f3859, 100 of 100 runs under load) |
+| late matching parse → budget spent | `parse_bound` 4 | budget + 100 ms | 21.5 ms past the budget at worst (171.5 ms against the fixed 150 ms budget; median 163.6 ms). The fastest of three parses, measured before each start, was 1.75 s at least (11.7 times the budget; median 2.05 s, largest 3.02 s), against the required five times (phase 3 review round 1, at d2df18eb, 100 of 100 runs under load, `evidence-parse_bound-round-1.log`; it replaces the budget of half one measured parse, flaky under load in review round 1, R1-03) |
+| nesting after a document marker or a byte-order mark refused by the pre-pass (`--- ` + 4 MiB of `[`; a BOM + 4 MiB of `- `) | `parse_bound`, review round 1 regression | budget + 100 ms | 120.2 ms and 123.3 ms against a 2 s budget (medians 43.4 ms and 44.3 ms; phase 3 review round 1, at d2df18eb, 100 of 100 runs under load, `evidence-parse_bound-round-1.log`; cases 1 to 3 in the same runs: 205.6, 229.1 and 193.0 ms at worst) |
 | timer lateness during the scan (SC-004) | `owner_scan_blocking` | 50 ms | 5.3 ms (median 1.8 ms, at least 26 ticks due during each 300 ms scan; phase 3, at d48f3859, 100 of 100 runs under load) |
-| leftover parse, slowest admitted 4 MiB document; shapes measured: staircase (≈128 lines, compact indicators carried onto deeper-indented lines, real nesting ≈8 Ki), flow nesting held at 128 repeated to 4 MiB, 128 compact levels per line repeated to 4 MiB; record the worst shape beside the value | measured, not asserted | none (README known limit) | worst shape: flow nesting held at 128 (`- ` and 127 `[`, repeated to 4 MiB, admitted and parsed): 8.86 s in the test profile (unoptimised; 5.97 s under load, worst of 5 each) and 1.75 s in the release profile. 128 compact levels per line repeated to 4 MiB: 3.13 s test profile, 1.01 s release. The staircase repeated to 4 MiB: 244 ms test profile, 36 ms release (`yaml_serde` stops at its own depth limit of 128); one staircase is 1.41 MB (phase 3, at d48f3859) |
+| leftover parse, slowest admitted 4 MiB document; shapes measured: staircase (128 lines, compact indicators carried onto deeper-indented lines, real nesting ≈8 Ki), flow nesting held at 128 repeated to 4 MiB, 128 compact levels per line repeated to 4 MiB, and (review round 1) the same behind a document marker and after a byte-order mark, implicit pairs in flow sequences, duplicate keys holding flow nesting; record the worst shape beside the value | `leftover_parse` example, measured, not asserted | none (README known limit) | phase 3 review round 1, at d2df18eb, worst of 5 each, unloaded (`evidence-leftover-parse-test.log`, `evidence-leftover-parse-release.log`). Worst shape: flow nesting held at 128, 7.91 s in the test profile (`- ` and 127 `[`, repeated) and 1.68 s in release (behind a document marker, `--- [[[…]]],…]`; 1.63 s for the repeated `- ` form). The marker form 7.59 s test profile; implicit pairs 4.38 s / 1.39 s; duplicate keys 6.03 s / 1.46 s; 128 compact levels per line 3.90 s / 0.98 s; after a byte-order mark (127 compact levels at column 1) 3.61 s / 1.23 s. The staircase (one 1.41 MB, two fit in 4 MiB) stops at `yaml_serde`'s depth limit: 163 ms / 20 ms. Before the R1-01 fix, `--- ` then 4 MiB of `[` was admitted and took 12.8 to 20.7 s in release and 117 s unoptimised (review round 1). **Not bounded by the pre-pass** (growth with the square of the size): 4,000 and 8,000 `%TAG` directives 307 ms and 1.47 s test profile, 26 ms and 128 ms release (about 190,000 fit in 4 MiB); an anchor on n items with n aliases, n = 1,000 and 2,000: 705 ms and 3.70 s test profile, 87 ms and 593 ms release. Each restart under the policy can leave one more leftover parse. The earlier figures (8.86 s, 1.75 s at d48f3859) had no committed log for the unloaded and release runs |
 | readiness race (SC-008) | `readiness_race` | 100 of 100 runs | phase 4 |
 | retry drain (SC-006) | `retry_drain` | 100 of 100 runs | 100 of 100 (phase 3, at d48f3859, 100 of 100 runs under load) |

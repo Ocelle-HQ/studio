@@ -76,8 +76,19 @@ parsed. That one is an incompatible or broken service.
   `CoreStatus::degraded`: `DegradedReason::SupervisorPanicked` against `DegradedReason::ServiceMissing(_)`.
 - **A contract parse cut off by the start budget keeps running.** The parse runs on the host runtime's blocking pool
   and cannot be cancelled, so after a `TransportFailure::Timeout` it finishes in the background: at most one leftover
-  parse per contract check (one per readiness poll). Its work is bounded: the document is capped at 4 MiB, a JSON-led
+  parse per contract check (one per readiness poll; with the default timings, where `read_timeout` is longer than
+  `start_timeout`, one per start). The attempt then ends as budget spent, a crash under the restart policy, and each
+  restart the policy makes can leave one more leftover parse, so several can run at once (up to `give_up_at` starts
+  before the policy gives up, and more after a `retry()`). Dropping a tokio `Runtime` waits for its blocking threads,
+  so a host that drops its runtime right after such a check waits for those parses to finish.
+- **The leftover parse is bounded for nesting, not for every document.** The document is capped at 4 MiB, a JSON-led
   document fails in `serde_json` at depth 128, and any other document passes a linear nesting pre-pass before
-  `yaml_serde` sees it (Studio #31). The slowest admitted 4 MiB document measured, flow nesting held at 128 and
-  repeated, took 1.75 s in a release build (8.86 s unoptimised). Dropping a tokio `Runtime` waits for its blocking
-  threads, so a host that drops its runtime right after such a check waits for that parse to finish.
+  `yaml_serde` sees it (Studio #31). The slowest admitted 4 MiB nesting shape measured took 1.68 s in a release build
+  and 7.91 s unoptimised (worst of 5, unloaded; flow nesting held at the pre-pass limit, also behind a document
+  marker). The pre-pass does not bound two other shapes, whose `yaml_serde` time grows with the square of their size:
+  `%TAG` directives (8,000 in 151 kB took 0.13 s in release and 1.47 s unoptimised; about 190,000 fit in 4 MiB, which
+  extrapolates to over a minute in release) and aliases to an anchor (2,000 aliases to a 2,000-item anchor in 10 kB
+  took 0.59 s in release and 3.70 s unoptimised; every alias materialises a copy, 4 million items here, so a document
+  of about 100 kB yields hundreds of millions and can exhaust memory). The start budget still bounds the start
+  itself, not the leftover parse such a document leaves. The figures come from the `leftover_parse` example
+  (`cargo run -p studio-core --example leftover_parse --frozen`, with `--release` for the release figures).
