@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import {
-  closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync,
+  closeSync, existsSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -1016,13 +1016,107 @@ test('a traced gate runs ciCommand byte for byte through bash -c, while prepare 
     const r = legCli(dir, 'hygiene', out, { CMDLINE: cmd });
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(runsOf(r.fragment).map((x) => x.refusingStage), [null, 1]);
-    assert.deepEqual(cmdlines(cmd), [['bash', '-c', ci], ['bash', '-c', ci]]);
+    // the traced runner is /bin/bash, never a PATH lookup (phase 2 round 2, OP-01)
+    assert.deepEqual(cmdlines(cmd), [['/bin/bash', '-c', ci], ['/bin/bash', '-c', ci]]);
     // clean run's prepare, the generator, the planted run's prepare
     assert.deepEqual(cmdlines(`${cmd}.aux`), [['sh', '-c', 'sh aux.sh && true'], ['sh', '-c', 'sh aux.sh && touch planted-1'], ['sh', '-c', 'sh aux.sh && true']]);
     assert.deepEqual(readFileSync(`${cmd}.env`, 'utf8').trim().split('\n'), ['no-bash-env', 'no-bash-env', 'no-bash-env']);
   } finally {
     rmSync(dir, { recursive: true, force: true });
     rmSync(out, { recursive: true, force: true });
+  }
+});
+
+// --- the traced runner is /bin/bash, and needs bash 4.1 or later there (phase 2 round 2, OP-01 and OP-02) ---------
+
+/** The absolute path of a command found on the test's own PATH. */
+const which = (name) => {
+  const r = spawnSync('sh', ['-c', `command -v ${name}`], { encoding: 'utf8' });
+  assert.equal(r.status, 0, `${name} is on the test's PATH`);
+  return r.stdout.trim();
+};
+
+test('traced gate: a traced leg whose PATH holds no bash still runs, with ciCommand seeing that PATH (OP-01)', () => {
+  const ci = 'sh s0.sh && sh s1.sh';
+  const dir = fixtureGate('hygiene', [flagPlant('hygiene', ci, 1)], stageScripts(2));
+  const out = mkdtempSync(join(tmpdir(), 'gp-out-'));
+  try {
+    // a PATH of only sh, touch and git: no bash by any name the runner could look up
+    const bin = join(out, 'bin');
+    mkdirSync(bin);
+    for (const name of ['sh', 'touch', 'git']) symlinkSync(which(name), join(bin, name));
+    const r = legCli(dir, 'hygiene', out, { PATH: bin });
+    assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
+    assert.deepEqual(runsOf(r.fragment).map((x) => [x.id, x.exit, x.refusingStage]), [['clean', 0, null], [0, 1, 1]]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(out, { recursive: true, force: true });
+  }
+});
+
+test('traced gate: the leg probes the version of /bin/bash itself', () => {
+  assert.equal(typeof lib.probeBashVersion, 'function', 'lib exports probeBashVersion');
+  const r = spawnSync('/bin/bash', ['-c', 'echo "${BASH_VERSINFO[0]}.${BASH_VERSINFO[1]}"'], { encoding: 'utf8' });
+  assert.equal(lib.probeBashVersion(), r.stdout.trim());
+  assert.match(lib.probeBashVersion(), /^\d+\.\d+$/);
+});
+
+for (const found of ['3.2', '4.0', '2.05']) {
+  test(`traced gate: a /bin/bash of version ${found} refuses the leg, naming the cause, before any run starts (OP-02)`, async () => {
+    // stage 0 leaves a marker file, so any run that started would show
+    const ci = 'touch started && sh s0.sh';
+    const dir = fixtureGate('hygiene', [flagPlant('hygiene', ci, 0)], stageScripts(1));
+    try {
+      const seen = [];
+      const { fragment, problems } = await runLeg({ cwd: dir, gate: 'hygiene', ctx: { cwd: dir, user: '' }, onRun: (x) => seen.push(x), probeBash: () => found });
+      assert.deepEqual(problems, [`stage tracing needs bash 4.1 or later at /bin/bash (found ${found})`]);
+      assert.equal(fragment, null);
+      assert.deepEqual(seen, []);
+      assert.equal(existsSync(join(dir, 'started')), false, 'no run started');
+      assert.equal(existsSync(join(dir, 'planted-0')), false, 'no plant applied');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}
+
+test('traced gate: a /bin/bash whose version cannot be read refuses the leg before any run starts (OP-02)', async () => {
+  const ci = 'touch started && sh s0.sh';
+  const dir = fixtureGate('hygiene', [flagPlant('hygiene', ci, 0)], stageScripts(1));
+  try {
+    const { fragment, problems } = await runLeg({ cwd: dir, gate: 'hygiene', ctx: { cwd: dir, user: '' }, probeBash: () => null });
+    assert.deepEqual(problems, ['stage tracing needs bash 4.1 or later at /bin/bash (found none)']);
+    assert.equal(fragment, null);
+    assert.equal(existsSync(join(dir, 'started')), false, 'no run started');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+for (const found of ['4.1', '5.2', '10.0']) {
+  test(`traced gate: a /bin/bash of version ${found} runs the leg (OP-02)`, async () => {
+    const ci = 'sh s0.sh && sh s1.sh';
+    const dir = fixtureGate('hygiene', [flagPlant('hygiene', ci, 1)], stageScripts(2));
+    try {
+      let probed = 0;
+      const { fragment, problems } = await runLeg({ cwd: dir, gate: 'hygiene', ctx: { cwd: dir, user: '' }, probeBash: () => { probed += 1; return found; } });
+      assert.deepEqual(problems, []);
+      assert.equal(probed, 1, 'probed once per leg');
+      assert.deepEqual(runsOf(fragment).map((x) => x.refusingStage), [null, 1]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+}
+
+test('an untraced gate never probes /bin/bash (OP-02)', async () => {
+  const plants = [{ gate: 'x', ciCommand: 'sh gate.sh', expectFailPattern: 'refused', overlays: [{ target: 'planted', generator: 'touch planted' }] }];
+  const dir = fixtureGate('x', plants, { 'gate.sh': 'if [ -f planted ]; then echo refused; exit 1; fi\n' });
+  try {
+    const { problems } = await runLeg({ cwd: dir, gate: 'x', ctx: { cwd: dir, user: '' }, probeBash: () => { throw new Error('probed'); } });
+    assert.deepEqual(problems, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 
