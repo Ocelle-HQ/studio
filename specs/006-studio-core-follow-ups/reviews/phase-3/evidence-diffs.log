@@ -1,0 +1,15 @@
+candidate b6dcf443: git diff --stat 6907b9e6 HEAD -- crates/studio-core/tests/ crates/studio-core/src/facade.rs
+ crates/studio-core/tests/owner_scan_blocking.rs | 149 ++++++++++
+ crates/studio-core/tests/parse_bound.rs         | 368 ++++++++++++++++++++++++
+ crates/studio-core/tests/retry_drain.rs         | 165 +++++++++++
+ crates/studio-core/tests/spawn_transient.rs     | 195 +++++++++++++
+ 4 files changed, 877 insertions(+)
+candidate b6dcf443: git diff --stat d48f3859 HEAD -- crates/ (the repeat runs were taken at d48f3859)
+ crates/studio-core/README.md | 14 ++++++++++++++
+ 1 file changed, 14 insertions(+)
+candidate b6dcf443: git diff --stat 6907b9e6 HEAD -- contracts/
+candidate b6dcf443: git diff --stat a91a3ee5 HEAD -- crates/studio-core/tests/ (red commit to HEAD)
+ crates/studio-core/tests/owner_scan_blocking.rs |  5 ++++
+ crates/studio-core/tests/parse_bound.rs         | 27 ++++++++++++++++++
+ crates/studio-core/tests/spawn_transient.rs     | 38 +++++++++++++++++++++++++
+ 3 files changed, 70 insertions(+)
