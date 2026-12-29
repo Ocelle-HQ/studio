@@ -40,155 +40,33 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1.4s using pnpm v11.18.0
+Done in 1.3s using pnpm v11.18.0
 story-test: run set: cargo (required: cargo)
 story-test: cargo: cargo test --workspace --locked --offline --no-run --message-format=json
-error[E0599]: no method named `endpoint` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:41:23
+error[E0599]: no method named `err` found for struct `ServiceEndpoint` in the current scope
+ --> crates/studio-core/tests/endpoint_port_zero.rs:9:38
+  |
+9 |         ServiceEndpoint::loopback(0).err(),
+  |                                      ^^^ method not found in `ServiceEndpoint`
+
+error[E0599]: no method named `unwrap_or_else` found for struct `ServiceEndpoint` in the current scope
+  --> crates/studio-core/tests/endpoint_port_zero.rs:16:14
    |
-41 |     assert_eq!(stream.endpoint(), running.endpoint);
-   |                       ^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `generation` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:42:23
+15 |           let endpoint = ServiceEndpoint::loopback(port)
+   |  ________________________-
+16 | |             .unwrap_or_else(|e| panic!("port {port} is accepted, got {e:?}"));
+   | |             -^^^^^^^^^^^^^^ method not found in `ServiceEndpoint`
+   | |_____________|
    |
-42 |     assert_eq!(stream.generation(), running.endpoint.generation());
-   |                       ^^^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `generation` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:44:16
-   |
-44 |         stream.generation(),
-   |                ^^^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `endpoint` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:53:23
-   |
-53 |     assert_eq!(stream.endpoint(), running.endpoint);
-   |                       ^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `generation` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:54:23
-   |
-54 |     assert_eq!(stream.generation(), 0);
-   |                       ^^^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `expect` found for struct `ServiceEndpoint` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:63:52
-   |
-63 |     let endpoint = ServiceEndpoint::loopback(port).expect("a non-zero port");
-   |                                                    ^^^^^^ method not found in `ServiceEndpoint`
-
-error[E0599]: no method named `endpoint` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:65:23
-   |
-65 |     assert_eq!(stream.endpoint(), endpoint);
-   |                       ^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `generation` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:66:23
-   |
-66 |     assert_eq!(stream.generation(), 0);
-   |                       ^^^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `endpoint` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:76:23
-   |
-76 |     assert_eq!(stream.endpoint(), endpoint);
-   |                       ^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `generation` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:77:23
-   |
-77 |     assert_eq!(stream.generation(), 0);
-   |                       ^^^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `endpoint` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:93:20
-   |
-93 |     assert_eq!(old.endpoint(), first);
-   |                    ^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `generation` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:94:20
-   |
-94 |     assert_eq!(old.generation(), 1);
-   |                    ^^^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `generation` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:95:20
-   |
-95 |     assert_eq!(old.generation(), core.status().generation);
-   |                    ^^^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `endpoint` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:97:20
-   |
-97 |     assert_eq!(old.endpoint(), first, "an ended stream keeps its endpoint");
-   |                    ^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `generation` found for struct `ChangeStream` in the current scope
-  --> crates/studio-core/tests/stream_generation.rs:98:20
-   |
-98 |     assert_eq!(old.generation(), 1);
-   |                    ^^^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `generation` found for struct `ChangeStream` in the current scope
-   --> crates/studio-core/tests/stream_generation.rs:106:20
-    |
-106 |     assert_ne!(old.generation(), core.status().generation);
-    |                    ^^^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `endpoint` found for struct `ChangeStream` in the current scope
-   --> crates/studio-core/tests/stream_generation.rs:107:20
-    |
-107 |     assert_eq!(old.endpoint(), first);
-    |                    ^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `generation` found for struct `ChangeStream` in the current scope
-   --> crates/studio-core/tests/stream_generation.rs:111:20
-    |
-111 |     assert_eq!(new.generation(), core.status().generation);
-    |                    ^^^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `endpoint` found for struct `ChangeStream` in the current scope
-   --> crates/studio-core/tests/stream_generation.rs:112:20
-    |
-112 |     assert_eq!(new.endpoint(), second);
-    |                    ^^^^^^^^ method not found in `ChangeStream`
-
-error[E0599]: no method named `generation` found for struct `ChangeStream` in the current scope
-   --> crates/studio-core/tests/stream_generation.rs:114:20
-    |
-114 |     assert_eq!(new.generation(), 2);
-    |                    ^^^^^^^^^^ method not found in `ChangeStream`
 
 For more information about this error, try `rustc --explain E0599`.
-   Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
    Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
-   Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
    Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
-error: could not compile `studio-core` (test "stream_generation") due to 20 previous errors
+   Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
+   Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
+error: could not compile `studio-core` (test "endpoint_port_zero") due to 2 previous errors
 warning: build failed, waiting for other jobs to finish...
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
-story-test: cargo: build error E0599 in crates/studio-core/tests/stream_generation.rs (test targets: crates/studio-core/tests/stream_generation.rs)
+story-test: cargo: build error E0599 in crates/studio-core/tests/endpoint_port_zero.rs (test targets: crates/studio-core/tests/endpoint_port_zero.rs)
+story-test: cargo: build error E0599 in crates/studio-core/tests/endpoint_port_zero.rs (test targets: crates/studio-core/tests/endpoint_port_zero.rs)
 story-test: cargo: unusable (build error)
 story-test: cargo: exit 2
