@@ -663,3 +663,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: 027 phase 2 approved r5 (40b223d6) after recovery r4; main 49948b7 merged; accept 09f346b (standing). L2 CI at 09f346b (code = 7bb778c7): run 52602426456 att1 251146 ms, att2 326846 ms, 26/26 both, Sonar OK. Lane writing docs/landing; then #178 ready for operator merge.
 - 2026-12-29: #178 final head d63f60af CI 26/26 + Sonar OK; body finalized; ready for review; operator merges. Filed #185 (lib.mjs run() sh by PATH). 027 retro additions pending operator.
 - 2026-12-29: operator: add 027 retro lessons (recovery cost, landing-time flake, plant set grew under landing) before #178 merge; new receipt + CI then.
+- 2026-12-29: 027 retro additions 31eaf0c4, receipt 4 clean; #178 merged as 31f5169 by orchestrator on operator's 'merge 178' after CI 26/26 + Sonar OK on f3454797. Squash-record branch 7cd52862. 028 told to merge main and start phase 1.
