@@ -115,7 +115,7 @@ for the slowest, then compare the full list of test names before and after and m
 
 1. **Given** the phase 1 head, **When** each file `test:scripts` runs is timed alone, **Then** the per-file wall
    times are recorded and the slowest files are named before any test moves.
-2. **Given** the phase 1 head and the phase 2 head, **When** `pnpm test:scripts` runs with the spec reporter at each,
+2. **Given** the phase 1 head and the phase 2 head, **When** `pnpm test:scripts` runs with a machine-readable reporter (TAP) at each,
    **Then** the sorted lists of test names (each with its suite path, duplicates kept) are identical and the test
    count is equal.
 3. **Given** a control that deletes one test from the phase 2 head, **When** the name comparison runs, **Then** it

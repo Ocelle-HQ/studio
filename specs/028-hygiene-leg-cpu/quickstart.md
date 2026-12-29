@@ -28,7 +28,7 @@ Run from the repository root after `pnpm install` (frozen lockfile). Evidence go
    user+sys ≤ 5 s.
 7. Gates unchanged: `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`; `pnpm test:contract`;
    `node scripts/gate-proof.mjs coverage`; `node scripts/gate-proof.mjs leg --gate hygiene --jobs 4` → clean run exits
-   0, every plant refused; `node scripts/gate-proof.mjs leg --gate contract --jobs 4` → passes (the contract gate
+   0, every plant refused; `node scripts/gate-proof.mjs leg --gate contract` (default `--jobs 1`, as CI runs it) → passes (the contract gate
    calls `scanText`).
 8. Diff review: `git diff <baseline>..HEAD -- scripts/check-hygiene.mjs scripts/contract/ gates/ .github/ package.json pnpm-lock.yaml`
    shows no change outside plan D2/D3 and the `test:scripts` entry for `scripts/test-inventory.test.mjs` (none to

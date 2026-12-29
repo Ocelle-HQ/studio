@@ -150,12 +150,13 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
   `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`, `pnpm test:contract`,
   `node tooling/speckit/bin/sync-check.mjs`, `node scripts/gate-proof.mjs coverage`,
   `node scripts/gate-proof.mjs leg --gate hygiene --jobs 4` (clean run exit 0, every plant refused with its pattern)
-  and `node scripts/gate-proof.mjs leg --gate contract --jobs 4` (FR-010, plan D4).
+  and `node scripts/gate-proof.mjs leg --gate contract` (default `--jobs 1`, as CI runs it; the contract gate is not
+  stage-traced, so gate-proof refuses `--jobs` above 1 for it) (FR-010, plan D4).
 - [ ] T019 [US1] Check the diff from the baseline (quickstart.md "Phase 1" step 8): no change to the D8 functions,
   `gates/`, `.github/`, `pnpm-lock.yaml`, the allow list, rule exceptions, finding texts or existing tests (FR-001,
   FR-002, SC-006); `git log --oneline <baseline>..HEAD -- scripts/hygiene/fixtures/equivalence-expected.json` lists
   exactly one commit (plan D4). Record the result in `specs/028-hygiene-leg-cpu/evidence/equivalence.json` as
-  `diff_check`.
+  `diff_check` (data-model.md "Diff check" and `equivalence.json.diff_check`).
 
 ### Phase 2 baseline at the phase 1 head (plan D9 step 1)
 
@@ -212,7 +213,7 @@ twice at the final head (SC-003, FR-016).
   phase 2 diff from the phase 1 head (FR-001, FR-002, SC-006): only test files, the `test:scripts` list, directory
   `index.js` files and evidence change; no test name, suite path or assertion changes; nothing under `gates/`,
   `.github/`, `scripts/hygiene/rules.mjs`, `scripts/check-hygiene.mjs` or `pnpm-lock.yaml` changes; record it in
-  `evidence/leg.json` as `diff_check`.
+  `evidence/leg.json` as `diff_check` (data-model.md "Diff check" and `leg.json.diff_check`).
 - [ ] T030 [US3] Record the CI measurement per plan D11 (CI bullet) in `specs/028-hygiene-leg-cpu/evidence/leg.json`
   (data-model.md `leg.json.ci[]` and `leg.json.sc003`, including `sc003.floor_s` and `sc003.floor_inputs`). The final
   head is the last commit of phase 2 that changes anything but `evidence/leg.json`; two completed runs of

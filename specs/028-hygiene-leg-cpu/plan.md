@@ -158,7 +158,8 @@ tests iterate the table. The order of rules within a line and the order of findi
 - The full `compare` (and its control) runs at the phase 1 head and again after any later scanner change in the phase
   (a fix round included). It never runs in the hygiene `ciCommand` (FR-008).
 - The contract gate is the other consumer of `rules.mjs`. Phase 1 acceptance runs `pnpm test:contract` and
-  `node scripts/gate-proof.mjs leg --gate contract --jobs 4` at the phase 1 head, besides the hygiene leg.
+  `node scripts/gate-proof.mjs leg --gate contract` (default `--jobs 1`, as CI runs it) at the phase 1 head, besides
+  the hygiene leg. The contract gate is not stage-traced, so gate-proof refuses `--jobs` above 1 for it.
 - Default mode and `--root <repository root>` differ only in `parseArgs` (the root defaults to the scanner's parent
   directory), which D8 freezes; so the clean-tree comparison and the SC-001 timing use `--root <repository root>`,
   which also lets the extracted baseline scanner scan the repository.
