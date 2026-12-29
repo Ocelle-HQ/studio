@@ -346,30 +346,30 @@ plant and the tree is green. The new leg fails with `[old-crate-name] plant-hygi
 
 ### Proof and evidence (quickstart §1–§8)
 
-- [ ] T056 [P] [US3] Prove the plants on the committed head (FR-008, FR-012, SC-003, US3 scenarios 1 and 4): `node scripts/gate-proof.mjs local --only hygiene > FEATURE/evidence/plant-proof-hygiene.txt 2>&1` and `node scripts/gate-proof.mjs local --only rust > FEATURE/evidence/plant-proof-rust.txt 2>&1`. Every leg must be red under its plant and the unplanted tree green; the new leg fails with `[old-crate-name] plant-hygiene-crate-name.txt`. Never run `gate-proof.mjs leg` in the checkout.
-- [ ] T057 [P] [US1] Show the tests kept (SC-002, quickstart §3) in `FEATURE/evidence/tests-kept.txt`:
+- [X] T056 [P] [US3] Prove the plants on the committed head (FR-008, FR-012, SC-003, US3 scenarios 1 and 4): `node scripts/gate-proof.mjs local --only hygiene > FEATURE/evidence/plant-proof-hygiene.txt 2>&1` and `node scripts/gate-proof.mjs local --only rust > FEATURE/evidence/plant-proof-rust.txt 2>&1`. Every leg must be red under its plant and the unplanted tree green; the new leg fails with `[old-crate-name] plant-hygiene-crate-name.txt`. Never run `gate-proof.mjs leg` in the checkout.
+- [X] T057 [P] [US1] Show the tests kept (SC-002, quickstart §3) in `FEATURE/evidence/tests-kept.txt`:
   - `cargo test --workspace --frozen -- --list` on `BASE` and on HEAD (names only), with old names mapped to new ones per data-model.md;
   - every `BASE` test is present on HEAD, and the only additions are T023–T025;
   - `git diff BASE HEAD -- crates | grep -E '^\+.*#\[ignore'` is empty;
   - for the Node test file the mission changes (analysis L1): `node --test scripts/hygiene/hygiene.test.mjs` on `BASE` and on HEAD, in a checkout with no workspace `node_modules` after `node .github/scripts/locked-fetch.mjs yaml ajv`, reports the same number of tests, all passing, with no skip or todo; the only new Node test file is `scripts/hygiene/crate-names.test.mjs` (quickstart §3).
-- [ ] T058 [P] [US4] Show the untouched trees and rename detection (SC-004, research R2, quickstart §6) in `FEATURE/evidence/history-and-untouched.txt`:
+- [X] T058 [P] [US4] Show the untouched trees and rename detection (SC-004, research R2, quickstart §6) in `FEATURE/evidence/history-and-untouched.txt`:
   - `git diff --quiet BASE HEAD -- kitty-specs .kittify vendor && echo unchanged`;
   - `git diff --find-renames --name-status BASE HEAD -- crates | grep -v '^R'`, which lists only added files (`A`) under `crates/studio-*` (the new tests);
   - `git log --follow --oneline -- crates/studio-core/src/lib.rs | tail -n 3`, which reaches commits from before the move.
-- [ ] T059 [P] [US4] Run the README stub commands (SC-005, US4-1, quickstart §7) and write `FEATURE/evidence/readme-stub.txt`:
+- [X] T059 [P] [US4] Run the README stub commands (SC-005, US4-1, quickstart §7) and write `FEATURE/evidence/readme-stub.txt`:
   - run the "Run the stub" commands and the stub lines of "Run the stub as the service" as written, on a clean checkout;
   - substitute `<port>` from the stub's `listening 127.0.0.1:<port>` line, `<name>` with a non-default vendored example of `Project`, `<project-dir>` with a fresh empty directory, and `<repo>` with the checkout root;
   - make every `curl` bounded with `--max-time`; `GET /api/v1/events` counts as answered once it has received its first frame;
   - stop each stub with SIGTERM and record exit 0;
   - `cargo build` and `cargo run` exit 0, and `GET /api/v1/project` answers;
   - record the README host line as "not run until #20: no host reads `STUDIO_MISSION_STATUS_SERVICE` yet; the variable is proved by the US2-4 test in `crates/studio-core/tests/discovery.rs`".
-- [ ] T060 [P] [US3] Run the full quickstart §2 and §5 checks on HEAD and write `FEATURE/evidence/hygiene-and-rust-head.txt`:
+- [X] T060 [P] [US3] Run the full quickstart §2 and §5 checks on HEAD and write `FEATURE/evidence/hygiene-and-rust-head.txt`:
   - the §2 member listing and `cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen`;
   - then, in a checkout with no workspace `node_modules` (after `node .github/scripts/locked-fetch.mjs yaml ajv`, before any `pnpm install`), `pnpm hygiene && pnpm test:scripts && pnpm test:terminology` and `pnpm test:scripts 2>&1 | grep -n 'crate-names'`;
   - findings: none beyond `FEATURE/evidence/base-hygiene.txt`, and no `[old-crate-name]`.
 
   Serves SC-001 and SC-006 (pre-landing).
-- [ ] T061 [US3] Redact every evidence file: `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/*.txt`. Then run `node scripts/check-hygiene.mjs`; its acceptance is no finding beyond the base findings and no `[old-crate-name]` finding. Commit (`docs(005-rust-crate-rename): phase 4 evidence`, signed off) with T053–T061 ticked. Run `.specify/extensions/story/scripts/tdd-check.sh 4` and give its status and check-2 problem text verbatim to the phase-4 review: check 1 must hold (the T054 red); a check-2 failure is reported as failed, never as passed, and is the structural blind spot the operator accepts at gate "phase 4" with `.specify/extensions/story/scripts/accept.sh 4`, offered after the first phase-4 review round when this check 2 is the only blocking item (analysis Q3 (a), Q5 (a), see "Notes"). The implementer does not run `accept.sh` (it needs the operator id); the landing pass folds phase 4 citing that acceptance.
+- [X] T061 [US3] Redact every evidence file: `tooling/speckit/bin/redact-sandbox-paths.sh --in-place FEATURE/evidence/*.txt`. Then run `node scripts/check-hygiene.mjs`; its acceptance is no finding beyond the base findings and no `[old-crate-name]` finding. Commit (`docs(005-rust-crate-rename): phase 4 evidence`, signed off) with T053–T061 ticked. Run `.specify/extensions/story/scripts/tdd-check.sh 4` and give its status and check-2 problem text verbatim to the phase-4 review: check 1 must hold (the T054 red); a check-2 failure is reported as failed, never as passed, and is the structural blind spot the operator accepts at gate "phase 4" with `.specify/extensions/story/scripts/accept.sh 4`, offered after the first phase-4 review round when this check 2 is the only blocking item (analysis Q3 (a), Q5 (a), see "Notes"). The implementer does not run `accept.sh` (it needs the operator id); the landing pass folds phase 4 citing that acceptance.
 
 **Checkpoint**: Every acceptance check has evidence on a named commit. The mission is ready for review but not for
 landing.
