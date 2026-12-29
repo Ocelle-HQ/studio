@@ -642,3 +642,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-28: lane 028 started for #179/#180 (session_01PdRUzJrhGx8pzFKJG6y6ak, branch claude/op-028-hygiene-cpu). Design now; implementation waits for #178. Next free triage number: 029.
 - 2026-12-28: 028 triage approved as one mission (84890a62): P1 #179 check-hygiene CPU, P2 #180 split test:scripts; joint CI leg <=300 s goal. 027 CI run 2 at b9883493: 327506 ms.
 - 2026-12-29: operator approved: 027 spec re-approval (option A SC-001) pending push of 152defd8; 028 SQ1 (a) 40% CPU + 300 s with fallback, SQ2 (a) no regression within 5%. Both lanes' pushes had been blocked by lane auto mode; operator allowed.
+- 2026-12-29: 008 feature approved (bf2e725), operator option C: rc.9999 bound to follow-up issue; /ocelle-land next for PR #72. 027 push still refused by lane auto mode; operator must allow it in the 027 session.
