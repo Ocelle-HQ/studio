@@ -140,12 +140,12 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
 
 ### Evidence and gates
 
-- [ ] T016 [US1] Run the full `node scripts/hygiene/equivalence.mjs compare --baseline <baseline sha> --evidence
+- [X] T016 [US1] Run the full `node scripts/hygiene/equivalence.mjs compare --baseline <baseline sha> --evidence
   specs/028-hygiene-leg-cpu/evidence/equivalence.json` (exit 0, `differences: 0`, every plant once, data-model.md
   `equivalence.json` validation) and the control `--control private-host` (exit 1, recorded as `control`). Redact with
   `tooling/speckit/bin/redact-sandbox-paths.sh --in-place` before committing (D12). Re-run after any later scanner
   change in the phase.
-- [ ] T017 [US1] Measure SC-001 per plan D11 (both scanners as `node <scanner> --root <repository root>`, alternating,
+- [X] T017 [US1] Measure SC-001 per plan D11 (both scanners as `node <scanner> --root <repository root>`, alternating,
   7 runs each, each run exit 0 with a zero count) and D6's cost bound (`node --test` over the four new test files,
   median of at least 5 runs, ≤ 5 CPU-s); write `specs/028-hygiene-leg-cpu/evidence/cpu.json` per data-model.md
   `cpu.json` (machine, every run, medians, `reduction ≥ 0.40`).
@@ -156,7 +156,7 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
   `node scripts/gate-proof.mjs leg --gate hygiene --jobs 4` (clean run exit 0, every plant refused with its pattern)
   and `node scripts/gate-proof.mjs leg --gate contract` (default `--jobs 1`, as CI runs it; the contract gate is not
   stage-traced, so gate-proof refuses `--jobs` above 1 for it) (FR-010, plan D4).
-- [ ] T019 [US1] Check the diff from the baseline (quickstart.md "Phase 1" step 8): no change to the D8 functions,
+- [X] T019 [US1] Check the diff from the baseline (quickstart.md "Phase 1" step 8): no change to the D8 functions,
   `gates/`, `.github/`, `pnpm-lock.yaml`, the allow list, rule exceptions, finding texts or existing tests (FR-001,
   FR-002, SC-006); `git log --oneline <baseline>..HEAD -- scripts/hygiene/fixtures/equivalence-expected.json` lists
   exactly one commit (plan D4). Record the result in `specs/028-hygiene-leg-cpu/evidence/equivalence.json` as
