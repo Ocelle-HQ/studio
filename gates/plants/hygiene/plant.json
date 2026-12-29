@@ -390,5 +390,17 @@
         "generator": "node -e \"require('fs').appendFileSync('SECURITY.md','\\nContact: '+'security'+'@'+'example.com\\n')\""
       }
     ]
+  },
+  {
+    "gate": "hygiene",
+    "ciCommand": "node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs && pnpm test:scripts && pnpm test:terminology",
+    "expectFailPattern": "[old-crate-name] plant-hygiene-crate-name.txt",
+    "overlays": [
+      {
+        "target": "plant-hygiene-crate-name.txt",
+        "generated": "a NEW UNTRACKED root file naming an old crate, assembled when the generator runs so no checked name is committed; proves the old crate-name check (specs/005-rust-crate-rename, FR-012, research R7)",
+        "generator": "node -e \"require('fs').writeFileSync('plant-hygiene-crate-name.txt','uses '+'kitty'+'-core'+'\\n')\""
+      }
+    ]
   }
 ]
