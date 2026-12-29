@@ -29,5 +29,7 @@ A landing fold (`/ocelle-land` step 7) never starts at the PR base. The branch a
 `2a9dbff` (fd58bb4, at the phase 3/4 boundary, as the orchestrator asked), and `fold-history.sh` refuses a range
 holding a merge commit. So a fold from phase 1's `base.sha` is refused too. The latest fold base that holds no merge
 is phase 4's `base.sha`, `71e9fdb415895d2111040958e8d5c2685dde7ce2` (the operator's phase 3 accept), which can fold
-only phases 4 and 5. No phase was folded during the run and there is no remap commit. Whether to fold from 71e9fdb or
-skip the landing fold is the operator's call at landing.
+only phases 4 and 5. No phase was folded during the run and there is no remap commit. At landing the operator chose
+to skip the landing fold (gate `fold-landing` `skip`, commit 1f3de32), so the branch keeps its unfolded history.
+The landing review (`reviews/landing/round-1.md`) approved with no blocking finding; the landing record is
+`reviews/landing.json`. Follow-up: #181 (the rc.9999 release-order edge, phase 5 note R1-01, analysis I2).
