@@ -1,6 +1,10 @@
-$ (cd crates/studio-core && for i in $(seq 1); do "$exe" -q || echo FAIL; done)   # exe=$(exe_of endpoint_port_zero), HEAD 25c1cf45
+candidate a1b6ef7b: cargo test -p studio-core --frozen --test endpoint_port_zero
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.04s
+     Running tests/endpoint_port_zero.rs (<tmp>/s/141669514969/scratchpad/006-p2fix-target/debug/deps/endpoint_port_zero-70b8dc8b0ec51d3a)
 
 running 1 test
-.
+test loopback_refuses_port_zero_and_accepts_one_to_65535 ... ok
+
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
+exit 0

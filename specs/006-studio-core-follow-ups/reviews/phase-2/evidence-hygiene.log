@@ -1,4 +1,4 @@
-$ npm run hygiene  (HEAD 25c1cf45)
+candidate a1b6ef7b: npm run hygiene
 
 > hygiene
 > node tooling/speckit/bin/sync-check.mjs && node scripts/check-hygiene.mjs

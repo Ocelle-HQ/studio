@@ -1,16 +1,6 @@
-$ grep -rn "::loopback(" crates/ apps/  (HEAD 25c1cf45)
+candidate a1b6ef7b: grep -rn ::loopback( crates/ apps/
 crates/studio-core/src/endpoint.rs:136:        let loopback = ServiceEndpoint::loopback(9).expect("port 9 is accepted");
-crates/studio-core/tests/endpoint_port_zero.rs:8:    assert_eq!(ServiceEndpoint::loopback(0), Err(EndpointError::ZeroPort));
-crates/studio-core/tests/endpoint_port_zero.rs:12:        let endpoint = ServiceEndpoint::loopback(port)
-crates/studio-core/tests/reads.rs:487:        &client(ServiceEndpoint::loopback(port).expect("a non-zero port")),
-crates/studio-core/tests/reads.rs:668:        &ServiceEndpoint::loopback(4173).expect("a non-zero port"),
-crates/studio-core/tests/latency.rs:69:        studio_core::endpoint::ServiceEndpoint::loopback(port).expect("a non-zero port"),
-crates/studio-core/tests/common/mod.rs:174:        endpoint: ServiceEndpoint::loopback(port).expect("a non-zero port"),
-crates/studio-core/tests/common/mod.rs:354:        endpoint: ServiceEndpoint::loopback(port).expect("a non-zero port"),
-crates/studio-core/tests/status_mapping.rs:53:                endpoint: ServiceEndpoint::loopback(4001).expect("a non-zero port"),
-crates/studio-core/tests/routes_classify.rs:41:    ServiceEndpoint::loopback(port).expect("a non-zero port")
+crates/studio-core/tests/endpoint_port_zero.rs:9:        ServiceEndpoint::loopback(0).err(),
+crates/studio-core/tests/endpoint_port_zero.rs:15:        let endpoint = ServiceEndpoint::loopback(port)
 crates/studio-core/tests/stream_generation.rs:63:    let endpoint = ServiceEndpoint::loopback(port).expect("a non-zero port");
-crates/studio-core/tests/contract_check.rs:162:        client(studio_core::endpoint::ServiceEndpoint::loopback(port).expect("a non-zero port"));
-crates/studio-core/tests/stream.rs:783:        &client(ServiceEndpoint::loopback(port).expect("a non-zero port")),
-crates/studio-core/tests/stream.rs:858:        &client(ServiceEndpoint::loopback(port).expect("a non-zero port")),
 exit 0

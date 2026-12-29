@@ -202,7 +202,7 @@ and the loopback constructor refuses port 0.
   `loopback` returns `ServiceEndpoint`) the binary fails to build only with E0599, an unresolved-item code; comparing
   the `Result` itself with `Err(..)` gives E0308 there, which `compileRed` refuses (analysis I9, operator decision D1;
   in the implemented phase 2 the OP-01 fix commit makes this change, see T018)
-- [ ] T018 [US5] Mechanically change every `loopback` call of a test binary that exists on the phase base to
+- [X] T018 [US5] Mechanically change every `loopback` call of a test binary that exists on the phase base to
   `ServiceEndpoint::try_from(SocketAddr::from(([127, 0, 0, 1], port))).expect("a non-zero port")`, where `port` is
   the call's existing argument (add `use std::net::SocketAddr;` or write the full path where the file lacks it), so
   that the file builds on the phase base (where `loopback` returns `ServiceEndpoint`) as well as on the scaffold and
@@ -257,7 +257,7 @@ and the loopback constructor refuses port 0.
 
 ### Acceptance
 
-- [ ] T026 [US3] [US4] [US5] Phase 2 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-2/`:
+- [X] T026 [US3] [US4] [US5] Phase 2 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-2/`:
   `cargo fmt --all --check`; `cargo clippy --workspace --all-targets --frozen -- -D warnings`;
   `cargo test --workspace --frozen`; `npm run hygiene`; `cargo build -p studio-core --examples --frozen` then the
   quickstart runs of `pin_unreadable`, `stream_generation`, `endpoint_port_zero` (1 run each);

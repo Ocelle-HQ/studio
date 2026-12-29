@@ -1,2 +1,2 @@
-$ cargo fmt --all --check  (HEAD 25c1cf45)
+candidate a1b6ef7b: cargo fmt --all --check
 exit 0
