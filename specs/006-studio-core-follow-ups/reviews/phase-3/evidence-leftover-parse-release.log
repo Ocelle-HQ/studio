@@ -1,0 +1,15 @@
+candidate: d2df18eb (the code of befdafac plus the example)
+command: cargo run -p studio-core --example leftover_parse --frozen --release (unloaded)
+profile: release profile
+measure: one staircase: 1414657 bytes, worst of 5 9.993995ms: not YAML (recursion limit exceeded at line 2 column 257)
+measure: the staircase repeated while it fits in 4 MiB: 2829314 bytes, worst of 5 19.860085ms: not YAML (recursion limit exceeded at line 2 column 257)
+measure: flow nesting held at 128 (`- ` and 127 `[`), repeated: 4194240 bytes, worst of 5 1.632832543s: parsed
+measure: 128 compact levels per line, repeated: 4194048 bytes, worst of 5 983.931803ms: parsed
+measure: document marker, then one flow sequence of entries nested 127 deep (`--- [[[…]]],…]`): 4194246 bytes, worst of 5 1.676735687s: parsed
+measure: byte-order mark, then 127 compact levels per line at column 1, repeated: 4194242 bytes, worst of 5 1.226142523s: parsed
+measure: implicit pairs in flow sequences (`- [a: [a: …`, 63 deep), repeated: 4194212 bytes, worst of 5 1.38602769s: parsed
+measure: duplicate keys holding flow nesting at 128 (`openapi: [[…]]`), repeated: 4194168 bytes, worst of 5 1.457169377s: parsed
+measure: not bounded by the pre-pass: 4000 `%TAG` directives: 74896 bytes, worst of 5 25.690225ms: parsed
+measure: not bounded by the pre-pass: 8000 `%TAG` directives: 150896 bytes, worst of 5 128.338857ms: parsed
+measure: not bounded by the pre-pass: an anchor on 1000 items and 1000 aliases to it: 5015 bytes, worst of 5 86.96737ms: parsed
+measure: not bounded by the pre-pass: an anchor on 2000 items and 2000 aliases to it: 10015 bytes, worst of 5 592.929786ms: parsed
