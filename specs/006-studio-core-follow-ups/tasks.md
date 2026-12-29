@@ -58,7 +58,7 @@ supervisor panic. Hosts #21 and #20 consume this phase first (FR-018).
 
 ### Preconditions and scaffold
 
-- [ ] T001 [US1] [US2] Merge `main` into this branch before phase 1 (as missions 008–010 do), then confirm the phase
+- [x] T001 [US1] [US2] Merge `main` into this branch before phase 1 (as missions 008–010 do), then confirm the phase
   base has the rename, op 004 and mission 014: `crates/studio-core/Cargo.toml` exists, `crates/kitty-core` does not,
   `ops/004-supervisor-exit-race` is merged, and mission 014 has landed on `main` (`.specify/extensions/story/scripts/tdd-check.sh`
   counts a build failure of the final tests on the phase base as red when the "final tests on scaffold" check gives an
