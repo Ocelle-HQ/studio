@@ -654,3 +654,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: 005 phase 4 accepted 1d349e3 (pre-planned blind spot); feature approved 239bee4; /ocelle-land next for #95. 027 #178 Sonar fix loop running (round-2 7be60e6, /bin/bash, fail closed <4.1). Work graph updated (v 1798508915-3f12).
 - 2026-12-29: operator grants merge authority for PR #95 (005) when CI is green and /ocelle-land reviews are approved.
 - 2026-12-29: 027 phase-2 fix (OP-01/02) green, tdd-check pass; ARCH-001 doc fix; plan re-approved a455594. 005 fold skip f7dfb24 (operator), landing review approved, main merged; retro: write. Merge #95 under grant when CI green.
+- 2026-12-29: #95 (005) merged as 49948b7 under operator grant after CI 26/26 + Sonar OK on 22334cec. Squash-record branch cut (229c51d0). 006 next in W1-B; 018 Spec Kit core unblocked (operator go-ahead).
