@@ -1,7 +1,7 @@
 ---
 type: Run Summary
 title: 027-hygiene-proof-leg-cost
-generated: { by: process:story-summary, at: 2026-12-28T21:59:38Z }
+generated: { by: process:story-summary, at: 2026-12-29T00:57:15Z }
 ---
 
 # Totals
