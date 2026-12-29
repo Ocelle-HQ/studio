@@ -50,9 +50,9 @@ against, for live and ended streams alike.
 
 `pub fn loopback(port: u16) -> Result<ServiceEndpoint, EndpointError>`; `Err(EndpointError::ZeroPort)` for 0.
 
-## SupervisorConfig (hidden field, new) and SupervisorHooks (hidden, new)
+## SupervisorHooks and spawn_supervisor_with_hooks (hidden, new); SupervisorConfig unchanged
 
-`SupervisorConfig` gains one field, `#[doc(hidden)] pub hooks: SupervisorHooks`. `SupervisorHooks` is a
+`SupervisorConfig` is unchanged: it gains no field (operator decision D2, 2026-12-29). `SupervisorHooks` is a
 `#[doc(hidden)] pub struct` (`Clone`) with `impl Default` holding the production behaviour:
 
 - `ownership_probe: Arc<dyn Fn(i32, u16) -> Option<bool> + Send + Sync>` — default: the procfs scan on Linux,
@@ -60,20 +60,24 @@ against, for live and ended streams alike.
 - `spawn_fault: Arc<dyn Fn(u32) -> Option<std::io::Error> + Send + Sync>` — consulted with the attempt number before
   each real spawn; default: always `None`, so every spawn goes through the spawner thread.
 
-There is no panic hook (FR-005 is tested through a panicking `Discovery` and `PortPicker`). `SupervisorConfig` has no
-`Default`, so every struct literal adds `hooks: SupervisorHooks::default()`: `src/facade.rs` and four literals in
-existing test binaries, two in `tests/supervision.rs`, one in `tests/panic_status.rs` and one in
-`tests/pin_unreadable.rs` (mechanical edits, FR-017: edited, not weakened). Those four edits cannot build on the
-phase 3 base, so `tdd-check.sh 3` cannot pass with this field as designed; the operator decides how (tasks.md, open
-question OP-02, whose option (a) moves the hooks to a separate hidden entry point and leaves every literal as it is). Not part of the documented API; exempt from
-semver.
+The hooks reach the machine through `#[doc(hidden)] pub fn spawn_supervisor_with_hooks(config: SupervisorConfig,
+hooks: SupervisorHooks, sink: Arc<dyn StatusSink>, runtime: &Handle) -> SupervisorHandle` in `supervisor`.
+`spawn_supervisor(config, sink, runtime)` keeps its signature and calls it with `SupervisorHooks::default()`. In the
+phase 3 scaffold the new function's body is neutral (it ignores `hooks` and calls `spawn_supervisor`); the green step
+inverts the delegation and keeps the hooks in the machine. Every `SupervisorConfig` literal (`src/facade.rs`; in the
+tests two in `tests/supervision.rs`, one in `tests/panic_status.rs`, one in `tests/pin_unreadable.rs`) stays as it
+is, so each builds on the phase 3 base and after it; the new phase 3 tests import `spawn_supervisor_with_hooks` and
+`SupervisorHooks` with `use`. There is no panic hook (FR-005 is tested through a panicking `Discovery` and
+`PortPicker`). Not part of the documented API; exempt from semver.
 
 ## Test-support entities
 
 - **Scratch directory**: created by `create_fresh(path: &Path) -> std::io::Result<()>` with mode 0700 through
   `DirBuilder::create` (never `create_dir_all`, fails on an existing path), random name (at least 64 random bits, no
-  process id), removed at the end. `create_fresh` and `check_claim_dir` live in `examples/support/claims.rs`, beside the claim code (`claim_listener`,
-  `claim_path`, `release_port`, `unique_port`, `ClaimingPorts`).
+  process id), removed at the end. `create_fresh` and `check_claim_dir` live beside the claim code (`claim_listener`,
+  `claim_path`, `release_port`, `unique_port`, `ClaimingPorts`) in `tests/common/claims.rs`, which the tests use
+  through `tests/common/mod.rs`'s `pub mod claims;`, and in its byte-identical copy `examples/support/claims.rs`,
+  which the fake service example includes (operator decision D3; FR-014).
 - **Port-claim directory**: `<tmp>/studio-core-test-ports-<euid>`, one per user; checked by
   `check_claim_dir(path: &Path, euid: u32)`: accepted only as a real directory (not a symbolic link) whose owner is
   `euid` with no group/other write bit, otherwise refused (a panic) with the path named. When the path is missing,

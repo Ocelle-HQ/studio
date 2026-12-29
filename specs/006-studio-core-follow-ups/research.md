@@ -95,7 +95,8 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   FR-006's first sentence; it is accepted because no host can have observed that `Stopped` yet, so scenario 7 holds,
   and closing it would need retries tagged with the observed stopped sequence. Not hidden: recorded here and in the
   plan's Risks.
-- **Test (deterministic)**: through `spawn_supervisor` with a counting `Discovery` whose `locate()` fails at once on
+- **Test (deterministic)**: through `spawn_supervisor_with_hooks` (with `SupervisorHooks::default()`; R7, operator
+  decision D2) with a counting `Discovery` whose `locate()` fails at once on
   its first call and, on later calls, blocks on a `std::sync` channel until the test has sent both retries, then
   fails. After observing the first `Stopped` the test sends two retries back to back and then releases the gate: the
   supervisor takes retry 1 and blocks in `locate()`, so retry 2 is surely queued before the next `Stopped` is
@@ -180,9 +181,15 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   does today, before the match is accepted. `foreign_listener` becomes `async` the same way.
 - **Seam**: `SupervisorHooks::ownership_probe: Arc<dyn Fn(i32, u16) -> Option<bool> + Send + Sync>` (`None` = cannot
   tell). `SupervisorHooks::default()` uses the procfs scan on Linux and returns `None` elsewhere (there is no scan off
-  Linux).
-- **Test**: the test injects a probe that blocks 300 ms and asserts an unrelated timer on a current-thread runtime
-  fires ≤ 50 ms late (SC-004). `tdd-exempt.md` is not needed: the test is in `tests/`.
+  Linux). The hooks reach the machine through the hidden `spawn_supervisor_with_hooks(config, hooks, sink, runtime)`;
+  `spawn_supervisor` calls it with `SupervisorHooks::default()`, and `SupervisorConfig` gains no field, so no existing
+  struct literal changes (operator decision D2, 2026-12-29: a `hooks` field would have given E0560 on the phase 3
+  base in four existing test binaries, which `tdd-check.sh 3` cannot accept). The phase 3 scaffold's
+  `spawn_supervisor_with_hooks` ignores the hooks and calls `spawn_supervisor`, so no behaviour changes there.
+- **Test**: through `spawn_supervisor_with_hooks`, the test injects a probe that records that it ran and blocks
+  300 ms, and asserts that the probe ran and that an unrelated timer on a current-thread runtime fires ≤ 50 ms late
+  (SC-004). The "probe ran" assertion makes the test fail on the scaffold, where the hooks are not consulted.
+  `tdd-exempt.md` is not needed: the test is in `tests/`.
 - **Re-check**: op 004 (#62) changes this code path; the implementer re-reads `match_verdict`, `owner_check` and
   `foreign_listener` on the tree after op 004 before phase 3 and records any difference from this design in the
   phase's notes.
@@ -195,7 +202,8 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
 - **Seam**: a fault injector consulted before each real spawn, not a replacement for the spawner:
   `SupervisorHooks::spawn_fault: Arc<dyn Fn(u32) -> Option<std::io::Error> + Send + Sync>`, called with the attempt
   number within the start (1, then 2); `Some(e)` makes that attempt fail with `e`, `None` goes on to the real spawn.
-  The default always returns `None`. Every real spawn therefore still goes through the long-lived spawner thread,
+  The default always returns `None`. The tests pass it through `spawn_supervisor_with_hooks` (R7, D2). Every real
+  spawn therefore still goes through the long-lived spawner thread,
   which `PR_SET_PDEATHSIG` needs (the signal is bound to the forking thread); a hook that replaced
   `spawner::spawn_child` (which is `pub(crate)`) would have to spawn on a tokio thread and could kill the child
   spuriously.
@@ -212,7 +220,9 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
 ## R9. Port 0 (FR-011)
 
 - **Decision**: `ServiceEndpoint::loopback(port) -> Result<ServiceEndpoint, EndpointError>` returning the existing
-  `EndpointError::ZeroPort` for 0. There are 11 calls in the workspace: 9 in the core's integration tests, 1 unit test
+  `EndpointError::ZeroPort` for 0. On the phase 2 base there are 12 calls in the workspace: 10 in seven of the core's
+  integration test files (`tests/common/mod.rs` 2, `reads.rs` 2, `stream.rs` 2, `latency.rs`, `status_mapping.rs`,
+  `contract_check.rs` and phase 1's `routes_classify.rs` 1 each), 1 unit test
   (`endpoint.rs`, `generation_zero_is_loopback_only`) and 1 production caller, `TryFrom<SocketAddr>` in `endpoint.rs`,
   which already refuses port 0 and so moves to a private infallible constructor. Two doc comments mention it
   (`endpoint.rs`, `status.rs`). None are in `crates/studio-stub` or `apps/`. All are updated in the same commit.
@@ -220,6 +230,9 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   `ServiceEndpoint::try_from(SocketAddr::from(([127, 0, 0, 1], port))).expect(..)`, public and fallible before and
   after the change, so they still build on the phase base, which `tdd-check.sh 2` requires of an existing binary
   (tasks.md T018, OP-01); the new tests `endpoint_port_zero` and `stream_generation` cover `loopback`'s `Result`.
+  `endpoint_port_zero` asserts the port-0 refusal as `loopback(0).err() == Some(EndpointError::ZeroPort)`, so that
+  on the base, where `loopback` returns `ServiceEndpoint`, it fails to build only with E0599, never E0308 (operator
+  decision D1, analysis I9).
   Semver: **major** for this item (operator answer to SPEC-1-04); the plan's semver line records it and supersedes
   the triage record's `minor`.
 
@@ -232,16 +245,21 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   two directories created back to back get different names, neither contains the process id, and each carries a
   random component of at least 64 bits (16 hex digits); that the key is per process and not time-derived is a review
   check of the helper.
-- **Phase 4 scaffold (analysis C2, I4)**: `check_claim_dir` and `create_fresh` live in `examples/support/claims.rs`,
-  which the phase 4 scaffold commit adds with a copy (not a move) of the existing claim code of
-  `tests/common/claims.rs` beside the two `unimplemented!` signatures; nothing in the scaffold commit references it.
-  The green step implements the two functions, deletes `tests/common/claims.rs` and points the fake service and the
-  tests at the new file, adding no public item the tests use. The "final tests on scaffold" check overlays only
-  files under `crates/*/tests/**`, so HEAD's `tests/common/mod.rs` and integration tests are compiled against the
-  scaffold's `examples/support/claims.rs`; because it already holds `claim_listener`, `claim_path`, `release_port`,
-  `unique_port` and `ClaimingPorts`, they compile and fail on assertions or panics (the stubs; the locator finding
-  no example-built fake). So the red tests compile on the scaffold and the scaffold check gives an assertion red
-  for phase 4 too.
+- **Phase 4 layout and red evidence (analysis C2, I4, I8, U6; operator decision D3, 2026-12-29)**: `check_claim_dir`
+  and `create_fresh` live beside the existing claim code in `tests/common/claims.rs`, which the tests reach through
+  the plain `pub mod claims;` of `tests/common/mod.rs` (present on every base). The fake service example gets its own
+  byte-identical copy, `examples/support/claims.rs`, added by the phase 4 scaffold commit with the two
+  `unimplemented!` signatures; the red commit adds the same two stubs to `tests/common/claims.rs` (`scaffold.sh`
+  refuses a scaffold that changes a test file); the green step implements both copies with one edit and keeps the
+  test-side file. Why not have the tests include the example copy with `#[path]`: that file is missing on the phase 4
+  base, and rustc reports a missing `#[path]` target as "couldn't read …" with no error code, which `compileRed`
+  refuses; it would hit every binary with `mod common;` (I8). Deleting `tests/common/claims.rs` is ruled out too: a
+  deleted test file is not overlaid on the base, so the base's copy, without `create_fresh`, would break
+  `tests/common/mod.rs` (U6). With this layout every test file the phase changes builds on the base (check 2 overlays
+  HEAD's `tests/common/claims.rs` and `tests/common/mod.rs`), and the base and scaffold runs fail at run time (the
+  manifest case of `packaging`, tests that launch the fake). HEAD's `tests/common/claims.rs` is also compiled as a
+  module of the base's `src/bin/studio-fake-service.rs` during those runs, so it uses only `std`, `libc` and public
+  `studio_core` items. `packaging.rs` asserts the two copies are byte-identical.
 - **Port-claim directory (FR-012, SPEC-3-02)**: `<tmp>/studio-core-test-ports-<euid>`, one per user: the effective
   uid is part of the name, so a directory another user created in a shared `/tmp` never blocks this user. Created
   with mode 0700 by `check_claim_dir` when missing (an `AlreadyExists` race with another process falls through to
@@ -276,10 +294,10 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   it exists (review check, not a test).
   - Alternatives: `required-features` on the bin (needs `--features` in the CI rust gate, a CI change outside this
     class); a separate test-support crate (still built by `cargo build --release` until #20 adds `default-members`).
-- **Layout (FR-014)**: the claim code of `tests/common/claims.rs` is copied to `examples/support/claims.rs` by the
-  phase 4 scaffold (T043); the green step deletes the old file (T047); the example uses it as a module and the
-  integration tests include it with `#[path = "../examples/support/claims.rs"]` (tests depend on support, never the
-  reverse).
+- **Layout (FR-014)**: the claim code exists twice, byte-identical: `tests/common/claims.rs` for the tests and
+  `examples/support/claims.rs` for the fake service example (added by the phase 4 scaffold, T043). The example
+  includes its copy with `#[path = "../support/claims.rs"]` (T047), so it depends on nothing under `tests/`; the tests
+  keep `pub mod claims;` (operator decision D3).
 - **Unread logs (FR-015)**: the fake stops writing `requests-<n>.log`; `requests.log`, which tests read, stays.
 - **Packaging checks (`packaging.rs`)**: the crate manifest declares no `[[bin]]` for the fake service (and an
   `[[example]]` for it); after a supervised run the fake's working directory holds no `requests-*.log`. The SC-005

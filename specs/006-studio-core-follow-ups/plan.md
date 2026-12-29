@@ -47,15 +47,16 @@ SC-004 timer lateness ≤ 50 ms during the scan
 **Constraints**: no change to the contract (`contracts/`), to the `ConnectionState` strings (constitution III), or to
 `forward()`'s observable behaviour; `publish = false`
 
-**Scale/Scope**: about 15 source files in one crate; 11 `loopback` calls (9 in the core's integration tests, 1 unit
-test in `endpoint.rs`, 1 production caller: `TryFrom<SocketAddr>` in `endpoint.rs`) and 2 doc-comment mentions
-(`endpoint.rs`, `status.rs`), none in `crates/studio-stub` or `apps/` (R9); about 30 new tests
+**Scale/Scope**: about 15 source files in one crate; 12 `loopback` calls on the phase 2 base (10 in seven of the
+core's integration test files, `routes_classify.rs` from phase 1 included; 1 unit test in `endpoint.rs`; 1 production
+caller: `TryFrom<SocketAddr>` in `endpoint.rs`) and 2 doc-comment mentions (`endpoint.rs`, `status.rs`), none in
+`crates/studio-stub` or `apps/` (R9); about 30 new tests
 
 **Semver**: **major** — FR-011 changes `ServiceEndpoint::loopback`'s signature (operator answer to SPEC-1-04). All
 other documented items are additive (minor). This supersedes the approved triage record's `semver: minor` (SPEC-2-05);
-the PR states it. The `#[doc(hidden)]` test seams (`SupervisorConfig::hooks`, `routes::all_operations`) are not part
-of the documented API and are exempt from semver; adding the `hooks` field breaks struct literals of the hidden
-`SupervisorConfig`, which is noted, not reclassified (contracts/rust-api.md).
+the PR states it. The `#[doc(hidden)]` test seams (`SupervisorHooks`, `supervisor::spawn_supervisor_with_hooks`,
+`routes::all_operations`) are not part of the documented API and are exempt from semver. `SupervisorConfig` gains no
+field (operator decision D2), so no struct literal breaks (contracts/rust-api.md).
 
 ## Constitution Check
 
@@ -68,12 +69,14 @@ of the documented API and are exempt from semver; adding the `hooks` field break
 | III. Contracts stay compatible | pass | No `contracts/` change; the panic state maps to the existing `"degraded: service-missing"` hint string, so `port.ts` is untouched (R2). The contract change log is not edited (FR-003). |
 | VI. Naming | pass | Post-rename names only; this mission lands after `specs/005-rust-crate-rename`. |
 | VII. Public-repository hygiene | pass | Evidence redacted with `redact-sandbox-paths.sh`; no absolute paths in tests' expected output. |
-| VIII. Test-first | pass | Every behaviour item (FR-001 to FR-012) has a red test in `tests/` committed alone before its fix; new or changed public API makes the red test fail to compile, which counts (FR-017). FR-013 to FR-016 carry the evidence FR-017 names. Repeat and timing evidence is taken under load, alongside the full gate, not on an idle machine (quickstart, R11); non-Linux targets are stated as not verified rather than claimed (Technical Context). Edits to existing tests are mechanical only (edited, not weakened) and must build on the phase base, because the scaffold check passes an existing test binary and so a base build error in it is never counted as red (tasks.md rule "Existing tests", OP-01, OP-02): the existing `loopback` callers build their endpoint through the public, fallible `ServiceEndpoint::try_from(SocketAddr)` (FR-011, T018); the four `SupervisorConfig` literals in existing tests (two in `tests/supervision.rs`, one each in `tests/panic_status.rs` and `tests/pin_unreadable.rs`) cannot gain a `hooks` field in a form that builds on the phase 3 base, which is open question OP-02 for the operator (tasks.md, phase 3); and phase 4 changes where the locator finds the fake. No `tdd-exempt.md` is planned: every new test, including the classifier's table checks (through the hidden `routes::all_operations`), lives in `tests/`. If a phase does need one it records kind `rust-inline` and the reason. **Caveat (analysis C1, operator decision)**: the story tooling's check of the final tests on the phase base reports a build failure as unusable (exit 2) today; mission 014 changes `tdd-check.sh` to count it as red when the phase's scaffold check gives an assertion red. This pass holds only with mission 014 on `main` and merged in before phase 1, and with one scaffold commit in every phase (§ Phases, § Risks). |
+| VIII. Test-first | pass | Every behaviour item (FR-001 to FR-012) has a red test in `tests/` committed alone before its fix; new or changed public API makes the red test fail to compile, which counts (FR-017). FR-013 to FR-016 carry the evidence FR-017 names. Repeat and timing evidence is taken under load, alongside the full gate, not on an idle machine (quickstart, R11); non-Linux targets are stated as not verified rather than claimed (Technical Context). Edits to existing tests are mechanical only (edited, not weakened) and must build on the phase base, because the scaffold check passes an existing test binary and so a base build error in it is never counted as red; an error in `tests/common/` counts against every binary that includes it, and an error without a code is refused (tasks.md rule "Existing tests", OP-01, D1 to D3): the existing `loopback` callers build their endpoint through the public, fallible `ServiceEndpoint::try_from(SocketAddr)` and `endpoint_port_zero.rs` asserts through `.err()` (FR-011, T018, D1); phase 3 edits no existing test, because the hooks travel through the hidden `spawn_supervisor_with_hooks` and `SupervisorConfig` gains no field (D2); phase 4 changes `tests/common/claims.rs` and `tests/common/mod.rs` in place, using only items the base has, and includes no file the base lacks (D3). No `tdd-exempt.md` is planned: every new test, including the classifier's table checks (through the hidden `routes::all_operations`), lives in `tests/`. If a phase does need one it records kind `rust-inline` and the reason. **Conditions of this pass (analysis C1 and I11, operator decisions)**: the story tooling's check of the final tests on the phase base reports a build failure as unusable (exit 2) unless mission 014's `compileRed` accepts it, so `tdd-check.sh N` reports `pass` only (1) with mission 014 on `main` and merged in before phase 1 and one scaffold commit in every phase (§ Phases, § Risks); (2) in phase 2, after the OP-01 fix commit with D1 (the base run then has E0599 only, in the three new binaries; the phase 2 round 1 `fail` predates it); (3) in phase 3, with D2 (E0432 only, in the four new binaries); (4) in phase 4, with D3 (no base build error at all). The tasks meet each condition and their evidence tasks (T026, T042, T053) check it; until a phase's check reports `pass`, VIII rests on these conditions. Red-first itself is kept in every phase: each has a red commit that `red.sh` records. |
 | IX. Independent review | pass | Each phase is reviewed by `reviewer-renata`; tasks are profile-neutral (implementer chosen by `route-implementer.mjs`, #52). |
 | X. Signed-off commits | pass | All commits `-s`, conventional subjects. |
 
 Re-check after Phase 1 design: unchanged, all pass. Re-checked after squad round 1 fixes: still all pass (VIII row
-updated). Re-checked after the analysis fixes: all pass, VIII with the mission 014 caveat in its row.
+updated). Re-checked after the analysis fixes: all pass, VIII with the mission 014 caveat in its row. Re-checked
+after operator decisions D1 to D3 (2026-12-29, § Operator decisions D1 to D3): all pass, VIII with the conditions in
+its row (analysis I11).
 
 ## Project Structure
 
@@ -108,22 +111,24 @@ crates/studio-core/
 │   ├── forward.rs                # pass_through_accepts extracted, behaviour unchanged (FR-001)
 │   ├── contract.rs               # Digest::is_unavailable, Actual::PinUnreadable, BOM strip, nesting pre-pass,
 │   │                             # parse deadline → Transport(Timeout) (FR-002/003/007)
-│   ├── facade.rs                 # unreadable_pin uses PinUnreadable (FR-003); hooks: SupervisorHooks::default()
+│   ├── facade.rs                 # unreadable_pin uses PinUnreadable (FR-003); its SupervisorConfig literal unchanged (D2)
 │   ├── sse.rs                    # ChangeStream endpoint/generation (FR-004)
 │   ├── status.rs                 # DegradedReason::SupervisorPanicked, hint (FR-005)
 │   ├── endpoint.rs               # loopback -> Result (FR-011); TryFrom<SocketAddr> via a private constructor
 │   └── supervisor/
 │       ├── mod.rs                # watcher + LastStatus (FR-005), drain (FR-006), pin mapping (FR-010), sync exit
-│       │                         # guard then async owner check (FR-008), spawn retry (FR-009), SupervisorHooks
+│       │                         # guard then async owner check (FR-008), spawn retry (FR-009), SupervisorHooks and
+│       │                         # the hidden spawn_supervisor_with_hooks (D2)
 │       └── spawner.rs            # unchanged; every real spawn still goes through the spawner thread
 ├── examples/
 │   ├── studio-fake-service/main.rs   # moved from src/bin (FR-013); no per-launch logs (FR-015)
-│   └── support/claims.rs             # phase 4 scaffold: a copy of the claim code of tests/common/claims.rs plus the
-│                                     # check_claim_dir and create_fresh signatures; T047 deletes the old file
-│                                     # (FR-014); per-user dir (FR-012)
+│   └── support/claims.rs             # phase 4 scaffold: the example's own copy of the claim code of
+│                                     # tests/common/claims.rs plus the check_claim_dir and create_fresh signatures;
+│                                     # kept byte-identical to it (D3, FR-014); per-user dir (FR-012)
 └── tests/
     ├── common/mod.rs             # create_fresh scratch dirs (FR-012); fake-service locator with staleness check
-    ├── supervision.rs            # existing; two SupervisorConfig literals (with panic_status.rs, pin_unreadable.rs: OP-02)
+    ├── common/claims.rs          # claim code the tests use, stays here (D3); gains check_claim_dir, create_fresh
+    ├── supervision.rs            # existing; its two SupervisorConfig literals stay unchanged (D2)
     ├── routes_classify.rs        # FR-001
     ├── panic_status.rs           # FR-005 (own binary: panicking Discovery and PortPicker, panic counter)
     ├── pin_unreadable.rs         # FR-002/003/010
@@ -169,8 +174,10 @@ Mission 014 changes `tdd-check.sh` so that a build failure of the final tests on
 the "final tests on scaffold" check gives an assertion red. `main` is merged into this branch before phase 1, as for
 missions 008–010 (tasks.md T001). Every phase therefore has exactly one scaffold commit with no behaviour and no test
 file, recorded with `scaffold.sh N`: phase 1 `classify`/`RouteMatch`/`SupervisorPanicked`, phase 2 the new accessors,
-variant and `loopback` signature, phase 3 `SupervisorHooks`, phase 4 `examples/support/claims.rs` with a copy of
-the existing claim code and the `check_claim_dir` and `create_fresh` signatures (analysis C2, I4).
+variant and `loopback` signature, phase 3 `SupervisorHooks` and the hidden `spawn_supervisor_with_hooks` with a
+neutral body (D2), phase 4 `examples/support/claims.rs`, the example's copy of the existing claim code with the
+`check_claim_dir` and `create_fresh` signatures (D3). A stub that a test-side helper needs enters with the red commit
+instead, because `scaffold.sh` refuses a scaffold that changes a file under `crates/*/tests/**`.
 
 1. **Phase 1 — host-facing API (P1; FR-001, FR-005; FR-018)**: `classify` with the shared pass-through test
    (SPEC-3-01) and the hidden `routes::all_operations`; the panic watcher with `LastStatus` (initial generation 1) and
@@ -183,42 +190,66 @@ the existing claim code and the `check_claim_dir` and `create_fresh` signatures 
    `crates/studio-core/README.md` (new), `README.md`, `crates/studio-core/tests/{routes_classify.rs,panic_status.rs}`
    (new), `crates/studio-core/tests/common/mod.rs`.
 2. **Phase 2 — remaining API (P2; FR-002, FR-003, FR-004, FR-010, FR-011)**: pin unreadable (facade and supervisor),
-   stream generation, `loopback` returning `Result` with all 11 calls and the production caller in `TryFrom<SocketAddr>`
+   stream generation, `loopback` returning `Result` with all 12 calls and the production caller in `TryFrom<SocketAddr>`
    moved to a private infallible constructor (the callers in existing test binaries switch to the public
-   `TryFrom<SocketAddr>` so they still build on the phase base, OP-01), crate README "Handling contract mismatches" and stream-generation
+   `TryFrom<SocketAddr>` so they still build on the phase base, OP-01; the new `endpoint_port_zero.rs` asserts
+   through `.err()` so that it fails to build on the base only with E0599, D1), crate README "Handling contract mismatches" and stream-generation
    guidance, crate docs, root README broken-pin paragraph and stream-generation entry.
    Paths: `crates/studio-core/src/{contract.rs,facade.rs,sse.rs,endpoint.rs,status.rs,lib.rs,supervisor/mod.rs}`,
    `crates/studio-core/README.md`, `README.md`, the integration tests that call `loopback`,
    `crates/studio-core/tests/{pin_unreadable.rs,stream_generation.rs,endpoint_port_zero.rs}` (new).
 3. **Phase 3 — robustness (P2; FR-006, FR-007, FR-008, FR-009)**: `SupervisorHooks` (ownership probe, spawn fault
-   injector) with the mechanical `hooks: SupervisorHooks::default()` edits to `src/facade.rs` and the four literals in
-   existing tests (two in `tests/supervision.rs`, `tests/panic_status.rs`, `tests/pin_unreadable.rs`): the `src/`
-   side lands as the phase's scaffold commit (required, see Precondition) and the test literals with the red commit,
-   which cannot build on the phase 3 base (open question OP-02 in tasks.md; phase 3 waits for the operator); retry drain with the gated-discovery test; parse bound (BOM strip, nesting pre-pass, deadline as
-   transport timeout); ownership scan in `spawn_blocking` behind the sync exit guard; transient spawn retry. Docs: the
-   crate README's known limit for the leftover parse, with R11's measured worst case.
-   Paths: `crates/studio-core/src/{contract.rs,facade.rs,supervisor/mod.rs}`, `crates/studio-core/README.md`,
-   `crates/studio-core/tests/{supervision.rs,panic_status.rs,pin_unreadable.rs}`,
+   injector) reaches the machine through the hidden `spawn_supervisor_with_hooks(config, hooks, sink, runtime)`;
+   `spawn_supervisor` delegates to it with `SupervisorHooks::default()`, and `SupervisorConfig` gains no field (D2),
+   so `src/facade.rs` and the four literals in existing tests stay unchanged. The scaffold commit (required, see
+   Precondition) adds `SupervisorHooks` and `spawn_supervisor_with_hooks` with a neutral body (it ignores the hooks
+   and calls `spawn_supervisor`); the new tests import `spawn_supervisor_with_hooks` with `use`, so on the base they
+   fail to build with E0432 only and on the scaffold they fail on their assertions. Then retry drain with the
+   gated-discovery test; parse bound (BOM strip, nesting pre-pass, deadline as transport timeout); ownership scan in
+   `spawn_blocking` behind the sync exit guard; transient spawn retry. Docs: the crate README's known limit for the
+   leftover parse, with R11's measured worst case.
+   Paths: `crates/studio-core/src/{contract.rs,supervisor/mod.rs}`, `crates/studio-core/README.md`,
    `crates/studio-core/tests/{retry_drain.rs,parse_bound.rs,
    owner_scan_blocking.rs,spawn_transient.rs}` (new), `specs/006-studio-core-follow-ups/research.md` (R11 values).
 4. **Phase 4 — tests and packaging (P3; FR-012 to FR-016)**: scratch directories (`create_fresh`) and the per-user
    claim directory (`check_claim_dir`), fake service as an example, support module layout, no per-launch logs,
    readiness-race integration tests (using the fake's existing `ready`, `never-ready` and `exit-at-start` modes);
-   crate README "Testing" section. A scaffold commit first adds `examples/support/claims.rs` with a copy (not a move) of the
-   claim code of `tests/common/claims.rs` and the `check_claim_dir` and `create_fresh` signatures (no test file, no
-   behaviour; no file of the scaffold commit references it). The scaffold check overlays HEAD's test files, which do
-   include it, so it must hold every public item they use (analysis I4); `check_claim_dir` creates a missing
-   directory with mode 0700 and then checks it (analysis U4).
+   crate README "Testing" section. The claim code the tests use stays in `tests/common/claims.rs` (D3), which
+   `tests/common/mod.rs` includes with the plain `pub mod claims;` that exists on the base; the fake service example
+   gets a byte-identical copy at `examples/support/claims.rs` (FR-014: the example includes nothing under `tests/`;
+   `packaging.rs` asserts the copies match). A scaffold commit first adds that example copy with the
+   `check_claim_dir` and `create_fresh` signatures (no test file, no behaviour; nothing references it); the red commit
+   adds the same two stubs to `tests/common/claims.rs`; the green step implements both copies with one edit and does
+   not delete the test-side file. Every test file the phase changes builds on the base (no `#[path]` include of a
+   file the base lacks; `tests/common/claims.rs` keeps to `std`, `libc` and public `studio_core` items, because the
+   base's fake binary also includes HEAD's copy during `tdd-check.sh`), so the base run fails at run time, not at
+   build time (analysis I8, U6). `check_claim_dir` creates a missing directory with mode 0700 and then checks it
+   (analysis U4).
    Paths: `crates/studio-core/Cargo.toml`, `crates/studio-core/src/bin/studio-fake-service.rs` →
    `crates/studio-core/examples/studio-fake-service/main.rs` (rename), `crates/studio-core/examples/support/claims.rs`
-   (new in the scaffold with a copy of the code of `crates/studio-core/tests/common/claims.rs`; the green step deletes
-   that file and points the fake service and the tests at the new one),
+   (new in the scaffold), `crates/studio-core/tests/common/claims.rs` (red commit and green step),
    `crates/studio-core/tests/common/mod.rs`,
    `crates/studio-core/README.md`, `crates/studio-core/tests/{test_dirs.rs,packaging.rs,readiness_race.rs}` (new),
    `specs/006-studio-core-follow-ups/research.md` (R11 values).
 
 Phases are sequential: phase 4 moves the fake service, which phases 1–3's integration tests already use through the
 locator helper introduced in phase 1 (so phase 4 only changes where the helper looks and adds its staleness check).
+
+### Operator decisions D1 to D3
+
+Operator, 2026-12-29, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, on analysis findings I8 to I13, U6,
+U7 and phase 2 round 2 OP-01 / OP-02 (tasks.md Notes has the table):
+
+- **D1 (phase 2, I9)**: `endpoint_port_zero.rs:8` becomes
+  `assert_eq!(ServiceEndpoint::loopback(0).err(), Some(EndpointError::ZeroPort));` in the OP-01 fix commit (T018);
+  T026's redo checks that the base log holds only coded unresolved-item errors, in new binaries only.
+- **D2 (phase 3, OP-02, I10, I13), option (a)**: no `SupervisorConfig` field; `SupervisorHooks` and the hidden
+  `spawn_supervisor_with_hooks` instead, `spawn_supervisor` delegating with the defaults; the existing literals and
+  `src/facade.rs` unchanged; T033 removed; the new tests use `spawn_supervisor_with_hooks`.
+- **D3 (phase 4, I8, U6, U7), option (a)**: the test-side `tests/common/claims.rs` keeps the claim code and gains the
+  two stubs; `examples/support/claims.rs` is the example's duplicate; no test file includes a file the base lacks;
+  `tests/common/mod.rs` builds fully on the base. Because `scaffold.sh` refuses test files in a scaffold, the
+  test-side stubs enter with the red commit and the scaffold adds the example copy.
 
 ## Risks
 
@@ -236,17 +267,19 @@ locator helper introduced in phase 1 (so phase 4 only changes where the helper l
 - **Red-evidence tooling (analysis C1)**: without mission 014, `tdd-check.sh` reports every phase `fail`, because
   the final tests do not build on the phase base (exit 2). Implementation does not start until mission 014 is on
   `main` and merged in (§ Phases, Precondition). Mission 014 counts a base build error per test binary and only in a
-  binary that fails on the scaffold, so an edit to an existing test binary that does not build on the base still
-  gives `fail` (phase 2 round 1 R1-01): such edits use API the base already has (OP-01), and phase 3's `hooks` field
-  is open question OP-02. In phase 4 the scaffold check cannot see the test-side helpers
-  (`tests/common/mod.rs`: locator staleness check, scratch names), so the phase 4 evidence records the red-to-HEAD
-  diff of the phase's test files for review (analysis C2). The overlay compiles HEAD's test files against the
-  scaffold's `examples/support/claims.rs` (`examples/` is outside `test_pathspec`); if that file lacked an item the
-  tests use, the check would give a build failure (exit 2) and `tdd-check.sh 4` would report `fail`. The scaffold
-  therefore copies the existing claim code there and the green step adds no public item the tests use (analysis I4).
-- **Hidden seams** (`SupervisorConfig::hooks: SupervisorHooks`: ownership probe, spawn fault injector):
-  `#[doc(hidden)]`; `SupervisorHooks::default()` is the production behaviour (procfs scan on Linux, "cannot tell"
-  elsewhere; no injected fault, so every spawn goes through the spawner thread). Covered behaviourally: the existing
+  binary that fails on the scaffold, refuses an error without a code, and counts an error in `tests/common/` against
+  every binary that includes it, so an edit to an existing test file that does not build on the base still gives
+  `fail` (phase 2 round 1 R1-01): such edits use API the base already has (OP-01, D1), phase 3 edits no existing test
+  (D2), and phase 4 keeps the claim code test-side and includes no file the base lacks (D3; a `#[path]` include of a
+  missing file gives rustc's code-less "couldn't read" error, analysis I8). In phase 4 the base and scaffold checks
+  overlay HEAD's test-side helpers (`tests/common/mod.rs`: locator staleness check, scratch names;
+  `tests/common/claims.rs`: claim and scratch-directory functions), so they cannot show those cases red; the red
+  commit does, and the phase 4 evidence records the red-to-HEAD diff of the phase's test files for review (analysis
+  C2).
+- **Hidden seams** (`SupervisorHooks`: ownership probe, spawn fault injector, passed through the hidden
+  `spawn_supervisor_with_hooks`, D2): `#[doc(hidden)]`; `SupervisorHooks::default()` is the production behaviour
+  (procfs scan on Linux, "cannot tell" elsewhere; no injected fault, so every spawn goes through the spawner thread),
+  and `spawn_supervisor` (so the facade) uses it. Covered behaviourally: the existing
   foreign-listener (`NotOwned`) and supervision tests run with the defaults and so exercise the real scan and spawner.
   No identity test (closures cannot be compared, and fn-pointer comparison fails the clippy gate).
 - **Hint value reuse**: hosts cannot tell a panic from a missing service by the hint string alone; they can by
@@ -261,6 +294,8 @@ locator helper introduced in phase 1 (so phase 4 only changes where the helper l
   accepted by the operator (PLAN-CORRECTNESS-1-006 (a)). This is narrower than the letter of FR-006's first
   sentence; spec.md stays as approved, and the window is recorded here, in R5 and beside FR-006's coverage in
   tasks.md (T029, Traceability), where it is noted as not tested (analysis I3).
+- **Duplicated claim code** (D3): `tests/common/claims.rs` and `examples/support/claims.rs` hold the same code;
+  `packaging.rs` asserts they are byte-identical and T047 edits both at once, so they cannot drift unnoticed.
 - **Cross-user port claims** (SPEC-3-02): each user has their own claim directory, so two users on one machine can
   race for the same port; documented in the crate README's Testing section.
 - **Timing under load**: repeat and timing evidence is taken alongside the full gate (quickstart); R11 records each
