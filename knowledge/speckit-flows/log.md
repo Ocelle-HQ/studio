@@ -4,6 +4,39 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-29
+
+- Phase 3's implementer checked only `pnpm test:contract`. Its new `cli.test.mjs` spawn helper dropped `NODE_OPTIONS`,
+  which the spawn guard in `test:scripts` refuses, so the failure surfaced first in the orchestrator's `tdd-check.sh 3`
+  and cost a review round. Evidence: 008 phase 3 tdd-check 0846cd7 (`head_exit 1`), round 1 R1-01 (363c6d6), fix
+  1999c4b. Candidate: the implement procedure runs `pnpm run test:scripts` (or the phase's story-test selection)
+  before handing off.
+- A lane `tdd-check.sh` takes 15 to 36 minutes (three full runs), past the 30-minute default limit of a background
+  Bash call. The first phase 3 run was stopped mid head run and left its worktree under the system temp directory.
+  Evidence: 008 phase 3, run stopped after the base and red runs; worktree removed by hand before the rerun. Candidate:
+  `tdd-check.sh` removes its worktrees on exit or signal (trap), and the run skill gives tdd-check a longer limit.
+- Every review round re-ran `tdd-check.sh` (15 to 36 minutes) because the committed `tdd-check.json` names the head
+  before the orchestrator's `chore(phase-N): red/green check` commit, never HEAD. Evidence: 008 phases 1-5 round
+  files and the landing round, all "re-ran because the recorded head was not HEAD". Candidate: the review accepts a
+  recorded head whose descendants up to HEAD touch only `reviews/phase-N/`.
+- Merging main at a phase boundary, as the orchestrator asked, made the just-approved phase stale and needed an
+  operator accept. With T000's merge it also made a full landing fold impossible, because `fold-history.sh` refuses a
+  range holding a merge. Evidence: 008 merge 2a9dbff, accept 71e9fdb, fold skip 1f3de32. Candidate: `verdict.sh`
+  treats a first-parent merge of `origin/main` that touches no file of the phase as no change to the phase, or the
+  lane merges main only at landing step 7.
+- An implementer started `gate-proof.mjs leg --gate contract` with its work uncommitted. The proof restores each
+  plant's target with `git checkout HEAD`, which overwrote the uncommitted `check.mjs`. The edit was redone and the
+  proof passed on the committed tree. Evidence: 008 phase 2 implement report, green 7ab83ae. Candidate: `gate-proof.mjs`
+  refuses a dirty tree.
+- A test title that contained a plant's `expectFailPattern` ("pin provenance") failed the contract proof, because
+  node:test prints titles in the clean run. Evidence: 008 phase 2, title renamed in 7ab83ae. Candidate: a note in the
+  implementer profile's general notes, or the proof matches problem lines, not the whole output.
+- These earlier findings recurred in 008, with no new candidate:
+  - the guard-commit fallback for a fresh lane with no `.specify/feature.json` (merge 11a748c);
+  - false scope failures on `route.json` when implementers check from `base.sha` (phases 2, 3 and 5 reports);
+  - `summary.sh` dropping the landing-fold base on regeneration (regenerated at landing, not committed; section kept
+    at a09dbca and e51e5a9).
+
 ## 2026-12-28
 
 - A landing fix to an earlier phase can never be fresh again: `verdict.sh` ends phase 3's window at phase 4's

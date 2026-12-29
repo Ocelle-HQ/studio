@@ -35,6 +35,31 @@ export const CORE_REPO = 'open-kitty/spec-kitty';
 /** The release tag line of REPO that carries the contract bundles; a tag pin names one of these tags. */
 export const RELEASE_TAG_PREFIX = 'service-v';
 
+/**
+ * The release tag pattern, its one definition (data-model.md "Release tag"): `service-vX.Y.Z` or `service-vX.Y.Z-rc.N`,
+ * each number 1 to 4 decimal digits, because releaseOrder packs the four into one base-10000 sort key. Gate C8 checks a
+ * tag pin's tag with it offline; remote.mjs and drift.mjs order and classify upstream release tags with it.
+ */
+const RELEASE = new RegExp(`^${RELEASE_TAG_PREFIX}(\\d{1,4})\\.(\\d{1,4})\\.(\\d{1,4})(?:-rc\\.(\\d{1,4}))?$`);
+
+/** Pure: whether `tag` is a release tag (`service-v<major>.<minor>.<patch>[-rc.<n>]`). */
+export const isReleaseTag = (tag) => typeof tag === 'string' && RELEASE.test(tag);
+
+/**
+ * Pure: a sort key of a release tag (`service-vX.Y.Z` or `service-vX.Y.Z-rc.N`), or null for any other name. A release
+ * candidate sorts below its release, and rc numbers compare as numbers.
+ */
+export function releaseOrder(tag) {
+  const m = RELEASE.exec(tag);
+  if (!m) return null;
+  const [major, minor, patch] = [m[1], m[2], m[3]].map(Number);
+  const rc = m[4] === undefined ? 9999 : Number(m[4]);
+  return ((major * 1e4 + minor) * 1e4 + patch) * 1e4 + rc;
+}
+
+/** Pure: whether a release tag is a release candidate. */
+export const isReleaseCandidate = (tag) => /-rc\.\d+$/.test(tag);
+
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 /** Every file below `dir`, as sorted posix paths relative to `dir`. */
@@ -87,8 +112,11 @@ export function changelogTopVersionOf(changelogText) {
   return m ? m[1] : null;
 }
 
-/** Build the pin record for the vendored files on disk. `retrievedAt` is informational. */
-export function buildPin({ root = ROOT, sha, committerDate, retrievedAt, provenance = 'main', branch, reason, tag }) {
+/**
+ * Build the pin record for the vendored files on disk. `retrievedAt` is informational. `coreSha`, on every provenance,
+ * is the Spec Kitty core commit the producer lane weights were compared at (research R3).
+ */
+export function buildPin({ root = ROOT, sha, committerDate, retrievedAt, provenance = 'main', branch, reason, tag, coreSha }) {
   return {
     repo: REPO,
     sha,
@@ -97,6 +125,7 @@ export function buildPin({ root = ROOT, sha, committerDate, retrievedAt, provena
     provenance,
     ...(provenance === 'branch' ? { branch, reason } : {}),
     ...(provenance === 'tag' ? { tag } : {}),
+    coreSha,
     paths: [...UPSTREAM_PATHS],
     infoVersion: infoVersionOf(readText(root, LAYOUT.openapi)),
     changelogTopVersion: changelogTopVersionOf(readText(root, LAYOUT.changelog)),

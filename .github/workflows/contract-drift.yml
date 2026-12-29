@@ -2,8 +2,9 @@
 # check. Once a day it fetches upstream open-kitty/spec-kitty-events with Node built-ins (scripts/contract/drift.mjs
 # reuses the contract tooling's git fetch path): the newest service-v* release tag for a tag pin, `main` for a main
 # pin. It compares the files below contracts/mission-status and contracts/_shared with the sha256 hashes in
-# contracts/spec-kitty/PIN.json. Drift (exit 1), an unreachable upstream
-# (exit 2) or the whole pinned tree removed or relocated upstream (exit 4) fails the job red, so GitHub notifies. No
+# contracts/spec-kitty/PIN.json. Drift (exit 1), an unreachable upstream (exit 2), the drift check itself failed
+# (exit 3), the whole pinned tree removed or relocated upstream (exit 4) or a stable release newer than the
+# release-candidate pin with unchanged bytes (exit 5), red until re-pinned, fails the job red, so GitHub notifies. No
 # install, no secrets, read-only token. The summary goes to the step summary file.
 #
 # GitHub disables scheduled workflows after 60 days without repository activity (F-39); re-enable it from the
@@ -46,6 +47,7 @@ jobs:
             1) msg="Upstream contract files differ from contracts/spec-kitty/PIN.json (see the job summary). Review with pnpm contract:update and re-pin. PR gates are unaffected." ;;
             2) msg="Upstream open-kitty/spec-kitty-events was unreachable, so nothing was compared. Re-run the workflow; if it persists, check the upstream repository's availability." ;;
             4) msg="Every pinned file was removed upstream: upstream deleted or moved the pinned contract tree (contracts/mission-status, contracts/_shared). The job summary names the new location when upstream records one. Operator decision: re-pin to it, or keep the pin and accept the alert until then. PR gates are unaffected." ;;
+            5) msg="A stable release (see the job summary) is newer than the release-candidate pin; the contract bytes are unchanged. This run stays red until the contract is re-pinned to the stable release with pnpm contract:update --tag <tag> --sha <commit> (docs/ci.md, Contract drift). PR gates are unaffected." ;;
             *) msg="The drift check itself failed (exit $code) before a comparison; see the log." ;;
           esac
           echo "::error title=Contract drift (exit $code)::$msg"
