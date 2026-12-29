@@ -27,8 +27,8 @@ const FEATURE = p('specs', '001-a');
 const TRIAGE = p('triage', '001-a.md');
 
 // Fixture paths of each kind.
-const CRATE_SRC = p('crates', 'kitty-core', 'src', 'lib.rs');
-const CRATE_TEST = p('crates', 'kitty-core', 'tests', 'supervisor.rs');
+const CRATE_SRC = p('crates', 'studio-core', 'src', 'lib.rs');
+const CRATE_TEST = p('crates', 'studio-core', 'tests', 'supervisor.rs');
 const TAURI = p('apps', 'desktop', 'src-tauri', 'src', 'main.rs');
 const UI_FILE = p('packages', 'mission-ui', 'src', 'screen.ts');
 const UI_TEST = p('packages', 'mission-ui', 'src', 'screen.test.ts');

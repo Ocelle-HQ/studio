@@ -1,7 +1,7 @@
 # @moes-media/mission-shell
 
-The shared Svelte 5 layer between the mission-ui screens and a host (Kitty Desktop, Kitty Dashboard). It mounts the
-screens, hands them their data and reacts to their `sk-*` intents. It reads data only through a transport-free port and
+The shared Svelte 5 layer between the mission-ui screens and a host (Ocelle Studio (desktop) or Ocelle Studio (dashboard)).
+It mounts the screens, hands them their data and reacts to their `sk-*` intents. It reads data only through a transport-free port and
 performs **no I/O**: no fetch, XHR, EventSource, WebSocket, Tauri API, storage, `location` or bare `window`. The adapters
 that do I/O live under `apps/*` and `crates/*`. The no-io gate covers `src/**/*.{ts,svelte}`.
 
@@ -188,7 +188,7 @@ The dashboard never shows desktop-only actions. A picker or dialog intent does n
 - After a refused stream, the shell does not subscribe again before a client change. Each later reconnect is a
   shell-side resync.
 - The shell never throws because of a host member.
-- Adapters (#20, #21), `kitty-core` (the kitty-core mission) and any write path are out of scope.
+- Adapters (#20, #21), `studio-core` (the kitty-core mission) and any write path are out of scope.
 
 ## The port: `MissionStatusClient`
 
@@ -230,7 +230,7 @@ shell knows that form, exported from the entry and defined in `src/contract/stre
 **Lifecycle and ownership.** Subscriptions survive state changes; a scoped one resumes from the last cursor it delivered;
 after `log-truncated` the adapter drops its cursor and the consumer re-subscribes from the Mission detail; `refused` may
 arrive at the start or after any reconnect and ends the subscription; `resync` follows each reconnect. The shell owns the
-refresh policy, adapters own transport, reconnect, backoff, cursor bookkeeping and the state mapping, and `kitty-core` owns
+refresh policy, adapters own transport, reconnect, backoff, cursor bookkeeping and the state mapping, and `studio-core` owns
 supervision, discovery, the digest check and the raw relay. Both are written out in
 `kitty-specs/phase0-bootstrap-01M4V5KK/contracts/client-port.md` and `data-model.md`.
 

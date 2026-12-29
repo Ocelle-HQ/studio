@@ -2,9 +2,10 @@
   "repo": "open-kitty/spec-kitty-events",
   "sha": "c4ae9879fb032518153be8c32b33fa591d7a1772",
   "committerDate": "2026-12-17T16:10:37Z",
-  "retrievedAt": "2026-12-21T12:25:07.183Z",
+  "retrievedAt": "2026-12-28T19:11:19.375Z",
   "provenance": "tag",
   "tag": "service-v0.1.0-rc.5",
+  "coreSha": "0e0d1a9638044d571e25f5310d6968a32ae6b73f",
   "paths": [
     "contracts/mission-status",
     "contracts/_shared"

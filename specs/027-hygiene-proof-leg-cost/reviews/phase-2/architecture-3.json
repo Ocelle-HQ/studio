@@ -1,0 +1,60 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 3,
+  "phase": 2,
+  "base": "11d67945b32344644460827b69a030e5dbc1da55",
+  "head": "e25a713ba9db7d83f5ab1fc946a31562a5953b9d",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I-II. Since receipt 2 (head 3a49885) the only non-review code change is scripts/gate-proof/gate-proof.test.mjs (POOL_GATE fixture, 9d3a5366, round-3.md OP-03); git diff --quiet 3a49885 HEAD succeeds for scripts/gate-proof/lib.mjs, scripts/gate-proof.mjs, .github, docs, crates, apps, packages, contracts and vendor. The merge of main dc10f5d1 brought only specs/008-contract-remote-hardening landing records (approvals.md, reviews/landing.json). The rest is specs/027 design and review text (plan.md D3, contracts/leg-cli.md, analysis-report.md, approvals.md, plan round-1 verify-3, execution architecture-4, phase-2 review records and check logs). All touched code stays inside route.json's phase paths; no responsibility moves across the screen, shell, host or core boundary."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "contracts/ (PIN.json), Rust structs, generated frontend types and vendor/ocelle untouched; fragment and record schema unchanged. Receipt 2 ARCH-001 is remediated by ce59fbe7: specs/027-hygiene-proof-leg-cost/contracts/leg-cli.md Exit status now lists 'stage tracing needs bash 4.1 or later at /bin/bash (found <X.Y>)' or '(found none)', citing round-2.md OP-01/OP-02, which matches the string built in scripts/gate-proof/lib.mjs line 208 (TRACED_BASH '/bin/bash' line 188, MIN_BASH joined); plan.md D3 now says '/bin/bash -c <ciCommand>', a fixed path with PATH unchanged, and the once-per-leg probe before any run. The plan was re-approved after the edit (plan squad round 1 verify-3 8b0ddc7d, analysis 18cfb741, execution architecture-4 3b98a0e2, plan gate a4555942)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Order since receipt 2: plan/contract fix ce59fbe7, plan re-verify and re-approval, merge of main dc10f5d1, operator round 3 b707ce7b (OP-03), fixture fix 9d3a5366 with record 2c78fa42 (no red: a fixture race, see enforcement), red/green check f4765323 (tdd-check.json status pass, head 2c78fa42, red phase and fix-2 exit 1, final tests on base exit 1, head exit 0, no problems), Renata round 4 at 3a49885 binding receipt 2 (e788dd7a) and its fix record e25a713b (no code). Earlier findings: receipt 1 ARCH-001 overruled for receipt 1 by the operator (specs/027-hygiene-proof-leg-cost/reviews/phase-2/architecture-1-decision.md), settled, not repeated; receipt 2 ARCH-001 resolved (compatibility); receipt 1/2 ARCH-002 and ARCH-003 are still open notes (lib.mjs, tasks.md line 306 and research.md line 115 unchanged since 3a49885), carried as ARCH-002 and ARCH-003. For landing: the code head moved again (test file only), so L2's CI hygiene runs recorded in research.md R2 must sit at the final code head, as round-2.md already requires."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "package.json, pnpm-workspace.yaml, Cargo.toml and .github/workflows/ci.yml identical between 3a49885 and HEAD; no export, workspace member, generated artifact or Spec Kit copy changes. node tooling/speckit/bin/sync-check.mjs exit 0 (in sync); node scripts/gate-proof.mjs coverage exit 0 ('coverage ok')."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Read the fixture against the runner. scripts/gate-proof/lib.mjs plantRun calls onRun(record) and then restorePlant(dir, ...) in the finally of the same step, after the plant's process has exited; the new POOL_GATE makes plant 0 (with $LATE0) wait, bounded at 600 x 0.05 s, until $RUN.dir-1 exists (written by plant 1 via tmp file and mv) and flag-1.txt in that worktree no longer holds 'planted', so plant 0 can only exit after plant 1's run line has been printed; the assertion ended.indexOf(1) < ended.indexOf(0) is unchanged. With N=3 the first three commands wait until three are held, so plants 0 and 1 run on different workers. Disposable probe in a detached worktree under the scratchpad (removed after): with plant 1 delayed 1 s after its signal, the new fixture passed the pool test 5 of 5; the old fixture from 3a49885 with the same delay failed 3 of 3. The probe confirms the race was real and the fix closes it without a wall-clock dependence (plan D9)."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Observed at head e25a713 with Node v22.24.0 in the agent checkout, tree clean before and after: node --test scripts/gate-proof 104 pass, 0 fail; the test:scripts command line from package.json 1554/1554 pass, 0 fail, 0 skipped, in 2 of 2 full runs; node scripts/check-hygiene.mjs exit 0; sync-check exit 0; gate-proof coverage exit 0; npx eslint scripts/gate-proof exit 0. Pins contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json untouched. Not run by me: the pooled hygiene leg (about 4 min), CI and SonarCloud on the pushed head (landing steps); no real /bin/bash older than 4.1 was run end to end."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from receipts 1 and 2, still open: the deadline kills only the leg's live traced runs; a plant's prepare runs through run() (sh -c, not in the live set, not a process group), so a hanging prepare would outlive --deadline-ms until the job timeout. No hygiene plant has a prepare today.",
+      "evidence": "scripts/gate-proof/lib.mjs run(), runPrepared and the legRuns deadline timer unchanged since receipt 1 (git diff 3a49885 HEAD -- scripts/gate-proof/lib.mjs empty); gates/plants/hygiene/plant.json has no prepare field.",
+      "remedy": "Either register prepare children with the deadline (spawned detached, killed by group), or have loadPlants or runProblems refuse a prepare on a stage-traced gate, with a test."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Carried from receipts 1 and 2, still open: tasks.md T022 still describes a throwaway local merge with origin/claude/tooling-story-test-suites, while research.md R2 measured the phase head (which holds #150, 58a9e14) and cites 'operator answer C', which has no committed record.",
+      "evidence": "specs/027-hygiene-proof-leg-cost/tasks.md line 306 and research.md line 115 unchanged since 3a49885.",
+      "remedy": "Have tasks.md T022 or research.md say that #150 is on the phase head through main, so the headroom figure is the phase-head leg, and cite the operator answer only through a committed record."
+    }
+  ]
+}

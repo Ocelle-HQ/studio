@@ -1,0 +1,32 @@
+## T063 landing hygiene and rust gate on d040b91928f259508886490ef3a10359a64d4de3
+## checkout with no workspace node_modules: absent
+$ node .github/scripts/locked-fetch.mjs yaml ajv
+locked-fetch: yaml@2.9.1, ajv@8.20.0, fast-deep-equal@3.1.3, fast-uri@3.1.8, json-schema-traverse@1.0.0, require-from-string@2.0.2 (integrity and 14-day age verified)
+exit=0
+$ node tooling/speckit/bin/sync-check.mjs && pnpm hygiene && pnpm test:scripts && pnpm test:terminology
+exit=0
+sync-check: tooling/speckit and the installed .specify/ and .claude/skills copies are in sync
+sync-check: tooling/speckit and the installed .specify/ and .claude/skills copies are in sync
+hygiene: 0 finding(s)
+# tests 1537
+# pass 1537
+# fail 0
+# skipped 0
+# tests 13
+# pass 13
+# fail 0
+# skipped 0
+FINDING lines: 0
+$ pnpm test:scripts 2>&1 | grep -n 'crate-names'
+crate-names ok lines: 28
+crate-names not ok lines: 0
+$ cargo fmt --all --check && cargo clippy --workspace --all-targets --frozen -- -D warnings && cargo test --workspace --frozen
+exit=0
+rust tests: passed=245 failed=0 ignored=1
+
+Notes:
+- The exit= line after locked-fetch is the exit of the `tail` it was piped through; the fetch's own success is the
+  "integrity and 14-day age verified" line above it, and the later gate commands need yaml and ajv to run at all.
+- The one ignored Rust test is the NFR-003 latency measurement, ignored on the base too.
+- T062: main bf0c817e merged at d040b919 (no Rust file changed by main); `node scripts/check-hygiene.mjs` 0 findings and
+  crate-names tests 28/28 on the merged head before this run.

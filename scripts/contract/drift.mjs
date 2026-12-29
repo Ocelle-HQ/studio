@@ -1,18 +1,21 @@
 // pnpm contract:drift (the scheduled drift alert, FR-012; needs the network, not a CI gate): fetch upstream with the
 // existing remote path and compare the files below UPSTREAM_PATHS, file by file, with the
 // sha256 hashes of PIN.json. Exit 0 in sync, 1 drift, 2 upstream unreachable (a failed git fetch), 3 any other error,
-// 4 the pinned tree removed or relocated: every pinned file is gone upstream. That is still a failure, never "in sync";
-// the summary lists every removed file and names the new location when upstream's own pin lockfile of the extracted
-// read service (RELOCATION_PIN) records one. What is fetched follows the pin: a `tag` pin (a release of the
-// `service-v*` line) is compared with the newest release tag upstream, so commits on upstream `main` between releases
-// never alert; a `main` or `branch` pin is compared with upstream `main` (HEAD).
+// 4 the pinned tree removed or relocated (every pinned file is gone upstream), 5 a stable release is newer than the rc
+// pin (the bytes are in sync, and the run stays red until the re-pin; exits 1 to 4 take precedence over it).
+// Exit 4 is still a failure, never "in sync"; the summary lists every removed file and names the new location when
+// upstream's own pin lockfile of the extracted read service (RELOCATION_PIN) records one. What is fetched follows the
+// pin: a `tag` pin (a release of the `service-v*` line) is compared with the newest release tag upstream, so commits on
+// upstream `main` between releases never alert; a `main` or `branch` pin is compared with upstream `main` (HEAD). For a
+// release-candidate tag pin, every summary after the release tags were listed carries the stable-release line when any
+// stable release newer than the pin exists, whether or not it is the newest tag; main and branch pins never exit 5.
 // The Markdown summary goes to stdout and, when GITHUB_STEP_SUMMARY is set, to that file (never through a shell).
 // Imports: Node built-ins, common.mjs and remote.mjs only (F-41).
 import { appendFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { RELEASE_TAG_PREFIX, REPO, ROOT, UPSTREAM_PATHS, comparePinnedFiles, readText, LAYOUT } from './common.mjs';
-import { fetchRef, isReleaseCandidate, latestReleaseTag } from './remote.mjs';
+import { RELEASE_TAG_PREFIX, REPO, ROOT, UPSTREAM_PATHS, comparePinnedFiles, isReleaseCandidate, readText, releaseOrder, LAYOUT } from './common.mjs';
+import { fetchRef as remoteFetchRef, releaseTags as remoteReleaseTags } from './remote.mjs';
 
 const HEADING = '## Contract drift';
 /** Upstream's pin of the extracted read service, whose release carries the contract bundles (upstream ADR 2026-10-29-1). */
@@ -67,17 +70,31 @@ export function relocationFrom(text) {
 }
 
 /**
+ * Pure: the stable releases (not release candidates) of `tags` that order above the release-candidate pin `pinTag`,
+ * newest first. Empty for a stable pin, or a pin that is not a release tag.
+ */
+export function newerStableReleases(tags, pinTag) {
+  const pinOrder = releaseOrder(pinTag);
+  if (pinOrder === null || !isReleaseCandidate(pinTag)) return [];
+  return tags.filter((t) => releaseOrder(t) !== null && !isReleaseCandidate(t) && releaseOrder(t) > pinOrder)
+    .sort((a, b) => releaseOrder(b) - releaseOrder(a));
+}
+
+/** Pure: the stable-release line for the newest stable release `stable` above the release-candidate pin `pinTag`. */
+export const stableReleaseLine = (stable, pinTag) =>
+  `Stable release: \`${stable}\` is newer than the pinned release candidate \`${pinTag}\`. Re-pin to it (docs/ci.md, "Contract drift").`;
+
+/**
  * Pure: the Markdown summary of a comparison. `relocation` matters only when the whole pinned tree was removed.
- * `release` (`{ tag, pinTag }`) says the comparison was against the newest release tag `tag`, for a pin of `pinTag`.
+ * `release` (`{ tag, pinTag, stable }`) says the comparison was against the newest release tag `tag`, for a pin of
+ * `pinTag`; `stable`, when set, is the newest stable release above a release-candidate pin.
  */
 export function summarise({ head, pinSha, result, total, pinCount = Infinity, relocation = null, release = null }) {
   const lines = release
     ? [HEADING, '', `Upstream \`${REPO}\` release \`${release.tag}\` (\`${head}\`), the newest \`${RELEASE_TAG_PREFIX}*\` tag, `
       + `compared with the pinned \`${release.pinTag}\` (\`${pinSha}\`).`, '']
     : [HEADING, '', `Upstream \`${REPO}\` HEAD \`${head}\` compared with the pinned \`${pinSha}\`.`, ''];
-  if (release && release.tag !== release.pinTag && isReleaseCandidate(release.pinTag) && !isReleaseCandidate(release.tag)) {
-    lines.push(`Stable release: \`${release.tag}\` is not a release candidate, and the pin is. Re-pin to it (docs/ci.md, "Contract drift").`, '');
-  }
+  if (release?.stable) lines.push(stableReleaseLine(release.stable, release.pinTag), '');
   const count = result.added.length + result.removed.length + result.changed.length;
   const kind = classify(result, pinCount);
   if (kind === 'in-sync') return [...lines, `In sync: ${files(total)} match PIN.json.`, ''].join('\n');
@@ -98,8 +115,11 @@ export function summarise({ head, pinSha, result, total, pinCount = Infinity, re
   ].join('\n');
 }
 
-/** Run the comparison; returns { code, text }. Nothing here prints. */
-export function drift(root = ROOT) {
+/**
+ * Run the comparison; returns { code, text }. Nothing here prints. `releaseTags` and `fetchRef` default to the
+ * remote.mjs functions; the tests inject them to fail after the tag list without a network.
+ */
+export function drift(root = ROOT, { releaseTags = remoteReleaseTags, fetchRef = remoteFetchRef } = {}) {
   let pin;
   try {
     pin = readPinFiles(root);
@@ -108,23 +128,25 @@ export function drift(root = ROOT) {
   }
   let head;
   let release = null;
+  // A one-line return after the tag list still carries the stable-release line (exits 2 and 3).
+  const brief = (line) => [HEADING, '', line, '', ...(release?.stable ? [stableReleaseLine(release.stable, release.pinTag), ''] : [])].join('\n');
   try {
     if (pin.tag) {
-      const latest = latestReleaseTag();
-      if (!latest) {
+      // One ls-remote gives both the newest tag and the stable releases above the pin.
+      const tags = Object.keys(releaseTags()).filter((t) => releaseOrder(t) !== null).sort((a, b) => releaseOrder(b) - releaseOrder(a));
+      if (!tags.length) {
         return { code: 3, text: [HEADING, '', `Error: upstream \`${REPO}\` has no \`${RELEASE_TAG_PREFIX}*\` release tag to compare with.`, ''].join('\n') };
       }
-      release = { tag: latest.tag, pinTag: pin.tag };
-      head = fetchRef(`refs/tags/${latest.tag}`);
+      release = { tag: tags[0], pinTag: pin.tag, stable: newerStableReleases(tags, pin.tag)[0] ?? null };
+      head = fetchRef(`refs/tags/${tags[0]}`);
     } else {
       head = fetchRef('HEAD');
     }
   } catch (err) {
     const code = exitCodeFor(err);
-    const line = code === 2
+    return { code, text: brief(code === 2
       ? `Upstream unreachable: the git fetch of \`${REPO}\` failed, so nothing was compared.`
-      : `Error: ${err.message.split('\n')[0]}`;
-    return { code, text: [HEADING, '', line, ''].join('\n') };
+      : `Error: ${err.message.split('\n')[0]}`) };
   }
   try {
     const fetched = head.contractFiles();
@@ -139,10 +161,11 @@ export function drift(root = ROOT) {
         relocation = null; // no such file at upstream HEAD
       }
     }
-    const code = { 'in-sync': 0, drift: 1, removed: 4 }[kind];
+    // Exits 1 to 4 take precedence; in sync with a stable release above a release-candidate pin is 5.
+    const code = kind === 'in-sync' && release?.stable ? 5 : { 'in-sync': 0, drift: 1, removed: 4 }[kind];
     return { code, text: summarise({ head: head.commit, pinSha: pin.sha, result, total: Object.keys(fetched).length, pinCount, relocation, release }) };
   } catch (err) {
-    return { code: 3, text: [HEADING, '', `Error: ${err.message.split('\n')[0]}`, ''].join('\n') };
+    return { code: 3, text: brief(`Error: ${err.message.split('\n')[0]}`) };
   } finally {
     head.cleanup();
   }

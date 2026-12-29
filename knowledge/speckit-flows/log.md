@@ -4,6 +4,122 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-29
+
+- 027 estimated the pooled hygiene leg's CI time from a serial CI/local ratio (336/282, about 1.19). That predicted
+  about 252-268 s. CI took 328-342 s, a ratio of about 1.7: under the pool, each `check-hygiene.mjs` run competes with
+  two internally parallel `test:scripts` runs on 4 vCPU and goes from about 7 s to 17-40 s. Plan D8's trigger fired.
+  Evidence: 027 research.md § R2; jobs 162068801653 and 162092014520. Candidate: ci-perf plans size a pooled target
+  from summed CPU / runner cores, or from a CI run of the pool, not from a serial ratio.
+- After the amendment, 027's SC-001 bound ("at most 480 s") equals the leg's own `--deadline-ms`, so a proven leg meets
+  it by definition: only "proven" can fail. Evidence: 027 spec check 3 SPEC-3-02, analysis U3, execution receipt 3.
+  Candidate: the spec check flags a speed criterion that is no stricter than a fail-closed limit of the same run.
+- Amending the subject of a committed architecture decision record (9ec28e9) made `architecture-check.sh` refuse it, and
+  the lane restarted on `claude/op-027-proof-leg-time-r2` from 1cedd9a. Evidence: 027 phase 2 decision, re-recorded
+  as 620b65a. Candidate: `record-gate.sh` or the docs warn that decision-record commits are bound by their message and
+  are never amended.
+- Auto mode refused to push the agent-written SC-001 amendment (152defd8) as "undermining oversight". It refused again
+  after the orchestrator relayed the operator's approval. Only a permission grant in the lane session let it through,
+  about 1.5 hours later. Evidence: 027 landing, push of 152defd8 and 19eab2d5. Candidate: when an operator decision
+  relaxes an acceptance criterion, the orchestrator records the decision first (an `approvals.md` row naming it), so
+  the lane's amendment follows a recorded decision and does not precede it.
+- One amendment to an approved criterion took 7 agent calls and 3 gates before landing could go on: planner, spec
+  check, verify, analysis twice, tasks fix, Andy receipt. Every approved artifact goes stale on any edit.
+  Evidence: 027 commits 152defd8 to 704509d7. Candidate: none proposed; measure in CI before the spec fixes a number.
+- `verdict.sh` takes only a phase number, so it cannot validate a landing round. 027's landing round 1 was checked
+  only by `scope-check.sh`. Evidence: 027 `reviews/landing/round-1.md` (c6be3a78). Candidate: `verdict.sh` accepts
+  `landing`.
+- In 027's landing review, `pkill -f "story/scripts/tdd-check.sh 2"` also killed a `tdd-check.sh` process the reviewer
+  had not started. Evidence: 027 landing round 1 report. Candidate: profiles stop only the processes they started,
+  by pid.
+- A `tdd-check.sh` worktree with the checkout's `node_modules` symlinked in let `pnpm install --frozen-lockfile` write
+  through into the checkout's ignored `node_modules`. Evidence: 027 landing round 1 report; related #63. Candidate:
+  `tdd-check.sh` refuses a symlinked `node_modules`, or installs into a real directory.
+- Worked: 027's per-run log lines (worker, start, ms, stage) made the CI miss diagnosable from the log alone. Critical
+  path, worker load and the CPU floor were all visible without a re-run. Evidence: jobs 162068801653 and
+  162092014520.
+- Worked: 027 matched SC-002 by plant id and exact pattern. `email-address` is a substring of four plant patterns, one
+  of them added since the base measurement, so a loose match would have paired the wrong runs. Evidence: 027
+  execution receipt 3 (ARCH-008), `research/sc002-compare.mjs`.
+- 027's phase 2 had two operator rounds in a row (round 2 for SonarCloud, round 3 for a flaky test). Andy's phase
+  receipt 2 was written for round 2's fix, then its blocker was remediated in the plan, so no Renata round ever bound
+  it. `phase-input 2` then refused with exit 3 ("stale partial architecture round"). The only recovery the validator
+  accepts is a Renata round that binds the stale receipt: round 4 reviewed the old candidate 3a49885 and copied
+  findings already fixed at HEAD, ivan wrote a no-change fix note, and only round 5 decided the phase. That is one
+  extra Renata call and one extra implementer call, plus about 5 hours waiting for the operator. Evidence: 027
+  `reviews/phase-2/architecture-2.json` (79449c7), round-4.md (e788dd7), round-4-fixes.md (e25a713), round-5.md
+  (40b223d). Candidate: when a phase receipt is blocking and the next round is an operator round, the orchestrator
+  runs a Renata round first to bind the receipt; or `architecture-check.sh` accepts an operator round
+  (`reviewer: human:`) that names the receipt as binding it.
+- A race in 027's phase 2 pool test (plant 0 waited for a file plant 1 wrote before its process exited) passed every
+  phase round and failed only in landing, in 1 of 4 local `pnpm test:scripts` runs after a merge of main. It mattered
+  because `test:scripts` runs inside the hygiene gate and both proof-leg runs that reach it. Evidence: 027
+  round-3.md OP-03 (b707ce7), fix 9d3a536; the reproduction with a 1 s delay is in round-3-fixes.md (2c78fa4).
+  Candidate: the review procedure runs a phase's new concurrency tests several times (for example 5 isolated runs)
+  and flags any ordering assertion that waits on a signal sent before the process it orders has exited.
+- Main grew the hygiene plant set (29 to 30, specs/005) after 027's phase 2 was approved. This made the earlier CI logs
+  fail the SC-002 script, which compared every log with the current `plant.json`. It also staled phase 2 for a third
+  main-merge accept. Evidence: 027 merge 4adeba5, sc002-compare.mjs fix 7bb778c, accept 09f346b. Candidate:
+  evidence scripts read the plant set at each log's commit from the start; and units.sh does not count a merge of
+  main that leaves the phase's own paths unchanged as making the phase stale (#63).
+- Phase 3's implementer checked only `pnpm test:contract`. Its new `cli.test.mjs` spawn helper dropped `NODE_OPTIONS`,
+  which the spawn guard in `test:scripts` refuses, so the failure surfaced first in the orchestrator's `tdd-check.sh 3`
+  and cost a review round. Evidence: 008 phase 3 tdd-check 0846cd7 (`head_exit 1`), round 1 R1-01 (363c6d6), fix
+  1999c4b. Candidate: the implement procedure runs `pnpm run test:scripts` (or the phase's story-test selection)
+  before handing off.
+- A lane `tdd-check.sh` takes 15 to 36 minutes (three full runs), past the 30-minute default limit of a background
+  Bash call. The first phase 3 run was stopped mid head run and left its worktree under the system temp directory.
+  Evidence: 008 phase 3, run stopped after the base and red runs; worktree removed by hand before the rerun. Candidate:
+  `tdd-check.sh` removes its worktrees on exit or signal (trap), and the run skill gives tdd-check a longer limit.
+- Every review round re-ran `tdd-check.sh` (15 to 36 minutes) because the committed `tdd-check.json` names the head
+  before the orchestrator's `chore(phase-N): red/green check` commit, never HEAD. Evidence: 008 phases 1-5 round
+  files and the landing round, all "re-ran because the recorded head was not HEAD". Candidate: the review accepts a
+  recorded head whose descendants up to HEAD touch only `reviews/phase-N/`.
+- Merging main at a phase boundary, as the orchestrator asked, made the just-approved phase stale and needed an
+  operator accept. With T000's merge it also made a full landing fold impossible, because `fold-history.sh` refuses a
+  range holding a merge. Evidence: 008 merge 2a9dbff, accept 71e9fdb, fold skip 1f3de32. Candidate: `verdict.sh`
+  treats a first-parent merge of `origin/main` that touches no file of the phase as no change to the phase, or the
+  lane merges main only at landing step 7.
+- An implementer started `gate-proof.mjs leg --gate contract` with its work uncommitted. The proof restores each
+  plant's target with `git checkout HEAD`, which overwrote the uncommitted `check.mjs`. The edit was redone and the
+  proof passed on the committed tree. Evidence: 008 phase 2 implement report, green 7ab83ae. Candidate: `gate-proof.mjs`
+  refuses a dirty tree.
+- A test title that contained a plant's `expectFailPattern` ("pin provenance") failed the contract proof, because
+  node:test prints titles in the clean run. Evidence: 008 phase 2, title renamed in 7ab83ae. Candidate: a note in the
+  implementer profile's general notes, or the proof matches problem lines, not the whole output.
+- These earlier findings recurred in 008, with no new candidate:
+  - the guard-commit fallback for a fresh lane with no `.specify/feature.json` (merge 11a748c);
+  - false scope failures on `route.json` when implementers check from `base.sha` (phases 2, 3 and 5 reports);
+  - `summary.sh` dropping the landing-fold base on regeneration (regenerated at landing, not committed; section kept
+    at a09dbca and e51e5a9).
+
+- Merging `main` at each phase boundary (the orchestrator's rule) puts merge commits in the range that the landing fold
+  needs, so `fold-history.sh` refuses it ("history has merge commits; fold before merging main"). The tasks planned a
+  landing fold from phase 1's `base.sha` (analysis I4) that could no longer run. Evidence: 005-rust-crate-rename merges
+  4019ae03, 5877839d and 0dad7002; operator gate `fold-landing skip` (f7dfb248). Candidate: `/ocelle-run` either folds
+  each phase before its boundary merge or states that the boundary merges rule out a landing fold, and the tasks
+  template stops planning one in that case.
+- A boundary merge of `main` made after a phase's approval makes that phase stale ("code changed after review round 1"),
+  and each one needed an operator acceptance. Evidence: 005-rust-crate-rename phase 2 accept 8bc265a (merge 5877839d)
+  and phase 3 accept 46c0b8c (merge 0dad7002 plus a tasks-only fix). Candidate: `story_same_code` treats a merge of
+  `main` whose diff from the reviewed head equals `main`'s own change as the same code, or a scripted "main-merge"
+  acceptance.
+- If the implementer runs `tdd-check.sh` before committing evidence and task ticks, `units.sh` refuses the phase ("did not
+  check the reviewed code"), because `story_same_code` counts `evidence/` and `tasks.md` as code. The re-run took about
+  an hour. Evidence: 005-rust-crate-rename phase 3, tdd-check head 0d653136 against reviewed head 670a91ef; re-run
+  committed at db370f36. Candidate: the implement skill runs `tdd-check.sh` last, after the evidence commit, or the
+  freshness diff excludes the feature's `evidence/` and checkbox-only `tasks.md` changes.
+- An exported `SPECIFY_FEATURE_DIRECTORY` leaks into the tooling fixture tests that `tdd-check.sh` runs at head, which
+  makes the head result invalid. Evidence: 005-rust-crate-rename phase 3 review round 1, "What I could not do". Candidate:
+  `tdd-check.sh` and `red.sh` unset it for the test run.
+- `accept.sh` writes the fixed text "not approved" into every acceptance file, including acceptances of phases whose
+  round was approved and only went stale. Evidence: 005-rust-crate-rename `reviews/phase-2/operator-accepted.md` and
+  `reviews/phase-3/operator-accepted.md`; landing review L1-05. Candidate: `accept.sh` words the reason from the
+  verdict (approved but stale, or changes requested).
+- Plans that name a shared plant leg by its index go stale when another mission appends legs. Evidence:
+  005-rust-crate-rename "index 18", which became 29 after missions 009/010; tasks-only fix 2f7419dd and re-approval
+  750a4c0. Candidate: plans and tasks name plant legs by `expectFailPattern` and say "append at the end".
+
 ## 2026-12-28
 
 - A landing fix to an earlier phase can never be fresh again: `verdict.sh` ends phase 3's window at phase 4's
@@ -99,8 +215,8 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 - The last phase's review window runs to HEAD, so every landing commit makes it stale and breaks its docs-only
   exemption. Evidence: 001 phase 9 round 4 (R4-01, 4a03063), `tdd-gap-last-phase-landing-window` (4e59cf3).
   Candidate: end the last phase's window at the landing `start.sha`.
-- `tdd-check.sh`'s worktree shares `target/`, leaving a kitty-stub binary built with the deleted worktree's
-  `CARGO_MANIFEST_DIR`; three openapi tests then fail in the checkout until `cargo clean -p kitty-stub`. Evidence: 001
+- `tdd-check.sh`'s worktree shares `target/`, leaving a stub binary (now `studio-stub`) built with the deleted worktree's
+  `CARGO_MANIFEST_DIR`; three openapi tests then fail in the checkout until the stub crate is cleaned (`cargo clean -p studio-stub` today). Evidence: 001
   phase 5 round 5 (R5-02, a5f03d7). Candidate: #63 (own `CARGO_TARGET_DIR` for the check worktree).
 - A dev-dependency bump on `main` (`@eslint/js` 10.0.1, `no-useless-assignment`) turned already-accepted phases red in
   CI after a main merge, so three phases needed fix rounds at landing. Evidence: 001 phase 2 round 5 (R5-03, a9115fc),

@@ -37,8 +37,8 @@ const RUST_ONLY = { default: IVAN, implementers: [IVAN, RANDY], specialists: [{ 
 const ROOT_FILES = { root_files: ['Cargo.lock', 'Cargo.toml', 'package.json', 'pnpm-lock.yaml', 'rust-toolchain.toml'] };
 
 // Fixture paths of each kind.
-const CRATE_SRC = p('crates', 'kitty-core', 'src', 'lib.rs');
-const CRATE_TEST = p('crates', 'kitty-core', 'tests', 'supervisor.rs');
+const CRATE_SRC = p('crates', 'studio-core', 'src', 'lib.rs');
+const CRATE_TEST = p('crates', 'studio-core', 'tests', 'supervisor.rs');
 const TAURI = p('apps', 'desktop', 'src-tauri', 'src', 'main.rs');
 const UI_FILE = p('packages', 'mission-ui', 'src', 'screen.ts');
 const SHELL_FILE = p('packages', 'mission-shell', 'src', 'App.svelte');
@@ -137,8 +137,8 @@ test('US1 s1: a phase naming only Rust paths routes to rust-randy with rule stac
 });
 
 test('US1 s1: Rust root files and a named Rust directory belong to rust-randy', () => {
-  const d = fixture({ phases: { 3: [task(1, 'Cargo.toml', 'Cargo.lock'), task(2, p('crates', 'kitty-core', '**'))] } });
-  routes(d, 3, { paths: ['Cargo.lock', 'Cargo.toml', p('crates', 'kitty-core', '**')], profile: RANDY, profile_section: RANDY_SECTION, rule: `stack:${RANDY}` });
+  const d = fixture({ phases: { 3: [task(1, 'Cargo.toml', 'Cargo.lock'), task(2, p('crates', 'studio-core', '**'))] } });
+  routes(d, 3, { paths: ['Cargo.lock', 'Cargo.toml', p('crates', 'studio-core', '**')], profile: RANDY, profile_section: RANDY_SECTION, rule: `stack:${RANDY}` });
 });
 
 test('US1 s2: with lit-lilly and svelte-sven configured, mission-ui goes to lit-lilly and mission-shell to svelte-sven', () => {
@@ -289,7 +289,7 @@ for (const [label, rootFiles] of INVALID_ROOT_FILES) {
 }
 
 test('US2 s5: a path matching two configured specialists is refused, naming the path and both specialists', () => {
-  const routing = { default: IVAN, implementers: [IVAN, RANDY, LILLY], specialists: [{ profile: RANDY, patterns: [p('crates', '**')] }, { profile: LILLY, patterns: [p('crates', 'kitty-core', '**')] }] };
+  const routing = { default: IVAN, implementers: [IVAN, RANDY, LILLY], specialists: [{ profile: RANDY, patterns: [p('crates', '**')] }, { profile: LILLY, patterns: [p('crates', 'studio-core', '**')] }] };
   const d = fixture({ routing, phases: { 1: [task(1, CRATE_SRC)] } });
   refuses(router(d, '1'), CRATE_SRC, RANDY, LILLY);
 });

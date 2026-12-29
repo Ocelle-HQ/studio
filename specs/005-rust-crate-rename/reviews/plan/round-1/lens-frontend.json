@@ -1,0 +1,26 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "frontend",
+  "input_digest": "sha256:e5c18fa535c67114a502156b4c18d349b6140dd174aeebd9d31509f029813bd1",
+  "findings": [
+    {
+      "id": "PLAN-FRONTEND-1-001",
+      "severity": 2,
+      "title": "The plan does not say the FR-012 check stays off the Storybook build output, which the hygiene runner already scans and which holds the excluded mission-ui/mission-shell brand copy under non-excluded paths",
+      "evidence": [
+        "research.md § R5: 'scripts/check-hygiene.mjs calls crateNameFindings for every text file in the list it already builds (git ls-files -co --exclude-standard ...)'; contracts/names.md § 2: 'Runs in: pnpm hygiene ... over git ls-files -co --exclude-standard'. Neither names the runner's second scanned set or the --storybook-static mode.",
+        "scripts/check-hygiene.mjs:20 DEFAULT_STATIC = 'apps/storybook/storybook-static'; :259 default mode also runs scanFiles(staticPaths(join(root, DEFAULT_STATIC))) after the git list at :258; :254 the --storybook-static mode runs scanFiles over the built directory; :112 scanFiles calls scanText per file, the natural place to hook a per-file check.",
+        "package.json:24 \"build-storybook\": \"pnpm storybook:build-only && node scripts/check-hygiene.mjs --storybook-static\"; package.json:26 \"visual\": \"pnpm build-storybook && bash scripts/visual.sh\".",
+        "apps/storybook/.storybook/main.ts:6 bundles packages/mission-ui and packages/mission-shell stories; their sources carry group C strings that FR-010 items 5 and 6 exclude only by source path: packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts:76 '<span>kitty desktop</span>', packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.stories.ts:195 brandName: 'kitty dashboard', packages/mission-ui/src/defaults/projects-copy.ts:29 'Kitty Desktop never changes the selected project.'",
+        "research.md § R4 EXCLUDED item 5 is the path prefix 'packages/mission-ui/' and item 6 three exact source paths; a built file under apps/storybook/storybook-static/ matches neither, and FR-010 item 7 forbids adding another exclusion."
+      ],
+      "claim": "If the implementer wires crateNameFindings into scanFiles/scanText (where every other per-file rule runs), the built Storybook bundles carry the excluded brand copy under apps/storybook/storybook-static/ paths and yield [old-crate-name] findings. `pnpm build-storybook` and `pnpm visual` then fail, and so does `pnpm hygiene` on any checkout that holds a Storybook build. The visual-regression workflow (constitution IV) would break with no FR-010 remedy available. The CI hygiene job has no Storybook build, so CI would not catch this, and no planned test pins the behaviour. FR-012 scopes the check to files tracked by Git, so build output is out of scope, but the plan leaves this implicit.",
+      "remedies": [
+        "In research R5 and contracts/names.md § 2, state that the check runs only over the listFiles() set in the default mode (check-hygiene.mjs:258), not inside scanFiles/scanText, not over DEFAULT_STATIC (:259) and not in the --storybook-static/--scan-dir mode (:254). Add a phase 3 test in crate-names.test.mjs (or the runner's tests) that runs the runner with a scan directory or storybook-static path holding the text 'kitty desktop' and asserts no [old-crate-name] finding."
+      ]
+    }
+  ]
+}
