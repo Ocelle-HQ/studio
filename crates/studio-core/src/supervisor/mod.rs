@@ -99,12 +99,13 @@ fn ack(ack: Ack) {
     }
 }
 
-/// Controls a running supervisor. Dropping it aborts the task, and the task's guard then sends SIGKILL to the
-/// process group (no grace period; A-05).
+/// Controls a running supervisor. Dropping it aborts the watcher task, whose guard aborts the state machine's task,
+/// and that task's child guard then sends SIGKILL to the process group (no grace period; A-05).
 #[doc(hidden)]
 pub struct SupervisorHandle {
     commands: mpsc::UnboundedSender<Cmd>,
-    task: Option<JoinHandle<()>>,
+    /// The watcher: it awaits the state machine's task and reports a panic of it (FR-005).
+    task: Option<JoinHandle<Result<(), SupervisorPanicked>>>,
     capture: Arc<OutputCapture>,
     failures: FailureLog,
 }
@@ -137,7 +138,7 @@ impl SupervisorHandle {
         let acked = rx.await;
         let task = self.task.take();
         if let Some(task) = task {
-            task.await.map_err(|_| SupervisorPanicked)?;
+            task.await.map_err(|_| SupervisorPanicked)??;
         }
         acked.map_err(|_| SupervisorPanicked)
     }
@@ -161,14 +162,83 @@ impl Drop for SupervisorHandle {
     }
 }
 
+/// The sink wrapper that remembers the last published status for the panic watcher (FR-005, Studio #31). Before any
+/// publish it holds the machine's initial generation 1, so a panic before the first `Starting` reports generation 1.
+struct LastStatus {
+    inner: Arc<dyn StatusSink>,
+    generation: std::sync::Mutex<u64>,
+}
+
+impl LastStatus {
+    fn new(inner: Arc<dyn StatusSink>) -> Arc<Self> {
+        Arc::new(Self {
+            inner,
+            generation: std::sync::Mutex::new(1),
+        })
+    }
+
+    /// The one terminal status after a panic of the state machine: `Stopped` + `SupervisorPanicked`.
+    fn publish_panicked(&self) {
+        let generation = *self
+            .generation
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        self.inner.publish(CoreStatus {
+            state: SupervisionState::Stopped,
+            degraded: DegradedReason::SupervisorPanicked,
+            generation,
+            attempt: 0,
+            left_initial_start: true,
+        });
+    }
+}
+
+impl StatusSink for LastStatus {
+    fn publish(&self, status: CoreStatus) {
+        *self
+            .generation
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = status.generation;
+        self.inner.publish(status);
+    }
+}
+
+/// Aborts the task when dropped: the watcher holds the state machine's task through it, so aborting the watcher
+/// aborts the machine too (A-05).
+struct AbortOnDrop(JoinHandle<()>);
+
+impl Drop for AbortOnDrop {
+    fn drop(&mut self) {
+        self.0.abort();
+    }
+}
+
+/// Awaits the state machine's task. A panic of it publishes the terminal status once; nothing is published after it,
+/// because the machine, its command receiver and its child guard went with the task (FR-005).
+async fn watch(machine: JoinHandle<()>, last: Arc<LastStatus>) -> Result<(), SupervisorPanicked> {
+    let mut guard = AbortOnDrop(machine);
+    match (&mut guard.0).await {
+        Ok(()) => Ok(()),
+        Err(e) if e.is_panic() => {
+            last.publish_panicked();
+            Err(SupervisorPanicked)
+        }
+        // Cancelled: only the guard aborts the machine, and it does so only when this watcher is gone.
+        Err(_) => Err(SupervisorPanicked),
+    }
+}
+
 /// Starts the supervisor task on `runtime`. The first status it publishes is `Starting` (generation 1), or `Stopped`
-/// when the service cannot be located or run.
+/// when the service cannot be located or run. The state machine runs as an inner task under a watcher task; after a
+/// panic of the machine the last status is `Stopped` + `DegradedReason::SupervisorPanicked` (FR-005).
 #[doc(hidden)]
 pub fn spawn_supervisor(
     config: SupervisorConfig,
     sink: Arc<dyn StatusSink>,
     runtime: &Handle,
 ) -> SupervisorHandle {
+    let last = LastStatus::new(sink);
+    let sink: Arc<dyn StatusSink> = last.clone();
     let (commands, rx) = mpsc::unbounded_channel();
     let capture = Arc::new(OutputCapture::new());
     let failures = FailureLog::default();
@@ -184,7 +254,8 @@ pub fn spawn_supervisor(
         published_any: false,
         left_initial_start: false,
     };
-    let task = runtime.spawn(machine.run());
+    let machine = runtime.spawn(machine.run());
+    let task = runtime.spawn(watch(machine, last));
     SupervisorHandle {
         commands,
         task: Some(task),

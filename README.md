@@ -381,7 +381,7 @@ is not `#[non_exhaustive]`. The ten fields and their defaults:
 
 **Match on the outcomes with a wildcard arm.** These enums are `#[non_exhaustive]`, so a host's `match` needs a `_ =>`
 arm: `ReadOutcome`, `StreamOpenError`, `SupervisionState`, `DegradedReason`, `Actual`, `MissingReason`,
-`TransportFailure`, `UnavailableReason`, `StreamEvent` and `StreamDiagnostic`. A later release can add a variant without
+`TransportFailure`, `UnavailableReason`, `StreamEvent`, `StreamDiagnostic` and `RouteMatch`. A later release can add a variant without
 breaking a host that has the arm. The plain structs (`CoreStatus`, `Mismatch`, `ServiceMissing`) stay exhaustive. `StreamOpenError` is no longer `Copy`: it carries a `CoreStatus` or a `Mismatch`, so clone it
 or take it by reference.
 
@@ -391,6 +391,11 @@ or take it by reference.
 **Resume a forwarded stream with `streamCursor`.** `forward()` sends only `Host` and `Accept`, never `Last-Event-ID`. A
 proxy, as in `#21`, resumes by putting the last `streamCursor` it saw in the request target. `streamCursor` resumes only
 a stream scoped by `missionId`; an unscoped stream ignores it.
+
+**Classify a proxied request with `classify`.** `classify(target)` returns `RouteMatch::Read { operation_id }`,
+`RouteMatch::Stream` or `RouteMatch::NoMatch` from the core's own route table; every target `forward()` refuses is
+`NoMatch`. Forward only `Read` and `Stream`, and answer `NoMatch` locally. The rules are in
+[`crates/studio-core/README.md`](crates/studio-core/README.md) (Studio #31).
 
 **Know what a timeout covers.** `TransportFailure::Timeout` also covers a connect or response-head timeout, not only a
 slow read. `TransportFailure` carries no HTTP status, because no answer arrived. (On the change stream, the same failure
@@ -407,8 +412,11 @@ host asked for):
 | `Ready` | `connected` |
 | `Stopped` with a missing service | `degraded: service-missing` |
 | `Stopped` with a contract mismatch | `degraded: contract-mismatch` |
+| `Stopped` after a supervisor panic (`DegradedReason::SupervisorPanicked`) | `degraded: service-missing` |
 
-The hint never goes back to `connecting`, not even after `retry()`.
+The hint never goes back to `connecting`, not even after `retry()`. A supervisor panic is terminal: restart the host's
+core, and tell it apart from a missing service by `CoreStatus::degraded` (see
+[`crates/studio-core/README.md`](crates/studio-core/README.md), Studio #31).
 
 **A broken pin.** If the pinned contract itself cannot be parsed, Studio core launches nothing and the status is
 `Stopped` with `ContractMismatch`. This is the only status that case produces. Its `Mismatch.expected` is an all-zero

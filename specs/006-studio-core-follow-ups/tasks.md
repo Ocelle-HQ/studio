@@ -64,7 +64,7 @@ supervisor panic. Hosts #21 and #20 consume this phase first (FR-018).
   counts a build failure of the final tests on the phase base as red when the "final tests on scaffold" check gives an
   assertion red); stop and report if any is missing. No repository file changes besides the merge (plan § Phases,
   spec "Depends on", Notes)
-- [ ] T002 [US1] [US2] Scaffold commit (no test file): in `crates/studio-core/src/routes.rs` add
+- [X] T002 [US1] [US2] Scaffold commit (no test file): in `crates/studio-core/src/routes.rs` add
   `#[non_exhaustive] pub enum RouteMatch { Read { operation_id: &'static str }, Stream, NoMatch }`
   (data-model.md `RouteMatch.Read.operation_id`), `pub fn classify(target: &str) -> RouteMatch` with an
   `unimplemented!` body, and `#[doc(hidden)] pub fn all_operations() -> impl Iterator<Item = &'static RouteEntry>`;
@@ -74,7 +74,7 @@ supervisor panic. Hosts #21 and #20 consume this phase first (FR-018).
 
 ### Red tests (commit alone, then `red.sh 1 phase`)
 
-- [ ] T003 [P] [US1] Write `crates/studio-core/tests/routes_classify.rs` (FR-001, SC-007; research.md R1;
+- [X] T003 [P] [US1] Write `crates/studio-core/tests/routes_classify.rs` (FR-001, SC-007; research.md R1;
   data-model.md `RouteMatch` rule order):
   - every read entry of `routes::all_operations()`: the target `ReadRequest::target` builds, with and without query
     pairs, classifies as `Read { operation_id }` of that entry (US1 scenarios 1, 4);
@@ -89,7 +89,7 @@ supervisor panic. Hosts #21 and #20 consume this phase first (FR-018).
   - the `http::Uri` branch (SPEC-3-01): `/api/v1/project?x=a b`, `/api/v1/missions/a b`, `/api/v1/project?x="`
     classify as `NoMatch`, and `ContractClient::forward` of each against a closed loopback port returns
     `InvalidParameter("path_and_query")`; `/api/v1/project?x={` classifies as the project read (US1 scenario 5)
-- [ ] T004 [P] [US2] Write `crates/studio-core/tests/panic_status.rs`, its own test binary with a panic counter as
+- [X] T004 [P] [US2] Write `crates/studio-core/tests/panic_status.rs`, its own test binary with a panic counter as
   `tests/panic_probe.rs` has (FR-005, SC-002; research.md R2; data-model.md `DegradedReason.SupervisorPanicked`):
   - a `Discovery` that panics in `locate()` (before any publish): within 1 s the status is `Stopped` +
     `SupervisorPanicked`, generation 1, `attempt: 0`, `left_initial_start: true`;
@@ -101,29 +101,29 @@ supervisor panic. Hosts #21 and #20 consume this phase first (FR-018).
 
 ### Green
 
-- [ ] T005 [US1] In `crates/studio-core/src/forward.rs` extract `pub(crate) fn pass_through_accepts(target: &str) ->
+- [X] T005 [US1] In `crates/studio-core/src/forward.rs` extract `pub(crate) fn pass_through_accepts(target: &str) ->
   bool` (prefix `/api/v1/`, `is_safe_target`, successful `http::Uri` parse) and make `ContractClient::forward` call it;
   its refusals and `InvalidParameter("path_and_query")` stay unchanged (FR-001, SPEC-3-01; research.md R1)
-- [ ] T006 [US1] Implement `classify` and `all_operations` in `crates/studio-core/src/routes.rs` over the one embedded
+- [X] T006 [US1] Implement `classify` and `all_operations` in `crates/studio-core/src/routes.rs` over the one embedded
   `table()`, in the rule order of data-model.md `RouteMatch` (pass-through test first, cut at `?`, strip `/api/v1`,
   segment match, literal exact, placeholder non-empty, no decoding) (FR-001, SC-007)
-- [ ] T007 [US2] In `crates/studio-core/src/supervisor/mod.rs` run the state machine as an inner task under a watcher
+- [X] T007 [US2] In `crates/studio-core/src/supervisor/mod.rs` run the state machine as an inner task under a watcher
   task: a `LastStatus` sink wrapper starting at generation 1 (data-model.md `DegradedReason` § `LastStatus`), on
   `Err(e) if e.is_panic()` one terminal publish of `Stopped` + `SupervisorPanicked`; `SupervisorHandle` holds the
   watcher, dropping it aborts the inner task through an abort-on-drop guard; `join()` keeps mapping a panic to
   `SupervisorPanicked` (FR-005; research.md R2)
-- [ ] T008 [US2] In `crates/studio-core/src/status.rs` map `(Stopped, SupervisorPanicked)` to
+- [X] T008 [US2] In `crates/studio-core/src/status.rs` map `(Stopped, SupervisorPanicked)` to
   `Some("degraded: service-missing")` in `connection_state_hint`; no new `ConnectionState` string (FR-005,
   constitution III; contracts/rust-api.md)
-- [ ] T009 [P] [US1] [US2] Introduce one fake-service locator helper in `crates/studio-core/tests/common/mod.rs`
+- [X] T009 [P] [US1] [US2] Introduce one fake-service locator helper in `crates/studio-core/tests/common/mod.rs`
   (still `env!("CARGO_BIN_EXE_studio-fake-service")`) and switch the `FAKE` constants of
   `crates/studio-core/tests/supervision.rs`, `crates/studio-core/tests/status_mapping.rs` and
   `crates/studio-core/tests/host_exit.rs` to it, mechanically (plan § Phases 1; prepares FR-013)
-- [ ] T010 [P] [US1] [US2] Create `crates/studio-core/README.md` with "Host guidance" (`classify` and `RouteMatch`:
+- [X] T010 [P] [US1] [US2] Create `crates/studio-core/README.md` with "Host guidance" (`classify` and `RouteMatch`:
   forward only `Read`/`Stream`, answer `NoMatch` locally; after `SupervisorPanicked` restart the host's core) and
   "Known limits" (a panic and a missing service share the hint value; tell them apart by `CoreStatus::degraded`),
   citing Studio #31 (FR-001, FR-005; contracts/rust-api.md § Host guidance)
-- [ ] T011 [P] [US1] [US2] In the root `README.md` core section add `RouteMatch` to the wildcard list, a hint-table row
+- [X] T011 [P] [US1] [US2] In the root `README.md` core section add `RouteMatch` to the wildcard list, a hint-table row
   for a supervisor panic and a `classify` entry linking to `crates/studio-core/README.md` (FR-001, FR-005)
 - [ ] T012 [US2] Run `panic_status` 100 times under load (quickstart.md) and record its worst case against 1 s in
   `specs/006-studio-core-follow-ups/research.md` R11 (SC-002)

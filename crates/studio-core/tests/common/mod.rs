@@ -51,6 +51,14 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+// ---- The fake service ----------------------------------------------------------------------------------------
+
+/// The fake service's executable: the one place the integration tests find it (Studio #31; phase 4 of
+/// `specs/006-studio-core-follow-ups` changes only where this looks).
+pub fn fake_service() -> PathBuf {
+    PathBuf::from(env!("CARGO_BIN_EXE_studio-fake-service"))
+}
+
 // ---- Fixture files --------------------------------------------------------------------------------------------
 
 pub fn fixtures_dir() -> PathBuf {

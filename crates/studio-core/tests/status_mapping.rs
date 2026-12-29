@@ -4,21 +4,18 @@
 mod common;
 
 use std::collections::BTreeSet;
-use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 
 use common::{
-    assert_no_panics, fixture_json, fixtures_dir, gone, live_fakes_of, project, strings, wait_gone,
-    wait_no_fakes, within, CoreRig, FixedDiscovery, ToggleDiscovery, Watcher,
+    assert_no_panics, fake_service, fixture_json, fixtures_dir, gone, live_fakes_of, project,
+    strings, wait_gone, wait_no_fakes, within, CoreRig, FixedDiscovery, ToggleDiscovery, Watcher,
 };
 use studio_core::contract::{digest_of, Actual, ContractPin, Mismatch};
 use studio_core::discovery::{MissingReason, ServiceMissing};
 use studio_core::endpoint::ServiceEndpoint;
 use studio_core::status::{connection_state_hint, CoreStatus, DegradedReason, SupervisionState};
 use studio_core::{Core, ReadOutcome, ReadRequest, StartError, StreamOpenError, StreamScope};
-
-const FAKE: &str = env!("CARGO_BIN_EXE_studio-fake-service");
 
 // ---- The hint table -----------------------------------------------------------------------------------------------
 
@@ -203,7 +200,7 @@ fn a_crash_before_the_first_ready_is_still_connecting_and_a_retry_never_goes_bac
 // ---- Core over the fake service -----------------------------------------------------------------------------------
 
 fn fixed() -> Arc<FixedDiscovery> {
-    Arc::new(FixedDiscovery(PathBuf::from(FAKE)))
+    Arc::new(FixedDiscovery(fake_service()))
 }
 
 fn start(rig: &CoreRig) -> (Core, Watcher) {
@@ -330,7 +327,7 @@ async fn subscribe_gives_the_current_status_and_then_every_later_one() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_slow_receiver_gets_lagged_and_can_ask_for_the_status() {
     let rig = CoreRig::new(&["ready"], None);
-    let discovery = ToggleDiscovery::new(PathBuf::from(FAKE), false);
+    let discovery = ToggleDiscovery::new(fake_service(), false);
     let (core, subscription) = Core::start(rig.config(discovery.clone())).expect("starts");
     let mut slow = subscription.receiver;
     let mut fast = Watcher::new(core.subscribe());
@@ -493,7 +490,7 @@ async fn dropping_the_last_clone_kills_the_group_without_a_grace_period() {
 #[test]
 fn starting_outside_a_runtime_is_an_error_not_a_panic() {
     let rig = CoreRig::new(&["ready"], None);
-    let discovery = ToggleDiscovery::new(PathBuf::from(FAKE), false);
+    let discovery = ToggleDiscovery::new(fake_service(), false);
     let refused = Core::start(rig.config(discovery.clone()));
     assert!(matches!(refused, Err(StartError::NoRuntime)));
     assert_eq!(discovery.calls(), 0, "nothing ran");
@@ -524,7 +521,7 @@ async fn an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched() {
         broken.digest().is_err(),
         "positive control: the pin is broken"
     );
-    let discovery = ToggleDiscovery::new(PathBuf::from(FAKE), true);
+    let discovery = ToggleDiscovery::new(fake_service(), true);
     let mut config = rig.config(discovery.clone());
     config.contract = broken;
     let (core, subscription) = Core::start(config).expect("starts");
@@ -573,7 +570,7 @@ async fn an_unreadable_pin_is_a_contract_mismatch_and_nothing_is_launched() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn retry_runs_discovery_again_and_starts_the_next_generation() {
     let rig = CoreRig::new(&["ready"], None);
-    let discovery = ToggleDiscovery::new(PathBuf::from(FAKE), false);
+    let discovery = ToggleDiscovery::new(fake_service(), false);
     let (core, subscription) = Core::start(rig.config(discovery.clone())).expect("starts");
     let mut watcher = Watcher::new(subscription);
     within("not found", watcher.wait_for_nth("stopped", "Stopped", 1)).await;

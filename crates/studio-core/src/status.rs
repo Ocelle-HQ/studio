@@ -72,6 +72,10 @@ pub fn connection_state_hint(status: &CoreStatus) -> Option<&'static str> {
         {
             Some("degraded: contract-mismatch")
         }
+        // A panicked supervisor cannot recover; the closest existing display is a missing service (FR-005).
+        (SupervisionState::Stopped, DegradedReason::SupervisorPanicked) => {
+            Some("degraded: service-missing")
+        }
         // A host stop (no reason), and every combination that cannot occur.
         _ => None,
     }
