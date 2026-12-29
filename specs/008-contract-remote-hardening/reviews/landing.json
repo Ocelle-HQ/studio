@@ -1,7 +1,7 @@
 {
   "feature": "specs/008-contract-remote-hardening",
   "followed_up": [],
-  "head": null,
+  "head": "b7e3bb9e38c8a086ba14addaaba5d1862390c6d1",
   "landing": {
     "commits": [
       "c355cb940e91322a0f4561c3f62657dc08bff46a",
@@ -80,5 +80,5 @@
     }
   },
   "pr": 72,
-  "squash": null
+  "squash": "8aa9eba87189c1af0799318d188018e379dd6740"
 }
