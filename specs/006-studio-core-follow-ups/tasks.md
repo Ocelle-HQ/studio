@@ -448,7 +448,7 @@ timeout and `shutdown_background`.
 
 ### Acceptance
 
-- [ ] T042 [US5] Phase 3 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-3/`:
+- [X] T042 [US5] Phase 3 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-3/`:
   `cargo fmt --all --check`; `cargo clippy --workspace --all-targets --frozen -- -D warnings`;
   `cargo test --workspace --frozen`; `npm run hygiene`; `cargo build -p studio-core --examples --frozen` then the
   quickstart runs of `retry_drain`, `parse_bound`, `owner_scan_blocking` (100 runs each, under load) and
