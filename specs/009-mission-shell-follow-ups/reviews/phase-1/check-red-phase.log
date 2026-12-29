@@ -1,0 +1,123 @@
+[WARN] Unsupported engine: wanted: {"node":"22.22.2"} (current: {"node":"v22.24.0","pnpm":"11.18.0"})
+Scope: all 7 workspace projects
+Lockfile is up to date, resolution step is skipped
+Progress: resolved 1, reused 0, downloaded 0, added 0
+Packages: +546
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+Packages are hard linked from the content-addressable store to the virtual store.
+  Content-addressable store is at: <home>/.local/share/pnpm/store/v11
+  Virtual store is at:             node_modules/.pnpm
+Progress: resolved 546, reused 545, downloaded 0, added 546, done
+
+devDependencies:
++ @apidevtools/json-schema-ref-parser 16.1.1
++ @custom-elements-manifest/analyzer 0.11.0
++ @eslint/js 10.0.1
++ @playwright/test 1.62.1
++ @storybook/addon-docs 10.6.1
++ @storybook/web-components-vite 10.6.1
++ @sveltejs/vite-plugin-svelte 6.2.4
++ @types/node 22.20.4
++ @vitest/browser 4.1.11
++ @vitest/browser-playwright 4.1.11
++ ajv 8.20.0
++ ajv-formats 3.0.1
++ eslint 10.16.0
++ eslint-plugin-lit 2.4.0
++ eslint-plugin-svelte 3.24.1
++ openapi-typescript 7.13.0
++ postcss-html 2.0.1
++ postcss-lit 1.4.1
++ storybook 10.6.1
++ stylelint 17.0.0
++ stylelint-declaration-strict-value 1.13.0
++ svelte 5.60.2
++ svelte-check 4.7.9
++ svelte-eslint-parser 1.13.0
++ typescript 5.9.3
++ typescript-eslint 8.75.0
++ vite 7.3.6
++ vitest 4.1.11
++ yaml 2.9.1
+
+Done in 1.1s using pnpm v11.18.0
+story-test: run set: mission-shell (required: mission-shell)
+story-test: mission-shell: packages/mission-shell/test/binding.test.ts: covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)
+story-test: mission-shell: packages/mission-shell/test/shell/entry.test.ts: covered by svelte-check only; runtime assertions did not run (unit project dormant, #69)
+story-test: mission-shell: svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --output machine-verbose
+1798477604890 START "<tmp>/packages/mission-shell"
+1798477604893 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":39,"character":6},"end":{"line":39,"character":70},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":43,"character":78},"end":{"line":43,"character":97},"message":"Type 'ShellNavigateDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":50,"character":6},"end":{"line":50,"character":70},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":54,"character":78},"end":{"line":54,"character":94},"message":"Type 'TreeToggleDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":61,"character":6},"end":{"line":61,"character":68},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":65,"character":78},"end":{"line":65,"character":96},"message":"Type 'ToggleDrawerDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":72,"character":6},"end":{"line":72,"character":68},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":76,"character":78},"end":{"line":76,"character":96},"message":"Type 'ToggleFlyoutDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":85,"character":6},"end":{"line":85,"character":75},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":89,"character":77},"end":{"line":89,"character":96},"message":"Type 'SkOpenMissionDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":96,"character":6},"end":{"line":96,"character":75},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":100,"character":79},"end":{"line":100,"character":100},"message":"Type 'SkViewArtifactsDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":109,"character":6},"end":{"line":109,"character":72},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":113,"character":78},"end":{"line":113,"character":123},"message":"Type 'SkSelectArtifactDetail | SkOpenArtifactDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.\n  Type 'SkSelectArtifactDetail' is not assignable to type '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":120,"character":6},"end":{"line":120,"character":76},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":124,"character":81},"end":{"line":124,"character":106},"message":"Type 'SkSelectWorkPackageDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":131,"character":6},"end":{"line":131,"character":66},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":135,"character":74},"end":{"line":135,"character":90},"message":"Type 'SkOpenLinkDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":144,"character":6},"end":{"line":144,"character":66},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":148,"character":72},"end":{"line":148,"character":86},"message":"Type 'SkSearchDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":155,"character":6},"end":{"line":155,"character":72},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":159,"character":78},"end":{"line":159,"character":98},"message":"Type 'SkFilterChangeDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":166,"character":6},"end":{"line":166,"character":68},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":170,"character":82},"end":{"line":170,"character":98},"message":"Type 'SkLoadMoreDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":177,"character":6},"end":{"line":177,"character":68},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":181,"character":77},"end":{"line":181,"character":93},"message":"Type 'SkLoadMoreDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":190,"character":6},"end":{"line":190,"character":68},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":194,"character":82},"end":{"line":194,"character":99},"message":"Type 'RetryLoadDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.\n  Type 'WorkPackageRetryDetail' is not assignable to type '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":201,"character":6},"end":{"line":201,"character":75},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":205,"character":79},"end":{"line":205,"character":104},"message":"Type 'SkArtifactRetryDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.\n  Type '{ missionId: string; target: \"content\"; path: string; }' is not assignable to type '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":212,"character":6},"end":{"line":212,"character":76},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":216,"character":76},"end":{"line":216,"character":98},"message":"Type 'DriftRetryDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":223,"character":6},"end":{"line":223,"character":72},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":227,"character":74},"end":{"line":227,"character":94},"message":"Type 'OpsPageRetryDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":234,"character":6},"end":{"line":234,"character":68},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":238,"character":79},"end":{"line":238,"character":94},"message":"Type 'RetryLoadDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.\n  Type 'WorkPackageRetryDetail' is not assignable to type '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":245,"character":6},"end":{"line":245,"character":68},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":249,"character":78},"end":{"line":249,"character":93},"message":"Type 'RetryLoadDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.\n  Type 'WorkPackageRetryDetail' is not assignable to type '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":258,"character":6},"end":{"line":258,"character":76},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":262,"character":79},"end":{"line":262,"character":100},"message":"Type 'SkSelectFindingDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":269,"character":6},"end":{"line":269,"character":73},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":273,"character":77},"end":{"line":273,"character":96},"message":"Type 'SkRescanDriftDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":280,"character":6},"end":{"line":280,"character":69},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":284,"character":77},"end":{"line":284,"character":96},"message":"Type 'SkCopyCommandDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":293,"character":6},"end":{"line":293,"character":68},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":297,"character":77},"end":{"line":297,"character":96},"message":"Type 'SkOpenProjectDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":304,"character":6},"end":{"line":304,"character":70},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":308,"character":78},"end":{"line":308,"character":98},"message":"Type 'SkBrowseFolderDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":315,"character":6},"end":{"line":315,"character":76},"message":"Unused '@ts-expect-error' directive.","code":2578}
+1798477604894 {"type":"ERROR","filename":"test/logic/intent-types.test.ts","start":{"line":319,"character":84},"end":{"line":319,"character":110},"message":"Type 'SkConfirmOpenProjectDetail' does not satisfy the constraint '\"Expected: ..., Actual: unknown\"'.","code":2344}
+1798477604894 {"type":"ERROR","filename":"test/shell/entry.test.ts","start":{"line":37,"character":23},"end":{"line":37,"character":35},"message":"'\"<tmp>/packages/mission-shell/src/shell\"' has no exported member named 'MountedShell'. Did you mean 'mountShell'?","code":2724}
+1798477604894 {"type":"ERROR","filename":"test/shell/entry.test.ts","start":{"line":43,"character":76},"end":{"line":43,"character":88},"message":"'\"<tmp>/packages/mission-shell/src/shell\"' has no exported member named 'MountedShell'. Did you mean 'mountShell'?","code":2724}
+1798477604894 COMPLETED 740 FILES 52 ERRORS 0 WARNINGS 2 FILES_WITH_PROBLEMS
+story-test: mission-shell: vitest run --project logic --reporter=json --reporter=story-vitest-reporter.mjs
+JSON report written to <tmp>/vitest.json
+story-test: mission-shell: svelte-check: packages/mission-shell/test/logic/intent-types.test.ts exit 1 (ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'ShellNavigateDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'TreeToggleDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'ToggleDrawerDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'ToggleFlyoutDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkOpenMissionDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkViewArtifactsDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkSelectArtifactDetail | SkOpenArtifactDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkSelectWorkPackageDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkOpenLinkDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkSearchDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkFilterChangeDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkLoadMoreDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkLoadMoreDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'RetryLoadDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkArtifactRetryDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'DriftRetryDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'OpsPageRetryDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'RetryLoadDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'RetryLoadDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkSelectFindingDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkRescanDriftDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkCopyCommandDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkOpenProjectDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkBrowseFolderDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.; ERROR TS2578 Unused '@ts-expect-error' directive.; ERROR TS2344 Type 'SkConfirmOpenProjectDetail' does not satisfy the constraint '"Expected: ..., Actual: unknown"'.)
+story-test: mission-shell: svelte-check: packages/mission-shell/test/shell/entry.test.ts exit 1 (ERROR TS2724 '"<tmp>/packages/mission-shell/src/shell"' has no exported member named 'MountedShell'. Did you mean 'mountShell'?; ERROR TS2724 '"<tmp>/packages/mission-shell/src/shell"' has no exported member named 'MountedShell'. Did you mean 'mountShell'?)
+story-test: mission-shell: svelte-check: exit 1
+story-test: mission-shell: logic: packages/mission-shell/test/logic/connection.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/controller-recording.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/controller.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/destination-guard.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/host.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/intent-dispatch.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/intent-types.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/links.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/null-client.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/refresh-policy.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/results.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/routes.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/scheduler.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/sentinel.test.ts exit 0
+story-test: mission-shell: logic: packages/mission-shell/test/logic/surrogates.test.ts exit 0
+story-test: mission-shell: logic: exit 0
+story-test: mission-shell: exit 1

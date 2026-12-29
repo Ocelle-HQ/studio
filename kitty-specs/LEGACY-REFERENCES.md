@@ -8,7 +8,7 @@ rewritten to a namespaced form, so a reader can tell which tracker a number belo
 | Form | Meaning |
 |---|---|
 | `legacy#N` | issue or pull request N of the former private tracker; explained in the table below |
-| `spec-kitty#N` | issue or pull request N of the upstream `spec-kitty/spec-kitty` repository |
+| `spec-kitty#N` | issue or pull request N of the upstream `open-kitty/spec-kitty` repository (formerly `spec-kitty/spec-kitty`; issue numbers carried over) |
 | `spec-kitty-design#N` | issue N of the upstream `spec-kitty/spec-kitty-design` repository |
 | `studio#N` | issue N of this repository |
 
@@ -63,6 +63,13 @@ These are public and stay as they are, with their namespace:
 
 - `spec-kitty`: spec-kitty#957, spec-kitty#5528, spec-kitty#5529, spec-kitty#5531, spec-kitty#5533, spec-kitty#5558, spec-kitty#5625, spec-kitty#5776, spec-kitty#5881.
 - `spec-kitty-design`: spec-kitty-design#450 and spec-kitty-design#492 to spec-kitty-design#529.
+
+Note (2026-12-27): the upstream Spec Kitty repository moved from `spec-kitty/spec-kitty` to `open-kitty/spec-kitty` on
+2026-12-15, and its issue and pull request numbers carried over. A reference to `spec-kitty/spec-kitty` in a record
+written before the move, including its `spec-kitty#N` form, now lives at `open-kitty/spec-kitty` under the same
+number; the records keep the old name as written. `spec-kitty/spec-kitty-design` has not moved: `spec-kitty-design#N`
+still names an issue of `spec-kitty/spec-kitty-design`. Source for the move and its date:
+[docs/research/025-phase-4-upstream-status.md](../docs/research/025-phase-4-upstream-status.md).
 
 ## Other imported-record notes
 

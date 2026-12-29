@@ -325,7 +325,9 @@ describe('the connection gate (FS-01, FS-02), observed before the fake scheduler
     expect(client.reads).toEqual([]);
     const snapshot = controller.snapshot();
     expect(snapshot.screen).toMatchObject({ status: 'error' });
-    expect(snapshot.chrome.status).toBe('error');
+    // CP-1 A1, in the snapshot (research R4): while the degraded banner explains the cause, the chrome shows no error.
+    expect(snapshot.chrome.status).toBe('ready');
+    expect(snapshot.chrome.errorMessage).toBe('');
     expect(snapshot.connection.condition).toBe('service-missing');
     // A2: nothing was loaded, so the sentence about loaded data is dropped.
     expect(snapshot.connection.copy).toEqual(SHELL_COPY.degradedWithoutData['service-missing']);
@@ -704,6 +706,127 @@ describe('session state (FR-006)', () => {
     controller.intent('sk-no-such', 'sk-nothing', {});
     controller.intent('sk-pipeline-screen', 'sk-view-artifacts', undefined);
     expect(controller.snapshot().destination).toEqual(before);
+  });
+});
+
+// ---- the via hop (FR-007, research R6) ----
+describe('a nested element resolves through its via entry alone (FR-007)', () => {
+  it('sk-filter-toggle-group sk-filter-change applies the filter on a fresh controller with no prior hosting-tag call', () => {
+    const { controller } = rig('/missions');
+    expect(controller.snapshot().screen).toMatchObject({ screen: 'missions', filter: '' }); // control: starts empty
+    controller.intent('sk-filter-toggle-group', 'sk-filter-change', { filter: 'active' });
+    expect(controller.snapshot().screen).toMatchObject({ screen: 'missions', filter: 'active' });
+  });
+
+  it('sk-shell-nav-item sk-navigate navigates through sk-mission-shell on a fresh controller', () => {
+    const { controller } = rig('/missions');
+    expect(controller.snapshot().destination).toEqual({ screen: 'missions' }); // control: starts on Missions
+    controller.intent('sk-shell-nav-item', 'sk-navigate', { id: 'ops', href: '#/ops' });
+    expect(controller.snapshot().destination).toEqual({ screen: 'ops' });
+  });
+});
+
+// ---- partial data (FR-008, research R7) ----
+describe('partial data: one of several displayed keys loaded counts as loaded (FR-008)', () => {
+  it('Missions with the project loaded and the missions list unanswered: degraded shows the with-data banner body', async () => {
+    const { deferred, controller } = deferredRig('/missions');
+    // Missions displays two keys: both are read at mount.
+    expect(deferred.calls.map((call) => call.op).sort()).toEqual(['getProject', 'listMissions']);
+    deferred.resolveNext('getProject', ok('getProject', { name: 'p' }));
+    await flushMicrotasks();
+    expect(controller.snapshot().chrome.project?.name).toBe('p');
+    expect(deferred.calls.find((call) => call.op === 'listMissions')?.settled).toBe(false); // the second key has no value
+    deferred.setState('degraded: service-missing');
+    expect(controller.snapshot().connection.copy).toEqual(SHELL_COPY.banners['service-missing']);
+    expect(controller.snapshot().connection.copy).not.toEqual(SHELL_COPY.degradedWithoutData['service-missing']);
+  });
+});
+
+// ---- epoch guards (FR-008, research R8) ----
+describe('a replaced client cannot drive the controller (epoch guards, FR-008)', () => {
+  /** Client `a` leaks: it keeps delivering after the controller released it. Its initial reads are settled. */
+  async function replacedLeakyRig(): Promise<{
+    fake: FakeScheduler;
+    controller: ShellController;
+    a: ReturnType<typeof leakyClient>;
+    aInner: DeferredClient;
+  }> {
+    const fake = createFakeScheduler();
+    const aInner = createDeferredClient('connected');
+    const a = leakyClient(aInner);
+    const controller = createShellController({ client: a.client, mode: 'desktop', route: '/missions', scheduler: fake });
+    aInner.resolveNext('getProject', ok('getProject', { name: 'p' }));
+    aInner.resolveNext('listMissions', ok('listMissions', page('p1', null)));
+    await fake.advance(200);
+    return { fake, controller, a, aInner };
+  }
+
+  /** Settles the initial reads of a connected deferred client just attached on /missions. */
+  async function settleInitial(fake: FakeScheduler, client: DeferredClient): Promise<void> {
+    client.resolveNext('getProject', ok('getProject', { name: 'p' }));
+    client.resolveNext('listMissions', ok('listMissions', page('p1', null)));
+    await fake.advance(200);
+  }
+
+  const opsAfter = (client: DeferredClient, from: number): string[] => client.calls.slice(from).map((call) => call.op);
+
+  it('onChange: a stream change and a resync from the old client issue no read through the new one; the same change from the new client does', async () => {
+    const { fake, controller, a } = await replacedLeakyRig();
+    const b = createDeferredClient('connected');
+    controller.setClient(b);
+    await settleInitial(fake, b);
+    const mark = b.calls.length;
+    a.reads.length = 0;
+    a.deliver(lifecycle(M));
+    a.deliver(RESYNC);
+    await fake.advance(200);
+    expect(opsAfter(b, mark)).toEqual([]);
+    expect(a.reads).toEqual([]);
+    // Positive control: the same change delivered by b reads the missions list through b.
+    b.emit(lifecycle(M));
+    expect(opsAfter(b, mark)).toEqual(['listMissions']);
+  });
+
+  it('onState: reconnecting from the old client, past the grace time, leaves the connection unchanged; the new client still drives it', async () => {
+    const { fake, controller, a } = await replacedLeakyRig();
+    const b = createDeferredClient('connected');
+    controller.setClient(b);
+    await settleInitial(fake, b);
+    const before = controller.snapshot().connection;
+    expect(before.condition).toBeNull();
+    a.setState('reconnecting');
+    await fake.advance(1500);
+    expect(controller.snapshot().connection).toEqual(before);
+    // Positive control: the same state from b shows reconnecting after the grace time.
+    b.setState('reconnecting');
+    await fake.advance(1500);
+    expect(controller.snapshot().connection.condition).toBe('reconnecting');
+  });
+
+  it('setClient twice quickly: only the newest client applies; the middle client is ignored like the first', async () => {
+    const { fake, controller, a } = await replacedLeakyRig();
+    const bInner = createDeferredClient('connected');
+    const b = leakyClient(bInner);
+    const c = createDeferredClient('connected');
+    controller.setClient(b.client);
+    controller.setClient(c);
+    await settleInitial(fake, c);
+    const mark = c.calls.length;
+    const before = controller.snapshot().connection;
+    for (const old of [a, b]) {
+      old.deliver(lifecycle(M));
+      old.deliver(RESYNC);
+      old.setState('reconnecting');
+    }
+    await fake.advance(1500);
+    expect(opsAfter(c, mark)).toEqual([]);
+    expect(controller.snapshot().connection).toEqual(before);
+    // Positive control: c drives the controller.
+    c.emit(lifecycle(M));
+    expect(opsAfter(c, mark)).toEqual(['listMissions']);
+    c.setState('reconnecting');
+    await fake.advance(1500);
+    expect(controller.snapshot().connection.condition).toBe('reconnecting');
   });
 });
 

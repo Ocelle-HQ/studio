@@ -11,3 +11,8 @@ void import('./operator-id.test.mjs');
 void import('./gitattributes.test.mjs');
 void import('./entry-points.test.mjs');
 void import('./dependabot-ignores.test.mjs');
+void import('./security-age-exception.test.mjs');
+void import('./supply-chain-gate.test.mjs');
+void import('./licence.test.mjs');
+void import('./community-templates.test.mjs');
+void import('./crate-names.test.mjs');

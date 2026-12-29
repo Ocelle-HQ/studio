@@ -1,0 +1,73 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "rust-host",
+  "input_digest": "sha256:e5c18fa535c67114a502156b4c18d349b6140dd174aeebd9d31509f029813bd1",
+  "findings": [
+    {
+      "id": "PLAN-RUST-HOST-1-001",
+      "severity": 3,
+      "title": "The planned US2-4 test (old variable ignored) cannot fail: the discovery test seam carries no variable name",
+      "evidence": [
+        "research.md:117-118 (R6): 'US2-4: in crates/studio-core/tests/discovery.rs, through the same environment seam the existing discovery tests use, only the old variable set resolves as if no variable were set.'",
+        "plan.md:98 'tests/discovery.rs # + old variable ignored (US2-4)'; plan.md:134-136 phase 2 red includes 'the old variable is ignored'",
+        "crates/kitty-core/src/discovery.rs:62-75: the seam is `EnvSnapshot { service_var: Option<OsString>, path_var: Option<OsString> }`; the variable name is used only in `EnvSnapshot::from_process()` (`std::env::var_os(SERVICE_VAR)`, line 72), 'The only place that reads the process environment.'",
+        "crates/kitty-core/tests/discovery.rs:6 '`EnvSnapshot`; no test touches the process environment.' and :65-74: the tests build `EnvSnapshot` directly and pass a path as `service_var`, so no existing or planned seam-level test ever names the variable",
+        "git grep 'from_process|SERVICE_VAR' -- crates apps: only discovery.rs:72, :97, :159 and facade.rs:54; no test calls `EnvSnapshot::from_process` or `DefaultDiscovery::from_process`"
+      ],
+      "claim": "Through `EnvSnapshot`, 'only the old variable set' is indistinguishable from `service_var: None`, so the US2-4 test passes on the base tree as well as on the head: it is not red-first (constitution VIII) and proves nothing about FR-004. The positive half of US2-4 (the new variable is used in the same position) has no failing test either, because renaming `SERVICE_VAR` changes no input of any existing discovery test. A wrong value in `SERVICE_VAR` (typo, or the old name left in place) would pass the whole rust gate; only the FR-012 text check would notice the old name, and nothing notices a typo.",
+      "remedies": [
+        "Re-specify US2-4 as a child-process test in crates/studio-core/tests/discovery.rs, using the re-exec pattern supervision.rs already uses for HOST_ROOT_VAR (supervision.rs:1559-1570): the parent re-runs the test binary with `env_clear()`, an absolute PATH holding no candidate, and (a) only the old variable (assembled from parts) pointing at an executable, expecting `DefaultDiscovery::from_process(None, name).locate()` to be NotFound 'not found on PATH'; (b) only `STUDIO_MISSION_STATUS_SERVICE` pointing at the same executable, expecting that path. (b) fails on the base tree, so the commit is red.",
+        "Add instead a constant pin (`assert_eq!(SERVICE_VAR, \"STUDIO_MISSION_STATUS_SERVICE\")`) plus a seam test that an unusable `service_var` yields a detail containing 'STUDIO_MISSION_STATUS_SERVICE' (discovery.rs:159 passes `SERVICE_VAR` as the detail source), and state in research R6 that 'old variable ignored' follows from `from_process` reading only `SERVICE_VAR`, with no separate old-variable test."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-002",
+      "severity": 2,
+      "title": "The name map omits the fake service's runtime names, including the /proc cmdline needle the orphan checks depend on",
+      "evidence": [
+        "data-model.md:20-33 (Crate-owned name table) lists the binaries, variables, headers, directory, thread name and temp dirs only; plan.md:134-137 phase 2 green names 'the code constants, the [[bin]] names, the thread and temp prefixes'",
+        "crates/kitty-core/src/bin/kitty-fake-service.rs:83 `root.join(\"kitty-fake-service.json\")` and :102 `root.join(\"kitty-fake-service.count\")`, written/read by tests at tests/common/mod.rs:554, supervision.rs:265, reads.rs:103, status_mapping.rs:559,566",
+        "crates/kitty-core/tests/common/mod.rs:656 and supervision.rs:356, :382 match processes by `String::from_utf8_lossy(&cmdline).contains(\"kitty-fake-service\")`; supervision.rs's own `live_fakes_of` feeds `wait_no_fakes` at :858, :1040, :1084 with no positive control in that file (the only one is host_exit.rs:82 for the common copy)",
+        "status_mapping.rs:559 `assert!(!rig.root.join(\"kitty-fake-service.count\").exists())` is a negative assertion",
+        "Diagnostic and usage prefixes: kitty-stub/src/main.rs:27 USAGE 'usage: kitty-stub', :178-212 'kitty-stub: ...', asserted by tests/binary.rs:231; kitty-stub/src/lib.rs:352 'kitty-stub: accept'; kitty-core/src/routes.rs:55 'kitty-core: ...'; fake-service.rs:66,79,147",
+        "Temp dir row data-model.md:30 names only `studio-stub/tests/{binary,openapi}.rs`, but crates/kitty-stub/tests/select.rs:195 also creates `kitty-stub-{tag}-…`"
+      ],
+      "claim": "These names are behaviour the binaries and tests share (scenario and count files, stderr usage text that a supervising host captures, the process-name needle). They have a test-side and a binary-side copy that must change together. Two of the checks go silently vacuous if the copies differ: the orphan checks in supervision.rs find no process, so `wait_no_fakes` passes and `kill_if_fake` never kills, and status_mapping.rs:559 checks for a file the binary never writes. Because the name map and phase 2 leave them out, the tasks can schedule them for the phase 3 text sweep, after the [[bin]] rename, so whether they stay consistent depends on the order of edits. A weakened test also breaks FR-007.",
+      "remedies": [
+        "Add rows to data-model.md for the scenario file (`studio-fake-service.json`), the count file (`studio-fake-service.count`), the process-name needle in tests/common/mod.rs and tests/supervision.rs, and the stderr/usage prefixes (`studio-stub:`, `usage: studio-stub`, `studio-core:`, `usage: studio-fake-service`). Add select.rs to the stub temp-dir row. In plan phase 2, require that the [[bin]] rename, the scenario/count file names and the cmdline needle change in the same green commit. Record in the phase 4 evidence that host_exit.rs's positive control (`assert_eq!(live_fakes_of(&inner), vec![pid])`) passes on the head."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-003",
+      "severity": 2,
+      "title": "The planned US2-2 test can be vacuous: the old header value the existing tests use is the route default",
+      "evidence": [
+        "research.md:112-113 (R6): 'a read with only the old example header, and one with only the old fixture header, each answer byte-identically to the same read with no selection header'; no value or route is specified",
+        "contracts/fixtures/mission-status.routes.json:48-53: getProject `\"defaultExample\": \"Project.example\"`",
+        "crates/kitty-stub/tests/guard.rs:151 and routes.rs:228 send the old example header with value `Project.example` on `/api/v1/project`, the obvious template for the new test"
+      ],
+      "claim": "If the test uses the old example header with a value equal to the route's default (for example `Project.example` on `/api/v1/project`), the response is the same as with no header on the base tree too. The test then passes before the rename and cannot be the red commit that proves FR-005's 'old headers MUST NOT be recognised'.",
+      "remedies": [
+        "In research R6 (US2-2), require each old-header value to select a response that differs from the route default, for example `Project.<a non-default example>` or the fixture `projectEmpty`. Add a positive control in the same test: the new header with the same value yields a different body than no header. Then the test fails on the base tree."
+      ]
+    },
+    {
+      "id": "PLAN-RUST-HOST-1-004",
+      "severity": 2,
+      "title": "SC-005 / quickstart 7 require the README's '<host command>' line to run verbatim, but no workspace binary reads the service variable",
+      "evidence": [
+        "spec.md:273-274 SC-005: 'Each of the README's stub and service commands, run verbatim ... exits 0'",
+        "quickstart.md:49-53: 'point a host command at it with STUDIO_MISSION_STATUS_SERVICE; each exits 0'",
+        "README.md:404-406: `KITTY_MISSION_STATUS_SERVICE=<repo>/target/debug/kitty-stub <host command>`. The placeholder `<host command>` cannot be run verbatim.",
+        "apps/desktop/src-tauri/src/main.rs:3 and apps/dashboard/server/src/main.rs:3: `fn main() {}`. The only reader of the variable is `EnvSnapshot::from_process` (crates/kitty-core/src/discovery.rs:72), which no binary in the workspace reaches."
+      ],
+      "claim": "The service line of the README cannot be run verbatim, and any command substituted for it (for example a placeholder host) exits 0 without reading `STUDIO_MISSION_STATUS_SERVICE`. The SC-005 evidence planned in phase 4 (plan.md:147-148) would therefore record a pass for a command that did not exercise the renamed variable. Constitution VIII says a check that did not run must not be reported as a pass.",
+      "remedies": [
+        "Narrow SC-005 and quickstart 7 to the README lines that can run (build the stub, start it, then GET /api/v1/project). State that the variable line is proved by the US2-4 child-process test (see PLAN-RUST-HOST-1-001), not by a README run. Optionally, reword the README line so it does not look runnable, for example 'set STUDIO_MISSION_STATUS_SERVICE=<repo>/target/debug/studio-stub in the host's environment'."
+      ]
+    }
+  ]
+}

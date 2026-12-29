@@ -16,7 +16,7 @@ const shell = mountShell(document.querySelector('#app')!, {
     openExternalLink: (href) => { /* re-validate the scheme, never navigate the window, show the destination first */ },
     copyText: async (text) => 'copied',
     onWindowRefocus: (listener) => { /* add a visibility or focus listener */ return () => {}; },
-    routeChanged: (route) => { /* push to the host's history */ },
+    routeChanged: (route, change) => { /* change?.replace ? replace the host's history entry : push one */ },
   },
 });
 // Back or forward: shell.setRoute(route). Project switch: shell.setClient(newClient, '/missions'). Teardown: shell.destroy().

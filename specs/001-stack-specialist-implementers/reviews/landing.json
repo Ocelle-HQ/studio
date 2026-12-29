@@ -1,0 +1,218 @@
+{
+  "feature": "specs/001-stack-specialist-implementers",
+  "followed_up": [],
+  "head": "de224b258b7b336e67815920e209a5edda33a988",
+  "landing": {
+    "commits": [
+      "d6925ee36d979fd18e0b200ca37630cf3aa0d0d8",
+      "80a4b2a038fcd0854562fa46a0bba17e4bd29087",
+      "8ec0ff643577c405f25f8cd20e65dfa743c4a6c3",
+      "5ae9be0746696b6e4c0bf062c7cf510bb8b995fd",
+      "56308d73047471167eb84fa5ebd4315309930d64",
+      "23de71de6b19f4d94ac8f36156d7066fd37d847d",
+      "8cdd73920295dbc61507b7bf2497998c28e9ddd1",
+      "7cca1ea22307e99fc967cab7fb8c44fe6cd73acc",
+      "22e5bd06999039b483ba31e6a5905d3512a9818e",
+      "4f41e481c0a6bef761da43da8669e181c42118e1",
+      "01e5ac9c39afd538257a606ecef69b113095c3e2",
+      "72f8d4123a9b7b212c257ed9c05ca689b2503ec6",
+      "19c98d3c56e29add5a3ae8188233cf240c4f9adf",
+      "a165dfe9db77c08cfeb545986a89fc1482e62645",
+      "a3d0473309fe602c15c2a3ecb1e1f7f5a76c3def",
+      "0ba4ee12b751078293c0fd1e0059b6b2b47a39ba",
+      "8661580682df970b0aa6e7bd30e873b4d900be6e",
+      "2cc635582813e935474745f0ba6bf0f560c50ba6",
+      "7ddc6d1141a66e94d4c6de2fcca2490d0f05cbe7",
+      "2b6603f25aa9220b37755a41bf3bb53bb2ee17df",
+      "ff444d58bc0c942ca168b1e5d0d224e6ac92ea2d",
+      "b48fe2a4657a71bb7d11565ef3cd9634bfd76867",
+      "1319b49201889bef3fcba64f795e90ab6ddb4826",
+      "9bc137f86461adecb1d0ef61da58aaeca2748e8e",
+      "0fa78cc542097c8a1d98877d0e5b90105c1d12ea",
+      "ddaad8cf031e5fd2ec6aa9ed7ea431023c1f9276",
+      "efe5325240ba438a34c42e68d475996c45f69372",
+      "d2b3f87ccd1ddc795cd3d5640585b8b12f8638f5",
+      "9729cfe39f9ece6a396615ae676d3421ad6982a8",
+      "f1f53498e747436b066fa543e6bd668b6a6985c3",
+      "7a5bd020f02381263f08b9c35fac4135f8439c8d",
+      "67ce2062f45e51f7a8464c7c4669fa4491a20773",
+      "7acebb2f359be9ee8bbdb8a2482fadd8d663c843",
+      "9a7c107226e96c88b21f3395dcf12b37a03641e1",
+      "f65ff227c9f85750d2c4cdafa71fcd4cadbded11",
+      "36adf974564174fcadc1422dcf754c712dfb39b6",
+      "477aef7bc1dcc15b44307ee1a0e0137de00097b0",
+      "054d542e84010fb12bf64b3fa0ae1ec02d5a7d4a",
+      "b08a464057333d28a429dc73f7440d5a6b41786f",
+      "8da5ea8bdeb6c57f8cfb729dfd9fed80e879a3ed",
+      "d6b1fc131c07ab4f86b524fd0fcc7f1ebb360c05",
+      "449b32de51a4b66860bf8f8a06748208cecc9258",
+      "6b0db4f4c5c3f72ae5cc757e1e1eccf008feabd5",
+      "2af03d414d4d2878f0520a83b9c26db2e933a133",
+      "563891c32850ffdae515cbc5ef08861a4a8a73ad",
+      "a9115fc52d3d1ee57cad339d92f0d3d63d341b2d",
+      "ef9886f0f60a6e466c96eecdb7b7cecd9efa297f",
+      "6e5d1258cf8c228126ee79b4f918c22708c356f1",
+      "3f06a44990bd2cc9d9a56ada7480472dcf158a91",
+      "4ea7e4d7cd441e9fb7d030ae56c78f553f61388f",
+      "8a7013b2d0064f67ee6114cad4a1bdb85a73a230",
+      "75beee0d76426de1521d58d0a53cdc85b06868a6",
+      "043573aa0bc79b914bba41857003e815d6bf3961",
+      "fcce7bc09d8b38b85caa45ea840d13e3f8bcf7d9",
+      "95f7f6d018c783a324bce1b9e1a5c2c99fe93dd3",
+      "0a135e359a70350d1259c9cb83bbc10895d86c45",
+      "e23d407e308a7673046b62227786a6d8df22929f",
+      "f7cb0eb71323798131f859f3685ac63435eb7626",
+      "596cfca9618f07ef835c6e12d932811836facc95",
+      "a5f03d7737d5b5db443622680293bdb93b5c2c48",
+      "b7d476fa5b909d277eb6831df609074760b3e1f6",
+      "40a1a41a10bb59437d1b7ff3f3a0eef6c69ccd80",
+      "82797245e09353c61dc48e1623bf78ccb3bb6bb9",
+      "81cd34d7c0c27def5941cd52f6919fa91f4505e1",
+      "4a03063ea618f1ac678d73c27bc4d5d106e63622",
+      "4e59cf379a98e2eb70ee8dc2b2020e7dbf3136b7",
+      "eb2544156184b568e35c46c7b3f1cacc03111800"
+    ],
+    "count": 67
+  },
+  "phases": {
+    "1": {
+      "commits": [
+        "a5d4eb6e8a363b3b5c3ff269c193be161c40c921",
+        "6a1c66db9cf44a0c74cffaa2140a0da6d9aae6fb",
+        "68036e3428d69f33ab8e0c8353bac2da83d250e7",
+        "70d36a7db20ff991e6b1dadf1ed623f45ba2adaf",
+        "a783c01a04cdfef0b0a7b10e79e971e3f7c4c18e",
+        "5db6164ebf355a4dac9d1b12f4fbac8124cdee69",
+        "9b7202bd8324b062c9e15541d82664f3ebb1d5f5",
+        "bec9864f0dd59f25ba292f7b8802934d9d278e6c",
+        "738be30fe3d007f574c12a54547ec307f4436938",
+        "829c48d7caa1d4d826809cba5f4c8b004712b361",
+        "7bfde7f717527fd27deb55a9a25482c5b74015b1",
+        "acc72f090be32c13260db51564d9a69f3ebc16ca"
+      ],
+      "count": 12
+    },
+    "2": {
+      "commits": [
+        "66e0c431cb6b6e0edca842b3958638e7e8f04edd",
+        "6b96314871ca05b9821fb3d35d2428c5d6db8dc8",
+        "26857c5892a03827b44ac3a898693f10b07931a8",
+        "f04f3cad0e862eeeaee7fd2a76f68f396706e33a",
+        "73656c3f4bcc649eb26e0d8b1ef20687bd71bb86",
+        "f190e00bf838f518a84035980fb57bc136803cbd",
+        "b1aeda5e7f3f4d2003dfe4ad8f9c5e933c9d2c71",
+        "7534afd1ce465f7948b79ea3f96c98ef4fec0f25",
+        "548c40c33b840db6ebe512595faa2301972dee5e",
+        "a2bd16be48e1c612aad3b5d6c631dbbd323ecbe2",
+        "30523b3611fa13234f66eff7f877108099fa4c32",
+        "5c53da67738d84e227778ed991879f9bd49fad8a"
+      ],
+      "count": 12
+    },
+    "3": {
+      "commits": [
+        "93058b99044a595f12f85d1f9890061ea8b2cd69",
+        "6661ad1589799af5b7f19f4065e4f7701a5d2669",
+        "b4bf663ed26ee046be897bf3602a8df8fc0142bc",
+        "a9aaf708ed611e02e30dc1c10e1777ab37890b00",
+        "7f2ba53562ed1b417a1917e3fa39c6f4cc65a4bc",
+        "7bd69e5a83dd78f9bcf3db116311321b9fb41726",
+        "7eda3dbf43e92f5ad7f653fe4b20d6c58adf3868",
+        "0e3c2edfb28363928866c2158550de8047870f9f",
+        "447802a9224b2da3c80e629e44946face8e4080d",
+        "62bd939e0be31c378c11275c07b88fdb65b2fc6a",
+        "a8224db414f5e55c0966d02d3d64b5521e47313d",
+        "90e96ce482f98518e43574a54215b5248c3426ef"
+      ],
+      "count": 12
+    },
+    "4": {
+      "commits": [
+        "14cb728e1cbaa10133ed49482abd4bc941447622",
+        "b2255c8d1c85dd0b8ec76a0b268b9dc7e3b10a8c",
+        "3c35ba0fd6f220548f523b54d7ea0481c5f7fe18",
+        "80e2ee5cf1f16515400f8948b34ccbe0e05fd7f5",
+        "c41fbc96fce0875ac0cba31d55801026750ce053",
+        "639a4cb2c5c4c9bf3ab6794684f2ecc66b26f4ff",
+        "d2b20e355d98b2cae83eb8408b96318333f0a717",
+        "96e0a02a7329acd47a77723e25d2562fc8ec07ae"
+      ],
+      "count": 8
+    },
+    "5": {
+      "commits": [
+        "ef652f1af6ece36da49990629ae48594d406a772",
+        "acb28bf6f9eecdd480f8ce45a91465c5ba6bff3a",
+        "ccaa5590ddd3eaf8ed73085e4bd9d2f5370dc2b9",
+        "759350101639c988c829edf938f66eaa61e85ca3",
+        "9439ad4832e7f577a41cc8834a72dcdfe22173fb",
+        "6c75326623b1c4cfd6e526834e0cda0d799944a3",
+        "e3f3675f2854e1be57c00a4aef48d4460155d6b9"
+      ],
+      "count": 7
+    },
+    "6": {
+      "commits": [
+        "e16d83069f2618297cd60147defa873f3fca9a27",
+        "92321f4875b40f16859bda3247de0b541efb2a90",
+        "548ea0a0ade57fa0c578cf8c4eba8ef62700a2df",
+        "9ed5b9e6bda55a65f6ba18caa9ca1b0ed1008747",
+        "eb81fa25267b5b9c83d720dc53732d67d27ced9b",
+        "4ee5cd979057909b6f903e0f6b74ee06bde7a121"
+      ],
+      "count": 6
+    },
+    "7": {
+      "commits": [
+        "8ccaa99550ecee5a2d4d6e35d490a20e68b7c04c",
+        "87d925ce434c0f499f33a3b56c65e16884d491c4",
+        "a54b6bafda1fe1a6dbd895582d9599ee3e309d02",
+        "2ccf125d54597ce58e833cd55cbde1882e6422ff",
+        "852428ca9e8d4f67b96c020536972bbb7c129113",
+        "b1d5200b86c7181aa97d31e062f47575fb93a3e5",
+        "b021993e8c5ef1bcee696961aa25a85dfd668549",
+        "ea6162e10f82a578af713864753c30883e12c03c",
+        "bf4fd1d6f83bbc8cf68da0e6da99b97365e18a58",
+        "c58c3289f01143b2625414cda42f15a9d333143b",
+        "68a1ae779fb0fcf9f06297ead7b5163351552fbb",
+        "f07c75a86a08c60c1b75033f5c36ebdcf0fbf520"
+      ],
+      "count": 12
+    },
+    "8": {
+      "commits": [
+        "6dc9f78dc01a9c0e75ad79c467312e9616176a8f",
+        "a555cedd482de92024ca385bab7980d48c832053",
+        "f3b3c2f9ff5d67d5882020d1bb48bd79831bd441",
+        "9c344b03ebe576aa640a7d2e8fd6102a240a3ec7",
+        "e25e8e54233272d6609680abc61d7eb6c396d026",
+        "75f0c0ff7f54c95f7836d889474872065ea33b1d",
+        "5e7340cd94e6704c5cce388218825bf8b861ceba",
+        "778d12eec4fd74b4def485e4836b0e6d80a22373",
+        "62866ab2cd347e3f2e7138240bbb197c1ed6577a",
+        "d389b1f4f193ea2bb8d18fb14ab3e12fdd1c5c18",
+        "e8057996276a801be582cccb45e60b32eb42c91d",
+        "e6f6afc6290d88c5bf55597fb744a7132ec31c7c"
+      ],
+      "count": 12
+    },
+    "9": {
+      "commits": [
+        "fbb384e0cbc2ff439f73d8d2ce69a568bd8e8e04",
+        "4a7f59abc79c5497c1e826eb44cf9204cd249edf",
+        "44be9704f3123d4cbdbc27c465a0352ed1e85c5d",
+        "91fc9747dc1ff73b241553d8db0936dde322b699",
+        "cc112f48b0454024cdaeb837d7b0240017951957",
+        "e075f93463f3bfd93f8653edd324a9a753da6971",
+        "3a5100a7e298e453d77eaaba337b7eae7b6fd01e",
+        "0c8e6d66fc5d0be8b6066a1b76b0beed2078cdb9",
+        "389d9ba14e0230cfcf2c388d5ba8603070261a6d",
+        "d0506e5686c029d17215f279088e9af17144fb08",
+        "a799dc8c5bb703f3bbd22c35aa6bcbe8b5e24bbc"
+      ],
+      "count": 11
+    }
+  },
+  "pr": 96,
+  "squash": "fcf060a13b7f3a4babdea74f837c4deccc84f697"
+}

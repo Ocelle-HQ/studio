@@ -1,0 +1,98 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "docs-hygiene",
+  "input_digest": "sha256:e5c18fa535c67114a502156b4c18d349b6140dd174aeebd9d31509f029813bd1",
+  "findings": [
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-001",
+      "severity": 3,
+      "title": "The README note on removed names (FR-011, Edge Cases) cannot name the old names under the FR-012 check, and the plan gives no wording",
+      "evidence": [
+        "spec.md:134-137 (Edge Cases): \"the README states the new names and that the old ones were removed\" and, for an existing local `<project-root>/.kitty-stub/fixtures`, \"the README says to rename it\"",
+        "spec.md:221-222 FR-011: \"The README MUST state the renamed environment variable, headers and default directory and that the old names were removed without an alias.\"",
+        "spec.md:227-233 FR-012 groups A and B check `.kitty-stub`, `X-Kitty-Stub-*` and `KITTY_MISSION_STATUS_SERVICE` in README.md (not excluded by FR-010); spec.md:240-247 FR-013 allows only the two mission-reference forms",
+        "plan.md:143-144 Phase 3: \"README note on the removed names (FR-011)\" with no wording; research.md:105-120 (R6) solves the same problem for tests by assembling names from parts, which prose cannot do",
+        "Probe: the R4 group A/B patterns (built in node from parts) against candidate README lines: \"Rename <project-root>/.kitty-stub/fixtures to .studio-stub/fixtures\" -> group A match; \"the old X-Kitty-Stub-* headers\" -> group A match; \"unset KITTY_MISSION_STATUS_SERVICE\" -> group B match; \"names that began `KITTY_`, `X-Kitty-` or `.kitty-`\" -> no match"
+      ],
+      "claim": "The two requirements collide in README.md: the obvious migration note (naming the old variable, headers and directory so a developer can find them in their scripts and rename the directory) fails the FR-012 check the same phase introduces, so Phase 3 cannot end green with that note. Left to the implementer, the likely outcomes are a vague note that does not tell a reader which local directory or variable to change (inaccurate docs), or a quiet extra exclusion, which FR-010 item 7 forbids. The plan must fix the wording before tasks are cut.",
+      "remedies": [
+        "In plan Phase 3 (and quickstart), fix the README note's wording to name the old forms only by prefix fragments the check does not match, verified by the Phase 3 tree test, for example: \"The variable, the two headers and the default fixtures directory were renamed with no alias: names that began `KITTY_`, `X-Kitty-` or `.kitty-` are no longer read; rename a local fixtures directory to `.studio-stub/fixtures`.\" Add a crate-names.test.mjs case asserting that this exact sentence yields no finding."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-002",
+      "severity": 2,
+      "title": "Phase 4 commits command evidence without the constitution VII redaction step",
+      "evidence": [
+        ".specify/memory/constitution.md:58-61: \"no absolute home, user or temporary paths ... appear in code, fixtures, logs, evidence or docs. Evidence recorded by the flow is redacted before it is committed (`tooling/speckit/bin/redact-sandbox-paths.sh`)\"",
+        "plan.md:145-148 Phase 4: record the test lists, the byte check, the rename check and \"the README command run (SC-005) as evidence under `specs/005-rust-crate-rename/evidence/`\"; quickstart.md:55 \"Record the outputs of 3, 5, 6 and 7\"; neither file mentions redaction",
+        "README.md:404-406 (the commands SC-005 runs): `--mission-status.project-root=<project-dir>` and `KITTY_MISSION_STATUS_SERVICE=<repo>/target/debug/kitty-stub` need an absolute repository path and a project directory (a temporary directory in practice), and the variable must be absolute (README.md:337)",
+        "plan.md:126-127: every phase ends \"with the rust and hygiene gates green on the phase head\"; docs/hygiene.md:33-34 rules `user-path`, `scratchpad-path` and `sandbox-path` reject such paths"
+      ],
+      "claim": "The SC-005 transcript necessarily contains an absolute checkout path and a temporary project directory. Committed as planned, it breaks constitution VII and turns the hygiene gate red on the Phase 4 head, which contradicts the plan's own phase rule. Redaction that only happens at the landing pass leaves unredacted paths on the pushed mission branch.",
+      "remedies": [
+        "Add to plan Phase 4 and quickstart.md §7 (and the closing line of quickstart.md): pipe each recorded output through `tooling/speckit/bin/redact-sandbox-paths.sh` (or `--in-place` on the evidence files) before committing, and run `pnpm hygiene` on the Phase 4 head as the acceptance check for the evidence commit."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-003",
+      "severity": 2,
+      "title": "The new hygiene rule is not added to the hygiene docs, and the docs/ci.md edit the plan lists has nothing to change after op 004",
+      "evidence": [
+        "docs/hygiene.md:24-43 \"## Rules\": the table of every content rule (`legacy-issue-ref`, `private-repo-ref`, ...) with what it rejects and what passes; docs/hygiene.md:66-70 \"### Plants\": \"Each rule has a plant\"",
+        "docs/ci.md:18: the `hygiene` row lists what the gate checks (\"The repository scan (paths, tokens, e-mail, identity and the other content rules) ...\")",
+        "plan.md:111-114 adds `scripts/hygiene/crate-names.mjs` with rule `old-crate-name`, a closed exclusion list and allowed forms (research.md R4), but plan.md:116-117 and Phase 3 (plan.md:140-144) list as doc edits only the README, `docs/ci.md`, crate docs and comments as FR-009 / FR-013 rename edits",
+        "The only checked names in docs/ci.md are docs/ci.md:199 and :203, inside the \"Known flake\" paragraph that precondition 1 (plan.md:50-51) requires op 004 to have removed and that this mission must not touch (spec.md:283-288), so the planned docs/ci.md rename edit is empty",
+        "docs/hygiene.md:26 says content rules are `scanText` rules \"applied to every scanned line\"; the new check is a whole-text pass outside `scanText` (research.md R4/R5), so the page would also be inaccurate as written"
+      ],
+      "claim": "The plan adds a hygiene rule with its own exclusions and allowed forms, which is policy a contributor will hit (a red gate naming `old-crate-name`), but it leaves the rule out of the page that documents every rule and its exemptions. The docs/ci.md edit it does list has no content under its own precondition. Contributors will meet an undocumented rule, and the docs will claim a rule set that is no longer complete.",
+      "remedies": [
+        "In plan Phase 3, replace the docs/ci.md rename edit with: add an `old-crate-name` row to docs/hygiene.md's Rules table (what it rejects, the whole-text scan across one line break, the `spec` exception, the two FR-013 forms, and a pointer to `EXCLUDED` in `scripts/hygiene/crate-names.mjs` as the closed exclusion list), note there that it runs in the default scan only, and extend docs/ci.md:18's hygiene row with \"old crate names\"; check docs/ci.md for checked names only as a no-op confirmation."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-004",
+      "severity": 2,
+      "title": "SC-005 / quickstart §7 \"run verbatim\" cannot be done with README commands made of placeholders and long-running servers",
+      "evidence": [
+        "spec.md:273-274 SC-005: \"Each of the README's stub and service commands, run verbatim on a clean checkout ... exits 0\"; quickstart.md:49-53 repeats it: \"Run the README's stub and service commands verbatim ... each exits 0\"",
+        "README.md:279-284: `cargo run -p kitty-stub -- ... --port 0` runs in the foreground until SIGINT/SIGTERM (README.md:287-288), and the curl lines use `<port>` and `<name>`",
+        "README.md:404-406: `<project-dir>`, `<repo>` and `<host command>`; no host command reads the variable yet (apps/desktop/src-tauri/src/main.rs:1 \"placeholder: builds and exits\"; apps/dashboard/server/src/main.rs:1 the same)"
+      ],
+      "claim": "Run verbatim, no README command works: a placeholder is not a value and the servers do not exit on their own. With no host, the `<host command>` line either cannot run or runs a placeholder that exits 0 without reading the variable, which is a vacuous pass. The SC-005 evidence will either be reworded by the implementer or overclaim. The plan should say how each placeholder is filled and what counts as the server command succeeding.",
+      "remedies": [
+        "In quickstart.md §7 (and plan Phase 4), list the substitutions (`<port>` from the first stdout line, `<name>` a named vendored example, `<project-dir>` a fresh directory, `<repo>` the checkout root, with outputs redacted per PLAN-DOCS-HYGIENE-1-002). Define success for the two server commands as \"printed `listening 127.0.0.1:<port>`, answered `GET /api/v1/project` with 200, exited 0 on SIGTERM\". Replace `<host command>` evidence with `cargo test -p studio-stub --test supervised` (the pattern the README itself cites at README.md:409-410), or record that line as not run until #20 under constitution VIII."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-005",
+      "severity": 1,
+      "title": "The contract's finding-line format does not match the hygiene runner's output",
+      "evidence": [
+        "contracts/names.md:79-83: \"each finding prints one line: `[old-crate-name] <path>:<line> <matched text>`\"; research.md:95-98 (R5): \"prints findings in its existing format (`[old-crate-name] <file>:<line> …`)\"",
+        "scripts/check-hygiene.mjs:224-229: `console.log(`FINDING [${f.rule}] ${where}: ${f.message}`)`, so a line reads `FINDING [old-crate-name] <path>:<line>: <message>`, and data-model.md:42-47 defines the finding with `match` but no `message` field"
+      ],
+      "claim": "The contract describes an output line the runner does not print, with no `FINDING` prefix, no colon after the line number and `match` in place of `message`. A test written to the contract fails, and one written to the runner contradicts the contract. The plant pattern `[old-crate-name] plant-hygiene-crate-name.txt` still works as a substring (scripts/gate-proof/lib.mjs:243 uses `includes`), so the impact is limited to accuracy.",
+      "remedies": [
+        "Correct contracts/names.md §2 and research.md R5 to `FINDING [old-crate-name] <path>:<line>: <message>`, and state in data-model.md that `crateNameFindings` returns `message` (holding the matched text, line breaks shown as `\\n`) so `print()` needs no change."
+      ]
+    },
+    {
+      "id": "PLAN-DOCS-HYGIENE-1-006",
+      "severity": 1,
+      "title": "Only the contract citations that contain a checked name are rewritten to record paths; the other record-only citations in the same crates stay bare",
+      "evidence": [
+        "spec.md:150-151 (Edge Cases): bare `contracts/kitty-core-api.md` citations \"point at a file that exists only inside the record\"; plan.md:143 rewrites only those",
+        "The repository root `contracts/` holds only `fixtures` and `spec-kitty` (`ls contracts/`), yet crates/kitty-stub/src/lib.rs:2, crates/kitty-stub/src/main.rs:4, crates/kitty-stub/Cargo.toml:6, crates/kitty-stub/tests/{openapi,routes,select,upstream_flags}.rs:2 cite `contracts/stub-http.md` / `contracts/stub-http-delta.md`, and crates/kitty-core/src/contract.rs:5,88 cite `contracts/bundled-document.md`, all record-only",
+        "crates/kitty-stub/src/main.rs:4 \"this mission's contracts/stub-http-delta.md\": after the move, \"this mission\" in `crates/studio-stub` reads as mission 005"
+      ],
+      "claim": "Because the sweep already edits these doc comments' crates and rewrites one citation family to record paths for exactly the reason given (the file is not at that path), leaving the sibling citations bare makes the same doc comments cite contracts inconsistently and still point at paths that do not exist in the tree. \"this mission\" in a moved file becomes ambiguous.",
+      "remedies": [
+        "In plan Phase 3, extend the citation rewrite to every bare `contracts/*.md` citation under `crates/studio-*` (to `kitty-specs/phase0-bootstrap-01M4V5KK/...` or `kitty-specs/kitty-core-01M50D10/...` as appropriate) and reword \"this mission's\" in crates/studio-stub/src/main.rs to \"the kitty-core mission's\" (an FR-013 form), noting that this is optional wording outside FR-009."
+      ]
+    }
+  ]
+}

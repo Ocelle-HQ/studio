@@ -1,0 +1,101 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:8ec30a5afef4416f6958113b543fa2c363dfcc5bb8644d8b0e0c15ba835da8f1",
+  "topics": [
+    {"id": "boundaries", "assessment": "checked", "evidence": "Constitution I to III: flow tooling only. The plan's source list (tooling/speckit/extensions/story/scripts/common.sh, its .specify copy, tooling/speckit/bin/architecture-evidence.mjs, tests, package.json, docs/development-workflow.md) touches no crate, host, screen, shell or contracts/ file. The rule stays inside the two comparison functions (plan D1). Consumers checked: units.sh:82, verdict.sh:40 and :58, and architecture-evidence.mjs receiptCurrent (line 131, head and phase base) through `same` at line 316. No consumer-specific exception is needed."},
+    {"id": "compatibility", "assessment": "checked", "evidence": "No contracts/ or wire change. The signature and exit status of story_same_code stay the same. sameArchitectureContent is called only at architecture-evidence.mjs:316, and no test calls it directly (grep of tooling/speckit/test), so the D4 byte reader can be added safely. Grammar checked against record-gate.sh:34-39 and :103-104. Two width and parity notes: findings 004 and 005. The comparison becomes directional: finding 002."},
+    {"id": "sequencing", "assessment": "checked", "evidence": "One phase. tdd-check.sh runs story-test.sh, which runs every tracked *.test.mjs (story-test.sh:24), so the new same-content.test.mjs runs at the red commit even before package.json lists it. tooling/speckit/test/** is in test_pathspec (story-config.yml:14), so the red commit stays test-only. The S cases are red on today's code and the T cases green. This mission's own review freshness is judged by the code it changes, which is acceptable because the phase review reads that code."},
+    {"id": "graph-and-inventory", "assessment": "checked", "evidence": "sync-check.mjs exit 0 now. Check 2 compares every extension file byte for byte, so it covers both copies of common.sh. test:scripts (package.json:35) lists suites explicitly, so the plan's package.json edit is needed for CI (ci.yml:71). Earlier changes to story scripts edited both copies without a version bump (8b6969c), and the plan follows that. Other docs that describe review-only paths: only docs/development-workflow.md:154, besides the script comments (grep)."},
+    {"id": "enforcement", "assessment": "checked", "evidence": "The new rule is safe only if record-gate.sh is the only writer of approvals.md (spec Assumptions). scope-check.sh does not enforce that. Probe in a disposable clone: an appended gate-shaped row gives `scope-check.sh implement` ok=true exit 0, `planner` ok=true exit 0 and `review` ok=false. guard-commit.sh has no approvals.md rule. See finding 001. Bash grammar probe (bash 5.2.21, `local LC_ALL=C` in a function, ambient C.UTF-8 and en_US.UTF-8): high bytes, invalid UTF-8 and a mid-note CR match `[^|]+`, and BASH_REMATCH lengths count bytes (é gives 2), as D3 and D5 assume.", "finding": "PLAN-ARCHITECTURE-1-001"},
+    {"id": "integration", "assessment": "checked", "evidence": "Baseline: `node --test tooling/speckit/test/architecture-evidence.test.mjs tooling/speckit/test/architecture-gates.test.mjs` 117 pass, 0 fail, about 23 s, on node v22.24.0 and git 2.43.0. The repository pins node 22.22.2 (package.json engines, .nvmrc), not the Node 24 the plan states (finding 006). No upstream pin is touched (contracts/spec-kitty/PIN.json, vendor/ocelle/VENDOR.json). Not run: the full test:scripts and hygiene, which are not affected by a design-only round."}
+  ],
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-1-001",
+      "severity": 3,
+      "title": "The narrowed rule depends on approvals.md having a single writer, and nothing enforces that",
+      "evidence": [
+        "spec.md § Assumptions: \"`record-gate.sh` stays the only writer of `approvals.md`\"; data-model.md § Approvals file: \"written only by tooling/speckit/bin/record-gate.sh\"; plan D9 does not mention who may write the file",
+        "tooling/speckit/bin/scope-check.sh:18 `operator=\"*/operator-accepted.md triage/* $decisions\"` does not list approvals.md. allowed[implement]='*' and allowed[planner]=\"$F $O\", and neither denied list names approvals.md. The decision records (`$decisions`), by contrast, are denied to every role",
+        "Probe (disposable clone of the branch): append `| 2026-12-28T09:00:00Z | feature | approve | <fixture operator cell> | <HEAD> | - |` to specs/026-gate-row-review-freshness/approvals.md and commit. `scope-check.sh implement <base>` gives {\"ok\":true} exit 0, `scope-check.sh planner <base>` gives {\"ok\":true} exit 0, and `scope-check.sh review <base>` gives ok:false",
+        "tooling/speckit/bin/guard-commit.sh: approvals.md is under specs/*|ops/*, so commits pass untouched. .claude/settings.json asks the human only for record-gate.sh calls, not for a direct append"
+      ],
+      "claim": "Today, a gate-shaped row that a delegated role (implement or planner) appends after an approved round makes the review, the tdd-check head check and the Andy receipt stale. A new round then shows the approvals.md diff to Reviewer Renata and Andy. After this plan, the same append keeps all three fresh. units.sh --require-all passes, and nothing records that the row came from no operator. The row may be a forged `feature approve` or `fold-phase-N approve` that /ocelle-run and /ocelle-land read as the operator's answer. The operator's Q1 answer settled which format counts. It did not settle who may write that format. The plan turns an unenforced assumption into a condition the merge gate now depends on. Constitution IX says standards are not relaxed without explicit operator approval, and this residual risk is not in the spec's decision table.",
+      "remedies": [
+        "Enforce the writer in this mission: add `*/approvals.md` to scope-check.sh's `operator` set and to the denied list of every role, as for `$decisions`, with a scope-check test that an implement or planner step that touches approvals.md is rejected. Amend spec Assumptions and FRs (and plan D9 and the source list) to say so, and confirm that no role step legitimately writes approvals.md (record-gate.sh runs from the orchestrator, outside role windows)",
+        "Keep the scope and record the unenforced single-writer assumption as an accepted residual risk in spec Assumptions and plan D9, approved explicitly by the operator. Optionally queue a follow-up op to deny approvals.md in scope-check.sh"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-002",
+      "severity": 1,
+      "title": "The comparison becomes order-dependent, and the plan does not state or test the argument order",
+      "evidence": [
+        "plan D2 step 5: \"Need b > a and B's first a bytes equal to A's bytes\". Today's comparison (common.sh:101-106, architecture-evidence.mjs:155-163) is symmetric",
+        "Callers: units.sh:82 `story_same_code \"$thead\" \"$rhead\"`, verdict.sh:40 `\"$base\" \"$bsha\"`, verdict.sh:58 `\"$head\" \"$end\"`, architecture-evidence.mjs:131-132 `sameContent(r.head, expected.head)` and `sameContent(r.base, expected.base)`. All pass (earlier, later) in today's flow"
+      ],
+      "claim": "With the new rule, swapping the arguments turns a gate-only change into \"different\". This fails closed, so it is not unsafe. But D1, D2 and D6 do not say so. A future caller, or an implementer who normalises the argument order, would bring #149 back without any test failing. Parity on the reversed order is also not pinned (FR-005).",
+      "remedies": [
+        "State in D1 and D2, and in the comments D6 names, that A is the commit the evidence was written for and B the later commit, list the five call sites as checked, and add a case to the D7 table: S1's pair compared as (B, A) gives \"different\" in both implementations"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-003",
+      "severity": 1,
+      "title": "D4 makes the byte reader optional without saying what happens when it is missing",
+      "evidence": [
+        "plan D4: \"pass it as an optional fifth argument, or have the injected `git` take an options flag. The implementer picks whichever keeps every existing call site unchanged\"",
+        "research R-4: text decoding is ruled out because invalid UTF-8 turns into U+FFFD"
+      ],
+      "claim": "If the reader is optional, a caller without it reaches steps 4 to 7 with no byte source. The plan leaves open whether that falls back to the text-decoding `git`, which R-4 forbids, or fails closed. FR-007 requires failing closed. The exported function is a public seam of architecture-evidence.mjs.",
+      "remedies": [
+        "Add to D4: when the byte reader is missing (or the options flag is unsupported) and the approvals file differs, sameArchitectureContent returns false and never decodes text. Add one node case with no reader for an S1 pair that expects false"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-004",
+      "severity": 1,
+      "title": "The bash and node sides take the knowledge-run exclusion from different sources, and the parity claim does not say so",
+      "evidence": [
+        "common.sh:102-105 reads `kdir=$(story_config knowledge_dir)` (default knowledge/speckit-flows)",
+        "architecture-evidence.mjs:57 hard-codes `const KNOWLEDGE_RUNS = 'knowledge/speckit-flows/runs'`",
+        "plan Constraints: \"bash and node agree on every input (FR-005)\"; D2 step 2 writes `<knowledge>/runs` for both"
+      ],
+      "claim": "The two sides agree today only because story-config.yml:15 sets knowledge_dir to the default. The plan claims parity on every input, and D7 S4 relies on the knowledge runs path. If the config changes, the two drift apart without any test noticing. This existed before this mission, but the plan's parity claim should not hide it.",
+      "remedies": [
+        "Record in D9 that the knowledge-run path is a parity limit outside this mission (bash reads story-config.yml, node hard-codes the default) and narrow the Constraints wording. Alternatively, have S4 read knowledge_dir from story-config.yml so a config change breaks the test"
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-005",
+      "severity": 1,
+      "title": "The gate grammar accepts gate `architecture`, which record-gate.sh never writes to approvals.md",
+      "evidence": [
+        "record-gate.sh:28-35: gate `architecture` takes the decision-record branch and writes reviews/<stage>/architecture-K-decision.md, never approvals.md (lines 102-104 are reached only for other gates)",
+        "plan D3 gate cell: `([a-z0-9]+(-[a-z0-9]+)*)`, which matches `architecture`; spec FR-004: \"no wider than the format `record-gate.sh` writes for an ordinary gate\""
+      ],
+      "claim": "The grammar is slightly wider than what record-gate.sh can append to approvals.md, which goes against FR-004's upper bound. The effect is small: a row in decision-record shape with gate `architecture` would count as review-only.",
+      "remedies": [
+        "In D3 and data-model.md, exclude a gate cell equal to `architecture` (record-gate.sh routes it elsewhere), and add the T8 sub-case \"a row with gate architecture\" that expects \"different\""
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-006",
+      "severity": 1,
+      "title": "Technical Context names Node.js 24, but the repository pins Node 22.22.2",
+      "evidence": [
+        "plan § Technical Context: \"Node.js 24 ESM (`node --test`)\"",
+        "package.json engines `\"node\": \"22.22.2\"`, .nvmrc `22.22.2`, CI through .github/actions/node. The local probe ran on v22.24.0"
+      ],
+      "claim": "The toolchain claim is wrong. The APIs the plan uses (Buffer.compare, execFileSync without encoding, the latin1 decode) exist in 22, so nothing breaks, but the plan should name the runtime the gates run on.",
+      "remedies": [
+        "Change Technical Context to Node.js 22.22.2 (package.json engines)"
+      ]
+    }
+  ]
+}

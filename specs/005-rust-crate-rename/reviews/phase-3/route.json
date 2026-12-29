@@ -1,0 +1,1 @@
+{"paths":["FEATURE/evidence/phase-3.txt","apps/dashboard/server/src/main.rs:1","apps/desktop/src-tauri/src/main.rs:1","scripts/check-hygiene.mjs","scripts/hygiene/crate-names.mjs","scripts/hygiene/index.js"],"phase":"3","profile":"implementer-ivan","profile_section":"sha256:1857f6311cc62bda73ef29cd06f1864da265ac2de6f9eed1f866b6f984dc1c43","rule":"mixed"}
