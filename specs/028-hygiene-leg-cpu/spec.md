@@ -114,15 +114,20 @@ for the slowest, then compare the full list of test names before and after and m
 
 1. **Given** the phase 1 head, **When** each file `test:scripts` runs is timed alone, **Then** the per-file wall
    times are recorded and the slowest files are named before any test moves.
-2. **Given** the phase 2 head, **When** `pnpm test:scripts` runs with the spec reporter before and after the change,
-   **Then** the sorted lists of test names (each with its suite path) are identical and the test count is equal.
+2. **Given** the phase 1 head and the phase 2 head, **When** `pnpm test:scripts` runs with the spec reporter at each,
+   **Then** the sorted lists of test names (each with its suite path, duplicates kept) are identical and the test
+   count is equal.
 3. **Given** a control that deletes one test from the phase 2 head, **When** the name comparison runs, **Then** it
    fails and names the missing test.
 4. **Given** the phase 2 head, **When** the per-file wall times are measured alone again, **Then** the slowest file
    meets the per-file target the operator sets after the re-measurement (SC-002).
-5. **Given** the phase 2 head, **When** the sync check, the hygiene plants and gate-proof coverage run, **Then** the
-   sync check reports the tree in sync, `plant-hygiene-node-test` is still refused by `test:scripts`, every plant
-   still applies and is refused, and coverage passes.
+5. **Given** the phase 1 head and the phase 2 head on the same machine, **When** `pnpm test:scripts` wall time and the
+   local pooled leg's time and total CPU are measured at each, **Then** each phase 2 figure is no worse than its
+   phase 1 figure, within 5 % (SC-007).
+6. **Given** the phase 2 head, **When** the sync check, the hygiene plants and gate-proof coverage run, **Then** the
+   sync check reports the tree in sync, every test file is run by `pnpm test:scripts` exactly once (FR-013),
+   `plant-hygiene-node-test` is still refused by `test:scripts`, every plant still applies and is refused, and
+   coverage passes.
 
 ---
 
@@ -169,7 +174,8 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
 - **The anchor of `plant-hygiene-node-test`** lives in `scripts/hygiene/hygiene.test.mjs`: phase 2 must leave it
   there so the plant still applies unchanged.
 - **More test files cost more CPU**: each new file is another process with its own module loading and setup, so a
-  split can shorten one file and lengthen the leg. Phase 2 measures the pooled leg's CPU as well as per-file times.
+  split can shorten one file and lengthen the leg. Phase 2 measures the pooled leg's CPU as well as per-file times,
+  and SC-007 bounds `test:scripts` wall time and the pooled leg's time and CPU against the phase 1 head.
 - **CI noise**: two runs per side may not separate a small gain from runner variance; the record names the runner
   and the job IDs so the operator can judge.
 
@@ -180,8 +186,10 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
 #### Both phases: constraints
 
 - **FR-001**: The mission MUST NOT add, remove or change any hygiene rule, finding text, allow list entry, rule
-  exception, hygiene plant, test assertion, `ci.yml` job, matrix entry, timeout or deadline, or the hygiene
-  `ciCommand` in `ci.yml` and `plant.json`.
+  exception, hygiene plant, `ci.yml` job, matrix entry, timeout or deadline, or the hygiene `ciCommand` in `ci.yml`
+  and `plant.json`. Every test that exists at the baseline revision MUST keep its name, its suite path and its
+  assertions (phase 2 may move it to another file, FR-012). New tests with their own assertions MAY be added, as
+  FR-003, FR-004, FR-006, FR-007 and FR-008 require.
 - **FR-002**: The mission MUST NOT add a dependency (runtime or development, direct or through a lockfile change),
   a hygiene exception or a supply-chain exception entry, and MUST NOT skip, remove, weaken or make conditional any
   test or gate check.
@@ -194,7 +202,10 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
   scanner could move: binary and latin1 content, mixed and missing line endings, empty files and long lines, files
   without an extension or with unusual extensions, findings on the first and last line, several findings on one
   line, allow-listed and exempted lines, the scan environment inputs, symlinks, and every CLI mode including the
-  fail-closed ones. Every rule the scanner applies MUST produce at least one finding in at least one fixture.
+  fail-closed ones. Every rule the scanner applies MUST produce at least one finding in at least one fixture. The
+  fixtures MUST NOT make the repository's own hygiene scan report a finding, and MUST NOT need an allow list entry or
+  rule exception for that (FR-001, FR-002; constitution VII): fixture content that would trip a rule is held as test
+  code that builds it at run time, not as committed text.
 - **FR-005**: For every tree, CLI mode and scan environment, the new scanner MUST write the same standard output
   byte for byte and exit with the same status as the baseline scanner.
 - **FR-006**: The equivalence check MUST compare the baseline scanner and the new scanner on (a) the clean tree,
@@ -218,14 +229,24 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
 - **FR-011**: Before any test moves, phase 2 MUST record the wall time alone of every file `test:scripts` runs at the
   phase 1 head, and the test count.
 - **FR-012**: Phase 2 MAY only regroup tests into files or share setup that tests repeat; every test MUST keep its
-  name, its suite path and its assertions. The sorted list of test names reported by `pnpm test:scripts` before and
-  after MUST be identical, and a control that deletes one test MUST make that comparison fail.
-- **FR-013**: Every new test file MUST be listed in the `package.json` `test:scripts` list so the sync check stays in
-  sync; `test:story-flow` and the hygiene `ciCommand` MUST NOT change. Node's test concurrency flags MUST NOT change.
+  name, its suite path and its assertions. The sorted list of test names with suite paths reported by
+  `pnpm test:scripts` at the phase 1 head and at the phase 2 head, with duplicates kept, MUST be identical and the
+  test counts equal, and a control that deletes one test MUST make that comparison fail. That assertions are
+  unchanged is confirmed by reviewing the diff (SC-006), not by the name comparison.
+- **FR-013**: Every new test file (in either phase) MUST be run by `pnpm test:scripts` exactly once. A new file under
+  `tooling/speckit/test/` is named in the `package.json` `test:scripts` list, which the sync check keeps complete. A
+  new file in a directory that `test:scripts` runs as a whole (`scripts/hygiene`, `scripts/gate-proof`,
+  `scripts/supply-chain`, `scripts/vendor`) is imported by that directory's `index.js` entry point (for
+  `scripts/hygiene`, `entry-points.test.mjs` checks this) and is NOT named in `package.json`. `test:story-flow` and
+  the hygiene `ciCommand` MUST NOT change. Node's test concurrency flags MUST NOT change.
 - **FR-014**: The test that `plant-hygiene-node-test` anchors on MUST stay in `scripts/hygiene/hygiene.test.mjs`, and
   every plant's anchor MUST still be found where the plant expects it.
 - **FR-015**: At the phase 2 head the per-file wall times alone MUST be measured again, the slowest file MUST meet the
   target of SC-002, the pooled leg MUST pass locally with its time and total CPU recorded, and coverage MUST pass.
+  In addition, `pnpm test:scripts` wall time and the local pooled leg's time and total CPU MUST be measured at the
+  phase 1 head and at the phase 2 head on the same machine as the phase 1 measurement (FR-010), recorded with that
+  machine's CPU count and model, and each phase 2 figure MUST be no worse than its phase 1 figure, within 5 %
+  (SC-007).
 
 #### Mission outcome
 
@@ -241,6 +262,8 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
 - **Test inventory**: the sorted test names with suite paths and the test count, before and after phase 2, and the
   control's failing comparison.
 - **Per-file timing**: each `test:scripts` file's wall time alone, at the phase 1 head and at the phase 2 head.
+- **Phase comparison**: `pnpm test:scripts` wall time and the local pooled leg's time and total CPU at the phase 1
+  head and at the phase 2 head, on one machine (CPU count and model), and the ratio of each.
 - **Leg measurement**: leg time, clean-run time, run-duration sum and total CPU (locally) or job ID (in CI), at the
   baseline, after each phase locally, and at the final head in CI.
 
@@ -248,28 +271,36 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
 
 ### Measurable Outcomes
 
-- **SC-001**: One default-mode scan of the clean tree uses at least 40 % less CPU time than the baseline scanner on
-  the same machine (median of at least 5 runs each).
+- **SC-001**: One default-mode scan of the clean tree uses at least 40 % less CPU time (user plus system) than the
+  baseline scanner on the same machine (median of at least 5 runs each), recorded with that machine's CPU count and
+  model. Confirmed by the operator at the spec gate (2026-12-29).
 - **SC-002**: After phase 2, the slowest `test:scripts` file alone runs within a target the operator sets from the
   phase 2 re-measurement (FR-011), recorded with the operator's decision before phase 2's implementation starts.
 - **SC-003**: Both CI runs of the `Gate: proof (hygiene)` leg at the final head take at most 300 s. If either does
   not, the record gives the measured improvement against the baseline (341.6 s and 327.5 s) and the leg's floor, and
-  the operator decides whether the mission's goal is met.
+  the operator judges whether the mission's goal is met. Confirmed by the operator at the spec gate (2026-12-29).
 - **SC-004**: The equivalence check reports zero differences over the clean tree, all 29 plants and every fixture,
   and fails on its control (100 % of compared outputs identical, control detected).
-- **SC-005**: The test count and the sorted test names of `test:scripts` are identical before and after phase 2, and
-  the deletion control is detected.
-- **SC-006**: No file of the categories FR-001 and FR-002 protect changes, which a reviewer can confirm from the
-  mission's diff.
+- **SC-005**: The test count and the sorted test names with suite paths (duplicates kept) of `test:scripts` are
+  identical at the phase 1 head and at the phase 2 head, and the deletion control is detected.
+- **SC-006**: A reviewer can confirm from the mission's diff that none of these items is added, removed or changed:
+  hygiene rules, finding texts, allow list entries, rule exceptions, hygiene plants, the names, suite paths and
+  assertions of tests that exist at the baseline revision, `ci.yml` jobs, matrix entries, timeouts and deadlines,
+  the hygiene `ciCommand` (in `ci.yml` and `plant.json`), dependencies and the lockfile, and hygiene or supply-chain
+  exception entries; and that no test or gate check is skipped, removed, weakened or made conditional.
+- **SC-007**: At the phase 2 head, on the same machine as the phase 1 measurement, `pnpm test:scripts` wall time,
+  the local pooled leg's time and its total CPU time are each no worse than at the phase 1 head, within 5 % (at most
+  105 % of the phase 1 figure).
 
 ## Assumptions
 
 - PR #178 lands on `main` without changing the scanner or `test:scripts`; if it lands changed, the baseline revision
   is still the `main` commit that holds it, and the baseline figures are taken again there if the scanner or the leg
   changed.
-- The targets in SC-001 and SC-003 are triage 028's recommendation (Q1), carried from #179 and #164. The operator
-  confirms or changes them at the spec gate; SC-002 is set after the phase 2 re-measurement because #180's figures
-  predate #150.
+- The targets in SC-001 and SC-003 are triage 028's recommendation (Q1), carried from #179 and #164, and the operator
+  confirmed both at the spec gate (2026-12-29, SPEC-1-03 option (a)). The phase 2 no-regression bound SC-007 is the
+  operator's answer to SPEC-1-04 (option (a), 5 % tolerance). SC-002 stays deferred: the operator sets it after the
+  phase 2 re-measurement because #180's figures predate #150.
 - The equivalence check compares standard output and exit status, which is everything the gate's command acts on.
   Standard error is only written when the scanner fails closed; there both scanners must still exit 2.
 - The baseline scanner for the equivalence check is taken from the baseline revision. How the check obtains it (the
@@ -278,4 +309,4 @@ leg times, clean-run times and run-duration sums recorded next to the baseline's
 - Measurements on a developer machine or a cloud container are comparable only within one machine; every figure is
   recorded with its machine, and SC-001 compares only same-machine figures.
 - Splitting test files changes neither what CI runs nor the gate's command: `pnpm test:scripts` still runs every test
-  file listed, and the sync check keeps that list complete.
+  file listed or imported by a directory entry point, each exactly once (FR-013).
