@@ -131,7 +131,7 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
   `.test()`. The allow-list entries stay intact, comment and `linePattern` lines included, among them the two lines
   `scripts/hygiene/crate-names.mjs` anchors its old-crate-name exemption on (plan D2). T013 and every existing
   hygiene and contract test pass.
-- [ ] T015 [US1] In `scripts/hygiene/rules.mjs` (and `scripts/check-hygiene.mjs` only to pass file context down),
+- [X] T015 [US1] In `scripts/hygiene/rules.mjs` (and `scripts/check-hygiene.mjs` only to pass file context down),
   apply plan D3 with `LINE_GUARDS`: raw-line guards and whole-file guards only for regexes that run on the raw line;
   rewritten regexes guarded only on the rewritten text at the point the regex runs; rule order and finding order
   unchanged; no parallelism (D5); `listFiles`, `git()`, `walkDir`, `readText`, `symlinkFindings`, `parseArgs` and

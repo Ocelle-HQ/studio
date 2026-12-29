@@ -96,14 +96,15 @@ function noreplyAddress(value) {
   return m !== null && (/^no-?reply$/i.test(m[1]) || /(?:^|\.)noreply\./i.test(m[2]));
 }
 
+// KITTY_ABSOLUTE (a leading `/`, a drive letter with a slash or backslash, or `\\`) on the unescaped value, guarded there.
 function absolutePath(value) {
   const v = value.replace(/\\\//g, '/');
-  return v.startsWith('/') || /^[A-Za-z]:[\\/]/.test(v) || v.startsWith('\\\\');
+  return GUARD.KITTY_ABSOLUTE.need(v) && KITTY_ABSOLUTE.test(v);
 }
 
 function kittyLineFindings(file, n, lineText, ctx = fileContext(file)) {
   const out = [];
-  if (ctx.kittyRecord) {
+  if (ctx.kittyRecord && ctx.may(GUARD.JSON_STRING_FIELD, lineText)) {
     for (const m of lineText.matchAll(JSON_STRING_FIELD)) {
       if (ACTOR_KEY.test(m[1]) && !neutralActor(m[2])) {
         out.push(finding('cli-identity', file, n, `${m[1]} holds a name that is not <user> or a neutral actor (value withheld)`));
@@ -113,7 +114,7 @@ function kittyLineFindings(file, n, lineText, ctx = fileContext(file)) {
       }
     }
   }
-  if (ctx.kittyFile) {
+  if (ctx.kittyFile && ctx.may(GUARD.EMAIL_WITH_LOCAL, lineText)) {
     for (const m of lineText.matchAll(EMAIL_WITH_LOCAL)) {
       if (!noreplyAddress(`${m[1]}@${m[2]}`) && !emailAllowed(m[2])) {
         out.push(finding('email-address', file, n, 'e-mail address that is not a noreply address (value withheld)'));
@@ -261,11 +262,11 @@ function privateHost(host) {
   return PRIVATE_SUFFIX.test(h) || RFC1918.test(h) || ULA.test(h);
 }
 
-function privateHostCount(lineText) {
+function privateHostCount(lineText, may = ALWAYS) {
   let count = 0;
-  for (const m of lineText.matchAll(URL_HOST)) if (privateHost(m[1].replace(/^\[|\]$/g, ''))) count += 1;
-  for (const m of lineText.matchAll(HOST_PORT)) if (privateHost(m[1])) count += 1;
-  for (const m of lineText.matchAll(SCP_REMOTE)) if (privateHost(m[1])) count += 1;
+  if (may(GUARD.URL_HOST, lineText)) for (const m of lineText.matchAll(URL_HOST)) if (privateHost(m[1].replace(/^\[|\]$/g, ''))) count += 1;
+  if (may(GUARD.HOST_PORT, lineText)) for (const m of lineText.matchAll(HOST_PORT)) if (privateHost(m[1])) count += 1;
+  if (may(GUARD.SCP_REMOTE, lineText)) for (const m of lineText.matchAll(SCP_REMOTE)) if (privateHost(m[1])) count += 1;
   return count;
 }
 
@@ -308,23 +309,24 @@ const COMMUNITY_FILES = [
 
 function publicRepoLineFindings(file, n, lineText, repoMatchers, operatorRecords = false, ctx = fileContext(file)) {
   const out = [];
-  if (ctx.recordFile && bareIssueRefs(lineText).length > 0) {
+  if (ctx.recordFile && ctx.may(GUARD.BARE_REF, lineText) && bareIssueRefs(lineText).length > 0) {
     out.push(finding('legacy-issue-ref', file, n, 'bare issue reference in a mission record; namespace it (legacy#N, spec-kitty#N, spec-kitty-design#N, studio#N); see kitty-specs/LEGACY-REFERENCES.md'));
   }
   // The operator-id exception applies only in the repository scan (operatorRecords), only at a record path, and only
   // when every organisation-name match on the line is bare; the repository-name matchers are never relaxed.
-  const ownerHit = PRIVATE_OWNER.test(lineText) && !(operatorRecords && ctx.operatorRecord && onlyBareOwner(lineText));
+  const ownerHit = ctx.may(GUARD.PRIVATE_OWNER, lineText) && PRIVATE_OWNER.test(lineText)
+    && !(operatorRecords && ctx.operatorRecord && onlyBareOwner(lineText));
   if (ownerHit || repoMatchers.some((re) => re.test(lineText))) {
     out.push(finding('private-repo-ref', file, n, 'reference to a former private repository (value withheld)'));
   }
-  for (let i = privateHostCount(lineText); i > 0; i -= 1) {
+  for (let i = privateHostCount(lineText, ctx.may); i > 0; i -= 1) {
     out.push(finding('private-host', file, n, 'private hostname or address (value withheld)'));
   }
-  for (const [kind, re] of CREDENTIAL_SHAPES) {
-    if (re.test(lineText)) out.push(finding('credential-shape', file, n, `${kind} (value withheld)`));
-  }
+  CREDENTIAL_SHAPES.forEach(([kind, re], i) => {
+    if (ctx.may(CREDENTIAL_GUARDS[i], lineText) && re.test(lineText)) out.push(finding('credential-shape', file, n, `${kind} (value withheld)`));
+  });
   const { strictEmail, communityEmail } = ctx;
-  if (communityEmail || strictEmail || ctx.kittifyFile) {
+  if ((communityEmail || strictEmail || ctx.kittifyFile) && ctx.may(GUARD.EMAIL_WITH_LOCAL, lineText)) {
     for (const m of lineText.matchAll(EMAIL_WITH_LOCAL)) {
       // an scp-style git remote (`git@host:org/repo`) is not a person's address
       if (m[1] === 'git' && lineText[m.index + m[0].length] === ':') continue;
@@ -372,6 +374,8 @@ function fileContext(file) {
     operatorRecord: isOperatorRecord(file),
     allowEntries: ALLOW_LIST.filter((entry) => entry.file === file),
     stripEntries: ALLOW_LIST.filter((entry) => entry.filePattern?.test(file)),
+    // whether a raw-line regex may match the line (scanText sets the guarded form; a direct caller runs every regex)
+    may: ALWAYS,
   };
 }
 
@@ -401,8 +405,28 @@ const WIN_PATH = /[A-Za-z]:\\{1,2}Users\\{1,2}([^\\/\s"'`]+)/g;
 const KITTY_ABSOLUTE = /^(?:\/|[A-Za-z]:[\\/]|\\\\)/;
 
 const has = (literal) => (text) => text.includes(literal);
-const hasUpper = (literal) => (text) => text.toUpperCase().includes(literal);
-const anyOf = (...literals) => (text) => literals.some((l) => text.includes(l));
+// The upper-case form of the last text asked for: the case-insensitive guards of one line (or one file) share it.
+let upperOf = '';
+let upperText = '';
+const upper = (text) => {
+  if (text !== upperOf) {
+    upperOf = text;
+    upperText = text.toUpperCase();
+  }
+  return upperText;
+};
+const hasUpper = (literal) => (text) => upper(text).includes(literal);
+// One of several literals. When they share their first character, only the places that character occurs are tried.
+const anyOf = (...literals) => {
+  const head = literals[0][0];
+  if (!literals.every((l) => l[0] === head)) return (text) => literals.some((l) => text.includes(l));
+  return (text) => {
+    for (let i = text.indexOf(head); i >= 0; i = text.indexOf(head, i + 1)) {
+      if (literals.some((l) => text.startsWith(l, i))) return true;
+    }
+    return false;
+  };
+};
 const allOf = (...needs) => (text) => needs.every((need) => need(text));
 const guard = (rule, regex, pattern, need, on = 'line') => Object.freeze({ rule, regex, pattern, need, on });
 const CREDENTIAL_NEEDS = [
@@ -449,6 +473,13 @@ export const LINE_GUARDS = Object.freeze([
   guard('user-path', 'WIN_PATH', WIN_PATH, allOf(has(':\\'), has('Users\\')), 'path'),
 ]);
 
+const ALWAYS = () => true;
+const GUARD = Object.fromEntries(LINE_GUARDS.map((g) => [g.regex, g]));
+const TOKEN_GUARDS = TOKEN_SHAPES.map((_, i) => GUARD[`TOKEN_SHAPES[${i}]`]);
+const CREDENTIAL_GUARDS = CREDENTIAL_SHAPES.map((_, i) => GUARD[`CREDENTIAL_SHAPES[${i}]`]);
+const SANDBOX_GUARDS = SANDBOX_PATHS.map((_, i) => GUARD[`SANDBOX_PATHS[${i}]`]);
+const CI_ROOT_GUARDS = CI_ROOTS.map((_, i) => GUARD[`CI_ROOTS[${i}]`]);
+
 /** The line as pathFindings matches it: allow-listed text stripped, `\/` unescaped, CI roots removed unless strictCi. */
 function pathText(file, lineText, strictCi) {
   const text = stripAllowed(file, lineText).replace(/\\\//g, '/');
@@ -479,25 +510,34 @@ function isPlaceholderValue(raw) {
   return /^\(\\S[+*]\)/.test(v);
 }
 
+// Every regex here runs on rewritten text, so each is guarded on that text, at the point it runs (plan D3).
 function pathFindings(file, lineNo, lineText, strictCi = false, ctx = fileContext(file)) {
-  let text = stripAllowed(file, lineText, ctx.stripEntries).replace(/\\\//g, '/');
+  let text = stripAllowed(file, lineText, ctx.stripEntries);
+  // the unescape changes nothing in a line without `\/`
+  if (text.includes('\\/')) text = text.replace(/\\\//g, '/');
   const out = [];
   if (strictCi) {
     // Published output (a built site, a record) must never carry a runner path: flag instead of strip.
-    for (const root of CI_ROOTS) {
-      if ([...text.matchAll(root)].length > 0) out.push(finding('ci-path', file, lineNo, 'CI runner path in published output'));
-    }
+    CI_ROOTS.forEach((root, i) => {
+      if (CI_ROOT_GUARDS[i].need(text) && [...text.matchAll(root)].length > 0) out.push(finding('ci-path', file, lineNo, 'CI runner path in published output'));
+    });
   } else {
-    for (const root of CI_ROOTS) text = text.replace(root, '');
+    // a root whose literal is absent cannot be removed, so the replace is skipped (evaluated on the text so far)
+    CI_ROOTS.forEach((root, i) => {
+      if (CI_ROOT_GUARDS[i].need(text)) text = text.replace(root, '');
+    });
   }
   // HOME_PATH, USERS_PATH and WIN_PATH are built once per module (plan D2); matchAll never moves their lastIndex.
-  for (const re of [HOME_PATH, USERS_PATH]) {
-    for (const m of text.matchAll(re)) {
+  for (const g of [GUARD.HOME_PATH, GUARD.USERS_PATH]) {
+    if (!g.need(text)) continue;
+    for (const m of text.matchAll(g.pattern)) {
       if (!isPlaceholderName(m[1])) out.push(finding('user-path', file, lineNo, 'absolute user path'));
     }
   }
-  for (const m of text.matchAll(WIN_PATH)) {
-    if (!isPlaceholderName(m[1])) out.push(finding('user-path', file, lineNo, 'absolute user path'));
+  if (GUARD.WIN_PATH.need(text)) {
+    for (const m of text.matchAll(WIN_PATH)) {
+      if (!isPlaceholderName(m[1])) out.push(finding('user-path', file, lineNo, 'absolute user path'));
+    }
   }
   return out;
 }
@@ -515,25 +555,29 @@ export function scanText(file, text, options = {}) {
   const out = [];
   const ctx = fileContext(file);
   const { isNpmrc } = ctx;
+  // Whole-file guards (plan D3): a raw-line regex whose guard fails on the whole text cannot match any of its lines.
+  const live = new Set(LINE_GUARDS.filter((g) => g.on === 'line' && g.need(text)));
+  const may = (g, lineText) => live.has(g) && g.need(lineText);
+  ctx.may = may;
   const nameMatchers = (options.names ?? []).map(nameRegex);
   const repoMatchers = (options.privateRepos ?? privateRepoNames()).map(repoNameRegex);
   const lines = text.split(/\r?\n/);
   lines.forEach((lineText, i) => {
     const n = i + 1;
-    if (TOKEN_SHAPES.some((re) => re.test(lineText))) {
+    if (TOKEN_SHAPES.some((re, j) => may(TOKEN_GUARDS[j], lineText) && re.test(lineText))) {
       out.push(finding('plant-hygiene-token', file, n, 'token-shaped string with a body (value withheld)'));
     }
     let assigned = false;
-    for (const m of lineText.matchAll(AUTH_ASSIGN)) {
+    if (may(GUARD.AUTH_ASSIGN, lineText)) for (const m of lineText.matchAll(AUTH_ASSIGN)) {
       if (!isPlaceholderValue(m[1])) {
         assigned = true;
         out.push(finding('auth-token-assignment', file, n, 'auth token assignment with a non-placeholder value'));
       }
     }
-    if (isNpmrc && AUTH_ANY.test(lineText)) {
+    if (isNpmrc && may(GUARD.AUTH_ANY, lineText) && AUTH_ANY.test(lineText)) {
       out.push(finding('npmrc-auth', file, n, 'auth token line in an .npmrc file'));
     }
-    if (!assigned) {
+    if (!assigned && may(GUARD.QUOTED_KEY, lineText)) {
       for (const m of lineText.matchAll(QUOTED_KEY)) {
         // With no `:`/`=` separator (.yarnrc v1 form) only a quoted value counts; bare prose after a
         // quoted key name (e.g. reviewer text quoting the key) is not a credential.
@@ -544,11 +588,11 @@ export function scanText(file, text, options = {}) {
         }
       }
     }
-    const b = BEARER.exec(lineText);
+    const b = may(GUARD.BEARER, lineText) ? BEARER.exec(lineText) : null;
     if (b && !/^<[^<>\s]+>/.test(stripQuotes(b[1]))) {
       out.push(finding('bearer-literal', file, n, 'Authorization Bearer with a literal value'));
     }
-    if (ctx.emailScope) {
+    if (ctx.emailScope && may(GUARD.EMAIL, lineText)) {
       for (const m of lineText.matchAll(EMAIL)) {
         if (!emailAllowed(m[1])) out.push(finding('email-address', file, n, 'e-mail address (value withheld)'));
       }
@@ -559,14 +603,14 @@ export function scanText(file, text, options = {}) {
       for (const f of pathFindings(file, n, lineText, options.strictCi === true, ctx)) {
         if (!isAllowed(file, lineText, ctx.allowEntries)) out.push(f);
       }
-      if ([...lineText.matchAll(SCRATCHPAD)].length > 0) {
+      if (may(GUARD.SCRATCHPAD, lineText) && [...lineText.matchAll(SCRATCHPAD)].length > 0) {
         out.push(finding('scratchpad-path', file, n, 'agent scratchpad path (embeds the OS user id)'));
       }
-      if (SANDBOX_PATHS.some((re) => re.test(lineText))) {
+      if (SANDBOX_PATHS.some((re, j) => may(SANDBOX_GUARDS[j], lineText) && re.test(lineText))) {
         out.push(finding('sandbox-path', file, n, 'agent sandbox, worktree or per-user temp path (value withheld)'));
       }
     }
-    if ([...lineText.matchAll(LEDGER_ID)].length > 0) {
+    if (may(GUARD.LEDGER_ID, lineText) && [...lineText.matchAll(LEDGER_ID)].length > 0) {
       out.push(finding('ledger-id', file, n, 'private tooling-ledger id (value withheld)'));
     }
     for (const re of nameMatchers) {
