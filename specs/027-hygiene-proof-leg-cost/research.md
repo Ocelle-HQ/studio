@@ -185,6 +185,13 @@ See `research/measure-dee076e.md` for the full data.
     SC-002 check passes (`research/ci-9fa511d8-job-162158214490.log`). The summed run time is about 25% below the
     two runs at b9883493, which points to runner variance. One run does not show the 300 s goal, which stays with
     #179/#180.
+  - Second run at the final code head (landing receipt 1, ARCH-001): c615a3b6 differs from 9fa511d8 only in docs,
+    research and review files. Job 162163808235 (run 52423068247) was proven in 301 104 ms (summed 1 160 470 ms,
+    clean run 246 674 ms), at most 480 000 ms and below the 592 s serial baseline, and `sc002-compare.mjs` passes
+    (`research/ci-c615a3b6-job-162163808235.log`). With job 162158214490, that makes the two L2 runs at the final
+    code head. An earlier run at 2522232 (job 162162255865) was cancelled by a later push after 14 of 30 runs, so it
+    is not counted. Each leg took a little longer than its summed run time divided by 4 (242-331 s across the four
+    runs), so the floor varies with the runner, not a fixed 330 s (ARCH-002).
 
 **Decision**: use a pool of N pristine worktrees for hygiene, N = 4, fixed by the pool-mix measurement (T013).
 **Rationale**: every planted run stays the exact command, on a tree holding only its own plant. Only the schedule
