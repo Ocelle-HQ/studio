@@ -1339,7 +1339,9 @@ const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * The pool fixture's one-stage gate. It names the plants applied in its tree (flag-<k>.txt holding `planted`), logs
  * `start <id> <pwd>` to $LOG, and holds a directory in $RUN while it runs, logging how many are held. The first
  * commands wait, bounded, until $N are held at once (so a pool of N shows N overlapping), and plant 0 waits, bounded,
- * until plant 1 is done when $LATE0 is set (so the pooled runs finish out of order). Optional probes: $LISTING gets a
+ * when $LATE0 is set, until the leg has restored plant 1's flag in plant 1's worktree (named in $RUN.dir-1). The leg
+ * restores a plant only after it has recorded and printed that plant's run, so plant 1's run line always comes before
+ * plant 0's, with no race against plant 1's exit (plan D9). Optional probes: $LISTING gets a
  * listing of $TMPDIR, $STRAY names the plant that leaves an untracked file behind, $SHOWPATHS prints the working
  * directory and the trace directory, $FAILCLEAN makes the clean run fail after printing the pool worktree paths.
  */
@@ -1357,9 +1359,12 @@ const POOL_GATE = [
   '  touch "$RUN.open"',
   'fi',
   'echo "count $(ls "$RUN" | wc -l)" >> "$LOG"',
-  'if [ "$id" = 0 ] && [ -n "$LATE0" ]; then i=0; while [ ! -e "$RUN.done-1" ] && [ "$i" -lt 600 ]; do sleep 0.05; i=$((i+1)); done; fi',
+  'if [ "$id" = 0 ] && [ -n "$LATE0" ]; then',
+  '  i=0',
+  '  while { [ ! -s "$RUN.dir-1" ] || grep -qx planted "$(cat "$RUN.dir-1")/flag-1.txt"; } && [ "$i" -lt 600 ]; do sleep 0.05; i=$((i+1)); done',
+  'fi',
   'rmdir "$RUN/$$"',
-  'touch "$RUN.done-$id"',
+  'if [ "$id" = 1 ]; then pwd > "$RUN.dir-1.tmp"; mv "$RUN.dir-1.tmp" "$RUN.dir-1"; fi',
   'if [ -n "$STRAY" ] && [ "$id" = "$STRAY" ]; then touch stray.txt; fi',
   'if [ -n "$SHOWPATHS" ]; then pwd; ls -d "$TMPDIR"/gp-trace-*; fi',
   'if [ "$id" = clean ] && [ -n "$FAILCLEAN" ]; then pwd; ls -d "$PWD"/proof-output/worktrees/gp-pool-*/w*; ls -d "$TMPDIR"/gp-trace-*; exit 3; fi',
