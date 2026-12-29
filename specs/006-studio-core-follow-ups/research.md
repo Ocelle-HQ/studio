@@ -155,6 +155,23 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
      `? ` is an implicit single-pair mapping (`[a: b]`, `["a":b]`, `[? a]`), one level more;
   4. the block indicators before the outermost flow collection still count on the lines it continues on;
   5. a block sequence at column 0 under a column-0 key (`a:` then `- x`) is one level inside that mapping.
+- **Alias and `%TAG` refusals (operator decisions R2-01 (a) and R2-02 (a'), phase 3 review round 2; operator,
+  2026-12-29, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; plan.md § Operator decisions R2-01 and
+  R2-02)**: the same linear pass also refuses, as `Actual::Unparseable`:
+  - any **alias node**, detail `"alias node (*name)"`: a `*` where a node starts, outside quoted scalars, comments and
+    block-scalar content, in block or flow context (a mapping value, a sequence entry, a flow entry, an explicit key,
+    after a document marker, a merge key's `<<: *base`). The name is not resolved (an undefined alias is refused the
+    same way); a `*` inside a plain scalar (`a*b`, `x: a *b`) is not an alias; an anchor without an alias is admitted.
+    `yaml_serde` copies the anchor for every alias, so memory grows with the square of the document (review round 2:
+    40 kB reached 4.7 GB in release; 100 kB aborted the host on an allocation failure within a 10 s start budget);
+  - **more than 16 `%TAG` directives** (`MAX_TAG_DIRECTIVES`), detail `"more than 16 %TAG directives"`, counted over
+    the whole stream: lines that start with `%TAG` at column 0, outside quoted scalars and block-scalar content.
+    `%YAML` and reserved directives are not counted. Each `%TAG` is checked against every earlier one (8,000 took
+    0.13 s and 64,000 in 1.27 MB 12.9 s in release, CPU only); 16 is several times what YAML 1.2 § 6.8.2 and its
+    examples use (one or two named handles), and costs 120 comparisons, well under a microsecond.
+
+  The first offending construct in document order decides the detail. Generated bundles contain neither, so only
+  hand-written YAML that uses them changes outcome, to a final mismatch.
 - **Deadline**: `check_contract` computes one deadline at entry (`read_timeout`, which `await_ready` already caps at
   the remaining start budget) and applies it to the fetch and to the `spawn_blocking` parse. A parse that outlives it
   is reported as `Actual::Transport(TransportFailure::Timeout)`, exactly as a fetch that outlives it. `await_ready`
@@ -171,11 +188,11 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   the linear pre-pass before `yaml_serde` sees it. The worst case (the slowest 4 MiB nesting shape the pre-pass
   admits) is measured over the staircase, flow nesting held at 128, 128 compact levels per line, the same behind a
   document marker and after a byte-order mark, implicit pairs in flow sequences, and duplicate keys holding flow
-  nesting; R11 records it and the crate README's "Known limits" section states it. **Not bounded (review round 1,
-  open)**: nesting is not the only thing that makes `yaml_serde` slow. `%TAG` directives (each checked against every
-  earlier one) and aliases (each alias materialises a copy of its anchor) grow with the square of the document's size
-  and pass the pre-pass; R11 records their measured growth. Bounding them changes which documents are refused, which
-  is a decision for the operator, not part of this fix.
+  nesting; R11 records it and the crate README's "Known limits" section states it. Nesting is not the only thing that
+  makes `yaml_serde` slow: `%TAG` directives (each checked against every earlier one) and aliases (each alias
+  materialises a copy of its anchor) grow with the square of the document's size. Review round 1 left them open;
+  operator decisions R2-01 (a) and R2-02 (a') close them (the refusals above): a document with any alias or more than
+  16 `%TAG` directives never reaches `yaml_serde`, so the leftover parse is bounded by the nesting worst case.
 - **Tests (`parse_bound.rs`)**, each on a runtime the test builds and ends with `shutdown_background`, so a leftover
   parse cannot hang the test. Cases 1 to 4 are the red cases of tasks.md T030 and carry the same numbers in R11 and
   the quickstart `parse_bound` row:
@@ -200,6 +217,12 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   Plus, from review round 1 (R1-01): small documents after a document marker or a byte-order mark, and the other
   shapes of the refinements above, are refused by the pre-pass itself (not by `yaml_serde`'s depth limit), and
   `--- ` then 4 MiB of `[`, and a byte-order mark then 4 MiB of `- `, are refused within budget + 100 ms.
+
+  Plus, from review round 2 (R2-01 (a), R2-02 (a'); tasks.md phase 3, § Review round 2 fixes): small documents with
+  an alias in each node position are refused by the pre-pass with `"alias node (*name)"`, and 17 `%TAG` directives with
+  `"more than 16 %TAG directives"`; a `*` in a quoted scalar, a plain scalar, a comment or block-scalar content, an
+  anchor without an alias, and 16 `%TAG` directives are not refused by the pre-pass. These assert the detail, not wall
+  time, and have no R11 row.
 
   Plus one unnumbered regression case, added with the green change (tasks.md T035, it passes on the base through the
   YAML retry): a UTF-8 BOM followed by the pinned bundle (JSON) still matches. It has no timing assertion and no R11

@@ -152,7 +152,8 @@ the service or the machine misbehaves.
 1. **Given** a served contract document that is large and pathological (for example 4 MiB of `[`), **When** the core
    checks it during start, **Then** the check fails within the remaining start budget instead of taking seconds past
    it, and a document whose first character, after any leading whitespace and a UTF-8 byte-order mark are skipped,
-   is `{` or `[` is not retried as YAML.
+   is `{` or `[` is not retried as YAML. A document that contains an alias node, or more than 16 `%TAG` directives,
+   is refused as unparseable whatever its size (FR-007).
 2. **Given** the Linux ownership scan of listening sockets, **When** it runs, **Then** it does not block the async
    runtime's worker threads (other tasks on the same runtime keep making progress while it runs).
 3. **Given** a spawn that fails once with a transient error (text file busy, or resource temporarily unavailable),
@@ -274,7 +275,12 @@ Behaviour:
   terminal stopped state of a supervisor panic (FR-005): a retry after it changes nothing and no discovery runs.
 - **FR-007**: Parsing a served contract document MUST be bounded by the remaining start budget, and a document whose
   first character, after any leading whitespace and a UTF-8 byte-order mark are skipped, is `{` or `[` MUST NOT be
-  retried as YAML.
+  retried as YAML. Any other document MUST be refused as unparseable, before it is parsed as YAML, when it nests
+  deeper than 128 levels, when it contains an alias node (`*name`), or when it contains more than 16 `%TAG`
+  directives, so that the parse a deadline cuts off is bounded as well (operator decisions PLAN-RUST-HOST-1-001 (a),
+  and R2-01 (a) and R2-02 (a') of phase 3 review round 2: operator, 2026-12-29, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck). Generated contract bundles contain no alias and no `%TAG` directive, so only
+  hand-written YAML that uses them changes outcome, to a final mismatch.
 - **FR-008**: The Linux listening-socket ownership scan MUST NOT run on an async worker thread.
 - **FR-009**: A spawn that fails with a transient error (text file busy, resource temporarily unavailable) MUST be
   retried exactly once before being reported as "cannot execute".

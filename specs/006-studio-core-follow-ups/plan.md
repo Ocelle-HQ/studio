@@ -76,7 +76,9 @@ field (operator decision D2), so no struct literal breaks (contracts/rust-api.md
 Re-check after Phase 1 design: unchanged, all pass. Re-checked after squad round 1 fixes: still all pass (VIII row
 updated). Re-checked after the analysis fixes: all pass, VIII with the mission 014 caveat in its row. Re-checked
 after operator decisions D1 to D3 (2026-12-29, § Operator decisions D1 to D3): all pass, VIII with the conditions in
-its row (analysis I11).
+its row (analysis I11). Re-checked after operator decisions R2-01 and R2-02 (2026-12-29, § Operator decisions R2-01
+and R2-02): all pass, unchanged (the phase 3 fix round commits its red test in `tests/` before the change, VIII; no
+`contracts/` change, III).
 
 ## Project Structure
 
@@ -109,8 +111,8 @@ crates/studio-core/
 │   ├── lib.rs                    # re-exports: classify, RouteMatch; crate docs (FR-003)
 │   ├── routes.rs                 # classify (FR-001); #[doc(hidden)] all_operations (table checks from tests/)
 │   ├── forward.rs                # pass_through_accepts extracted, behaviour unchanged (FR-001)
-│   ├── contract.rs               # Digest::is_unavailable, Actual::PinUnreadable, BOM strip, nesting pre-pass,
-│   │                             # parse deadline → Transport(Timeout) (FR-002/003/007)
+│   ├── contract.rs               # Digest::is_unavailable, Actual::PinUnreadable, BOM strip, pre-pass (nesting,
+│   │                             # aliases, %TAG count), parse deadline → Transport(Timeout) (FR-002/003/007)
 │   ├── facade.rs                 # unreadable_pin uses PinUnreadable (FR-003); its SupervisorConfig literal unchanged (D2)
 │   ├── sse.rs                    # ChangeStream endpoint/generation (FR-004)
 │   ├── status.rs                 # DegradedReason::SupervisorPanicked, hint (FR-005)
@@ -155,7 +157,7 @@ crates/studio-core/
   (`<tmp>/studio-core-test-ports-<euid>`) and the cross-user limit (SPEC-3-02).
 - **Known limits** (phases 1 and 3): the hint value shared by a panic and a missing service (phase 1); the leftover
   parse after a deadline (R6) with its measured worst case from R11 and the note that dropping the host's runtime
-  waits for it (phase 3).
+  waits for it, and that documents with an alias or more than 16 `%TAG` directives are refused (phase 3).
 
 **Structure Decision**: one crate, existing layout. Test files are named by requirement so review can trace them;
 the implementer may merge small ones into existing files if a reviewer can still find each requirement's tests.
@@ -205,7 +207,9 @@ instead, because `scaffold.sh` refuses a scaffold that changes a file under `cra
    Precondition) adds `SupervisorHooks` and `spawn_supervisor_with_hooks` with a neutral body (it ignores the hooks
    and calls `spawn_supervisor`); the new tests import `spawn_supervisor_with_hooks` with `use`, so on the base they
    fail to build with E0432 only and on the scaffold they fail on their assertions. Then retry drain with the
-   gated-discovery test; parse bound (BOM strip, nesting pre-pass, deadline as transport timeout); ownership scan in
+   gated-discovery test; parse bound (BOM strip, pre-pass refusing nesting above 128, any alias and more than 16
+   `%TAG` directives, deadline as transport timeout; the alias and `%TAG` refusals come from phase 3 review round 2,
+   § Operator decisions R2-01 and R2-02); ownership scan in
    `spawn_blocking` behind the sync exit guard; transient spawn retry. Docs: the crate README's known limit for the
    leftover parse, with R11's measured worst case.
    Paths: `crates/studio-core/src/{contract.rs,supervisor/mod.rs}`, `crates/studio-core/README.md`,
@@ -251,6 +255,50 @@ U7 and phase 2 round 2 OP-01 / OP-02 (tasks.md Notes has the table):
   `tests/common/mod.rs` builds fully on the base. Because `scaffold.sh` refuses test files in a scaffold, the
   test-side stubs enter with the red commit and the scaffold adds the example copy.
 
+### Operator decisions R2-01 and R2-02
+
+operator, 2026-12-29, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, on phase 3 review round 2 findings
+R2-01 (blocking) and R2-02 (note) (`reviews/phase-3/round-2.md`; tasks.md phase 3, § Review round 2 fixes). Both
+extend the linear pre-pass of PLAN-RUST-HOST-1-001 (a) (research.md R6), so that it bounds the leftover parse
+(SPEC-1-10) for the two shapes besides nesting whose `yaml_serde` cost grows faster than the document:
+
+- **R2-01, option (a): any alias is refused.** The pre-pass refuses a document that contains an alias node: a `*`
+  where a node starts, outside quoted scalars, comments and block-scalar content, in block or flow context (a mapping
+  value, a sequence entry, a flow entry, an explicit key, after a document marker, the `<<: *base` of a merge key).
+  The name is not resolved, so an undefined alias is refused the same way. A `*` inside a plain scalar (`a*b`,
+  `x: a *b`) is not an alias. Anchors (`&name`) without an alias stay admitted. It is refused as
+  `Actual::Unparseable { detail: "alias node (*name)" }`, in the style of `"nesting deeper than 128"`. Reason: every
+  alias makes `yaml_serde` copy its anchor, so memory grows with the square of the document: a 40 kB document reached
+  4.7 GB in release, and a 100 kB one made the host process abort on an allocation failure through the production
+  start path within the 10 s budget (review round 2). Options (b) (a cap on aliases, which also needs an anchor-size
+  bound a linear pass cannot measure), (c) (a child process with rlimits) and (d) (narrowing US5 scenario 1 and
+  SC-003) were not chosen.
+- **R2-02, option (a'): at most 16 `%TAG` directives.** The pre-pass refuses a document with more than 16 `%TAG`
+  directives, counted over the whole stream: a line that starts with `%TAG` at column 0, outside quoted scalars and
+  block-scalar content, which is where libyaml's scanner reads a directive. The 17th refuses it as
+  `Actual::Unparseable { detail: "more than 16 %TAG directives" }`, the text built from a constant
+  (`MAX_TAG_DIRECTIVES = 16`) as the nesting detail is from `MAX_NESTING`. `%YAML` and reserved directives are not
+  counted (`yaml_serde` already refuses a second `%YAML`, and it keeps no list of reserved ones to check against).
+  **Why 16**: in YAML 1.2 (§ 6.8.2) a `%TAG` directive declares a shorthand handle for a tag prefix; each handle may be
+  declared once per document, the primary `!` and secondary `!!` handles have defaults, and the specification's own
+  examples declare one or two. Hand-written documents have no use for more than a few named handles, and generated
+  bundles have none. The check is quadratic (each directive is compared with every earlier one): 8,000 directives
+  took 0.13 s and 64,000 (1.27 MB) 12.9 s in release, a few nanoseconds per comparison, so 16 directives (120
+  comparisons) cost well under a microsecond, while about 190,000 fit in 4 MiB (over a minute, extrapolated). 16
+  leaves room for any realistic use at no measurable cost. Refusing every `%TAG` (option (a)) was not chosen.
+- **Precedence**: the pre-pass is still one linear scan, and the first offending construct in document order decides
+  the detail (nesting, alias or the 17th `%TAG`). JSON-led documents are unaffected: they skip the pre-pass, and JSON
+  has neither aliases nor directives. A refusal stays a final mismatch, like a nesting refusal (data-model.md
+  § Actual).
+- **Open point for the operator (not decided here)**: the example files under
+  `contracts/spec-kitty/mission-status/examples/` (for example `WorkPackage.canceled.yaml`) carry PyYAML-style anchors
+  and aliases (`&id001`, `*id001`), so the upstream generator's YAML dumper does emit aliases when one object is
+  shared. The pin is JSON and `contracts/spec-kitty/mission-status/openapi.yaml` has no alias, which agrees with the
+  decision's premise, but nothing in this repository shows how the service serialises the document it serves at
+  `/api/v1/openapi.yaml`. If that serialiser emitted an alias, every start check against it would end as a final
+  mismatch. Confirm that the served bundle is alias-free (or served as JSON) before phase 3 is approved; the
+  decision is applied here as given.
+
 ## Risks
 
 - **Example target and filtered runs**: `cargo test -p studio-core --test x` does not build examples. The locator is
@@ -285,11 +333,15 @@ U7 and phase 2 round 2 OP-01 / OP-02 (tasks.md Notes has the table):
 - **Hint value reuse**: hosts cannot tell a panic from a missing service by the hint string alone; they can by
   `CoreStatus::degraded`. A distinct string would be a contract change for a later mission if the hosts need it.
   Recorded in the crate README's Known limits.
-- **Leftover parse thread** (R6): a parse that outlives its deadline keeps one blocking-pool thread busy, and
-  dropping the host's runtime waits for it. The nesting pre-pass counts flow nesting, block indentation depth and
-  compact same-line block indicators (`- `, `? `, `: ` on one line) and refuses above 128, so it bounds that work for
-  every document shape (`parse_bound` cases 2 and 3); the measured worst case of the slowest admitted 4 MiB document
-  (R11) is recorded in the crate README's Known limits.
+- **Leftover parse thread** (R6, SPEC-1-10): a parse that outlives its deadline keeps one blocking-pool thread busy,
+  and dropping the host's runtime waits for it. The pre-pass bounds that work for every document `yaml_serde` sees by
+  refusing it as `Actual::Unparseable` on the first of: nesting above 128, counted over flow nesting, block indentation
+  depth and compact same-line block indicators (`- `, `? `, `: ` on one line) (detail `"nesting deeper than 128"`;
+  `parse_bound` cases 2 and 3; PLAN-RUST-HOST-1-001 (a)); any alias node (detail `"alias node (*name)"`; R2-01 (a));
+  more than 16 `%TAG` directives (detail `"more than 16 %TAG directives"`; R2-02 (a')) (§ Operator decisions R2-01
+  and R2-02). With aliases and directives refused, the slowest admitted 4 MiB document is a nesting shape; its
+  measured worst case (R11) is recorded in the crate README's Known limits, which no longer lists aliases or `%TAG`
+  as unbounded.
 - **Retry drain window** (R5): a retry that lands between the drain and the publish of `Stopped` is honoured;
   accepted by the operator (PLAN-CORRECTNESS-1-006 (a)). This is narrower than the letter of FR-006's first
   sentence; spec.md stays as approved, and the window is recorded here, in R5 and beside FR-006's coverage in

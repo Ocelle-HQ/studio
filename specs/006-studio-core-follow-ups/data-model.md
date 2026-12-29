@@ -32,8 +32,10 @@ published; `retry()` does nothing; `stop()`/`join()` return `SupervisorPanicked`
 
 Adds `PinUnreadable { detail: String }`, used with `expected: Digest::unavailable()`. Reported by the facade for an
 unreadable pin and by the supervisor for `CheckOutcome::PinUnparseable`. `Unparseable` keeps its meaning: the served
-document could not be parsed, including a document the nesting pre-pass refuses (deeper than 128, R6); it stays a
-final mismatch. A parse that runs past the check's deadline is **not** `Unparseable`: it is
+document could not be parsed, including a document the pre-pass refuses (R6), with one of three details: nesting
+deeper than 128 (`"nesting deeper than 128"`, PLAN-RUST-HOST-1-001 (a)), an alias node (`"alias node (*name)"`, R2-01
+(a)) or more than 16 `%TAG` directives (`"more than 16 %TAG directives"`, R2-02 (a'); plan.md § Operator decisions
+R2-01 and R2-02); it stays a final mismatch. A parse that runs past the check's deadline is **not** `Unparseable`: it is
 `Transport(TransportFailure::Timeout)`, like a fetch past the deadline, so the readiness poll goes on and the attempt
 ends as `BudgetSpent` (R6).
 

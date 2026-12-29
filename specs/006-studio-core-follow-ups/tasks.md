@@ -462,6 +462,90 @@ timeout and `shutdown_background`.
   SC-006). Prerequisites: T034 to T041. Modifies: the evidence files and `tdd-check.json` under
   `specs/006-studio-core-follow-ups/reviews/phase-3/`
 
+### Review round 2 fixes (operator decisions R2-01 (a), R2-02 (a'))
+
+Added after phase 3 review round 2 (`reviews/phase-3/round-2.md`, R2-01 blocking, R2-02 note), for the fix round
+(`speckit-story-fix 3`, round 2, red tag `fix-2`). Operator decisions (operator, 2026-12-29, relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck; plan.md § Operator decisions R2-01 and R2-02; research.md R6; spec.md FR-007, US5
+scenario 1): the pre-pass refuses **any alias node** as `Actual::Unparseable { detail: "alias node (*name)" }`
+(R2-01 (a)) and **more than 16 `%TAG` directives** as `Actual::Unparseable { detail: "more than 16 %TAG directives" }`
+(R2-02 (a'), `MAX_TAG_DIRECTIVES = 16`). Each item below is a fix-round sub-item of the phase 3 task it extends
+(`T030-R2` extends T030, and so on); the IDs of T027 to T042 do not move, and phase 4 keeps T043 on. Order:
+T030-R2, then T034-R2, then T040-R2 and T041-R2 (either order), then T042-R2. R2-03 to R2-05 are notes and get no
+task here; the fix note records them as notes.
+
+- [ ] T030-R2 [US5] Red, committed alone as `test(006-studio-core-follow-ups): phase 3 review round 2 red`, then
+  `.specify/extensions/story/scripts/red.sh 3 fix-2` (must report `"recorded": true`). Add two test functions to
+  `crates/studio-core/tests/parse_bound.rs` (a phase 3 binary that does not exist on the phase base, so the rule
+  "Existing tests" does not bind it; no other test file changes). Both call the public `digest_of` directly on small
+  documents and assert the refusal detail, never wall time. Every document is under 1 kB, so that on the red commit
+  `yaml_serde` parses or refuses each one in milliseconds: no large alias document, which would abort the test
+  process on the red commit (R2-01) instead of failing an assertion. Add `const ALIAS: &str = "alias node (*name)";`
+  and `const TAGS: &str = "more than 16 %TAG directives";` beside `TOO_DEEP`.
+  1. `an_alias_node_is_refused_by_the_pre_pass`: each of these is `Err` with detail exactly `ALIAS`:
+     `a: &x 1\nb: *x\n`; `a: &x 1\nb:\n  - *x\n`; `a: &x 1\nb: [1, *x]\n`; `a: &x 1\nb: {k: *x}\n`;
+     `a: &x 1\n? *x\n: 2\n`; `base: &b {k: 1}\nm:\n  <<: *b\n`; `--- *x\n`; `a: *undefined\n`; and the R2-01 shape at
+     n = 10 (`a: &a [1, 2, …, 10]` then `b: [*a, *a, …]` with 10 aliases). In the same function (regression guards,
+     so the function still fails on the red commit through the refused shapes), none of these is refused by the
+     pre-pass, that is `digest_of` is `Ok`, or `Err` with a detail that is neither `ALIAS` nor `TOO_DEEP`:
+     `a: "*x"\n`, `a: '*x'\n`, `a: x*y\n`, `a: x *y\n`, `a: 1 # *x\n`, `a: |\n  *x\n`, `a: &x 1\n` (an anchor without
+     an alias). On the red commit the refused shapes parse (`Ok`) or fail inside `yaml_serde` (`"not YAML (…)"`), so
+     the function fails on the detail assertion.
+  2. `more_than_16_tag_directives_are_refused_by_the_pre_pass`, with `tags(n)` = n lines
+     `%TAG !t<i>! tag:example.com,2026:<i>/` (i = 1 to n, distinct handles): each of these is `Err` with detail
+     exactly `TAGS`: `tags(17)` + `---\na: 1\n`; `%YAML 1.2\n` + `tags(17)` + `---\na: 1\n`; `tags(9)` + `---\na: 1\n...\n`
+     + `tags(8)` + `---\nb: 1\n` (counted over the whole stream, so this is the pre-pass refusal, not `yaml_serde`'s
+     "more than one document"). In the same function: `tags(16)` + `---\na: 1\n` and `%YAML 1.2\n` + `tags(16)` +
+     `---\na: 1\n` equal `digest_of(b"a: 1\n")`; `a: |\n` followed by 17 lines `  %TAG !t<i>! x` and 17 comment lines
+     `# %TAG !t<i>! x` then `b: 1\n` are not refused with `TAGS`. On the red commit 17 directives parse (`Ok`), so the
+     function fails on the detail assertion.
+
+  Prerequisite: none (T042 done). Modifies: `crates/studio-core/tests/parse_bound.rs`; `red.sh` adds
+  `specs/006-studio-core-follow-ups/reviews/phase-3/red-fix-2.log` and `check-red-fix-2.log` and modifies
+  `specs/006-studio-core-follow-ups/reviews/phase-3/red-commits`
+- [ ] T034-R2 [US5] In `crates/studio-core/src/contract.rs` extend the pre-pass that runs before `yaml_serde` in
+  `parse_document`, still one linear pass and still skipping JSON-led documents: refuse an alias node, a `*` where a
+  node starts (block or flow context; a mapping value, a sequence entry, a flow entry after `[`, `{` or `,`, an
+  explicit key, after a document marker, after a tag), outside quoted scalars, comments and block-scalar content,
+  with detail `"alias node (*name)"`; count lines that start with `%TAG` at column 0 outside quoted scalars and
+  block-scalar content over the whole stream, and refuse at the 17th with
+  `format!("more than {MAX_TAG_DIRECTIVES} %TAG directives")` (`const MAX_TAG_DIRECTIVES: usize = 16`). The first
+  offending construct in document order decides the detail (nesting, alias or directive), so the scan reports which
+  refusal it hit instead of a `bool`. Update the doc comments of the module (**Bounded parsing**), `digest_of`,
+  `parse_document`'s pass and `MAX_NESTING`'s neighbours to name the three refusals. Every existing test, including
+  every `parse_bound` case and the R1-01 refinements, still passes unchanged (FR-007; research.md R6; plan.md
+  § Operator decisions R2-01 and R2-02). Prerequisite: T030-R2. Modifies: `crates/studio-core/src/contract.rs`
+- [ ] T040-R2 [P] [US5] In `crates/studio-core/README.md`: in "Known limits", rewrite the entry "The leftover parse is
+  bounded for nesting, not for every document": the pre-pass now also refuses any alias and more than 16 `%TAG`
+  directives (both details quoted), so the leftover parse is bounded by the nesting worst case (the figures T041-R2
+  confirms); remove the sentences that call `%TAG` directives and aliases unbounded, their timings, and "about 100 kB
+  … can exhaust memory". In "Host guidance", add the `Actual::Unparseable` details as contracts/rust-api.md § Host
+  guidance now lists them (FR-007; R2-01, R2-02). Prerequisite: T034-R2. Modifies: `crates/studio-core/README.md`
+- [ ] T041-R2 [US5] In `crates/studio-core/examples/leftover_parse.rs` stop reporting `%TAG` directives and aliases as
+  "not bounded by the pre-pass": measure instead, worst of 5, unloaded, the time until the pre-pass refuses 4 MiB of
+  `%TAG` directives and the R2-01 alias shape grown to `DOCUMENT_CAP`, each printed with its refusal detail, and
+  16 directives as admitted; the nesting shapes stay as they are. Re-run
+  `cargo run -p studio-core --example leftover_parse --frozen` and the same with `--release`, and replace
+  `evidence-leftover-parse-test.log` and `evidence-leftover-parse-release.log` (redacted). In
+  `specs/006-studio-core-follow-ups/research.md` R11, leftover-parse row: drop the "Not bounded by the pre-pass"
+  clause, record the two refusal times with their logs, attribute the review's alias and `%TAG` figures to
+  `round-2.md` if kept, and update the nesting worst case only if the new run exceeds 7.91 s / 1.68 s (SC-003;
+  research.md R6). Prerequisite: T034-R2. Modifies: `crates/studio-core/examples/leftover_parse.rs`,
+  `specs/006-studio-core-follow-ups/research.md`, the two evidence logs under
+  `specs/006-studio-core-follow-ups/reviews/phase-3/`
+- [ ] T042-R2 [US5] Fix-round evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-3/`, with names
+  that do not overwrite round 1's (`evidence-round-2-*.log`): `cargo fmt --all --check`;
+  `cargo clippy --workspace --all-targets --frozen -- -D warnings`; `cargo test --workspace --frozen`;
+  `npm run hygiene`; `cargo build -p studio-core --examples --frozen` then `parse_bound` 100 runs under load
+  (`evidence-parse_bound-round-2.log`; the timing cases are unchanged, so R11's rows change only if a worst case
+  rises); `.specify/extensions/story/scripts/tdd-check.sh 3`, expected `pass` with the same base and scaffold results
+  as T042 (E0432 only, in the four new binaries); `red-fix-2.log` showing both new functions failing on the detail
+  assertion, not on a panic, abort or build error; and `git diff <phase base> HEAD --stat -- crates/studio-core/tests/`
+  still listing only the four new files. The fix note `round-2-fixes.md` (speckit-story-fix step 6) gives R2-01 and
+  R2-02 as fixed with the red test of T030-R2 (FR-007, FR-017, SC-003). Prerequisites: T030-R2, T034-R2, T040-R2,
+  T041-R2. Modifies: the evidence files, `tdd-check.json` and `round-2-fixes.md` under
+  `specs/006-studio-core-follow-ups/reviews/phase-3/`
+
 **Checkpoint**: every behaviour item of User Story 5 is covered.
 
 ---
@@ -657,7 +741,7 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
 | FR-004 stream generation | 2 | T014, T016, T021, T023, T024, T025 |
 | FR-005 terminal state after a panic | 1 | T002, T004, T007, T008, T010, T011, T012 |
 | FR-006 retry drain | 3 | T029, T036, T041 (the accepted drain→publish window is recorded at T029, not tested; analysis I3) |
-| FR-007 parse bound | 3 | T030, T034, T035, T040, T041 |
+| FR-007 parse bound | 3 | T030, T034, T035, T040, T041; review round 2 (aliases, `%TAG`): T030-R2, T034-R2, T040-R2, T041-R2, T042-R2 |
 | FR-008 ownership scan off the worker | 3 | T027, T028, T031, T037, T041 |
 | FR-009 transient spawn retry | 3 | T028, T032, T038, T039 |
 | FR-010 supervisor pin mapping | 2 | T015, T020 |
@@ -685,7 +769,7 @@ them, each with its requirement and tasks:
 | 3 | a terminal `Stopped` after a supervisor panic | FR-005 | T002, T004, T007, T008, T010–T012 |
 | 4 | drain queued `Retry` on entering `stopped()` | FR-006 | T029, T036, T041 |
 | 5 | a public route matcher (`route_for(path)` / `stream_operation()`) for the dashboard proxy | FR-001 | T002, T003, T005, T006, T010, T011 |
-| 6 | a deadline on contract parsing | FR-007 | T030, T034, T035, T040, T041 |
+| 6 | a deadline on contract parsing | FR-007 | T030, T034, T035, T040, T041, T030-R2, T034-R2, T040-R2, T041-R2 |
 | 7 | the `/proc/net/tcp` scan on `spawn_blocking` | FR-008 | T027, T028, T031, T037, T041 |
 | 8 | one retry of a transient `ETXTBSY`/`EAGAIN` at spawn | FR-009 | T028, T032, T038, T039 |
 | 9 | the `PinUnparseable` supervisor mapping | FR-010 | T015, T020 |
@@ -798,6 +882,13 @@ recorded with `red.sh N phase`, which needs every red-test task of the phase.
   the scaffold check fails T029 to T032 on the behaviour they test; T031 asserts that its probe ran for that reason.
   Analysis I11 and I12 are fixed in the same change (these Notes, plan.md Constitution Check VIII; T018's file count,
   research.md R9 and plan.md call counts).
+- **Operator decisions R2-01 and R2-02 (operator, 2026-12-29, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck).** On phase 3 review round 2: R2-01 option (a), the pre-pass refuses any alias
+  node (`"alias node (*name)"`); R2-02 option (a'), it refuses more than 16 `%TAG` directives
+  (`"more than 16 %TAG directives"`). Where: spec.md FR-007 and US5 scenario 1, plan.md § Operator decisions R2-01 and
+  R2-02 and § Risks (leftover parse), research.md R6, data-model.md § Actual, contracts/rust-api.md § Host guidance,
+  quickstart.md `parse_bound` row, and phase 3 § Review round 2 fixes (T030-R2 to T042-R2). plan.md records one open
+  point for the operator: confirm that the bundle the service serves is alias-free.
 - **Phase 4 and the scaffold check (analysis C2, I4, D3).** Every final test file of phase 4 that also exists on the
   base (`tests/common/mod.rs`, `tests/common/claims.rs`) is changed in place, so `tdd-check.sh` overlays its HEAD
   version on the base (check 2) and on the scaffold (check 3); the tests never include `examples/support/claims.rs`.

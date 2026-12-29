@@ -33,6 +33,10 @@ Unchanged on purpose: `ContractClient::forward` (same refusals, same error), `Co
 - After `DegradedReason::SupervisorPanicked` the core cannot recover; restart the host's core.
 - `TransportFailure::Timeout` during the start check also covers a served contract whose parse outlived the
   remaining start budget (R6); the attempt ends as budget spent, not as a contract mismatch.
+- A YAML-led served contract is refused as `Actual::Unparseable`, a final mismatch, before it is parsed, when it
+  nests deeper than 128 (`"nesting deeper than 128"`), contains an alias node (`"alias node (*name)"`) or has more than
+  16 `%TAG` directives (`"more than 16 %TAG directives"`) (R6; operator decisions R2-01 (a), R2-02 (a')). Generated
+  bundles have none of these; a service that hand-writes its contract serves it without aliases.
 
 The root `README.md` core section is updated to match: `RouteMatch` in its wildcard list, a hint-table row for a
 supervisor panic, the broken-pin paragraph rewritten for `PinUnreadable` and `Digest::is_unavailable`, and short
