@@ -646,3 +646,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-29: 008 fold-landing skip (1f3de32), #181 filed (rc.9999). 005 phase 3 accepted (46c0b8c), tasks re-approved (750a4c0), phase 4 next. 028 spec approved (ef1b9075), plan next.
 - 2026-12-29: operator grants merge authority for PR #72 (008) when CI is green and /ocelle-land passes. 008 retro: write as proposed. 028 plan fork PLAN-CORRECTNESS-1-003: (c) inventory tool in phase 1.
 - 2026-12-29: 008 retro ef721de; phase 5 accepted after retro (b7e3bb9, operator). PR #72 body patched; CI watching b7e3bb9 (bg byu4c7012); merge when 26/26 + Sonar OK (operator grant).
+- 2026-12-29: PR #72 (008) merged 8aa9eba after rerun 26/26 (attempt 1 data-driven proof cancelled at checkout, infra) + Sonar OK 0 issues. 028 spec re-approved adb8e925, plan approved 98e72574. 027 plan 23494f7 + tasks 604e558 re-approved; told to merge main 8aa9eba.
