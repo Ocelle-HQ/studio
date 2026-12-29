@@ -180,6 +180,11 @@ See `research/measure-dee076e.md` for the full data.
     stage 2 for `plant-hygiene-node-test`, stage 0 for the sync plant). The plants added since (#74): id 27
     `[licence-field] packages/mission-shell/package.json` and id 28 `[email-address] SECURITY.md`, each refused by
     its own pattern at stage 1 (`node scripts/check-hygiene.mjs`) in both jobs.
+  - Final code head after merging main 8aa9eba (#72; no hygiene plant, `package.json` or `ci.yml` change): 9fa511d8,
+    job 162158214490 (run 52421397094). Proven in 250 291 ms (summed 966 554 ms, clean run 224 941 ms), and the same
+    SC-002 check passes (`research/ci-9fa511d8-job-162158214490.log`). The summed run time is about 25% below the
+    two runs at b9883493, which points to runner variance. One run does not show the 300 s goal, which stays with
+    #179/#180.
 
 **Decision**: use a pool of N pristine worktrees for hygiene, N = 4, fixed by the pool-mix measurement (T013).
 **Rationale**: every planted run stays the exact command, on a tree holding only its own plant. Only the schedule

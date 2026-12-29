@@ -215,7 +215,7 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
 
 | Gate | Gate job | Proof leg | Leg timeout |
 |---|---|---|---|
-| `hygiene` | 25 s | 328-342 s (29 plants, `--jobs 4`; jobs 162068801653, 162092014520), down from 592 s serial after #150 (job 161872978759) | 10 min |
+| `hygiene` | 25 s | 250-342 s (29 plants, `--jobs 4`; jobs 162068801653, 162092014520, 162158214490), down from 592 s serial after #150 (job 161872978759) | 10 min |
 | `rust` | 84 s | 97 s | 6 min |
 | `contract` | 163 s | 374 s (9 plants) | 10 min |
 | `mission-shell` | 28 s | 65 s (5 plants) | 8 min |
@@ -237,7 +237,10 @@ Run 50823081041 (#8, ubuntu-24.04, no caches; each install job does a cold `pnpm
   runs proven:
   - job 162068801653: 341 571 ms, run time summed over the 4 workers 1 322 449 ms, clean run 281 900 ms;
   - job 162092014520 (run 52394937829, attempt 2): 327 506 ms, summed 1 259 207 ms, clean run 263 321 ms.
-  In both, every plant was refused at the same stage as at `dee076e`, and the two plants added since (#74) at stage
+  - At `9fa511d8`, the merge of `main` `8aa9eba` and the final code and workflow head, job 162158214490 (run
+    52421397094): 250 291 ms, summed 966 554 ms, clean run 224 941 ms. This is one faster run, most likely runner
+    variance (the summed run time is about 25% lower). It does not show the 300 s goal.
+  In all three, every plant was refused at the same stage as at `dee076e`, and the two plants added since (#74) at stage
   1. The per-run lines are kept in `specs/027-hygiene-proof-leg-cost/research/`. The leg is CPU-bound on the 4-vCPU
   runner, so its floor is the summed run time divided by 4, about 330 s. SC-001 was amended to "proven, at most
   480 s" by operator decision. The original 300 s goal moved to #179 (a faster `check-hygiene.mjs`) and #180 (a
