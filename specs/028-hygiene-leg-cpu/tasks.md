@@ -82,14 +82,14 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
   `strictCi`, the two unix and the Windows `user-path` regexes, the kitty record path) an entry whose `need` is
   evaluated on the rewritten text; ASCII literals, `toUpperCase()` comparison for `i` regexes without `u`; `iu`
   regexes and the scan-environment matchers stay unguarded. The scanning loop does not use the table yet. T001 passes.
-- [ ] T007 [P] [US1] Create `scripts/hygiene/equivalence-fixtures.mjs` per plan D6 and D8: every case of D6's first
+- [X] T007 [P] [US1] Create `scripts/hygiene/equivalence-fixtures.mjs` per plan D6 and D8: every case of D6's first
   bullet (each guarded regex of `LINE_GUARDS` matched at least once, the escaped-path and CI-root join cases, symlinks
   with fixed relative targets, ignored and not ignored untracked files, the Storybook output, PNG snapshot and stories
   index, every CLI mode including the fail-closed ones); dates at least 50 years from any run date (D6 second bullet);
   one forbidden name and one private repository value present in the text (D8); nothing the OS username would flag.
   The module also exports the D6 rule extraction (rule ids and their emitting module over the D1 module set,
   recognising the emitting forms of D6 third bullet and failing on an unknown one), used by T008 and T013.
-- [ ] T008 [US1] Create `scripts/hygiene/equivalence.mjs` per contracts/equivalence-cli.md and plan D4 and D8:
+- [X] T008 [US1] Create `scripts/hygiene/equivalence.mjs` per contracts/equivalence-cli.md and plan D4 and D8:
   `record --baseline <rev>` (in-process section, CLI section with complete stdout and exit, baseline revision and
   blob ids; refuses to overwrite without `--force`), `compare --baseline <rev>` (clean tree with
   `--root <repository root>`, every plant applied with `applyPlant` to a git checkout of HEAD with its expected exit,
@@ -98,9 +98,9 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
   D8, and evidence per data-model.md `equivalence.json` (`equivalence.json.scanners`, `equivalence.json.env`,
   `equivalence.json.cases[]` with `expected_exit`, `equivalence.json.scanner_refused`, `equivalence.json.differences`,
   `equivalence.json.control`; outputs by digest, no OS username). T002 passes.
-- [ ] T009 [P] [US1] Create `scripts/test-inventory.mjs` per contracts/test-inventory-cli.md and plan D10 (default
+- [X] T009 [P] [US1] Create `scripts/test-inventory.mjs` per contracts/test-inventory-cli.md and plan D10 (default
   command read from `package.json`'s `test:scripts`, never a copy). T003 passes.
-- [ ] T010 [US1] Register the new test files: import `line-guards.test.mjs` and `equivalence.test.mjs` in
+- [X] T010 [US1] Register the new test files: import `line-guards.test.mjs` and `equivalence.test.mjs` in
   `scripts/hygiene/index.js`; add `scripts/test-inventory.test.mjs` to the `test:scripts` list in `package.json`
   (FR-013; no other change to `package.json`, `test:story-flow` or concurrency flags). T004 and
   `entry-points.test.mjs` pass.
