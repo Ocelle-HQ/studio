@@ -361,8 +361,9 @@ fn a_byte_order_mark_before_the_pinned_bundle_still_matches() {
         .digest()
         .expect("the pin is readable");
     assert_eq!(digest_of(&marked), Ok(expected));
-    // Whitespace before the mark-stripped JSON is skipped as well.
-    let mut spaced = b"\xEF\xBB\xBF \r\n\t".to_vec();
+    // So does whitespace between the mark and the JSON. No tab: the base's YAML retry refuses a tab there, and this
+    // case must match on the base as well.
+    let mut spaced = b"\xEF\xBB\xBF \r\n".to_vec();
     spaced.extend_from_slice(&pinned);
     assert_eq!(digest_of(&spaced), Ok(expected));
 }
