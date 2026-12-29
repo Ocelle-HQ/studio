@@ -7,7 +7,6 @@ Packages: +546
 Packages are hard linked from the content-addressable store to the virtual store.
   Content-addressable store is at: <home>/.local/share/pnpm/store/v11
   Virtual store is at:             node_modules/.pnpm
-Progress: resolved 546, reused 545, downloaded 0, added 422
 Progress: resolved 546, reused 545, downloaded 0, added 546, done
 
 devDependencies:
@@ -41,23 +40,9 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1.9s using pnpm v11.18.0
+Done in 1.2s using pnpm v11.18.0
 story-test: run set: cargo (required: cargo)
 story-test: cargo: cargo test --workspace --locked --offline --no-run --message-format=json
-error[E0432]: unresolved imports `studio_core::supervisor::spawn_supervisor_with_hooks`, `studio_core::supervisor::SupervisorHooks`
-  --> crates/studio-core/tests/owner_scan_blocking.rs:13:31
-   |
-13 | use studio_core::supervisor::{spawn_supervisor_with_hooks, SupervisorHooks};
-   |                               ^^^^^^^^^^^^^^^^^^^^^^^^^^^  ^^^^^^^^^^^^^^^ no `SupervisorHooks` in `supervisor`
-   |                               |
-   |                               no `spawn_supervisor_with_hooks` in `supervisor`
-   |
-help: a similar name exists in the module
-   |
-13 - use studio_core::supervisor::{spawn_supervisor_with_hooks, SupervisorHooks};
-13 + use studio_core::supervisor::{spawn_supervisor_with_hooks, SupervisorHandle};
-   |
-
 error[E0432]: unresolved imports `studio_core::supervisor::spawn_supervisor_with_hooks`, `studio_core::supervisor::SupervisorHooks`
   --> crates/studio-core/tests/spawn_transient.rs:17:31
    |
@@ -73,15 +58,12 @@ help: a similar name exists in the module
    |
 
 For more information about this error, try `rustc --explain E0432`.
-For more information about this error, try `rustc --explain E0432`.
-   Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
    Compiling studio-stub v0.0.0 (<tmp>/crates/studio-stub)
-   Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
    Compiling studio-desktop v0.0.0 (<tmp>/apps/desktop/src-tauri)
-error: could not compile `studio-core` (test "owner_scan_blocking") due to 1 previous error
-warning: build failed, waiting for other jobs to finish...
+   Compiling studio-dashboard v0.0.0 (<tmp>/apps/dashboard/server)
+   Compiling studio-core v0.0.0 (<tmp>/crates/studio-core)
 error: could not compile `studio-core` (test "spawn_transient") due to 1 previous error
-story-test: cargo: build error E0432 in crates/studio-core/tests/owner_scan_blocking.rs (test targets: crates/studio-core/tests/owner_scan_blocking.rs)
+warning: build failed, waiting for other jobs to finish...
 story-test: cargo: build error E0432 in crates/studio-core/tests/spawn_transient.rs (test targets: crates/studio-core/tests/spawn_transient.rs)
 story-test: cargo: unusable (build error)
 story-test: cargo: exit 2
