@@ -102,9 +102,9 @@ host permits. The Rust core's existing Mission Status health maps onto it withou
 
 **Why this priority**: #78's rows and SET-03/SET-04 depend on it; Diagnostics (#81) later reuses it.
 
-**Independent Test**: Decode the desktop, dashboard, degraded and optional-only inventory fixtures on both sides and
-check each row's fields; run the Rust mapping from every `MissingReason` and `DegradedReason` variant and compare
-with the documented table.
+**Independent Test**: Decode the `inventory-desktop`, `inventory-dashboard`, `degraded` and `optional-only`
+inventory fixtures on both sides and check each row's fields; run the Rust mapping from every `MissingReason` and
+`DegradedReason` variant and compare with the documented table.
 
 **Acceptance Scenarios**:
 
@@ -260,9 +260,14 @@ and device-scope patches) while a project is open and check that they are kept.
   canonical form; each invalid fixture MUST name its expected error code. Both runtimes MUST decode, re-encode and
   validate every fixture to the same result.
 - **FR-004**: The fixture set MUST include at least the named examples `desktop`, `dashboard`, `degraded`,
-  `optional-only`, `no-capabilities` and `totals` (an inventory with at least one row in each availability, committed
-  with its expected totals), plus invalid examples for `invalid-scope`, `unknown-tool`, `malformed-patch`,
-  `unknown-field` and `invalid-value`.
+  `optional-only`, `no-capabilities` and `totals` (an inventory with at least one row in each total of FR-018,
+  available, attention and untested, committed with its expected totals), plus invalid examples for
+  `invalid-scope`, `unknown-tool`, `malformed-patch`, `unknown-field` and `invalid-value`. The valid inventory
+  fixtures together MUST cover every availability of FR-015 (`untested`, `pending`, `available`, `unavailable`,
+  `incompatible`) in at least one row each.
+  *Amended after the tasks analysis by the operator's I1 decision, option (a), 2026-12-30: the earlier wording asked
+  for one `totals` row in each of the five availabilities, which no valid inventory can hold (four known tools, at
+  most one row per tool, FR-013, FR-018).*
 - **FR-005**: Decoding MUST reject unknown fields in every object of the vocabulary, including the capability
   document, so a field renamed on one side fails. The one tolerance is for unknown capability *names* inside the
   capability list (FR-008); that is a value, not a field.

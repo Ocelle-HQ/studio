@@ -21,7 +21,8 @@ The expected result:
 
 - Every fixture under `contracts/studio/settings/fixtures/` passes: canonical form, error code and path, derived
   values, and the result validator's outcome for `result:*` fixtures. The harness rejects unknown fixture keys and
-  a `name` that differs from the file stem, and the enumerated names contain the minimum list.
+  a `name` that differs from the file stem, the enumerated names contain the minimum list, and the valid inventory
+  fixtures together hold a row of each availability (FR-004).
 - The dashboard check (`dashboard-fixtures-carry-no-paths-or-mutations`, FR-020, SC-004) passes.
 - The two control tests pass, which means the rename and value-change controls were detected (D13).
 - Every FR-016 row and every `SupervisionState` × `DegradedReason` combination maps as the table says. Totality
@@ -88,5 +89,26 @@ Show a failing control next to the passing round trips:
 4. Change one value in `contracts/studio/settings/fixtures/degraded.json` (for example `"reason": "not-found"` →
    `"cannot-execute"`) without changing `expect`. Both parity suites fail, naming the file and the pointer. Revert.
 
-Attach the redacted output of steps 2 to 4 and of sections 1 to 3, tied to the tested commit. Also attach the field
-ownership table (data-model.md) and the fixture location (`contracts/studio/settings/fixtures/`).
+Attach the redacted output (`tooling/speckit/bin/redact-sandbox-paths.sh`) of steps 2 to 4 and of sections 1 to 3,
+tied to the tested commit. Also attach the field ownership table (data-model.md) and the fixture location
+(`contracts/studio/settings/fixtures/`). Task T025 runs steps 1 to 4 once both runtimes exist and records the output
+in the phase 3 evidence; no change from these steps is committed.
+
+## 5. No tools, no network, no process (SC-005, US1 scenario 4)
+
+The evidence is a static check of the mission's test files plus an offline run:
+
+```sh
+grep -nE 'std::process|Command::new|std::net|TcpStream|UdpSocket|home_dir|temp_dir' \
+  crates/studio-core/tests/settings_parity.rs crates/studio-core/tests/settings_health.rs
+grep -nE "child_process|node:net|node:http|node:https|node:dgram|node:os|fetch\(|WebSocket" \
+  packages/mission-shell/test/logic/{settings-parity,host-settings,late-results,settings-boundary,settings-surface}.test.ts
+CARGO_NET_OFFLINE=true cargo test -p studio-core --offline --test settings_parity --test settings_health
+command -v git spec-kitty mission-status specify
+```
+
+The expected result: both `grep` commands print nothing; every file read in those tests resolves under the repository
+root (from `CARGO_MANIFEST_DIR` or `import.meta.url`, checked at each read call site); the offline run passes. The
+last command only reports which of the four tools the machine happens to have: no test starts them, so their
+presence or absence cannot change a result. Each phase records the checks for the test files it adds (phase 2: the
+Rust files; phases 3 and 4: the TypeScript files).

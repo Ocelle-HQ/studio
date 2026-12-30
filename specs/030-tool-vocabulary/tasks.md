@@ -13,12 +13,16 @@ description: "Tasks for the typed Studio preferences, tool status and host capab
 - quickstart.md
 
 **Tests**: required (constitution VIII).
-- Phases 2, 3 and 4 each start with one tests-only red commit, recorded with `red.sh N phase`. Every behaviour a
-  green task adds has a red test in the same phase's red commit.
+- Phases 2, 3 and 4 each start with a signatures-only scaffold commit (recorded with `scaffold.sh N`, no test file
+  changed; plan § Phases), then one tests-only red commit, recorded with `red.sh N phase`. Every behaviour a green
+  task adds has a red test in the same phase's red commit.
 - Rust red tests live in `crates/studio-core/tests/`, never in inline `#[cfg(test)]` modules, so no phase is
   `rust-inline`.
 - Phase 1 is data and documentation with no behaviour. Its implementer records `reviews/phase-1/tdd-exempt.md`, kind
   `no-behaviour`, and phases 2 and 3 pin its content.
+- SC-005 (US1 scenario 4) is evidenced by quickstart § 5: a static check that the phase's new test files start no
+  process, open no socket and read nothing outside the repository, plus an offline run. T017, T025 and T037 record
+  it.
 
 **Four phases** (plan § Phases), one per unit, so `route.sh` can route each one from its paths. Story labels show
 which user story each task serves.
@@ -36,7 +40,8 @@ restate a rule unless they narrow it.
 - **[P]**: can run in parallel (different files, no dependency on an open task).
 - **[Story]**: US1 to US5 from spec.md.
 - **Needs**: the prerequisite task IDs (or `none`).
-- **Paths**: the repository paths the task adds (A) or modifies (M).
+- **Paths**: the repository paths the task adds (A) or modifies (M). A file that the phase scaffold already added
+  is marked M.
 
 ---
 
@@ -61,8 +66,9 @@ restate a rule unless they narrow it.
     field-ownership rows;
   - the entity tables of `data-model.md` § RequestEnvelope, § Host requests, § SettingsResult and § Intent payloads.
 
-  Keep the field ownership table as a Markdown table with the columns Scope, Field path, Type and Default, in this
-  order, because the phase 3 parity test parses it (plan D1). Adjust its relative links for the new location and say
+  Keep the field ownership table as a Markdown table whose header cells are exactly `Scope`, `Field path`, `Type`
+  and `Default`, in this order, because the phase 3 parity test parses it (plan D1). The data-model suffixes
+  "(patch name)" and "(when absent)" are dropped from the headers and said once in the sentence above the table. Adjust its relative links for the new location and say
   that this file is the authority from now on. Use repository-relative paths only (constitution VII).
   Needs: none. Paths: A `contracts/studio/settings/README.md`.
 - [ ] T002 [P] [US2] Write the capability fixtures of contract § Minimum fixture names, group "Capabilities", under
@@ -72,7 +78,8 @@ restate a rule unless they narrow it.
   - `no-capabilities`;
   - `capabilities-unknown-name`;
   - `capabilities-unknown-key`;
-  - `capabilities-schema-version-float`.
+  - `capabilities-schema-version-float`;
+  - `capabilities-schema-version-2` (`invalid-value`; spec edge case "wrong `schemaVersion`").
 
   Fields per `data-model.md` CapabilityDocument.schemaVersion, .capabilities and .hostLabel. Use the contract
   § Fixture format and the contract § Canonical form for `expect.canonical`.
@@ -80,8 +87,13 @@ restate a rule unless they narrow it.
 - [ ] T003 [P] [US3] Write the inventory and observation fixtures of groups "Inventory" and "Observation", including
   `totals` with `expect.derived.totals` (FR-018). Every valid inventory and observation fixture carries
   `expect.derived.impact`, and `expect.derived.offer` for `desktop`, `dashboard` and `no-capabilities` (plan D11).
-  - Fields per `data-model.md` ToolObservation (every field) and ToolInventory.scan, .lastCompletedScanAt and
-    .tools.
+  - `totals` has at least one row in each total: available, attention and untested (FR-004, amended by the
+    operator's I1 decision; at most one row per tool, so it cannot hold all five availabilities).
+  - The valid inventory fixtures together hold at least one row of each availability: `untested`, `pending`,
+    `available`, `unavailable` and `incompatible` (FR-004).
+  - Fields per `data-model.md` ToolObservation.tool, .purpose, .kind, .requirement, .source, .version,
+    .requiredVersion, .availability, .reason, .lastCheckedAt, .location and .actions, and ToolInventory.schemaVersion,
+    .scan, .lastCompletedScanAt and .tools.
   - `inventory-dashboard` carries tag `dashboard`: no `location`, and no `test`, `browse`, `set-custom-path` or
     `reset-to-automatic` (FR-020).
   - `degraded` holds a required service `unavailable`/`not-found` and a separate `incompatible`/`contract-mismatch`
@@ -107,13 +119,16 @@ restate a rule unless they narrow it.
     - the three snapshot project rules;
     - the `not-permitted` pass-through;
     - the two FR-030 location rules under `dashboard`.
+  - The "Intents" group has one valid and at least one invalid fixture for each of the six intents (plan D9),
+    `intent-open-setup-guidance` included.
 
   Needs: none. Paths: A `contracts/studio/settings/fixtures/{envelope-*,request-*,result-*,intent-*}.json`.
 - [ ] T006 [P] [US1] Write the six "First error (multi-defect)" fixtures, each with its expected `code` and `path`
   per contract § Decode order and errors.
   Needs: none. Paths: A `contracts/studio/settings/fixtures/first-error-*.json`.
 - [ ] T007 [US1] Check the set. Every file parses as strict JSON, has the contract § Fixture format keys only, and
-  has a `name` equal to its stem. Together the stems cover the minimum list. Then run `pnpm contract:check` and
+  has a `name` equal to its stem. Together the stems cover the minimum list, and the valid inventory fixtures
+  together hold a row of each of the five availabilities (FR-004). Then run `pnpm contract:check` and
   `npm run hygiene` (both must pass), and record the outputs in the phase evidence. Write
   `specs/030-tool-vocabulary/reviews/phase-1/tdd-exempt.md` with kind `no-behaviour` and the reason (data and
   documentation; pinned by phases 2 and 3).
@@ -143,7 +158,8 @@ on a missing module. Every pre-existing test target still passes.
 
 - [ ] T008 [P] [US1] Add `crates/studio-core/tests/settings_parity.rs`, the fixture harness (plan D11, contract
   § Fixture format). It locates `contracts/studio/settings/fixtures/` from `CARGO_MANIFEST_DIR`, enumerates every
-  `*.json` file, rejects any non-conforming fixture, and asserts that the stems contain the minimum list. For each
+  `*.json` file, rejects any non-conforming fixture, and asserts that the stems contain the minimum list and that
+  the valid inventory fixtures together hold a row of each availability (FR-004). For each
   fixture, by its `document` kind:
   - decode with the kind's decoder;
   - for `ok: true`, compare the canonical string with the canonical string of `expect.canonical`;
@@ -153,7 +169,7 @@ on a missing module. Every pre-existing test target still passes.
 
   Failures name the fixture file and the pointer (SC-002).
   Needs: Phase 1 complete. Paths: A `crates/studio-core/tests/settings_parity.rs`.
-- [ ] T009 [P] [US1] In the same file, add the two controls of plan D13:
+- [ ] T009 [US1] In the same file, add the two controls of plan D13:
   - rename a key in an in-memory copy of `inventory-desktop` and expect `unknown-field` at the renamed key's
     pointer;
   - change one value of `degraded` without changing `expect` and expect a mismatch naming the file and the pointer.
@@ -172,45 +188,49 @@ on a missing module. Every pre-existing test target still passes.
 
 ### Green: implementation
 
-- [ ] T012 [US1] Add `crates/studio-core/src/settings/decode.rs`. It holds the decode error type
+- [ ] T012 [US1] Implement `crates/studio-core/src/settings/decode.rs`. It holds the decode error type
   `{ code, path }`, the JSON Pointer builder, the unknown-key check (smallest key by Unicode code point, compared
   as `char` sequences), the type helpers, and `schemaVersion` accepted when its `f64` value is 1 (`data-model.md`
-  CapabilityDocument.schemaVersion, and the same field of every top-level entity). Add
-  `crates/studio-core/src/settings/canonical.rs`, the canonical writer of contract § Canonical form: sorted keys
-  written explicitly, because `preserve_order` is on. Add `crates/studio-core/src/settings/mod.rs` and
+  CapabilityDocument.schemaVersion, ToolInventory.schemaVersion, PreferencesSnapshot.schemaVersion,
+  PreferencesPatch.schemaVersion and SettingsResult.schemaVersion, and the `schemaVersion` of § Intent payloads).
+  Implement `crates/studio-core/src/settings/canonical.rs`, the canonical writer of contract § Canonical form: sorted
+  keys written explicitly, because `preserve_order` is on. Complete `crates/studio-core/src/settings/mod.rs` and
   `pub mod settings;` in `src/lib.rs`.
   Needs: T011. Paths: M `crates/studio-core/src/settings/{mod,decode,canonical}.rs`, `crates/studio-core/src/lib.rs` (the scaffold added them).
-- [ ] T013 [P] [US2] Add `crates/studio-core/src/settings/capabilities.rs`: the capability names, `CapabilitySet`,
+- [ ] T013 [P] [US2] Implement `crates/studio-core/src/settings/capabilities.rs`: the capability names, `CapabilitySet`,
   and a decoder that drops unknown names and rejects unknown keys (`data-model.md` CapabilityDocument.capabilities
   and .hostLabel). No function takes the host label as input (FR-009).
-  Needs: T012. Paths: A `crates/studio-core/src/settings/capabilities.rs`.
-- [ ] T014 [P] [US3] Add `crates/studio-core/src/settings/tools.rs`:
-  - the tool table;
-  - observation and inventory types and decoders (`data-model.md` ToolObservation, every field; ToolInventory.scan,
-    .lastCompletedScanAt and .tools, with the duplicate-row rule);
+  Needs: T012. Paths: M `crates/studio-core/src/settings/capabilities.rs`.
+- [ ] T014 [P] [US3] Implement `crates/studio-core/src/settings/tools.rs`:
+  - the tool table (`data-model.md` ToolObservation.tool, .purpose, .kind and .requirement, each checked against
+    it);
+  - observation and inventory types and decoders: `data-model.md` ToolObservation.source, .version,
+    .requiredVersion, .availability, .reason, .lastCheckedAt, .location and .actions; ToolInventory.schemaVersion,
+    .scan, .lastCompletedScanAt and .tools, with the duplicate-row rule;
   - `viewing_impact`, `offer_action`, `offered_actions` and `inventory_totals` (FR-017 to FR-019);
   - `is_absolute_location` (the FR-022 syntax).
 
-  Add `crates/studio-core/src/settings/health.rs` with `mission_status_health(&CoreStatus)`. It names every variant
+  Implement `crates/studio-core/src/settings/health.rs` with `mission_status_health(&CoreStatus)`. It names every variant
   of `SupervisionState`, `DegradedReason` and `MissingReason` with no wildcard or catch-all arm (plan D14), and
   leaves `status.rs` and `discovery.rs` unchanged.
-  Needs: T012. Paths: A `crates/studio-core/src/settings/{tools,health}.rs`.
-- [ ] T015 [P] [US4] Add `crates/studio-core/src/settings/prefs.rs`:
-  - snapshot types and decoder (`data-model.md` PreferencesSnapshot.application, .device and .project, with the
-    snapshot scope codes);
+  Needs: T012. Paths: M `crates/studio-core/src/settings/{tools,health}.rs`.
+- [ ] T015 [P] [US4] Implement `crates/studio-core/src/settings/prefs.rs`:
+  - snapshot types and decoder (`data-model.md` PreferencesSnapshot.schemaVersion, .application, .device and
+    .project, with the snapshot scope codes);
   - patch type and validator with the FR-024 step order and the D10 rules (`data-model.md`
     PreferencesPatch.schemaVersion, .scope, .projectId, .set and .reset);
   - ownership by field pattern, and the canonical patch form with both `set` and `reset`.
 
-  Needs: T012. Paths: A `crates/studio-core/src/settings/prefs.rs`.
-- [ ] T016 [US5] Add `crates/studio-core/src/settings/envelope.rs`:
+  Needs: T012. Paths: M `crates/studio-core/src/settings/prefs.rs`.
+- [ ] T016 [US5] Implement `crates/studio-core/src/settings/envelope.rs`:
   - `RequestEnvelope` (`data-model.md` RequestEnvelope.requestId and .projectId);
-  - `TestToolRequest` and `BrowseRequest` (`data-model.md` § Host requests);
+  - `TestToolRequest` and `BrowseRequest` (`data-model.md` TestToolRequest.tool, TestToolRequest.candidate and
+    BrowseRequest.tool);
   - `SettingsResult<T>` and its outcome (`data-model.md` SettingsResult.schemaVersion, .requestId, .projectId and
     .outcome), able to represent every FR-029 code;
   - `decode_intent_payload(name, value)` for the six intents (`data-model.md` § Intent payloads; plan D9).
 
-  Add `crates/studio-core/src/settings/validate.rs` with `validate_result(entry_point, capabilities, issued,
+  Implement `crates/studio-core/src/settings/validate.rs` with `validate_result(entry_point, capabilities, issued,
   request, answer)` (plan D7):
   - echo checks;
   - the per-entry-point host-sendable codes;
@@ -219,10 +239,12 @@ on a missing module. Every pre-existing test target still passes.
   - the FR-030 location rule without `tools.edit-path`;
   - everything else is `malformed-answer`.
 
-  Needs: T013, T014, T015. Paths: A `crates/studio-core/src/settings/{envelope,validate}.rs`.
+  Needs: T013, T014, T015. Paths: M `crates/studio-core/src/settings/{envelope,validate}.rs`.
 - [ ] T017 [US1] Make both test targets green. Run `cargo fmt --all --check`,
   `cargo clippy --workspace --all-targets --frozen -- -D warnings` and `cargo test -p studio-core`, and record each
-  output in the phase evidence. Do not change any fixture to make a test pass: a fixture that is wrong per the
+  output in the phase evidence. Record the SC-005 evidence of quickstart § 5 for `settings_parity.rs` and
+  `settings_health.rs` (the Rust `grep` prints nothing, every read resolves from `CARGO_MANIFEST_DIR`, the offline
+  run passes). Do not change any fixture to make a test pass: a fixture that is wrong per the
   contract is reported as a finding, not edited.
   Needs: T016. Paths: M `crates/studio-core/src/settings/*.rs` (only if the checks require).
 
@@ -251,7 +273,7 @@ not part of the red claim. Every pre-existing logic test still passes.
 
 - [ ] T018 [P] [US1] Add `packages/mission-shell/test/logic/settings-parity.test.ts`. It mirrors T008 and T009 for
   TypeScript:
-  - the strict harness and the minimum-list assertion;
+  - the strict harness, the minimum-list assertion and the availability-coverage assertion (FR-004);
   - canonical, code and path comparison, and derived comparison;
   - `validateResult` on `result:*`;
   - the two D13 controls;
@@ -260,11 +282,12 @@ not part of the red claim. Every pre-existing logic test still passes.
   It reads the fixture directory with `node:fs` (tests may do I/O; the no-I/O gate covers `src` only). Failures
   name the file and the pointer.
   Needs: Phase 2 complete. Paths: A `packages/mission-shell/test/logic/settings-parity.test.ts`.
-- [ ] T019 [P] [US4] In the same file:
-  - Parse the field ownership table of `contracts/studio/settings/README.md` and assert each row's scope, field
+- [ ] T019 [US4] In the same file:
+  - Parse the field ownership table of `contracts/studio/settings/README.md`, found by its exact header cells
+    `Scope`, `Field path`, `Type` and `Default` (exact match, no prefix match), and assert each row's scope, field
     path, type and default against an FR-022 list held in the test (plan D1; US4 scenario 4).
   - Assert that the module graph of the settings deep path reaches no `elements/`, `lit` or `@spec-kitty/*` module
-    (plan D6).
+    (plan D6; a guard that passes against the scaffold, not part of the red claim).
 
   Needs: T018. Paths: M `packages/mission-shell/test/logic/settings-parity.test.ts`.
 - [ ] T020 [US1] Commit T018 and T019 alone (`test(settings): red TypeScript parity test`) and record
@@ -273,26 +296,33 @@ not part of the red claim. Every pre-existing logic test still passes.
 
 ### Green: implementation
 
-- [ ] T021 [US1] Add `packages/mission-ui/src/contract/settings/constants.ts`: every settings literal (tool ids,
+- [ ] T021 [US1] Implement `packages/mission-ui/src/contract/settings/constants.ts`: every settings literal (tool ids,
   capability names, actions, availability, reasons, codes, intent and subject names), exported as constants and
-  `as const` unions. Add `types.ts`, the types for every `data-model.md` entity. Add `canonical.ts`: sorted keys
+  `as const` unions. Implement `types.ts`, the types for every `data-model.md` entity. Implement `canonical.ts`: sorted keys
   compared by code point, never the default `sort()`. All files pure, no I/O.
-  Needs: T020. Paths: A `packages/mission-ui/src/contract/settings/{constants,types,canonical}.ts`.
-- [ ] T022 [US1] Add `packages/mission-ui/src/contract/settings/decode.ts`. It holds the decoders for every fixture
+  Needs: T020. Paths: M `packages/mission-ui/src/contract/settings/{constants,types,canonical}.ts`.
+- [ ] T022 [US1] Implement `packages/mission-ui/src/contract/settings/decode.ts`. It holds the decoders for every fixture
   kind with the contract § Decode order and errors, citing the same `data-model.md` fields as T012 to T016: the
   capability set, observation and inventory, snapshot, the patch validator, envelope and host requests,
   `decodeIntentPayload`, and `schemaVersion` accepted when its numeric value is 1.
-  Needs: T021. Paths: A `packages/mission-ui/src/contract/settings/decode.ts`.
-- [ ] T023 [P] [US3] Add `packages/mission-ui/src/contract/settings/rules.ts`: `offerAction`, `offeredActions`,
-  `viewingImpact`, `inventoryTotals` and `isAbsoluteLocation` (FR-017 to FR-019, FR-022).
-  Needs: T021. Paths: A `packages/mission-ui/src/contract/settings/rules.ts`.
-- [ ] T024 [US5] Add `packages/mission-ui/src/contract/settings/validate.ts`: `validateResult(entryPoint,
-  capabilities, issued, request, answer)` with the plan D7 rules, the same as T016. Add `index.ts` (re-exports
+  Needs: T021. Paths: M `packages/mission-ui/src/contract/settings/decode.ts`.
+- [ ] T023 [P] [US3] Implement `packages/mission-ui/src/contract/settings/rules.ts`: `offerAction`, `offeredActions`,
+  `viewingImpact`, `inventoryTotals` and `isAbsoluteLocation` (FR-017 to FR-019, FR-022). No function takes the
+  host label as input (FR-009).
+  Needs: T021. Paths: M `packages/mission-ui/src/contract/settings/rules.ts`.
+- [ ] T024 [US5] Implement `packages/mission-ui/src/contract/settings/validate.ts`: `validateResult(entryPoint,
+  capabilities, issued, request, answer)` with the plan D7 rules, the same as T016. Complete `index.ts` (re-exports
   only). Re-export the settings modules from `packages/mission-ui/src/index.ts` for screens (constitution I).
-  Needs: T022, T023. Paths: A `packages/mission-ui/src/contract/settings/{validate,index}.ts`; M `packages/mission-ui/src/index.ts`.
+  Needs: T022, T023. Paths: M `packages/mission-ui/src/contract/settings/{validate,index}.ts`, `packages/mission-ui/src/index.ts`.
 - [ ] T025 [US1] Make the parity test green. Run the phase checks of the Independent test and record each output,
   with the mission-ui package typecheck and the browser projects marked as not run (#69). Do not change any
   fixture to make a test pass.
+  - Run the manual compatibility control of quickstart § 4 on both runtimes (US1 scenario 2, FR-006): rename
+    `lastCheckedAt` in `tools.rs`, then in `decode.ts`, then change one value of `degraded.json`, each in turn, and
+    revert each. Record the redacted output (`tooling/speckit/bin/redact-sandbox-paths.sh`) in the phase evidence.
+    No change from these steps is committed.
+  - Record the SC-005 evidence of quickstart § 5 for `settings-parity.test.ts` (the TypeScript `grep` prints
+    nothing for it, and every read resolves from `import.meta.url` under the repository).
   Needs: T024. Paths: M `packages/mission-ui/src/contract/settings/*.ts` (only if the checks require).
 
 **Checkpoint**: both runtimes agree on every fixture (SC-001, SC-002, SC-004).
@@ -317,8 +347,8 @@ Before the red commit, the implementer commits a scaffold and records it with `s
 `src/core/late-results.ts`, `src/settings/host-settings.ts` and `src/client/settings-fixture.ts` with their exported
 signatures and no behaviour, and does not export them from `testing.ts` or `shell.ts`. The red set is
 `host-settings`, `late-results`, the positive-control case of `settings-boundary`, and the pinned exports of
-`settings-surface`. The negative boundary assertion and the "no mount path references" case are guards
-that already pass; they are committed with the red tests but are not part of the red claim.
+`settings-surface`. The negative boundary assertion, the "no mount path references" case and the FR-009
+`hostLabel` case are guards that already pass; they are committed with the red tests but are not part of the red claim.
 
 - [ ] T026 [P] [US2] Add `packages/mission-shell/test/logic/host-settings.test.ts` › capabilities. Cases:
   - absent member, sync throw, async rejection, a value that does not decode → the empty set;
@@ -327,7 +357,7 @@ that already pass; they are committed with the red tests but are not part of the
   Each case spies on every `console` method and asserts that none was called and that no unhandled rejection
   reached the Node setup file (US2 scenarios 1 to 4; FR-010).
   Needs: Phase 3 complete. Paths: A `packages/mission-shell/test/logic/host-settings.test.ts`.
-- [ ] T027 [P] [US5] In `host-settings.test.ts`, add › entry-point order for each of the six entry points, per
+- [ ] T027 [US5] In `host-settings.test.ts`, add › entry-point order for each of the six entry points, per
   contract § Entry points:
   - `capability-missing` without calling the host;
   - `not-available` for an absent member;
@@ -339,6 +369,8 @@ that already pass; they are committed with the red tests but are not part of the
   - a project-scope PatchDetail gets `projectId` from the envelope;
   - a detail with `projectId` is `malformed-patch`;
   - an invalid patch answers its FR-024 code without calling the host (US5 scenario 12; plan D8);
+  - with a project open (an envelope with `projectId`), an application-scope PatchDetail reaches the host as a
+    patch without `projectId` and is not `invalid-scope` (US5 scenario 8, patch half);
   - › apply location capability (operator OQ-1, plan D8 step 4): with `settings.write` but not `tools.edit-path`,
     a patch that sets and one that resets a `customLocation` field each answer `capability-missing` and the member
     is not called. A theme patch reaches the host, and with `tools.edit-path` added the location patch reaches it
@@ -370,6 +402,9 @@ that already pass; they are committed with the red tests but are not part of the
     module.
   - Guard: the pre-existing `ShellHost` members and `safe*` wrappers keep their signatures, and no `Shell.svelte`,
     `src/ui/**` or `src/controller/**` source references a settings entry point (SC-003 mount half).
+  - Guard (FR-009): `packages/mission-shell/src/settings/host-settings.ts`, `src/core/late-results.ts` and
+    `packages/mission-ui/src/contract/settings/rules.ts`, read as text, never mention `hostLabel`, so no decision
+    function can take the host kind label.
 
   Needs: none. Paths: A `packages/mission-shell/test/logic/settings-surface.test.ts`.
 - [ ] T031 [US2] Commit T026 to T030 alone (`test(shell): red settings host surface tests`) and record
@@ -382,21 +417,24 @@ that already pass; they are committed with the red tests but are not part of the
   types from the deep path by `import type` only. Amend the header: the settings members are called only from
   `src/settings/host-settings.ts`. The existing members, wrappers and call sites are unchanged.
   Needs: T031. Paths: M `packages/mission-shell/src/core/host.ts`.
-- [ ] T033 [US5] Add `packages/mission-shell/src/core/late-results.ts`: `createLateResults({ nextId })` with
+- [ ] T033 [US5] Implement `packages/mission-shell/src/core/late-results.ts`: `createLateResults({ nextId })` with
   `issue(subject, binding)` and `accept(subject, result, currentProject)`, per FR-026 and `data-model.md`
   § Late-result helper state. Subjects are opaque strings, so the file spells no settings literal and has no
   runtime mission-ui import. An accepted answer settles its request whatever its outcome.
-  Needs: T031. Paths: A `packages/mission-shell/src/core/late-results.ts`.
-- [ ] T034 [US5] Add `packages/mission-shell/src/settings/host-settings.ts` with the seven `safe*` entry points and
+  Needs: T031. Paths: M `packages/mission-shell/src/core/late-results.ts`.
+- [ ] T034 [US5] Implement `packages/mission-shell/src/settings/host-settings.ts` with the seven `safe*` entry points and
   the plan D12 signatures. Follow the contract § Entry points order, including plan D8 steps 1 to 5 (operator
   OQ-1). Each entry point guards only the host call, logs nothing, and calls `validateResult` from the deep path.
-  Settings literals come from mission-ui's `constants.ts` only (`pnpm lint:data-driven` stays clean).
-  Needs: T032, T033. Paths: A `packages/mission-shell/src/settings/host-settings.ts`.
-- [ ] T035 [US2] Add `packages/mission-shell/src/client/settings-fixture.ts`, which imports the named fixtures by
+  Settings literals come from mission-ui's `constants.ts` only (`pnpm lint:data-driven` stays clean). No entry point
+  takes or reads the host label (FR-009).
+  Needs: T032, T033. Paths: M `packages/mission-shell/src/settings/host-settings.ts`.
+- [ ] T035 [US2] Implement `packages/mission-shell/src/client/settings-fixture.ts`, which imports the named fixtures by
   JSON import, and `createSettingsFixtureHost(options)`, which supplies any capability set and answers from
   fixtures. Export `settingsFixtures` and `createSettingsFixtureHost` from `packages/mission-shell/src/testing.ts`
-  only (FR-007, FR-011). Re-export the plan D12 names from `packages/mission-shell/src/shell.ts`.
-  Needs: T034. Paths: A `packages/mission-shell/src/client/settings-fixture.ts`; M `packages/mission-shell/src/{testing,shell}.ts`.
+  only (FR-007, FR-011). Re-export the plan D12 names from `packages/mission-shell/src/shell.ts`. Settings literals
+  (capability, tool and code names) come only from mission-ui's `constants.ts`, because `settings-fixture.ts` is
+  outside the data-driven allow-list; `pnpm lint:data-driven` stays clean.
+  Needs: T034. Paths: M `packages/mission-shell/src/client/settings-fixture.ts`, `packages/mission-shell/src/{testing,shell}.ts`.
 - [ ] T036 [US1] In `eslint.config.mjs`, add `**/settings-fixture` and `**/contracts/studio/**/*.json` to
   `SHELL_BOUNDARY_PATTERNS`, and add `**/client/settings-fixture.ts` to the boundary block's `ignores` (plan D12).
   Show that a production shell file importing either pattern now fails lint, with a throwaway probe that is not
@@ -405,6 +443,10 @@ that already pass; they are committed with the red tests but are not part of the
 - [ ] T037 [US1] Make the four test files green. Run the phase checks of the Independent test and record each
   output. Confirm that every pre-existing mission-shell logic test passes unchanged (SC-003 evidence: "logic tests
   pass unchanged; browser mount tests not run (#69)").
+  - Record the SC-005 evidence of quickstart § 5 for the four phase 4 test files.
+  - Record the plan's SC-006 table ("Test per row"): for each row, the named tests and the phase evidence where they
+    passed (phase 2 for `settings_parity.rs` and `settings_health.rs`, phase 3 for `settings-parity.test.ts`, this
+    phase for the rest).
   Needs: T036. Paths: M phase 4 source files only if the checks require.
 
 **Checkpoint**: mission 029 can import the whole consumer surface (spec § Consumer surface; plan § Consumer surface
@@ -419,8 +461,8 @@ test per row).
   - Phase 3 mirrors phase 2, so the Rust results are the reference when a fixture is disputed.
   - Phase 4 calls phase 3's decoders and validator.
 - Within phase 1, T002 to T006 are independent files ([P]), then T001's README check and T007.
-- Within phases 2 to 4, the red tasks marked [P] are separate files, or separate blocks of one file. Then the red
-  commit. Then the green tasks:
+- Within phases 2 to 4, the red tasks marked [P] are separate files; a task that extends a file another task adds
+  (T009, T019, T027) follows it. Then the red commit. Then the green tasks:
   - phase 2: T012 → (T013, T014, T015 in parallel) → T016 → T017;
   - phase 3: T021 → (T022, T023) → T024 → T025;
   - phase 4: (T032, T033) → T034 → T035 → T036 → T037.
@@ -430,7 +472,7 @@ test per row).
 - Phase 1: T002, T003, T004, T005 and T006 write disjoint fixture files.
 - Phase 2: T013 (`capabilities.rs`), T014 (`tools.rs`, `health.rs`) and T015 (`prefs.rs`) after T012.
 - Phase 4 red: T028 (`late-results.test.ts`), T029 (`settings-boundary.test.ts`) and T030
-  (`settings-surface.test.ts`) alongside T026 and T027 (`host-settings.test.ts`).
+  (`settings-surface.test.ts`) alongside T026, then T027 (`host-settings.test.ts`).
 
 ## Implementation strategy
 

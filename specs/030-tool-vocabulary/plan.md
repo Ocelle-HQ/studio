@@ -86,7 +86,7 @@ fixture stories adopt it later.
 | V Ocelle design-system conventions | No UI. | N/A |
 | VI Naming | New intents use the `studio-` prefix (FR-027). The new Rust module is `studio_core::settings`. New TypeScript exports use Studio naming. Existing `sk-` names are untouched. | Pass |
 | VII Public-repository hygiene | Fixtures use synthetic, non-personal locations (`/usr/bin/git`, `C:\Program Files\Git\bin\git.exe`, `\\tools.example\share\git.exe`), synthetic project ids (`project-example-1`) and fixed RFC 3339 times. No home, user or temporary paths. | Pass |
-| VIII Test-first, evidence-based acceptance | Phases 2 to 4 open with a red commit of tests only (Rust tests in `tests/`). Phase 1 is data and documentation with no behaviour: it is `tdd-exempt` kind `no-behaviour`, and phases 2 and 3 pin it. Every red test can fail before its phase: the fixture-boundary test carries a positive control (D12), and the published README's field ownership table is checked by a test (D1). The run reports which suites ran (#69: mission-shell browser tests and the mission-ui typecheck are dormant and are not relied on). | Pass |
+| VIII Test-first, evidence-based acceptance | Phases 2 to 4 open with a signatures-only scaffold commit (recorded with `scaffold.sh N`; it changes no test file), then a red commit of tests only (Rust tests in `tests/`). Phase 1 is data and documentation with no behaviour: it is `tdd-exempt` kind `no-behaviour`, and phases 2 and 3 pin it. Every red test can fail before its phase: the fixture-boundary test carries a positive control (D12), and the published README's field ownership table is checked by a test (D1). The run reports which suites ran (#69: mission-shell browser tests and the mission-ui typecheck are dormant and are not relied on). | Pass |
 | IX Independent review; the operator decides | The spec-gate answer SPEC-3-01 = A is recorded above. Forks the squad raises go to the operator. | Pass |
 | X Signed-off, conventional commits | DCO, conventional commits. | Pass |
 
@@ -161,8 +161,9 @@ The reasoning and the rejected alternatives are in [research.md](research.md); t
     and `constants.ts`.
   - The parity tests live in the mission-shell `logic` project (`test/logic/settings-parity.test.ts`), because the
     mission-ui vitest projects run in browser mode and are not in CI. The same test file asserts that the module
-    graph of the settings deep path reaches no `elements/`, `lit` or `@spec-kitty/*` module (red in phase 3, since
-    the module does not exist yet).
+    graph of the settings deep path reaches no `elements/`, `lit` or `@spec-kitty/*` module. That check is a guard,
+    not part of the phase 3 red set: it already passes against the phase 3 scaffold, which exports the module's
+    names with no behaviour.
 - **D7 Result validation: one pure validator per runtime (SPEC-3-02, SPEC-3-06; squad fork PLAN-ARCHITECTURE-1-006 = a).**
   - `validateResult(entryPoint, capabilities, issued, request, answer) -> outcome`, in `studio_core::settings`
     (`validate.rs`, phase 2) and in mission-ui `contract/settings/validate.ts` (phase 3). The phase 4 entry points
@@ -222,7 +223,9 @@ The reasoning and the rejected alternatives are in [research.md](research.md); t
   - Both runtimes compute and compare these, so `offerAction`, `viewingImpact` and `inventoryTotals` cannot drift.
   - Both harnesses are strict (contract § Fixture format): unknown fixture keys fail, `name` equals the file stem,
     `canonical` or `code` plus `path` is required, every `offer` key and `input.capabilities` names an existing
-    capability fixture, and the enumerated names contain the minimum list, so an empty directory walk fails.
+    capability fixture, and the enumerated names contain the minimum list, so an empty directory walk fails. They
+    also assert that the valid inventory fixtures together hold a row of each availability (FR-004, amended by the
+    operator's I1 decision).
 - **D12 Shell surface (FR-010, FR-025 to FR-030; squad forks PLAN-ARCHITECTURE-1-002 = a and PLAN-ARCHITECTURE-1-004 = a).**
   - `packages/mission-shell/src/core/host.ts` declares seven optional `ShellHost` members, with `import type` only:
     - `capabilities?()`, whose answer is not wrapped (operator answer A);
@@ -382,9 +385,18 @@ eslint.config.mjs                   # + two fixture-boundary patterns and one ig
    `src/testing.ts`, `src/client/settings-fixture.ts`, `eslint.config.mjs`,
    `test/logic/{host-settings,late-results,settings-boundary,settings-surface}.test.ts`. Red: `host-settings`,
    `late-results`, the positive-control case of `settings-boundary`, and the pinned
-   exports of `settings-surface` (the negative fixture-boundary assertion and the "no mount path references" case
-   are guards, not part of the red set). Checks: as phase 3, and every pre-existing mission-shell logic test passes
+   exports of `settings-surface` (the negative fixture-boundary assertion, the "no mount path references" case and
+   the FR-009 `hostLabel` case are guards, not part of the red set). Checks: as phase 3, and every pre-existing mission-shell logic test passes
    unchanged (SC-003, evidence "logic tests pass unchanged; browser mount tests not run (#69)").
+
+Phases 2 to 4 each start with a scaffold commit before their red commit, recorded with `scaffold.sh N`. The
+scaffold holds the phase's new source files with their public signatures and no behaviour (phase 2: the
+`studio_core::settings` modules and `pub mod settings;`; phase 3: `packages/mission-ui/src/contract/settings/*.ts`;
+phase 4: `src/core/late-results.ts`, `src/settings/host-settings.ts` and `src/client/settings-fixture.ts`, not yet
+exported). It changes no test file (`scaffold.sh` enforces this), so the red tests compile and fail on their
+assertions, not on a missing module, and the red-then-green order of constitution VIII holds. Checks that already
+pass against the scaffold (the D6 module-graph check, the phase 4 negative boundary and "no mount path references"
+and FR-009 `hostLabel` cases) are guards committed with the red tests, not part of the red claim.
 
 Routing is by `route.sh` from each phase's paths. Phase 2 is all Rust; phases 1, 3 and 4 have no landed specialist.
 
