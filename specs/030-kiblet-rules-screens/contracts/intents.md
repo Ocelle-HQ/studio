@@ -44,9 +44,9 @@ The host answers by setting `view` and `status` again. There is no reply through
 **What the host must do** (for #189 and #191)
 
 1. Number details, previews and results from one counter (`order`, data-model.md). A detail or preview gets its number
-   when its read starts, a result when it is supplied. When the public flag of a project in a preview, or of the project
-   of its rule, changes and that preview was supplied with content, supply `projects` and that preview under a new number
-   in the same `view`, never `projects` alone. A read of this preview that began before the change has a lower number and is ignored; start it again.
+   when its read starts, a result when it is supplied. When the public flag of a project in a preview changes that was
+   supplied with content, supply `projects` and that preview under a new number in the same `view`, never `projects`
+   alone. A read of this preview that began before the change has a lower number and is ignored; start it again.
 2. After `studio-rule-*` or `studio-question-answer`, report a result for that item, at least once.
 3. If the details or the public preview change before the person gives the proof, also if only a flag of duty 1 does,
    not send the answer: report `no-proof` and supply the new data.
