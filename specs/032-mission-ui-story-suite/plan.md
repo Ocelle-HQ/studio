@@ -5,6 +5,8 @@
 **Input**: Feature specification from `specs/032-mission-ui-story-suite/spec.md` (approved 2026-12-30, gate row in
 `approvals.md`; amended at plan squad round 1 by the operator's decisions D-1, D-2 and forks PLAN-ARCHITECTURE-1-006
 = (a) and PLAN-DOCS-HYGIENE-1-002 = (a), 2026-12-30, decided by human:MOES-Media, relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck; amended again at plan squad round 2 by fork PLAN-ARCHITECTURE-2-002 = (a), which
+extends FR-018 to the gate self-tests, 2026-12-30, decided by human:MOES-Media, relayed by orchestrator
 session_01PdRUzLLMTUsYhrGHpfXHck; the spec re-gate is pending), triage 032.
 
 ## Summary
@@ -21,8 +23,9 @@ Selection (`story-suites.mjs`) selects a browser project only for changed test f
 never for package source or a shared input alone, and logs "browser projects not selected" otherwise (D3; operator
 R1 = b and shared inputs = (i)). One tracked transition-flag line, which 031's phase 1 flips, widens that to package
 source once 031 can load the tests (D3, operator D-1); a shared input alone never selects a browser project, before
-or after the flip. FR-018's base rule extends to the browser tools (D7), and #194's workspace-deep rule is the
-separable last phase (D8). CI, `ci.yml` and `gates/dormant.json` do not change.
+or after the flip. FR-018's base rule extends to the browser tools and the `gates` tool (D7; fork
+PLAN-ARCHITECTURE-2-002 = (a)), `countBase` judges a suite's own files and its tools separately (D11), and #194's
+workspace-deep rule is the separable last phase (D8). CI, `ci.yml` and `gates/dormant.json` do not change.
 
 ## Technical Context
 
@@ -79,8 +82,8 @@ phase 3 (FR-013): the cold and warm fresh-worktree cost and the per-`tdd-check` 
 
 | Principle | How this plan meets it | Status |
 |---|---|---|
-| VIII Test-first, evidence | Every phase starts with red tooling tests. A browser that did not start, a project that ran zero tests, an unhandled error, a browser that disconnected: all 2, never 0 (SC-007). Gate self-tests run when `gates/**` changes, so such a phase has red and green evidence (D11). | Pass |
-| VIII Not run is reported | "browser projects not selected" lines name the package and the reason, and "gate self-tests not selected" says why (D3, D11). A malformed flow variable is 2 with a cause, never a silently skipped tool (D5). | Pass |
+| VIII Test-first, evidence | Every phase starts with red tooling tests. A browser that did not start, a project that ran zero tests, an unhandled error, a browser that disconnected, a suite in which no tool ran: all 2, never 0 (SC-007, D5). Gate self-tests run when `gates/**` changes, so such a phase has red and green evidence (D11), and FR-018 covers a self-test that imports a module the scaffold adds (D7). | Pass |
+| VIII Not run is reported | "browser projects not selected" lines name the package and the reason, "gate self-tests not selected" says why (D3, D11), and a hand run that leaves out mission-shell `unit` or the `gates` tool logs it (D2). A browser suite a caller adds by `STORY_TEST_SUITES` is logged as added by the caller (D5). A malformed flow variable is 2 with a cause, never a silently skipped tool (D5). | Pass |
 | IX Independent review, no relaxed checks | `perf` ceilings unchanged, no retry (D6). | Pass |
 | Quality gates / dormant gates | `unit-tests` stays dormant; `ci.yml`, `gates/dormant.json` untouched (FR-016). | Pass |
 | VII Public-repository hygiene | No operator id outside the hygiene rule's flow-record exception (none in `contracts/`). The cache path and the per-run directory are replaced by placeholders in every printed or recorded line, also for a cache outside the temp root and home (D1 "Redaction"). | Pass |
@@ -88,7 +91,8 @@ phase 3 (FR-013): the cold and warm fresh-worktree cost and the per-`tdd-check` 
 | Sync | Every `tooling/speckit` change synced; sync check green (D10). | Pass |
 
 Post-design re-check (after squad round 1 fixes): unchanged in outcome; the VII and Security rows and the VIII rows
-gained the items above.
+gained the items above. After squad round 2 fixes: unchanged in outcome; the two VIII rows gained the no-tool-ran
+rule, the hand-run and caller-added log lines and the `gates` FR-018 coverage.
 
 ## Design
 
@@ -143,19 +147,28 @@ gained the items above.
 
 - New suite id **`mission-ui`** in `KNOWN` (story-test.sh) and `SUITES` (story-suites.mjs), root
   `packages/mission-ui/vitest.config.ts`. Tools `unit` then `perf`: in `packages/mission-ui`, `vitest run --project
-  unit` and, after it ends, `vitest run --project perf`, each with `--reporter=json --outputFile=<tmp>` and the story
-  reporter (spec 014 D14) as a second reporter. Never concurrent. Suite exit: the worse of the two (and of the browser
-  start).
+  unit` and, after it ends, `vitest run --project perf`, each with D4's common invocation. Never concurrent. Suite
+  exit: the worse of the two (and of the browser start).
 - **`mission-shell`** keeps svelte-check and `logic` and gains `unit` (`vitest run --project unit` in
-  `packages/mission-shell`) when selected (D3). Suite exit: the worst of the three. `STORY_TEST_SVELTE_ONLY` and its
-  log line are removed.
+  `packages/mission-shell`, with D4's common invocation) when selected (D3). Suite exit: the worst of the three.
+  `STORY_TEST_SVELTE_ONLY` and its log line are removed.
 - **`node`** gains the `gates` tool (D11).
 - A separate suite id, rather than more tools in `mission-shell`, because its tools, its root and its browser
   selection differ (D3) and its result is judged per project. A mission-ui phase still runs mission-shell's
   svelte-check and `logic`, because the mission-shell suite keeps owning `packages/mission-ui/**` (fork
   PLAN-ARCHITECTURE-1-006 = (a)).
-- Hand runs (no `STORY_TEST_REQUIRED`) run every browser tool whose root is present, and the `gates` tool when
-  `gates/vitest.config.ts` is present.
+- **Hand runs** (no `STORY_TEST_REQUIRED`; fork PLAN-FRESH-2-002 = (a)) run both mission-ui tools when its root is
+  present. They run mission-shell `unit` only when `STORY_TEST_ONLY` or `STORY_TEST_SUITES` names `mission-shell`;
+  otherwise the mission-shell suite runs svelte-check and `logic` and the runner logs `hand run: mission-shell unit not
+  run (name mission-shell in STORY_TEST_ONLY or STORY_TEST_SUITES to run it)`. They run the `gates` tool when
+  `gates/vitest.config.ts` is present and the node suite runs, except with `STORY_TEST_NODE_FILES`, which runs only the
+  files it names and never the `gates` tool, with the log line `gate self-tests not run (STORY_TEST_NODE_FILES)`
+  (PLAN-ARCHITECTURE-2-004). So spec 014's mission-shell fixture hand runs (story-test-fixtures.test.mjs, msLayout and
+  msCase, logic-only tests) keep their 0 and 1 outcomes, and story-test-worktree.test.mjs's `STORY_TEST_ONLY=node`
+  run with two `STORY_TEST_NODE_FILES` keeps running only those files; phase 2 adds an assertion on each log line to
+  those tests.
+- **Flow runs:** the tools of a suite in `STORY_TEST_REQUIRED` come from the flow variables (D3, D5); a browser suite
+  a caller adds by `STORY_TEST_SUITES` runs as D5 says.
 
 ### D3. Selection (FR-008, FR-012; operator R1 = b, shared inputs = (i), D-1, fork PLAN-ARCHITECTURE-1-006 = (a))
 
@@ -175,8 +188,10 @@ only`) and `gates: true | false` (D11). The sets it uses:
 Rules, in this order:
 
 1. Every changed path selects its owners as today. So a path in a browser test set or anywhere under
-   `MISSION_SHELL_DIRS` puts `mission-shell` in `suites` (svelte-check, `logic`, and `unit` when rule 3 selects it),
-   and a path in mission-ui's browser test set also puts `mission-ui` in `suites`.
+   `MISSION_SHELL_DIRS` puts `mission-shell` in `suites` (svelte-check, `logic`, and `unit` when rule 2 or 3 selects
+   it). `mission-ui` is in `suites` exactly when `browser["mission-ui"]` is non-empty (rule 2 or 3), as
+   contracts/story-suites.md rules 2 and 3 say; `owners()` never yields `mission-ui`, so the selection adds it after
+   rules 2 and 3 (PLAN-FRESH-2-003).
 2. **Flag off.** `browser["mission-ui"]` is `["unit","perf"]` iff a changed path is in mission-ui's browser test set;
    `browser["mission-shell"]` is `["unit"]` iff a changed path is in mission-shell's browser test set.
 3. **Flag on.** `browser["mission-ui"]` is `["unit","perf"]` iff a changed path is under `packages/mission-ui/**` or
@@ -213,7 +228,19 @@ covers the mapping.
 The `logic` classification of spec 014 D5/D14 (JSON report plus story reporter; 2 on missing report, zero tests,
 file-level error, resolution error, non-zero exit without failed test, unhandled error) becomes one function in the
 runner's Node mapper (story-test.sh), called per tool: mission-shell `logic`, mission-shell `unit`, mission-ui
-`unit`, mission-ui `perf`, node `gates`. Additions:
+`unit`, mission-ui `perf`, node `gates`.
+
+**Common invocation** (every vitest tool; D2, D11 and contracts/story-suites.md refer here): `vitest run` with the
+tool's own selector (`--project <name>`, or `--config gates/vitest.config.ts`), `--reporter=json
+--outputFile=<tmp report>`, the story reporter (`story-vitest-reporter.mjs`, spec 014 D14) as a second `--reporter`,
+and `STORY_VITEST_UNHANDLED=<tmp record>` in the tool's environment, as the existing `logic` call does; the browser
+tools add D6's `--browser.api.port`. Each tool gets its own temporary report and record. The working directory is the
+package directory for the mission-ui and mission-shell tools and the repository root for `gates`; file paths from the
+report are made worktree-relative in each case. A tool whose story-reporter record is missing is 2 (spec 014 D14),
+with a recorded-JSON test per phase that introduces a tool (phase 1 for mission-ui, phase 2 for mission-shell `unit`
+and `gates`; PLAN-ARCHITECTURE-2-003).
+
+Additions:
 
 - the vite import-analysis wording `Failed to resolve import "<spec>" from "<file>"` and the dependency-scan wording
   `The following dependencies are imported but could not be resolved` join the resolution-error set; a bare specifier
@@ -236,12 +263,24 @@ runner's Node mapper (story-test.sh), called per tool: mission-shell `logic`, mi
   so no Playwright download or postinstall reads these variables before the runner starts.
 - `red.sh` and `tdd-check.sh` pass the caller's `STORY_BROWSER_CACHE` and `PLAYWRIGHT_BROWSERS_PATH` through
   (`story_run_tests_at` does not unset them). A test asserts it through a worktree run.
+- **Suites a caller adds** (fork PLAN-ARCHITECTURE-2-004 = (a)). In a flow run, a browser suite that is in
+  `STORY_TEST_SUITES` and not in `STORY_TEST_REQUIRED` runs all its tools as in a hand run that names it:
+  `mission-ui` runs `unit` then `perf`; `mission-shell` runs svelte-check, `logic` and `unit`. The runner logs
+  `<suite>: added by the caller (STORY_TEST_SUITES); running all its tools`. A suite in both variables runs the tools
+  the flow variables give, and the runner logs that the caller's entry added nothing. A `node` suite added that way
+  runs its files and, as `STORY_TEST_GATES` is empty, not the `gates` tool, with the not-selected log line (D11).
+- **No tool ran.** A suite in the run set in which no tool ran (every tool skipped, deselected or left out) is 2 with
+  the log line `<suite>: no tool ran`, never 0 (SC-007, constitution VIII). Each phase that introduces a tool adds the
+  SC-003 cases for it: phase 1 for `mission-ui` (a caller-added `mission-ui` in a flow run runs both tools; a
+  `mission-ui` with no tool run is 2), phase 2 for mission-shell `unit` and `gates` (a caller-added `mission-shell`
+  runs `unit`; `STORY_TEST_NODE_FILES` runs no `gates` tool and logs it).
 - **Runner checks**, each 2 with a cause: an unknown `<suite>:<tool>` in `STORY_TEST_BROWSER`; a required
-  `mission-ui` suite without both of its tools; a browser entry whose suite is not in `STORY_TEST_REQUIRED`; in a
-  flow run (`STORY_TEST_REQUIRED` set), a required `mission-ui` named in neither `STORY_TEST_BROWSER` nor
-  `STORY_TEST_BROWSER_SKIPPED`; a malformed `STORY_TEST_BROWSER_SKIPPED` line; `STORY_TEST_GATES` set without `node`
-  required. `STORY_TEST_BROWSER`, `STORY_TEST_BROWSER_SKIPPED` and `STORY_TEST_GATES` replace `STORY_TEST_SVELTE_ONLY`
-  in the list of flow variables that `STORY_TEST_NODE_FILES` refuses. Each check has an SC-003 test.
+  `mission-ui` suite without both of its tools; a browser entry whose suite is in neither `STORY_TEST_REQUIRED` nor
+  `STORY_TEST_SUITES`; in a flow run (`STORY_TEST_REQUIRED` set), a required `mission-ui` named in neither
+  `STORY_TEST_BROWSER` nor `STORY_TEST_BROWSER_SKIPPED`; a malformed `STORY_TEST_BROWSER_SKIPPED` line;
+  `STORY_TEST_GATES` set without `node` required. `STORY_TEST_BROWSER`, `STORY_TEST_BROWSER_SKIPPED` and
+  `STORY_TEST_GATES` replace `STORY_TEST_SVELTE_ONLY` in the list of flow variables that `STORY_TEST_NODE_FILES`
+  refuses. Each check has an SC-003 test.
 
 ### D6. Concurrency, ports and `perf` (FR-009)
 
@@ -252,16 +291,21 @@ runner's Node mapper (story-test.sh), called per tool: mission-shell `logic`, mi
   failure caused by machine load goes through the phase accept gate (spec FR-009, SPEC-1-06).
 - A real-browser test runs two runner invocations at once on fixture packages and asserts both results.
 
-### D7. FR-018 base rule for the browser tools (spec FR-018)
+### D7. FR-018 base rule for the browser tools and the gate self-tests (spec FR-018; fork PLAN-ARCHITECTURE-2-002 = (a))
 
-`moduleRed` accepts, besides `mission-shell.logic`, the tools `mission-ui.unit`, `mission-ui.perf` and
-`mission-shell.unit` (verdict keys `<suite>.<tool>`, as story-suites.mjs keys them), with spec 014 FR-018's
-conditions unchanged and condition 4 also requiring `browser.started` and no `browser.cause`.
+`moduleRed` accepts, besides `mission-shell.logic`, the tools `mission-ui.unit`, `mission-ui.perf`,
+`mission-shell.unit` and `node.gates` (verdict keys `<suite>.<tool>`, as story-suites.mjs keys them), with spec 014
+FR-018's conditions unchanged. For the browser tools, condition 4 also requires `browser.started` and no
+`browser.cause`; `node.gates` has no browser record and no browser condition.
 
+- **Test files per tool.** mission-ui: overlaid `packages/mission-ui/test/**` test files; mission-shell `unit`:
+  overlaid `packages/mission-shell/test/**/*.test.ts` outside `test/logic/`; `node.gates`: overlaid
+  `gates/*.selftest.ts` files that `gates/vitest.config.ts` includes.
 - **Importer.** The importer of a vite import-analysis error is the `from "<file>"` path, which vite writes relative
-  to the process directory; the runner runs vitest in the package directory, so `moduleRed` joins it to the tool's
-  package directory (`packages/mission-ui` or `packages/mission-shell`) and normalises it to a worktree-relative path
-  before the overlay comparison.
+  to the process directory. The runner runs the browser tools in the package directory, so `moduleRed` joins it to the
+  tool's package directory (`packages/mission-ui` or `packages/mission-shell`); it runs `gates` from the repository
+  root, which `gates/vitest.config.ts` also sets as vite's `root`, so the importer is joined to the repository root.
+  In each case it is normalised to a worktree-relative path before the overlay comparison.
 - **Fail closed.** A tool record whose `unhandled` is missing or not an array, or whose `files` is not an object, is
   refused (stays 2).
 - svelte-check TS2307 in a mission-shell `unit` test file counts as for `logic` files; a failed `unit` assertion on
@@ -295,14 +339,16 @@ refused case (spec SC-006).
   per-tool mapping, disconnect), `data-model.md` (`STORY_BROWSER_CACHE`, `STORY_TEST_BROWSER`,
   `STORY_TEST_BROWSER_SKIPPED`, `STORY_TEST_GATES`, result-file additions).
 - **`docs/development-workflow.md`** (phase 3): the section "The red/green check: suites, selection and dependencies"
-  (five suites; mission-shell's third tool `unit`; the node suite's `gates` tool; a shared input runs every
-  non-browser suite, while browser projects run only for their own package's tests and log "browser projects not
-  selected" otherwise; the transition flag, off until 031's phase 1 flips it, and what it changes; node-suite flow
-  runs need a browser cache, because the node suite runs the real-browser fixture tests); the known-limitation
-  bullet (browser projects selected only by their own tests until the flip; mission-shell `unit` is 2 wherever
-  selected until #203 lands; mission-ui is 2 until 031 removes the `@spec-kitty/*` imports; the effect on other lanes
-  below; CI `unit-tests` still dormant, #69 open for it). `docs/ci.md`: the new `test:story-flow` and `test:scripts`
-  files.
+  (five suites; mission-shell's third tool `unit`; the node suite's `gates` tool; a shared input runs every non-browser
+  suite, while browser projects run only for their own package's tests and log "browser projects not selected"
+  otherwise; the transition flag, off until 031's phase 1 flips it, and what it changes; a hand run runs mission-shell
+  `unit` only when `STORY_TEST_ONLY` or `STORY_TEST_SUITES` names `mission-shell`; node-suite flow runs need a browser
+  cache, because the node suite runs the real-browser fixture tests); the known-limitation bullet (browser projects
+  selected only by their own tests until the flip; mission-shell `unit` is 2 wherever selected until #203 lands;
+  mission-ui is 2 until 031 removes the `@spec-kitty/*` imports; every node-suite flow run in any lane needs
+  `STORY_BROWSER_CACHE` or `PLAYWRIGHT_BROWSERS_PATH`, without which the real-browser fixture tests fail and the node
+  suite is not green, and those tests add the per-worktree time the phases record; the effect on other lanes below; CI
+  `unit-tests` still dormant, #69 open for it). `docs/ci.md`: the new `test:story-flow` and `test:scripts` files.
 - **Measurements** (phase 3, FR-013, `reviews/phase-3/measurements.md`): cold = first run in a fresh container, warm =
   a later fresh worktree in the same container, both with an empty `node_modules/.vite`; vite's pre-bundle time on
   its own line; browser start, `unit` and `perf` separately; the mission-shell suite whole and its browser start and
@@ -326,8 +372,15 @@ Every change under `tooling/speckit` reaches `.specify/` and `.claude/skills` co
   under `tooling/speckit/test/fixtures/` that uses the workspace's vitest and provider. Real-browser `tdd-check`
   fixture runs are limited to SC-001's three red-then-green cases (mission-ui `unit`, mission-ui `perf`,
   mission-shell `unit`) plus one FR-018 accepted case per browser tool; the launch-check, disconnect and concurrency
-  runs are single runner invocations, not `tdd-check` runs. Each phase records the list's wall time in its
-  `measurements.md`.
+  runs are single runner invocations, not `tdd-check` runs. The `node.gates` FR-018 accepted case is one whole
+  `tdd-check` fixture run on `fixtures/gates-selftest/` (no browser) in `story-test-fixtures.test.mjs`. Each phase
+  records the list's wall time in its `measurements.md`.
+- **`browser-shell-pkg/` while #203 is open** (fork PLAN-FRESH-2-002 = (a)). The mission-shell-like fixture has its
+  own `vitest.config.ts`, not a copy of mission-shell's: its `unit` project uses the Playwright provider and omits the
+  svelte plugin, and its tests mount no `.svelte` component (plain DOM and TypeScript), so the svelte 5.57.1 vs 5.60.2
+  mismatch of #203 does not reach it. Phase 2's first red test runs that project once through the runner on this tree
+  and asserts that the browser starts and the file's tests run (not a failed start), before the SC-001 and FR-018
+  cases build on it.
 - Real-browser fixture tests pass `STORY_BROWSER_CACHE` to their children through `storyEnv`'s extras
   (`tooling/speckit/test/lib/story-env.mjs` drops every other `STORY_*`). A red test runs a real-browser fixture
   through an outer runner invocation whose caller sets only `PLAYWRIGHT_BROWSERS_PATH`, and asserts the inner run
@@ -338,11 +391,21 @@ Every change under `tooling/speckit` reaches `.specify/` and `.claude/skills` co
 
 - `owners()` gives `node` for every path under `gates/` (today only `gates/plants/**`), and the selection's `gates`
   key is `true` iff a changed path is under `gates/`. A shared input alone does not set it.
-- The `node` suite then runs the `gates` tool: `vitest run --config gates/vitest.config.ts --reporter=json
-  --outputFile=<tmp>` from the repository root, which runs every file that config includes (today
-  `gates/*.selftest.ts`: `no-io`, `markdown-lint`, `data-driven`; a superset of `pnpm test:no-io`). It is classified
-  by D4's function (Node environment, no browser), recorded as tool `gates` of the `node` suite, and the suite exit is
-  the worst of its files and that tool.
+- The `node` suite then runs the `gates` tool: `vitest run --config gates/vitest.config.ts` with D4's common
+  invocation (JSON report, story reporter, `STORY_VITEST_UNHANDLED`), from the repository root, which runs every file
+  that config includes (today `gates/*.selftest.ts`: `no-io`, `markdown-lint`, `data-driven`; a superset of `pnpm
+  test:no-io`). It is classified by D4's function (Node environment, no browser), recorded as tool `gates` of the
+  `node` suite beside the suite's own per-file entries, and the suite exit is the worst of its files and that tool.
+- **`countBase` for a suite with files and tools** (PLAN-ARCHITECTURE-2-001). Today `countBase` judges a suite that
+  has a non-empty `tools` object only tool by tool, and judges the suite's own `files` under `<suite>` only when it has
+  no tools, so `node`'s per-file FR-018 verdict would never be read once `gates` is recorded. Phase 2 changes it: for a
+  suite with both top-level `files` and `tools`, `countBase` judges the top-level files under the verdict key
+  `<suite>` (the existing `node` verdict from `moduleRed`) when any of them gave 2, and each tool that gave 2 under
+  `<suite>.<tool>`; the suite counts as accepted only when every part that gave 2 is accepted, and the run records
+  every reason. A suite with tools only, or files only, is judged as today. The shape of the result file stays as
+  data-model.md shows. Red cases on recorded results in `tdd-check.test.mjs` (phase 2): node files 2 with an accepted
+  `node` verdict and `gates` 0 counts 1; node files 0 with `gates` 2 and no `node.gates` verdict stays 2; node files 2
+  and `gates` 2 with only `node.gates` accepted stays 2 (the files' 2 is judged); both accepted counts 1.
 - When `node` runs without `gates`, the runner logs `gate self-tests not selected (no change under gates/)`.
 - A changed `gates/**/*.selftest.ts` that the config includes is covered (not uncovered); any other stays uncovered.
 - Phase 2 probes the three self-tests on `main` and records the result; a self-test that fails on `main` is reported
@@ -354,7 +417,16 @@ Today a 029/030 phase that changes a mission-shell test helper outside `test/log
 gets svelte-check and `logic` (0 or 1). After this mission it also selects mission-shell `unit`, which is 2 for the
 #203 cause until #203 lands. A phase that changes a mission-ui test or helper selects the mission-ui suite, which is 2
 until 031 removes the `@spec-kitty/*` imports (today such a test file is uncovered, also 2). Source-only phases of
-those lanes are unaffected (they log `source-only`). The D9 known-limitation bullet records this, citing #203.
+those lanes are unaffected (they log `source-only`).
+
+The node suite runs every tracked `*.test.mjs` outside `scripts/contract/`, so from phase 1 it also runs
+`story-browser-real.test.mjs` and the real-browser cases later phases add to the story-flow files. Every
+node-suite flow run in any lane (029, 030, ops, and every phase whose change selects `node`, including any shared-input
+phase) therefore needs `STORY_BROWSER_CACHE` or `PLAYWRIGHT_BROWSERS_PATH` in the caller's environment. Without one,
+those tests' inner runs give `no-browser`, the tests fail, and the node suite is not green: `red.sh` and `tdd-check`
+then fail for a reason unrelated to the phase. Each node-suite worktree also pays those tests' time; the figure is
+the `test:story-flow` wall time each phase of this mission records in its `measurements.md` (per worktree, so N + 3
+times per `tdd-check`). The D9 known-limitation bullet records both effects, and the #203 one.
 
 ### Interface for 031 (pin)
 
@@ -446,13 +518,15 @@ the cache, D10). `red.sh` at a red commit uses the tooling committed before it.
 
 1. **Browser start, the mission-ui suite and its selection** (US1, US3, US4, US5 scenarios 1-5 for mission-ui, and 8;
    FR-001, -002, -004 to -007, -010, -011, -012 for mission-ui). Prerequisites: none. D1, D2 (mission-ui), D4, D5, D6,
-   D3 rules 1, 2, 4, 5 for mission-ui (including the shared-input exclusion), the `story-test.sh` header for these.
-   Red: launch-check tests (no browser, neither variable set, not executable, launch failure, build mismatch that
-   launches, read-only cache, decoy Playwright on `NODE_PATH` and at the root not used, provider chain carrying a
-   different revision than the root), redaction with a cache outside the temp root and home, recorded-JSON mapping
-   tests (zero tests, `beforeAll`, missing package in each wording, unhandled, `success: true` with zero tests,
-   disconnect), env clearing (one variable of each prefix), runner checks for `STORY_TEST_BROWSER` and
-   `STORY_TEST_BROWSER_SKIPPED`, story-suites cases (mission-ui test, helper, source-only, `vendor/ocelle`
+   D3 rules 1, 2, 4, 5 for mission-ui (including the shared-input exclusion), the `story-test.sh` header for these. Red:
+   launch-check tests (no browser, neither variable set, not executable, launch failure, build mismatch that launches,
+   read-only cache, decoy Playwright on `NODE_PATH` and at the root not used, provider chain carrying a different
+   revision than the root), redaction with a cache outside the temp root and home, recorded-JSON mapping tests (zero
+   tests, `beforeAll`, missing package in each wording, unhandled, `success: true` with zero tests, disconnect, a
+   missing story-reporter record), env clearing (one variable of each prefix), runner checks for `STORY_TEST_BROWSER`
+   and `STORY_TEST_BROWSER_SKIPPED` (a browser entry for a suite in neither `STORY_TEST_REQUIRED` nor
+   `STORY_TEST_SUITES`), a caller-added `mission-ui` in a flow run running both tools with its log line, a `mission-ui`
+   suite in which no tool ran being 2, story-suites cases (mission-ui test, helper, source-only, `vendor/ocelle`
    source-only, shared input only, shared input with a mission-ui test, Node-only), the no-stand-in search test, and
    real-browser runs: red and green for `unit` and `perf`, a mid-run disconnect (probe recorded), two concurrent runs,
    and the outer-runner cache pass-through. Evidence: the real-tree run at this mission's base (FR-006, redacted).
@@ -462,35 +536,46 @@ the cache, D10). `red.sh` at a red commit uses the tooling committed before it.
    `tooling/speckit/test/story-suites.test.mjs`, `tooling/speckit/test/story-test-exit.test.mjs`,
    `tooling/speckit/test/story-test-lists.test.mjs`; add `tooling/speckit/bin/story-browser.mjs`,
    `tooling/speckit/test/story-browser.test.mjs` (`test:scripts`), `tooling/speckit/test/story-browser-real.test.mjs`
-   (`test:story-flow`), `tooling/speckit/test/fixtures/browser-pkg/**`, `tooling/speckit/test/fixtures/vitest-browser/**`,
+   (`test:story-flow`), `tooling/speckit/test/fixtures/browser-pkg/**`,
+   `tooling/speckit/test/fixtures/vitest-browser/**`,
    `specs/032-mission-ui-story-suite/reviews/phase-1/real-tree-run.md`,
    `specs/032-mission-ui-story-suite/reviews/phase-1/measurements.md`.
 2. **mission-shell `unit`, the rest of selection, the transition flag and the gate self-tests** (US2, US5 scenarios
    5-7 and 9-12; FR-003, -008, -012). Prerequisites: phase 1. D2 (mission-shell, node `gates`), D3 rules 2, 3 and 5
    for mission-shell and the flag, D11, removal of `STORY_TEST_SVELTE_ONLY` and `svelte_only`, the rest of D5's
-   runner checks, the `story-test.sh` header for these. Red: story-suites cases of US5 5-7 and 9-12 (flag on and off,
-   the flag read from the constant), runner log lines, runner checks for `STORY_TEST_GATES` and the
-   `STORY_TEST_NODE_FILES` refusal, recorded-JSON tests for the `gates` tool, one fixture run with a red then green
-   gate self-test, a mission-shell-like fixture with a browser `unit` test (red and green). Probe: the three gate
-   self-tests on `main`. Paths: modify `tooling/speckit/bin/story-test.sh`, `tooling/speckit/bin/story-suites.mjs`,
-   `tooling/speckit/extensions/story/scripts/common.sh`, `tooling/speckit/extensions/story/story-config.yml`,
-   `.specify/extensions/story/scripts/common.sh`, `.specify/extensions/story/story-config.yml`,
-   `tooling/speckit/test/story-suites.test.mjs`, `tooling/speckit/test/story-test-exit.test.mjs`,
-   `tooling/speckit/test/story-test-fixtures.test.mjs`, `tooling/speckit/test/story-browser-real.test.mjs`; add
+   runner checks, the hand-run rules of D2, the caller-added `mission-shell` of D5, the `countBase` change of D11, the
+   `story-test.sh` header for these. Red: story-suites cases of US5 5-7 and 9-12 (flag on and off, the flag read from
+   the constant; scenario 9 asserts that `suites` includes `mission-ui`), runner log lines, runner checks for
+   `STORY_TEST_GATES` and the `STORY_TEST_NODE_FILES` refusal, `STORY_TEST_NODE_FILES` running no `gates` tool with its
+   log line (story-test-worktree.test.mjs's existing run), a hand run without `mission-shell` named running no
+   mission-shell `unit` with its log line (the existing msCase cases keep their 0 and 1), a caller-added
+   `mission-shell` in a flow run running `unit`, recorded-JSON tests for the `gates` tool and mission-shell `unit`
+   (including a missing story-reporter record), `countBase` on recorded results for a suite with files and tools (the
+   four cases of D11) in `tdd-check.test.mjs`, one fixture run with a red then green gate self-test, the
+   `browser-shell-pkg/` start test of D10, then that fixture with a browser `unit` test (red and green). Probe: the
+   three gate self-tests on `main`. Paths: modify `tooling/speckit/bin/story-test.sh`,
+   `tooling/speckit/bin/story-suites.mjs`, `tooling/speckit/extensions/story/scripts/common.sh`,
+   `tooling/speckit/extensions/story/story-config.yml`, `.specify/extensions/story/scripts/common.sh`,
+   `.specify/extensions/story/story-config.yml`, `tooling/speckit/test/story-suites.test.mjs`,
+   `tooling/speckit/test/story-test-exit.test.mjs`, `tooling/speckit/test/story-test-fixtures.test.mjs`,
+   `tooling/speckit/test/story-test-worktree.test.mjs`, `tooling/speckit/test/story-browser-real.test.mjs`,
+   `tooling/speckit/test/tdd-check.test.mjs`; add
    `tooling/speckit/test/fixtures/browser-shell-pkg/**`, `tooling/speckit/test/fixtures/gates-selftest/**`,
    `specs/032-mission-ui-story-suite/reviews/phase-2/measurements.md`.
-3. **Base rule for browser tools, cost, docs** (US6, US8; FR-013, -014, -018). Prerequisites: phase 2. D7, D9 (spec 014,
-   docs, measurements). Red: `moduleRed`/`countBase` on recorded browser results for the accepted case per browser
-   tool and every refused case (including the importer normalisation and a non-array `unhandled`), in
-   `tdd-check.test.mjs`; real-browser `tdd-check` runs for the accepted case per browser tool only. Measurement: the
-   throwaway real-mission-ui phase range of D9. Paths: modify `tooling/speckit/bin/story-suites.mjs`,
-   `tooling/speckit/test/tdd-check.test.mjs`, `tooling/speckit/test/story-browser-real.test.mjs`,
-   `tooling/speckit/extensions/story/story-config.yml` and `.specify/extensions/story/story-config.yml` (prose only),
-   `specs/014-story-test-ts-suites/spec.md`, `specs/014-story-test-ts-suites/data-model.md`,
-   `specs/014-story-test-ts-suites/contracts/exit-mapping.md`, `specs/014-story-test-ts-suites/contracts/story-suites.md`,
-   `docs/development-workflow.md`, `docs/ci.md`; add `specs/032-mission-ui-story-suite/reviews/phase-3/measurements.md`.
-   If `tdd-check.sh` needs more than common.sh gives, also `tooling/speckit/extensions/story/scripts/tdd-check.sh` and
-   its synced copy.
+3. **Base rule for browser tools and gate self-tests, cost, docs** (US6, US8; FR-013, -014, -018). Prerequisites: phase
+   2 only. D7, D9 (spec 014, docs, measurements). Red: `moduleRed`/`countBase` on recorded results for the accepted case
+   per browser tool and for `node.gates`, and every refused case (including the importer normalisation for the package
+   directory and for the repository root, and a non-array `unhandled`), in `tdd-check.test.mjs`; real-browser
+   `tdd-check` runs for the accepted case per browser tool only; one whole `tdd-check` fixture run for the `node.gates`
+   accepted case (a self-test that imports a rule module the scaffold adds). Measurement: the throwaway real-mission-ui
+   phase range of D9. Paths: modify `tooling/speckit/bin/story-suites.mjs`, `tooling/speckit/test/tdd-check.test.mjs`,
+   `tooling/speckit/test/story-browser-real.test.mjs`, `tooling/speckit/test/story-test-fixtures.test.mjs`,
+   `tooling/speckit/test/fixtures/gates-selftest/**`, `tooling/speckit/extensions/story/story-config.yml` and
+   `.specify/extensions/story/story-config.yml` (prose only), `specs/014-story-test-ts-suites/spec.md`,
+   `specs/014-story-test-ts-suites/data-model.md`, `specs/014-story-test-ts-suites/contracts/exit-mapping.md`,
+   `specs/014-story-test-ts-suites/contracts/story-suites.md`, `docs/development-workflow.md`, `docs/ci.md`; add
+   `specs/032-mission-ui-story-suite/reviews/phase-3/measurements.md`. If `tdd-check.sh` needs more than common.sh
+   gives, also `tooling/speckit/extensions/story/scripts/tdd-check.sh` and its synced copy.
 4. **#194 workspace-deep imports** (US7; FR-017). Prerequisites: phase 3. D8. Red: `moduleRed` on recorded results,
    one accepted case per error source and one per refused case, in `tdd-check.test.mjs`; one whole `tdd-check`
    fixture run for the Node accepted case. Paths: modify `tooling/speckit/bin/story-suites.mjs`,
@@ -509,3 +594,4 @@ expected.
 | Separate `mission-ui` suite id | Different root, tools and browser selection from `mission-shell`, judged per project | Folding into `mission-shell` would blur the selection log and the per-tool record; the svelte-check cost of a mission-ui phase stays either way under fork (a) |
 | Transition flag constant | Operator D-1: one tracked line 031 flips once its tests can load | Selecting by source from the start would make every mission-ui source phase of 029/030 2 before 031; a config key in story-config.yml would need its synced copy changed too |
 | `gates` tool in the node suite | Operator D-2: honest red and green for `gates/**` phases | A separate suite id would need its own selection and `KNOWN` entry for three files |
+| `countBase` judges a suite's files and tools separately | Keeps the node suite's FR-018 verdict once `gates` is recorded beside its files (D11) | Recording `gates` outside `tools` would give the result file a second tool shape for one tool |

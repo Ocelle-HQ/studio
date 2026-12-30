@@ -5,10 +5,12 @@
    are 2.
 2. Hand run of the browser suites: `STORY_TEST_ONLY=mission-ui tooling/speckit/bin/story-test.sh`. Expect a
    `browser: pinned …, launched …` line. On `main` before 031 the suite exits 2: every file that fails to load is 2
-   naming `@spec-kitty/…`, and files that load may pass. mission-shell's `unit` project is 2 until #203 lands.
+   naming `@spec-kitty/…`, and files that load may pass. A hand run runs mission-shell's `unit` project only when
+   asked (`STORY_TEST_ONLY=mission-shell` or `STORY_TEST_SUITES=mission-shell`) and logs that it left it out
+   otherwise; that project is 2 until #203 lands.
 3. Selection for a range: `node tooling/speckit/bin/story-suites.mjs --from <base> --to <head>`; check `browser`,
    `browser_not_selected` and `gates`. The transition flag `BROWSER_SELECTS_SOURCE` in that file is `false` until
    031's phase 1 flips it.
 4. Tooling tests: `pnpm run test:scripts` (CI's set) and `pnpm run test:story-flow` (real browser fixtures; needs the
-   cache). The node suite of a flow run runs the real-browser fixture tests too, so node-suite flow runs need the
-   cache.
+   cache). The node suite of a flow run runs the real-browser fixture tests too, so node-suite flow runs in every lane
+   need the cache; without it those tests fail and the node suite is not green.

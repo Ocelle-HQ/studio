@@ -88,6 +88,22 @@ by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck):
 Requirements this amendment changed: FR-004, FR-006, FR-008, FR-012, FR-013, FR-014, SC-002, SC-003, SC-006, US4, US5
 and US6, the Context facts and the Assumptions (the plan's fix record lists each change).
 
+At the plan squad (round 2) the operator amended it again (2026-12-30, decided by human:MOES-Media, relayed by
+orchestrator session_01PdRUzLLMTUsYhrGHpfXHck):
+
+- **Plan fork PLAN-ARCHITECTURE-2-002 = (a), FR-018 for the gate self-tests.** FR-018's base rule also covers the node
+  suite's gate self-tests (D-2), with the same conditions: the overlaid gate self-tests that `gates/vitest.config.ts`
+  includes are the test files, and the importer is made relative to the repository root, which that config sets as
+  vite's root. So a phase whose new gate self-test imports a rule module its scaffold adds gets the same base-run
+  treatment as a browser test.
+
+- **Plan fork PLAN-ARCHITECTURE-2-004 = (a).** A browser suite a caller adds to a flow run (`STORY_TEST_SUITES`,
+  spec 014) runs all its tools and is logged as added by the caller, so the runner check on browser tools accepts a
+  suite that is required or added that way (SC-003).
+
+Requirements this amendment changed: FR-001, FR-018, US8 (title, description, Independent Test, scenarios 4 and 6)
+and SC-003 (the gate self-test accepted case; the runner check's wording for caller-added suites).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A mission-ui phase gets real red and green evidence (Priority: P1)
@@ -328,19 +344,21 @@ and one per refused case.
 
 ---
 
-### User Story 8 - A relative module the scaffold adds counts as red on base in the browser projects (Priority: P1)
+### User Story 8 - A relative module the scaffold adds counts as red on base in the browser projects and the gate self-tests (Priority: P1)
 
-A phase's final browser test imports, by a relative specifier, a module the phase's scaffold adds. On base the module is
-absent, so the import fails. Spec 014 FR-018 counts this as red for Node and for mission-shell's `logic` project; with
-this story the same rule, under the same conditions, covers mission-ui `unit`, mission-ui `perf` and mission-shell
-`unit` (FR-018). *Operator answer SPEC-1-02 = a, 2026-12-30, decided by human:MOES-Media, relayed by orchestrator
-session_01PdRUzLLMTUsYhrGHpfXHck.* This is not part of the separable #194 phase.
+A phase's final browser test or gate self-test imports, by a relative specifier, a module the phase's scaffold adds. On
+base the module is absent, so the import fails. Spec 014 FR-018 counts this as red for Node and for mission-shell's
+`logic` project; with this story the same rule, under the same conditions, covers mission-ui `unit`, mission-ui `perf`,
+mission-shell `unit` and the node suite's gate self-tests (FR-018; the gate self-tests by plan fork
+PLAN-ARCHITECTURE-2-002 = (a)). *Operator answer SPEC-1-02 = a, 2026-12-30, decided by human:MOES-Media, relayed by
+orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.* This is not part of the separable #194 phase.
 
 **Why this priority**: without it, a 031 phase whose final test imports a module its scaffold adds stays 2 on base
 and fails `tdd-check` although the evidence is sound.
 
-**Independent Test**: fixtures with a scaffold commit that adds the module and a final browser test that imports it
-relatively, one accepted case per browser project and one per refused case.
+**Independent Test**: fixtures with a scaffold commit that adds the module and a final browser test or gate self-test
+that imports it relatively, one accepted case per browser project and one for the gate self-tests, and one per refused
+case.
 
 **Acceptance Scenarios**:
 
@@ -354,13 +372,18 @@ relatively, one accepted case per browser project and one per refused case.
 3. **Given** the same case in an overlaid mission-shell test file outside `test/logic/`, **When** `tdd-check` judges
    the base run, **Then** the mission-shell `unit` result counts as 1, and svelte-check's TS2307 for the same import
    in that file counts under spec 014 FR-018's svelte-check conditions, so the mission-shell suite counts as 1.
-4. **Given** the same case in any of the three browser projects where the specifier is a bare package, or the error
-   is raised for an import in a source file, or the specifier has no candidate at HEAD, or a candidate exists at
-   base, or there is no scaffold, or the file is not red on an assertion on the scaffold (passes, or has a
-   file-level error), or the same run shows an unhandled error, a browser-start failure or another unusable signal
+4. **Given** the same case in any of the three browser projects or the gate self-tests where the specifier is a bare
+   package, or the error is raised for an import in a source file, or the specifier has no candidate at HEAD, or a
+   candidate exists at base, or there is no scaffold, or the file is not red on an assertion on the scaffold (passes, or
+   has a file-level error), or the same run shows an unhandled error, a browser-start failure or another unusable signal
    not accepted by its own rule, **When** `tdd-check` judges the base run, **Then** it stays 2.
 5. **Given** a red commit, the scaffold run or HEAD, **When** they are judged, **Then** this rule does not apply to
    them.
+6. **Given** the same case in an overlaid gate self-test that `gates/vitest.config.ts` includes (for example a new
+   `gates/*.selftest.ts` importing a rule module under `eslint-rules/` that the scaffold adds), the importer reported
+   relative to the repository root being that file, **When** `tdd-check` judges the base run, **Then** the node
+   suite's gate self-test result counts as 1, the node suite's own test files are judged by their own rules, and
+   `tdd-check.json` records the raw exit 2, the counted exit and the reason.
 
 ---
 
@@ -392,7 +415,7 @@ relatively, one accepted case per browser project and one per refused case.
 - **FR-001**: The test command MUST keep spec 014's exit contract (0, 1, other = 2; unusable outranks failed), its
   rules for zero tests, file-level errors, resolution errors and unhandled errors, and MUST apply them unchanged to the
   new browser projects. `tdd-check`'s base rule for relative modules (spec 014 FR-018) is extended to the browser
-  projects by FR-018 below.
+  projects and the gate self-tests by FR-018 below.
 - **FR-002**: The test command MUST have a suite that runs mission-ui's vitest `unit` and `perf` projects in headless
   Chromium. The two projects MUST run as separate vitest invocations, `perf` after `unit` and never concurrently with
   it, `perf` keeping one file at a time; each is mapped on the contract and recorded as its own tool, and the suite is
@@ -509,26 +532,31 @@ relatively, one accepted case per browser project and one per refused case.
   a child-process error, or anything else keeps it at 2. The runner's own exit stays 2; `tdd-check` records the raw
   exit, the counted exit and the reason, as for FR-016 and FR-018 of spec 014.
 - **FR-018** (not part of the #194 phase): Spec 014 FR-018's base rule for relative modules MUST also cover the three
-  browser projects (mission-ui `unit`, mission-ui `perf`, mission-shell `unit`), with the same conditions. In
-  `tdd-check`'s final-tests-on-base run only, an import error of a test file in one of these projects MUST count as
-  red (1) when all of these hold, and MUST stay 2 otherwise:
+  browser projects (mission-ui `unit`, mission-ui `perf`, mission-shell `unit`) and the node suite's gate self-tests
+  (FR-008), with the same conditions. In `tdd-check`'s final-tests-on-base run only, an import error of a test file in
+  one of these projects MUST count as red (1) when all of these hold, and MUST stay 2 otherwise:
   1. the import error is reported for an overlaid test file of that project (mission-ui: `packages/mission-ui/test/**`
-     test files; mission-shell `unit`: `packages/mission-shell/test/**/*.test.ts` outside `test/logic/`) whose
-     importer, made relative to the worktree, is that file;
+     test files; mission-shell `unit`: `packages/mission-shell/test/**/*.test.ts` outside `test/logic/`; gate
+     self-tests: the `gates/**/*.selftest.ts` files that `gates/vitest.config.ts` includes) whose importer, made
+     relative to the worktree, is that file (for the gate self-tests, the importer is reported relative to the
+     repository root, which that config sets as vite's root);
   2. the specifier is relative (`./`, `../`) or a path (`/`, `file:`), and at least one of its TypeScript-style
      candidates (spec 014 FR-018 condition 2) exists at HEAD and none at base;
   3. `reviews/phase-N/scaffold.sha` exists and, in the final-tests-on-scaffold run, that file has a failed assertion
      and no file-level error;
-  4. the file shows no other unusable signal, the run shows no unhandled error and no browser-start failure, and every
-     other file and suite in the run gives 0 or 1 or is accepted by its own rule (spec 014 FR-016 or FR-018, this
-     requirement for another file, or FR-017); the run then records every reason.
+  4. the file shows no other unusable signal, the run shows no unhandled error and no browser-start failure (the gate
+     self-tests start no browser, so for them only the other parts apply), and every other file, tool and suite in the
+     run gives 0 or 1 or is accepted by its own rule (spec 014 FR-016 or FR-018, this requirement for another file,
+     or FR-017); the run then records every reason.
   For a mission-shell `unit` file, svelte-check's TS2307 for the same import counts under spec 014 FR-018's svelte-check
   conditions; a failed `unit` assertion in that file on the scaffold is a failed vitest assertion for those conditions.
   A bare package, an error raised for an import in a source file, a module with no candidate at HEAD or with a candidate
   at base, a missing scaffold, a file not red on an assertion on the scaffold, or anything else keeps it at 2. The
   runner's own exit stays 2; `tdd-check` records the raw exit, the counted exit and the reason. Red commits, the
   scaffold run and HEAD are not affected. *Operator answer SPEC-1-02 = option a, 2026-12-30, decided by
-  human:MOES-Media, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.*
+  human:MOES-Media, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck. The gate self-tests: plan fork
+  PLAN-ARCHITECTURE-2-002 = (a), 2026-12-30, decided by human:MOES-Media, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck.*
 
 ### Key Entities
 
@@ -559,16 +587,16 @@ relatively, one accepted case per browser project and one per refused case.
   source-plus-test cases (selected), the mission-shell test helper case (mission-shell `unit` selected), the
   shared-input-only case (every non-browser suite selected, no browser project selected, the log states "browser
   projects not selected (shared input only)") and the shared-input-plus-mission-ui-test case (mission-ui browser
-  projects selected, mission-shell `unit` not), the transition-flag cases of US5 scenarios 9-11, and the gate
-  self-test case of US5 scenario 12 (red and green). Each runner check on the flow's browser variables has a test
-  that it gives 2 with a cause: an unknown browser tool, a required mission-ui suite without both of its tools, a
-  browser tool whose suite is not required, a required browser package named in neither variable in a flow run, and
-  the browser variables set together with the node-files filter. FR-018 has a fixture for the accepted case in each of
-  mission-ui `unit`, mission-ui `perf` and mission-shell `unit` (with svelte-check's TS2307 counted for the
-  mission-shell case), and one for each refused case: a bare package, an error from a source file, no candidate at
-  HEAD, a candidate at base, no scaffold, a file not red on an assertion on the scaffold, an unhandled error in the
-  same run, and a browser-start failure in the same run. A refused-case fixture may be a recorded run result judged by
-  the base rule rather than a real-browser run.
+  projects selected, mission-shell `unit` not), the transition-flag cases of US5 scenarios 9-11, and the gate self-test
+  case of US5 scenario 12 (red and green). Each runner check on the flow's browser variables has a test that it gives 2
+  with a cause: an unknown browser tool, a required mission-ui suite without both of its tools, a browser tool whose
+  suite is neither required nor added by the caller (plan fork PLAN-ARCHITECTURE-2-004 = (a)), a required browser
+  package named in neither variable in a flow run, and the browser variables set together with the node-files filter.
+  FR-018 has a fixture for the accepted case in each of mission-ui `unit`, mission-ui `perf`, mission-shell `unit` (with
+  svelte-check's TS2307 counted for the mission-shell case) and the gate self-tests, and one for each refused case: a
+  bare package, an error from a source file, no candidate at HEAD, a candidate at base, no scaffold, a file not red on
+  an assertion on the scaffold, an unhandled error in the same run, and a browser-start failure in the same run. A
+  refused-case fixture may be a recorded run result judged by the base rule rather than a real-browser run.
 - **SC-004**: Passes when the cost is measured and recorded per FR-013 and every figure above a budget is reported to
   the operator at the phase gate, not hidden. Meeting a budget is not the pass condition. Budgets (targets): a browser
   suite's run in one warm worktree, including browser start, under 120 s for mission-ui (`unit` and `perf` together)

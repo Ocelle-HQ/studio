@@ -16,9 +16,15 @@ from `PLAYWRIGHT_BROWSERS_PATH` before the clearing and kept. The runner then se
 per-run directory and `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` for the browser tools only.
 
 The runner refuses (2, with a cause) an unknown `<suite>:<tool>`, a required `mission-ui` without both tools, a browser
-entry whose suite is not required, a required `mission-ui` named in neither browser variable in a flow run, a
-malformed skipped line, `STORY_TEST_GATES` without `node` required, and any of the three variables together with
-`STORY_TEST_NODE_FILES` (contracts/story-suites.md).
+entry whose suite is neither required nor in `STORY_TEST_SUITES`, a required `mission-ui` named in neither browser
+variable in a flow run, a malformed skipped line, `STORY_TEST_GATES` without `node` required, and any of the three
+variables together with `STORY_TEST_NODE_FILES` (contracts/story-suites.md). A suite in the run set in which no tool
+ran is 2.
+
+`STORY_TEST_SUITES` (spec 014, kept from the caller by the flow): in a flow run, a browser suite it names that is not
+in `STORY_TEST_REQUIRED` runs all its tools (`mission-ui`: `unit`, `perf`; `mission-shell`: svelte-check, `logic`,
+`unit`), logged as added by the caller. In a hand run, naming `mission-shell` in it or in `STORY_TEST_ONLY` is what
+runs mission-shell `unit`. `STORY_TEST_NODE_FILES` never runs the `gates` tool, and the runner logs that.
 
 ## Run result file additions
 
@@ -34,7 +40,11 @@ malformed skipped line, `STORY_TEST_GATES` without `node` required, and any of t
       }
     },
     "mission-shell": { "tools": { "svelte_check": {}, "logic": {}, "unit": {} }, "browser": {} },
-    "node": { "tools": { "gates": { "exit": 0, "unhandled": [], "files": {}, "outside": [] } } }
+    "node": {
+      "exit": 2,
+      "files": { "tooling/x.test.mjs": { "exit": 2, "signals": ["module-not-found"] } },
+      "tools": { "gates": { "exit": 0, "unhandled": [], "files": {}, "outside": [] } }
+    }
   }
 }
 ```
@@ -44,7 +54,12 @@ malformed skipped line, `STORY_TEST_GATES` without `node` required, and any of t
 - `browser.cause` is `null`, `no-browser`, `launch-failed` or `disconnected`; `pinned` and `launched` are build
   numbers, never paths.
 - A file signal `disconnected` marks a file-level error caused by a browser disconnect.
-- Verdict keys are `<suite>.<tool>`: `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`, `node.gates`.
+- Verdict keys are `<suite>.<tool>`: `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`, `node.gates`. The
+  `node` suite keeps its per-file entries (spec 014) beside `tools.gates`; their verdict key stays `node`.
+- `countBase` (tdd-check's base-run judge): a suite with only tools is judged per tool that gave 2
+  (`<suite>.<tool>`), and a suite with only files under `<suite>`, as in spec 014. A suite with both judges its
+  top-level files under `<suite>` when any of them gave 2 and each tool that gave 2 under `<suite>.<tool>`; it counts
+  only when every part that gave 2 is accepted, and every reason is recorded.
 
 No absolute path; a path outside the worktree is `null`. The cache value and the per-run directory appear only as
 `$STORY_BROWSER_CACHE` and `<browser-dir>` in any recorded or printed line.

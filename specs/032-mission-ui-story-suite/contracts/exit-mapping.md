@@ -15,15 +15,22 @@ Spec 014's contract (0 / 1 / 2, unusable outranks failed, worst suite decides) a
 | failed assertion, no unusable signal | 1 | — |
 | all passed | 0 | — |
 
-The same vitest rows apply to the node suite's `gates` tool (no browser rows). The JSON report's `success` field is
+The same vitest rows apply to the node suite's `gates` tool (no browser rows). Every vitest tool runs with the
+story reporter as a second reporter, and a missing story-reporter record is 2 (014 D14). A suite in the run set in
+which no tool ran is 2. The JSON report's `success` field is
 never read. A tool's `unhandled` is an array. The suite exit is the worst of its tools and of the browser start. No
 printed or recorded line holds the cache value or the per-run directory: they appear as `$STORY_BROWSER_CACHE` and
 `<browser-dir>`.
 
 ## tdd-check base run (final tests on base)
 
-- Spec 014 FR-018 applies to `mission-shell.logic`, `mission-ui.unit`, `mission-ui.perf` and `mission-shell.unit`,
-  with `browser.started` true and no `browser.cause` required (032 FR-018). A vite importer is joined to the tool's
-  package directory and made worktree-relative before the overlay comparison. A tool record with a missing or
-  non-array `unhandled` is refused.
+- Spec 014 FR-018 applies to `mission-shell.logic`, `mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit` and
+  `node.gates` (032 FR-018). For the browser tools, `browser.started` true and no `browser.cause` are also required;
+  `node.gates` has no browser condition, and its test files are the overlaid `gates/*.selftest.ts` that
+  `gates/vitest.config.ts` includes. A vite importer is joined to the tool's working directory (the package directory
+  for the browser tools, the repository root for `gates`) and made worktree-relative before the overlay comparison. A
+  tool record with a missing or non-array `unhandled` is refused.
+- A suite that has both its own files and tools (the `node` suite with `gates`) is judged in parts: its files under
+  `<suite>` when any of them gave 2, each tool that gave 2 under `<suite>.<tool>`. It counts only when every part that
+  gave 2 is accepted; every reason is recorded.
 - 032 FR-017 (`workspace-deep`, phase 4) applies to node/contract, every vitest tool and svelte-check TS2307.

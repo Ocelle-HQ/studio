@@ -6,11 +6,22 @@ Spec 014's `contracts/story-suites.md` stays binding except where this file says
 
 | Suite | Root | Tools (in order) |
 |---|---|---|
-| `node` | as 014 | as 014, then `gates` (`vitest run --config gates/vitest.config.ts`; only when selected) |
+| `node` | as 014 | as 014, then `gates` (`vitest run --config gates/vitest.config.ts` from the repository root; only when selected) |
 | `contract` | as 014 | as 014 |
 | `cargo` | as 014 | as 014 |
 | `mission-shell` | `packages/mission-shell` | `svelte_check`, `logic`, `unit` (browser; only when selected) |
 | `mission-ui` (new) | `packages/mission-ui/vitest.config.ts` | `unit` (browser), then `perf` (browser) |
+
+Every vitest tool (`logic`, `unit`, `perf`, `gates`) runs with one invocation: `--reporter=json --outputFile=<tmp>`,
+the story reporter (`story-vitest-reporter.mjs`) as a second `--reporter`, and `STORY_VITEST_UNHANDLED=<tmp>` in its
+environment; the browser tools add `--browser.api.port=<free port>`. The mission-ui and mission-shell tools run in
+their package directory, `gates` from the repository root; report paths are made worktree-relative.
+
+Hand runs (no `STORY_TEST_REQUIRED`): `mission-ui` runs both tools when its root is present; mission-shell `unit` runs
+only when `STORY_TEST_ONLY` or `STORY_TEST_SUITES` names `mission-shell`, and the runner logs `hand run: mission-shell
+unit not run (name mission-shell in STORY_TEST_ONLY or STORY_TEST_SUITES to run it)` otherwise; `gates` runs when
+`gates/vitest.config.ts` is present and the node suite runs, never with `STORY_TEST_NODE_FILES` (logged
+`gate self-tests not run (STORY_TEST_NODE_FILES)`).
 
 ## Selection (`story-suites.mjs --from --to`)
 
@@ -66,8 +77,16 @@ The rules follow spec FR-008 and FR-012.
   `story-test: gate self-tests not selected (no change under gates/)`.
 - `STORY_BROWSER_CACHE`: the cache location (see data-model.md).
 
+`STORY_TEST_SUITES` (014, kept from the caller): in a flow run, a browser suite it names that is not in
+`STORY_TEST_REQUIRED` runs all its tools (`mission-ui`: `unit`, `perf`; `mission-shell`: `svelte_check`, `logic`,
+`unit`), logged as `story-test: <suite>: added by the caller (STORY_TEST_SUITES); running all its tools`. A suite in
+both runs the tools the flow variables give. A `node` suite added that way does not run `gates`.
+
+A suite in the run set in which no tool ran is 2 (`story-test: <suite>: no tool ran`).
+
 The runner gives 2 with a cause for: an unknown `<suite>:<tool>` in `STORY_TEST_BROWSER`; a required `mission-ui`
-without both of its tools; a browser entry whose suite is not in `STORY_TEST_REQUIRED`; in a flow run, a required
+without both of its tools; a browser entry whose suite is in neither `STORY_TEST_REQUIRED` nor `STORY_TEST_SUITES`;
+in a flow run, a required
 `mission-ui` named in neither `STORY_TEST_BROWSER` nor `STORY_TEST_BROWSER_SKIPPED`; a malformed
 `STORY_TEST_BROWSER_SKIPPED` line; `STORY_TEST_GATES` set without `node` required. `STORY_TEST_NODE_FILES` refuses
 `STORY_TEST_BROWSER`, `STORY_TEST_BROWSER_SKIPPED` and `STORY_TEST_GATES` (in place of `STORY_TEST_SVELTE_ONLY`).
