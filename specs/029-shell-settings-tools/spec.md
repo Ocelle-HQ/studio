@@ -1,0 +1,405 @@
+# Feature Specification: Settings navigation and the External tools screen in the Studio shell
+
+**Feature Branch**: `claude/029-shell-settings-tools`
+
+**Created**: 2026-12-30
+
+**Status**: Draft
+
+**Input**: User description: "Mission shell-settings-tools per triage 029, after #73 (triage 030) lands: #77 (settings
+gear in the top-bar-actions slot, one settings sidebar built from Ocelle elements inside today's sk-mission-shell frame
+and tiers, typed settings destinations with parse/format, deep links, unknown-route fallback, close/back with
+destination and focus restore, no duplicate routeChanged on replace, capability-mounted actions) and #78 (SET-03/04
+External tools screen on Ocelle elements with healthy and degraded stories, path draft/test/apply/reset states,
+stale-result rejection, dashboard read-only), fixture host only, consuming #73's vocabulary unchanged; the Ocelle frame
+clauses of #77 move to #14; no host or Tauri wiring (#79, #85), no persistence (#75), no discovery (#76)."
+
+## Background
+
+The Studio shell (`packages/mission-shell`) already routes between the project, mission and picker layouts, owns the
+host interface (`ShellHost`) and the refresh policy, and shows its screens through the accepted `sk-mission-shell`
+frame from `packages/mission-ui`. The story frame draws a settings gear, but nothing behind it: there is no settings
+destination, no settings sidebar and no screen for the external tools Studio depends on.
+
+This mission adds both, for the two hosts at once, against the fixture host only:
+
+- **#77**: a real navigation path into Settings and back out again, with one settings sidebar.
+- **#78**: the External tools screen (designs SET-03 "available" and SET-04 "needs attention" in
+  `docs/design/settings/`), which shows each tool's active binary, its source and the impact of a failure, and on the
+  desktop lets a developer set, test, apply and reset a custom path.
+
+**Prerequisite: mission 030 (#73).** The typed vocabulary this mission consumes is the "Consumer surface for mission
+029" table of `specs/030-tool-vocabulary/spec.md` at commit `9bd41f26` (approved spec, not yet merged). It provides:
+the host capability names (`settings.read`, `settings.write`, `tools.observe`, `tools.scan`, `tools.test`,
+`tools.browse`, `tools.edit-path`, `diagnostics.read`) read through one guarded entry point that falls back to the
+empty set; the tool observation and inventory with derived totals and viewing impact; per-row permitted actions and
+the shared "offer this action?" function; the six `studio-` intents (`studio-tool-test`, `studio-tool-browse`,
+`studio-tools-rescan`, `studio-settings-patch`, `studio-open-setup-guidance`, `studio-open-diagnostics`); the request
+envelope with project binding, typed results and the late-result helper. This mission uses that vocabulary unchanged
+and adds no contract field, intent, capability name or `ShellHost` member of its own. Settings destinations, route
+parsing, the sidebar and the screens are this mission's (030's spec says so).
+
+**Frame decision (triage 029, Q2 = c).** The gear goes into the existing top-bar actions of today's `sk-mission-shell`
+frame and the settings sidebar into its sidebar region, built from Ocelle elements, using today's expanded, collapsed
+and mobile tiers. Moving the frame onto `ocelle-app-shell`, `ocelle-top-bar` and `ocelle-drawer`, Ocelle's own tier
+names and the re-check of the layout on that frame belong to #14, which received those clauses of #77.
+
+## User Scenarios & Testing *(mandatory)*
+
+The users are developers running Studio on the desktop or in the read-only dashboard, and keyboard and screen reader
+users of either.
+
+### User Story 1 - Enter Settings from anywhere and get back where I was (Priority: P1)
+
+A developer deep inside a mission (say, the work-package board with a package focused) opens Settings from the top
+bar, moves between settings sections, and closes Settings. They land on the same mission screen, and keyboard focus
+returns to the control they left from. Browser or host Back and Forward step through the same places, and the host
+hears about each route change exactly once.
+
+**Why this priority**: Without a real path in and out, no settings screen is reachable, and losing one's place in a
+mission to visit Settings is the main cost #77 removes.
+
+**Independent Test**: With the shell's logic and integration tests on the fixture host, mount a nested mission
+destination, activate the Settings action, switch sections, close, and check the destination, the focused element and
+the exact sequence of host route notifications, including with a host whose route callback re-enters the shell
+synchronously.
+
+**Acceptance Scenarios**:
+
+1. **Given** a nested mission destination with focus on a control in it, **When** the developer activates Settings,
+   switches to another settings section and then closes Settings, **Then** the shell shows the original mission
+   destination and focus is on the control that had it (or, if that control no longer exists, on the screen's main
+   heading).
+2. **Given** the developer has moved Mission → Settings (External tools) → Settings (Appearance), **When** they go Back
+   twice and Forward once, **Then** each step shows the matching destination, and the host is notified of no route
+   twice for the same step.
+3. **Given** a host whose route-changed callback synchronously sets the same route back on the shell, **When** any
+   settings navigation or replace happens, **Then** no second notification follows for that route and no loop occurs.
+4. **Given** the developer entered Settings from a deep link with no earlier destination in this session, **When**
+   they close Settings, **Then** the shell shows the default destination for the mode and project state.
+5. **Given** Settings is open, **When** the developer presses Escape with the settings sidebar drawer open at the
+   mobile tier, **Then** the drawer closes and focus returns to the control that opened it; Settings itself stays
+   open.
+
+---
+
+### User Story 2 - Every settings route resolves to something valid (Priority: P1)
+
+A developer follows a stale or hand-edited settings link, opens Settings with no project open, or uses a host that
+cannot do everything. Studio never shows a blank screen: it shows the nearest valid destination.
+
+**Why this priority**: Settings routes arrive from deep links and hosts, which are untrusted input. A blank screen or a
+thrown error here would break navigation for both hosts.
+
+**Independent Test**: Route round-trip tests (format then parse gives back the same destination; parse of any string
+never throws) plus integration tests for each fallback case on the fixture host.
+
+**Acceptance Scenarios**:
+
+1. **Given** any settings destination, **When** it is formatted to a route and parsed back, **Then** the same
+   destination results.
+2. **Given** an unknown settings route (an unknown section, an extra segment, a trailing slash, bad percent-encoding),
+   **When** it is opened, **Then** the shell shows the settings landing section, replaces the route with that
+   section's canonical route once, and shows no error.
+3. **Given** a deep link to one tool on the External tools section, **When** it is opened, **Then** External tools is
+   shown with that tool's row expanded; **Given** the tool id is not one of the known tools, **Then** External tools
+   is shown with no row expanded and the route is replaced with the section's canonical route.
+4. **Given** no project is open, **When** the developer opens Settings or a project-section route, **Then** the
+   application sections are usable, the project group is not shown, and a project-section route falls back to the
+   settings landing section.
+5. **Given** a host whose capability document is absent, malformed or throws (resolved to the empty set), **When** a
+   mission mounts, **Then** no Settings action is mounted, a settings route falls back to the shell's ordinary default
+   destination, and every existing route behaves as before.
+6. **Given** the mission service is offline (the connection banner shows), **When** the developer opens Settings,
+   **Then** the application sections still render.
+
+---
+
+### User Story 3 - See which tools Studio uses and whether they work (Priority: P1)
+
+A developer opens Settings → External tools and sees Git, Spec Kitty CLI, Mission Status and Spec Kit CLI as named
+rows. Each row says the tool's role, its detected version when known, a labelled status, where the binary came from,
+and whether viewing missions is affected. Totals at the top agree with the rows, and the last completed scan is shown.
+When something is wrong (SET-04), a missing required service, an incompatible CLI and a missing optional CLI read
+differently in text, not only in colour, and the missing service links to setup guidance and to Diagnostics.
+
+**Why this priority**: This is the read-only value of #78, and it is all the dashboard ever shows.
+
+**Independent Test**: Render the screen element in its stories from the fixture inventories (healthy, degraded,
+partial scan, never scanned, scanning, permission denied, untested, optional only) and assert the visible text,
+accessible names and totals.
+
+**Acceptance Scenarios**:
+
+1. **Given** the healthy fixture inventory, **When** the screen renders, **Then** four rows show as available with
+   role, version, automatic source and "viewing not affected", and the totals read four available.
+2. **Given** the degraded fixture inventory, **When** the screen renders, **Then** the missing required service, the
+   incompatible CLI and the missing optional CLI each carry a distinct status label and a distinct sentence about
+   viewing impact; the missing service row offers "setup guidance" and "Diagnostics"; a missing Spec Kit CLI explains
+   that missions are read from files only.
+3. **Given** a partial rescan result, **When** the screen renders, **Then** the totals equal the counts of the rows
+   shown and the last completed scan is the one the inventory names.
+4. **Given** an inventory that was never scanned, is scanning, or has a row whose reason is "permission denied" or
+   whose availability is "untested" or "pending", **When** the screen renders, **Then** each state has its own
+   labelled presentation and none is shown as available.
+5. **Given** the screen, **When** a keyboard user expands one row and then another, **Then** only one row is expanded
+   at a time, focus stays on the activated row header, and no tool test is requested by expanding.
+
+---
+
+### User Story 4 - Set a custom path, test it and apply it on the desktop (Priority: P2)
+
+On the desktop a developer switches one tool from Automatic to Custom path, types or browses to a location (a draft,
+separate from the saved value), tests the connection, and applies it. The screen says which scope the change affects
+(this device) before Apply. Reset returns the tool to automatic resolution. A failed test, a failed apply or a
+cancelled browse never changes the saved path and never silently picks a fallback.
+
+**Why this priority**: The desktop's editing value. It depends on Stories 1 and 3 and on the fixture host's answers.
+
+**Independent Test**: Interaction tests on the screen inside the shell with a fixture host whose answers to test,
+browse and apply are deferred and resolved or rejected by the test, asserting each intent with its exact payload, the
+draft and saved values, the focus and the single announcement.
+
+**Acceptance Scenarios**:
+
+1. **Given** a tool in Automatic mode, **When** the developer chooses Custom, enters location A and activates Test
+   connection, **Then** one test request for A is sent, the row shows a testing state, Test cannot be submitted again
+   while it is pending, and the result is announced once when it arrives.
+2. **Given** a pending test of location A, **When** the developer changes the draft to B before A's result arrives,
+   **Then** A's late result does not mark B as tested or valid, and B shows as untested.
+3. **Given** a draft location, **When** the developer opens Browse and cancels the picker, or the picker fails,
+   **Then** the draft and the saved path are unchanged.
+4. **Given** a draft location, **When** Apply fails, **Then** the saved path and the effective source are unchanged,
+   the draft is kept, and the failure is announced once.
+5. **Given** a draft location, **When** Apply succeeds, **Then** the row's effective source becomes the custom location
+   from the host's answer and the draft is cleared.
+6. **Given** a tool with a saved custom path, **When** the developer activates Reset to automatic, **Then** a reset for
+   that tool's device-scoped path is sent and, on success, the row's source is automatic again.
+7. **Given** the developer activates Rescan, **When** the host answers with an inventory, **Then** the rows and totals
+   update together; a rescan answer that arrives after a newer rescan request is ignored.
+
+---
+
+### User Story 5 - The dashboard shows tool health but offers no way to change it (Priority: P2)
+
+In the dashboard, a keyboard user opens External tools. They can read and expand every row, but there is no edit,
+browse, test, apply, reset or rescan control to reach, and no mutating or probing intent can be dispatched from the
+screen. Binary configuration belongs to the host.
+
+**Why this priority**: The dashboard must stay read-only (design README: never accept an executable from a browser
+client); hiding controls is not enough.
+
+**Independent Test**: Render the screen with the dashboard capability set and the dashboard fixture inventory; tab
+through every focusable element; assert none is a mutating or probing control; dispatch each mutating intent at the
+shell from the screen's position and assert the shell sends no host request.
+
+**Acceptance Scenarios**:
+
+1. **Given** the dashboard capability set, **When** a keyboard user tabs through the External tools screen, **Then** no
+   focusable element offers editing, browsing, testing, applying, resetting or rescanning.
+2. **Given** the dashboard capability set, **When** a mutating or probing intent reaches the shell anyway, **Then** the
+   shell sends no host request for it and shows nothing for it.
+3. **Given** a row whose permitted actions or the host's capabilities do not allow an action (per the shared "offer
+   this action?" function), **When** the screen renders on the desktop, **Then** that action's control is not shown.
+
+---
+
+### User Story 6 - The settings sidebar works at every width (Priority: P3)
+
+At 1280, 900 and 390 CSS pixels, in light and dark themes, the settings sidebar groups General, Appearance, External
+tools and Diagnostics under "Application", and Project settings and Dashboard layout under the open project. The
+current section is identifiable by a visible marker and an accessible name, even when the sidebar is collapsed.
+
+**Why this priority**: Layout polish over Stories 1 to 5; the stories and checks prove #77's third acceptance
+criterion on today's frame.
+
+**Independent Test**: Stories of the shell frame in Settings at the three widths and both themes, with interaction
+tests for keyboard activation, the current-item marker and accessible name, Escape on the drawer, and the absence of a
+second sidebar or horizontal page scroll.
+
+**Acceptance Scenarios**:
+
+1. **Given** each of the three widths, **When** Settings is open, **Then** exactly one sidebar region is present, the
+   page has no horizontal scroll, and the current section has a visible marker and is exposed as current to
+   assistive technology.
+2. **Given** the collapsed tier, **When** a keyboard user moves through the settings items, **Then** each item has an
+   accessible name and activates with Enter.
+3. **Given** the mobile tier, **When** the settings drawer is open and Escape is pressed, **Then** it closes and focus
+   returns to its opener.
+
+### Edge Cases
+
+- Settings is entered from the project picker (desktop, no project): close returns to the picker.
+- The project closes while Settings shows a project section: the shell falls back to the settings landing section
+  with one replace notification.
+- The host's capabilities allow observing tools but not reading settings (or the reverse): only the sections the
+  capabilities allow are offered; a route to another section falls back to the first offered section, or to the
+  default destination when none is offered.
+- A result arrives for a project that is no longer open, or for a request the shell no longer waits for: the
+  late-result helper drops it and nothing changes on screen.
+- Test is activated twice quickly: one request is sent.
+- Apply is activated while a test of the same draft is pending: the plan decides whether Apply waits, cancels the
+  test's effect or is unavailable; in every case a test result for a superseded draft is ignored.
+- The developer switches back from Custom to Automatic with an unapplied draft: the draft is discarded without a
+  request, and the saved value is unchanged.
+- A location with spaces or non-ASCII characters: shown and sent as one value, unchanged.
+- An in-development section is reached by route in a build that hides in-development sections: it falls back to the
+  settings landing section.
+- The dashboard opens a project-section route: the dashboard's existing restriction on project selection still holds.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+**Navigation and routes (#77)**
+
+- **FR-001**: The shell MUST define typed settings destinations for the sections General, Appearance, External tools
+  (optionally with one tool selected), Diagnostics, Project settings and Dashboard layout, with format and parse
+  functions such that parse(format(d)) = d for every valid settings destination.
+- **FR-002**: Parsing any route string MUST never throw. An unknown settings route MUST resolve to the settings landing
+  section (General, or the first section the host's capabilities offer), and the shell MUST announce the canonical
+  route to the host once, as a replace.
+- **FR-003**: A deep link MUST be able to name one tool on External tools and the Diagnostics section. An unknown tool
+  id MUST resolve to External tools with no tool selected.
+- **FR-004**: Settings MUST be one more destination of the existing router: no second router, history or route state.
+  Existing project, mission and picker routes, their canonical forms and the dashboard's restriction on project
+  selection MUST stay unchanged, and every pre-existing shell test MUST pass unchanged.
+- **FR-005**: The shell MUST remember the destination and the focused element that were current when Settings was
+  entered from outside Settings. Closing Settings MUST return to that destination and restore focus to that element
+  when it still exists, otherwise to the destination's main heading; with no remembered destination it MUST go to the
+  default destination.
+- **FR-006**: Every settings navigation MUST follow the existing route notification rules: a push for a move to
+  another destination, a replace for a coercion or fallback, never a notification for a host-set route that is already
+  canonical, and never a second notification when the host's callback synchronously sets the route it was just told.
+- **FR-007**: When no project is open, the application sections MUST be usable and the project group MUST NOT be
+  offered; a project-section route MUST fall back to the landing section.
+
+**Settings action and sidebar (#77)**
+
+- **FR-008**: The Settings action MUST be mounted in the top-bar actions of today's frame only when the resolved host
+  capabilities offer at least one settings section. Which section is offered MUST come from the resolved capabilities
+  (030 FR-008, FR-010) as documented in the plan's section-to-capability table; an empty capability set offers none.
+- **FR-009**: Settings MUST show one settings sidebar in today's sidebar region, grouping General, Appearance, External
+  tools and Diagnostics under "Application" and Project settings and Dashboard layout under the open project. It MUST
+  use today's tiers: in the sidebar at the expanded tier, as a flyout at the collapsed tier, as a drawer at the mobile
+  tier. No second sidebar MUST appear at any tier.
+- **FR-010**: The current settings section MUST have a visible marker and be exposed as current to assistive
+  technology at every tier, and every item MUST have an accessible name when collapsed.
+- **FR-011**: Sections still in development (General, Appearance, Diagnostics, Project settings and Dashboard layout
+  in this mission) MUST show fixture content and MUST be offered only when the shell is mounted with in-development
+  sections enabled; with them disabled (the default, as in a live build) they are not offered, and their routes and
+  links fall back per FR-002.
+- **FR-012**: Settings MUST be built on Ocelle elements inside today's `sk-mission-shell` frame. If the frame needs a
+  new layout value or slot for Settings, the change MUST be additive and recorded in the element's manifest and
+  changelog; rebuilding the frame on Ocelle's app shell is out of scope (#14).
+
+**External tools screen (#78)**
+
+- **FR-013**: The External tools screen MUST be one element (Studio naming, constitution VI) that takes the tool
+  inventory, the resolved capabilities and its transient editing state as data and reports every user action as an
+  intent; it MUST perform no I/O. Healthy and degraded presentations MUST be the same element with different data.
+- **FR-014**: The screen MUST render one named, expandable row per known tool (Git, Spec Kitty CLI, Mission Status,
+  Spec Kit CLI) with role, detected version when known, a labelled status, the source of the active binary, and the
+  derived viewing impact in text; it MUST show the inventory's totals and last completed scan, taken from the 030
+  vocabulary's derived values, never computed differently by the screen.
+- **FR-015**: The screen MUST give each of these states its own labelled presentation: never scanned (empty), scanning
+  (pending), partial scan, permission denied, untested, unavailable required tool, incompatible tool, unavailable
+  optional tool. Status MUST be conveyed by text as well as colour.
+- **FR-016**: A missing required service MUST offer links to setup guidance and to Diagnostics (emitting
+  `studio-open-setup-guidance` and `studio-open-diagnostics`); a missing Spec Kit CLI MUST explain that missions are
+  read from files only.
+- **FR-017**: At most one row MUST be expanded at a time. Expanding or collapsing a row MUST NOT emit any intent to the
+  host and MUST keep focus on the row's header.
+- **FR-018**: On a host whose capabilities and the row's permitted actions allow it (by the 030 "offer this action?"
+  function), the expanded row MUST offer Automatic or Custom path, a draft location separate from the saved value,
+  Browse, Test connection, Apply and Reset to automatic, and MUST state the affected scope (this device) before Apply.
+  A control whose action is not offered MUST NOT be rendered.
+- **FR-019**: Browse, Test connection, Apply, Reset and Rescan MUST emit the 030 intents (`studio-tool-browse`,
+  `studio-tool-test`, `studio-settings-patch` for apply and reset of the device-scoped custom location,
+  `studio-tools-rescan`) with the exact payloads 030 defines, as bubbling, composed events.
+- **FR-020**: The shell MUST map each of those intents to the matching guarded host entry point with a request
+  envelope (030 FR-025 to FR-028), and MUST hand the result back to the screen only after the 030 late-result helper
+  accepts it. A result for a superseded draft, a superseded request or a project that is no longer open MUST change
+  nothing.
+- **FR-021**: While a test, browse, apply, reset or rescan for a row is pending, a repeat activation of the same action
+  MUST NOT send a second request.
+- **FR-022**: Each completed test, apply, reset or rescan MUST be announced once to assistive technology; superseded or
+  dropped results MUST NOT be announced.
+- **FR-023**: A failed test, a failed or cancelled browse, and a failed apply MUST leave the saved path and the
+  effective source unchanged and keep the draft; no failure MUST select a fallback location. A successful apply MUST
+  show the effective source from the host's answer.
+- **FR-024**: The shell MUST refuse, without a host request, any mutating or probing intent that the resolved
+  capabilities or the row's permitted actions do not allow (dashboard and degraded hosts included).
+- **FR-025**: The screen MUST NOT validate a path by its file name, access the file system, launch commands or make
+  network requests; validity comes only from the host's test result.
+
+**Fixtures, stories and tests**
+
+- **FR-026**: The mission MUST provide a fixture host for Settings that answers capabilities, inventory, test, browse,
+  apply, reset and rescan from the 030 fixtures, with answers a test can hold, resolve, reject or deliver out of order.
+  It is test and story support, not a contract addition.
+- **FR-027**: Stories MUST cover: the top bar with the Settings action; the settings sidebar at 1280, 900 and 390 CSS
+  pixels including the drawer; External tools in SET-03 (available) and SET-04 (needs attention); collapsed, error,
+  testing, saved and read-only (dashboard) states; both themes. Data in stories MUST be synthetic.
+- **FR-028**: Tests MUST assert keyboard focus, accessible names, and each bubbling, composed intent with its exact
+  payload, and MUST include route round trips and a shell integration test with a synchronous route-changed callback.
+- **FR-029**: Packages MUST stay free of I/O (`pnpm lint:no-io`), and element changes MUST pass `pnpm manifest:check`.
+
+**Contract boundary**
+
+- **FR-030**: The mission MUST consume the 030 vocabulary as delivered and MUST NOT add a contract field, capability
+  name, intent or `ShellHost` member. If the work needs one, it MUST stop and return to triage (triage 029 re-triage
+  trigger).
+
+### Key Entities
+
+- **Settings destination**: one settings section, optionally one tool on External tools; part of the shell's existing
+  destination type, with a canonical route.
+- **Return point**: the destination and focus target remembered when Settings is entered from outside it.
+- **Section offer**: which settings sections the resolved capabilities, the project state and the in-development
+  switch make available.
+- **Row editing state**: per tool, the mode (automatic or custom), the draft location, the pending action with its
+  request identity, the last accepted test result and for which draft it holds. Transient: never persisted (#75).
+- **Tool inventory, observation, capabilities, intents, request envelope, result**: as defined by 030 at `9bd41f26`,
+  used unchanged.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: 100% of settings destinations round-trip through format and parse, and a corpus of malformed settings
+  routes (at least one each: unknown section, extra segment, trailing slash, bad percent-encoding, unknown tool id,
+  project section without a project) each resolves to a valid destination with no thrown error.
+- **SC-002**: Mission → Settings → section switch → close returns to the original destination and focus target in
+  100% of the integration cases (nested mission, project screen, picker, deep-link entry), with 0 duplicate route
+  notifications including under a synchronous callback.
+- **SC-003**: Every pre-existing shell and element test passes unchanged.
+- **SC-004**: In the dashboard stories, 0 focusable elements on the External tools screen offer a mutating or probing
+  action, and 0 host requests result from dispatching any mutating or probing intent.
+- **SC-005**: In the stale-result scenario (test A, change to B, resolve A late), B is never shown as tested or valid;
+  in the browse-cancel and apply-failure scenarios the saved path is unchanged in 100% of runs.
+- **SC-006**: After a partial rescan, the totals shown equal the counts of the rows shown in every inventory fixture.
+- **SC-007**: At 1280, 900 and 390 CSS pixels in both themes the settings stories show exactly one sidebar region, no
+  horizontal page scroll, and a current-section marker with an accessible name.
+- **SC-008**: No contract file, capability name, intent or `ShellHost` member is added by this mission (diff check).
+
+## Assumptions
+
+- Mission 030 lands before this mission's implementation starts, with the consumer surface as approved at `9bd41f26`;
+  030's plan may refine details, and this spec follows the delivered 030 contract where names differ.
+- The settings route prefix is `/settings`, with one segment per section and an optional tool segment under External
+  tools; the exact grammar is a plan decision within FR-001 to FR-003.
+- "Live build" means the shell mounted without the in-development switch; the fixture host and Storybook turn it on.
+  No live host exists yet (016 and 017 are not built), so the switch is a shell option, not a build flag.
+- The Diagnostics link on a missing service follows FR-011: in a build that hides in-development sections the link is
+  not offered (opening Diagnostics needs no capability per 030, but its screen is #81).
+- The section-to-capability mapping defaults to: General and Appearance need `settings.read`; External tools needs
+  `tools.observe`; Diagnostics needs `diagnostics.read`; Project settings needs `settings.read` and an open project;
+  Dashboard layout needs `settings.read` and an open project. The plan confirms it.
+- Today's tiers are the `sk-mission-shell` expanded, collapsed and mobile tiers; the three acceptance widths map to
+  them as they do today.
+- Browser-mode interaction coverage depends on #69 (mission-shell's browser test project), which is still off; the
+  plan must name where keyboard and focus tests run and report any check that cannot run.
+- The content of General, Appearance, Diagnostics, Project settings and Dashboard layout belongs to #86, #87, #81, #83
+  and the dashboard layout work; host wiring to #79, #80 and #85; persistence to #75; discovery to #76. None is in
+  scope.
