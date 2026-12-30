@@ -167,7 +167,8 @@ last piece 029 needs.
 
 **Independent Test**: With the shell's logic tests, feed the late-result helper the documented sequences (late
 answer after a newer request, answer for a project that is no longer open, answer with no matching request) and
-check that each is dropped and the current one is kept.
+check that each is dropped and the current one is kept; feed it project-independent answers (browse, application-
+and device-scope patches) while a project is open and check that they are kept.
 
 **Acceptance Scenarios**:
 
@@ -184,6 +185,15 @@ check that each is dropped and the current one is kept.
 6. **Given** resolved capabilities that grant an entry point's capability and a host that does not provide the
    matching member, **When** the entry point is called, **Then** the host is not called and the consumer receives
    the failure `not-available`.
+7. **Given** project P1 open and a `studio-tool-browse` request issued (project binding none), **When** its answer
+   arrives with project identity none while P1 (or, after a switch, P2) is open, **Then** it is accepted: a
+   project-independent answer is checked on request identity alone (FR-026).
+8. **Given** project P1 open and an application-scope patch issued, **When** the patch is validated and its answer
+   arrives, **Then** the patch carries no project identity and is not rejected as `invalid-scope`, and the answer
+   (project identity none) is accepted.
+9. **Given** no project open and a snapshot read issued (project binding none), **When** project P1 opens before the
+   answer arrives, **Then** the answer is dropped as `stale`; **given** no project open when it is issued and when it
+   answers, **Then** it is accepted (none equals none).
 
 ---
 
@@ -205,8 +215,15 @@ check that each is dropped and the current one is kept.
 - A project-scope patch with no project identity: rejected as `invalid-scope` by patch validation (FR-024). A
   project-scope patch, or its answer, stamped with the identity of a project that is not the open one: validation
   cannot know which project is open, so it is dropped as `stale` by the late-result helper (FR-026).
-- An executable override that is an empty string, carries arguments, or is relative: rejected as `invalid-value`.
-  Only an absolute location (FR-022) is expressible; there is no field for arguments, environment or a command line.
+- An application- or device-scope patch sent while a project is open: the patch document carries no project
+  identity (FR-024), its request is project-independent (FR-026), and it is neither rejected nor dropped because a
+  project is open.
+- An executable override that is an empty string or is relative: rejected as `invalid-value`. Any other string that
+  meets the syntactic rule of FR-022 is taken as given, as one location: spaces are legitimate in paths
+  (`C:\Program Files\Git\bin\git.exe` is valid), and a string such as `/usr/bin/git --version` is also a valid
+  location by that rule (testing it later finds no such executable; validation does not try to detect arguments).
+  Arguments cannot be expressed, because there is no field for arguments, environment or a command line (FR-012).
+  Fixtures pin both strings as valid.
 - Two answers for the same request identity: the first accepted answer settles the request and the second is
   dropped as `stale` (FR-026).
 - Clock skew in last-check times: times are carried as given and only displayed; no logic compares them with the
@@ -248,16 +265,18 @@ check that each is dropped and the current one is kept.
   `tools.edit-path`, `diagnostics.read`. Unknown names MUST be ignored by both runtimes; duplicates are allowed and
   mean the same as one.
 - **FR-009**: The capability document MUST NOT name the host kind as an authority: a host kind label MAY be carried
-  for display and diagnostics only, and no consumer MUST branch on it. Permission comes only from the names.
+  for display and diagnostics only. Permission comes only from the names: none of the decision functions of this
+  contract (the "offer this action?" function of FR-017, the late-result helper of FR-026 and the guarded entry
+  points of FR-010 and FR-028) takes the host kind label as an input.
 - **FR-010**: `ShellHost` MUST gain an optional capabilities member. The shell MUST resolve it through one guarded
   entry point whose fallback is the empty set when the member is absent, throws, rejects or answers something that
   does not decode. The existing members, their fallbacks and their call sites MUST be unchanged.
 - **FR-011**: The fixture set MUST contain the desktop set (all names of FR-008), the dashboard set
   (`settings.read`, `tools.observe`, `diagnostics.read` only) and the empty set, and a fixture host in the testing
   entry MUST be able to supply any of them.
-- **FR-012**: The contract MUST NOT be able to express a dashboard write or an arbitrary command: no capability
-  grants running a command line, and no document carries command arguments, environment variables or a shell
-  string.
+- **FR-012**: The dashboard capability fixture (FR-011) MUST grant no write, test, browse, path edit or rescan
+  capability; no capability name of FR-008 grants running a command line; and no document type of this vocabulary
+  has a field for a command line, command arguments, environment variables or a shell string.
 
 **Tool observations**
 
@@ -308,10 +327,12 @@ check that each is dropped and the current one is kept.
   `tools.test`; `browse` needs `tools.browse`; `set-custom-path` and `reset-to-automatic` need `tools.edit-path`
   and `settings.write`; the two navigation actions need no capability). Both runtimes MUST provide the same
   function for this decision.
-- **FR-018**: A tool inventory MUST carry the project identity it describes (or none, for application-level tools),
-  the request identity it answers, a scan state (`never`, `running`, `partial`, `complete`), an optional last
-  completed scan time, and one row per known tool at most. Totals (available, attention, untested) MUST be derived
-  from the rows on both runtimes, never carried as separate fields, by this rule: each row counts in exactly one
+- **FR-018**: A tool inventory MUST carry a scan state (`never`, `running`, `partial`, `complete`), an optional last
+  completed scan time, and one row per known tool at most; an inventory with two rows for the same tool id is
+  rejected as `invalid-value` (a fixture pins this). The inventory carries no request or project identity of its
+  own: the result document around it carries them (FR-029), so the two cannot disagree. Totals (available,
+  attention, untested) MUST be derived from the rows on both runtimes, never carried as separate fields, by this
+  rule: each row counts in exactly one
   total, by its availability alone (requirement does not matter): `available` → available; `unavailable` or
   `incompatible` → attention; `untested` or `pending` → untested. The three totals therefore add up to the number of
   rows. (This matches the viewing impact of FR-019: `none`, `reduced`/`blocked`, `unknown`.)
@@ -333,7 +354,8 @@ check that each is dropped and the current one is kept.
   `appearance.reducedMotion` (`system` | `reduce`, default `system`), `startup.open` (`projects` | `last-project`,
   default `projects`); device `tools.<tool id>.customLocation` (absolute location, default absent = automatic);
   project `provider` (`automatic` | `spec-kitty` | `spec-kit`, default `automatic`), `dashboard.widgets` (ordered
-  list of `{ id, visible }` with opaque widget ids, default absent = host default layout).
+  list of `{ id, visible }` with opaque widget ids, default absent = host default layout; a list that names the
+  same widget id twice is `invalid-value`, pinned by a fixture).
   "Absolute location" is a syntactic rule, the same on every runtime and platform and never delegated to a platform
   path check: a non-empty string that starts with `/` (POSIX root), with a drive letter followed by `:\` or `:/`
   (Windows drive), or with `\\` followed by a server and share name (Windows UNC). Anything else, including `C:git`,
@@ -344,50 +366,82 @@ check that each is dropped and the current one is kept.
 - **FR-024**: A patch MUST name one scope, the project identity when and only when the scope is `project`, a set of
   field values to store and a list of fields to reset. Validation MUST fail with exactly one deterministic error
   code, checked in this order: `malformed-patch` (not an object, wrong `schemaVersion`, missing scope, a top-level
-  key other than the schema version, scope, project identity, set and reset keys, a field both set and reset, empty
-  patch), `invalid-scope` (unknown scope, a field owned by another scope, project identity missing or
-  present when it must not be), `unknown-tool` (a `tools.<tool id>.…` field whose tool id is not in FR-013),
-  `unknown-field` (a field name inside `set` or `reset` that matches no row of the field ownership table, such as
-  `appearance.colour` or `tools.git.arguments`), `invalid-value`. Ownership is decided by the field's pattern, so
+  key other than the schema version, scope, project identity, set and reset keys, a `set` that is not an object, a
+  `reset` that is not a list of strings, a field both set and reset, empty patch), `invalid-scope` (unknown scope, a
+  field owned by another scope, project identity missing or present when it must not be), `unknown-tool` (a
+  `tools.<tool id>.…` field whose tool id is not in FR-013), `unknown-field` (a field name inside `set` or `reset`
+  that matches no row of the field ownership table, such as `appearance.colour` or `tools.git.arguments`), `invalid-value`. Ownership is decided by the field's pattern, so
   `tools.<any id>.customLocation` is device-owned whatever the id. Both runtimes MUST produce the same code for
   every invalid fixture. The fixture set MUST pin at least: an unknown top-level key → `malformed-patch`;
   `tools.<unknown id>.customLocation` under the project scope → `invalid-scope`; the same field under the device
-  scope → `unknown-tool`; `tools.git.arguments` under the device scope → `unknown-field`.
+  scope → `unknown-tool`; `tools.git.arguments` under the device scope → `unknown-field`; a `set` that is an array
+  → `malformed-patch`; a `reset` that holds a number → `malformed-patch`.
 
 **Identity, intents and failures**
 
 - **FR-025**: A project identity MUST be an opaque, non-empty string supplied by the host; a request identity MUST
-  be an opaque, non-empty string issued by the shell for each host request and echoed unchanged in the answer.
-- **FR-026**: The shell MUST provide one late-result helper that, given the current project identity and the latest
-  request identity per subject, accepts an answer only when both match and the request is not yet settled, and drops
-  it as `stale` otherwise. Accepting an answer settles its request: any later answer with the same request identity
-  is dropped as `stale`. A subject is the intent name plus its target, as FR-027 names it per intent.
+  be an opaque, non-empty string issued by the shell for each host request. Every host request MUST carry a
+  **request envelope**, separate from its payload (and so separate from the patch document of FR-024): the request
+  identity and the request's project binding, which is either the project identity of the project open when the
+  shell issued the request, or none. The result (FR-029) MUST echo both unchanged.
+- **FR-026**: Each guarded entry point's request is either project-bound or project-independent, as this table
+  gives it, together with its late-result subject (the subject name plus its target, if any):
+
+  | Entry point | Intent (FR-027) | Subject | Project binding |
+  |---|---|---|---|
+  | Read the snapshot | none | `settings.read`, no target | project-bound |
+  | Read the inventory | none | `tools.observe`, no target | project-bound |
+  | Apply a patch, scope `project` | `studio-settings-patch` | `studio-settings-patch` + `project` | project-bound |
+  | Apply a patch, scope `application` or `device` | `studio-settings-patch` | `studio-settings-patch` + the scope | project-independent |
+  | Test a tool | `studio-tool-test` | `studio-tool-test` + the tool id | project-bound |
+  | Browse for an executable | `studio-tool-browse` | `studio-tool-browse` + the tool id | project-independent |
+  | Rescan | `studio-tools-rescan` | `studio-tools-rescan`, no target | project-bound |
+
+  For a project-bound request the shell sets the project binding to the open project's identity, or none when no
+  project is open; for a project-independent request it is always none. The shell MUST provide one late-result
+  helper that records, per subject, the latest request identity and the project binding it was issued with, and
+  given the current project identity accepts an answer only when all of these hold: (1) its request identity is the
+  latest for its subject; (2) that request is not yet settled; (3) its project identity equals the recorded project
+  binding (none equals none); (4) for a project-bound request, the recorded project binding equals the current
+  project identity (none equals none). A project-independent answer is therefore checked on request identity alone
+  and is not dropped because a project is open, opened or switched. Any other answer is dropped as `stale`.
+  Accepting an answer settles its request: any later answer with the same request identity is dropped as `stale`.
 - **FR-027**: The contract documentation MUST name these screen intents, each with its payload, the part the screen
-  fills, the part the shell fills, the capability it needs, its late-result subject target (FR-026) and its failure
-  mapping: `studio-settings-patch` (screen: scope, set, reset; shell: project identity, request identity; needs
-  `settings.write`; target: the patch's scope), `studio-tool-test` (screen: tool id, candidate `automatic` or
-  `custom` with a location; shell: request and project identity; needs `tools.test`; target: the tool id),
-  `studio-tool-browse` (screen: tool id; shell: request identity; needs `tools.browse`; target: the tool id; may
-  answer `cancelled`), `studio-tools-rescan` (no screen payload; shell: request and project identity; needs
-  `tools.scan`; no target, so there is one subject), `studio-open-setup-guidance` and `studio-open-diagnostics`
-  (screen: optional tool id; no capability; navigation only: no host request, so no request identity, no answer and
-  no late-result subject). These are new event names, so they use the `studio-` prefix of constitution VI; the
-  existing `sk-` events are left for the rename PR. None of these names is used by an existing event or element.
+  fills, the part the shell fills, the capability it needs, its late-result subject and project binding (FR-026)
+  and its failure mapping: `studio-settings-patch` (screen: scope, set, reset; shell: the request envelope, and, only
+  when the scope is `project`, the patch's own project identity, set to the same open project as the envelope;
+  needs `settings.write`), `studio-tool-test` (screen: tool id, candidate `automatic` or `custom` with a location;
+  shell: the request envelope; needs `tools.test`), `studio-tool-browse` (screen: tool id; shell: the request
+  envelope, whose project binding is none; needs `tools.browse`; may answer `cancelled`), `studio-tools-rescan` (no
+  screen payload; shell: the request envelope; needs `tools.scan`), `studio-open-setup-guidance` and
+  `studio-open-diagnostics` (screen: optional tool id; no capability; navigation only: no host request, so no
+  request envelope, no answer and no late-result subject). These are new event names, so they use the `studio-`
+  prefix of constitution VI; the existing `sk-` events are left for the rename PR. None of these names is used by an
+  existing event or element.
 - **FR-028**: `ShellHost` MUST gain optional members for reading the snapshot, applying a patch, reading the tool
   inventory, testing a tool, browsing for an executable and rescanning, each with a guarded entry point in the
-  shell's host module. Each entry point needs one capability: reading the snapshot `settings.read`, applying a patch
-  `settings.write`, reading the inventory `tools.observe`, testing `tools.test`, browsing `tools.browse`, rescanning
-  `tools.scan`. An entry point first checks the capability (FR-030: not granted → `capability-missing`), then the
-  member: when the capability is granted but the host does not provide the member, it MUST NOT call anything and
-  MUST answer the failure `not-available`. This mission defines and tests the members and
-  their guarded entry points only; it does not map intents to them (mission 029) or implement them in a host
-  (missions 016 and 017).
-- **FR-029**: Every answer to a host request MUST be a result document carrying the request identity, the project
-  identity (or none) and either a value or a failure code from: `capability-missing`, `not-available`,
-  `host-failed`, `malformed-answer`, `cancelled`, `stale`, or a patch validation code of FR-024.
-  `capability-missing` means the resolved capabilities do not grant the entry point; `not-available` means they do
-  but the host lacks the member. `stale` is never shown to a user;
-  it is the code under which the late-result helper drops an answer.
+  shell's host module. Each entry point needs one capability and answers, on success, one value type:
+
+  | Entry point | Capability | Success value |
+  |---|---|---|
+  | Read the snapshot | `settings.read` | a preferences snapshot (FR-021) |
+  | Apply a patch | `settings.write` | no value (the consumer reads the snapshot again) |
+  | Read the inventory | `tools.observe` | a tool inventory (FR-018) |
+  | Test a tool | `tools.test` | one tool observation (FR-014) for the tested tool and candidate |
+  | Browse for an executable | `tools.browse` | one absolute location (FR-022), or the failure `cancelled` |
+  | Rescan | `tools.scan` | a tool inventory (FR-018) |
+
+  An entry point first checks the capability (FR-030: not granted → `capability-missing`), then the member: when
+  the capability is granted but the host does not provide the member, it MUST NOT call anything and MUST answer the
+  failure `not-available`. A success value of the wrong type for its entry point is `malformed-answer`. This mission
+  defines and tests the members and their guarded entry points only; it does not map intents to them (mission 029)
+  or implement them in a host (missions 016 and 017).
+- **FR-029**: Every answer to a host request MUST be a result document carrying the request envelope of FR-025
+  (request identity and project identity or none, echoed unchanged) and either a success, with the value FR-028
+  names for its entry point, or a failure code from: `capability-missing`, `not-available`, `host-failed`,
+  `malformed-answer`, `cancelled`, `stale`, or a patch validation code of FR-024. `capability-missing` means the
+  resolved capabilities do not grant the entry point; `not-available` means they do but the host lacks the member.
+  `stale` is never shown to a user; it is the code under which the late-result helper drops an answer.
 - **FR-030**: When the resolved capabilities do not grant the capability of an intent or of a guarded entry point
   (FR-027, FR-028), the shell's guarded entry point MUST NOT call the host and MUST answer `capability-missing`.
 
@@ -402,12 +456,15 @@ check that each is dropped and the current one is kept.
   kind. Empty when absent.
 - **Tool observation**: one tool's identity, kind, requirement, source, versions, availability, reason, last check,
   optional location and permitted actions.
-- **Tool inventory**: the rows for the known tools, with scan state, last completed scan, and the project and request
-  identity it answers.
+- **Tool inventory**: the rows for the known tools (at most one per tool), with scan state and last completed scan;
+  its request and project identity are carried by the result around it.
 - **Preferences snapshot**: stored values per scope (application, device, open project), with absent meaning "use
   the default".
-- **Preferences patch**: one scope's set and reset lists, plus project identity for the project scope.
-- **Result**: request identity, project identity and a value or a failure code.
+- **Preferences patch**: one scope's set and reset lists, plus project identity for the project scope only.
+- **Request envelope**: the request identity and the project binding (open project identity, or none) that the
+  shell attaches to every host request, beside its payload; project-bound or project-independent per FR-026.
+- **Result**: the echoed request envelope and either a success value (typed per entry point, FR-028) or a failure
+  code.
 - **Intent**: a named screen event with a payload split between screen-filled and shell-filled parts.
 
 ## Consumer surface for mission 029
@@ -422,7 +479,7 @@ What #77 and #78 can rely on once this mission lands (each item is an FR above):
 | Empty, pending, partial, permission-denied and untested states (#78) | Scan state `never`/`running`/`partial`, availability `pending`/`untested`, reason `permission-denied` (FR-015, FR-018) |
 | Missing service vs incompatible CLI vs optional CLI; why viewing is or is not affected (#78) | Kind, requirement, availability, reason, derived viewing impact (FR-013, FR-015, FR-019) |
 | Automatic vs custom path, apply, reset to automatic, affected scope (#78) | Source field, device-owned `tools.<id>.customLocation`, patch and reset with scope (FR-014, FR-022 to FR-024) |
-| Test connection, browse, stale results ("A cannot validate B") (#78) | `studio-tool-test`, `studio-tool-browse`, request and project identity, late-result helper (FR-025 to FR-027) |
+| Test connection, browse, stale results ("A cannot validate B") (#78) | `studio-tool-test`, `studio-tool-browse`, the request envelope with project binding, typed results, late-result helper (FR-025 to FR-029) |
 | Links to setup guidance and Diagnostics (#78) | `studio-open-setup-guidance`, `studio-open-diagnostics` and the navigation actions (FR-017, FR-027) |
 | Fixture stories for both hosts | Desktop, dashboard, degraded, optional-only, no-capabilities and totals fixtures through the testing entry (FR-004, FR-007, FR-011) |
 

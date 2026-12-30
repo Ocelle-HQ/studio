@@ -42,3 +42,11 @@
   patch error assignment (FR-024) and the absolute-location rule (FR-022) are now stated outright, and every
   acceptance scenario is observable within this mission. The items above were re-checked against the revised spec
   and still hold.
+- Updated after spec check 2 (fixes in `reviews/spec/check-2-fixes.md`): every host request carries a request
+  envelope (request identity and project binding) separate from the patch document (FR-025); the late-result
+  helper's rule is stated per entry point, with project-bound and project-independent requests and "none equals
+  none" (FR-026, US5 scenarios 7 to 9); the patch's own project identity is filled only for the project scope
+  (FR-027); each entry point's success value type is named (FR-028, FR-029) and the inventory no longer duplicates
+  the identities (FR-018); location strings are taken as given and "carries arguments" is no longer a rejection
+  (Edge Cases); duplicate rows, duplicate widget ids and wrongly shaped `set`/`reset` have codes (FR-018, FR-022,
+  FR-024); FR-009 and FR-012 are restated as checkable properties. The items above were re-checked and still hold.
