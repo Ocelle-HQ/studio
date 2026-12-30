@@ -204,14 +204,14 @@ twice at the final head (SC-003, FR-016).
   files in `package.json`'s `test:scripts` list, any file inside a directory suite in its `index.js`; no change to
   `test:story-flow`, the hygiene `ciCommand` or concurrency flags. `sync-check.mjs`, `entry-points.test.mjs` and
   `story-test-lists.test.mjs` pass.
-- [ ] T026 [US2] Run `node scripts/test-inventory.mjs compare --expected
+- [X] T026 [US2] Run `node scripts/test-inventory.mjs compare --expected
   specs/028-hygiene-leg-cpu/evidence/test-inventory-phase-1.txt` (exit 0) and the control (one test deleted in a
   temporary copy, exit 1); record the control's output in
   `specs/028-hygiene-leg-cpu/evidence/test-inventory-control.txt` (data-model.md).
-- [ ] T027 [US2] Measure each `test:scripts` file's wall time alone again and write
+- [X] T027 [US2] Measure each `test:scripts` file's wall time alone again and write
   `specs/028-hygiene-leg-cpu/evidence/phase-2-after.json` (data-model.md, with `target_s` = SC-002); the slowest entry
   is within the target.
-- [ ] T028 [US2] Measure SC-007 per plan D11 on the machine of T018 and T021: `pnpm test:scripts` 5 runs and the pooled leg at
+- [X] T028 [US2] Measure SC-007 per plan D11 on the machine of T018 and T021: `pnpm test:scripts` 5 runs and the pooled leg at
   least 7 runs per head, phase 1 head and phase 2 head alternating; add the runs to `evidence/leg.json`
   (`leg.json.test_scripts[]`, `leg.json.local[]`) and fill data-model.md `leg.json.sc007` including its `verdict`.
 - [ ] T029 [US2] Run the gates at the phase head: `pnpm hygiene && pnpm test:scripts && pnpm test:terminology`,

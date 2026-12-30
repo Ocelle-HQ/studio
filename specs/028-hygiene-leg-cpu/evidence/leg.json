@@ -77,6 +77,150 @@
           "ok": true
         }
       ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "ef8cd2bff9d181b7c18efed65e04dce87b36b0ca",
+      "label": "phase-1-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "session": "phase 2 SC-007 session (T028): both heads in clean clones of the branch with the repository node_modules linked in, alternating (odd rounds phase 1 head first, even rounds phase 2 head first), one machine, no other load",
+      "runs": [
+        {
+          "leg_s": 197.994,
+          "cpu_s": 641.731,
+          "wall_s": 201.272,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 588.627
+        },
+        {
+          "leg_s": 201.204,
+          "cpu_s": 653.554,
+          "wall_s": 204.11,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 602.871
+        },
+        {
+          "leg_s": 195.096,
+          "cpu_s": 635.032,
+          "wall_s": 198.083,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 582.215
+        },
+        {
+          "leg_s": 196.649,
+          "cpu_s": 639.206,
+          "wall_s": 199.859,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 585.394
+        },
+        {
+          "leg_s": 206.264,
+          "cpu_s": 668.444,
+          "wall_s": 209.796,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 612.192
+        },
+        {
+          "leg_s": 225.324,
+          "cpu_s": 722.85,
+          "wall_s": 229.238,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 660.34
+        },
+        {
+          "leg_s": 227.625,
+          "cpu_s": 734.665,
+          "wall_s": 231.743,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 682.074
+        }
+      ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "239894446e4ee055ab50b845baa230cdd310ccd5",
+      "label": "phase-2-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "session": "phase 2 SC-007 session (T028): both heads in clean clones of the branch with the repository node_modules linked in, alternating (odd rounds phase 1 head first, even rounds phase 2 head first), one machine, no other load",
+      "runs": [
+        {
+          "leg_s": 172.635,
+          "cpu_s": 631.044,
+          "wall_s": 175.531,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 536.595
+        },
+        {
+          "leg_s": 178.177,
+          "cpu_s": 650.413,
+          "wall_s": 181.779,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 554.177
+        },
+        {
+          "leg_s": 174.445,
+          "cpu_s": 635.774,
+          "wall_s": 178.435,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 538.756
+        },
+        {
+          "leg_s": 174.619,
+          "cpu_s": 634.203,
+          "wall_s": 177.597,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 539.284
+        },
+        {
+          "leg_s": 182.538,
+          "cpu_s": 665.42,
+          "wall_s": 185.532,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 564.015
+        },
+        {
+          "leg_s": 185.899,
+          "cpu_s": 675.702,
+          "wall_s": 189.474,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 573.045
+        },
+        {
+          "leg_s": 210.059,
+          "cpu_s": 757.939,
+          "wall_s": 213.222,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 653.951
+        }
+      ]
     }
   ],
   "test_scripts": [
@@ -123,7 +267,157 @@
           "ok": true
         }
       ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "ef8cd2bff9d181b7c18efed65e04dce87b36b0ca",
+      "label": "phase-1-head",
+      "command": "pnpm test:scripts",
+      "session": "phase 2 SC-007 session (T028): both heads in clean clones of the branch with the repository node_modules linked in, alternating (odd rounds phase 1 head first, even rounds phase 2 head first), one machine, no other load",
+      "runs": [
+        {
+          "wall_s": 137.385,
+          "cpu_s": 267.044,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 118.536,
+          "cpu_s": 230.133,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 126.141,
+          "cpu_s": 247.937,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 121.615,
+          "cpu_s": 242.486,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 119.192,
+          "cpu_s": 239.328,
+          "tests": 1617,
+          "ok": true
+        }
+      ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "239894446e4ee055ab50b845baa230cdd310ccd5",
+      "label": "phase-2-head",
+      "command": "pnpm test:scripts",
+      "session": "phase 2 SC-007 session (T028): both heads in clean clones of the branch with the repository node_modules linked in, alternating (odd rounds phase 1 head first, even rounds phase 2 head first), one machine, no other load",
+      "runs": [
+        {
+          "wall_s": 98.609,
+          "cpu_s": 257.906,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 92.119,
+          "cpu_s": 240.926,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 96.35,
+          "cpu_s": 252.337,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 94.391,
+          "cpu_s": 246.505,
+          "tests": 1617,
+          "ok": true
+        },
+        {
+          "wall_s": 85.193,
+          "cpu_s": 223.683,
+          "tests": 1617,
+          "ok": true
+        }
+      ]
     }
   ],
-  "notes": "cpu_s is user+sys of the command and its waited children (bash time); leg_s is the leg duration gate-proof prints; wall_s the bash time real figure. Every hygiene leg run: clean exit 0, 30 of 30 plants refused (exit 1, pattern matched)."
+  "notes": "cpu_s is user+sys of the command and its waited children (bash time); leg_s is the leg duration gate-proof prints; wall_s the bash time real figure. Every hygiene leg run: clean exit 0, 30 of 30 plants refused (exit 1, pattern matched).",
+  "sc007": {
+    "test_scripts_wall": {
+      "phase1_median": 121.615,
+      "phase2_median": 94.391,
+      "phase1_range": [
+        118.536,
+        137.385
+      ],
+      "phase2_range": [
+        85.193,
+        98.609
+      ],
+      "ratio": 0.7761,
+      "verdict": "pass"
+    },
+    "leg_time": {
+      "phase1_median": 201.204,
+      "phase2_median": 178.177,
+      "phase1_range": [
+        195.096,
+        227.625
+      ],
+      "phase2_range": [
+        172.635,
+        210.059
+      ],
+      "ratio": 0.8856,
+      "verdict": "pass"
+    },
+    "leg_cpu": {
+      "phase1_median": 653.554,
+      "phase2_median": 650.413,
+      "phase1_range": [
+        635.032,
+        734.665
+      ],
+      "phase2_range": [
+        631.044,
+        757.939
+      ],
+      "ratio": 0.9952,
+      "verdict": "pass"
+    },
+    "test_scripts_cpu_info": {
+      "phase1_median": 242.486,
+      "phase2_median": 246.505,
+      "phase1_range": [
+        230.133,
+        267.044
+      ],
+      "phase2_range": [
+        223.683,
+        257.906
+      ],
+      "ratio": 1.0166,
+      "verdict": "pass"
+    },
+    "note": "ratio = phase2_median / phase1_median; verdict pass when ratio <= 1.05, fail when above with disjoint ranges, inconclusive when above with overlapping ranges (plan D11). test_scripts_cpu_info is informational, not an SC-007 figure. Both heads were measured in one session on one machine; it is not the machine of T018 and T021 (model differs), see notes."
+  },
+  "notes_phase_2": "Phase 2 (T028, SC-007): the phase-1-head and phase-2-head entries with a \"session\" field were measured in one session on one machine, alternating, in clean clones of the branch at ef8cd2bf (phase 1 head, the phase 2 base) and 23989444 (phase 2 code head), each set up with pnpm install --offline --frozen-lockfile. That machine is not the machine of T018 and T021 (model \"Intel(R) Xeon(R) Processor @ 2.10GHz\" here, \"@ 2.30GHz\" there), so FR-015's one-machine rule holds within the SC-007 comparison but not against the phase 1 figures; the earlier phase-1-head entries (revision a0a31364) are kept unchanged and are not used in sc007. Every leg run: clean exit 0, every plant refused (gate-proof \"proven (clean 0, planted 1)\", 31 runs). Every test:scripts run: exit 0, 1617 tests, 0 failures. The machine slowed down during the session (the last two leg rounds of both heads are the slowest); alternation spreads that over both heads."
 }
