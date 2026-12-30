@@ -1,154 +1,141 @@
 ---
-analyzed_at: 2026-12-30T00:56:21Z
-input_digest: sha256:bfc6befa66c73bebe1d820feee18d9431f4b543e4a9c4b22855354affc574446
+analyzed_at: 2026-12-30T01:24:22Z
+input_digest: sha256:53189c426042b18419bfceca6d1ec8c91981b321282437498cf0168a49850fdd
 critical: 0
-high: 2
+high: 1
 medium: 0
-low: 6
+low: 7
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature: `specs/006-studio-core-follow-ups`. Inputs: spec.md, plan.md, tasks.md, research.md, data-model.md,
-contracts/rust-api.md, quickstart.md and the constitution. Also read: `crates/studio-core/src/contract.rs` and
-`tests/parse_bound.rs` at HEAD, the `yaml_serde` 0.10.7 sources (`src/loader.rs`, `src/de.rs`,
-`src/libyaml/parser.rs`), the libyaml-rs 0.3.0 manifest and API, `scripts/supply-chain/check.mjs`,
-`.github/security-age-exceptions.json`, `tooling/speckit/governance/classes.json`, the triage record and
-`reviews/phase-3/{base.sha,scaffold.sha,route.json}`. This re-analysis is at `7d0b7ead`. That commit replaces the
-textual span rules of R2-01 (b) with the operator's refinement: an events-only libyaml-rs 0.3.0 pass after the textual
-nesting and `%TAG` checks, `ALIAS_EXPANSION_CAP = DOCUMENT_CAP / 2 * 3` = 6,291,456 node events, detail
-`"alias expansion over 6291456 events"` (plan.md § Operator decisions R2-01 and R2-02, L284-389).
-`.specify/extensions.yml` registers no `before_analyze` or `after_analyze` hook.
+Feature: `specs/006-studio-core-follow-ups`. This re-analysis is at `35078dee`, which applies the operator's U15
+option (a), I23, L16 and I24 to spec.md FR-007, plan.md § Operator decisions R2-01 and R2-02, research.md R6,
+data-model.md § Actual, contracts/rust-api.md § Host guidance, quickstart.md and tasks.md T030-R2 to T042-R2.
 
-**Consistency of the new text.** spec.md FR-007, plan.md, research.md R6, data-model.md § Actual, contracts/rust-api.md
-§ Host guidance, quickstart.md and tasks.md give the same cap, detail string, strict "over" comparison, check order
-and stop rules. No artifact still names the byte budget (`4194304 bytes`) or the span rules except where it records
-them as withdrawn. Counting the events of the parser `yaml_serde` uses removes the whole class of textual
-misreadings: U11 to U14 and C6 are resolved by design. Two gaps remain, both in what the count measures, not in how
-it reads YAML:
+Inputs: those artifacts and the constitution. Also read: `contract.rs` and `tests/parse_bound.rs` at HEAD, the
+`yaml_serde` 0.10.7 sources (`src/loader.rs`, `src/de.rs`, `src/libyaml/parser.rs`, `src/libyaml/tag.rs`) and
+libyaml-rs 0.3.0 (`src/parser.rs`, `src/api.rs`). `.specify/extensions.yml` registers no `before_analyze` or
+`after_analyze` hook.
 
-- *Name resolution* matches `yaml_serde`'s loader at alias time but not at replay time (I23).
-- *An event is not a unit of cost*: an alias to a long scalar is counted 1 but copies the whole scalar (U15).
+**Summary.** I23, U15, L16 and I24 are resolved by design and by the planned tests. A prototype of the counter,
+written as plan.md defines it, gives every total that tasks.md states. The four T030-R2 functions fail on detail
+assertions on the red commit and on the scaffold, with no abort. The phase base gives `E0432` only.
 
-Each gap is an unbounded bypass of the bound R2-01 is for, and each was shown on a document within `DOCUMENT_CAP`.
-Neither is CRITICAL: no constitution principle is violated, and the operator's choice of (b), refined, stands (IX).
+One new HIGH finding, U16, is outside the alias budget. libyaml expands a `%TAG` handle into a fresh copy of its
+prefix on every node that uses it, and `yaml_serde`'s loader keeps every copy. A 334 kB document reached a 2.05 GB
+peak. At 4 MiB, `yaml_serde` aborted on an allocation failure, and the planned alias pass itself ran for more than
+60 s.
 
-### `yaml_serde` 0.10.7 against the counter, point by point
+### `yaml_serde` 0.10.7 replay against the weighted counter
 
-| Point | `yaml_serde` (source) | plan.md | Verdict |
-|-------|-----------------------|---------|---------|
-| Parser setup | `Parser::new` (`libyaml/parser.rs` L67-81): `yaml_parser_initialize`, `set_encoding(UTF8)`, `set_input_string` over the bytes it gets. `contract.rs` L187 passes `bytes` with the BOM | same calls, same bytes, BOM included (L311-314) | matches |
-| Stop at document end | `loader.rs` L78: `DocumentEnd` returns the document; `StreamEnd` likewise (L69-77) | admits at the first `DocumentEnd` or `StreamEnd` | matches. The second document is loaded (linear, no replay) and refused with `MoreThanOneDocument` (`de.rs` L143-147) |
-| libyaml error | `loader.rs` L61-66: stops, `document.error` set, events so far kept and replayed first (`de.rs` L132-142) | stops and admits; replay bounded by what was counted | matches |
-| Unknown alias | `loader.rs` L79-85: `UnknownAnchor`, stops, earlier events replayed | stops and admits (I21 rationale corrected) | matches |
-| Anchor id | `id = anchors.len()`, then `anchors.insert(anchor, id)` (overwrites a reused name's id), then `aliases.insert(id, events.len())` (L86-112) | `id = names.len()` before the insert, `names.insert`, slot pushed or overwritten | matches, including P8 (`e: *a` names `d`) and P8b (an `Open` slot) |
-| Alias resolution | name to id **at alias time** (`anchors.get`, L79); id to node **at replay time**, through the final `document.aliases` (`de.rs` L486, `self.document.aliases.get(pos)`), which a later anchor may have overwritten | both steps at alias time: `names[name]`, then `slots[id]` (L323-324) | **differs (I23)** |
-| Replay cost | `jump` replays the target's events. Every scalar is deserialised into a fresh `serde_json::Value::String` (a copy of its bytes), and so is every mapping key | a scalar counts 1 whatever its length (L325-326) | **under-counts bytes (U15)** |
-| Merge key | no merge for a `serde_json::Value`, `<<` stays a key | counts like any alias | matches |
+| What replay touches | `yaml_serde` (source) | plan.md | Verdict |
+|---------------------|-----------------------|---------|---------|
+| Scalar values and keys | The loader copies `data.scalar.length` bytes once into `Scalar.value` (`libyaml/parser.rs` L120-122). Each replay hands `serde_json` a `&str` (`de.rs` `visit_scalar`, L860-902), and `serde_json` allocates a new `String` for a value or a map key | counted at `data.scalar.length`, keys included, whatever type the scalar resolves to (L356-361) | bounded; numbers, booleans and nulls are over-counted, which is safe |
+| Tags | The loader stores one `Tag(Box<[u8]>)` per event (`parser.rs` L119, L158-162; linear in events). Replay only **borrows** it: compared in `visit_scalar` (`Tag == str` is a slice comparison, `tag.rs` L22-26), or passed as `&'document str` to `visit_enum` (`de.rs` L1211-1252, `EnumAccess.tag`). It is never cloned | 0 bytes (L361-363) | **matches: replay never copies a tag**. The rationale has a wrong detail (A3), and there is a load-time amplification through `%TAG` (U16) |
+| Anchor and alias names | The loader `.take()`s the anchor into the `anchors` map (`loader.rs` L91-111). `Event::Alias` holds only the id (L83-84) | 0 bytes | matches; nothing is copied per replay |
+| Other per-replay work | `serde_json` `Vec` and `Map` nodes, one per replayed event (`preserve_order`: an `IndexMap` hashes each key once, O(length)). Number parsing is O(length) without allocation. Error paths copy only on refusal | events + bytes | bounded by events and bytes up to a constant factor (the JSON escaping in `canonical_json` is at most 6× the bytes) |
+| Binding | name to id at alias time (`loader.rs` L83); id to node at replay, through the final `document.aliases` (`de.rs` L486) | `used` flag per slot; an anchor that overwrites a used slot is refused (L341-355) | **matches** (I23 resolved, analysis below) |
+| Repetition limit | `jumpcount > events.len() * 100` (`de.rs` L481-484) | not relied on | consistent |
 
-### Probes (scratch builds outside the repository, removed afterwards; `yaml_serde` 0.10.7 and libyaml-rs 0.3.0 as locked; a counter written exactly as plan.md L311-348 and T034-R2 define it; release; `ulimit -v` 4 GB; peak = `VmHWM`)
+**I23 used-flag logic.** At an alias, the slot holds either the size of the last anchor event written to that id
+(an exact count) or the size of an enclosing collection whose anchor wrote the id before an inner anchor took it.
+That size is at least the inner node's, so it over-counts, which is safe. After an alias marks the slot used, no
+anchor can rebind the id without the `REUSED` refusal. A collection's end event writes a size but changes no binding
+in `yaml_serde`, so the final binding is always one the pass has counted. Probes:
 
-| Probe | Document | Counter (plan.md) | `yaml_serde` |
-|-------|----------|-------------------|--------------|
-| P30 | `x: &a 1\ny: &a 2\np: [*a, *a]\nw: &g [1, 2, 3, 4, 5]\n` | admits, total 2 | `Ok`, **`p` = `[[1,2,3,4,5],[1,2,3,4,5]]`**: both aliases replay `w`, which is defined after them |
-| P31 | the same with 200,000 aliases in `p` and 2,000 items in `w` (804 kB) | admits, total 200,000 (3 % of the cap) | **`memory allocation of 73728 bytes failed`**, process aborted |
-| P32 | `head()` + `r1: &a0 1\np: [*a0, *a0]\nr2: &g [*a6, *a6, *a6, *a6, *a6]\n` (361 B) | admits, total 3,910,684 (the true replay is about 10.3 M) | `repetition limit exceeded` in 2 ms, so it is safe as a red case |
-| P33 | `a: &a ` + a 1 MiB plain scalar + `\nb: [*a, *a, …]` with 1,500 aliases (1.05 MB) | admits, total 1,500 (0.02 % of the cap) | `Ok`, **a 1.57 GB value, 1.54 GB peak**. At 4 MiB (a 2 MiB scalar and about 524,000 aliases) that is about 1.1 TB, an allocation abort |
-| P34 | 16,384 lines of 127 `? ` then `?` (4 MiB) | 6,275,074 node events | matches plan.md L351-353 |
-| P35 | every unit of 1 to 4 bytes over `?-:[]{},!&*`, space, line break, `a`, `'`, `"`, `\|`, tab and `#`, repeated to 8 KiB at the top level and inside `[ ]` and `{ }`, counting only parses that end without error | densest: `? `, `? ? ` (1.5 events per byte); nothing above | confirms "no denser shape found", over a wider alphabet than the planner's |
+- `x: &a 1\ny: &a [&g 5, *g, 7]\nz: *g\n`: admitted. The pass counts the inner `*g` exactly and `z` at `y`'s size,
+  an over-count. `yaml_serde` returns `Ok`.
+- `x: &a 1\ny: &a [*a, &g 5]\n`: refused with the events detail, because the slot is `Open`. `yaml_serde` returns
+  `Ok`, with `y` = `[5, 5]`. The refusal is safe but conservative and misattributed (I25, LOW).
 
-**The cap derivation.** The arithmetic holds (3/2 × 4,194,304 = 6,291,456; P34; P35). A denser alias-free shape, had
-one been found, would not weaken the bound: the cap limits only the replay beyond what the document produces itself.
-An admitted document costs at most its own events plus the cap. If the densest alias-free document held more events
-than the cap, the cap would sit below it and "at most about twice the alias-free work" would still hold, only more
-conservatively. The reasoning fails where it equates an event with a unit of work. A replayed event costs about what
-an own event costs only when its scalar is short. The document's own scalars total at most 4 MiB, but replayed
-scalars have no byte limit (U15).
+Neither shape occurs without a reused name, and PyYAML never reuses one.
 
-**The previous highs and I22.** All are resolved by design and by the planned tests, except that I20's mirror is
-incomplete (I23). I ran every T030-R2 document through the plan-faithful counter. Each budget case is refused with the
-total tasks.md states: `laughs()` at 7,259,174; every `defs()` position at 8,367,128; the multi-line cases (a) to (f)
-from 8,367,128 to 8,367,134; P8 at 7,093,859; the self-references, P8b, `&r` with and without `---` and `&k` alone
-as `Open`. Every guard is admitted: `defs()` at 4,547,316, the unknown aliases stopping, the second document, reuse
-guards at 727,513 and 3,910,682, and `&k a: *k` closed. The shared bundle has a total of 52 and 62 events of its own.
+**Cap derivations and tie rule.** 4,194,304 / 2 × 3 = 6,291,456, and the byte cap is `DOCUMENT_CAP`. The prototype
+confirms every threshold that plan.md and T041-R2 state:
 
-| ID (sev.) | Status | Evidence |
-|-----------|--------|----------|
-| U11 (HIGH) | **Resolved by design** | No owner column exists any more: libyaml's events delimit every node. Tested by (e) (anchor alone, after `!!map`, under `-`), `&r` without `---` and `&k` alone |
-| U12 (HIGH) | **Resolved by design** | Tested by (d), the column-0 flow and quoted continuations (8,367,131 and 8,367,133) |
-| U13 (HIGH) | **Resolved by design** | Tested by (c), `? &f` and `: &f` with indentless sequences |
-| U14 (HIGH) | **Resolved by design** | Tested by (f), tab separation, both forms |
-| I20 (HIGH) | **Resolved as written; superseded by I23** | P8 and P8b are mirrored and tested. Only the alias-before-overwrite order is missing |
-| I21 (HIGH) | **Resolved** | The pass stops where the loader stops. The withdrawn rationale is corrected (plan.md L336-340, R6). Guards cover the unknown alias before and after the over-budget one. The fail-open risk ("an anchor the pass does not recognise") is gone, because the pass reads the same events |
-| C6 (HIGH) | **Resolved** | 11 multi-line anchors plus 6 open-slot cases, all red-safe |
-| I22 (LOW) | **Resolved** | Recomputed for events: n(n + 2), and n = 2,507 gives 6,290,063 ≤ cap < 6,295,080 (n = 2,508), in plan.md, R6 and T041-R2 |
+| Shape | Admitted | Refused |
+|-------|----------|---------|
+| one-letter items | n = 2,048: 4,198,400 events, 4,194,304 bytes | n = 2,049, bytes detail |
+| empty items | n = 2,507: 6,290,063 events | n = 2,508, events detail |
+| 4,096-byte scalar | 1,024 aliases | 1,025 aliases, bytes detail |
 
-### Red-commit safety and base-buildability (scratch builds, removed afterwards)
+P33 at size (a 2 MiB scalar) is refused at the third alias. The tie rule ("events checked first", so an alias that
+takes both totals over gives the events detail) reads the same in plan.md L384-389 and L396-401, R6 L186-188 and
+T034-R2. The byte cap's "1.5×" bound on a document's own scalars (`\L` and `\P`, 2 bytes to 3) holds.
 
-I added T030-R2's three functions, as specified, to a scratch copy of HEAD's `parse_bound.rs` (`git archive
-7d0b7ead`; `contract.rs` there has the round 1 nesting pre-pass and no budget). The copy included every listed
-budget case, guard, precedence pair and `%TAG` case, the bundle with its hand-expanded twin, and an under-1 kB
-assertion on every document. Run under `ulimit -v 4000000`:
+### Probes (scratch builds outside the repository, removed afterwards; locked crates; release unless noted; `ulimit -v` 4 GB; peak = `VmHWM`)
 
-- *Red commit (HEAD's code):* exit 101, 0.03 s, all three `FAILED` on their first detail assertion, with no signal,
-  abort or allocation failure. The first case of function 1 fails with `"not YAML (repetition limit exceeded)"`. Every
-  budget document gives either the repetition-limit error or `"recursion limit exceeded"` (the six open-slot cases).
-  17 `%TAG` directives parse (`None`). In function 3 both `TOO_DEEP` pairs hold, and `tags(17)` + `---` + `laughs()`
-  gives the repetition-limit error. Every guard holds (each gives the repetition-limit error, so none is refused with
-  `BUDGET` or `TOO_DEEP`). `digest_of(shared)` is `Ok` and equals `digest_of(expanded)`. P32 also gives the
-  repetition-limit error, so it can be added as a red case.
-- *Phase 3 scaffold* (`ba1759ae`, the four final test files overlaid): the same three functions fail on assertions
-  (`"not JSON (…) and not YAML (repetition limit exceeded)"`, `None` for 17 `%TAG` lines), with no abort.
-- *Phase base* (`6907b9e6`, the four final phase 3 test files overlaid): `cargo test -p studio-core --test
-  parse_bound --frozen --no-run` gives exactly one error, `E0432` at the `use` of `spawn_supervisor_with_hooks` /
-  `SupervisorHooks`. T042-R2's expectation holds. No planned test imports `libyaml_rs`. One that did would fail to
-  build on the base, on the scaffold and on the red commit, because the dependency only arrives with T034-R2's green
-  change. A scaffold build error would count as unusable, so the red tests must keep going through `digest_of` only,
-  as T030-R2 now says.
-- *Lockfile:* adding `libyaml-rs = "=0.3.0"` to `[workspace.dependencies]` and `{ workspace = true }` to studio-core,
-  then `cargo metadata --offline`, changes `Cargo.lock` by exactly one line, `"libyaml-rs",` in studio-core's
-  dependencies, as T034-R2 says.
+The counter is a prototype written as plan.md L332-401 and T034-R2 define it, `used` flags included.
 
-### Supply chain and `unsafe`
+| Probe | Document | Counter (plan.md) | `yaml_serde` 0.10.7 |
+|-------|----------|-------------------|---------------------|
+| every T030-R2 document | built as tasks.md L485-612 lists them | every total as stated: `laughs()` 4,925,842 events and 6,333,330 bytes (`BYTES`); `defs()` cases 8,367,128 events and 3,445,320 bytes; C6 (a) to (f) from 8,367,128 to 8,367,134; P8 7,093,859; `long_head` refusals at 4,493,824 bytes (170,466, 310,898 and 381,114 events), and 4,564,040 bytes for `{X: 1}`; P30 `REUSED` with 2 counted; P32 `REUSED` at 727,514; guards admitted (4,547,316; 727,513; 3,910,682; 90,888 events with 2,396,672 bytes; 2,658,816; 2,700,360 bytes); bundles 52 events and 151 bytes (62 own events), and 24 events and 456 bytes | — |
+| P36 | `%TAG !e! tag:` + 64 KiB of `a`, `---`, then 8,000 × `- !e!x 1` (138 kB) | admits, total (0, 0); libyaml copies 524 MB of tags in 39 ms | `Ok`, **516 MB peak** |
+| P36b | the same with a 256 KiB prefix (334 kB) | admits; 2.1 GB of tags copied | `Ok`, **2.05 GB peak** in 0.85 s |
+| P36c | the same with a 2 MiB prefix and 233,000 nodes (4 MiB; about 489 GB of tags) | **still running after 60 s** (killed) | **`memory allocation of 2097157 bytes failed`**, aborted after 2.3 s |
+| tags | `a: !<tag:x> hello` / `a: !foo hello` / `%TAG !e! tag:example.com,2026:` + `a: !e!x [1, 2]` | — | `Ok` / `invalid type: enum` / `Ok` |
 
-- *Supply chain (holds).* `Cargo.lock` L278-281 already locks `libyaml-rs` 0.3.0 (crates.io, checksum `2e126dd…`).
-  `yaml_serde` 0.10.7 requires `^0.3` (index). index.crates.io gives `pubtime` 2026-03-11T18:39:38Z, not yanked:
-  294 days before 2026-12-30. `check.mjs` `cargoAgeCheck` (L399-436) checks every registry crate in `Cargo.lock`
-  against `AGE_MS = 14 days`, whether or not it is direct. A crate already in the lock is therefore checked today, and
-  becoming direct changes nothing. `.github/security-age-exceptions.json` has `"entries": []`. libyaml-rs 0.3.0
-  declares no features, so feature unification cannot change the lock. The `cargo-pins` comment form matches the
-  existing pins.
-- *`unsafe` (allowed; no special lens).* Neither the constitution nor the plan template restricts `unsafe`. No crate
-  sets `forbid(unsafe_code)`, no workspace `[lints]` exist, and `crates/studio-core` already has seven `unsafe` sites
-  (libc in `supervisor/process.rs` and the fake service). The quality gate is `cargo clippy -- -D warnings`, which
-  does not include `clippy::undocumented_unsafe_blocks` (a restriction lint). The triage class is `feature` (areas
-  rust-host, ci-perf, docs-hygiene). Per `classes.json` that means squad lenses correctness and testability, no review
-  lens, and the phase review by `reviewer-renata` with the `rust-host` stack lens, which `contract.rs` and the
-  manifests match. No rule requires a security lens: that lens comes only with class governance-security or the
-  security area, and neither covers `Cargo.toml`. A new dependency is not a supply-chain policy change. The plan's
-  promises (heap-pinned parser, every event deleted on every path, a `// SAFETY:` comment on every block) are
-  therefore checked only by the phase reviewer's reading. No gate or evidence task checks them (L16). libyaml-rs is
-  libyaml transpiled to Rust by c2rust, not a C library, so "FFI" (plan.md L469) is loose: no foreign code or linking
-  is involved.
+### Red-commit safety and base-buildability (scratch copies via `git archive`)
+
+T030-R2's four functions and helpers were written as specified, in a scratch `parse_bound.rs`. Every document stayed
+under 1 kB (the largest is 954 bytes), and the bundle twins compare `digest_of`. Debug build, `ulimit -v` 4 GB:
+
+- **Red commit (HEAD `35078dee` code):** exit 101 in 0.02 s. All four functions fail on their first detail
+  assertion, with no signal, abort or allocation failure:
+  - function 1: `laughs`, `"not YAML (repetition limit exceeded)"` ≠ `BYTES`;
+  - function 2: `tags17`, `None` ≠ `TAGS`;
+  - function 3: `tags+laughs`, the repetition limit ≠ `TAGS`;
+  - function 4: `long X`, the repetition limit ≠ `BYTES`.
+
+  A diagnostic pass over every document behaved as tasks.md says:
+  - each budget document gives the repetition limit or `recursion limit exceeded`, within 21 ms;
+  - **P30 parses (`Ok`)**, and P32 gives the repetition limit;
+  - every guard holds, including the `long_head` guards (repetition limit), and every digest twin is equal.
+- **Scaffold (`ba1759ae`, the four final phase 3 test files overlaid):** the same four failures on assertions (`"not
+  JSON (…) and not YAML (repetition limit exceeded)"`, `None`), with no abort. P30 is `Ok`.
+- **Phase base (`6907b9e6`, the same overlay):** `cargo test -p studio-core --test parse_bound --frozen --no-run`
+  gives exactly one error, `E0432` at the `use` of `spawn_supervisor_with_hooks` / `SupervisorHooks`. T042-R2's
+  expectation holds. No planned test imports `libyaml_rs`.
+
+### L16 evidence approach (T042-R2)
+
+I checked it on a scratch crate (edition 2021, as this workspace uses; clippy 0.1.98):
+
+- An inline `mod w { #![deny(clippy::undocumented_unsafe_blocks)] … }` with a commented block passes
+  `cargo clippy -- -D warnings`.
+- With the `// SAFETY:` comment deleted, the run fails with `unsafe block missing a safety comment` at that block.
+  The positive half and the negative half are therefore sound.
+- `cargo build` (rustc only) ignores the `clippy::` attribute without a warning. The attribute is in `contract.rs`
+  (the green change), not in `tests/`, and the negative run happens outside the repository. So the approach cannot
+  affect the red commit, the scaffold check or `compileRed`: it is red-safe.
+
+One gap (L17): in the same module, an `unsafe fn` whose body dereferences a raw pointer **without** an `unsafe`
+block passes the deny. In edition 2021 `unsafe_op_in_unsafe_fn` is allow-by-default. Adding
+`#![deny(unsafe_op_in_unsafe_fn)]` made the same body fail with `E0133`.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I23 | Inconsistency | HIGH | plan.md:L318-324 (names and ids, "An alias resolves through both tables"), L330-331 (`Closed(size)` added at the alias); research.md:L174-178; tasks.md:L584-593 (T034-R2); data-model.md:L38-40 | `yaml_serde` resolves an alias to an id when it loads the alias, but resolves the id to a node only when it replays, through the final `document.aliases` map (`de.rs` L486). After a reused name, a later anchor takes the same id and overwrites that entry. Every alias already counted against the id then replays the later node. The plan adds the slot's size at alias time, so it counts the earlier node. P30: `p: [*a, *a]` replays `w`, defined after it. P31 (804 kB): the plan's counter admits at 3 % of the cap and `yaml_serde` aborts on an allocation failure. No T030-R2 case puts the alias before the overwriting anchor, and the reuse guards cannot catch it. | Refuse with the budget detail at an anchor that overwrites an existing slot (`id < slots.len()`, possible only after a name reuse) when any alias has already resolved to that id (a per-slot flag), or refuse every reused anchor name (PyYAML never reuses one). Aliases inside the overwriting node already hit `Open`. Add P32 (361 B, red-safe, repetition limit on the red commit) to T030-R2's budget list, and say in plan.md and R6 that the id-to-node binding is the final one. |
-| U15 | Underspecification | HIGH | spec.md:L279-284 (FR-007 "measured in YAML parser events"); plan.md:L325-326 (a scalar's anchor has size 1), L349-358 ("within about twice the alias-free work"), L459-462; research.md:L180-184, L213-216; contracts/rust-api.md:L38-43; data-model.md:L37-41 | The budget counts events, but `yaml_serde`'s cost per replayed event grows with the scalar's length: each alias to a scalar, and each scalar inside an aliased node, becomes a new `String` holding a copy of its bytes (keys included). P33: 1.05 MB with 1,500 aliases to a 1 MiB scalar is admitted at 0.02 % of the cap and builds a 1.57 GB value (1.54 GB peak). The same shape at 4 MiB is about 1.1 TB, which is the production allocation abort R2-01 was raised for. The cap derivation's "at most as many events as the densest alias-free document" is true, but it does not bound memory: an alias-free 4 MiB document holds at most 4 MiB of scalar bytes, while replayed bytes have no limit. | Operator decision, because FR-007 says "measured in YAML parser events". Also count replayed scalar bytes. Example: an anchor's size gets a second component, the sum of its scalars' `data.scalar.length`, with aliases adding both components and a byte cap of `DOCUMENT_CAP` or a stated multiple of it. Or weight each scalar as 1 + length / k. Give the detail and cap the same derivation discipline. Red-safe test: `defs()` with `l0: &a0` + a 10-byte scalar replays `a0` about 1.87 M times (18.7 MB) within the event cap and stops at the repetition limit on the red commit. Update FR-007, R6, contracts/rust-api.md, data-model.md and T041-R2 (measure the long-scalar shape too). |
-| L16 | Underspecification | LOW | plan.md:L374-379 (Unsafe code), L469-471 (Risks, "Unsafe FFI wrapper"); tasks.md:L583-588 (T034-R2), L639-656 (T042-R2) | `unsafe` is allowed, and no lens beyond the phase review's `rust-host` lens is required. But the wrapper's safety promises (heap-pinned parser, events deleted on every return path, `// SAFETY:` on every block) are enforced by no gate (`undocumented_unsafe_blocks` is off under `-D warnings`) and checked by no evidence item. "FFI" is inaccurate: libyaml-rs is c2rust-transpiled Rust. | Put `#[deny(clippy::undocumented_unsafe_blocks)]` on the wrapper module so the clippy gate checks the comments, and name the wrapper (event deletion on early returns, `Drop`) as a phase review focus in T042-R2's fix note. Say "unsafe wrapper over libyaml-rs's C-style API" instead of "FFI". Optional: a Miri run of one small `digest_of` case, feasible because no C code is involved. |
-| I24 | Inconsistency | LOW | tasks.md:L542 (T030-R2, shared bundle) | "52 events in total": the counter's expansion total for `shared` is 52, while the document itself has 62 node events. The wording reads as the latter. | Say "its aliases expand to 52 events". |
-| I19 | Inconsistency | LOW | research.md:L436 (R11 leftover-parse row) vs R6; crates/studio-core/README.md Known limits | Carried forward unchanged: R11 and the crate README still say "Not bounded by the pre-pass". These are pending edits of T040-R2 and T041-R2, which name them. | None beyond T040-R2 and T041-R2. |
-| U9 | Underspecification | LOW | tasks.md T029; research.md R5 Test; quickstart.md:L51 | Carried forward unchanged: T029 asserts only the total after `stop()` (3), which merges US5 scenarios 4 and 7. | Optional: also assert `count == 2` after the drained `Stopped`. |
+| U16 | Underspecification | HIGH | spec.md:L279-293 (FR-007, "Parsing … MUST be bounded"), L348 (SC-003); plan.md:L468-483 (R2-02 bounds only the directive count), L533-546 (the claim "the slowest admitted document is either a nesting shape or one of the largest expansions"), L547-551 ("Alias pass cost … linear, about 0.26 s for 4 MiB"); research.md:L164-171 (R6 `%TAG`); tasks.md:L663-671 (T040-R2 states the bound), L673-705 (T041-R2 measures no tag shape) | libyaml builds each node's tag as `malloc(prefix_len + suffix_len + 1)` and copies the `%TAG` prefix into it (libyaml-rs `parser.rs` L500-524). Every node written `!e!x` therefore carries its own copy of the prefix, and `yaml_serde`'s loader keeps one `Tag` box per event for the whole document (`libyaml/parser.rs` L119, L158-162). The prefix is written once, so the amplification is prefix length × tagged nodes, with no aliases at all. P36b: 334 kB, `Ok`, 2.05 GB peak. P36c (4 MiB): `yaml_serde` aborts on an allocation failure. The planned alias pass sees the same per-event copies (it deletes each one, so its memory stays flat), but it ran for over 60 s on P36c, against a 10 s budget, in a `spawn_blocking` thread the deadline cannot stop. `yaml_serde` would then abort the host. The 16-directive cap does not help, because one directive suffices. | Operator decision, because FR-007 lists the refusal set. The check must come before libyaml, because libyaml-rs itself performs the copy. Options: (a) the textual pre-pass refuses a `%TAG` whose prefix is longer than a stated bound (for example 64 bytes, which caps the copies at about 4 MiB / 6 bytes per node × 65 ≈ 45 MB) with its own detail; (b) refuse every `%TAG` (R2-02 option (a), not chosen before); (c) a textual count of prefix length × handle uses (more to misread). Then: a red-safe T030-R2 case (for example a 512-byte prefix and 100 nodes: about 51 kB of tags, no blowup on the red commit), a T041-R2 measurement of the largest admitted prefix shape, and updates to FR-007, R6, data-model.md, contracts/rust-api.md and the plan's bound and pass-cost claims. |
+| L17 | Underspecification | LOW | plan.md:L443-455 (Unsafe code, Lint: libyaml-rs exposes `unsafe fn`, wrapper modelled on `yaml_serde`'s `unsafe fn convert_event` and `optional_anchor`); tasks.md:L633-638 (T034-R2), L712-717 (T042-R2) | `#![deny(clippy::undocumented_unsafe_blocks)]` checks `unsafe` blocks only. In edition 2021, an `unsafe fn` in the wrapper may call libyaml-rs or dereference raw pointers with no block and no `// SAFETY:` comment, and the gate stays green (scratch crate above). | Add `#![deny(unsafe_op_in_unsafe_fn)]` beside the clippy deny in the wrapper submodule, which forces blocks inside `unsafe fn` (and so comments), and include that line in T042-R2's grep. Or say that the wrapper declares no `unsafe fn`. |
+| A3 | Ambiguity | LOW | plan.md:L361-363 | "A node with a non-core tag goes through `visit_enum`, which `serde_json::Value` refuses" is true only for a resolved tag that starts with `!` (`parse_tag`, `de.rs` L1192-1203). A verbatim `!<tag:x>` or a `%TAG`-expanded `tag:…` tag is accepted as untyped (probe: both `Ok`). The conclusion holds: replay copies no tag. | Reword to "a tag is never copied into the value: replay only compares it or passes it by reference (`de.rs` `visit_scalar`, `EnumAccess`)". |
+| I25 | Inconsistency | LOW | plan.md:L380-383 (slot `Open`: "`yaml_serde` would recurse until its depth limit"), L349-352 | After a reused name, an alias inside a collection that holds the reused id can meet `Open` while `yaml_serde` replays a finite later node: `x: &a 1\ny: &a [*a, &g 5]\n` parses `Ok` (`y` = `[5, 5]`) but is refused with `"alias expansion over 6291456 events"`. The refusal is safe, since its later anchor `g` would be refused as `REUSED` anyway, but the stated reason is wrong for it. | Say that an `Open` slot is a self-reference or, after a reused name, a rebinding, both refused with the events detail. Or refuse it with `REUSED` when the slot's id is below `slots.len()` because of a reuse. |
+| I19 | Inconsistency | LOW | research.md:L466 (R11 leftover-parse row) vs R6; crates/studio-core/README.md Known limits | Carried forward unchanged: R11 and the crate README still say "Not bounded by the pre-pass". These are pending edits of T040-R2 and T041-R2, which name them. | None beyond T040-R2 and T041-R2 (and U16, so they do not claim a bound that `%TAG` breaks). |
+| U9 | Underspecification | LOW | tasks.md:L353-362 (T029); research.md R5 Test; quickstart.md:L51 | Carried forward unchanged: T029 asserts only the total after `stop()` (3), which merges US5 scenarios 4 and 7. | Optional: also assert `count == 2` after the drained `Stopped`. |
 | A2 | Ambiguity | LOW | research.md:L133-135 (R6) | Carried forward unchanged: "over-counts" and "a lower bound on true YAML depth" read as contradictory. | Reword L135 to "not an upper bound". |
-| I6 | Inconsistency | LOW | research.md R6 Tests case 3; quickstart.md:L52; tasks.md T030 case 3 | Carried forward unchanged: only T030 carries the qualifier "starts at column 0 and has no other block indicator" for the admitted 128-level line. | Add the qualifier to R6 case 3 and to the quickstart row. |
+| I6 | Inconsistency | LOW | research.md:L251-254 (R6 Tests case 3); quickstart.md:L52; tasks.md:L380 (T030 case 3) | Carried forward unchanged: only T030 carries the qualifier "starts at column 0 and has no other block indicator" for the admitted 128-level line. | Add the qualifier to R6 case 3 and to the quickstart row. |
 
-### Other previous findings
+### Previous findings
 
-| ID | Status |
-|----|--------|
-| I16, C3, I17, U10, C4, I18, C5 | Resolved earlier; `7d0b7ead` keeps their evidence (C3's positions, U10's precedence pairs, C4's column-0 guard and C5's T041-R2 measurement are all still in T030-R2 and T041-R2) |
-| U8, I14, I15, I7, I8-I13, U5-U7, A1, I5, C1, C2, I1-I4, U1-U4 | Resolved or decided earlier; unchanged |
+| ID (sev.) | Status | Evidence |
+|-----------|--------|----------|
+| I23 (HIGH) | **Resolved by design and by tests** | plan.md L336-355, R6 L188-196, T034-R2: `used` flag, refusal at an anchor that overwrites a used slot, detail `"alias expansion through a reused anchor name"`. It mirrors `de.rs` L486, as shown above. T030-R2 function 4 refuses P30 (`Ok` on the red commit) and P32 with `REUSED`, and keeps the alias-before-reuse and no-later-anchor guards with digests |
+| U15 (HIGH) | **Resolved by design and by tests** (operator option (a)) | FR-007 now reads "events and scalar bytes". Two components per size and total; `data.scalar.length` is exactly what `yaml_serde` copies; keys are counted; tags and names count 0, and replay copies neither. Byte cap `DOCUMENT_CAP` with the tie rule. Tested by `laughs()` (bytes first) and the three `long_head` refusals (a scalar anchor, a string inside a sequence, a mapping key, each through five levels), with guards one level lower and a text-bearing bundle. T041-R2 measures the event, byte and long-string limits and the refused P33 at size. The one remaining byte source is U16, which is load-time, not replay |
+| L16 (LOW) | **Resolved**, with a gap (L17) | Private inline submodule under `#![deny(clippy::undocumented_unsafe_blocks)]`; "FFI" dropped (only the "not FFI" note in T034-R2 remains); T042-R2 has a grep and a scratch negative run, which is sound and red-safe; the fix note names the wrapper as a review focus |
+| I24 (LOW) | **Resolved** | tasks.md L560-561: "62 node events of its own, and its aliases expand to 52 events and 151 bytes" (prototype: 62 own, 52 and 151) |
+| U11-U14, I20-I22, C6 | Resolved earlier; `35078dee` keeps their cases (all totals re-verified above) | |
+| I16, C3, I17, U10, C4, I18, C5, U8, I14, I15, I7, I8-I13, U5-U7, A1, I5, C1, C2, I1-I4, U1-U4 | Resolved or decided earlier; unchanged | |
 
 **Coverage Summary Table:**
 
@@ -160,7 +147,7 @@ assertion on every document. Run under `ulimit -v 4000000`:
 | FR-004 stream-generation | Yes | T014, T016, T021, T023, T024, T025 | |
 | FR-005 terminal-state-after-panic | Yes | T002, T004, T007, T008, T010, T011, T012 | phase 1 approved |
 | FR-006 retry-drain | Yes | T029, T036, T041 | U9 optional |
-| FR-007 parse-bound (nesting, alias budget, `%TAG`) | Yes | T030, T034, T035, T040, T041; T030-R2, T034-R2, T040-R2, T041-R2, T042-R2 | I23 (replay-time binding), U15 (scalar bytes) |
+| FR-007 parse-bound (nesting, alias budget, `%TAG`) | Yes | T030, T034, T035, T040, T041; T030-R2, T034-R2, T040-R2, T041-R2, T042-R2 | U16 (`%TAG` prefix expansion) |
 | FR-008 owner-scan-off-worker | Yes | T027, T028, T031, T037, T041 | D2 |
 | FR-009 transient-spawn-retry | Yes | T028, T032, T038, T039 | D2 |
 | FR-010 supervisor-pin-mapping | Yes | T015, T020 | |
@@ -170,11 +157,11 @@ assertion on every document. Run under `ulimit -v 4000000`:
 | FR-014 no-dependency-on-tests | Yes | T043, T047, T053 | D3 |
 | FR-015 no-unread-logs | Yes | T045, T049 | |
 | FR-016 readiness-race-integration | Yes | T050, T052 | |
-| FR-017 red-first-evidence | Yes | T013, T026, T042, T030-R2, T042-R2, T053 | fix-round red fails on assertions (prototype) and builds on the base with `E0432` only |
+| FR-017 red-first-evidence | Yes | T013, T026, T042, T030-R2, T042-R2, T053 | fix-round red fails on assertions on the red commit and the scaffold, and gives `E0432` only on the base (verified) |
 | FR-018 phase-1-holds-FR-001-FR-005 | Yes | T001-T013 | |
 | SC-001 items-traceable | Yes | item table, T053 | |
 | SC-002 panic-terminal-1s | Yes | T004, T012 | |
-| SC-003 parse-4MiB-budget | Yes | T030, T041, T041-R2, T042-R2 | the bound holds only once I23 and U15 are fixed |
+| SC-003 parse-4MiB-budget | Yes | T030, T041, T041-R2, T042-R2 | the start check ends in time, but U16 leaves a host abort after it |
 | SC-004 owner-scan-50ms | Yes | T031, T041 | |
 | SC-005 no-test-binaries-release | Yes | T053 | |
 | SC-006 double-retry-one-discovery | Yes | T029, T041 | U9 optional |
@@ -189,7 +176,7 @@ assertion on every document. Run under `ulimit -v 4000000`:
 | `DegradedReason.SupervisorPanicked` | data-model.md § DegradedReason | T002, T004, T007, T008 | consistent |
 | `Digest.is_unavailable` | data-model.md § Digest | T014, T019 | consistent |
 | `Actual.PinUnreadable.detail` | data-model.md § Actual | T014, T019, T020 | consistent |
-| `Actual.Unparseable.detail` (pre-pass details) | data-model.md § Actual | T030, T034, T030-R2, T034-R2 | consistent: `"nesting deeper than 128"`, `"more than 16 %TAG directives"` and `"alias expansion over 6291456 events"` match in data-model, plan, R6, contracts, quickstart and tasks |
+| `Actual.Unparseable.detail` (pre-pass details) | data-model.md § Actual | T030, T034, T030-R2, T034-R2 | consistent: the five details (`"nesting deeper than 128"`, `"more than 16 %TAG directives"`, `"alias expansion over 6291456 events"`, `"alias expansion over 4194304 bytes"`, `"alias expansion through a reused anchor name"`) match in spec, data-model, plan, R6, contracts, quickstart and tasks |
 | `ChangeStream.endpoint` / `ChangeStream.generation` | data-model.md § ChangeStream | T014, T021 | consistent |
 | `ServiceEndpoint.loopback` | data-model.md § ServiceEndpoint::loopback | T014, T017, T022 | consistent |
 | `SupervisorHooks.ownership_probe` | data-model.md § SupervisorHooks and spawn_supervisor_with_hooks | T028, T031, T037 | consistent |
@@ -198,14 +185,13 @@ assertion on every document. Run under `ulimit -v 4000000`:
 
 **Constitution Alignment Issues:** none.
 
-- VIII: the fix round's red commit is test-only, in `tests/`, fails on detail assertions without exhausting memory on
-  the red commit and on the scaffold, and adds no base build error (prototype).
+- VIII: the fix round's red commit is test-only, in `tests/`. Verified: it fails on detail assertions, without
+  exhausting memory, on the red commit and on the scaffold, and adds no base build error.
 - III: no file under `contracts/` changes.
-- IX: R2-01 (b) refined carries the operator and the relaying session, and I23 and U15 ask for the definition to be
-  completed, not for the decision to change.
-- VII: this report names no absolute or temporary path, and the scratch copies lived outside the repository and were
-  removed.
-- `unsafe`: the constitution has no rule on it (see above).
+- IX: U15 (a), I23 and L16 carry the operator and the relaying session. U16 asks the operator for a new refusal,
+  not for a change to an earlier decision.
+- VII: this report names no absolute or temporary path. The scratch copies lived outside the repository and were
+  removed. T042-R2's negative clippy run must redact its scratch paths, as T042-R2 already requires for every log.
 
 **Unmapped Tasks:** none.
 
@@ -214,22 +200,20 @@ assertion on every document. Run under `ulimit -v 4000000`:
 - Total Requirements: 26 (FR-001 to FR-018, SC-001 to SC-008)
 - Total Tasks: 57 active (T001 to T053 with T033 removed, plus T030-R2, T034-R2, T040-R2, T041-R2, T042-R2)
 - Coverage %: 100
-- Ambiguity Count: 1
+- Ambiguity Count: 2 (A2, A3)
 - Duplication Count: 0
 - Critical Issues Count: 0
 
 ### Next Actions
 
-- No CRITICAL finding. Two HIGH findings, both in what the alias pass counts. Resolve them before the phase 3 fix
-  round starts (T030-R2), because T034-R2 implements "exactly as plan.md defines it":
-  - I23: bind aliases as `yaml_serde` replays them. Refuse when an anchor overwrites a slot that an alias already
-    resolved to, or refuse reused names. Add P32 to T030-R2. This is a manual edit of plan.md § R2-01, R6 and
-    T030-R2/T034-R2.
-  - U15: count replayed scalar bytes as well as events. This is an operator decision, because FR-007 says "measured
-    in YAML parser events". Then edit spec.md FR-007, plan.md, R6, data-model.md, contracts/rust-api.md, T030-R2 (the
-    red-safe `defs()` variant with a 10-byte `a0`), T034-R2 and T041-R2 (measure the long-scalar shape).
-- LOW: L16 (lint the `// SAFETY:` comments, name the wrapper in the review focus, drop "FFI") and I24 can go into the
-  same edit. I19 stays with T040-R2 and T041-R2. U9, A2 and I6 can wait.
-- Holding without change: the cap arithmetic and the "no denser shape" claim (P34, P35), the supply-chain claim, the
-  lockfile delta, red-commit and scaffold safety of every planned document, and phase 3 base-buildability (`E0432`
-  only).
+- No CRITICAL finding. Resolve the one HIGH before the fix round starts (T030-R2), because T034-R2 implements
+  "exactly as plan.md defines it" and T040-R2 would publish a bound that U16 breaks:
+  - U16: an operator decision on `%TAG` prefix expansion (a prefix-length cap in the textual pre-pass, refusing
+    `%TAG`, or a textual count). Then edit spec.md FR-007, plan.md § R2-02 and § Risks, R6, data-model.md,
+    contracts/rust-api.md, T030-R2 (a red-safe case), T034-R2 and T041-R2 (measure the largest admitted prefix
+    shape).
+- LOW: L17 (`#![deny(unsafe_op_in_unsafe_fn)]` in the wrapper), A3 and I25 (wording) can go into the same edit. I19
+  stays with T040-R2 and T041-R2. U9, A2 and I6 can wait.
+- Holding without change: I23, U15, L16 and I24 resolved; every T030-R2 total; the cap arithmetic and the tie rule;
+  red-commit and scaffold safety of every planned document; phase 3 base-buildability (`E0432` only); the soundness
+  of T042-R2's lint evidence.
