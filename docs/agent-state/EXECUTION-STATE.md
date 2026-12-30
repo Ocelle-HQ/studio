@@ -710,3 +710,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 028 ARCH-006 overruled 95e8d6a7 (review fixes touched phase 1 equivalence tooling, disclosed); ARCH-005 to retro; round 5 next.
 - 2026-12-30: 032 spec check 4 authorised d488e0d8 (beyond cap). 031 tasks fix pass 2 (I4 a; C1 ends at #17 visual harness). 006 phase 4 approved r3 60288651; completion -> feature gate; N-01 follow-up.
 - 2026-12-30: 006 feature approved 2435b4f, no fold (operator); /ocelle-land on PR #91; N-01 filed #206; CI run 52847979927 watching.
+- 2026-12-30: GitHub Actions blocked: 'account is locked due to a billing issue' (006 run 52847979927, all jobs not started); operator to fix. 032 spec re-gate ba04e84d + plan 0903bbc9 approved. 028 recovery: plain revert of 1dc32589 (operator a). 031 tasks fix pass 3 (I5 etc.).
