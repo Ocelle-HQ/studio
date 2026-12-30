@@ -1,0 +1,60 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 1,
+  "phase": 2,
+  "base": "3ba8c91376318cc36ad074e19746d41baa867014",
+  "head": "407732e1e692497093e5ac384c37e6ebd83b718c",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D5, D7. git diff base..head over crates, apps, packages/mission-ui, packages/mission-shell, contracts, vendor, .github and the Cargo files is empty. No other package or app imports packages/studio-rules. Its src imports only lit, three @ocelle/elements modules and its own files; the stories and fixtures take types only from gallery/steps.ts (import type), so nothing of the gallery is loaded by the element. src/index.ts is the one registration. The host gives status, view, time and time zone; the element does no I/O, and the copy listener writes only to the event of the person's own copy."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md, data-model.md. src/types.ts was read against both: the 12 events and their detail fields, the view, details, previews with order, results, refusals, Session with Snapshot.publicNow, Modal and Draft match, and unknown values are described as the model says. Detail is a union by kind, which is stricter and has the same shape. No wire contract, Rust struct or generated type changes. The manifest of mission-ui and the shell's typings are unchanged and current. The element sends no event yet and its manifest declares none; phase 3 adds them."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md phases 2 and 3. The order is scaffold, red, green. The types for phase 3 are there, and T024 adds only stubs of new modules. The test:browser script already runs layout.test.mjs first once it exists. The rules check runs in no CI job until phase 6, as the plan says; until then only the story flow and a hand run it. The states other than loading render nothing, which the code and the README say; no host uses the element. The green commit also changes story-test-fixtures.test.mjs (ARCH-002)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; docs/development-workflow.md. The new package is matched by packages/* in pnpm-workspace.yaml and is an importer in pnpm-lock.yaml; the frozen offline install passed. axe-core 4.14.1 is a root development dependency only. lit is 3.3.3 as in the vendored copy, and docs/ci.md and README.md name the package in that rule. PACKAGES in manifest-rules.mjs, manifest:generate and the committed manifest agree. scripts/typings.mjs still reads mission-ui only (D1). sync-check.mjs exit 0. Storybook does not list the package, the recorded condition of D11."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution V and VIII; contracts/manifest-check.md; plan D5, D8. Read check-manifest.mjs and manifest-rules.mjs: each listed package is held to its own manifest and prefix, any other package to mission-ui's. In a clean clone gate-proof leg --gate manifest was proven with 7 plants, the five of the contract among them, and leg --gate stylelint with 17, both E-47 plants among them. E-47 names one file, two properties and one value each. Probe: a file with fetch and localStorage in packages/studio-rules/src gave two no-io errors; the clean tree passes. The new rule tests are in test:scripts, which the hygiene gate runs."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. In a clean clone, Node 22.24.0, pnpm 11.18.0, Chromium 159.0.8154.112: pnpm --filter @ocelle/studio-rules check exit 0 in 18.5 s (88 logic and 34 browser tests, none skipped); manifest:check, lint, lint:styles, lint:no-io, lint:data-driven, test:terminology and check-hygiene.mjs exit 0. The proof legs took 28.6 s (limit 3 min) and 122 s (limit 4 min). No vendor or contract pin changed. Limits: CI pins Node 22.22.2; only Chromium ran, not the desktop's webviews (research R7); phase-input ran in the clone, because the running tdd-check left a log untracked in the main tree, and its result was not available; test:story-flow and the whole test:scripts were not run by this review."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The copy listener covers an engine without getComposedRanges, but not one that has its older form, which takes the shadow roots as separate arguments. There the call with an options object would throw, and the browser's own copy would put the marks on the clipboard.",
+      "evidence": "packages/studio-rules/src/elements/studio-rules-screen/exact-text.ts, selectedPart(): the only test is 'getComposedRanges' in selection. The older form is from general knowledge of WebKit and was not probed here. Research R7 names other engines and the unprobed fallback as limits, so this is no breach of the plan.",
+      "remedy": "Test copying in the real webview with #191, as the plan's risk table says, and include this form; or handle the older form in selectedPart() in a later phase."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The green commit changes a flow test that no task of phase 2 names. The change is needed: the new package.json makes a hand run in the fixture select the suite studio-rules, which without a test file is exit 2.",
+      "evidence": "git diff of the red commit against head: tooling/speckit/test/story-test-fixtures.test.mjs gives the shared fixture one passing test and removes the same line from the second layout; no assertion changes. tasks.md names this file only in T003 of phase 1. CI does not run it, and this review did not run it.",
+      "remedy": "Record the result of pnpm test:story-flow at this commit with the phase, and name the file in the phase's report."
+    }
+  ]
+}
