@@ -684,3 +684,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 029 SPEC-2-03 = A (Apply only after passing test); spec approved 9ceac516 (SPEC-3-01 = b); plan squad next. 030 I1 = a (FR-004 per total); plan to be re-recorded at tasks gate. Lane pushes hit auto-mode refusals (Undermining Oversight); the operator approved 029's in-session.
 - 2026-12-30: 030 squad r1 accepted 820f9301; plan b1011837, spec f4b6be62, tasks cc3a83c6 approved; U2 projectId non-empty (operator); implementation started.
 - 2026-12-30: 029 forks (operator) 01f8e1d6: F1 a F2 a F3 a F4 c F5 a F6 a F7 a F8 b F9 a. Reviewed open-kitty/spec-kitty#8749 (undertaking custody candidate); commented #146, #22; reply to Stijn drafted for operator (upstream-reply-8749.md, untracked).
+- 2026-12-30: 029 plan approved 8c727d1a; tasks next; phase 1 waits for 030 on main (orchestrator confirms main merge).
