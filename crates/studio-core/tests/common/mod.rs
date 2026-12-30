@@ -59,6 +59,15 @@ pub fn fake_service() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_studio-fake-service"))
 }
 
+/// Checks that `fake`, the fake service built as an example, exists and is newer than every file under the crate's
+/// `src/` and `examples/` (`crate_dir` is the crate's directory); the error names the remedy (Studio #31). Files
+/// under `tests/` are not compared (cargo does not rebuild an up-to-date example for a test-only change), nor are
+/// `Cargo.toml` and `Cargo.lock` (a known limit, research.md R10).
+pub fn check_fake_service(fake: &Path, crate_dir: &Path) -> Result<(), String> {
+    let _ = (fake, crate_dir);
+    unimplemented!("Studio #31: check_fake_service")
+}
+
 // ---- Fixture files --------------------------------------------------------------------------------------------
 
 pub fn fixtures_dir() -> PathBuf {
@@ -524,6 +533,13 @@ pub fn assert_no_panics() {
 }
 
 // ---- Scratch directories and scenario files ---------------------------------------------------------------------
+
+/// The name of a new scratch directory for `label`: `studio-core-<label>-` and 16 hex digits drawn from a randomly
+/// keyed hasher, with no process id in it, so nobody can predict it (Studio #31).
+pub fn scratch_name(label: &str) -> String {
+    let _ = label;
+    unimplemented!("Studio #31: scratch_name")
+}
 
 /// A unique directory under the system temp directory, removed on drop (also while a failing test unwinds).
 pub struct TempDir {

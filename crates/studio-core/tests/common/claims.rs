@@ -1,5 +1,7 @@
-//! Test ports below the ephemeral range, claimed through a directory (shared by the test harness and, through a
-//! `#[path]` include, by the fake service's `host` mode).
+//! Test ports below the ephemeral range, claimed through a directory. This file exists twice, byte for byte: once
+//! in the integration-test harness and once beside the fake service example, which includes its copy with `#[path]`
+//! for its `host` mode, so the example depends on no file of the harness (Studio #31). Change both copies together;
+//! the `packaging` test fails when they differ.
 //!
 //! Ports picked by `bind(0)` come from the ephemeral range, which is where a client socket's local port comes from,
 //! so a client that polls a port nobody has bound yet can connect to itself and occupy exactly the port the service
@@ -14,7 +16,7 @@ use std::fs::File;
 use std::io::Write as _;
 use std::net::TcpListener;
 use std::os::fd::AsRawFd as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, Once};
 
@@ -214,4 +216,20 @@ impl PortPicker for ClaimingPorts {
         self.picked_guard().push(port);
         Ok(port)
     }
+}
+
+/// Checks the port-claim directory `path` for the user `euid` (Studio #31). A missing directory is created first, with
+/// mode 0700 (`DirBuilder::create`; an `AlreadyExists` race with another process falls through to the check). An
+/// existing one is accepted only as a real directory (not a symbolic link) owned by `euid` with no group or other
+/// write bit; anything else panics with a message naming `path`, so no port is claimed through it.
+pub fn check_claim_dir(path: &Path, euid: u32) {
+    let _ = (path, euid);
+    unimplemented!("Studio #31: check_claim_dir")
+}
+
+/// Creates the directory `path` with mode 0700 (`DirBuilder::create`), failing when anything already exists there,
+/// so a scratch directory is never one somebody else prepared (Studio #31).
+pub fn create_fresh(path: &Path) -> std::io::Result<()> {
+    let _ = path;
+    unimplemented!("Studio #31: create_fresh")
 }
