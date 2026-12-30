@@ -35,11 +35,14 @@ derived guidance says the same, and the guard pins the full text of principle II
 - [ ] T001 [US1] [US2] [US3] [US4] [US5] Extend `tooling/speckit/test/constitution-ii.test.mjs` as plan.md P3 says:
   change G6, G7 and G8, add G10 to G13, and correct the header, the names and the messages that P3 lists. Expected
   texts are literals copied from the spec's "Settled text" and from plan.md P1 and P2, never read from a file at run
-  time; G13 reads the spec only for its SHA-256. G10 and G11 use the same comparison function. The assertions of G1 to
-  G5 and G9 do not change. Covers the "Pinned by" column of data-model.md.
-- [ ] T002 Commit T001 alone (tests only, `test(governance): …`, signed off) and run
+  time; G13 reads the spec only for its SHA-256. G10 and G11 use the same comparison function. G11 also checks that the
+  comparison passes when only the line breaks of the literal change (US5, scenario 3). The assertions of G1 to G5 and G9
+  do not change. Covers the "Pinned by" column of data-model.md.
+- [ ] T002 Run `npm run hygiene` (0 findings), commit T001 alone (tests only, `test(governance): …`, signed off) and run
   `.specify/extensions/story/scripts/red.sh 1 phase`. The result must be `red: true`, with assertion failures only, on
-  G6, G7, G8, G10 and G12; G1 to G5, G9, G11 and G13 pass.
+  G6, G7, G8, G10 and G12; G1 to G5, G9, G11 and G13 pass. **Approved deviation** (the "Red at base" column of plan.md
+  P3): "every new test must fail" of `speckit.story.implement` does not hold for G11 and G13. G11 tests the comparison
+  itself, and G13 pins a record that is already complete.
 
 ### Green: implementer
 
@@ -57,17 +60,25 @@ derived guidance says the same, and the guard pins the full text of principle II
 
 ### Green: orchestrator
 
-- [ ] T007 [US1] [US2] [US3] [US4] **(orchestrator)** Prepare in `.specify/memory/constitution.md` the edit of plan.md P1:
-  the settled text at its place in principle II, the parenthesis in "What this replaces", version `1.2.0` and Last
-  Amended as the date of the commit. Show the diff to the operator and record the answer. Only after a yes, commit it
-  alone as `docs(constitution): add the limits for Kiblet to principle II (#188)`, signed off.
+- [ ] T007 [US1] [US2] [US3] [US4] **(orchestrator)** Prepare the edit of plan.md P1 in
+  `.specify/memory/constitution.md`: the settled text at its place in principle II, the parenthesis in "What this
+  replaces", version `1.2.0` and Last Amended as the date of the commit. Show the whole diff to the operator and ask
+  `approve` / `reject`. Record the answer with
+  `tooling/speckit/bin/record-gate.sh constitution <choice> "constitution.md sha256 <digest of the shown file>"`, so
+  that the row in `approvals.md` names the approved bytes.
+  - `approve`: check that the file still has this digest, then commit it alone as `docs(constitution): add the limits for
+    Kiblet to principle II (#188)`, signed off. If the date changed since, show it again.
+  - `reject`: undo the edit, commit nothing and stop. Another wording changes D15, so it goes back to the spec.
 - [ ] T008 [US4] [US5] **(orchestrator)** Run the guard, `pnpm test:scripts` and `npm run hygiene` (all pass, 0
-  findings), then quickstart.md steps 2, 5 and 6. Steps 3 and 4 (the 20 cells and the 45 edge cases) belong to the phase
-  review. Tick T007 and T008 in `specs/029-constitution-kiblet-boundary/tasks.md` and commit (`docs(tasks): …`, signed
-  off).
+  findings), then quickstart.md steps 2, 5 and 6. Tick T007 and T008 in
+  `specs/029-constitution-kiblet-boundary/tasks.md` and commit (`docs(tasks): …`, signed off).
 
 **Checkpoint**: guard, `test:scripts` and hygiene are green. Ready for `tdd-check.sh 1`, the architecture receipt and
 the phase review, with the constitution commit inside the review's `base..HEAD` diff.
+
+**Phase review**: its scope includes quickstart.md steps 3 and 4, and the orchestrator names both in the brief. The
+review records a result for all 20 cells (SC-001) and all 45 edge cases (SC-002). The orchestrator checks that before
+the gate "feature"; if one is missing, the review is not complete.
 
 ---
 
