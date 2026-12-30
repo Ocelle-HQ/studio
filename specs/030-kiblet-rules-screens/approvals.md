@@ -9,3 +9,4 @@ Recorded by tooling/speckit/bin/record-gate.sh; one row per gate answer.
 | 2026-12-30T13:18:09Z | plan | approve | human:MOES-Media | 3208736e5cb80c5a66e2d547df10f2cea5d563d1 | With the five decisions listed in plan.md |
 | 2026-12-30T13:33:23Z | squad-extra-pass | approve | human:MOES-Media | 06a60936b775fbe5948cc51d8baef8ef10e5367a | One fix and verify pass beyond the cap of 3, for the changed public flag of a project and the smaller gaps of the second analysis |
 | 2026-12-30T13:40:06Z | squad-batch | more-rounds | human:MOES-Media | 90aac94dfbe1a410933518258d6e70bd5c66226f | One more small fix and verify pass: a changed public flag gives the preview a new number (PLAN-SECURITY-1-003), and three small wording fixes |
+| 2026-12-30T13:57:20Z | tasks | approve | human:MOES-Media | 73ddd6eb4c24203d69094832d07db3d6deb87e92 | Includes the plan details changed after the plan gate: public flags in the snapshot, ids for projects, row 14, 117 stories |
