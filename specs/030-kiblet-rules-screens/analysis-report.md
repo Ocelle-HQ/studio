@@ -1,27 +1,23 @@
 ---
-analyzed_at: 2026-12-30T13:37:40Z
-input_digest: sha256:ec3749656a6c550b9d7add82c6673fea4d3a2facf247b9766199950e8dad994b
+analyzed_at: 2026-12-30T13:41:52Z
+input_digest: sha256:984002b0bd4c231beba6e2cc7e3da270072a932d36f5c8a1f53a10e1b0356c4b
 critical: 0
 high: 0
-medium: 1
-low: 4
+medium: 0
+low: 1
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
 Feature: `specs/030-kiblet-rules-screens` (spec.md, plan.md, tasks.md, data-model.md, research.md, quickstart.md,
-contracts/; constitution 1.1.0), as of commit 5f80aea. It replaces the analysis of commit 2a1732f; the IDs are new.
-Each recommendation begins with when the finding must be settled.
+contracts/; constitution 1.1.0), as of commit 7053b8e. It replaces the analysis of commit eaa43aa.
+The recommendation says if the finding must be settled in the design before phase 1.
 `.specify/extensions.yml` has no `before_analyze` or `after_analyze` hooks.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I1 | Underspecification | MEDIUM | contracts/intents.md:L51-55 (host duty 4), L46 (duty 1); data-model.md:L214-220; tasks.md: T025 L102, T041 L139 | The screen now withholds the yes when a private project of the preview becomes public. The host side has one open point. The design lets the host supply the new flag in `projects` with the same preview and the same number. `shown` names only that number, and duty 4 compares with the flag "supplied with the preview of that number". Read as the first supply, it is safe, but the yes that the person gives after "Go on with the new state" is always refused once with `no-proof`. Read as the latest supply, a press in the moment of the change is sent although the person saw the project as private. | In the phase concerned, before the red commit of phase 3, because `shown` is built there. Say in duty 1 or 4 that the host supplies the preview under a new number as soon as such a flag changes, and that the flag of the first supply counts. The screen design stays as it is. |
-| G1 | Constitution | LOW | approvals.md (plan, HEAD 3208736; squad-extra-pass, HEAD 06a6093); plan.md, data-model.md, contracts/ at 5f80aea | The approved plan was changed after the operator's approval, now also by `Snapshot.reach`, host duties 3 and 4 and nine more stories in all (108 to 117). The five decisions the operator was asked for are the same, and the operator allowed the extra pass. | Before phase 1, at the tasks gate, not by a change of the design: the orchestrator tells the operator. |
-| I2 | Inconsistency | LOW | tasks.md: T056 L178; contracts/story-catalogue.md:L16-20 | In phase 5, T056 may add a row to the catalogue. The catalogue is in the digest of the tasks, so this analysis and anything else bound to that digest becomes stale in the middle of the implementation. The numbers 38 and 117 in T056 and plan.md then change too, but plan.md and tasks.md are not in its paths. | In the phase concerned (phase 5), and only if a state is missing: report it to the orchestrator, who has the row and the numbers changed and the analysis run again. |
-| E1 | Coverage | LOW | spec.md:L465 (FR-021); tasks.md: T054 L176, T059 L184 | FR-021 wants public projects named as public in the choice of the project. No task and no row of the catalogue names this; T054 lists labels, errors and the group of kinds only. | In the phase concerned (phase 5): name it in T054. |
-| I3 | Inconsistency | LOW | data-model.md:L142, L193, L242; spec.md:L439, L448, L511 | "reach" has three meanings: where a rule counts (spec), the refusal `reach`, and the new `Snapshot.reach`, the public flags of the projects in a preview. | In the phase concerned (phase 2, where the types are written): rename the field, for example to `publicFlags`, or say the difference in its comment. |
+| G1 | Constitution | LOW | approvals.md (plan, HEAD 3208736; squad-extra-pass, HEAD 06a6093; squad-batch, HEAD 90aac94); plan.md, data-model.md, contracts/ at 7053b8e | The approved plan was changed after the operator's approval: the public flags in the snapshot, host duties 1, 3 and 4, the events of row 14, the ids in `PublicVariant.projects` and nine more stories (108 to 117). The five decisions the operator was asked for are the same, and the operator allowed both extra passes. | No change of the design is needed before phase 1. The orchestrator tells the operator at the tasks gate. |
 
 **Coverage Summary Table:**
 
@@ -43,11 +39,11 @@ Each recommendation begins with when the finding must be settled.
 | FR-014 public-statement-in-approve | Yes | T027, T032, T051, T057 | |
 | FR-015 separate-yes-refusal | Yes | T039, T045, T047, T052, T057 | |
 | FR-016 confirm-reject-and-stop | Yes | T025, T033, T041, T046 | |
-| FR-017 withhold-after-difference | Yes | T025, T026, T032, T033, T041, T046 | I1 |
+| FR-017 withhold-after-difference | Yes | T025, T026, T032, T033, T041, T046 | |
 | FR-018 answer-states | Yes | T039, T040, T045, T047, T052, T057 | |
 | FR-019 no-password-field | Yes | T042, T047 | |
 | FR-020 refusal-sentences-and-actions | Yes | T039, T042, T045, T047, T052, T053, T057, T058 | |
-| FR-021 form-fields | Yes | T051, T054, T057, T059 | Public projects in the choice not named (E1) |
+| FR-021 form-fields | Yes | T051, T054, T057, T059 | |
 | FR-022 save-intent-content | Yes | T051, T052, T057, T059 | |
 | FR-023 field-problems | Yes | T051, T052, T054, T057, T059 | |
 | FR-024 all-data-from-host-no-io | Yes | T010, T013, T019, T023 | |
@@ -55,7 +51,7 @@ Each recommendation begins with when the finding must be settled.
 | FR-026 words | Yes | T013, T019 | |
 | FR-027 no-equal-width-digits | Yes | T029, T068 | |
 | FR-028 widths-keyboard-announce | Yes | T016, T028, T030, T036, T042, T063, T064, T067 | |
-| FR-029 story-per-state-and-fixtures | Yes | T016, T022, T031, T037, T044, T049, T056, T061 | I2 |
+| FR-029 story-per-state-and-fixtures | Yes | T016, T022, T031, T037, T044, T049, T056, T061 | |
 | FR-030 manifest-check-prefix | Yes | T017, T020 | |
 | FR-031 own-show-and-test-way | Yes | T001 to T011, T015, T062, T066, T069 | |
 | FR-032 forbidden-paths-unchanged | Yes | T070 | |
@@ -101,7 +97,7 @@ states a value that contradicts data-model.md.
 | `Proposal.hasVersionInForce` | data-model.md:L65 | T010 | Covered |
 | `Detail.kind` | data-model.md:L75 | T010, T033, T046, T058 | Covered |
 | `Detail.content` | data-model.md:L76-98 | T010, T032, T033, T045, T046, T058 | Covered |
-| `Detail.order` | data-model.md:L75, L151-165 | T010, T032, T033, T045, T058 | Covered |
+| `Detail.order` | data-model.md:L75, L151-167 | T010, T032, T033, T045, T058 | Covered |
 | `ProposalDetail.inForce` | data-model.md:L85 | T010, T032, T033, T057 | Covered |
 | `ProposalDetail.clashes[].other` | data-model.md:L87 | T010, T033 | Covered |
 | `ProposalDetail.partly[].other` | data-model.md:L88 | T010, T033 | Covered |
@@ -113,31 +109,36 @@ states a value that contradicts data-model.md.
 | `QuestionDetail.reasons[].decision` | data-model.md:L95 | T010 | Covered |
 | `QuestionDetail.reasons[].sentence` | data-model.md:L95 | T010 | Covered |
 | `Preview.content` | data-model.md:L105 | T010, T032, T033, T046 | Covered |
-| `Preview.order` | data-model.md:L105, L151-165 | T010, T032, T033, T045, T046 | Covered |
+| `Preview.order` | data-model.md:L105, L151-167 | T010, T032, T033, T045, T046 | Covered |
 | `Result.subject` | data-model.md:L122 | T010, T033, T045, T046, T057, T058 | Covered |
 | `Result.action` | data-model.md:L123 | T010, T033, T045, T046, T057, T058 | Covered |
 | `Result.outcome` | data-model.md:L125-135 | T010, T033, T045, T057, T058 | Covered |
-| `Result.order` | data-model.md:L124, L151-165 | T010, T033, T045 | Covered |
+| `Result.order` | data-model.md:L124, L151-167 | T010, T033, T045 | Covered |
 | `Refusal.why` | data-model.md:L137-143 | T010, T045, T057, T058 | Covered |
 | `FieldProblem.problem` | data-model.md:L144-145 | T010, T057 | Covered |
-| `Session.tab` | data-model.md:L171 | T010, T033 | Covered |
-| `Session.modal` | data-model.md:L172 | T010, T033, T045 | Covered |
-| `Session.shown` | data-model.md:L173 | T010, T033 | Covered |
-| `Session.agreed` | data-model.md:L174 | T010, T033, T045, T058 | Covered |
-| `Session.opener` | data-model.md:L181 | T010, T033 | Covered |
-| `Sent.state` | data-model.md:L186 | T010, T033, T045 | Covered |
-| `Snapshot.detail` | data-model.md:L190 | T010, T032, T033, T045, T046, T057, T058 | Covered |
-| `Snapshot.preview` | data-model.md:L191 | T010, T032, T033, T045, T046 | Covered |
-| `Snapshot.project` | data-model.md:L192 | T010, T032, T057 | Covered |
-| `Modal.is` | data-model.md:L196-198 | T010, T033, T046, T057, T058 | Covered |
-| `Modal.step` | data-model.md:L196, L198 | T010, T033, T046, T057 | Covered |
-| `Modal.after` | data-model.md:L197 | T010, T046 | Covered |
-| `Draft.project` | data-model.md:L377 | T010, T057 | Covered |
-| `Draft.source` | data-model.md:L378 | T010, T057 | Covered |
-| `Draft.seenVersion` | data-model.md:L378 | T010, T057 | Covered |
-| `Snapshot.reach` | data-model.md:L193, L214-220 | T010, T032, T033, T046 | Covered; name see I3 |
-| `Modal.rule` | data-model.md:L196, L198 | T010, T033, T057 | Covered |
+| `Session.tab` | data-model.md:L173 | T010, T033 | Covered |
+| `Session.modal` | data-model.md:L174 | T010, T033, T045 | Covered |
+| `Session.shown` | data-model.md:L175 | T010, T033 | Covered |
+| `Session.agreed` | data-model.md:L176 | T010, T033, T045, T058 | Covered |
+| `Session.opener` | data-model.md:L183 | T010, T033 | Covered |
+| `Sent.state` | data-model.md:L188 | T010, T033, T045 | Covered |
+| `Snapshot.detail` | data-model.md:L192 | T010, T032, T033, T045, T046, T057, T058 | Covered |
+| `Snapshot.preview` | data-model.md:L193 | T010, T032, T033, T045, T046 | Covered |
+| `Snapshot.project` | data-model.md:L194 | T010, T032, T057 | Covered |
+| `Modal.is` | data-model.md:L198-200 | T010, T033, T046, T057, T058 | Covered |
+| `Modal.step` | data-model.md:L198, L200 | T010, T033, T046, T057 | Covered |
+| `Modal.after` | data-model.md:L199 | T010, T046 | Covered |
+| `Draft.project` | data-model.md:L381 | T010, T057 | Covered |
+| `Draft.source` | data-model.md:L382 | T010, T057 | Covered |
+| `Draft.seenVersion` | data-model.md:L382 | T010, T057 | Covered |
+| `Snapshot.publicNow` | data-model.md:L195, L216-224 | T010, T032, T033, T046 | Covered |
+| `Modal.rule` | data-model.md:L198, L200 | T010, T033, T057 | Covered |
 | `PublicVariant.projects` | data-model.md:L107, L114-116 | T010, T048 | Covered |
+
+**Public flags of a preview:** checked again by reading, with data-model.md § Order and "What is compared", plan.md D3 and
+D4, contracts/intents.md duties 1, 3 and 4, T025, T026 and T041. Each change of a flag gives the preview a new number, so
+a yes for an older state is not sent, also if the flag changes twice; a yes after "Go on with the new state" names the
+new number and is not refused for this. The screen compares the flags itself as well. The documents agree.
 
 **Constitution Alignment Issues:** no conflict. The exceptions to principles IV, V and VIII are in plan.md with scope and
 end, the operator approved them with the plan, and T070 carries them to the pull request. G1 is about telling the operator.
@@ -160,7 +161,6 @@ is added by an earlier task, and no added path exists yet. No product test was r
 
 ### Next Actions
 
-- No CRITICAL and no HIGH finding. Nothing must be changed in the design before phase 1. `/speckit-implement` may start
-  after the tasks gate, where the operator hears of the changed plan (G1).
-- Phase 2: I3. Before the red commit of phase 3: I1. Phase 5: E1 and I2.
-- Each of these edits an artifact of the digest, so run `/speckit-squad-analyze` again after it; this report is then stale.
+- No CRITICAL, HIGH or MEDIUM finding. Nothing must be settled in the design before phase 1.
+- `/speckit-implement` may start after the tasks gate, where the operator hears of the changed plan (G1).
+- Run `/speckit-squad-analyze` again after any edit of the artifacts; this report is then stale.
