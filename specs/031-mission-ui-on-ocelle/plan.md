@@ -12,7 +12,8 @@ tag registers it by importing that tag's per-element entry (D2), mission-shell i
 `@ocelle/tokens/tokens.css` (D3). No `--sk-*` changes (D4). Studio's public surface stays as it is (D6), and every API
 difference is recorded in `contracts/ocelle-mapping.md` (FR-021).
 
-Research found two facts that shape how this mission can be proven, and they need the operator before the squad:
+Research found facts that shape how this mission can be proven; the operator decided the three forks on 2026-12-30
+(relayed by the orchestrator, recorded in § Complexity Tracking and § Forks): F1 (a), F2 (a), F3 (a).
 
 - **No flow suite runs mission-ui's tests** (research § R4). `tdd-check.sh` would select mission-ui's paths and run
   none of its tests, so no phase of this mission can produce red/green evidence as the flow requires. **Fork F1.**
@@ -21,8 +22,7 @@ Research found two facts that shape how this mission can be proven, and they nee
 - **734 `var(--sk-…)` uses of 55 names resolve to nothing** once the code loads with Ocelle tokens (R3). The spec
   already rules (Q2, SPEC-1-04); **Fork F3** asks the operator to confirm the sequencing knowing the scale.
 
-The plan below is written with the recommended option of each fork. A different answer changes § Phases and
-§ Evidence only.
+The plan below is written with those decisions.
 
 ## Technical Context
 
@@ -162,7 +162,7 @@ See `research.md` for the evidence and rejected alternatives.
   registration rule of D2, and the mapping record. `progress-sheet.ts` is deleted once `ocelle-progress` replaces it;
   `library-sheets.ts` is deleted once empty (FR-011).
 
-## Forks for the operator (before the squad)
+## Forks for the operator (decided 2026-12-30: F1 a, F2 a, F3 a)
 
 **F1 - How is this mission's test evidence produced?** (research § R4)
 
@@ -196,7 +196,7 @@ look), and computed-value tests are listed and handed to #9 (SPEC-1-04).
 - (b) Keep this branch unmerged until #9's mission is ready, then land both back to back.
 - (c) Re-triage to fold #9's mapping table into this mission (scope and semver grow).
 
-## Evidence (with F1 a, F2 a)
+## Evidence (F1 a, F2 a)
 
 - Phase 1: `reviews/phase-1/tdd-exempt.md`, kind `runner-setup`: before phase 1 no mission-ui test file loads (every
   file fails on a bare `@spec-kitty` import, exit 2); phase 1 changes only import lines and sheet imports so the suite
@@ -294,6 +294,6 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
 
 | Fork | Decision |
 |---|---|
-| F1 evidence runner | Open: for the operator before the squad. |
-| F2 phase shape | Open: for the operator before the squad. |
-| F3 sequencing with #9 | Open: for the operator before the squad. |
+| F1 evidence runner | Decided 2026-12-30 by the operator (relayed by the orchestrator): (a). A separate governance-security prerequisite (#69 widened, lane 032, branch `claude/032-mission-ui-story-suite`) adds the `mission-ui` story suite and mission-shell's `unit` project; it lands on `main` first and this branch merges `main` once the orchestrator confirms. 031 touches no tooling. |
+| F2 phase shape | Decided 2026-12-30 by the operator (relayed): (a). Four phases: P1 load (runner-setup exemption, load baseline recorded), P2 all mission-ui swaps with a red/green pair per group G1-G7, P3 mission-shell, P4 records, exceptions, manifest, READMEs and bundle evidence. |
+| F3 sequencing with #9 | Decided 2026-12-30 by the operator (relayed): (a). Accepted as Q2 and SPEC-1-04 decided; listed token tests go to #9, and P2 and P3 end by operator acceptance where only listed tests remain. #9 is the next mission. |
