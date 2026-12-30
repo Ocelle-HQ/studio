@@ -163,5 +163,32 @@
         "source": "PlantStylelint.svelte.plant"
       }
     ]
+  },
+  {
+    "gate": "stylelint",
+    "ciCommand": "pnpm lint:styles",
+    "expectFailPattern": "plant-exact-elsewhere",
+    "overlays": [
+      {
+        "target": "packages/studio-rules/src/elements/studio-rules-screen/plant-exact-elsewhere.ts",
+        "source": "plant-exact-elsewhere.ts.plant"
+      }
+    ]
+  },
+  {
+    "gate": "stylelint",
+    "ciCommand": "pnpm lint:styles",
+    "expectFailPattern": "Unexpected value \"nowrap\" for property \"white-space\"",
+    "overlays": [
+      {
+        "target": "packages/studio-rules/src/elements/studio-rules-screen/exact-text.ts",
+        "edits": [
+          {
+            "find": "export const exactTextStyles = css`",
+            "replace": "export const exactTextStyles = css`\n  [data-exact] {\n    white-space: nowrap;\n  }\n"
+          }
+        ]
+      }
+    ]
   }
 ]

@@ -1,0 +1,5 @@
+// The event is declared by mission-ui, not by the package that sends it here: a source of studio-rules is held to its own
+// manifest, so this must fail.
+export function plantStudioEvents(target: EventTarget): void {
+  target.dispatchEvent(new CustomEvent('sk-open-mission', { bubbles: true, composed: true }));
+}
