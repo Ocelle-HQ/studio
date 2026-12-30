@@ -1,0 +1,52 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 1,
+  "head": "40ee41b54d699c4d976fd8248a0400aa9b057543",
+  "input_digest": "sha256:984002b0bd4c231beba6e2cc7e3da270072a932d36f5c8a1f53a10e1b0356c4b",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2, Structure Decision; spec FR-024, FR-032. No path in tasks.md lies under crates/, apps/, packages/mission-shell or packages/mission-ui. All dispatches stay in one element (T036), decisions in browser-free modules (T033), and no other package depends on the new one. T070 runs the forbidden-path diff of quickstart.md at the final commit."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md, data-model.md. Nothing under contracts/ or in a Rust struct changes and no host consumes the new events yet, so there is no second side to update. The 12 intents have exact-content tests (T025, T029, T041, T052, T053, T065). Host duties 1, 3 and 4 in intents.md and the Order section of data-model.md agree that a changed public flag gives the preview a new number; T025, T026 and T041 test the screen's side. The host's side is left to #189 and #191."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan.md Phases; tasks.md. Phase 1 (flow suite) precedes the package, as the judging tooling must be committed first. Phases 3 to 5 are serial on session.ts. Phases 1, 4 and 6 have no scaffold and their red tests load only existing modules. Phase 2 cannot pass tdd-check as its tasks are written: see ARCH-001.",
+      "finding": "ARCH-001"
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "pnpm-workspace.yaml includes packages/*. scripts/typings.mjs reads only the mission-ui manifest. The installed copies of T008 match a repository search for the package lists; .claude/skills/speckit-squad-lens/SKILL.md is a link to the listed .specify copy; sync-check.mjs reports in sync at this head. route-implementer.mjs routes all six phases to implementer-ivan. The active-gate list, schema enum, matrix and all.needs are in T062 and T066."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "docs/ci.md, constitution VIII. Read scripts/check-manifest.mjs, stylelint.config.mjs, story-suites.mjs, story-missing-hook.mjs, story-test.sh and tdd-check.sh. Probe in a disposable clone: stylelint accepts a grid with var(--ocelle-space-4) and refuses white-space and overflow-wrap in exact-text.ts, so E-47 is needed; T018 plants both leak directions. The hook exception is bounded by suite, name and importer, with refusing cases in T002. Red/green evidence for phase 2: ARCH-001."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D10, D11, D17; contracts/ci-gate.md. A setup step before the id: gate step is compatible with scripts/gate-proof/lib.mjs, which restricts only the gating step's keys, and the leg passes the caller's environment on, so STUDIO_CHROMIUM reaches it. vendor/ocelle and contracts/spec-kitty/PIN.json are not changed by any task. Limits: read with Node 22.24.0 (CI pins 22.22.2); no package code exists, so no build, browser, CI timing or browser download was run, and the full test suites were not run."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "Phase 2 will fail tdd-check as tasked. T011 puts the complete gallery and test support into the scaffold, and no green task changes them, so T015's support.test.mjs already passes on the scaffold. On base the same file cannot load its helper and gives exit 2. The missing-module rule accepts that only if every such file gives exit 1 on the scaffold, so one passing file makes the whole base run unusable. T013's words.test.mjs has the same risk: a check that only refuses excluded words passes on the empty words.ts stub.",
+      "evidence": "tasks.md T010, T011, T013, T015 (Needs: T011) and T019 to T023, none of which lists gallery/ or test/support/. tooling/speckit/bin/story-suites.mjs, moduleRed: scaffoldOk returns null only for exit 1, and judgeModuleFiles refuses the suite on the first other file; contracts/story-suite.md gives the new suite the same rule as node. Probe in a disposable clone, with story-test.sh (node suite), a two-line helper and two tests: base gave exit 2 for both files; the scaffold gave support.test.mjs exit 0 and every-story.test.mjs exit 1. moduleRed and countBase on those result files returned exit 2, 'node: packages/studio-rules/test/browser/support.test.mjs gives 0 on the scaffold, not 1'. tdd-check.sh records that as status fail.",
+      "remedy": "In tasks.md only: put the self-test cases of T015 into test/browser/every-story.test.mjs (T016), which is red on the scaffold because its one story is missing, and drop the separate support.test.mjs; the two tasks then share a file and lose their [P] towards each other. Let words.test.mjs also assert that named sentences exist, so it fails on the stub. State in phase 2 that every new test file must have at least one failing assertion on the scaffold. Making the support an inert stub with a green task would also work, but needs a change of plan.md Phases, which sends later changes of the support to a scaffold commit. Then refresh the analysis."
+    }
+  ]
+}
