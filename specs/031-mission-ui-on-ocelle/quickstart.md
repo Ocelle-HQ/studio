@@ -33,7 +33,9 @@ grep -rlE "sk-(button|notice)\b" packages/mission-ui/test packages/mission-shell
 ```
 
 lists only the two `retired-names.ts` modules and the planted fixtures (a spot check for two of the 12 tags). The
-state tests call the runtime helper with non-empty expected tag sets;
+state tests call the runtime helper with non-empty expected tag sets, and at the phase-2 head every helper call and
+both guards check all retired names (`retiredThrough('G7')`; the helper allows `sk-breadcrumbs*` only on the two kept
+trails, #201);
 `packages/mission-shell/test/shell/standalone-registration.test.ts` passes with `sk-mission-shell` undefined. eslint
 refuses a root or `browser.js` import of `@ocelle/elements`.
 

@@ -37,12 +37,26 @@ Ocelle's `define` skips a tag that is already defined, so the same entry importe
   Anti-vacuity: it asserts a minimum number of files read and the presence of named known files (for example
   `elements/sk-mission-shell/shell-parts.ts`, `ui/ConnectionBanner.svelte`), and it rejects one planted-defect fixture
   per rule (`test/fixtures/registration/`: a tag rendered without its import, an import without a use, a root import, a
-  retired tag).
+  retired tag; the planted retired tag is a G1 tag, so the guard rejects it from G1 on). Its retired-name check uses
+  the names of the groups swapped so far (`retiredThrough(<group>)`, § Retired names), advanced by each group's red;
+  at the phase-2 head it uses `retiredThrough('G7')`, every retired name.
 - **Retired names, one module.** The 12 retired tags and 10 retired class prefixes (the 9 families of spec US2
   scenario 1 plus `sk-pill-tag`; the mapping record still counts 12 elements and 9 families) are exported only by
   `packages/mission-ui/test/support/retired-names.ts` and its mission-shell copy
   `packages/mission-shell/test/support/retired-names.ts`. The static guard, the retired-selector guard and both runtime
-  helpers import them from there and write no retired name literally.
+  helpers import them from there and write no retired name literally. The module groups them by the phase-2 group
+  that swaps them (analysis U5): G1 `sk-notice`, `sk-metric`, `sk-status-indicator`, `sk-form-input`; G2 `sk-button`
+  and `sk-pill-tag` (tag and class prefix); G3 `sk-page-header`, `sk-section-header`, `sk-card`; G4
+  `sk-context-sidebar`, `sk-personal-rail`; G5 `sk-action-row`; G6 the prefixes `sk-facts`, `sk-empty-state`,
+  `sk-progress`, `sk-data-table`, `sk-event-timeline`; G7 the prefixes `sk-segmented-choice`, `sk-workflow-board`,
+  `sk-workflow-lane`, `sk-breadcrumbs`. `retiredThrough(group)` returns the tags and prefixes of that group and every
+  earlier one; `retiredThrough('G7')` is all 12 tags and 10 prefixes. A mission-ui guard or helper call checks the
+  names of the groups swapped so far, so a check of a later group's name never fails before that group's green; each
+  group's red advances every existing check to its own group. The advanced static guard and helper calls fail at the
+  red, because the group's names still render, and pass at its green; the advanced retired-selector guard already
+  holds at the red, because that red re-points the group's selectors, and is declared a regression check in
+  `red-G<n>.md`. At the phase-2 head every check uses
+  `retiredThrough('G7')`. The mission-shell guards and helper (phase 3, after G7) always use the full set.
 - **Retired-selector guard (spec US2 scenario 1, SC-008).** `packages/mission-ui/test/retired-selectors.test.ts` and
   `packages/mission-shell/test/logic/retired-selectors.test.ts` read every `*.ts` file under their package's `test/`
   directory (raw source through `import.meta.glob`; JSON and `.svelte` fixtures are not read) and fail on any retired
@@ -50,15 +64,30 @@ Ocelle's `define` skips a tag that is already defined, so the same entry importe
   re-pointed to the Ocelle tag with the same meaning. Excluded by name, and nothing else: `test/support/retired-names.ts`,
   `test/fixtures/registration/retired-tag.ts` (mission-ui; the shell's retired-tag fixture is a `.svelte` file) and
   `test/fixtures/retired-selectors/absence-assertion.ts` (the guard's own planted fixture, which it reads explicitly and
-  must reject). The #201 list allows only the `sk-breadcrumbs*` family, only in `sk-work-package-screen.a11y.test.ts`,
+  must reject). Its retired-name check is scoped like the static guard's (`retiredThrough(<group>)`, advanced by each
+  group's red; the planted absence assertion names a G1 tag). The #201 list allows only the `sk-breadcrumbs*` family, only in `sk-work-package-screen.a11y.test.ts`,
   `sk-work-package-screen.events-4.test.ts` and `sk-pipeline-screen.test.ts`. An excluded path that matches no file
   fails the guard, and it asserts a minimum number of files read.
 - **Runtime helper: registration only (FR-014).** `packages/mission-ui/test/support/ocelle-registered.ts` takes a
-  rendered element and the expected `ocelle-*` tag set of its view state; it fails, naming the tag, when the expected
-  set is empty, when the set found in the light and shadow trees differs from it, when a found tag's
-  `customElements.get(tag)` is undefined, or when a retired library tag or class is present. Because every mission-ui
+  rendered element, the expected `ocelle-*` tag set of its view state and the group whose swaps the call covers
+  (its retired names are `retiredThrough(<group>)`); it fails, naming the tag, when the expected set is empty, when
+  the set found in the light and shadow trees differs from it, when a found tag's `customElements.get(tag)` is
+  undefined, or when a retired library tag or class of `retiredThrough(<group>)` is present. Because every mission-ui
   test loads `src/index.ts`, it proves that the tag is registered, not which module registered it (that is the static
-  guard's job). Each Studio element's view-state test calls it once per state.
+  guard's job). Each Studio element's view-state test calls it once per state, from the first group whose swap renders
+  an `ocelle-*` tag in that state (a state that renders none yet has no call, because an empty expected set fails).
+  - **#201 allowance** (fork PLAN-A11Y-1-004 a, analysis I5 = a), the same as the static and retired-selector guards':
+    a class with the `sk-breadcrumbs` prefix is not reported when its element is the breadcrumb trail's `nav`
+    (`nav.sk-breadcrumbs`, named by the breadcrumb label) or a descendant of it, and that `nav` is in the shadow root
+    of `sk-work-package-screen` (`header-parts.ts`) or `sk-pipeline-screen` (`pipeline-parts.ts`), whichever element
+    the helper was called on (the shell renders both screens). Nothing else is allowed: an `sk-breadcrumbs*` class
+    anywhere else, or any other retired tag or class inside the trail (the WP crumb is an `ocelle-button` from G2),
+    still fails.
+  - **Mid-phase expected sets** (analysis U5): a later group's green adds `ocelle-*` tags to states an earlier group
+    already checks, so each group's red updates, in every view state its swap touches, the expected set of each
+    existing helper call (adding the tags its green will render) and advances its group. Those updated calls fail at
+    that red and are listed in `red-G<n>.md` among the group's tests; no green edits a test. At the phase-2 head every
+    call passes `G7`, and `reviews/phase-2/helper-coverage.md` (T046) checks it.
 - **Shell standalone test (US4).** `packages/mission-shell/test/shell/standalone-registration.test.ts` imports only
   `ConnectionBanner.svelte`, `RefreshButton.svelte` and the shell-local helper
   `packages/mission-shell/test/shell/ocelle-registered.ts` (never `test/shell/helpers.ts`, never anything that reaches

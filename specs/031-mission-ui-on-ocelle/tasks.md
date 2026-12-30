@@ -18,7 +18,10 @@ C1 = (a), an operator-approved exception for the phase-1 Storybook preview chang
 pass (report of commit `6f28f891`) resolves I4 = (a) (every eslint `classOnly` override stays until T053; T052 flips
 the cases that pin them), I3 (spec US6 scenario 2), U4 (the C1 exception lasts until #17's visual harness pins the
 preview), L6 (T045, T053), L7 (T039, T056, quickstart § 6) and L8 (`contracts/ocelle-mapping.md`); U3 is unchanged
-(step 0).
+(step 0). The third pass (report of commit `6bc4e781`) resolves I5 = (a) (the runtime helper gets the guards' #201
+allowance, T013; fork PLAN-A11Y-1-004 a), U5 (retired names per group and expected sets updated by each group's red:
+T012, T013, T015, T018, T019, T023, T027, T031, T034, T037, T040, T043, T046), I6 (phase 4's head, Implementation
+strategy) and L9 (spec Background); U3 stays open (step 0) and U4 is recorded by the orchestrator at the tasks gate.
 
 **Tests**: required (constitution VIII, FR-026). Phase 1 is the one `runner-setup` exemption (plan § Evidence). Phases
 2, 3 and 4 start each behaviour change with a tests-only red commit. In phase 2 each group G1-G7 has its own red/green
@@ -190,6 +193,16 @@ the operator's phase gate, F3 a); the registration, retired-selector and surface
 defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`, `pnpm lint:styles`,
 `pnpm manifest:check`, `pnpm lint:no-io && pnpm test:no-io` pass; `token-gaps.md` § Blocking is empty.
 
+**Checks between G1 and G6** (plan D2, `contracts/registration.md`, analysis U5): the static guard, the
+retired-selector guard and every runtime-helper call check only `retiredThrough(<group>)`, the retired names of the
+groups swapped so far. G1's red adds them at `G1`. Each later group's red (T027, T031, T034, T037, T040, T043) advances
+both guards and every existing helper call to its own group, adds a helper call (with that group) to each view state
+that renders its first `ocelle-*` tag in this group, and updates the expected set of every existing helper call in
+the view states its swap touches, adding the tags its green renders. The advanced static guard and the updated helper
+calls fail at that red and are listed in `red-G<n>.md` among the group's tests; the advanced retired-selector guard
+holds at the red (the same red re-points the group's selectors) and is declared a regression check. No green edits a
+test. At the phase-2 head every check uses `G7` (T046).
+
 ### Scaffold (one commit, `scaffold.sh 2`, no test file)
 
 - [ ] T012 [US2] Add `packages/mission-ui/test/support/retired-names.ts` exporting the 12 retired library tags and the
@@ -197,11 +210,22 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   tag and a retired class prefix (the E-29 `button.sk-pill-tag` / `class="sk-pill-tag"` use), so the guards catch it as
   a class as well as a `<sk-pill-tag` tag. It is the one module that names them (D2, `contracts/registration.md`). The
   mapping record still counts 12 elements and 9 families (the `sk-pill-tag*` family sits under its element entry).
+  Group the names by the phase-2 group that swaps them (G1 `sk-notice`, `sk-metric`, `sk-status-indicator`,
+  `sk-form-input`; G2 `sk-button`, `sk-pill-tag` tag and prefix; G3 `sk-page-header`, `sk-section-header`, `sk-card`;
+  G4 `sk-context-sidebar`, `sk-personal-rail`; G5 `sk-action-row`; G6 prefixes `sk-facts`, `sk-empty-state`,
+  `sk-progress`, `sk-data-table`, `sk-event-timeline`; G7 prefixes `sk-segmented-choice`, `sk-workflow-board`,
+  `sk-workflow-lane`, `sk-breadcrumbs`) and export `retiredThrough(group)`, the names of that group and every earlier
+  one (`retiredThrough('G7')` = all 12 tags and 10 prefixes) (analysis U5).
   Needs: T011. Paths: A `packages/mission-ui/test/support/retired-names.ts`.
 - [ ] T013 [US2] Add `packages/mission-ui/test/support/ocelle-registered.ts`, the runtime helper of
-  `contracts/registration.md` (FR-014): given the expected `ocelle-*` tag set of a view state it asserts the set is
-  non-empty, equals the set rendered in light and shadow trees, each tag is registered, and no retired tag or class
-  (from `retired-names.ts`) appears; plus a `assertNonZeroBox` helper for D9's theme checks.
+  `contracts/registration.md` (FR-014): given a rendered element, the expected `ocelle-*` tag set of a view state and
+  the group the call covers, it asserts the set is non-empty, equals the set rendered in light and shadow trees, each
+  tag is registered, and no retired tag or class of `retiredThrough(<group>)` (from `retired-names.ts`, U5) appears;
+  plus a `assertNonZeroBox` helper for D9's theme checks. **#201 allowance** (analysis I5 = a, fork PLAN-A11Y-1-004 a,
+  the same as T018's and T019's #201 lists): it does not report an `sk-breadcrumbs*` class on the breadcrumb trail's
+  `nav` (`nav.sk-breadcrumbs`) or its descendants when that `nav` is in the shadow root of `sk-work-package-screen`
+  (`header-parts.ts`) or `sk-pipeline-screen` (`pipeline-parts.ts`), whatever element it was called on; an
+  `sk-breadcrumbs*` class anywhere else, and any other retired tag or class inside the trail, still fails.
   Needs: T012. Paths: A `packages/mission-ui/test/support/ocelle-registered.ts`.
 - [ ] T014 [P] [US3] Add `packages/mission-ui/test/fixtures/public-surface.base.json`, extracted from the manifest at
   the mission's base commit, not at the phase-1 head: the commit recorded in
@@ -214,7 +238,8 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
 - [ ] T015 [P] [US2] Add the planted-defect fixtures of the static guard under
   `packages/mission-ui/test/fixtures/registration/` (one per rule: renders without importing, imports without
   rendering, root import, `browser.js` import, `retired-tag.ts`) and
-  `packages/mission-ui/test/fixtures/retired-selectors/absence-assertion.ts` (D2).
+  `packages/mission-ui/test/fixtures/retired-selectors/absence-assertion.ts` (D2). The retired tag that `retired-tag.ts`
+  renders and that `absence-assertion.ts` asserts absent is a G1 tag, so both guards reject them from G1 on (U5).
   Needs: T012. Paths: A `packages/mission-ui/test/fixtures/registration/*.ts`,
   `packages/mission-ui/test/fixtures/retired-selectors/absence-assertion.ts`.
 - [ ] T016 [P] [US2] Add `packages/mission-ui/src/logic/ocelle-tone.ts` with the exported signatures of the D5 tone
@@ -230,14 +255,15 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   `contracts/registration.md`): reads every `src/**/*.ts` through
   `import.meta.glob('../src/**/*.ts', { query: '?raw', eager: true })`; fails per file that renders an `ocelle-*` tag
   without its per-element import, imports an entry it does not render, imports `@ocelle/elements` root or `browser.js`,
-  or names a retired tag or family (names from `retired-names.ts`; Studio `sk-*` tags and the #201 breadcrumb files
-  excluded by explicit lists); asserts a minimum file count and named known files; rejects each planted fixture of T015.
+  or names a retired tag or family of `retiredThrough('G1')` (names from `retired-names.ts`, advanced by each later
+  group's red, U5; Studio `sk-*` tags and the #201 breadcrumb files excluded by explicit lists); asserts a minimum file
+  count and named known files; rejects each planted fixture of T015.
   Needs: T017. Paths: A `packages/mission-ui/test/ocelle-registration.test.ts`.
 - [ ] T019 [P] [US2] Red: add `packages/mission-ui/test/retired-selectors.test.ts` (D2, SC-008): reads every `*.ts`
   under `test/` with `import.meta.glob('./**/*.ts', { query: '?raw', eager: true })`, excludes by name only
   `test/support/retired-names.ts`, `test/fixtures/registration/retired-tag.ts` and
   `test/fixtures/retired-selectors/absence-assertion.ts`, allows `sk-breadcrumbs*` only in the three #201 test files;
-  fails on any retired name; fails if an excluded path matches no file; asserts a minimum file count; rejects its
+  fails on any retired name of `retiredThrough('G1')` (advanced by each later group's red, U5); fails if an excluded path matches no file; asserts a minimum file count; rejects its
   planted fixture read explicitly.
   Needs: T017. Paths: A `packages/mission-ui/test/retired-selectors.test.ts`.
 - [ ] T020 [P] [US3] Red: add `packages/mission-ui/test/public-surface.test.ts` (FR-016, SC-004, D6): compares the live
@@ -261,7 +287,8 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   Needs: T017. Paths: M the `*.test.ts` files of `sk-open-project-dialog`, `sk-pipeline-screen`, `sk-artifact-screen`
   under `packages/mission-ui/test/`.
 - [ ] T023 [P] [US2] Red: swap tests for the G1 leaves, re-pointing their selectors to the Ocelle tags and calling the
-  runtime helper per view state with light and dark themes and non-zero boxes (D9): `ocelle-notice` (host role per D5,
+  runtime helper (group `G1`) per view state that renders a G1 tag, with light and dark themes and non-zero boxes
+  (D9): `ocelle-notice` (host role per D5,
   tone mapped; data-model.md Rewrite row for announcement checks), `ocelle-metric` (`layout="row"` in the pipeline),
   `ocelle-status-indicator` (the phase bar's glyph, phase label and status text and the sample's "Loading mission"
   found by accessible name or role and a non-zero box, not light-DOM `textContent`, D7), `ocelle-form-input` (live
@@ -307,8 +334,12 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   `pillTagSheet` case (`sk-artifact-screen.inspector.test.ts:14`) against the Ocelle pill (D12); long-text fixtures (a
   200-character label and a path without spaces) for the enabled and inert pill: no horizontal overflow, full text
   available (D9). Assert `ocelle-button-activate` and `ocelle-pill-tag-activate` do not leave a Studio host (D6).
+  Call the runtime helper (group `G2`) per view state, in both themes, of every element that renders a button or pill,
+  and update the expected sets of G1's existing calls in those states (U5, § Checks between G1 and G6); advance
+  `ocelle-registration.test.ts` and `retired-selectors.test.ts` to `retiredThrough('G2')`.
   Needs: T025. Paths: M the `*.test.ts` files under `packages/mission-ui/test/` asserting `sk-button`, `sk-pill-tag` or
-  `.sk-pill-tag`.
+  `.sk-pill-tag`, or rendering a button or pill in a view state, `packages/mission-ui/test/ocelle-registration.test.ts`,
+  `packages/mission-ui/test/retired-selectors.test.ts`.
 - [ ] T028 [P] [US4] Red: in `packages/mission-shell/test/shell/banners.test.ts` re-point the Retry queries at `:202`
   and `:224` to the Retry `ocelle-button`, pairing the `:202` negative case with a positive control (plan § Phases G2).
   Needs: T025. Paths: M `packages/mission-shell/test/shell/banners.test.ts`.
@@ -340,9 +371,11 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   `variant="eyebrow"`; card header in the `header` slot) with the runtime helper per view state in both themes; add the
   contrast test (D9, PLAN-VISUAL-1-005): named text in Studio markup inside `ocelle-card`, `ocelle-section-header` and
   `ocelle-page-header` has at least 4.5:1 against the nearest non-transparent ancestor background (fallback: canvas),
-  per theme. Extend the focus walk to the controls G3 swaps.
-  Needs: T030. Paths: M the `*.test.ts` files under `packages/mission-ui/test/` asserting these three tags; A
-  `packages/mission-ui/test/contrast.test.ts`; M `packages/mission-ui/test/focus-walk.test.ts`.
+  per theme. Extend the focus walk to the controls G3 swaps. Helper calls, expected sets and both guards advanced to
+  `G3` (U5, § Checks between G1 and G6).
+  Needs: T030. Paths: M the `*.test.ts` files under `packages/mission-ui/test/` asserting these three tags or rendering
+  them in a view state; A `packages/mission-ui/test/contrast.test.ts`; M `packages/mission-ui/test/focus-walk.test.ts`,
+  `packages/mission-ui/test/ocelle-registration.test.ts`, `packages/mission-ui/test/retired-selectors.test.ts`.
 - [ ] T032 [US2] Commit T031 alone; `red.sh 2 phase`; write and commit `reviews/phase-2/red-G3.md` as in T024.
   Needs: T031. Paths: A `specs/031-mission-ui-on-ocelle/reviews/phase-2/red-G3.md`.
 - [ ] T033 [US2] Green: swap `sk-page-header`, `sk-section-header`, `sk-card` to their Ocelle counterparts with the slot
@@ -361,9 +394,11 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   host's own landmark, `label="Section navigation"`); re-point sidebar and rail tests (slots `head`, default,
   `bottom`) with the runtime helper per view state in both themes (FR-014, D9: sidebar, rail and shell-frame states);
   shell frame at a 390 px viewport has no horizontal overflow (`scrollWidth <= clientWidth`); sidebar
-  contrast per theme (D9); extend the focus walk. Record the listed change row in the red commit's evidence.
+  contrast per theme (D9); extend the focus walk. Record the listed change row in the red commit's evidence. Helper
+  calls, expected sets and both guards advanced to `G4` (U5, § Checks between G1 and G6).
   Needs: T033. Paths: M `packages/mission-ui/test/**/sk-mission-shell*.test.ts`, the sidebar and rail tests,
-  `packages/mission-ui/test/contrast.test.ts`, `packages/mission-ui/test/focus-walk.test.ts`.
+  `packages/mission-ui/test/contrast.test.ts`, `packages/mission-ui/test/focus-walk.test.ts`,
+  `packages/mission-ui/test/ocelle-registration.test.ts`, `packages/mission-ui/test/retired-selectors.test.ts`.
 - [ ] T035 [US5] Commit T034 alone; `red.sh 2 phase`; write and commit `reviews/phase-2/red-G4.md` as in T024.
   Needs: T034. Paths: A `specs/031-mission-ui-on-ocelle/reviews/phase-2/red-G4.md`.
 - [ ] T036 [US2] Green: swap `sk-context-sidebar` → `ocelle-context-sidebar` (host landmark replaces the inner
@@ -388,10 +423,12 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   `sk-projects-screen.edge.test.ts:191-199` and the shell-tree summary tests keeping their assertions; projects and
   WP screens at 390 px without overflow; an action row with a 200-character title and a path without spaces (D9);
   the runtime helper per view state in both themes for every element this group touches (FR-014, D9: shell tree, nav
-  item, projects, missions, board, WP screen and shell states); extend the focus walk.
+  item, projects, missions, board, WP screen and shell states), with expected sets updated and both guards advanced
+  to `G5` (U5, § Checks between G1 and G6); extend the focus walk.
   Needs: T036. Paths: M the `*.test.ts` files under `packages/mission-ui/test/` of `sk-shell-tree`,
   `sk-shell-nav-item`, `sk-projects-screen`, `sk-missions-screen`, `sk-work-package-board`,
-  `sk-work-package-screen`, `sk-mission-shell`, and `focus-walk.test.ts`.
+  `sk-work-package-screen`, `sk-mission-shell`, and `focus-walk.test.ts`, `ocelle-registration.test.ts`,
+  `retired-selectors.test.ts`.
 - [ ] T038 [US2] Commit T037 alone; `red.sh 2 phase`; write and commit `reviews/phase-2/red-G5.md` as in T024.
   Needs: T037. Paths: A `specs/031-mission-ui-on-ocelle/reviews/phase-2/red-G5.md`.
 - [ ] T039 [US2] Green: swap `sk-action-row` → `ocelle-action-row` in the shell tree leaves, nav item, projects,
@@ -415,9 +452,11 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   `wrap="anywhere"`), `ocelle-empty-state` (heading slot, own heading level kept), `ocelle-progress` (`size="compact"`,
   indeterminate without `value`, `label`, `value-text`), `ocelle-data-table` (native `<table>` child, tab stop only
   while overflowing), `ocelle-event-timeline`/`ocelle-timeline-event`, with the runtime helper per view state in both
-  themes; WP facts with a 200-character value and a path without spaces (D9); extend the focus walk.
+  themes; WP facts with a 200-character value and a path without spaces (D9); extend the focus walk. Helper calls,
+  expected sets and both guards advanced to `G6` (U5, § Checks between G1 and G6).
   Needs: T039. Paths: M the `*.test.ts` files under `packages/mission-ui/test/` asserting these families (WP, artifact,
-  drift, ops, pipeline, missions, projects, shell).
+  drift, ops, pipeline, missions, projects, shell), `packages/mission-ui/test/ocelle-registration.test.ts`,
+  `packages/mission-ui/test/retired-selectors.test.ts`.
 - [ ] T041 [US2] Commit T040 alone; `red.sh 2 phase`; write and commit `reviews/phase-2/red-G6.md` as in T024.
   Needs: T040. Paths: A `specs/031-mission-ui-on-ocelle/reviews/phase-2/red-G6.md`.
 - [ ] T042 [US2] Green: swap the five families of #11 with per-element imports; record in the mapping record the
@@ -446,10 +485,16 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   by label and count, no heading; `:399-458` the `ocelle-workflow-board` region named from its `label`, a tab stop only
   while overflowing; lane contrast per theme (D9). The breadcrumb tests (`sk-work-package-screen.a11y.test.ts:424`,
   `:507`, `sk-work-package-screen.events-4.test.ts:98`, `sk-pipeline-screen.test.ts:201`) keep their assertions. Pin
-  the `value` description change in `public-surface.test.ts`.
+  the `value` description change in `public-surface.test.ts`. Call the runtime helper (group `G7`) per view state, in
+  both themes, of the filter group (every state), the board and its lanes (every board state), and update the expected
+  sets of the existing calls in those states (U5, § Checks between G1 and G6). Advance every other existing helper
+  call and both guards to `G7`, so every check covers all retired names; the WP screen and pipeline screen calls then
+  pass with both breadcrumb trails kept only through T013's #201 allowance (I5).
   Needs: T042. Paths: M `packages/mission-ui/test/**/sk-filter-toggle-group.test.ts`,
   `packages/mission-ui/test/**/sk-work-package-board.test.ts`, `packages/mission-ui/test/contrast.test.ts`,
-  `packages/mission-ui/test/public-surface.test.ts`.
+  `packages/mission-ui/test/public-surface.test.ts`, `packages/mission-ui/test/ocelle-registration.test.ts`,
+  `packages/mission-ui/test/retired-selectors.test.ts`, and every other `*.test.ts` file under
+  `packages/mission-ui/test/` that calls the runtime helper.
 - [ ] T044 [US5] Commit T043 alone; `red.sh 2 phase`; write and commit `reviews/phase-2/red-G7.md` as in T024.
   Needs: T043. Paths: A `specs/031-mission-ui-on-ocelle/reviews/phase-2/red-G7.md`.
 - [ ] T045 [US2] Green: `sk-filter-toggle-group` renders `ocelle-segmented-choice joined` with one `ocelle-segment`
@@ -481,8 +526,10 @@ defects; quickstart § 3, § 4 and the `outline` check of § 6 hold; `pnpm lint`
   SC-005): write `specs/031-mission-ui-on-ocelle/reviews/phase-2/helper-coverage.md` listing, for every Studio element
   tag of the manifest and each of its view states, the test file and test name that calls the runtime helper
   (`test/support/ocelle-registered.ts`) in light and dark, or `no ocelle-* tag rendered` for a state that renders
-  none; give the reproducible search used (the test files importing the helper). A Studio element state that renders
-  an `ocelle-*` tag and has no helper call blocks the phase: it goes back as a review finding to the group whose swap
+  none; give the reproducible search used (the test files importing the helper). Record too that every helper call and
+  both guards pass `G7`: a search for `retiredThrough('G[1-6]')` and for helper calls passing a group other than `G7`
+  gives no result (U5). A Studio element state that renders an `ocelle-*` tag and has no helper call, or a check below `G7`, blocks the
+  phase: it goes back as a review finding to the group whose swap
   it covers and is never recorded as accepted. Commit (`docs(031): phase 2 token gaps and helper coverage`).
   Needs: T045. Paths: M `specs/031-mission-ui-on-ocelle/token-gaps.md`; A
   `specs/031-mission-ui-on-ocelle/reviews/phase-2/helper-coverage.md`.
@@ -509,7 +556,8 @@ in `core/`, `controller/` and `intents/`; quickstart § 3 for mission-shell.
   `packages/mission-shell/test/support/retired-names.ts`, `packages/mission-shell/test/shell/ocelle-registered.ts`,
   `packages/mission-shell/test/fixtures/registration/*`, `packages/mission-shell/test/fixtures/retired-selectors/absence-assertion.ts`.
 - [ ] T048 [P] [US4] Red: `packages/mission-shell/test/logic/ocelle-registration.test.ts` (static guard over
-  `src/**/*.svelte` and `*.ts`, same rules as T018, rejecting the planted fixtures) and
+  `src/**/*.svelte` and `*.ts`, same rules as T018 with the full retired set `retiredThrough('G7')`, rejecting the
+  planted fixtures) and
   `packages/mission-shell/test/logic/retired-selectors.test.ts` (glob from `test/logic/` over `../**/*.ts`, exclusions
   by name as in T019).
   Needs: T047. Paths: A `packages/mission-shell/test/logic/ocelle-registration.test.ts`,
@@ -545,7 +593,9 @@ are recorded on the phase head (FR-005, D10).
 
 **Independent test**: `node --test scripts/stylelint-exceptions.test.mjs` passes with the flipped refusal cases;
 `pnpm lint`, `pnpm lint:styles`, `pnpm lint:no-io && pnpm test:no-io` pass; quickstart § 5 and § 6 hold;
-`contracts/ocelle-mapping.md` meets data-model.md's validation.
+`contracts/ocelle-mapping.md` meets data-model.md's validation. At the phase head `tdd-check.sh 4` reports `pass`, or
+`fail` with only D4-listed tests (T054's README edits select the `mission-ui` and `mission-shell` suites), ending by
+the operator's phase gate (F3 a, analysis I6).
 
 - [ ] T052 [US6] Red: in `scripts/stylelint-exceptions.test.mjs` flip each case that pins an entry this mission retires
   (research § R7: E-14, E-18 and its extension, E-21, E-22 where it names a swapped element, E-29, E-31 (a)-(d), E-34
@@ -627,5 +677,6 @@ are recorded on the phase head (FR-005, D10).
 - **MVP = phase 1 + phase 2** (US1, US2, US3, US5): the mission-ui bundle builds and renders with Ocelle, unblocking
   016, 017, 029 and Storybook. Phase 3 completes the shell's own registration (US4); phase 4 the records and docs
   (US6).
-- Phases 2 and 3 end at the operator's phase gate if only D4-listed tests fail (F3 a); any other failure blocks.
+- Phases 2, 3 and 4 end at the operator's phase gate if only D4-listed tests fail (F3 a; phase 4 because T054's README
+  edits select the `mission-ui` and `mission-shell` suites, analysis I6); any other failure blocks.
 - Every phase is implemented by `implementer-ivan` (`route.sh N`; no Lit or Svelte specialist has landed).

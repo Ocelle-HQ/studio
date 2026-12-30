@@ -75,7 +75,10 @@ this spec where noted:
 
 Wording aligned after the task analysis (`analysis-report.md` L1, L2; operator decision relayed by the orchestrator,
 2026-12-30), no requirement changed: FR-022 no longer qualifies E-01's retirement, which PLAN-A11Y-1-001 = a made full;
-the Assumptions name the two constitution V exceptions (#201, #202).
+the Assumptions name the two constitution V exceptions (#201, #202). After the second task analysis (`analysis-report.md`
+of commit `6f28f891`, I3; recorded here for L9 of the third), acceptance scenario 2 of User Story 6 lists the decision
+set of data-model.md `Mapping record entry.Decision` (stopped at the Studio boundary and kept as a non-paint part rule
+added), which the Edge Cases already described; no requirement changed.
 
 Terms used below:
 

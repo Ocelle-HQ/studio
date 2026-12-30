@@ -96,6 +96,8 @@ Fix pass 3: VIII re-stated for O-2 (a), #203 before phase 1.
 Analysis fixes (2026-12-30): VIII re-stated for C1 (a), the operator-approved exception for the phase-1 Storybook
 preview changes. Second analysis fixes (2026-12-30): VIII states that exception's end condition (U4: until #17's
 visual harness pins the preview).
+Third analysis fixes (2026-12-30): no Constitution Check change (I5 applies the existing #201 exception to the
+runtime helper; U5 keeps each group's checks red at its red and green at its green).
 
 ## Design decisions
 
@@ -137,11 +139,33 @@ See `research.md` for the evidence and rejected alternatives.
     (`sk-work-package-screen.a11y.test.ts`, `sk-work-package-screen.events-4.test.ts`, `sk-pipeline-screen.test.ts`);
     Studio `sk-*` element tags are not retired names. The guard fails if an excluded path matches no file, asserts a
     minimum file count, and rejects its planted fixture when that fixture is read explicitly.
+    **Retired names per group** (analysis U5): the module groups the names by the phase-2 group that swaps them (G1
+    notice, metric, status indicator, form input; G2 button and pill tag, tag and class prefix; G3 page header, section
+    header, card; G4 context sidebar, personal rail; G5 action row; G6 the facts, empty-state, progress, data-table and
+    event-timeline prefixes; G7 the segmented-choice, workflow-board, workflow-lane and breadcrumbs prefixes) and
+    exports `retiredThrough(group)`, the names of that group and every earlier one. In mission-ui both guards and every
+    runtime-helper call check `retiredThrough(<group>)` for the groups swapped so far: G1's red adds them at `G1`, and
+    each later group's red advances every existing check to its own group. The advanced static guard and helper calls
+    fail at that red (the group's names still render) and pass at its green; the advanced retired-selector guard holds
+    at the red, which re-points the group's selectors, and is declared a regression check in `red-G<n>.md`. No check of
+    a later group's name fails between G1 and G6. At the phase-2 head every check uses `retiredThrough('G7')`, all 12 tags and 10 prefixes
+    (T046 checks it). The planted retired-tag and absence-assertion fixtures name a G1 tag. The mission-shell guards
+    and helper (phase 3) use the full set.
   - **Runtime helper, FR-014** (registration only, not where it comes from: every Studio element test loads
     `src/index.ts`):
-    `packages/mission-ui/test/support/ocelle-registered.ts` takes the expected `ocelle-*` tag set of a view state,
-    asserts it is non-empty and equal to the set rendered in the light and shadow trees, that each is registered, and
-    that no retired library tag or class appears. The existing state tests call it per view state.
+    `packages/mission-ui/test/support/ocelle-registered.ts` takes the expected `ocelle-*` tag set of a view state and
+    the group the call covers, asserts the set is non-empty and equal to the set rendered in the light and shadow
+    trees, that each is registered, and that no retired library tag or class of `retiredThrough(<group>)` appears. The
+    existing state tests call it per view state, from the first group whose swap renders an `ocelle-*` tag in that
+    state. **#201 allowance** (fork PLAN-A11Y-1-004 a, analysis I5 = a), the same as the two guards': the helper does
+    not report an `sk-breadcrumbs*` class on the breadcrumb trail's `nav` (`nav.sk-breadcrumbs`) or its descendants
+    when that `nav` is in the shadow root of `sk-work-package-screen` (`header-parts.ts`) or `sk-pipeline-screen`
+    (`pipeline-parts.ts`), whatever element the helper was called on; an `sk-breadcrumbs*` class anywhere else, and
+    any other retired tag or class inside the trail, still fails, so the WP and pipeline view-state calls pass with
+    both trails kept once their group reaches `G7` (the group that adds the `sk-breadcrumbs` prefix). **Mid-phase expected sets** (analysis U5): when a group's swap adds `ocelle-*` tags to a
+    view state an earlier group already checks, that group's red updates the call's expected set (and advances its
+    group); the updated call fails at the red, is listed in `red-G<n>.md` among the group's tests, and passes at the
+    green. No green edits a test.
   - **Lint, active in CI**: `eslint.config.mjs` gains `no-restricted-imports` for `@ocelle/elements` and
     `@ocelle/elements/browser.js` across `packages/*/src`, and the shell layering block (`eslint.config.mjs:481-497`)
     extends to `@ocelle/elements` and `@ocelle/elements/*` for `core/`, `controller/` and `intents/`.
@@ -419,6 +443,18 @@ commit `6f28f891`):
 | L7 stand-in check | static-row markup and the moved retry cell stay in existing source files; the check's allowed list is unchanged | D7; tasks T039, T056; quickstart § 6 |
 | L8 `New red test` column | added to the seeded § Listed changes table | `contracts/ocelle-mapping.md` |
 
+Third analysis fixes (operator decisions relayed by the orchestrator on 2026-12-30; source: `analysis-report.md` of
+commit `6bc4e781`):
+
+| Finding | Decision | Where |
+|---|---|---|
+| I5 runtime helper vs. gap #201 | (a): the runtime helper gets the guards' #201 allowance, `sk-breadcrumbs*` only, only on the two kept trails (the trail `nav` in the shadow roots of `sk-work-package-screen` and `sk-pipeline-screen`); applies fork PLAN-A11Y-1-004 (a) | D2; `contracts/registration.md` § Runtime helper; tasks T013 |
+| U5 helper between G1 and G6 | retired names grouped by phase-2 group, `retiredThrough(group)`; both guards and every helper call check the groups swapped so far and are advanced by each group's red, all at `G7` at the phase-2 head; each group's red updates the expected sets of earlier helper calls in the views its swap touches; helper calls added to G2 and G7 | D2; `contracts/registration.md` § Guards; tasks T012, T013, T015, T018, T019, T023, T027, T031, T034, T037, T040, T043, T046 |
+| I6 phase-4 head | phase 4 also ends at the operator's phase gate when only D4-listed tests fail (T054's README edits select both suites) | F3 (a); tasks phase 4 independent test, Implementation strategy |
+| L9 spec Background | the I3 change of US6 scenario 2 is recorded in the Background note | spec Background |
+| U3 transition-flag path | no change now; re-checked against 032's approved plan at step 0 | (unchanged) |
+| U4 operator id | recorded by the orchestrator at the tasks gate | (unchanged) |
+
 ## Forks for the operator (decided 2026-12-30: F1 a, F2 a, F3 a)
 
 **F1 - How is this mission's test evidence produced?** (research § R4)
@@ -449,8 +485,9 @@ nothing until #9: screens lose project spacing, colours and type set by project 
 look), and computed-value tests are listed and handed to #9 (SPEC-1-04).
 
 - **(a) Recommended: accept, as Q2 and SPEC-1-04 decided;** #9 is the next mission after this one and the 016/017
-  visual work waits for it. Phases 2 and 3 heads report the listed tests as failing, so those phases end by operator
-  acceptance unless no test is listed.
+  visual work waits for it. Phases 2, 3 and 4 heads report the listed tests as failing (phase 4 because T054's README
+  edits select the `mission-ui` and `mission-shell` suites, analysis I6), so those phases end by operator acceptance
+  unless no test is listed.
 - (b) Keep this branch unmerged until #9's mission is ready, then land both back to back.
 - (c) Re-triage to fold #9's mapping table into this mission (scope and semver grow).
 
