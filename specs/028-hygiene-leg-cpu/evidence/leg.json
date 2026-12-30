@@ -638,45 +638,106 @@
   },
   "ci": [
     {
-      "sha": "50c7be7cc16d23bd558b8f44d512c7148b515b8e",
-      "run_id": 52775110649,
+      "sha": "a35781972be33620c36026d21c9b9aea5d96c74a",
+      "run_id": 52833982313,
       "job": "Gate: proof (hygiene)",
       "pr": 193,
       "run_attempt": 1,
-      "job_id": 163349530984,
+      "job_id": 163550589503,
       "status": "completed",
       "conclusion": "success",
-      "started_at": "2026-12-30T14:56:39Z",
-      "completed_at": "2026-12-30T15:01:19Z",
-      "leg_ms": 260384,
-      "clean_run_s": 257.989,
-      "node_test_plant_s": 257.359,
-      "run_sum_s": 984.423,
+      "started_at": "2026-12-30T20:30:01Z",
+      "completed_at": "2026-12-30T20:34:55Z",
+      "leg_ms": 273494,
+      "clean_run_s": 271.06,
+      "node_test_plant_s": 269.492,
+      "run_sum_s": 1011.556,
       "gate_runs": 31,
       "jobs": 4,
-      "notes": "push run. clean run: worker 0, start 2391 ms, exit 0. plant-hygiene-node-test: worker 3, start 2400 ms, exit 1, refused at stage 2 (pnpm test:scripts). gate-proof: proven (clean 0, planted 1, 260384 ms)"
+      "notes": "push run. clean run: worker 0, start 2430 ms, exit 0. plant-hygiene-node-test: worker 3, start 2439 ms, exit 1, refused at stage 2 (pnpm test:scripts). gate-proof: proven (clean 0, planted 1, 273494 ms). whole run 52833982313: attempt 1 concluded success, 24 of 24 jobs; Gate: all success (163555231992), Gate: eslint success (163550589191), Gate: proof (eslint) success (163550589667), Gate: hygiene success (163550589253); attempt 2 also concluded success. SonarCloud (PR #193): quality gate OK, no failing conditions; 0 bugs and 0 vulnerabilities open on new code."
     },
     {
-      "sha": "50c7be7cc16d23bd558b8f44d512c7148b515b8e",
-      "run_id": 52775110649,
+      "sha": "a35781972be33620c36026d21c9b9aea5d96c74a",
+      "run_id": 52833982313,
       "job": "Gate: proof (hygiene)",
       "pr": 193,
       "run_attempt": 2,
-      "job_id": 163354824476,
+      "job_id": 163555672950,
       "status": "completed",
       "conclusion": "success",
-      "started_at": "2026-12-30T15:05:17Z",
-      "completed_at": "2026-12-30T15:08:29Z",
-      "leg_ms": 168150,
-      "clean_run_s": 166.406,
-      "node_test_plant_s": 165.526,
-      "run_sum_s": 599.949,
+      "started_at": "2026-12-30T20:38:57Z",
+      "completed_at": "2026-12-30T20:42:08Z",
+      "leg_ms": 171797,
+      "clean_run_s": 170.11,
+      "node_test_plant_s": 169.718,
+      "run_sum_s": 578.767,
       "gate_runs": 31,
       "jobs": 4,
-      "notes": "re-run of the attempt 1 job, no new commit. clean run: worker 0, start 1741 ms, exit 0. plant-hygiene-node-test: worker 3, start 1748 ms, exit 1, refused at stage 2. gate-proof: proven (clean 0, planted 1, 168150 ms)"
+      "notes": "re-run of the attempt 1 job, no new commit. clean run: worker 0, start 1685 ms, exit 0. plant-hygiene-node-test: worker 3, start 1691 ms, exit 1, refused at stage 2. gate-proof: proven (clean 0, planted 1, 171797 ms)"
     }
   ],
   "sc003": {
+    "both_within_300s": true,
+    "improvement_vs_baseline_s": 123.655,
+    "improvement_by_attempt_s": [
+      123.655,
+      139.437
+    ],
+    "floor_s": 271.06,
+    "floor_inputs": {
+      "longest_ci_run_s": 271.06,
+      "longest_ci_run_source": "ci[0] (run 52833982313 attempt 1, job 163550589503): the clean run, the longest single gate run of the two CI legs (attempt 1's node-test plant: 269.492 s; attempt 2's longest: clean run 170.110 s)",
+      "local_leg_cpu_s": 719.975,
+      "local_leg_cpu_source": "local[] label final-head, revision a3578197 (measured at 5c7856e6, same code), node scripts/gate-proof.mjs leg --gate hygiene --jobs 4: a same-code local figure; divided by 4 it is 179.994 s"
+    },
+    "note": "Both CI runs at the final head a3578197 are at most 300 s (273.494 s and 171.797 s), so SC-003 is met. The final head is a3578197: later commits touch only records, so under the operator's sc-007-machine ruling (approvals.md gate row recorded by 6ca361cf) it stays the final head. improvement_vs_baseline_s compares the longer CI run here with the longer baseline run (baseline.json main_ci, main 31f51699 run 52614443800: 397.149 s and 311.234 s); improvement_by_attempt_s pairs attempt 1 with attempt 1 and attempt 2 with attempt 2. PR #178 (341.6 s and 327.5 s, pr178_ci) stays a reference. floor_s = max(longest_ci_run_s, local_leg_cpu_s / 4) = max(271.060, 179.994), where longest_ci_run_s is the longest single gate run (clean run or plant) across both CI legs; the attempt 1 leg (273.494 s) sits 2.434 s above that floor, set by the clean run. Same pairing and floor definitions as the superseded 50c7be7c recording (sc003_history). Whole run 52833982313 and SonarCloud: see ci[0].notes; both attempts success, quality gate OK."
+  },
+  "ci_history": {
+    "note": "History only, not SC-003 measurements: data-model.md allows exactly two ci[] entries, at the final head. These two runs were at 50c7be7c, a final head superseded by the code changes e08269f1 (round-3 lint fix, final head 2619ef86) and 85cc09f7 (SonarCloud fix, final head a3578197). The 2619ef86 runs (run 52822193990) were never recorded here; round-4.md R4-03 holds their legs (231.021 s and 260.951 s).",
+    "runs": [
+      {
+        "sha": "50c7be7cc16d23bd558b8f44d512c7148b515b8e",
+        "run_id": 52775110649,
+        "job": "Gate: proof (hygiene)",
+        "pr": 193,
+        "run_attempt": 1,
+        "job_id": 163349530984,
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-30T14:56:39Z",
+        "completed_at": "2026-12-30T15:01:19Z",
+        "leg_ms": 260384,
+        "clean_run_s": 257.989,
+        "node_test_plant_s": 257.359,
+        "run_sum_s": 984.423,
+        "gate_runs": 31,
+        "jobs": 4,
+        "notes": "push run. clean run: worker 0, start 2391 ms, exit 0. plant-hygiene-node-test: worker 3, start 2400 ms, exit 1, refused at stage 2 (pnpm test:scripts). gate-proof: proven (clean 0, planted 1, 260384 ms)",
+        "superseded_by": "a35781972be33620c36026d21c9b9aea5d96c74a"
+      },
+      {
+        "sha": "50c7be7cc16d23bd558b8f44d512c7148b515b8e",
+        "run_id": 52775110649,
+        "job": "Gate: proof (hygiene)",
+        "pr": 193,
+        "run_attempt": 2,
+        "job_id": 163354824476,
+        "status": "completed",
+        "conclusion": "success",
+        "started_at": "2026-12-30T15:05:17Z",
+        "completed_at": "2026-12-30T15:08:29Z",
+        "leg_ms": 168150,
+        "clean_run_s": 166.406,
+        "node_test_plant_s": 165.526,
+        "run_sum_s": 599.949,
+        "gate_runs": 31,
+        "jobs": 4,
+        "notes": "re-run of the attempt 1 job, no new commit. clean run: worker 0, start 1741 ms, exit 0. plant-hygiene-node-test: worker 3, start 1748 ms, exit 1, refused at stage 2. gate-proof: proven (clean 0, planted 1, 168150 ms)",
+        "superseded_by": "a35781972be33620c36026d21c9b9aea5d96c74a"
+      }
+    ]
+  },
+  "sc003_history": {
     "both_within_300s": true,
     "improvement_vs_baseline_s": 136.765,
     "improvement_by_attempt_s": [
@@ -690,6 +751,8 @@
       "local_leg_cpu_s": 719.8,
       "local_leg_cpu_source": "local[] label final-head, revision 190aa1f4, node scripts/gate-proof.mjs leg --gate hygiene --jobs 4: a same-code local figure (same code as the CI head 50c7be7c under the sc-007-machine ruling); divided by 4 it is 179.95 s"
     },
-    "note": "Both CI runs at the final head 50c7be7c are at most 300 s (260.384 s and 168.150 s), so SC-003 is met. improvement_vs_baseline_s compares the longer CI run here with the longer baseline run (baseline.json main_ci, main 31f51699 run 52614443800: 397.149 s and 311.234 s); improvement_by_attempt_s pairs attempt 1 with attempt 1 and attempt 2 with attempt 2. PR #178 (341.6 s and 327.5 s, pr178_ci) stays a reference. floor_s = max(longest_ci_run_s, local_leg_cpu_s / 4) = max(257.989, 179.95); the attempt 1 leg (260.384 s) sits at that floor, set by the clean run."
+    "note": "Both CI runs at the final head 50c7be7c are at most 300 s (260.384 s and 168.150 s), so SC-003 is met. improvement_vs_baseline_s compares the longer CI run here with the longer baseline run (baseline.json main_ci, main 31f51699 run 52614443800: 397.149 s and 311.234 s); improvement_by_attempt_s pairs attempt 1 with attempt 1 and attempt 2 with attempt 2. PR #178 (341.6 s and 327.5 s, pr178_ci) stays a reference. floor_s = max(longest_ci_run_s, local_leg_cpu_s / 4) = max(257.989, 179.95); the attempt 1 leg (260.384 s) sits at that floor, set by the clean run.",
+    "superseded_by": "a35781972be33620c36026d21c9b9aea5d96c74a",
+    "superseded": "kept as history: computed from the 50c7be7c CI runs (ci_history) and the 190aa1f4 local figure; code changes (e08269f1, 85cc09f7) moved the final head to a3578197"
   }
 }
