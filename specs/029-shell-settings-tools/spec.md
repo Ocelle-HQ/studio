@@ -374,9 +374,13 @@ second sidebar or horizontal page scroll.
   is expanded (FR-041).
 - **FR-004**: Settings MUST be one more destination of the existing router: no second router, history or route state.
   Existing project, mission and picker routes, their canonical forms and the dashboard's restriction on project
-  selection MUST stay unchanged, and every pre-existing shell test MUST pass unchanged, except the additive
-  amendments the plan names: assertions that pin the exact set of screens, layouts, shell options or mounted-handle
-  members are extended with this mission's settings members, and every other assertion of those tests stays as it is.
+  selection MUST stay unchanged, and every pre-existing shell test MUST pass unchanged, except the amendments the
+  plan names, which are of exactly three kinds: (1) assertions that pin the exact set of screens, layouts, shell
+  options or mounted-handle members are extended with this mission's settings members; (2) the pinned signature of
+  the mounted handle's `setClient` gains one trailing optional parameter, the project id, with the existing
+  parameters, their order and their meaning unchanged; (3) a pre-existing guard that forbids view sources from
+  referencing a settings entry point allows exactly one named import edge, from the shell's view root to the
+  settings session, and keeps forbidding every other edge. Every other assertion of those tests stays as it is.
 - **FR-005**: The shell MUST remember the destination and the focused element that were current when Settings was
   entered from outside Settings (for entry by the Settings action, the focused element is that action). Closing
   Settings (FR-031) MUST return to that destination and restore focus to that element when it is still connected and
@@ -641,8 +645,11 @@ second sidebar or horizontal page scroll.
   (nested mission, project screen, picker, deep-link entry), with 0 duplicate route notifications including under a
   synchronous callback, and a startup deep link to Settings with deferred capabilities is kept or replaced exactly
   once.
-- **SC-003**: Every pre-existing shell and element test passes unchanged, except the additive amendments named in the
-  plan (FR-004), each of which only extends a pinned set with this mission's settings members.
+- **SC-003**: Every pre-existing shell and element test passes unchanged, except the amendments named in the plan
+  (FR-004), each of which is one of FR-004's three kinds: it extends a pinned set with this mission's settings
+  members, adds the trailing optional project id to the pinned `setClient` signature, or allows the one named edge
+  from the shell's view root to the settings session in a guard that keeps forbidding every other edge; 0 amendments
+  of any other kind.
 - **SC-004**: In the dashboard stories, 0 focusable elements on the External tools screen offer a mutating or probing
   action, and 0 host requests result from dispatching any mutating or probing intent.
 - **SC-005**: In the stale-result scenarios (test A, change to B, resolve A late, with and without a test of B sent),

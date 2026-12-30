@@ -8,7 +8,8 @@ is persisted (#75) and nothing crosses the host boundary except through 030's en
 **Where types live**: route and controller types in mission-shell (`core/`, `controller/`). The External tools view
 types (`ExternalToolsView`, `RowState`, `TestCandidate`, `TestOutcome`, `RowFailure`, `ScreenNotice`, `Announcement`,
 `AnnouncementKey`, `SavedLocations`) are declared in `packages/mission-ui/src/logic/external-tools-types.ts`, exported
-from `packages/mission-ui/src/index.ts`, and imported with `import type` by `src/settings/**`,
+from `packages/mission-ui/src/index.ts` (phase 4), and imported with `import type` from the deep path
+`@moes-media/mission-ui/src/logic/external-tools-types` (in every phase, never from the root) by `src/settings/**`,
 `src/controller/settings-port.ts` and `src/controller/snapshot.ts` (mission-ui cannot import mission-shell, and
 `scripts/typings.mjs` needs every element property type exported by mission-ui). Node code reaches the vocabulary only
 through `@moes-media/mission-ui/src/contract/settings/index` (research R1).

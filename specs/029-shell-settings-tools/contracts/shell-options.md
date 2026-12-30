@@ -26,7 +26,8 @@ interface MountedShell {
 `ShellControllerOptions` has the same two members plus the controller-only `settingsPort?: SettingsPort`, which
 `MissionShell.svelte` supplies like `afterRender`. So `ShellOptions` equals
 `Omit<ShellControllerOptions, 'afterRender' | 'settingsPort'>` both ways. The pre-existing pins in
-`test/shell/entry.test.ts` are amended additively as listed in research R13 (FR-004, SC-003).
+`test/shell/entry.test.ts` are amended as listed in research R13, each amendment of one of FR-004's three kinds
+(FR-004, SC-003).
 
 `@moes-media/mission-shell/testing` gains `createControllableSettingsHost(base: ShellHost)` (test and story support,
 FR-026; not part of 030's contract).

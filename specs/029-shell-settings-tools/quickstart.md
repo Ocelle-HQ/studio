@@ -15,7 +15,7 @@ pnpm test:scripts                                       # includes check-manifes
 npm run hygiene
 ```
 
-Expected: all pass. The pre-existing tests pass unchanged except the additive amendments of research R13 (SC-003).
+Expected: all pass. The pre-existing tests pass unchanged except the amendments of research R13, each of FR-004's three kinds (SC-003).
 Red evidence for every phase is the `test:logic` set named in the plan's phase table (research R9).
 
 ## Supplementary browser checks (dormant gates; run focused and record per phase)

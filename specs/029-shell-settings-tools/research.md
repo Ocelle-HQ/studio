@@ -32,7 +32,10 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
 - **Module-graph check**: a new logic test `test/logic/settings-module-graph.test.ts` walks the imports of
   `src/settings/session.ts`, `src/client/settings-controllable.ts` and of mission-ui's `src/logic/external-tools-*.ts`
   and asserts that none reaches an `elements/` module, `lit` or `@spec-kitty/*` (positive control: the walk of
-  mission-ui `src/index.ts` does reach `elements/`). It follows 030's settings-module-graph assertion
+  mission-ui `src/index.ts` does reach `elements/`). The walk follows runtime edges only: it skips `import type` and
+  `export type` declarations and type-only specifiers, which are erased at compile time (data-model has
+  `src/settings/**` import mission-ui types type-only); a planted fixture with one `import type` edge to an `elements/`
+  module and one runtime edge proves the walk skips the first and follows the second. It follows 030's settings-module-graph assertion
   (`settings-parity.test.ts`) and does not edit 030's test.
 - **Rationale**: 030's "Consumer surface for mission 029" and its plan D12 name these as the public surface; FR-030
   forbids anything more. Following the root import literally would crash the CI-gated logic project on import (squad
@@ -225,7 +228,9 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
   results and wires events:
   - `external-tools-types.ts`: `RowState`, `TestCandidate`, `TestOutcome`, `RowFailure`, `ScreenNotice`,
     `Announcement`, `AnnouncementKey`, `SavedLocations`, `ExternalToolsView` (data-model). Declared here, exported from
-    `packages/mission-ui/src/index.ts`, imported with `import type` by the shell (squad PLAN-SVELTE-1-007);
+    `packages/mission-ui/src/index.ts` (phase 4, for `typings.mjs` and hosts), and imported by the shell with
+    `import type` from the deep path `@moes-media/mission-ui/src/logic/external-tools-types` in every phase, never
+    from the root (R1; the root does not export them before phase 4; squad PLAN-SVELTE-1-007);
   - `external-tools-row.ts`: the row model — mode seeding, edits and `revision`, `testIssuedAt`, `browseIssuedAt`,
     `testedOk`, Test/Apply/Reset/Browse submittable, which controls render (through `offerAction`), the browse rule,
     the `applied` and `resetToAutomatic` reactions, the `expandSeq` rule, busy versus disabled, and the focus target
@@ -374,7 +379,8 @@ The approved spec predated two inputs; round 1's fix step applied them to `spec.
 4. **Squad round 1 forks** (operator): FR-005, FR-032, US1 AS1, SC-002 (focus target is the element focused at entry;
    fallback the main content region; F2 = a, F3 = a); FR-031 (the sidebar back item is a link, Enter only; F4 = c);
    FR-027 (the tested state is covered by interaction tests, the untested draft story is seeded from data; F8 = b);
-   FR-004 and SC-003 (named additive amendments, R13); the project identity source and project state (F1 = a,
+   FR-004 and SC-003 (named amendments of three kinds: pinned-set extensions, the trailing optional `projectId` of
+   `setClient`, the one allowed guard edge; R13, squad verify 1); the project identity source and project state (F1 = a,
    Assumption, R4).
 
 ## R12. Intent names: where they are spelled and the manifest gate (operator fork F7 = a)
@@ -400,18 +406,21 @@ The approved spec predated two inputs; round 1's fix step applied them to `spec.
 
 ## R13. Pre-existing tests amended (FR-004, SC-003 as amended)
 
-Each amendment only extends a pinned set with this mission's settings members; every other assertion of the file stays
-as it is. Phase 1 makes them in its red commit and lists them in its review evidence:
+Each amendment is one of FR-004's three kinds (Kind column): (1) extends a pinned set with this mission's settings
+members, (2) adds the trailing optional `projectId` to the pinned `setClient` signature (existing parameters, order
+and meaning unchanged), (3) allows the one named edge `src/ui/MissionShell.svelte` → `src/settings/session` in a guard
+that keeps forbidding every other edge. Every other assertion of the file stays as it is. Phase 1 makes them in its red
+commit and lists them, with their kind, in its review evidence:
 
-| File | Assertion | Amendment | Why |
-|---|---|---|---|
-| `test/logic/routes.test.ts` | "covers every screen": `Object.keys(LAYOUT).sort()` equals the seven screens | equals the seven screens plus `settings` (the `ROWS` set and its count stay; settings round trips live in the new `settings-routes.test.ts`) | Settings is one more destination (FR-004) |
-| `test/logic/routes.test.ts` | "assigns the layout of each screen" | the literal gains `settings: 'settings'` | the new layout |
-| `test/shell/entry.test.ts` | `Destination['screen']` union | gains `'settings'` | FR-004 |
-| `test/shell/entry.test.ts` | `MountedShell` literal: `setClient(client, route?)` | `setClient(client, route?, projectId?)` | project identity (R4) |
-| `test/shell/entry.test.ts` | `keyof ShellOptions` is seven keys | nine keys: plus `settings` and `projectId` | new options (`contracts/shell-options.md`) |
-| `test/shell/entry.test.ts` | `ShellOptions` equals `Omit<ShellControllerOptions, 'afterRender'>`, both ways | `Omit<ShellControllerOptions, 'afterRender' \| 'settingsPort'>`, both ways | `settingsPort` is controller-only, like `afterRender` |
-| 030 `test/logic/settings-surface.test.ts` | no `src/ui/**` source references a settings entry point | only if it matches by module: allow exactly `src/ui/MissionShell.svelte` → `src/settings/session` | R2 |
+| File | Assertion | Amendment | Kind | Why |
+|---|---|---|---|---|
+| `test/logic/routes.test.ts` | "covers every screen": `Object.keys(LAYOUT).sort()` equals the seven screens | equals the seven screens plus `settings` (the `ROWS` set and its count stay; settings round trips live in the new `settings-routes.test.ts`) | 1 | Settings is one more destination (FR-004) |
+| `test/logic/routes.test.ts` | "assigns the layout of each screen" | the literal gains `settings: 'settings'` | 1 | the new layout |
+| `test/shell/entry.test.ts` | `Destination['screen']` union | gains `'settings'` | 1 | FR-004 |
+| `test/shell/entry.test.ts` | `MountedShell` literal: `setClient(client, route?)` | `setClient(client, route?, projectId?)` | 2 | project identity (R4) |
+| `test/shell/entry.test.ts` | `keyof ShellOptions` is seven keys | nine keys: plus `settings` and `projectId` | 1 | new options (`contracts/shell-options.md`) |
+| `test/shell/entry.test.ts` | `ShellOptions` equals `Omit<ShellControllerOptions, 'afterRender'>`, both ways | `Omit<ShellControllerOptions, 'afterRender' \| 'settingsPort'>`, both ways | 1 (the excluded set) | `settingsPort` is controller-only, like `afterRender` |
+| 030 `test/logic/settings-surface.test.ts` | no `src/ui/**` source references a settings entry point | only if it matches by module: allow exactly `src/ui/MissionShell.svelte` → `src/settings/session` | 3 | R2 |
 
 ## R14. Stories, their catalogue and the baselines this mission invalidates
 
