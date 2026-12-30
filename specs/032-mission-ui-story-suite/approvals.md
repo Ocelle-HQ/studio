@@ -5,3 +5,4 @@ Recorded by tooling/speckit/bin/record-gate.sh; one row per gate answer.
 | At | Gate | Choice | Operator | HEAD | Note |
 |---|---|---|---|---|---|
 | 2026-12-30T19:58:47Z | spec | approve | human:MOES-Media | a12b08eca6d352e6a901af0a1dcdd6e6e7388712 | Spec approved after check 3 (clean); Q1 b, Q2 a, shared inputs (i); relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
+| 2026-12-30T21:42:16Z | spec-check-beyond-cap | approve | human:MOES-Media | e18bf5bf1075734aeaf64e6c5047410f96ba37ea | One extra spec check (check 4) past the cap of 3, for squad-driven spec changes; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
