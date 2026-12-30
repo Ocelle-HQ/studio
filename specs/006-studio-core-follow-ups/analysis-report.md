@@ -1,104 +1,77 @@
 ---
-analyzed_at: 2026-12-30T20:17:04Z
-input_digest: sha256:6eaef7e5fe6b9dbc7bf3694aa50a93d8452c021ed17b6522fb3561ef06dd2e09
+analyzed_at: 2026-12-30T20:24:03Z
+input_digest: sha256:8df7f341891b959e6ffef876e09aa420d3f4eb522e674b60ec87a76499096407
 critical: 0
 high: 0
-medium: 1
-low: 5
+medium: 0
+low: 3
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature: `specs/006-studio-core-follow-ups`. This re-analysis runs at `b77c5ef3`, which applies phase 4's operator
-decisions OP-01 (option A, the dep-info staleness rule) and OP-02 (the phase 3 docs ride-along). The decisions are
-recorded in `reviews/phase-4/round-2.md`, on round 1's R1-01 and N-02 (`reviews/phase-4/round-1.md`). Since the
-previous analysis (`610e79fb`, digest `sha256:920e7577…`), `git diff 2771b082 b77c5ef3` touches five files:
-- plan.md: +83 lines, the new § "Operator decisions OP-01 and OP-02", plus the Testing bullet, the phase 4 paths and
-  Risks;
-- research.md: R10 (dep-info rule, second known limit) and R11 (OP-02 figures);
-- data-model.md: § "Fake-service locator";
-- quickstart.md: the per-requirement note and the `packaging` row;
-- tasks.md: amended T045, T048 and T051, the new phase 4 § "Review round 2 fixes" (T045-R2, T048-R2, T051-R2,
-  T052-R2, T053-R2), coverage rows and Notes.
+Feature: `specs/006-studio-core-follow-ups`. This re-analysis runs at `0a23d834`. That commit resolves the previous
+report's I28, U20, I29, C8 and I30 (previous analysis at `61e495b4` on `b77c5ef3`, digest `sha256:6eaef7e5…`).
+`git diff 61e495b4 0a23d834` touches five files:
+- plan.md: phase qualifiers on OP-01/OP-02, the section renamed "Phase 4 operator decisions OP-01 and OP-02", the
+  directory note, and the new "Points the planner settled" list;
+- research.md, data-model.md and quickstart.md: phase qualifiers only;
+- tasks.md: phase qualifiers, the reworded T045-R2 case 3, the C8 rows, and the Notes for I29, U20 and I30.
 
 spec.md and contracts/rust-api.md did not change. `.specify/extensions.yml` registers no `before_analyze` or
 `after_analyze` hook.
 
-**Summary.** OP-01 and OP-02 are carried consistently into plan, research, data-model, quickstart and tasks. The
-refusal order, the reading rules, the new signature and the known limits agree everywhere. The design claims were
-probed with cargo on an exported copy of `b77c5ef3` and a fresh target directory outside the repository (both
-removed afterwards):
-- the dep-info file exists where the plan says;
-- it lists exactly the inputs the plan names;
-- cargo relinks the fake when any of them changes, and not for `examples/leftover_parse.rs`;
-- cargo rewrites a deleted or emptied dep-info file even when the fake is fresh.
+**Summary.** All five findings are resolved. The fix changes no rule, test case, signature or figure, only wording,
+traceability rows and Notes, so the previous report's probe of the dep-info rule against cargo still holds. The fix
+introduced one LOW finding (I31). Its new settled point 2 says, for the re-approval gate, that the build command
+clears the refusal for a deleted listed file, but two lines earlier the plan says the build may "fail on it". One LOW
+finding was found that predates the fix (C9, the same kind of row gap as C8, in other item rows). U9 is carried
+forward. No CRITICAL, HIGH or MEDIUM finding.
 
-T045-R2's red cases fail on assertions against HEAD's `check_fake_service`, and the three existing staleness functions
-still pass under the new rule. OP-02's figures match phase 3 round 3. One MEDIUM finding: OP-01 and OP-02 reuse the
-IDs of phase 2 round 2's operator decisions, which the same artifacts still cite. Five LOW findings, U9 among them.
+### Resolution of the previous findings
 
-### Probe of OP-01's claims (cargo 1.98.1, `cargo build -p studio-core --examples --frozen`)
+| ID (sev.) | Status | Evidence |
+|-----------|--------|----------|
+| I28 (MEDIUM) | Resolved | Every OP-01/OP-02 reference in plan, research, data-model, quickstart and tasks now carries its phase ("phase 2 OP-01", "phase 4 OP-02", "phase 2 round 2 OP-01 / OP-02"). The one exception is the section title "§ Phase 4 operator decisions OP-01 and OP-02", which is qualified itself. A search for OP-0[12] with no phase qualifier, line breaks included, finds no ambiguous reference. plan.md L819-821 states the naming convention and that the operator's IDs stay as recorded. No reference to the old title "§ Operator decisions OP-01 and OP-02" remains in the feature's artifacts or `crates/`. Mixed bullets are now explicit, for example plan.md L907 "(phase 2 OP-01, D1)" and L911 "the dep-info rule of phase 4 OP-01", and research.md L439 "(tasks.md T018, phase 2 OP-01)". |
+| U20 (LOW) | Resolved | T045-R2 case 3 (tasks.md L1162-1167) drops the directory case: it tests a removed, an empty, a comment-only and a non-UTF-8 dep-info file, and says why no directory is built. plan.md L849-851 says a directory "is not a state cargo leaves" and is outside "always clears it". tasks.md Notes L1473-1474 agree. T053-R2's stop rule (L1230-1231) no longer meets a case that the examples build cannot clear. |
+| I29 (LOW) | Resolved | plan.md L878-886 lists three settled points, the third being that the README edits go to the implementer (T051-R2) because of the planner's scope. tasks.md Notes L1468-1473 match. The scope claim checks out: `tooling/speckit/bin/scope-check.sh` allows role `planner` only `$F $O`. The quoted decision text matches `reviews/phase-4/round-2.md` L27. |
+| C8 (LOW) | Resolved | Item 15 (tasks.md L1295) lists T050, T052 and T052-R2. The FR-017 row (L1268) lists "phase 3 T030-R2, T042-R2; phase 4 T045-R2, T053-R2". See C9 for similar gaps in other item rows, which the previous report did not raise. |
+| I30 (LOW) | Resolved (accepted) | tasks.md Notes L1475-1480 record that `a_fake_older_than_a_file_under_src_or_examples_is_refused` keeps its name on purpose: its cases touch only listed files and still hold, T045-R2 keeps the existing functions, and T048-R2 forbids other `packaging.rs` changes. No task is widened. |
+| U9 (LOW) | Open | Carried forward; see below. |
+| U19, I19, I27 and all earlier IDs | Resolved or decided earlier; unchanged | `0a23d834` changes no phase 1-3 design text; its phase 2 edits are qualifiers only. |
 
-| Claim (plan.md § Operator decisions OP-01 and OP-02; research.md R10) | Result |
-|---|---|
-| cargo writes `<target>/<profile>/examples/studio-fake-service.d` beside the fake | Yes. One line, `<fake>: <inputs>`, with absolute paths |
-| it lists `src/**` the crate compiles, `examples/studio-fake-service/main.rs`, `examples/support/claims.rs`, the two contract fixtures and `crates/studio-stub/src/lib.rs` | Yes, exactly those (16 `src/` files). The fixtures are written `crates/studio-core/../../contracts/fixtures/…`. That is still absolute and resolves; a refusal message would show the `..` form |
-| paths are absolute because no `build.dep-info-basedir` is set | Yes. The repository has no `.cargo/config.toml` |
-| touching a listed input makes the examples build relink the fake | Yes for `mission-status.routes.json`, `mission-status.openapi.json`, `crates/studio-stub/src/lib.rs` and `src/routes.rs`. Each time the fake's mtime moved past the input's. The same holds for `cargo test -p studio-core --no-run` |
-| a change to an unlisted file does not relink it (R1-01) | Yes. A comment line appended to `examples/leftover_parse.rs` recompiled only `studio-core`'s example target `leftover_parse`, the fake's mtime did not change, and the file is not in the dep-info list |
-| the examples build clears a missing or empty dep-info file (T053-R2 (c)) | Yes. Deleted, emptied, or replaced by `0xff 0xfe`, it was rewritten (1,924 bytes) by an examples build that compiled nothing. `cargo test --no-run` rewrites it too |
-| `cargo check`/`clippy` of the examples does not disturb it | Yes. mtime and content were unchanged after `cargo check -p studio-core --examples` |
-| the command "always clears" every refusal | Not for one case T045-R2 tests: a directory in place of the dep-info file. The examples build then fails with "failed to create file …studio-fake-service.d … Is a directory (os error 21)", exit 101 (U20) |
+### The "or fails on it" point (I31)
 
-### T045-R2 red safety and T048-R2 scope, against HEAD's code
+plan.md L840-842 says the build command "always clears" every refusal. L847-849 says a listed file whose time cannot be
+read "counts as newer than the fake: refused, naming it (the examples build then drops it from the list, or fails on
+it)". So the plan itself names a case where the command does not clear the refusal. Before this commit that was a quiet
+caveat. The fix makes it a contradiction in two ways:
+- L850 now carves out the directory case explicitly ("the 'always clears it' above does not cover it"), which reads as
+  if that were the only exception;
+- the new settled point 2 (L881-882, and tasks.md Notes L1471-1472), written for the re-approval gate, says of that
+  same deleted-file refusal "which the same command clears", with no condition.
 
-- HEAD's `check_fake_service(fake, crate_dir)` (`tests/common/mod.rs` L81-102) walks only `crate_dir/src` and
-  `crate_dir/examples`. T045-R2 adds files beside the crate under the layout's scratch root (fixtures,
-  `studio-stub/src/lib.rs`) and leaves `src/notes/README.txt` at `OLD`. As a result:
-  - case 1 is refused on `examples/leftover_parse.rs` (`SOURCES`, `tests/packaging.rs` L148-157), so `assert_eq!(…, Ok(()))`
-    fails;
-  - cases 2 and 3 are accepted, so `expect_err` fails.
-  The positive controls pass. Red fails on assertions only, as the task requires.
-- The existing functions under the new rule:
-  - `a_missing_fake_…`: the fake is checked first;
-  - `a_fake_older_than_a_file_under_src_or_examples_…` (L211-222): it touches `src/supervisor/mod.rs` and
-    `examples/support/claims.rs`, and T045-R2's `build_fake` lists both;
-  - `…even_when_a_test_file_is_newer`: `tests/` is unlisted.
-  All three keep passing after the fix, as T045-R2 says.
-- `check_fake_service` has exactly two callers, `fake_service()` (`tests/common/mod.rs` L71) and `Layout::check`
-  (`tests/packaging.rs` L194), so T048-R2's one-line change in `packaging.rs` is complete. `newest_file` has no other
-  user.
-- `Layout.fake` is `<scratch>/target/debug/examples/studio-fake-service`, so `fake.with_extension("d")` gives the
-  dep-info path the tests write.
-- The README lines named by T051-R2 (125 and 134; Testing L121-134; known limit L112-119) match HEAD.
+A scratch probe confirmed the caveat. It used a minimal crate under the session scratch directory, cargo 1.98.1,
+removed afterwards. An example that `include_str!`s a file was built, and its `.d` file listed that file. With the
+file deleted and still referenced, `cargo build --examples` failed with "couldn't read `examples/../data.txt`" (exit
+101), so nothing was cleared. Once the reference was removed as well, the build passed and the rewritten `.d` file no
+longer listed it.
 
-### OP-02 figures
-
-R11's leftover-parse row and plan.md's OP-02 bullet match phase 3 round 3 (`reviews/phase-3/round-3.md` L25-26):
-- 833 MB (`a: b,`) and 965 MB (`? a,`) at flow depth 126, release, through `digest_of`, both `parsed`;
-- single release runs of 5.81, 6.60 and 6.76 s.
-
-The ranges "about 0.9 GB" and "about 5.8 to 6.8 s" are those in `round-2.md` OP-02. No new measurement is asked for,
-which matches the decision ("Correct the README and R11 … state the worst-case time range").
+**Judgement: a real but LOW inconsistency.**
+- It does not change the rule, the refusal or any test. T045-R2 case 2's `gone.json` asserts only the refusal.
+- T053-R2's probe does not delete a listed input, so its "stop if not cleared" rule cannot fire on this case by mistake.
+- The case it covers is a tree that does not build: the input is gone but still referenced, and cargo's own error then
+  names the missing file.
+- What is wrong is the remedy claim, which will reach two places: the re-approval gate, through point 2, and T051-R2's
+  README sentence "the named command always clears a refusal".
 
 ### Findings
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I28 | Inconsistency | MEDIUM | plan.md:L189, L278-279, L289-294, L893-897; research.md:L439, L507; tasks.md:L42, L204, L218-219, L270, L299-301, L1138, L1189, L1201, L1211, L1229, L1335, L1368-1387; reviews/phase-2/round-2.md:L27-28 | OP-01 and OP-02 already name phase 2 round 2's operator decisions: the caller fix commit (T018, D1) and the `SupervisorConfig` question (D2). The artifacts still cite them under those bare IDs. The phase 4 decisions reuse the IDs, and many new references are unqualified, for example plan.md L278-279 "(OP-01)", "(OP-02)", research.md L507 "Known limit (OP-01)" and tasks.md L1138, L1189, L1201 and L1229. plan.md L893-897 uses both meanings in one bullet: "use API the base already has (OP-01, D1)" means phase 2, and "the dep-info rule of OP-01" means phase 4. research.md L439 "(tasks.md T018, OP-01)" sits 53 lines above R10's "operator decision OP-01". A reader or reviewer cannot tell which decision a bare ID cites. | Qualify every phase 4 reference (for example "phase 4 OP-01") or every phase 2 one ("phase 2 round 2 OP-01"). The IDs themselves are the operator's, from the review files, so keep them and add the phase. |
-| U20 | Underspecification | LOW | plan.md:L833-840; research.md:L494-495; tasks.md:L1018, L1065, L1122, L1163, L1196, L1229 | The plan, R10 and T051-R2's README text say `cargo build -p studio-core --examples` "always clears" every refusal. "Cannot be read" includes "cannot be opened", and T045-R2 case 3 tests a directory in place of the dep-info file. For that case the probe shows the command fails ("Is a directory (os error 21)", exit 101) and clears nothing. The plan already concedes one exception: a deleted listed file that the build "fails on" (L846). T053-R2's probe covers only deletion and emptying, so its "stop if not cleared" rule would not catch this. Practical impact is nil, because cargo never leaves a directory there. | Either drop the directory case from T045-R2 case 3 or keep it and soften "always" to "clears every refusal cargo's own output can cause". The README sentence of T051-R2 should match. |
-| I29 | Inconsistency | LOW | reviews/phase-4/round-2.md OP-01 ("planner-pim amends tasks, data-model, R10 and the README"); plan.md:L864-874 (OP-02), L278-281; tasks.md:L1188-1206 (T051-R2), L1466-1469 | The decision record has the planner amend the README before re-analysis. The plan moves the README change into the fix round (T051-R2, implementer). This is forced, because the planner's scope (`scope-check.sh` L40, `$F $O`) cannot write `crates/`, and the outcome is the same and is reviewed next round. But the "two points the planner settled within OP-01" do not list it. | Name it as a third settled point (README by T051-R2 because of the planner's scope), so the re-approval gate sees it. |
-| I30 | Inconsistency | LOW | crates/studio-core/tests/packaging.rs:L211 (`a_fake_older_than_a_file_under_src_or_examples_is_refused`); tasks.md:L1147-1149 (T045-R2), L1180-1184 (T048-R2) | T045-R2 keeps the three existing staleness functions "as they are", and T048-R2 forbids any other change to `packaging.rs`. So a test name that states the old rule survives, although after the fix a fake older than `examples/leftover_parse.rs` is accepted. T048-R2 removes the old rule from the doc comments, and T051-R2 removes it from the README, but not from this name. | Optional: let T045-R2's red commit rename the function, which weakens nothing (for example `…older_than_a_listed_src_or_examples_file…`), or accept it. |
-| C8 | Coverage | LOW | tasks.md:L1293 (item 15), L1266 (FR-017 row) | The item table's row 15 (FR-016) lacks T052-R2, which the coverage row L1265 lists. The FR-017 row (red first) lists neither T045-R2 nor the earlier T030-R2 and T042-R2. Traceability only (SC-001); no requirement is uncovered. | Add T052-R2 to row 15, and the fix-round red and evidence tasks to the FR-017 row. |
+| I31 | Inconsistency | LOW | plan.md:L840-842, L847-851, L881-882; research.md:L496; data-model.md:L109-110; tasks.md:L1018, L1065, L1123, L1167, L1198, L1231, L1464, L1471-1472 | The plan, R10, data-model and tasks say `cargo build -p studio-core --examples` always clears a refusal. The new settled point 2 says the same command clears the refusal for a listed file whose time cannot be read. But plan.md L849 says the build then "drops it from the list, or fails on it", and L850 names only the directory as outside "always". A scratch probe confirms that the build fails (exit 101) when a deleted input is still referenced. The operator's own "always clears it" (`reviews/phase-4/round-2.md` L27) is about the unreadable `.d` refusal. Point 2 extends it to deleted inputs without the condition. | Qualify point 2 and the "always clears it" sentences, for example: "clears it whenever the examples build succeeds; for a listed input deleted but still referenced, the build itself fails and names it". Have T051-R2's README sentence match. No test change. |
+| C9 | Coverage | LOW | tasks.md:L1286 (item 6), L1291 (item 11), L1292 (item 12), L1271 (SC row); compare L1258 (FR-007), L1263 (FR-012), L1264 (FR-013) | Same kind of gap as C8, in other rows, and older than this fix (identical at `61e495b4`). The Studio #31 item table leaves out the docs tasks that the coverage rows list for the same requirement: item 6 lacks T051-R2 (phase 4 OP-02's README figures for FR-007); item 11 lacks T051; item 12 lacks T051 and T051-R2. The SC-002/…/SC-008 row lists T052 but not T052-R2, which re-runs SC-008. This affects traceability only (SC-001): every requirement has its tasks. | Add the missing docs and re-run tasks to items 6, 11 and 12 and to the SC row, or state that the item table lists behaviour and evidence tasks only. |
 | U9 | Underspecification | LOW | tasks.md:L353-364 (T029); research.md R5 Test; quickstart.md:L51 | Carried forward unchanged: T029 asserts only the total after `stop()` (3), which merges US5 scenarios 4 and 7. | Optional: also assert `count == 2` after the drained `Stopped`. |
-
-### Previous findings
-
-| ID (sev.) | Status | Evidence |
-|-----------|--------|----------|
-| U9 (LOW) | Open | above |
-| U19, I19, I27 and all earlier IDs (U18, A2, I6, U17, C7, A4, I26, U16, L17, A3, I25, I23, U15, L16, I24, U11-U14, I20-I22, C6, I16, C3, I17, U10, C4, I18, C5, U8, I14, I15, I7, I8-I13, U5-U7, A1, I5, C1, C2, I1-I4, U1-U4) | Resolved or decided earlier; unchanged | `b77c5ef3` changes no phase 1-3 design text. The only phase 3 change is OP-02's added R11 sentences, which alter no figure, bound or test |
 
 **Coverage Summary Table:**
 
@@ -110,26 +83,26 @@ which matches the decision ("Correct the README and R11 … state the worst-case
 | FR-004 stream-generation | Yes | T014, T016, T021, T023, T024, T025 | |
 | FR-005 terminal-state-after-panic | Yes | T002, T004, T007, T008, T010, T011, T012 | phase 1 approved |
 | FR-006 retry-drain | Yes | T029, T036, T041 | U9 optional |
-| FR-007 parse-bound | Yes | T030, T034, T035, T040, T041; T030-R2, T034-R2, T040-R2, T041-R2, T042-R2; T051-R2 | OP-02: README figures only |
+| FR-007 parse-bound | Yes | T030, T034, T035, T040, T041; T030-R2, T034-R2, T040-R2, T041-R2, T042-R2; T051-R2 | phase 4 OP-02: README figures only; C9 (item 6) |
 | FR-008 owner-scan-off-worker | Yes | T027, T028, T031, T037, T041 | D2 |
 | FR-009 transient-spawn-retry | Yes | T028, T032, T038, T039 | D2 |
 | FR-010 supervisor-pin-mapping | Yes | T015, T020 | |
 | FR-011 loopback-refuses-port-0 | Yes | T014, T017, T018, T022 | D1 |
-| FR-012 scratch-and-claim-dirs | Yes | T043, T044, T047, T048, T051 | D3; unchanged by the fix round (`claims.rs` untouched) |
-| FR-013 fake-out-of-release | Yes | T009, T045, T046, T048, T051, T053; T045-R2, T048-R2, T051-R2, T053-R2 | OP-01 dep-info rule; probed above |
+| FR-012 scratch-and-claim-dirs | Yes | T043, T044, T047, T048, T051 | D3; C9 (item 11) |
+| FR-013 fake-out-of-release | Yes | T009, T045, T046, T048, T051, T053; T045-R2, T048-R2, T051-R2, T053-R2 | phase 4 OP-01 dep-info rule; I31 (remedy wording); C9 (item 12) |
 | FR-014 no-dependency-on-tests | Yes | T043, T047, T053 | D3 |
 | FR-015 no-unread-logs | Yes | T045, T049 | |
-| FR-016 readiness-race-integration | Yes | T050, T052, T052-R2 | C8 (item table) |
-| FR-017 red-first-evidence | Yes | T013, T026, T042, T030-R2, T042-R2, T053, T045-R2, T053-R2 | T045-R2 red safety checked against HEAD's code; C8 |
+| FR-016 readiness-race-integration | Yes | T050, T052, T052-R2 | C8 resolved |
+| FR-017 red-first-evidence | Yes | T013, T026, T042, T053, T030-R2, T042-R2, T045-R2, T053-R2 | C8 resolved |
 | FR-018 phase-1-holds-FR-001-FR-005 | Yes | T001-T013 | |
-| SC-001 items-traceable | Yes | item table, T053, T053-R2 | C8 |
+| SC-001 items-traceable | Yes | item table, T053, T053-R2 | C9 |
 | SC-002 panic-terminal-1s | Yes | T004, T012 | |
 | SC-003 parse-4MiB-budget | Yes | T030, T041, T041-R2, T042-R2 | |
 | SC-004 owner-scan-50ms | Yes | T031, T041 | |
 | SC-005 no-test-binaries-release | Yes | T053 | |
 | SC-006 double-retry-one-discovery | Yes | T029, T041 | U9 optional |
 | SC-007 hosts-no-copied-table | Yes | T003 | |
-| SC-008 readiness-race-100 | Yes | T050, T052, T052-R2 | re-run through the changed locator |
+| SC-008 readiness-race-100 | Yes | T050, T052, T052-R2 | C9 (SC row) |
 
 **Constrained-Field Coverage:**
 
@@ -144,21 +117,17 @@ which matches the decision ("Correct the README and R11 … state the worst-case
 | `ServiceEndpoint.loopback` | data-model.md § ServiceEndpoint::loopback | T014, T017, T022 | consistent |
 | `SupervisorHooks.ownership_probe` | data-model.md § SupervisorHooks and spawn_supervisor_with_hooks | T028, T031, T037 | consistent |
 | `SupervisorHooks.spawn_fault` | same | T028, T032, T038 | consistent |
-| Fake-service locator `check_fake_service(fake)` (test support) | data-model.md § Test-support entities "Fake-service locator" | T048, T048-R2 (tests T045, T045-R2) | consistent: signature, dep-info path, refusal order (fake, missing dep-info, unreadable dep-info, older than a listed file or unreadable time) and messages agree in data-model, plan, R10, quickstart and T048-R2 |
+| Fake-service locator `check_fake_service(fake)` (test support) | data-model.md § Test-support entities "Fake-service locator" | T048, T048-R2 (tests T045, T045-R2) | consistent: signature, dep-info path, refusal order and messages agree in data-model, plan, R10, quickstart and T048-R2; T045-R2 case 3's cases match plan.md L851; I31 concerns only the remedy wording |
 
 **Constitution Alignment Issues:** none.
 
-- VIII: the fix round's red test is in `tests/` (`packaging.rs` only), committed alone and recorded with
-  `red.sh 4 fix-2`, so no `tdd-exempt.md` is needed. OP-02 is docs only, with no behaviour change, and records no red
-  test, which the tasks say.
-- IX: both decisions carry the operator's relay (`round-2.md`, session_01PdRUzLLMTUsYhrGHpfXHck). The planner's
-  settled points (the crate-scoped command, unreadable times counting as newer) are recorded for the re-approval gate.
-  I29 asks that a third be named.
-- X: T045-R2 to T053-R2 rewrite no history ("no history rewrite" in OP-01).
-- VII: this report names no absolute or temporary path. The probe ran on an exported copy outside the repository,
-  which was removed.
-- III: no file under the repository's `contracts/` changes. Touching the fixtures in the probe changed only mtimes in
-  the exported copy.
+- VIII: unchanged. The fix round's red test is in `tests/` (`packaging.rs` only), committed alone and recorded with
+  `red.sh 4 fix-2`. No `tdd-exempt.md` is needed.
+- IX: the operator's relay is cited unchanged. The planner's settled points are now listed for the re-approval gate
+  (plan.md L878-886). I31 asks that point 2 state its condition.
+- X: no history rewrite is planned.
+- VII: this report names no absolute or temporary path. The scratch probe ran outside the repository and was removed.
+- III: no file under `contracts/` changes.
 
 **Unmapped Tasks:** none.
 
@@ -168,21 +137,16 @@ which matches the decision ("Correct the README and R11 … state the worst-case
 - Total Tasks: 62 active (T001 to T053 with T033 removed, plus T030-R2, T034-R2, T040-R2, T041-R2, T042-R2, T045-R2,
   T048-R2, T051-R2, T052-R2, T053-R2)
 - Coverage %: 100
-- Ambiguity Count: 1 (I28)
+- Ambiguity Count: 0
 - Duplication Count: 0
 - Critical Issues Count: 0
 
 ### Next Actions
 
-- No CRITICAL or HIGH finding: the spec, plan and tasks re-approval gates may proceed, and then the fix round
+- No CRITICAL, HIGH or MEDIUM finding: the spec, plan and tasks re-approval gates may proceed, and then the fix round
   (T045-R2 onward).
-- MEDIUM I28: before the fix round starts, qualify the phase 4 OP-01/OP-02 references (or the phase 2 ones) by phase
-  in plan.md, research.md and tasks.md, by a manual edit to those files (planner). It changes no rule.
-- LOW, optional, for the planner:
-  - U20: drop the directory case or soften "always";
-  - I29: name the README move as a settled point;
-  - I30: allow the test rename;
-  - C8: complete the traceability rows.
+- LOW, optional, for the planner, by manual edits to plan.md, research.md, data-model.md and tasks.md:
+  - I31: qualify settled point 2 and the "always clears it" sentences for an input that is deleted but still
+    referenced, so the gate and T051-R2's README sentence do not overstate the remedy;
+  - C9: complete item rows 6, 11 and 12 and the SC row, or state what the item table lists.
 - LOW U9 can wait.
-- Holding without change: the dep-info rule matches what cargo does, so T053-R2's probe steps (a) to (c) should pass
-  as written. T045-R2 is red-safe, and T048-R2's edit to `packaging.rs` is one line.
