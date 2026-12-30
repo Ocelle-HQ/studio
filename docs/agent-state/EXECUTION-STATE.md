@@ -696,3 +696,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 031 spec approved 3486d80f; plan squad next. 006 phase 4 started (base f22923a0, rust-randy); R3-01 docs at landing.
 - 2026-12-30: 031 plan forks F1 a (prereq op), F2 a (4 phases), F3 a (token tests to #9; #9 next); squad started. Lane 032 (#69 widened, mission-ui story suite): session_01PdRUzHtEGhU87bBVn9BayR, branch claude/032-mission-ui-story-suite. Next triage: 033. 028 CI at 2619ef86 run 52822193990 att1 all green except SonarCloud (2 bugs, 8 vulns on PR #193).
 - 2026-12-30: 032 triage approved 8f500978 (mission, governance-security, #69 + #194 last phase); spec next.
+- 2026-12-30: 030 feature approved 8a5811dc; PR #199 opened (operator merges), /ocelle-land running. Retro (030): tdd-check ~50 min/run, wrong base SHAs in evidence, route.json scope noise. Andy 031 PLAN-ARCH-1-001 (032 suites exit 2 until 031) passed to 032.
