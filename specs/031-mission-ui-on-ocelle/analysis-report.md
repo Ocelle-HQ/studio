@@ -1,58 +1,58 @@
 ---
-analyzed_at: 2026-12-30T21:50:29Z
-input_digest: sha256:58f248608eb1f6af405fa0c07a90449fcc260a6e60f31766d17a879b7bd322c2
+analyzed_at: 2026-12-30T22:04:37Z
+input_digest: sha256:7c78310fa37e28c5aa71f4858f3f1c251945749ff8a05ada79415cedec9d1134
 critical: 0
 high: 1
-medium: 2
-low: 3
+medium: 1
+low: 4
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
 Feature: `specs/031-mission-ui-on-ocelle` (spec.md, plan.md, tasks.md, data-model.md, contracts/, research.md,
-quickstart.md), checked against `.specify/memory/constitution.md` 1.1.0, after the second round of analysis fixes in
-commit `d9005c51`. Extension hooks: `.specify/extensions.yml` registers no `before_analyze` or `after_analyze` hook.
+quickstart.md), checked against `.specify/memory/constitution.md`, after the third round of analysis fixes in commit
+`57170af3`. Extension hooks: `.specify/extensions.yml` registers no `before_analyze` or `after_analyze` hook.
 
-**Fixes from the previous report (commit `6f28f891`).** These are in place and agree across spec, plan, research,
-tasks, contracts and quickstart:
+**Fixes from the previous report (commit `6bc4e781`).** These are in place and agree across spec, plan, tasks,
+contracts and quickstart:
 
-- **I4:** every eslint `classOnly` override now stays until T053. T052 flips the E-17, E-27, Drift and projects
-  `sk-progress` cases and the E-29 raw pill button case. I checked this against
-  `scripts/stylelint-exceptions.test.mjs`. The overrides retired only in T053 (E-01's `sk-segmented-choice` row, E-02,
-  E-03, shell-parts progress) are not pinned by any case there, by any `gates/**` self-test or by any plant, so their
-  retirement breaks no test. The remaining E-17, E-27 and Drift checks (leak plants, the unlisted-files cases) still
-  hold once those overrides are retired.
-- **I3:** spec US6 scenario 2 now lists the data model's decision set.
-- **U4, sunset:** the end condition is now stated in plan Constitution Check VIII, § Evidence, Complexity Tracking,
-  T001 and T005.
-- **L6, L7, L8:** done (T045 and T053; D7, T039, T056 and quickstart § 6; the `New red test` column in the mapping
-  record).
+- **I5:** the runtime helper now has the guards' #201 allowance: `sk-breadcrumbs*` only, only on the trail `nav` and
+  its descendants in the shadow roots of `sk-work-package-screen` and `sk-pipeline-screen`. It is in
+  `contracts/registration.md` § Runtime helper, plan D2, T013, T043 and quickstart § 3.
+- **U5:** `retired-names.ts` groups the names by phase-2 group (12 tags and 10 prefixes, which match spec US2 scenario
+  1 plus `sk-pill-tag`) and exports `retiredThrough(group)`. Both guards and every helper call check the groups swapped
+  so far, and each group's red advances them. Expected sets are updated at each red. Helper calls are added to T027
+  (G2) and T043 (G7). T046 checks that every check is at `G7` at the phase-2 head. Taking the new names group by group,
+  no check of a later group's name can fail before that group's green.
+- **I6:** plan F3 (a), the phase-4 independent test and the Implementation strategy now name phase 4.
+- **L9:** the spec's Background records the I3 change.
 
-**Still open.** U3 stays open by operator decision. The operator-id half of U4 is still open (now LOW).
+**Still open.** U3 stays open by operator decision (step 0). U4 is to be recorded by the orchestrator at the tasks
+gate. That gate has not happened yet, so U4 stays LOW.
 
-**New findings.** This pass found two. One is HIGH: the runtime registration helper refuses the `sk-breadcrumbs*`
-classes that gap #201 keeps on purpose. One is MEDIUM: from G1 to G6, that same helper is called on screens that
-still render tags later groups have not swapped yet.
+**New findings.** This pass found three. One is HIGH: the red-evidence rule leaves out every test that already fails
+at phase 1's head. U5 now leans on that rule for every updated helper call, so the conflict surfaces on every group.
+Two are LOW wording points in the U5 fix.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I5 | Inconsistency | HIGH | contracts/registration.md:L56-61 (Runtime helper); plan.md:L140-144 (D2 runtime helper); tasks.md:L201-205 (T013); plan.md:L123-127 (D2 retired names); plan.md:L251-256 (D7 Breadcrumbs, #201); contracts/ocelle-mapping.md § Gaps #201; tasks.md:L389-391 (T037: helper on the WP screen states), L414-418 (T040: helper on WP and pipeline states); `packages/mission-ui/src/elements/sk-work-package-screen/header-parts.ts:72-77`, `sk-pipeline-screen/pipeline-parts.ts` (`sk-breadcrumbs*` markup) | The runtime helper fails when "a retired library tag or class is present". The retired names come from `retired-names.ts`, whose 10 class prefixes include `sk-breadcrumbs`. Gap #201 keeps the `sk-breadcrumbs*` classes in both trails (the WP screen header, the pipeline screen) until landing and beyond. The static guard and the retired-selector guard each have an explicit #201 list, but the helper has none, in the contract, in D2 and in T013 alike. T037 (G5) and T040 (G6) call the helper per view state on the WP and pipeline screens, and those screens render the trail. So those view-state tests can never pass. FR-005 forbids failing tests other than D4-listed token tests, and this one is not listable, so landing is blocked. | Give the runtime helper the same #201 allowance as the guards: `sk-breadcrumbs*` only, only inside the two kept trails, for example by excluding descendants of the trail's `nav` in the WP and pipeline screens. State it in `contracts/registration.md` § Runtime helper, plan D2 and T013. Alternatively, have the helper ignore the `sk-breadcrumbs` prefix, and say so in all three places. |
-| U5 | Underspecification | MEDIUM | tasks.md:L201-205 (T013), L263-270 (T023, G1 helper calls), L304-311 (T027, G2), L440-452 (T043, G7), L481-486 (T046); plan.md:L270-274 (D9: "each assertion in the red commit of the group whose swap it covers"); contracts/registration.md:L56-61 | The helper asserts two things: that the expected `ocelle-*` set equals the rendered set, and that no retired tag or class appears. G1 calls it per view state on screens that still render tags of later groups. At the base, `sk-missions-screen` renders `<sk-button>`, `<sk-page-header>`, `<sk-action-row>`, `<sk-pill-tag>` and the `sk-empty-state`/`sk-progress` classes. `sk-pipeline-screen` and `sk-mission-sample` do the same. So G1's helper tests are still failing after G1's green and keep failing until G7. Each later green that adds an `ocelle-*` tag to an already-checked view also breaks the earlier exact-set expectations, and no task says which red updates them. T027 (G2) and T043 (G7) also say nothing about helper calls for the views they swap. Gaps surface only at T046's completeness record, after G7, so they come back as fix reds. This matches neither the per-group red/green model nor D9. | Say how the helper behaves mid-phase. Options: (a) the helper takes the retired names of the groups swapped so far, or the retired check moves to a final-state test; and (b) each group's red updates the expected sets of earlier helper calls in the views its swap touches. Add the per-view-state helper call to T027 (G2: every view with a button or pill) and T043 (G7: filter group, board and lane states), as T034, T037 and T040 already have it. |
-| U3 | Underspecification | MEDIUM | tasks.md:L70-75 (step 0), L152-159 (T008); plan.md:L585-588, L552-554; 032's draft plan (`origin/claude/032-mission-ui-story-suite` at `f6e5f05c`, unchanged since the last report) | T008's path is still an unresolved placeholder (`<path from 032's approved plan, unresolved until step 0>`). This is by operator decision (U3 = a, confirmed "no change" in `d9005c51`) and step 0 gates it. 032's plan is still not approved. Its draft still differs from the step-0 interface in three ways reported last time: it has no transition flag, it selects on test files only, and it says "031 must fix R-05". | No artifact change. At step 0, check 032's approved plan against those three points and amend T008 with the path. |
-| U4 | Underspecification | LOW | approvals.md (spec and plan rows only); plan.md:L396-420 (analysis fix tables, "relayed by the orchestrator"); constitution § VIII, § Governance | The sunset half is fixed. Still open: the analysis decisions, including the C1 = a exception and I4 = a, are recorded only as "relayed by the orchestrator". VIII asks for operator decisions "with the operator's id", and Governance asks that exceptions (C1, #201, #202) be listed in the pull request with scope, rationale and sunset. No task or record does either yet. | At the tasks gate, have the `record-gate.sh` note name C1 = a and the other analysis decisions. Carry C1, #201 and #202 into the pull request's exception list. |
-| I6 | Inconsistency | LOW | tasks.md:L630 (Implementation strategy); plan.md:L451-453 (F3 a), L500-501 (§ Evidence); tasks.md:L579-582 (T054); `tooling/speckit/bin/story-suites.mjs:42` (`MISSION_SHELL_DIRS`) | T054 edits `packages/mission-ui/README.md` and `packages/mission-shell/README.md`. Those paths select the `mission-shell` suite, and the `mission-ui` suite once the flag is on. So phase 4's `tdd-check.sh` run includes the D4-listed tests and reports `fail`, exactly like phases 2 and 3. Plan § Evidence covers "any phase head", but tasks' Implementation strategy and plan F3 (a) name only phases 2 and 3. | Say "Phases 2, 3 and 4" in tasks' Implementation strategy and plan F3 (a), or note under phase 4 that it also ends at the operator's phase gate when only listed tests fail. |
-| L9 | Underspecification | LOW | spec.md:L76-78 (Background, "Wording aligned … L1, L2 … no requirement changed"); spec.md:L260-262 (US6 scenario 2) | Commit `d9005c51` changed acceptance scenario 2 of US6 (I3) after the spec gate, but the spec's Background records only the L1 and L2 wording fixes. A reader of the approved spec cannot see that this scenario changed, or why. | Add I3 to the Background note, saying that the decision set now matches data-model.md and the Edge Cases and that no requirement changed. |
+| I7 | Inconsistency | HIGH | data-model.md:L87-94 (`Group red evidence.Failing tests`, `.Group's tests`); plan.md:L513-514 (load baseline "phase 2 must turn green"), L520-524 (§ Evidence, per-group red), L719 (Complexity Tracking); tasks.md:L26-29, L298-303 (T024; T029, T032, T035, T038, T041, T044 "as in T024"), L193-203 (§ Checks between G1 and G6: updated calls "fail at that red and are listed in `red-G<n>.md` among the group's tests"); contracts/registration.md:L84-89 (Mid-phase expected sets); plan.md:L164-167 | `Failing tests` holds only test ids that fail at the red commit **and are not in `load-baseline.md`**. Each `Group's tests` entry must appear there or be declared a regression check (which means it passes before the green). Phase 1 removes the library, so the tests that depend on a retired element's behaviour fail at phase 1's head. That is the baseline phase 2 "must turn green" (plan L513-514), and these are exactly the tests each group's red re-points. The same goes for a state test that gets a helper call or an updated expected set (U5) when it was already failing at phase 1's head. Such a test fails at the red, but its id is in the baseline, so it is filtered out of `Failing tests`. It also cannot be a regression check, because it does not pass. So the record that T024 asks for cannot be written for those tests, and the reviewer check in plan § Evidence rejects every such group. A test id cannot tell "fails for the new, re-pointed assertion" apart from "still fails on its baseline assertion", although `load-baseline.md` already records the first failing assertion. | Define `Failing tests` so that a changed baseline test counts, without letting baseline failures alone satisfy a red. One way: keep tests not in the baseline, and add baseline tests whose first failing assertion at the red differs from the one recorded in `load-baseline.md` (the re-pointed or added assertion). Or require that each changed test's first failing assertion at the red be one the red added or changed. State it in data-model.md § Group red evidence, plan § Evidence and T024. |
+| U3 | Underspecification | MEDIUM | tasks.md:L152-161 (T008: `<path from 032's approved plan, unresolved until step 0>`), tasks.md step 0; plan.md § Open questions | Unchanged since the last report. T008's path is still a placeholder, by operator decision (U3 = a), and step 0 gates it. 032's plan is not approved yet. The three differences reported earlier (no transition flag, test-file-only selection, "031 must fix R-05") are still unchecked. | No artifact change now. At step 0, check 032's approved plan against those three points and amend T008 with the path. |
+| U4 | Underspecification | LOW | approvals.md (spec and plan rows only); plan.md analysis-fix tables ("relayed by the orchestrator"); constitution § VIII, § Governance | Unchanged. The analysis decisions (C1 = a, I4 = a, I5 = a and the rest) are recorded only as "relayed by the orchestrator". VIII asks for operator decisions "with the operator's id", and Governance asks for an exception list (C1, #201, #202) in the pull request. The third-pass commit says the tasks gate will record them, and that gate has not run yet. | At the tasks gate, have the `record-gate.sh` note name C1 = a and the other analysis decisions. Carry C1, #201 and #202 into the pull request's exception list. |
+| L10 | Inconsistency | LOW | contracts/registration.md:L46-52 ("groups them by the phase-2 group that swaps them … G7 … `sk-breadcrumbs`"); plan.md:L125-129, L165 ("the group that adds the `sk-breadcrumbs` prefix"); tasks.md T012 | The module is said to group the names "by the phase-2 group that swaps them", but `sk-breadcrumbs` is never swapped (gap #201 keeps both trails). It sits in G7 only so that every check covers it at the phase-2 head, and the #201 allowance handles it. The wording could make an implementer expect a G7 breadcrumb swap. | Say that `sk-breadcrumbs` is placed in G7 because #201 keeps it unswapped, so it enters the checks last and only the #201 allowances apply to it. |
+| L11 | Inconsistency | LOW | tasks.md:L262-267 (T019 "Red: add … retired-selectors.test.ts" at `retiredThrough('G1')`), L311-317 (T023 re-points G1 selectors in the same commit), L298-302 (T024); contracts/registration.md:L55-58 (only the *advanced* guard is called a regression check) | Scoped to G1, the new retired-selector guard passes at G1's red commit, because T023 re-points every G1 selector in that same commit (T024 commits T018-T023 together). T019 is still labelled "Red", and the contract and the phase note name only the guard *advanced* by G2-G7 as a regression check. T024's general rule covers it, but nothing says it for G1. | In T019, or in § Checks between G1 and G6, say that the G1 retired-selector guard holds at G1's red and is declared a regression check in `red-G1.md`. |
+| L12 | Underspecification | LOW | contracts/registration.md:L72-89 ("the set found in the light and shadow trees"; "the view states its swap touches"); tasks.md:L193-203 | The helper collects tags from "the light and shadow trees", and the #201 allowance applies "whatever element the helper was called on (the shell renders both screens)". So a call on an ancestor element (the shell, a screen hosting nested Studio elements) sees descendant elements' shadow trees. Whether "the view states its swap touches" includes states where the swapped tag renders only inside a nested Studio element is not said. Missing such an update shows up as a failure at the green, not as a planned red. | Say that the expected set covers nested Studio elements' shadow trees, and that a group's red updates every call whose rendered subtree, nested elements included, gains or loses an `ocelle-*` tag. |
 
 **Coverage Summary Table:**
 
 | Requirement Key | Has Task? | Task IDs | Notes |
 |-----------------|-----------|----------|-------|
-| FR-001 | Yes | T002, T003 | 17 + 10 imports |
-| FR-002 | Yes | T004 | 120 token imports (harness included), 2 manifest imports |
+| FR-001 | Yes | T002, T003 | |
+| FR-002 | Yes | T004 | |
 | FR-003 | Yes | T005 | preview changes under the C1 = a exception, sunset #17 |
 | FR-004 | Yes | T007, T039, T045, T056 | gaps #202, #201 |
-| FR-005 | Yes | T006, T009, T046, T056 | blocked by I5 until the helper allows #201 |
+| FR-005 | Yes | T006, T009, T046, T056 | I5 fixed; red evidence issue I7 |
 | FR-006 | Yes | T025, T030, T033, T036, T039 | |
 | FR-007 | Yes | T025, T027, T030 | E-29 in G2 |
 | FR-008 | Yes | T040, T042 | |
@@ -61,82 +61,79 @@ still render tags later groups have not swapped yet.
 | FR-011 | Yes | T003, T030, T042, T045 | |
 | FR-012 | Yes | T025, T030, T033, T036, T039 | |
 | FR-013 | Yes | T015, T018, T048, T051 | |
-| FR-014 | Yes | T013, T023, T031, T034, T037, T040, T046, T049 | helper contract issues I5, U5 |
+| FR-014 | Yes | T013, T023, T027, T031, T034, T037, T040, T043, T046, T049 | helper per group (U5 fixed); L12 |
 | FR-015 | Yes | T020, T021, T027, T037, T043, T045 | |
-| FR-016 | Yes | T006, T014, T020 | base-commit fixture, any difference fails |
+| FR-016 | Yes | T006, T014, T020 | |
 | FR-017 | Yes | T022, T026, T031, T034, T037, T040 | |
 | FR-018 | Yes | T021, T023, T049 | |
 | FR-019 | Yes | T034, T036, T043, T045 | |
 | FR-020 | Yes | T010, T046, T051, T056 | |
 | FR-021 | Yes | T025, T030, T033, T036, T039, T042, T045, T055 | |
-| FR-022 | Yes | T030, T042, T045, T052, T053 | every `classOnly` override and stylelint grant retired in T053 |
+| FR-022 | Yes | T030, T042, T045, T052, T053 | |
 | FR-023 | Yes | T003, T053, T054 | |
-| FR-024 | Yes | T056 | diff check against `base.sha` |
-| FR-025 | Yes | T053 | keeps E-26, E-32, E-33, E-36, G-12; otherwise a prohibition |
-| FR-026 | Yes | T024, T029, T032, T035, T038, T041, T044, T050, T052 | phase-1 preview exception (C1 = a) |
+| FR-024 | Yes | T056 | |
+| FR-025 | Yes | T053 | |
+| FR-026 | Yes | T024, T029, T032, T035, T038, T041, T044, T050, T052 | per-group red evidence affected by I7 |
 | SC-001 | Yes | T002, T003, T004, T005, T007 | |
 | SC-002 | Yes | T009, T046, T056 | |
 | SC-003 | Yes | T055 | |
 | SC-004 | Yes | T014, T020 | |
-| SC-005 | Yes | T013, T018, T046, T049 | |
+| SC-005 | Yes | T013, T018, T043, T046, T049 | T046 also checks every call at `G7` |
 | SC-006 | Yes | T026, T034, T043 | |
 | SC-007 | Yes | T007, T056 | |
-| SC-008 | Yes | T019, T023, T027, T031, T040 | |
+| SC-008 | Yes | T019, T023, T027, T031, T040, T043 | |
 
 **Constrained-Field Coverage:**
 
 | Field (`Entity.field`) | Canonical Location | Implementing Task IDs | Coverage / Consistency Notes |
 |------------------------|--------------------|-----------------------|------------------------------|
-| `Mapping record entry.Decision` | data-model.md:L12 | T055 | covered; matches spec US6 scenario 2 now (I3 fixed) |
+| `Mapping record entry.Decision` | data-model.md:L12 | T055 | covered; consistent with spec US6 scenario 2 |
 | `Event decision.Event` | data-model.md:L23 | T025, T055 | covered; consistent |
 | `Event decision.Studio use` | data-model.md:L24 | T025, T055 | covered; consistent |
-| `Event decision.Decision` | data-model.md:L25 | T025, T055 | covered; consistent (`stopped` or `allowed` with reason) |
+| `Event decision.Decision` | data-model.md:L25 | T025, T055 | covered; consistent |
 | `Listed change.Fork` | data-model.md:L36 | T036, T045 | covered; consistent |
-| `Listed change.New red test` | data-model.md:L35 | T036, T045 | covered; the seeded table has the column (L8 fixed) |
+| `Listed change.New red test` | data-model.md:L35 | T036, T045 | covered; consistent |
 | `Rewrite row.New observable` | data-model.md:L46 | T055 | covered; consistent |
-| `Token gap record.Id` | data-model.md:L56 | T010 | covered; consistent (`TG-NN`, from `TG-01`, unique) |
-| `Token gap record.--sk-* name` | data-model.md:L57 | T010 | covered; consistent (one of the 55, each once) |
+| `Token gap record.Id` | data-model.md:L56 | T010 | covered; consistent |
+| `Token gap record.--sk-* name` | data-model.md:L57 | T010 | covered; consistent |
 | `Token gap record.Uses`, `.Effect`, `.Tests` | data-model.md:L58-60 | T010, T046 | covered; consistent |
 | `Listed test.Handed to` | data-model.md:L74 | T046 | covered; consistent (#9) |
-| `Group red evidence.Group` | data-model.md:L91 | T024 (T029-T044 "as in T024") | covered; consistent (G1-G7) |
-| `Group red evidence.Failing tests` | data-model.md:L93 | T024 | covered; consistent |
+| `Group red evidence.Group` | data-model.md:L91 | T024 (T029-T044 "as in T024") | covered; consistent |
+| `Group red evidence.Failing tests` | data-model.md:L93 | T024 | cited; the definition excludes baseline test ids, which conflicts with `.Group's tests` for re-pointed baseline tests (I7) |
+| `Group red evidence.Group's tests` | data-model.md:L94 | T024 | cited; cannot be satisfied for changed tests already failing at phase 1's head (I7) |
 
 **Constitution Alignment Issues:**
 
-- None of the artifacts conflicts with a MUST principle. C1 (VIII) is an operator-approved exception, which
-  Governance permits, and its sunset is now stated (#17's visual harness). Recording it with the operator's id and
-  putting it in the pull request's exception list is still to do (U4, LOW).
-- The two kept Studio-markup roles (#201, #202) are covered by operator-approved exceptions with issue sunsets (V).
-  I5 is not a constitution conflict. It is a test contract that does not honour the #201 exception, and it would
-  leave tests failing that D4 does not allow to be listed.
-- VI: Studio keeps `sk-*` element and event names during the migration, which VI allows. No Studio element takes the
-  `ocelle-` prefix.
+- No artifact conflicts with a MUST principle. C1 (VIII) is an operator-approved exception with a stated sunset (#17).
+  #201 and #202 are V exceptions with issue sunsets. I5's fix applies the existing #201 exception to the runtime
+  helper and widens nothing.
+- I7 is not a constitution conflict. VIII's red/green order still holds. The repository evidence that VIII relies on
+  (`red-G<n>.md`) is defined so that it cannot record the red of most changed tests. Fix it before phase 2 so the
+  evidence is "recorded in the repository" as VIII requires.
+- U4 (operator id on the analysis decisions, the pull request's exception list) is still to be done at the tasks gate.
 
-**Unmapped Tasks:** none. T017 (scaffold commit) and T008 (transition flag) produce the evidence for FR-026 and
-FR-005.
+**Unmapped Tasks:** none.
 
 **Metrics:**
 
 - Total Requirements: 34 (26 FR, 8 SC)
 - Total Tasks: 56 (T001-T056)
 - Coverage: 100% (34 of 34 requirements with at least one task)
-- Ambiguity Count: 0
+- Ambiguity Count: 0 (the only placeholder, T008's path, is U3)
 - Duplication Count: 0
 - Critical Issues Count: 0
 
 ## Next Actions
 
-- There is no CRITICAL finding. Fix I5 before phase 2, because G5 and G6 are where the helper is called on the WP and
-  pipeline screens. Give the runtime helper the #201 allowance for `sk-breadcrumbs*` inside the two kept trails, in
-  `contracts/registration.md`, plan D2 and tasks T013.
-- Fix U5 in the same edit. State how the helper behaves between G1 and G6, either with retired names scoped to the
-  groups swapped so far or with the retired check in a final-state test. Make each group's red update the expected
-  sets of earlier helper calls in the views it touches. Add per-view-state helper calls to T027 (G2) and T043 (G7).
-  Edit tasks.md, plan.md and contracts/registration.md directly.
-- U3: no change now. At step 0, check 032's approved plan for the three points listed in U3 and amend T008 with the
-  path.
-- LOW items:
-  - U4: name C1 = a and the other analysis decisions in the tasks-gate note, and carry C1, #201 and #202 into the
-    pull request's exception list.
-  - I6: say that phase 4 also ends at the operator's phase gate when only listed tests fail.
-  - L9: add I3 to the spec's Background note.
+- There is no CRITICAL finding. Fix I7 before phase 2: every group's `red-G<n>.md` depends on it, starting with G1
+  (T024). Define `Group red evidence.Failing tests` so that a changed test already failing at phase 1's head counts
+  when its first failing assertion at the red is new or changed (`load-baseline.md` records the first assertion).
+  Edit data-model.md § Group red evidence, plan § Evidence and T024.
+- U3: no change now. At step 0, check 032's approved plan for the three points and amend T008.
+- LOW items (can be fixed together with I7):
+  - U4: name C1 = a and the other analysis decisions, with the operator's id, in the tasks-gate note. Carry C1, #201
+    and #202 into the pull request's exception list.
+  - L10: say why `sk-breadcrumbs` sits in G7 (kept by #201, never swapped).
+  - L11: declare the G1 retired-selector guard a regression check in `red-G1.md` (T019 or the phase note).
+  - L12: say that helper expected sets include nested Studio elements' shadow trees, and that a red updates every
+    ancestor call whose subtree changes.
