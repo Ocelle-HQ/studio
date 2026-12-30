@@ -1132,7 +1132,7 @@ the fix edits (`tests/packaging.rs`, `tests/common/mod.rs`) keeps building on th
 `tdd-check.sh`'s overlay ("Why each edited existing test file builds on the phase 4 base" above); `tests/common/claims.rs`
 does not change.
 
-- [ ] T045-R2 [US6] Red, committed alone as `test(006-studio-core-follow-ups): phase 4 review round 2 red`, then
+- [X] T045-R2 [US6] Red, committed alone as `test(006-studio-core-follow-ups): phase 4 review round 2 red`, then
   `.specify/extensions/story/scripts/red.sh 4 fix-2` (must report `"recorded": true`). Only
   `crates/studio-core/tests/packaging.rs` changes, with `std` and `mod common;` only; `tests/common/mod.rs` is not
   touched, so the new cases call today's `check_fake_service(&fake, &crate_dir)` through `Layout::check` and fail on
@@ -1170,7 +1170,7 @@ does not change.
     `fix-2` line of `red-commits` under `specs/006-studio-core-follow-ups/reviews/phase-4/`, committed with the fix
     note (T053-R2).
   Prerequisite: T053. Modifies: `crates/studio-core/tests/packaging.rs`
-- [ ] T048-R2 [US6] In `crates/studio-core/tests/common/mod.rs` replace the staleness rule with phase 4 OP-01's dep-info
+- [X] T048-R2 [US6] In `crates/studio-core/tests/common/mod.rs` replace the staleness rule with phase 4 OP-01's dep-info
   rule exactly as plan.md § Phase 4 operator decisions OP-01 and OP-02 defines it: `check_fake_service(fake: &Path) ->
   Result<(), String>` reads `fake.with_extension("d")`; refuses, in this order, a missing fake (naming the fake), a
   missing dep-info file (naming it), a dep-info file that cannot be read (not readable as UTF-8 text, or no
@@ -1187,7 +1187,7 @@ does not change.
   base under the overlay ("Why each edited existing test file builds on the phase 4 base") (FR-013; research.md R10;
   data-model.md § Test-support entities "Fake-service locator"). Prerequisite: T045-R2. Modifies:
   `crates/studio-core/tests/common/mod.rs`, `crates/studio-core/tests/packaging.rs`
-- [ ] T051-R2 [P] [US6] In `crates/studio-core/README.md`:
+- [X] T051-R2 [P] [US6] In `crates/studio-core/README.md`:
   - "Testing" (phase 4 OP-01; R1-01 named lines 125 and 134, about lines 123 to 134 at ba4268d2): the first bullet keeps that
     `cargo test` builds the examples first, so `cargo test --workspace` needs nothing more (true under the dep-info
     rule; T053-R2's probe checks it); the filtered-runs bullet states that the tests refuse, naming
@@ -1208,14 +1208,14 @@ does not change.
     worst-case memory. Figures as research.md R11 gives them; no other figure changes.
   Docs only, no red (FR-007, FR-013; research.md R10, R11). Prerequisite: T048-R2. Modifies:
   `crates/studio-core/README.md`
-- [ ] T052-R2 [US6] Re-run `readiness_race` 100 times under load at the fix candidate (it reaches the fake through
+- [X] T052-R2 [US6] Re-run `readiness_race` 100 times under load at the fix candidate (it reaches the fake through
   the changed locator) and update the readiness-race row of `specs/006-studio-core-follow-ups/research.md` R11 with
   the commit, the result and the run-time range, keeping the 1cab4f6f result beside it; check that R11's leftover-parse
   row and the README's known limit give the same phase 4 OP-02 figures (the planner wrote the R11 wording; no fresh
   measurement is asked for them, plan.md § Phase 4 operator decisions OP-01 and OP-02, phase 4 OP-02) (SC-008). Prerequisite: T048-R2.
   Modifies: `specs/006-studio-core-follow-ups/research.md`, `evidence-round-2-readiness_race.log` under
   `specs/006-studio-core-follow-ups/reviews/phase-4/`
-- [ ] T053-R2 [US6] Fix-round evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-4/`, with names
+- [X] T053-R2 [US6] Fix-round evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-4/`, with names
   that do not overwrite round 1's (`evidence-round-2-*.log`): `cargo fmt --all --check`;
   `cargo clippy --workspace --all-targets --frozen -- -D warnings`; `cargo test --workspace --frozen`;
   `npm run hygiene`; `cargo build -p studio-core --examples --frozen` then the quickstart run of `packaging` (1 run);
