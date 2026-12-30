@@ -1,7 +1,7 @@
 // Literal text (plan D5): every character of a text from Kiblet is shown and copied as it is, with a mark at each place
 // that a screen would not show.
 import '@ocelle/elements/ocelle-pill-tag.js';
-import { css, html } from 'lit';
+import { css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
 import { markText, pieces } from '../../logic/hidden.ts';
 import type { Piece } from '../../logic/hidden.ts';
@@ -23,7 +23,7 @@ type Marks = 'tags' | 'brackets';
 // The templates have no white space between their parts: it would be shown as a part of the text.
 function mark(piece: Piece, marks: Marks): TemplateResult {
   return marks === 'tags'
-    ? html`<ocelle-pill-tag data-mark dir="ltr" density="compact" variant="badge">${markText(piece)}</ocelle-pill-tag>`
+    ? html`<ocelle-pill-tag data-mark dir="ltr" density="compact" variant="badge" status=${piece.is === 'hidden' ? 'warning' : nothing}>${markText(piece)}</ocelle-pill-tag>`
     : html`<span data-mark dir="ltr">[${markText(piece)}]</span>`;
 }
 

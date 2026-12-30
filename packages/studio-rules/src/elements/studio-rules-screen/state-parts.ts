@@ -4,6 +4,7 @@ import '@ocelle/elements/ocelle-notice.js';
 import '@ocelle/elements/ocelle-progress.js';
 import { css, html, nothing } from 'lit';
 import type { TemplateResult } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
 import * as words from '../../defaults/words.ts';
 import type { Action, SessionEvent } from '../../logic/session.ts';
 import type { RulesStatus, RulesView } from '../../types.ts';
@@ -11,6 +12,9 @@ import { exactText } from './exact-text.ts';
 
 /** Hands an event of the person to the step function. */
 export type Act = (event: SessionEvent) => void;
+
+/** Whether the state of this name is announced: not while a modal is open, and only once. */
+export type Announce = (state: string) => boolean;
 
 export const stateStyles = css`
   [data-state],
@@ -30,16 +34,16 @@ export const stateStyles = css`
 `;
 
 /** The rules are read for the first time: no number and no empty state is claimed. */
-export function readingState(): TemplateResult {
+export function readingState(announce: boolean): TemplateResult {
   return html`<div data-state="reading">
-    <div data-start tabindex="-1"><ocelle-notice announce tone="neutral">${words.READING_RULES}</ocelle-notice></div>
+    <div data-start tabindex="-1">${keyed(announce, html`<ocelle-notice ?announce=${announce} tone="neutral">${words.READING_RULES}</ocelle-notice>`)}</div>
     <ocelle-progress label=${words.READING_RULES}></ocelle-progress>
   </div>`;
 }
 
 /** What the screen shows in place of the tabs. With an open modal the modal announces the state, so this does not. */
 export function screenState(status: RulesStatus, view: RulesView | null, act: Act, announce: boolean): TemplateResult {
-  if (status === 'loading' || status === 'ready') return readingState();
+  if (status === 'loading' || status === 'ready') return readingState(announce);
   const button = (action: Action, label: string, variant: 'primary' | 'secondary' = 'primary'): TemplateResult =>
     html`<ocelle-button variant=${variant} @ocelle-button-activate=${() => act({ is: 'press', action })}>${label}</ocelle-button>`;
   const [heading, body, actions] =

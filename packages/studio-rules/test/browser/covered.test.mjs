@@ -232,3 +232,46 @@ test('each part that the comparison counts as a change is visible: the words of 
     assert.ok(compared > 50, `${compared} parts were compared`);
   });
 });
+
+test('a change without a visible part says so; one that can be seen, and one of a public flag, do not', async () => {
+  const NOT_SHOWN_HERE = 'The change is in details that are not shown here.';
+  const inForce = approved({ rule: own.rule, text: 'The text now.', project: own.project });
+  const before = { inForce, clashes: [{ link: { kind: 'against', rule: 'r-other', version: 'v-other', part: null }, other: approved({ id: 'v-other', rule: 'r-other' }) }] };
+  const [clash] = before.clashes;
+  const both = [variant(own, { projects: [DOCS_SITE, WEBSHOP].map(named) })];
+  const dataOf = (order, over = {}, flags = {}) =>
+    view({ projects: projects(flags), proposals: read([proposal(own, true)]), details: [detail(own, order, { ...before, ...over })], previews: [preview(own, 6, both)] });
+  await openScreen(gallery, { view: dataOf(5) }, async (page) => {
+    await openTile(page, '');
+    let order = 6;
+    for (const [over, flags, isSaid] of [
+      [{ inForce: { ...inForce, answer: { ...inForce.answer, by: 'Eve' } } }, {}, true],
+      [{ clashes: [{ ...clash, other: { ...clash.other, reason: 'Another one.' } }] }, {}, true],
+      [{ clashes: [{ ...clash, other: { ...clash.other, text: 'Another text.' } }] }, {}, false],
+      [{}, { [WEBSHOP.id]: true }, false],
+    ]) {
+      order += 1;
+      await supply(page, { view: dataOf(order, over, flags) });
+      const words = await modalText(page);
+      includes(words, 'This rule changed while it was open', 'Read it before you answer.');
+      assert.equal(words.includes(NOT_SHOWN_HERE), isSaid, words);
+      await supply(page, { view: dataOf((order += 1)) });
+      await theOne(page, 'button', 'Approve');
+    }
+  });
+});
+
+test('a hidden character that the rule has as well is warned about once', async () => {
+  const of = publicVersion({ text: 'Dates\u200B are written out.', hiddenCharacters: ['text', 'reason'] });
+  await openPreview(async (page) => {
+    const words = await modalText(page);
+    assert.equal(words.split(WARNING).length - 1, 1, words);
+  }, [variant(of)], true, of);
+});
+
+test('who can read the rule: one public project, or several', async () => {
+  const both = [variant(own, { projects: [DOCS_SITE, WEBSHOP].map(named) })];
+  for (const [isPublic, words] of [[true, 'These projects are public, so everyone can read the rule there.'], [false, 'The project is public, so everyone can read the rule there.']]) {
+    await openPreview(async (page) => includes(await modalText(page), words), both, isPublic);
+  }
+});

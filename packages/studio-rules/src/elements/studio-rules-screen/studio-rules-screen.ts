@@ -15,6 +15,7 @@ import { mosaicLayoutStyles } from './mosaic-layout.ts';
 import { mosaic } from './mosaic-parts.ts';
 import { proposalModal, proposalStyles } from './proposal-parts.ts';
 import { screenState, stateStyles } from './state-parts.ts';
+import type { Announce } from './state-parts.ts';
 
 /**
  * The Rules screens: waiting rules, approved rules and questions, each with one modal.
@@ -61,6 +62,8 @@ export class StudioRulesScreen extends LitElement {
   #session: ScreenSession = createSession();
   /** The last session with an open modal: the dialog keeps its content while it closes. */
   #inDialog: ScreenSession | null = null;
+  /** The states behind the modal that were announced and are still there. */
+  #spoken = new Set<string>();
   /** What had the focus before this update. */
   #had: Element | null = null;
   /** Where the focus goes after this update, if the control that had it is gone. */
@@ -74,6 +77,11 @@ export class StudioRulesScreen extends LitElement {
     // The second click of a double click does nothing: what is under the pointer now, such as "Approve" after "Go on with
     // the new state", was not there when the person began to press.
     root.addEventListener('click', (event) => (event as MouseEvent).detail > 1 && event.stopPropagation(), { capture: true });
+    // Enter that is held presses a button once.
+    root.addEventListener('keydown', (event) => {
+      const { key, repeat } = event as KeyboardEvent;
+      if (repeat && key === 'Enter' && event.composedPath()[0] instanceof HTMLButtonElement) event.preventDefault();
+    });
     return root;
   }
 
@@ -172,6 +180,17 @@ export class StudioRulesScreen extends LitElement {
     if (target !== null) this.#moveTo(target);
   };
 
+  /** For one render: a state that is not there any more is forgotten, so it is announced when it comes again. */
+  #announcer(): Announce {
+    const before = this.#spoken;
+    const spoken = new Set<string>();
+    this.#spoken = spoken;
+    return (state) => {
+      if (this.#session.modal === null || before.has(state)) spoken.add(state);
+      return spoken.has(state);
+    };
+  }
+
   protected override render(): TemplateResult {
     const { status, view } = this;
     const isMosaic = status === 'ready' && view !== null;
@@ -180,7 +199,7 @@ export class StudioRulesScreen extends LitElement {
     const modal = shown === null || view === null ? null : proposalModal(shown, view, this.#act);
     return html`<div data-page>
         <ocelle-page-header><h1 slot="heading">${words.PAGE_TITLE}</h1>${isReading ? nothing : html`<p slot="description">${words.PAGE_DESCRIPTION}</p>`}</ocelle-page-header>
-        <div data-content>${isMosaic ? mosaic(this.#session, view, this.#act) : screenState(status, view, this.#act, this.#session.modal === null)}</div>
+        <div data-content>${isMosaic ? mosaic(this.#session, view, this.#act, this.#announcer()) : screenState(status, view, this.#act, this.#session.modal === null)}</div>
       </div>
       ${modal === null
         ? nothing

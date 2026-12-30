@@ -21,7 +21,7 @@ import type { List, Message, Proposal, RulesView } from '../../types.ts';
 import { exactText } from './exact-text.ts';
 import { hiddenFields } from './proposal-parts.ts';
 import { readingState } from './state-parts.ts';
-import type { Act } from './state-parts.ts';
+import type { Act, Announce } from './state-parts.ts';
 
 const place = ({ project }: Proposal): TemplateResult => (project === null ? html`${words.ALL_PROJECTS}` : exactText(project.name, 'brackets'));
 
@@ -55,8 +55,8 @@ function tile(item: Proposal, view: RulesView, act: Act): TemplateResult {
 const again = (act: Act): TemplateResult =>
   html`<ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action: 'retry' })}>${words.TRY_AGAIN}</ocelle-button>`;
 
-function proposals(list: List<Proposal>, view: RulesView, act: Act): TemplateResult {
-  if (!('items' in list)) return withoutItems(list, act);
+function proposals(list: List<Proposal>, view: RulesView, act: Act, announce: Announce): TemplateResult {
+  if (!('items' in list)) return withoutItems('proposals', list, act, announce);
   if (list.items.length === 0) {
     return html`<ocelle-empty-state variant="panel">
       <ocelle-icon slot="visual" name="inbox"></ocelle-icon>
@@ -70,14 +70,14 @@ function proposals(list: List<Proposal>, view: RulesView, act: Act): TemplateRes
   </div>`;
 }
 
-function withoutItems(list: List<unknown>, act: Act): TemplateResult {
-  if (list.state === 'reading') return readingState();
+function withoutItems(tab: ScreenSession['tab'], list: List<unknown>, act: Act, announce: Announce): TemplateResult {
+  if (list.state === 'reading') return readingState(announce(`reading ${tab}`));
   return html`<ocelle-notice tone="warning"><strong slot="heading">${words.LIST_UNREAD}</strong>
     <div data-actions>${again(act)}</div></ocelle-notice>`;
 }
 
-function rules(view: RulesView, act: Act): TemplateResult | typeof nothing {
-  if (!('items' in view.rules)) return withoutItems(view.rules, act);
+function rules(view: RulesView, act: Act, announce: Announce): TemplateResult | typeof nothing {
+  if (!('items' in view.rules)) return withoutItems('rules', view.rules, act, announce);
   // The tiles of approved rules follow in phase 4.
   if (view.rules.items.length > 0) return nothing;
   return html`<ocelle-empty-state variant="panel">
@@ -100,7 +100,7 @@ function message(each: Message, act: Act): TemplateResult {
       <div data-stack>
         <div>${exactText(pieces, 'brackets')}</div>
         <div data-actions>
-          <ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action: 'close-message' })}>${words.CLOSE_MESSAGE}</ocelle-button>
+          <ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action: 'close-message', message: each.result.order })}>${words.CLOSE_MESSAGE}</ocelle-button>
         </div>
       </div></ocelle-notice
     >`,
@@ -112,18 +112,23 @@ const label = (name: string, list: List<unknown>): TemplateResult => {
   return html`${name}${number === null ? nothing : html` <ocelle-pill-tag density="compact">${number}</ocelle-pill-tag>`}`;
 };
 
-export function mosaic(session: ScreenSession, view: RulesView, act: Act): TemplateResult {
+// Keyed, here and in `readingState`: the library announces a notice that is new, not one that begins to announce.
+const outOfDate = (act: Act, announce: boolean): TemplateResult =>
+  html`${keyed(
+    announce,
+    html`<ocelle-notice ?announce=${announce} tone="warning"><strong slot="heading">${words.OUT_OF_DATE}</strong>
+      <div data-stack>
+        <span>${words.OUT_OF_DATE_MORE}</span>
+        <div data-actions>${again(act)}</div>
+      </div></ocelle-notice
+    >`,
+  )}`;
+
+export function mosaic(session: ScreenSession, view: RulesView, act: Act, announce: Announce): TemplateResult {
   const isOld = [view.proposals, view.rules, view.questions].some(({ state }) => state === 'out-of-date');
   return html`<div data-stack>
     ${session.messages.map((each) => message(each, act))}
-    ${isOld
-      ? html`<ocelle-notice announce tone="warning"><strong slot="heading">${words.OUT_OF_DATE}</strong>
-          <div data-stack>
-            <span>${words.OUT_OF_DATE_MORE}</span>
-            <div data-actions>${again(act)}</div>
-          </div></ocelle-notice
-        >`
-      : nothing}
+    ${isOld ? outOfDate(act, announce('out of date')) : nothing}
     <ocelle-tabs
       label=${words.TABS_LABEL}
       .value=${session.tab}
@@ -132,9 +137,9 @@ export function mosaic(session: ScreenSession, view: RulesView, act: Act): Templ
       <ocelle-tab value="proposals">${label(words.TAB_WAITING, view.proposals)}</ocelle-tab>
       <ocelle-tab value="rules">${label(words.TAB_APPROVED, view.rules)}</ocelle-tab>
       <ocelle-tab value="questions">${label(words.TAB_QUESTIONS, view.questions)}</ocelle-tab>
-      <ocelle-tab-panel>${proposals(view.proposals, view, act)}</ocelle-tab-panel>
-      <ocelle-tab-panel>${rules(view, act)}</ocelle-tab-panel>
-      <ocelle-tab-panel>${'items' in view.questions ? nothing : withoutItems(view.questions, act)}</ocelle-tab-panel>
+      <ocelle-tab-panel>${proposals(view.proposals, view, act, announce)}</ocelle-tab-panel>
+      <ocelle-tab-panel>${rules(view, act, announce)}</ocelle-tab-panel>
+      <ocelle-tab-panel>${'items' in view.questions ? nothing : withoutItems('questions', view.questions, act, announce)}</ocelle-tab-panel>
     </ocelle-tabs>
   </div>`;
 }

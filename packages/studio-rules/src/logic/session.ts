@@ -48,12 +48,14 @@ export type SessionEvent =
   | { is: 'data'; focused?: Item | null }
   | { is: 'choose-tab'; tab: Session['tab'] }
   | { is: 'open-item'; kind: ItemKind; id: string }
-  | { is: 'press'; action: Action }
+  /** `message`: the number of the result whose message is closed. */
+  | { is: 'press'; action: Action; message?: number }
   /** Escape or the close button of the modal. */
   | { is: 'close' };
 
 interface Tile extends Item {
   rule: string | null;
+  text: string;
 }
 
 /** The session with what the function needs from one step to the next. */
@@ -67,6 +69,8 @@ export interface ScreenSession extends Session {
   around: Tile[];
   /** The number of the details that were shown when the open item left its list; null while it is in the list. */
   left: number | null;
+  /** The newest content that the open modal showed, for showing only: no answer may read it. */
+  last: ProposalDetail | null;
 }
 
 export interface Step {
@@ -102,6 +106,7 @@ export function createSession(): ScreenSession {
     tiles: [],
     around: [],
     left: null,
+    last: null,
   };
 }
 
@@ -118,10 +123,10 @@ export function inOrder<T extends { priority: string }>(items: readonly T[]): T[
 
 function tilesOf(tab: Session['tab'], view: RulesView | null): Tile[] {
   if (view === null) return [];
-  if (tab === 'questions') return 'items' in view.questions ? view.questions.items.map(({ id }) => ({ kind: 'question', id, rule: null })) : [];
+  if (tab === 'questions') return 'items' in view.questions ? view.questions.items.map(({ id, title }) => ({ kind: 'question', id, rule: null, text: title })) : [];
   const list = view[tab];
   const kind = tab === 'rules' ? 'rule' : 'proposal';
-  return 'items' in list ? inOrder(list.items).map(({ id, rule }) => ({ kind, id, rule })) : [];
+  return 'items' in list ? inOrder(list.items).map(({ id, rule, text }) => ({ kind, id, rule, text })) : [];
 }
 
 function openItem(session: ScreenSession): (Item & { rule: string | null }) | null {
@@ -184,13 +189,23 @@ export function offers(session: ScreenSession): Offer | null {
 const highest = (view: RulesView | null): number =>
   view === null ? -Infinity : Math.max(-Infinity, ...[...view.details, ...view.previews, ...view.results].map(({ order }) => order));
 
-function takeResult(session: ScreenSession, result: Result): ScreenSession {
+/** The text of an item that was not answered here: what the open modal shows, else the tile, also one that is gone now. */
+function textOf(session: ScreenSession, { kind, id }: Item, view: RulesView): string {
+  const isOpen = session.modal?.is === 'item' && keyOf(session.modal) === keyOf({ kind, id });
+  const is = (tile: Tile): boolean => tile.kind === kind && tile.id === id;
+  const tab = kind === 'proposal' ? 'proposals' : kind === 'rule' ? 'rules' : 'questions';
+  const tile = [...session.tiles, ...session.around, ...tilesOf(tab, view)].find(is);
+  const detail = view.details.find((each) => each.kind === kind && each.id === id) ?? null;
+  return (isOpen ? session.last?.version.text : undefined) ?? tile?.text ?? proposalContent({ detail, preview: null, project: null, publicNow: {} })?.version.text ?? '';
+}
+
+function takeResult(session: ScreenSession, result: Result, view: RulesView): ScreenSession {
   const key = keyOf(result.subject);
   const waiting = session.waitingFor[key];
   if (result.order <= Math.max(session.handled[key] ?? -Infinity, waiting?.sentAt ?? -Infinity)) return session;
   // A result that nobody waits for here was there before the screen: it is taken as it is.
   const known = waiting ?? session.standing[key];
-  const sent: Sent = known ?? { action: result.action, sentAt: -Infinity, about: '', state: null, signedOut: true };
+  const sent: Sent = known ?? { action: result.action, sentAt: -Infinity, about: result.subject.kind === 'form' ? '' : textOf(session, result.subject, view), state: null, signedOut: true };
   const next: ScreenSession = {
     ...session,
     handled: { ...session.handled, [key]: result.order },
@@ -206,9 +221,15 @@ function takeResult(session: ScreenSession, result: Result): ScreenSession {
   const isOpen = item !== null && keyOf(item) === key;
   if (known === undefined && !isOpen) return next;
   const message: Message = { subject: result.subject, about: sent.about, result };
-  if (isOpen) return { ...next, modal: null, messages: [message] };
-  return session.modal === null ? { ...next, messages: [message] } : { ...next, later: [...next.later, message] };
+  return { ...next, modal: isOpen ? null : next.modal, later: [...next.later, message] };
 }
+
+/**
+ * The rule for messages: a new one waits in `later` until the tabs are on the screen, with no modal before them. Then it
+ * takes the place of those that were on the screen. So none goes away unseen, and else only its own button removes it.
+ */
+const present = (session: ScreenSession): ScreenSession =>
+  session.modal === null && session.status === 'ready' && session.later.length > 0 ? { ...session, messages: session.later, later: [] } : session;
 
 /** The new sign-in has happened when the status is `ready` and was `signed-out` since the answer. */
 function noteStatus(session: ScreenSession, status: RulesStatus): ScreenSession {
@@ -252,7 +273,7 @@ function show(session: ScreenSession, view: RulesView): ScreenSession {
   const list = item.kind === 'proposal' ? view.proposals : item.kind === 'rule' ? view.rules : view.questions;
   const isListed = list.state === 'read' ? (list.items as { id: string }[]).some(({ id }) => id === item.id) : null;
   const left = isListed === null ? session.left : isListed ? null : (session.left ?? shown.detail?.order ?? -Infinity);
-  return { ...session, shown, agreed: takeOver(session.agreed, shown), left };
+  return { ...session, shown, agreed: takeOver(session.agreed, shown), left, last: proposalContent(shown) ?? session.last };
 }
 
 /** What the modal shows, as one value: when it is another one, the focus moves if its control is gone. */
@@ -261,7 +282,7 @@ const rowOf = (session: ScreenSession): string => JSON.stringify([offers(session
 function takeData(before: ScreenSession, { status, view }: ScreenData, focused: Item | null): Step {
   let session: ScreenSession = { ...before, status };
   if (view !== null) {
-    for (const result of [...view.results].sort((a, b) => a.order - b.order)) session = takeResult(session, result);
+    for (const result of [...view.results].sort((a, b) => a.order - b.order)) session = takeResult(session, result, view);
     session = dropStored(session, view);
   }
   session = noteStatus(session, status);
@@ -278,6 +299,7 @@ function takeData(before: ScreenSession, { status, view }: ScreenData, focused: 
     return { session, intent: null, focus: rowOf(session) === rowOf(before) ? null : START_LINE };
   }
   if (item !== null) return closed(session, tileFor(item, before.around, session.tiles));
+  session = present(session);
   if (status !== 'ready') return { session, intent: null, focus: status === before.status ? null : START_LINE };
   if (before.status !== 'ready') return { session, intent: null, focus: SELECTED_TAB };
   const tile = focused === null ? undefined : before.tiles.find(({ kind, id }) => kind === focused.kind && id === focused.id);
@@ -289,18 +311,16 @@ function takeData(before: ScreenSession, { status, view }: ScreenData, focused: 
 
 /** The modal is closed: what belongs to it is dropped, and what waited for it is shown. */
 function closed(session: ScreenSession, focus: FocusTarget): Step {
-  const { later } = session;
   return {
-    session: {
+    session: present({
       ...session,
       modal: null,
       shown: null,
       agreed: null,
       left: null,
+      last: null,
       opener: null,
-      messages: later.length > 0 ? later : session.messages,
-      later: [],
-    },
+    }),
     intent: null,
     focus: session.status === 'ready' ? focus : START_LINE,
   };
@@ -330,6 +350,7 @@ function open(session: ScreenSession, { kind, id }: Item, view: RulesView | null
     modal: { is: 'item', kind, id, rule: tile.rule, step: 'read' },
     // A change that came while it was closed is shown as a change.
     agreed: (session.waitingFor[key] ?? session.standing[key])?.state ?? null,
+    last: null,
     opener: { is: 'tile', subject: { kind, id } },
     around: session.tiles,
   };
@@ -354,14 +375,14 @@ function readingAgain(shown: Snapshot, id: string): Snapshot {
   return { ...shown, preview: { version: id, order: shown.preview?.order ?? -Infinity, content: 'reading' } };
 }
 
-function press(session: ScreenSession, action: Action, view: RulesView | null): Step {
+function press(session: ScreenSession, { action, message }: Extract<SessionEvent, { is: 'press' }>, view: RulesView | null): Step {
   const stay = (next: ScreenSession, focus: FocusTarget | null): Step => ({ session: next, intent: null, focus });
   const { modal, shown } = session;
   if (modal === null) {
     if (action === 'retry') return { session, intent: { name: 'studio-rules-retry', detail: {} }, focus: null };
     if (action === 'check-address') return { session, intent: { name: 'studio-rules-check-address', detail: {} }, focus: null };
     if (action === 'sign-in') return { session, intent: { name: 'studio-rules-sign-in', detail: {} }, focus: null };
-    if (action === 'close-message') return stay({ ...session, messages: [] }, SELECTED_TAB);
+    if (action === 'close-message') return stay({ ...session, messages: session.messages.filter(({ result }) => result.order !== message) }, SELECTED_TAB);
     return stay(session, null);
   }
   if (modal.is !== 'item' || offers(session)?.actions.includes(action) !== true) return stay(session, null);
@@ -410,7 +431,7 @@ export function step(session: ScreenSession, event: SessionEvent, data: ScreenDa
     case 'close':
       return close(session);
     case 'press':
-      if (event.action !== 'see-rules' || session.modal !== null) return press(session, event.action, data.view);
+      if (event.action !== 'see-rules' || session.modal !== null) return press(session, event, data.view);
       return { session: { ...session, tab: 'rules', tiles: tilesOf('rules', data.view) }, intent: null, focus: SELECTED_TAB };
   }
 }

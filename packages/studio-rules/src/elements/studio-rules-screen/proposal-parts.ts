@@ -17,7 +17,7 @@ import { pieces } from '../../logic/hidden.ts';
 import { carriesStatement, publicLoss, wantsStatement } from '../../logic/publicreach.ts';
 import { offers } from '../../logic/session.ts';
 import type { Action, Offer, ScreenSession } from '../../logic/session.ts';
-import type { ProposalDetail, PublicVariant, RuleLink, RulesView, RuleVersion } from '../../types.ts';
+import type { ProposalDetail, PublicVariant, Result, RuleLink, RulesView, RuleVersion, Snapshot } from '../../types.ts';
 import { exactText } from './exact-text.ts';
 import type { Act } from './state-parts.ts';
 
@@ -78,8 +78,16 @@ const fieldNames = (fields: readonly string[]): Part =>
 
 const isHidden = (text: string | null | undefined): boolean => typeof text === 'string' && pieces(text).some((piece) => piece.is === 'hidden');
 
+/** A version, or what a preview says of one, which has no source and no proposer. */
+type Checked = PublicVariant['rule'] & Partial<Pick<RuleVersion, 'source' | 'proposedBy'>>;
+
+interface Hidden {
+  marked: string[];
+  unmarked: string[];
+}
+
 /** The fields with a hidden character (FR-009, FR-010): the ones where the screen marks it, and those only Kiblet names. */
-export function hiddenFields(version: RuleVersion, parts: readonly string[] = []): { marked: string[]; unmarked: string[] } {
+export function hiddenFields(version: Checked, parts: readonly string[] = []): Hidden {
   const texts: Record<string, (string | null | undefined)[]> = {
     text: [version.text],
     reason: [version.reason],
@@ -88,7 +96,7 @@ export function hiddenFields(version: RuleVersion, parts: readonly string[] = []
     kinds: version.kinds,
     links: [...version.links.flatMap(({ kind, rule, version: id, part }) => [kind, rule, id, part]), ...parts],
     project: [version.project?.name],
-    proposedBy: [version.proposedBy.name],
+    proposedBy: [version.proposedBy?.name],
     priority: [version.priority],
   };
   const marked = Object.keys(texts).filter((field) => texts[field]?.some(isHidden));
@@ -96,8 +104,7 @@ export function hiddenFields(version: RuleVersion, parts: readonly string[] = []
 }
 
 /** The warning about hidden characters, before the text it is about. */
-function warning(version: RuleVersion, parts: readonly string[] = []): Part {
-  const { marked, unmarked } = hiddenFields(version, parts);
+function warning({ marked, unmarked }: Hidden): Part {
   if (marked.length + unmarked.length === 0) return nothing;
   return html`<ocelle-notice tone="warning" size="compact" data-warning
     ><strong slot="heading">${words.HIDDEN_HEADING}</strong>
@@ -111,7 +118,7 @@ const wordForWord = (text: string): Part => html`<ocelle-card inset density="com
 
 /** Another rule with its full text, or the sentence that there is none. */
 const otherRule = (version: RuleVersion | null): Part =>
-  version === null ? html`<div>${words.NO_TEXT}</div>` : html`${warning(version)}<div data-text>${exactText(version.text)}</div>`;
+  version === null ? html`<div>${words.NO_TEXT}</div>` : html`${warning(hiddenFields(version))}<div data-text>${exactText(version.text)}</div>`;
 
 type Fields = Omit<PublicVariant['rule'], 'text' | 'hiddenCharacters'> & { source?: string | null; appliesToPublicProject?: boolean };
 
@@ -126,7 +133,7 @@ function fields(rule: Fields): [string, string, Part][] {
     [words.KINDS, sorted(rule.kinds), list(rule.kinds, words.EVERY_KIND)],
     [words.FILES, sorted(rule.paths), list(rule.paths, words.EVERYWHERE)],
     ...(from === undefined ? [] : ([[words.COMES_FROM, JSON.stringify(from), source(from)]] as [string, string, Part][])),
-    [words.LINKS, JSON.stringify(rule.links), links(rule.links)],
+    [words.LINKS, JSON.stringify(rule.links), rule.links.length === 0 ? html`${words.NO_LINKS}` : links(rule.links)],
   ];
 }
 
@@ -148,15 +155,32 @@ function differences(now: RuleVersion, after: RuleVersion): Part {
   );
 }
 
-/** What the public project gets, where it is not what this rule says. Links are named in what is left out. */
-function elsewhere({ rule }: PublicVariant, version: RuleVersion): Part {
-  const { reason, priority: urgency, project, kinds, paths } = version;
-  const own = fields({ reason, priority: urgency, project, kinds, paths, links: [] });
-  const there = fields({ ...rule, links: [] });
-  const other = there.filter(([, value], index) => own[index]?.[1] !== value);
-  if (rule.text === version.text && other.length === 0) return nothing;
-  return html`<div>${words.THERE}</div>
-    ${rule.text === version.text ? nothing : html`<div>${exactText(rule.text)}</div>`}
+/** Whose part of the preview this is; nothing if it is the only one and only for the project of the rule. */
+function whose({ projects }: PublicVariant, isOnly: boolean, { project }: RuleVersion, publicNow: Snapshot['publicNow']): Part {
+  const [first, ...more] = projects;
+  if (first === undefined) return html`<div>${words.LATER_ONES_GET}</div>`;
+  if (isOnly && more.length === 0 && first.id === project?.id && first.name === project.name) return nothing;
+  const row = (heading: string, those: PublicVariant['projects']): Part =>
+    those.length === 0 ? nothing : html`<div>${heading} ${list(those.map(({ name }) => name), '')}</div>`;
+  return html`${row(words.THESE_GET, projects.filter(({ id }) => publicNow[id] !== false))}${row(words.THESE_WOULD_GET, projects.filter(({ id }) => publicNow[id] === false))}`;
+}
+
+/** What the preview says, with its warning, where the modal does not say it already for the rule itself. */
+function elsewhere({ rule: there, leftOut: gone }: PublicVariant, version: RuleVersion): Part {
+  const isLeftOut = (each: RuleLink): boolean => gone.some(({ link: other }) => JSON.stringify(other) === JSON.stringify(each));
+  const { text, reason, priority: urgency, project, kinds, paths, hiddenCharacters } = version;
+  const here = { text, reason, priority: urgency, project, kinds, paths, links: version.links.filter((each) => !isLeftOut(each)), hiddenCharacters };
+  const own = fields(here);
+  const other = fields(there).filter(([, value], index) => own[index]?.[1] !== value);
+  const said = hiddenFields(version);
+  const isSaid = (field: string): boolean =>
+    [...said.marked, ...said.unmarked].includes(field) && JSON.stringify(here[field as keyof typeof here]) === JSON.stringify(there[field as keyof typeof here]);
+  const { marked, unmarked } = hiddenFields(there);
+  const notice = warning({ marked: marked.filter((field) => !isSaid(field)), unmarked: unmarked.filter((field) => !isSaid(field)) });
+  if (there.text === text && other.length === 0) return notice;
+  return html`${notice}
+    <div>${words.THERE}</div>
+    ${there.text === text ? nothing : html`<div>${exactText(there.text)}</div>`}
     ${other.length === 0 ? nothing : html`<ocelle-facts>${other.map(([name, , value]) => html`<ocelle-fact label=${name} wrap="anywhere">${value}</ocelle-fact>`)}</ocelle-facts>`}`;
 }
 
@@ -217,16 +241,19 @@ const leftOut = ({ sourceLeftOut, leftOut: all }: PublicVariant): Part => html`
 `;
 
 /** Who can read the rule, and what public projects lose (FR-014, FR-040, US2-10, US2-12). */
-function reach(content: ProposalDetail, session: ScreenSession): Part {
+function reach(content: ProposalDetail, { preview, publicNow }: Pick<Snapshot, 'preview' | 'publicNow'>): Part {
   const { version, inForce, ends } = content;
-  const preview = session.shown?.preview ?? null;
   const carries = carriesStatement(version, inForce, preview);
   const lost = publicLoss(version, inForce, ends, carries);
   const variants = preview !== null && typeof preview.content !== 'string' ? preview.content : [];
+  const isMore = Object.values(publicNow).filter((isPublic) => isPublic === true).length > 1;
   return html`
     ${carries
       ? html`<ocelle-notice tone="neutral" size="compact"
-          ><div data-stack="close"><div>${words.PUBLIC_STATEMENT}</div>${variants.map((each) => html`${elsewhere(each, version)}${leftOut(each)}`)}</div></ocelle-notice
+          ><div data-stack="close">
+            <div>${isMore ? words.PUBLIC_STATEMENT_MORE : words.PUBLIC_STATEMENT}</div>
+            ${variants.map((each) => html`${whose(each, variants.length === 1, version, publicNow)}${elsewhere(each, version)}${leftOut(each)}`)}
+          </div></ocelle-notice
         >`
       : version.appliesToPublicProject && !wantsStatement(version, inForce)
         ? html`<ocelle-notice tone="neutral" size="compact">${version.project === null ? words.PUBLIC_LATER : words.PUBLIC_LATER_ONE}</ocelle-notice>`
@@ -244,12 +271,46 @@ function reach(content: ProposalDetail, session: ScreenSession): Part {
   `;
 }
 
+/** Everything that the modal shows of the rule: its first line, and what follows after the state. */
+function contentParts(version: RuleVersion, content: ProposalDetail | null, shown: Snapshot | null, view: RulesView): [Part, Part] {
+  const inForce = content?.inForce ?? null;
+  return [
+    html`<div data-start data-line tabindex="-1" autofocus>
+      <span>${version.project === null ? words.ALL_PROJECTS : exactText(version.project.name)}</span>
+      <span>${words.PROPOSED_BY} ${exactText(version.proposedBy.name)}${version.proposedBy.agent ? nothing : html`, ${words.A_PERSON}`}</span>
+      ${version.priority === 'P0' ? html`<ocelle-pill-tag status="danger">${words.HIGH_PRIORITY}</ocelle-pill-tag>` : nothing}
+      ${version.project?.public === true ? html`<ocelle-pill-tag status="warning">${words.TAG_PUBLIC}</ocelle-pill-tag>` : nothing}
+    </div>`,
+    html`${warning(hiddenFields(version, content?.partly.map(({ part }) => part)))}
+    ${inForce === null
+      ? section(words.THE_RULE, wordForWord(version.text))
+      : html`<div data-pair>
+          ${section(words.NOW_HEADING, html`${warning(hiddenFields(inForce))}${wordForWord(inForce.text)}`)}${section(words.AFTER_HEADING, wordForWord(version.text))}
+        </div>`}
+    ${section(words.WHY, exactText(version.reason))} ${facts(version, view)}
+    ${inForce === null ? nothing : differences(inForce, version)}
+    ${content === null ? nothing : html`${others(content)}${reach(content, shown ?? { preview: null, publicNow: {} })}`}`,
+  ];
+}
+
+/** Whether the modal shows something else now than what the person agreed to: the same templates with the same values are the same. */
+function isVisible({ shown, agreed }: ScreenSession, view: RulesView): boolean {
+  const [now, before] = [shown, agreed].map((each) => {
+    const content = proposalContent(each);
+    return content === null ? null : JSON.stringify(contentParts(content.version, content, each, view));
+  });
+  return now !== before;
+}
+
+/** The result that stands for the open item. */
+const resultOf = ({ modal, standing }: ScreenSession): Result | undefined => (modal?.is === 'item' ? standing[`${modal.kind}:${modal.id}`]?.result : undefined);
+
 /** What the row says: its heading and what follows. */
 function says({ row }: Offer, session: ScreenSession, view: RulesView): [string, Part] | null {
   const { shown, agreed } = session;
   if (row === 1) return [words.ON_ITS_WAY, nothing];
   if (row === 2) {
-    const isAnswered = Object.keys(session.standing).some((key) => session.modal?.is === 'item' && key === `${session.modal.kind}:${session.modal.id}`);
+    const isAnswered = resultOf(session)?.outcome.is === 'signed-out';
     return [words.SIGN_IN_ENDED, html`${isAnswered ? html`${words.NOTHING_STORED} ` : nothing}${words.SIGN_IN_FIRST}`];
   }
   if (row === 3) return [words.NO_ANSWER, html`${words.NO_ANSWER_FROM} ${exactText(view.address)}. ${words.NO_ANSWER_MODAL}`];
@@ -264,6 +325,7 @@ function says({ row }: Offer, session: ScreenSession, view: RulesView): [string,
     return [
       words.IT_CHANGED,
       html`${words.IT_CHANGED_MORE}
+      ${changed.length === 0 && !isVisible(session, view) ? html`<div>${words.CHANGE_NOT_SHOWN}</div>` : nothing}
       ${changed.map(
         (id) => html`<div>${exactText(names.get(id) ?? id)} ${now[id] === null ? words.IS_NOT_KNOWN_NOW : now[id] ? words.IS_PUBLIC_NOW : words.IS_PRIVATE_NOW}</div>`,
       )}`,
@@ -276,9 +338,9 @@ function says({ row }: Offer, session: ScreenSession, view: RulesView): [string,
 }
 
 /** The number of what the state is about, so that a second one of the same kind is announced too (plan D15). */
-function stateKey({ row }: Offer, { shown, standing, status }: ScreenSession): string {
-  const numbers = Object.values(standing).map(({ result }) => result.order);
-  return [row, status, ...numbers, row === 11 || row === 14 ? `${shown?.detail?.order} ${shown?.preview?.order}` : ''].join();
+function stateKey({ row }: Offer, session: ScreenSession): string {
+  const { shown, status } = session;
+  return [row, status, resultOf(session)?.order, ...([10, 11, 14].includes(row) ? [shown?.detail?.order, shown?.preview?.order] : [])].join();
 }
 
 function title(content: ProposalDetail | null, has: boolean | null): string {
@@ -307,7 +369,7 @@ export function proposalModal(session: ScreenSession, view: RulesView, act: Act)
   const offer = offers(session);
   if (session.modal?.is !== 'item' || offer === null) return null;
   const { id, step } = session.modal;
-  const content = proposalContent(session.shown) ?? proposalContent(session.agreed);
+  const content = proposalContent(session.shown) ?? session.last ?? proposalContent(session.agreed);
   const tile = 'items' in view.proposals ? view.proposals.items.find((each) => each.id === id) : undefined;
   const version = content?.version ?? tile;
   // Keyed: a button that has the focus must never become another one, such as "Go on" becoming "Approve".
@@ -335,26 +397,10 @@ export function proposalModal(session: ScreenSession, view: RulesView, act: Act)
           >`,
         );
   if (version === undefined) return { label: words.TITLE_WAITING, body: html`<div data-modal><div data-start tabindex="-1" autofocus>${state}</div></div>`, footer: buttons };
-  const inForce = content?.inForce ?? null;
+  const [first, rest] = contentParts(version, content, session.shown, view);
   return {
     label: title(content, tile?.hasVersionInForce ?? null),
     footer: buttons,
-    body: html`<div data-modal>
-      <div data-start data-line tabindex="-1" autofocus>
-        <span>${version.project === null ? words.ALL_PROJECTS : exactText(version.project.name)}</span>
-        <span>${words.PROPOSED_BY} ${exactText(version.proposedBy.name)}${version.proposedBy.agent ? nothing : html`, ${words.A_PERSON}`}</span>
-        ${version.priority === 'P0' ? html`<ocelle-pill-tag status="danger">${words.HIGH_PRIORITY}</ocelle-pill-tag>` : nothing}
-        ${version.project?.public === true ? html`<ocelle-pill-tag status="warning">${words.TAG_PUBLIC}</ocelle-pill-tag>` : nothing}
-      </div>
-      ${state} ${warning(version, content?.partly.map(({ part }) => part))}
-      ${inForce === null
-        ? section(words.THE_RULE, wordForWord(version.text))
-        : html`<div data-pair>
-            ${section(words.NOW_HEADING, html`${warning(inForce)}${wordForWord(inForce.text)}`)}${section(words.AFTER_HEADING, wordForWord(version.text))}
-          </div>`}
-      ${section(words.WHY, exactText(version.reason))} ${facts(version, view)}
-      ${inForce === null ? nothing : differences(inForce, version)}
-      ${content === null ? nothing : html`${others(content)}${reach(content, session)}`}
-    </div>`,
+    body: html`<div data-modal>${first} ${state} ${rest}</div>`,
   };
 }
