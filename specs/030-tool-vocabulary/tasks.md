@@ -249,7 +249,7 @@ on a missing module. Every pre-existing test target still passes.
   - everything else is `malformed-answer`.
 
   Needs: T013, T014, T015. Paths: M `crates/studio-core/src/settings/{envelope,validate}.rs`.
-- [ ] T017 [US1] Make both test targets green. Run `cargo fmt --all --check`,
+- [X] T017 [US1] Make both test targets green. Run `cargo fmt --all --check`,
   `cargo clippy --workspace --all-targets --frozen -- -D warnings` and `cargo test -p studio-core`, and record each
   output in the phase evidence. Record the SC-005 evidence of quickstart § 5 for `settings_parity.rs` and
   `settings_health.rs` (the Rust `grep` prints nothing, every read resolves from `CARGO_MANIFEST_DIR`, the offline
