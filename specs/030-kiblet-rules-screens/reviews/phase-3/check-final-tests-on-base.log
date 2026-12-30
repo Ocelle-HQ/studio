@@ -41,7 +41,7 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1s using pnpm v11.18.0
+Done in 1.2s using pnpm v11.18.0
 story-test: run set: studio-rules (required: studio-rules)
 TAP version 13
 # node:internal/modules/esm/resolve:275
@@ -65,7 +65,7 @@ TAP version 13
 # Subtest: packages/studio-rules/test/browser/announce.test.mjs
 not ok 1 - packages/studio-rules/test/browser/announce.test.mjs
   ---
-  duration_ms: 220.247826
+  duration_ms: 356.885529
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/announce.test.mjs:1:1'
   failureType: 'testCodeFailure'
@@ -82,75 +82,116 @@ not ok 1 - packages/studio-rules/test/browser/announce.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 226.863588
+# duration_ms 364.970243
 story-test: studio-rules: packages/studio-rules/test/browser/announce.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
+TAP version 13
+# node:internal/modules/esm/resolve:275
+#     throw new ERR_MODULE_NOT_FOUND(
+#           ^
+# Error [ERR_MODULE_NOT_FOUND]: Cannot find module '<tmp>/packages/studio-rules/src/logic/differences.ts' imported from <tmp>/packages/studio-rules/test/browser/covered.test.mjs
+#     at finalizeResolution (node:internal/modules/esm/resolve:275:11)
+#     at moduleResolve (node:internal/modules/esm/resolve:865:10)
+#     at defaultResolve (node:internal/modules/esm/resolve:989:11)
+#     at \#cachedDefaultResolve (node:internal/modules/esm/loader:747:20)
+#     at \#resolveAndMaybeBlockOnLoaderThread (node:internal/modules/esm/loader:783:38)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolve (file://<repo>/tooling/speckit/bin/story-missing-hook.mjs:93:18)
+#     at nextStep (node:internal/modules/customization_hooks:189:26)
+#     at resolveWithHooks (node:internal/modules/customization_hooks:417:10)
+#     at ModuleLoader.resolveSync (node:internal/modules/esm/loader:803:14) {
+#   code: 'ERR_MODULE_NOT_FOUND',
+#   url: 'file://<tmp>/packages/studio-rules/src/logic/differences.ts'
+# }
+# Node.js v22.24.0
+# Subtest: packages/studio-rules/test/browser/covered.test.mjs
+not ok 1 - packages/studio-rules/test/browser/covered.test.mjs
+  ---
+  duration_ms: 313.605721
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/browser/covered.test.mjs:1:1'
+  failureType: 'testCodeFailure'
+  exitCode: 1
+  signal: ~
+  error: 'test failed'
+  code: 'ERR_TEST_FAILURE'
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 322.320033
+story-test: studio-rules: packages/studio-rules/test/browser/covered.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
 TAP version 13
 # browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
 # Port 5173 is in use, trying another one...
 # Subtest: support: a target that is too small is reported
 ok 1 - support: a target that is too small is reported
   ---
-  duration_ms: 1344.353973
+  duration_ms: 1941.949911
   type: 'test'
   ...
 # Subtest: support: a row that is too wide in an open dialog is reported
 ok 2 - support: a row that is too wide in an open dialog is reported
   ---
-  duration_ms: 431.529957
+  duration_ms: 476.983207
   type: 'test'
   ...
 # Subtest: support: steps that match are run, and the event is listed with its content
 ok 3 - support: steps that match are run, and the event is listed with its content
   ---
-  duration_ms: 601.005765
+  duration_ms: 681.625095
   type: 'test'
   ...
 # Subtest: support: a step that does not match exactly one control fails: step-without-match
 ok 4 - support: a step that does not match exactly one control fails: step-without-match
   ---
-  duration_ms: 447.621466
+  duration_ms: 459.641182
   type: 'test'
   ...
 # Subtest: support: a step that does not match exactly one control fails: step-with-two-matches
 ok 5 - support: a step that does not match exactly one control fails: step-with-two-matches
   ---
-  duration_ms: 379.862712
+  duration_ms: 459.253
   type: 'test'
   ...
 # Subtest: support: a step that does not match exactly one control fails: step-on-disabled
 ok 6 - support: a step that does not match exactly one control fails: step-on-disabled
   ---
-  duration_ms: 388.118357
+  duration_ms: 430.012278
   type: 'test'
   ...
 # Subtest: support: a story that does not exist fails
 ok 7 - support: a story that does not exist fails
   ---
-  duration_ms: 347.549272
+  duration_ms: 347.935514
   type: 'test'
   ...
 # Subtest: support: an error on the page fails, also one that comes after the steps
 ok 8 - support: an error on the page fails, also one that comes after the steps
   ---
-  duration_ms: 413.732517
+  duration_ms: 402.927521
   type: 'test'
   ...
 # Subtest: support: an error in the console fails
 ok 9 - support: an error in the console fails
   ---
-  duration_ms: 419.112191
+  duration_ms: 441.800153
   type: 'test'
   ...
 # Subtest: support: without a browser the tests fail with the reason
 ok 10 - support: without a browser the tests fail with the reason
   ---
-  duration_ms: 11.863824
+  duration_ms: 8.000816
   type: 'test'
   ...
 # Subtest: the stories are those of the catalogue, and their number is the expected one
 not ok 11 - the stories are those of the catalogue, and their number is the expected one
   ---
-  duration_ms: 361.109697
+  duration_ms: 357.111418
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:166:1'
   failureType: 'testCodeFailure'
@@ -259,19 +300,19 @@ not ok 11 - the stories are those of the catalogue, and their number is the expe
 # Subtest: screen-reading, light
 ok 12 - screen-reading, light
   ---
-  duration_ms: 642.41795
+  duration_ms: 641.220747
   type: 'test'
   ...
 # Subtest: screen-reading, dark
 ok 13 - screen-reading, dark
   ---
-  duration_ms: 676.28613
+  duration_ms: 693.107653
   type: 'test'
   ...
 # Subtest: screen-offline, light
 not ok 14 - screen-offline, light
   ---
-  duration_ms: 338.726067
+  duration_ms: 366.812362
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -286,7 +327,7 @@ not ok 14 - screen-offline, light
 # Subtest: screen-offline, dark
 not ok 15 - screen-offline, dark
   ---
-  duration_ms: 354.785831
+  duration_ms: 371.02869
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -301,7 +342,7 @@ not ok 15 - screen-offline, dark
 # Subtest: screen-failed, light
 not ok 16 - screen-failed, light
   ---
-  duration_ms: 391.450442
+  duration_ms: 348.243684
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -316,7 +357,7 @@ not ok 16 - screen-failed, light
 # Subtest: screen-failed, dark
 not ok 17 - screen-failed, dark
   ---
-  duration_ms: 342.767729
+  duration_ms: 432.048631
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -331,7 +372,7 @@ not ok 17 - screen-failed, dark
 # Subtest: screen-signed-out, light
 not ok 18 - screen-signed-out, light
   ---
-  duration_ms: 366.839545
+  duration_ms: 507.156032
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -346,7 +387,7 @@ not ok 18 - screen-signed-out, light
 # Subtest: screen-signed-out, dark
 not ok 19 - screen-signed-out, dark
   ---
-  duration_ms: 379.227275
+  duration_ms: 470.19442
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -361,7 +402,7 @@ not ok 19 - screen-signed-out, dark
 # Subtest: mosaic-waiting, light
 not ok 20 - mosaic-waiting, light
   ---
-  duration_ms: 379.837584
+  duration_ms: 339.089318
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -376,7 +417,7 @@ not ok 20 - mosaic-waiting, light
 # Subtest: mosaic-waiting, dark
 not ok 21 - mosaic-waiting, dark
   ---
-  duration_ms: 388.989374
+  duration_ms: 355.984099
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -391,7 +432,7 @@ not ok 21 - mosaic-waiting, dark
 # Subtest: mosaic-nothing-waits, light
 not ok 22 - mosaic-nothing-waits, light
   ---
-  duration_ms: 325.44357
+  duration_ms: 394.00709
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -406,7 +447,7 @@ not ok 22 - mosaic-nothing-waits, light
 # Subtest: mosaic-nothing-waits, dark
 not ok 23 - mosaic-nothing-waits, dark
   ---
-  duration_ms: 399.62822
+  duration_ms: 439.455985
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -421,7 +462,7 @@ not ok 23 - mosaic-nothing-waits, dark
 # Subtest: mosaic-out-of-date, light
 not ok 24 - mosaic-out-of-date, light
   ---
-  duration_ms: 372.663755
+  duration_ms: 433.952783
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -436,7 +477,7 @@ not ok 24 - mosaic-out-of-date, light
 # Subtest: mosaic-out-of-date, dark
 not ok 25 - mosaic-out-of-date, dark
   ---
-  duration_ms: 354.403106
+  duration_ms: 371.130569
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -451,7 +492,7 @@ not ok 25 - mosaic-out-of-date, dark
 # Subtest: mosaic-one-list-unread, light
 not ok 26 - mosaic-one-list-unread, light
   ---
-  duration_ms: 396.078419
+  duration_ms: 380.614521
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -466,7 +507,7 @@ not ok 26 - mosaic-one-list-unread, light
 # Subtest: mosaic-one-list-unread, dark
 not ok 27 - mosaic-one-list-unread, dark
   ---
-  duration_ms: 463.734517
+  duration_ms: 447.938917
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -481,7 +522,7 @@ not ok 27 - mosaic-one-list-unread, dark
 # Subtest: message-approved, light
 not ok 28 - message-approved, light
   ---
-  duration_ms: 435.965264
+  duration_ms: 398.443739
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -496,7 +537,7 @@ not ok 28 - message-approved, light
 # Subtest: message-approved, dark
 not ok 29 - message-approved, dark
   ---
-  duration_ms: 406.109482
+  duration_ms: 390.639217
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -511,7 +552,7 @@ not ok 29 - message-approved, dark
 # Subtest: waiting-new, light
 not ok 30 - waiting-new, light
   ---
-  duration_ms: 534.382124
+  duration_ms: 365.107511
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -526,7 +567,7 @@ not ok 30 - waiting-new, light
 # Subtest: waiting-new, dark
 not ok 31 - waiting-new, dark
   ---
-  duration_ms: 491.572415
+  duration_ms: 387.432369
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -541,7 +582,7 @@ not ok 31 - waiting-new, dark
 # Subtest: waiting-change, light
 not ok 32 - waiting-change, light
   ---
-  duration_ms: 468.869256
+  duration_ms: 363.774611
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -556,7 +597,7 @@ not ok 32 - waiting-change, light
 # Subtest: waiting-change, dark
 not ok 33 - waiting-change, dark
   ---
-  duration_ms: 384.167081
+  duration_ms: 345.439603
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -571,7 +612,7 @@ not ok 33 - waiting-change, dark
 # Subtest: waiting-clash, light
 not ok 34 - waiting-clash, light
   ---
-  duration_ms: 292.485947
+  duration_ms: 289.078482
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -586,7 +627,7 @@ not ok 34 - waiting-clash, light
 # Subtest: waiting-clash, dark
 not ok 35 - waiting-clash, dark
   ---
-  duration_ms: 377.117944
+  duration_ms: 296.964834
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -601,7 +642,7 @@ not ok 35 - waiting-clash, dark
 # Subtest: waiting-clash-not-counting, light
 not ok 36 - waiting-clash-not-counting, light
   ---
-  duration_ms: 414.686307
+  duration_ms: 288.681209
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -616,7 +657,7 @@ not ok 36 - waiting-clash-not-counting, light
 # Subtest: waiting-clash-not-counting, dark
 not ok 37 - waiting-clash-not-counting, dark
   ---
-  duration_ms: 380.340591
+  duration_ms: 257.425562
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -631,7 +672,7 @@ not ok 37 - waiting-clash-not-counting, dark
 # Subtest: waiting-ends-others, light
 not ok 38 - waiting-ends-others, light
   ---
-  duration_ms: 304.2225
+  duration_ms: 265.013229
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -646,7 +687,7 @@ not ok 38 - waiting-ends-others, light
 # Subtest: waiting-ends-others, dark
 not ok 39 - waiting-ends-others, dark
   ---
-  duration_ms: 311.995286
+  duration_ms: 286.121779
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -661,7 +702,7 @@ not ok 39 - waiting-ends-others, dark
 # Subtest: waiting-replaces-part, light
 not ok 40 - waiting-replaces-part, light
   ---
-  duration_ms: 300.530458
+  duration_ms: 298.984862
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -676,7 +717,7 @@ not ok 40 - waiting-replaces-part, light
 # Subtest: waiting-replaces-part, dark
 not ok 41 - waiting-replaces-part, dark
   ---
-  duration_ms: 342.792226
+  duration_ms: 267.408429
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -691,7 +732,7 @@ not ok 41 - waiting-replaces-part, dark
 # Subtest: waiting-public-statement, light
 not ok 42 - waiting-public-statement, light
   ---
-  duration_ms: 343.280471
+  duration_ms: 266.329394
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -706,7 +747,7 @@ not ok 42 - waiting-public-statement, light
 # Subtest: waiting-public-statement, dark
 not ok 43 - waiting-public-statement, dark
   ---
-  duration_ms: 322.143032
+  duration_ms: 279.510879
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -721,7 +762,7 @@ not ok 43 - waiting-public-statement, dark
 # Subtest: waiting-public-later, light
 not ok 44 - waiting-public-later, light
   ---
-  duration_ms: 302.899225
+  duration_ms: 298.187639
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -736,7 +777,7 @@ not ok 44 - waiting-public-later, light
 # Subtest: waiting-public-later, dark
 not ok 45 - waiting-public-later, dark
   ---
-  duration_ms: 321.642261
+  duration_ms: 266.833421
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -751,7 +792,7 @@ not ok 45 - waiting-public-later, dark
 # Subtest: waiting-confirm-reject, light
 not ok 46 - waiting-confirm-reject, light
   ---
-  duration_ms: 380.852317
+  duration_ms: 285.117405
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -766,7 +807,7 @@ not ok 46 - waiting-confirm-reject, light
 # Subtest: waiting-confirm-reject, dark
 not ok 47 - waiting-confirm-reject, dark
   ---
-  duration_ms: 395.950432
+  duration_ms: 256.784171
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -781,7 +822,7 @@ not ok 47 - waiting-confirm-reject, dark
 # Subtest: waiting-on-its-way, light
 not ok 48 - waiting-on-its-way, light
   ---
-  duration_ms: 385.838278
+  duration_ms: 268.356946
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -796,7 +837,7 @@ not ok 48 - waiting-on-its-way, light
 # Subtest: waiting-on-its-way, dark
 not ok 49 - waiting-on-its-way, dark
   ---
-  duration_ms: 394.007371
+  duration_ms: 248.527143
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -811,7 +852,7 @@ not ok 49 - waiting-on-its-way, dark
 # Subtest: waiting-signed-out, light
 not ok 50 - waiting-signed-out, light
   ---
-  duration_ms: 377.558493
+  duration_ms: 260.023022
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -826,7 +867,7 @@ not ok 50 - waiting-signed-out, light
 # Subtest: waiting-signed-out, dark
 not ok 51 - waiting-signed-out, dark
   ---
-  duration_ms: 338.947065
+  duration_ms: 260.315846
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -841,7 +882,7 @@ not ok 51 - waiting-signed-out, dark
 # Subtest: waiting-offline, light
 not ok 52 - waiting-offline, light
   ---
-  duration_ms: 366.394391
+  duration_ms: 262.566757
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -856,7 +897,7 @@ not ok 52 - waiting-offline, light
 # Subtest: waiting-offline, dark
 not ok 53 - waiting-offline, dark
   ---
-  duration_ms: 392.828002
+  duration_ms: 263.21302
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -871,7 +912,7 @@ not ok 53 - waiting-offline, dark
 # Subtest: waiting-gone, light
 not ok 54 - waiting-gone, light
   ---
-  duration_ms: 364.958018
+  duration_ms: 259.60926
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -886,7 +927,7 @@ not ok 54 - waiting-gone, light
 # Subtest: waiting-gone, dark
 not ok 55 - waiting-gone, dark
   ---
-  duration_ms: 375.779766
+  duration_ms: 253.522046
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -901,7 +942,7 @@ not ok 55 - waiting-gone, dark
 # Subtest: waiting-details-reading, light
 not ok 56 - waiting-details-reading, light
   ---
-  duration_ms: 384.882157
+  duration_ms: 274.087474
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -916,7 +957,7 @@ not ok 56 - waiting-details-reading, light
 # Subtest: waiting-details-reading, dark
 not ok 57 - waiting-details-reading, dark
   ---
-  duration_ms: 435.422201
+  duration_ms: 253.036258
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -931,7 +972,7 @@ not ok 57 - waiting-details-reading, dark
 # Subtest: waiting-details-unread, light
 not ok 58 - waiting-details-unread, light
   ---
-  duration_ms: 366.706375
+  duration_ms: 263.3372
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -946,7 +987,7 @@ not ok 58 - waiting-details-unread, light
 # Subtest: waiting-details-unread, dark
 not ok 59 - waiting-details-unread, dark
   ---
-  duration_ms: 360.869568
+  duration_ms: 268.037149
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -961,7 +1002,7 @@ not ok 59 - waiting-details-unread, dark
 # Subtest: waiting-changed, light
 not ok 60 - waiting-changed, light
   ---
-  duration_ms: 352.458668
+  duration_ms: 268.06331
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -976,7 +1017,7 @@ not ok 60 - waiting-changed, light
 # Subtest: waiting-changed, dark
 not ok 61 - waiting-changed, dark
   ---
-  duration_ms: 362.02677
+  duration_ms: 279.328285
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -991,7 +1032,7 @@ not ok 61 - waiting-changed, dark
 # Subtest: waiting-unknown-state, light
 not ok 62 - waiting-unknown-state, light
   ---
-  duration_ms: 350.887141
+  duration_ms: 259.01868
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1006,7 +1047,7 @@ not ok 62 - waiting-unknown-state, light
 # Subtest: waiting-unknown-state, dark
 not ok 63 - waiting-unknown-state, dark
   ---
-  duration_ms: 363.342062
+  duration_ms: 258.766018
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1021,7 +1062,7 @@ not ok 63 - waiting-unknown-state, dark
 # Subtest: waiting-text-missing, light
 not ok 64 - waiting-text-missing, light
   ---
-  duration_ms: 415.479829
+  duration_ms: 284.068228
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1036,7 +1077,7 @@ not ok 64 - waiting-text-missing, light
 # Subtest: waiting-text-missing, dark
 not ok 65 - waiting-text-missing, dark
   ---
-  duration_ms: 500.605071
+  duration_ms: 287.406122
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1051,7 +1092,7 @@ not ok 65 - waiting-text-missing, dark
 # Subtest: waiting-preview-missing, light
 not ok 66 - waiting-preview-missing, light
   ---
-  duration_ms: 584.259077
+  duration_ms: 281.696406
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1066,7 +1107,7 @@ not ok 66 - waiting-preview-missing, light
 # Subtest: waiting-preview-missing, dark
 not ok 67 - waiting-preview-missing, dark
   ---
-  duration_ms: 523.654163
+  duration_ms: 293.557676
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1081,7 +1122,7 @@ not ok 67 - waiting-preview-missing, dark
 # Subtest: fixture-markup, light
 not ok 68 - fixture-markup, light
   ---
-  duration_ms: 590.449013
+  duration_ms: 294.941492
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1096,7 +1137,7 @@ not ok 68 - fixture-markup, light
 # Subtest: fixture-markup, dark
 not ok 69 - fixture-markup, dark
   ---
-  duration_ms: 572.092816
+  duration_ms: 291.420973
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1111,7 +1152,7 @@ not ok 69 - fixture-markup, dark
 # Subtest: fixture-zero-width-space, light
 not ok 70 - fixture-zero-width-space, light
   ---
-  duration_ms: 585.72049
+  duration_ms: 285.146502
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1126,7 +1167,7 @@ not ok 70 - fixture-zero-width-space, light
 # Subtest: fixture-zero-width-space, dark
 not ok 71 - fixture-zero-width-space, dark
   ---
-  duration_ms: 682.729119
+  duration_ms: 361.105301
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1141,7 +1182,7 @@ not ok 71 - fixture-zero-width-space, dark
 # Subtest: fixture-control-character, light
 not ok 72 - fixture-control-character, light
   ---
-  duration_ms: 650.168063
+  duration_ms: 285.928731
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1156,7 +1197,7 @@ not ok 72 - fixture-control-character, light
 # Subtest: fixture-control-character, dark
 not ok 73 - fixture-control-character, dark
   ---
-  duration_ms: 666.228309
+  duration_ms: 278.623381
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1171,7 +1212,7 @@ not ok 73 - fixture-control-character, dark
 # Subtest: fixture-blank-sign, light
 not ok 74 - fixture-blank-sign, light
   ---
-  duration_ms: 482.604905
+  duration_ms: 312.880471
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1186,7 +1227,7 @@ not ok 74 - fixture-blank-sign, light
 # Subtest: fixture-blank-sign, dark
 not ok 75 - fixture-blank-sign, dark
   ---
-  duration_ms: 461.932864
+  duration_ms: 284.840862
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1201,7 +1242,7 @@ not ok 75 - fixture-blank-sign, dark
 # Subtest: fixture-unusual-spaces, light
 not ok 76 - fixture-unusual-spaces, light
   ---
-  duration_ms: 632.77898
+  duration_ms: 275.519955
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1216,7 +1257,7 @@ not ok 76 - fixture-unusual-spaces, light
 # Subtest: fixture-unusual-spaces, dark
 not ok 77 - fixture-unusual-spaces, dark
   ---
-  duration_ms: 576.104098
+  duration_ms: 277.148102
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1231,7 +1272,7 @@ not ok 77 - fixture-unusual-spaces, dark
 # Subtest: fixture-long-row-of-spaces, light
 not ok 78 - fixture-long-row-of-spaces, light
   ---
-  duration_ms: 744.272977
+  duration_ms: 289.333838
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1246,7 +1287,7 @@ not ok 78 - fixture-long-row-of-spaces, light
 # Subtest: fixture-long-row-of-spaces, dark
 not ok 79 - fixture-long-row-of-spaces, dark
   ---
-  duration_ms: 585.440877
+  duration_ms: 276.710694
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1261,7 +1302,7 @@ not ok 79 - fixture-long-row-of-spaces, dark
 # Subtest: fixture-tabs, light
 not ok 80 - fixture-tabs, light
   ---
-  duration_ms: 751.338094
+  duration_ms: 265.565271
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1276,7 +1317,7 @@ not ok 80 - fixture-tabs, light
 # Subtest: fixture-tabs, dark
 not ok 81 - fixture-tabs, dark
   ---
-  duration_ms: 664.451604
+  duration_ms: 309.8104
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1291,7 +1332,7 @@ not ok 81 - fixture-tabs, dark
 # Subtest: fixture-right-to-left, light
 not ok 82 - fixture-right-to-left, light
   ---
-  duration_ms: 635.179764
+  duration_ms: 286.638486
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1306,7 +1347,7 @@ not ok 82 - fixture-right-to-left, light
 # Subtest: fixture-right-to-left, dark
 not ok 83 - fixture-right-to-left, dark
   ---
-  duration_ms: 702.697467
+  duration_ms: 270.840689
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1321,7 +1362,7 @@ not ok 83 - fixture-right-to-left, dark
 # Subtest: fixture-very-long-text, light
 not ok 84 - fixture-very-long-text, light
   ---
-  duration_ms: 523.787026
+  duration_ms: 307.434456
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1336,7 +1377,7 @@ not ok 84 - fixture-very-long-text, light
 # Subtest: fixture-very-long-text, dark
 not ok 85 - fixture-very-long-text, dark
   ---
-  duration_ms: 536.865955
+  duration_ms: 292.042696
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1351,7 +1392,7 @@ not ok 85 - fixture-very-long-text, dark
 # Subtest: fixture-takes-away, light
 not ok 86 - fixture-takes-away, light
   ---
-  duration_ms: 624.183931
+  duration_ms: 281.436669
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1366,7 +1407,7 @@ not ok 86 - fixture-takes-away, light
 # Subtest: fixture-takes-away, dark
 not ok 87 - fixture-takes-away, dark
   ---
-  duration_ms: 582.597471
+  duration_ms: 306.490533
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1381,7 +1422,7 @@ not ok 87 - fixture-takes-away, dark
 # Subtest: fixture-right-to-left-hidden-first, light
 not ok 88 - fixture-right-to-left-hidden-first, light
   ---
-  duration_ms: 548.014499
+  duration_ms: 324.386077
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1396,7 +1437,7 @@ not ok 88 - fixture-right-to-left-hidden-first, light
 # Subtest: fixture-right-to-left-hidden-first, dark
 not ok 89 - fixture-right-to-left-hidden-first, dark
   ---
-  duration_ms: 632.353184
+  duration_ms: 381.001882
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1411,7 +1452,7 @@ not ok 89 - fixture-right-to-left-hidden-first, dark
 # Subtest: fixture-direction-override, light
 not ok 90 - fixture-direction-override, light
   ---
-  duration_ms: 592.101696
+  duration_ms: 394.101468
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1426,7 +1467,7 @@ not ok 90 - fixture-direction-override, light
 # Subtest: fixture-direction-override, dark
 not ok 91 - fixture-direction-override, dark
   ---
-  duration_ms: 650.345229
+  duration_ms: 363.625753
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1441,7 +1482,7 @@ not ok 91 - fixture-direction-override, dark
 # Subtest: fixture-stray-isolate-end, light
 not ok 92 - fixture-stray-isolate-end, light
   ---
-  duration_ms: 508.039648
+  duration_ms: 359.120034
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1456,7 +1497,7 @@ not ok 92 - fixture-stray-isolate-end, light
 # Subtest: fixture-stray-isolate-end, dark
 not ok 93 - fixture-stray-isolate-end, dark
   ---
-  duration_ms: 570.748245
+  duration_ms: 395.576829
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1471,7 +1512,7 @@ not ok 93 - fixture-stray-isolate-end, dark
 # Subtest: fixture-kiblet-names-field, light
 not ok 94 - fixture-kiblet-names-field, light
   ---
-  duration_ms: 542.792125
+  duration_ms: 360.837227
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1486,7 +1527,7 @@ not ok 94 - fixture-kiblet-names-field, light
 # Subtest: fixture-kiblet-names-field, dark
 not ok 95 - fixture-kiblet-names-field, dark
   ---
-  duration_ms: 615.195627
+  duration_ms: 346.775782
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/every-story.test.mjs:181:5'
   failureType: 'testCodeFailure'
@@ -1506,148 +1547,185 @@ not ok 95 - fixture-kiblet-names-field, dark
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 44954.956382
+# duration_ms 34322.248336
 story-test: studio-rules: packages/studio-rules/test/browser/every-story.test.mjs exit 1 (assertion failures)
 TAP version 13
 # browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
 # Subtest: markup and links are text: they add no element
 ok 1 - markup and links are text: they add no element
   ---
-  duration_ms: 1300.907283
+  duration_ms: 1848.048806
   type: 'test'
   ...
 # Subtest: a mark stands after its character, between its neighbours
 ok 2 - a mark stands after its character, between its neighbours
   ---
-  duration_ms: 495.322549
+  duration_ms: 565.354295
   type: 'test'
   ...
 # Subtest: rows of spaces and tabs have their mark with the number
 ok 3 - rows of spaces and tabs have their mark with the number
   ---
-  duration_ms: 476.445681
+  duration_ms: 505.094237
   type: 'test'
   ...
-# Subtest: the original character stays in the page, alone in its box before the mark
-ok 4 - the original character stays in the page, alone in its box before the mark
+# Subtest: the mark of a hidden character is a warning; one for ordinary spaces and tabs is not (FR-011)
+not ok 4 - the mark of a hidden character is a warning; one for ordinary spaces and tabs is not (FR-011)
   ---
-  duration_ms: 405.299869
+  duration_ms: 487.114648
+  type: 'test'
+  location: '<tmp>/packages/studio-rules/test/browser/exact-text.test.mjs:83:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+    + [
+    +   'zero-width space: no warning',
+    +   'character U+0007: no warning',
+    +   'em space: no warning',
+    +   'em space: no warning',
+    +   'right-to-left override: no warning'
+    + ]
+    - []
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual:
+    0: 'zero-width space: no warning'
+    1: 'character U+0007: no warning'
+    2: 'em space: no warning'
+    3: 'em space: no warning'
+    4: 'right-to-left override: no warning'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file://<tmp>/packages/studio-rules/test/browser/exact-text.test.mjs:94:12
+    async Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:99:22)
+    async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/exact-text.test.mjs:84:3)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: the original character stays in the page, alone in its box before the mark
+ok 5 - the original character stays in the page, alone in its box before the mark
+  ---
+  duration_ms: 484.501201
   type: 'test'
   ...
 # Subtest: U+202E moves neither the text, nor its mark, nor the neighbour
-ok 5 - U+202E moves neither the text, nor its mark, nor the neighbour
+ok 6 - U+202E moves neither the text, nor its mark, nor the neighbour
   ---
-  duration_ms: 434.745162
+  duration_ms: 449.934727
   type: 'test'
   ...
 # Subtest: U+2066 moves neither the text, nor its mark, nor the neighbour
-ok 6 - U+2066 moves neither the text, nor its mark, nor the neighbour
+ok 7 - U+2066 moves neither the text, nor its mark, nor the neighbour
   ---
-  duration_ms: 415.42497
+  duration_ms: 495.211
   type: 'test'
   ...
 # Subtest: a stray U+2069 moves neither the text, nor its mark, nor the neighbour
-ok 7 - a stray U+2069 moves neither the text, nor its mark, nor the neighbour
+ok 8 - a stray U+2069 moves neither the text, nor its mark, nor the neighbour
   ---
-  duration_ms: 412.453469
+  duration_ms: 500.416818
   type: 'test'
   ...
 # Subtest: U+2066 does not turn the rest of a right-to-left text
-ok 8 - U+2066 does not turn the rest of a right-to-left text
+ok 9 - U+2066 does not turn the rest of a right-to-left text
   ---
-  duration_ms: 413.721034
+  duration_ms: 503.280913
   type: 'test'
   ...
 # Subtest: a stray U+2069 does not turn the rest of a right-to-left text
-ok 9 - a stray U+2069 does not turn the rest of a right-to-left text
+ok 10 - a stray U+2069 does not turn the rest of a right-to-left text
   ---
-  duration_ms: 474.77753
+  duration_ms: 474.095418
   type: 'test'
   ...
 # Subtest: direction characters together reach no neighbour
-ok 10 - direction characters together reach no neighbour
+ok 11 - direction characters together reach no neighbour
   ---
-  duration_ms: 459.472728
+  duration_ms: 420.261049
   type: 'test'
   ...
 # Subtest: a right-to-left text that begins with a hidden character stays right-to-left
-ok 11 - a right-to-left text that begins with a hidden character stays right-to-left
+ok 12 - a right-to-left text that begins with a hidden character stays right-to-left
   ---
-  duration_ms: 453.650996
+  duration_ms: 490.919523
   type: 'test'
   ...
 # Subtest: a left-to-right text beside it stays left-to-right
-ok 12 - a left-to-right text beside it stays left-to-right
+ok 13 - a left-to-right text beside it stays left-to-right
   ---
-  duration_ms: 419.861005
+  duration_ms: 433.750856
   type: 'test'
   ...
 # Subtest: a mark is ordinary text in the accessibility tree
-ok 13 - a mark is ordinary text in the accessibility tree
+ok 14 - a mark is ordinary text in the accessibility tree
   ---
-  duration_ms: 600.627797
+  duration_ms: 691.678186
   type: 'test'
   ...
 # Subtest: in a tile the words of a mark are in brackets, without a tag
-ok 14 - in a tile the words of a mark are in brackets, without a tag
+ok 15 - in a tile the words of a mark are in brackets, without a tag
   ---
-  duration_ms: 473.601383
+  duration_ms: 484.452036
   type: 'test'
   ...
 # Subtest: in a tile too a right-to-left text that begins with a hidden character stays right-to-left
-ok 15 - in a tile too a right-to-left text that begins with a hidden character stays right-to-left
+ok 16 - in a tile too a right-to-left text that begins with a hidden character stays right-to-left
   ---
-  duration_ms: 504.986954
+  duration_ms: 535.298125
   type: 'test'
   ...
 # Subtest: line breaks are kept, and a long word wraps
-ok 16 - line breaks are kept, and a long word wraps
+ok 17 - line breaks are kept, and a long word wraps
   ---
-  duration_ms: 471.528062
+  duration_ms: 619.875038
   type: 'test'
   ...
 # Subtest: a copied text equals the original, character for character
-ok 17 - a copied text equals the original, character for character
+ok 18 - a copied text equals the original, character for character
   ---
-  duration_ms: 439.080581
+  duration_ms: 533.390876
   type: 'test'
   ...
 # Subtest: a selection that begins and ends outside the text has no mark either
-ok 18 - a selection that begins and ends outside the text has no mark either
+ok 19 - a selection that begins and ends outside the text has no mark either
   ---
-  duration_ms: 469.536113
+  duration_ms: 479.358804
   type: 'test'
   ...
 # Subtest: a selection in the middle of the text gives only that part
-ok 19 - a selection in the middle of the text gives only that part
+ok 20 - a selection in the middle of the text gives only that part
   ---
-  duration_ms: 576.157131
+  duration_ms: 576.32714
   type: 'test'
   ...
 # Subtest: a selection beside the text is copied by the browser itself, one in the text by the listener
-ok 20 - a selection beside the text is copied by the browser itself, one in the text by the listener
+ok 21 - a selection beside the text is copied by the browser itself, one in the text by the listener
   ---
-  duration_ms: 474.841174
+  duration_ms: 574.400902
   type: 'test'
   ...
 # Subtest: two blocks are two lines, and the white space of a template is copied as the one space that is shown
-ok 21 - two blocks are two lines, and the white space of a template is copied as the one space that is shown
+ok 22 - two blocks are two lines, and the white space of a template is copied as the one space that is shown
   ---
-  duration_ms: 516.014407
+  duration_ms: 443.321384
   type: 'test'
   ...
 # Subtest: a selection that ends outside of the element is copied by the browser: nothing outside is lost
-ok 22 - a selection that ends outside of the element is copied by the browser: nothing outside is lost
+ok 23 - a selection that ends outside of the element is copied by the browser: nothing outside is lost
   ---
-  duration_ms: 451.778457
+  duration_ms: 535.939181
   type: 'test'
   ...
 # Subtest: copying gives the text without marks in an engine that takes the shadow roots as separate arguments
-not ok 23 - copying gives the text without marks in an engine that takes the shadow roots as separate arguments
+not ok 24 - copying gives the text without marks in an engine that takes the shadow roots as separate arguments
   ---
-  duration_ms: 650.990523
+  duration_ms: 520.177328
   type: 'test'
-  location: '<tmp>/packages/studio-rules/test/browser/exact-text.test.mjs:296:3'
+  location: '<tmp>/packages/studio-rules/test/browser/exact-text.test.mjs:311:3'
   failureType: 'testCodeFailure'
   error: |-
     Expected values to be strictly equal:
@@ -1662,39 +1740,39 @@ not ok 23 - copying gives the text without marks in an engine that takes the sha
   actual: 'a  b\\u{200B}\\u{A}zero-width space\\u{A}c \\u{A}no-break space\\u{A} \\u{A}no-break space\\u{A}d\\u{D}\\u{A}carriage return\\u{A}X\\u{A}e     \\u{A}5 spaces\\u{A}f\\u{9}\\u{A}tab\\u{A}g \\u{202E}\\u{A}right-to-left override\\u{A}h\\u{2066}\\u{A}left-to-right isolate\\u{A}i\\u{2069}\\u{A}pop directional isolate\\u{A}j\\u{2028}\\u{A}line separator\\u{A}k \\u{2764}\\u{FE0F} <b>l</b>'
   operator: 'strictEqual'
   stack: |-
-    file://<tmp>/packages/studio-rules/test/browser/exact-text.test.mjs:300:14
+    file://<tmp>/packages/studio-rules/test/browser/exact-text.test.mjs:315:14
     async Object.visit (file://<tmp>/packages/studio-rules/test/support/gallery.mjs:99:22)
-    async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/exact-text.test.mjs:297:5)
+    async TestContext.<anonymous> (file://<tmp>/packages/studio-rules/test/browser/exact-text.test.mjs:312:5)
     async Test.run (node:internal/test_runner/test:1054:7)
     async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
   ...
 # Subtest: copying gives the text without marks in an engine without getComposedRanges
-ok 24 - copying gives the text without marks in an engine without getComposedRanges
+ok 25 - copying gives the text without marks in an engine without getComposedRanges
   ---
-  duration_ms: 596.394627
+  duration_ms: 533.333245
   type: 'test'
   ...
 # Subtest: copying from the field "Several lines" gives its own text
-ok 25 - copying from the field "Several lines" gives its own text
+ok 26 - copying from the field "Several lines" gives its own text
   ---
-  duration_ms: 644.381269
+  duration_ms: 482.678742
   type: 'test'
   ...
 # Subtest: copying from the field "One line" gives its own text
-ok 26 - copying from the field "One line" gives its own text
+ok 27 - copying from the field "One line" gives its own text
   ---
-  duration_ms: 655.931639
+  duration_ms: 509.979018
   type: 'test'
   ...
-1..26
-# tests 26
+1..27
+# tests 27
 # suites 0
 # pass 25
-# fail 1
+# fail 2
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 14419.990961
+# duration_ms 16127.658449
 story-test: studio-rules: packages/studio-rules/test/browser/exact-text.test.mjs exit 1 (assertion failures)
 TAP version 13
 # node:internal/modules/esm/resolve:275
@@ -1718,7 +1796,7 @@ TAP version 13
 # Subtest: packages/studio-rules/test/browser/focus.test.mjs
 not ok 1 - packages/studio-rules/test/browser/focus.test.mjs
   ---
-  duration_ms: 264.022244
+  duration_ms: 356.163416
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/focus.test.mjs:1:1'
   failureType: 'testCodeFailure'
@@ -1735,7 +1813,7 @@ not ok 1 - packages/studio-rules/test/browser/focus.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 270.863369
+# duration_ms 363.690664
 story-test: studio-rules: packages/studio-rules/test/browser/focus.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
 TAP version 13
 # node:internal/modules/esm/resolve:275
@@ -1759,7 +1837,7 @@ TAP version 13
 # Subtest: packages/studio-rules/test/browser/layout.test.mjs
 not ok 1 - packages/studio-rules/test/browser/layout.test.mjs
   ---
-  duration_ms: 228.323882
+  duration_ms: 346.270085
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/layout.test.mjs:1:1'
   failureType: 'testCodeFailure'
@@ -1776,7 +1854,7 @@ not ok 1 - packages/studio-rules/test/browser/layout.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 234.930895
+# duration_ms 357.523571
 story-test: studio-rules: packages/studio-rules/test/browser/layout.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
 TAP version 13
 # node:internal/modules/esm/resolve:275
@@ -1800,7 +1878,7 @@ TAP version 13
 # Subtest: packages/studio-rules/test/browser/proposal.test.mjs
 not ok 1 - packages/studio-rules/test/browser/proposal.test.mjs
   ---
-  duration_ms: 215.986518
+  duration_ms: 505.575989
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/browser/proposal.test.mjs:1:1'
   failureType: 'testCodeFailure'
@@ -1817,7 +1895,7 @@ not ok 1 - packages/studio-rules/test/browser/proposal.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 222.742886
+# duration_ms 514.517675
 story-test: studio-rules: packages/studio-rules/test/browser/proposal.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
 TAP version 13
 # node:internal/modules/esm/resolve:275
@@ -1841,7 +1919,7 @@ TAP version 13
 # Subtest: packages/studio-rules/test/logic/count.test.mjs
 not ok 1 - packages/studio-rules/test/logic/count.test.mjs
   ---
-  duration_ms: 60.012314
+  duration_ms: 91.141783
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/logic/count.test.mjs:1:1'
   failureType: 'testCodeFailure'
@@ -1858,85 +1936,85 @@ not ok 1 - packages/studio-rules/test/logic/count.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 65.338543
+# duration_ms 101.016995
 story-test: studio-rules: packages/studio-rules/test/logic/count.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
 TAP version 13
 # Subtest: today: "Today, 09:12"
 ok 1 - today: "Today, 09:12"
   ---
-  duration_ms: 21.666174
+  duration_ms: 18.342529
   type: 'test'
   ...
 # Subtest: another day of this year: "28 December, 15:20"
 ok 2 - another day of this year: "28 December, 15:20"
   ---
-  duration_ms: 0.294275
+  duration_ms: 0.31716
   type: 'test'
   ...
 # Subtest: yesterday has its date: "29 December, 09:12"
 ok 3 - yesterday has its date: "29 December, 09:12"
   ---
-  duration_ms: 0.156795
+  duration_ms: 0.172045
   type: 'test'
   ...
 # Subtest: another year is named: "28 December 2025, 15:20"
 ok 4 - another year is named: "28 December 2025, 15:20"
   ---
-  duration_ms: 0.137021
+  duration_ms: 0.172561
   type: 'test'
   ...
 # Subtest: a day and an hour with one digit: "5 January, 07:05"
 ok 5 - a day and an hour with one digit: "5 January, 07:05"
   ---
-  duration_ms: 0.214383
+  duration_ms: 0.222149
   type: 'test'
   ...
 # Subtest: summer time counts: "Today, 09:12"
 ok 6 - summer time counts: "Today, 09:12"
   ---
-  duration_ms: 1.071598
+  duration_ms: 0.147566
   type: 'test'
   ...
 # Subtest: a time with an offset of its own: "Today, 09:12"
 ok 7 - a time with an offset of its own: "Today, 09:12"
   ---
-  duration_ms: 0.292859
+  duration_ms: 0.286442
   type: 'test'
   ...
 # Subtest: after midnight in the zone: today: "Today, 00:30"
 ok 8 - after midnight in the zone: today: "Today, 00:30"
   ---
-  duration_ms: 0.14344
+  duration_ms: 3.677279
   type: 'test'
   ...
 # Subtest: the same moment in UTC: the day before: "29 December, 23:30"
 ok 9 - the same moment in UTC: the day before: "29 December, 23:30"
   ---
-  duration_ms: 0.32533
+  duration_ms: 0.691486
   type: 'test'
   ...
 # Subtest: the same moment west of it: the day before: "29 December, 18:30"
 ok 10 - the same moment west of it: the day before: "29 December, 18:30"
   ---
-  duration_ms: 0.432824
+  duration_ms: 0.591948
   type: 'test'
   ...
 # Subtest: midnight itself is 00:00: "Today, 00:00"
 ok 11 - midnight itself is 00:00: "Today, 00:00"
   ---
-  duration_ms: 0.206006
+  duration_ms: 0.327264
   type: 'test'
   ...
 # Subtest: the new year has begun in the zone: today: "Today, 00:10"
 ok 12 - the new year has begun in the zone: today: "Today, 00:10"
   ---
-  duration_ms: 0.130805
+  duration_ms: 0.287262
   type: 'test'
   ...
 # Subtest: the new year has begun in the zone: the old year is named: "31 December 2026, 23:30"
 ok 13 - the new year has begun in the zone: the old year is named: "31 December 2026, 23:30"
   ---
-  duration_ms: 0.108941
+  duration_ms: 0.234734
   type: 'test'
   ...
 1..13
@@ -1947,7 +2025,7 @@ ok 13 - the new year has begun in the zone: the old year is named: "31 December 
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 191.935517
+# duration_ms 252.434159
 story-test: studio-rules: packages/studio-rules/test/logic/dates.test.mjs exit 0
 TAP version 13
 # node:internal/modules/esm/resolve:275
@@ -1971,7 +2049,7 @@ TAP version 13
 # Subtest: packages/studio-rules/test/logic/differences.test.mjs
 not ok 1 - packages/studio-rules/test/logic/differences.test.mjs
   ---
-  duration_ms: 54.22601
+  duration_ms: 74.438757
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/logic/differences.test.mjs:1:1'
   failureType: 'testCodeFailure'
@@ -1988,403 +2066,403 @@ not ok 1 - packages/studio-rules/test/logic/differences.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 60.707924
+# duration_ms 82.259126
 story-test: studio-rules: packages/studio-rules/test/logic/differences.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
 TAP version 13
 # Subtest: an empty text has no piece
 ok 1 - an empty text has no piece
   ---
-  duration_ms: 1.487999
+  duration_ms: 1.839854
   type: 'test'
   ...
 # Subtest: ordinary text is one piece, with its markup and line feeds
 ok 2 - ordinary text is one piece, with its markup and line feeds
   ---
-  duration_ms: 2.988167
+  duration_ms: 11.576983
   type: 'test'
   ...
 # Subtest: a hidden character is a piece of its own
 ok 3 - a hidden character is a piece of its own
   ---
-  duration_ms: 4.111974
+  duration_ms: 10.011961
   type: 'test'
   ...
 # Subtest: two hidden characters are two pieces
 ok 4 - two hidden characters are two pieces
   ---
-  duration_ms: 0.221716
+  duration_ms: 0.128615
   type: 'test'
   ...
 # Subtest: a hidden character at the start and at the end
 ok 5 - a hidden character at the start and at the end
   ---
-  duration_ms: 0.163132
+  duration_ms: 0.170044
   type: 'test'
   ...
 # Subtest: one and two spaces are not marked, also not at the end of a line
 ok 6 - one and two spaces are not marked, also not at the end of a line
   ---
-  duration_ms: 0.12882
+  duration_ms: 0.137567
   type: 'test'
   ...
 # Subtest: three spaces are marked
 ok 7 - three spaces are marked
   ---
-  duration_ms: 0.111825
+  duration_ms: 0.130787
   type: 'test'
   ...
 # Subtest: a row of spaces at the end of a line is marked
 ok 8 - a row of spaces at the end of a line is marked
   ---
-  duration_ms: 0.078344
+  duration_ms: 0.070099
   type: 'test'
   ...
 # Subtest: a single tab is marked
 ok 9 - a single tab is marked
   ---
-  duration_ms: 0.24732
+  duration_ms: 0.249876
   type: 'test'
   ...
 # Subtest: a row of tabs is one piece
 ok 10 - a row of tabs is one piece
   ---
-  duration_ms: 0.230823
+  duration_ms: 0.265244
   type: 'test'
   ...
 # Subtest: a tab after one space: only the tab is marked
 ok 11 - a tab after one space: only the tab is marked
   ---
-  duration_ms: 0.088389
+  duration_ms: 0.15916
   type: 'test'
   ...
 # Subtest: a mixed row of three has one piece for each kind in a row
 ok 12 - a mixed row of three has one piece for each kind in a row
   ---
-  duration_ms: 0.050858
+  duration_ms: 0.064249
   type: 'test'
   ...
 # Subtest: a longer mixed row
 ok 13 - a longer mixed row
   ---
-  duration_ms: 0.087529
+  duration_ms: 0.040338
   type: 'test'
   ...
 # Subtest: a carriage return before a line feed is ordinary
 ok 14 - a carriage return before a line feed is ordinary
   ---
-  duration_ms: 0.040263
+  duration_ms: 0.033215
   type: 'test'
   ...
 # Subtest: a carriage return alone is hidden
 ok 15 - a carriage return alone is hidden
   ---
-  duration_ms: 0.033285
+  duration_ms: 0.03173
   type: 'test'
   ...
 # Subtest: of two carriage returns before a line feed only the first is hidden
 ok 16 - of two carriage returns before a line feed only the first is hidden
   ---
-  duration_ms: 0.038456
+  duration_ms: 0.031375
   type: 'test'
   ...
 # Subtest: a carriage return after a line feed is hidden
 ok 17 - a carriage return after a line feed is hidden
   ---
-  duration_ms: 0.031862
+  duration_ms: 0.030342
   type: 'test'
   ...
 # Subtest: a carriage return at the end of the text is hidden
 ok 18 - a carriage return at the end of the text is hidden
   ---
-  duration_ms: 0.030229
+  duration_ms: 0.027706
   type: 'test'
   ...
 # Subtest: the list of unusual spaces is the one of Unicode
 ok 19 - the list of unusual spaces is the one of Unicode
   ---
-  duration_ms: 5.974862
+  duration_ms: 18.502538
   type: 'test'
   ...
 # Subtest: an unusual space, alone between letters: not marked
 ok 20 - an unusual space, alone between letters: not marked
   ---
-  duration_ms: 0.264631
+  duration_ms: 0.446394
   type: 'test'
   ...
 # Subtest: an unusual space, alone at the start and at the end of the text: not marked
 ok 21 - an unusual space, alone at the start and at the end of the text: not marked
   ---
-  duration_ms: 0.133816
+  duration_ms: 6.383909
   type: 'test'
   ...
 # Subtest: an unusual space, two of them with a letter between: not marked
 ok 22 - an unusual space, two of them with a letter between: not marked
   ---
-  duration_ms: 0.106487
+  duration_ms: 0.360214
   type: 'test'
   ...
 # Subtest: an unusual space, at the start of a row
 ok 23 - an unusual space, at the start of a row
   ---
-  duration_ms: 0.122587
+  duration_ms: 0.314963
   type: 'test'
   ...
 # Subtest: an unusual space, in the middle of a row
 ok 24 - an unusual space, in the middle of a row
   ---
-  duration_ms: 0.177004
+  duration_ms: 0.152982
   type: 'test'
   ...
 # Subtest: an unusual space, at the end of a row
 ok 25 - an unusual space, at the end of a row
   ---
-  duration_ms: 0.177706
+  duration_ms: 0.13925
   type: 'test'
   ...
 # Subtest: an unusual space, two in a row: both
 ok 26 - an unusual space, two in a row: both
   ---
-  duration_ms: 0.274684
+  duration_ms: 0.568911
   type: 'test'
   ...
 # Subtest: an unusual space, next to another unusual one: both
 ok 27 - an unusual space, next to another unusual one: both
   ---
-  duration_ms: 0.135506
+  duration_ms: 0.219941
   type: 'test'
   ...
 # Subtest: an unusual space, a row at the end of the text
 ok 28 - an unusual space, a row at the end of the text
   ---
-  duration_ms: 0.09196
+  duration_ms: 0.124731
   type: 'test'
   ...
 # Subtest: an unusual space, a row at the start of the text
 ok 29 - an unusual space, a row at the start of the text
   ---
-  duration_ms: 0.099151
+  duration_ms: 0.111539
   type: 'test'
   ...
 # Subtest: an unusual space, after three ordinary spaces: both have a mark
 ok 30 - an unusual space, after three ordinary spaces: both have a mark
   ---
-  duration_ms: 0.175625
+  duration_ms: 0.187925
   type: 'test'
   ...
 # Subtest: an unusual space, between two pairs of ordinary spaces: the pairs are not one row
 ok 31 - an unusual space, between two pairs of ordinary spaces: the pairs are not one row
   ---
-  duration_ms: 0.136081
+  duration_ms: 0.131959
   type: 'test'
   ...
 # Subtest: every code point of the properties and every blank sign is hidden, except the named ones
 ok 32 - every code point of the properties and every blank sign is hidden, except the named ones
   ---
-  duration_ms: 95.354281
+  duration_ms: 103.573783
   type: 'test'
   ...
 # Subtest: no other code point of the basic plane is marked
 ok 33 - no other code point of the basic plane is marked
   ---
-  duration_ms: 278.323882
+  duration_ms: 396.478407
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: with a variation selector
 ok 34 - an ordinary emoji is not marked: with a variation selector
   ---
-  duration_ms: 0.173837
+  duration_ms: 0.214721
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: a face with a variation selector
 ok 35 - an ordinary emoji is not marked: a face with a variation selector
   ---
-  duration_ms: 0.054398
+  duration_ms: 0.09263
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: a keycap
 ok 36 - an ordinary emoji is not marked: a keycap
   ---
-  duration_ms: 0.04903
+  duration_ms: 0.078672
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: a family, with joiners
 ok 37 - an ordinary emoji is not marked: a family, with joiners
   ---
-  duration_ms: 0.227306
+  duration_ms: 0.322665
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: joiners and variation selectors
 ok 38 - an ordinary emoji is not marked: joiners and variation selectors
   ---
-  duration_ms: 0.068224
+  duration_ms: 0.130376
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: with a skin colour
 ok 39 - an ordinary emoji is not marked: with a skin colour
   ---
-  duration_ms: 0.115119
+  duration_ms: 0.156354
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: a flag of two letters
 ok 40 - an ordinary emoji is not marked: a flag of two letters
   ---
-  duration_ms: 0.066657
+  duration_ms: 0.103274
   type: 'test'
   ...
 # Subtest: a variation selector after a letter is hidden
 ok 41 - a variation selector after a letter is hidden
   ---
-  duration_ms: 0.037851
+  duration_ms: 0.054635
   type: 'test'
   ...
 # Subtest: a second variation selector after an emoji is hidden
 ok 42 - a second variation selector after an emoji is hidden
   ---
-  duration_ms: 0.117
+  duration_ms: 0.148428
   type: 'test'
   ...
 # Subtest: the selector for the text form is hidden
 ok 43 - the selector for the text form is hidden
   ---
-  duration_ms: 0.050541
+  duration_ms: 0.063078
   type: 'test'
   ...
 # Subtest: a variation selector after a digit without its keycap is hidden
 ok 44 - a variation selector after a digit without its keycap is hidden
   ---
-  duration_ms: 0.04349
+  duration_ms: 0.094569
   type: 'test'
   ...
 # Subtest: a joiner between letters is hidden
 ok 45 - a joiner between letters is hidden
   ---
-  duration_ms: 0.034459
+  duration_ms: 0.055655
   type: 'test'
   ...
 # Subtest: a joiner that follows a whole emoji is hidden
 ok 46 - a joiner that follows a whole emoji is hidden
   ---
-  duration_ms: 0.075304
+  duration_ms: 0.07402
   type: 'test'
   ...
 # Subtest: a joiner between emoji that are no sequence is hidden
 ok 47 - a joiner between emoji that are no sequence is hidden
   ---
-  duration_ms: 0.086936
+  duration_ms: 0.116621
   type: 'test'
   ...
 # Subtest: a flag made with tag characters: each tag is hidden
 ok 48 - a flag made with tag characters: each tag is hidden
   ---
-  duration_ms: 0.060945
+  duration_ms: 0.237626
   type: 'test'
   ...
 # Subtest: the non-joiner of a Persian word is hidden
 ok 49 - the non-joiner of a Persian word is hidden
   ---
-  duration_ms: 0.050939
+  duration_ms: 1.682706
   type: 'test'
   ...
 # Subtest: joining the pieces gives the text again, and no piece is empty
 ok 50 - joining the pieces gives the text again, and no piece is empty
   ---
-  duration_ms: 128.632129
+  duration_ms: 232.794363
   type: 'test'
   ...
 # Subtest: the names of marks
 ok 51 - the names of marks
   ---
-  duration_ms: 0.349846
+  duration_ms: 0.545417
   type: 'test'
   ...
 # Subtest: a hidden character without a name of its own is named by its number
 ok 52 - a hidden character without a name of its own is named by its number
   ---
-  duration_ms: 0.082416
+  duration_ms: 0.225107
   type: 'test'
   ...
 # Subtest: each unusual space has a name of its own
 ok 53 - each unusual space has a name of its own
   ---
-  duration_ms: 0.196051
+  duration_ms: 0.233056
   type: 'test'
   ...
 # Subtest: plainText has each mark in brackets, in place of its characters
 ok 54 - plainText has each mark in brackets, in place of its characters
   ---
-  duration_ms: 0.168462
+  duration_ms: 0.130145
   type: 'test'
   ...
 # Subtest: plainText of the pieces is the one of the text
 ok 55 - plainText of the pieces is the one of the text
   ---
-  duration_ms: 0.061142
+  duration_ms: 0.050998
   type: 'test'
   ...
 # Subtest: plainText leaves no hidden character
 ok 56 - plainText leaves no hidden character
   ---
-  duration_ms: 104.756598
+  duration_ms: 52.431799
   type: 'test'
   ...
 # Subtest: a text of up to 280 units is not cut
 ok 57 - a text of up to 280 units is not cut
   ---
-  duration_ms: 0.326893
+  duration_ms: 0.328466
   type: 'test'
   ...
 # Subtest: one unit more is cut at 280, with an ellipsis
 ok 58 - one unit more is cut at 280, with an ellipsis
   ---
-  duration_ms: 11.101221
+  duration_ms: 9.981377
   type: 'test'
   ...
 # Subtest: plain text of 10,000 characters is cut at 280
 ok 59 - plain text of 10,000 characters is cut at 280
   ---
-  duration_ms: 1.641503
+  duration_ms: 2.096942
   type: 'test'
   ...
 # Subtest: one long word is cut inside
 ok 60 - one long word is cut inside
   ---
-  duration_ms: 0.268685
+  duration_ms: 0.25761
   type: 'test'
   ...
 # Subtest: an emoji across the limit is left out as a whole
 ok 61 - an emoji across the limit is left out as a whole
   ---
-  duration_ms: 0.28657
+  duration_ms: 0.510795
   type: 'test'
   ...
 # Subtest: an emoji that ends at the limit is kept
 ok 62 - an emoji that ends at the limit is kept
   ---
-  duration_ms: 0.274384
+  duration_ms: 0.344798
   type: 'test'
   ...
 # Subtest: a row of spaces across the limit is left out, and never split
 ok 63 - a row of spaces across the limit is left out, and never split
   ---
-  duration_ms: 0.120421
+  duration_ms: 0.130084
   type: 'test'
   ...
 # Subtest: a row of tabs across the limit is left out, and never split
 ok 64 - a row of tabs across the limit is left out, and never split
   ---
-  duration_ms: 0.068134
+  duration_ms: 0.205229
   type: 'test'
   ...
 # Subtest: a hidden character of two units across the limit is left out, and never split
 ok 65 - a hidden character of two units across the limit is left out, and never split
   ---
-  duration_ms: 0.199092
+  duration_ms: 0.247491
   type: 'test'
   ...
 # Subtest: a hidden space at the limit keeps its mark, although the space beside it was cut off
 ok 66 - a hidden space at the limit keeps its mark, although the space beside it was cut off
   ---
-  duration_ms: 0.088708
+  duration_ms: 0.117578
   type: 'test'
   ...
 1..66
@@ -2395,7 +2473,7 @@ ok 66 - a hidden space at the limit keeps its mark, although the space beside it
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 842.022167
+# duration_ms 1074.383675
 story-test: studio-rules: packages/studio-rules/test/logic/hidden.test.mjs exit 0
 TAP version 13
 # node:internal/modules/esm/resolve:275
@@ -2419,7 +2497,7 @@ TAP version 13
 # Subtest: packages/studio-rules/test/logic/publicreach.test.mjs
 not ok 1 - packages/studio-rules/test/logic/publicreach.test.mjs
   ---
-  duration_ms: 65.350602
+  duration_ms: 105.034036
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/logic/publicreach.test.mjs:1:1'
   failureType: 'testCodeFailure'
@@ -2436,7 +2514,7 @@ not ok 1 - packages/studio-rules/test/logic/publicreach.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 72.422682
+# duration_ms 119.708645
 story-test: studio-rules: packages/studio-rules/test/logic/publicreach.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
 TAP version 13
 # node:internal/modules/esm/resolve:275
@@ -2460,7 +2538,7 @@ TAP version 13
 # Subtest: packages/studio-rules/test/logic/session-proposal.test.mjs
 not ok 1 - packages/studio-rules/test/logic/session-proposal.test.mjs
   ---
-  duration_ms: 76.292704
+  duration_ms: 134.214874
   type: 'test'
   location: '<tmp>/packages/studio-rules/test/logic/session-proposal.test.mjs:1:1'
   failureType: 'testCodeFailure'
@@ -2477,61 +2555,61 @@ not ok 1 - packages/studio-rules/test/logic/session-proposal.test.mjs
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 83.204179
+# duration_ms 162.605347
 story-test: studio-rules: packages/studio-rules/test/logic/session-proposal.test.mjs exit 2 (syntax or module error: ERR_MODULE_NOT_FOUND)
 TAP version 13
 # Subtest: the sentences that the spec names
 ok 1 - the sentences that the spec names
   ---
-  duration_ms: 0.755961
+  duration_ms: 0.78498
   type: 'test'
   ...
 # Subtest: no exported text is empty
 ok 2 - no exported text is empty
   ---
-  duration_ms: 0.61225
+  duration_ms: 0.656452
   type: 'test'
   ...
 # Subtest: the file has no "ADR" (FR-026)
 ok 3 - the file has no "ADR" (FR-026)
   ---
-  duration_ms: 0.202578
+  duration_ms: 0.204575
   type: 'test'
   ...
 # Subtest: the file has no "in force" (FR-026)
 ok 4 - the file has no "in force" (FR-026)
   ---
-  duration_ms: 0.100816
+  duration_ms: 0.103039
   type: 'test'
   ...
 # Subtest: the file has no "withdraw" (FR-026)
 ok 5 - the file has no "withdraw" (FR-026)
   ---
-  duration_ms: 0.125989
+  duration_ms: 0.088975
   type: 'test'
   ...
 # Subtest: the file has no "outdated" (FR-026)
 ok 6 - the file has no "outdated" (FR-026)
   ---
-  duration_ms: 0.070937
+  duration_ms: 0.099869
   type: 'test'
   ...
 # Subtest: the file has no "contradicts" (FR-026)
 ok 7 - the file has no "contradicts" (FR-026)
   ---
-  duration_ms: 0.065248
+  duration_ms: 0.067745
   type: 'test'
   ...
 # Subtest: the file has no "a code with an underscore" (FR-026)
 ok 8 - the file has no "a code with an underscore" (FR-026)
   ---
-  duration_ms: 0.075314
+  duration_ms: 0.078456
   type: 'test'
   ...
 # Subtest: no sentence has the code of a refusal (FR-026)
 ok 9 - no sentence has the code of a refusal (FR-026)
   ---
-  duration_ms: 0.292655
+  duration_ms: 0.327866
   type: 'test'
   ...
 1..9
@@ -2542,7 +2620,7 @@ ok 9 - no sentence has the code of a refusal (FR-026)
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 133.586591
+# duration_ms 166.393087
 story-test: studio-rules: packages/studio-rules/test/logic/words.test.mjs exit 0
-story-test: studio-rules: ran 13 of 13 files
+story-test: studio-rules: ran 14 of 14 files
 story-test: studio-rules: exit 2

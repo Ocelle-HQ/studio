@@ -41,7 +41,7 @@ devDependencies:
 + vitest 4.1.11
 + yaml 2.9.1
 
-Done in 1.2s using pnpm v11.18.0
+Done in 1.5s using pnpm v11.18.0
 story-test: run set: studio-rules (required: studio-rules)
 TAP version 13
 # browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
@@ -49,1640 +49,238 @@ TAP version 13
 # Subtest: the whole screen: "Studio cannot reach your Kiblet"
 ok 1 - the whole screen: "Studio cannot reach your Kiblet"
   ---
-  duration_ms: 2873.977626
+  duration_ms: 2934.52044
   type: 'test'
   ...
 # Subtest: the whole screen: "The rules could not be read"
 ok 2 - the whole screen: "The rules could not be read"
   ---
-  duration_ms: 1504.169663
+  duration_ms: 1256.699746
   type: 'test'
   ...
 # Subtest: the whole screen: "Your sign-in to Kiblet has ended"
 ok 3 - the whole screen: "Your sign-in to Kiblet has ended"
   ---
-  duration_ms: 1275.503259
+  duration_ms: 1222.733483
   type: 'test'
   ...
 # Subtest: the first reading is announced (phase 2), and then the state that follows it
 ok 4 - the first reading is announced (phase 2), and then the state that follows it
   ---
-  duration_ms: 1985.383162
+  duration_ms: 1829.373222
   type: 'test'
   ...
 # Subtest: rules that may be out of date
 ok 5 - rules that may be out of date
   ---
-  duration_ms: 1761.206428
+  duration_ms: 1355.597716
+  type: 'test'
+  ...
+# Subtest: "may be out of date" for the list "proposals" alone
+ok 6 - "may be out of date" for the list "proposals" alone
+  ---
+  duration_ms: 1184.792544
+  type: 'test'
+  ...
+# Subtest: "may be out of date" for the list "rules" alone
+ok 7 - "may be out of date" for the list "rules" alone
+  ---
+  duration_ms: 1217.690866
+  type: 'test'
+  ...
+# Subtest: "may be out of date" for the list "questions" alone
+ok 8 - "may be out of date" for the list "questions" alone
+  ---
+  duration_ms: 1145.90605
+  type: 'test'
+  ...
+# Subtest: while a modal is open "These rules may be out of date" is not announced; once when the modal has closed
+ok 9 - while a modal is open "These rules may be out of date" is not announced; once when the modal has closed
+  ---
+  duration_ms: 3039.469979
+  type: 'test'
+  ...
+# Subtest: while a modal is open "The rules are being read" is not announced; once when the modal has closed
+ok 10 - while a modal is open "The rules are being read" is not announced; once when the modal has closed
+  ---
+  duration_ms: 3016.218143
+  type: 'test'
+  ...
+# Subtest: "may be out of date" that was announced is not announced again when a modal opens and closes
+ok 11 - "may be out of date" that was announced is not announced again when a modal opens and closes
+  ---
+  duration_ms: 2866.656406
   type: 'test'
   ...
 # Subtest: the short message after success, from the open modal
-ok 6 - the short message after success, from the open modal
+ok 12 - the short message after success, from the open modal
   ---
-  duration_ms: 1855.073156
+  duration_ms: 1690.900212
   type: 'test'
   ...
 # Subtest: the short message after success, from a modal that was closed before
-ok 7 - the short message after success, from a modal that was closed before
+ok 13 - the short message after success, from a modal that was closed before
   ---
-  duration_ms: 1914.428102
+  duration_ms: 1536.424808
   type: 'test'
   ...
 # Subtest: a second message with the same words is announced too
-ok 8 - a second message with the same words is announced too
+ok 14 - a second message with the same words is announced too
   ---
-  duration_ms: 2506.373479
+  duration_ms: 2346.233242
+  type: 'test'
+  ...
+# Subtest: approved, and public projects do not get it yet
+ok 15 - approved, and public projects do not get it yet
+  ---
+  duration_ms: 1375.233525
+  type: 'test'
+  ...
+# Subtest: a result for a rule behind the open one, then one for the open rule: each is announced once
+ok 16 - a result for a rule behind the open one, then one for the open rule: each is announced once
+  ---
+  duration_ms: 2572.251888
+  type: 'test'
+  ...
+# Subtest: two results in one update: each is announced once
+ok 17 - two results in one update: each is announced once
+  ---
+  duration_ms: 2602.829918
+  type: 'test'
+  ...
+# Subtest: two results while Kiblet does not answer: each is announced once when the tabs are back
+ok 18 - two results while Kiblet does not answer: each is announced once when the tabs are back
+  ---
+  duration_ms: 2543.283656
   type: 'test'
   ...
 # Subtest: in the modal, once and not also behind it: "This rule changed while it was open"
-ok 9 - in the modal, once and not also behind it: "This rule changed while it was open"
+ok 19 - in the modal, once and not also behind it: "This rule changed while it was open"
   ---
-  duration_ms: 1441.548176
+  duration_ms: 1160.892954
   type: 'test'
   ...
 # Subtest: in the modal, once and not also behind it: "This rule no longer waits for you"
-ok 10 - in the modal, once and not also behind it: "This rule no longer waits for you"
+ok 20 - in the modal, once and not also behind it: "This rule no longer waits for you"
   ---
-  duration_ms: 1550.043975
+  duration_ms: 1327.62757
   type: 'test'
   ...
 # Subtest: in the modal, once and not also behind it: "The details could not be read"
-ok 11 - in the modal, once and not also behind it: "The details could not be read"
+ok 21 - in the modal, once and not also behind it: "The details could not be read"
   ---
-  duration_ms: 1519.616943
+  duration_ms: 1154.980067
   type: 'test'
   ...
 # Subtest: in the modal, once and not also behind it: "Studio cannot reach your Kiblet"
-ok 12 - in the modal, once and not also behind it: "Studio cannot reach your Kiblet"
+ok 22 - in the modal, once and not also behind it: "Studio cannot reach your Kiblet"
   ---
-  duration_ms: 1398.050229
+  duration_ms: 1133.754345
   type: 'test'
   ...
 # Subtest: in the modal, once and not also behind it: "Your sign-in to Kiblet has ended"
-ok 13 - in the modal, once and not also behind it: "Your sign-in to Kiblet has ended"
+ok 23 - in the modal, once and not also behind it: "Your sign-in to Kiblet has ended"
   ---
-  duration_ms: 1410.973003
+  duration_ms: 1145.27318
   type: 'test'
   ...
 # Subtest: in the modal: the answer is on its way, and then that nothing was stored
-ok 14 - in the modal: the answer is on its way, and then that nothing was stored
+ok 24 - in the modal: the answer is on its way, and then that nothing was stored
   ---
-  duration_ms: 1949.216945
+  duration_ms: 1652.708449
   type: 'test'
   ...
 # Subtest: a second change is announced too
-ok 15 - a second change is announced too
+ok 25 - a second change is announced too
   ---
-  duration_ms: 1757.442538
+  duration_ms: 1395.685095
   type: 'test'
   ...
-1..15
-# tests 15
+# Subtest: a result for another rule does not announce the state of the open one again
+ok 26 - a result for another rule does not announce the state of the open one again
+  ---
+  duration_ms: 3187.2582
+  type: 'test'
+  ...
+# Subtest: details that could not be read for the second time are announced too
+ok 27 - details that could not be read for the second time are announced too
+  ---
+  duration_ms: 3101.21567
+  type: 'test'
+  ...
+1..27
+# tests 27
 # suites 0
-# pass 15
+# pass 27
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 27691.91702
+# duration_ms 51996.27633
 story-test: studio-rules: packages/studio-rules/test/browser/announce.test.mjs exit 0
-TAP version 13
-# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
-# Subtest: support: a target that is too small is reported
-ok 1 - support: a target that is too small is reported
-  ---
-  duration_ms: 2680.305607
-  type: 'test'
-  ...
-# Subtest: support: a row that is too wide in an open dialog is reported
-ok 2 - support: a row that is too wide in an open dialog is reported
-  ---
-  duration_ms: 711.311455
-  type: 'test'
-  ...
-# Subtest: support: steps that match are run, and the event is listed with its content
-ok 3 - support: steps that match are run, and the event is listed with its content
-  ---
-  duration_ms: 1246.599246
-  type: 'test'
-  ...
-# Subtest: support: a step that does not match exactly one control fails: step-without-match
-ok 4 - support: a step that does not match exactly one control fails: step-without-match
-  ---
-  duration_ms: 951.518839
-  type: 'test'
-  ...
-# Subtest: support: a step that does not match exactly one control fails: step-with-two-matches
-ok 5 - support: a step that does not match exactly one control fails: step-with-two-matches
-  ---
-  duration_ms: 1039.88421
-  type: 'test'
-  ...
-# Subtest: support: a step that does not match exactly one control fails: step-on-disabled
-ok 6 - support: a step that does not match exactly one control fails: step-on-disabled
-  ---
-  duration_ms: 1187.016075
-  type: 'test'
-  ...
-# Subtest: support: a story that does not exist fails
-ok 7 - support: a story that does not exist fails
-  ---
-  duration_ms: 1153.1011
-  type: 'test'
-  ...
-# Subtest: support: an error on the page fails, also one that comes after the steps
-ok 8 - support: an error on the page fails, also one that comes after the steps
-  ---
-  duration_ms: 937.954337
-  type: 'test'
-  ...
-# Subtest: support: an error in the console fails
-ok 9 - support: an error in the console fails
-  ---
-  duration_ms: 1087.357826
-  type: 'test'
-  ...
-# Subtest: support: without a browser the tests fail with the reason
-ok 10 - support: without a browser the tests fail with the reason
-  ---
-  duration_ms: 9.445148
-  type: 'test'
-  ...
-# Subtest: the stories are those of the catalogue, and their number is the expected one
-ok 11 - the stories are those of the catalogue, and their number is the expected one
-  ---
-  duration_ms: 865.124962
-  type: 'test'
-  ...
-# Subtest: screen-reading, light
-ok 12 - screen-reading, light
-  ---
-  duration_ms: 1514.625591
-  type: 'test'
-  ...
-# Subtest: screen-reading, dark
-ok 13 - screen-reading, dark
-  ---
-  duration_ms: 1374.139376
-  type: 'test'
-  ...
-# Subtest: screen-offline, light
-ok 14 - screen-offline, light
-  ---
-  duration_ms: 1044.740083
-  type: 'test'
-  ...
-# Subtest: screen-offline, dark
-ok 15 - screen-offline, dark
-  ---
-  duration_ms: 1340.868695
-  type: 'test'
-  ...
-# Subtest: screen-failed, light
-ok 16 - screen-failed, light
-  ---
-  duration_ms: 1415.754189
-  type: 'test'
-  ...
-# Subtest: screen-failed, dark
-ok 17 - screen-failed, dark
-  ---
-  duration_ms: 1345.28763
-  type: 'test'
-  ...
-# Subtest: screen-signed-out, light
-ok 18 - screen-signed-out, light
-  ---
-  duration_ms: 1185.359491
-  type: 'test'
-  ...
-# Subtest: screen-signed-out, dark
-ok 19 - screen-signed-out, dark
-  ---
-  duration_ms: 1193.517579
-  type: 'test'
-  ...
-# Subtest: mosaic-waiting, light
-ok 20 - mosaic-waiting, light
-  ---
-  duration_ms: 1343.478758
-  type: 'test'
-  ...
-# Subtest: mosaic-waiting, dark
-ok 21 - mosaic-waiting, dark
-  ---
-  duration_ms: 1508.968405
-  type: 'test'
-  ...
-# Subtest: mosaic-nothing-waits, light
-ok 22 - mosaic-nothing-waits, light
-  ---
-  duration_ms: 1236.351001
-  type: 'test'
-  ...
-# Subtest: mosaic-nothing-waits, dark
-ok 23 - mosaic-nothing-waits, dark
-  ---
-  duration_ms: 1110.747342
-  type: 'test'
-  ...
-# Subtest: mosaic-out-of-date, light
-ok 24 - mosaic-out-of-date, light
-  ---
-  duration_ms: 1397.86235
-  type: 'test'
-  ...
-# Subtest: mosaic-out-of-date, dark
-ok 25 - mosaic-out-of-date, dark
-  ---
-  duration_ms: 1518.2088
-  type: 'test'
-  ...
-# Subtest: mosaic-one-list-unread, light
-ok 26 - mosaic-one-list-unread, light
-  ---
-  duration_ms: 1574.751879
-  type: 'test'
-  ...
-# Subtest: mosaic-one-list-unread, dark
-ok 27 - mosaic-one-list-unread, dark
-  ---
-  duration_ms: 1299.823495
-  type: 'test'
-  ...
-# Subtest: message-approved, light
-ok 28 - message-approved, light
-  ---
-  duration_ms: 1540.261439
-  type: 'test'
-  ...
-# Subtest: message-approved, dark
-ok 29 - message-approved, dark
-  ---
-  duration_ms: 1592.059837
-  type: 'test'
-  ...
-# Subtest: waiting-new, light
-ok 30 - waiting-new, light
-  ---
-  duration_ms: 1563.516386
-  type: 'test'
-  ...
-# Subtest: waiting-new, dark
-ok 31 - waiting-new, dark
-  ---
-  duration_ms: 1380.342037
-  type: 'test'
-  ...
-# Subtest: waiting-change, light
-ok 32 - waiting-change, light
-  ---
-  duration_ms: 1250.759649
-  type: 'test'
-  ...
-# Subtest: waiting-change, dark
-ok 33 - waiting-change, dark
-  ---
-  duration_ms: 1403.734609
-  type: 'test'
-  ...
-# Subtest: waiting-clash, light
-ok 34 - waiting-clash, light
-  ---
-  duration_ms: 1927.139516
-  type: 'test'
-  ...
-# Subtest: waiting-clash, dark
-ok 35 - waiting-clash, dark
-  ---
-  duration_ms: 1499.065651
-  type: 'test'
-  ...
-# Subtest: waiting-clash-not-counting, light
-ok 36 - waiting-clash-not-counting, light
-  ---
-  duration_ms: 1298.789252
-  type: 'test'
-  ...
-# Subtest: waiting-clash-not-counting, dark
-ok 37 - waiting-clash-not-counting, dark
-  ---
-  duration_ms: 1307.313893
-  type: 'test'
-  ...
-# Subtest: waiting-ends-others, light
-ok 38 - waiting-ends-others, light
-  ---
-  duration_ms: 1214.754376
-  type: 'test'
-  ...
-# Subtest: waiting-ends-others, dark
-ok 39 - waiting-ends-others, dark
-  ---
-  duration_ms: 1281.019336
-  type: 'test'
-  ...
-# Subtest: waiting-replaces-part, light
-ok 40 - waiting-replaces-part, light
-  ---
-  duration_ms: 1101.867784
-  type: 'test'
-  ...
-# Subtest: waiting-replaces-part, dark
-ok 41 - waiting-replaces-part, dark
-  ---
-  duration_ms: 1145.174145
-  type: 'test'
-  ...
-# Subtest: waiting-public-statement, light
-ok 42 - waiting-public-statement, light
-  ---
-  duration_ms: 1278.086733
-  type: 'test'
-  ...
-# Subtest: waiting-public-statement, dark
-ok 43 - waiting-public-statement, dark
-  ---
-  duration_ms: 1216.131687
-  type: 'test'
-  ...
-# Subtest: waiting-public-later, light
-ok 44 - waiting-public-later, light
-  ---
-  duration_ms: 1397.21108
-  type: 'test'
-  ...
-# Subtest: waiting-public-later, dark
-ok 45 - waiting-public-later, dark
-  ---
-  duration_ms: 1372.211356
-  type: 'test'
-  ...
-# Subtest: waiting-confirm-reject, light
-ok 46 - waiting-confirm-reject, light
-  ---
-  duration_ms: 1208.239041
-  type: 'test'
-  ...
-# Subtest: waiting-confirm-reject, dark
-ok 47 - waiting-confirm-reject, dark
-  ---
-  duration_ms: 1200.030123
-  type: 'test'
-  ...
-# Subtest: waiting-on-its-way, light
-ok 48 - waiting-on-its-way, light
-  ---
-  duration_ms: 1372.01115
-  type: 'test'
-  ...
-# Subtest: waiting-on-its-way, dark
-ok 49 - waiting-on-its-way, dark
-  ---
-  duration_ms: 1200.334797
-  type: 'test'
-  ...
-# Subtest: waiting-signed-out, light
-ok 50 - waiting-signed-out, light
-  ---
-  duration_ms: 1225.85217
-  type: 'test'
-  ...
-# Subtest: waiting-signed-out, dark
-ok 51 - waiting-signed-out, dark
-  ---
-  duration_ms: 1273.067135
-  type: 'test'
-  ...
-# Subtest: waiting-offline, light
-ok 52 - waiting-offline, light
-  ---
-  duration_ms: 1187.238676
-  type: 'test'
-  ...
-# Subtest: waiting-offline, dark
-ok 53 - waiting-offline, dark
-  ---
-  duration_ms: 1260.184041
-  type: 'test'
-  ...
-# Subtest: waiting-gone, light
-ok 54 - waiting-gone, light
-  ---
-  duration_ms: 1217.555833
-  type: 'test'
-  ...
-# Subtest: waiting-gone, dark
-ok 55 - waiting-gone, dark
-  ---
-  duration_ms: 1118.765135
-  type: 'test'
-  ...
-# Subtest: waiting-details-reading, light
-ok 56 - waiting-details-reading, light
-  ---
-  duration_ms: 1256.076673
-  type: 'test'
-  ...
-# Subtest: waiting-details-reading, dark
-ok 57 - waiting-details-reading, dark
-  ---
-  duration_ms: 1177.11512
-  type: 'test'
-  ...
-# Subtest: waiting-details-unread, light
-ok 58 - waiting-details-unread, light
-  ---
-  duration_ms: 1398.417185
-  type: 'test'
-  ...
-# Subtest: waiting-details-unread, dark
-ok 59 - waiting-details-unread, dark
-  ---
-  duration_ms: 1271.959031
-  type: 'test'
-  ...
-# Subtest: waiting-changed, light
-ok 60 - waiting-changed, light
-  ---
-  duration_ms: 1765.693259
-  type: 'test'
-  ...
-# Subtest: waiting-changed, dark
-ok 61 - waiting-changed, dark
-  ---
-  duration_ms: 1596.568706
-  type: 'test'
-  ...
-# Subtest: waiting-unknown-state, light
-ok 62 - waiting-unknown-state, light
-  ---
-  duration_ms: 1617.816375
-  type: 'test'
-  ...
-# Subtest: waiting-unknown-state, dark
-ok 63 - waiting-unknown-state, dark
-  ---
-  duration_ms: 1509.928063
-  type: 'test'
-  ...
-# Subtest: waiting-text-missing, light
-ok 64 - waiting-text-missing, light
-  ---
-  duration_ms: 1238.1595
-  type: 'test'
-  ...
-# Subtest: waiting-text-missing, dark
-ok 65 - waiting-text-missing, dark
-  ---
-  duration_ms: 1191.381728
-  type: 'test'
-  ...
-# Subtest: waiting-preview-missing, light
-ok 66 - waiting-preview-missing, light
-  ---
-  duration_ms: 1249.633995
-  type: 'test'
-  ...
-# Subtest: waiting-preview-missing, dark
-ok 67 - waiting-preview-missing, dark
-  ---
-  duration_ms: 1366.190674
-  type: 'test'
-  ...
-# Subtest: fixture-markup, light
-ok 68 - fixture-markup, light
-  ---
-  duration_ms: 1128.863246
-  type: 'test'
-  ...
-# Subtest: fixture-markup, dark
-ok 69 - fixture-markup, dark
-  ---
-  duration_ms: 1286.784323
-  type: 'test'
-  ...
-# Subtest: fixture-zero-width-space, light
-ok 70 - fixture-zero-width-space, light
-  ---
-  duration_ms: 1370.929569
-  type: 'test'
-  ...
-# Subtest: fixture-zero-width-space, dark
-ok 71 - fixture-zero-width-space, dark
-  ---
-  duration_ms: 1058.227195
-  type: 'test'
-  ...
-# Subtest: fixture-control-character, light
-ok 72 - fixture-control-character, light
-  ---
-  duration_ms: 1172.28689
-  type: 'test'
-  ...
-# Subtest: fixture-control-character, dark
-ok 73 - fixture-control-character, dark
-  ---
-  duration_ms: 1406.970994
-  type: 'test'
-  ...
-# Subtest: fixture-blank-sign, light
-ok 74 - fixture-blank-sign, light
-  ---
-  duration_ms: 1275.686604
-  type: 'test'
-  ...
-# Subtest: fixture-blank-sign, dark
-ok 75 - fixture-blank-sign, dark
-  ---
-  duration_ms: 1293.888565
-  type: 'test'
-  ...
-# Subtest: fixture-unusual-spaces, light
-ok 76 - fixture-unusual-spaces, light
-  ---
-  duration_ms: 1157.513715
-  type: 'test'
-  ...
-# Subtest: fixture-unusual-spaces, dark
-ok 77 - fixture-unusual-spaces, dark
-  ---
-  duration_ms: 1035.300078
-  type: 'test'
-  ...
-# Subtest: fixture-long-row-of-spaces, light
-ok 78 - fixture-long-row-of-spaces, light
-  ---
-  duration_ms: 963.323414
-  type: 'test'
-  ...
-# Subtest: fixture-long-row-of-spaces, dark
-ok 79 - fixture-long-row-of-spaces, dark
-  ---
-  duration_ms: 829.714886
-  type: 'test'
-  ...
-# Subtest: fixture-tabs, light
-ok 80 - fixture-tabs, light
-  ---
-  duration_ms: 795.698386
-  type: 'test'
-  ...
-# Subtest: fixture-tabs, dark
-ok 81 - fixture-tabs, dark
-  ---
-  duration_ms: 787.641097
-  type: 'test'
-  ...
-# Subtest: fixture-right-to-left, light
-ok 82 - fixture-right-to-left, light
-  ---
-  duration_ms: 745.169363
-  type: 'test'
-  ...
-# Subtest: fixture-right-to-left, dark
-ok 83 - fixture-right-to-left, dark
-  ---
-  duration_ms: 715.74614
-  type: 'test'
-  ...
-# Subtest: fixture-very-long-text, light
-ok 84 - fixture-very-long-text, light
-  ---
-  duration_ms: 765.724586
-  type: 'test'
-  ...
-# Subtest: fixture-very-long-text, dark
-ok 85 - fixture-very-long-text, dark
-  ---
-  duration_ms: 734.714724
-  type: 'test'
-  ...
-# Subtest: fixture-takes-away, light
-ok 86 - fixture-takes-away, light
-  ---
-  duration_ms: 705.131215
-  type: 'test'
-  ...
-# Subtest: fixture-takes-away, dark
-ok 87 - fixture-takes-away, dark
-  ---
-  duration_ms: 727.826158
-  type: 'test'
-  ...
-# Subtest: fixture-right-to-left-hidden-first, light
-ok 88 - fixture-right-to-left-hidden-first, light
-  ---
-  duration_ms: 699.438363
-  type: 'test'
-  ...
-# Subtest: fixture-right-to-left-hidden-first, dark
-ok 89 - fixture-right-to-left-hidden-first, dark
-  ---
-  duration_ms: 715.908821
-  type: 'test'
-  ...
-# Subtest: fixture-direction-override, light
-ok 90 - fixture-direction-override, light
-  ---
-  duration_ms: 682.952849
-  type: 'test'
-  ...
-# Subtest: fixture-direction-override, dark
-ok 91 - fixture-direction-override, dark
-  ---
-  duration_ms: 665.489115
-  type: 'test'
-  ...
-# Subtest: fixture-stray-isolate-end, light
-ok 92 - fixture-stray-isolate-end, light
-  ---
-  duration_ms: 700.860424
-  type: 'test'
-  ...
-# Subtest: fixture-stray-isolate-end, dark
-ok 93 - fixture-stray-isolate-end, dark
-  ---
-  duration_ms: 716.552988
-  type: 'test'
-  ...
-# Subtest: fixture-kiblet-names-field, light
-ok 94 - fixture-kiblet-names-field, light
-  ---
-  duration_ms: 666.304552
-  type: 'test'
-  ...
-# Subtest: fixture-kiblet-names-field, dark
-ok 95 - fixture-kiblet-names-field, dark
-  ---
-  duration_ms: 718.095003
-  type: 'test'
-  ...
-1..95
-# tests 95
-# suites 0
-# pass 95
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 113274.090041
-story-test: studio-rules: packages/studio-rules/test/browser/every-story.test.mjs exit 0
-TAP version 13
-# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
-# Port 5173 is in use, trying another one...
-# Port 5174 is in use, trying another one...
-# Subtest: markup and links are text: they add no element
-ok 1 - markup and links are text: they add no element
-  ---
-  duration_ms: 2472.139456
-  type: 'test'
-  ...
-# Subtest: a mark stands after its character, between its neighbours
-ok 2 - a mark stands after its character, between its neighbours
-  ---
-  duration_ms: 917.513318
-  type: 'test'
-  ...
-# Subtest: rows of spaces and tabs have their mark with the number
-ok 3 - rows of spaces and tabs have their mark with the number
-  ---
-  duration_ms: 1076.738593
-  type: 'test'
-  ...
-# Subtest: the original character stays in the page, alone in its box before the mark
-ok 4 - the original character stays in the page, alone in its box before the mark
-  ---
-  duration_ms: 1041.800829
-  type: 'test'
-  ...
-# Subtest: U+202E moves neither the text, nor its mark, nor the neighbour
-ok 5 - U+202E moves neither the text, nor its mark, nor the neighbour
-  ---
-  duration_ms: 1240.999548
-  type: 'test'
-  ...
-# Subtest: U+2066 moves neither the text, nor its mark, nor the neighbour
-ok 6 - U+2066 moves neither the text, nor its mark, nor the neighbour
-  ---
-  duration_ms: 1124.148895
-  type: 'test'
-  ...
-# Subtest: a stray U+2069 moves neither the text, nor its mark, nor the neighbour
-ok 7 - a stray U+2069 moves neither the text, nor its mark, nor the neighbour
-  ---
-  duration_ms: 1293.301882
-  type: 'test'
-  ...
-# Subtest: U+2066 does not turn the rest of a right-to-left text
-ok 8 - U+2066 does not turn the rest of a right-to-left text
-  ---
-  duration_ms: 1106.721294
-  type: 'test'
-  ...
-# Subtest: a stray U+2069 does not turn the rest of a right-to-left text
-ok 9 - a stray U+2069 does not turn the rest of a right-to-left text
-  ---
-  duration_ms: 949.774958
-  type: 'test'
-  ...
-# Subtest: direction characters together reach no neighbour
-ok 10 - direction characters together reach no neighbour
-  ---
-  duration_ms: 1231.301906
-  type: 'test'
-  ...
-# Subtest: a right-to-left text that begins with a hidden character stays right-to-left
-ok 11 - a right-to-left text that begins with a hidden character stays right-to-left
-  ---
-  duration_ms: 971.407127
-  type: 'test'
-  ...
-# Subtest: a left-to-right text beside it stays left-to-right
-ok 12 - a left-to-right text beside it stays left-to-right
-  ---
-  duration_ms: 870.110782
-  type: 'test'
-  ...
-# Subtest: a mark is ordinary text in the accessibility tree
-ok 13 - a mark is ordinary text in the accessibility tree
-  ---
-  duration_ms: 1029.570509
-  type: 'test'
-  ...
-# Subtest: in a tile the words of a mark are in brackets, without a tag
-ok 14 - in a tile the words of a mark are in brackets, without a tag
-  ---
-  duration_ms: 877.035692
-  type: 'test'
-  ...
-# Subtest: in a tile too a right-to-left text that begins with a hidden character stays right-to-left
-ok 15 - in a tile too a right-to-left text that begins with a hidden character stays right-to-left
-  ---
-  duration_ms: 808.132677
-  type: 'test'
-  ...
-# Subtest: line breaks are kept, and a long word wraps
-ok 16 - line breaks are kept, and a long word wraps
-  ---
-  duration_ms: 1005.358167
-  type: 'test'
-  ...
-# Subtest: a copied text equals the original, character for character
-ok 17 - a copied text equals the original, character for character
-  ---
-  duration_ms: 904.137669
-  type: 'test'
-  ...
-# Subtest: a selection that begins and ends outside the text has no mark either
-ok 18 - a selection that begins and ends outside the text has no mark either
-  ---
-  duration_ms: 935.356482
-  type: 'test'
-  ...
-# Subtest: a selection in the middle of the text gives only that part
-ok 19 - a selection in the middle of the text gives only that part
-  ---
-  duration_ms: 943.079943
-  type: 'test'
-  ...
-# Subtest: a selection beside the text is copied by the browser itself, one in the text by the listener
-ok 20 - a selection beside the text is copied by the browser itself, one in the text by the listener
-  ---
-  duration_ms: 852.301234
-  type: 'test'
-  ...
-# Subtest: two blocks are two lines, and the white space of a template is copied as the one space that is shown
-ok 21 - two blocks are two lines, and the white space of a template is copied as the one space that is shown
-  ---
-  duration_ms: 898.372572
-  type: 'test'
-  ...
-# Subtest: a selection that ends outside of the element is copied by the browser: nothing outside is lost
-ok 22 - a selection that ends outside of the element is copied by the browser: nothing outside is lost
-  ---
-  duration_ms: 776.470314
-  type: 'test'
-  ...
-# Subtest: copying gives the text without marks in an engine that takes the shadow roots as separate arguments
-ok 23 - copying gives the text without marks in an engine that takes the shadow roots as separate arguments
-  ---
-  duration_ms: 1020.0548
-  type: 'test'
-  ...
-# Subtest: copying gives the text without marks in an engine without getComposedRanges
-ok 24 - copying gives the text without marks in an engine without getComposedRanges
-  ---
-  duration_ms: 855.454067
-  type: 'test'
-  ...
-# Subtest: copying from the field "Several lines" gives its own text
-ok 25 - copying from the field "Several lines" gives its own text
-  ---
-  duration_ms: 835.033319
-  type: 'test'
-  ...
-# Subtest: copying from the field "One line" gives its own text
-ok 26 - copying from the field "One line" gives its own text
-  ---
-  duration_ms: 782.380404
-  type: 'test'
-  ...
-1..26
-# tests 26
-# suites 0
-# pass 26
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 28004.199482
-story-test: studio-rules: packages/studio-rules/test/browser/exact-text.test.mjs exit 0
 TAP version 13
 # browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
 # Port 5173 is in use, trying another one...
 # Port 5174 is in use, trying another one...
 # Port 5175 is in use, trying another one...
-# Subtest: Escape and the close button: the tile that opened it, with reduced motion
-ok 1 - Escape and the close button: the tile that opened it, with reduced motion
+# Subtest: the projects of a preview are named when they are not only the project of the rule, also after going on
+ok 1 - the projects of a preview are named when they are not only the project of the rule, also after going on
   ---
-  duration_ms: 3115.15324
+  duration_ms: 3318.001325
   type: 'test'
   ...
-# Subtest: Escape when that tile is gone: the one that took its place, with reduced motion
-ok 2 - Escape when that tile is gone: the one that took its place, with reduced motion
+# Subtest: two parts of a preview: each says whose it is before what it says
+ok 2 - two parts of a preview: each says whose it is before what it says
   ---
-  duration_ms: 1550.665203
+  duration_ms: 1324.876122
   type: 'test'
   ...
-# Subtest: a stored answer closes the modal, its tile is still there, with reduced motion
-ok 3 - a stored answer closes the modal, its tile is still there, with reduced motion
+# Subtest: a link that only the preview has is shown; so is one of the rule that is missing there and is not left out
+ok 3 - a link that only the preview has is shown; so is one of the rule that is missing there and is not left out
   ---
-  duration_ms: 1587.669114
+  duration_ms: 4745.479739
   type: 'test'
   ...
-# Subtest: a stored answer closes the modal, its tile is gone: the one that took its place, with reduced motion
-ok 4 - a stored answer closes the modal, its tile is gone: the one that took its place, with reduced motion
+# Subtest: each other field of a preview that is not what the rule says is shown
+ok 4 - each other field of a preview that is not what the rule says is shown
   ---
-  duration_ms: 1712.853029
+  duration_ms: 1089.330851
   type: 'test'
   ...
-# Subtest: a stored answer closes the modal, it was the last one: the last that is left, with reduced motion
-ok 5 - a stored answer closes the modal, it was the last one: the last that is left, with reduced motion
+# Subtest: a hidden character in a preview gives the warning before what the preview says, for each part of it
+ok 5 - a hidden character in a preview gives the warning before what the preview says, for each part of it
   ---
-  duration_ms: 1636.125347
+  duration_ms: 1090.064769
   type: 'test'
   ...
-# Subtest: a stored answer closes the modal, no tile is left: the selected tab, with reduced motion
-ok 6 - a stored answer closes the modal, no tile is left: the selected tab, with reduced motion
+# Subtest: a field of a preview that only Kiblet names is in the warning, for each part of it
+ok 6 - a field of a preview that only Kiblet names is in the warning, for each part of it
   ---
-  duration_ms: 1570.863359
+  duration_ms: 1824.785042
   type: 'test'
   ...
-# Subtest: Escape and the close button: the tile that opened it, with motion
-ok 7 - Escape and the close button: the tile that opened it, with motion
+# Subtest: each part that the comparison counts as a change is visible: the words of the modal are not the same after it
+ok 7 - each part that the comparison counts as a change is visible: the words of the modal are not the same after it
   ---
-  duration_ms: 6719.986805
+  duration_ms: 17207.091331
   type: 'test'
   ...
-# Subtest: Escape when that tile is gone: the one that took its place, with motion
-ok 8 - Escape when that tile is gone: the one that took its place, with motion
+# Subtest: a change without a visible part says so; one that can be seen, and one of a public flag, do not
+ok 8 - a change without a visible part says so; one that can be seen, and one of a public flag, do not
   ---
-  duration_ms: 5896.081501
+  duration_ms: 1441.620932
   type: 'test'
   ...
-# Subtest: a stored answer closes the modal, its tile is still there, with motion
-ok 9 - a stored answer closes the modal, its tile is still there, with motion
+# Subtest: a hidden character that the rule has as well is warned about once
+ok 9 - a hidden character that the rule has as well is warned about once
   ---
-  duration_ms: 6077.67014
+  duration_ms: 675.391392
   type: 'test'
   ...
-# Subtest: a stored answer closes the modal, its tile is gone: the one that took its place, with motion
-ok 10 - a stored answer closes the modal, its tile is gone: the one that took its place, with motion
+# Subtest: who can read the rule: one public project, or several
+ok 10 - who can read the rule: one public project, or several
   ---
-  duration_ms: 6132.529429
-  type: 'test'
-  ...
-# Subtest: a stored answer closes the modal, it was the last one: the last that is left, with motion
-ok 11 - a stored answer closes the modal, it was the last one: the last that is left, with motion
-  ---
-  duration_ms: 6048.963628
-  type: 'test'
-  ...
-# Subtest: a stored answer closes the modal, no tile is left: the selected tab, with motion
-ok 12 - a stored answer closes the modal, no tile is left: the selected tab, with motion
-  ---
-  duration_ms: 6019.303213
-  type: 'test'
-  ...
-# Subtest: a stored answer, and the tile goes away a moment later: the focus is not lost with it
-ok 13 - a stored answer, and the tile goes away a moment later: the focus is not lost with it
-  ---
-  duration_ms: 1252.273056
-  type: 'test'
-  ...
-# Subtest: a stored answer, and the tile goes away while the modal still closes
-ok 14 - a stored answer, and the tile goes away while the modal still closes
-  ---
-  duration_ms: 5808.256312
-  type: 'test'
-  ...
-# Subtest: a modal that is closed while Kiblet does not answer: the start line of that state
-ok 15 - a modal that is closed while Kiblet does not answer: the start line of that state
-  ---
-  duration_ms: 1144.85283
-  type: 'test'
-  ...
-# Subtest: opening: the start line of the modal, which names the project and who proposed the rule
-ok 16 - opening: the start line of the modal, which names the project and who proposed the rule
-  ---
-  duration_ms: 991.414026
-  type: 'test'
-  ...
-# Subtest: an answer is sent, and its result comes: the start line
-ok 17 - an answer is sent, and its result comes: the start line
-  ---
-  duration_ms: 1151.47018
-  type: 'test'
-  ...
-# Subtest: another state of the modal: the start line, when the button with the focus goes away: the details changed
-ok 18 - another state of the modal: the start line, when the button with the focus goes away: the details changed
-  ---
-  duration_ms: 1001.792031
-  type: 'test'
-  ...
-# Subtest: another state of the modal: the start line, when the button with the focus goes away: a text is missing
-ok 19 - another state of the modal: the start line, when the button with the focus goes away: a text is missing
-  ---
-  duration_ms: 982.648366
-  type: 'test'
-  ...
-# Subtest: another state of the modal: the start line, when the button with the focus goes away: the details could not be read
-ok 20 - another state of the modal: the start line, when the button with the focus goes away: the details could not be read
-  ---
-  duration_ms: 1047.679091
-  type: 'test'
-  ...
-# Subtest: another state of the modal: the start line, when the button with the focus goes away: it no longer waits
-ok 21 - another state of the modal: the start line, when the button with the focus goes away: it no longer waits
-  ---
-  duration_ms: 1080.059969
-  type: 'test'
-  ...
-# Subtest: another state of the modal: the start line, when the button with the focus goes away: Kiblet does not answer
-ok 22 - another state of the modal: the start line, when the button with the focus goes away: Kiblet does not answer
-  ---
-  duration_ms: 1081.228427
-  type: 'test'
-  ...
-# Subtest: another state of the modal: the start line, when the button with the focus goes away: the sign-in has ended
-ok 23 - another state of the modal: the start line, when the button with the focus goes away: the sign-in has ended
-  ---
-  duration_ms: 1049.265969
-  type: 'test'
-  ...
-# Subtest: a preview that is lost: the start line, when "Approve" goes away
-ok 24 - a preview that is lost: the start line, when "Approve" goes away
-  ---
-  duration_ms: 1173.989216
-  type: 'test'
-  ...
-# Subtest: a control that has the focus and stays keeps it
-ok 25 - a control that has the focus and stays keeps it
-  ---
-  duration_ms: 1070.18973
-  type: 'test'
-  ...
-# Subtest: "Go on with the new state" and "Read it again": the start line
-ok 26 - "Go on with the new state" and "Read it again": the start line
-  ---
-  duration_ms: 1267.945201
-  type: 'test'
-  ...
-# Subtest: "Reject": the start line of the confirmation; Back and Escape: "Reject" again
-ok 27 - "Reject": the start line of the confirmation; Back and Escape: "Reject" again
-  ---
-  duration_ms: 1405.202312
-  type: 'test'
-  ...
-# Subtest: a changed state during the confirmation: the start line of the rule
-ok 28 - a changed state during the confirmation: the start line of the rule
-  ---
-  duration_ms: 1094.014718
-  type: 'test'
-  ...
-# Subtest: the short message is closed: the selected tab
-ok 29 - the short message is closed: the selected tab
-  ---
-  duration_ms: 1200.047651
-  type: 'test'
-  ...
-# Subtest: "Try again" above the tabs works: the message goes, and the focus is on the selected tab
-ok 30 - "Try again" above the tabs works: the message goes, and the focus is on the selected tab
-  ---
-  duration_ms: 1014.796934
-  type: 'test'
-  ...
-# Subtest: the whole screen becomes "offline": its start line; back to the rules: the selected tab
-ok 31 - the whole screen becomes "offline": its start line; back to the rules: the selected tab
-  ---
-  duration_ms: 1073.73926
-  type: 'test'
-  ...
-# Subtest: the whole screen becomes "signed-out": its start line; back to the rules: the selected tab
-ok 32 - the whole screen becomes "signed-out": its start line; back to the rules: the selected tab
-  ---
-  duration_ms: 1155.535325
-  type: 'test'
-  ...
-# Subtest: the first reading ends in a failure: the start line of that state
-ok 33 - the first reading ends in a failure: the start line of that state
-  ---
-  duration_ms: 1268.90282
-  type: 'test'
-  ...
-# Subtest: "See approved rules": the selected tab, which is "Approved" now
-ok 34 - "See approved rules": the selected tab, which is "Approved" now
-  ---
-  duration_ms: 1084.418708
-  type: 'test'
-  ...
-# Subtest: the tile with the focus goes away without a modal: the one that took its place
-ok 35 - the tile with the focus goes away without a modal: the one that took its place
-  ---
-  duration_ms: 1314.832507
-  type: 'test'
-  ...
-# Subtest: a result after closing leaves the focus where it is
-ok 36 - a result after closing leaves the focus where it is
-  ---
-  duration_ms: 1561.678428
-  type: 'test'
-  ...
-# Subtest: new data takes no focus from outside of the screen
-ok 37 - new data takes no focus from outside of the screen
-  ---
-  duration_ms: 1185.385978
-  type: 'test'
-  ...
-1..37
-# tests 37
-# suites 0
-# pass 37
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 82910.904205
-story-test: studio-rules: packages/studio-rules/test/browser/focus.test.mjs exit 0
-TAP version 13
-# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
-# Port 5173 is in use, trying another one...
-# Subtest: 1280 pixels: 3 columns of the same width
-ok 1 - 1280 pixels: 3 columns of the same width
-  ---
-  duration_ms: 2200.439758
-  type: 'test'
-  ...
-# Subtest: 1280 pixels: the tile with high priority is 2 columns wide and is the first
-ok 2 - 1280 pixels: the tile with high priority is 2 columns wide and is the first
-  ---
-  duration_ms: 1074.337165
-  type: 'test'
-  ...
-# Subtest: 1280 pixels: the order on the page is the order of the source, and no tile lies over another
-ok 3 - 1280 pixels: the order on the page is the order of the source, and no tile lies over another
-  ---
-  duration_ms: 888.526541
-  type: 'test'
-  ...
-# Subtest: 900 pixels: 2 columns of the same width
-ok 4 - 900 pixels: 2 columns of the same width
-  ---
-  duration_ms: 1000.10023
-  type: 'test'
-  ...
-# Subtest: 900 pixels: the tile with high priority is 2 columns wide and is the first
-ok 5 - 900 pixels: the tile with high priority is 2 columns wide and is the first
-  ---
-  duration_ms: 847.636326
-  type: 'test'
-  ...
-# Subtest: 900 pixels: the order on the page is the order of the source, and no tile lies over another
-ok 6 - 900 pixels: the order on the page is the order of the source, and no tile lies over another
-  ---
-  duration_ms: 966.013294
-  type: 'test'
-  ...
-# Subtest: 390 pixels: 1 columns of the same width
-ok 7 - 390 pixels: 1 columns of the same width
-  ---
-  duration_ms: 930.390094
-  type: 'test'
-  ...
-# Subtest: 390 pixels: the tile with high priority is 1 columns wide and is the first
-ok 8 - 390 pixels: the tile with high priority is 1 columns wide and is the first
-  ---
-  duration_ms: 1060.160085
-  type: 'test'
-  ...
-# Subtest: 390 pixels: the order on the page is the order of the source, and no tile lies over another
-ok 9 - 390 pixels: the order on the page is the order of the source, and no tile lies over another
-  ---
-  duration_ms: 979.079947
-  type: 'test'
-  ...
-# Subtest: Tab goes through the tiles in the same order
-ok 10 - Tab goes through the tiles in the same order
-  ---
-  duration_ms: 879.979641
-  type: 'test'
-  ...
-# Subtest: several rules with high priority come first, in the order of the data
-ok 11 - several rules with high priority come first, in the order of the data
-  ---
-  duration_ms: 798.368989
-  type: 'test'
-  ...
-# Subtest: the number of columns follows the width of the screen itself, not the one of the window
-ok 12 - the number of columns follows the width of the screen itself, not the one of the window
-  ---
-  duration_ms: 947.134326
-  type: 'test'
-  ...
-1..12
-# tests 12
-# suites 0
-# pass 12
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 13758.865092
-story-test: studio-rules: packages/studio-rules/test/browser/layout.test.mjs exit 0
-TAP version 13
-# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
-# Port 5173 is in use, trying another one...
-# Port 5174 is in use, trying another one...
-# Subtest: with the keyboard alone: open a waiting rule, read it, approve it, and be back on the mosaic
-ok 1 - with the keyboard alone: open a waiting rule, read it, approve it, and be back on the mosaic
-  ---
-  duration_ms: 2432.849061
-  type: 'test'
-  ...
-# Subtest: approving for a public project: the statement and both numbers are in the event
-ok 2 - approving for a public project: the statement and both numbers are in the event
-  ---
-  duration_ms: 1379.815671
-  type: 'test'
-  ...
-# Subtest: rejecting: the confirmation says that it cannot be taken back, and only its button sends
-ok 3 - rejecting: the confirmation says that it cannot be taken back, and only its button sends
-  ---
-  duration_ms: 1475.585965
-  type: 'test'
-  ...
-# Subtest: Back, Escape and the close button go from the confirmation to the rule and send nothing
-ok 4 - Back, Escape and the close button go from the confirmation to the rule and send nothing
-  ---
-  duration_ms: 2217.083814
-  type: 'test'
-  ...
-# Subtest: two quick presses on "Approve" send one event, also with a press on "Reject" after it
-ok 5 - two quick presses on "Approve" send one event, also with a press on "Reject" after it
-  ---
-  duration_ms: 1292.604457
-  type: 'test'
-  ...
-# Subtest: a double click does one thing: what appears under the pointer after the first click is not pressed
-ok 6 - a double click does one thing: what appears under the pointer after the first click is not pressed
-  ---
-  duration_ms: 2081.996312
-  type: 'test'
-  ...
-# Subtest: a press in the moment in which the host supplies other data names what was on the screen
-ok 7 - a press in the moment in which the host supplies other data names what was on the screen
-  ---
-  duration_ms: 1141.785522
-  type: 'test'
-  ...
-# Subtest: the screen "offline": each button sends its own event, once and without content
-ok 8 - the screen "offline": each button sends its own event, once and without content
-  ---
-  duration_ms: 1162.099616
-  type: 'test'
-  ...
-# Subtest: the screen "error": each button sends its own event, once and without content
-ok 9 - the screen "error": each button sends its own event, once and without content
-  ---
-  duration_ms: 1065.028434
-  type: 'test'
-  ...
-# Subtest: the screen "signed-out": each button sends its own event, once and without content
-ok 10 - the screen "signed-out": each button sends its own event, once and without content
-  ---
-  duration_ms: 1114.917727
-  type: 'test'
-  ...
-# Subtest: "Try again" above the tabs and in a list that could not be read
-ok 11 - "Try again" above the tabs and in a list that could not be read
-  ---
-  duration_ms: 1152.604242
-  type: 'test'
-  ...
-# Subtest: "Sign in again" in the modal sends its event
-ok 12 - "Sign in again" in the modal sends its event
-  ---
-  duration_ms: 1273.890586
-  type: 'test'
-  ...
-# Subtest: what stays in the screen sends no event: tabs, "See approved rules", closing, a changed state, a message
-ok 13 - what stays in the screen sends no event: tabs, "See approved rules", closing, a changed state, a message
-  ---
-  duration_ms: 1479.024909
-  type: 'test'
-  ...
-# Subtest: a click outside does nothing: the modal stays, and no event is sent
-ok 14 - a click outside does nothing: the modal stays, and no event is sent
-  ---
-  duration_ms: 1215.521839
-  type: 'test'
-  ...
-# Subtest: the tags of a tile: a new rule for a private project
-ok 15 - the tags of a tile: a new rule for a private project
-  ---
-  duration_ms: 739.981062
-  type: 'test'
-  ...
-# Subtest: the tags of a tile: high priority
-ok 16 - the tags of a tile: high priority
-  ---
-  duration_ms: 854.260445
-  type: 'test'
-  ...
-# Subtest: the tags of a tile: a change
-ok 17 - the tags of a tile: a change
-  ---
-  duration_ms: 698.81131
-  type: 'test'
-  ...
-# Subtest: the tags of a tile: it is not known if there is a version in force
-ok 18 - the tags of a tile: it is not known if there is a version in force
-  ---
-  duration_ms: 660.531477
-  type: 'test'
-  ...
-# Subtest: the tags of a tile: a public project
-ok 19 - the tags of a tile: a public project
-  ---
-  duration_ms: 645.175666
-  type: 'test'
-  ...
-# Subtest: the tags of a tile: a hidden character in the text
-ok 20 - the tags of a tile: a hidden character in the text
-  ---
-  duration_ms: 650.624697
-  type: 'test'
-  ...
-# Subtest: the tags of a tile: a hidden character in a file
-ok 21 - the tags of a tile: a hidden character in a file
-  ---
-  duration_ms: 732.727191
-  type: 'test'
-  ...
-# Subtest: the tags of a tile: a hidden character that only Kiblet names
-ok 22 - the tags of a tile: a hidden character that only Kiblet names
-  ---
-  duration_ms: 738.731591
-  type: 'test'
-  ...
-# Subtest: the tags of a tile: a long row of spaces
-ok 23 - the tags of a tile: a long row of spaces
-  ---
-  duration_ms: 718.876681
-  type: 'test'
-  ...
-# Subtest: the tags of a tile: an unknown priority
-ok 24 - the tags of a tile: an unknown priority
-  ---
-  duration_ms: 779.289846
-  type: 'test'
-  ...
-# Subtest: the tags of a tile: everything
-ok 25 - the tags of a tile: everything
-  ---
-  duration_ms: 800.889364
-  type: 'test'
-  ...
-# Subtest: a tile shows the text, where it counts and when it was proposed; the tab shows the number
-ok 26 - a tile shows the text, where it counts and when it was proposed; the tab shows the number
-  ---
-  duration_ms: 876.657439
-  type: 'test'
-  ...
-# Subtest: a list without a known number shows none
-ok 27 - a list without a known number shows none
-  ---
-  duration_ms: 852.82883
-  type: 'test'
-  ...
-# Subtest: the accessible name of a tile is its text; a hidden character is named in it, and nothing more
-ok 28 - the accessible name of a tile is its text; a hidden character is named in it, and nothing more
-  ---
-  duration_ms: 923.682359
-  type: 'test'
-  ...
-# Subtest: a long text is shortened in the tile, which says so, and whole in the modal
-ok 29 - a long text is shortened in the tile, which says so, and whole in the modal
-  ---
-  duration_ms: 930.822444
-  type: 'test'
-  ...
-# Subtest: digits of equal width are not used for the text of a rule or for the date of a tile (FR-027)
-ok 30 - digits of equal width are not used for the text of a rule or for the date of a tile (FR-027)
-  ---
-  duration_ms: 940.763159
-  type: 'test'
-  ...
-# Subtest: no approved rule: the tab "Approved" says so
-ok 31 - no approved rule: the tab "Approved" says so
-  ---
-  duration_ms: 744.078588
-  type: 'test'
-  ...
-# Subtest: the modal shows every field of the rule
-ok 32 - the modal shows every field of the rule
-  ---
-  duration_ms: 954.793782
-  type: 'test'
-  ...
-# Subtest: the facts of a rule for all projects without kinds, files and source, from a person
-ok 33 - the facts of a rule for all projects without kinds, files and source, from a person
-  ---
-  duration_ms: 984.624933
-  type: 'test'
-  ...
-# Subtest: where a rule counts: a public project, and all projects with public ones
-ok 34 - where a rule counts: a public project, and all projects with public ones
-  ---
-  duration_ms: 1938.809298
-  type: 'test'
-  ...
-# Subtest: an unknown priority and an unknown kind are shown as they are
-ok 35 - an unknown priority and an unknown kind are shown as they are
-  ---
-  duration_ms: 864.420214
-  type: 'test'
-  ...
-# Subtest: every link is shown, with its kind, its part and what it points to
-ok 36 - every link is shown, with its kind, its part and what it points to
-  ---
-  duration_ms: 922.106262
-  type: 'test'
-  ...
-# Subtest: US2-1: markup is text, in the tile and in the modal, and nothing is a link
-ok 37 - US2-1: markup is text, in the tile and in the modal, and nothing is a link
-  ---
-  duration_ms: 909.538297
-  type: 'test'
-  ...
-# Subtest: US2-2, US2-3: a zero-width space gives the warning before the text and a mark at its place
-ok 38 - US2-2, US2-3: a zero-width space gives the warning before the text and a mark at its place
-  ---
-  duration_ms: 967.078373
-  type: 'test'
-  ...
-# Subtest: US2-2, US2-3: a control character gives the warning before the text and a mark at its place
-ok 39 - US2-2, US2-3: a control character gives the warning before the text and a mark at its place
-  ---
-  duration_ms: 929.213614
-  type: 'test'
-  ...
-# Subtest: US2-2, US2-3: a blank sign gives the warning before the text and a mark at its place
-ok 40 - US2-2, US2-3: a blank sign gives the warning before the text and a mark at its place
-  ---
-  duration_ms: 862.161487
-  type: 'test'
-  ...
-# Subtest: US2-2, US2-3: unusual spaces in a row gives the warning before the text and a mark at its place
-ok 41 - US2-2, US2-3: unusual spaces in a row gives the warning before the text and a mark at its place
-  ---
-  duration_ms: 911.471544
-  type: 'test'
-  ...
-# Subtest: US2-4: a long row of spaces and tabs have a mark with their number, without a warning
-ok 42 - US2-4: a long row of spaces and tabs have a mark with their number, without a warning
-  ---
-  duration_ms: 969.067953
-  type: 'test'
-  ...
-# Subtest: US2-5, FR-009: the warning names each field, and the mark is in that field
-ok 43 - US2-5, FR-009: the warning names each field, and the mark is in that field
-  ---
-  duration_ms: 1027.437421
-  type: 'test'
-  ...
-# Subtest: US2-6, FR-010: a field that only Kiblet names is in the warning, which says that the place could not be marked
-ok 44 - US2-6, FR-010: a field that only Kiblet names is in the warning, which says that the place could not be marked
-  ---
-  duration_ms: 1051.938571
-  type: 'test'
-  ...
-# Subtest: FR-009: a hidden character in the version in force, in a clash and in an ending rule has its own warning and mark
-ok 45 - FR-009: a hidden character in the version in force, in a clash and in an ending rule has its own warning and mark
-  ---
-  duration_ms: 1125.202889
-  type: 'test'
-  ...
-# Subtest: US2-7: a change shows the text now and after the yes, and each other field that differs with both values
-ok 46 - US2-7: a change shows the text now and after the yes, and each other field that differs with both values
-  ---
-  duration_ms: 1234.426482
-  type: 'test'
-  ...
-# Subtest: US2-7: another order of kinds and files is not shown as a difference
-ok 47 - US2-7: another order of kinds and files is not shown as a difference
-  ---
-  duration_ms: 1246.997563
-  type: 'test'
-  ...
-# Subtest: US2-8: a clash shows the other rule and says that both would count, or that it does not count now
-ok 48 - US2-8: a clash shows the other rule and says that both would count, or that it does not count now
-  ---
-  duration_ms: 2314.931219
-  type: 'test'
-  ...
-# Subtest: US2-9: the rules that a yes ends, and a version that waits there, each with its full text
-ok 49 - US2-9: the rules that a yes ends, and a version that waits there, each with its full text
-  ---
-  duration_ms: 1191.512368
-  type: 'test'
-  ...
-# Subtest: US2-10: the public statement, the source and each link that is left out
-ok 50 - US2-10: the public statement, the source and each link that is left out
-  ---
-  duration_ms: 944.126944
-  type: 'test'
-  ...
-# Subtest: US2-10: without a source nothing is said about it
-ok 51 - US2-10: without a source nothing is said about it
-  ---
-  duration_ms: 914.512309
-  type: 'test'
-  ...
-# Subtest: a public preview that says something else than the rule shows it
-ok 52 - a public preview that says something else than the rule shows it
-  ---
-  duration_ms: 911.644813
-  type: 'test'
-  ...
-# Subtest: US2-11: a right-to-left text has its own direction and turns nothing beside it
-ok 53 - US2-11: a right-to-left text has its own direction and turns nothing beside it
-  ---
-  duration_ms: 963.350316
-  type: 'test'
-  ...
-# Subtest: US2-12: public projects do not get the rule with this yes, and Studio asks about them next
-ok 54 - US2-12: public projects do not get the rule with this yes, and Studio asks about them next
-  ---
-  duration_ms: 1855.936539
-  type: 'test'
-  ...
-# Subtest: US2-12, FR-040: what public projects lose, with the rule itself
-ok 55 - US2-12, FR-040: what public projects lose, with the rule itself
-  ---
-  duration_ms: 1825.224162
-  type: 'test'
-  ...
-# Subtest: US2-13: a replaced part shows the part and the other rule, which stays
-ok 56 - US2-13: a replaced part shows the part and the other rule, which stays
-  ---
-  duration_ms: 1170.81184
-  type: 'test'
-  ...
-# Subtest: US2-14: before the details are there the modal shows the tile's data and offers no answer
-ok 57 - US2-14: before the details are there the modal shows the tile's data and offers no answer
-  ---
-  duration_ms: 1038.736521
-  type: 'test'
-  ...
-# Subtest: US2-15: details that could not be read: only "Read it again", which sends its event
-ok 58 - US2-15: details that could not be read: only "Read it again", which sends its event
-  ---
-  duration_ms: 1092.420395
-  type: 'test'
-  ...
-# Subtest: a text that is missing is said at its place, and only "Reject" is offered
-ok 59 - a text that is missing is said at its place, and only "Reject" is offered
-  ---
-  duration_ms: 1024.211261
-  type: 'test'
-  ...
-# Subtest: a project of the preview becomes public or private: the modal names it and offers only to go on
-ok 60 - a project of the preview becomes public or private: the modal names it and offers only to go on
-  ---
-  duration_ms: 1379.250516
-  type: 'test'
-  ...
-# Subtest: no state of the modal has a field to fill in, or asks for a password
-ok 61 - no state of the modal has a field to fill in, or asks for a password
-  ---
-  duration_ms: 1304.207214
-  type: 'test'
-  ...
-# Subtest: the address in the offline modal is the one of the host
-ok 62 - the address in the offline modal is the one of the host
-  ---
-  duration_ms: 961.19026
-  type: 'test'
-  ...
-# Subtest: a rule text that is copied from the screen equals the original, without its marks
-ok 63 - a rule text that is copied from the screen equals the original, without its marks
-  ---
-  duration_ms: 706.30995
-  type: 'test'
-  ...
-# Subtest: two texts that are copied together are two lines
-ok 64 - two texts that are copied together are two lines
-  ---
-  duration_ms: 777.256827
-  type: 'test'
-  ...
-# Subtest: line breaks of a rule text are shown, in the modal and in the tile
-ok 65 - line breaks of a rule text are shown, in the modal and in the tile
-  ---
-  duration_ms: 707.848346
-  type: 'test'
-  ...
-1..65
-# tests 65
-# suites 0
-# pass 65
-# fail 0
-# cancelled 0
-# skipped 0
-# todo 0
-# duration_ms 72764.320357
-story-test: studio-rules: packages/studio-rules/test/browser/proposal.test.mjs exit 0
-TAP version 13
-# Subtest: waiting rules and questions are added up; approved rules do not count
-ok 1 - waiting rules and questions are added up; approved rules do not count
-  ---
-  duration_ms: 1.004366
-  type: 'test'
-  ...
-# Subtest: nothing waits: the number is 0, not "not known"
-ok 2 - nothing waits: the number is 0, not "not known"
-  ---
-  duration_ms: 0.110025
-  type: 'test'
-  ...
-# Subtest: a list that could not be read again keeps its number
-ok 3 - a list that could not be read again keeps its number
-  ---
-  duration_ms: 0.150138
-  type: 'test'
-  ...
-# Subtest: not known while one of the two lists is "reading"
-ok 4 - not known while one of the two lists is "reading"
-  ---
-  duration_ms: 0.126691
-  type: 'test'
-  ...
-# Subtest: not known while one of the two lists is "unread"
-ok 5 - not known while one of the two lists is "unread"
-  ---
-  duration_ms: 0.081607
-  type: 'test'
-  ...
-# Subtest: not known while the screen is "loading", also with the last data
-ok 6 - not known while the screen is "loading", also with the last data
-  ---
-  duration_ms: 0.930584
-  type: 'test'
-  ...
-# Subtest: not known while the screen is "error", also with the last data
-ok 7 - not known while the screen is "error", also with the last data
-  ---
-  duration_ms: 0.119253
-  type: 'test'
-  ...
-# Subtest: not known while the screen is "offline", also with the last data
-ok 8 - not known while the screen is "offline", also with the last data
-  ---
-  duration_ms: 0.094049
-  type: 'test'
-  ...
-# Subtest: not known while the screen is "signed-out", also with the last data
-ok 9 - not known while the screen is "signed-out", also with the last data
-  ---
-  duration_ms: 2.175685
-  type: 'test'
-  ...
-# Subtest: the list of approved rules does not matter
-ok 10 - the list of approved rules does not matter
-  ---
-  duration_ms: 1.428014
+  duration_ms: 1417.193607
   type: 'test'
   ...
 1..10
@@ -1693,85 +291,1712 @@ ok 10 - the list of approved rules does not matter
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 243.900438
+# duration_ms 35301.154113
+story-test: studio-rules: packages/studio-rules/test/browser/covered.test.mjs exit 0
+TAP version 13
+# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
+# Port 5173 is in use, trying another one...
+# Port 5174 is in use, trying another one...
+# Port 5175 is in use, trying another one...
+# Port 5176 is in use, trying another one...
+# Subtest: support: a target that is too small is reported
+ok 1 - support: a target that is too small is reported
+  ---
+  duration_ms: 2705.33839
+  type: 'test'
+  ...
+# Subtest: support: a row that is too wide in an open dialog is reported
+ok 2 - support: a row that is too wide in an open dialog is reported
+  ---
+  duration_ms: 879.794831
+  type: 'test'
+  ...
+# Subtest: support: steps that match are run, and the event is listed with its content
+ok 3 - support: steps that match are run, and the event is listed with its content
+  ---
+  duration_ms: 1056.046993
+  type: 'test'
+  ...
+# Subtest: support: a step that does not match exactly one control fails: step-without-match
+ok 4 - support: a step that does not match exactly one control fails: step-without-match
+  ---
+  duration_ms: 894.494092
+  type: 'test'
+  ...
+# Subtest: support: a step that does not match exactly one control fails: step-with-two-matches
+ok 5 - support: a step that does not match exactly one control fails: step-with-two-matches
+  ---
+  duration_ms: 788.466436
+  type: 'test'
+  ...
+# Subtest: support: a step that does not match exactly one control fails: step-on-disabled
+ok 6 - support: a step that does not match exactly one control fails: step-on-disabled
+  ---
+  duration_ms: 799.546116
+  type: 'test'
+  ...
+# Subtest: support: a story that does not exist fails
+ok 7 - support: a story that does not exist fails
+  ---
+  duration_ms: 776.228736
+  type: 'test'
+  ...
+# Subtest: support: an error on the page fails, also one that comes after the steps
+ok 8 - support: an error on the page fails, also one that comes after the steps
+  ---
+  duration_ms: 861.672039
+  type: 'test'
+  ...
+# Subtest: support: an error in the console fails
+ok 9 - support: an error in the console fails
+  ---
+  duration_ms: 691.453594
+  type: 'test'
+  ...
+# Subtest: support: without a browser the tests fail with the reason
+ok 10 - support: without a browser the tests fail with the reason
+  ---
+  duration_ms: 9.459282
+  type: 'test'
+  ...
+# Subtest: the stories are those of the catalogue, and their number is the expected one
+ok 11 - the stories are those of the catalogue, and their number is the expected one
+  ---
+  duration_ms: 835.801512
+  type: 'test'
+  ...
+# Subtest: screen-reading, light
+ok 12 - screen-reading, light
+  ---
+  duration_ms: 1214.016153
+  type: 'test'
+  ...
+# Subtest: screen-reading, dark
+ok 13 - screen-reading, dark
+  ---
+  duration_ms: 1176.358527
+  type: 'test'
+  ...
+# Subtest: screen-offline, light
+ok 14 - screen-offline, light
+  ---
+  duration_ms: 971.540889
+  type: 'test'
+  ...
+# Subtest: screen-offline, dark
+ok 15 - screen-offline, dark
+  ---
+  duration_ms: 944.342136
+  type: 'test'
+  ...
+# Subtest: screen-failed, light
+ok 16 - screen-failed, light
+  ---
+  duration_ms: 1074.763368
+  type: 'test'
+  ...
+# Subtest: screen-failed, dark
+ok 17 - screen-failed, dark
+  ---
+  duration_ms: 894.54154
+  type: 'test'
+  ...
+# Subtest: screen-signed-out, light
+ok 18 - screen-signed-out, light
+  ---
+  duration_ms: 850.287551
+  type: 'test'
+  ...
+# Subtest: screen-signed-out, dark
+ok 19 - screen-signed-out, dark
+  ---
+  duration_ms: 1045.513467
+  type: 'test'
+  ...
+# Subtest: mosaic-waiting, light
+ok 20 - mosaic-waiting, light
+  ---
+  duration_ms: 998.276917
+  type: 'test'
+  ...
+# Subtest: mosaic-waiting, dark
+ok 21 - mosaic-waiting, dark
+  ---
+  duration_ms: 1197.549655
+  type: 'test'
+  ...
+# Subtest: mosaic-nothing-waits, light
+ok 22 - mosaic-nothing-waits, light
+  ---
+  duration_ms: 1350.860228
+  type: 'test'
+  ...
+# Subtest: mosaic-nothing-waits, dark
+ok 23 - mosaic-nothing-waits, dark
+  ---
+  duration_ms: 1074.167518
+  type: 'test'
+  ...
+# Subtest: mosaic-out-of-date, light
+ok 24 - mosaic-out-of-date, light
+  ---
+  duration_ms: 1216.71637
+  type: 'test'
+  ...
+# Subtest: mosaic-out-of-date, dark
+ok 25 - mosaic-out-of-date, dark
+  ---
+  duration_ms: 945.778223
+  type: 'test'
+  ...
+# Subtest: mosaic-one-list-unread, light
+ok 26 - mosaic-one-list-unread, light
+  ---
+  duration_ms: 782.271525
+  type: 'test'
+  ...
+# Subtest: mosaic-one-list-unread, dark
+ok 27 - mosaic-one-list-unread, dark
+  ---
+  duration_ms: 899.982681
+  type: 'test'
+  ...
+# Subtest: message-approved, light
+ok 28 - message-approved, light
+  ---
+  duration_ms: 1124.06584
+  type: 'test'
+  ...
+# Subtest: message-approved, dark
+ok 29 - message-approved, dark
+  ---
+  duration_ms: 1058.535429
+  type: 'test'
+  ...
+# Subtest: waiting-new, light
+ok 30 - waiting-new, light
+  ---
+  duration_ms: 869.017258
+  type: 'test'
+  ...
+# Subtest: waiting-new, dark
+ok 31 - waiting-new, dark
+  ---
+  duration_ms: 1150.23807
+  type: 'test'
+  ...
+# Subtest: waiting-change, light
+ok 32 - waiting-change, light
+  ---
+  duration_ms: 875.838967
+  type: 'test'
+  ...
+# Subtest: waiting-change, dark
+ok 33 - waiting-change, dark
+  ---
+  duration_ms: 923.715399
+  type: 'test'
+  ...
+# Subtest: waiting-clash, light
+ok 34 - waiting-clash, light
+  ---
+  duration_ms: 969.895334
+  type: 'test'
+  ...
+# Subtest: waiting-clash, dark
+ok 35 - waiting-clash, dark
+  ---
+  duration_ms: 877.397062
+  type: 'test'
+  ...
+# Subtest: waiting-clash-not-counting, light
+ok 36 - waiting-clash-not-counting, light
+  ---
+  duration_ms: 1008.190767
+  type: 'test'
+  ...
+# Subtest: waiting-clash-not-counting, dark
+ok 37 - waiting-clash-not-counting, dark
+  ---
+  duration_ms: 1113.9766
+  type: 'test'
+  ...
+# Subtest: waiting-ends-others, light
+ok 38 - waiting-ends-others, light
+  ---
+  duration_ms: 1132.368471
+  type: 'test'
+  ...
+# Subtest: waiting-ends-others, dark
+ok 39 - waiting-ends-others, dark
+  ---
+  duration_ms: 1088.919101
+  type: 'test'
+  ...
+# Subtest: waiting-replaces-part, light
+ok 40 - waiting-replaces-part, light
+  ---
+  duration_ms: 1104.873383
+  type: 'test'
+  ...
+# Subtest: waiting-replaces-part, dark
+ok 41 - waiting-replaces-part, dark
+  ---
+  duration_ms: 998.520496
+  type: 'test'
+  ...
+# Subtest: waiting-public-statement, light
+ok 42 - waiting-public-statement, light
+  ---
+  duration_ms: 1176.581398
+  type: 'test'
+  ...
+# Subtest: waiting-public-statement, dark
+ok 43 - waiting-public-statement, dark
+  ---
+  duration_ms: 1084.019692
+  type: 'test'
+  ...
+# Subtest: waiting-public-later, light
+ok 44 - waiting-public-later, light
+  ---
+  duration_ms: 885.100348
+  type: 'test'
+  ...
+# Subtest: waiting-public-later, dark
+ok 45 - waiting-public-later, dark
+  ---
+  duration_ms: 1029.475873
+  type: 'test'
+  ...
+# Subtest: waiting-confirm-reject, light
+ok 46 - waiting-confirm-reject, light
+  ---
+  duration_ms: 846.084663
+  type: 'test'
+  ...
+# Subtest: waiting-confirm-reject, dark
+ok 47 - waiting-confirm-reject, dark
+  ---
+  duration_ms: 931.544288
+  type: 'test'
+  ...
+# Subtest: waiting-on-its-way, light
+ok 48 - waiting-on-its-way, light
+  ---
+  duration_ms: 1217.44863
+  type: 'test'
+  ...
+# Subtest: waiting-on-its-way, dark
+ok 49 - waiting-on-its-way, dark
+  ---
+  duration_ms: 870.557524
+  type: 'test'
+  ...
+# Subtest: waiting-signed-out, light
+ok 50 - waiting-signed-out, light
+  ---
+  duration_ms: 844.141109
+  type: 'test'
+  ...
+# Subtest: waiting-signed-out, dark
+ok 51 - waiting-signed-out, dark
+  ---
+  duration_ms: 894.742478
+  type: 'test'
+  ...
+# Subtest: waiting-offline, light
+ok 52 - waiting-offline, light
+  ---
+  duration_ms: 1163.593409
+  type: 'test'
+  ...
+# Subtest: waiting-offline, dark
+ok 53 - waiting-offline, dark
+  ---
+  duration_ms: 1320.924501
+  type: 'test'
+  ...
+# Subtest: waiting-gone, light
+ok 54 - waiting-gone, light
+  ---
+  duration_ms: 1517.268728
+  type: 'test'
+  ...
+# Subtest: waiting-gone, dark
+ok 55 - waiting-gone, dark
+  ---
+  duration_ms: 1239.378293
+  type: 'test'
+  ...
+# Subtest: waiting-details-reading, light
+ok 56 - waiting-details-reading, light
+  ---
+  duration_ms: 931.135015
+  type: 'test'
+  ...
+# Subtest: waiting-details-reading, dark
+ok 57 - waiting-details-reading, dark
+  ---
+  duration_ms: 969.68368
+  type: 'test'
+  ...
+# Subtest: waiting-details-unread, light
+ok 58 - waiting-details-unread, light
+  ---
+  duration_ms: 864.849752
+  type: 'test'
+  ...
+# Subtest: waiting-details-unread, dark
+ok 59 - waiting-details-unread, dark
+  ---
+  duration_ms: 913.320708
+  type: 'test'
+  ...
+# Subtest: waiting-changed, light
+ok 60 - waiting-changed, light
+  ---
+  duration_ms: 919.839766
+  type: 'test'
+  ...
+# Subtest: waiting-changed, dark
+ok 61 - waiting-changed, dark
+  ---
+  duration_ms: 812.932754
+  type: 'test'
+  ...
+# Subtest: waiting-unknown-state, light
+ok 62 - waiting-unknown-state, light
+  ---
+  duration_ms: 900.831566
+  type: 'test'
+  ...
+# Subtest: waiting-unknown-state, dark
+ok 63 - waiting-unknown-state, dark
+  ---
+  duration_ms: 754.712878
+  type: 'test'
+  ...
+# Subtest: waiting-text-missing, light
+ok 64 - waiting-text-missing, light
+  ---
+  duration_ms: 824.120396
+  type: 'test'
+  ...
+# Subtest: waiting-text-missing, dark
+ok 65 - waiting-text-missing, dark
+  ---
+  duration_ms: 945.460876
+  type: 'test'
+  ...
+# Subtest: waiting-preview-missing, light
+ok 66 - waiting-preview-missing, light
+  ---
+  duration_ms: 1065.743451
+  type: 'test'
+  ...
+# Subtest: waiting-preview-missing, dark
+ok 67 - waiting-preview-missing, dark
+  ---
+  duration_ms: 1074.996512
+  type: 'test'
+  ...
+# Subtest: fixture-markup, light
+ok 68 - fixture-markup, light
+  ---
+  duration_ms: 906.855003
+  type: 'test'
+  ...
+# Subtest: fixture-markup, dark
+ok 69 - fixture-markup, dark
+  ---
+  duration_ms: 871.140889
+  type: 'test'
+  ...
+# Subtest: fixture-zero-width-space, light
+ok 70 - fixture-zero-width-space, light
+  ---
+  duration_ms: 883.914991
+  type: 'test'
+  ...
+# Subtest: fixture-zero-width-space, dark
+ok 71 - fixture-zero-width-space, dark
+  ---
+  duration_ms: 888.887229
+  type: 'test'
+  ...
+# Subtest: fixture-control-character, light
+ok 72 - fixture-control-character, light
+  ---
+  duration_ms: 965.906133
+  type: 'test'
+  ...
+# Subtest: fixture-control-character, dark
+ok 73 - fixture-control-character, dark
+  ---
+  duration_ms: 1097.821377
+  type: 'test'
+  ...
+# Subtest: fixture-blank-sign, light
+ok 74 - fixture-blank-sign, light
+  ---
+  duration_ms: 1032.869512
+  type: 'test'
+  ...
+# Subtest: fixture-blank-sign, dark
+ok 75 - fixture-blank-sign, dark
+  ---
+  duration_ms: 1094.405887
+  type: 'test'
+  ...
+# Subtest: fixture-unusual-spaces, light
+ok 76 - fixture-unusual-spaces, light
+  ---
+  duration_ms: 1084.172773
+  type: 'test'
+  ...
+# Subtest: fixture-unusual-spaces, dark
+ok 77 - fixture-unusual-spaces, dark
+  ---
+  duration_ms: 1061.763332
+  type: 'test'
+  ...
+# Subtest: fixture-long-row-of-spaces, light
+ok 78 - fixture-long-row-of-spaces, light
+  ---
+  duration_ms: 1004.990673
+  type: 'test'
+  ...
+# Subtest: fixture-long-row-of-spaces, dark
+ok 79 - fixture-long-row-of-spaces, dark
+  ---
+  duration_ms: 943.870114
+  type: 'test'
+  ...
+# Subtest: fixture-tabs, light
+ok 80 - fixture-tabs, light
+  ---
+  duration_ms: 1034.561795
+  type: 'test'
+  ...
+# Subtest: fixture-tabs, dark
+ok 81 - fixture-tabs, dark
+  ---
+  duration_ms: 1049.611947
+  type: 'test'
+  ...
+# Subtest: fixture-right-to-left, light
+ok 82 - fixture-right-to-left, light
+  ---
+  duration_ms: 1024.585437
+  type: 'test'
+  ...
+# Subtest: fixture-right-to-left, dark
+ok 83 - fixture-right-to-left, dark
+  ---
+  duration_ms: 1005.252659
+  type: 'test'
+  ...
+# Subtest: fixture-very-long-text, light
+ok 84 - fixture-very-long-text, light
+  ---
+  duration_ms: 996.373372
+  type: 'test'
+  ...
+# Subtest: fixture-very-long-text, dark
+ok 85 - fixture-very-long-text, dark
+  ---
+  duration_ms: 1055.246577
+  type: 'test'
+  ...
+# Subtest: fixture-takes-away, light
+ok 86 - fixture-takes-away, light
+  ---
+  duration_ms: 963.555507
+  type: 'test'
+  ...
+# Subtest: fixture-takes-away, dark
+ok 87 - fixture-takes-away, dark
+  ---
+  duration_ms: 1077.141228
+  type: 'test'
+  ...
+# Subtest: fixture-right-to-left-hidden-first, light
+ok 88 - fixture-right-to-left-hidden-first, light
+  ---
+  duration_ms: 990.711016
+  type: 'test'
+  ...
+# Subtest: fixture-right-to-left-hidden-first, dark
+ok 89 - fixture-right-to-left-hidden-first, dark
+  ---
+  duration_ms: 1006.453086
+  type: 'test'
+  ...
+# Subtest: fixture-direction-override, light
+ok 90 - fixture-direction-override, light
+  ---
+  duration_ms: 1055.732725
+  type: 'test'
+  ...
+# Subtest: fixture-direction-override, dark
+ok 91 - fixture-direction-override, dark
+  ---
+  duration_ms: 1049.657873
+  type: 'test'
+  ...
+# Subtest: fixture-stray-isolate-end, light
+ok 92 - fixture-stray-isolate-end, light
+  ---
+  duration_ms: 991.763396
+  type: 'test'
+  ...
+# Subtest: fixture-stray-isolate-end, dark
+ok 93 - fixture-stray-isolate-end, dark
+  ---
+  duration_ms: 1097.550477
+  type: 'test'
+  ...
+# Subtest: fixture-kiblet-names-field, light
+ok 94 - fixture-kiblet-names-field, light
+  ---
+  duration_ms: 983.237946
+  type: 'test'
+  ...
+# Subtest: fixture-kiblet-names-field, dark
+ok 95 - fixture-kiblet-names-field, dark
+  ---
+  duration_ms: 829.426759
+  type: 'test'
+  ...
+1..95
+# tests 95
+# suites 0
+# pass 95
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 96672.6429
+story-test: studio-rules: packages/studio-rules/test/browser/every-story.test.mjs exit 0
+TAP version 13
+# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
+# Port 5173 is in use, trying another one...
+# Port 5174 is in use, trying another one...
+# Subtest: markup and links are text: they add no element
+ok 1 - markup and links are text: they add no element
+  ---
+  duration_ms: 2758.310458
+  type: 'test'
+  ...
+# Subtest: a mark stands after its character, between its neighbours
+ok 2 - a mark stands after its character, between its neighbours
+  ---
+  duration_ms: 995.75547
+  type: 'test'
+  ...
+# Subtest: rows of spaces and tabs have their mark with the number
+ok 3 - rows of spaces and tabs have their mark with the number
+  ---
+  duration_ms: 962.548299
+  type: 'test'
+  ...
+# Subtest: the mark of a hidden character is a warning; one for ordinary spaces and tabs is not (FR-011)
+ok 4 - the mark of a hidden character is a warning; one for ordinary spaces and tabs is not (FR-011)
+  ---
+  duration_ms: 861.611354
+  type: 'test'
+  ...
+# Subtest: the original character stays in the page, alone in its box before the mark
+ok 5 - the original character stays in the page, alone in its box before the mark
+  ---
+  duration_ms: 862.530959
+  type: 'test'
+  ...
+# Subtest: U+202E moves neither the text, nor its mark, nor the neighbour
+ok 6 - U+202E moves neither the text, nor its mark, nor the neighbour
+  ---
+  duration_ms: 798.11985
+  type: 'test'
+  ...
+# Subtest: U+2066 moves neither the text, nor its mark, nor the neighbour
+ok 7 - U+2066 moves neither the text, nor its mark, nor the neighbour
+  ---
+  duration_ms: 894.317517
+  type: 'test'
+  ...
+# Subtest: a stray U+2069 moves neither the text, nor its mark, nor the neighbour
+ok 8 - a stray U+2069 moves neither the text, nor its mark, nor the neighbour
+  ---
+  duration_ms: 787.895996
+  type: 'test'
+  ...
+# Subtest: U+2066 does not turn the rest of a right-to-left text
+ok 9 - U+2066 does not turn the rest of a right-to-left text
+  ---
+  duration_ms: 762.887452
+  type: 'test'
+  ...
+# Subtest: a stray U+2069 does not turn the rest of a right-to-left text
+ok 10 - a stray U+2069 does not turn the rest of a right-to-left text
+  ---
+  duration_ms: 859.275235
+  type: 'test'
+  ...
+# Subtest: direction characters together reach no neighbour
+ok 11 - direction characters together reach no neighbour
+  ---
+  duration_ms: 828.782501
+  type: 'test'
+  ...
+# Subtest: a right-to-left text that begins with a hidden character stays right-to-left
+ok 12 - a right-to-left text that begins with a hidden character stays right-to-left
+  ---
+  duration_ms: 723.863958
+  type: 'test'
+  ...
+# Subtest: a left-to-right text beside it stays left-to-right
+ok 13 - a left-to-right text beside it stays left-to-right
+  ---
+  duration_ms: 841.469688
+  type: 'test'
+  ...
+# Subtest: a mark is ordinary text in the accessibility tree
+ok 14 - a mark is ordinary text in the accessibility tree
+  ---
+  duration_ms: 1103.418032
+  type: 'test'
+  ...
+# Subtest: in a tile the words of a mark are in brackets, without a tag
+ok 15 - in a tile the words of a mark are in brackets, without a tag
+  ---
+  duration_ms: 640.165813
+  type: 'test'
+  ...
+# Subtest: in a tile too a right-to-left text that begins with a hidden character stays right-to-left
+ok 16 - in a tile too a right-to-left text that begins with a hidden character stays right-to-left
+  ---
+  duration_ms: 513.283422
+  type: 'test'
+  ...
+# Subtest: line breaks are kept, and a long word wraps
+ok 17 - line breaks are kept, and a long word wraps
+  ---
+  duration_ms: 803.312869
+  type: 'test'
+  ...
+# Subtest: a copied text equals the original, character for character
+ok 18 - a copied text equals the original, character for character
+  ---
+  duration_ms: 628.968943
+  type: 'test'
+  ...
+# Subtest: a selection that begins and ends outside the text has no mark either
+ok 19 - a selection that begins and ends outside the text has no mark either
+  ---
+  duration_ms: 491.695799
+  type: 'test'
+  ...
+# Subtest: a selection in the middle of the text gives only that part
+ok 20 - a selection in the middle of the text gives only that part
+  ---
+  duration_ms: 714.990515
+  type: 'test'
+  ...
+# Subtest: a selection beside the text is copied by the browser itself, one in the text by the listener
+ok 21 - a selection beside the text is copied by the browser itself, one in the text by the listener
+  ---
+  duration_ms: 760.051058
+  type: 'test'
+  ...
+# Subtest: two blocks are two lines, and the white space of a template is copied as the one space that is shown
+ok 22 - two blocks are two lines, and the white space of a template is copied as the one space that is shown
+  ---
+  duration_ms: 598.885755
+  type: 'test'
+  ...
+# Subtest: a selection that ends outside of the element is copied by the browser: nothing outside is lost
+ok 23 - a selection that ends outside of the element is copied by the browser: nothing outside is lost
+  ---
+  duration_ms: 538.401884
+  type: 'test'
+  ...
+# Subtest: copying gives the text without marks in an engine that takes the shadow roots as separate arguments
+ok 24 - copying gives the text without marks in an engine that takes the shadow roots as separate arguments
+  ---
+  duration_ms: 724.540035
+  type: 'test'
+  ...
+# Subtest: copying gives the text without marks in an engine without getComposedRanges
+ok 25 - copying gives the text without marks in an engine without getComposedRanges
+  ---
+  duration_ms: 550.277961
+  type: 'test'
+  ...
+# Subtest: copying from the field "Several lines" gives its own text
+ok 26 - copying from the field "Several lines" gives its own text
+  ---
+  duration_ms: 970.583997
+  type: 'test'
+  ...
+# Subtest: copying from the field "One line" gives its own text
+ok 27 - copying from the field "One line" gives its own text
+  ---
+  duration_ms: 710.461541
+  type: 'test'
+  ...
+1..27
+# tests 27
+# suites 0
+# pass 27
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 23827.201959
+story-test: studio-rules: packages/studio-rules/test/browser/exact-text.test.mjs exit 0
+TAP version 13
+# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
+# Port 5173 is in use, trying another one...
+# Port 5174 is in use, trying another one...
+# Subtest: Escape and the close button: the tile that opened it, with reduced motion
+ok 1 - Escape and the close button: the tile that opened it, with reduced motion
+  ---
+  duration_ms: 2041.941499
+  type: 'test'
+  ...
+# Subtest: Escape when that tile is gone: the one that took its place, with reduced motion
+ok 2 - Escape when that tile is gone: the one that took its place, with reduced motion
+  ---
+  duration_ms: 868.297251
+  type: 'test'
+  ...
+# Subtest: a stored answer closes the modal, its tile is still there, with reduced motion
+ok 3 - a stored answer closes the modal, its tile is still there, with reduced motion
+  ---
+  duration_ms: 1038.517899
+  type: 'test'
+  ...
+# Subtest: a stored answer closes the modal, its tile is gone: the one that took its place, with reduced motion
+ok 4 - a stored answer closes the modal, its tile is gone: the one that took its place, with reduced motion
+  ---
+  duration_ms: 1002.813699
+  type: 'test'
+  ...
+# Subtest: a stored answer closes the modal, it was the last one: the last that is left, with reduced motion
+ok 5 - a stored answer closes the modal, it was the last one: the last that is left, with reduced motion
+  ---
+  duration_ms: 893.257781
+  type: 'test'
+  ...
+# Subtest: a stored answer closes the modal, no tile is left: the selected tab, with reduced motion
+ok 6 - a stored answer closes the modal, no tile is left: the selected tab, with reduced motion
+  ---
+  duration_ms: 921.082558
+  type: 'test'
+  ...
+# Subtest: Escape and the close button: the tile that opened it, with motion
+ok 7 - Escape and the close button: the tile that opened it, with motion
+  ---
+  duration_ms: 6260.466757
+  type: 'test'
+  ...
+# Subtest: Escape when that tile is gone: the one that took its place, with motion
+ok 8 - Escape when that tile is gone: the one that took its place, with motion
+  ---
+  duration_ms: 5738.105731
+  type: 'test'
+  ...
+# Subtest: a stored answer closes the modal, its tile is still there, with motion
+ok 9 - a stored answer closes the modal, its tile is still there, with motion
+  ---
+  duration_ms: 5584.583476
+  type: 'test'
+  ...
+# Subtest: a stored answer closes the modal, its tile is gone: the one that took its place, with motion
+ok 10 - a stored answer closes the modal, its tile is gone: the one that took its place, with motion
+  ---
+  duration_ms: 5695.264224
+  type: 'test'
+  ...
+# Subtest: a stored answer closes the modal, it was the last one: the last that is left, with motion
+ok 11 - a stored answer closes the modal, it was the last one: the last that is left, with motion
+  ---
+  duration_ms: 6001.54018
+  type: 'test'
+  ...
+# Subtest: a stored answer closes the modal, no tile is left: the selected tab, with motion
+ok 12 - a stored answer closes the modal, no tile is left: the selected tab, with motion
+  ---
+  duration_ms: 5609.849113
+  type: 'test'
+  ...
+# Subtest: a stored answer, and the tile goes away a moment later: the focus is not lost with it
+ok 13 - a stored answer, and the tile goes away a moment later: the focus is not lost with it
+  ---
+  duration_ms: 1097.322372
+  type: 'test'
+  ...
+# Subtest: a stored answer, and the tile goes away while the modal still closes
+ok 14 - a stored answer, and the tile goes away while the modal still closes
+  ---
+  duration_ms: 5593.462178
+  type: 'test'
+  ...
+# Subtest: a modal that is closed while Kiblet does not answer: the start line of that state
+ok 15 - a modal that is closed while Kiblet does not answer: the start line of that state
+  ---
+  duration_ms: 979.055646
+  type: 'test'
+  ...
+# Subtest: opening: the start line of the modal, which names the project and who proposed the rule
+ok 16 - opening: the start line of the modal, which names the project and who proposed the rule
+  ---
+  duration_ms: 773.71942
+  type: 'test'
+  ...
+# Subtest: an answer is sent, and its result comes: the start line
+ok 17 - an answer is sent, and its result comes: the start line
+  ---
+  duration_ms: 1108.225197
+  type: 'test'
+  ...
+# Subtest: another state of the modal: the start line, when the button with the focus goes away: the details changed
+ok 18 - another state of the modal: the start line, when the button with the focus goes away: the details changed
+  ---
+  duration_ms: 979.054289
+  type: 'test'
+  ...
+# Subtest: another state of the modal: the start line, when the button with the focus goes away: a text is missing
+ok 19 - another state of the modal: the start line, when the button with the focus goes away: a text is missing
+  ---
+  duration_ms: 888.443053
+  type: 'test'
+  ...
+# Subtest: another state of the modal: the start line, when the button with the focus goes away: the details could not be read
+ok 20 - another state of the modal: the start line, when the button with the focus goes away: the details could not be read
+  ---
+  duration_ms: 906.133858
+  type: 'test'
+  ...
+# Subtest: another state of the modal: the start line, when the button with the focus goes away: it no longer waits
+ok 21 - another state of the modal: the start line, when the button with the focus goes away: it no longer waits
+  ---
+  duration_ms: 941.143167
+  type: 'test'
+  ...
+# Subtest: another state of the modal: the start line, when the button with the focus goes away: Kiblet does not answer
+ok 22 - another state of the modal: the start line, when the button with the focus goes away: Kiblet does not answer
+  ---
+  duration_ms: 867.706758
+  type: 'test'
+  ...
+# Subtest: another state of the modal: the start line, when the button with the focus goes away: the sign-in has ended
+ok 23 - another state of the modal: the start line, when the button with the focus goes away: the sign-in has ended
+  ---
+  duration_ms: 979.44881
+  type: 'test'
+  ...
+# Subtest: a preview that is lost: the start line, when "Approve" goes away
+ok 24 - a preview that is lost: the start line, when "Approve" goes away
+  ---
+  duration_ms: 1048.237377
+  type: 'test'
+  ...
+# Subtest: a control that has the focus and stays keeps it
+ok 25 - a control that has the focus and stays keeps it
+  ---
+  duration_ms: 891.80074
+  type: 'test'
+  ...
+# Subtest: "Go on with the new state" and "Read it again": the start line
+ok 26 - "Go on with the new state" and "Read it again": the start line
+  ---
+  duration_ms: 1177.452975
+  type: 'test'
+  ...
+# Subtest: "Reject": the start line of the confirmation; Back and Escape: "Reject" again
+ok 27 - "Reject": the start line of the confirmation; Back and Escape: "Reject" again
+  ---
+  duration_ms: 1309.229219
+  type: 'test'
+  ...
+# Subtest: a changed state during the confirmation: the start line of the rule
+ok 28 - a changed state during the confirmation: the start line of the rule
+  ---
+  duration_ms: 987.706439
+  type: 'test'
+  ...
+# Subtest: the short message is closed: the selected tab
+ok 29 - the short message is closed: the selected tab
+  ---
+  duration_ms: 1076.663166
+  type: 'test'
+  ...
+# Subtest: "Try again" above the tabs works: the message goes, and the focus is on the selected tab
+ok 30 - "Try again" above the tabs works: the message goes, and the focus is on the selected tab
+  ---
+  duration_ms: 832.962032
+  type: 'test'
+  ...
+# Subtest: the whole screen becomes "offline": its start line; back to the rules: the selected tab
+ok 31 - the whole screen becomes "offline": its start line; back to the rules: the selected tab
+  ---
+  duration_ms: 808.733505
+  type: 'test'
+  ...
+# Subtest: the whole screen becomes "signed-out": its start line; back to the rules: the selected tab
+ok 32 - the whole screen becomes "signed-out": its start line; back to the rules: the selected tab
+  ---
+  duration_ms: 845.973694
+  type: 'test'
+  ...
+# Subtest: the first reading ends in a failure: the start line of that state
+ok 33 - the first reading ends in a failure: the start line of that state
+  ---
+  duration_ms: 951.237288
+  type: 'test'
+  ...
+# Subtest: "See approved rules": the selected tab, which is "Approved" now
+ok 34 - "See approved rules": the selected tab, which is "Approved" now
+  ---
+  duration_ms: 785.20028
+  type: 'test'
+  ...
+# Subtest: the tile with the focus goes away without a modal: the one that took its place
+ok 35 - the tile with the focus goes away without a modal: the one that took its place
+  ---
+  duration_ms: 887.144995
+  type: 'test'
+  ...
+# Subtest: a result after closing leaves the focus where it is
+ok 36 - a result after closing leaves the focus where it is
+  ---
+  duration_ms: 1109.413046
+  type: 'test'
+  ...
+# Subtest: new data takes no focus from outside of the screen
+ok 37 - new data takes no focus from outside of the screen
+  ---
+  duration_ms: 785.709398
+  type: 'test'
+  ...
+1..37
+# tests 37
+# suites 0
+# pass 37
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 71305.717095
+story-test: studio-rules: packages/studio-rules/test/browser/focus.test.mjs exit 0
+TAP version 13
+# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
+# Subtest: 1280 pixels: 3 columns of the same width
+ok 1 - 1280 pixels: 3 columns of the same width
+  ---
+  duration_ms: 1375.328181
+  type: 'test'
+  ...
+# Subtest: 1280 pixels: the tile with high priority is 2 columns wide and is the first
+ok 2 - 1280 pixels: the tile with high priority is 2 columns wide and is the first
+  ---
+  duration_ms: 573.713363
+  type: 'test'
+  ...
+# Subtest: 1280 pixels: the order on the page is the order of the source, and no tile lies over another
+ok 3 - 1280 pixels: the order on the page is the order of the source, and no tile lies over another
+  ---
+  duration_ms: 753.000827
+  type: 'test'
+  ...
+# Subtest: 900 pixels: 2 columns of the same width
+ok 4 - 900 pixels: 2 columns of the same width
+  ---
+  duration_ms: 626.553773
+  type: 'test'
+  ...
+# Subtest: 900 pixels: the tile with high priority is 2 columns wide and is the first
+ok 5 - 900 pixels: the tile with high priority is 2 columns wide and is the first
+  ---
+  duration_ms: 720.887546
+  type: 'test'
+  ...
+# Subtest: 900 pixels: the order on the page is the order of the source, and no tile lies over another
+ok 6 - 900 pixels: the order on the page is the order of the source, and no tile lies over another
+  ---
+  duration_ms: 565.355839
+  type: 'test'
+  ...
+# Subtest: 390 pixels: 1 columns of the same width
+ok 7 - 390 pixels: 1 columns of the same width
+  ---
+  duration_ms: 614.280403
+  type: 'test'
+  ...
+# Subtest: 390 pixels: the tile with high priority is 1 columns wide and is the first
+ok 8 - 390 pixels: the tile with high priority is 1 columns wide and is the first
+  ---
+  duration_ms: 582.073838
+  type: 'test'
+  ...
+# Subtest: 390 pixels: the order on the page is the order of the source, and no tile lies over another
+ok 9 - 390 pixels: the order on the page is the order of the source, and no tile lies over another
+  ---
+  duration_ms: 586.746729
+  type: 'test'
+  ...
+# Subtest: Tab goes through the tiles in the same order
+ok 10 - Tab goes through the tiles in the same order
+  ---
+  duration_ms: 776.027637
+  type: 'test'
+  ...
+# Subtest: several rules with high priority come first, in the order of the data
+ok 11 - several rules with high priority come first, in the order of the data
+  ---
+  duration_ms: 610.802272
+  type: 'test'
+  ...
+# Subtest: the number of columns follows the width of the screen itself, not the one of the window
+ok 12 - the number of columns follows the width of the screen itself, not the one of the window
+  ---
+  duration_ms: 654.944479
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 9140.329479
+story-test: studio-rules: packages/studio-rules/test/browser/layout.test.mjs exit 0
+TAP version 13
+# browser: Chromium 159.0.8154.112 (PLAYWRIGHT_BROWSERS_PATH)
+# Subtest: with the keyboard alone: open a waiting rule, read it, approve it, and be back on the mosaic
+ok 1 - with the keyboard alone: open a waiting rule, read it, approve it, and be back on the mosaic
+  ---
+  duration_ms: 1465.61131
+  type: 'test'
+  ...
+# Subtest: approving for a public project: the statement and both numbers are in the event
+ok 2 - approving for a public project: the statement and both numbers are in the event
+  ---
+  duration_ms: 819.386648
+  type: 'test'
+  ...
+# Subtest: rejecting: the confirmation says that it cannot be taken back, and only its button sends
+ok 3 - rejecting: the confirmation says that it cannot be taken back, and only its button sends
+  ---
+  duration_ms: 900.660544
+  type: 'test'
+  ...
+# Subtest: Back, Escape and the close button go from the confirmation to the rule and send nothing
+ok 4 - Back, Escape and the close button go from the confirmation to the rule and send nothing
+  ---
+  duration_ms: 1605.19493
+  type: 'test'
+  ...
+# Subtest: two quick presses on "Approve" send one event, also with a press on "Reject" after it
+ok 5 - two quick presses on "Approve" send one event, also with a press on "Reject" after it
+  ---
+  duration_ms: 766.54749
+  type: 'test'
+  ...
+# Subtest: a double click does one thing: what appears under the pointer after the first click is not pressed
+ok 6 - a double click does one thing: what appears under the pointer after the first click is not pressed
+  ---
+  duration_ms: 1627.247764
+  type: 'test'
+  ...
+# Subtest: a double click on a tile opens its modal, and Escape closes it
+ok 7 - a double click on a tile opens its modal, and Escape closes it
+  ---
+  duration_ms: 1053.034636
+  type: 'test'
+  ...
+# Subtest: "Try again": Enter that is held sends one event; pressed again it sends a second one
+ok 8 - "Try again": Enter that is held sends one event; pressed again it sends a second one
+  ---
+  duration_ms: 1093.129199
+  type: 'test'
+  ...
+# Subtest: "Check the address": Enter that is held sends one event; pressed again it sends a second one
+ok 9 - "Check the address": Enter that is held sends one event; pressed again it sends a second one
+  ---
+  duration_ms: 1139.329881
+  type: 'test'
+  ...
+# Subtest: "Sign in again": Enter that is held sends one event; pressed again it sends a second one
+ok 10 - "Sign in again": Enter that is held sends one event; pressed again it sends a second one
+  ---
+  duration_ms: 1069.171982
+  type: 'test'
+  ...
+# Subtest: a press in the moment in which the host supplies other data names what was on the screen
+ok 11 - a press in the moment in which the host supplies other data names what was on the screen
+  ---
+  duration_ms: 992.960553
+  type: 'test'
+  ...
+# Subtest: the screen "offline": each button sends its own event, once and without content
+ok 12 - the screen "offline": each button sends its own event, once and without content
+  ---
+  duration_ms: 904.13723
+  type: 'test'
+  ...
+# Subtest: the screen "error": each button sends its own event, once and without content
+ok 13 - the screen "error": each button sends its own event, once and without content
+  ---
+  duration_ms: 760.769762
+  type: 'test'
+  ...
+# Subtest: the screen "signed-out": each button sends its own event, once and without content
+ok 14 - the screen "signed-out": each button sends its own event, once and without content
+  ---
+  duration_ms: 668.128692
+  type: 'test'
+  ...
+# Subtest: "Try again" above the tabs and in a list that could not be read
+ok 15 - "Try again" above the tabs and in a list that could not be read
+  ---
+  duration_ms: 874.576012
+  type: 'test'
+  ...
+# Subtest: "Sign in again" in the modal sends its event
+ok 16 - "Sign in again" in the modal sends its event
+  ---
+  duration_ms: 943.303189
+  type: 'test'
+  ...
+# Subtest: what stays in the screen sends no event: tabs, "See approved rules", closing, a changed state, a message
+ok 17 - what stays in the screen sends no event: tabs, "See approved rules", closing, a changed state, a message
+  ---
+  duration_ms: 1065.103464
+  type: 'test'
+  ...
+# Subtest: "Close this message" on one of two messages closes that one, and the focus goes to the selected tab
+ok 18 - "Close this message" on one of two messages closes that one, and the focus goes to the selected tab
+  ---
+  duration_ms: 1520.514127
+  type: 'test'
+  ...
+# Subtest: a click outside does nothing: the modal stays, and no event is sent
+ok 19 - a click outside does nothing: the modal stays, and no event is sent
+  ---
+  duration_ms: 799.338186
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a new rule for a private project
+ok 20 - the tags of a tile: a new rule for a private project
+  ---
+  duration_ms: 527.381414
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: high priority
+ok 21 - the tags of a tile: high priority
+  ---
+  duration_ms: 524.833659
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a change
+ok 22 - the tags of a tile: a change
+  ---
+  duration_ms: 622.065658
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: it is not known if there is a version in force
+ok 23 - the tags of a tile: it is not known if there is a version in force
+  ---
+  duration_ms: 525.468461
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a public project
+ok 24 - the tags of a tile: a public project
+  ---
+  duration_ms: 631.007293
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a hidden character in the text
+ok 25 - the tags of a tile: a hidden character in the text
+  ---
+  duration_ms: 486.976187
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a hidden character in a file
+ok 26 - the tags of a tile: a hidden character in a file
+  ---
+  duration_ms: 543.07197
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a hidden character that only Kiblet names
+ok 27 - the tags of a tile: a hidden character that only Kiblet names
+  ---
+  duration_ms: 449.096095
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: a long row of spaces
+ok 28 - the tags of a tile: a long row of spaces
+  ---
+  duration_ms: 491.817805
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: an unknown priority
+ok 29 - the tags of a tile: an unknown priority
+  ---
+  duration_ms: 526.451038
+  type: 'test'
+  ...
+# Subtest: the tags of a tile: everything
+ok 30 - the tags of a tile: everything
+  ---
+  duration_ms: 491.625664
+  type: 'test'
+  ...
+# Subtest: a tile shows the text, where it counts and when it was proposed; the tab shows the number
+ok 31 - a tile shows the text, where it counts and when it was proposed; the tab shows the number
+  ---
+  duration_ms: 518.574015
+  type: 'test'
+  ...
+# Subtest: a list without a known number shows none
+ok 32 - a list without a known number shows none
+  ---
+  duration_ms: 529.139861
+  type: 'test'
+  ...
+# Subtest: the accessible name of a tile is its text; a hidden character is named in it, and nothing more
+ok 33 - the accessible name of a tile is its text; a hidden character is named in it, and nothing more
+  ---
+  duration_ms: 637.931845
+  type: 'test'
+  ...
+# Subtest: a long text is shortened in the tile, which says so, and whole in the modal
+ok 34 - a long text is shortened in the tile, which says so, and whole in the modal
+  ---
+  duration_ms: 784.343168
+  type: 'test'
+  ...
+# Subtest: digits of equal width are not used for the text of a rule or for the date of a tile (FR-027)
+ok 35 - digits of equal width are not used for the text of a rule or for the date of a tile (FR-027)
+  ---
+  duration_ms: 762.822862
+  type: 'test'
+  ...
+# Subtest: no approved rule: the tab "Approved" says so
+ok 36 - no approved rule: the tab "Approved" says so
+  ---
+  duration_ms: 744.709423
+  type: 'test'
+  ...
+# Subtest: the modal shows every field of the rule
+ok 37 - the modal shows every field of the rule
+  ---
+  duration_ms: 807.869628
+  type: 'test'
+  ...
+# Subtest: the facts of a rule for all projects without kinds, files and source, from a person
+ok 38 - the facts of a rule for all projects without kinds, files and source, from a person
+  ---
+  duration_ms: 828.706224
+  type: 'test'
+  ...
+# Subtest: where a rule counts: a public project, and all projects with public ones
+ok 39 - where a rule counts: a public project, and all projects with public ones
+  ---
+  duration_ms: 1584.716792
+  type: 'test'
+  ...
+# Subtest: an unknown priority and an unknown kind are shown as they are
+ok 40 - an unknown priority and an unknown kind are shown as they are
+  ---
+  duration_ms: 821.716716
+  type: 'test'
+  ...
+# Subtest: every link is shown, with its kind, its part and what it points to
+ok 41 - every link is shown, with its kind, its part and what it points to
+  ---
+  duration_ms: 712.960894
+  type: 'test'
+  ...
+# Subtest: US2-1: markup is text, in the tile and in the modal, and nothing is a link
+ok 42 - US2-1: markup is text, in the tile and in the modal, and nothing is a link
+  ---
+  duration_ms: 780.653209
+  type: 'test'
+  ...
+# Subtest: US2-2, US2-3: a zero-width space gives the warning before the text and a mark at its place
+ok 43 - US2-2, US2-3: a zero-width space gives the warning before the text and a mark at its place
+  ---
+  duration_ms: 869.680377
+  type: 'test'
+  ...
+# Subtest: US2-2, US2-3: a control character gives the warning before the text and a mark at its place
+ok 44 - US2-2, US2-3: a control character gives the warning before the text and a mark at its place
+  ---
+  duration_ms: 836.912319
+  type: 'test'
+  ...
+# Subtest: US2-2, US2-3: a blank sign gives the warning before the text and a mark at its place
+ok 45 - US2-2, US2-3: a blank sign gives the warning before the text and a mark at its place
+  ---
+  duration_ms: 785.936215
+  type: 'test'
+  ...
+# Subtest: US2-2, US2-3: unusual spaces in a row gives the warning before the text and a mark at its place
+ok 46 - US2-2, US2-3: unusual spaces in a row gives the warning before the text and a mark at its place
+  ---
+  duration_ms: 767.755089
+  type: 'test'
+  ...
+# Subtest: US2-4: a long row of spaces and tabs have a mark with their number, without a warning
+ok 47 - US2-4: a long row of spaces and tabs have a mark with their number, without a warning
+  ---
+  duration_ms: 690.844193
+  type: 'test'
+  ...
+# Subtest: US2-5, FR-009: the warning names each field, and the mark is in that field
+ok 48 - US2-5, FR-009: the warning names each field, and the mark is in that field
+  ---
+  duration_ms: 796.234988
+  type: 'test'
+  ...
+# Subtest: US2-6, FR-010: a field that only Kiblet names is in the warning, which says that the place could not be marked
+ok 49 - US2-6, FR-010: a field that only Kiblet names is in the warning, which says that the place could not be marked
+  ---
+  duration_ms: 776.245083
+  type: 'test'
+  ...
+# Subtest: FR-009: a hidden character in the version in force, in a clash and in an ending rule has its own warning and mark
+ok 50 - FR-009: a hidden character in the version in force, in a clash and in an ending rule has its own warning and mark
+  ---
+  duration_ms: 749.993469
+  type: 'test'
+  ...
+# Subtest: US2-7: a change shows the text now and after the yes, and each other field that differs with both values
+ok 51 - US2-7: a change shows the text now and after the yes, and each other field that differs with both values
+  ---
+  duration_ms: 763.969403
+  type: 'test'
+  ...
+# Subtest: US2-7: the same project that was public and is private is a difference, and nothing else is
+ok 52 - US2-7: the same project that was public and is private is a difference, and nothing else is
+  ---
+  duration_ms: 767.253805
+  type: 'test'
+  ...
+# Subtest: US2-7: another order of kinds and files is not shown as a difference
+ok 53 - US2-7: another order of kinds and files is not shown as a difference
+  ---
+  duration_ms: 799.520987
+  type: 'test'
+  ...
+# Subtest: US2-8: a clash shows the other rule and says that both would count, or that it does not count now
+ok 54 - US2-8: a clash shows the other rule and says that both would count, or that it does not count now
+  ---
+  duration_ms: 1472.80942
+  type: 'test'
+  ...
+# Subtest: US2-9: the rules that a yes ends, and a version that waits there, each with its full text
+ok 55 - US2-9: the rules that a yes ends, and a version that waits there, each with its full text
+  ---
+  duration_ms: 876.790147
+  type: 'test'
+  ...
+# Subtest: US2-10: the public statement, the source and each link that is left out
+ok 56 - US2-10: the public statement, the source and each link that is left out
+  ---
+  duration_ms: 797.981669
+  type: 'test'
+  ...
+# Subtest: US2-10: without a source nothing is said about it
+ok 57 - US2-10: without a source nothing is said about it
+  ---
+  duration_ms: 784.334584
+  type: 'test'
+  ...
+# Subtest: a public preview that says something else than the rule shows it
+ok 58 - a public preview that says something else than the rule shows it
+  ---
+  duration_ms: 933.932236
+  type: 'test'
+  ...
+# Subtest: US2-11: a right-to-left text has its own direction and turns nothing beside it
+ok 59 - US2-11: a right-to-left text has its own direction and turns nothing beside it
+  ---
+  duration_ms: 736.06677
+  type: 'test'
+  ...
+# Subtest: US2-12: public projects do not get the rule with this yes, and Studio asks about them next
+ok 60 - US2-12: public projects do not get the rule with this yes, and Studio asks about them next
+  ---
+  duration_ms: 1451.347962
+  type: 'test'
+  ...
+# Subtest: US2-12, FR-040: what public projects lose, with the rule itself
+ok 61 - US2-12, FR-040: what public projects lose, with the rule itself
+  ---
+  duration_ms: 1186.536571
+  type: 'test'
+  ...
+# Subtest: US2-13: a replaced part shows the part and the other rule, which stays
+ok 62 - US2-13: a replaced part shows the part and the other rule, which stays
+  ---
+  duration_ms: 570.389691
+  type: 'test'
+  ...
+# Subtest: US2-14: before the details are there the modal shows the tile's data and offers no answer
+ok 63 - US2-14: before the details are there the modal shows the tile's data and offers no answer
+  ---
+  duration_ms: 620.938862
+  type: 'test'
+  ...
+# Subtest: US7-6: the sign-in ends after no answer: "Your answer was not stored" is not said
+ok 64 - US7-6: the sign-in ends after no answer: "Your answer was not stored" is not said
+  ---
+  duration_ms: 574.533333
+  type: 'test'
+  ...
+# Subtest: US7-6: the sign-in ends after the result "stored": "Your answer was not stored" is not said
+ok 65 - US7-6: the sign-in ends after the result "stored": "Your answer was not stored" is not said
+  ---
+  duration_ms: 864.433384
+  type: 'test'
+  ...
+# Subtest: US7-6: the sign-in ends after the result "lost": "Your answer was not stored" is not said
+ok 66 - US7-6: the sign-in ends after the result "lost": "Your answer was not stored" is not said
+  ---
+  duration_ms: 734.135343
+  type: 'test'
+  ...
+# Subtest: US7-6: the sign-in ends after the result "signed-out": "Your answer was not stored" is said
+ok 67 - US7-6: the sign-in ends after the result "signed-out": "Your answer was not stored" is said
+  ---
+  duration_ms: 782.945485
+  type: 'test'
+  ...
+# Subtest: US2-15: details that could not be read: only "Read it again", which sends its event
+ok 68 - US2-15: details that could not be read: only "Read it again", which sends its event
+  ---
+  duration_ms: 619.392709
+  type: 'test'
+  ...
+# Subtest: the newest text that was shown stays while its details are "reading"
+ok 69 - the newest text that was shown stays while its details are "reading"
+  ---
+  duration_ms: 697.095604
+  type: 'test'
+  ...
+# Subtest: the newest text that was shown stays while its details are "unread"
+ok 70 - the newest text that was shown stays while its details are "unread"
+  ---
+  duration_ms: 716.621801
+  type: 'test'
+  ...
+# Subtest: a text that is missing is said at its place, and only "Reject" is offered
+ok 71 - a text that is missing is said at its place, and only "Reject" is offered
+  ---
+  duration_ms: 558.03334
+  type: 'test'
+  ...
+# Subtest: a project of the preview becomes public or private: the modal names it and offers only to go on
+ok 72 - a project of the preview becomes public or private: the modal names it and offers only to go on
+  ---
+  duration_ms: 961.005718
+  type: 'test'
+  ...
+# Subtest: no state of the modal has a field to fill in, or asks for a password
+ok 73 - no state of the modal has a field to fill in, or asks for a password
+  ---
+  duration_ms: 806.402316
+  type: 'test'
+  ...
+# Subtest: the address in the offline modal is the one of the host
+ok 74 - the address in the offline modal is the one of the host
+  ---
+  duration_ms: 636.966185
+  type: 'test'
+  ...
+# Subtest: a rule text that is copied from the screen equals the original, without its marks
+ok 75 - a rule text that is copied from the screen equals the original, without its marks
+  ---
+  duration_ms: 572.119982
+  type: 'test'
+  ...
+# Subtest: two texts that are copied together are two lines
+ok 76 - two texts that are copied together are two lines
+  ---
+  duration_ms: 629.271637
+  type: 'test'
+  ...
+# Subtest: line breaks of a rule text are shown, in the modal and in the tile
+ok 77 - line breaks of a rule text are shown, in the modal and in the tile
+  ---
+  duration_ms: 622.104265
+  type: 'test'
+  ...
+1..77
+# tests 77
+# suites 0
+# pass 77
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 63933.686051
+story-test: studio-rules: packages/studio-rules/test/browser/proposal.test.mjs exit 0
+TAP version 13
+# Subtest: waiting rules and questions are added up; approved rules do not count
+ok 1 - waiting rules and questions are added up; approved rules do not count
+  ---
+  duration_ms: 1.052168
+  type: 'test'
+  ...
+# Subtest: nothing waits: the number is 0, not "not known"
+ok 2 - nothing waits: the number is 0, not "not known"
+  ---
+  duration_ms: 0.119361
+  type: 'test'
+  ...
+# Subtest: a list that could not be read again keeps its number
+ok 3 - a list that could not be read again keeps its number
+  ---
+  duration_ms: 0.985525
+  type: 'test'
+  ...
+# Subtest: not known while one of the two lists is "reading"
+ok 4 - not known while one of the two lists is "reading"
+  ---
+  duration_ms: 0.21244
+  type: 'test'
+  ...
+# Subtest: not known while one of the two lists is "unread"
+ok 5 - not known while one of the two lists is "unread"
+  ---
+  duration_ms: 0.089446
+  type: 'test'
+  ...
+# Subtest: not known while the screen is "loading", also with the last data
+ok 6 - not known while the screen is "loading", also with the last data
+  ---
+  duration_ms: 0.159895
+  type: 'test'
+  ...
+# Subtest: not known while the screen is "error", also with the last data
+ok 7 - not known while the screen is "error", also with the last data
+  ---
+  duration_ms: 0.111735
+  type: 'test'
+  ...
+# Subtest: not known while the screen is "offline", also with the last data
+ok 8 - not known while the screen is "offline", also with the last data
+  ---
+  duration_ms: 0.065717
+  type: 'test'
+  ...
+# Subtest: not known while the screen is "signed-out", also with the last data
+ok 9 - not known while the screen is "signed-out", also with the last data
+  ---
+  duration_ms: 0.252524
+  type: 'test'
+  ...
+# Subtest: the list of approved rules does not matter
+ok 10 - the list of approved rules does not matter
+  ---
+  duration_ms: 1.714615
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 123.93193
 story-test: studio-rules: packages/studio-rules/test/logic/count.test.mjs exit 0
 TAP version 13
 # Subtest: today: "Today, 09:12"
 ok 1 - today: "Today, 09:12"
   ---
-  duration_ms: 27.850457
+  duration_ms: 17.868497
   type: 'test'
   ...
 # Subtest: another day of this year: "28 December, 15:20"
 ok 2 - another day of this year: "28 December, 15:20"
   ---
-  duration_ms: 0.318208
+  duration_ms: 0.39634
   type: 'test'
   ...
 # Subtest: yesterday has its date: "29 December, 09:12"
 ok 3 - yesterday has its date: "29 December, 09:12"
   ---
-  duration_ms: 0.201646
+  duration_ms: 0.208717
   type: 'test'
   ...
 # Subtest: another year is named: "28 December 2025, 15:20"
 ok 4 - another year is named: "28 December 2025, 15:20"
   ---
-  duration_ms: 0.158743
+  duration_ms: 0.153774
   type: 'test'
   ...
 # Subtest: a day and an hour with one digit: "5 January, 07:05"
 ok 5 - a day and an hour with one digit: "5 January, 07:05"
   ---
-  duration_ms: 0.263205
+  duration_ms: 0.268892
   type: 'test'
   ...
 # Subtest: summer time counts: "Today, 09:12"
 ok 6 - summer time counts: "Today, 09:12"
   ---
-  duration_ms: 1.59587
+  duration_ms: 0.265853
   type: 'test'
   ...
 # Subtest: a time with an offset of its own: "Today, 09:12"
 ok 7 - a time with an offset of its own: "Today, 09:12"
   ---
-  duration_ms: 0.33694
+  duration_ms: 0.225875
   type: 'test'
   ...
 # Subtest: after midnight in the zone: today: "Today, 00:30"
 ok 8 - after midnight in the zone: today: "Today, 00:30"
   ---
-  duration_ms: 0.158903
+  duration_ms: 1.616561
   type: 'test'
   ...
 # Subtest: the same moment in UTC: the day before: "29 December, 23:30"
 ok 9 - the same moment in UTC: the day before: "29 December, 23:30"
   ---
-  duration_ms: 0.371501
+  duration_ms: 0.497889
   type: 'test'
   ...
 # Subtest: the same moment west of it: the day before: "29 December, 18:30"
 ok 10 - the same moment west of it: the day before: "29 December, 18:30"
   ---
-  duration_ms: 0.382354
+  duration_ms: 0.439651
   type: 'test'
   ...
 # Subtest: midnight itself is 00:00: "Today, 00:00"
 ok 11 - midnight itself is 00:00: "Today, 00:00"
   ---
-  duration_ms: 0.338554
+  duration_ms: 0.200978
   type: 'test'
   ...
 # Subtest: the new year has begun in the zone: today: "Today, 00:10"
 ok 12 - the new year has begun in the zone: today: "Today, 00:10"
   ---
-  duration_ms: 0.29044
+  duration_ms: 0.122955
   type: 'test'
   ...
 # Subtest: the new year has begun in the zone: the old year is named: "31 December 2026, 23:30"
 ok 13 - the new year has begun in the zone: the old year is named: "31 December 2026, 23:30"
   ---
-  duration_ms: 0.234049
+  duration_ms: 0.09691
   type: 'test'
   ...
 1..13
@@ -1782,397 +2007,397 @@ ok 13 - the new year has begun in the zone: the old year is named: "31 December 
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 185.124511
+# duration_ms 156.315935
 story-test: studio-rules: packages/studio-rules/test/logic/dates.test.mjs exit 0
 TAP version 13
 # Subtest: a changed text is a difference
 ok 1 - a changed text is a difference
   ---
-  duration_ms: 4.846146
+  duration_ms: 2.809877
   type: 'test'
   ...
 # Subtest: no difference: the same data under other numbers
 ok 2 - no difference: the same data under other numbers
   ---
-  duration_ms: 0.843159
+  duration_ms: 1.158468
   type: 'test'
   ...
 # Subtest: another order of kinds, files and named fields is no difference, also in a rule beside it and in the preview
 ok 3 - another order of kinds, files and named fields is no difference, also in a rule beside it and in the preview
   ---
-  duration_ms: 7.030301
+  duration_ms: 1.579591
   type: 'test'
   ...
 # Subtest: another number of the same kind is a difference
 ok 4 - another number of the same kind is a difference
   ---
-  duration_ms: 0.225134
+  duration_ms: 0.260286
   type: 'test'
   ...
 # Subtest: the order of links is a difference: only the order of kinds, files and named fields says nothing
 ok 5 - the order of links is a difference: only the order of kinds, files and named fields says nothing
   ---
-  duration_ms: 0.353174
+  duration_ms: 0.291872
   type: 'test'
   ...
 # Subtest: a difference: the version
 ok 6 - a difference: the version
   ---
-  duration_ms: 0.158201
+  duration_ms: 0.174265
   type: 'test'
   ...
 # Subtest: a difference: the state of the version
 ok 7 - a difference: the state of the version
   ---
-  duration_ms: 2.73219
+  duration_ms: 0.204859
   type: 'test'
   ...
 # Subtest: a difference: the reason
 ok 8 - a difference: the reason
   ---
-  duration_ms: 0.17666
+  duration_ms: 0.136943
   type: 'test'
   ...
 # Subtest: a difference: the priority
 ok 9 - a difference: the priority
   ---
-  duration_ms: 0.222748
+  duration_ms: 0.248479
   type: 'test'
   ...
 # Subtest: a difference: where it counts
 ok 10 - a difference: where it counts
   ---
-  duration_ms: 0.331166
+  duration_ms: 0.337771
   type: 'test'
   ...
 # Subtest: a difference: the name of the project
 ok 11 - a difference: the name of the project
   ---
-  duration_ms: 0.180574
+  duration_ms: 1.109295
   type: 'test'
   ...
 # Subtest: a difference: whether that project is public
 ok 12 - a difference: whether that project is public
   ---
-  duration_ms: 0.129049
+  duration_ms: 0.176396
   type: 'test'
   ...
 # Subtest: a difference: whether it applies to a public project
 ok 13 - a difference: whether it applies to a public project
   ---
-  duration_ms: 0.13891
+  duration_ms: 0.121027
   type: 'test'
   ...
 # Subtest: a difference: the kinds of work
 ok 14 - a difference: the kinds of work
   ---
-  duration_ms: 0.135007
+  duration_ms: 0.157188
   type: 'test'
   ...
 # Subtest: a difference: the files
 ok 15 - a difference: the files
   ---
-  duration_ms: 0.128594
+  duration_ms: 0.15969
   type: 'test'
   ...
 # Subtest: a difference: the source
 ok 16 - a difference: the source
   ---
-  duration_ms: 0.171977
+  duration_ms: 0.116042
   type: 'test'
   ...
 # Subtest: a difference: the links
 ok 17 - a difference: the links
   ---
-  duration_ms: 2.664292
+  duration_ms: 0.158138
   type: 'test'
   ...
 # Subtest: a difference: who proposed it
 ok 18 - a difference: who proposed it
   ---
-  duration_ms: 0.235622
+  duration_ms: 0.689275
   type: 'test'
   ...
 # Subtest: a difference: the answer
 ok 19 - a difference: the answer
   ---
-  duration_ms: 3.018238
+  duration_ms: 0.120978
   type: 'test'
   ...
 # Subtest: a difference: the fields that Kiblet names
 ok 20 - a difference: the fields that Kiblet names
   ---
-  duration_ms: 0.182947
+  duration_ms: 0.174662
   type: 'test'
   ...
 # Subtest: a difference: a field that this screen does not know
 ok 21 - a difference: a field that this screen does not know
   ---
-  duration_ms: 0.125525
+  duration_ms: 0.100521
   type: 'test'
   ...
 # Subtest: a difference: a version in force that is there now
 ok 22 - a difference: a version in force that is there now
   ---
-  duration_ms: 0.14559
+  duration_ms: 0.119434
   type: 'test'
   ...
 # Subtest: a difference: the text of the version in force
 ok 23 - a difference: the text of the version in force
   ---
-  duration_ms: 0.168944
+  duration_ms: 0.224081
   type: 'test'
   ...
 # Subtest: a difference: a rule that the yes ends
 ok 24 - a difference: a rule that the yes ends
   ---
-  duration_ms: 3.005688
+  duration_ms: 3.611858
   type: 'test'
   ...
 # Subtest: a difference: the text of a rule that the yes ends
 ok 25 - a difference: the text of a rule that the yes ends
   ---
-  duration_ms: 1.735771
+  duration_ms: 0.197023
   type: 'test'
   ...
 # Subtest: a difference: the text of an ending rule that is missing now
 ok 26 - a difference: the text of an ending rule that is missing now
   ---
-  duration_ms: 4.822831
+  duration_ms: 0.144628
   type: 'test'
   ...
 # Subtest: a difference: a version that goes away
 ok 27 - a difference: a version that goes away
   ---
-  duration_ms: 0.231687
+  duration_ms: 0.452734
   type: 'test'
   ...
 # Subtest: a difference: a clash
 ok 28 - a difference: a clash
   ---
-  duration_ms: 0.127537
+  duration_ms: 0.366981
   type: 'test'
   ...
 # Subtest: a difference: the state of the rule it goes against
 ok 29 - a difference: the state of the rule it goes against
   ---
-  duration_ms: 0.197425
+  duration_ms: 0.189213
   type: 'test'
   ...
 # Subtest: a difference: a replaced part
 ok 30 - a difference: a replaced part
   ---
-  duration_ms: 0.145491
+  duration_ms: 0.182971
   type: 'test'
   ...
 # Subtest: a difference: only the preview changes, another text
 ok 31 - a difference: only the preview changes, another text
   ---
-  duration_ms: 0.505902
+  duration_ms: 4.006241
   type: 'test'
   ...
 # Subtest: a difference: only the preview changes, another project
 ok 32 - a difference: only the preview changes, another project
   ---
-  duration_ms: 0.117396
+  duration_ms: 0.219254
   type: 'test'
   ...
 # Subtest: a difference: only the preview changes, one more group
 ok 33 - a difference: only the preview changes, one more group
   ---
-  duration_ms: 0.160513
+  duration_ms: 0.156065
   type: 'test'
   ...
 # Subtest: a difference: only the preview changes, no group
 ok 34 - a difference: only the preview changes, no group
   ---
-  duration_ms: 0.087211
+  duration_ms: 0.107641
   type: 'test'
   ...
 # Subtest: a difference: only the preview changes, the source is not left out any more
 ok 35 - a difference: only the preview changes, the source is not left out any more
   ---
-  duration_ms: 0.182326
+  duration_ms: 0.236153
   type: 'test'
   ...
 # Subtest: a difference: only the preview changes, a link that is left out
 ok 36 - a difference: only the preview changes, a link that is left out
   ---
-  duration_ms: 0.142672
+  duration_ms: 0.163975
   type: 'test'
   ...
 # Subtest: a difference: whether a link can appear later
 ok 37 - a difference: whether a link can appear later
   ---
-  duration_ms: 0.183056
+  duration_ms: 0.268814
   type: 'test'
   ...
 # Subtest: a difference: only the public flag of a project in the preview goes from false to true
 ok 38 - a difference: only the public flag of a project in the preview goes from false to true
   ---
-  duration_ms: 0.253732
+  duration_ms: 0.371081
   type: 'test'
   ...
 # Subtest: a difference: only the public flag of a project in the preview goes from true to false
 ok 39 - a difference: only the public flag of a project in the preview goes from true to false
   ---
-  duration_ms: 4.020059
+  duration_ms: 0.405412
   type: 'test'
   ...
 # Subtest: a difference: only the public flag of a project in the preview goes from null to true
 ok 40 - a difference: only the public flag of a project in the preview goes from null to true
   ---
-  duration_ms: 0.312318
+  duration_ms: 0.448795
   type: 'test'
   ...
 # Subtest: a difference: only the public flag of a project in the preview goes from null to false
 ok 41 - a difference: only the public flag of a project in the preview goes from null to false
   ---
-  duration_ms: 9.384165
+  duration_ms: 6.703869
   type: 'test'
   ...
 # Subtest: a difference: only the public flag of a project in the preview goes from true to null
 ok 42 - a difference: only the public flag of a project in the preview goes from true to null
   ---
-  duration_ms: 0.306478
+  duration_ms: 0.277052
   type: 'test'
   ...
 # Subtest: a difference: only the public flag of a project in the preview goes from false to null
 ok 43 - a difference: only the public flag of a project in the preview goes from false to null
   ---
-  duration_ms: 0.249344
+  duration_ms: 0.251509
   type: 'test'
   ...
 # Subtest: a preview that is missing is no difference, whatever its projects are; other details still are one
 ok 44 - a preview that is missing is no difference, whatever its projects are; other details still are one
   ---
-  duration_ms: 0.220738
+  duration_ms: 0.237849
   type: 'test'
   ...
 # Subtest: a preview that is being read is no difference, whatever its projects are; other details still are one
 ok 45 - a preview that is being read is no difference, whatever its projects are; other details still are one
   ---
-  duration_ms: 0.129484
+  duration_ms: 0.201864
   type: 'test'
   ...
 # Subtest: a preview that is not read is no difference, whatever its projects are; other details still are one
 ok 46 - a preview that is not read is no difference, whatever its projects are; other details still are one
   ---
-  duration_ms: 0.117765
+  duration_ms: 0.144952
   type: 'test'
   ...
 # Subtest: details without content are no difference: missing
 ok 47 - details without content are no difference: missing
   ---
-  duration_ms: 0.077575
+  duration_ms: 0.099061
   type: 'test'
   ...
 # Subtest: details without content are no difference: reading
 ok 48 - details without content are no difference: reading
   ---
-  duration_ms: 0.058022
+  duration_ms: 0.07122
   type: 'test'
   ...
 # Subtest: details without content are no difference: unread
 ok 49 - details without content are no difference: unread
   ---
-  duration_ms: 0.108262
+  duration_ms: 0.072491
   type: 'test'
   ...
 # Subtest: details without content are no difference: gone
 ok 50 - details without content are no difference: gone
   ---
-  duration_ms: 0.061141
+  duration_ms: 0.071238
   type: 'test'
   ...
 # Subtest: a snapshot holds the details, the preview that the yes needs, and the public flag of each project in it
 ok 51 - a snapshot holds the details, the preview that the yes needs, and the public flag of each project in it
   ---
-  duration_ms: 2.270498
+  duration_ms: 0.41683
   type: 'test'
   ...
 # Subtest: a project is found by its id: one with the same name does not count
 ok 52 - a project is found by its id: one with the same name does not count
   ---
-  duration_ms: 0.129532
+  duration_ms: 0.099404
   type: 'test'
   ...
 # Subtest: a yes that needs no preview has none in its snapshot, also if the host supplies one
 ok 53 - a yes that needs no preview has none in its snapshot, also if the host supplies one
   ---
-  duration_ms: 0.089002
+  duration_ms: 0.076224
   type: 'test'
   ...
 # Subtest: a preview that is "reading" has no projects
 ok 54 - a preview that is "reading" has no projects
   ---
-  duration_ms: 0.054778
+  duration_ms: 0.060048
   type: 'test'
   ...
 # Subtest: a preview that is "unread" has no projects
 ok 55 - a preview that is "unread" has no projects
   ---
-  duration_ms: 0.032697
+  duration_ms: 0.034911
   type: 'test'
   ...
 # Subtest: details and previews with a lower number than the shown ones are ignored; an equal or a higher one counts
 ok 56 - details and previews with a lower number than the shown ones are ignored; an equal or a higher one counts
   ---
-  duration_ms: 0.16609
+  duration_ms: 0.184389
   type: 'test'
   ...
 # Subtest: a public flag that changed counts also if the preview with it is an old one
 ok 57 - a public flag that changed counts also if the preview with it is an old one
   ---
-  duration_ms: 0.153346
+  duration_ms: 0.082995
   type: 'test'
   ...
 # Subtest: the first details and the first preview are taken over, each when it arrives
 ok 58 - the first details and the first preview are taken over, each when it arrives
   ---
-  duration_ms: 0.108258
+  duration_ms: 0.126785
   type: 'test'
   ...
 # Subtest: what is there already is kept: changed, unread and missing parts replace nothing
 ok 59 - what is there already is kept: changed, unread and missing parts replace nothing
   ---
-  duration_ms: 0.05649
+  duration_ms: 0.071979
   type: 'test'
   ...
 # Subtest: the public flags go with their preview: a kept preview keeps its own
 ok 60 - the public flags go with their preview: a kept preview keeps its own
   ---
-  duration_ms: 0.532098
+  duration_ms: 0.610396
   type: 'test'
   ...
 # Subtest: going on takes everything that is shown
 ok 61 - going on takes everything that is shown
   ---
-  duration_ms: 0.108496
+  duration_ms: 0.375199
   type: 'test'
   ...
 # Subtest: going on while the preview is missing keeps the old one, with its flags, but only of the same version
 ok 62 - going on while the preview is missing keeps the old one, with its flags, but only of the same version
   ---
-  duration_ms: 0.073132
+  duration_ms: 0.144768
   type: 'test'
   ...
 # Subtest: going on while the preview is reading keeps the old one, with its flags, but only of the same version
 ok 63 - going on while the preview is reading keeps the old one, with its flags, but only of the same version
   ---
-  duration_ms: 0.032822
+  duration_ms: 0.06844
   type: 'test'
   ...
 # Subtest: going on while the preview is unread keeps the old one, with its flags, but only of the same version
 ok 64 - going on while the preview is unread keeps the old one, with its flags, but only of the same version
   ---
-  duration_ms: 0.030904
+  duration_ms: 0.056393
   type: 'test'
   ...
 # Subtest: a change while the modal was closed is a change when it is opened again with the answered state
 ok 65 - a change while the modal was closed is a change when it is opened again with the answered state
   ---
-  duration_ms: 0.943435
+  duration_ms: 0.595164
   type: 'test'
   ...
 1..65
@@ -2183,403 +2408,403 @@ ok 65 - a change while the modal was closed is a change when it is opened again 
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 398.542184
+# duration_ms 326.15552
 story-test: studio-rules: packages/studio-rules/test/logic/differences.test.mjs exit 0
 TAP version 13
 # Subtest: an empty text has no piece
 ok 1 - an empty text has no piece
   ---
-  duration_ms: 1.795618
+  duration_ms: 1.440155
   type: 'test'
   ...
 # Subtest: ordinary text is one piece, with its markup and line feeds
 ok 2 - ordinary text is one piece, with its markup and line feeds
   ---
-  duration_ms: 3.797355
+  duration_ms: 2.464373
   type: 'test'
   ...
 # Subtest: a hidden character is a piece of its own
 ok 3 - a hidden character is a piece of its own
   ---
-  duration_ms: 4.256017
+  duration_ms: 5.576948
   type: 'test'
   ...
 # Subtest: two hidden characters are two pieces
 ok 4 - two hidden characters are two pieces
   ---
-  duration_ms: 0.114458
+  duration_ms: 0.186299
   type: 'test'
   ...
 # Subtest: a hidden character at the start and at the end
 ok 5 - a hidden character at the start and at the end
   ---
-  duration_ms: 0.15678
+  duration_ms: 0.390793
   type: 'test'
   ...
 # Subtest: one and two spaces are not marked, also not at the end of a line
 ok 6 - one and two spaces are not marked, also not at the end of a line
   ---
-  duration_ms: 0.136342
+  duration_ms: 0.237009
   type: 'test'
   ...
 # Subtest: three spaces are marked
 ok 7 - three spaces are marked
   ---
-  duration_ms: 0.067929
+  duration_ms: 0.342551
   type: 'test'
   ...
 # Subtest: a row of spaces at the end of a line is marked
 ok 8 - a row of spaces at the end of a line is marked
   ---
-  duration_ms: 0.061195
+  duration_ms: 0.142607
   type: 'test'
   ...
 # Subtest: a single tab is marked
 ok 9 - a single tab is marked
   ---
-  duration_ms: 0.239079
+  duration_ms: 0.26261
   type: 'test'
   ...
 # Subtest: a row of tabs is one piece
 ok 10 - a row of tabs is one piece
   ---
-  duration_ms: 0.265074
+  duration_ms: 0.320175
   type: 'test'
   ...
 # Subtest: a tab after one space: only the tab is marked
 ok 11 - a tab after one space: only the tab is marked
   ---
-  duration_ms: 0.203723
+  duration_ms: 0.184315
   type: 'test'
   ...
 # Subtest: a mixed row of three has one piece for each kind in a row
 ok 12 - a mixed row of three has one piece for each kind in a row
   ---
-  duration_ms: 0.143575
+  duration_ms: 0.090978
   type: 'test'
   ...
 # Subtest: a longer mixed row
 ok 13 - a longer mixed row
   ---
-  duration_ms: 0.045434
+  duration_ms: 0.057534
   type: 'test'
   ...
 # Subtest: a carriage return before a line feed is ordinary
 ok 14 - a carriage return before a line feed is ordinary
   ---
-  duration_ms: 0.036592
+  duration_ms: 0.046462
   type: 'test'
   ...
 # Subtest: a carriage return alone is hidden
 ok 15 - a carriage return alone is hidden
   ---
-  duration_ms: 0.033854
+  duration_ms: 0.045713
   type: 'test'
   ...
 # Subtest: of two carriage returns before a line feed only the first is hidden
 ok 16 - of two carriage returns before a line feed only the first is hidden
   ---
-  duration_ms: 0.033615
+  duration_ms: 0.044078
   type: 'test'
   ...
 # Subtest: a carriage return after a line feed is hidden
 ok 17 - a carriage return after a line feed is hidden
   ---
-  duration_ms: 0.099011
+  duration_ms: 0.041921
   type: 'test'
   ...
 # Subtest: a carriage return at the end of the text is hidden
 ok 18 - a carriage return at the end of the text is hidden
   ---
-  duration_ms: 0.04507
+  duration_ms: 0.03999
   type: 'test'
   ...
 # Subtest: the list of unusual spaces is the one of Unicode
 ok 19 - the list of unusual spaces is the one of Unicode
   ---
-  duration_ms: 11.194601
+  duration_ms: 6.884463
   type: 'test'
   ...
 # Subtest: an unusual space, alone between letters: not marked
 ok 20 - an unusual space, alone between letters: not marked
   ---
-  duration_ms: 0.375933
+  duration_ms: 0.279346
   type: 'test'
   ...
 # Subtest: an unusual space, alone at the start and at the end of the text: not marked
 ok 21 - an unusual space, alone at the start and at the end of the text: not marked
   ---
-  duration_ms: 0.159521
+  duration_ms: 1.433983
   type: 'test'
   ...
 # Subtest: an unusual space, two of them with a letter between: not marked
 ok 22 - an unusual space, two of them with a letter between: not marked
   ---
-  duration_ms: 0.189985
+  duration_ms: 0.170522
   type: 'test'
   ...
 # Subtest: an unusual space, at the start of a row
 ok 23 - an unusual space, at the start of a row
   ---
-  duration_ms: 0.158723
+  duration_ms: 0.141185
   type: 'test'
   ...
 # Subtest: an unusual space, in the middle of a row
 ok 24 - an unusual space, in the middle of a row
   ---
-  duration_ms: 0.126149
+  duration_ms: 0.123082
   type: 'test'
   ...
 # Subtest: an unusual space, at the end of a row
 ok 25 - an unusual space, at the end of a row
   ---
-  duration_ms: 2.4047
+  duration_ms: 0.12543
   type: 'test'
   ...
 # Subtest: an unusual space, two in a row: both
 ok 26 - an unusual space, two in a row: both
   ---
-  duration_ms: 0.292654
+  duration_ms: 0.330871
   type: 'test'
   ...
 # Subtest: an unusual space, next to another unusual one: both
 ok 27 - an unusual space, next to another unusual one: both
   ---
-  duration_ms: 0.165967
+  duration_ms: 0.220839
   type: 'test'
   ...
 # Subtest: an unusual space, a row at the end of the text
 ok 28 - an unusual space, a row at the end of the text
   ---
-  duration_ms: 0.155549
+  duration_ms: 0.114858
   type: 'test'
   ...
 # Subtest: an unusual space, a row at the start of the text
 ok 29 - an unusual space, a row at the start of the text
   ---
-  duration_ms: 0.110065
+  duration_ms: 0.256125
   type: 'test'
   ...
 # Subtest: an unusual space, after three ordinary spaces: both have a mark
 ok 30 - an unusual space, after three ordinary spaces: both have a mark
   ---
-  duration_ms: 0.136353
+  duration_ms: 0.156557
   type: 'test'
   ...
 # Subtest: an unusual space, between two pairs of ordinary spaces: the pairs are not one row
 ok 31 - an unusual space, between two pairs of ordinary spaces: the pairs are not one row
   ---
-  duration_ms: 0.126958
+  duration_ms: 0.129464
   type: 'test'
   ...
 # Subtest: every code point of the properties and every blank sign is hidden, except the named ones
 ok 32 - every code point of the properties and every blank sign is hidden, except the named ones
   ---
-  duration_ms: 176.088339
+  duration_ms: 95.094736
   type: 'test'
   ...
 # Subtest: no other code point of the basic plane is marked
 ok 33 - no other code point of the basic plane is marked
   ---
-  duration_ms: 461.261048
+  duration_ms: 200.943442
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: with a variation selector
 ok 34 - an ordinary emoji is not marked: with a variation selector
   ---
-  duration_ms: 0.184515
+  duration_ms: 0.176227
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: a face with a variation selector
 ok 35 - an ordinary emoji is not marked: a face with a variation selector
   ---
-  duration_ms: 0.059249
+  duration_ms: 0.059917
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: a keycap
 ok 36 - an ordinary emoji is not marked: a keycap
   ---
-  duration_ms: 0.050409
+  duration_ms: 0.236868
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: a family, with joiners
 ok 37 - an ordinary emoji is not marked: a family, with joiners
   ---
-  duration_ms: 0.188341
+  duration_ms: 0.233138
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: joiners and variation selectors
 ok 38 - an ordinary emoji is not marked: joiners and variation selectors
   ---
-  duration_ms: 0.065343
+  duration_ms: 0.083075
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: with a skin colour
 ok 39 - an ordinary emoji is not marked: with a skin colour
   ---
-  duration_ms: 0.153215
+  duration_ms: 0.110298
   type: 'test'
   ...
 # Subtest: an ordinary emoji is not marked: a flag of two letters
 ok 40 - an ordinary emoji is not marked: a flag of two letters
   ---
-  duration_ms: 0.064845
+  duration_ms: 0.06516
   type: 'test'
   ...
 # Subtest: a variation selector after a letter is hidden
 ok 41 - a variation selector after a letter is hidden
   ---
-  duration_ms: 0.047046
+  duration_ms: 0.050829
   type: 'test'
   ...
 # Subtest: a second variation selector after an emoji is hidden
 ok 42 - a second variation selector after an emoji is hidden
   ---
-  duration_ms: 0.081758
+  duration_ms: 1.086606
   type: 'test'
   ...
 # Subtest: the selector for the text form is hidden
 ok 43 - the selector for the text form is hidden
   ---
-  duration_ms: 0.048044
+  duration_ms: 0.113213
   type: 'test'
   ...
 # Subtest: a variation selector after a digit without its keycap is hidden
 ok 44 - a variation selector after a digit without its keycap is hidden
   ---
-  duration_ms: 0.038466
+  duration_ms: 0.043031
   type: 'test'
   ...
 # Subtest: a joiner between letters is hidden
 ok 45 - a joiner between letters is hidden
   ---
-  duration_ms: 0.02984
+  duration_ms: 0.03483
   type: 'test'
   ...
 # Subtest: a joiner that follows a whole emoji is hidden
 ok 46 - a joiner that follows a whole emoji is hidden
   ---
-  duration_ms: 0.041894
+  duration_ms: 0.062308
   type: 'test'
   ...
 # Subtest: a joiner between emoji that are no sequence is hidden
 ok 47 - a joiner between emoji that are no sequence is hidden
   ---
-  duration_ms: 0.075413
+  duration_ms: 0.129751
   type: 'test'
   ...
 # Subtest: a flag made with tag characters: each tag is hidden
 ok 48 - a flag made with tag characters: each tag is hidden
   ---
-  duration_ms: 0.055337
+  duration_ms: 0.059642
   type: 'test'
   ...
 # Subtest: the non-joiner of a Persian word is hidden
 ok 49 - the non-joiner of a Persian word is hidden
   ---
-  duration_ms: 0.046373
+  duration_ms: 0.049926
   type: 'test'
   ...
 # Subtest: joining the pieces gives the text again, and no piece is empty
 ok 50 - joining the pieces gives the text again, and no piece is empty
   ---
-  duration_ms: 166.440903
+  duration_ms: 97.52488
   type: 'test'
   ...
 # Subtest: the names of marks
 ok 51 - the names of marks
   ---
-  duration_ms: 4.511235
+  duration_ms: 0.311635
   type: 'test'
   ...
 # Subtest: a hidden character without a name of its own is named by its number
 ok 52 - a hidden character without a name of its own is named by its number
   ---
-  duration_ms: 0.3436
+  duration_ms: 0.08414
   type: 'test'
   ...
 # Subtest: each unusual space has a name of its own
 ok 53 - each unusual space has a name of its own
   ---
-  duration_ms: 0.238896
+  duration_ms: 0.199851
   type: 'test'
   ...
 # Subtest: plainText has each mark in brackets, in place of its characters
 ok 54 - plainText has each mark in brackets, in place of its characters
   ---
-  duration_ms: 0.126054
+  duration_ms: 0.164426
   type: 'test'
   ...
 # Subtest: plainText of the pieces is the one of the text
 ok 55 - plainText of the pieces is the one of the text
   ---
-  duration_ms: 0.047511
+  duration_ms: 0.054733
   type: 'test'
   ...
 # Subtest: plainText leaves no hidden character
 ok 56 - plainText leaves no hidden character
   ---
-  duration_ms: 72.563541
+  duration_ms: 52.928728
   type: 'test'
   ...
 # Subtest: a text of up to 280 units is not cut
 ok 57 - a text of up to 280 units is not cut
   ---
-  duration_ms: 0.338177
+  duration_ms: 0.35736
   type: 'test'
   ...
 # Subtest: one unit more is cut at 280, with an ellipsis
 ok 58 - one unit more is cut at 280, with an ellipsis
   ---
-  duration_ms: 13.017724
+  duration_ms: 10.625069
   type: 'test'
   ...
 # Subtest: plain text of 10,000 characters is cut at 280
 ok 59 - plain text of 10,000 characters is cut at 280
   ---
-  duration_ms: 2.054964
+  duration_ms: 3.275081
   type: 'test'
   ...
 # Subtest: one long word is cut inside
 ok 60 - one long word is cut inside
   ---
-  duration_ms: 0.217984
+  duration_ms: 0.297726
   type: 'test'
   ...
 # Subtest: an emoji across the limit is left out as a whole
 ok 61 - an emoji across the limit is left out as a whole
   ---
-  duration_ms: 0.354008
+  duration_ms: 0.334454
   type: 'test'
   ...
 # Subtest: an emoji that ends at the limit is kept
 ok 62 - an emoji that ends at the limit is kept
   ---
-  duration_ms: 0.268315
+  duration_ms: 0.28259
   type: 'test'
   ...
 # Subtest: a row of spaces across the limit is left out, and never split
 ok 63 - a row of spaces across the limit is left out, and never split
   ---
-  duration_ms: 0.101392
+  duration_ms: 0.113205
   type: 'test'
   ...
 # Subtest: a row of tabs across the limit is left out, and never split
 ok 64 - a row of tabs across the limit is left out, and never split
   ---
-  duration_ms: 0.070387
+  duration_ms: 0.065273
   type: 'test'
   ...
 # Subtest: a hidden character of two units across the limit is left out, and never split
 ok 65 - a hidden character of two units across the limit is left out, and never split
   ---
-  duration_ms: 0.201227
+  duration_ms: 0.194825
   type: 'test'
   ...
 # Subtest: a hidden space at the limit keeps its mark, although the space beside it was cut off
 ok 66 - a hidden space at the limit keeps its mark, although the space beside it was cut off
   ---
-  duration_ms: 0.125965
+  duration_ms: 0.127133
   type: 'test'
   ...
 1..66
@@ -2590,103 +2815,103 @@ ok 66 - a hidden space at the limit keeps its mark, although the space beside it
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 1216.214569
+# duration_ms 709.00477
 story-test: studio-rules: packages/studio-rules/test/logic/hidden.test.mjs exit 0
 TAP version 13
 # Subtest: a new rule for one public project carries the statement, once the preview is there
 ok 1 - a new rule for one public project carries the statement, once the preview is there
   ---
-  duration_ms: 15.111457
+  duration_ms: 0.947063
   type: 'test'
   ...
 # Subtest: the version in force is for the same project, also under another name: the statement is carried
 ok 2 - the version in force is for the same project, also under another name: the statement is carried
   ---
-  duration_ms: 0.168244
+  duration_ms: 0.102131
   type: 'test'
   ...
 # Subtest: a preview that names no project is there too
 ok 3 - a preview that names no project is there too
   ---
-  duration_ms: 0.079295
+  duration_ms: 0.072492
   type: 'test'
   ...
 # Subtest: no statement: the rule is for all projects
 ok 4 - no statement: the rule is for all projects
   ---
-  duration_ms: 0.086733
+  duration_ms: 0.06526
   type: 'test'
   ...
 # Subtest: no statement: the project is private
 ok 5 - no statement: the project is private
   ---
-  duration_ms: 0.163839
+  duration_ms: 0.1454
   type: 'test'
   ...
 # Subtest: no statement: the version in force is for another project
 ok 6 - no statement: the version in force is for another project
   ---
-  duration_ms: 0.054982
+  duration_ms: 0.053336
   type: 'test'
   ...
 # Subtest: no statement: the version in force is for another project with the same name
 ok 7 - no statement: the version in force is for another project with the same name
   ---
-  duration_ms: 0.100018
+  duration_ms: 0.103214
   type: 'test'
   ...
 # Subtest: no statement: the version in force is for all projects
 ok 8 - no statement: the version in force is for all projects
   ---
-  duration_ms: 0.055264
+  duration_ms: 3.044952
   type: 'test'
   ...
 # Subtest: no statement: there is no preview
 ok 9 - no statement: there is no preview
   ---
-  duration_ms: 0.365093
+  duration_ms: 0.292337
   type: 'test'
   ...
 # Subtest: no statement: the preview is being read
 ok 10 - no statement: the preview is being read
   ---
-  duration_ms: 0.276068
+  duration_ms: 0.288218
   type: 'test'
   ...
 # Subtest: no statement: the preview could not be read
 ok 11 - no statement: the preview could not be read
   ---
-  duration_ms: 0.084001
+  duration_ms: 0.088889
   type: 'test'
   ...
 # Subtest: a yes wants the preview if only the preview is missing for the statement
 ok 12 - a yes wants the preview if only the preview is missing for the statement
   ---
-  duration_ms: 0.123025
+  duration_ms: 0.149707
   type: 'test'
   ...
 # Subtest: SPEC-3-01: a version for a public project whose yes does not cover it: public projects lose the version in force
 ok 13 - SPEC-3-01: a version for a public project whose yes does not cover it: public projects lose the version in force
   ---
-  duration_ms: 0.718196
+  duration_ms: 2.888602
   type: 'test'
   ...
 # Subtest: SPEC-3-01: a rule for all projects that is changed to one private project: they lose it, and no later yes follows
 ok 14 - SPEC-3-01: a rule for all projects that is changed to one private project: they lose it, and no later yes follows
   ---
-  duration_ms: 0.100822
+  duration_ms: 0.155416
   type: 'test'
   ...
 # Subtest: each ending rule that public projects get is named too, after the version in force
 ok 15 - each ending rule that public projects get is named too, after the version in force
   ---
-  duration_ms: 0.123797
+  duration_ms: 0.149077
   type: 'test'
   ...
 # Subtest: nothing is lost if the yes carries the statement, or if public projects do not get the version
 ok 16 - nothing is lost if the yes carries the statement, or if public projects do not get the version
   ---
-  duration_ms: 0.083295
+  duration_ms: 0.079074
   type: 'test'
   ...
 1..16
@@ -2697,738 +2922,816 @@ ok 16 - nothing is lost if the yes carries the statement, or if public projects 
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 257.698392
+# duration_ms 239.929183
 story-test: studio-rules: packages/studio-rules/test/logic/publicreach.test.mjs exit 0
 TAP version 13
 # Subtest: opening a tile sends one intent; the modal takes the focus and offers no answer before the details are there
 ok 1 - opening a tile sends one intent; the modal takes the focus and offers no answer before the details are there
   ---
-  duration_ms: 3.677127
+  duration_ms: 4.638762
   type: 'test'
   ...
 # Subtest: only a tile that is there opens, and only while no modal is open
 ok 2 - only a tile that is there opens, and only while no modal is open
   ---
-  duration_ms: 0.333358
+  duration_ms: 0.511274
   type: 'test'
   ...
 # Subtest: closing sends nothing, and the focus goes back to the tile
 ok 3 - closing sends nothing, and the focus goes back to the tile
   ---
-  duration_ms: 0.734863
+  duration_ms: 0.929203
   type: 'test'
   ...
 # Subtest: closing when the tile is gone: the tile that took its place, else the last one, else the tab
 ok 4 - closing when the tile is gone: the tile that took its place, else the last one, else the tab
   ---
-  duration_ms: 0.831274
+  duration_ms: 0.846205
   type: 'test'
   ...
 # Subtest: approving sends one intent with the version and the number of the details
 ok 5 - approving sends one intent with the version and the number of the details
   ---
-  duration_ms: 1.542596
+  duration_ms: 1.086246
   type: 'test'
   ...
 # Subtest: approving for a public project carries the statement and the number of the preview
 ok 6 - approving for a public project carries the statement and the number of the preview
   ---
-  duration_ms: 0.854069
+  duration_ms: 0.830437
   type: 'test'
   ...
 # Subtest: a yes that does not carry the statement names no preview, also if the host supplied one
 ok 7 - a yes that does not carry the statement names no preview, also if the host supplied one
   ---
-  duration_ms: 1.166832
+  duration_ms: 1.161406
   type: 'test'
   ...
 # Subtest: the same content under a new number is no change, and the yes names the new number
 ok 8 - the same content under a new number is no change, and the yes names the new number
   ---
-  duration_ms: 1.754443
+  duration_ms: 9.977222
   type: 'test'
   ...
 # Subtest: two quick presses send one intent
 ok 9 - two quick presses send one intent
   ---
-  duration_ms: 4.12894
+  duration_ms: 2.987366
   type: 'test'
   ...
 # Subtest: a press in the moment of a change names what was on the screen
 ok 10 - a press in the moment of a change names what was on the screen
   ---
-  duration_ms: 0.908856
+  duration_ms: 2.789006
   type: 'test'
   ...
 # Subtest: a press in the moment in which a newer state is withheld sends nothing: it was not offered on the screen
 ok 11 - a press in the moment in which a newer state is withheld sends nothing: it was not offered on the screen
   ---
-  duration_ms: 0.512957
+  duration_ms: 0.4597
   type: 'test'
   ...
 # Subtest: after an answer new data changes nothing until the result is there; then it is a change
 ok 12 - after an answer new data changes nothing until the result is there; then it is a change
   ---
-  duration_ms: 4.184347
+  duration_ms: 5.110041
   type: 'test'
   ...
 # Subtest: Reject asks first; only the confirmation sends
 ok 13 - Reject asks first; only the confirmation sends
   ---
-  duration_ms: 4.668265
+  duration_ms: 0.509892
   type: 'test'
   ...
 # Subtest: Back goes from the confirmation to the rule, with the focus on "Reject"
 ok 14 - Back goes from the confirmation to the rule, with the focus on "Reject"
   ---
-  duration_ms: 0.575173
+  duration_ms: 0.504123
   type: 'test'
   ...
 # Subtest: Escape or the close button goes from the confirmation to the rule, with the focus on "Reject"
 ok 15 - Escape or the close button goes from the confirmation to the rule, with the focus on "Reject"
   ---
-  duration_ms: 4.794705
+  duration_ms: 0.31593
   type: 'test'
   ...
 # Subtest: a change during the confirmation ends it: the new state comes first
 ok 16 - a change during the confirmation ends it: the new state comes first
   ---
-  duration_ms: 0.757252
+  duration_ms: 6.089521
   type: 'test'
   ...
 # Subtest: a missing preview does not stop a rejection, before or during the confirmation
 ok 17 - a missing preview does not stop a rejection, before or during the confirmation
   ---
-  duration_ms: 0.477534
+  duration_ms: 0.989135
   type: 'test'
   ...
 # Subtest: "stored" after approve closes the open modal, with a short message
 ok 18 - "stored" after approve closes the open modal, with a short message
   ---
-  duration_ms: 0.937187
+  duration_ms: 0.539551
   type: 'test'
   ...
 # Subtest: "stored" after reject closes the open modal, with a short message
 ok 19 - "stored" after reject closes the open modal, with a short message
   ---
-  duration_ms: 1.121238
+  duration_ms: 0.235319
   type: 'test'
   ...
 # Subtest: "stored" when the tile is still there: the focus goes to it, and when it goes away to the one in its place
 ok 20 - "stored" when the tile is still there: the focus goes to it, and when it goes away to the one in its place
   ---
-  duration_ms: 0.426975
+  duration_ms: 1.13612
   type: 'test'
   ...
 # Subtest: "stored" and a newer version of the same rule waits: the focus goes to its tile
 ok 21 - "stored" and a newer version of the same rule waits: the focus goes to its tile
   ---
-  duration_ms: 0.297029
+  duration_ms: 0.329562
   type: 'test'
   ...
 # Subtest: "stored" after closing: a message, no modal, and the focus stays if its tile is there
 ok 22 - "stored" after closing: a message, no modal, and the focus stays if its tile is there
   ---
-  duration_ms: 0.372986
+  duration_ms: 3.084198
+  type: 'test'
+  ...
+# Subtest: a result that closes its modal keeps the message that was held back: both are there
+ok 23 - a result that closes its modal keeps the message that was held back: both are there
+  ---
+  duration_ms: 0.589751
+  type: 'test'
+  ...
+# Subtest: two results in one update have a message each, in the order of their numbers
+ok 24 - two results in one update have a message each, in the order of their numbers
+  ---
+  duration_ms: 0.804254
+  type: 'test'
+  ...
+# Subtest: two results of one item in one update are taken in the order of their numbers, not of the list
+ok 25 - two results of one item in one update are taken in the order of their numbers, not of the list
+  ---
+  duration_ms: 0.297816
+  type: 'test'
+  ...
+# Subtest: results one after the other while the screen is "offline": when the tabs are back, each has its message
+ok 26 - results one after the other while the screen is "offline": when the tabs are back, each has its message
+  ---
+  duration_ms: 0.556422
+  type: 'test'
+  ...
+# Subtest: results one after the other while the screen is "signed-out": when the tabs are back, each has its message
+ok 27 - results one after the other while the screen is "signed-out": when the tabs are back, each has its message
+  ---
+  duration_ms: 0.216384
+  type: 'test'
+  ...
+# Subtest: results one after the other while the screen is "error": when the tabs are back, each has its message
+ok 28 - results one after the other while the screen is "error": when the tabs are back, each has its message
+  ---
+  duration_ms: 0.193558
+  type: 'test'
+  ...
+# Subtest: messages that were held back while another modal was open are there when it closes, and the older one goes
+ok 29 - messages that were held back while another modal was open are there when it closes, and the older one goes
+  ---
+  duration_ms: 0.460635
+  type: 'test'
+  ...
+# Subtest: "Close this message" closes the message it belongs to and no other
+ok 30 - "Close this message" closes the message it belongs to and no other
+  ---
+  duration_ms: 1.175346
+  type: 'test'
+  ...
+# Subtest: the message names the rule when its answer was on its way when the screen appeared
+ok 31 - the message names the rule when its answer was on its way when the screen appeared
+  ---
+  duration_ms: 0.642295
+  type: 'test'
+  ...
+# Subtest: the message names the rule when the same, and its details are there
+ok 32 - the message names the rule when the same, and its details are there
+  ---
+  duration_ms: 0.15127
+  type: 'test'
+  ...
+# Subtest: the message names the rule when it is open and was not answered here, and its details are there
+ok 33 - the message names the rule when it is open and was not answered here, and its details are there
+  ---
+  duration_ms: 0.131533
+  type: 'test'
+  ...
+# Subtest: the message names the rule when it is open and was not answered here, and its details are being read
+ok 34 - the message names the rule when it is open and was not answered here, and its details are being read
+  ---
+  duration_ms: 0.135969
   type: 'test'
   ...
 # Subtest: a stored answer leaves no second yes, also if the tile and the old details are still there
-ok 23 - a stored answer leaves no second yes, also if the tile and the old details are still there
+ok 35 - a stored answer leaves no second yes, also if the tile and the old details are still there
   ---
-  duration_ms: 0.325598
+  duration_ms: 0.270802
   type: 'test'
   ...
 # Subtest: an older result, and one from before the answer, are ignored
-ok 24 - an older result, and one from before the answer, are ignored
+ok 36 - an older result, and one from before the answer, are ignored
   ---
-  duration_ms: 0.349161
+  duration_ms: 0.358501
   type: 'test'
   ...
 # Subtest: a result with a lower number than anything in the data when the answer was sent is ignored, also if that was not shown yet
-ok 25 - a result with a lower number than anything in the data when the answer was sent is ignored, also if that was not shown yet
+ok 37 - a result with a lower number than anything in the data when the answer was sent is ignored, also if that was not shown yet
   ---
-  duration_ms: 0.531169
+  duration_ms: 0.704535
   type: 'test'
   ...
 # Subtest: row 1: the answer is on its way
-ok 26 - row 1: the answer is on its way
+ok 38 - row 1: the answer is on its way
   ---
-  duration_ms: 0.21259
+  duration_ms: 0.527828
   type: 'test'
   ...
 # Subtest: row 2: the sign-in has ended
-ok 27 - row 2: the sign-in has ended
+ok 39 - row 2: the sign-in has ended
   ---
-  duration_ms: 0.176426
+  duration_ms: 0.203815
   type: 'test'
   ...
 # Subtest: row 2: also when the item is gone
-ok 28 - row 2: also when the item is gone
+ok 40 - row 2: also when the item is gone
   ---
-  duration_ms: 0.262816
+  duration_ms: 0.226407
   type: 'test'
   ...
 # Subtest: row 3: Kiblet does not answer
-ok 29 - row 3: Kiblet does not answer
+ok 41 - row 3: Kiblet does not answer
   ---
-  duration_ms: 3.352986
+  duration_ms: 0.197777
   type: 'test'
   ...
 # Subtest: row 3: also when the details changed
-ok 30 - row 3: also when the details changed
+ok 42 - row 3: also when the details changed
   ---
-  duration_ms: 0.307879
+  duration_ms: 7.669395
   type: 'test'
   ...
 # Subtest: row 8: read, and not there any more
-ok 31 - row 8: read, and not there any more
+ok 43 - row 8: read, and not there any more
   ---
-  duration_ms: 0.660773
+  duration_ms: 0.444626
   type: 'test'
   ...
 # Subtest: row 8: not in its list any more
-ok 32 - row 8: not in its list any more
+ok 44 - row 8: not in its list any more
   ---
-  duration_ms: 0.323478
+  duration_ms: 0.293973
   type: 'test'
   ...
 # Subtest: row 8: also when the details could not be read
-ok 33 - row 8: also when the details could not be read
+ok 45 - row 8: also when the details could not be read
   ---
-  duration_ms: 0.287525
+  duration_ms: 0.322518
   type: 'test'
   ...
 # Subtest: row 9: the details are read again
-ok 34 - row 9: the details are read again
+ok 46 - row 9: the details are read again
   ---
-  duration_ms: 0.25946
+  duration_ms: 0.365429
   type: 'test'
   ...
 # Subtest: row 9: the details are not there
-ok 35 - row 9: the details are not there
+ok 47 - row 9: the details are not there
   ---
-  duration_ms: 0.231566
+  duration_ms: 0.278742
   type: 'test'
   ...
 # Subtest: row 10: the details could not be read
-ok 36 - row 10: the details could not be read
+ok 48 - row 10: the details could not be read
   ---
-  duration_ms: 0.189288
+  duration_ms: 0.273448
   type: 'test'
   ...
 # Subtest: row 11: the text changed
-ok 37 - row 11: the text changed
+ok 49 - row 11: the text changed
   ---
-  duration_ms: 3.55651
+  duration_ms: 0.445934
   type: 'test'
   ...
 # Subtest: row 11: before an unknown state
-ok 38 - row 11: before an unknown state
+ok 50 - row 11: before an unknown state
   ---
-  duration_ms: 1.622188
+  duration_ms: 0.845225
   type: 'test'
   ...
 # Subtest: row 12: an unknown state
-ok 39 - row 12: an unknown state
+ok 51 - row 12: an unknown state
   ---
-  duration_ms: 2.386022
+  duration_ms: 0.868034
   type: 'test'
   ...
 # Subtest: row 12: before a missing text
-ok 40 - row 12: before a missing text
+ok 52 - row 12: before a missing text
   ---
-  duration_ms: 0.678967
+  duration_ms: 0.41821
   type: 'test'
   ...
 # Subtest: row 13: the text of a rule that the yes ends
-ok 41 - row 13: the text of a rule that the yes ends
+ok 53 - row 13: the text of a rule that the yes ends
   ---
-  duration_ms: 4.560502
+  duration_ms: 1.091891
   type: 'test'
   ...
 # Subtest: row 13: the text of a version that goes away
-ok 42 - row 13: the text of a version that goes away
+ok 54 - row 13: the text of a version that goes away
   ---
-  duration_ms: 0.706424
+  duration_ms: 0.68509
   type: 'test'
   ...
 # Subtest: row 13: the text of the rule it goes against
-ok 43 - row 13: the text of the rule it goes against
+ok 55 - row 13: the text of the rule it goes against
   ---
-  duration_ms: 0.517339
+  duration_ms: 1.039211
   type: 'test'
   ...
 # Subtest: row 13: the text of a rule of which it replaces a part
-ok 44 - row 13: the text of a rule of which it replaces a part
+ok 56 - row 13: the text of a rule of which it replaces a part
   ---
-  duration_ms: 1.424457
+  duration_ms: 1.079673
   type: 'test'
   ...
 # Subtest: row 13: before a missing preview
-ok 45 - row 13: before a missing preview
+ok 57 - row 13: before a missing preview
   ---
-  duration_ms: 0.48495
+  duration_ms: 0.547277
   type: 'test'
   ...
 # Subtest: row 14: the preview is missing
-ok 46 - row 14: the preview is missing
+ok 58 - row 14: the preview is missing
   ---
-  duration_ms: 0.314361
+  duration_ms: 0.511269
   type: 'test'
   ...
 # Subtest: row 1 stays when Kiblet stops answering
-ok 47 - row 1 stays when Kiblet stops answering
+ok 59 - row 1 stays when Kiblet stops answering
   ---
-  duration_ms: 0.397331
+  duration_ms: 0.328885
   type: 'test'
   ...
 # Subtest: row 1 stays when the sign-in ends for another reason
-ok 48 - row 1 stays when the sign-in ends for another reason
+ok 60 - row 1 stays when the sign-in ends for another reason
   ---
-  duration_ms: 0.160224
+  duration_ms: 0.156047
   type: 'test'
   ...
 # Subtest: row 1 stays when the item is not in its list any more
-ok 49 - row 1 stays when the item is not in its list any more
+ok 61 - row 1 stays when the item is not in its list any more
   ---
-  duration_ms: 0.126924
+  duration_ms: 0.239028
   type: 'test'
   ...
 # Subtest: row 1 stays when the details are gone
-ok 50 - row 1 stays when the details are gone
+ok 62 - row 1 stays when the details are gone
   ---
-  duration_ms: 0.120913
+  duration_ms: 0.196777
   type: 'test'
   ...
 # Subtest: row 13: the rejection of a rule with a missing text is sent
-ok 51 - row 13: the rejection of a rule with a missing text is sent
+ok 63 - row 13: the rejection of a rule with a missing text is sent
   ---
-  duration_ms: 0.541113
+  duration_ms: 0.214809
   type: 'test'
   ...
 # Subtest: row 15 with everything that a yes can touch
-ok 52 - row 15 with everything that a yes can touch
+ok 64 - row 15 with everything that a yes can touch
   ---
-  duration_ms: 1.264762
+  duration_ms: 2.117299
   type: 'test'
   ...
 # Subtest: row 8: a list that could not be read again says nothing about the item
-ok 53 - row 8: a list that could not be read again says nothing about the item
+ok 65 - row 8: a list that could not be read again says nothing about the item
   ---
-  duration_ms: 0.508006
+  duration_ms: 1.417684
   type: 'test'
   ...
 # Subtest: row 8 ends with details that were read after the item left its list, not with older ones
-ok 54 - row 8 ends with details that were read after the item left its list, not with older ones
+ok 66 - row 8 ends with details that were read after the item left its list, not with older ones
   ---
-  duration_ms: 2.314169
+  duration_ms: 0.94549
   type: 'test'
   ...
 # Subtest: rows 9 and 10: the first details are no change, also after a failure
-ok 55 - rows 9 and 10: the first details are no change, also after a failure
+ok 67 - rows 9 and 10: the first details are no change, also after a failure
   ---
-  duration_ms: 0.321649
+  duration_ms: 0.35752
   type: 'test'
   ...
 # Subtest: details that are read again and are the same are no change; other ones are
-ok 56 - details that are read again and are the same are no change; other ones are
+ok 68 - details that are read again and are the same are no change; other ones are
   ---
-  duration_ms: 0.449903
+  duration_ms: 2.444
   type: 'test'
   ...
 # Subtest: "Read it again" asks for the item, once for two quick presses
-ok 57 - "Read it again" asks for the item, once for two quick presses
+ok 69 - "Read it again" asks for the item, once for two quick presses
   ---
-  duration_ms: 0.310935
+  duration_ms: 0.457864
   type: 'test'
   ...
 # Subtest: late details with a lower number bring nothing back
-ok 58 - late details with a lower number bring nothing back
+ok 70 - late details with a lower number bring nothing back
   ---
-  duration_ms: 0.294558
+  duration_ms: 0.444465
   type: 'test'
   ...
 # Subtest: details that are missing for a moment do not let older ones in
-ok 59 - details that are missing for a moment do not let older ones in
+ok 71 - details that are missing for a moment do not let older ones in
   ---
-  duration_ms: 0.220129
+  duration_ms: 0.254179
   type: 'test'
   ...
 # Subtest: a change withholds every answer until the person goes on; the yes then names the new state
-ok 60 - a change withholds every answer until the person goes on; the yes then names the new state
+ok 72 - a change withholds every answer until the person goes on; the yes then names the new state
   ---
-  duration_ms: 0.508257
+  duration_ms: 0.464212
   type: 'test'
   ...
 # Subtest: "Go on" is for the state on the screen: a further change in that moment is a new one
-ok 61 - "Go on" is for the state on the screen: a further change in that moment is a new one
+ok 73 - "Go on" is for the state on the screen: a further change in that moment is a new one
   ---
-  duration_ms: 0.733728
+  duration_ms: 0.354787
   type: 'test'
   ...
 # Subtest: it changes back before the person goes on: nothing is left
-ok 62 - it changes back before the person goes on: nothing is left
+ok 74 - it changes back before the person goes on: nothing is left
   ---
-  duration_ms: 0.332083
+  duration_ms: 0.399156
   type: 'test'
   ...
 # Subtest: a change that came while the modal was closed: opened again, the new state is simply read
-ok 63 - a change that came while the modal was closed: opened again, the new state is simply read
+ok 75 - a change that came while the modal was closed: opened again, the new state is simply read
   ---
-  duration_ms: 3.293803
+  duration_ms: 0.293077
   type: 'test'
   ...
 # Subtest: a change that came while an answer was on its way and the modal was closed is shown as a change
-ok 64 - a change that came while an answer was on its way and the modal was closed is shown as a change
+ok 76 - a change that came while an answer was on its way and the modal was closed is shown as a change
   ---
-  duration_ms: 0.591305
+  duration_ms: 0.398201
   type: 'test'
   ...
 # Subtest: row 14: no yes without the preview; "Read it again" is not offered while it is read
-ok 65 - row 14: no yes without the preview; "Read it again" is not offered while it is read
+ok 77 - row 14: no yes without the preview; "Read it again" is not offered while it is read
   ---
-  duration_ms: 1.230032
+  duration_ms: 1.109066
   type: 'test'
   ...
 # Subtest: a preview that was there: read again, not read, then the same
-ok 66 - a preview that was there: read again, not read, then the same
+ok 78 - a preview that was there: read again, not read, then the same
   ---
-  duration_ms: 0.975443
+  duration_ms: 1.443174
   type: 'test'
   ...
 # Subtest: a preview that was there: read again, not read, then another one
-ok 67 - a preview that was there: read again, not read, then another one
+ok 79 - a preview that was there: read again, not read, then another one
   ---
-  duration_ms: 0.699723
+  duration_ms: 0.708914
   type: 'test'
   ...
 # Subtest: the details change while the preview is unread: first the change, then the missing preview, which is still compared
-ok 68 - the details change while the preview is unread: first the change, then the missing preview, which is still compared
+ok 80 - the details change while the preview is unread: first the change, then the missing preview, which is still compared
   ---
-  duration_ms: 1.656078
+  duration_ms: 0.813191
   type: 'test'
   ...
 # Subtest: a preview that came and changed while the details were being read was never on the screen: it is not what counts
-ok 69 - a preview that came and changed while the details were being read was never on the screen: it is not what counts
+ok 81 - a preview that came and changed while the details were being read was never on the screen: it is not what counts
   ---
-  duration_ms: 0.73074
+  duration_ms: 0.571691
   type: 'test'
   ...
 # Subtest: only the preview changes: no yes until the person goes on
-ok 70 - only the preview changes: no yes until the person goes on
+ok 82 - only the preview changes: no yes until the person goes on
   ---
-  duration_ms: 2.07175
+  duration_ms: 4.260524
   type: 'test'
   ...
 # Subtest: a private project of the preview becomes public, the preview stays the same with its old number: no yes until "Go on"
-ok 71 - a private project of the preview becomes public, the preview stays the same with its old number: no yes until "Go on"
+ok 83 - a private project of the preview becomes public, the preview stays the same with its old number: no yes until "Go on"
   ---
-  duration_ms: 4.925169
+  duration_ms: 2.317167
   type: 'test'
   ...
 # Subtest: it is private again before the person goes on, with its old number: no change is left
-ok 72 - it is private again before the person goes on, with its old number: no change is left
+ok 84 - it is private again before the person goes on, with its old number: no change is left
   ---
-  duration_ms: 3.695356
+  duration_ms: 2.391406
   type: 'test'
   ...
 # Subtest: it is private again after the person went on, with its old number: a new change
-ok 73 - it is private again after the person went on, with its old number: a new change
+ok 85 - it is private again after the person went on, with its old number: a new change
   ---
-  duration_ms: 1.053609
+  duration_ms: 1.190622
   type: 'test'
   ...
 # Subtest: the flag changes while the preview is unread, with its old number: a change when it is back
-ok 74 - the flag changes while the preview is unread, with its old number: a change when it is back
+ok 86 - the flag changes while the preview is unread, with its old number: a change when it is back
   ---
-  duration_ms: 0.988665
+  duration_ms: 1.375567
   type: 'test'
   ...
 # Subtest: a private project of the preview becomes public, the preview stays the same with a new number: no yes until "Go on"
-ok 75 - a private project of the preview becomes public, the preview stays the same with a new number: no yes until "Go on"
+ok 87 - a private project of the preview becomes public, the preview stays the same with a new number: no yes until "Go on"
   ---
-  duration_ms: 1.191641
+  duration_ms: 1.021442
   type: 'test'
   ...
 # Subtest: it is private again before the person goes on, with a new number: no change is left
-ok 76 - it is private again before the person goes on, with a new number: no change is left
+ok 88 - it is private again before the person goes on, with a new number: no change is left
   ---
-  duration_ms: 1.063511
+  duration_ms: 1.207403
   type: 'test'
   ...
 # Subtest: it is private again after the person went on, with a new number: a new change
-ok 77 - it is private again after the person went on, with a new number: a new change
+ok 89 - it is private again after the person went on, with a new number: a new change
   ---
-  duration_ms: 0.865053
+  duration_ms: 1.495043
   type: 'test'
   ...
 # Subtest: the flag changes while the preview is unread, with a new number: a change when it is back
-ok 78 - the flag changes while the preview is unread, with a new number: a change when it is back
+ok 90 - the flag changes while the preview is unread, with a new number: a change when it is back
   ---
-  duration_ms: 3.253476
+  duration_ms: 1.595803
   type: 'test'
   ...
 # Subtest: a project of the preview that is not in the list any more is a change; one that is not in the preview is none
-ok 79 - a project of the preview that is not in the list any more is a change; one that is not in the preview is none
+ok 91 - a project of the preview that is not in the list any more is a change; one that is not in the preview is none
   ---
-  duration_ms: 1.838854
+  duration_ms: 1.404478
   type: 'test'
   ...
 # Subtest: the result "signed-out" stops deciding with the new sign-in: signed-out, ready
-ok 80 - the result "signed-out" stops deciding with the new sign-in: signed-out, ready
+ok 92 - the result "signed-out" stops deciding with the new sign-in: signed-out, ready
   ---
-  duration_ms: 0.487218
+  duration_ms: 0.633694
   type: 'test'
   ...
 # Subtest: the result "signed-out" stops deciding with the new sign-in: with "offline" between
-ok 81 - the result "signed-out" stops deciding with the new sign-in: with "offline" between
+ok 93 - the result "signed-out" stops deciding with the new sign-in: with "offline" between
   ---
-  duration_ms: 0.379099
+  duration_ms: 2.144828
   type: 'test'
   ...
 # Subtest: the result "signed-out" stops deciding with the new sign-in: with "offline" before and after
-ok 82 - the result "signed-out" stops deciding with the new sign-in: with "offline" before and after
+ok 94 - the result "signed-out" stops deciding with the new sign-in: with "offline" before and after
   ---
-  duration_ms: 0.388154
+  duration_ms: 0.536825
   type: 'test'
   ...
 # Subtest: the result "signed-out" decides while no sign-in ended: "ready" or "offline" alone does not end it
-ok 83 - the result "signed-out" decides while no sign-in ended: "ready" or "offline" alone does not end it
+ok 95 - the result "signed-out" decides while no sign-in ended: "ready" or "offline" alone does not end it
   ---
-  duration_ms: 0.21271
+  duration_ms: 0.486418
   type: 'test'
   ...
 # Subtest: after the new sign-in "offline" is only offline
-ok 84 - after the new sign-in "offline" is only offline
+ok 96 - after the new sign-in "offline" is only offline
   ---
-  duration_ms: 0.401412
+  duration_ms: 0.51452
   type: 'test'
   ...
 # Subtest: the result "signed-out" that arrives only after the new sign-in decides nothing
-ok 85 - the result "signed-out" that arrives only after the new sign-in decides nothing
+ok 97 - the result "signed-out" that arrives only after the new sign-in decides nothing
   ---
-  duration_ms: 0.273503
+  duration_ms: 0.495363
   type: 'test'
   ...
 # Subtest: the same with the modal closed in between
-ok 86 - the same with the modal closed in between
+ok 98 - the same with the modal closed in between
   ---
-  duration_ms: 0.277039
+  duration_ms: 2.387322
   type: 'test'
   ...
 # Subtest: "Sign in again" in the modal sends its own intent
-ok 87 - "Sign in again" in the modal sends its own intent
+ok 99 - "Sign in again" in the modal sends its own intent
   ---
-  duration_ms: 0.231043
+  duration_ms: 0.459775
   type: 'test'
   ...
 # Subtest: "Try again", "Check the address" and "Sign in again" are one intent each, without content
-ok 88 - "Try again", "Check the address" and "Sign in again" are one intent each, without content
+ok 100 - "Try again", "Check the address" and "Sign in again" are one intent each, without content
   ---
-  duration_ms: 1.751622
+  duration_ms: 0.265675
   type: 'test'
   ...
 # Subtest: tabs and "See approved rules" stay in the screen
-ok 89 - tabs and "See approved rules" stay in the screen
+ok 101 - tabs and "See approved rules" stay in the screen
   ---
-  duration_ms: 0.240806
+  duration_ms: 0.14916
   type: 'test'
   ...
 # Subtest: no result changes the tab
-ok 90 - no result changes the tab
+ok 102 - no result changes the tab
   ---
-  duration_ms: 0.227708
+  duration_ms: 0.376991
   type: 'test'
   ...
 # Subtest: a new state of the whole screen has the focus on its start line; back to "ready" on the selected tab
-ok 91 - a new state of the whole screen has the focus on its start line; back to "ready" on the selected tab
+ok 103 - a new state of the whole screen has the focus on its start line; back to "ready" on the selected tab
   ---
-  duration_ms: 0.095392
+  duration_ms: 0.183096
   type: 'test'
   ...
 # Subtest: nothing opens while the screen shows no tiles
-ok 92 - nothing opens while the screen shows no tiles
+ok 104 - nothing opens while the screen shows no tiles
   ---
-  duration_ms: 0.082891
+  duration_ms: 0.165336
   type: 'test'
   ...
 # Subtest: a modal that is closed while Kiblet does not answer: the start line of that state
-ok 93 - a modal that is closed while Kiblet does not answer: the start line of that state
+ok 105 - a modal that is closed while Kiblet does not answer: the start line of that state
   ---
-  duration_ms: 0.141213
+  duration_ms: 0.197157
   type: 'test'
   ...
 # Subtest: the result "lost" leaves no yes open, in the open and in the closed modal
-ok 94 - the result "lost" leaves no yes open, in the open and in the closed modal
+ok 106 - the result "lost" leaves no yes open, in the open and in the closed modal
   ---
-  duration_ms: 0.57552
+  duration_ms: 0.873755
   type: 'test'
   ...
 # Subtest: the result "not-checked" leaves no yes open, in the open and in the closed modal
-ok 95 - the result "not-checked" leaves no yes open, in the open and in the closed modal
+ok 107 - the result "not-checked" leaves no yes open, in the open and in the closed modal
   ---
-  duration_ms: 0.336391
+  duration_ms: 0.621144
   type: 'test'
   ...
 # Subtest: the result "something-new" leaves no yes open, in the open and in the closed modal
-ok 96 - the result "something-new" leaves no yes open, in the open and in the closed modal
+ok 108 - the result "something-new" leaves no yes open, in the open and in the closed modal
   ---
-  duration_ms: 0.47678
+  duration_ms: 0.603664
   type: 'test'
   ...
 # Subtest: the result "answered" leaves no yes open, in the open and in the closed modal
-ok 97 - the result "answered" leaves no yes open, in the open and in the closed modal
+ok 109 - the result "answered" leaves no yes open, in the open and in the closed modal
   ---
-  duration_ms: 1.028372
+  duration_ms: 0.654556
   type: 'test'
   ...
 # Subtest: the result "newer-version" leaves no yes open, in the open and in the closed modal
-ok 98 - the result "newer-version" leaves no yes open, in the open and in the closed modal
+ok 110 - the result "newer-version" leaves no yes open, in the open and in the closed modal
   ---
-  duration_ms: 0.369542
+  duration_ms: 0.553286
   type: 'test'
   ...
 # Subtest: the result "rule-ended" leaves no yes open, in the open and in the closed modal
-ok 99 - the result "rule-ended" leaves no yes open, in the open and in the closed modal
+ok 111 - the result "rule-ended" leaves no yes open, in the open and in the closed modal
   ---
-  duration_ms: 0.401921
+  duration_ms: 0.510392
   type: 'test'
   ...
 # Subtest: the result "replaced-not-in-force" leaves no yes open, in the open and in the closed modal
-ok 100 - the result "replaced-not-in-force" leaves no yes open, in the open and in the closed modal
+ok 112 - the result "replaced-not-in-force" leaves no yes open, in the open and in the closed modal
   ---
-  duration_ms: 0.325071
+  duration_ms: 0.675739
   type: 'test'
   ...
 # Subtest: the result "reach" leaves no yes open, in the open and in the closed modal
-ok 101 - the result "reach" leaves no yes open, in the open and in the closed modal
+ok 113 - the result "reach" leaves no yes open, in the open and in the closed modal
   ---
-  duration_ms: 0.304618
+  duration_ms: 1.653762
   type: 'test'
   ...
 # Subtest: the result "separate-yes" leaves no yes open, in the open and in the closed modal
-ok 102 - the result "separate-yes" leaves no yes open, in the open and in the closed modal
+ok 114 - the result "separate-yes" leaves no yes open, in the open and in the closed modal
   ---
-  duration_ms: 0.373415
+  duration_ms: 0.735902
   type: 'test'
   ...
 # Subtest: until phase 4 the result "no-proof" leaves no yes open either
-ok 103 - until phase 4 the result "no-proof" leaves no yes open either
+ok 115 - until phase 4 the result "no-proof" leaves no yes open either
   ---
-  duration_ms: 0.69635
+  duration_ms: 0.490352
   type: 'test'
   ...
 # Subtest: until phase 4 the result "not-stored" leaves no yes open either
-ok 104 - until phase 4 the result "not-stored" leaves no yes open either
+ok 116 - until phase 4 the result "not-stored" leaves no yes open either
   ---
-  duration_ms: 0.297353
+  duration_ms: 0.278463
   type: 'test'
   ...
 # Subtest: until phase 4 the result "refused, wait" leaves no yes open either
-ok 105 - until phase 4 the result "refused, wait" leaves no yes open either
+ok 117 - until phase 4 the result "refused, wait" leaves no yes open either
   ---
-  duration_ms: 0.244927
+  duration_ms: 0.380696
   type: 'test'
   ...
 # Subtest: until phase 4 the result "refused, something-else" leaves no yes open either
-ok 106 - until phase 4 the result "refused, something-else" leaves no yes open either
+ok 118 - until phase 4 the result "refused, something-else" leaves no yes open either
   ---
-  duration_ms: 0.193308
+  duration_ms: 0.443956
   type: 'test'
   ...
 # Subtest: until phase 4 the result "refused, something-new" leaves no yes open either
-ok 107 - until phase 4 the result "refused, something-new" leaves no yes open either
+ok 119 - until phase 4 the result "refused, something-new" leaves no yes open either
   ---
-  duration_ms: 0.185235
+  duration_ms: 2.723143
   type: 'test'
   ...
 # Subtest: details with an answer offer no yes, whoever gave it
-ok 108 - details with an answer offer no yes, whoever gave it
+ok 120 - details with an answer offer no yes, whoever gave it
   ---
-  duration_ms: 0.128284
+  duration_ms: 0.2484
   type: 'test'
   ...
 # Subtest: results that were there before the screen: no yes while one is on its way or lost, and no message for a stored one
-ok 109 - results that were there before the screen: no yes while one is on its way or lost, and no message for a stored one
+ok 121 - results that were there before the screen: no yes while one is on its way or lost, and no message for a stored one
   ---
-  duration_ms: 0.265393
+  duration_ms: 0.403282
   type: 'test'
   ...
 # Subtest: one long way: read, changed, preview lost, flag changed, confirmation, offline, signed out, and one yes at the end
-ok 110 - one long way: read, changed, preview lost, flag changed, confirmation, offline, signed out, and one yes at the end
+ok 122 - one long way: read, changed, preview lost, flag changed, confirmation, offline, signed out, and one yes at the end
   ---
-  duration_ms: 4.017457
+  duration_ms: 4.255598
   type: 'test'
   ...
 # Subtest: in random sequences a yes is sent only for what the person saw last and went on with, and only once
-ok 111 - in random sequences a yes is sent only for what the person saw last and went on with, and only once
+ok 123 - in random sequences a yes is sent only for what the person saw last and went on with, and only once
   ---
-  duration_ms: 2537.123848
+  duration_ms: 3202.669318
   type: 'test'
   ...
-1..111
-# tests 111
+# Subtest: in random sequences each stored answer has its message once: it goes by its own button or when a newer one follows it
+ok 124 - in random sequences each stored answer has its message once: it goes by its own button or when a newer one follows it
+  ---
+  duration_ms: 1492.307364
+  type: 'test'
+  ...
+1..124
+# tests 124
 # suites 0
-# pass 111
+# pass 124
 # fail 0
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 2999.328509
+# duration_ms 5066.801772
 story-test: studio-rules: packages/studio-rules/test/logic/session-proposal.test.mjs exit 0
 TAP version 13
 # Subtest: the sentences that the spec names
 ok 1 - the sentences that the spec names
   ---
-  duration_ms: 1.7748
+  duration_ms: 0.835506
   type: 'test'
   ...
 # Subtest: no exported text is empty
 ok 2 - no exported text is empty
   ---
-  duration_ms: 0.64289
+  duration_ms: 0.771761
   type: 'test'
   ...
 # Subtest: the file has no "ADR" (FR-026)
 ok 3 - the file has no "ADR" (FR-026)
   ---
-  duration_ms: 0.212294
+  duration_ms: 0.245117
   type: 'test'
   ...
 # Subtest: the file has no "in force" (FR-026)
 ok 4 - the file has no "in force" (FR-026)
   ---
-  duration_ms: 0.109722
+  duration_ms: 0.181418
   type: 'test'
   ...
 # Subtest: the file has no "withdraw" (FR-026)
 ok 5 - the file has no "withdraw" (FR-026)
   ---
-  duration_ms: 0.23448
+  duration_ms: 0.110941
   type: 'test'
   ...
 # Subtest: the file has no "outdated" (FR-026)
 ok 6 - the file has no "outdated" (FR-026)
   ---
-  duration_ms: 0.080104
+  duration_ms: 0.075964
   type: 'test'
   ...
 # Subtest: the file has no "contradicts" (FR-026)
 ok 7 - the file has no "contradicts" (FR-026)
   ---
-  duration_ms: 1.315937
+  duration_ms: 1.443488
   type: 'test'
   ...
 # Subtest: the file has no "a code with an underscore" (FR-026)
 ok 8 - the file has no "a code with an underscore" (FR-026)
   ---
-  duration_ms: 0.154862
+  duration_ms: 0.241888
   type: 'test'
   ...
 # Subtest: no sentence has the code of a refusal (FR-026)
 ok 9 - no sentence has the code of a refusal (FR-026)
   ---
-  duration_ms: 4.1343
+  duration_ms: 0.370554
   type: 'test'
   ...
 1..9
@@ -3439,7 +3742,7 @@ ok 9 - no sentence has the code of a refusal (FR-026)
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 127.369038
+# duration_ms 118.584078
 story-test: studio-rules: packages/studio-rules/test/logic/words.test.mjs exit 0
-story-test: studio-rules: ran 13 of 13 files
+story-test: studio-rules: ran 14 of 14 files
 story-test: studio-rules: exit 0
