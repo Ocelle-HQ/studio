@@ -10,11 +10,13 @@ marks are exact, the exact form of the others is in `src/defaults/words.ts`.
 |---|---|---|
 | 2 | 1 | 1 |
 | 3 | 41 | 42 |
-| 4 | 33 | 75 |
-| 5 | 33 | 108 |
+| 4 | 35 | 77 |
+| 5 | 35 | 112 |
 
-Phase 1 has no package and phase 6 adds no story; it checks that each state of the spec has its row. A state that turns
-out to be missing gets a row here and a story in the same phase.
+Phase 1 has no package and phase 6 adds no story. At the end of phase 5 the same test checks that nothing is missing.
+It holds a fixed list of the acceptance scenarios and of the FR-029 fixtures in spec.md. Each entry has the ids of the
+rows that show it, or the reason why it is an action or a check (US8) and no state. A state that turns out to be
+missing gets a row here and a story in phase 5.
 
 ## Phase 2
 
@@ -52,10 +54,10 @@ out to be missing gets a row here and a story in the same phase.
 | `waiting-changed` | row 11 | "Go on with the new state" |
 | `waiting-unknown-state` | row 12 | the state as it is |
 | `waiting-text-missing` | row 13 | a text cannot be shown |
-| `waiting-preview-missing` | row 14 | the preview is missing |
+| `waiting-preview-missing` | row 14 | the preview is missing, "Read it again" |
 | `fixture-markup` | FR-029 | `<b>x</b>` as text |
 | `fixture-zero-width-space` | FR-029 | the mark "zero-width space" |
-| `fixture-control-character` | FR-029 | its mark |
+| `fixture-control-character` | FR-029, US2-5 | its mark, also in the reason, the source, a file and a link part; the warning names these fields |
 | `fixture-blank-sign` | FR-029 | its mark |
 | `fixture-unusual-spaces` | FR-029 | their marks |
 | `fixture-long-row-of-spaces` | FR-029 | the mark with the number, no warning |
@@ -91,9 +93,11 @@ out to be missing gets a row here and a story in the same phase.
 | `message-signed-out` | US3-8 | the message after the new sign-in |
 | `message-proof` | US3-9 | Studio asks for the password in its own window |
 | `message-public-open` | US3-7 | it can be given in the tab "Approved" |
-| `mosaic-approved` | US4-1, RUL-07 | "Approved" with its number, "Private projects only" |
+| `mosaic-approved` | US4-1, RUL-07 | "Approved" with its number, "Private projects only", "No project gets it yet" |
 | `mosaic-no-approved` | US1-8 | "No approved rules yet" |
 | `approved-rule` | US4-2, RUL-08 | row 15, "Stop this rule" |
+| `approved-details-reading` | row 9, US2-15 | the rest is being read |
+| `approved-details-unread` | row 10, US2-15 | the details could not be read, "Read it again" |
 | `approved-private-only` | US4-7 | "Give it to public projects" |
 | `approved-one-public-project` | US4-2 | the project does not get the rule yet |
 | `approved-confirm-stop` | US4-6 | no project gets it any more |
@@ -103,7 +107,7 @@ out to be missing gets a row here and a story in the same phase.
 | `public-one-project` | US4-4 | "Not now" |
 | `public-taken-away` | US4-4 | they stay without it |
 | `public-reading` | US4-3 | the preview is being read |
-| `public-unread` | US4-3 | the preview could not be read |
+| `public-unread` | US4-3 | the preview could not be read, "Read it again" |
 | `public-changed` | row 11 | "Go on with the new state" |
 
 ## Phase 5
@@ -113,6 +117,8 @@ out to be missing gets a row here and a story in the same phase.
 | `mosaic-questions` | US6-5 | "Questions" with its number, "Not clear" |
 | `mosaic-no-questions` | US6-5 | "No questions" |
 | `question` | US6-1, RUL-10 | a yes does not make a rule |
+| `question-details-reading` | row 9, US2-15 | the rest is being read |
+| `question-details-unread` | row 10, US2-15 | the details could not be read, "Read it again" |
 | `question-earlier-text` | US6-3 | agents get the earlier text |
 | `question-changed` | US6-4 | "Go on with the new state" |
 | `question-record-changed` | FR-020 | the record changed, "Go on with the new state" |

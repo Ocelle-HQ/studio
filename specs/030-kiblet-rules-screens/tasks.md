@@ -8,15 +8,16 @@ description: "Tasks for the Rules screens, a mosaic with one modal per rule"
 D18, Phases), research.md, data-model.md, contracts/ (intents, manifest-check, ci-gate, story-suite, story-catalogue),
 quickstart.md
 
-**Tests**: required (constitution VIII). Each phase starts with one red commit that holds tests only and is recorded with
-`red.sh N phase`. Every behaviour of a green task has a red test in the same phase. What a test needs to load but what
-is no test file for the flow goes into the scaffold commit before it (plan, Phases). No phase is exempt.
+**Tests**: required (constitution VIII). Each phase starts with one red commit that holds tests only and is recorded
+with `red.sh N phase`. Every behaviour of a green task has a red test in the same phase. What a test needs to load but
+what is no test file for the flow goes into the scaffold commit before it (plan, Phases). No phase is exempt.
 
 ## Format: `[ID] [P?] [Story] Description`
 
 - **[P]**: other files than the open tasks beside it, so it can be done in any order with them.
 - **[Story]**: US1 to US8 of spec.md; none for work that serves all.
 - **Needs**: tasks that come first. **Paths**: what the task adds (A) or modifies (M).
+- **Fields**: the constrained fields of data-model.md that the task defines or whose behaviour it implements.
 
 In every task: hidden characters are written as escapes, example data is made up, nothing of FR-032 changes, and no
 check that did not run is reported as passed.
@@ -50,15 +51,15 @@ packages and no browser; `sync-check.mjs` finds the installed copies equal.
 
 ## Phase 2: Foundation — package, literal text, manifest check (US8, base of US2)
 
-**Goal**: the package can be shown and tested by itself; any text is shown literally with marks and copied unchanged; the
-manifest check accepts `studio-` for this package only.
+**Goal**: the package can be shown and tested by itself; any text is shown literally with marks and copied unchanged;
+the manifest check accepts `studio-` for this package only.
 
 **Independent test**: `pnpm --filter @ocelle/studio-rules check` and `pnpm manifest:check` pass; each wrong example of
 contracts/manifest-check.md fails.
 
 ### Scaffold (one commit, no test file, no behaviour)
 
-- [ ] T010 The package with its scripts, settings, an element that renders nothing, the view and intent types of data-model.md and contracts/intents.md, stubs of the modules that the tests of this phase load, `axe-core` 4.14.1 and the lockfile. The package script refuses an empty list of test files. Needs: phase 1. Paths: A `packages/studio-rules/package.json`, A `packages/studio-rules/tsconfig.json`, A `packages/studio-rules/custom-elements-manifest.config.mjs`, A `packages/studio-rules/custom-elements.json`, A `packages/studio-rules/src/index.ts`, A `packages/studio-rules/src/types.ts`, A `packages/studio-rules/src/defaults/words.ts`, A `packages/studio-rules/src/logic/hidden.ts`, A `packages/studio-rules/src/logic/dates.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/exact-text.ts`, A `scripts/manifest-rules.mjs`, M `package.json`, M `pnpm-lock.yaml`.
+- [ ] T010 The package with its scripts, settings, an element that renders nothing, the view and intent types of data-model.md and contracts/intents.md, stubs of the modules that the tests of this phase load, `axe-core` 4.14.1 and the lockfile. The package script refuses an empty list of test files. Fields: `studio-rules-screen.status`, `studio-rules-screen.view`, `List.state`, `RulesView.now`, `RulesView.timeZone`, `RuleVersion.state`, `RuleVersion.priority`, `RuleVersion.project`, `RuleVersion.source`, `RuleVersion.answer`, `RuleVersion.publicApproval`, `RuleLink.rule`, `RuleLink.version`, `RuleLink.part`, `Proposal.hasVersionInForce`, `Detail.kind`, `Detail.content`, `Detail.order`, `ProposalDetail.inForce`, `ProposalDetail.clashes[].other`, `ProposalDetail.partly[].other`, `Ending.version`, `Ending.waiting`, `Waiting.version`, `RuleDetail.waiting`, `QuestionDetail.earlierText`, `QuestionDetail.reasons[].decision`, `QuestionDetail.reasons[].sentence`, `Preview.content`, `Preview.order`, `Result.subject`, `Result.action`, `Result.outcome`, `Result.order`, `Refusal.why`, `FieldProblem.problem`, `Session.tab`, `Session.modal`, `Session.shown`, `Session.agreed`, `Session.opener`, `Sent.state`, `Snapshot.detail`, `Snapshot.preview`, `Snapshot.project`, `Modal.is`, `Modal.step`, `Modal.after`, `Draft.project`, `Draft.source`, `Draft.seenVersion`. Needs: phase 1. Paths: A `packages/studio-rules/package.json`, A `packages/studio-rules/tsconfig.json`, A `packages/studio-rules/custom-elements-manifest.config.mjs`, A `packages/studio-rules/custom-elements.json`, A `packages/studio-rules/src/index.ts`, A `packages/studio-rules/src/types.ts`, A `packages/studio-rules/src/defaults/words.ts`, A `packages/studio-rules/src/logic/hidden.ts`, A `packages/studio-rules/src/logic/dates.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/exact-text.ts`, A `scripts/manifest-rules.mjs`, M `package.json`, M `pnpm-lock.yaml`.
 - [ ] T011 The gallery with its steps (`press`, `fill`, `supply`; `ready` or `failed`), the self-test pages (a target that is too small, a too-wide row in an open dialog, a step that matches nothing, a sample page for literal text) and the test support: Vite on a free port, Chromium by the order of plan D7, page errors, axe with `target-size`, the measuring of every element that can scroll sideways. Needs: T010. Paths: A `packages/studio-rules/gallery/index.html`, A `packages/studio-rules/gallery/main.ts`, A `packages/studio-rules/gallery/steps.ts`, A `packages/studio-rules/gallery/vite.config.ts`, A `packages/studio-rules/gallery/self-tests/index.ts`, A `packages/studio-rules/test/support/gallery.mjs`.
 
 ### Red
@@ -76,7 +77,7 @@ contracts/manifest-check.md fails.
 - [ ] T019 [US2] `pieces`, `plainText`, shortening, dates and words. Needs: T012, T013. Paths: M `packages/studio-rules/src/logic/hidden.ts`, M `packages/studio-rules/src/logic/dates.ts`, M `packages/studio-rules/src/defaults/words.ts`.
 - [ ] T020 [US8] The manifest check with its table of packages; `manifest:generate` makes both manifests; the new test in `test:scripts`. The results for mission-ui stay the same. Needs: T017. Paths: M `scripts/check-manifest.mjs`, M `scripts/manifest-rules.mjs`, M `package.json`.
 - [ ] T021 [US2] `exactText()`, marks, direction boxes and the copy listener; stylelint exception E-47. Needs: T014, T018, T019. Paths: M `packages/studio-rules/src/elements/studio-rules-screen/exact-text.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, M `stylelint.config.mjs`.
-- [ ] T022 [US7] The state "the rules are being read" with its story and fixture (catalogue, phase 2). Needs: T015, T016. Paths: A `packages/studio-rules/src/elements/studio-rules-screen/state-parts.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/fixtures.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/screen.stories.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`.
+- [ ] T022 [US7] The state "the rules are being read" with its story and fixture (catalogue, phase 2). Needs: T015, T016. Paths: M `packages/studio-rules/src/defaults/words.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/state-parts.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/fixtures.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/screen.stories.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`.
 - [ ] T023 [US8] The package's README, and the repository's: prefix and manifest of each package, "Add an element". The rule for the lit pins names the package. eslint, stylelint, no-I/O, data-driven, manifest and hygiene pass; the legs `manifest` and `stylelint` of the gate proof pass locally. Needs: T019 to T022. Paths: A `packages/studio-rules/README.md`, M `README.md`, M `docs/ci.md`.
 
 ---
@@ -98,26 +99,27 @@ refused, lost) so that no yes is offered; phase 4 adds their sentences and actio
 
 ### Red
 
-- [ ] T025 [P] [US1] The step function for P: opening, approve and reject with exact content and `shown`; the confirmation; two quick presses; a press in the moment of a change; closing sends nothing; `stored` in an open and a closed modal; each action of FR-013 that stays in the screen gives no intent; rows 1, 2, 3, 8 to 15 of the answer table for P; ending of `signed-out`, also with `offline` between. Needs: T024. Paths: A `packages/studio-rules/test/logic/session-proposal.test.mjs`.
+- [ ] T025 [P] [US1] The step function for P: opening, approve and reject with exact content and `shown`; the confirmation; two quick presses; a press in the moment of a change; closing sends nothing; `stored` in an open and a closed modal; each action of FR-013 that stays in the screen gives no intent; rows 1, 2, 3, 8 to 15 of the answer table for P; in row 14 "Read it again" sends `studio-rules-open-item` and is not offered while the preview is being read; ending of `signed-out`, also with `offline` between. Needs: T024. Paths: A `packages/studio-rules/test/logic/session-proposal.test.mjs`.
 - [ ] T026 [P] [US2] Differences and snapshots: another order of kinds or files is none; a change of any other part is one, also only the preview; a preview without content; what `agreed` takes over; a change while closed. One assertion prints `plant check: an answer was offered for a changed state` when it fails (contracts/ci-gate.md). Needs: T024. Paths: A `packages/studio-rules/test/logic/differences.test.mjs`.
 - [ ] T027 [P] [US2] The public statement and what public projects lose, with both cases of SPEC-3-01; the count of waiting items with "not known". Needs: T024. Paths: A `packages/studio-rules/test/logic/publicreach.test.mjs`, A `packages/studio-rules/test/logic/count.test.mjs`.
-- [ ] T028 [P] [US1] The mosaic: three, two and one columns, the span of a high-priority tile, the order on the page, of reading and of Tab. The message of a wrong number of columns is `plant check: wrong number of columns`. Needs: T024. Paths: A `packages/studio-rules/test/browser/layout.test.mjs`.
-- [ ] T029 [P] [US1] The waiting rule in the browser: the keyboard path of SC-001; the exact events, bubbling and composed; every field of FR-006; the accessible name of a tile; a click outside; the content of each case of US2. Needs: T024. Paths: A `packages/studio-rules/test/browser/proposal.test.mjs`.
+- [ ] T028 [P] [US1] The mosaic: three, two and one columns, the span of a high-priority tile, the order on the page, of reading and of Tab; only P0 comes first, an unknown priority keeps its place. The message of a wrong number of columns is `plant check: wrong number of columns`. Needs: T024. Paths: A `packages/studio-rules/test/browser/layout.test.mjs`.
+- [ ] T029 [P] [US1] The waiting rule in the browser: the keyboard path of SC-001; the exact events, bubbling and composed; every field of FR-006; the accessible name of a tile; the tags of a tile, each present and absent: high priority, public project, "New", "Changes a rule", "Check the text"; neither "New" nor "Changes a rule" when `Proposal.hasVersionInForce` is `null`; no digits of equal width (computed `font-variant-numeric`) for a rule text and for the date of a tile, the list of facts is the recorded gap (FR-027); a click outside; the content of each case of US2. Needs: T024. Paths: A `packages/studio-rules/test/browser/proposal.test.mjs`.
 - [ ] T030 [P] [US7] Focus and announcements for what this phase shows: each row of the two focus tables that applies, with and without reduced motion, never on `body`; each announced state of plan D15 that applies. Needs: T024. Paths: A `packages/studio-rules/test/browser/focus.test.mjs`, A `packages/studio-rules/test/browser/announce.test.mjs`.
 - [ ] T031 [P] The 41 rows of phase 3 of the catalogue; expected number 42. Needs: T024. Paths: M `packages/studio-rules/test/browser/every-story.test.mjs`.
 
 ### Green
 
-- [ ] T032 [US2] Differences, public reach and the count. Needs: T026, T027. Paths: M `packages/studio-rules/src/logic/differences.ts`, M `packages/studio-rules/src/logic/publicreach.ts`, M `packages/studio-rules/src/logic/count.ts`, M `packages/studio-rules/src/index.ts`.
-- [ ] T033 [US1] The step function for P and for the whole screen. Needs: T025, T032. Paths: M `packages/studio-rules/src/logic/session.ts`.
+- [ ] T032 [US2] Differences, public reach and the count. Fields: `studio-rules-screen.status`, `studio-rules-screen.view`, `List.state`, `RuleVersion.project`, `RuleVersion.publicApproval`, `ProposalDetail.inForce`, `Ending.version`, `Detail.content`, `Detail.order`, `Preview.content`, `Preview.order`, `Snapshot.detail`, `Snapshot.preview`, `Snapshot.project`. Needs: T026, T027. Paths: M `packages/studio-rules/src/logic/differences.ts`, M `packages/studio-rules/src/logic/publicreach.ts`, M `packages/studio-rules/src/logic/count.ts`, M `packages/studio-rules/src/index.ts`.
+- [ ] T033 [US1] The step function for P and for the whole screen. Fields: `studio-rules-screen.status`, `studio-rules-screen.view`, `List.state`, `RuleVersion.state`, `Detail.kind`, `Detail.content`, `Detail.order`, `ProposalDetail.inForce`, `ProposalDetail.clashes[].other`, `ProposalDetail.partly[].other`, `Ending.version`, `Ending.waiting`, `Waiting.version`, `Preview.content`, `Preview.order`, `Result.subject`, `Result.action`, `Result.outcome`, `Result.order`, `Session.tab`, `Session.modal`, `Session.shown`, `Session.agreed`, `Session.opener`, `Sent.state`, `Snapshot.detail`, `Snapshot.preview`, `Modal.is`, `Modal.step`. Needs: T025, T032. Paths: M `packages/studio-rules/src/logic/session.ts`.
 - [ ] T034 [US1] The mosaic with tabs, tiles, messages above the tabs, and the states of US7. Needs: T028, T033. Paths: A `packages/studio-rules/src/elements/studio-rules-screen/mosaic-layout.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/mosaic-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/state-parts.ts`, M `packages/studio-rules/src/defaults/words.ts`.
-- [ ] T035 [US2] The modal of a waiting rule: facts, warnings, differences, clashes, endings, replaced parts, public reach, what is lost, the confirmation, and what each row offers. Needs: T029, T033. Paths: A `packages/studio-rules/src/elements/studio-rules-screen/proposal-parts.ts`.
+- [ ] T035 [US2] The modal of a waiting rule: facts, warnings, differences, clashes, endings, replaced parts, public reach, what is lost, the confirmation, and what each row offers. Needs: T029, T033. Paths: A `packages/studio-rules/src/elements/studio-rules-screen/proposal-parts.ts`, M `packages/studio-rules/src/defaults/words.ts`.
 - [ ] T036 [US1] The element: properties, rendering, the intents with literal names, focus, announcements; the manifest. Needs: T030, T034, T035. Paths: M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, M `packages/studio-rules/custom-elements.json`.
 - [ ] T037 The stories and fixtures of phase 3. Needs: T031, T036. Paths: M `packages/studio-rules/src/elements/studio-rules-screen/fixtures.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/screen.stories.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/mosaic.stories.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/proposal.stories.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/characters.stories.ts`.
 - [ ] T038 `check` is timed and the time is reported with the machine; all lint gates, manifest and hygiene pass. Needs: T032 to T037. Paths: none.
 
 **After the review (orchestrator)**: pictures of RUL-02, RUL-03, RUL-04, RUL-11 and RUL-12 in light, dark and at 390
-pixels next to the mockups go to the operator (SC-008).
+pixels next to the mockups go to the operator (SC-008). The operator's answer is recorded, with the commit that was
+shown, in `specs/030-kiblet-rules-screens/reviews/pictures.md`.
 
 ---
 
@@ -126,26 +128,29 @@ pixels next to the mockups go to the operator (SC-008).
 **Goal**: every answer state is shown truthfully and never leads to a second or a wrong yes; approved rules can be read,
 stopped and given to public projects.
 
-**Independent test**: drive one modal through each answer state and count the events; use each action of an approved rule.
+**Independent test**: drive one modal through each answer state and count the events; use each action of an approved
+rule.
 
 ### Red
 
-- [ ] T039 [P] [US3] The answer states: rows 1 to 8 and each result of "What a refusal adds" with rows 11 to 15; when each result stops deciding; `order`, with a late detail from before a loss; a newer version, open and closed, with the cases named in data-model.md; an unknown `is` or `why`; results at the first appearance. Needs: phase 3. Paths: A `packages/studio-rules/test/logic/session-answers.test.mjs`.
+- [ ] T039 [P] [US3] The answer states for P: rows 1 to 8 and each result of "What a refusal adds" with rows 11 to 15; when each result stops deciding; `order`, with a late detail from before a loss; a newer version, open and closed, with the cases named in data-model.md; an unknown `is` or `why`; results at the first appearance. Needs: phase 3. Paths: A `packages/studio-rules/test/logic/session-answers.test.mjs`.
 - [ ] T040 [P] [US3] Results after closing: message, tag, opening from the message, more than one message, another modal open, no tabs shown, the focus only when its tile is gone. Needs: phase 3. Paths: A `packages/studio-rules/test/logic/session-messages.test.mjs`.
-- [ ] T041 [P] [US4] The step function for R and U: stop with its confirmation; the public question after an approval and from an approved rule; exact content and `shown`; "Private projects only" and "Not now" send nothing; a changed, missing or unread preview; a loss in U; an approved rule reaches row 15. Needs: phase 3. Paths: A `packages/studio-rules/test/logic/session-rule.test.mjs`.
+- [ ] T041 [P] [US4] The step function for R and U: stop with its confirmation; the public question after an approval and from an approved rule; exact content and `shown`; "Private projects only" and "Not now" send nothing; a changed, missing or unread preview; a loss in U; the answer table for R: rows 1 to 13 and 15, an approved rule reaches row 15; for U: rows 1 to 11, 14 and 15, of which 9 and 10 only with details; in row 14 "Read it again" sends `studio-rule-read-public-preview` and is not offered while the preview is being read. Needs: phase 3. Paths: A `packages/studio-rules/test/logic/session-rule.test.mjs`.
 - [ ] T042 [P] [US3] In the browser: no password field in any state; the sentence and actions of each refusal; two equal refusals are both announced; a message waits for the open modal; the focus rows that this phase adds. Needs: phase 3. Paths: A `packages/studio-rules/test/browser/answers.test.mjs`, M `packages/studio-rules/test/browser/focus.test.mjs`, M `packages/studio-rules/test/browser/announce.test.mjs`.
-- [ ] T043 [P] [US4] In the browser: tiles and modal of approved rules, the stop confirmation, the public-projects modal with variants and a private project apart. Needs: phase 3. Paths: A `packages/studio-rules/test/browser/rule.test.mjs`.
-- [ ] T044 [P] The 33 rows of phase 4 of the catalogue; expected number 75. Needs: phase 3. Paths: M `packages/studio-rules/test/browser/every-story.test.mjs`.
+- [ ] T043 [P] [US4] In the browser: tiles and modal of approved rules, the stop confirmation, the public-projects modal with variants; a private project, found by its `id`, is apart, also if a public one has the same name; an `id` that is not in `view.projects` is in the ordinary list and is not called private. Needs: phase 3. Paths: A `packages/studio-rules/test/browser/rule.test.mjs`.
+- [ ] T044 [P] The 35 rows of phase 4 of the catalogue; expected number 77. Needs: phase 3. Paths: M `packages/studio-rules/test/browser/every-story.test.mjs`.
 
 ### Green
 
-- [ ] T045 [US3] All answer states, their ends, newer versions and messages in the step function. Needs: T039, T040. Paths: M `packages/studio-rules/src/logic/session.ts`.
-- [ ] T046 [US4] R and U in the step function. Needs: T041, T045. Paths: M `packages/studio-rules/src/logic/session.ts`.
-- [ ] T047 [US3] The sentences and actions of each state in the modal and above the tabs. Needs: T042, T045. Paths: M `packages/studio-rules/src/elements/studio-rules-screen/state-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/proposal-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/mosaic-parts.ts`, M `packages/studio-rules/src/defaults/words.ts`.
-- [ ] T048 [US4] Approved rules and the public-projects modal; their intents and the manifest. Needs: T043, T046. Paths: A `packages/studio-rules/src/elements/studio-rules-screen/rule-parts.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/public-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, M `packages/studio-rules/custom-elements.json`.
+- [ ] T045 [US3] All answer states, their ends, newer versions and messages in the step function. Fields: `RuleVersion.answer`, `Detail.content`, `Detail.order`, `Preview.order`, `Result.subject`, `Result.action`, `Result.outcome`, `Result.order`, `Refusal.why`, `Session.modal`, `Session.agreed`, `Sent.state`, `Snapshot.detail`, `Snapshot.preview`. Needs: T039, T040. Paths: M `packages/studio-rules/src/logic/session.ts`.
+- [ ] T046 [US4] R and U in the step function. Fields: `RuleVersion.state`, `RuleVersion.answer`, `RuleVersion.publicApproval`, `RuleDetail.waiting`, `Waiting.version`, `Detail.kind`, `Detail.content`, `Preview.content`, `Preview.order`, `Result.subject`, `Result.action`, `Snapshot.detail`, `Snapshot.preview`, `Modal.is`, `Modal.step`, `Modal.after`. Needs: T041, T045. Paths: M `packages/studio-rules/src/logic/session.ts`.
+- [ ] T047 [US3] The sentences and actions of each state in the modal and above the tabs, with their focus and announcements. Needs: T042, T045. Paths: M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/state-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/proposal-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/mosaic-parts.ts`, M `packages/studio-rules/src/defaults/words.ts`.
+- [ ] T048 [US4] Approved rules, their tiles and modal, and the public-projects modal; their intents and the manifest. Needs: T043, T046, T047. Paths: M `packages/studio-rules/src/elements/studio-rules-screen/mosaic-parts.ts`, M `packages/studio-rules/src/defaults/words.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/rule-parts.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/public-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, M `packages/studio-rules/custom-elements.json`.
 - [ ] T049 The stories and fixtures of phase 4. Needs: T044, T047, T048. Paths: M `packages/studio-rules/src/elements/studio-rules-screen/fixtures.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/answers.stories.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/rule.stories.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/public.stories.ts`.
 
-**After the review (orchestrator)**: pictures of RUL-06, RUL-07 and RUL-08 and of the answer states go to the operator.
+**After the review (orchestrator)**: pictures of RUL-06, RUL-07 and RUL-08 and of the answer states in light, dark and
+at 390 pixels next to the mockups go to the operator (SC-008). The operator's answer is recorded, with the commit that
+was shown, in `specs/030-kiblet-rules-screens/reviews/pictures.md`.
 
 ---
 
@@ -154,8 +159,8 @@ stopped and given to public projects.
 **Goal**: a rule can be written or changed without losing what was written and without a second save; questions can be
 answered.
 
-**Independent test**: fill in the form for a new, a waiting and an approved rule and check each event; use both answers of
-a question.
+**Independent test**: fill in the form for a new, a waiting and an approved rule and check each event; use both answers
+of a question.
 
 ### Scaffold
 
@@ -165,21 +170,23 @@ a question.
 
 - [ ] T051 [P] [US5] Drafts and content: the complete rule in the intent; empty fields; source and links unchanged; carriage returns; kinds that do not fit; free kinds and files one per line; the public statement and what is lost; the check for hidden characters and an edit after it. Needs: T050. Paths: A `packages/studio-rules/test/logic/form.test.mjs`.
 - [ ] T052 [P] [US5] The step function for F: rows 1 to 6, 9 to 11, 13 and 15; changed data and a project that became public; a save on its way, refused, lost, not stored, not checked; field problems; "separate yes"; a newer version keeps the draft; a form opened again from the message; no second save; "Write it as a new rule". Needs: T050. Paths: A `packages/studio-rules/test/logic/session-form.test.mjs`.
-- [ ] T053 [P] [US6] The step function for Q: both answers with `seen`; a changed record; answered elsewhere; lost and gone. Needs: T050. Paths: A `packages/studio-rules/test/logic/session-question.test.mjs`.
+- [ ] T053 [P] [US6] The step function for Q: both answers with `seen`; a changed record; answered elsewhere; lost and gone; rows 1 to 5, 7 to 11 and 15 of the answer table. Needs: T050. Paths: A `packages/studio-rules/test/logic/session-question.test.mjs`.
 - [ ] T054 [P] [US5] The form in the browser: labels, errors at their field, the group of kinds with its name, error and focus, fields locked while a save is on its way, closing with written text; the focus and announcement rows that this phase adds. Needs: T050. Paths: A `packages/studio-rules/test/browser/form.test.mjs`, M `packages/studio-rules/test/browser/focus.test.mjs`, M `packages/studio-rules/test/browser/announce.test.mjs`.
 - [ ] T055 [P] [US6] Questions in the browser: tiles, modal, the earlier text, the exact events. Needs: T050. Paths: A `packages/studio-rules/test/browser/question.test.mjs`.
-- [ ] T056 [P] The 33 rows of phase 5 of the catalogue; expected number 108. Needs: T050. Paths: M `packages/studio-rules/test/browser/every-story.test.mjs`.
+- [ ] T056 [P] The 35 rows of phase 5 of the catalogue; expected number 112. The completeness check: a fixed list of every acceptance scenario and every FR-029 fixture of spec.md, each with the ids of the rows that show it, or with the reason why it is an action or a check (US8) and no state; an id without a row, or an entry without ids and reason, fails. Needs: T050. Paths: M `packages/studio-rules/test/browser/every-story.test.mjs`.
 
 ### Green
 
-- [ ] T057 [US5] The form module, and F in the step function. Needs: T051, T052. Paths: M `packages/studio-rules/src/logic/form.ts`, M `packages/studio-rules/src/logic/session.ts`.
-- [ ] T058 [US6] Q in the step function. Needs: T053, T057. Paths: M `packages/studio-rules/src/logic/session.ts`.
-- [ ] T059 [US5] The form with its fields, toggles, check, states and intents. Needs: T054, T057. Paths: A `packages/studio-rules/src/elements/studio-rules-screen/form-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, M `packages/studio-rules/src/defaults/words.ts`, M `packages/studio-rules/custom-elements.json`.
+- [ ] T057 [US5] The form module, and F in the step function. Fields: `RuleVersion.source`, `RuleLink.rule`, `RuleLink.version`, `RuleLink.part`, `ProposalDetail.inForce`, `Ending.version`, `Waiting.version`, `RuleDetail.waiting`, `Result.subject`, `Result.action`, `Result.outcome`, `Refusal.why`, `FieldProblem.problem`, `Snapshot.detail`, `Snapshot.project`, `Modal.is`, `Modal.step`, `Draft.project`, `Draft.source`, `Draft.seenVersion`. Needs: T051, T052. Paths: M `packages/studio-rules/src/logic/form.ts`, M `packages/studio-rules/src/logic/session.ts`.
+- [ ] T058 [US6] Q in the step function. Fields: `Detail.kind`, `Detail.content`, `Detail.order`, `Result.subject`, `Result.action`, `Result.outcome`, `Refusal.why`, `Session.agreed`, `Snapshot.detail`, `Modal.is`. Needs: T053, T057. Paths: M `packages/studio-rules/src/logic/session.ts`.
+- [ ] T059 [US5] The form with its fields, toggles, check, states and intents, and the ways into it ("Add a rule", "Change the text", "Write it as a new rule", a message). Needs: T054, T057. Paths: M `packages/studio-rules/src/elements/studio-rules-screen/mosaic-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/state-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/proposal-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/rule-parts.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/form-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, M `packages/studio-rules/src/defaults/words.ts`, M `packages/studio-rules/custom-elements.json`.
 - [ ] T060 [US6] Questions: tiles, modal, intent. Needs: T055, T058. Paths: A `packages/studio-rules/src/elements/studio-rules-screen/question-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/mosaic-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, M `packages/studio-rules/src/defaults/words.ts`, M `packages/studio-rules/custom-elements.json`.
 - [ ] T061 The stories and fixtures of phase 5; `check` is timed and reported with the machine. Needs: T056, T059, T060. Paths: M `packages/studio-rules/src/elements/studio-rules-screen/fixtures.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/form.stories.ts`, A `packages/studio-rules/src/elements/studio-rules-screen/question.stories.ts`.
 
-**After the review (orchestrator)**: pictures of RUL-09 and RUL-10 go to the operator. Phase 6 starts only after the
-operator has seen the pictures of phases 3 to 5 (SC-008).
+**After the review (orchestrator)**: pictures of RUL-09 and RUL-10 in light, dark and at 390 pixels next to the mockups
+go to the operator (SC-008). The operator's answer is recorded, with the commit that was shown, in
+`specs/030-kiblet-rules-screens/reviews/pictures.md`. Phase 6 starts only after the operator has seen the pictures of
+phases 3 to 5 (T071).
 
 ---
 
@@ -188,25 +195,30 @@ operator has seen the pictures of phases 3 to 5 (SC-008).
 **Goal**: CI protects the screens with a gate that is proven to fail; the conditions that are easy to forget are tested;
 gaps and limits are written down.
 
-**Independent test**: `node scripts/gate-proof.mjs leg --gate studio-rules` and `… coverage` pass; the hygiene gate passes.
+**Independent test**: `node scripts/gate-proof.mjs leg --gate studio-rules` and `… coverage` pass; the hygiene gate
+passes.
+
+### Before the red commit
+
+- [ ] T071 Check that `specs/030-kiblet-rules-screens/reviews/pictures.md` has the operator's answer, with the commit that was shown, for the pictures of phase 3, of phase 4 and of phase 5 (SC-008). If one is missing, stop and report it; no other task of this phase starts. Needs: phase 5. Paths: none.
 
 ### Red
 
-- [ ] T062 [P] [US8] The exact list of active gates holds `studio-rules`; the browser step of the shared proof job runs only for it. The gate's three plants. Needs: phase 5. Paths: M `scripts/gate-proof/gate-proof.test.mjs`, A `gates/plants/studio-rules/plant.json`, A `gates/plants/studio-rules/plant-type.stories.ts.plant`.
-- [ ] T063 [P] 320 × 256 pixels for the mosaic, the longest modal and the form: nothing scrolls sideways, Tab reaches every action, whose whole box is in view. Needs: phase 5. Paths: A `packages/studio-rules/test/browser/reflow.test.mjs`.
-- [ ] T064 [P] 200 % text: nothing overlaps or is cut off. Forced colours: focus, selected tab, warnings and marks can be told apart. Reduced motion: nothing moves. 10,000 characters in a text, a word and a project name; 50 kinds, paths and links. Needs: phase 5. Paths: A `packages/studio-rules/test/browser/conditions.test.mjs`.
-- [ ] T065 [P] All intents together: each row of contracts/intents.md exactly once with exact content; every action that stays in the screen gives zero `studio-` events; every state of the spec has a row in the catalogue. Needs: phase 5. Paths: A `packages/studio-rules/test/browser/intents.test.mjs`.
+- [ ] T062 [P] [US8] The exact list of active gates holds `studio-rules`; the browser step of the shared proof job runs only for it. The gate's three plants. Needs: T071. Paths: M `scripts/gate-proof/gate-proof.test.mjs`, A `gates/plants/studio-rules/plant.json`, A `gates/plants/studio-rules/plant-type.stories.ts.plant`.
+- [ ] T063 [P] 320 × 256 pixels for the mosaic, the longest modal and the form: nothing scrolls sideways, Tab reaches every action, whose whole box is in view. Needs: T071. Paths: A `packages/studio-rules/test/browser/reflow.test.mjs`.
+- [ ] T064 [P] 200 % text: nothing overlaps or is cut off. Forced colours: focus, selected tab, warnings and marks can be told apart. Reduced motion: nothing moves. 10,000 characters in a text, a word and a project name; 50 kinds, paths and links. Needs: T071. Paths: A `packages/studio-rules/test/browser/conditions.test.mjs`.
+- [ ] T065 [P] All intents together: each row of contracts/intents.md exactly once with exact content; every action that stays in the screen gives zero `studio-` events. Needs: T071. Paths: A `packages/studio-rules/test/browser/intents.test.mjs`.
 
-T063 to T065 may pass at once where earlier phases already meet them. Such a test is a guard: the red commit says so, and
-at least T062 fails.
+T063 to T065 may pass at once where earlier phases already meet them. Such a test is a guard: the red commit says so,
+and at least T062 fails.
 
 ### Green
 
 - [ ] T066 [US8] The gate: job, matrix entry, browser step, `all.needs`, the schema's list. The local proof leg passes; the timeouts are about twice the measured times; if a goal of contracts/ci-gate.md is missed, the cuts of plan D10 are made in their order. Needs: T062. Paths: M `.github/workflows/ci.yml`, M `kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json`.
-- [ ] T067 What T063 to T065 find. Needs: T063 to T065. Paths: M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/form-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/mosaic-layout.ts`.
-- [ ] T068 [P] The record of component gaps, linked from the design README, which also states that the password is typed in the desktop host's window. Needs: phase 5. Paths: A `docs/design/rules/component-gaps.md`, M `docs/design/rules/README.md`.
+- [ ] T067 What T063 to T065 find, in the files where the fault is. Needs: T063 to T065. Paths: M `packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/exact-text.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/mosaic-layout.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/mosaic-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/proposal-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/rule-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/public-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/question-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/form-parts.ts`, M `packages/studio-rules/src/elements/studio-rules-screen/state-parts.ts`, M `packages/studio-rules/src/defaults/words.ts`, M `packages/studio-rules/src/logic/session.ts`.
+- [ ] T068 [P] The record of component gaps, with the digits of equal width in the list of facts (FR-027), linked from the design README, which also states that the password is typed in the desktop host's window. Needs: T071. Paths: A `docs/design/rules/component-gaps.md`, M `docs/design/rules/README.md`.
 - [ ] T069 [P] [US8] The gate in the documents: what it checks, its time, the browser whose bytes are not checked, the condition for the return of `visual`, what is not checked. Needs: T066. Paths: M `docs/ci.md`, M `README.md`.
-- [ ] T070 The final checks at the last commit, each named as passed, failed or not run: `check`, all active gates that can run locally, the proof legs that changed, hygiene, and the command of quickstart.md "What must not have changed", whose output and commit are in the report of the phase (SC-009). Needs: T066 to T069. Paths: none.
+- [ ] T070 The final checks at the last commit, each named as passed, failed or not run: `check`, all active gates that can run locally, the proof legs that changed, hygiene, and the command of quickstart.md "What must not have changed", which also shows that gates/dormant.json is unchanged (FR-033). Its output and the commit are in the report of the phase (SC-009). The report also has the four exceptions of plan.md "Complexity Tracking", each with scope, reason and end, for the text of the pull request; no pull request is made here. Needs: T066 to T069. Paths: none.
 
 ---
 
@@ -217,15 +229,54 @@ Within a phase: scaffold, red, green. The first useful result for the operator i
 
 ## Coverage
 
-| Requirements | Tasks |
+| Requirement | Tasks |
 |---|---|
-| FR-001 to FR-006, FR-034, FR-035 | T025, T028 to T030, T033 to T036, T043, T048, T055, T060 |
-| FR-007 to FR-012 | T012, T014, T019, T021 |
-| FR-013, FR-014, FR-016, FR-017 | T025, T026, T032, T033, T041, T046, T065 |
-| FR-015, FR-018 to FR-020, FR-037 | T039 to T042, T045 to T048 |
-| FR-021 to FR-023, FR-036, FR-038 | T041, T051, T052, T054, T057, T059 |
-| FR-024 to FR-027 | T010, T013, T023, T068 |
-| FR-028, FR-029 | T016, T030, T031, T044, T056, T063, T064 |
-| FR-030 to FR-033 | T001 to T009, T015, T017, T020, T062, T066, T070 |
-| FR-039, FR-040 | T022, T025, T027, T032, T034, T051 |
-| SC-001 to SC-009 | T029, T065, T014, T039, T016, T063, T017, pictures after phases 3 to 5, T070 |
+| FR-001 | T029, T031, T034, T048, T060 |
+| FR-002 | T027, T032 |
+| FR-003 | T028, T034 |
+| FR-004 | T029, T034 |
+| FR-005 | T028, T034, T068 |
+| FR-006 | T029, T035 |
+| FR-007 | T014, T021 |
+| FR-008 | T012, T019 |
+| FR-009 | T012, T014, T029, T035 |
+| FR-010 | T031, T035 |
+| FR-011 | T012, T019, T021 |
+| FR-012 | T014, T021 |
+| FR-013 | T025, T029, T033, T036, T041, T046, T048, T052, T053, T059, T060, T065 |
+| FR-014 | T027, T032, T051, T057 |
+| FR-015 | T039, T045, T047, T052, T057 |
+| FR-016 | T025, T033, T041, T046 |
+| FR-017 | T026, T032, T033 |
+| FR-018 | T039, T040, T045, T047, T052, T057 |
+| FR-019 | T042, T047 |
+| FR-020 | T039, T042, T045, T047, T052, T053, T057, T058 |
+| FR-021 | T051, T054, T057, T059 |
+| FR-022 | T051, T052, T057, T059 |
+| FR-023 | T051, T052, T054, T057, T059 |
+| FR-024 | T010, T013, T019, T023 |
+| FR-025 | T021, T023, T068 |
+| FR-026 | T013, T019 |
+| FR-027 | T029, T068 |
+| FR-028 | T016, T028, T030, T036, T042, T063, T064, T067 |
+| FR-029 | T016, T022, T031, T037, T044, T049, T056, T061 |
+| FR-030 | T017, T020 |
+| FR-031 | T001 to T011, T015, T062, T066, T069 |
+| FR-032 | T070 |
+| FR-033 | T017, T020, T070 |
+| FR-034 | T030, T036, T042, T047, T054, T059 |
+| FR-035 | T043, T048, T055, T060 |
+| FR-036 | T041, T043, T046, T048, T051, T059 |
+| FR-037 | T041, T043, T046, T048 |
+| FR-038 | T051, T052, T057 |
+| FR-039 | T022, T025, T031, T033, T034 |
+| FR-040 | T027, T032, T035, T041, T048, T051, T059 |
+| SC-001 | T029, T036 |
+| SC-002 | T025, T029, T041, T052, T053, T065 |
+| SC-003 | T012, T014, T031, T037 |
+| SC-004 | T025, T026, T039, T041, T052, T053 |
+| SC-005 | T011, T016, T031, T044, T056 |
+| SC-006 | T011, T016, T063, T067 |
+| SC-007 | T017, T020, T070 |
+| SC-008 | T071 |
+| SC-009 | T070 |

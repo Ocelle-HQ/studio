@@ -65,6 +65,9 @@ interface RuleLink { kind: string; rule: string | null; version: string | null; 
 interface Proposal extends RuleVersion { hasVersionInForce: boolean | null }   // null: not known (FR-004)
 ```
 
+In the mosaic only items with the priority `P0` are moved to the front. Everything else, an unknown priority too, keeps
+the order of the data (FR-003).
+
 ## Details
 
 ```ts
@@ -101,14 +104,16 @@ not in it, and no detail was supplied since it left.
 ```ts
 interface Preview { version: string; order: number; content: 'reading' | 'unread' | PublicVariant[] }
 interface PublicVariant {
-  projects: string[];          // names; empty: public projects made later
+  projects: { id: string; name: string }[];                  // empty: public projects made later
   rule: { text; reason; priority; project; kinds; paths; links; hiddenCharacters };
   sourceLeftOut: boolean;
   leftOut: { link: RuleLink; canAppear: boolean }[];
 }
 ```
 
-A private project is found by its name in `projects` of the view and is listed apart (US4-5).
+A private project is found by its `id` in `view.projects` and is listed apart (US4-5). Names are never compared; two
+projects can have the same one. An `id` that is not in `view.projects` is shown by its name in the ordinary list, and
+the screen does not say that it is private. Tests: a private and a public project with the same name; an unknown `id`.
 
 ## Results
 
@@ -201,9 +206,9 @@ only when it had none with content: the first arrival is not a change. `reading`
 A preview without content (missing, `reading` or `unread`) is never a difference; row 14 deals with it. If it comes back
 with other content than `agreed` has, that is a change; with the same content it is none. "Go on with the new state"
 puts what is shown into `agreed`. If the shown preview has no content then, `agreed` keeps the old one, but only if it
-is of the same version. Tests, each for P and U: a preview that had content is `reading`, then `unread` (row 14, with
-"Read it again"), then the same (row 15) or different (row 11, then row 15). For P also: the details change while the
-preview is `unread` (row 11, then row 14).
+is of the same version. Tests, each for P and U: a preview that had content is `reading` (row 14, without
+"Read it again"), then `unread` (row 14, with it), then the same (row 15) or different (row 11, then row 15). For P
+also: the details change while the preview is `unread` (row 11, then row 14).
 
 In a form the chosen project is taken from `view.projects`; when the person chooses another one, `agreed.project`
 becomes that one as it is shown then. If its public flag changes later, that is a change, also for a new rule.
@@ -280,11 +285,14 @@ waiting rule, R an approved rule, Q a question, U the public-projects modal, F a
 | 11 | all | `shown` differs from `agreed` | the new state, and that it changed; with the refusal if one still decides | "Go on with the new state", closing |
 | 12 | P R | Unknown `state` of the version | the state as it is | closing |
 | 13 | P R F | A text that an action touches is missing | that it cannot be shown | the actions that do not touch it: P "Reject"; R "Give it to public projects"; closing |
-| 14 | P U | The yes needs a preview that is missing or being read | that | "Read it again", P "Reject", closing |
+| 14 | P U | The yes needs a preview that is missing, being read or unread | that | "Read it again", but not while it is being read; P "Reject"; closing |
 | 15 | all | Otherwise | the item | all actions |
 
 - Row 5: details answer the refusal if they are there and have a greater `order` than it, or have content that differs
   from `agreed`: another version, or another `seen` of a question. `gone` counts only with a greater `order`.
+- Row 14: for P "Read it again" sends `studio-rules-open-item`, which also asks for the preview. For U it sends
+  `studio-rule-read-public-preview`. In all other rows "Read it again" sends `studio-rules-open-item`. While the preview
+  is being read the action is not offered (US4-3); it is offered when the preview is missing or `unread`.
 - An approved rule has an `answer` in its details. That is not row 7: a test with such a rule reaches row 15.
 - U has no details of its own after an approval; rows 9 and 10 then do not apply. For a new rule in F they do not
   either.

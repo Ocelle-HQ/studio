@@ -25,11 +25,9 @@ dormant because of removed packages); changing the shell (forbidden by the opera
 every other mission that touches a script would need a Chromium.
 
 **Why the exception** (round 1): a failing browser test in the `node` suite always gives exit 2, "missing packages",
-never
-1. Playwright and Vite try the optional packages `bufferutil` and `fsevents`, which are not installed, and the flow
-   counts a missing package in a failing file as no evidence (specs/014, R1-02). The imports come from
-   `playwright-core/lib/utilsBundle.js` and `vite/dist/node/chunks/chunk.js`. With the exception in a copy of the
-   runner:
+and never exit 1. Playwright and Vite try the optional packages `bufferutil` and `fsevents`, which are not installed,
+and the flow counts a missing package in a failing file as no evidence (specs/014, R1-02). The imports come from
+`playwright-core/lib/utilsBundle.js` and `vite/dist/node/chunks/chunk.js`. With the exception in a copy of the runner:
 
 | Test | Suite `studio-rules` | Suite `node` |
 |---|---|---|

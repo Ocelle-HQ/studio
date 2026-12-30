@@ -39,7 +39,7 @@ known limit (research R7).
 **Constraints**: no file of FR-032 changes; only library elements for controls; project CSS is layout, plus the one
 exception of D5; no password field; the interface words of FR-026.
 
-**Scale/Scope**: one public element, about 13 source modules, 108 stories, 12 intents, 6 phases.
+**Scale/Scope**: one public element, about 13 source modules, 112 stories, 12 intents, 6 phases.
 
 ## Constitution Check
 
@@ -121,12 +121,12 @@ that began before the answer therefore never brings an action back, also if it a
 are two results.
 
 **D4 Differences are compared in one function.** What was shown and what the person agreed to go on with are
-*snapshots*: the details, the public preview that the yes needs, and for a form the chosen project with its public flag.
-`sameItem(a, b)` compares two snapshots with everything in them. It sorts kinds, files and the named hidden fields first
-and ignores `order` (FR-017). A preview that is missing, being read or could not be read is no difference: it blocks the
-yes by a row of its own, which offers to read it again. Any other difference counts, also one the screen does not know.
-It is used for the item modal, the public-projects modal and forms. Each has a test in which only the preview, or only
-the public flag, changes.
+*snapshots*: the details, the public preview that the yes needs, and for a form the chosen project with its public
+flag. `sameItem(a, b)` compares two snapshots with everything in them. It sorts kinds, files and the named hidden
+fields first and ignores `order` (FR-017). A preview that is missing, being read or could not be read is no difference:
+it blocks the yes by a row of its own, which offers to read it again unless it is being read. Any other difference
+counts, also one the screen does not know. It is used for the item modal, the public-projects modal and forms. Each has
+a test in which only the preview, or only the public flag, changes.
 
 **D5 Literal text.** `src/logic/hidden.ts` splits a text into pieces: plain text, hidden character, row of spaces, tabs
 (data-model.md, "Hidden characters"). `exactText()` renders each piece as a Lit text binding, which can never become
@@ -193,7 +193,8 @@ browser tests and a person who wants to look all use this page.
 - *Catalogue.* [contracts/story-catalogue.md](contracts/story-catalogue.md) has one row for each state and fixture of
   FR-029, with its phase and the words that must be visible. `every-story.test.mjs` holds the same rows and the expected
   number. It fails if a row has no story, a story has no row, or the number differs, so an empty list fails. Each phase
-  adds its own rows.
+  adds its own rows. At the end of phase 5 a fixed list of the acceptance scenarios and the fixtures of FR-029 names
+  the rows that show each one, or why it is an action or a check and no state.
 - `test/logic/*.test.mjs` import `.ts` modules directly. Those modules use only syntax that Node can strip; the
   package's `tsconfig.json` enforces it (`erasableSyntaxOnly`) and allows `.ts` in relative imports.
 - `test/browser/*.test.mjs` use `test/support/gallery.mjs`: start Vite on a free port of `127.0.0.1`, start Chromium,
@@ -323,13 +324,15 @@ of that phase, never into the red commit, which the flow would refuse. There is 
 | 2 Foundation | Package, types, gallery with steps, test support, self-tests; manifest check with plants; hidden characters, literal text, copying, style exception with plants; dates; words | FR-007 to FR-012, FR-024, FR-027, FR-030 to FR-033; US8 |
 | 3 Read and answer | Mosaic with three tabs; modal of a waiting rule with everything a yes covers; approve, reject; differences; on its way, stored; loading, offline, sign-in ended; focus and announcements of these | FR-001 to FR-006, FR-013 to FR-017, FR-034, FR-039, FR-040; US1, US2, US7 |
 | 4 When it does not go as planned, approved rules | All answer states, refusals, results after closing; approved rules, stop, public projects | FR-015, FR-018 to FR-020, FR-035 to FR-037; US3, US4 |
-| 5 Forms and questions | Add and change, kinds and files, save states, drafts, field problems; questions | FR-021 to FR-023, FR-036, FR-038; US5, US6 |
-| 6 Proof | CI gate with plants and its local proof leg; the catalogue is complete; keyboard-only path; 320 × 256, text zoom, forced colours, reduced motion; gap record; docs; SC-009 recorded | FR-025, FR-026, FR-028, FR-029, FR-031; SC-001 to SC-009 |
+| 5 Forms and questions | Add and change, kinds and files, save states, drafts, field problems; questions; the check that the catalogue is complete | FR-021 to FR-023, FR-029, FR-036, FR-038; US5, US6 |
+| 6 Proof | CI gate with plants and its local proof leg; the operator's answers to the pictures are there; keyboard-only path; 320 × 256, text zoom, forced colours, reduced motion; gap record; docs; SC-009 recorded | FR-025, FR-026, FR-028, FR-031; SC-001 to SC-009 |
 
 Phase 1 comes first because the flow judges a red commit with the tooling that is already committed: a browser test in
 the same phase as the exception could not be recorded as red. Phases 2 to 6 have tests of their own in the new suite.
 
-The operator gets pictures at the end of phases 3, 4 and 5, so corrections come before phase 6 (SC-008).
+The operator gets pictures at the end of phases 3, 4 and 5, each in light, dark and at 390 pixels, so corrections come
+before phase 6 (SC-008). The answer is recorded with the commit that was shown in `reviews/pictures.md`; the first task
+of phase 6 checks it.
 
 ## Project Structure
 
@@ -343,7 +346,8 @@ specs/030-kiblet-rules-screens/
 ├── contracts/ci-gate.md          # the new gate, its plants and its proof entry
 ├── contracts/story-suite.md      # the flow's suite for this package and its one exception
 ├── contracts/story-catalogue.md  # one row per story: state, phase, visible words
-├── approvals.md, checklists/, reviews/, triage.ref
+├── approvals.md, checklists/, triage.ref
+├── reviews/                      # with pictures.md, the operator's answers to the pictures
 └── tasks.md                      # made after the plan gate
 ```
 
@@ -410,6 +414,8 @@ next re-vendoring would leave two copies of lit.
 | Chromium passes and the desktop's webview differs | Named as a limit (R7); #191 tests in the real host |
 
 ## Complexity Tracking
+
+The last task puts these four exceptions, with scope, reason and end, into its report for the text of the pull request.
 
 | Violation | Why Needed | Simpler Alternative Rejected Because |
 |-----------|------------|-------------------------------------|

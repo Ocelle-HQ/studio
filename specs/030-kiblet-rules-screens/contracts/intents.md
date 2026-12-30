@@ -6,11 +6,11 @@ the screen when the person acted.
 
 | Event | `detail` | Sent by |
 |---|---|---|
-| `studio-rules-open-item` | `{ kind: 'proposal' \| 'rule' \| 'question', id }` | opening a tile, opening an item from a message, "Read it again" |
+| `studio-rules-open-item` | `{ kind: 'proposal' \| 'rule' \| 'question', id }` | opening a tile, opening an item from a message, "Read it again" (but not in row 14 of the public-projects modal) |
 | `studio-rule-approve` | `{ version, publicStatement: boolean, shown }` | "Approve", "Approve without the public project" |
 | `studio-rule-reject` | `{ version }` | confirming a rejection |
 | `studio-rule-stop` | `{ version }` | confirming "Stop this rule" |
-| `studio-rule-read-public-preview` | `{ version }` | "Give it to public projects" in an approved rule, reading a preview again |
+| `studio-rule-read-public-preview` | `{ version }` | "Give it to public projects" in an approved rule, "Read it again" in row 14 of the public-projects modal |
 | `studio-rule-give-to-public` | `{ version, shown }` | "Give it to public projects" in the public-projects modal |
 | `studio-question-answer` | `{ question, seen, yes: boolean }` | "Yes, it is decided", "No, leave it out" |
 | `studio-rule-save` | `{ rule: string \| null, seenVersion: string \| null, content, publicStatement: boolean, shown }` | "Save and approve", "Save it anyway", "Save without the public project" |
@@ -29,7 +29,9 @@ the screen when the person acted.
 - `shown` is `{ detail: number | null, preview: number | null }`: the `order` of the details and of the public preview
   that were on the screen (data-model.md, "Order"). `detail` is `null` for a new rule and in a public-projects modal
   without details; `preview` is `null` when the yes needs none.
-- Reading an item again asks for the public preview too, if the item needs one.
+- Reading an item again asks for the public preview too, if the item needs one. So a waiting rule in row 14 sends
+  `studio-rules-open-item`. "Row 14" is the one of "Which answers a modal offers" in data-model.md: the preview is
+  missing or could not be read. While it is being read, "Read it again" is not offered there.
 - Only events whose name starts with `studio-` are part of this contract, and no other `studio-` event is sent. The list
   of actions without an intent is in FR-013; each has a test that counts zero `studio-` events.
 - The library's own `ocelle-*` events also leave the screen, because they bubble and are composed. They are not part of

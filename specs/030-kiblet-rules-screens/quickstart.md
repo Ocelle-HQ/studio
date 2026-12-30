@@ -32,8 +32,8 @@ node scripts/gate-proof.mjs leg --gate studio-rules --out proof-output/fragments
 ## What must not have changed
 
 ```bash
-git diff --name-only origin/main...HEAD -- crates apps/desktop apps/dashboard packages/mission-shell packages/mission-ui \
-  Cargo.toml Cargo.lock ':(glob)**/Cargo.toml'     # prints nothing
+git diff --name-only origin/main...HEAD -- crates apps/desktop apps/dashboard packages/mission-shell \
+  packages/mission-ui gates/dormant.json Cargo.toml Cargo.lock ':(glob)**/Cargo.toml'     # prints nothing
 ```
 
 This is run once, at the final commit. Its output and the commit are recorded in the evidence of phase 6 (SC-009). It is
