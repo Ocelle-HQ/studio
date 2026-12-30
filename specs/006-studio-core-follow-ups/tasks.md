@@ -1015,7 +1015,7 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
     decisions OP-01 and OP-02): the staleness check compares the fake with the dep-info file cargo writes beside it,
     `<target>/<profile>/examples/studio-fake-service.d`, not with every file under `src/` and `examples/`. The fake is
     stale when that file is missing, or when the fake is older than any file it lists; a dep-info file that cannot be
-    read is refused; every refusal names `cargo build -p studio-core --examples`, which always clears it. A file the
+    read is refused; every refusal names `cargo build -p studio-core --examples`, which clears it whenever the examples build succeeds. A file the
     dep-info file does not list (`examples/leftover_parse.rs`, a non-source file under `src/`, `tests/`) never makes
     the fake stale, and the fake's inputs outside the crate (`contracts/fixtures/mission-status.{openapi,routes}.json`,
     `crates/studio-stub/src/lib.rs`, N-02) are compared. The cases above that this changes, and the new ones, are
@@ -1062,7 +1062,7 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
   cargo writes beside it, `<target>/<profile>/examples/studio-fake-service.d`, instead of with the files under
   `src/` and `examples/`: refused when the fake is missing, when the dep-info file is missing (stale) or cannot be
   read, and when the fake is older than any file it lists, each refusal naming its path and
-  `cargo build -p studio-core --examples`, which always clears it; `check_fake_service(fake: &Path)` loses its
+  `cargo build -p studio-core --examples`, which clears it whenever the examples build succeeds; `check_fake_service(fake: &Path)` loses its
   `crate_dir` parameter. `Cargo.toml` and `Cargo.lock` stay uncompared (not in the dep-info file). T048-R2 implements
   it (§ Review round 2 fixes)
 - [X] T049 [US6] In `crates/studio-core/examples/studio-fake-service/main.rs` stop writing `requests-<n>.log`;
@@ -1120,7 +1120,7 @@ definitions these tasks use; research.md R10 and R11; data-model.md § Test-supp
 **Phase 4 OP-01, option A**: the fake-service locator compares the fake with the dep-info file cargo writes beside it,
 `<target>/<profile>/examples/studio-fake-service.d`; the fake is stale when that file is missing or when the fake is
 older than any file it lists; a dep-info file that cannot be read is refused; every refusal names
-`cargo build -p studio-core --examples`, which always clears it. **Phase 4 OP-02**: the phase 3 docs touch-up (phase 3 review
+`cargo build -p studio-core --examples`, which clears it whenever the examples build succeeds. **Phase 4 OP-02**: the phase 3 docs touch-up (phase 3 review
 round 3, R3-01 and R3-02), deferred at the phase 3 accept, rides along: a peak of about 0.9 GB (833 to 965 MB
 measured) for admitted alias-free 4 MiB documents beside the about 0.5 GB alias-expansion figure, and the 6.33 s
 worst case as a range by machine of about 5.8 to 6.8 s. research.md R10 already carries phase 4 OP-01's rule and R11 phase 4 OP-02's
@@ -1164,7 +1164,7 @@ does not change.
        removed; an empty file; a file holding only a `#` comment line; a file whose bytes are not UTF-8 (for example
        `0xff 0xfe`). No case relies on file permissions (the tests may run as root), and no case puts a directory at
        the dep-info path: cargo never leaves one there and the examples build would not clear it, so testing it would
-       contradict "the build command always clears it" (analysis U20). The candidate accepts each.
+       contradict "the build command clears it whenever the examples build succeeds" (analysis U20, I31). The candidate accepts each.
   - **Red-commit safety**: on the candidate these fail on `assert_eq!`/`expect_err`, nothing else; the red log must show
     exactly the three new functions failing and every other test passing. `red.sh` writes `red-fix-2.log` and the
     `fix-2` line of `red-commits` under `specs/006-studio-core-follow-ups/reviews/phase-4/`, committed with the fix
@@ -1195,7 +1195,8 @@ does not change.
     (`<target>/<profile>/examples/studio-fake-service.d`) is missing or cannot be read, and one older than any file
     that dep-info file lists, which includes the contract fixtures and `crates/studio-stub/src/lib.rs` the fake
     embeds; that a change to a file it does not list (another example, a non-source file, `tests/`) is not compared,
-    because cargo does not rebuild the fake for it; and that the named command always clears a refusal. The
+    because cargo does not rebuild the fake for it; and that the named command clears a refusal whenever the examples
+    build succeeds (a listed input deleted but still referenced makes that build fail, naming it; analysis I31). The
     known-limit bullet keeps `Cargo.toml` and `Cargo.lock` (not in the dep-info file), with "the full
     `cargo test --workspace` always does" kept only as a statement about rebuilding the examples. Add the second
     known limit of research.md R10 in one sentence (absolute paths; a `build.dep-info-basedir` is not supported).
@@ -1228,7 +1229,7 @@ does not change.
   after `cargo build -p studio-core --examples --frozen`; (c) the dep-info file deleted, then emptied, each time a
   filtered `packaging` run fails naming it and the build command, and passes after the examples build (show the
   file's head after each rebuild); the fake's mtime before and after each step. If any refusal is not cleared by the
-  examples build, stop and report it to the planner and the operator (phase 4 OP-01 says that command always clears it); do
+  examples build, stop and report it to the planner and the operator (phase 4 OP-01 says that command clears each of these whenever the examples build succeeds); do
   not work around it. Also: `.specify/extensions/story/scripts/tdd-check.sh 4`, expected `pass` with the same base and
   scaffold results as T053 (no base build error at all; run-time red on the base and the scaffold); `red-fix-2.log`
   showing exactly T045-R2's three functions failing on an assertion, not on a build error, an abort or a signal;
@@ -1268,7 +1269,7 @@ does not change.
 | FR-017 red first / evidence | all | T013, T026, T042, T053; review round 2 fix rounds (red and evidence): phase 3 T030-R2, T042-R2; phase 4 T045-R2, T053-R2 |
 | FR-018 phase 1 holds FR-001 and FR-005 | 1 | T001–T013 |
 | SC-001 Studio #31 items traceable | all | the item table below, T053 |
-| SC-002 / SC-003 / SC-004 / SC-006 / SC-008 | 1, 3, 4 | T012, T041, T052 |
+| SC-002 / SC-003 / SC-004 / SC-006 / SC-008 | 1, 3, 4 | T012, T041, T052, T052-R2 |
 | SC-005 / SC-007 | 4, 1 | T053, T003 |
 
 ### Studio #31 items (SC-001; analysis U3)
@@ -1283,13 +1284,13 @@ them, each with its requirement and tasks:
 | 3 | a terminal `Stopped` after a supervisor panic | FR-005 | T002, T004, T007, T008, T010–T012 |
 | 4 | drain queued `Retry` on entering `stopped()` | FR-006 | T029, T036, T041 |
 | 5 | a public route matcher (`route_for(path)` / `stream_operation()`) for the dashboard proxy | FR-001 | T002, T003, T005, T006, T010, T011 |
-| 6 | a deadline on contract parsing | FR-007 | T030, T034, T035, T040, T041, T030-R2, T034-R2, T040-R2, T041-R2 |
+| 6 | a deadline on contract parsing | FR-007 | T030, T034, T035, T040, T041, T030-R2, T034-R2, T040-R2, T041-R2, T051-R2 |
 | 7 | the `/proc/net/tcp` scan on `spawn_blocking` | FR-008 | T027, T028, T031, T037, T041 |
 | 8 | one retry of a transient `ETXTBSY`/`EAGAIN` at spawn | FR-009 | T028, T032, T038, T039 |
 | 9 | the `PinUnparseable` supervisor mapping | FR-010 | T015, T020 |
 | 10 | refuse port 0 | FR-011 | T014, T017, T018, T022 |
-| 11 | random 0700 scratch directories | FR-012 | T043, T044, T047, T048 |
-| 12 | the test-only fake service out of release builds | FR-013 | T009, T045, T046, T048, T053, T045-R2, T048-R2, T053-R2 |
+| 11 | random 0700 scratch directories | FR-012 | T043, T044, T047, T048, T051 |
+| 12 | the test-only fake service out of release builds | FR-013 | T009, T045, T046, T048, T051, T053, T045-R2, T048-R2, T051-R2, T053-R2 |
 | 13 | the shared code out of the `src` → `tests` `#[path]` include | FR-014 | T043, T047, T053 |
 | 14 | the unread `requests-<n>.log` files | FR-015 | T045, T049 |
 | 15 | an integration test for the readiness race | FR-016 | T050, T052, T052-R2 |
@@ -1461,7 +1462,7 @@ recorded with `red.sh N phase`, which needs every red-test task of the phase.
   Phase 4 OP-01, option A: the fake-service locator compares the fake with the dep-info file cargo writes beside it
   (`<target>/<profile>/examples/studio-fake-service.d`); the fake is stale when that file is missing or when the fake
   is older than any file it lists; a dep-info file that cannot be read is refused; each refusal names
-  `cargo build -p studio-core --examples`, which always clears it. Phase 4 OP-02: phase 3 review round 3's R3-01 and R3-02 docs
+  `cargo build -p studio-core --examples`, which clears it whenever the examples build succeeds. Phase 4 OP-02: phase 3 review round 3's R3-01 and R3-02 docs
   touch-up rides along with phase 4 (about 0.9 GB peak, 833 to 965 MB measured, for admitted alias-free 4 MiB
   documents; the 6.33 s worst case as about 5.8 to 6.8 s by machine). Recorded in plan.md § Phase 4 operator decisions
   OP-01 and OP-02, research.md R10 and R11, data-model.md, quickstart.md, the amended T045, T048 and T051, and phase 4
@@ -1469,7 +1470,8 @@ recorded with `red.sh N phase`, which needs every red-test task of the phase.
   all in plan.md § Phase 4 operator decisions OP-01 and OP-02: (1) the refusal keeps naming the crate-scoped
   `cargo build -p studio-core --examples`, the command the locator, README and quickstart already name, for the
   decision's `cargo build --examples`; (2) a listed file whose time cannot be read (deleted since the build) counts as
-  newer than the fake, which the same command clears; (3) the crate README edits are the implementer's (T051-R2), not
+  newer than the fake, which the same command clears whenever the examples build succeeds (while the deleted file is
+  still referenced, the build itself fails and names it; analysis I31); (3) the crate README edits are the implementer's (T051-R2), not
   the planner's as the decision record has it, because the planner's scope cannot write `crates/` (analysis I29).
   T045-R2 case 3 tests no directory at the dep-info path: cargo never leaves one there and the examples build would
   not clear it (analysis U20).

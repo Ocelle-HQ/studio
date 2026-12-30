@@ -107,7 +107,8 @@ is, so each builds on the phase 3 base and after it; the new phase 3 tests impor
   missing (stale); when the dep-info file cannot be read (not readable as UTF-8 text, or no `<target>: <inputs>` line
   with an input); when the fake is older than any file the dep-info file lists, a listed file whose time cannot be
   read counting as newer. Each refusal names the path it is about and `cargo build -p studio-core --examples`, which
-  clears it. A file the dep-info file does not list (another example, a non-source file under `src/`, `tests/`) is
+  clears it whenever the examples build succeeds (a listed input deleted but still referenced makes that build fail,
+  naming it). A file the dep-info file does not list (another example, a non-source file under `src/`, `tests/`) is
   not compared; the fake's inputs outside the crate (`contracts/fixtures/mission-status.{openapi,routes}.json`,
   `crates/studio-stub/src/lib.rs`) are. `Cargo.toml` and `Cargo.lock` are not listed, so not compared (known limit,
   R10).

@@ -493,7 +493,8 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   OP-01, option A, phase 4 review round 2; plan.md § Phase 4 operator decisions OP-01 and OP-02, which holds the
   reading rules)**:
   the comparison is with the inputs cargo itself recorded for the fake, so the locator refuses exactly when cargo
-  would rebuild the fake, and the remedy it names always clears the refusal. It replaces the first rule, "older than
+  would rebuild the fake, and the remedy it names clears the refusal whenever the examples build succeeds (a listed input deleted
+  but still referenced makes the build itself fail, naming it; analysis I31). It replaces the first rule, "older than
   any file under the crate's `src/` or `examples/`", which phase 4 review round 1 found refusing a correct fake for
   good after a change cargo does not rebuild it for (R1-01: one comment line in `examples/leftover_parse.rs`, or a
   non-source file under `src/`) and blind to the fake's inputs outside those trees (N-02:

@@ -185,7 +185,7 @@ crates/studio-core/
   hint (phase 1), stream generation (phase 2); the content of contracts/rust-api.md § Host guidance.
 - **Testing** (phase 4): filtered runs (`--test x`) need `cargo build -p studio-core --examples` at the same revision
   first, and the locator refuses a missing fake, a missing or unreadable dep-info file beside it, or a fake older than
-  any file that dep-info file lists, and that command clears every refusal (§ Phase 4 operator decisions OP-01 and
+  any file that dep-info file lists, and that command clears every refusal whenever the examples build succeeds (§ Phase 4 operator decisions OP-01 and
   OP-02, phase 4 OP-01); the known limit that a `Cargo.toml`- or `Cargo.lock`-only change is not detected (R10); the per-user claim
   directory (`<tmp>/studio-core-test-ports-<euid>`) and the cross-user limit (SPEC-3-02).
 - **Known limits** (phases 1 and 3): the hint value shared by a panic and a missing service (phase 1); the leftover
@@ -838,16 +838,22 @@ outside `src/` and `examples/` never compared.
     the dep-info file); a fake older than any file the dep-info file lists (names that file). It accepts the fake
     otherwise. Every refusal names the build command, `cargo build -p studio-core --examples` (the crate-scoped form of
     the decision's `cargo build --examples`; the locator, the README and the quickstart already name it), and that
-    command always clears it: cargo rebuilds and relinks the fake exactly when a file its dep-info lists has changed,
-    and the examples build writes the dep-info file. T053-R2's probe shows each refusal cleared by that command.
+    command clears it whenever the examples build succeeds: cargo rebuilds and relinks the fake exactly when a file
+    its dep-info lists has changed, and the examples build writes the dep-info file. The one case where the build does
+    not succeed is a listed input deleted since the build but still referenced: the examples build itself then fails
+    and names that input (cargo's "couldn't read"), until the reference goes too (analysis I31). T053-R2's probe shows
+    each refusal it makes cleared by that command.
   - **Reading the dep-info file.** It "cannot be read" when it cannot be opened or read as UTF-8 text, or when it holds
     no rule line `<target>: <inputs>` with at least one input (an empty file, say). Lines that start with `#` are
     skipped; a line that ends in `\` continues on the next; the target is split from its inputs at the first `: `, or
     at a `:` that ends the line, so a Windows drive letter is not taken for the separator; inputs are separated by
     unescaped spaces, and `\ ` is a space inside a path (cargo escapes spaces so). The inputs of every rule line count.
     A listed file the locator cannot read the time of (deleted since the build, say) counts as newer than the fake:
-    refused, naming it (the examples build then drops it from the list, or fails on it). A directory at the dep-info
-    path is not a state cargo leaves, so the "always clears it" above does not cover it and no test case builds it
+    refused, naming it. Once nothing references it, the examples build succeeds and its rewritten dep-info file no
+    longer lists it; while something still references it, the examples build itself fails, naming it, so the build
+    command clears this refusal only once that build succeeds (analysis I31). A directory at the dep-info path is not
+    a state cargo leaves, so the "clears it whenever the examples build succeeds" above does not cover it and no test
+    case builds it
     (analysis U20; T045-R2 case 3 tests a missing, an empty, a comment-only and a non-UTF-8 dep-info file).
   - **No longer compared.** Any file the dep-info file does not list: `examples/leftover_parse.rs` and any other
     example, a non-source file under `src/`, and `tests/` (as before). Cargo does not rebuild the fake for such a
@@ -878,8 +884,10 @@ outside `src/` and `examples/` never compared.
 - **Points the planner settled within phase 4 OP-01 and OP-02** (for the re-approval gate):
   1. The refusal names the crate-scoped `cargo build -p studio-core --examples`, the command the locator, the README
      and the quickstart already name, for the decision's `cargo build --examples`.
-  2. A listed file whose time cannot be read (deleted since the build) counts as newer than the fake, which the same
-     command clears.
+  2. A listed file whose time cannot be read (deleted since the build) counts as newer than the fake. The same
+     command clears that refusal whenever the examples build succeeds; while the deleted file is still referenced,
+     the build itself fails and names it (analysis I31). The operator's "always clears it" (phase 4 review round 2)
+     concerns the unreadable dep-info file and holds as stated.
   3. The crate README edits go to the implementer in the fix round (T051-R2), not to the planner before re-analysis
      as the decision record has it ("planner-pim amends tasks, data-model, R10 and the README"): the planner's scope
      (`tooling/speckit/bin/scope-check.sh`, role `planner`) covers the feature's spec directory only and cannot write
@@ -890,7 +898,7 @@ outside `src/` and `examples/` never compared.
 - **Example target and filtered runs**: `cargo test -p studio-core --test x` does not build examples. The locator is
   valid only after an example build at the same revision: it panics when the fake is missing, when the dep-info file
   cargo writes beside it is missing or cannot be read, and when the fake is older than any file that dep-info file
-  lists (stale), with a message naming `cargo build -p studio-core --examples`, which clears each of them (R10;
+  lists (stale), with a message naming `cargo build -p studio-core --examples`, which clears each of them whenever the examples build succeeds (R10;
   § Phase 4 operator decisions OP-01 and OP-02, phase 4 OP-01). CI runs the full `cargo test --workspace`, which builds them. The
   quickstart builds the examples and the test executable before every filtered loop. Recorded in the crate README's
   Testing section.
