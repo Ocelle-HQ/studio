@@ -34,7 +34,8 @@ function canonical(value: unknown, field = ''): string {
   return JSON.stringify(value) ?? 'null';
 }
 
-const equal = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
+/** Whether two values hold the same; the order of the fields of an object says nothing. */
+export const equal = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
 
 /** The public flag of each project in the preview, by id; empty without content. */
 function publicNow(preview: Preview | null, projects: readonly Project[]): Snapshot['publicNow'] {

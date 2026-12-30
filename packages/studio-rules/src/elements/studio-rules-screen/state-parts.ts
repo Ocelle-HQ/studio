@@ -41,8 +41,9 @@ export function readingState(announce: boolean): TemplateResult {
   </div>`;
 }
 
-/** What the screen shows in place of the tabs. With an open modal the modal announces the state, so this does not. */
-export function screenState(status: RulesStatus, view: RulesView | null, act: Act, announce: boolean): TemplateResult {
+/** What the screen shows in place of the tabs. */
+export function screenState(status: RulesStatus, view: RulesView | null, act: Act, announcer: Announce): TemplateResult {
+  const announce = announcer(status);
   if (status === 'loading' || status === 'ready') return readingState(announce);
   const button = (action: Action, label: string, variant: 'primary' | 'secondary' = 'primary'): TemplateResult =>
     html`<ocelle-button variant=${variant} @ocelle-button-activate=${() => act({ is: 'press', action })}>${label}</ocelle-button>`;
@@ -57,12 +58,15 @@ export function screenState(status: RulesStatus, view: RulesView | null, act: Ac
         ? [words.SIGN_IN_ENDED, html`${words.SIGN_IN_MORE}`, button('sign-in', words.SIGN_IN_AGAIN)]
         : [words.COULD_NOT_READ, html`${words.COULD_NOT_READ_MORE}`, button('retry', words.TRY_AGAIN)];
   return html`<div data-state=${status}>
-    <ocelle-notice ?announce=${announce} tone="warning"
-      ><strong slot="heading" data-start tabindex="-1">${heading}</strong>
-      <div data-stack>
-        <span>${body}</span>
-        <div data-actions>${actions}</div>
-      </div></ocelle-notice
-    >
+    ${keyed(
+      announce,
+      html`<ocelle-notice ?announce=${announce} tone="warning"
+        ><strong slot="heading" data-start tabindex="-1">${heading}</strong>
+        <div data-stack>
+          <span>${body}</span>
+          <div data-actions>${actions}</div>
+        </div></ocelle-notice
+      >`,
+    )}
   </div>`;
 }

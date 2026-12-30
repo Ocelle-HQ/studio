@@ -21,7 +21,7 @@ import type {
 } from '../types.ts';
 import { goOn, hasContent, proposalContent, sameItem, snapshotOf, takeOver } from './differences.ts';
 import type { Item } from './differences.ts';
-import { carriesStatement, wantsStatement } from './publicreach.ts';
+import { asNow, carriesStatement, wantsStatement } from './publicreach.ts';
 
 /** What the host supplies. */
 export interface ScreenData {
@@ -69,6 +69,8 @@ export interface ScreenSession extends Session {
   around: Tile[];
   /** The number of the details that were shown when the open item left its list; null while it is in the list. */
   left: number | null;
+  /** The messages, by the number of their result, that were on the screen when the person last did something. */
+  there: number[];
   /** The newest content that the open modal showed, for showing only: no answer may read it. */
   last: ProposalDetail | null;
 }
@@ -106,6 +108,7 @@ export function createSession(): ScreenSession {
     tiles: [],
     around: [],
     left: null,
+    there: [],
     last: null,
   };
 }
@@ -178,7 +181,7 @@ export function offers(session: ScreenSession): Offer | null {
   if (content.version.state !== 'waiting') return { row: 12, actions: [] };
   if (modal.step === 'confirm-reject') return { row: 15, actions: ['confirm-reject', 'back'] };
   if (textMissing(content)) return { row: 13, actions: ['reject'] };
-  if (wantsStatement(content.version, content.inForce) && !hasContent(shown.preview)) {
+  if (wantsStatement(asNow(content.version, session), content.inForce) && !hasContent(shown.preview)) {
     return { row: 14, actions: shown.preview?.content === 'reading' ? ['reject'] : ['read-again', 'reject'] };
   }
   return { row: 15, actions: ['approve', 'reject'] };
@@ -226,10 +229,17 @@ function takeResult(session: ScreenSession, result: Result, view: RulesView): Sc
 
 /**
  * The rule for messages: a new one waits in `later` until the tabs are on the screen, with no modal before them. Then it
- * takes the place of those that were on the screen. So none goes away unseen, and else only its own button removes it.
+ * takes the place of those that were there when the person last did something, and stands beside the others: they may not
+ * have been seen or heard yet. Each answer needs such an action, so messages do not pile up.
  */
-const present = (session: ScreenSession): ScreenSession =>
-  session.modal === null && session.status === 'ready' && session.later.length > 0 ? { ...session, messages: session.later, later: [] } : session;
+function present(session: ScreenSession): ScreenSession {
+  if (!hasTabs(session) || session.later.length === 0) return session;
+  const kept = session.messages.filter(({ result }) => !session.there.includes(result.order));
+  return { ...session, messages: [...kept, ...session.later], later: [] };
+}
+
+/** The tabs and the messages are on the screen, with no modal before them. */
+const hasTabs = ({ modal, status }: ScreenSession): boolean => modal === null && status === 'ready';
 
 /** The new sign-in has happened when the status is `ready` and was `signed-out` since the answer. */
 function noteStatus(session: ScreenSession, status: RulesStatus): ScreenSession {
@@ -409,18 +419,21 @@ function press(session: ScreenSession, { action, message }: Extract<SessionEvent
     return send(session, modal, 'reject', version, view, { name: 'studio-rule-reject', detail: { version: version.id } });
   }
   if (action !== 'approve') return stay(session, null);
+  const carries = carriesStatement(asNow(version, session), inForce, shown.preview);
   return send(session, modal, 'approve', version, view, {
     name: 'studio-rule-approve',
     detail: {
       version: version.id,
-      publicStatement: carriesStatement(version, inForce, shown.preview),
-      shown: { detail: shown.detail?.order ?? null, preview: shown.preview?.order ?? null },
+      publicStatement: carries,
+      shown: { detail: shown.detail?.order ?? null, preview: carries ? (shown.preview?.order ?? null) : null },
     },
   });
 }
 
 /** The next state after an event, at most one intent, and where the focus goes. */
-export function step(session: ScreenSession, event: SessionEvent, data: ScreenData): Step {
+export function step(before: ScreenSession, event: SessionEvent, data: ScreenData): Step {
+  const isAction = event.is !== 'data' && hasTabs(before);
+  const session = isAction ? { ...before, there: before.messages.map(({ result }) => result.order) } : before;
   switch (event.is) {
     case 'data':
       return takeData(session, data, event.focused ?? null);

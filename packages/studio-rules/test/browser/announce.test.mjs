@@ -311,3 +311,25 @@ test('a second result of the same kind for the open rule is announced too', asyn
     }
   });
 });
+
+test('Kiblet stops answering while the modal still says that the sign-in ended: announced once, when the modal has closed', async () => {
+  await opened(async (page) => {
+    await press(page, 'Approve');
+    await supply(page, { view: { ...DATA, results: [result(first, 'approve', 9, { is: 'signed-out' })] } });
+    await supply(page, { status: 'offline' });
+    await hearsTimes(page, { 'Your answer was not stored': 1, 'Studio cannot reach your Kiblet': 0 });
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    await hearsTimes(page, { 'Studio cannot reach your Kiblet': 1 });
+  });
+});
+
+test('the sign-in ended with the answer, and then the whole screen says so as well: announced once', async () => {
+  await opened(async (page) => {
+    await press(page, 'Approve');
+    await supply(page, { view: { ...DATA, results: [result(first, 'approve', 9, { is: 'signed-out' })] } });
+    await hearsTimes(page, { 'Your sign-in to Kiblet has ended': 1 });
+    await supply(page, { status: 'signed-out' });
+    await hearsTimes(page, { 'Your sign-in to Kiblet has ended': 1 });
+  });
+});

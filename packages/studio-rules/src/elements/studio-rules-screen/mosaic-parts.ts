@@ -94,17 +94,14 @@ function messageText({ result }: Message): string {
 
 function message(each: Message, act: Act): TemplateResult {
   const { pieces } = shortened(each.about);
-  return html`${keyed(
-    each.result.order,
-    html`<ocelle-notice announce tone="success"><strong slot="heading">${messageText(each)}</strong>
-      <div data-stack>
-        <div>${exactText(pieces, 'brackets')}</div>
-        <div data-actions>
-          <ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action: 'close-message', message: each.result.order })}>${words.CLOSE_MESSAGE}</ocelle-button>
-        </div>
-      </div></ocelle-notice
-    >`,
-  )}`;
+  return html`<ocelle-notice announce tone="success"><strong slot="heading">${messageText(each)}</strong>
+    <div data-stack>
+      <div>${exactText(pieces, 'brackets')}</div>
+      <div data-actions>
+        <ocelle-button @ocelle-button-activate=${() => act({ is: 'press', action: 'close-message', message: each.result.order })}>${words.CLOSE_MESSAGE}</ocelle-button>
+      </div>
+    </div></ocelle-notice
+  >`;
 }
 
 const label = (name: string, list: List<unknown>): TemplateResult => {
@@ -127,7 +124,7 @@ const outOfDate = (act: Act, announce: boolean): TemplateResult =>
 export function mosaic(session: ScreenSession, view: RulesView, act: Act, announce: Announce): TemplateResult {
   const isOld = [view.proposals, view.rules, view.questions].some(({ state }) => state === 'out-of-date');
   return html`<div data-stack>
-    ${session.messages.map((each) => message(each, act))}
+    ${repeat(session.messages, ({ result }) => result.order, (each) => message(each, act))}
     ${isOld ? outOfDate(act, announce('out of date')) : nothing}
     <ocelle-tabs
       label=${words.TABS_LABEL}

@@ -435,3 +435,34 @@ for (const [what, flag, says, place] of [
     });
   });
 }
+
+test('a preview with another text: a field that only Kiblet names is in its warning, also when Kiblet names it for the rule', async () => {
+  const of = publicVersion({ hiddenCharacters: ['text'] });
+  await openPreview(async (page) => {
+    const words = await modalText(page);
+    assert.equal(words.split(WARNING).length - 1, 2, words);
+    assert.ok(words.lastIndexOf(WARNING) < words.indexOf('What others get.'), words);
+  }, [variant(of, { rule: { ...variant(of).rule, text: 'What others get.' } })], true, of);
+});
+
+test('the project of the rule stops being public: already before going on the modal shows the new state', async () => {
+  // Kiblet knows the project under another name in the version in force, and the yes also ends a rule for this project alone.
+  const inForce = approved({ ...own, id: 'v-dates-1', number: 1, state: 'in-force', project: { ...DOCS_SITE, name: 'docs-old' } });
+  const ended = approved({ id: 'v-alone', rule: 'r-alone', project: own.project, appliesToPublicProject: true, publicApproval: PUBLIC_YES });
+  await openScreen(gallery, { view: view() }, async (page) => {
+    for (const [index, [flag, more]] of [[false, ', a private project'], [null, '']].entries()) {
+      const data = view({ proposals: read([proposal(own, true)]), details: [detail(own, 5 + index, { inForce, ends: [ending(ended, null)] })], previews: [preview(own, 6)] });
+      await supply(page, { view: data });
+      await openTile(page, '');
+      await supply(page, { view: { ...data, projects: projects({ [DOCS_SITE.id]: flag }) } });
+      const { text, facts, actions } = await modal(page);
+      assert.deepEqual(actions, ['Go on with the new state']);
+      assert.deepEqual(
+        [facts['Counts for'], facts['Counts for, now'], facts['Counts for, after your yes']],
+        [`docs-site${more}`, `docs-old${more}`, `docs-site${more}`],
+      );
+      lacks(text, 'a public project', 'everyone can read', 'Public projects lose');
+      await page.keyboard.press('Escape');
+    }
+  });
+});

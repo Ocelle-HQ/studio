@@ -7,7 +7,7 @@ import type { PropertyValues, TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
 import * as words from '../../defaults/words.ts';
 import type { Item } from '../../logic/differences.ts';
-import { createSession, step } from '../../logic/session.ts';
+import { createSession, offers, step } from '../../logic/session.ts';
 import type { ScreenSession, SessionEvent, Step } from '../../logic/session.ts';
 import type { FocusTarget, RulesIntent, RulesStatus, RulesView } from '../../types.ts';
 import { copyExactText, exactTextStyles } from './exact-text.ts';
@@ -62,8 +62,8 @@ export class StudioRulesScreen extends LitElement {
   #session: ScreenSession = createSession();
   /** The last session with an open modal: the dialog keeps its content while it closes. */
   #inDialog: ScreenSession | null = null;
-  /** The states behind the modal that were announced and are still there. */
-  #spoken = new Set<string>();
+  /** The states outside of the modal that are still there and were announced, and where. */
+  #told = new Map<string, 'here' | 'in the modal'>();
   /** What had the focus before this update. */
   #had: Element | null = null;
   /** Where the focus goes after this update, if the control that had it is gone. */
@@ -180,14 +180,21 @@ export class StudioRulesScreen extends LitElement {
     if (target !== null) this.#moveTo(target);
   };
 
-  /** For one render: a state that is not there any more is forgotten, so it is announced when it comes again. */
+  /**
+   * For one render: a state behind a modal is announced when the modal has closed, unless the modal said it. One that is
+   * not there any more is forgotten, so it is announced when it comes again.
+   */
   #announcer(): Announce {
-    const before = this.#spoken;
-    const spoken = new Set<string>();
-    this.#spoken = spoken;
+    const before = this.#told;
+    const told = new Map<string, 'here' | 'in the modal'>();
+    this.#told = told;
+    const row = offers(this.#session)?.row;
+    // What the modal says of the whole screen: row 2 can also come from a result, while the screen is in another state.
+    const isSaid = row === 3 || (row === 2 && this.status === 'signed-out');
     return (state) => {
-      if (this.#session.modal === null || before.has(state)) spoken.add(state);
-      return spoken.has(state);
+      const where = before.get(state) ?? (row === undefined ? 'here' : isSaid ? 'in the modal' : null);
+      if (where !== null) told.set(state, where);
+      return where === 'here';
     };
   }
 
@@ -199,7 +206,7 @@ export class StudioRulesScreen extends LitElement {
     const modal = shown === null || view === null ? null : proposalModal(shown, view, this.#act);
     return html`<div data-page>
         <ocelle-page-header><h1 slot="heading">${words.PAGE_TITLE}</h1>${isReading ? nothing : html`<p slot="description">${words.PAGE_DESCRIPTION}</p>`}</ocelle-page-header>
-        <div data-content>${isMosaic ? mosaic(this.#session, view, this.#act, this.#announcer()) : screenState(status, view, this.#act, this.#session.modal === null)}</div>
+        <div data-content>${isMosaic ? mosaic(this.#session, view, this.#act, this.#announcer()) : screenState(status, view, this.#act, this.#announcer())}</div>
       </div>
       ${modal === null
         ? nothing

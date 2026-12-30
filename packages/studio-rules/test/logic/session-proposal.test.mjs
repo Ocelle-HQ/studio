@@ -452,6 +452,19 @@ test('results one after the other: a message goes only for a newer one after the
   }
 });
 
+test('"Try again" while Kiblet is away does not count for a message that is not on the screen then', () => {
+  const { it, first, second } = three();
+  for (const of of [first, second]) {
+    answer(it, of, 'approve');
+    it.close();
+  }
+  it.supply({ results: [result(first, 'approve', 10, STORED)] });
+  it.supply({ status: 'offline' });
+  it.press('retry');
+  it.supply({ status: 'ready', results: [result(first, 'approve', 10, STORED), result(second, 'approve', 11, STORED)] });
+  assert.deepEqual(messagesOf(it), [`10: ${first.text}`, `11: ${second.text}`]);
+});
+
 test('an answer that closes its modal, and the result of another one right after it: both messages are there', () => {
   const { it, first, second } = three();
   answer(it, first, 'approve');

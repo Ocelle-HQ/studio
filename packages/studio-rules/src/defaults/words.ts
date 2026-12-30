@@ -200,6 +200,8 @@ export const REJECTED_MESSAGE = 'Rejected.';
 export const CLOSE_MESSAGE = 'Close this message';
 
 /** The fields of a rule in the warning about hidden characters; another name that Kiblet gives is shown as it is. */
+/** The name of the field with the text of the rule, as Kiblet gives it. */
+export const TEXT_FIELD = 'text';
 export const FIELD_NAMES: ReadonlyMap<string, string> = new Map([
   ['text', 'the rule'],
   ['reason', 'why'],
@@ -210,4 +212,5 @@ export const FIELD_NAMES: ReadonlyMap<string, string> = new Map([
   ['project', 'the project'],
   ['proposedBy', 'who proposed it'],
   ['priority', 'the priority'],
+  ['state', 'its state'],
 ]);
