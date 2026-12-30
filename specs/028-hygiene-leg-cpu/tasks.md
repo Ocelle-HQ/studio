@@ -44,7 +44,7 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
 
 ### Red: tests first (one tests-only commit, then `red.sh 1 phase`)
 
-- [ ] T001 [P] [US1] Create `scripts/hygiene/line-guards.test.mjs` per plan D7 (first bullet) and D3: its own lines
+- [X] T001 [P] [US1] Create `scripts/hygiene/line-guards.test.mjs` per plan D7 (first bullet) and D3: its own lines
   built from fragments in the file (no import of the fixture builder); for every `LINE_GUARDS` entry
   (`{rule, regex, need}`, keyed by guarded regex) every own line the regex matches passes `need`, checked on the text
   the helper's regex runs on; the JSON-escaped `pathFindings` and kitty record path inputs; the line without
@@ -52,7 +52,7 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
   `pathFindings` returns `user-path`, no rewritten-regex entry is evaluated on the raw line); lines without the
   literal fail `need`; every table entry has a matching line; an `i` guard passes on `µ`/`μ`. Import `rules.mjs` as a
   namespace so a missing export fails by assertion, never by a resolution error.
-- [ ] T002 [P] [US1] Create `scripts/hygiene/equivalence.test.mjs` per plan D7 (second bullet) and
+- [X] T002 [P] [US1] Create `scripts/hygiene/equivalence.test.mjs` per plan D7 (second bullet) and
   contracts/equivalence-cli.md, small form only (`--tree`, `--baseline-scanner`, `--new-scanner`, `--fixtures`):
   equal outputs pass; a one-line difference fails naming tree, mode and both lines; `record` then `compare`
   round-trips; `record` refuses to overwrite without `--force`; `--control` fails and records blobs for the whole D1
@@ -61,16 +61,16 @@ equivalence in `test:scripts` and the full compare with its control (SC-004). Th
   both exit 2 on a tree are a tool error, never a pass; non-empty parent `HYGIENE_*` values do not change the output;
   the OS username (4 or more characters) is absent from what `record` and `compare --evidence` write. Spawn the tool
   and assert on exit status without copying a child's resolution error into the assertion message.
-- [ ] T003 [P] [US1] Create `scripts/test-inventory.test.mjs` per contracts/test-inventory-cli.md and plan D10, using
+- [X] T003 [P] [US1] Create `scripts/test-inventory.test.mjs` per contracts/test-inventory-cli.md and plan D10, using
   only tiny fixture commands after `--` (never the default `test:scripts` list): leaf tests by TAP `type: 'test'`
   (an empty suite is never an entry); suite paths joined by ` > `; byte-order sort with duplicates kept and the
   `count:` line; the count checked against `# tests`; a skipped or todo test keeps its ` # SKIP` / ` # TODO` suffix;
   `compare` exits 0 on identical lists and 1 with the first missing and first extra line on a deleted test; exit 2
   on a parse error.
-- [ ] T004 [P] [US1] In `tooling/speckit/test/story-test-lists.test.mjs`, add the plan D7 (fourth bullet) test: every
+- [X] T004 [P] [US1] In `tooling/speckit/test/story-test-lists.test.mjs`, add the plan D7 (fourth bullet) test: every
   tracked top-level `scripts/*.test.mjs` (`git ls-files`) is named in exactly one of `package.json`'s `test:scripts`
   and `test:scripts:dormant`.
-- [ ] T005 [US1] Commit T001 to T004 alone (tests only, `test(hygiene): …` subject, no change to `package.json` or
+- [X] T005 [US1] Commit T001 to T004 alone (tests only, `test(hygiene): …` subject, no change to `package.json` or
   `scripts/hygiene/index.js`) and run `.specify/extensions/story/scripts/red.sh 1 phase`. Expected `red: true` with
   assertion failures only: T001 to T003 (no `LINE_GUARDS`, no tools yet), T004 (`scripts/test-inventory.test.mjs` not
   listed), and `entry-points.test.mjs` (new hygiene test files not imported by `index.js`). Every other test passes.

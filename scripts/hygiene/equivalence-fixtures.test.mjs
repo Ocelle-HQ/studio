@@ -3,26 +3,40 @@
 // fixtures/equivalence-expected.json, in process (scanText with every option set, the contract gate's default options
 // among them) and through the CLI in every mode. Every spawn runs at the fixture root with relative arguments and an
 // explicit environment (plan D8), so the parent's HYGIENE_* values never reach it. Test titles avoid the bracketed rule
-// ids.
+// ids. The fixture builder is loaded with a caught dynamic import, as licence.test.mjs loads licence.mjs, so that on a
+// tree without it every test fails by assertion, never by a module resolution error (review R1-01).
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { buildFixtures, extractRules, FIXTURE_DATES, FORBIDDEN_NAME, PRIVATE_REPO } from './equivalence-fixtures.mjs';
 import { forbiddenNames, scanText } from './rules.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..', '..');
 const SCANNER = join(ROOT, 'scripts', 'check-hygiene.mjs');
 const EXPECTED_PATH = join(HERE, 'fixtures', 'equivalence-expected.json');
-const raw = readFileSync(EXPECTED_PATH, 'utf8');
-const expected = JSON.parse(raw);
+// Read on first use inside a test, so a tree without the file fails by assertion too.
+let expectedOnce;
+const loadExpected = () => {
+  if (!expectedOnce) {
+    assert.ok(existsSync(EXPECTED_PATH), 'fixtures/equivalence-expected.json exists');
+    const raw = readFileSync(EXPECTED_PATH, 'utf8');
+    expectedOnce = { raw, expected: JSON.parse(raw) };
+  }
+  return expectedOnce;
+};
 const work = mkdtempSync(join(tmpdir(), 'equivalence-fixtures-'));
 after(() => rmSync(work, { recursive: true, force: true }));
-const built = buildFixtures(join(work, 'trees'));
+const fixtureModule = await import('./equivalence-fixtures.mjs').catch(() => ({}));
+const fixtureExport = (name) => {
+  assert.ok(name in fixtureModule, `equivalence-fixtures.mjs does not export ${name}`);
+  return fixtureModule[name];
+};
+let builtOnce;
+const fixtures = () => (builtOnce ??= fixtureExport('buildFixtures')(join(work, 'trees')));
 const gitGlobal = join(work, 'gitconfig');
 writeFileSync(gitGlobal, '');
 
@@ -43,6 +57,7 @@ const key = (c) => `${c.fixture} ${c.mode}`;
 const YEAR_MS = 365.25 * 24 * 3600 * 1000;
 
 test('the expected file names the baseline revision and scanner blobs of evidence/baseline.json', () => {
+  const { expected } = loadExpected();
   const baseline = JSON.parse(readFileSync(join(ROOT, 'specs', '028-hygiene-leg-cpu', 'evidence', 'baseline.json'), 'utf8'));
   assert.match(expected.baseline.revision, /^[0-9a-f]{40}$/);
   assert.equal(expected.baseline.revision, baseline.revision);
@@ -50,6 +65,8 @@ test('the expected file names the baseline revision and scanner blobs of evidenc
 });
 
 test('every fixture case of the builder is in the expected file, and only those', () => {
+  const { expected } = loadExpected();
+  const built = fixtures();
   assert.deepEqual(built.cli.map(key).sort(), expected.cli.map(key).sort());
   assert.deepEqual(built.inProcess.map((p) => `${p.fixture} ${JSON.stringify(p.options)}`).sort(),
     expected.in_process.map((p) => `${p.fixture} ${JSON.stringify(p.options)}`).sort());
@@ -57,6 +74,8 @@ test('every fixture case of the builder is in the expected file, and only those'
 });
 
 test('in process, scanText gives the recorded findings for every fixture file and option set', () => {
+  const { expected } = loadExpected();
+  const built = fixtures();
   const byKey = new Map(expected.in_process.map((p) => [`${p.fixture} ${JSON.stringify(p.options)}`, p.findings]));
   for (const p of built.inProcess) {
     const k = `${p.fixture} ${JSON.stringify(p.options)}`;
@@ -65,6 +84,8 @@ test('in process, scanText gives the recorded findings for every fixture file an
 });
 
 test('through the CLI, every mode gives the recorded stdout and exit status', () => {
+  const { expected } = loadExpected();
+  const built = fixtures();
   const byKey = new Map(expected.cli.map((c) => [key(c), c]));
   for (const c of built.cli) {
     const want = byKey.get(key(c));
@@ -83,15 +104,17 @@ test('through the CLI, every mode gives the recorded stdout and exit status', ()
 });
 
 test('the expected file holds every rule id the scanner can emit', () => {
+  const { expected } = loadExpected();
   const seen = new Set();
   for (const c of expected.cli) for (const m of c.stdout.matchAll(/^FINDING \[([a-z0-9-]+)\]/gm)) seen.add(m[1]);
   for (const p of expected.in_process) for (const f of p.findings) seen.add(f.rule);
-  const rules = [...new Set(extractRules(join(ROOT, 'scripts')).map((r) => r.rule))];
+  const rules = [...new Set(fixtureExport('extractRules')(join(ROOT, 'scripts')).map((r) => r.rule))];
   assert.ok(rules.length >= 40, 'the rule extraction reads the scanner modules');
   assert.deepEqual(rules.filter((r) => !seen.has(r)), []);
 });
 
 test('the expected file holds no machine path, drive letter or OS username', () => {
+  const { raw } = loadExpected();
   const home = '/' + 'home' + '/';
   const users = '/' + 'Users' + '/';
   for (const bad of [home, users, '/' + 'tmp/', '/' + 'var/' + 'folders/', '/' + 'root/', work, tmpdir()]) {
@@ -102,6 +125,7 @@ test('the expected file holds no machine path, drive letter or OS username', () 
 });
 
 test('no fixture text holds a word the OS username rule would flag', () => {
+  const built = fixtures();
   const names = usernames();
   for (const p of built.inProcess.filter((x) => JSON.stringify(x.options) === '{}')) {
     const hits = scanText(p.file, p.text, { names, skipPaths: true }).filter((f) => f.rule === 'os-username');
@@ -110,10 +134,11 @@ test('no fixture text holds a word the OS username rule would flag', () => {
 });
 
 test('the fixtures hold one forbidden name and one private repository value, and exception dates far from today', () => {
+  const built = fixtures();
   const text = built.inProcess.map((p) => p.text).join('\n');
-  assert.ok(text.includes(FORBIDDEN_NAME) && text.includes(PRIVATE_REPO));
+  assert.ok(text.includes(fixtureExport('FORBIDDEN_NAME')) && text.includes(fixtureExport('PRIVATE_REPO')));
   const file = JSON.parse(readFileSync(join(work, 'trees', 'main', '.github', 'security-age-exceptions.json'), 'utf8'));
   const dates = file.entries.flatMap((e) => Object.values(e)).filter((v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}/.test(v));
-  assert.deepEqual([...dates].sort(), [...FIXTURE_DATES].sort());
+  assert.deepEqual([...dates].sort(), [...fixtureExport('FIXTURE_DATES')].sort());
   for (const d of dates) assert.ok(Math.abs(Date.parse(d) - Date.now()) >= 50 * YEAR_MS, `${d} is less than 50 years from today`);
 });
