@@ -18,7 +18,7 @@ Expected: all pass; the test count is the base count plus the new tests, none ig
 ## Per requirement
 
 A filtered `--test` run does not build the examples, so build them and the test executable first, at the same
-revision, then run the built executable directly. The locator refuses a missing or stale fake service (R10).
+revision, then run the built executable directly. The locator refuses a missing or stale fake service, judged against the dep-info file cargo writes beside it (R10).
 
 ```sh
 cargo build -p studio-core --examples --frozen
@@ -53,7 +53,7 @@ Record each timing assertion's measured worst case in research.md R11.
 | `owner_scan_blocking` | 100, under load | timer lateness ≤ 50 ms while a 300 ms probe runs (SC-004) |
 | `spawn_transient` | 1 | injected `ETXTBSY` or `EAGAIN` on attempt 1 → ready, injector called twice; transient on attempts 1 and 2 → cannot execute, injector called exactly twice; `EACCES` → cannot execute, called once; regression check: a private copy of the fake held open for writing → cannot execute (FR-009) |
 | `test_dirs` | 1 | under a private scratch directory: `check_claim_dir` refuses a symlink, a file, a group- or other-writable directory and a foreign owner (simulated `euid`), each with its path named; `create_fresh` refuses an existing directory; `check_claim_dir` on a missing path creates it 0700 and a conforming one is reused; two scratch directories created back to back get different names with no process id and at least 64 random bits (FR-012) |
-| `packaging` | 1 | the manifest declares no `[[bin]]` for the fake service; no `requests-*.log` after a supervised run; the locator refuses a missing fake or one older than a file under `src/` or `examples/` (`Cargo.toml`/`Cargo.lock` not compared, R10); the two `claims.rs` copies (`tests/common/claims.rs`, `examples/support/claims.rs`) are byte-identical (D3) (FR-013, FR-015) |
+| `packaging` | 1 | the manifest declares no `[[bin]]` for the fake service; no `requests-*.log` after a supervised run; the locator refuses a missing fake, a missing or unreadable dep-info file beside it (`studio-fake-service.d`) and a fake older than a file that dep-info file lists (a contract fixture or `crates/studio-stub/src/lib.rs` included), each naming `cargo build -p studio-core --examples`, and accepts a fake older only than files the dep-info file does not list (another example, a non-source file under `src/`, `tests/`) (operator decision OP-01; `Cargo.toml`/`Cargo.lock` not compared, R10); the two `claims.rs` copies (`tests/common/claims.rs`, `examples/support/claims.rs`) are byte-identical (D3) (FR-013, FR-015) |
 | `readiness_race` | 100, under load | (a) `ready` → ready, (b) `never-ready` → budget spent, (c) `exit-at-start`, exit seen before the matching answer → the exit; no failure (SC-008) |
 
 ## Packaging evidence (FR-013 to FR-015)

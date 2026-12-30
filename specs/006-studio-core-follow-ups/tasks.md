@@ -935,11 +935,20 @@ base keeps its own copy.
   `src/bin/studio-fake-service.rs`, which still `#[path]`-includes it there and gets HEAD's copy through the overlay:
   so no dev-dependency, no `crate::` or `super::` path and no item of `tests/common/mod.rs`.
 - `crates/studio-core/tests/common/mod.rs` (red commit: stubs of the scratch-name helper and the staleness check;
-  T048): `std` only, plus `claims::create_fresh` from the overlaid `claims.rs`. The locator computes the fake's path
-  from `std::env::current_exe()` and `env!("CARGO_MANIFEST_DIR")`, never from `env!("CARGO_BIN_EXE_studio-fake-service")`
-  (HEAD has no such bin). It keeps `pub mod claims;`.
+  T048; review round 2 fix round, T048-R2: the dep-info rule of operator decision OP-01): `std` only, plus
+  `claims::create_fresh` from the overlaid `claims.rs`. The locator computes the fake's path from
+  `std::env::current_exe()`, never from `env!("CARGO_BIN_EXE_studio-fake-service")` (HEAD has no such bin), and from
+  T048-R2 on reads the dep-info file beside the fake with `std::fs` only (no new dependency, no `env!` the base lacks).
+  It keeps `pub mod claims;`. T048-R2 drops the `crate_dir` parameter of `check_fake_service`; its only callers are
+  `fake_service()` in the same file and `Layout::check` in `tests/packaging.rs`, and both files are overlaid
+  together, so the base and the scaffold builds see the new signature on both sides.
+- `crates/studio-core/tests/packaging.rs` is new in phase 4 (absent on the base), so the rule "Existing tests" does
+  not bind it; T045-R2 and T048-R2 edit it with `std` and `mod common;` only, so its overlay still builds on the base
+  and on the scaffold, where it fails at run time as before (the manifest case, the locator finding no example-built
+  fake), while its scratch-layout staleness cases pass there (Notes, "Phase 4 and the scaffold check").
 - No other existing test file is edited in phase 4: `tests/supervision.rs` and `tests/host_exit.rs` keep
-  `use common::claims::{..}`, which resolves on every tree.
+  `use common::claims::{..}`, which resolves on every tree; the review round 2 fix round leaves
+  `tests/common/claims.rs` unchanged.
 
 The new binaries (`test_dirs.rs`, `packaging.rs`, later `readiness_race.rs`) reach the claim code and the helpers
 only through `mod common;`, so they build on the base too. The phase's final tests therefore build on the base and
@@ -1002,6 +1011,15 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
     file under `tests/` only (fixes-1 rationale: a test-only change does not rebuild the example). `Cargo.toml` and
     `Cargo.lock` are not compared (operator decision (a) on analysis I1; known limit, research.md R10), so no case
     asserts on them
+  - **amended by operator decision OP-01** (phase 4 review round 2, option A; plan.md § Operator decisions OP-01 and
+    OP-02): the staleness check compares the fake with the dep-info file cargo writes beside it,
+    `<target>/<profile>/examples/studio-fake-service.d`, not with every file under `src/` and `examples/`. The fake is
+    stale when that file is missing, or when the fake is older than any file it lists; a dep-info file that cannot be
+    read is refused; every refusal names `cargo build -p studio-core --examples`, which always clears it. A file the
+    dep-info file does not list (`examples/leftover_parse.rs`, a non-source file under `src/`, `tests/`) never makes
+    the fake stale, and the fake's inputs outside the crate (`contracts/fixtures/mission-status.{openapi,routes}.json`,
+    `crates/studio-stub/src/lib.rs`, N-02) are compared. The cases above that this changes, and the new ones, are
+    T045-R2's (§ Review round 2 fixes)
 
 ### Green
 
@@ -1038,7 +1056,15 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
   A manifest- or lockfile-only change is not compared (operator decision (a) on analysis I1): cargo does not always
   relink the example after one, so no refusal there would have a working remedy; the gap is a known limit (research.md
   R10, crate README T051) (FR-012, FR-013; research.md R10; data-model.md § Test-support entities "Fake-service
-  locator"). Prerequisite: T047. Modifies: `crates/studio-core/tests/common/mod.rs`
+  locator"). Prerequisite: T047. Modifies: `crates/studio-core/tests/common/mod.rs`.
+  **Amended by operator decision OP-01** (phase 4 review round 2, option A; plan.md § Operator decisions OP-01 and
+  OP-02, which holds the rule and the reading rules): the staleness check compares the fake with the dep-info file
+  cargo writes beside it, `<target>/<profile>/examples/studio-fake-service.d`, instead of with the files under
+  `src/` and `examples/`: refused when the fake is missing, when the dep-info file is missing (stale) or cannot be
+  read, and when the fake is older than any file it lists, each refusal naming its path and
+  `cargo build -p studio-core --examples`, which always clears it; `check_fake_service(fake: &Path)` loses its
+  `crate_dir` parameter. `Cargo.toml` and `Cargo.lock` stay uncompared (not in the dep-info file). T048-R2 implements
+  it (§ Review round 2 fixes)
 - [X] T049 [US6] In `crates/studio-core/examples/studio-fake-service/main.rs` stop writing `requests-<n>.log`;
   `requests.log` stays (FR-015)
 - [X] T050 [US6] Write `crates/studio-core/tests/readiness_race.rs` (FR-016 coverage, no failing-first per FR-017)
@@ -1058,7 +1084,8 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
   older than a file under `src/` or `examples/`; known limit: a change to `Cargo.toml` or `Cargo.lock` alone is not
   detected, so after one rebuild the examples before a filtered run (the full `cargo test --workspace` always does);
   the per-user claim directory `<tmp>/studio-core-test-ports-<euid>` and the cross-user port-race limit (SPEC-3-02)
-  (FR-012, FR-013; research.md R10)
+  (FR-012, FR-013; research.md R10). The staleness sentence is amended by operator decision OP-01 (the dep-info rule,
+  T051-R2), and the README's leftover-parse known limit gains operator decision OP-02's figures (T051-R2)
 - [X] T052 [US6] Run `readiness_race` 100 times under load and record the result in
   `specs/006-studio-core-follow-ups/research.md` R11 (SC-008)
 
@@ -1082,6 +1109,136 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
   SC-001, SC-005, SC-008). Prerequisites: T044 to T052. Modifies: the evidence files and `tdd-check.json` under
   `specs/006-studio-core-follow-ups/reviews/phase-4/`
 
+### Review round 2 fixes (operator decisions OP-01 option A, OP-02)
+
+Added after phase 4 review round 2 (`reviews/phase-4/round-2.md`, the operator round: OP-01 and OP-02, both blocking,
+on round 1's R1-01 and N-02, `reviews/phase-4/round-1.md`), for the fix round (`speckit-story-fix 4`, round 2, red tag
+`fix-2`). Operator decisions (operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck: "R1-01
+option A, plus the phase 3 docs ride-along, yes"; plan.md § Operator decisions OP-01 and OP-02, which holds the
+definitions these tasks use; research.md R10 and R11; data-model.md § Test-support entities "Fake-service locator"):
+**OP-01, option A**: the fake-service locator compares the fake with the dep-info file cargo writes beside it,
+`<target>/<profile>/examples/studio-fake-service.d`; the fake is stale when that file is missing or when the fake is
+older than any file it lists; a dep-info file that cannot be read is refused; every refusal names
+`cargo build -p studio-core --examples`, which always clears it. **OP-02**: the phase 3 docs touch-up (phase 3 review
+round 3, R3-01 and R3-02), deferred at the phase 3 accept, rides along: a peak of about 0.9 GB (833 to 965 MB
+measured) for admitted alias-free 4 MiB documents beside the about 0.5 GB alias-expansion figure, and the 6.33 s
+worst case as a range by machine of about 5.8 to 6.8 s. research.md R10 already carries OP-01's rule and R11 OP-02's
+figures (planner). Each
+item below is a fix-round sub-item of the phase 4 task it extends (`T045-R2` extends T045, and so on); the IDs of
+T043 to T053 do not move. Order: T045-R2, then T048-R2, then T051-R2 and T052-R2 (either order), then T053-R2. N-01
+is a note with no change. The red test is in `tests/`, so this fix round records no `tdd-exempt.md`. Every test file
+the fix edits (`tests/packaging.rs`, `tests/common/mod.rs`) keeps building on the phase 4 base f22923a0 under
+`tdd-check.sh`'s overlay ("Why each edited existing test file builds on the phase 4 base" above); `tests/common/claims.rs`
+does not change.
+
+- [ ] T045-R2 [US6] Red, committed alone as `test(006-studio-core-follow-ups): phase 4 review round 2 red`, then
+  `.specify/extensions/story/scripts/red.sh 4 fix-2` (must report `"recorded": true`). Only
+  `crates/studio-core/tests/packaging.rs` changes, with `std` and `mod common;` only; `tests/common/mod.rs` is not
+  touched, so the new cases call today's `check_fake_service(&fake, &crate_dir)` through `Layout::check` and fail on
+  their assertions, not on a build error (OP-01; R1-01, N-02):
+  - **Layout.** The scratch layout gains, each created at `OLD`: a non-source `src/notes/README.txt` under the crate;
+    and, beside the crate directory under the layout's own scratch root (outside `src/` and `examples/`),
+    `contracts/fixtures/mission-status.openapi.json`, `contracts/fixtures/mission-status.routes.json`,
+    `contracts/fixtures/with space.json` (a name with a space) and `studio-stub/src/lib.rs`. `build_fake(secs)` also
+    writes the dep-info file beside the fake (`<fake>.d`, the fake's name with the extension `d`) in cargo's form: one
+    line, `<fake>: ` followed by the absolute paths of the inputs separated by single spaces, a space inside a path
+    written `\ `. The inputs it lists: `src/lib.rs`, `src/supervisor/mod.rs`, `examples/studio-fake-service/main.rs`,
+    `examples/support/claims.rs` and the four files outside the crate. Not listed: `Cargo.toml`,
+    `examples/leftover_parse.rs`, `src/notes/README.txt` and the `tests/` files. The three existing staleness
+    functions stay as they are and still pass on the candidate and after the fix (their changed files are listed, and
+    `tests/` is not); a helper that writes the dep-info file from a list of lines may be added for the cases below.
+  - Three new functions, each starting with the positive control that a fresh fake (`build_fake(BUILT)`) is accepted:
+    1. `a_file_the_dep_info_does_not_list_never_makes_the_fake_stale`: with `examples/leftover_parse.rs` at `LATER`,
+       then also `src/notes/README.txt` and `Cargo.toml` at `LATER`, the check is `Ok(())` each time (R1-01; on the
+       candidate the first is refused, naming `examples/leftover_parse.rs`);
+    2. `a_fake_older_than_an_input_outside_the_crate_is_refused`: for each of
+       `contracts/fixtures/mission-status.openapi.json`, `contracts/fixtures/mission-status.routes.json`,
+       `contracts/fixtures/with space.json` and `studio-stub/src/lib.rs` in turn at `LATER` (then back at `OLD`), the
+       check is refused with a message naming that file (its path as written on disk, the space unescaped) and
+       `REMEDY` (N-02; the candidate accepts each); then, with the dep-info file rewritten to list also a file that
+       does not exist (`contracts/fixtures/gone.json`), the check is refused naming that path and `REMEDY` (a listed
+       file whose time cannot be read counts as newer);
+    3. `a_missing_or_unreadable_dep_info_is_refused_with_the_build_command`: with every input at `OLD` and the fake
+       at `BUILT`, each of these is refused with a message naming the dep-info path and `REMEDY`: the dep-info file
+       removed; replaced by a directory of the same name; an empty file; a file holding only a `#` comment line;
+       a file whose bytes are not UTF-8 (for example `0xff 0xfe`). No case relies on file permissions (the tests may
+       run as root). The candidate accepts each.
+  - **Red-commit safety**: on the candidate these fail on `assert_eq!`/`expect_err`, nothing else; the red log must show
+    exactly the three new functions failing and every other test passing. `red.sh` writes `red-fix-2.log` and the
+    `fix-2` line of `red-commits` under `specs/006-studio-core-follow-ups/reviews/phase-4/`, committed with the fix
+    note (T053-R2).
+  Prerequisite: T053. Modifies: `crates/studio-core/tests/packaging.rs`
+- [ ] T048-R2 [US6] In `crates/studio-core/tests/common/mod.rs` replace the staleness rule with OP-01's dep-info rule
+  exactly as plan.md § Operator decisions OP-01 and OP-02 defines it: `check_fake_service(fake: &Path) ->
+  Result<(), String>` reads `fake.with_extension("d")`; refuses, in this order, a missing fake (naming the fake), a
+  missing dep-info file (naming it), a dep-info file that cannot be read (not readable as UTF-8 text, or no
+  `<target>: <inputs>` line with at least one input; naming it), and a fake older than any listed file, a listed file
+  whose time cannot be read counting as newer (naming that file); each message also names
+  `cargo build -p studio-core --examples`. Reading: `#` lines skipped, a trailing `\` continues the line, the target
+  split at the first `: ` or a line-ending `:`, inputs split at unescaped spaces with `\ ` unescaped to a space, the
+  inputs of every rule line counted. `fake_service()` calls `check_fake_service(&fake)` and no longer reads
+  `env!("CARGO_MANIFEST_DIR")`; the private `newest_file` walk goes if nothing else uses it; the doc comments of both
+  functions state the rule, the `Cargo.toml` / `Cargo.lock` known limit and research.md R10, and no sentence of
+  them states the old "older than any file under `src/` or `examples/`" rule. In `crates/studio-core/tests/packaging.rs` change
+  only the call in `Layout::check` to `check_fake_service(&self.fake)`; no assertion, case or helper of T045 or
+  T045-R2 changes (the T053-R2 diff shows it). `std` only besides `claims`; both files keep building on the phase 4
+  base under the overlay ("Why each edited existing test file builds on the phase 4 base") (FR-013; research.md R10;
+  data-model.md § Test-support entities "Fake-service locator"). Prerequisite: T045-R2. Modifies:
+  `crates/studio-core/tests/common/mod.rs`, `crates/studio-core/tests/packaging.rs`
+- [ ] T051-R2 [P] [US6] In `crates/studio-core/README.md`:
+  - "Testing" (OP-01; R1-01 named lines 125 and 134, about lines 123 to 134 at ba4268d2): the first bullet keeps that
+    `cargo test` builds the examples first, so `cargo test --workspace` needs nothing more (true under the dep-info
+    rule; T053-R2's probe checks it); the filtered-runs bullet states that the tests refuse, naming
+    `cargo build -p studio-core --examples`, a fake that is missing, one whose dep-info file
+    (`<target>/<profile>/examples/studio-fake-service.d`) is missing or cannot be read, and one older than any file
+    that dep-info file lists, which includes the contract fixtures and `crates/studio-stub/src/lib.rs` the fake
+    embeds; that a change to a file it does not list (another example, a non-source file, `tests/`) is not compared,
+    because cargo does not rebuild the fake for it; and that the named command always clears a refusal. The
+    known-limit bullet keeps `Cargo.toml` and `Cargo.lock` (not in the dep-info file), with "the full
+    `cargo test --workspace` always does" kept only as a statement about rebuilding the examples. Add the second
+    known limit of research.md R10 in one sentence (absolute paths; a `build.dep-info-basedir` is not supported).
+    Remove every sentence that states the old `src/` / `examples/` rule;
+  - "Known limits", the leftover-parse entry (OP-02; phase 3 review round 3, R3-01 and R3-02): state the 6.33 s
+    release figure for content held at flow depth 127 as measured on one machine, with a range by machine of about
+    5.8 to 6.8 s; after the about 0.5 GB peak of the largest admitted alias expansions, add that admitted alias-free
+    4 MiB documents peak higher, at about 0.9 GB (833 to 965 MB measured), so the alias caps do not set the parse's
+    worst-case memory. Figures as research.md R11 gives them; no other figure changes.
+  Docs only, no red (FR-007, FR-013; research.md R10, R11). Prerequisite: T048-R2. Modifies:
+  `crates/studio-core/README.md`
+- [ ] T052-R2 [US6] Re-run `readiness_race` 100 times under load at the fix candidate (it reaches the fake through
+  the changed locator) and update the readiness-race row of `specs/006-studio-core-follow-ups/research.md` R11 with
+  the commit, the result and the run-time range, keeping the 1cab4f6f result beside it; check that R11's leftover-parse
+  row and the README's known limit give the same OP-02 figures (the planner wrote the R11 wording; no fresh
+  measurement is asked for them, plan.md § Operator decisions OP-01 and OP-02, OP-02) (SC-008). Prerequisite: T048-R2.
+  Modifies: `specs/006-studio-core-follow-ups/research.md`, `evidence-round-2-readiness_race.log` under
+  `specs/006-studio-core-follow-ups/reviews/phase-4/`
+- [ ] T053-R2 [US6] Fix-round evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-4/`, with names
+  that do not overwrite round 1's (`evidence-round-2-*.log`): `cargo fmt --all --check`;
+  `cargo clippy --workspace --all-targets --frozen -- -D warnings`; `cargo test --workspace --frozen`;
+  `npm run hygiene`; `cargo build -p studio-core --examples --frozen` then the quickstart run of `packaging` (1 run);
+  **the staleness probe** (`evidence-round-2-staleness-probe.log`), in a disposable worktree of the fix candidate
+  with a fresh `CARGO_TARGET_DIR` under the session scratch directory (edits never committed, both removed
+  afterwards), after `cargo test -p studio-core --frozen` passes there once: (a) R1-01's reproduction, one comment line
+  appended to `examples/leftover_parse.rs`, then `cargo build -p studio-core --examples --frozen`,
+  `cargo test -p studio-core --frozen --test packaging` and the full `cargo test -p studio-core --frozen` all pass,
+  and so does the same after a new `src/notes/README.txt`; (b) N-02, `touch contracts/fixtures/mission-status.routes.json`,
+  then `cargo test -p studio-core --frozen --test packaging` fails, naming that file and the build command, and passes
+  after `cargo build -p studio-core --examples --frozen`; (c) the dep-info file deleted, then emptied, each time a
+  filtered `packaging` run fails naming it and the build command, and passes after the examples build (show the
+  file's head after each rebuild); the fake's mtime before and after each step. If any refusal is not cleared by the
+  examples build, stop and report it to the planner and the operator (OP-01 says that command always clears it); do
+  not work around it. Also: `.specify/extensions/story/scripts/tdd-check.sh 4`, expected `pass` with the same base and
+  scaffold results as T053 (no base build error at all; run-time red on the base and the scaffold); `red-fix-2.log`
+  showing exactly T045-R2's three functions failing on an assertion, not on a build error, an abort or a signal;
+  `git diff <fix-2 red commit> HEAD -- crates/studio-core/tests/` showing only T048-R2's `tests/common/mod.rs` change
+  and the one `Layout::check` line of `tests/packaging.rs` (`evidence-round-2-diffs.log`); and
+  `git diff f22923a0 HEAD --stat -- crates/studio-core/tests/` listing only `tests/common/claims.rs`,
+  `tests/common/mod.rs` and the three new files `test_dirs.rs`, `packaging.rs` and `readiness_race.rs`. The fix note `round-2-fixes.md` (speckit-story-fix step 6) gives
+  OP-01 as fixed under option A with T045-R2's red test (R1-01 and N-02 with it), OP-02 as fixed with no red test
+  (docs only: README and R11), and N-01 as a note with no change (FR-013, FR-017, SC-008). Prerequisites: T045-R2,
+  T048-R2, T051-R2, T052-R2. Modifies: the evidence files, `red-commits`, `tdd-check.json` and `round-2-fixes.md`
+  under `specs/006-studio-core-follow-ups/reviews/phase-4/`
+
 **Checkpoint**: all fifteen Studio #31 items delivered; every R11 row has a measured value.
 
 ---
@@ -1096,16 +1253,16 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
 | FR-004 stream generation | 2 | T014, T016, T021, T023, T024, T025 |
 | FR-005 terminal state after a panic | 1 | T002, T004, T007, T008, T010, T011, T012 |
 | FR-006 retry drain | 3 | T029, T036, T041 (the accepted drain→publish window is recorded at T029, not tested; analysis I3) |
-| FR-007 parse bound | 3 | T030, T034, T035, T040, T041; review round 2 (aliases, `%TAG`, depth on the events pass): T030-R2, T034-R2, T040-R2, T041-R2, T042-R2 |
+| FR-007 parse bound | 3 | T030, T034, T035, T040, T041; review round 2 (aliases, `%TAG`, depth on the events pass): T030-R2, T034-R2, T040-R2, T041-R2, T042-R2; phase 4 review round 2 (README figures, OP-02): T051-R2 |
 | FR-008 ownership scan off the worker | 3 | T027, T028, T031, T037, T041 |
 | FR-009 transient spawn retry | 3 | T028, T032, T038, T039 |
 | FR-010 supervisor pin mapping | 2 | T015, T020 |
 | FR-011 `loopback` refuses port 0 | 2 | T014, T017, T018, T022 |
 | FR-012 scratch and claim directories | 4 | T043, T044, T047, T048, T051 |
-| FR-013 fake service out of release builds | 1, 4 | T009, T045, T046, T048, T051, T053 |
+| FR-013 fake service out of release builds | 1, 4 | T009, T045, T046, T048, T051, T053; review round 2 (the dep-info staleness rule, OP-01): T045-R2, T048-R2, T051-R2, T053-R2 |
 | FR-014 no dependency on `tests/` | 4 | T043, T047, T053 |
 | FR-015 no unread logs | 4 | T045, T049 |
-| FR-016 readiness-race integration test | 4 | T050, T052 |
+| FR-016 readiness-race integration test | 4 | T050, T052, T052-R2 |
 | FR-017 red first / evidence | all | T013, T026, T042, T053 |
 | FR-018 phase 1 holds FR-001 and FR-005 | 1 | T001–T013 |
 | SC-001 Studio #31 items traceable | all | the item table below, T053 |
@@ -1130,7 +1287,7 @@ them, each with its requirement and tasks:
 | 9 | the `PinUnparseable` supervisor mapping | FR-010 | T015, T020 |
 | 10 | refuse port 0 | FR-011 | T014, T017, T018, T022 |
 | 11 | random 0700 scratch directories | FR-012 | T043, T044, T047, T048 |
-| 12 | the test-only fake service out of release builds | FR-013 | T009, T045, T046, T048, T053 |
+| 12 | the test-only fake service out of release builds | FR-013 | T009, T045, T046, T048, T053, T045-R2, T048-R2, T053-R2 |
 | 13 | the shared code out of the `src` → `tests` `#[path]` include | FR-014 | T043, T047, T053 |
 | 14 | the unread `requests-<n>.log` files | FR-015 | T045, T049 |
 | 15 | an integration test for the readiness race | FR-016 | T050, T052 |
@@ -1294,3 +1451,19 @@ recorded with `red.sh N phase`, which needs every red-test task of the phase.
   review checks for weakened assertions. HEAD's `tests/common/claims.rs` is also compiled inside the base's and the
   scaffold's `src/bin/studio-fake-service.rs` (its `#[path]` include picks up the overlaid copy), hence the
   constraints on that file in Decision D3.
+  The review round 2 fix round keeps this: its staleness cases (T045-R2) also pass on the base and the scaffold under
+  the overlay, the fix-2 red commit shows them failing against the candidate's rule, and T053-R2 records the diff
+  from that red commit to HEAD.
+- **Operator decisions OP-01 and OP-02 (phase 4).** On phase 4 review round 1's R1-01 and N-02, in the operator round
+  (`reviews/phase-4/round-2.md`): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck.
+  OP-01, option A: the fake-service locator compares the fake with the dep-info file cargo writes beside it
+  (`<target>/<profile>/examples/studio-fake-service.d`); the fake is stale when that file is missing or when the fake
+  is older than any file it lists; a dep-info file that cannot be read is refused; each refusal names
+  `cargo build -p studio-core --examples`, which always clears it. OP-02: phase 3 review round 3's R3-01 and R3-02 docs
+  touch-up rides along with phase 4 (about 0.9 GB peak, 833 to 965 MB measured, for admitted alias-free 4 MiB
+  documents; the 6.33 s worst case as about 5.8 to 6.8 s by machine). Recorded in plan.md § Operator decisions OP-01
+  and OP-02, research.md R10 and R11, data-model.md, quickstart.md, the amended T045, T048 and T051, and phase 4
+  § Review round 2 fixes (T045-R2 to T053-R2). Two points the planner settled within OP-01, both in plan.md: (1) the
+  refusal keeps naming the crate-scoped `cargo build -p studio-core --examples`, the command the locator, README and
+  quickstart already name, for the decision's `cargo build --examples`; (2) a listed file whose time cannot be read
+  (deleted since the build) counts as newer than the fake, which the same command clears.

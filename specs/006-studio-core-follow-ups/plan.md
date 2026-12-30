@@ -184,9 +184,10 @@ crates/studio-core/
 - **Host guidance** (phases 1–2): `classify` and `RouteMatch` (phase 1), `DegradedReason::SupervisorPanicked` and its
   hint (phase 1), stream generation (phase 2); the content of contracts/rust-api.md § Host guidance.
 - **Testing** (phase 4): filtered runs (`--test x`) need `cargo build -p studio-core --examples` at the same revision
-  first, and the locator refuses a missing fake or one older than a file under `src/` or `examples/`; the known limit
-  that a `Cargo.toml`- or `Cargo.lock`-only change is not detected (R10); the per-user claim directory
-  (`<tmp>/studio-core-test-ports-<euid>`) and the cross-user limit (SPEC-3-02).
+  first, and the locator refuses a missing fake, a missing or unreadable dep-info file beside it, or a fake older than
+  any file that dep-info file lists, and that command clears every refusal (§ Operator decisions OP-01 and OP-02,
+  OP-01); the known limit that a `Cargo.toml`- or `Cargo.lock`-only change is not detected (R10); the per-user claim
+  directory (`<tmp>/studio-core-test-ports-<euid>`) and the cross-user limit (SPEC-3-02).
 - **Known limits** (phases 1 and 3): the hint value shared by a panic and a missing service (phase 1); the leftover
   parse after a deadline (R6) with its measured worst case from R11 and the note that dropping the host's runtime
   waits for it, and that documents whose aliases expand past 6,291,456 parser events or 4,194,304 scalar bytes,
@@ -272,7 +273,12 @@ instead, because `scaffold.sh` refuses a scaffold that changes a file under `cra
    (new in the scaffold), `crates/studio-core/tests/common/claims.rs` (red commit and green step),
    `crates/studio-core/tests/common/mod.rs`,
    `crates/studio-core/README.md`, `crates/studio-core/tests/{test_dirs.rs,packaging.rs,readiness_race.rs}` (new),
-   `specs/006-studio-core-follow-ups/research.md` (R11 values).
+   `specs/006-studio-core-follow-ups/research.md` (R11 values). In the review round 2 fix round (§ Operator decisions
+  OP-01 and OP-02) the locator's staleness check compares the fake with the dep-info file cargo writes beside it
+  instead of with every file under `src/` and `examples/` (OP-01), and the crate README and R11 carry the phase 3
+  docs touch-up (OP-02); paths: `crates/studio-core/tests/{packaging.rs,common/mod.rs}`,
+  `crates/studio-core/README.md`, `specs/006-studio-core-follow-ups/research.md` (R11 values) and the fix-round
+  evidence under `specs/006-studio-core-follow-ups/reviews/phase-4/`.
 
 Phases are sequential: phase 4 moves the fake service, which phases 1–3's integration tests already use through the
 locator helper introduced in phase 1 (so phase 4 only changes where the helper looks and adds its staleness check).
@@ -806,12 +812,72 @@ relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; the U19 bullet below).
   reuses an anchor name, so the reused-name check does not touch its output. No confirmation from the operator is
   needed before phase 3 is approved.
 
+### Operator decisions OP-01 and OP-02
+
+On phase 4 review round 1 finding R1-01 (blocking) and note N-02 (`reviews/phase-4/round-1.md`), decided in the
+operator round, phase 4 review round 2 (`reviews/phase-4/round-2.md`, OP-01 and OP-02, both blocking; tasks.md
+phase 4, § Review round 2 fixes): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck,
+"R1-01 option A, plus the phase 3 docs ride-along, yes". R1-01 is a design conflict, not an implementer slip: T045,
+T048 and data-model.md § "Fake-service locator" made the locator refuse a fake older than any file under `src/` or
+`examples/`, but cargo relinks the fake only when one of its own inputs changes, so an edit to a file the fake does
+not compile (R1-01's probe: one comment line in `examples/leftover_parse.rs`, or a non-source `src/notes/README.txt`)
+left every run that launches the fake refused, with no remedy that clears it, and N-02 found the fake's real inputs
+outside `src/` and `examples/` never compared.
+
+- **OP-01, option A: the locator compares the fake with the dep-info file cargo writes beside it.**
+  - **Rule.** Beside the fake, `<target>/<profile>/examples/studio-fake-service`, cargo writes the dep-info file
+    `<target>/<profile>/examples/studio-fake-service.d`, which lists the inputs it compiled the fake from (on this
+    tree: the files under `src/` the crate compiles, `examples/studio-fake-service/main.rs`,
+    `examples/support/claims.rs`, `contracts/fixtures/mission-status.openapi.json`,
+    `contracts/fixtures/mission-status.routes.json` and `crates/studio-stub/src/lib.rs`, round 1 R1-01 and N-02). The
+    locator refuses, in this order, each refusal naming the path it is about: a missing fake (names the fake); a
+    missing dep-info file, which makes the fake stale (names the dep-info file); a dep-info file it cannot read (names
+    the dep-info file); a fake older than any file the dep-info file lists (names that file). It accepts the fake
+    otherwise. Every refusal names the build command, `cargo build -p studio-core --examples` (the crate-scoped form of
+    the decision's `cargo build --examples`; the locator, the README and the quickstart already name it), and that
+    command always clears it: cargo rebuilds and relinks the fake exactly when a file its dep-info lists has changed,
+    and the examples build writes the dep-info file. T053-R2's probe shows each refusal cleared by that command.
+  - **Reading the dep-info file.** It "cannot be read" when it cannot be opened or read as UTF-8 text, or when it holds
+    no rule line `<target>: <inputs>` with at least one input (an empty file, say). Lines that start with `#` are
+    skipped; a line that ends in `\` continues on the next; the target is split from its inputs at the first `: `, or
+    at a `:` that ends the line, so a Windows drive letter is not taken for the separator; inputs are separated by
+    unescaped spaces, and `\ ` is a space inside a path (cargo escapes spaces so). The inputs of every rule line count.
+    A listed file the locator cannot read the time of (deleted since the build, say) counts as newer than the fake:
+    refused, naming it (the examples build then drops it from the list, or fails on it).
+  - **No longer compared.** Any file the dep-info file does not list: `examples/leftover_parse.rs` and any other
+    example, a non-source file under `src/`, and `tests/` (as before). Cargo does not rebuild the fake for such a
+    change, so the old rule's refusal there had no remedy (R1-01).
+  - **Now compared.** N-02's inputs, `contracts/fixtures/mission-status.openapi.json`,
+    `contracts/fixtures/mission-status.routes.json` and `crates/studio-stub/src/lib.rs`: a filtered run after a change
+    to one of them is refused until the examples are rebuilt.
+  - **Known limits that stay.** `Cargo.toml` and `Cargo.lock` are not in the dep-info file, so a manifest- or
+    lockfile-only change is still not compared (operator decision (a) on analysis I1, unchanged; research.md R10).
+    The listed paths are used as cargo writes them, absolute, because the workspace sets no `build.dep-info-basedir`;
+    such a setting would make them relative, which the locator does not support (research.md R10).
+  - **Signature.** `check_fake_service(fake: &Path) -> Result<(), String>`, the dep-info path derived from `fake`
+    (`fake.with_extension("d")`, which also gives `studio-fake-service.d` for a `.exe`). The `crate_dir` parameter
+    goes; T048-R2 changes the one call line in `Layout::check` of `tests/packaging.rs` to match, and nothing else in
+    that file after T045-R2's red commit.
+  - **Why A.** R1-01's other candidate, narrowing the trees to `src/`, `examples/studio-fake-service/` and
+    `examples/support/`, still refuses for a non-source file under `src/` and still misses N-02's inputs. The
+    dep-info file is cargo's own record, so the locator and cargo's rebuild decision read the same inputs.
+- **OP-02: the phase 3 docs touch-up rides along with phase 4.** Phase 3 review round 3's notes R3-01 and R3-02
+  (`reviews/phase-3/round-3.md`), deferred at the phase 3 accept, become phase 4 docs work: the crate README's known
+  limit and research.md R11 give a peak of about 0.9 GB (833 to 965 MB measured: 4 MiB at flow depth 126 of implicit
+  pairs `a: b,` 833 MB and of explicit keys `? a,` 965 MB, both parsed, in release through `digest_of`, phase 3
+  review round 3) for admitted alias-free 4 MiB documents, beside the about 0.5 GB of the largest admitted alias
+  expansions, and the worst case (content held at flow depth 127, 6.33 s worst of 5 in release) as a range by machine
+  of about 5.8 to 6.8 s (round 3: single release runs of 5.81, 6.60 and 6.76 s on the reviewer's machine). The figures
+  are already measured, so no fresh measurement is asked; research.md R11 carries them (planner), T051-R2 the README.
+  Docs only: no behaviour change and no red test (the fix note says so).
+
 ## Risks
 
 - **Example target and filtered runs**: `cargo test -p studio-core --test x` does not build examples. The locator is
-  valid only after an example build at the same revision: it panics when the fake is missing, and when the fake is
-  older than any file under the crate's `src/` or `examples/` (stale), with a message naming
-  `cargo build -p studio-core --examples` (R10). CI runs the full `cargo test --workspace`, which builds them. The
+  valid only after an example build at the same revision: it panics when the fake is missing, when the dep-info file
+  cargo writes beside it is missing or cannot be read, and when the fake is older than any file that dep-info file
+  lists (stale), with a message naming `cargo build -p studio-core --examples`, which clears each of them (R10;
+  § Operator decisions OP-01 and OP-02, OP-01). CI runs the full `cargo test --workspace`, which builds them. The
   quickstart builds the examples and the test executable before every filtered loop. Recorded in the crate README's
   Testing section.
 - **Manifest-only changes are not detected (known limit, operator decision (a) on analysis I1)**: the locator does
@@ -827,7 +893,8 @@ relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; the U19 bullet below).
   `fail` (phase 2 round 1 R1-01): such edits use API the base already has (OP-01, D1), phase 3 edits no existing test
   (D2), and phase 4 keeps the claim code test-side and includes no file the base lacks (D3; a `#[path]` include of a
   missing file gives rustc's code-less "couldn't read" error, analysis I8). In phase 4 the base and scaffold checks
-  overlay HEAD's test-side helpers (`tests/common/mod.rs`: locator staleness check, scratch names;
+  overlay HEAD's test-side helpers (`tests/common/mod.rs`: locator staleness check (from the review round 2 fix round,
+  the dep-info rule of OP-01), scratch names;
   `tests/common/claims.rs`: claim and scratch-directory functions), so they cannot show those cases red; the red
   commit does, and the phase 4 evidence records the red-to-HEAD diff of the phase's test files for review (analysis
   C2).
