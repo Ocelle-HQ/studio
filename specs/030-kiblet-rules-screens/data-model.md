@@ -180,6 +180,7 @@ interface Session {
   drafts: Record<string, Draft>;     // by rule, or 'new'
   messages: Message[];          // above the tabs, and the short message
   later: Message[];             // held back while another modal is open or no tabs are shown
+  there: number[];              // the messages at the person's last action, by the `order` of their result
   opener: FocusTarget | null;
 }
 interface Sent {
@@ -192,13 +193,30 @@ interface Snapshot {
   detail: Detail | null;        // item: its details; form: those it started from; null for a new rule
   preview: Preview | null;      // item: if the yes needs it; public modal: always
   project: Project | null;      // form only: the chosen project
-  publicNow: Record<string, boolean | null>;   // the public flag of each project in the preview, by id
+  publicNow: Record<string, boolean | null>;   // by id: each project in the preview, and the rule's own project
 }
 type Modal =
   | { is: 'item'; kind; id; rule: string | null; step: 'read' | 'confirm-reject' | 'confirm-stop' }
   | { is: 'public'; version: string; after: 'approve' | 'save' | null; takenAway: boolean }   // FR-040
   | { is: 'form'; rule: string | null; step: 'write' | 'check-characters' };
 ```
+
+### Messages
+
+A new message waits in `later` until the tabs are on the screen without a modal before them. Then it moves to
+`messages`. There it replaces each *short message* (after a stored answer, US1-4) whose number is in `there`, and stands
+beside the others: they may not have been seen or heard yet. `there` is set at each action of the person while the tabs
+are on the screen without a modal. New data is no action.
+
+The messages of US3-8 and US3-9 are never replaced in this way. They stay until what these scenarios name happens.
+A message is known by the `order` of its result. Closing a short message removes only that one.
+
+Known limit: the library needs about 0.3 seconds before it announces a new message. If the person acts within that time
+after a short message appeared, the next message can replace it before it was announced.
+
+Tests: two results without an action between them (both messages stay, each is announced once), and with one (the second
+replaces the first); two results while a modal is open, then closing it; closing the first of two; a message of US3-8
+stays when a short message comes after an action.
 
 ### What is compared
 
@@ -213,15 +231,25 @@ is of the same version. Tests, each for P and U: a preview that had content is `
 "Read it again"), then `unread` (row 14, with it), then the same (row 15) or different (row 11, then row 15). For P
 also: the details change while the preview is `unread` (row 11, then row 14).
 
-`publicNow` belongs to the preview. It has every project that `preview` names, with its `public` flag from
-`view.projects` by `id`, or `null` if it is not in that list. It is empty without a preview or without its content. It
-is taken over, kept and compared together with the preview, for P and for U. So it is no difference while the shown
-preview has no content. Otherwise a changed value is a difference (row 11), also if the preview stays the same, with
-its old number or a new one: a private project that became public would now get the rule (FR-017). The private projects
-that are listed apart are those with `false` in `shown.publicNow`. Tests, each for P and U: `false` becomes `true`
-while the modal is open; it goes back before the person goes on (no difference is left), and after it (a new one). Each
-runs with the old number, and with a new number and the same content. Also: the value changes while the preview is
-`unread`.
+`publicNow` belongs to the preview. It has every project that `preview` names and always the rule's own project, if the
+rule has one, also if the preview does not name it. Each has its `public` flag from `view.projects` by `id`, or `null`
+if it is not in that list. For U without details the own project is that of the version in the result. `publicNow` is
+empty without a preview or without its content. It is taken over, kept and compared together with the preview, for P and
+for U. So it is no difference while the shown preview has no content. Otherwise a changed value is a difference (row
+11), also if the preview stays the same, with its old number or a new one: a private project that became public would
+now get the rule (FR-017). The private projects that are listed apart are those that the preview names and that have
+`false` in `shown.publicNow`. The own project is not listed, and not counted among those that get the rule, if the
+preview does not name it. Row 11 names it if its flag changed.
+
+*The own flag* is the value of the own project in `shown.publicNow`. While the shown preview has no content, it is the
+one in `agreed.publicNow`. If there is none either, there is no flag yet, and the details count.
+
+Tests, each for P and U: `false` becomes `true` while the modal is open; it goes back before the person goes on (no
+difference is left), and after it (a new one). Each runs with the old number, and with a new number and the same
+content. Also: the value changes while the preview is `unread`. The own flag changes to `false` and to `null` with a
+preview that does not name the own project: one that is empty, and one with only a part for later projects (row 11,
+which names the project). For P also: such a preview follows after the person went on with `false` (no statement comes
+back).
 
 In a form the chosen project is taken from `view.projects`; when the person chooses another one, `agreed.project`
 becomes that one as it is shown then. If its public flag changes later, that is a change, also for a new rule.
@@ -339,11 +367,47 @@ from its list; a late detail from before a loss.
 version in force, if there is one, is for the same project; the preview is there. For saving: the same without the
 preview, and the rule has no links. A person who chose "without the public project" (FR-015) makes it false.
 
+"It is public" means for "Approve": the details say so, and the own flag ("What is compared") is `true` or there is none
+yet. For saving it is the flag of the chosen project in the snapshot. With `false` or `null` the yes carries no
+statement, needs no preview (row 14 does not apply) and has `preview: null` in `shown`. Then nothing on the screen says
+that public projects get the rule with it. A project that the details call private never becomes public by the flag. So
+the flag can make a yes cover less, never more.
+
+Tests: the own flag is `true`, `false` and `null`, each with the preview there, being read and unread; `false` with the
+first preview; details that say private with the flag `true`.
+
 ### What public projects lose
 
-`publicLoss(version, inForce, ends, carries)` gives a list and is empty when `carries` is true. It has the version in
-force and each ending version for which `publicApproval` is set and `appliesToPublicProject` is true (FR-040). The
-sentence about a separate yes follows only if the new version applies to a public project (D14).
+`publicLoss(version, inForce, ends, carries, flag)` gives a list; `flag` is the own flag, for saving that of the chosen
+project. It looks at the version in force and at each ending version. Public projects get such a version today if
+`publicApproval` is set and `appliesToPublicProject` is true. It is then lost (FR-040), with two exceptions:
+
+- `carries` is true and the version is only for the project of the new version. Then this yes covers every public
+  project that gets it. A version for all projects, or for another project, is lost also when `carries` is true.
+- The version is only for the project of the new version, and `flag` is `false`. Then no public project gets it. With
+  `null` this is not known, so the version is named.
+
+| The yes | What the screen says beside the lost versions |
+|---|---|
+| carries the statement | the project of this rule gets the new version; the other public projects lose the old one |
+| does not, and the new version applies to a public project | public projects lose it, and get the new one only after a separate yes (D14) |
+| does not, and it applies to none, or the own flag is `false` or `null` | public projects lose it |
+
+Saving (F) uses the same function and the same sentences, with "by saving". Saving with the statement needs a rule
+without links and a version in force for the same project, so usually nothing is lost then. After `separate-yes`,
+`carries` is false for the yes without the public project, and the list is made again (FR-015).
+
+`takenAway` of the public-projects modal is true if this list was not empty for the approval or save just before, as it
+was when that was sent. A flag that changes later does not change it. The sentence there, that public projects stay
+without what they lost, fits in each case (US4-4). A yes that carried the statement is not followed by this modal, so
+what the other projects lost is said only before that yes.
+
+Tests, each for "Approve" and for saving where it can happen: with the statement, an ending rule for all projects, one
+for another public project and one for the same project (only the last is not lost), and the version in force for the
+same project (not lost); without it, all of them. The own flag `false` and `null`, each with a version only for the own
+project and with one for all projects. The sentence of each row of the table. `separate-yes` adds what was not lost
+before. For U: `takenAway` after an approval and after a save, with and without a loss, and a flag that changes
+afterwards.
 
 ### Where the focus goes when a modal closes
 
@@ -397,8 +461,9 @@ breaks; edit such a text.
 
 `pieces(text): Piece[]`, where joining all `piece.text` gives the text again (property test over random texts).
 
-A character is *hidden* if it has one of the Unicode properties `Default_Ignorable_Code_Point`, `Cc`, `Cf`, `Zl` or
-`Zp`, or is one of the blank signs U+2800, U+1D159 and U+16FE4. These are the exceptions:
+A character is *hidden* if it has one of the Unicode properties `Default_Ignorable_Code_Point`, `Cc`, `Cf`, `Zl`, `Zp`
+or `Cn` (a code point that Unicode gives no meaning), or is one of the blank signs U+2800, U+1D159 and U+16FE4. These
+are the exceptions:
 
 - a line feed, a tab, and a carriage return with a line feed after it;
 - the visible signs that are `Cf`: U+0600 to U+0605, U+06DD, U+070F, U+0890, U+0891, U+08E2, U+110BD and U+110CD;
@@ -407,7 +472,9 @@ A character is *hidden* if it has one of the Unicode properties `Default_Ignorab
 
 A space other than U+0020 (`Zs`) is hidden when it is next to another space. A rule by property does not miss what no
 list names, such as U+00AD, U+206A, U+FFF9 or U+1D173. A test runs over every code point of these properties and shows
-that each is marked, or is one of the exceptions.
+that each is marked, or is one of the exceptions. Tests for `Cn` by name: U+0378 and U+FFFF get the mark with their
+number and the warning. Which code points are `Cn` depends on the Unicode version of the browser. If Kiblet has another
+version, its named fields still give the warning (FR-010).
 
 | Piece | When | Shown | Warning |
 |---|---|---|---|
@@ -419,3 +486,7 @@ that each is marked, or is one of the exceptions.
 A mixed row of three or more ordinary spaces and tabs gives one `spaces` or `tabs` piece per kind. A hidden character
 without a name of its own is named by its number, "character U+2063". The warning for a field appears if `pieces` finds
 a hidden one or Kiblet names the field; if only Kiblet does, the words say that Studio could not mark the place (US2-6).
+
+The sentence "… is public now" or "… is private now" (row 11) shows the name of a project, so a hidden character in that
+name gives the warning before it, also when the preview itself is not shown (FR-009). Tests, each for P and U: a changed
+flag of a project with such a name; for P also while the own project is private.
