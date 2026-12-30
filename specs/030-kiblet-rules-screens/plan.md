@@ -122,7 +122,7 @@ answer therefore never brings an action back, also if it arrives late. Two equal
 
 **D4 Differences are compared in one function.** What was shown and what the person agreed to go on with are
 *snapshots*: the details, the public preview that the yes needs with the public flag of each project in it
-(`publicNow`), and for a form the chosen project with its public flag. `sameItem(a, b)` compares two snapshots with
+and of the rule's own project (`publicNow`), and for a form the chosen project with its public flag. `sameItem(a, b)` compares two snapshots with
 everything in them. It sorts kinds, files and the named hidden fields first and ignores `order` (FR-017). A preview
 that is missing, being read or could not be read is no difference: it blocks the yes by a row of its own, which offers
 to read it again unless it is being read. Any other difference counts, also one the screen does not know. It is used
