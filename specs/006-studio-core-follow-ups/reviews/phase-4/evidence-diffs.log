@@ -1,0 +1,267 @@
+candidate 1cab4f6f
+$ git diff --stat 73a50b5a HEAD -- crates/studio-core/tests/test_dirs.rs crates/studio-core/tests/packaging.rs crates/studio-core/tests/common/
+ crates/studio-core/tests/common/claims.rs |  76 +++++++++++++++------
+ crates/studio-core/tests/common/mod.rs    | 107 +++++++++++++++++++++++++-----
+ 2 files changed, 145 insertions(+), 38 deletions(-)
+
+$ git diff 73a50b5a HEAD -- crates/studio-core/tests/test_dirs.rs crates/studio-core/tests/packaging.rs crates/studio-core/tests/common/
+diff --git a/crates/studio-core/tests/common/claims.rs b/crates/studio-core/tests/common/claims.rs
+index 1dc9316e..9190d615 100644
+--- a/crates/studio-core/tests/common/claims.rs
++++ b/crates/studio-core/tests/common/claims.rs
+@@ -7,9 +7,14 @@
+ //! so a client that polls a port nobody has bound yet can connect to itself and occupy exactly the port the service
+ //! is about to bind. Scenarios that assert an exact sequence therefore draw from 20000..30000, which the OS never
+ //! hands to a client socket. Between test processes running side by side, a port is claimed by holding an exclusive
+-//! `flock` on `<tmp>/studio-core-test-ports/<port>` (the owner's pid is written inside for humans). The kernel drops
+-//! the lock when its owner dies, so a dead owner's claim is free at once and needs no takeover; owners also remove
+-//! their claim files when they release a port and at process exit.
++//! `flock` on `<tmp>/studio-core-test-ports-<euid>/<port>` (the owner's pid is written inside for humans). The kernel
++//! drops the lock when its owner dies, so a dead owner's claim is free at once and needs no takeover; owners also
++//! remove their claim files when they release a port and at process exit.
++//!
++//! The claim directory belongs to one user: its name carries the effective uid, so a directory another user made in a
++//! shared temp directory never blocks this one, and [`check_claim_dir`] creates it owner-only and refuses a symbolic
++//! link, a non-directory, a foreign owner or a group- or other-writable mode before any port is claimed through it.
++//! Two users on one machine therefore share no claims and can race for the same port (a known limit).
+ #![allow(dead_code)]
+ 
+ use std::fs::File;
+@@ -33,20 +38,13 @@ fn held() -> MutexGuard<'static, Vec<(PathBuf, File)>> {
+ /// The next offset into the port range, shared by every way of claiming so that none hands out a port twice.
+ static NEXT: AtomicU32 = AtomicU32::new(0);
+ 
+-/// The claim directory, checked to be ours so that a foreign one fails by name instead of looping.
++/// This user's claim directory, `<tmp>/studio-core-test-ports-<euid>`, created or checked by [`check_claim_dir`] so
++/// that a foreign or unsafe one fails by name instead of being used.
+ fn claim_dir() -> PathBuf {
+-    use std::os::unix::fs::MetadataExt as _;
+-    let dir = std::env::temp_dir().join("studio-core-test-ports");
+-    std::fs::create_dir_all(&dir).unwrap_or_else(|e| panic!("create {}: {e}", dir.display()));
+-    let meta = std::fs::metadata(&dir).unwrap_or_else(|e| panic!("stat {}: {e}", dir.display()));
+-    // SAFETY: geteuid has no arguments.
+-    let me = unsafe { libc::geteuid() };
+-    assert_eq!(
+-        meta.uid(),
+-        me,
+-        "{} belongs to another user; remove it or set TMPDIR",
+-        dir.display()
+-    );
++    // SAFETY: geteuid has no arguments and cannot fail.
++    let euid = unsafe { libc::geteuid() };
++    let dir = std::env::temp_dir().join(format!("studio-core-test-ports-{euid}"));
++    check_claim_dir(&dir, euid);
+     dir
+ }
+ 
+@@ -223,13 +221,51 @@ impl PortPicker for ClaimingPorts {
+ /// existing one is accepted only as a real directory (not a symbolic link) owned by `euid` with no group or other
+ /// write bit; anything else panics with a message naming `path`, so no port is claimed through it.
+ pub fn check_claim_dir(path: &Path, euid: u32) {
+-    let _ = (path, euid);
+-    unimplemented!("Studio #31: check_claim_dir")
++    use std::os::unix::fs::{DirBuilderExt as _, MetadataExt as _};
++    match std::fs::DirBuilder::new().mode(0o700).create(path) {
++        // `mkdir` never follows a symbolic link: a link, a file or another process's new directory is checked below.
++        Ok(()) => {}
++        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
++        Err(e) => panic!(
++            "cannot create the port-claim directory {}: {e}",
++            path.display()
++        ),
++    }
++    let meta = std::fs::symlink_metadata(path).unwrap_or_else(|e| {
++        panic!(
++            "cannot stat the port-claim directory {}: {e}",
++            path.display()
++        )
++    });
++    if meta.file_type().is_symlink() {
++        refuse_claim_dir(path, "is a symbolic link");
++    }
++    if !meta.is_dir() {
++        refuse_claim_dir(path, "is not a directory");
++    }
++    if meta.uid() != euid {
++        refuse_claim_dir(path, &format!("belongs to uid {}, not {euid}", meta.uid()));
++    }
++    if meta.mode() & 0o022 != 0 {
++        let mode = meta.mode() & 0o7777;
++        refuse_claim_dir(
++            path,
++            &format!("is writable by its group or by others (mode {mode:o})"),
++        );
++    }
++}
++
++/// The refusal of an unsafe claim directory, naming it.
++fn refuse_claim_dir(path: &Path, why: &str) -> ! {
++    panic!(
++        "the port-claim directory {} {why}; remove it or set TMPDIR",
++        path.display()
++    )
+ }
+ 
+ /// Creates the directory `path` with mode 0700 (`DirBuilder::create`), failing when anything already exists there,
+ /// so a scratch directory is never one somebody else prepared (Studio #31).
+ pub fn create_fresh(path: &Path) -> std::io::Result<()> {
+-    let _ = path;
+-    unimplemented!("Studio #31: create_fresh")
++    use std::os::unix::fs::DirBuilderExt as _;
++    std::fs::DirBuilder::new().mode(0o700).create(path)
+ }
+diff --git a/crates/studio-core/tests/common/mod.rs b/crates/studio-core/tests/common/mod.rs
+index e584fd61..46d167d6 100644
+--- a/crates/studio-core/tests/common/mod.rs
++++ b/crates/studio-core/tests/common/mod.rs
+@@ -53,10 +53,25 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+ 
+ // ---- The fake service ----------------------------------------------------------------------------------------
+ 
+-/// The fake service's executable: the one place the integration tests find it (Studio #31; phase 4 of
+-/// `specs/006-studio-core-follow-ups` changes only where this looks).
++/// The fake service's executable: the one place the integration tests find it. It is an example (Studio #31), built
++/// by `cargo test` and by `cargo build -p studio-core --examples` into `<target>/<profile>/examples`, next to the
++/// `deps` directory that holds this test executable. A missing or stale fake fails the test by name
++/// ([`check_fake_service`]): a filtered `--test` run does not build the examples.
+ pub fn fake_service() -> PathBuf {
+-    PathBuf::from(env!("CARGO_BIN_EXE_studio-fake-service"))
++    let exe =
++        std::env::current_exe().unwrap_or_else(|e| panic!("cannot find the test executable: {e}"));
++    let profile = exe
++        .parent()
++        .and_then(Path::parent)
++        .unwrap_or_else(|| panic!("{} is not in <target>/<profile>/deps", exe.display()));
++    let fake = profile.join("examples").join(format!(
++        "studio-fake-service{}",
++        std::env::consts::EXE_SUFFIX
++    ));
++    if let Err(refusal) = check_fake_service(&fake, Path::new(env!("CARGO_MANIFEST_DIR"))) {
++        panic!("{refusal}");
++    }
++    fake
+ }
+ 
+ /// Checks that `fake`, the fake service built as an example, exists and is newer than every file under the crate's
+@@ -64,8 +79,54 @@ pub fn fake_service() -> PathBuf {
+ /// under `tests/` are not compared (cargo does not rebuild an up-to-date example for a test-only change), nor are
+ /// `Cargo.toml` and `Cargo.lock` (a known limit, research.md R10).
+ pub fn check_fake_service(fake: &Path, crate_dir: &Path) -> Result<(), String> {
+-    let _ = (fake, crate_dir);
+-    unimplemented!("Studio #31: check_fake_service")
++    const REMEDY: &str = "run `cargo build -p studio-core --examples` at this revision first";
++    let built = std::fs::metadata(fake)
++        .and_then(|meta| meta.modified())
++        .map_err(|e| {
++            format!(
++                "the fake service {} cannot be used ({e}); {REMEDY}",
++                fake.display()
++            )
++        })?;
++    let mut newest: Option<(std::time::SystemTime, PathBuf)> = None;
++    for dir in ["src", "examples"] {
++        newest_file(&crate_dir.join(dir), &mut newest)?;
++    }
++    match newest {
++        Some((changed, source)) if changed > built => Err(format!(
++            "the fake service {} is older than {}; {REMEDY}",
++            fake.display(),
++            source.display()
++        )),
++        _ => Ok(()),
++    }
++}
++
++/// Keeps in `newest` the most recently modified file under `dir`, recursively (symbolic links are not followed).
++fn newest_file(
++    dir: &Path,
++    newest: &mut Option<(std::time::SystemTime, PathBuf)>,
++) -> Result<(), String> {
++    let entries =
++        std::fs::read_dir(dir).map_err(|e| format!("cannot list {}: {e}", dir.display()))?;
++    for entry in entries {
++        let entry = entry.map_err(|e| format!("cannot list {}: {e}", dir.display()))?;
++        let path = entry.path();
++        let meta = entry
++            .metadata()
++            .map_err(|e| format!("cannot stat {}: {e}", path.display()))?;
++        if meta.is_dir() {
++            newest_file(&path, newest)?;
++            continue;
++        }
++        let modified = meta
++            .modified()
++            .map_err(|e| format!("cannot read the time of {}: {e}", path.display()))?;
++        if newest.as_ref().is_none_or(|(time, _)| modified > *time) {
++            *newest = Some((modified, path));
++        }
++    }
++    Ok(())
+ }
+ 
+ // ---- Fixture files --------------------------------------------------------------------------------------------
+@@ -537,25 +598,35 @@ pub fn assert_no_panics() {
+ /// The name of a new scratch directory for `label`: `studio-core-<label>-` and 16 hex digits drawn from a randomly
+ /// keyed hasher, with no process id in it, so nobody can predict it (Studio #31).
+ pub fn scratch_name(label: &str) -> String {
+-    let _ = label;
+-    unimplemented!("Studio #31: scratch_name")
+-}
+-
+-/// A unique directory under the system temp directory, removed on drop (also while a failing test unwinds).
++    use std::hash::{BuildHasher as _, Hasher as _};
++    static NEXT: AtomicUsize = AtomicUsize::new(0);
++    // `RandomState` keys SipHash from the OS's random source once per thread and changes the key for every new state,
++    // so the output cannot be derived from what is hashed (the pid, a counter and the time only keep it distinct).
++    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
++    hasher.write_u32(std::process::id());
++    hasher.write_usize(NEXT.fetch_add(1, Ordering::SeqCst));
++    if let Ok(now) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
++        hasher.write_u128(now.as_nanos());
++    }
++    format!("studio-core-{label}-{:016x}", hasher.finish())
++}
++
++/// A new directory under the system temp directory, removed on drop (also while a failing test unwinds). It is
++/// created fresh with mode 0700 under an unpredictable name ([`scratch_name`]), and an existing path fails the test
++/// instead of being reused (Studio #31).
+ pub struct TempDir {
+     path: PathBuf,
+ }
+ 
+ impl TempDir {
+     pub fn new(label: &str) -> Self {
+-        static NEXT: AtomicUsize = AtomicUsize::new(0);
+-        let unique = format!(
+-            "studio-core-{label}-{}-{}",
+-            std::process::id(),
+-            NEXT.fetch_add(1, Ordering::SeqCst)
+-        );
+-        let path = std::env::temp_dir().join(unique);
+-        std::fs::create_dir_all(&path).expect("create scratch directory");
++        let path = std::env::temp_dir().join(scratch_name(label));
++        claims::create_fresh(&path).unwrap_or_else(|e| {
++            panic!(
++                "cannot create the scratch directory {}: {e}",
++                path.display()
++            )
++        });
+         Self { path }
+     }
+ 
+
+$ cmp <(git show 73a50b5a:crates/studio-core/tests/common/claims.rs) <(git show 73a50b5a:crates/studio-core/examples/support/claims.rs)
+exit 0 (0: identical)
+$ cmp <(git show HEAD:crates/studio-core/tests/common/claims.rs) <(git show HEAD:crates/studio-core/examples/support/claims.rs)
+exit 0 (0: identical)
+
+$ git diff --stat f22923a0 HEAD -- contracts/ crates/studio-core/src/
+ crates/studio-core/src/bin/studio-fake-service.rs | 472 ----------------------
+ 1 file changed, 472 deletions(-)
+$ git diff --stat f22923a0 HEAD -- crates/studio-core/tests/
+ crates/studio-core/tests/common/claims.rs  |  92 ++++++++--
+ crates/studio-core/tests/common/mod.rs     | 111 ++++++++++--
+ crates/studio-core/tests/packaging.rs      | 236 +++++++++++++++++++++++++
+ crates/studio-core/tests/readiness_race.rs | 270 +++++++++++++++++++++++++++++
+ crates/studio-core/tests/test_dirs.rs      | 256 +++++++++++++++++++++++++++
+ 5 files changed, 934 insertions(+), 31 deletions(-)

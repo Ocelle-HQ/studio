@@ -1059,7 +1059,7 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
   detected, so after one rebuild the examples before a filtered run (the full `cargo test --workspace` always does);
   the per-user claim directory `<tmp>/studio-core-test-ports-<euid>` and the cross-user port-race limit (SPEC-3-02)
   (FR-012, FR-013; research.md R10)
-- [ ] T052 [US6] Run `readiness_race` 100 times under load and record the result in
+- [X] T052 [US6] Run `readiness_race` 100 times under load and record the result in
   `specs/006-studio-core-follow-ups/research.md` R11 (SC-008)
 
 ### Acceptance
