@@ -10,6 +10,7 @@ pub mod endpoint;
 pub mod facade;
 pub mod forward;
 pub mod routes;
+pub mod settings;
 pub mod sse;
 pub mod status;
 pub mod supervisor;
