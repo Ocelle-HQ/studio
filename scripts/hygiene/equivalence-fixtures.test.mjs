@@ -49,7 +49,7 @@ const env = (caseEnv) => ({
   HYGIENE_PRIVATE_REPOS: caseEnv.HYGIENE_PRIVATE_REPOS ?? '',
 });
 const usernames = () => {
-  let name = '';
+  let name;
   try { name = userInfo().username; } catch { name = ''; }
   return forbiddenNames(name);
 };

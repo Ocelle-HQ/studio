@@ -300,7 +300,7 @@ async function compare(opts) {
   }));
   const first = cases.find((c, i) => !rows[i].same) ?? null;
   const differences = rows.filter((r) => !r.same).length;
-  let names = [];
+  let names;
   try { names = (await import(pathToFileURL(join(ROOT, 'scripts', 'hygiene', 'rules.mjs')).href)).forbiddenNames(userInfo().username); } catch { names = []; }
   if (opts.evidence) {
     const evidence = {

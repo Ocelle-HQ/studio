@@ -109,7 +109,7 @@ const repoBlobs = () => {
   return out;
 };
 const usernames = () => {
-  let name = '';
+  let name;
   try { name = userInfo().username; } catch { name = ''; }
   return forbiddenNames(name);
 };
