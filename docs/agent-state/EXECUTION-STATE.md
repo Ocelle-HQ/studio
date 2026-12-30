@@ -671,3 +671,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 006 R2-01 revised by operator to expansion budget (b) after I16 (upstream examples use YAML aliases); %TAG limit 16 kept; re-approval gate next. Open question to operator: triage 029 for #77+#78 design lane.
 - 2026-12-30: 006 R2-01 revised again: operator chose libyaml event-stream expansion counter (b); libyaml-rs 0.3.0 direct dep (already locked) via supply-chain gate; #91 now operator-merge (manifest change).
 - 2026-12-30: 006 U15 operator: weighted alias budget (events<=6291456 and replayed scalar bytes<=4MiB); I23/L16/I24 folded; re-approval next.
+- 2026-12-30: 006 U16 operator: refuse all %TAG (limit 0), replacing 16; L17/A3/I25 folded.
