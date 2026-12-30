@@ -687,3 +687,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 029 plan approved 8c727d1a; tasks next; phase 1 waits for 030 on main (orchestrator confirms main merge).
 - 2026-12-30: 030 phase 1 approved r2 (cca77198; 125 fixtures, U2 covered); phase 2 (Rust) started.
 - 2026-12-30: 029 C1 = c (frame tests written + operator exception, sunset #14); #14 re-run list commented.
+- 2026-12-30: 028 phase 2 r1: R1-01 SC-007 machine accepted + ARCH-001 (i), 6ca361cf; round 2 next; then T030 CI runs relayed by me.
