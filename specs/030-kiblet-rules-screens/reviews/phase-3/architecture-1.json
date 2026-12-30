@@ -1,0 +1,76 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "phase",
+  "round": 1,
+  "phase": 3,
+  "base": "b72633df1c69dc535bcc0f7018bc15e4f8497fb7",
+  "head": "4a736dee2cf939df5a77f910da1d1e80d8a4868e",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D1, D2. git diff base..head changes only packages/studio-rules and the feature's own directory: nothing under crates, apps, contracts, vendor, .github, tooling, packages/mission-ui, packages/mission-shell, the lockfile or a Cargo file. No other package or app names the package. src/logic imports only src/types.ts and its own modules, so the rules that protect a yes stay free of the browser; the parts are functions that return templates, and studio-rules-screen.ts is the only file that dispatches. Time, zone, address and projects come from view. No I/O in src."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; contracts/intents.md, data-model.md. The six events of this phase have the names and exact detail fields of the contract, are declared in custom-elements.json, bubble and are composed. shown holds the order of the details and of the preview last rendered. offers() follows rows 1, 2, 3 and 8 to 15 for a waiting rule; results that phase 4 presents leave no yes open. sameItem, takeOver and goOn follow 'What is compared'. The view types did not change; waitingCount is the one new export, as D1 says. No wire contract, Rust struct or generated type is touched. Not kept: a stored answer can lose its message (ARCH-001), and the preview has no warning (ARCH-002)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "plan Phases; tasks.md phases 3 and 4. Commits are base, scaffold (stubs and test support), red (test files only), green; no test file changed after the red commit. Phase 4 has the session, the answer rows and the message list to build on. The tabs 'Approved' and 'Questions' show nothing when they have items, and a tile of these kinds cannot be opened, which the code and the README say; no host uses the element. focusedTile() knows only waiting rules, and phase 4 changes that file (T047, T048). ARCH-001 of phase 2, the older form of getComposedRanges, is fixed with a red test; ARCH-002 of phase 2 needs nothing here."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "plan, Project Structure; contracts/story-catalogue.md. The new modules are those of the plan. The catalogue test holds 42 rows, and it passes in both directions. No workspace member, dependency, lockfile entry, vendored pin or installed Spec Kit copy changes; sync-check.mjs exit 0. The committed manifest equals the generated one (manifest:check exit 0). ocelle-card, ocelle-section-header and ocelle-icon are used beside the list of D6; they are library elements, so constitution V holds."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Constitution VIII; contracts/ci-gate.md. Probes in a disposable clone, each with the clean tree passing: a dispatch under an undeclared name gave manifest:check exit 1; a file with fetch in src/logic gave lint:no-io exit 1; a comparison that finds no difference made 69 logic tests fail and printed the plant text 'plant check: an answer was offered for a changed state'. With row 11 switched off, tests of the withheld yes failed too. The recorded tdd-check.json says pass for this head. These checks do not see ARCH-001 and ARCH-002: no test has a held-back message and a stored answer for the open item together, or a hidden character in the preview only."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; plan D7, D10. Clean clone, Node 22.24.0, pnpm 11.18.0, Chromium 159.0.8154.112, 4 cores: pnpm --filter @ocelle/studio-rules check exit 0 with 290 logic and 250 browser tests, none skipped; lint, lint:styles, lint:no-io, lint:data-driven, manifest:check, test:terminology and hygiene exit 0. Times: see ARCH-003. No vendor or contract pin changed. Limits: CI pins Node 22.22.2; only Chromium ran, so the older form of getComposedRanges is tested with a stand-in (research R7); phase-input ran in the clone, because the tdd-check left untracked logs in the main tree; test:story-flow, test:scripts, the Cargo suites and the gate-proof legs were not run by this review."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "The message of a stored answer is lost when a message for another item was held back. The person rejects rule B and sees and hears only 'Approved. Your agents get it from now on.' with the text of rule A. Nothing says what happened to B. This breaks US1-4, FR-018, FR-028 and plan D15.",
+      "evidence": "packages/studio-rules/src/logic/session.ts: takeResult() puts the message of the open item into messages, and closed() then replaces messages by later whenever later is not empty. Probe with the step function and in the browser: approve A, close, open B, the result of A arrives (held back), reject B, the result of B arrives. The screen has one notice, for A; the announcements hold only A.",
+      "remedy": "When a modal closes through a result, keep the message of that result together with the ones held back, and announce each. Start with a failing test of this sequence in session-proposal.test.mjs and one in announce.test.mjs."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "blocking",
+      "route": "remediate",
+      "claim": "The modal of a waiting rule shows the public preview where it differs, but gives no warning for a hidden character in it, and says nothing if only Kiblet names a field of it. 'Approve' is offered, and that yes covers this text. FR-009 names public previews that are shown, and FR-010 asks for the warning in both cases. The later tasks name the public-projects modal for this, not this one.",
+      "evidence": "packages/studio-rules/src/elements/studio-rules-screen/proposal-parts.ts: elsewhere() renders the text and fields of the preview and never reads rule.hiddenCharacters; warning() is called only for rule versions. Browser probe: a preview whose text has U+200B and whose hiddenCharacters names text and reason gave the mark in the text, no warning, and the actions Approve and Reject. T035 asks for the warnings of this modal; T043 and T048 cover approved rules and the public-projects modal.",
+      "remedy": "Show the warning before what the preview says, with the fields that the screen marks and the ones that only Kiblet names, for each variant. Write hiddenFields() so that phase 4 can use it for the public-projects modal. Start with a failing case in proposal.test.mjs for each of the two."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The time budget of plan D10 may not hold once all stories are there. With 42 of 117 stories the browser tests alone take more than half of the 2.5 minutes that the gate step has.",
+      "evidence": "test:browser took 92 s here after the tdd-check had ended, and the whole check 147 s while it was still running, on 4 cores. In phase 2 the check took 18.5 s. The CI runner was not measured.",
+      "remedy": "Report the time of T038 with the machine, and decide with the time of phase 5 at the latest which of the cuts of D10 is made; the first two lose no story, theme, width or rule."
+    },
+    {
+      "id": "ARCH-004",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The screen swallows the second and later clicks of a quick series for everything in its shadow root. This protects a yes, but it will also hold for the form of phase 5, where a kind that is switched on and at once off again would stay on.",
+      "evidence": "packages/studio-rules/src/elements/studio-rules-screen/studio-rules-screen.ts, createRenderRoot(): a capture listener stops each click with detail greater than 1. contracts/intents.md and plan D2 ask only that two quick presses on an action send one intent. The effect on form controls follows from the code; there is no form yet to test.",
+      "remedy": "In phase 5 limit the listener to the actions of the modal, or test that toggles, segments and disclosures still follow quick clicks."
+    }
+  ]
+}
