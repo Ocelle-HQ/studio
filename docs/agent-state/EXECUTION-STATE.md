@@ -713,3 +713,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: GitHub Actions blocked: 'account is locked due to a billing issue' (006 run 52847979927, all jobs not started); operator to fix. 032 spec re-gate ba04e84d + plan 0903bbc9 approved. 028 recovery: plain revert of 1dc32589 (operator a). 031 tasks fix pass 3 (I5 etc.).
 - 2026-12-30: Operator: Actions billing locked until 1 January. PR #199 now conflicts with main (log.md, after #200 merged); 030 lane told to merge main (confirmed). Reminder set for 2027-01-01T09:00Z to re-run CI.
 - 2026-12-30: 031 tasks: last fix pass 4 (I7) then analysis, Andy, tasks gate (operator a); retro candidate: analysis loop cap.
+- 2026-12-30: Actions lock = org spending limit, resets 1 January (operator). 006 landing local done (merge main 52477f33, record 032a0dc6); review L1-01 waits CI; PR #91 body/title updated; L1-05 filed #207; retro write.
