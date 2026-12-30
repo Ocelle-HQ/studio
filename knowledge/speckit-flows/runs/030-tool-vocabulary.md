@@ -1,7 +1,7 @@
 ---
 type: Run Summary
 title: 030-tool-vocabulary
-generated: { by: process:story-summary, at: 2026-12-30T19:42:34Z }
+generated: { by: process:story-summary, at: 2026-12-30T20:07:24Z }
 ---
 
 # Totals
