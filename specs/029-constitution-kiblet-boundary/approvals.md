@@ -5,3 +5,4 @@ Recorded by tooling/speckit/bin/record-gate.sh; one row per gate answer.
 | At | Gate | Choice | Operator | HEAD | Note |
 |---|---|---|---|---|---|
 | 2026-12-30T11:46:20Z | scope-amendment | approve | human:MOES-Media | 281297d6f56bcc6fcbdd221088f797f7b201b99f | issue 130 (pin the full text of principle II) joins this mission; triage 029 stays as decided otherwise |
+| 2026-12-30T12:00:49Z | spec | approve | human:MOES-Media | c7043d9adb74a498d628a885cb71f17c209b598f | D1 to D23, the 17 readings of check-2-fixes.md and three additions for the plan squad (SPEC-3-02, SPEC-3-03, SPEC-3-06) confirmed |
