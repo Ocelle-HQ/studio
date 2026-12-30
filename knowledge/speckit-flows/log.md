@@ -4,6 +4,23 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-30
+
+- 029's spec checks 1 and 2 found issues; check 3, the last one the cap allows, was clean with seven notes. Applying a
+  note would have made the clean check stale with no check left, so the notes went into the fixes of squad round 1.
+  Evidence: 029 `reviews/spec/check-1.md` to `check-3.md`, plan.md P4. Candidate: the spec-check step says that notes
+  of a clean last check go to the squad fix.
+- `review-plan.mjs phase 1` dropped the `rust-host` lens in 029, although the phase rewrote that lens and the Rust
+  profile: no path of the phase is a Rust path. The brief for the review had to name them. Evidence: 029 ARCH-003,
+  phase 1 round 1. Candidate: a change to a lens in `classes.json` or to a profile selects the lens it belongs to.
+- Ticking the task boxes changed the digest of `tasks.md`, so `analysis-status.sh` and `architecture-check.sh
+  execution-status` reported stale during phase 1 with no other change. Evidence: 029 commits c810ae08 to ce3d33d9,
+  phase 1 architecture receipt 1. Candidate: the tasks digest ignores the state of the check boxes.
+- A governance-text phase runs all four suites, cargo and mission-shell included, because `tooling/speckit/` is a shared
+  input of `story-suites.mjs`. In 029 `red.sh` took about 11 minutes and `tdd-check.sh` about 33 in a hosted session.
+  Evidence: 029 commits f8c7fea1 to c810ae08 and ce3d33d9 to 971038e4. Candidate: `classes.json`, the profiles and
+  `architecture-review.md` do not count as a shared input for cargo and mission-shell.
+
 ## 2026-12-29
 
 - 027 estimated the pooled hygiene leg's CI time from a serial CI/local ratio (336/282, about 1.19). That predicted

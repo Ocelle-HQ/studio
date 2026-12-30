@@ -1,0 +1,70 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 1,
+  "head": "ea0aecdb496a75995b7047f514465b09da69e61c",
+  "input_digest": "sha256:273557234ec246994df94d92802b1963ba77859533933aea6d1361311f003307",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; spec.md D2, FR-002, FR-007, FR-015, FR-020; plan.md P1 and P2. The settled text puts all Kiblet traffic in one adapter in studio-core (core owns I/O adapters) and the password window in the desktop host; the window hands the password to the adapter in process, so the dependency still points from host to core. Screens and the shell keep sending intents only. The plan's two rows of tooling/speckit/architecture-review.md give each duty to the unit that owns it (adapter: crates/; password window and dashboard limit: the hosts), and each says 'in the Studio app' or names the hosts, as FR-022 requires. No task touches crates/, apps/, packages/ or contracts/. The constitution edit is only in T007, which belongs to the orchestrator; scope-check.sh denies that file to the implement role."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; tasks.md T001 to T008 change no contract, Rust struct, generated type, fixture, event or CLI verb, and the simulated diff from the reviewed head holds only the guard, classes.json, rust-randy.md, architecture-review.md, constitution.md and feature records. The lens keys in classes.json stay the same and only their strings grow, so review-plan.mjs, which reads the keys, is unaffected."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "finding": "ARCH-002",
+      "evidence": "plan.md Phasing; tasks.md T001 to T008 and 'Dependencies'. A disposable clone ran the phase with a trial guard and the literal texts of plan.md P1 and P2: base.sh 1; red commit, where G6, G7, G8, G10 and G12 fail and the other 8 tests pass; after T003 to T005 only G6, G7 and G10 fail; after T007 all 13 pass. This is the order T002, T006 and T008 state. The two deviations from the implement procedure (G11 and G13 are green at red; the implementer stops with three red) are written in T002 and T006. The step that has no complete description is the operator's 'reject' in T007 (ARCH-002)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "finding": "ARCH-003",
+      "evidence": "plan.md P2 and Project Structure; research.md R5. The guard is already listed in test:scripts (package.json:35), so no manifest changes. route-implementer.mjs 1 gives implementer-ivan (rule unmatched). review-plan.mjs phase 1 gives the lenses security and docs-hygiene and drops rust-host (ARCH-003). sync-check.mjs passes on the simulated final state, so the shared block of the implementer profiles and the installed copies are intact. README.md 'Studio core talks to 127.0.0.1 only' stays true until an adapter exists and plan.md P5 assigns its change."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "finding": "ARCH-001",
+      "evidence": "spec.md FR-021, FR-023, SC-006; plan.md P3. .github/workflows/ci.yml:78 runs pnpm test:scripts in the hygiene gate on every pull request, without a path filter, so an edit of only the constitution or only spec.md still meets the guard. Probes on the simulated final state with the trial guard: a sentence added to principle II fails G10; a sentence removed fails G10; a changed line break passes; one line added to spec.md fails G13. Limit: the guard makes a change visible and does not judge it, as research.md R4 says; approval stays with the governance-security pull request."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "docs/ci.md; quickstart.md step 7. On the simulated final state (Node v22.24.0, cargo 1.98.1): npm run hygiene exit 0 with 0 findings; npm run test:scripts exit 0, 1586 pass, 0 fail, 0 skipped; tdd-check.sh 1 status pass (red commit exit 1, final tests on base exit 1, HEAD exit 0). A path under tooling/speckit/ selects every suite, so red.sh and tdd-check.sh also run cargo and mission-shell and take many minutes. The reviewed head contains origin/main as fetched. redact-sandbox-paths.sh leaves spec.md unchanged, so the landing redaction does not move the G13 digest. Not run: record-gate.sh (read only), the CI workflow itself, and the real guard, which T001 has still to write. The Kiblet facts K1 to K17 were not compared with its repository."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-001",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The lit and svelte string leaves out three duties of the decision record that a phase in packages/mission-ui or packages/mission-shell can break on its own: the versions in force that a yes ends are shown before it, the preview is shown before a release for public projects, and the fixtures of the screens and the shell have no field for the password or the sign-in secret. The string points to the record and contradicts nothing, so this is a gap in the reminder, not in the rule.",
+      "evidence": "plan.md P2, block for lit and svelte; spec.md FR-005 and FR-008; plan.md P2 says that such a phase gets the lit or the svelte lens and not rust-host. The analysis report has the same point as C2.",
+      "remedy": "Accept it, since the lens names the record, or add the three points to plan.md P2 before T001. G8 pins the string afterwards, and a change of plan.md makes this receipt and the analysis stale."
+    },
+    {
+      "id": "ARCH-002",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "T007 does not say what becomes of the branch after a 'reject'. The commits of T002 and T006 then remain: the guard is red, and the lenses, the profile and the architecture rows cite a Kiblet rule that the constitution does not hold.",
+      "evidence": "tasks.md T007, 'reject: undo the edit, commit nothing and stop'; the simulated state after T006 fails G6, G7 and G10. main is safe, because the hygiene gate runs the guard on the pull request.",
+      "remedy": "If the operator rejects, keep the branch unmerged and change spec, plan, guard and derived texts together, or revert T006. No edit of tasks.md is needed before the tasks gate."
+    },
+    {
+      "id": "ARCH-003",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "The phase review does not get the rust-host lens, although the phase rewrites the rust-host lens text and the Rust profile. The triage names the area, but the area rule drops it because no path of the phase is a Rust path.",
+      "evidence": "review-plan.mjs phase 1 in the clone: areas security, rust-host, docs-hygiene; dropped_areas rust-host; lenses security, docs-hygiene. tasks.md 'Phase review' names only quickstart.md steps 3 and 4 for the brief.",
+      "remedy": "Give the phase review lenses=rust-host as an addition, or name quickstart.md step 5 in its brief, so that somebody compares the derived Rust texts with the record. This needs no edit of tasks.md."
+    }
+  ]
+}
