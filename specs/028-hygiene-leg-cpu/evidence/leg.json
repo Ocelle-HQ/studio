@@ -318,6 +318,32 @@
           "gate_runs": 31,
           "run_sum_s": 676.728
         }
+      ],
+      "superseded_by": "a35781972be33620c36026d21c9b9aea5d96c74a",
+      "superseded": "kept as history: the SonarCloud fix 85cc09f7 changed code, so the final head moved to a3578197 and this figure no longer stands for the final head"
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.60GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "a35781972be33620c36026d21c9b9aea5d96c74a",
+      "label": "final-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "session": "T030 floor input: total leg CPU (user+sys of the leg and its waited children) at the final head's code, measured in the main checkout (clean) at 5c7856e6, whose code equals a3578197 (git diff a3578197 5c7856e6 touches only specs/028-hygiene-leg-cpu/reviews/phase-2/tdd-check.json; git diff 85cc09f7 a3578197 touches only specs/028-hygiene-leg-cpu/reviews/phase-2/round-4-fixes.md); same protocol as the 2619ef86 entry, which it supersedes. The SonarCloud fix 85cc09f7 changed code, so the final head moved to a3578197; under the operator's sc-007-machine ruling (approvals.md gate row recorded by 6ca361cf, ARCH-001 option (i)), later commits that touch only records keep a3578197 as the final head. Same machine model as the 2619ef86 entry (@ 2.60GHz). Clean run exit 0 (191138 ms); 30 of 30 plants refused (exit 1), plant-hygiene-node-test refused at stage 2 (pnpm test:scripts); gate-proof: proven (clean 0, planted 1, 194556 ms).",
+      "runs": [
+        {
+          "leg_s": 194.556,
+          "cpu_s": 719.975,
+          "wall_s": 196.984,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 619.909
+        }
       ]
     }
   ],
