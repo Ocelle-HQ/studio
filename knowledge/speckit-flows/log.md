@@ -20,6 +20,30 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
   input of `story-suites.mjs`. In 029 `red.sh` took about 11 minutes and `tdd-check.sh` about 33 in a hosted session.
   Evidence: 029 commits f8c7fea1 to c810ae08 and ce3d33d9 to 971038e4. Candidate: `classes.json`, the profiles and
   `architecture-review.md` do not count as a shared input for cargo and mission-shell.
+- Implementer subagents twice wrote a stray file at the filesystem root when a shell variable expanded empty, and the
+  built-in removal check then refused the cleanup to the agents and to the lane. Evidence: 006 phase 1
+  (`/evidence-panic_status.log`) and phase 4 implement (`/conc-b.out`). Candidate: the implementer profiles say that
+  scratch files go only under the session scratchpad and that a variable is checked before it is used in a path.
+- Reusing `red.sh`'s `STORY_CARGO_TARGET_DIR` for later gate runs gave false failures: the `studio-stub` binary kept
+  the fixtures path of `red.sh`'s temporary checkout compiled in, and cargo did not rebuild it. Evidence: 006 phase 4
+  `reviews/phase-4/round-2-fixes.md` (fix round 2). Candidate: `red.sh` and `tdd-check.sh` use a private target dir,
+  or the story skills say never to share it.
+- `tdd-check.sh` took about 85 minutes on a Rust phase, past the one-hour limit of a background tool call, so it had
+  to be rerun with a two-hour limit. Evidence: 006 phase 3 fix round 2 and review round 3. Candidate: the story-fix
+  and story-review skills name the limit, or the base and scaffold overlay runs get faster.
+- Operator-round finding IDs repeat across phases: OP-01 and OP-02 named decisions in phase 2 round 2 and again in
+  phase 4 round 2, and the analysis had to qualify every reference. Evidence: 006 analysis I28 (61e495b4), fixed in
+  0a23d834. Candidate: phase-qualified IDs in the operator-round template (P4-OP-01).
+- `summary.sh` counts the blocking findings of an operator round as 0: phase 4 round 2 had two (OP-01, OP-02), and
+  the summary shows "1, 0, 0". Evidence: 006 run summary b52b8af4, `reviews/phase-4/round-2.md`. Candidate: count the
+  blocking rows of operator rounds.
+- The bounded-parse design took nine analysis passes on a hand-written YAML scanner before it moved to libyaml's own
+  scanner and events. Evidence: 006 phase 3 decision and analysis commits 14de386f to 610e79fb. Candidate: a security
+  bound on a parser starts from the parser's own primitives.
+- `scope-check.sh implement` fails once the lane's `chore(phase-N)` check-outputs commit sits on top, because
+  `tdd-check.json` is outside the implement role; it passes at the implementer's last commit. Evidence: 006 phase 3,
+  1b741e10 on top of 889aa31c. Candidate: allow the phase's `tdd-check.json` and `check-*.log` in the implement role,
+  or document running the scope check before the outputs commit.
 
 ## 2026-12-29
 
