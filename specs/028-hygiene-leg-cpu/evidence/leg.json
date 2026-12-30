@@ -269,6 +269,30 @@
           "notes": "clean run exit 0; 30 of 30 plants applied and refused (exit 1, pattern matched), plant-hygiene-node-test included (refused at stage 2, pnpm test:scripts); proven (clean 0, planted 1)"
         }
       ]
+    },
+    {
+      "machine": {
+        "cpus": 4,
+        "model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+        "node": "v22.24.0",
+        "timer": "bash time",
+        "where": "local"
+      },
+      "revision": "190aa1f432498646215e07f59e86097baa9c8aa6",
+      "label": "final-head",
+      "gate": "hygiene",
+      "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
+      "session": "T030 floor input: total leg CPU (user+sys of the leg and its waited children) at the candidate final head in the main checkout (clean); a same-code local figure. Valid only while this commit stays the last phase 2 commit that changes anything but evidence/leg.json.",
+      "runs": [
+        {
+          "leg_s": 197.134,
+          "cpu_s": 719.8,
+          "wall_s": 200.147,
+          "ok": true,
+          "gate_runs": 31,
+          "run_sum_s": 608.205
+        }
+      ]
     }
   ],
   "test_scripts": [
