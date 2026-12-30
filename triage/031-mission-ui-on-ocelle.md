@@ -9,7 +9,9 @@ in_scope: [10, 11, 12, 13]
 out_of_scope: [9, 14, 50]
 semver: minor
 spec_prompt: "Mission per triage 031 (#10, #11, #12, #13): build the first mission-ui bundle that resolves, by removing every @spec-kitty import under packages/mission-ui/src (the 17 side-effect imports of @spec-kitty/elements and the 10 @spec-kitty/styles imports in library-sheets.ts and progress-sheet.ts) and rendering each library element and class family with its vendored Ocelle counterpart at ca11119 (the nine swaps of #10; the facts, empty-state, progress, data-table and event-timeline families of #11; the breadcrumbs, segmented-choice, workflow-board and workflow-lane families of #12; ocelle-pill-tag including E-29, ocelle-status-indicator and ocelle-metric of #13), recording every manifest difference; switch the 120 test imports of @spec-kitty/tokens and apps/storybook preview.ts:5 to @ocelle/tokens and preview.ts:7 plus the two manifest test imports to @ocelle/elements, with no --sk-* renames (#9); keep every public element and event name (no #6 rename); make ocelle-* registration explicit for mission-shell; no stand-in or mock for @spec-kitty/*; no ci.yml or gates/dormant.json change; #9, #14 and #50 stay out."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-30T15:16:10Z
 ---
 # Triage 031: mission-ui on Ocelle, the first buildable bundle (#10, #11, #12, #13)
 
