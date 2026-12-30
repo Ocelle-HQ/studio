@@ -948,7 +948,7 @@ check 2 gives exit 1 without `compileRed`; check 3 gives exit 1 on the scaffold 
 
 ### Scaffold
 
-- [ ] T043 [US6] Scaffold commit (no test file, no behaviour; examples side only): add
+- [X] T043 [US6] Scaffold commit (no test file, no behaviour; examples side only): add
   `crates/studio-core/examples/support/claims.rs`, the fake service example's own copy of the claim code (D3, FR-014):
   (a) a verbatim **copy** (not a move) of the code of `crates/studio-core/tests/common/claims.rs` (`claim_path`,
   `release_port`, `claim_listener`, `unique_port`, `ClaimingPorts` and their private helpers, unchanged) and (b) the
@@ -973,7 +973,7 @@ all of them through `mod common;` and fail on their assertions or on the stubs' 
 scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/claims.rs`,
 `crates/studio-core/tests/common/mod.rs`; adds the two files below. Prerequisite: T043.
 
-- [ ] T044 [P] [US6] Write `crates/studio-core/tests/test_dirs.rs`, through `mod common;`
+- [X] T044 [P] [US6] Write `crates/studio-core/tests/test_dirs.rs`, through `mod common;`
   (`common::claims::{check_claim_dir, create_fresh}` and the scratch helper), touching only paths under its own private
   scratch directory, never the shared claim location (FR-012; research.md R10; data-model.md § Test-support entities
   "Scratch directory", "Port-claim directory"):
@@ -988,7 +988,7 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
     random component of at least 16 hex digits (64 bits), so it cannot be derived from the pid, the label and a
     counter; each directory has mode 0700. That the random component is keyed per process rather than derived from
     the time is checked in review of T048 (`RandomState`), not by a test
-- [ ] T045 [P] [US6] Write `crates/studio-core/tests/packaging.rs`, through `mod common;` for the locator and its
+- [X] T045 [P] [US6] Write `crates/studio-core/tests/packaging.rs`, through `mod common;` for the locator and its
   staleness check (FR-013, FR-014, FR-015; research.md R10; data-model.md § Test-support entities "Fake-service
   locator"):
   - `crates/studio-core/Cargo.toml` declares no `[[bin]]` for `studio-fake-service` and declares an `[[example]]`
@@ -1005,11 +1005,11 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
 
 ### Green
 
-- [ ] T046 [US6] Move the fake service to an example: `git mv crates/studio-core/src/bin/studio-fake-service.rs
+- [X] T046 [US6] Move the fake service to an example: `git mv crates/studio-core/src/bin/studio-fake-service.rs
   crates/studio-core/examples/studio-fake-service/main.rs` and replace the `[[bin]]` entry of
   `crates/studio-core/Cargo.toml` with an `[[example]]` named `studio-fake-service`; no `required-features`, no
   `default-members` change (FR-013, SC-005; research.md R10)
-- [ ] T047 [US6] Implement the claim code in both copies with the same edit, so that
+- [X] T047 [US6] Implement the claim code in both copies with the same edit, so that
   `crates/studio-core/tests/common/claims.rs` and `crates/studio-core/examples/support/claims.rs` stay byte-identical
   (D3; T045 asserts it): implement `check_claim_dir` and `create_fresh` (only bodies and private items change, no
   public item is added, renamed or re-signed); the claim directory becomes `<tmp>/studio-core-test-ports-<euid>`: the
@@ -1028,7 +1028,7 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
   module doc comment free of any path containing `tests/` (FR-012, FR-014; analysis I4, U4, I8, U6). Prerequisite:
   T046. Modifies: `crates/studio-core/tests/common/claims.rs`, `crates/studio-core/examples/support/claims.rs`,
   `crates/studio-core/examples/studio-fake-service/main.rs`
-- [ ] T048 [US6] In `crates/studio-core/tests/common/mod.rs` name scratch directories with
+- [X] T048 [US6] In `crates/studio-core/tests/common/mod.rs` name scratch directories with
   `std::collections::hash_map::RandomState` (no pid in the name) and make `TempDir::new` create them through
   `claims::create_fresh` (fails on an existing path; `claims` is the module `tests/common/mod.rs` already declares,
   whose HEAD version the base build sees, so this builds on the phase 4 base, analysis U6); point the locator at
@@ -1039,9 +1039,9 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
   relink the example after one, so no refusal there would have a working remedy; the gap is a known limit (research.md
   R10, crate README T051) (FR-012, FR-013; research.md R10; data-model.md § Test-support entities "Fake-service
   locator"). Prerequisite: T047. Modifies: `crates/studio-core/tests/common/mod.rs`
-- [ ] T049 [US6] In `crates/studio-core/examples/studio-fake-service/main.rs` stop writing `requests-<n>.log`;
+- [X] T049 [US6] In `crates/studio-core/examples/studio-fake-service/main.rs` stop writing `requests-<n>.log`;
   `requests.log` stays (FR-015)
-- [ ] T050 [US6] Write `crates/studio-core/tests/readiness_race.rs` (FR-016 coverage, no failing-first per FR-017)
+- [X] T050 [US6] Write `crates/studio-core/tests/readiness_race.rs` (FR-016 coverage, no failing-first per FR-017)
   through `Core::start` with a real child and an injected `PortPicker`, using only modes the fake service already
   has (no change to `crates/studio-core/examples/studio-fake-service/main.rs`): (a) the fake in `ready` mode answers
   the matching contract at once → `Ready`; (b) the fake in `never-ready` mode (it writes its launch record and never
@@ -1053,7 +1053,7 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
   test is not duplicated (US6 scenario 5, SC-008; analysis U2). It reaches the fake and the claim code only through
   `mod common;`, so it builds on the phase 4 base (D3). Prerequisite: T048. Adds:
   `crates/studio-core/tests/readiness_race.rs`
-- [ ] T051 [P] [US6] In `crates/studio-core/README.md` add "Testing": filtered runs (`--test x`) need
+- [X] T051 [P] [US6] In `crates/studio-core/README.md` add "Testing": filtered runs (`--test x`) need
   `cargo build -p studio-core --examples` at the same revision first, and the locator refuses a missing fake or one
   older than a file under `src/` or `examples/`; known limit: a change to `Cargo.toml` or `Cargo.lock` alone is not
   detected, so after one rebuild the examples before a filtered run (the full `cargo test --workspace` always does);

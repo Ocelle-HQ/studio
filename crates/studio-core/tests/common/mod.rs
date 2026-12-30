@@ -53,10 +53,25 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 
 // ---- The fake service ----------------------------------------------------------------------------------------
 
-/// The fake service's executable: the one place the integration tests find it (Studio #31; phase 4 of
-/// `specs/006-studio-core-follow-ups` changes only where this looks).
+/// The fake service's executable: the one place the integration tests find it. It is an example (Studio #31), built
+/// by `cargo test` and by `cargo build -p studio-core --examples` into `<target>/<profile>/examples`, next to the
+/// `deps` directory that holds this test executable. A missing or stale fake fails the test by name
+/// ([`check_fake_service`]): a filtered `--test` run does not build the examples.
 pub fn fake_service() -> PathBuf {
-    PathBuf::from(env!("CARGO_BIN_EXE_studio-fake-service"))
+    let exe =
+        std::env::current_exe().unwrap_or_else(|e| panic!("cannot find the test executable: {e}"));
+    let profile = exe
+        .parent()
+        .and_then(Path::parent)
+        .unwrap_or_else(|| panic!("{} is not in <target>/<profile>/deps", exe.display()));
+    let fake = profile.join("examples").join(format!(
+        "studio-fake-service{}",
+        std::env::consts::EXE_SUFFIX
+    ));
+    if let Err(refusal) = check_fake_service(&fake, Path::new(env!("CARGO_MANIFEST_DIR"))) {
+        panic!("{refusal}");
+    }
+    fake
 }
 
 /// Checks that `fake`, the fake service built as an example, exists and is newer than every file under the crate's
@@ -64,8 +79,54 @@ pub fn fake_service() -> PathBuf {
 /// under `tests/` are not compared (cargo does not rebuild an up-to-date example for a test-only change), nor are
 /// `Cargo.toml` and `Cargo.lock` (a known limit, research.md R10).
 pub fn check_fake_service(fake: &Path, crate_dir: &Path) -> Result<(), String> {
-    let _ = (fake, crate_dir);
-    unimplemented!("Studio #31: check_fake_service")
+    const REMEDY: &str = "run `cargo build -p studio-core --examples` at this revision first";
+    let built = std::fs::metadata(fake)
+        .and_then(|meta| meta.modified())
+        .map_err(|e| {
+            format!(
+                "the fake service {} cannot be used ({e}); {REMEDY}",
+                fake.display()
+            )
+        })?;
+    let mut newest: Option<(std::time::SystemTime, PathBuf)> = None;
+    for dir in ["src", "examples"] {
+        newest_file(&crate_dir.join(dir), &mut newest)?;
+    }
+    match newest {
+        Some((changed, source)) if changed > built => Err(format!(
+            "the fake service {} is older than {}; {REMEDY}",
+            fake.display(),
+            source.display()
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// Keeps in `newest` the most recently modified file under `dir`, recursively (symbolic links are not followed).
+fn newest_file(
+    dir: &Path,
+    newest: &mut Option<(std::time::SystemTime, PathBuf)>,
+) -> Result<(), String> {
+    let entries =
+        std::fs::read_dir(dir).map_err(|e| format!("cannot list {}: {e}", dir.display()))?;
+    for entry in entries {
+        let entry = entry.map_err(|e| format!("cannot list {}: {e}", dir.display()))?;
+        let path = entry.path();
+        let meta = entry
+            .metadata()
+            .map_err(|e| format!("cannot stat {}: {e}", path.display()))?;
+        if meta.is_dir() {
+            newest_file(&path, newest)?;
+            continue;
+        }
+        let modified = meta
+            .modified()
+            .map_err(|e| format!("cannot read the time of {}: {e}", path.display()))?;
+        if newest.as_ref().is_none_or(|(time, _)| modified > *time) {
+            *newest = Some((modified, path));
+        }
+    }
+    Ok(())
 }
 
 // ---- Fixture files --------------------------------------------------------------------------------------------
@@ -537,25 +598,35 @@ pub fn assert_no_panics() {
 /// The name of a new scratch directory for `label`: `studio-core-<label>-` and 16 hex digits drawn from a randomly
 /// keyed hasher, with no process id in it, so nobody can predict it (Studio #31).
 pub fn scratch_name(label: &str) -> String {
-    let _ = label;
-    unimplemented!("Studio #31: scratch_name")
+    use std::hash::{BuildHasher as _, Hasher as _};
+    static NEXT: AtomicUsize = AtomicUsize::new(0);
+    // `RandomState` keys SipHash from the OS's random source once per thread and changes the key for every new state,
+    // so the output cannot be derived from what is hashed (the pid, a counter and the time only keep it distinct).
+    let mut hasher = std::collections::hash_map::RandomState::new().build_hasher();
+    hasher.write_u32(std::process::id());
+    hasher.write_usize(NEXT.fetch_add(1, Ordering::SeqCst));
+    if let Ok(now) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
+        hasher.write_u128(now.as_nanos());
+    }
+    format!("studio-core-{label}-{:016x}", hasher.finish())
 }
 
-/// A unique directory under the system temp directory, removed on drop (also while a failing test unwinds).
+/// A new directory under the system temp directory, removed on drop (also while a failing test unwinds). It is
+/// created fresh with mode 0700 under an unpredictable name ([`scratch_name`]), and an existing path fails the test
+/// instead of being reused (Studio #31).
 pub struct TempDir {
     path: PathBuf,
 }
 
 impl TempDir {
     pub fn new(label: &str) -> Self {
-        static NEXT: AtomicUsize = AtomicUsize::new(0);
-        let unique = format!(
-            "studio-core-{label}-{}-{}",
-            std::process::id(),
-            NEXT.fetch_add(1, Ordering::SeqCst)
-        );
-        let path = std::env::temp_dir().join(unique);
-        std::fs::create_dir_all(&path).expect("create scratch directory");
+        let path = std::env::temp_dir().join(scratch_name(label));
+        claims::create_fresh(&path).unwrap_or_else(|e| {
+            panic!(
+                "cannot create the scratch directory {}: {e}",
+                path.display()
+            )
+        });
         Self { path }
     }
 

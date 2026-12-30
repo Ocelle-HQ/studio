@@ -117,3 +117,25 @@ parsed. That one is an incompatible or broken service.
   default-handle tag shape 1.05 s with 0.21 GB. The start budget still bounds the start itself, not the leftover parse
   such a document leaves. The figures come from the `leftover_parse` example
   (`cargo run -p studio-core --example leftover_parse --frozen`, with `--release` for the release figures).
+
+## Testing
+
+- **The fake service is an example.** The integration tests supervise `studio-fake-service`, a test-only stand-in
+  that is an `[[example]]` of this crate (Studio #31), so `cargo build --release` never builds it. `cargo test` builds
+  the examples before it runs any test, so `cargo test --workspace` needs nothing more.
+- **Filtered runs need the examples first.** A filtered run (`cargo test -p studio-core --test <name>`) does not build
+  the examples: run `cargo build -p studio-core --examples` at the same revision first. The tests find the fake in
+  `<target>/<profile>/examples/` next to their own executable, and refuse, naming that command, a fake that is missing
+  or older than any file under this crate's `src/` or `examples/`. A change under `tests/` only is not compared: cargo
+  rebuilds the test, not the up-to-date example.
+- **Known limit: a manifest or lockfile change alone is not detected.** `Cargo.toml` and `Cargo.lock` are not
+  compared, because cargo does not always relink the example after one (a comment-only manifest edit, or a lockfile
+  change outside this crate's dependencies), so a refusal there would have no remedy that clears it. After such a
+  change, rebuild the examples before a filtered run; the full `cargo test --workspace` always does.
+- **Port claims are per user.** Test processes running side by side claim their ports below the ephemeral range
+  through `<tmp>/studio-core-test-ports-<euid>`, one directory per effective user. It is created with mode 0700 when
+  missing and refused, by name, when it is a symbolic link, not a directory, owned by another user, or writable by its
+  group or by others. Two users on one machine share no claims, so their test runs can race for the same port
+  (SPEC-3-02).
+- **Scratch directories** are created fresh with mode 0700 under an unpredictable name (64 random bits, no process
+  id); an existing path fails the test instead of being reused.

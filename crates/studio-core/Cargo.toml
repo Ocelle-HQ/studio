@@ -23,8 +23,8 @@ libc = { workspace = true }
 [dev-dependencies]
 studio-stub = { path = "../studio-stub" }
 
-[[bin]]
+# The supervised stand-in of the integration tests (Studio #31): an example, so `cargo build --release` never builds
+# it and `cargo test` always does.
+[[example]]
 name = "studio-fake-service"
-path = "src/bin/studio-fake-service.rs"
-test = false
-doc = false
+path = "examples/studio-fake-service/main.rs"
