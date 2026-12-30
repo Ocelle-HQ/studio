@@ -9,7 +9,9 @@ in_scope: [73]
 out_of_scope: [70, 77, 78, 75, 76, 79, 80, 81, 20, 21, 69]
 semver: minor
 spec_prompt: "Mission tool-vocabulary per triage 030 for #73: define the Studio-owned, host-neutral contract for a preferences snapshot with scoped patch/reset (application, device, project ownership, defaults and absent values), tool observations (identity, purpose, source, optional version, availability, reason, last check, permitted actions; optional CLI versus required service, untested versus success, contract mismatch versus missing binary) and explicit host capabilities on ShellHost (desktop, loopback dashboard, fixture; absent capabilities keep existing callers working with a safe fallback), with project and request identity for late-result rejection and named screen intents with payload ownership and failure mapping; pair Rust (studio-core or a new owning crate) and TypeScript types with one set of serialized fixtures under contracts/ and parity tests that fail on a changed fixture or renamed field; fixtures only through testing entries; no screens, storage, process spawning, host wiring or vendored Mission Status schema edits, so that mission 029 (#77, #78) can consume the vocabulary."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-30T11:59:25Z
 ---
 # Triage 030: Typed Studio preferences, tool status and host capabilities
 
