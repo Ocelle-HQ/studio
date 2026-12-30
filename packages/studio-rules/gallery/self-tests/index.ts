@@ -87,7 +87,8 @@ class ExactSample extends LitElement {
 
   protected override render(): TemplateResult {
     return html`
-      <div data-line="tags"><span data-before>before </span><span data-text>${exactText(this.text)}</span><span data-after> after</span></div>
+      <div data-line="tags"><span data-before>before </span><span data-text>${exactText(this.text)}</span><span data-after>
+        after</span></div>
       <div data-line="brackets">${exactText(this.text, 'brackets')}</div>
       <ocelle-form-textarea label="Several lines" .value=${this.text}></ocelle-form-textarea>
       <ocelle-form-input label="One line" .value=${this.text}></ocelle-form-input>
