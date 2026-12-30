@@ -112,9 +112,11 @@ parsed. That one is an incompatible or broken service.
   admitted within the budget. The leftover parse is bounded by the largest of the nesting worst case and the largest
   admitted expansions, each including the parser scans the checks add (a YAML-led document is now scanned three
   times). The slowest admitted 4 MiB shape measured, content held at flow depth 127, took 6.33 s in a release build and
-  32.0 s unoptimised (worst of 5, unloaded); flow nesting held at 128 took 3.00 s and 26.6 s. The largest admitted
-  alias expansions took 0.64 s in release (7.56 s unoptimised) with a peak of about 0.5 GB, and the densest admitted
-  default-handle tag shape 1.05 s with 0.21 GB. The start budget still bounds the start itself, not the leftover parse
+  32.0 s unoptimised (worst of 5, unloaded, on one machine; the release figure ranges by machine from about 5.8 to
+  6.8 s); flow nesting held at 128 took 3.00 s and 26.6 s. The largest admitted alias expansions took 0.64 s in
+  release (7.56 s unoptimised) with a peak of about 0.5 GB; admitted alias-free 4 MiB documents peak higher, at about
+  0.9 GB (833 to 965 MB measured), so the alias caps do not set the parse's worst-case memory. The densest admitted
+  default-handle tag shape took 1.05 s with 0.21 GB. The start budget still bounds the start itself, not the leftover parse
   such a document leaves. The figures come from the `leftover_parse` example
   (`cargo run -p studio-core --example leftover_parse --frozen`, with `--release` for the release figures).
 
@@ -125,13 +127,18 @@ parsed. That one is an incompatible or broken service.
   the examples before it runs any test, so `cargo test --workspace` needs nothing more.
 - **Filtered runs need the examples first.** A filtered run (`cargo test -p studio-core --test <name>`) does not build
   the examples: run `cargo build -p studio-core --examples` at the same revision first. The tests find the fake in
-  `<target>/<profile>/examples/` next to their own executable, and refuse, naming that command, a fake that is missing
-  or older than any file under this crate's `src/` or `examples/`. A change under `tests/` only is not compared: cargo
-  rebuilds the test, not the up-to-date example.
-- **Known limit: a manifest or lockfile change alone is not detected.** `Cargo.toml` and `Cargo.lock` are not
-  compared, because cargo does not always relink the example after one (a comment-only manifest edit, or a lockfile
-  change outside this crate's dependencies), so a refusal there would have no remedy that clears it. After such a
-  change, rebuild the examples before a filtered run; the full `cargo test --workspace` always does.
+  `<target>/<profile>/examples/` next to their own executable and compare it with the dep-info file cargo writes
+  beside it, `<target>/<profile>/examples/studio-fake-service.d`, which lists the inputs cargo compiled the fake from,
+  including the contract fixtures and `crates/studio-stub/src/lib.rs` the fake embeds. They refuse, naming that
+  command, a fake that is missing, one whose dep-info file is missing or cannot be read, and one older than any file
+  that dep-info file lists. A change to a file it does not list (another example, a non-source file, anything under
+  `tests/`) is not compared, because cargo does not rebuild the fake for it. The named command clears a refusal
+  whenever the examples build succeeds; a listed input deleted while something still references it makes that build
+  fail, naming the input.
+- **Known limits of the staleness check.** `Cargo.toml` and `Cargo.lock` are not in the dep-info file, so a manifest
+  or lockfile change alone is not compared; after such a change, rebuild the examples before a filtered run (the full
+  `cargo test --workspace` always rebuilds them). The listed paths are read as cargo writes them, absolute, so a
+  `build.dep-info-basedir` setting, which makes them relative, is not supported.
 - **Port claims are per user.** Test processes running side by side claim their ports below the ephemeral range
   through `<tmp>/studio-core-test-ports-<euid>`, one directory per effective user. It is created with mode 0700 when
   missing and refused, by name, when it is a symbolic link, not a directory, owned by another user, or writable by its
