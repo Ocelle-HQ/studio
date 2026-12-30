@@ -9,7 +9,9 @@ in_scope: [203]
 out_of_scope: [69, 165]
 semver: patch
 spec_prompt: "Op per triage 033 for #203: align mission-shell's svelte peer pin (packages/mission-shell/package.json, 5.57.1) with the workspace pin (root devDependencies and apps/storybook, 5.60.2) and update pnpm-lock.yaml so the workspace resolves one svelte, test-first: a red test in mission-shell's Node logic project asserting the peer pin equals the root pin, then the alignment, then evidence that the browser unit project starts without the 'Missing ./internal/init-operations specifier' unhandled error; no new package version, no stand-in packages, no security-age exception entry; must land on main before mission 031's phase 1."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-30T20:36:48Z
 ---
 # Triage 033: mission-shell's svelte pin lags the workspace, so its browser unit project cannot start
 
