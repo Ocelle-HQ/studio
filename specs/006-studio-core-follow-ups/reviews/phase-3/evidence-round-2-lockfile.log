@@ -1,0 +1,24 @@
+candidate: 344ef33d
+command: git diff 6907b9e6364dff8d8900dc339d9daa25932b4283 HEAD -- Cargo.lock (phase base to HEAD)
+diff --git a/Cargo.lock b/Cargo.lock
+index 00455477..32937ae6 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -441,6 +441,7 @@ dependencies = [
+  "hyper",
+  "hyper-util",
+  "libc",
++ "libyaml-rs",
+  "percent-encoding",
+  "serde",
+  "serde_json",
+exit 0
+
+command: git diff 6907b9e6364dff8d8900dc339d9daa25932b4283 HEAD --stat -- crates/studio-core/tests/
+ crates/studio-core/tests/owner_scan_blocking.rs |  149 +++
+ crates/studio-core/tests/parse_bound.rs         | 1157 +++++++++++++++++++++++
+ crates/studio-core/tests/retry_drain.rs         |  165 ++++
+ crates/studio-core/tests/spawn_transient.rs     |  195 ++++
+ 4 files changed, 1666 insertions(+)
+
+command: git diff 6907b9e6364dff8d8900dc339d9daa25932b4283 HEAD -- .github/security-age-exceptions.json (empty: unchanged)

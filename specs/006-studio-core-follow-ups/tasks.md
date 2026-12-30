@@ -491,7 +491,7 @@ Order: T030-R2, then T034-R2, then T040-R2 and T041-R2 (either order), then T042
 task here; the fix note records them as notes. The red tests are in `tests/`, so this fix round records no
 `tdd-exempt.md`.
 
-- [ ] T030-R2 [US5] Red, committed alone as `test(006-studio-core-follow-ups): phase 3 review round 2 red`, then
+- [x] T030-R2 [US5] Red, committed alone as `test(006-studio-core-follow-ups): phase 3 review round 2 red`, then
   `.specify/extensions/story/scripts/red.sh 3 fix-2` (must report `"recorded": true`). Add five test functions to
   `crates/studio-core/tests/parse_bound.rs` (items 1 to 4 and 6) and adjust one existing function there (item 5
   below; a phase 3 binary that does not exist on the phase base, so the rule "Existing tests" does not bind it; no
@@ -698,7 +698,7 @@ task here; the fix note records them as notes. The red tests are in `tests/`, so
   Prerequisite: none (T042 done). Modifies: `crates/studio-core/tests/parse_bound.rs`; `red.sh` adds
   `specs/006-studio-core-follow-ups/reviews/phase-3/red-fix-2.log` and `check-red-fix-2.log` and modifies
   `specs/006-studio-core-follow-ups/reviews/phase-3/red-commits`
-- [ ] T034-R2 [US5] Implement the token scan and the events pass exactly as plan.md § Operator decisions R2-01 and
+- [x] T034-R2 [US5] Implement the token scan and the events pass exactly as plan.md § Operator decisions R2-01 and
   R2-02 defines them (R2-01, R2-02, U18 (b) and U19 (a)), in two steps, committed together as the green change:
   1. **Manifests (the direct dependency).** In the root `Cargo.toml` `[workspace.dependencies]` add
      `libyaml-rs = "=0.3.0"` with the comment `# published 2026-03-11; already locked through yaml_serde`, and in
@@ -776,7 +776,7 @@ task here; the fix note records them as notes. The red tests are in `tests/`, so
 
   Prerequisite: T030-R2. Modifies: `Cargo.toml`, `crates/studio-core/Cargo.toml`, `Cargo.lock`,
   `crates/studio-core/src/contract.rs`
-- [ ] T040-R2 [P] [US5] In `crates/studio-core/README.md`: in "Known limits", rewrite the entry "The leftover parse is
+- [x] T040-R2 [P] [US5] In `crates/studio-core/README.md`: in "Known limits", rewrite the entry "The leftover parse is
   bounded for nesting, not for every document": nesting is now bounded by real collection depth, counted on the
   parser's own events (more than 128 levels refused; a few deep documents the old textual count admitted are now
   refused, U18 (b)); the pre-pass now also refuses any `%TAG` directive (detail
@@ -796,7 +796,7 @@ task here; the fix note records them as notes. The red tests are in `tests/`, so
   contracts/rust-api.md § Host guidance now lists them (FR-007; R2-01, R2-02 as changed by U16 (refuse every `%TAG`),
   U18 (b), U19 (a); analysis I19). Prerequisite: T034-R2. Modifies:
   `crates/studio-core/README.md`
-- [ ] T041-R2 [US5] In `crates/studio-core/examples/leftover_parse.rs` stop reporting `%TAG` directives and aliases as
+- [x] T041-R2 [US5] In `crates/studio-core/examples/leftover_parse.rs` stop reporting `%TAG` directives and aliases as
   "not bounded by the pre-pass". Measure instead, worst of 5, unloaded, each printed with its size and outcome
   (`parsed` or the refusal detail):
   - **the largest admitted expansions** (analysis C5, U15), each found by raising n until the outcome becomes a
@@ -865,7 +865,7 @@ task here; the fix note records them as notes. The red tests are in `tests/`, so
   memory there (analysis C5, accepted; the fix note says so) (SC-003; research.md R6). Prerequisite: T034-R2. Modifies:
   `crates/studio-core/examples/leftover_parse.rs`, `specs/006-studio-core-follow-ups/research.md`, the two evidence logs
   under `specs/006-studio-core-follow-ups/reviews/phase-3/`
-- [ ] T042-R2 [US5] Fix-round evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-3/`, with names
+- [x] T042-R2 [US5] Fix-round evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-3/`, with names
   that do not overwrite round 1's (`evidence-round-2-*.log`): `cargo fmt --all --check`;
   `cargo clippy --workspace --all-targets --frozen -- -D warnings`; `cargo test --workspace --frozen`;
   `npm run hygiene`; the `unsafe` lints (analysis L16, L17, `evidence-round-2-unsafe-lint.log`):
