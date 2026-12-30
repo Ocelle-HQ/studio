@@ -1,0 +1,47 @@
+candidate 5216e2ee8d24216f50989a2137a4d17d24a22400
+== baseline
+test result_test_ok_value_has_its_literal_canonical_string ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+== a: ', ' between object members
+-                    out.push(',');
++                    out.push_str(", ");
+test capabilities_float_schema_version_is_written_as_one ... FAILED
+test capabilities_desktop_has_its_literal_canonical_string ... FAILED
+test keeps_array_order ... FAILED
+test result_test_ok_value_has_its_literal_canonical_string ... FAILED
+test snapshot_desktop_has_its_literal_canonical_string ... FAILED
+test inventory_desktop_has_its_literal_canonical_string ... FAILED
+test patch_theme_has_its_literal_canonical_string ... FAILED
+test sorts_keys_by_code_point_at_every_nesting_level ... FAILED
+test sorts_a_key_above_u_ffff_after_a_key_in_the_private_use_area ... FAILED
+test writes_an_integral_schema_version_as_an_integer ... FAILED
+test writes_no_insignificant_whitespace ... FAILED
+test result: FAILED. 0 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== b: keys sorted in reverse
+-            members.sort_by(|a, b| code_point_order(a.0, b.0));
++            members.sort_by(|a, b| b.0.cmp(a.0));
+test keeps_array_order ... FAILED
+test capabilities_desktop_has_its_literal_canonical_string ... FAILED
+test capabilities_float_schema_version_is_written_as_one ... FAILED
+test patch_theme_has_its_literal_canonical_string ... FAILED
+test inventory_desktop_has_its_literal_canonical_string ... FAILED
+test sorts_a_key_above_u_ffff_after_a_key_in_the_private_use_area ... FAILED
+test snapshot_desktop_has_its_literal_canonical_string ... FAILED
+test result_test_ok_value_has_its_literal_canonical_string ... FAILED
+test sorts_keys_by_code_point_at_every_nesting_level ... FAILED
+test writes_no_insignificant_whitespace ... FAILED
+test writes_an_integral_schema_version_as_an_integer ... FAILED
+test result: FAILED. 0 passed; 11 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== c: keys sorted by UTF-16 code unit
+-            members.sort_by(|a, b| code_point_order(a.0, b.0));
++            members.sort_by(|a, b| a.0.encode_utf16().cmp(b.0.encode_utf16()));
+test sorts_a_key_above_u_ffff_after_a_key_in_the_private_use_area ... FAILED
+test result_test_ok_value_has_its_literal_canonical_string ... ok
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+== d: integral numbers not written as integers
+-        Some(x) if x.is_finite() && x.fract() == 0.0 && x.abs() <= MAX_EXACT => {
++        Some(x) if x.is_finite() && false && x.abs() <= MAX_EXACT => {
+test writes_an_integral_schema_version_as_an_integer ... FAILED
+test result_test_ok_value_has_its_literal_canonical_string ... ok
+test result: FAILED. 10 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
