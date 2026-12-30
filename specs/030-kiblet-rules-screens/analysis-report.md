@@ -1,6 +1,6 @@
 ---
-analyzed_at: 2026-12-30T13:41:52Z
-input_digest: sha256:984002b0bd4c231beba6e2cc7e3da270072a932d36f5c8a1f53a10e1b0356c4b
+analyzed_at: 2026-12-30T13:52:01Z
+input_digest: sha256:31346bb6cdb09f6309b0e0cb020ab73e989fcd7f7d9bd946adc07f872820063a
 critical: 0
 high: 0
 medium: 0
@@ -11,7 +11,7 @@ coverage: 100
 ## Specification Analysis Report
 
 Feature: `specs/030-kiblet-rules-screens` (spec.md, plan.md, tasks.md, data-model.md, research.md, quickstart.md,
-contracts/; constitution 1.1.0), as of commit 7053b8e. It replaces the analysis of commit eaa43aa.
+contracts/; constitution 1.1.0), as of commit 00632f1. It replaces the analysis of commit f4b2f98.
 The recommendation says if the finding must be settled in the design before phase 1.
 `.specify/extensions.yml` has no `before_analyze` or `after_analyze` hooks.
 
@@ -139,6 +139,12 @@ states a value that contradicts data-model.md.
 D4, contracts/intents.md duties 1, 3 and 4, T025, T026 and T041. Each change of a flag gives the preview a new number, so
 a yes for an older state is not sent, also if the flag changes twice; a yes after "Go on with the new state" names the
 new number and is not refused for this. The screen compares the flags itself as well. The documents agree.
+
+**Red on the scaffold (constitution VIII; ARCH-001 of the first execution receipt):** checked by reading against `moduleRed`
+in `tooling/speckit/bin/story-suites.mjs`. The self-tests of the support are now in `every-story.test.mjs`, which fails on
+the scaffold because its story is missing, and `words.test.mjs` also asserts sentences that the stub does not have. So
+no new test file of phase 2 passes on the scaffold as the tasks are written. T015 and T016 share a file and are not
+marked [P]. The rule fits plan.md "Phases". It was not run: there is no package yet.
 
 **Constitution Alignment Issues:** no conflict. The exceptions to principles IV, V and VIII are in plan.md with scope and
 end, the operator approved them with the plan, and T070 carries them to the pull request. G1 is about telling the operator.
