@@ -56,7 +56,9 @@ fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
 /// The fake service's executable: the one place the integration tests find it. It is an example (Studio #31), built
 /// by `cargo test` and by `cargo build -p studio-core --examples` into `<target>/<profile>/examples`, next to the
 /// `deps` directory that holds this test executable. A missing or stale fake fails the test by name
-/// ([`check_fake_service`]): a filtered `--test` run does not build the examples.
+/// ([`check_fake_service`]): a filtered `--test` run does not build the examples. Stale means older than an input
+/// listed in the dep-info file cargo writes beside the fake, or that file missing; `Cargo.toml` and `Cargo.lock` are
+/// not in it, so a manifest- or lockfile-only change is not compared (a known limit, research.md R10).
 pub fn fake_service() -> PathBuf {
     let exe =
         std::env::current_exe().unwrap_or_else(|e| panic!("cannot find the test executable: {e}"));
@@ -68,17 +70,24 @@ pub fn fake_service() -> PathBuf {
         "studio-fake-service{}",
         std::env::consts::EXE_SUFFIX
     ));
-    if let Err(refusal) = check_fake_service(&fake, Path::new(env!("CARGO_MANIFEST_DIR"))) {
+    if let Err(refusal) = check_fake_service(&fake) {
         panic!("{refusal}");
     }
     fake
 }
 
-/// Checks that `fake`, the fake service built as an example, exists and is newer than every file under the crate's
-/// `src/` and `examples/` (`crate_dir` is the crate's directory); the error names the remedy (Studio #31). Files
-/// under `tests/` are not compared (cargo does not rebuild an up-to-date example for a test-only change), nor are
-/// `Cargo.toml` and `Cargo.lock` (a known limit, research.md R10).
-pub fn check_fake_service(fake: &Path, crate_dir: &Path) -> Result<(), String> {
+/// Checks `fake`, the fake service built as an example, against the dep-info file cargo writes beside it
+/// (`fake.with_extension("d")`, `<target>/<profile>/examples/studio-fake-service.d`), which lists the inputs cargo
+/// compiled the fake from (phase 4 OP-01, research.md R10). It refuses, in this order: a missing fake; a missing
+/// dep-info file (the fake is then stale); a dep-info file that cannot be read (not UTF-8 text, or no
+/// `<target>: <inputs>` line with at least one input); a fake older than any listed file, a listed file whose time
+/// cannot be read counting as newer. Each refusal names the path it is about and
+/// `cargo build -p studio-core --examples`, which clears it whenever the examples build succeeds: cargo rebuilds the
+/// fake exactly when a listed file changed. A file the dep-info file does not list (another example, a non-source
+/// file, `tests/`) is not compared, since cargo does not rebuild the fake for it. Known limits (research.md R10):
+/// `Cargo.toml` and `Cargo.lock` are not listed, so a manifest- or lockfile-only change is not compared; the listed
+/// paths are taken as cargo writes them, absolute, and a `build.dep-info-basedir` setting is not supported.
+pub fn check_fake_service(fake: &Path) -> Result<(), String> {
     const REMEDY: &str = "run `cargo build -p studio-core --examples` at this revision first";
     let built = std::fs::metadata(fake)
         .and_then(|meta| meta.modified())
@@ -88,45 +97,104 @@ pub fn check_fake_service(fake: &Path, crate_dir: &Path) -> Result<(), String> {
                 fake.display()
             )
         })?;
-    let mut newest: Option<(std::time::SystemTime, PathBuf)> = None;
-    for dir in ["src", "examples"] {
-        newest_file(&crate_dir.join(dir), &mut newest)?;
-    }
-    match newest {
-        Some((changed, source)) if changed > built => Err(format!(
-            "the fake service {} is older than {}; {REMEDY}",
+    let dep_info = fake.with_extension("d");
+    let bytes = std::fs::read(&dep_info).map_err(|e| {
+        format!(
+            "the fake service {} is stale: its dep-info file {} cannot be opened ({e}); {REMEDY}",
             fake.display(),
-            source.display()
-        )),
-        _ => Ok(()),
-    }
-}
-
-/// Keeps in `newest` the most recently modified file under `dir`, recursively (symbolic links are not followed).
-fn newest_file(
-    dir: &Path,
-    newest: &mut Option<(std::time::SystemTime, PathBuf)>,
-) -> Result<(), String> {
-    let entries =
-        std::fs::read_dir(dir).map_err(|e| format!("cannot list {}: {e}", dir.display()))?;
-    for entry in entries {
-        let entry = entry.map_err(|e| format!("cannot list {}: {e}", dir.display()))?;
-        let path = entry.path();
-        let meta = entry
-            .metadata()
-            .map_err(|e| format!("cannot stat {}: {e}", path.display()))?;
-        if meta.is_dir() {
-            newest_file(&path, newest)?;
-            continue;
-        }
-        let modified = meta
-            .modified()
-            .map_err(|e| format!("cannot read the time of {}: {e}", path.display()))?;
-        if newest.as_ref().is_none_or(|(time, _)| modified > *time) {
-            *newest = Some((modified, path));
+            dep_info.display()
+        )
+    })?;
+    let inputs = String::from_utf8(bytes)
+        .map_err(|_| "it is not UTF-8 text".to_owned())
+        .map(|text| dep_info_inputs(&text))
+        .and_then(|inputs| {
+            if inputs.is_empty() {
+                Err("it holds no `<target>: <inputs>` line with an input".to_owned())
+            } else {
+                Ok(inputs)
+            }
+        })
+        .map_err(|why| {
+            format!(
+                "the dep-info file {} of the fake service {} cannot be read: {why}; {REMEDY}",
+                dep_info.display(),
+                fake.display()
+            )
+        })?;
+    for input in inputs {
+        match std::fs::metadata(&input).and_then(|meta| meta.modified()) {
+            Ok(changed) if changed <= built => {}
+            Ok(_) => {
+                return Err(format!(
+                    "the fake service {} is older than {}; {REMEDY}",
+                    fake.display(),
+                    input.display()
+                ));
+            }
+            Err(e) => {
+                return Err(format!(
+                    "the fake service {} lists {}, whose time cannot be read ({e}), so it counts as newer; {REMEDY}",
+                    fake.display(),
+                    input.display()
+                ));
+            }
         }
     }
     Ok(())
+}
+
+/// The inputs of every rule line of a dep-info file, in make syntax as cargo writes it: `#` lines are skipped, a
+/// trailing `\` continues the line, the target ends at the first `: ` (or a `:` that ends the line, so a drive letter
+/// is not taken for it), and inputs are separated by unescaped spaces, `\ ` being a space inside a path.
+fn dep_info_inputs(text: &str) -> Vec<PathBuf> {
+    let mut logical: Vec<String> = Vec::new();
+    let mut pending = String::new();
+    for line in text.lines() {
+        if pending.is_empty() && line.trim_start().starts_with('#') {
+            continue;
+        }
+        match line.strip_suffix('\\') {
+            Some(head) => {
+                pending.push_str(head);
+                pending.push(' ');
+            }
+            None => {
+                pending.push_str(line);
+                logical.push(std::mem::take(&mut pending));
+            }
+        }
+    }
+    if !pending.is_empty() {
+        logical.push(pending);
+    }
+    let mut inputs = Vec::new();
+    for line in &logical {
+        let rest = match line.find(": ") {
+            Some(at) => &line[at + 2..],
+            None => continue,
+        };
+        let mut current = String::new();
+        let mut chars = rest.chars().peekable();
+        while let Some(c) = chars.next() {
+            match c {
+                '\\' if chars.peek() == Some(&' ') => {
+                    current.push(' ');
+                    chars.next();
+                }
+                ' ' | '\t' => {
+                    if !current.is_empty() {
+                        inputs.push(PathBuf::from(std::mem::take(&mut current)));
+                    }
+                }
+                other => current.push(other),
+            }
+        }
+        if !current.is_empty() {
+            inputs.push(PathBuf::from(current));
+        }
+    }
+    inputs
 }
 
 // ---- Fixture files --------------------------------------------------------------------------------------------

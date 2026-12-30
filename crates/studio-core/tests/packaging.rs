@@ -247,7 +247,7 @@ impl Layout {
     }
 
     fn check(&self) -> Result<(), String> {
-        check_fake_service(&self.fake, &self.crate_dir)
+        check_fake_service(&self.fake)
     }
 }
 
