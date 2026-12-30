@@ -71,7 +71,7 @@ field (operator decision D2), so no struct literal breaks (contracts/rust-api.md
 | III. Contracts stay compatible | pass | No `contracts/` change; the panic state maps to the existing `"degraded: service-missing"` hint string, so `port.ts` is untouched (R2). The contract change log is not edited (FR-003). |
 | VI. Naming | pass | Post-rename names only; this mission lands after `specs/005-rust-crate-rename`. |
 | VII. Public-repository hygiene | pass | Evidence redacted with `redact-sandbox-paths.sh`; no absolute paths in tests' expected output. |
-| VIII. Test-first | pass | Every behaviour item (FR-001 to FR-012) has a red test in `tests/` committed alone before its fix; new or changed public API makes the red test fail to compile, which counts (FR-017). FR-013 to FR-016 carry the evidence FR-017 names. Repeat and timing evidence is taken under load, alongside the full gate, not on an idle machine (quickstart, R11); non-Linux targets are stated as not verified rather than claimed (Technical Context). Edits to existing tests are mechanical only (edited, not weakened) and must build on the phase base, because the scaffold check passes an existing test binary and so a base build error in it is never counted as red; an error in `tests/common/` counts against every binary that includes it, and an error without a code is refused (tasks.md rule "Existing tests", OP-01, D1 to D3): the existing `loopback` callers build their endpoint through the public, fallible `ServiceEndpoint::try_from(SocketAddr)` and `endpoint_port_zero.rs` asserts through `.err()` (FR-011, T018, D1); phase 3 edits no existing test, because the hooks travel through the hidden `spawn_supervisor_with_hooks` and `SupervisorConfig` gains no field (D2); phase 4 changes `tests/common/claims.rs` and `tests/common/mod.rs` in place, using only items the base has, and includes no file the base lacks (D3). No `tdd-exempt.md` is planned: every new test, including the classifier's table checks (through the hidden `routes::all_operations`), lives in `tests/`. If a phase does need one it records kind `rust-inline` and the reason. **Conditions of this pass (analysis C1 and I11, operator decisions)**: the story tooling's check of the final tests on the phase base reports a build failure as unusable (exit 2) unless mission 014's `compileRed` accepts it, so `tdd-check.sh N` reports `pass` only (1) with mission 014 on `main` and merged in before phase 1 and one scaffold commit in every phase (§ Phases, § Risks); (2) in phase 2, after the OP-01 fix commit with D1 (the base run then has E0599 only, in the three new binaries; the phase 2 round 1 `fail` predates it); (3) in phase 3, with D2 (E0432 only, in the four new binaries); (4) in phase 4, with D3 (no base build error at all). The tasks meet each condition and their evidence tasks (T026, T042, T053) check it; until a phase's check reports `pass`, VIII rests on these conditions. Red-first itself is kept in every phase: each has a red commit that `red.sh` records. |
+| VIII. Test-first | pass | Every behaviour item (FR-001 to FR-012) has a red test in `tests/` committed alone before its fix; new or changed public API makes the red test fail to compile, which counts (FR-017). FR-013 to FR-016 carry the evidence FR-017 names. Repeat and timing evidence is taken under load, alongside the full gate, not on an idle machine (quickstart, R11); non-Linux targets are stated as not verified rather than claimed (Technical Context). Edits to existing tests are mechanical only (edited, not weakened) and must build on the phase base, because the scaffold check passes an existing test binary and so a base build error in it is never counted as red; an error in `tests/common/` counts against every binary that includes it, and an error without a code is refused (tasks.md rule "Existing tests", phase 2 OP-01, D1 to D3): the existing `loopback` callers build their endpoint through the public, fallible `ServiceEndpoint::try_from(SocketAddr)` and `endpoint_port_zero.rs` asserts through `.err()` (FR-011, T018, D1); phase 3 edits no existing test, because the hooks travel through the hidden `spawn_supervisor_with_hooks` and `SupervisorConfig` gains no field (D2); phase 4 changes `tests/common/claims.rs` and `tests/common/mod.rs` in place, using only items the base has, and includes no file the base lacks (D3). No `tdd-exempt.md` is planned: every new test, including the classifier's table checks (through the hidden `routes::all_operations`), lives in `tests/`. If a phase does need one it records kind `rust-inline` and the reason. **Conditions of this pass (analysis C1 and I11, operator decisions)**: the story tooling's check of the final tests on the phase base reports a build failure as unusable (exit 2) unless mission 014's `compileRed` accepts it, so `tdd-check.sh N` reports `pass` only (1) with mission 014 on `main` and merged in before phase 1 and one scaffold commit in every phase (§ Phases, § Risks); (2) in phase 2, after the phase 2 OP-01 fix commit with D1 (the base run then has E0599 only, in the three new binaries; the phase 2 round 1 `fail` predates it); (3) in phase 3, with D2 (E0432 only, in the four new binaries); (4) in phase 4, with D3 (no base build error at all). The tasks meet each condition and their evidence tasks (T026, T042, T053) check it; until a phase's check reports `pass`, VIII rests on these conditions. Red-first itself is kept in every phase: each has a red commit that `red.sh` records. |
 | IX. Independent review | pass | Each phase is reviewed by `reviewer-renata`; tasks are profile-neutral (implementer chosen by `route-implementer.mjs`, #52). |
 | X. Signed-off commits | pass | All commits `-s`, conventional subjects. |
 
@@ -185,8 +185,8 @@ crates/studio-core/
   hint (phase 1), stream generation (phase 2); the content of contracts/rust-api.md § Host guidance.
 - **Testing** (phase 4): filtered runs (`--test x`) need `cargo build -p studio-core --examples` at the same revision
   first, and the locator refuses a missing fake, a missing or unreadable dep-info file beside it, or a fake older than
-  any file that dep-info file lists, and that command clears every refusal (§ Operator decisions OP-01 and OP-02,
-  OP-01); the known limit that a `Cargo.toml`- or `Cargo.lock`-only change is not detected (R10); the per-user claim
+  any file that dep-info file lists, and that command clears every refusal (§ Phase 4 operator decisions OP-01 and
+  OP-02, phase 4 OP-01); the known limit that a `Cargo.toml`- or `Cargo.lock`-only change is not detected (R10); the per-user claim
   directory (`<tmp>/studio-core-test-ports-<euid>`) and the cross-user limit (SPEC-3-02).
 - **Known limits** (phases 1 and 3): the hint value shared by a panic and a missing service (phase 1); the leftover
   parse after a deadline (R6) with its measured worst case from R11 and the note that dropping the host's runtime
@@ -228,7 +228,7 @@ instead, because `scaffold.sh` refuses a scaffold that changes a file under `cra
 2. **Phase 2 — remaining API (P2; FR-002, FR-003, FR-004, FR-010, FR-011)**: pin unreadable (facade and supervisor),
    stream generation, `loopback` returning `Result` with all 12 calls and the production caller in `TryFrom<SocketAddr>`
    moved to a private infallible constructor (the callers in existing test binaries switch to the public
-   `TryFrom<SocketAddr>` so they still build on the phase base, OP-01; the new `endpoint_port_zero.rs` asserts
+   `TryFrom<SocketAddr>` so they still build on the phase base, phase 2 OP-01; the new `endpoint_port_zero.rs` asserts
    through `.err()` so that it fails to build on the base only with E0599, D1), crate README "Handling contract mismatches" and stream-generation
    guidance, crate docs, root README broken-pin paragraph and stream-generation entry.
    Paths: `crates/studio-core/src/{contract.rs,facade.rs,sse.rs,endpoint.rs,status.rs,lib.rs,supervisor/mod.rs}`,
@@ -273,10 +273,10 @@ instead, because `scaffold.sh` refuses a scaffold that changes a file under `cra
    (new in the scaffold), `crates/studio-core/tests/common/claims.rs` (red commit and green step),
    `crates/studio-core/tests/common/mod.rs`,
    `crates/studio-core/README.md`, `crates/studio-core/tests/{test_dirs.rs,packaging.rs,readiness_race.rs}` (new),
-   `specs/006-studio-core-follow-ups/research.md` (R11 values). In the review round 2 fix round (§ Operator decisions
-  OP-01 and OP-02) the locator's staleness check compares the fake with the dep-info file cargo writes beside it
-  instead of with every file under `src/` and `examples/` (OP-01), and the crate README and R11 carry the phase 3
-  docs touch-up (OP-02); paths: `crates/studio-core/tests/{packaging.rs,common/mod.rs}`,
+   `specs/006-studio-core-follow-ups/research.md` (R11 values). In the review round 2 fix round (§ Phase 4 operator
+  decisions OP-01 and OP-02) the locator's staleness check compares the fake with the dep-info file cargo writes
+  beside it instead of with every file under `src/` and `examples/` (phase 4 OP-01), and the crate README and R11
+  carry the phase 3 docs touch-up (phase 4 OP-02); paths: `crates/studio-core/tests/{packaging.rs,common/mod.rs}`,
   `crates/studio-core/README.md`, `specs/006-studio-core-follow-ups/research.md` (R11 values) and the fix-round
   evidence under `specs/006-studio-core-follow-ups/reviews/phase-4/`.
 
@@ -289,9 +289,9 @@ Operator, 2026-12-29, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, 
 U7 and phase 2 round 2 OP-01 / OP-02 (tasks.md Notes has the table):
 
 - **D1 (phase 2, I9)**: `endpoint_port_zero.rs:8` becomes
-  `assert_eq!(ServiceEndpoint::loopback(0).err(), Some(EndpointError::ZeroPort));` in the OP-01 fix commit (T018);
+  `assert_eq!(ServiceEndpoint::loopback(0).err(), Some(EndpointError::ZeroPort));` in the phase 2 OP-01 fix commit (T018);
   T026's redo checks that the base log holds only coded unresolved-item errors, in new binaries only.
-- **D2 (phase 3, OP-02, I10, I13), option (a)**: no `SupervisorConfig` field; `SupervisorHooks` and the hidden
+- **D2 (phase 3, phase 2 OP-02, I10, I13), option (a)**: no `SupervisorConfig` field; `SupervisorHooks` and the hidden
   `spawn_supervisor_with_hooks` instead, `spawn_supervisor` delegating with the defaults; the existing literals and
   `src/facade.rs` unchanged; T033 removed; the new tests use `spawn_supervisor_with_hooks`.
 - **D3 (phase 4, I8, U6, U7), option (a)**: the test-side `tests/common/claims.rs` keeps the claim code and gains the
@@ -812,11 +812,14 @@ relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; the U19 bullet below).
   reuses an anchor name, so the reused-name check does not touch its output. No confirmation from the operator is
   needed before phase 3 is approved.
 
-### Operator decisions OP-01 and OP-02
+### Phase 4 operator decisions OP-01 and OP-02
 
 On phase 4 review round 1 finding R1-01 (blocking) and note N-02 (`reviews/phase-4/round-1.md`), decided in the
 operator round, phase 4 review round 2 (`reviews/phase-4/round-2.md`, OP-01 and OP-02, both blocking; tasks.md
-phase 4, § Review round 2 fixes): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck,
+phase 4, § Review round 2 fixes). The artifacts call them phase 4 OP-01 and phase 4 OP-02, and phase 2 round 2's
+decisions of the same IDs (`reviews/phase-2/round-2.md`: the caller fix commit and the `SupervisorConfig` question)
+phase 2 OP-01 and phase 2 OP-02; the IDs are the operator's and stay as recorded (analysis I28). Decided by the
+operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck,
 "R1-01 option A, plus the phase 3 docs ride-along, yes". R1-01 is a design conflict, not an implementer slip: T045,
 T048 and data-model.md § "Fake-service locator" made the locator refuse a fake older than any file under `src/` or
 `examples/`, but cargo relinks the fake only when one of its own inputs changes, so an edit to a file the fake does
@@ -824,7 +827,7 @@ not compile (R1-01's probe: one comment line in `examples/leftover_parse.rs`, or
 left every run that launches the fake refused, with no remedy that clears it, and N-02 found the fake's real inputs
 outside `src/` and `examples/` never compared.
 
-- **OP-01, option A: the locator compares the fake with the dep-info file cargo writes beside it.**
+- **Phase 4 OP-01, option A: the locator compares the fake with the dep-info file cargo writes beside it.**
   - **Rule.** Beside the fake, `<target>/<profile>/examples/studio-fake-service`, cargo writes the dep-info file
     `<target>/<profile>/examples/studio-fake-service.d`, which lists the inputs it compiled the fake from (on this
     tree: the files under `src/` the crate compiles, `examples/studio-fake-service/main.rs`,
@@ -843,7 +846,9 @@ outside `src/` and `examples/` never compared.
     at a `:` that ends the line, so a Windows drive letter is not taken for the separator; inputs are separated by
     unescaped spaces, and `\ ` is a space inside a path (cargo escapes spaces so). The inputs of every rule line count.
     A listed file the locator cannot read the time of (deleted since the build, say) counts as newer than the fake:
-    refused, naming it (the examples build then drops it from the list, or fails on it).
+    refused, naming it (the examples build then drops it from the list, or fails on it). A directory at the dep-info
+    path is not a state cargo leaves, so the "always clears it" above does not cover it and no test case builds it
+    (analysis U20; T045-R2 case 3 tests a missing, an empty, a comment-only and a non-UTF-8 dep-info file).
   - **No longer compared.** Any file the dep-info file does not list: `examples/leftover_parse.rs` and any other
     example, a non-source file under `src/`, and `tests/` (as before). Cargo does not rebuild the fake for such a
     change, so the old rule's refusal there had no remedy (R1-01).
@@ -861,7 +866,7 @@ outside `src/` and `examples/` never compared.
   - **Why A.** R1-01's other candidate, narrowing the trees to `src/`, `examples/studio-fake-service/` and
     `examples/support/`, still refuses for a non-source file under `src/` and still misses N-02's inputs. The
     dep-info file is cargo's own record, so the locator and cargo's rebuild decision read the same inputs.
-- **OP-02: the phase 3 docs touch-up rides along with phase 4.** Phase 3 review round 3's notes R3-01 and R3-02
+- **Phase 4 OP-02: the phase 3 docs touch-up rides along with phase 4.** Phase 3 review round 3's notes R3-01 and R3-02
   (`reviews/phase-3/round-3.md`), deferred at the phase 3 accept, become phase 4 docs work: the crate README's known
   limit and research.md R11 give a peak of about 0.9 GB (833 to 965 MB measured: 4 MiB at flow depth 126 of implicit
   pairs `a: b,` 833 MB and of explicit keys `? a,` 965 MB, both parsed, in release through `digest_of`, phase 3
@@ -870,6 +875,15 @@ outside `src/` and `examples/` never compared.
   of about 5.8 to 6.8 s (round 3: single release runs of 5.81, 6.60 and 6.76 s on the reviewer's machine). The figures
   are already measured, so no fresh measurement is asked; research.md R11 carries them (planner), T051-R2 the README.
   Docs only: no behaviour change and no red test (the fix note says so).
+- **Points the planner settled within phase 4 OP-01 and OP-02** (for the re-approval gate):
+  1. The refusal names the crate-scoped `cargo build -p studio-core --examples`, the command the locator, the README
+     and the quickstart already name, for the decision's `cargo build --examples`.
+  2. A listed file whose time cannot be read (deleted since the build) counts as newer than the fake, which the same
+     command clears.
+  3. The crate README edits go to the implementer in the fix round (T051-R2), not to the planner before re-analysis
+     as the decision record has it ("planner-pim amends tasks, data-model, R10 and the README"): the planner's scope
+     (`tooling/speckit/bin/scope-check.sh`, role `planner`) covers the feature's spec directory only and cannot write
+     `crates/`. The outcome is the same text, and the next phase 4 review round checks it (analysis I29).
 
 ## Risks
 
@@ -877,7 +891,7 @@ outside `src/` and `examples/` never compared.
   valid only after an example build at the same revision: it panics when the fake is missing, when the dep-info file
   cargo writes beside it is missing or cannot be read, and when the fake is older than any file that dep-info file
   lists (stale), with a message naming `cargo build -p studio-core --examples`, which clears each of them (R10;
-  § Operator decisions OP-01 and OP-02, OP-01). CI runs the full `cargo test --workspace`, which builds them. The
+  § Phase 4 operator decisions OP-01 and OP-02, phase 4 OP-01). CI runs the full `cargo test --workspace`, which builds them. The
   quickstart builds the examples and the test executable before every filtered loop. Recorded in the crate README's
   Testing section.
 - **Manifest-only changes are not detected (known limit, operator decision (a) on analysis I1)**: the locator does
@@ -890,11 +904,11 @@ outside `src/` and `examples/` never compared.
   `main` and merged in (§ Phases, Precondition). Mission 014 counts a base build error per test binary and only in a
   binary that fails on the scaffold, refuses an error without a code, and counts an error in `tests/common/` against
   every binary that includes it, so an edit to an existing test file that does not build on the base still gives
-  `fail` (phase 2 round 1 R1-01): such edits use API the base already has (OP-01, D1), phase 3 edits no existing test
+  `fail` (phase 2 round 1 R1-01): such edits use API the base already has (phase 2 OP-01, D1), phase 3 edits no existing test
   (D2), and phase 4 keeps the claim code test-side and includes no file the base lacks (D3; a `#[path]` include of a
   missing file gives rustc's code-less "couldn't read" error, analysis I8). In phase 4 the base and scaffold checks
   overlay HEAD's test-side helpers (`tests/common/mod.rs`: locator staleness check (from the review round 2 fix round,
-  the dep-info rule of OP-01), scratch names;
+  the dep-info rule of phase 4 OP-01), scratch names;
   `tests/common/claims.rs`: claim and scratch-directory functions), so they cannot show those cases red; the red
   commit does, and the phase 4 evidence records the red-to-HEAD diff of the phase's test files for review (analysis
   C2).

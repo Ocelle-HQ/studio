@@ -102,8 +102,8 @@ is, so each builds on the phase 3 base and after it; the new phase 3 tests impor
   `AlreadyExists` race falls through to the check); no other public function creates it.
 - **Fake-service locator**: `<target>/<profile>/examples/studio-fake-service` next to the test executable, checked by
   `check_fake_service(fake: &Path) -> Result<(), String>` against the dep-info file cargo writes beside it,
-  `<target>/<profile>/examples/studio-fake-service.d` (operator decision OP-01, phase 4 review round 2; plan.md
-  § Operator decisions OP-01 and OP-02). Refused, in this order: when the fake is missing; when the dep-info file is
+  `<target>/<profile>/examples/studio-fake-service.d` (operator decision phase 4 OP-01, phase 4 review round 2;
+  plan.md § Phase 4 operator decisions OP-01 and OP-02). Refused, in this order: when the fake is missing; when the dep-info file is
   missing (stale); when the dep-info file cannot be read (not readable as UTF-8 text, or no `<target>: <inputs>` line
   with an input); when the fake is older than any file the dep-info file lists, a listed file whose time cannot be
   read counting as newer. Each refusal names the path it is about and `cargo build -p studio-core --examples`, which
