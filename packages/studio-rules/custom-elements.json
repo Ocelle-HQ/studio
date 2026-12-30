@@ -1,0 +1,66 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/elements/studio-rules-screen/studio-rules-screen.ts",
+      "declarations": [
+        {
+          "kind": "class",
+          "description": "The Rules screens: waiting rules, approved rules and questions, each with one modal.",
+          "name": "StudioRulesScreen",
+          "members": [
+            {
+              "kind": "field",
+              "name": "status",
+              "type": {
+                "text": "RulesStatus"
+              },
+              "default": "'loading'",
+              "description": "The state of the whole screen.",
+              "attribute": "status",
+              "reflects": true
+            },
+            {
+              "kind": "field",
+              "name": "view",
+              "type": {
+                "text": "RulesView | null"
+              },
+              "default": "null",
+              "description": "All data of the screen; the last one stays when `status` leaves `ready`."
+            }
+          ],
+          "attributes": [
+            {
+              "name": "status",
+              "type": {
+                "text": "RulesStatus"
+              },
+              "default": "'loading'",
+              "description": "The state of the whole screen.",
+              "fieldName": "status"
+            }
+          ],
+          "superclass": {
+            "name": "LitElement",
+            "package": "lit"
+          },
+          "tagName": "studio-rules-screen",
+          "customElement": true
+        }
+      ],
+      "exports": [
+        {
+          "kind": "js",
+          "name": "StudioRulesScreen",
+          "declaration": {
+            "name": "StudioRulesScreen",
+            "module": "src/elements/studio-rules-screen/studio-rules-screen.ts"
+          }
+        }
+      ]
+    }
+  ]
+}
