@@ -1,0 +1,99 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "frontend",
+  "input_digest": "sha256:f60b3e7dd305fc744201569cc6ec2c85888751405404cce343a46c4717551115",
+  "findings": [
+    {
+      "id": "PLAN-FRONTEND-1-001",
+      "severity": 3,
+      "title": "The Artifact Viewer's R4 template allowlist rejects every Ocelle tag, attribute and listener the swaps add, and the active no-io gate pins that list; the plan accounts for neither",
+      "evidence": [
+        "eslint.config.mjs:200-262: `sk/markdown-template-attributes` on `packages/*/src/elements/sk-artifact-screen/**` with `allowTags` naming `sk-button` and `sk-notice` (252-253) and no `ocelle-*` tag, `allowAttributes` with no `label`, `interactive`, `status`, `layout`, `wrap`, `heading`, `value-text`, and `allowListeners: []`. eslint.config.mjs:197: \"a name a later work package needs is a change request, not an edit\"",
+        "eslint-rules/markdown-renderer.mjs:456,469-475: a tag that is not on `allowTags`, an attribute that is not on `allowAttributes`, and a listener other than `@click`/`@keydown` that is not on `allowListeners` are each reported as errors",
+        "Probe: `npx eslint --stdin --stdin-filename packages/mission-ui/src/elements/sk-artifact-screen/inspector-parts.ts` with the E-29 pill rewritten as `<ocelle-pill-tag interactive label=… title=… ?disabled=… @ocelle-pill-tag-activate=…>` and the notices as `<ocelle-notice tone=\"info\">` gave 6 errors: 'the element ocelle-notice is not on the list of reviewed elements' (twice), 'the element ocelle-pill-tag …', 'the attribute interactive is not on the allowlist', 'the attribute label is not on the allowlist', 'the listener @ocelle-pill-tag-activate is not on the allowlist'. The unmodified file lints clean.",
+        "gates/markdown-lint.selftest.ts:391-397 ('pins the reviewed element list of the screen files') expects `allowTags` to equal exactly [... 'progress', 'sk-button', 'sk-notice', 'span', ...]. It runs in the active `no-io` gate: .github/workflows/ci.yml:190 `pnpm lint:no-io && pnpm test:no-io`, package.json:15 includes gates/markdown-lint.selftest.ts",
+        "research.md § R7 last row: \"eslint 233-235, 252-253 | `sk-notice` `tone`/`announce`, `sk-button` `variant` allowances in the artifact screen | re-worded to the Ocelle attributes or removed\". This is scheduled for phase 4 (plan D11), but the artifact screen's swaps land in phase 2 (G2: E-29 pill, `ocelle-button`; G6: facts, empty state, progress). Neither plan § Source Code nor any design artifact names `gates/markdown-lint.selftest.ts`, `allowListeners` or the new tags."
+      ],
+      "claim": "Under D2, D7 and G2/G6 the artifact screen's templates gain `ocelle-button`, `ocelle-notice`, `ocelle-pill-tag`, `ocelle-facts`/`ocelle-fact`, `ocelle-empty-state` and `ocelle-progress`, plus attributes and an Ocelle activation listener that the reviewed R4 lists refuse. So the active eslint gate fails at every phase-2 head until phase 4. Widening the lists then breaks the active no-io gate's self-test, which pins them exactly and lives under `gates/**` (the ci-perf area, outside the plan's file list). The plan's only mention, 're-worded to the Ocelle attributes', underestimates the change: the lists guard the markdown renderer's injection surface (R4), and the config itself says a new name is a reviewed change request, not an edit. An implementer who meets these errors in phase 2 has no planned, reviewed path, and is pushed either to edit a security allowlist ad hoc or to keep the Spec Kitty markup.",
+      "remedies": [
+        "In plan § Phases G2 and G6, add an explicit step in the same red/green pair as each artifact-screen swap: extend `allowTags`, `allowAttributes` and `allowListeners` in eslint.config.mjs:200-262 with `{ name, reason }` entries for exactly the Ocelle tags, attributes and the `@ocelle-pill-tag-activate` listener that the swapped parts use. Remove `sk-button`, `sk-notice`, `tone`/`announce` values that no longer apply, and the E-26/E-29-only `button`/`type`/`class`/`dl`/`dt`/`dd`/`progress` entries as each one stops being used. Update `gates/markdown-lint.selftest.ts:394` (and the clean case at :386) in the same commit. Add both files to plan § Source Code and research § R7. State that the change is reviewed from the security and ci-perf side because it widens the R4 allowlist and touches `gates/**`."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-002",
+      "severity": 3,
+      "title": "research § R7 is not the full exception list FR-022 requires: eight stylelint grants and four eslint class overrides on swapped elements are missing, and a stale stylelint grant cannot be detected",
+      "evidence": [
+        "spec.md FR-022: \"The plan enumerates the full list from the two lint configurations; any exception still needed states why.\" plan D11: \"a removed entry whose code still needed it shows up as a lint failure (so the removal is checked by the active gates)\"",
+        "Missing eslint `classOnly` overrides for families swapped by #11: eslint.config.mjs:270-287 (`sk-mission-shell/shell-parts.ts`, sk-progress operator ruling), :350-355 (Projects `row-parts.ts`/`state-parts.ts`, sk-progress, WP06 ruling), :431-445 (Drift `table-parts.ts` sk-data-table, `detail-parts.ts` sk-facts, `state-parts.ts` sk-empty-state/sk-progress). R7 lists none of these.",
+        "Missing stylelint grants that exist for a swapped element or family: E-21 shared-parts (stylelint.config.mjs:319-327, \"EVERY pill ellipsizes, by one rule on `sk-pill-tag::part(tag)`\"); E-21 chain-parts (:328-335, `::part(button)`); E-37 detail-parts with G-10 (:876-890, \"on the authority pill's part\"); E-37 panel-parts (:938-955, \"the panel label in the `sk-section-header` eyebrow slot\"); E-18 extension (:980-998, \"the Drift panel (`sk-card` plus `sk-section-header`…)\"); E-40 page badge clause (:1025-1041, `sk-pill-tag[data-ops-page-badge]::part(tag)`); Ops G-7 (:1059-1069, `sk-pill-tag[data-ops-badge]`); Ops G-4 (:1070-1080, \"`[data-ops-state] > .sk-empty-state`\" dashed card paint); Ops G-6 (:1093-1105, empty-look typography). R7 lists E-18 (WP only), E-22, E-29, E-31 and E-34.",
+        "stylelint.config.mjs:186, 543, 1012, 1029, 1062, 1074: \"Stylelint cannot scope by selector, so the file is the scope\". The config has no selector rule (rules at :1215-1243 are value, property, unit and function lists only), so a grant left in place keeps allowing its paint for any selector in that file, including `ocelle-empty-state` or `ocelle-pill-tag`",
+        "Internal inconsistency: research.md § R7 \"Phase 3 re-reads both registers and records the final list\", plan D11 and contracts/ocelle-mapping.md § Exceptions say phase 4"
+      ],
+      "claim": "Retiring an entry is checked in only one direction: removing a needed grant fails lint, but a grant that is left behind fails nothing. After the swaps, Ops G-4's dashed card border, E-40/Ops G-7's pill badge, the Drift E-18/E-37 panel paint and E-21's pill ellipsis stay granted to their files, so the same paint can be re-attached to `ocelle-empty-state`, `ocelle-pill-tag`, `ocelle-card` or `ocelle-section-header` with no gate failing. That breaches FR-012 and SPEC-1-03 (no paint or size override carried onto Ocelle). The eslint `classOnly` overrides left behind keep the Spec Kitty family classes writable in those files, which invites a half-swap. Because R7 is incomplete, the phase-4 implementer works from a list that silently leaves these behind, and the reviewer has no full list to check against.",
+      "remedies": [
+        "Complete research § R7 now from both registers, adding the twelve entries above with their outcome (retired, dropped per SPEC-1-03, or kept with a reason), and fix the phase number to match D11. In D11, require that each grant the mission keeps names in the mapping record § Exceptions a selector that still exists in its file, so a stale grant shows up at review. Also require that every `classOnly` override whose last class use is gone is deleted in the same commit as the swap that removes that use."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-003",
+      "severity": 2,
+      "title": "The lint-exception test suite pins the grants this mission retires, and the plan neither updates it nor uses it as phase 4's red",
+      "evidence": [
+        "scripts/stylelint-exceptions.test.mjs:1812-1815 \"E-29: the raw pill button passes in inspector-parts.ts only\"; :1637 \"E-29: the pill ellipsis … pinned, in inspector-parts.ts only\"; :1717-1766 E-26/E-27/E-29 class= overrides; :732-809 E-31 (a)-(c) and E-34 (c)/(d) grants; :532 \"E-18 narrowed: exactly the five properties\"; :2107-2110 E-18 extension. Each asserts that a grant still passes.",
+        "package.json:37 `test:scripts:dormant` runs scripts/stylelint-exceptions.test.mjs, so it is outside every active gate and fails silently when D11 removes the grants",
+        "plan § Evidence, phase 4: \"red commits where behaviour is testable (none expected beyond lint) … If no red commit is possible, `tdd-exempt.md` kind `no-behaviour`\". plan § Source Code lists eslint.config.mjs and stylelint.config.mjs but not scripts/stylelint-exceptions.test.mjs."
+      ],
+      "claim": "D11 changes what the lint gates accept, which is a behaviour change of the gates, and a committed test already asserts the old behaviour. Left alone, the suite is broken at landing. It is not flagged because the suite is dormant, and the separate Q4 reactivation inherits failures that are not on any list (constitution VIII: a check that did not run is not a pass). The same suite gives phase 4 a real red commit: flip each retired grant's positive case into a refusal case. So the `no-behaviour` exemption the plan anticipates is avoidable.",
+      "remedies": [
+        "Add scripts/stylelint-exceptions.test.mjs to phase 4 (plan § Source Code and § Phases). Phase 4's red commit turns each retired grant's 'passes' test into a 'refused' test (for example a raw `button.sk-pill-tag` refused in inspector-parts.ts, and the E-31/E-34/E-18 declarations refused). Green then removes the entries in eslint.config.mjs and stylelint.config.mjs, and D10 records a run of `node --test scripts/stylelint-exceptions.test.mjs` on the phase head."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-004",
+      "severity": 2,
+      "title": "Storybook cannot show the light theme, and its dark stories render on an unpainted canvas, yet D9 and the spec rely on stories for both themes",
+      "evidence": [
+        "apps/storybook/.storybook/preview.ts:14 `document.documentElement.setAttribute('data-theme', 'dark');` and the decorator at :20-25 sets `data-theme=\"dark\"` again before every story. preview-head.html:2 does the same. The stories confirm it: sk-projects-screen.stories.ts:40 \"Every story is the screen inside the shell (dark theme…)\", sk-artifact-screen/document.stories.ts:12 \"dark theme\"",
+        "plan D9 last bullet: \"stories for both themes and narrow width are reviewed through the `visual` lens\". spec.md Edge Cases: \"Both themes … Each theme is checked in stories and through the visual review lens\". contracts/registration.md rule 6 and plan D2 limit preview.ts to `tokens.css` and the manifest. plan D3: \"`preview-head.html` is not changed\"",
+        "apps/storybook/.storybook/preview-head.html:7-8 `background: var(--sk-surface-page); font-family: var(--sk-font-sans);`. vendor/ocelle defines no `--sk-*` (research § R2), and vendor/ocelle/tokens/dist/tokens.css sets no `color-scheme` and no html/body background (grep: only the custom property `--ocelle-color-scheme` at :54/:188/:231). The dark ink is `--ocelle-color-ink: #EDE9E1` (tokens.css, `:root[data-theme=\"dark\"]` block)"
+      ],
+      "claim": "With the planned preview, every story is forced dark, so no light-theme story exists for the visual lens to review. The dark stories render Ocelle's light ink (#EDE9E1) on the browser's default white canvas, because the page background was the now-undefined `--sk-surface-page`. Since the visual gate is dormant, stories are the only visual evidence for SPEC-1-03's accepted look changes, for narrow width and for both themes. D9 excuses D4-caused differences unless they 'hide content', but this canvas makes Ocelle text without its own surface (headers, facts, metrics) close to invisible. So the review either flags everything or waves through real regressions. The plan promises an evidence path that its own constraints on preview.ts and preview-head.html rule out.",
+      "remedies": [
+        "Allow a preview change: preview.ts adds a `theme` global (toolbar, default dark) whose decorator sets `data-theme` from `context.globals.theme`, so each story can be reviewed in both themes. preview-head.html paints the canvas with `var(--ocelle-color-canvas)` and `color: var(--ocelle-color-ink)`. That file is outside `lint:styles` (package.json:13 covers `packages/*/src` only) and defines no `--sk-*`, so FR-020 and D4 hold. Update registration.md rule 6 and D3 to match.",
+        "Keep preview.ts and preview-head.html as planned, but delete 'stories for both themes' from D9 and re-word the spec's edge case so the light theme is covered only by D9's theme test. Record in the token gap record that stories render on an unpainted canvas until #9, so the visual lens judges only layout and presence."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-005",
+      "severity": 1,
+      "title": "Lint messages keep sending authors to 'the sk-* elements', which no longer name the library",
+      "evidence": [
+        "eslint-rules/index.mjs:29 \"Raw <button>/<input>/<select>/<textarea> are forbidden in element templates: use the sk-* elements.\" and :33 \"class= is forbidden in element templates: style through sk-* elements, part and element selectors.\"",
+        "eslint.config.mjs:524 \"shell-markup: raw controls and resource-loading elements are forbidden in shell markup; use the sk-* elements (C-001, C-005)\"",
+        "spec.md FR-023 and plan D12 cover only the READMEs and progress-sheet.ts. eslint.config.mjs:22,29 select entries by `entry.message.startsWith('class= is forbidden')` and `startsWith('Raw <button>')`"
+      ],
+      "claim": "After the mission, `sk-*` means only Studio's own elements, so these messages point agents and developers at the wrong primitives, for example wrapping a raw control in a Studio element instead of using `ocelle-button`. This works against constitution V right where the gate fires.",
+      "remedies": [
+        "In phase 4 (D12), re-word the three messages to name the Ocelle elements (`ocelle-*`). Keep the leading text 'Raw <button>' and 'class= is forbidden' unchanged, because eslint.config.mjs filters entries by those prefixes. Run eslint and `pnpm test:no-io` afterwards."
+      ]
+    },
+    {
+      "id": "PLAN-FRONTEND-1-006",
+      "severity": 1,
+      "title": "D10 records narrower commands than the dormant gates this mission claims to unblock",
+      "evidence": [
+        "plan D10: \"`pnpm --filter @moes-media/storybook-app build` … `pnpm --filter @moes-media/mission-ui typecheck`\"",
+        "gates/plants/storybook-build/plant.json:4 `\"ciCommand\": \"pnpm build-storybook\"`, which is build plus `node scripts/check-hygiene.mjs --storybook-static` (package.json:24). gates/plants/typecheck/plant.json:4 `\"ciCommand\": \"pnpm typecheck\"`, which is `pnpm -r typecheck` (package.json:11), including apps/storybook's `tsc --noEmit` over preview.ts",
+        "spec.md Background and US1: the mission is what blocks \"the dormant gates `typecheck`, `unit-tests`, `storybook-build` and `visual`\""
+      ],
+      "claim": "With the planned preview, the vendored Ocelle build and its font enter storybook-static for the first time. The hygiene scan of that output, which is part of the storybook-build gate, is never run, and neither is the workspace typecheck. The recorded evidence therefore does not show that the gates the spec names can return; the Q4 reactivation would be the first run.",
+      "remedies": [
+        "In D10, record the dormant gates' own ciCommands on the phase-4 head (`pnpm build-storybook`, `pnpm typecheck`, `pnpm test`), with pass/fail counts, as records only (no ci.yml or dormant.json change, Q4)."
+      ]
+    }
+  ]
+}

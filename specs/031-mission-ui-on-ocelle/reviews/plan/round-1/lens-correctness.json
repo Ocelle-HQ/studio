@@ -1,0 +1,106 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:f60b3e7dd305fc744201569cc6ec2c85888751405404cce343a46c4717551115",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 4,
+      "title": "The Ocelle segmented choice and workflow board cannot pass the existing filter-group and board keyboard/a11y assertions that FR-019 and plan G7 say stay unchanged",
+      "evidence": [
+        "spec.md FR-019: \"Existing keyboard and accessibility tests MUST keep every assertion; none is removed, loosened or re-baselined to pass.\" SC-006: \"0 existing keyboard or accessibility assertions are removed or loosened\". US5 scenario 1 names \"the existing keyboard tests for the work package board and the filter group\".",
+        "plan.md:277-278 (G7): \"`ocelle-segmented-choice` in `sk-filter-toggle-group`, `ocelle-workflow-board`, `ocelle-workflow-lane`; keyboard tests of board and filter group unchanged in what they assert\"",
+        "contracts/ocelle-mapping.md:39 (sk-segmented-choice row): \"keyboard: one tab stop, arrows, Home/End (pinned by existing tests)\"",
+        "packages/mission-ui/test/sk-filter-toggle-group.test.ts:176-188 'makes every option one tab stop in DOM order': `expect(all.map((b) => b.tabIndex)).toEqual(Array(6).fill(0))` and a Tab walk that visits all six options; :73-78 'presses nothing for a value that matches no option'; :53-54 asserts `[role=\"group\"]` with the aria-label",
+        "vendor/ocelle/elements/dist/ocelle-segmented-choice.js:5-13: \"role `toolbar`\" ... \"exactly one of them pressed\" ... \"one tab stop, the pressed segment; the keys of `RovingController`\"; :105-110 value \"Setting it presses the first enabled segment ... `\"\"` or a value no enabled segment has keeps the press\", `@default the first enabled segment's value`",
+        "packages/mission-ui/test/sk-work-package-board.test.ts:404-408: the overflowing scroll region asserts `aria-labelledby` equal to the board heading's id; vendor/ocelle/elements/dist/overflow-region.js:96,631-641 names the region only from the host `aria-label` or `label` (written as `aria-label` on a box inside Ocelle's shadow root), so an id reference from Studio's shadow root cannot reach it"
+      ],
+      "claim": "The plan asserts that the filter group's and the board's keyboard tests survive the swap with only selectors changed, and the mapping record says the Ocelle model (one tab stop, roving arrows) is \"pinned by existing tests\". The repository's tests pin the opposite: every option is its own tab stop, the container is role=group, a stale value presses nothing, and the board region is named by aria-labelledby to the heading. Ocelle at ca11119 gives a toolbar with one roving tab stop, always exactly one segment pressed, and an aria-label-named region. So either those assertions are changed (FR-019, SC-006 and SC-008 are broken and the existing 'presses nothing' contract documented on `value` in custom-elements.json changes), or the swap of #12 cannot be done as planned. Phase 2 would discover this at G7 with no operator decision behind it.",
+      "remedies": [
+        "Ask the operator to amend FR-019/SC-006 for exactly these assertions: list each filter-group and board assertion that changes (tab-stop model, role group to toolbar, empty-press behaviour, aria-labelledby to aria-label/label naming), record each as a difference in contracts/ocelle-mapping.md with its accessibility effect, and replace the G7 sentence and the \"pinned by existing tests\" claim accordingly.",
+        "Keep `sk-filter-toggle-group` on its native buttons (E-01 stays, with its sunset re-worded) and record segmented-choice as a decision 'not adopted, keyboard model differs', and for the board name the Ocelle region through `label` with the heading text and record the change; the spec's FR-009 and US2 scope are amended to match."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "New composed ocelle-* events (button, pill tag, segmented choice, form input) will cross Studio element and shell boundaries; D6 only stops events where a Spec Kitty event was stopped",
+      "evidence": [
+        "plan.md D6: \"Where a Studio element stopped the Spec Kitty library event from leaving its shadow root (`sk-mission-shell.ts:440`, the board), it stops the Ocelle event in the same place, so no new event leaks to hosts.\"",
+        "packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts:439-440: \"Library events stop at the shell: only the declared `sk-*` events cross its boundary.\" (same rule in sk-shell-tree.ts:180 and sk-shell-nav-item.ts:281)",
+        "packages/mission-ui/test/sk-mission-shell.test.ts:873-887 'only declared sk-* events cross the shell on a retry click' (listens for `sk-button-press` among others)",
+        "vendor/ocelle/elements/dist/ocelle-button.js:510 `new CustomEvent(\"ocelle-button-activate\", { bubbles: true, composed: true, cancelable: true ...})`; ocelle-pill-tag.js:637 `ocelle-pill-tag-activate` bubbles+composed; ocelle-segmented-choice.js:214 `ocelle-segmented-choice-change` bubbles+composed; ocelle-form-input.js:107 `ocelle-form-input-change` bubbles+composed",
+        ".specify/memory/constitution.md III: \"Event names and payloads are a contract between the screens, the shell's intent table and every host.\""
+      ],
+      "claim": "Every ocelle-button in a Studio screen or in the shell will dispatch a bubbling, composed `ocelle-button-activate` on activation (likewise pill-tag, segmented-choice and form-input events), and those escape through every Studio shadow root and through sk-mission-shell to the hosts. D6's rule only replaces the one existing stop of `sk-action-row-activate`, so the documented boundary rule ('only declared sk-* events cross') becomes false, and FR-016/SC-004's manifest comparison will not detect it because these events are not declared in mission-ui's manifest. The plan claims 'no new event leaks to hosts' without a mechanism or test for these four events.",
+      "remedies": [
+        "Extend D6: list every Ocelle event the swapped elements dispatch (ocelle-button-activate, ocelle-pill-tag-activate, ocelle-action-row-activate, ocelle-segmented-choice-change, ocelle-form-input-change), decide per Studio element and at sk-mission-shell where each is stopped, and add a test per screen and for the shell that activating each control lets only the declared sk-* events reach document; record the decision in contracts/ocelle-mapping.md."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 3,
+      "title": "Manifest regenerated only in phase 4 and only for mission-ui: the active manifest gate fails at phase 2-3 heads, the shell typings FR-016 requires are not regenerated, and the D6 surface test is vacuous until then",
+      "evidence": [
+        "spec.md FR-016: \"mission-ui's custom-elements manifest MUST be regenerated, and any typings generated from it for mission-shell updated\"",
+        "plan.md Phase 4: \"Regenerate the manifest\"; Project Structure lists only `packages/mission-ui/custom-elements.json  # regenerated (phase 4)`; quickstart.md §4: \"`pnpm --filter @moes-media/mission-ui manifest:generate`\"",
+        "package.json:18-19: `\"manifest:generate\": \"pnpm --filter @moes-media/mission-ui manifest:generate && node scripts/typings.mjs\"`, `\"manifest:check\": \"node scripts/check-manifest.mjs && node scripts/typings.mjs --check\"`; packages/mission-shell/src/generated/elements.d.ts is generated from the mission-ui manifest (packages/mission-shell/README.md:294-295)",
+        ".github/workflows/ci.yml:210-226: active job \"Gate: manifest\" runs `pnpm manifest:check`; scripts/check-manifest.mjs:1-2: \"regenerate the custom-elements manifest ... require byte equality with the committed file\"; gates/dormant.json lists manifest as active",
+        "packages/mission-ui/custom-elements.json records the parts modules (52 module paths including *-parts.ts) and member descriptions, e.g. sk-filter-toggle-group `value`: \"An id that matches no option leaves none pressed.\"",
+        "plan.md D6: the surface test \"compares the regenerated `custom-elements.json` public surface ... with a fixture ... committed in phase 2's first red commit\""
+      ],
+      "claim": "Phase 2 rewrites the element and parts modules that the manifest is generated from, so the committed manifest goes stale from phase 2 on and the active manifest gate (byte equality) fails at the phase 2 and 3 heads, contradicting the plan's 'every phase head green except the D4-listed tests'. The plan's regeneration command (mission-ui filter) skips scripts/typings.mjs, so the shell typings FR-016 names are never updated and `typings.mjs --check` would fail even after phase 4. Until the manifest is regenerated, the D6 surface test compares the unchanged base manifest with a fixture taken from it, so it passes without proving anything during phase 2.",
+      "remedies": [
+        "Regenerate with the root `pnpm manifest:generate` (manifest plus packages/mission-shell/src/generated/elements.d.ts) in every green commit that changes a manifest input, list elements.d.ts in Project Structure, make `pnpm manifest:check` part of each phase's recorded checks, and change quickstart §4 to the root command."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "Phase 1 removes every sheet import from library-sheets.ts and progress-sheet.ts but the plan does not say what their exports become; a test imports pillTagSheet",
+      "evidence": [
+        "plan.md Phase 1: \"Remove ... the 10 `@spec-kitty/styles` imports from `src` (the class families lose their sheets; no rendering logic changes)\"; Evidence: \"phase 1 changes only import lines and sheet imports so the suite loads. The reviewer checks that phase 1 changes no assertion\"",
+        "plan.md Project Structure: \"library-sheets.ts  # loses every Spec Kitty sheet (phase 1), deleted when empty\"; \"progress-sheet.ts  # deleted (phase 2, G6)\"; D12: \"`library-sheets.ts` is deleted once empty\"",
+        "packages/mission-ui/src/library-sheets.ts:19-41 exports nine sheets built from the imported CSS (segmentedChoiceSheet ... dataTableSheet); progress-sheet.ts:5-6 exports progressSheet from `progressCss`; 12 files under packages/mission-ui/src import from library-sheets or progress-sheet",
+        "packages/mission-ui/test/sk-artifact-screen.inspector.test.ts:14 `import { pillTagSheet } from '../src/library-sheets.js';` and :67 describes the pill-tag sheet"
+      ],
+      "claim": "Without the CSS imports, library-sheets.ts and progress-sheet.ts can only either keep exporting empty placeholder sheets (the file is then not 'empty', contradicting 'deleted when empty' and leaving exports that stand in for nothing) or drop the exports, which forces edits to the `static styles` of about 11 element files and breaks the test import above (a test file that fails to load, or an assertion change, both against phase 1's stated limits). The runner-setup exemption is judged on 'only import lines and sheet imports', so the plan must say which of these phase 1 does.",
+      "remedies": [
+        "State in Phase 1 exactly what happens to the ten sheet exports (for example: exports removed and dropped from each consumer's `static styles`, listed per file; the E-29 pill-sheet test moved to phase 2 G2 or listed in the load baseline) and align Project Structure and D12 with it."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "Research R7, the plan's enumeration of exceptions to retire (FR-022), misses register entries whose sunset the swaps meet",
+      "evidence": [
+        "spec.md FR-022: \"The plan enumerates the full list from the two lint configurations; any exception still needed states why.\"",
+        "eslint.config.mjs:432-445: Drift screen \"adopted library families (same shape as E-17)\": classOnly(['sk-data-table']) in table-parts.ts, classOnly(['sk-facts']) in detail-parts.ts, classOnly(['sk-empty-state','sk-progress']) in state-parts.ts; no row in research.md R7 covers the Drift screen",
+        "stylelint.config.mjs:530-538 E-14: \"sunset spec-kitty-design#511, a joined segmented-choice variant\" for sk-filter-toggle-group.ts; plan.md D7 says the group \"drops its hand-computed row rounding (E-01)\", but that rounding is E-14 (sk-filter-toggle-group.ts:30-33 comment \"exception E-14\"); R7 has no E-14 row",
+        "stylelint.config.mjs:980-990: a second E-18 entry for `sk-drift-screen/panel-parts.ts` (\"`sk-card` plus `sk-section-header` ... restyles four things\"); research.md R7 cites E-18 only at \"stylelint 278-297\" (WP panel-parts)",
+        "plan.md D11: \"a removed entry whose code still needed it shows up as a lint failure\" (an unused allowance left in place produces no lint failure)"
+      ],
+      "claim": "R7 is presented as the work list for D11, but it omits the Drift screen's three class-family overrides, E-14 (whose sunset, a joined segmented choice, is exactly Ocelle's `joined`) and the Drift E-18 extension. D11's safety argument only catches removals that were wrong, not stale allowances left behind, so these entries would survive the mission un-retired, contrary to FR-022.",
+      "remedies": [
+        "Add rows to research.md R7 for eslint.config.mjs:432-445 (Drift families), stylelint E-14 (530-538) and the Drift E-18 entry (980-990), correct D7's \"(E-01)\" to E-14, and add to quickstart §6 a check that no remaining eslint/stylelint entry names a swapped tag or family class unless it states why."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 1,
+      "title": "Design artifacts disagree on where the token gap record lives and in which phase the exception list is finalised",
+      "evidence": [
+        "plan.md D4: \"The token gap record (`data-model.md`) is built in phase 1\"; research.md R3: \"the token gap record (`data-model.md` § Token gap record)\"",
+        "data-model.md: \"## Token gap record (`token-gaps.md`, FR-020)\" and \"## Listed test (`token-gaps.md` § Listed tests ...)\"; quickstart.md §2 and §6 cite `token-gaps.md`; plan.md Project Structure (documentation tree) has no token-gaps.md",
+        "research.md R7: \"Phase 3 re-reads both registers and records the final list in `contracts/ocelle-mapping.md` § Exceptions\"; plan.md D11 and Phase 4, and contracts/ocelle-mapping.md § Exceptions: \"Completed in phase 4\""
+      ],
+      "claim": "data-model.md defines the record's schema while the record itself is token-gaps.md; the plan and research name data-model.md as the record, and the documentation tree omits the file, so implementers and the scope check get two different targets. R7 puts the exception re-read in phase 3 (mission-shell) while the plan does it in phase 4.",
+      "remedies": [
+        "Name `specs/031-mission-ui-on-ocelle/token-gaps.md` as the record in plan D4 and research R3 (schema in data-model.md), add it to the Project Structure tree, and change research R7's \"Phase 3\" to phase 4."
+      ]
+    }
+  ]
+}

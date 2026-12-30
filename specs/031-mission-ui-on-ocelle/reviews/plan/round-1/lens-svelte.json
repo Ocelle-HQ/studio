@@ -1,0 +1,71 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "svelte",
+  "input_digest": "sha256:f60b3e7dd305fc744201569cc6ec2c85888751405404cce343a46c4717551115",
+  "findings": [
+    {
+      "id": "PLAN-SVELTE-1-001",
+      "severity": 3,
+      "title": "Phase 2 swaps break mission-shell browser tests the plan never schedules, and leave one of them vacuous",
+      "evidence": [
+        "plan.md § Phases, phase 2: lists only mission-ui work (G1-G7); phase 3 names only `banners.test.ts` and `refresh.test.ts` updated to the Ocelle tags; § Project Structure lists only `packages/mission-shell/test/shell/{banners,refresh}.test.ts, test/ocelle-registration.test.ts` for the shell",
+        "packages/mission-shell/test/shell/banners.test.ts:224: `deepQueryAll(harness.shell.shadowRoot as ShadowRoot, 'sk-button').filter(... 'Retry')` then `expect(retry.length).toBe(1)`; the Retry is mission-ui's own `<sk-button slot=\"actions\" variant=\"secondary\" @click=${ctx.onRetry}>Retry</sk-button>` (packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts:222), which G2 swaps to `ocelle-button`, so this assertion fails at the phase 2 head",
+        "packages/mission-shell/test/shell/banners.test.ts:202: the same query with `expect(retry.length, 'no chrome Retry while degraded').toBe(0)` passes vacuously once no `sk-button` exists anywhere",
+        "packages/mission-shell/test/shell/props.test.ts:189: `harness.shell.querySelector('sk-notice')?.textContent` then `toContain('Service not available')`; this is ConnectionBanner's notice, swapped in phase 3, but props.test.ts is not in phase 3's list",
+        "tooling/speckit/bin/story-suites.mjs:42 `MISSION_SHELL_DIRS = ['packages/mission-shell', 'packages/mission-ui', 'vendor/ocelle']` and tooling/speckit/test/story-suites.test.mjs:106-107 (`a phase changing only mission-ui sources selects mission-shell`); plan.md § Forks F1 (a) turns on mission-shell's `unit` project in that suite, so every phase 2 head runs these mission-shell browser tests"
+      ],
+      "claim": "Under F1 (a) a phase 2 head runs mission-shell's browser `unit` project, because the mission-shell suite owns packages/mission-ui. After G2 the Retry assertion at banners.test.ts:224 fails. That failure is not a D4 computed-token test, so it blocks the phase, and the plan does not say which phase or group fixes it. banners.test.ts:202 keeps passing but no longer checks anything. props.test.ts:189 breaks in phase 3 but is not listed there. The plan treats mission-shell's tests as covering only ConnectionBanner and RefreshButton, but they also assert mission-ui's rendered internals.",
+      "remedies": [
+        "In plan § Phases add to G2 (in the same red/green pair): banners.test.ts:202 and :224 query the Retry `ocelle-button` (the :202 negative case paired with a positive control so it cannot pass vacuously). Add props.test.ts:189 to phase 3's file list. Add a step that greps packages/mission-shell/test for every Spec Kitty library tag in spec US2 scenario 1 and assigns each hit to the group that swaps it, and list those files in § Project Structure."
+      ]
+    },
+    {
+      "id": "PLAN-SVELTE-1-002",
+      "severity": 3,
+      "title": "D5 rewrites the contracted ConnectionBanner table line that an active gate-proof test and a visual plant anchor on",
+      "evidence": [
+        "plan.md § D5: \"`ConnectionBanner` \\\"reconnecting\\\" becomes `warning` and therefore assertive (was attention/polite); recorded as a difference with its effect, and the banner test asserts the new mapping table\"; phase 3: \"tone mapping, `banners.test.ts` ... updated to the Ocelle tags and mapping table\"",
+        "packages/mission-shell/src/ui/ConnectionBanner.svelte:9: `reconnecting: { tone: 'attention', announce: 'polite' },`",
+        "gates/plants/visual/plant.json: overlay target `packages/mission-shell/src/ui/ConnectionBanner.svelte`, `\"find\": \"reconnecting: { tone: 'attention', announce: 'polite' },\"`",
+        "scripts/gate-proof/gate-proof.test.mjs:508-522: test 'every committed edit-overlay anchor occurs exactly once in its target (all plant dirs)' asserts `text.split(e.find).length - 1 === 1` for every plant dir, dormant gates included; it runs in `pnpm test:scripts` (package.json:35), an active CI step (.github/workflows/ci.yml:78)",
+        "kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md:11-13: \"`src/ui/ConnectionBanner.svelte` owns only the tone and announce table, one line per condition. The reconnecting line is exactly `reconnecting: { tone: 'attention', announce: 'polite' },`, which is the anchor of visual plant P-6\"; table row `reconnecting` | `attention` | `polite`; line 8: \"Each banner is one `sk-notice` from `@spec-kitty/elements`\"",
+        "packages/mission-shell/test/shell/banners.test.ts:21: `// Written out from the contract table, independently of the code under test.` with `reconnecting: { tone: 'attention', announce: 'polite' }`; spec FR-019: existing accessibility tests keep every assertion, none \"re-baselined to pass\""
+      ],
+      "claim": "D5 does not say whether the shell's PRESENTATION table line changes or whether it stays and a mapping function converts at render time. If the line changes to `warning`, the active scripts test fails in CI, because the visual plant's anchor no longer matches. That plant file is not in the plan's scope. The banner test also takes its expected values from a prior feature's contract, which fixes reconnecting as `attention`/`polite` and names the banner `sk-notice` from `@spec-kitty/elements`. The plan rewrites the test's expected announce value without changing that contract, which is a re-baselined accessibility assertion that FR-019 forbids unless the contract is formally amended. The shell's announce column also has no effect under Ocelle, because politeness follows tone.",
+      "remedies": [
+        "Keep the table line byte-identical (the plant anchor survives) and add the D5 shell mapping at render time in ConnectionBanner (`attention` -> `warning`, announce polite|assertive -> boolean). State in D5 that the table line does not change. Record that the old announce column is ignored, and that reconnecting's politeness changes from polite to assertive as an operator-accepted amendment of connection-presentation.md. The banner test asserts the rendered Ocelle tone and announce against that amended contract.",
+        "Change the table to Ocelle values, and add to the plan's scope the update of gates/plants/visual/plant.json (new anchor and a planted value that still diffs), kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md (`ocelle-notice`, `warning`, the announce semantics) and the banner test's contract rows, with operator approval for the a11y politeness change."
+      ]
+    },
+    {
+      "id": "PLAN-SVELTE-1-003",
+      "severity": 2,
+      "title": "The test that mounts ConnectionBanner and RefreshButton without mission-ui has no planned file and no check that mission-ui is absent",
+      "evidence": [
+        "spec.md § US4 Independent Test: \"Mount `ConnectionBanner` and `RefreshButton` in a test that loads mission-shell's code without importing mission-ui\"; FR-013 \"without depending on another package's side-effect import\"",
+        "plan.md § Phases phase 3: \"a test that mounts both components without mission-ui and asserts registration and announcement\", but § Project Structure names no file for it, and phase 3's other tests use the full-shell helper (research § R5: \"mission-shell tests mount the full shell (`test/shell/helpers.ts:36`)\")",
+        "contracts/registration.md § Guards: \"the shell tests call it [`packages/mission-ui/test/support/ocelle-registered.ts`] for `ConnectionBanner` and `RefreshButton` mounted without mission-ui\", which is a helper from mission-ui's test tree"
+      ],
+      "claim": "Vitest browser mode isolates each test file, so US4 holds only if the test lives in its own file that imports neither test/shell/helpers.ts nor anything that reaches `@moes-media/mission-ui`, and that includes the mission-ui-side helper the contract says to reuse. Nothing in the plan shows the test runs without mission-ui. If some import loads mission-ui, the test still passes, so it cannot detect the dependency FR-013 forbids.",
+      "remedies": [
+        "Name the file (for example `packages/mission-shell/test/shell/standalone-registration.test.ts`). Have it import only the two .svelte components and a shell-local registered-tag helper (or a mission-ui helper documented to import nothing from mission-ui/src), and make it assert `customElements.get('sk-mission-shell') === undefined` before and after mounting, as the precondition of the registration assertions."
+      ]
+    },
+    {
+      "id": "PLAN-SVELTE-1-004",
+      "severity": 1,
+      "title": "The shell markup lint message keeps telling Svelte authors to use the sk-* elements",
+      "evidence": [
+        "eslint.config.mjs:514-526: block for `packages/mission-shell/src/**/*.svelte`, comment \"Svelte markup uses the sk-* elements\" and message \"shell-markup: raw controls and resource-loading elements are forbidden in shell markup; use the sk-* elements (C-001, C-005)\"",
+        "plan.md § D11: phase 4 re-reads both registers \"for any entry that names a swapped element\"; this rule is not an exception entry, so D11 does not cover it, and § D12 covers only the READMEs"
+      ],
+      "claim": "After phase 3 the shell renders `ocelle-notice` and `ocelle-button`, and FR-010 forbids `<sk-notice>` and `<sk-button>` there. The lint message, which is the only guidance a Svelte author gets when blocked from using a raw control, still points to sk-* elements. Following it would reintroduce a Spec Kitty library tag.",
+      "remedies": [
+        "Add to phase 4 (D11/D12) re-wording the shell-markup comment and message in eslint.config.mjs to point at the Ocelle elements and the per-element registration rule of contracts/registration.md."
+      ]
+    }
+  ]
+}

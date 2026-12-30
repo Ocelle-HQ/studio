@@ -1,0 +1,115 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "lit",
+  "input_digest": "sha256:f60b3e7dd305fc744201569cc6ec2c85888751405404cce343a46c4717551115",
+  "findings": [
+    {
+      "id": "PLAN-LIT-1-001",
+      "severity": 4,
+      "title": "The filter group swap contradicts the existing keyboard tests that FR-019 and G7 say stay unchanged",
+      "evidence": [
+        "contracts/ocelle-mapping.md:39 `sk-segmented-choice` row: \"keyboard: one tab stop, arrows, Home/End (pinned by existing tests)\"",
+        "plan.md:278 G7: \"keyboard tests of board and filter group unchanged in what they assert\"; spec.md FR-019: \"Existing keyboard and accessibility tests MUST keep every assertion; none is removed, loosened or re-baselined\"",
+        "packages/mission-ui/test/sk-filter-toggle-group.test.ts:176-188 'makes every option one tab stop in DOM order': expect(all.map((b) => b.tabIndex)).toEqual(Array(6).fill(0)) and a Tab walk that visits all six options",
+        "packages/mission-ui/test/sk-filter-toggle-group.test.ts:51-53,80-82 assert a [role=\"group\"] element; :73-77 'presses nothing for a value that matches no option' expects all six aria-pressed=false",
+        "vendor/ocelle/elements/dist/ocelle-segmented-choice.js:36 \"exactly one pressed; one tab stop\"; :89 exposeAs(this.#internals, \"toolbar\"); :151 write(node, \"tabindex\", node === stop ? \"0\" : \"-1\"); manifest default of `value` is \"the first enabled segment's value\""
+      ],
+      "claim": "The existing tests pin the opposite keyboard model (every option a tab stop, role group, no option pressed for an unknown value) from the one Ocelle's segmented choice implements (roving single tab stop, role toolbar via ElementInternals, always exactly one pressed). The mapping record's claim that existing tests pin 'one tab stop, arrows, Home/End' is false. As planned, G7 cannot go green without removing or inverting keyboard assertions, which FR-019 and SC-006 forbid, so the implementer is left to break either the swap (FR-009) or the test rule, and the 'presses nothing' behaviour of sk-filter-toggle-group's public value contract changes silently.",
+      "remedies": [
+        "Record the keyboard-model, role and unmatched-value differences in the mapping record as decisions, amend FR-019/SC-006 (operator decision) to allow these named assertions in sk-filter-toggle-group.test.ts to be replaced by assertions of Ocelle's documented model (one tab stop, arrow keys, Home/End, toolbar role, Enter/Space activation), and state how an unmatched `value` is handled (e.g. sk-filter-toggle-group keeps its own pressed-state contract or the change is recorded as a public-behaviour difference).",
+        "Keep the current keyboard model: record ocelle-segmented-choice as not matching the filter group's role at ca11119, keep E-01 with a follow-up issue, and drop the filter group from G7."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-002",
+      "severity": 4,
+      "title": "Action-row slot mapping drops content: trailing-text renders only for record links, icon slot is aria-hidden",
+      "evidence": [
+        "plan.md:124 D7: \"`sk-action-row` slots: marker → `icon`, title → default, supporting → `description`, metadata → `trailing-text` (or `tags` where it held tags)\"; contracts/ocelle-mapping.md:19 same",
+        "vendor/ocelle/elements/dist/ocelle-action-row.js:745-746 #isRecord(href) { return this.layout === \"record\" && href !== undefined; } and :773 const trailingText = record ? html`...<slot name=\"trailing-text\">...` : nothing",
+        "vendor/ocelle/elements/dist/ocelle-action-row.js:766 the icon slot wrapper is <span class=\"icon-slot\" aria-hidden=\"true\">; manifest: \"@slot icon - One icon before the title ... `--ocelle-icon-size` square, decorative\"",
+        "metadata content in button-mode rows (no href): packages/mission-ui/src/elements/sk-projects-screen/row-parts.ts:144,169, sk-shell-tree/sk-shell-tree.ts:206,218 (counts), sk-work-package-board/card-parts.ts:186 (actor), sk-missions-screen/mission-row-parts.ts:24",
+        "marker content that is text, not an icon: sk-work-package-board/card-parts.ts:183 <span slot=\"marker\" data-marker><span data-wp-id>${wp.wpId}</span><sk-pill-tag ...>${badge.label}</sk-pill-tag></span>; sk-work-package-screen/files-parts.ts:68 a pill-tag in the marker slot"
+      ],
+      "claim": "Studio rows are button-mode rows that emit intents (no href, no routing, constitution I), so Ocelle never renders their `trailing-text` slot: project side text, tree counts, the board card's actor and the missions side column disappear, which breaks US2 scenario 4 and SC-008 (same content). Moving the board card's WP id and state pill and the WP files' badge to the `icon` slot puts text in a decorative, aria-hidden, icon-sized box: the id and state leave the accessible tree (FR-017) and the layout collapses. The mapping record marks these as 'mapped' without noticing either constraint.",
+      "remedies": [
+        "Re-map per use in D7 and the mapping record against the manifest: text metadata to `description` or `tags` (both rendered in button mode and in the accessible description), the board's id and state pill to `tags` or the title, `icon` only for real glyphs; add a red test per row kind asserting that the former metadata and marker text is rendered and present in the row's accessible name or description."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-003",
+      "severity": 4,
+      "title": "ocelle-breadcrumbs cannot carry the crumbs' intent events, Space activation or inert state",
+      "evidence": [
+        "plan.md:135 D7: \"`ocelle-breadcrumbs` takes its trail through the `items` property (no slots)\"; contracts/ocelle-mapping.md:38: \"trail through `items` property (`{label, href?}[]`); last item is current page\"",
+        "vendor/ocelle/elements/dist/ocelle-breadcrumbs.js:91-97: an item without href renders <span data-ancestor>${item.label}</span>, with href <a part=\"link\" href=...>; the manifest lists no event and no disabled attribute",
+        "packages/mission-ui/src/elements/sk-work-package-screen/header-parts.ts:75: the Mission crumb is <sk-button variant=\"ghost\" ?disabled=${view.inert} @click=${view.inert ? nothing : onOpenMission}>; sk-pipeline-screen/pipeline-parts.ts:259 <a ... href=${ctx.missionsHref} @click=${ctx.onCrumb}>",
+        "packages/mission-ui/test/sk-work-package-screen.a11y.test.ts:507 'the crumb, a dependency node, ... each by Enter and by Space'; sk-work-package-screen.events-4.test.ts:98 'with no Mission the crumb is inert and emits nothing'; sk-pipeline-screen.test.ts:201 'an unmodified click on the Missions crumb emits sk-open-missions once ... and prevents the navigation'"
+      ],
+      "claim": "The WP Mission crumb is a button that emits an intent and goes inert; Ocelle's crumb is either plain text (no keyboard path, no event: FR-015 and FR-017 regress) or a native link (Space does not activate it, so the a11y test at :507 fails; it has no inert state; and Studio can only intercept its click by reading Ocelle's internal shadow nodes from composedPath, which the spec forbids, or let it navigate, which is routing in a screen, constitution I). The plan records none of this, so G7 has no valid implementation.",
+      "remedies": [
+        "Record the difference in the mapping record and decide it: either keep both breadcrumb trails as they are (class family stays, E-03/E-17 breadcrumb parts not retired) with a gap issue to Ocelle for an activatable, disableable crumb, or (operator decision) change the WP crumb to a link with a documented host href and amend the Space and inert assertions; in both cases name the intercept mechanism that uses only Ocelle's documented surface."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-004",
+      "severity": 3,
+      "title": "New bubbling, composed Ocelle events leak out of Studio elements; the mapping omits ocelle-button-activate",
+      "evidence": [
+        "plan.md:114-116 D6: \"native `click` stays for `ocelle-button`). Where a Studio element stopped the Spec Kitty library event ... it stops the Ocelle event in the same place, so no new event leaks to hosts\"",
+        "contracts/ocelle-mapping.md:16 `sk-button` row: \"event: native `click` still fires (no change)\", with no entry for ocelle-button-activate",
+        "vendor/ocelle/elements/custom-elements.json: ocelle-button fires `ocelle-button-activate` \"bubbles, composed and cancelable\"; ocelle-pill-tag fires `ocelle-pill-tag-activate` \"bubbles, composed and cancelable\"; vendor/ocelle/elements/dist/ocelle-segmented-choice.js:214 and ocelle-form-input.js:107 dispatch with { bubbles: true, composed: true }",
+        "packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts:439-440: \"Library events stop at the shell: only the declared `sk-*` events cross its boundary.\" this.addEventListener('sk-action-row-activate', ...stopPropagation()); the guard test sk-mission-shell.test.ts:857-870 collects only 'sk-action-row-activate'"
+      ],
+      "claim": "Only the action-row event is stopped today because it was the only library event; after the swap every ocelle-button, interactive pill, the filter group's segmented choice and the search field add composed events that cross every Studio shadow root and the shell into hosts. That breaks the shell's stated invariant and makes the event surface hosts see differ from the manifest (constitution I/III, lit lens: events out are asserted). Re-pointing the existing stops and the one-name leak test does not catch them, and FR-021 requires the ocelle-button-activate difference to be recorded.",
+      "remedies": [
+        "Add to D6 and the mapping record every Ocelle event a swapped element dispatches (ocelle-button-activate, ocelle-pill-tag-activate, ocelle-segmented-choice-change, ocelle-form-input-change, ocelle-action-row-activate) with its decision, stop each at the shell boundary (and at screen boundaries where screens are embedded without the shell, if that is the contract), and extend the leak tests to assert that no `ocelle-*` event reaches a listener outside sk-mission-shell, with a positive control."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-005",
+      "severity": 2,
+      "title": "E-29 pill markup and ellipsis claims do not match ocelle-pill-tag",
+      "evidence": [
+        "plan.md:137 D7: \"The E-29 pill becomes `<ocelle-pill-tag interactive label=…>` with the full title as `title`; its ellipsis comes from Ocelle's pill\"; spec.md FR-007 \"keeping its activation, accessible name, one-line ellipsis and full-title disclosure\"",
+        "vendor/ocelle/elements/dist/ocelle-pill-tag.js:160 \"@slot - The text. A static or disabled pill wraps a text that does not fit onto further lines; an enabled interactive pill truncates it with an ellipsis and shows it whole in a tooltip\"; :144 `label` is the accessible name (\"over `label` and the text\"), not visible text; :83 `title` is moved onto the inner control",
+        "packages/mission-ui/src/elements/sk-artifact-screen/inspector-parts.ts:135 the pill is ?disabled=${view.inert} with title=${wp.label}"
+      ],
+      "claim": "`label` only names the pill, so the text must still be slotted or the pill renders empty; in the inert state Ocelle's disabled pill wraps instead of ellipsizing, so FR-007's one-line ellipsis is lost there; and setting `title` while Ocelle shows its own full-text tooltip on truncation gives two tooltips. D9's long-text test as described (overflow and text available) would not catch the inert wrap.",
+      "remedies": [
+        "Specify the markup as `<ocelle-pill-tag interactive ?disabled=… >${wp.label}</ocelle-pill-tag>` with no `title`, relying on Ocelle's tooltip for disclosure; record the inert-state wrap as a difference with its decision; and add the inert state to D9's long-text fixture for the pill."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-006",
+      "severity": 2,
+      "title": "Board scroll-region keyboard tests cannot be rewritten by changing only the selector",
+      "evidence": [
+        "spec.md Edge Cases: a keyboard or a11y test rewrite \"keeps the asserted behaviour ... and changes only the selector (FR-019)\", \"never against Ocelle's undocumented internals\"",
+        "packages/mission-ui/test/sk-work-package-board.test.ts:404-405 expect(scroller.getAttribute('role')).toBe('region'); expect(scroller.getAttribute('tabindex')).toBe('0'); :443 classList.contains('sk-workflow-board__scroller')",
+        "vendor/ocelle/elements/dist/ocelle-workflow-board.js:56 new OverflowRegion(this, { box: () => this.renderRoot.querySelector(\".region-box\"), role: \"region\" }); the manifest documents no parts for ocelle-workflow-board"
+      ],
+      "claim": "The region role and tab stop sit on an undocumented node inside Ocelle's shadow root, so no documented selector reaches them; the plan (G7, mapping row 'keyboard tests decide') gives no method, which invites either querying `.region-box` (internals) or weakening the assertions.",
+      "remedies": [
+        "State in D6/G7 that such assertions move to the accessibility tree (vitest browser `page.getByRole('region', { name })` and focus assertions on the board host via `:focus-within`/`document.activeElement`), so the same behaviour is asserted without Ocelle internals."
+      ]
+    },
+    {
+      "id": "PLAN-LIT-1-007",
+      "severity": 2,
+      "title": "D9 relies on light-theme stories that cannot exist: preview forces dark on every story",
+      "evidence": [
+        "plan.md:151 D9: \"stories for both themes and narrow width are reviewed through the `visual` lens\"; spec.md Edge Cases 'Both themes': \"Each theme is checked in stories\"",
+        "apps/storybook/.storybook/preview.ts:14 document.documentElement.setAttribute('data-theme', 'dark') and the decorator at :21-23 sets data-theme dark before every story; no story under packages/mission-ui/src sets data-theme",
+        "plan.md D2/Phases: preview.ts changes only to import tokens.css (\"apps/storybook/.storybook/preview.ts # tokens.css only (phase 1)\")"
+      ],
+      "claim": "No phase adds a light-theme story or a theme switch, and the preview decorator overrides any per-story theme, so the light theme the visual lens is told to review is never rendered in Storybook.",
+      "remedies": [
+        "Plan a theme global/toolbar or a per-story `data-theme` parameter honoured by the preview decorator (and list preview.ts's change beyond the token import), or drop the stories claim from D9 and the spec edge case and rely on the theme test alone."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,147 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "fresh",
+  "input_digest": "sha256:f60b3e7dd305fc744201569cc6ec2c85888751405404cce343a46c4717551115",
+  "findings": [
+    {
+      "id": "PLAN-FRESH-1-001",
+      "severity": 4,
+      "title": "Swapping sk-filter-toggle-group to ocelle-segmented-choice breaks existing keyboard, role and state assertions that FR-019 forbids loosening",
+      "evidence": [
+        "contracts/ocelle-mapping.md § Class families, sk-segmented-choice row: 'keyboard: one tab stop, arrows, Home/End (pinned by existing tests)'",
+        "packages/mission-ui/test/sk-filter-toggle-group.test.ts:176-188 'makes every option one tab stop in DOM order' asserts tabIndex 0 on all six buttons and six Tab stops",
+        "packages/mission-ui/test/sk-filter-toggle-group.test.ts:53 and :82 query '[role=\"group\"]'; :73-77 'presses nothing for a value that matches no option'",
+        "packages/mission-ui/src/elements/sk-filter-toggle-group/sk-filter-toggle-group.ts property doc: 'An id that matches no option leaves none pressed.'",
+        "vendor/ocelle/elements/dist/ocelle-segmented-choice.js:2 'exactly one of them pressed', :11 'one tab stop, the pressed segment', :89 exposeAs(..., \"toolbar\"), :105-107 a value no enabled segment has 'keeps the press', :151 tabindex 0 only on the stop",
+        "spec.md FR-019: 'Existing keyboard and accessibility tests MUST keep every assertion; none is removed, loosened or re-baselined'"
+      ],
+      "claim": "The plan says the existing tests pin a one-tab-stop, arrow-key model. They pin the opposite: a role=group of separately tabbable aria-pressed buttons that can have nothing pressed. Ocelle's element is a roving-tabindex toolbar with exactly one segment always pressed. G7 cannot go green without removing or rewriting at least the tab-stop, role and none-pressed assertions, which FR-019 forbids. The documented value semantics of a public property also change, which FR-015 forbids. The plan has no decision for this, and the false 'pinned by existing tests' claim hides the conflict from the operator.",
+      "remedies": [
+        "Keep sk-filter-toggle-group's native aria-pressed buttons, recorded in the mapping record as a gap (Ocelle at ca11119 has no multi-stop toggle group that allows none pressed). E-01 stays with a re-worded sunset and a follow-up issue.",
+        "Take a spec amendment to the operator: an explicit FR-019 carve-out for the filter group (toolbar role, one tab stop, always one pressed), naming each existing assertion that changes and why, plus an FR-015 note on the changed 'value' semantics. Correct the mapping record's 'pinned by existing tests' claim."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-002",
+      "severity": 4,
+      "title": "Static (non-activatable) action rows turn into buttons: a button inside the tree folder <summary>, and extra tab stops on projects rows",
+      "evidence": [
+        "vendor/ocelle/elements/dist/ocelle-action-row.js:2-3 'an activatable row, one native <button type=\"button\"> (button mode) or <a> (link mode)'; the manifest offers no static mode (attributes: row-id, label, layout, presentation, ground, href, current, unavailable, busy, ...)",
+        "contracts/ocelle-mapping.md sk-action-row row: '`selectable` (dropped: button mode default)'",
+        "packages/mission-ui/src/elements/sk-shell-tree/sk-shell-tree.ts:214-219 '<summary><sk-action-row presentation=\"flush\">' (folder row, neither selectable nor href); :198-201 a leaf without href when not routable",
+        "packages/mission-ui/src/elements/sk-projects-screen/row-parts.ts:149 '<sk-action-row data-row-kind=\"row\">' (not openable) and :166 (loading/unavailable rows); packages/mission-ui/src/elements/sk-work-package-screen/files-parts.ts:67 '<sk-action-row>'",
+        "packages/mission-ui/test/sk-projects-screen.a11y.test.ts:114 'one stop per openable row' and :131 expects exactly [skip, Settings, Open project, 'row:openable']; test/sk-projects-screen.edge.test.ts:191-199 'not openable (no selectable, no arrow, no event)'"
+      ],
+      "claim": "Spec Kitty rows without `selectable` or `href` were static content. Every ocelle-action-row is a native button or link. A one-to-one swap does three things: it puts a button inside each folder <summary>, which is interactive content inside a control, adds a second tab stop, and makes the click's activation target the inner button rather than the summary, so folder toggling breaks. It also turns non-openable, loading and unavailable project rows and the WP file rows into buttons that do nothing. The projects Tab-walk assertion and the tree's summary tests then fail, and FR-019 forbids loosening them. The plan handles the nested retry button (D7) but not static rows.",
+      "remedies": [
+        "List every static action-row use (tree folders and non-routable leaves, projects not-openable and loading rows, WP files) in the mapping record with a decision: render them without ocelle-action-row (a recorded gap, ocelle-action-row has no static mode at ca11119, with a follow-up issue), and keep the tree folder's <summary> as the only control. State in D7 which existing keyboard tests pin each decision."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-003",
+      "severity": 3,
+      "title": "Phase 2's head fails mission-shell browser tests that read mission-ui internals, and phase 3 omits props.test.ts",
+      "evidence": [
+        "packages/mission-shell/test/shell/banners.test.ts:202 and :224 deepQueryAll(harness.shell.shadowRoot, 'sk-button') for the chrome Retry inside sk-mission-shell's shadow root; :224 expects length 1",
+        "packages/mission-shell/test/shell/props.test.ts:189 harness.shell.querySelector('sk-notice'), then expect(title()).toContain(...)",
+        "tooling/speckit/bin/story-suites.mjs:42 MISSION_SHELL_DIRS = ['packages/mission-shell', 'packages/mission-ui', 'vendor/ocelle'] (a phase 2 change in packages/mission-ui selects the mission-shell suite); plan § Forks F1 (a) turns on mission-shell's unit project",
+        "plan.md § Phases 3 and § Project Structure list only 'test/shell/{banners,refresh}.test.ts, test/ocelle-registration.test.ts' for mission-shell",
+        "plan.md D4: 'A failing test without a matching token gap entry ... is not listable and blocks.'"
+      ],
+      "claim": "G2 swaps sk-button to ocelle-button in sk-mission-shell, so banners A1 (Retry count 1) and the degraded case fail at phase 2's head in a selected suite. No token gap explains these failures, so under the plan's own D4 they block phase 2. In phase 3, ConnectionBanner renders ocelle-notice and props.test.ts:189 then finds no sk-notice and fails. That file is not in the phase 3 work list.",
+      "remedies": [
+        "Move the banners.test.ts selectors that reach into mission-ui's shadow root (lines 202, 224) into G2's red/green pair. Add packages/mission-shell/test/shell/props.test.ts to phase 3's files and to the load baseline's expected-failure grouping."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-004",
+      "severity": 3,
+      "title": "The artifact screen's template allowlist rejects every ocelle-* tag, attribute and listener, and the plan never schedules the edit",
+      "evidence": [
+        "eslint.config.mjs:195-199 comment: the reviewed named lists were 'DERIVED by IC-06b ... a name a later work package needs is a change request, not an edit'",
+        "eslint.config.mjs:236-258 allowTags lists 'button', 'sk-button', 'sk-notice', 'dl', 'dt', 'dd', 'progress' and no ocelle-* tag; :259 allowListeners: []",
+        "eslint-rules/markdown-renderer.mjs:456 reports any tag not in allowTags; :471 any listener outside ['@click', '@keydown'] (:209); :475 any attribute outside the allowlist",
+        "plan.md D11 and research.md R7: the only artifact-screen lint entries handled are 'eslint 233-235, 252-253 ... re-worded', in phase 4",
+        "plan.md D6: listeners move to 'ocelle-pill-tag-activate'; D7: '<ocelle-pill-tag interactive label=… title=…>'"
+      ],
+      "claim": "G2 (button, notice, E-29 pill) and G6 (facts, empty state, progress) swaps in sk-artifact-screen add tags (ocelle-button, ocelle-notice, ocelle-pill-tag, ocelle-facts, ocelle-fact, ocelle-empty-state, ocelle-progress). They also add attributes (label, interactive, status, layout, wrap, value, max, value-text, slot...) and possibly a listener (@ocelle-pill-tag-activate). The active eslint gate's rule reports each one. The plan defers all lint-register work to phase 4 and lists only the tone/announce/variant lines, so every phase 2 head fails eslint. The register's own header requires a change request for new names, and the plan does not account for that step.",
+      "remedies": [
+        "Add to the plan a named allowlist change for the artifact screen (tags, attributes, bindings and listeners per swap), made in the same green commits as the G2 and G6 artifact swaps. State whether it needs the change request the register's header demands, and remove sk-button, sk-notice and the raw 'button' entry when E-29 retires."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-005",
+      "severity": 3,
+      "title": "New composed Ocelle events leak through Studio element boundaries, and the existing leak audits cannot see them",
+      "evidence": [
+        "vendor/ocelle/elements/dist/ocelle-button.js:510 'ocelle-button-activate' { bubbles: true, composed: true }; ocelle-form-input.js:107 'ocelle-form-input-change' bubbles, composed; ocelle-segmented-choice.js:214 bubbles, composed; ocelle-pill-tag.js:637 bubbles, composed",
+        "packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts:439-440 'Library events stop at the shell: only the declared `sk-*` events cross its boundary.'",
+        "plan.md D6: 'Where a Studio element stopped the Spec Kitty library event ... it stops the Ocelle event in the same place, so no new event leaks to hosts.'",
+        "packages/mission-ui/test/sk-artifact-screen.composition.test.ts:39 the audit records only event.type.startsWith('sk-'); packages/mission-ui/test/sk-mission-shell.test.ts:877 the 'only declared sk-* events' test filters on 'sk-'"
+      ],
+      "claim": "D6 only re-points existing stops. Every ocelle-button click now also emits a composed ocelle-button-activate. The missions search emits ocelle-form-input-change, the filter group emits ocelle-segmented-choice-change, and the E-29 pill emits ocelle-pill-tag-activate. None of these had a Spec Kitty counterpart that was stopped, so all of them now reach the shell and the hosts. That breaks the documented 'only declared events cross' boundary (constitution III, US3). The existing audits filter on the 'sk-' prefix, so they stay green and the leak is never caught.",
+      "remedies": [
+        "Extend D6: each Studio element stops every ocelle-* event at its own shadow boundary (or the plan states which ocelle-* events are allowed to cross, and why). Extend the leak audits (composition audit, sk-mission-shell declared-events test, board and nav-item leak tests) to the 'ocelle-' prefix in G1's red commit."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-006",
+      "severity": 2,
+      "title": "D8's 'delete every part rule' contradicts the mapping record for form-input and metric and would expose the visually hidden search label",
+      "evidence": [
+        "plan.md D8: 'Every project rule whose selector targets a part of a swapped Spec Kitty element is deleted, not translated; layout-only rules ... only where a layout test requires them'",
+        "contracts/ocelle-mapping.md: sk-form-input 'attributes and parts `label`, `control` match'; sk-metric 'parts `value`, `label` kept'",
+        "packages/mission-ui/src/elements/sk-missions-screen/sk-missions-screen.ts:93-95 'sk-form-input::part(label) { ${visuallyHidden} }' with the comment 'The search label is named for assistive technology and takes no layout space.'",
+        "packages/mission-ui/src/elements/sk-open-project-dialog/sk-open-project-dialog.ts:121 and :162 sk-form-input::part(label|control) paint; packages/mission-ui/src/elements/sk-pipeline-screen/pipeline-parts.ts:174-186 sk-metric::part(metric|value|label)"
+      ],
+      "claim": "Because the part names match, the mapping record implies these rules carry over. D8 and FR-012 say part overrides are dropped. Under D8 the missions search label, now visually hidden through ::part(label), becomes visible text above the field. That changes the screen's content (SC-008), no layout test requires the rule, and the mapping record does not mention it.",
+      "remedies": [
+        "Give each form-input and metric part rule its own keep or drop decision in the mapping record. Keep the visually hidden search label through a documented means (the ocelle-form-input 'label' part, recorded as a non-paint rule allowed by FR-012) and pin it with a test in G1."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-007",
+      "severity": 2,
+      "title": "Research R7 does not enumerate the full exception list FR-022 asks for",
+      "evidence": [
+        "spec.md FR-022: 'The plan enumerates the full list from the two lint configurations'",
+        "eslint.config.mjs:270-287 shell-parts.ts sk-progress ruling (2026-10-02); :351-354 projects row-parts/state-parts sk-progress (WP06 ruling); :435-445 drift table-parts sk-data-table, detail-parts sk-facts, state-parts sk-empty-state/sk-progress",
+        "research.md § R7 table: rows E-01, E-02, E-03 + Ops/pipeline, E-17, E-27, E-29, E-18, E-31, E-34, E-22 and the artifact allowances only"
+      ],
+      "claim": "Five per-file class allowances for families this mission swaps (progress, data table, facts, empty state) are absent from R7. D11 drives retirement from R7. These entries stay behind and keep permitting the retired class families. That weakens the active eslint gate after #11's families are gone.",
+      "remedies": [
+        "Add the shell-parts, projects row/state-parts and the three drift-screen blocks to R7 with their outcome (retired), and cite their line ranges."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-008",
+      "severity": 2,
+      "title": "Light-theme stories cannot render: preview pins dark on every story, and the plan does not change that",
+      "evidence": [
+        "apps/storybook/.storybook/preview.ts:14 document.documentElement.setAttribute('data-theme', 'dark') and the decorator at :20-23 sets 'dark' before every story",
+        "plan.md D9: 'stories for both themes and narrow width are reviewed through the `visual` lens'; spec.md § Edge Cases 'Each theme is checked in stories'",
+        "plan.md D2 (Storybook): 'preview.ts imports only @ocelle/tokens/tokens.css and the mission-ui manifest'; no theme change is planned"
+      ],
+      "claim": "With the visual gate dormant, stories are the only review surface for themes, and no story can show the light theme. The spec's both-themes edge case and D9's story review cannot be met as planned.",
+      "remedies": [
+        "Plan a preview change, such as a theme global or toolbar that the decorator reads in place of the hard-coded 'dark', so each story renders in both themes. Or drop the story claim and state that the D9 theme test is the only light-theme evidence."
+      ]
+    },
+    {
+      "id": "PLAN-FRESH-1-009",
+      "severity": 1,
+      "title": "Internal inconsistencies on the phase of exception re-reading and the token gap record's file",
+      "evidence": [
+        "research.md § R7 last paragraph: 'Phase 3 re-reads both registers' vs plan.md D11 and § Phases 4: exceptions in phase 4",
+        "plan.md D4: 'The token gap record (`data-model.md`)' vs data-model.md: 'Token gap record (`token-gaps.md`, FR-020)' and quickstart.md § 2 'token-gaps.md'"
+      ],
+      "claim": "Implementers and reviewers get two answers for when exceptions are re-read and where the token gap record lives.",
+      "remedies": [
+        "Change research R7 to 'Phase 4' and plan D4 to `token-gaps.md`."
+      ]
+    }
+  ]
+}

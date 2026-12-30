@@ -1,0 +1,131 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "architecture",
+  "reviewer": "architect-andy",
+  "input_digest": "sha256:f60b3e7dd305fc744201569cc6ec2c85888751405404cce343a46c4717551115",
+  "findings": [
+    {
+      "id": "PLAN-ARCHITECTURE-1-001",
+      "severity": 3,
+      "title": "The F1 (a) prerequisite cannot land green on main as described, and the plan leans on an interface it does not pin",
+      "evidence": [
+        "plan.md § Forks F1 (a) and § Phases step 0: the 032 change 'adds a mission-ui story suite ... and turns on mission-shell's unit project ... It lands on main; this branch merges main ... before phase 1. This mission changes no tooling.'",
+        "gates/dormant.json gates.unit-tests: 'mission-ui's tests import @spec-kitty/*, and 12 of mission-shell's 31 browser test files mount mission-ui elements that do'. On main every mission-ui test file and those 12 shell files fail to load (a bare package, exit 2, research.md § R4).",
+        "tooling/speckit/bin/story-suites.mjs:38 SHARED_DIRS = ['contracts/', 'tooling/speckit/', '.specify/extensions/story/'] (a changed shared input selects every suite), and :42 MISSION_SHELL_DIRS includes packages/mission-ui. A 032 phase changes tooling/speckit/ and so selects the new mission-ui suite and the mission-shell suite with its unit project. On 032's branch (main plus tooling) both are exit 2 (unusable), so 032's own tdd-check cannot pass at a phase head.",
+        "After 032 lands, any other mission's phase that changes a shared input (pnpm-lock.yaml, package.json, tooling/speckit/) or a mission-shell, mission-ui or vendor/ocelle path is unusable (exit 2) until 031 merges.",
+        "Limit of evidence: lane 032 (claude/032-mission-ui-story-suite) has no branch, spec or plan on origin at this review (git branch -r, git log --all), so how it handles this transition cannot be checked."
+      ],
+      "claim": "031's whole evidence chain (§ Evidence, F2 a, F3 a) assumes a suite that cannot run green on main while main still imports @spec-kitty/*. 032 must either ship the suites switched off on main, or run them only where mission-ui loads. In either case 031 has to switch them on or rely on behaviour the plan does not state, which contradicts '031 touches no tooling'. A plan that depends on an undefined interface of another mission is a hidden sequencing step.",
+      "remedies": [
+        "Pin in plan.md § Phases step 0 exactly what 031 needs from 032: the suite ids, which paths select them, the exit mapping, whether the perf project runs, and the transitional state on main while @spec-kitty imports remain (for example, the suites exist but stay unselected or dormant until a named switch flips). Say which mission flips the switch and in which phase. Check this against 032's approved plan before phase 1 starts. If 031 has to flip it, record that tooling edit and its class consequence.",
+        "Give F1 back to the operator with this fact (the prerequisite cannot be green on main before 031's imports are gone) so the operator can choose between F1 (a) with a transitional switch, F1 (b) hand-run logs, or F1 (c) with re-triage."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-002",
+      "severity": 3,
+      "title": "Phase 2's per-group red/green pairs do not fit the story tooling: one recorded red per phase, tests-only red commits, and a red baseline that makes red trivially true",
+      "evidence": [
+        "plan.md § Evidence, Phase 2: 'one red commit per import group G1-G7 ..., each changing only tests, each failing by assertion on the previous green; the D6 surface fixture and the D2 guard test in G1's red commit. tdd-check.sh judges the phase.'",
+        "tooling/speckit/extensions/story/scripts/red.sh: the label must be 'phase' or 'fix-<round>'. At :46, sed -i \"/^$label /d\" red-commits replaces the earlier 'phase' line, so only the last group's red commit is recorded and checked by tdd-check.sh.",
+        "tooling/speckit/extensions/story/story-config.yml test_pathspec counts '**/*.test.ts' and the whole of 'packages/mission-shell/test/**', but nothing else under packages/mission-ui/test. So packages/mission-ui/test/support/ocelle-registered.ts and test/fixtures/public-surface.base.json (plan § Project Structure) are non-test files. red.sh records only tests-only commits, and tdd-check.sh fails 'red commit ... changes non-test files'.",
+        "plan.md § Evidence, Phase 1: the phase 1 head is not green ('every failing test with its first assertion' goes into load-baseline.md). tdd-check.sh step 1 needs only exit 1 from the selected suite, and step 2 needs only that the final tests fail on base. Both hold at any phase 2 commit because baseline tests already fail, whatever the new tests do. 'The previous green' does not exist."
+      ],
+      "claim": "As written, the phase 2 evidence is either refused by the tooling (non-test files in G1's red commit) or recorded but meaningless: six of seven group reds are overwritten, and the remaining red passes because unrelated baseline tests fail. Red-first (constitution VIII) for the largest phase would rest on the reviewer's reading alone, and the plan does not say so.",
+      "remedies": [
+        "Rewrite plan § Evidence for phase 2. Put the runtime helper and the surface fixture in a scaffold commit (scaffold.sh) before the red commit, and for phase 3 put mission-shell's package.json and lockfile change there too. Record one 'phase' red commit with every group's test changes, or say plainly that per-group red commits are history only and that tdd-check sees just the last one. For each red commit, require a phase evidence file that lists the failing test ids that are not in load-baseline.md, taken from the story reporter's per-file results. Make the reviewer check that each group's new or changed tests are among them, so the red cannot be satisfied by the baseline alone."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-003",
+      "severity": 3,
+      "title": "New composed Ocelle events leave Studio shadow roots; the plan claims no new event leaks and handles only the action row",
+      "evidence": [
+        "plan.md D6: 'it stops the Ocelle event in the same place, so no new event leaks to hosts'. The only stops named are sk-mission-shell.ts:440 and the board.",
+        "contracts/ocelle-mapping.md, sk-button row: 'event: native click still fires (no change)'.",
+        "vendor/ocelle/elements/dist/ocelle-button.js:510 dispatches 'ocelle-button-activate' {bubbles: true, composed: true, cancelable: true} on every activation. ocelle-form-input.js:107 dispatches 'ocelle-form-input-change' (composed). ocelle-segmented-choice.js:214 dispatches 'ocelle-segmented-choice-change' (composed). ocelle-pill-tag.js:637 dispatches 'ocelle-pill-tag-activate' (composed). Probe: the in-scope element events listed from vendor/ocelle/elements/custom-elements.json.",
+        "packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts:439-440: 'Library events stop at the shell: only the declared sk-* events cross its boundary.' It stops only 'sk-action-row-activate'.",
+        "packages/mission-ui/test/sk-artifact-screen.composition.test.ts:39: the undeclared-event audit records only event.type.startsWith('sk-'), so after the swap it cannot see any ocelle-* event."
+      ],
+      "claim": "Event names are a contract between the screens, the shell and the hosts (constitution III, FR-015, the spec's edge case 'never leaks a duplicate ... to consumers'). After the swap every button, filter group, search field and pill in every screen emits a composed library event that crosses the Studio element's shadow root and the shell boundary, where today only declared sk-* events cross. Nothing in the plan records, stops or tests this, and the existing audit loses its coverage silently because of the prefix filter.",
+      "remedies": [
+        "In contracts/ocelle-mapping.md, list every event each in-scope Ocelle element dispatches (including ocelle-button-activate and the pill's click) with a decision for each: stopped at the Studio element or shell boundary, or allowed with a reason. Extend D6 so sk-mission-shell stops every ocelle-* event it does not declare, as it stops sk-action-row-activate today. Add a test that records every composed event leaving a Studio element host (not only sk-*-prefixed ones) and asserts that each one is a manifest event, with the existing positive control."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-004",
+      "severity": 3,
+      "title": "The artifact screen swaps require editing the R4 markdown-renderer security allowlist and its pinned gate self-test, and the plan names neither",
+      "evidence": [
+        "eslint.config.mjs:197 comment: 'a name a later work package needs is a change request, not an edit'. The R4 options for elements/sk-artifact-screen/** (allowTags from :237) allow 'sk-button', 'sk-notice' and the E-29 'button', and allowAttributes holds 'tone', 'announce', 'variant', 'class' and 'type' for those library shapes.",
+        "gates/markdown-lint.selftest.ts:394-395 asserts the exact allowTags list ['article', 'button', ..., 'sk-button', 'sk-notice', ...]. The no-io gate is active (gates/dormant.json 'why': eslint, stylelint, no-io, data-driven and manifest are active).",
+        "kitty-specs/artifact-viewer-screen-01M47VP5/contracts/gates.md:116 (R4): the attribute list is an allowlist derived per stub. href, src, srcset, srcdoc, style, ping and on* are never on it, and listing text may appear only in title and aria-label (:132).",
+        "plan.md D7 (E-29 pill: '<ocelle-pill-tag interactive label=… >' with title) and D11 (only 'removes or re-words' entries); research.md § R7, last row (only re-wording the sk-notice and sk-button allowances). plan § Project Structure does not list gates/markdown-lint.selftest.ts. The triage areas are [lit, svelte, frontend, a11y, visual]: no security or ci-perf area (classes.json area_paths: gates/** is ci-perf), and no security lens is in this round."
+      ],
+      "claim": "Swapping the artifact screen to ocelle-button, ocelle-notice, ocelle-pill-tag, ocelle-facts/ocelle-fact, ocelle-empty-state and ocelle-progress fails the active eslint gate unless new tags and attributes (for example interactive, label, layout, wrap, size, value-text) are added to a security allowlist. The pill's label would carry listing text in an attribute the R4 contract does not name. The pinned self-test of an active gate must change too. This is a change to a security rule set and a gate file that the plan does not see, outside the approved areas and without the security lens.",
+      "remedies": [
+        "Enumerate in plan.md D11 and § Project Structure every R4 change: each added tag, attribute and binding with its one-line reason, the never-list unchanged, and the gates/markdown-lint.selftest.ts edit with the case that proves the new names. Record that listing text in ocelle-pill-tag's label stays within R4's 'title and aria-label' rule or is a ruled exception. Ask the operator to confirm this edit is in this mission's scope, with a security-lens review of that change.",
+        "Re-triage to add the security (and ci-perf for gates/**) areas so the R4 and self-test change gets the security lens and the class's review depth."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-005",
+      "severity": 2,
+      "title": "The registration rule is enforced only by tests in suites that CI does not run; the runtime guard cannot detect a missing co-located import",
+      "evidence": [
+        "contracts/registration.md § Guards: a static guard in packages/mission-ui/test/ocelle-registration.test.ts and its twin packages/mission-shell/test/ocelle-registration.test.ts. Under packages/mission-shell/vitest.config.ts, test/** outside test/logic/** is the browser 'unit' project, and gates/dormant.json keeps unit-tests dormant, so CI's mission-shell gate runs only the logic project.",
+        "research.md § R4 ('Every mission-ui test imports src/index.ts, which imports every element'), and every story imports '../../index.js' (for example packages/mission-ui/src/elements/sk-artifact-screen/document.stories.ts:4). Each page therefore loads every element module's ocelle-* imports, so customElements.get(tag) succeeds even when the module that renders the tag lacks its import.",
+        "plan.md D2: 'so a story never hides a missing registration'.",
+        "eslint.config.mjs:481-497: the shell layering block bars svelte and the mission-ui runtime from core/, controller/ and intents/, but not @ocelle/elements, which mission-shell now depends on directly (registration.md rule 4)."
+      ],
+      "claim": "After landing, nothing in CI enforces D2 or rule 3 (no root or browser.js import). The runtime guard proves only 'registered somewhere in the bundle', and the plan presents stories and runtime checks as evidence of per-module registration. The new direct dependency also opens a path for a core/controller/intents module to import a self-registering UI library, which would break the Node logic project's no-DOM layering.",
+      "remedies": [
+        "Add eslint no-restricted-imports (an active gate) for the root '@ocelle/elements' and '@ocelle/elements/browser.js' across packages/*/src. Extend the shell layering block to '@ocelle/elements' and '@ocelle/elements/*' for core/controller/intents. Move the mission-shell static twin under test/logic/ (Node, run by the active mission-shell gate). In D2 and registration.md, state that the static guard is the only per-module enforcement and that the runtime guard proves registration only, not where it comes from."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-006",
+      "severity": 2,
+      "title": "The manifest gate is active and byte-exact at every push, but the plan regenerates the manifest only in phase 4 and with the wrong command",
+      "evidence": [
+        ".github/workflows/ci.yml:210-226 'Gate: manifest' runs 'pnpm manifest:check'. package.json:19 defines manifest:check as 'node scripts/check-manifest.mjs && node scripts/typings.mjs --check'. scripts/check-manifest.mjs regenerates the manifest and requires byte equality with packages/mission-ui/custom-elements.json.",
+        "packages/mission-ui/custom-elements.json:2384 holds the board's event description \"the library's own `sk-action-row-activate` is stopped here\" (from sk-work-package-board.ts:33), which phase 2 (G5, D6) must reword.",
+        "plan.md § Phases 4 'Regenerate the manifest', and quickstart.md:29 'pnpm --filter @moes-media/mission-ui manifest:generate'. The root 'pnpm manifest:generate' (package.json:18) also runs scripts/typings.mjs, which FR-016 asks for ('any typings generated from it for mission-shell updated')."
+      ],
+      "claim": "Any phase 2 or 3 commit that touches analysed JSDoc or public members leaves the committed manifest stale, so the active manifest gate goes red on the PR until phase 4. Using the package-only command would also leave the generated shell typings out of the regeneration that FR-016 requires.",
+      "remedies": [
+        "In plan.md and quickstart.md, regenerate with the root 'pnpm manifest:generate' in every commit that changes the analysed surface or its descriptions, and record 'pnpm manifest:check' at every phase head. Keep phase 4 for the final comparison with the D6 fixture."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-007",
+      "severity": 2,
+      "title": "F3 (a) together with F1 (a) affects other missions until #9, and the plan scopes the consequence to its own phases",
+      "evidence": [
+        "plan.md § Forks F3 (a): 'Phases 2 and 3 heads report the listed tests as failing, so those phases end by operator acceptance'.",
+        "tooling/speckit/bin/story-suites.mjs:38-42: shared inputs select every suite, and the mission-shell suite owns packages/mission-ui and vendor/ocelle. With 032's suites on main and the D4-listed tests failing after 031 lands, every later phase that touches a shared input, mission-shell, mission-ui or vendor/ocelle gets tdd-check 'fail' until #9 lands.",
+        "Lane overlap: origin/claude/030-tool-vocabulary changes packages/mission-ui/src/index.ts and mission-shell sources (git diff --stat against its merge base)."
+      ],
+      "claim": "The cost of F3 (a) is not confined to this mission. Every mission between 031 and #9 that touches these paths inherits failing listed tests and an operator acceptance per phase. The operator decided F3 seeing only this mission's phases.",
+      "remedies": [
+        "Record in plan.md § Complexity Tracking (F3) and in the token-gaps.md hand-off that, until #9 lands, phases of other missions selecting the mission-ui or mission-shell suites will report the listed tests as failing. Name how those phases are judged (for example, the reviewer checks that the failures equal the listed set at a named commit), so the effect is a known, bounded rule and not a surprise in other lanes."
+      ]
+    },
+    {
+      "id": "PLAN-ARCHITECTURE-1-008",
+      "severity": 1,
+      "title": "D9 asks for stories in both themes, but preview.ts pins the dark theme and the plan touches preview.ts only for tokens",
+      "evidence": [
+        "apps/storybook/.storybook/preview.ts:12-22 sets data-theme='dark' at load and again in a global decorator.",
+        "plan.md D9: 'stories for both themes and narrow width are reviewed through the visual lens'. § Project Structure: 'apps/storybook/.storybook/preview.ts  # tokens.css only (phase 1)'."
+      ],
+      "claim": "Light-theme stories cannot render without a preview or decorator change that the plan's inventory leaves out, so this part of D9 has no planned owner.",
+      "remedies": [
+        "Name in D9 and § Project Structure how light-theme stories are produced (a per-story theme parameter honoured by the preview decorator, in a named phase), or drop the both-themes story claim and rely on D9's theme tests."
+      ]
+    }
+  ]
+}

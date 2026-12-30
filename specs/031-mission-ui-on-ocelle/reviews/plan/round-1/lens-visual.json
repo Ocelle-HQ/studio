@@ -1,0 +1,88 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "visual",
+  "input_digest": "sha256:f60b3e7dd305fc744201569cc6ec2c85888751405404cce343a46c4717551115",
+  "findings": [
+    {
+      "id": "PLAN-VISUAL-1-001",
+      "severity": 3,
+      "title": "The Storybook canvas stays unpainted while the dark theme is forced, so dark-theme Ocelle text sits on a white page and the review surface hides content",
+      "evidence": [
+        "plan.md § D3 (line 100): \"`preview-head.html` is not changed (its `--sk-*` uses are #9's).\"",
+        "apps/storybook/.storybook/preview-head.html:2 sets `data-theme` to 'dark'; lines 7-8 paint `html, body` with `background: var(--sk-surface-page); font-family: var(--sk-font-sans);`. research.md § R2 (line 333): vendor/ocelle defines no `--sk-*` property, so both declarations resolve to nothing and the canvas falls back to the browser default (white).",
+        "apps/storybook/.storybook/preview.ts:14 and the decorator at :22-25 also force `data-theme=\"dark\"` on every story.",
+        "vendor/ocelle/tokens/dist/tokens.css:196 and :204: under `:root[data-theme=\"dark\"]`, `--ocelle-color-ink: #EDE9E1` (near white). tokens.css sets no `background` or `color` on `:root`/`body` (grep for background/color-scheme properties finds only custom properties). vendor/ocelle/elements/dist/ocelle-section-header.js:131 sets `color: var(--ocelle-color-ink)` with no background of its own.",
+        "plan.md § D9 (lines 151-152): \"stories for both themes and narrow width are reviewed through the `visual` lens. Visual differences caused by D4 are expected and are not findings unless they hide content or controls.\""
+      ],
+      "claim": "After phase 1, every story renders Ocelle's dark-theme ink (#EDE9E1) on a white canvas, because the only canvas paint comes from an unresolved `--sk-*` value and the theme is pinned to dark in three places. This is not cosmetic: headings, section headers and other unboxed text become nearly invisible (about 1.2:1 against white). That is the case D9 itself calls a finding, \"hide content\". But the plan freezes the file that causes it (D3), and the stories are the review surface the spec relies on while the `visual` gate is dormant (spec.md Edge Cases, lines 263-266; Assumptions, lines 441-443). Visual review of phases 2-3 would look at screens whose content cannot be read, and the reviewer cannot tell a broken swap from the canvas defect.",
+      "remedies": [
+        "Paint the Storybook canvas from Ocelle tokens now: change preview-head.html `html, body` to `background: var(--ocelle-color-canvas); color: var(--ocelle-color-ink); font-family: var(--ocelle-font-sans);`. This uses no `--sk-*` and so is not #9's rename. Record the change in plan § D3 and Project Structure.",
+        "Keep preview-head.html as it is, but pin Storybook to `data-theme=\"light\"` until #9 (preview-head.html:2, preview.ts:14, :22-25), so Ocelle's light ink (#15130F) is readable on the default white canvas. Record in D9 that dark-theme review waits for #9."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-002",
+      "severity": 2,
+      "title": "\"Stories for both themes\" cannot exist: preview forces dark on every story, and new stories would break baseline parity under a mission that adds no baselines",
+      "evidence": [
+        "spec.md Edge Cases (lines 263-264): \"Each theme is checked in stories and through the visual review lens\"; plan.md § D9 (line 151): \"stories for both themes and narrow width are reviewed\".",
+        "apps/storybook/.storybook/preview.ts:14 `document.documentElement.setAttribute('data-theme', 'dark');` and the global decorator at :22-25 sets dark again before every story; preview-head.html:2 does the same; apps/storybook/playwright.config.ts `colorScheme: 'dark'`. No story sets a theme (grep for `data-theme|colorScheme|globals` in packages/*/src/**/*.stories.ts finds nothing).",
+        "plan.md § D2 / contracts/registration.md rule 6: preview.ts imports only tokens.css and the manifest; Phase 1 only switches tokens and drops preview.ts:7. No change to the theme pin is planned.",
+        "apps/storybook/tests/visual/stories.visual.spec.ts:146-148 fails on \"stories without a baseline\"; spec.md Assumptions (line 443): \"No baseline is updated by this mission.\""
+      ],
+      "claim": "No story can show the light theme: a story that set `data-theme=\"light\"` itself would be overwritten by the global decorator. So the spec's \"each theme is checked in stories\" and D9's both-theme stories cannot be met without a preview change the plan does not make. Adding theme stories to get around this would leave the `visual` harness's parity test with stories that have no baseline, in a mission that must not add baselines. The one-theme breakage the spec names (line 263) then has no story to show it.",
+      "remedies": [
+        "Plan a Storybook theme global in preview.ts (the decorator reads a `theme` global or parameter, default dark), switched through the toolbar for review, with no new stories and so no new baselines. Name the change in D2/D9 and Project Structure.",
+        "Narrow the spec and plan: stories show the dark theme only. Light-theme evidence comes only from D9's vitest theme test, and light-theme stories are handed to #17 with its baselines. Re-word spec.md Edge Cases \"Both themes\" to match."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-003",
+      "severity": 2,
+      "title": "The visual harness asserts the Inter font on every story, and @ocelle/tokens loads only Schibsted Grotesk; the plan neither handles nor hands this off",
+      "evidence": [
+        "apps/storybook/tests/visual/stories.visual.spec.ts:93-96: `expect(loadedFaces.some((f) => /inter/i.test(f)), 'Inter font loaded, ...').toBe(true);`, run before every screenshot.",
+        "vendor/ocelle/tokens/dist/tokens.css:1-3: the only `@font-face` is `font-family: \"Schibsted Grotesk\"`; vendor/ocelle/tokens/dist/fonts holds only SchibstedGrotesk-wght.woff2 and OFL.txt; grep -i inter in tokens.css finds nothing.",
+        "plan.md § D3: tests and preview.ts import `@ocelle/tokens/tokens.css`; Project Structure (lines 233-252) does not list apps/storybook/tests/visual/.",
+        "spec.md Background (lines 28-30): the blocked list includes \"the dormant gates `typecheck`, `unit-tests`, `storybook-build` and `visual`\"; triage/031-mission-ui-on-ocelle.md:159 gives #17 \"Baselines and design review\" only."
+      ],
+      "claim": "Once preview loads Ocelle tokens, every one of the 341 stories fails the `visual` harness at line 96, before the screenshot comparison, whatever the baselines say. This is a font check tied to Spec Kitty in the harness, not a baseline. #17 owns re-baselining, and nothing in the spec, plan or triage gives this assertion to anyone. The Q4 reactivation and #17 would find a harness that cannot pass for a reason this mission introduced. The spec presents the mission as unblocking `visual`, but the record does not say that `visual` stays blocked by more than baselines.",
+      "remedies": [
+        "Record in the plan (D10 or a hand-off list) and in the mapping record that `stories.visual.spec.ts:96` asserts Inter, which `@ocelle/tokens` at ca11119 does not provide, and hand it explicitly to #17 with the baseline regeneration.",
+        "Change the assertion in this mission to the Ocelle sans family (`/schibsted grotesk/i`), keeping its anti-vacuity purpose, and add apps/storybook/tests/visual/stories.visual.spec.ts to Project Structure and phase 1."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-004",
+      "severity": 2,
+      "title": "No planned check catches a Spec Kitty library tag left in a story; with preview no longer registering elements, it renders as an inert unknown element",
+      "evidence": [
+        "Library tags written directly in story templates: packages/mission-ui/src/elements/sk-projects-screen/sk-projects-screen.stories.ts:36 and sk-projects-screen.tiers.stories.ts:19 (`<sk-button slot=\"top-bar-actions\" size=\"icon\" variant=\"ghost\">`), sk-mission-shell.stories.ts:172 (same), sk-shell-tree.stories.ts:25 and sk-shell-nav-item.stories.ts:15,90 (`<sk-notice tone=\"info\">`).",
+        "contracts/registration.md § Guards: the static guard finds tags \"by `<ocelle-[a-z-]+` in the raw source\" and checks only that `ocelle-*` tags and imports match. The runtime guard walks Studio elements' trees in the vitest state tests, not story renders. quickstart.md § 1 greps import statements only.",
+        "plan.md § D10 runs only `storybook build` over the stories. The `visual` harness (stories.visual.spec.ts) is dormant. Its settle step walks only `STORY_ELEMENT` (`#storybook-root > *:first-child > *:first-child`, line 20), so a sibling such as the `<sk-notice>` after `<sk-shell-tree>` in sk-shell-tree.stories.ts:25 is never visited, and line 97 checks only that the root tag is registered.",
+        "spec.md FR-006/FR-007: \"Every Studio element and story MUST render ...\"; spec.md Edge Cases: \"a passing render alone is not evidence\"."
+      ],
+      "claim": "FR-006 and FR-007 cover stories, but nothing the plan runs can fail when a story keeps `<sk-button>` or `<sk-notice>`. After phase 1 drops preview.ts:7, such a tag is silently undefined (spec Edge Case \"A tag is rendered but not registered\"). The Storybook build still passes, the static guard sees no `ocelle-` tag to compare, and the story shows a blank slot or bare text that a reviewer can miss. A story view state can therefore regress with no evidence.",
+      "remedies": [
+        "Extend the static guard in contracts/registration.md (both packages, `src/**/*.ts` including `*.stories.ts` and `story-support/`) to fail on any of the 12 Spec Kitty library tags (`<sk-button`, `<sk-notice`, ...) and the 9 class-family prefixes (`sk-facts`, `sk-progress`, ...), with the Studio `sk-*` element tags excluded by name. Add it to G1's red commit."
+      ]
+    },
+    {
+      "id": "PLAN-VISUAL-1-005",
+      "severity": 2,
+      "title": "D9's theme test cannot fail on the one-theme breakage the spec names: it asserts only registration, non-zero boxes and a token that the theme attribute itself sets",
+      "evidence": [
+        "plan.md § D9 (lines 144-146): the theme test \"asserts every rendered `ocelle-*` element is registered and has a non-zero box, and that the Ocelle tokens of the active theme resolve on the host (`--ocelle-color-scheme` equals the theme)\".",
+        "vendor/ocelle/tokens/dist/tokens.css:54 `--ocelle-color-scheme: light;` under `:root`, :231 `--ocelle-color-scheme: dark;` under `:root[data-theme=\"dark\"]`: the value follows the attribute the test sets, whatever any element renders.",
+        "spec.md Edge Cases (line 263): \"Loading `@ocelle/tokens` while project CSS uses `--sk-*` can break one theme only.\" plan.md § D9 (line 143) promises \"Evidence that can fail, not stories alone\"."
+      ],
+      "claim": "Every D9 theme assertion passes the same way in both themes as long as the tokens.css import and registration work. Those are already pinned by D3 and the D2 runtime guard. A screen whose text becomes unreadable in one theme (the case in PLAN-VISUAL-1-001: dark ink on an unpainted background) passes this test. With the `visual` gate dormant, D9 is the only check that can fail for themes, and as planned it cannot fail for the regression the spec describes.",
+      "remedies": [
+        "Add to D9's theme test a per-theme assertion that can fail: for each screen's ready state, the computed `color` of headings and primary text in Ocelle elements differs between the light and dark runs, and has at least 4.5:1 contrast against the nearest ancestor with a non-transparent background (falling back to the document canvas). Name the elements it samples."
+      ]
+    }
+  ]
+}

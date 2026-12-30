@@ -1,0 +1,143 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "testability",
+  "input_digest": "sha256:f60b3e7dd305fc744201569cc6ec2c85888751405404cce343a46c4717551115",
+  "findings": [
+    {
+      "id": "PLAN-TESTABILITY-1-001",
+      "severity": 3,
+      "title": "Phase 2's 'one red commit per import group G1-G7' cannot be recorded, and every red there is red because of the baseline",
+      "evidence": [
+        "plan.md § Evidence (F1 a, F2 a): 'Phase 2: one red commit per import group G1-G7 (§ Phases), each changing only tests, each failing by assertion on the previous green ... `tdd-check.sh` judges the phase.'",
+        ".specify/extensions/story/scripts/red.sh:20 accepts only the labels 'phase' or 'fix-<round>', and red.sh:46 `sed -i \"/^$label /d\" \"$dir/red-commits\"` deletes the earlier line with the same label, so each later G-group red replaces the one before it",
+        ".specify/extensions/story/scripts/tdd-check.sh:141 judges a red commit only by the exit code of the whole selected suite (check_red_exit: 1 = red); no test-level check is made",
+        "plan.md § Evidence Phase 1: the load baseline records 'every failing test' at phase 1's head as 'the red baseline phase 2 must turn green'; plan.md § Evidence: 'Any D4-listed test at a phase head makes `tdd-check.sh` report `fail`'. So the suite exits 1 at every phase-2 commit whether or not the new tests fail",
+        "plan.md § Evidence: 'each failing by assertion on the previous green': within phase 2 no commit is suite-green (Complexity Tracking: the whole suite is green 'only ... once every group is swapped')"
+      ],
+      "claim": "The plan says tdd-check.sh shows red-first for each of the seven groups. It cannot. Only one 'phase' red commit survives in red-commits. That one, and every unrecorded group red, exits 1 because of the phase-1 baseline failures and the D4-listed token tests, not because the group's new or rewritten tests fail. Check 2 (final tests fail on base) passes for the same reason. A group whose rewritten tests pass vacuously, or were never made stricter, would still show as red. So the constitution VIII evidence for the largest phase of the mission proves nothing.",
+      "remedies": [
+        "State in plan § Evidence that tdd-check.sh records and judges a single 'phase' red, and that its suite-level exit is satisfied by the baseline. For each group G1-G7 (and the D9 pair), add test-level evidence, judged by the reviewer: a redacted record (e.g. reviews/phase-2/red-G<N>.md) that names every test case added or changed in the red commit. Each named case must fail by assertion at the red commit, using a vitest JSON or verbose report filtered to those cases, and pass at the group's green commit. Cases that pass at the red commit must be named as regressions with no red claim."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-002",
+      "severity": 3,
+      "title": "The D6 public-surface test compares the base manifest with a fixture taken from that same manifest until phase 4, so it can be neither red nor protective in phases 2-3",
+      "evidence": [
+        "plan.md D6: 'A surface test compares the regenerated `custom-elements.json` public surface ... with a fixture extracted from the base manifest (`test/fixtures/public-surface.base.json`, committed in phase 2's first red commit)'",
+        "plan.md § Phases 4: 'Regenerate the manifest' happens only in phase 4; plan.md § Project Structure: 'packages/mission-ui/custom-elements.json  # regenerated (phase 4)'",
+        "packages/mission-ui/test/surface-freeze.test.ts:6 `import manifest from '../custom-elements.json';`: in vitest the manifest is the committed file, not one regenerated at test time",
+        ".github/workflows/ci.yml:210-226 runs the active gate `manifest` (`pnpm manifest:check`); scripts/check-manifest.mjs regenerates and 'require[s] byte equality with the committed file'"
+      ],
+      "claim": "In G1's red commit the fixture and the committed manifest are the same bytes, so the surface test passes and is not red. Until phase 4 regenerates the manifest, the test keeps comparing the base manifest with itself. A G2-G7 change that drops a slot, a part or an event from a Studio element passes the surface test in every phase-2 and phase-3 review. Separately, the active manifest gate fails on any phase-2 commit whose source changes the analyser output, because regeneration waits for phase 4.",
+      "remedies": [
+        "Regenerate custom-elements.json (and the mission-shell typings) in every green commit that changes a Studio element's source, as the active manifest gate already requires. Commit the surface fixture and test in phase 1 or as a stated regression guard with no red claim, not in G1's red commit. The plan then says the surface test checks each group's green commit against the base fixture."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-003",
+      "severity": 3,
+      "title": "Sixty existing absence assertions on Spec Kitty library selectors become vacuously true after the swap, and nothing in the plan detects them",
+      "evidence": [
+        "packages/mission-ui/test/wp-review-parts.test.ts:237 `expect(second.querySelectorAll('sk-button')).toHaveLength(0);`; wp-facts-parts.test.ts:423 `querySelector('.sk-empty-state')).toBeNull()`; sk-artifact-screen.payload.test.ts:124 `querySelector('[data-refusal] sk-button')).toBeNull()`",
+        "probe: grep -rnE over packages/mission-ui/test for a retired library tag or class followed by `.toBeNull()`, `.length).toBe(0)` or `.toHaveLength(0)` -> 60 lines; grep -rlE for any retired library tag or class -> 85 test files (787 references)",
+        "plan.md § Technical Context Scale/Scope: 'about 30 test files whose library selectors change'",
+        "spec.md US2 scenario 1 and SC-008: the rendered tree contains no Spec Kitty library tag or class family, and 'only library tag or class selectors change'; quickstart.md § 1 checks only import statements"
+      ],
+      "claim": "When the swap renders ocelle-button instead of sk-button, an assertion that no sk-button exists passes for the wrong reason. Nothing turns red and no review diff points at it. A test that kept its old selector loses its meaning, and US2 scenario 1 ('no Spec Kitty library tag ... remains') has no planned test at all. The plan counts about 30 affected test files where the repository has 85, which also understates the phase-2 review.",
+      "remedies": [
+        "Add to G1's red commit a guard test, in both packages, that fails while any file under packages/mission-ui/test or packages/mission-shell/test names a retired library tag or class selector from US2 scenario 1 (Studio sk-* element tags are excluded by an explicit list). Extend the runtime helper (test/support/ocelle-registered.ts) to fail when a rendered tree, light or shadow, contains a retired library tag or class. Correct the Scale/Scope count from the code."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-004",
+      "severity": 3,
+      "title": "FR-019's 'change only the selector' cannot hold for the board and filter-group keyboard tests, which assert Spec Kitty internals Ocelle does not document",
+      "evidence": [
+        "spec.md Edge Cases: 'the rewrite keeps the asserted behaviour ... and changes only the selector (FR-019)', and '... never against Ocelle's undocumented internals'; spec.md FR-019: 'Existing keyboard and accessibility tests MUST keep every assertion'",
+        "packages/mission-ui/test/sk-filter-toggle-group.test.ts:401-413: `expect(ringed).toBeInstanceOf(HTMLButtonElement)` and `outlineColor` compared with a probe of `var(--sk-border-focus)`",
+        "vendor/ocelle/elements/custom-elements.json: ocelle-segment has parts [] and slots ['', 'icon']; dist/ocelle-segment.js draws the ring as `:host(:focus-visible)::after`, so after the swap the focused element is the ocelle-segment host, not an HTMLButtonElement with an outline",
+        "packages/mission-ui/test/sk-work-package-board.test.ts:426-447: `scroller.getAttribute('role')).toBe('region')` on `.sk-workflow-board__scroller`, with Tab stops classified by that class; ocelle-workflow-board has parts [] and its manifest says it 'is a tab stop and a named region, only while the lanes' minimum widths exceed its size'",
+        "contracts/ocelle-mapping.md sk-workflow-board row: 'region and tab stop only while overflowing (keyboard tests decide; difference recorded)'"
+      ],
+      "claim": "These tests assert the instance type, the outline property and an internal scroller's role attribute. After the swap those facts do not exist, and no change of selector brings them back. The implementer must change what the assertions check, which FR-019 forbids, and the plan gives no rule for what to check instead. The reviewer is left to judge, without a criterion, whether a rewritten keyboard test is weaker. The mapping record's 'keyboard tests decide' is circular, because the tests are the thing being rewritten.",
+      "remedies": [
+        "Add to the plan, or to contracts/ocelle-mapping.md, a rewrite table covering every existing keyboard or accessibility test that asserts a Spec Kitty internal. Each row names the old assertion and the documented observable that replaces it: Tab stop = the focused host's localName and row-id; region = the accessible role and name of ocelle-workflow-board read through the browser's accessibility API (e.g. page.getByRole('region', { name })); focus ring = getComputedStyle(segmentHost, '::after') with outline style not 'none' and non-zero width, not compared with a --sk-* value. Amend FR-019's wording from 'only the selector' to 'the same behaviour through the documented surface, per that table'."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-005",
+      "severity": 3,
+      "title": "The D4 'listed test' path lets keyboard and accessibility assertions be handed to #9, contrary to FR-017, FR-019 and SC-006",
+      "evidence": [
+        "plan.md D4: a test is listable when its 'failure message ... involve[s] a value derived from that property'",
+        "packages/mission-ui/test/sk-filter-toggle-group.test.ts:401 'the focus ring is the library focus ring (token colour, solid)': expected colour from `var(--sk-border-focus)`, which resolves to nothing once only @ocelle/tokens loads (research.md R2: 'vendor/ocelle defines no `--sk-*` custom property')",
+        "packages/mission-ui/test/sk-projects-screen.a11y.test.ts:330 (PR-31 forced colours) reads `--sk-surface-page` directly",
+        "spec.md FR-019: 'none is removed, loosened or re-baselined to pass'; SC-006: '0 existing keyboard or accessibility assertions are removed or loosened'; US5 scenario 4: visible focus indicator"
+      ],
+      "claim": "A failing focus-ring or forced-colours test meets D4's criterion. It can be listed and handed to #9, and the phase then ends by operator acceptance. In that case US5 scenario 4 (visible focus indicator) and part of FR-017 land with no passing test, through a route the plan presents as only about token values. SPEC-1-04 and FR-019 overlap here, and the plan does not say which one wins.",
+      "remedies": [
+        "Exclude keyboard and accessibility tests (files *.a11y.test.ts, *.keyboard.test.ts and any test asserting focus, ring, role, name or forced colours) from D4 listing. Each must be rewritten to an observable that does not depend on --sk-* values, as in the rewrite table, and pass at the phase head. The plan states this rule in D4 and in data-model.md § Listed test."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-006",
+      "severity": 2,
+      "title": "'Announced' has no defined observable: Ocelle's announcer is internal and timed, and D5 re-baselines an existing announcement assertion",
+      "evidence": [
+        "spec.md FR-018 'Notices that were announced ... MUST still be announced'; US4 scenario 1 'is announced to assistive technology as before'; plan.md § Phases 3: 'a test that mounts both components without mission-ui and asserts registration and announcement'",
+        "vendor/ocelle/elements/dist/live.js header: 'Internal, not an entry point: not exported from index.ts or browser.ts and not in the manifest', with a 150 ms or 350 ms delay doubled before writing and a 5000 ms hold",
+        "packages/mission-shell/test/shell/banners.test.ts:58-60 asserts `getAttribute('announce')` equal to the row's 'polite'/'assertive'; packages/mission-shell/src/ui/ConnectionBanner.svelte:9 `reconnecting: { tone: 'attention', announce: 'polite' }`",
+        "plan.md D5: 'ConnectionBanner \"reconnecting\" becomes `warning` and therefore assertive ... the banner test asserts the new mapping table'"
+      ],
+      "claim": "The plan does not say what a test should observe to prove an announcement. The live region is undocumented, so asserting it breaks the spec's rule against testing Ocelle internals, and its timing makes such tests slow and flaky. An attribute check alone proves configuration, not announcement. Separately, D5 changes an existing accessibility assertion's expected value (reconnecting: polite to assertive), which FR-019 forbids as re-baselining, and it does so without a spec-level decision.",
+      "remedies": [
+        "Define in the plan the asserted observable for FR-018 and US4 scenario 1. That is the documented contract: the `announce` property is true and the tone is one whose documented politeness matches the expected value (polite for info, success and neutral; assertive for warning and danger, per the ocelle-notice manifest entry). Record that the live-region behaviour is covered by Ocelle's own tests at ca11119. Take the reconnecting politeness change to the operator as an explicit FR-018/FR-019 decision, recorded in the spec, before its expected value changes in banners.test.ts."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-007",
+      "severity": 2,
+      "title": "The registration guards pass vacuously: the runtime helper passes on an empty set and is masked by src/index.ts, and the static guard passes on an empty glob",
+      "evidence": [
+        "contracts/registration.md § Guards: the runtime guard 'fails, naming the tag, for any `ocelle-*` element whose `customElements.get(tag)` is undefined'; plan.md D2/§ Evidence put the guard and helper in G1's red commit",
+        "research.md R4: 'Every mission-ui test imports `src/index.ts`, which imports every element'; e.g. packages/mission-ui/test/surface-freeze.test.ts:7 `import '../src/index.js';`",
+        "plan.md D2: the static guard reads `import.meta.glob('../src/**/*.ts', { query: '?raw', eager: true })` and checks set equality per file"
+      ],
+      "claim": "When G1's red commit lands, no ocelle-* tag is rendered yet, so the runtime helper finds nothing and passes. Later, every test loads src/index.ts, which pulls in every module's per-element imports. A module that forgot its own import still gets its tag registered at runtime, so SC-005's runtime assertions cannot fail for the FR-013 defect they claim to cover. The static guard also passes if the glob matches no file, for example after a path or query change. Neither guard can be shown red on the defect it targets.",
+      "remedies": [
+        "Make the runtime helper take the expected ocelle-* tag set for each view state, and assert that the set is non-empty and equal to the rendered set as well as registered. Make the static guard assert a minimum file count and the presence of named known files. Add to G1's red commit one planted-defect case per guard, a fixture module that renders a tag without importing it, which the guard must reject. State in D2 that FR-013 is proven by the static guard and FR-014 by the runtime helper."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-008",
+      "severity": 2,
+      "title": "D9's theme, narrow-width and long-text tests have no implementation to drive, so their 'own red/green pair' cannot be honestly red",
+      "evidence": [
+        "plan.md § Phases 2: 'then D9's theme, narrow-width and long-text tests (their own red/green pair)', after G7",
+        "plan.md D9: the theme test asserts registration, a non-zero box and '`--ocelle-color-scheme` equals the theme'; vendor/ocelle/tokens/dist/tokens.css defines `--ocelle-color-scheme: light;` and `: dark;`, which holds from phase 1 when tokens.css is loaded",
+        "packages/mission-ui/test/sk-drift-screen.a11y.test.ts:311-312 and sk-artifact-screen.refusal.test.ts:182 already assert scrollWidth <= clientWidth at narrow width"
+      ],
+      "claim": "After G7's green commit, every D9 assertion either already holds (the tokens resolve, the elements are registered and boxed) or depends on layout that the earlier groups already set. A D9 red commit therefore passes, and red.sh refuses to record it, or it exits 1 only because of the D4-listed tests (see PLAN-TESTABILITY-1-001). No green change exists for it to drive, and the SPEC-2-03 'evidence that can fail' is never shown failing.",
+      "remedies": [
+        "Move each D9 assertion into the red commit of the group whose swap it covers: theme and registration into each screen's state tests in G1-G7; 390 px overflow for the shell frame into G4 and for projects and the work package screen into G5; long text into G2 (E-29 pill), G5 (action row) and G6 (WP facts). Any assertion that stays a pure regression check is declared as such, with no red claim."
+      ]
+    },
+    {
+      "id": "PLAN-TESTABILITY-1-009",
+      "severity": 1,
+      "title": "US5 scenario 2 and SC-006 ('every icon-only or compact button') have no inventory, and the obvious test is green before the swap",
+      "evidence": [
+        "spec.md US5 'plus new tests for every icon-only or compact button's accessible name'; SC-006 'every icon-only or compact button has an accessible name'; plan.md D7 names the mapping but neither a list nor a test file",
+        "probe: grep size=\"icon\" in non-story source -> sk-open-project-dialog.ts:359, shell-overlays.ts:338, shell-parts.ts:74, story-support/shell-frame.ts:78, all already with `label`; size=\"sm\" -> review-parts.ts:189, shell-parts.ts:134, detail-parts.ts:33"
+      ],
+      "claim": "Without a list of these buttons, 'every' cannot be checked. Because the sk-button instances already carry labels, an accessible-name test that does not query the ocelle-button tag passes before the swap and proves nothing.",
+      "remedies": [
+        "List the icon-only and compact buttons (the seven above, plus stories) in contracts/ocelle-mapping.md under sk-button. In G2's red commit, assert for each one that an `ocelle-button` (queried by that tag) with size=\"compact\" has a non-empty computed accessible name and a glyph in its `icon` slot."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "a11y",
+  "input_digest": "sha256:f60b3e7dd305fc744201569cc6ec2c85888751405404cce343a46c4717551115",
+  "findings": [
+    {
+      "id": "PLAN-A11Y-1-001",
+      "severity": 4,
+      "title": "FR-019 cannot hold: Ocelle changes the keyboard and ARIA behaviour that existing filter-group and board tests assert, and the plan claims the opposite",
+      "evidence": [
+        "contracts/ocelle-mapping.md § Class families, sk-segmented-choice row: \"keyboard: one tab stop, arrows, Home/End (pinned by existing tests)\"",
+        "packages/mission-ui/test/sk-filter-toggle-group.test.ts:176-188 'makes every option one tab stop in DOM order': expect(all.map((b) => b.tabIndex)).toEqual(Array(6).fill(0)) and visited.length 6; lines 53, 82, 150, 222 query el.shadowRoot '[role=\"group\"]'; line 404 expect(ringed).toBeInstanceOf(HTMLButtonElement)",
+        "vendor/ocelle/elements/dist/ocelle-segmented-choice.js:1-12: role `toolbar` through internals on the host, \"one tab stop, the pressed segment; the keys of RovingController ... the arrows ... move focus only\"; segments are ocelle-segment elements, not HTMLButtonElement",
+        "packages/mission-ui/test/sk-work-package-board.test.ts:120-128 lane section aria-labelledby equals its h3 id; 98-117 count aria-hidden plus a visually hidden spoken sibling; 399-458 '.sk-workflow-board__scroller' gets role=region, tabindex=0, aria-labelledby = the h2 id",
+        "vendor/ocelle/elements/dist/ocelle-workflow-lane.js:1-6: one wrapper in the shadow root \"carries the group role and the name\" from label and count, \"with the visible header (title and count) hidden from the tree\" (no h3 heading); ocelle-workflow-board.js:1-5 names the region from its own label",
+        "spec.md FR-019: \"Existing keyboard and accessibility tests MUST keep every assertion; none is removed, loosened or re-baselined\"; Edge Cases: the rewrite \"keeps the asserted behaviour (focus target, accessible name, role, announcement) and changes only the selector\"; contracts/ocelle-mapping.md workflow-board row: \"keyboard tests decide; difference recorded\""
+      ],
+      "claim": "The filter group goes from six tab stops in a role=group of aria-pressed buttons to one roving tab stop in a role=toolbar. Board lanes stop being sections named by an h3 and become groups named by label and count, with no heading. These are the behaviours the existing tests assert (tab-stop count, role, heading and labelledby relations), not just their selectors. So either the swap fails those tests or the tests have to change their expected values, which FR-019 and the Edge Cases forbid. The mapping record says the existing tests pin the new behaviour, which is false, and 'keyboard tests decide' gives the implementer no rule to follow. As planned, phase 2 G7 cannot go green without breaking FR-019. It also silently changes what keyboard and screen-reader users experience: board lane headings disappear from heading navigation.",
+      "remedies": [
+        "Operator fork, recorded in the spec: (a) accept Ocelle's keyboard and ARIA model for segmented choice, board and lane as the new behaviour. Amend FR-019 to allow a listed, reviewed change of expected values for exactly these assertions, each stated in the mapping record with its old and new behaviour (tab stops, role, heading, name). Add new red tests that pin the Ocelle behaviour (roving tab stop, arrows, Home/End, toolbar name, lane group name).",
+        "(b) keep FR-019 as written and record ocelle-segmented-choice, ocelle-workflow-board and ocelle-workflow-lane as gaps for Studio's keyboard model, leaving these families out of this mission under an operator-approved exception."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-002",
+      "severity": 4,
+      "title": "Action-row slot mapping hides the WP id and state pill from assistive technology, and leaves the `reference` slot unmapped",
+      "evidence": [
+        "plan.md D7: \"sk-action-row slots: marker → icon, title → default, supporting → description, metadata → trailing-text (or tags where it held tags)\"; contracts/ocelle-mapping.md sk-action-row row lists `reference` only as a dropped part",
+        "vendor/ocelle/elements/dist/ocelle-action-row.js:766 `<span class=\"icon-slot\" aria-hidden=\"true\" ...><slot name=\"icon\">`; lines 780-783 description, tags, trailing wrappers are aria-hidden=\"true\"; vendor/ocelle/elements/README.md: \"Leading and trailing artwork is decorative. It contributes no name or accessible image.\"",
+        "packages/mission-ui/src/elements/sk-work-package-board/card-parts.ts:183 `<span slot=\"marker\" data-marker><span data-wp-id>${wp.wpId}</span><sk-pill-tag status=... >${badge.label}</sk-pill-tag></span>`; sk-work-package-screen/files-parts.ts:68 a status pill in slot=\"marker\"",
+        "card-parts.ts:174-176 the subtask progress and its visually hidden text sit in slot=\"reference\"; reference is also used at sk-projects-screen/row-parts.ts:141, sk-work-package-screen/files-parts.ts:69, sk-missions-screen/mission-row-parts.ts:16",
+        "packages/mission-ui/test/sk-work-package-board.test.ts:315-318 asserts getByRole('button', { name: /Subtask progress, 2 of 5 done/ })"
+      ],
+      "claim": "With marker → icon, each board card's WP id and state word (blocked, reviewing, canceled), and the files list's status pill, move into an aria-hidden wrapper that Ocelle defines as decorative. Screen-reader users lose the state of every card and file row. That state is real content, not artwork. The plan names no target for `reference`, which carries the progress text that today joins the card's accessible name. The test at board.test.ts:315 then fails or has to change, and at best the text becomes part of the description.",
+      "remedies": [
+        "Amend D7 and the mapping record: text content in marker (the WP id, state pills) goes to the default (title) slot or to `tags` (read as the accessible description), never to `icon`; only pure glyphs (shell tree, nav item, phase glyph) go to `icon`. Give `reference` an explicit target per use site (description, tags or trailing-text) and record the effect on the accessible name versus description. Add a red test per row kind that asserts the card's accessible name and description contain the WP id, the state word and the progress text."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-003",
+      "severity": 4,
+      "title": "ocelle-status-indicator has no slots: phase names, status words and 'Loading mission' stop rendering, and the existing tests still pass",
+      "evidence": [
+        "vendor/ocelle/elements/custom-elements.json: ocelle-status-indicator slots [] attributes tone, label, pulse; dist/ocelle-status-indicator.js:1-12 \"a solid dot ... The name comes from `label` alone ... none hides the element\"",
+        "packages/mission-ui/src/elements/sk-phase-bar/sk-phase-bar.ts:84-88 `<sk-status-indicator tone=...><span slot=\"marker\">${PHASE_GLYPH[state]}</span><span data-phase-label>...</span><span data-phase-status>...</span></sk-status-indicator>`",
+        "packages/mission-ui/src/elements/sk-mission-sample/sk-mission-sample.ts:85 `<sk-status-indicator pulsing>Loading mission</sk-status-indicator>`",
+        "contracts/ocelle-mapping.md sk-status-indicator row: only \"pulsing → pulse; tone via D5; label added where the indicator is not decorative\"",
+        "packages/mission-ui/test/sk-phase-bar.test.ts:29,33 read li.querySelector('[data-phase-label]')?.textContent: light-DOM text that still exists when unslotted"
+      ],
+      "claim": "Light children of a shadow host with no slot are neither rendered nor in the accessibility tree. A one-for-one swap therefore removes every phase name and status word from the phase bar, and the 'Loading mission' text, visually and for screen readers. The mapping record does not list this difference. The phase-bar tests read textContent from the light DOM, so they keep passing while the content is invisible: a vacuous pass of exactly the kind the spec's 'a passing render alone is not evidence' rule warns against.",
+      "remedies": [
+        "Add the difference to the mapping record and D7: the indicator becomes a sibling dot (named by `label` or decorative), and the glyph, phase label and status text are rendered outside it in Studio's own markup. Add a red test that asserts the phase label and status are visible (non-zero box) and exposed by accessible name or role query, not by textContent."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-004",
+      "severity": 4,
+      "title": "ocelle-breadcrumbs renders a non-link ancestor as plain text: the Mission crumb loses its keyboard stop and activation",
+      "evidence": [
+        "vendor/ocelle/elements/dist/ocelle-breadcrumbs.js:89-95 `href === undefined ? html`<span data-ancestor>${item.label}</span>` : html`<a part=\"link\" href=${href}>`; manifest: no events; README: \"links ancestors with URLs and presents the last item as current text\"",
+        "packages/mission-ui/src/elements/sk-work-package-screen/header-parts.ts:66-76 the Mission crumb is `<sk-button variant=\"ghost\" @click=${onOpenMission}>` (an intent, not a URL)",
+        "packages/mission-ui/test/sk-work-package-screen.a11y.test.ts:424 'WP-49: Tab visits the Mission crumb, the Open review controls, ...'",
+        "plan.md D7: \"ocelle-breadcrumbs takes its trail through the items property (no slots)\" and nothing more"
+      ],
+      "claim": "Studio's screens do no navigation (constitution I). The Mission crumb is a button that raises an intent. Ocelle's breadcrumbs offer only native links with an href, and an item without one is an inert span. A literal swap removes a keyboard-operable control (constitution IV, FR-017) and breaks WP-49's tab order. An href would make the webview navigate instead of raising the Studio intent. The plan does not address this.",
+      "remedies": [
+        "Operator fork, recorded in the mapping record: (a) record ocelle-breadcrumbs as a gap for in-app (event) crumbs and keep the current breadcrumb markup under an operator-approved exception with a design-library issue, so WP-49 keeps its assertions.",
+        "(b) give the Mission crumb an href and intercept the composed click on the host (preventDefault, then the Studio intent), with a red test showing that Enter and click raise the intent once and never navigate, and that WP-49's order holds."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-005",
+      "severity": 3,
+      "title": "ocelle-context-sidebar is a navigation landmark, not complementary: the shell's landmark structure changes unrecorded",
+      "evidence": [
+        "vendor/ocelle/elements/dist/ocelle-context-sidebar.js:3-6 \"The host itself is the navigation landmark: its internals carry the navigation role\"; line 167 internals.role = \"navigation\"",
+        "packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts:186-193 \"the library sidebar (complementary landmark) with head, one navigation and the slotted sections\"",
+        "packages/mission-ui/test/sk-mission-shell.test.ts:266-275 landmark cases expect navs ['Global navigation', 'Section navigation'] and 1 complementary at 1280 px",
+        "contracts/ocelle-mapping.md sk-context-sidebar row: only slot renames and a dropped part"
+      ],
+      "claim": "After the swap the expanded shell has 0 complementary landmarks and a 'Mission sidebar' navigation landmark wrapped around the 'Section navigation' nav, so navigation landmarks are nested. The landmark test's expected values must change (FR-019), and screen-reader landmark navigation changes for every screen. The mapping record does not list this difference.",
+      "remedies": [
+        "Record the role change as a difference with its effect in the mapping record. Decide the landmark outline: either the sidebar's own name replaces the inner 'Section navigation' nav, so there is no nested navigation, or the operator accepts the new outline. Then pin it with a red landmark test, under the FR-019 handling decided for PLAN-A11Y-1-001."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-006",
+      "severity": 3,
+      "title": "Focus indicators of Studio-owned controls can vanish under D4, and D4 lets the failing focus test be listed instead of blocking",
+      "evidence": [
+        "packages/mission-ui/src/elements/sk-open-project-dialog/folder-list-parts.ts:50-52 `[role='option']:focus-visible { outline: var(--sk-border-width-2) solid var(--sk-border-focus);`: a shorthand with undefined custom properties is invalid at computed-value time, so every outline longhand takes its initial value (outline-style none)",
+        "research.md R3: \"none is defined by Ocelle ... every one resolves to its fallback, or the declaration is invalid at computed-value time\"",
+        "packages/mission-ui/test/sk-open-project-dialog.states.test.ts:282-286 'the focus ring on an option is the 2px token outline with a 2px offset'",
+        "plan.md D4: a failing test is listable when its \"failure message ... involve[s] a value derived from that property\"; D9 checks registration, box size and --ocelle-color-scheme only"
+      ],
+      "claim": "The open-project dialog's listbox options (the E-33 stand-in that stays) lose their visible focus ring entirely once --sk-* is undefined, not just its colour. The test that would catch this fails on a value derived from --sk-border-*, so D4 lets it be handed to #9 and the phase lands with a keyboard user unable to see focus (constitution IV, FR-017, US5 AS4). The other focus rules use longhands (pipeline-parts.ts:58-62, source-parts.ts:19-23, prose-styles.ts:166-173), where outline-style: solid survives. That inconsistency is why the plan needs an explicit check, not a hand-off.",
+      "remedies": [
+        "Amend D4: a test that asserts a focus indicator's presence (outline or box-shadow style, non-zero width), an accessible name or a role is never listable. Add a phase 2 check that every focus rule in project CSS keeps a literal style (split the shorthand at folder-list-parts.ts:51 into longhands with outline-style: solid). Add a test that each Studio-owned focusable shows a non-none outline or box-shadow on :focus-visible with only Ocelle tokens loaded."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-007",
+      "severity": 3,
+      "title": "Dark theme: no planned evidence can fail on contrast, while Ocelle surfaces become dark under inherited black text",
+      "evidence": [
+        "vendor/ocelle/tokens/dist/tokens.css:152-198: dark theme sets only custom properties (e.g. --ocelle-color-sheet: #211E18); the file sets no color, background or color-scheme property on :root or body",
+        "vendor/ocelle/elements/dist/ocelle-card.js:72-78 sets background-color: var(--ocelle-color-sheet) and no color; ocelle-context-sidebar.js:148 background var(--ocelle-color-rail)",
+        "research.md R3: project-CSS colours \"fall back to initial values\"; so Studio text slotted in an ocelle-card inherits the UA default (black, no color-scheme set): #000 on #211E18 is about 1.2:1 by the WCAG luminance formula",
+        "plan.md D9: the theme test asserts registration, a non-zero box and \"--ocelle-color-scheme equals the theme\"; \"Visual differences caused by D4 are expected and are not findings unless they hide content or controls\""
+      ],
+      "claim": "The a11y lens requires WCAG 2.2 AA in both themes. With data-theme=dark, Ocelle paints dark cards, rails and sheets, while Studio text inside them keeps the browser's default black, because its --sk-* colour is invalid. The text becomes practically unreadable. D9 cannot detect this, and the visual lens is told D4 differences are not findings. Constitution IV's 'both themes' check therefore has no evidence that can fail.",
+      "remedies": [
+        "Extend D9's theme test: for each screen's ready state under both themes, assert that text in Studio markup inside Ocelle surfaces (card, context sidebar, workflow lane) meets 4.5:1 against its effective background. If it fails, record the failure as a blocking token gap for the operator (F3) rather than a listable test. Alternatively the operator re-decides F3 (b): land with #9."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-008",
+      "severity": 2,
+      "title": "D5 makes the 'reconnecting' banner assertive, contradicting the shell's presentation contract, although Ocelle can keep it polite",
+      "evidence": [
+        "plan.md D5: \"ConnectionBanner 'reconnecting' becomes warning and therefore assertive (was attention/polite)\"",
+        "kitty-specs/mission-shell-01M50D2J/contracts/connection-presentation.md:12-20: \"The reconnecting line is exactly reconnecting: { tone: 'attention', announce: 'polite' }\"; table row reconnecting = attention, polite",
+        "vendor/ocelle/elements/dist/ocelle-notice.js:257-262 politeness(): \"assertive for a host alert, polite for status, else by the tone\"",
+        "spec.md US4 AS1: \"is announced to assistive technology as before\""
+      ],
+      "claim": "A transient reconnect, shown after 1 s, would interrupt screen-reader users assertively. The published presentation table and US4 say polite. Ocelle exposes a documented way to set politeness independently of tone: a host role of status or alert. So the change is a plan choice, not a library constraint.",
+      "remedies": [
+        "Amend D5: keep the Studio announce table and map it to the notice's host role (polite → role=\"status\", assertive → role=\"alert\") instead of `announce`, so tone and politeness stay independent. banners.test.ts then asserts the unchanged politeness per condition."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-009",
+      "severity": 2,
+      "title": "E-29 pill: D7 keeps a `title` that Ocelle advises against and that duplicates the pill's own tooltip",
+      "evidence": [
+        "plan.md D7: \"The E-29 pill becomes <ocelle-pill-tag interactive label=…> with the full title as title\"",
+        "vendor/ocelle/elements/dist/ocelle-pill-tag.js:150 \"@attr title - On an interactive pill, moved onto the inner control: the browser's own tooltip and description (the README advises against it)\"; README.md:2664 \"A truncated pill with a title shows the browser's own tooltip beside its own, which already shows its full text\"",
+        "ocelle-pill-tag.js:58-63: an enabled interactive pill shows the full text in ocelle-tooltip on hover and keyboard focus"
+      ],
+      "claim": "Ocelle already shows the full title on hover and keyboard focus, which the native title never did for keyboard users. Adding title gives two overlapping tooltips and a description that repeats the name. Setting a `label` that differs from the visible text would also risk WCAG 2.5.3 (label in name).",
+      "remedies": [
+        "Amend D7 and the mapping record: no `title` on the interactive pill. The full text comes from the pill's text, shown by Ocelle's tooltip; `label` is set only if it equals the visible text. The long-text test of D9 asserts that the tooltip text equals the full title on keyboard focus."
+      ]
+    },
+    {
+      "id": "PLAN-A11Y-1-010",
+      "severity": 2,
+      "title": "No planned test covers FR-017's visible focus on swapped elements or enumerates the icon-only buttons",
+      "evidence": [
+        "spec.md US5 AS4: \"any interactive Ocelle element ... a visible focus indicator is shown\"; Independent Test: \"plus new tests for every icon-only or compact button's accessible name\"; SC-006",
+        "plan.md § Phases G1-G7 and D9 list registration, surface, theme, narrow and long-text tests but no focus-indicator or icon-only-name test; D7 only says size=\"icon\" gets a `label`",
+        "packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts:338 is one such button (`<sk-button data-drawer-close size=\"icon\" variant=\"ghost\" label=\"Close navigation\">`)"
+      ],
+      "claim": "US5 AS4 and the new accessible-name tests the spec asks for have no task in the plan. A swap that loses an icon-only button's name, or that renders an Ocelle control whose ring is clipped by a Studio container (overflow hidden), would pass every planned test.",
+      "remedies": [
+        "Add to phase 2 G2 a red test that enumerates every ocelle-button with an empty default slot across all view states and asserts a non-empty accessible name. Add to D9 a test that tabs through each screen's ready state and asserts that each focused element (resolved through shadow roots) has a non-none outline or box-shadow that is not clipped by an ancestor."
+      ]
+    }
+  ]
+}
