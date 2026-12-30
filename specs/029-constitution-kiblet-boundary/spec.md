@@ -33,23 +33,32 @@ connections that the Rust side opens to a server, or about a password.
 - **O2**: the loopback dashboard has no Rules section in the first version. Approving is possible only in the desktop
   app.
 
-**The wording is the operator's.** This spec sets what every wording must meet. Agents offer drafts as options, never as
-a decision (FR-017).
+**Changed by the operator** (2026-12-30, scope amendment in `approvals.md`): #130, the guard that pins the full text
+of principle II, joins this mission. Triage 029 lists it as out of scope and stays as it was decided.
+
+**The wording is the operator's.** It is recorded under "Settled text". This spec is the decision record that the
+settled text names, and it is binding for #189 and #191.
+
+**Different from #188**: #188 proposed the secure storage of the operating system for the sign-in secret. The operator
+decided for memory only (D6). #191 still names secure storage and MUST follow this record instead.
 
 Terms:
 
 - **Kiblet**: the server, reached at one address that the person enters.
 - **Owner interface**: what Kiblet publishes in `openapi/owner.yaml` for apps of its owner. Not its database, its files,
   its commands, or the interface for agents.
-- **Kiblet adapter**: the code that sends requests to the owner interface.
+- **Kiblet adapter**: the one part of `studio-core` that sends requests to the owner interface.
 - **Item**: one version of one rule, or one question.
 - **Yes**: an approval, a written version that is approved in the same step, an approval for public projects, or a
   question answered with "treat as accepted".
 - **Write**: every request that changes something about an item: a yes, a rejection, a stop (Kiblet: withdrawal), or a
   question answered with "leave out".
-- **Sign-in secret**: the value that Kiblet returns for a sign-in. It works for 12 hours.
+- **Sign-in secret**: the value that Kiblet returns for a sign-in. It works for up to 12 hours.
+- **Ended sign-in**: a sign-in secret after its end. Kiblet accepts it only as `earlier` at the next sign-in (K4).
 - **Fresh proof**: the password sent again. It lasts 10 minutes and belongs to one sign-in.
 - **Password window**: the window of O1.
+- **Web proxy**: a proxy that is set on the person's computer for outgoing traffic. A proxy that the owner of a server
+  puts in front of Kiblet is something else: it is part of that server.
 
 ### Facts about Kiblet that the decisions rest on
 
@@ -61,52 +70,86 @@ at `102fb373` (branch `feat/kiblet-approval`, not merged then).
 
 | # | Fact | Source |
 |---|---|---|
-| K1 | Each yes needs a sign-in and a fresh proof. A rejection, a stop and "leave out" need only a sign-in. | owner interface, `x-fresh-proof` |
-| K2 | No address approves several versions. `POST /owner/rejections` rejects many. | owner interface |
-| K3 | Sending the same request again is safe: if it is already stored, the answer is the success. After a 503 a change may be stored, and Kiblet says to look before sending again. | owner interface, "Sent again", "Answers that are not a success" |
-| K4 | Kiblet asks an app to keep its last sign-in after its end and to send it as `earlier` at the next sign-in, so that a program that guesses passwords cannot keep the app out. Until its end it is a working secret. | owner interface, "Keep the last sign-in" |
+| K1 | Each yes needs a sign-in and a fresh proof. A rejection, a stop and "leave out" need only a sign-in. A rejection cannot be undone. | owner interface, `x-fresh-proof`, `rejectVersion` |
+| K2 | No address approves several versions. `POST /owner/rejections` rejects up to 100. | owner interface |
+| K3 | After a lost reply Kiblet says: send the same request again; if it is already stored, the answer is the success. After a 503 a change may be stored: for a version or a report Kiblet says to look first, for a question to send the same answer again. An answered question cannot be read any more (404 `unknown-question`). | owner interface, "Sent again", "Answers that are not a success" |
+| K4 | Kiblet asks an app to keep its last sign-in after its end and to send it as `earlier` at the next sign-in, so that a program that guesses passwords cannot keep the app out. Without it, such a program can keep the app out for as long as it guesses. Until its end the sign-in is a working secret. Kiblet knows it for 90 days from its begin. | owner interface, "Keep the last sign-in"; access docs, "Sign in once with each app" |
 | K5 | While Kiblet is stopped, another program on the computer can take its port and receive the password. Kiblet's docs advise a certificate that the app checks, also on `127.0.0.1`. | access docs, "Your own computer, with agents on it" |
 | K6 | Kiblet listens on `127.0.0.1` only and speaks plain HTTP unless it is given a certificate. `localhost` can also mean `::1`, where another program can listen. | access docs, "Sign in", "Reach Kiblet from another computer" |
-| K7 | A web proxy that is set on the computer can receive the password. | access docs, "Sign in" |
-| K8 | The certificate in Kiblet's instructions is self-signed, and the person is told to make the app trust that file. The instructions were tried on Linux only. | access docs |
+| K7 | A web proxy can receive the password when the connection is plain HTTP. With HTTPS and a checked certificate a normal web proxy cannot read it. One that reads the traffic with an authority that this computer trusts still can, unless only a chosen certificate counts. | first sentence: access docs, "Sign in"; the rest: how HTTPS works |
+| K8 | The certificate in Kiblet's instructions is self-signed and valid for 365 days, and the person is told to make the app trust that file. The instructions were tried on Linux only, not on macOS and Windows. | access docs, "Your own computer, with agents on it" |
 | K9 | An agent under the same computer account as Kiblet can become the owner. An agent under the person's account can change the programs that the person starts. No app can prevent either. | access docs, "Which case is yours?" |
 | K10 | 18 operations are marked `x-planned: true`, among them every operation on rules and questions. | owner interface |
+| K11 | A yes ends the version of the same rule in force and those that the version replaces. It also makes waiting versions outdated, also one that an agent proposed while the owner wrote, so nobody can have been shown all of them. | owner interface, `lookAtVersion`, `writeAndApproveVersion` |
+| K12 | A yes names one version, and a version never changes. An answer to a question names the state that was shown (`seen`). Kiblet refuses it when the record has changed since. | owner interface, "Rules and versions", `treatRecordAsAccepted` |
+| K13 | With `shownPublic: true` one request approves a version and also approves it for public projects. That works only if every version of the rule is for one project and this project is public. The app says with it that the owner was shown this; Kiblet cannot check it. | owner interface, "shownPublic" |
+| K14 | A sign-in can do more than Studio needs: make, change and open up projects and withdraw keys; with a fresh proof also make keys. | owner interface; access docs, "A sign-in" |
+| K15 | If agents run on the computer of a proxy in front of Kiblet, a program there can take Kiblet's port while Kiblet is stopped. The proxy then sends it the password, also with HTTPS. | access docs, "When agents run on the computer of the proxy" |
+| K16 | After several wrong passwords Kiblet asks for a wait of at most 15 minutes. When the password changes, every sign-in ends. | owner interface, "Waiting", "When the password changes" |
 
 ## Decision points (operator round)
 
-The operator chooses one option per point, or gives another answer. Recommendations are not decisions. A point without a
-recorded answer reads **pending**. Answers are recorded with their date; the operator's id is in `approvals.md`, written
-at the gate that accepts them.
+The operator answered every point on 2026-12-30. The operator's id is in `approvals.md`, written at the gate that
+accepts the answers. D16 to D20 came from spec check 1. "Accepted cost" is a cost that the operator was told and
+accepted.
 
 | # | Decision point | Options | Recommendation | Decision | Date |
 |---|---|---|---|---|---|
-| D1 | Form | (a) Amend principle II. (b) Record a reading and leave the text alone. | (a): the text is silent on writing to another product, so a reading would have to invent the rule. | **pending** | |
-| D2 | Who talks to Kiblet | (a) One Kiblet adapter in `studio-core`. (b) Any adapter under `crates/*` or `apps/*`. | (a): one place to review, and the password window makes no request itself. | **pending** | |
-| D3 | What "one item" covers | (a) Every write is for one item, so Studio never sends one request for many rejections (K2). (b) Only a yes is for one item. | (a): one simple rule, and a rejection cannot be undone. | **pending** | |
-| D4 | What counts as the act of the person for a yes | (a) The press of the action in Studio's screen, for the item that is open. The password window appears only when Kiblet asks for a fresh proof. (b) As (a), and each yes is also confirmed in a window of the desktop host, even when no password is needed. | (a): it is the approved flow of RUL-05. Its cost: during the 10 minutes of a fresh proof, code that got into the webview could send a yes. | **pending** | |
-| D5 | Repeating a write after a lost answer | (a) Never by itself: Studio reads the item first and the person decides. (b) Studio may send the identical request again. | (a): #190 and #191 describe it so, and Kiblet asks for it after a 503 (K3). | **pending** | |
-| D6 | No secure storage on the computer | (a) Keep the sign-in secret in memory only, and ask again after a restart. (b) Do not connect. | (a): safe, and Studio stays usable. A file in readable form is refused either way. | **pending** | |
-| D7 | What disconnecting removes | (a) The sign-in is ended at Kiblet, and every stored sign-in secret is removed here, also the ended one (K4). If Kiblet does not answer, the secret is removed here all the same, and Studio says that the sign-in can work until its end. (b) As (a), but the ended secret is kept for the next sign-in. | (a): "disconnect" then leaves nothing behind. Its cost: a program that guesses passwords can delay the next connection. | **pending** | |
-| D8 | Connection to a Kiblet on this computer | (a) HTTPS with a checked certificate, as for every other address. (b) Also plain HTTP, only to the literal address `127.0.0.1`, after a warning in the password window. (c) Plain HTTP to any loopback name without a warning. | (a). Triage 029 recommended (c); K5 and K6 speak against it: people who use Studio run agents on this computer, and an agent that gets the password can approve its own rules. Its cost: a certificate has to be made before the first connection, also to try Kiblet. | **pending** | |
-| D9 | Which certificates are accepted | (a) Those that the operating system trusts, and one certificate that the person chose as a file for this Kiblet. Never "trust it anyway" for a certificate that the server just showed. (b) Only those that the operating system trusts. | (a): K8 needs it. A question at the first connection would let a program that took the port be trusted. | **pending** | |
-| D10 | Web proxy set on the computer | (a) Never used for Kiblet. (b) Not for this computer; for another server only as a tunnel through which the certificate of Kiblet is still checked. | (a): simplest and closes K7. Its cost: a server that is reachable only through a web proxy cannot be used. | **pending** | |
-| D11 | How much goes into the constitution | (a) The boundary: who, through what, on whose act, no secret in a webview. Storage, repeats, certificates, the proxy and O2 stay in this decision record, which #189 and #191 must follow. (b) Everything. | (a): as in 021, and O2 is limited to the first version. | **pending** | |
-| D12 | Principles IV and V for the password window | (a) A recorded reading: principle V is about web UI, so it does not reach a window that has no webview; principle IV applies in full. (b) An exception to principle V with a sunset. | (a): the window can never use Ocelle elements, so a sunset would be empty. | **pending** | |
-| D13 | Constitution version, if the text changes | (a) `1.2.0`. (b) Keep `1.1.0`. | (a): a new rule is added. | **pending** | |
-| D14 | #130 (pin the full text of principle II) | (a) Land it first, on its own. (b) Take it into this mission. (c) Leave it for later. | (b): this mission rewrites that guard anyway, and the new rule is then protected from the start. Triage 029 recommended (a), which makes this work wait for another mission. | **pending** | |
-| D15 | Wording of the constitution text, with the surrounding edits | Two or three drafts in a further round after D1 to D14, or the operator's own text. | None. | **pending** | |
+| D1 | Form | (a) Amend principle II. (b) Leave the text alone and record a reading in this decision record. | (a): the text is silent on writing to another product, so a reading would have to invent the rule. | (a) amend principle II | 2026-12-30 |
+| D2 | Who talks to Kiblet | (a) One Kiblet adapter in `studio-core`. (b) Any adapter under `crates/*` or `apps/*`. (c) One Kiblet adapter in the desktop host only. | (a): one place to review, and the password window makes no request itself. Its cost: the dashboard uses `studio-core` too, so a written rule must keep it from using the adapter. With (c) the dashboard does not contain the code, but the adapter moves if O2 changes. | (a) one Kiblet adapter in `studio-core`; a written rule keeps the dashboard from using it (FR-015) | 2026-12-30 |
+| D3 | What "one item" covers | (a) Every write is for one item, so Studio never sends one request for many rejections (K2). (b) Only a yes is for one item. | (a): one simple rule, and a rejection cannot be undone. | (a) every write is for one item | 2026-12-30 |
+| D4 | What counts as the act of the person for a yes | (a) The press on Approve on the open rule. If Kiblet needs the password, the password window opens, and the last press is in that window (RUL-05). (b) Each yes is confirmed in a window of the desktop host, also when no password is needed; when the password window opens, it is that window. (c) The password for each yes. | (a): it is the approved flow of RUL-05. | (a). Accepted cost: harmful code in the webview could send an approval during the 10 minutes of a fresh proof. | 2026-12-30 |
+| D5 | Repeating a write after a lost answer | (a) Never by itself: Studio looks first and the person decides. (b) Studio may send the identical request again. | (a): #190 and #191 describe it so. It is stricter than Kiblet, which allows the repeat (K3). | (a) no automatic repeat. Studio reads the rule again, shows its state, and the person decides. An answered question cannot be read again (K3), so Studio says that the result is unknown, and the person may press the same answer again. | 2026-12-30 |
+| D6 | Where the sign-in secret is kept | (a) In the secure storage of the operating system; without one, in memory only. (b) As (a), but without secure storage Studio does not connect. (c) Only in memory, on every computer. | (c): nothing is left on the computer after Studio ends. | (c) only in memory, on every computer. Never in the secure storage of the system and never in a file. The person signs in again after each start of Studio. Accepted cost: after a restart the ended sign-in is gone too, so a program that keeps guessing passwords could block the sign-in (K4). | 2026-12-30 |
+| D7 | What disconnecting removes | (a) The sign-in is ended at Kiblet, and Studio forgets every sign-in, also the ended one (K4). If Kiblet does not answer, Studio forgets it anyway and says that it may work at Kiblet until its end. (b) As (a), but the ended sign-in is kept for the next connection; one whose end Kiblet did not confirm is forgotten. | (a): "disconnect" then leaves nothing behind. | (a). Accepted cost: a program that keeps guessing passwords could block the next sign-in (K4). | 2026-12-30 |
+| D8 | Connection to a Kiblet on this computer | (a) Only HTTPS with a checked certificate, as for every other address. (b) Also plain HTTP, only to the literal address `127.0.0.1`, after a warning each time the password window opens. (c) Also plain HTTP to a loopback address, as triage 029 recommended. | (a): K5 and K6 speak against (b) and (c). People who use Studio run agents on this computer, and an agent that gets the password can approve its own rules. | (a) only HTTPS with a checked certificate, also on this computer. Accepted cost: the certificate comes first, also to try Kiblet; it is renewed after 365 days with Kiblet's steps; those steps were tried only on Linux (K8). | 2026-12-30 |
+| D9 | Which certificates are accepted | (a) Those that the operating system trusts, and one certificate that the person chose as a file for this Kiblet. (b) Only those that the operating system trusts. (c) If the person chose a certificate file for this Kiblet, only that certificate; without a file, what the operating system trusts. Never "trust it anyway" in any option. | (c): K8 needs a file. With (a), a certificate from any authority that this computer trusts would still pass. | (c). After a renewal the person chooses the new file. Never "trust it anyway". | 2026-12-30 |
+| D10 | Web proxy set on the computer | (a) Never used for Kiblet. (b) Not for this computer; for another server only as a tunnel through which the certificate of Kiblet is still checked. This does not help against a web proxy that reads the traffic with an authority that this computer trusts, unless a certificate file is chosen. | (a): simplest. With D8 (a) it adds little protection (K7). Its cost: a server that is reachable only through a web proxy cannot be used. | (a) never through a web proxy; Studio always connects directly | 2026-12-30 |
+| D11 | How much goes into the constitution | (a) The main limits only, with a pointer to this decision record: who, through what, over which kind of connection, on whose act, where the password is typed. The rest stays here: the closed list, the allowed addresses, certificates, redirects, what the password window shows, memory, disconnecting, repeats, the web proxy and O2. (b) Everything. | (a): as in 021, and O2 is limited to the first version. | (a) the main limits only, with a pointer to this decision record, which is binding | 2026-12-30 |
+| D12 | Principles IV and V for the password window | (a) Principle V is about web screens and does not reach a window without a webview. Of principle IV, keyboard use, visible focus and accessible names apply; stories and visual baselines need web content, so something else replaces them. (b) An exception to principle V with a sunset. | (a): the window can never use Ocelle elements, so a sunset would be empty. | (a). Keyboard use, visible focus and readable (accessible) names stay required. Pictures and a manual check on Linux, macOS and Windows replace the Storybook stories and the visual baselines. | 2026-12-30 |
+| D13 | Constitution version | (a) `1.2.0`. (b) Keep `1.1.0`. | (a): a new rule is added. | (a) `1.2.0` | 2026-12-30 |
+| D14 | #130 (pin the full text of principle II) | (a) Land it first, on its own; this work then waits for another mission. (b) Take it into this mission; triage 029 lists it as out of scope, so the scope change needs the operator's approval. (c) Leave it for later; an added sentence that weakens principle II would still pass the guard. | (b): this mission changes that guard anyway, and the new rule is then protected from the start. | (b) in this mission; the scope change is approved (`approvals.md`, gate `scope-amendment`) | 2026-12-30 |
+| D15 | Wording of the constitution text, with the surrounding edits | Drafts offered by the orchestrator, or the operator's own text. | Draft A, the short one: it holds the main limits (D11). | draft A, verbatim under "Settled text", with the surrounding edits there | 2026-12-30 |
+| D16 | What counts as the act for a rejection, a stop and "leave out" | (a) Press and confirm in Studio's screen. (b) Press, and confirm in a window of the desktop host. | (a): these writes make no rule count. | (a). Accepted cost: harmful code in the webview could do this while signed in (up to 12 hours), and a rejection cannot be undone. It cannot approve through these actions; D4 names the 10 minutes in which it could. | 2026-12-30 |
+| D17 | Other operations of the owner interface (K14) | (a) Closed list: only the listed actions. (b) Everything, after an act of the person. | (a): Studio needs no more now. | (a) closed list: sign in, give the password again, read, approve, write and approve, release for public projects, reject, stop, answer a question, disconnect. Anything else needs a new decision of the operator. | 2026-12-30 |
+| D18 | Approve and release for a public project in one press | (a) Allowed if the screen showed that the project is public. (b) Always a second yes. | (a): Kiblet has this case (K13). | (a) one press may do both, only for a rule of exactly one public project, and only if the screen said before the press that the project is public. All other rules need a separate yes for public projects. | 2026-12-30 |
+| D19 | Plain HTTP to another computer in a private network | (a) Refused. (b) Allowed. | (a): the password would travel in readable form. | (a) refused in a private network too | 2026-12-30 |
+| D20 | One typing for a new sign-in and the fresh proof | (a) Allowed if the password window shows what is approved. (b) The person types the password twice. | (a): the person acts once for one item. | (a) only if the password window shows the rule and the action. The password is used for both steps directly after each other and then forgotten. | 2026-12-30 |
+
+### Settled text (D15)
+
+Draft A, chosen by the operator, verbatim. It goes into principle II directly after the sentence that ends "and
+credentials never reach a webview." and before "A change that moves a responsibility". The last sentence of principle II
+("The read rules above ...", from mission 021) stays last. No existing sentence changes.
+
+> Only the Kiblet adapter in `studio-core` talks to Kiblet, only through Kiblet's published owner interface and only over HTTPS with a checked certificate. It changes a rule or a question there only after an explicit act of the person for exactly that one item, never by itself and never for an agent. The Kiblet password is typed only in a window of the desktop host that holds no webview. The decision record in `specs/029-constitution-kiblet-boundary/spec.md` lists the allowed actions and hosts and is binding.
+
+Surrounding edits, approved by the operator:
+
+- "What this replaces": "(II, VII; II now also allows the Spec Kit reader)" becomes "(II, VII; II now also allows the
+  Spec Kit reader and sets the limits for Kiblet)".
+- Version line: version 1.2.0; Last Amended is the date on which the edit of the constitution is committed.
+
+The tables below name the four sentences like this:
+
+| Name | Sentence of the settled text |
+|---|---|
+| T1 | "Only the Kiblet adapter in `studio-core` talks to Kiblet, only through Kiblet's published owner interface and only over HTTPS with a checked certificate." |
+| T2 | "It changes a rule or a question there only after an explicit act of the person for exactly that one item, never by itself and never for an agent." |
+| T3 | "The Kiblet password is typed only in a window of the desktop host that holds no webview." |
+| T4 | "The decision record in `specs/029-constitution-kiblet-boundary/spec.md` lists the allowed actions and hosts and is binding." |
 
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A reviewer can tell what Studio may do with Kiblet (Priority: P1)
 
-A reviewer of #189 or #191 takes any action of Studio with Kiblet and finds the sentence that allows or refuses it, for
+A reviewer of #189 or #191 takes any action of Studio with Kiblet and finds the sentences that allow or refuse it, for
 the desktop app and for the dashboard.
 
 **Why this priority**: no code for Kiblet may be written before this is settled.
 
-**Independent Test**: go through the table "Actions and hosts" with only the constitution and this spec's decision
-record. Each cell has an answer and names its sentence.
+**Independent Test**: go through the table "Actions and hosts" with only the constitution and this decision record. Each
+cell has an answer, and the last column names its sentence or sentences.
 
 **Acceptance Scenarios**:
 
@@ -115,7 +158,9 @@ record. Each cell has an answer and names its sentence.
 2. **Given** the settled text, **When** a reviewer looks up any action of the table for the dashboard, **Then** the text
    refuses it in the first version (O2).
 3. **Given** the settled text, **When** a change reads Kiblet's database or files, or uses its commands or its interface
-   for agents, **Then** the text refuses it.
+   for agents, **Then** the text refuses it (T1).
+4. **Given** the settled text, **When** a change uses an operation of the owner interface that is not in the table,
+   **Then** the text refuses it until the operator decides otherwise (D17).
 
 ---
 
@@ -132,7 +177,10 @@ A person who works with coding agents relies on it that nothing counts unless th
 1. **Given** the settled text, **When** code sends a yes on a timer, at start-up, by a default or because an agent
    asked, **Then** the text refuses it.
 2. **Given** the settled text, **When** one press answers several rules, **Then** the text refuses it.
-3. **Given** the settled text, **When** the item changed after it was shown, **Then** no yes is sent for it.
+3. **Given** the settled text, **When** a yes is sent, **Then** it names exactly the version, or the state of the
+   question, that was shown. If that has changed, Studio sends no yes for the new state by itself.
+4. **Given** the settled text, **When** a rejection, a stop or "leave out" is sent without a press and a confirmation in
+   Studio's screen, **Then** the text refuses it (D16).
 
 ---
 
@@ -142,7 +190,8 @@ The person types the password in a window that no web content can read, and it g
 
 **Why this priority**: whoever has the password can approve as the person.
 
-**Independent Test**: for each place in FR-008 and each kind of address in FR-012 to FR-014, the text gives an answer.
+**Independent Test**: for each place in FR-008 and FR-010 and each kind of address in FR-012 to FR-014, the text gives
+an answer.
 
 **Acceptance Scenarios**:
 
@@ -152,6 +201,8 @@ The person types the password in a window that no web content can read, and it g
    password or the sign-in secret, **Then** the text refuses it.
 3. **Given** the settled text, **When** the address answers with a redirect or with a certificate that fails the check,
    **Then** neither the password nor the sign-in secret is sent there.
+4. **Given** the settled text, **When** a design keeps the sign-in secret in a file or in the secure storage of the
+   operating system, **Then** the text refuses it (D6).
 
 ---
 
@@ -172,145 +223,235 @@ A reviewer of a change to the Spec Kitty or Spec Kit adapters, or of #107 for Mu
 3. **Given** the final commit, **When** a contributor reads the derived guidance of FR-016, **Then** nothing in it
    disagrees with the constitution.
 
+---
+
+### User Story 5 - Nobody can change principle II unseen (Priority: P2)
+
+A maintainer relies on it that any change of principle II makes the guard test fail (#130).
+
+**Why this priority**: today an added sentence that weakens principle II passes the guard.
+
+**Independent Test**: on a copy, add, remove and change one sentence of principle II. The guard fails each time.
+
+**Acceptance Scenarios**:
+
+1. **Given** the final commit, **When** a sentence is added to principle II, such as "Any adapter may also parse
+   `kitty-specs/`.", **Then** the guard test fails.
+2. **Given** the final commit, **When** any sentence of principle II is removed or changed, **Then** the guard test
+   fails.
+3. **Given** the final commit, **When** only the line breaks of principle II change, **Then** the guard test passes.
+
 ### Actions and hosts
 
-"Allowed" always means: by the Kiblet adapter, through the owner interface, to an address of FR-012. The last column
-names the requirement now, and the sentence of the settled text once D15 is recorded.
+This is the closed list of D17. "Allowed" always means: by the Kiblet adapter, through the owner interface, over HTTPS
+with a checked certificate, to an address of FR-012 (T1). The last column names the sentences that decide: first for the
+desktop app, then for the dashboard.
 
-| Action | Desktop app | Loopback dashboard, first version | Rests on |
+| Action | Desktop app | Loopback dashboard, first version | Decided by |
 |---|---|---|---|
-| Sign in | allowed; password in the password window | refused | FR-002, FR-007, FR-015 |
-| Give a fresh proof | allowed; password in the password window | refused | FR-002, FR-007, FR-015 |
-| Read rules, questions and previews | allowed; needs no act for each item | refused | FR-002, FR-003, FR-015 |
-| Approve a version | allowed; act of the person for this version | refused | FR-004, FR-005, FR-015 |
-| Write a version and approve it | allowed; act of the person for this version | refused | FR-004, FR-005, FR-015 |
-| Give a rule to public projects | allowed; act of the person for this version, after the preview was shown | refused | FR-004, FR-005, FR-015 |
-| Reject a version | allowed; act of the person for this version | refused | FR-004, FR-005, FR-015 |
-| Stop a rule | allowed; act of the person for this version | refused | FR-004, FR-005, FR-015 |
-| Answer a question (accept, leave out) | allowed; act of the person for this question | refused | FR-004, FR-005, FR-015 |
-| Disconnect | allowed; act of the person | refused | FR-002, FR-011, FR-015 |
+| Sign in | allowed; the person types the password in the password window | refused | desktop: T1, T3, T4 with D17; dashboard: T4 with O2 |
+| Give the password again (fresh proof) | allowed; the person types the password in the password window | refused | desktop: T1, T3, T4 with D17 and D20; dashboard: T4 with O2 |
+| Read rules, their versions, questions, previews and projects | allowed; needs no act for each item | refused | desktop: T1, T4 with D17; dashboard: T4 with O2 |
+| Approve a version | allowed; press on Approve for this version; may also release it for its one public project, if the screen said so before | refused | desktop: T1, T2, T4 with D4, D17 and D18; dashboard: T4 with O2 |
+| Write a version and approve it | allowed; the same press and the same condition as for "Approve a version" | refused | desktop: T1, T2, T4 with D4, D17 and D18; dashboard: T4 with O2 |
+| Release a version for public projects | allowed; a yes of its own for this version, after the preview was shown | refused | desktop: T1, T2, T4 with D4, D17 and D18; dashboard: T4 with O2 |
+| Reject a version | allowed; press and confirm in Studio's screen for this version | refused | desktop: T1, T2, T4 with D3, D16 and D17; dashboard: T4 with O2 |
+| Stop a rule | allowed; press and confirm in Studio's screen for this version | refused | desktop: T1, T2, T4 with D3, D16 and D17; dashboard: T4 with O2 |
+| Answer a question | allowed; "treat as accepted" as a yes (D4), "leave out" with press and confirm (D16) | refused | desktop: T1, T2, T4 with D4, D16 and D17; dashboard: T4 with O2 |
+| Disconnect | allowed; act of the person | refused | desktop: T1, T4 with D7 and D17; dashboard: T4 with O2 |
 
 ### Edge Cases
 
 | Case | Expected answer |
 |---|---|
-| **A yes without an act**: Studio approves waiting rules of high priority when it starts | refused (FR-004) |
-| **A yes for several rules**: a button "approve all" sends one approval for each of five waiting rules | refused (FR-005) |
-| **A request from the webview**: the page fetches the list of rules from Kiblet's address | refused (principle II today; FR-002) |
-| **A secret in an event**: the event "connected" carries the sign-in secret to the shell | refused (FR-008) |
-| An agent or a command line asks Studio to approve a version | refused (FR-004) |
-| One approval ends another version that it replaces, and the screen showed that | allowed: one act for one item (FR-005) |
-| The fresh proof is still valid and the person presses approve on a second rule | allowed as a new act for a new item; how it is confirmed is D4 |
+| **A yes without an act**: Studio approves waiting rules of high priority when it starts | refused (T2; FR-004) |
+| **A yes for several rules**: a button "approve all" sends one approval for each of five waiting rules | refused (T2; FR-005) |
+| **A request from the webview**: the page fetches the list of rules from Kiblet's address | refused (principle II today; T1; FR-002) |
+| **A secret in an event**: the event "connected" carries the sign-in secret to the shell | refused (principle II today; FR-008) |
+| An agent or a command line asks Studio to approve a version | refused (T2; FR-004) |
+| One approval ends other versions in force, and the screen showed them | allowed: one act for one item (FR-005) |
+| A waiting version becomes outdated by a yes, also one that an agent proposed while the person wrote | allowed; it does not have to be shown first (FR-005) |
+| The person approves a rule of one project, and the screen said that this project is public | one press may approve and release it (D18) |
+| The rule is for all projects, or the screen did not say that the project is public | the press only approves; the release needs a separate yes (D18) |
+| The fresh proof is still valid and the person presses Approve on a second rule | allowed: a new act for a new item, without the password window (D4) |
+| Kiblet asks for a fresh proof after the press on Approve | the password window opens for this item; the same act covers sending the yes after the password (FR-006) |
+| The sign-in has ended and the person presses Approve | one typing serves for both steps, if the password window shows the item and the action (D20) |
 | The person closes the password window | no write is sent, and nothing is remembered to be sent later (FR-006) |
-| The answer to an approval is lost | D5; Studio never reports a yes that Kiblet did not confirm |
-| The computer has no secure storage | D6; never a file in readable form (FR-010) |
-| Kiblet does not answer while the person disconnects | D7 |
-| Another program answers on Kiblet's port on this computer | D8; with (a), the certificate check fails and nothing secret is sent |
-| The address is `localhost` and resolves to `::1` | D8; with (a), the certificate check decides, whatever the name means |
-| The address is `http://` to another computer | refused (FR-013) |
+| The version or the question changed after it was shown | the write names what was shown, and Studio sends none for the new state by itself (FR-006) |
+| The answer to an approval is lost | Studio sends nothing again by itself, reads the rule and shows its state; the person decides (D5). Until the rule can be read, the result is unknown. Studio never reports a yes that Kiblet did not confirm |
+| The answer to a question is lost | the question may not be readable any more, so Studio says that the result is unknown; the person may press the same answer again (D5) |
+| The password is wrong | no write is sent. Studio never sends the wrong password again by itself; the person types it again or cancels |
+| Kiblet asks for a wait | Studio says how long; the act ends; nothing is sent by itself after the wait (FR-006) |
+| The password was changed elsewhere, and all sign-ins ended | as every ended sign-in: no write is sent until the person has signed in again in the password window |
+| Studio is started again | the person signs in again (D6) |
+| The computer has no secure storage | no difference: Studio does not use it (D6) |
+| Kiblet does not answer while the person disconnects | Studio forgets every sign-in anyway and says that it may work at Kiblet until its end (D7) |
+| The person enters another address while connected | no secret goes to the new address; the old connection is disconnected (FR-010, D7) |
+| Another program answers on Kiblet's port on this computer | the certificate check fails, and nothing secret is sent (D8) |
+| The address is `localhost` and resolves to `::1` | the certificate check decides, whatever the name means (D8) |
+| The address is `http://`, to this computer or to another one, also in a private network | refused (D8, D19; FR-013) |
 | The address contains a user name, a password or a secret | refused (FR-013) |
 | Kiblet's address answers with a redirect | not followed (FR-014) |
-| A web proxy is set on the computer | D10 |
-| The password window is a second Tauri window that shows a web page | refused: it holds a webview (FR-007) |
+| The chosen certificate has ended | the check fails and nothing secret is sent; the person chooses the new file (D9) |
+| A certificate file is chosen, and the server shows another certificate that the operating system trusts | refused: only the chosen certificate counts (D9) |
+| A web proxy is set on the computer | not used; Studio connects directly or not at all (D10) |
+| The password window is a second Tauri window that shows a web page | refused: it holds a webview (T3; FR-007) |
+| Studio makes a key for an agent, or makes a project public | refused: not in the closed list (D17) |
+| Harmful code gets into the webview | not fully prevented: it could reject, stop and leave out while signed in, and approve during the 10 minutes of a fresh proof (D4, D16; FR-019) |
+| An agent under the person's account reads the sign-in secret from Studio's memory | nothing is stored that it could read later (D6), but the text claims no protection of the memory (FR-019) |
 | An agent under the person's account replaces the Studio program or changes its settings | not prevented by any rule here (K9); the text claims no protection against it |
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-Every requirement is about the governance text: "the text" is the constitution as amended or read (D1) together with
-this spec's decision record.
+Every requirement is about the governance text: "the text" is the amended constitution together with this decision
+record.
 
 **Who and through what**
 
-- **FR-001**: The text MUST state the form chosen in D1. If the constitution changes, the change MUST be narrow: it adds
-  what Kiblet needs and changes no existing sentence of principle II.
-- **FR-002**: The text MUST name the component that may talk to Kiblet (D2) and refuse every other: webview, screens,
-  shell and password window make no request to Kiblet.
-- **FR-003**: The text MUST limit that component to Kiblet's published owner interface, and refuse its database, files,
-  commands and interface for agents. It MUST name the interface, not single addresses, because most are still planned
-  (K10).
+- **FR-001**: The constitution MUST be amended (D1). The change MUST be narrow: it adds the settled text to principle II
+  and changes no existing sentence of principle II.
+- **FR-002**: Only the Kiblet adapter in `studio-core` may talk to Kiblet (D2). The text MUST refuse every other:
+  webview, screens, shell and password window make no request to Kiblet.
+- **FR-003**: The text MUST limit the adapter to Kiblet's published owner interface, and refuse its database, files,
+  commands and interface for agents. Of the owner interface only the actions of the table "Actions and hosts" are
+  allowed; every other operation needs a new decision of the operator (D17). The text names actions and not single
+  addresses, because most are still planned (K10).
 
 **Writing**
 
-- **FR-004**: The text MUST allow a write only after an explicit act of the person for that item, as defined by D4. A
-  timer, a start-up, a default, a stored answer, an agent, a command line or the content of a rule is never such an act.
-- **FR-005**: The text MUST limit one act to one item (D3). If a write also ends other versions, it counts as one act
-  only if the person was shown that before.
-- **FR-006**: The text MUST say that a cancelled or changed item leads to no write: closing the screen or the password
-  window sends nothing, and an item that is not the version shown is not approved. A repeat after a lost answer follows
-  D5.
+- **FR-004**: The text MUST allow a write only after an explicit act of the person for that item. For a yes, the act is
+  the press on the open item; if Kiblet needs the password, the last press is in the password window (D4). For a
+  rejection, a stop and "leave out", it is a press and a confirmation in Studio's screen (D16). A timer, a start-up, a
+  default, an answer remembered from another item or an earlier time, an agent, a command line or the content of a rule
+  is never such an act.
+- **FR-005**: The text MUST limit one act to one item, for every write (D3).
+  - If a yes ends versions in force, of the same rule or of others, the person MUST have been shown them before. Waiting
+    versions that become outdated do not have to be shown first (K11).
+  - One press may approve and release for a public project only as D18 says. A separate yes for public projects comes
+    only after the preview was shown.
+- **FR-006**: The text MUST say how long an act lasts and what it covers.
+  - A write names exactly the version, or the state of the question, that was shown (K12).
+  - If Kiblet refuses the write only because a sign-in or a fresh proof is missing, nothing was stored. The same act
+    then covers sending the same write after the password, while the password window for this item is open.
+  - The act ends when the person closes the screen or the password window, and when Kiblet asks for a wait. Nothing is
+    sent later by itself.
+  - After a lost answer or a 503 Studio repeats nothing by itself (D5).
 
 **Password and sign-in secret**
 
 - **FR-007**: The text MUST say that the password is typed only in the password window (O1), and that a window with a
   webview does not count. The field is drawn by the operating system or a native toolkit. The window hands the password
-  to the Kiblet adapter inside the same process, and neither keeps it after the request that needs it.
-- **FR-008**: The text MUST refuse the password and the sign-in secret in a webview, an event or command payload, a log,
-  a fixture, a diagnostic report, an address, a process argument or an environment variable.
-- **FR-009**: The text MUST say what the password window shows: the address of the Kiblet, and for a fresh proof the
-  action and the item, as the Kiblet adapter read them from Kiblet and not as the webview sent them.
-- **FR-010**: The text MUST say that the sign-in secret is kept in the secure storage of the operating system, bound to
-  the Kiblet that gave it and sent to no other, what happens without such storage (D6), and that the password is never
-  stored.
-- **FR-011**: The text MUST say how the sign-in secret is removed (D7).
+  to the Kiblet adapter inside the same process, and neither keeps it after the request that needs it. The one exception
+  is D20: one typing serves for a new sign-in and the fresh proof directly after it, only if the password window shows
+  the item and the action.
+- **FR-008**: The text MUST refuse the password and the sign-in secret in a webview, an event or command payload, a
+  log, a fixture, a diagnostic report, an address, a process argument or an environment variable. This also holds for
+  an ended sign-in.
+- **FR-009**: The text MUST say what the password window shows. Nothing it shows is taken from the webview without the
+  Kiblet adapter using exactly the same value.
+  - Always: the address of the Kiblet, exactly as the adapter will use it, also when the person entered it in the page.
+  - When it opens for a write: also the action and the item. The action says so if the yes also releases for a public
+    project (D18).
+  - A stored version or a question is shown as the adapter read it from Kiblet. A version that the person wrote is not
+    in Kiblet yet: it is shown as the exact content that the adapter will send.
+  - The item is shown with the whole text that the write is about, and for a rule also where it applies. It may scroll,
+    but it is never shortened. An identifier alone is not enough. The text is shown literally.
+  - Characters that a screen normally does not show are marked, for a stored item and for a written version.
+- **FR-010**: The text MUST say that the sign-in secret is kept only in memory, on every computer: never in the secure
+  storage of the operating system and never in a file (D6). The password is never stored.
+  - **Bound to its Kiblet**: the secret belongs to the exact scheme, host and port of the address, and to the
+    certificate rule of D9 that was used at the sign-in (this chosen file, or what the operating system trusts). It is
+    sent only when both are the same and the check of this connection succeeded. The same holds for the ended sign-in.
+  - **Another address or another chosen file**: the secret is not sent. The old connection is handled as in D7, and the
+    person signs in again.
+  - **A replaced certificate**: with a chosen file the check fails until the person chooses the new file. Without a
+    file, a new certificate that the operating system trusts passes, and the secret stays usable.
+  - **The ended sign-in** is kept in memory only to send it as `earlier` (K4). It is forgotten at the next successful
+    sign-in, on disconnect, when Studio ends, and at the latest 90 days after its begin.
+- **FR-011**: The text MUST say that disconnecting ends the sign-in at Kiblet and makes Studio forget every sign-in,
+  also the ended one. If Kiblet does not answer, Studio forgets it anyway and says that it may work at Kiblet until
+  its end (D7).
 
 **Addresses**
 
-- **FR-012**: The text MUST name the allowed addresses: a Kiblet on this computer (D8), and a server of the person's own
-  at an address that the person entered. No address comes from a rule, a project or a default service.
-- **FR-013**: The text MUST require HTTPS with a checked certificate for every connection that leaves this computer
-  (certificates: D9; web proxy: D10), and refuse an address that contains a secret.
+- **FR-012**: The text MUST name the allowed addresses: a Kiblet on this computer, and a server of the person's own,
+  each at an address that the person entered. No address comes from a rule, a project or a default service.
+- **FR-013**: The text MUST require HTTPS with a checked certificate for every connection, also on this computer (D8)
+  and in a private network (D19). If the person chose a certificate file for this Kiblet, only that certificate
+  counts; without a file, what the operating system trusts (D9). Studio connects directly and never through a web
+  proxy (D10). An address that contains a secret is refused.
 - **FR-014**: The text MUST say that no redirect is followed with the password or the sign-in secret, and that a failed
-  certificate check ends the connection without a way to continue.
+  certificate check ends the connection without a way to continue ("trust it anyway").
 
 **Hosts, neighbours and process**
 
-- **FR-015**: The text MUST record O2: the dashboard has no Rules section in the first version and uses no action of the
-  table. A later change of O2 needs its own governance decision.
+- **FR-015**: The text MUST record O2: the dashboard has no Rules section in the first version and uses no action of
+  the table. The dashboard contains `studio-core`, but it MUST NOT use the Kiblet adapter or offer a way to it. A
+  later change of O2 needs its own governance decision.
 - **FR-016**: The rules for Spec Kitty, Spec Kit and Muster and principles I and III to X MUST be unchanged. The version
-  line (D13), "What this replaces", the guard test `tooling/speckit/test/constitution-ii.test.mjs` (with D14), the
+  line (D13), "What this replaces" (D15), the guard test `tooling/speckit/test/constitution-ii.test.mjs`, the
   `rust-host` lens in `tooling/speckit/governance/classes.json`, `.claude/agents/rust-randy.md` and
   `tooling/speckit/architecture-review.md` MUST agree with the text at the final commit.
-- **FR-017**: The wording MUST be the operator's, recorded verbatim here (D15) before it is committed. The orchestrator,
-  not an implementer, commits the edit to the constitution.
-- **FR-018**: The text MUST record how principles IV and V read for the password window (D12). Keyboard use, a visible
-  focus and an accessible name are required in every case.
-- **FR-019**: The text MUST name what it does not protect against (K9), so that no screen or document promises more.
+- **FR-017**: The wording is the operator's, recorded verbatim under "Settled text" (D15) before it is committed to the
+  constitution. The orchestrator, not an implementer, commits the edit to the constitution.
+- **FR-018**: The text MUST record how principles IV and V read for the password window (D12): principle V does not
+  reach it. Keyboard use, a visible focus and an accessible name are required. Pictures and a manual check on Linux,
+  macOS and Windows replace the Storybook stories and the visual baselines; #191 provides them.
+- **FR-019**: The text MUST name what it does not protect against, so that no screen or document promises more:
+  - an agent under the account of Kiblet, or one that changes the programs or settings of the person (K9);
+  - a program that reads Studio's memory. Whether a program under the person's account can do that depends on the
+    system; it was not tested here. With the sign-in secret it could do what a sign-in can do at Kiblet until its end
+    (K14), also what Studio refuses, and approve during the 10 minutes after a fresh proof;
+  - a program that takes Kiblet's port behind a proxy in front of Kiblet: it gets the password, also with HTTPS (K15);
+  - harmful code in the webview: rejections, stops and "leave out" while signed in (D16), and a yes during the 10
+    minutes of a fresh proof (D4);
+  - without a chosen certificate file, an authority that somebody added to those that this computer trusts (D9);
+  - a program that keeps guessing passwords: after a restart or a disconnect it can block the sign-in (D6, D7).
 - **FR-020**: The change MUST NOT contain product code, dependencies, types, fixtures or mockups. `npm run hygiene` MUST
   pass on every commit.
+- **FR-021**: The guard test MUST pin the full text of principle II, with line breaks and other runs of spaces counted
+  as one space, so that every added, removed or changed sentence makes it fail (#130, D14). The pinned text changes
+  only in a governance-security pull request with the operator's approval. The failing test comes before the edit of
+  the constitution (principle VIII).
 
 ### Key Entities
 
-- **Kiblet rule of principle II**: the new or read text about Kiblet.
-- **Decision record**: the table "Decision points" with O1 and O2. #189 and #191 must follow it.
-- **Guard test**: the test that pins principle II and the derived lens text.
+- **Kiblet rule of principle II**: the settled text, sentences T1 to T4.
+- **Decision record**: this spec: O1 and O2, the table "Decision points", the table "Actions and hosts" and the
+  requirements. T4 makes it binding; #189 and #191 must follow it.
+- **Guard test**: the test that pins principle II in full and the derived lens text.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: For all 10 actions and both hosts (20 cells), a reviewer points to the one sentence that allows or refuses
-  the action.
-- **SC-002**: The text answers all 19 edge cases, among them the four refusals of #188, without a guess.
-- **SC-003**: All 15 decision points carry the operator's answer with its date, and the committed text matches D15
-  character for character.
+- **SC-001**: For all 10 actions and both hosts (20 cells), a reviewer points to the sentence or sentences named in the
+  last column of "Actions and hosts", and they allow or refuse the action as the cell says.
+- **SC-002**: The text answers all 36 edge cases, among them the four refusals of #188, without a guess.
+- **SC-003**: All 20 decision points carry the operator's answer with its date. The committed text matches the settled
+  text character for character, except for line breaks.
 - **SC-004**: The comparison with the mission base shows no changed sentence of principle II and no change in another
   principle.
 - **SC-005**: The derived guidance of FR-016 has no statement that disagrees with the text; the guard test, the sync
   check and the hygiene gate pass at the final commit.
+- **SC-006**: The guard test fails for each of three trial changes of principle II: a sentence added, a sentence
+  removed, a sentence changed.
 
 ## Assumptions
 
 - One Studio is connected to at most one Kiblet at a time.
-- Managing projects and keys, marking reports as dealt with, and rejecting many versions are not used by the first
-  version (#187, "Later"; K2). The text does not need to allow them by name.
+- Managing projects and keys, marking reports as dealt with, ending other sign-ins, and rejecting many versions are not
+  used by the first version (#187, "Later"; K2). D17 and D3 refuse them.
 - Whether each platform can draw the password window natively, and with which dependency, is proved in #191 on Linux,
   macOS and Windows. If one cannot, that comes back to the operator; it does not weaken FR-007.
-- RUL-01 shows `http://localhost:8181` as an example. If D8 (a) is chosen, #190 and #191 use another example.
+- RUL-01 shows `http://localhost:8181` as an example. D8 refuses plain HTTP, so #190 and #191 use another example.
+- #191 was written before these answers. It follows this record where they differ, above all D6.
 - #107 may amend principle II too. Whichever lands second updates its text, version and guard.
-- Kiblet's interface can still change (K10). #189 rechecks K1 to K10 at its start.
+- Kiblet's interface can still change (K10). #189 rechecks K1 to K16 at its start.
 
 ## Out of scope
 
 Product code; #189, #190 and #191; changes to Kiblet; the rules for Spec Kitty, Spec Kit and Muster; GitHub issue text.
+In scope since the scope amendment: #130 (D14).

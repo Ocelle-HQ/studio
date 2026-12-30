@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain (no markers; 15 decision points are pending)
+- [x] No [NEEDS CLARIFICATION] markers remain (all 20 decision points are answered)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,4 +33,7 @@
 
 - This is a governance change: file paths, component names and Kiblet's interface are the subject of the rule, not
   implementation details.
-- D1 to D15 wait for the operator round. Requirements that depend on one name it.
+- The operator answered D1 to D20 on 2026-12-30. The settled text is recorded verbatim (D15).
+- #130 joined the scope by the operator's scope amendment (`approvals.md`). It is covered by User Story 5, FR-021 and
+  SC-006.
+- Three open questions for the operator are in `reviews/spec/check-1-fixes.md`. The spec does not answer them.
