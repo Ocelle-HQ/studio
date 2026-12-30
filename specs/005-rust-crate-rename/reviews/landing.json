@@ -1,7 +1,7 @@
 {
   "feature": "specs/005-rust-crate-rename",
   "followed_up": [],
-  "head": null,
+  "head": "22334cec73ac71092516542acd98d97cd23f5a88",
   "landing": {
     "commits": [
       "6c9e288fb52c42d9b1e9d82b7acd7b3243898641",
@@ -77,5 +77,5 @@
     }
   },
   "pr": 95,
-  "squash": null
+  "squash": "49948b7f4567446f3367177249ce28237c2d4edb"
 }

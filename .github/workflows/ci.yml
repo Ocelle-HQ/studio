@@ -16,7 +16,12 @@
 # status is the gate. gates/plants/<gate>/plant.json declares the same command as `ciCommand`; `gate-proof.mjs coverage`
 # fails if they differ, and the proof leg runs that very command. `all` must need every gate job, proof-leg and proof,
 # and fails unless every one of them succeeded (skipped, cancelled and failed are all failures).
-#   gate-proof.mjs leg --gate <id> [--out <dir>]    clean run, plant, planted run; writes <dir>/<id>.json fragment
+#   gate-proof.mjs leg --gate <id> [--jobs N] [--deadline-ms M] [--out <dir>]
+#                                                   clean run, plant, planted run; writes <dir>/<id>.json fragment with
+#                                                   one record per run. Each proof-leg matrix entry sets `jobs` (hygiene 4:
+#                                                   a pool of worktrees, at most 4 commands at once; every other gate 1)
+#                                                   and `deadline_ms` (hygiene only: the leg fails naming its unfinished
+#                                                   runs before the job timeout; '' elsewhere).
 #   gate-proof.mjs coverage [--fragments <dir>]     gate job ids == matrix gates == active plant dirs == fragments
 #   gate-proof.mjs assemble [--fragments <dir>] [--out <dir>]   proof-record.json + PROOF.md, validated, fail closed
 #
@@ -276,61 +281,82 @@ jobs:
         gate: [hygiene, rust, contract, mission-shell, eslint, stylelint, no-io, data-driven, manifest, vendor, supply-chain]
         include:
           - gate: hygiene
-            # 15, not 10: stopgap until #164 (mission 027) cuts the leg; 027 restores 10.
-            timeout: 15
+            timeout: 10
             pnpm: 'true'
             fetch: yaml ajv
             install: 'false'
+            jobs: 4
+            deadline_ms: 480000
           - gate: rust
             timeout: 6
             pnpm: 'false'
             fetch: ''
             install: 'false'
+            jobs: 1
+            deadline_ms: ''
           - gate: contract
             timeout: 10
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: mission-shell
             timeout: 8
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: eslint
             timeout: 12
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: stylelint
             timeout: 4
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: no-io
             timeout: 3
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: data-driven
             timeout: 3
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: manifest
             timeout: 3
             pnpm: 'true'
             fetch: ''
             install: 'true'
+            jobs: 1
+            deadline_ms: ''
           - gate: vendor
             timeout: 5
             pnpm: 'true'
             fetch: ''
             install: 'false'
+            jobs: 1
+            deadline_ms: ''
           - gate: supply-chain
             timeout: 8
             pnpm: 'false'
             fetch: ''
             install: 'false'
+            jobs: 1
+            deadline_ms: ''
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -347,7 +373,11 @@ jobs:
         if: matrix.gate == 'rust'
         run: cargo fetch --locked
       - name: Run the gate proof leg
-        run: node scripts/gate-proof.mjs leg --gate ${{ matrix.gate }} --out proof-output/fragments
+        # --jobs from the matrix (hygiene runs a worktree pool; every other gate 1). --deadline-ms only when the entry
+        # sets deadline_ms (hygiene: its timeout minus 120 s for setup and upload, so a hung run fails with a message).
+        env:
+          DEADLINE_MS: ${{ matrix.deadline_ms }}
+        run: node scripts/gate-proof.mjs leg --gate ${{ matrix.gate }} --jobs ${{ matrix.jobs }} ${DEADLINE_MS:+--deadline-ms "$DEADLINE_MS"} --out proof-output/fragments
       - name: Upload proof fragment
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

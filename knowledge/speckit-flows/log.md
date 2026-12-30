@@ -4,8 +4,81 @@ Newest date first. One fact per entry, with its evidence (feature, phase, round,
 `Candidate:` when there is a fix to make. Written by the retrospective of `/ocelle-land`; run metrics come from
 `summary.sh`, never by hand.
 
+## 2026-12-30
+
+- 029's spec checks 1 and 2 found issues; check 3, the last one the cap allows, was clean with seven notes. Applying a
+  note would have made the clean check stale with no check left, so the notes went into the fixes of squad round 1.
+  Evidence: 029 `reviews/spec/check-1.md` to `check-3.md`, plan.md P4. Candidate: the spec-check step says that notes
+  of a clean last check go to the squad fix.
+- `review-plan.mjs phase 1` dropped the `rust-host` lens in 029, although the phase rewrote that lens and the Rust
+  profile: no path of the phase is a Rust path. The brief for the review had to name them. Evidence: 029 ARCH-003,
+  phase 1 round 1. Candidate: a change to a lens in `classes.json` or to a profile selects the lens it belongs to.
+- Ticking the task boxes changed the digest of `tasks.md`, so `analysis-status.sh` and `architecture-check.sh
+  execution-status` reported stale during phase 1 with no other change. Evidence: 029 commits c810ae08 to ce3d33d9,
+  phase 1 architecture receipt 1. Candidate: the tasks digest ignores the state of the check boxes.
+- A governance-text phase runs all four suites, cargo and mission-shell included, because `tooling/speckit/` is a shared
+  input of `story-suites.mjs`. In 029 `red.sh` took about 11 minutes and `tdd-check.sh` about 33 in a hosted session.
+  Evidence: 029 commits f8c7fea1 to c810ae08 and ce3d33d9 to 971038e4. Candidate: `classes.json`, the profiles and
+  `architecture-review.md` do not count as a shared input for cargo and mission-shell.
+
 ## 2026-12-29
 
+- 027 estimated the pooled hygiene leg's CI time from a serial CI/local ratio (336/282, about 1.19). That predicted
+  about 252-268 s. CI took 328-342 s, a ratio of about 1.7: under the pool, each `check-hygiene.mjs` run competes with
+  two internally parallel `test:scripts` runs on 4 vCPU and goes from about 7 s to 17-40 s. Plan D8's trigger fired.
+  Evidence: 027 research.md § R2; jobs 162068801653 and 162092014520. Candidate: ci-perf plans size a pooled target
+  from summed CPU / runner cores, or from a CI run of the pool, not from a serial ratio.
+- After the amendment, 027's SC-001 bound ("at most 480 s") equals the leg's own `--deadline-ms`, so a proven leg meets
+  it by definition: only "proven" can fail. Evidence: 027 spec check 3 SPEC-3-02, analysis U3, execution receipt 3.
+  Candidate: the spec check flags a speed criterion that is no stricter than a fail-closed limit of the same run.
+- Amending the subject of a committed architecture decision record (9ec28e9) made `architecture-check.sh` refuse it, and
+  the lane restarted on `claude/op-027-proof-leg-time-r2` from 1cedd9a. Evidence: 027 phase 2 decision, re-recorded
+  as 620b65a. Candidate: `record-gate.sh` or the docs warn that decision-record commits are bound by their message and
+  are never amended.
+- Auto mode refused to push the agent-written SC-001 amendment (152defd8) as "undermining oversight". It refused again
+  after the orchestrator relayed the operator's approval. Only a permission grant in the lane session let it through,
+  about 1.5 hours later. Evidence: 027 landing, push of 152defd8 and 19eab2d5. Candidate: when an operator decision
+  relaxes an acceptance criterion, the orchestrator records the decision first (an `approvals.md` row naming it), so
+  the lane's amendment follows a recorded decision and does not precede it.
+- One amendment to an approved criterion took 7 agent calls and 3 gates before landing could go on: planner, spec
+  check, verify, analysis twice, tasks fix, Andy receipt. Every approved artifact goes stale on any edit.
+  Evidence: 027 commits 152defd8 to 704509d7. Candidate: none proposed; measure in CI before the spec fixes a number.
+- `verdict.sh` takes only a phase number, so it cannot validate a landing round. 027's landing round 1 was checked
+  only by `scope-check.sh`. Evidence: 027 `reviews/landing/round-1.md` (c6be3a78). Candidate: `verdict.sh` accepts
+  `landing`.
+- In 027's landing review, `pkill -f "story/scripts/tdd-check.sh 2"` also killed a `tdd-check.sh` process the reviewer
+  had not started. Evidence: 027 landing round 1 report. Candidate: profiles stop only the processes they started,
+  by pid.
+- A `tdd-check.sh` worktree with the checkout's `node_modules` symlinked in let `pnpm install --frozen-lockfile` write
+  through into the checkout's ignored `node_modules`. Evidence: 027 landing round 1 report; related #63. Candidate:
+  `tdd-check.sh` refuses a symlinked `node_modules`, or installs into a real directory.
+- Worked: 027's per-run log lines (worker, start, ms, stage) made the CI miss diagnosable from the log alone. Critical
+  path, worker load and the CPU floor were all visible without a re-run. Evidence: jobs 162068801653 and
+  162092014520.
+- Worked: 027 matched SC-002 by plant id and exact pattern. `email-address` is a substring of four plant patterns, one
+  of them added since the base measurement, so a loose match would have paired the wrong runs. Evidence: 027
+  execution receipt 3 (ARCH-008), `research/sc002-compare.mjs`.
+- 027's phase 2 had two operator rounds in a row (round 2 for SonarCloud, round 3 for a flaky test). Andy's phase
+  receipt 2 was written for round 2's fix, then its blocker was remediated in the plan, so no Renata round ever bound
+  it. `phase-input 2` then refused with exit 3 ("stale partial architecture round"). The only recovery the validator
+  accepts is a Renata round that binds the stale receipt: round 4 reviewed the old candidate 3a49885 and copied
+  findings already fixed at HEAD, ivan wrote a no-change fix note, and only round 5 decided the phase. That is one
+  extra Renata call and one extra implementer call, plus about 5 hours waiting for the operator. Evidence: 027
+  `reviews/phase-2/architecture-2.json` (79449c7), round-4.md (e788dd7), round-4-fixes.md (e25a713), round-5.md
+  (40b223d). Candidate: when a phase receipt is blocking and the next round is an operator round, the orchestrator
+  runs a Renata round first to bind the receipt; or `architecture-check.sh` accepts an operator round
+  (`reviewer: human:`) that names the receipt as binding it.
+- A race in 027's phase 2 pool test (plant 0 waited for a file plant 1 wrote before its process exited) passed every
+  phase round and failed only in landing, in 1 of 4 local `pnpm test:scripts` runs after a merge of main. It mattered
+  because `test:scripts` runs inside the hygiene gate and both proof-leg runs that reach it. Evidence: 027
+  round-3.md OP-03 (b707ce7), fix 9d3a536; the reproduction with a 1 s delay is in round-3-fixes.md (2c78fa4).
+  Candidate: the review procedure runs a phase's new concurrency tests several times (for example 5 isolated runs)
+  and flags any ordering assertion that waits on a signal sent before the process it orders has exited.
+- Main grew the hygiene plant set (29 to 30, specs/005) after 027's phase 2 was approved. This made the earlier CI logs
+  fail the SC-002 script, which compared every log with the current `plant.json`. It also staled phase 2 for a third
+  main-merge accept. Evidence: 027 merge 4adeba5, sc002-compare.mjs fix 7bb778c, accept 09f346b. Candidate:
+  evidence scripts read the plant set at each log's commit from the start; and units.sh does not count a merge of
+  main that leaves the phase's own paths unchanged as making the phase stale (#63).
 - Phase 3's implementer checked only `pnpm test:contract`. Its new `cli.test.mjs` spawn helper dropped `NODE_OPTIONS`,
   which the spawn guard in `test:scripts` refuses, so the failure surfaced first in the orchestrator's `tdd-check.sh 3`
   and cost a review round. Evidence: 008 phase 3 tdd-check 0846cd7 (`head_exit 1`), round 1 R1-01 (363c6d6), fix

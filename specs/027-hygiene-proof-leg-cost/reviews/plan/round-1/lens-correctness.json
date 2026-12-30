@@ -1,0 +1,99 @@
+{
+  "schema": "review-findings/v1",
+  "complete": true,
+  "phase": "plan",
+  "round": 1,
+  "lens": "correctness",
+  "input_digest": "sha256:78525615f217e9fdde78ceb88205a4a12e42011c2b922a19d031f99e2dbc19f9",
+  "findings": [
+    {
+      "id": "PLAN-CORRECTNESS-1-001",
+      "severity": 3,
+      "title": "The fixed PS4 marker of D3 is ignored by bash when the harness runs as root, so stage detection breaks in root containers",
+      "evidence": [
+        "plan.md § D3: \"Each run is `bash -c <ciCommand>` with `BASH_XTRACEFD=3`, `-x`, and a fixed `PS4` marker\"; research.md § R4: \"A fixed `PS4` marker, for example `+gate-proof-stage+ `, starts each trace line. The harness matches each trace line's command ...\"",
+        "Probe (bash 5.2.21, uid 0): `env PS4='+gate-proof-stage+ ' bash -x -c 'true && false'` prints `+ true` / `+ false` (default prefix, env PS4 ignored). The same command as user nobody prints `+gate-proof-stage+ true` / `+gate-proof-stage+ false`. Bash does not import PS4 from the environment when running as root.",
+        "Probe (uid 0): `env BASH_ENV=<file holding PS4='+gate-proof-stage+ '> BASH_XTRACEFD=3 bash -x -c 'true && false' 3>trace` writes `+gate-proof-stage+ true` / `+gate-proof-stage+ false` to the trace (BASH_ENV is honoured as root; BASH_XTRACEFD from the environment is honoured too).",
+        "research.md header: the measurements were taken in the orchestrator's container, which runs as uid 0 (probe `id -u` -> 0); quickstart.md steps 2-4 run the leg locally; spec.md § Edge Cases: \"`gate-proof.mjs local` ... keeps working for every gate, the hygiene gate included\""
+      ],
+      "claim": "The plan passes PS4 next to BASH_XTRACEFD, i.e. through the environment, because the command itself must not change (FR-002). As root, bash drops an inherited PS4, so the trace lines start with `+ ` and never with the marker. A parser that requires the marker finds no stage. Then refusingStage is missing and the FR-004/FR-013 checks fail, or the stage is wrong, in every root container: the orchestrator's sandbox where research was measured, devcontainers, and `gate-proof local` run as root. CI (user `runner`) would pass, so the defect would show up first in local acceptance (quickstart steps 2-3) and in the FR-011 headroom measurement.",
+      "remedies": [
+        "In D3 and R4, set PS4 without depending on environment import, for example through a harness-written BASH_ENV file that sets PS4 (honoured as root, command unchanged), or match bash's default depth-1 prefix (exactly one `+ `) instead of a custom marker. Add a D9 red test that runs the stage detection with the environment PS4 ignored (or as root when available), and add a quickstart note."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-002",
+      "severity": 3,
+      "title": "The 480 s default deadline applies to every gate's leg, including legs measured at 374-422 s with 10-12 min timeouts",
+      "evidence": [
+        "data-model.md § Leg options: \"`--deadline-ms M` | 480000 | Integer > 0. When it is reached, every live run's process group is killed and the leg fails\". No scoping to --jobs > 1 or to hygiene. plan.md § D5 is not scoped either.",
+        "contracts/leg-cli.md § CI and plan.md § D6: the CI step passes only `--jobs ${{ matrix.jobs }}`, so every leg gets the default deadline.",
+        "docs/ci.md § Performance budgets: `contract` proof leg 374 s (timeout 10 min); `eslint` proof leg 308 s, \"which took the leg from 422 s (run 50819040576) to 308 s\" (timeout 12 min); `proof (contract)` 310 s in run 51049836905.",
+        ".github/workflows/ci.yml:283-332: rust 6, stylelint 4, no-io 3, data-driven 3, manifest 3, vendor 5 minutes, all below the 8-minute default.",
+        "plan.md § D6: \"Every other gate gets 1, which keeps today's in-place, one-after-another code path unchanged\"; spec.md § Edge Cases: \"Other gates' legs ... behave as today\""
+      ],
+      "claim": "The deadline is sized for the hygiene job (\"8 min of the 10-minute job\") but is the default for every leg. The contract leg is about 106 s below it and eslint has been at 422 s. A slow runner would make these required legs fail with \"deadline reached\" while they are still well inside their own 10- and 12-minute timeouts. That changes other gates' behaviour, which the spec and D6 rule out. For the gates with 3-6 minute timeouts the deadline can never fire before the job timeout, so it gives them no FR-007 protection either.",
+      "remedies": [
+        "Derive the deadline from the job: add a `deadline` (or reuse `timeout`) matrix field per include entry and pass `--deadline-ms` from ci.yml, with a coverage or unit test that each leg's deadline is below its `timeout-minutes` minus setup.",
+        "Apply the deadline only when `--deadline-ms` is given (no default), and pass it only for hygiene in ci.yml, so `--jobs 1` legs keep today's behaviour exactly."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-003",
+      "severity": 2,
+      "title": "D6/D9 claim `--jobs 1` keeps today's code path unchanged, but phase 1 changes it for every gate (sh to bash with xtrace, detached groups, deadline)",
+      "evidence": [
+        "plan.md § D6: \"Every other gate gets 1, which keeps today's in-place, one-after-another code path unchanged\"; § D9: \"`--jobs 1` equals today's path\"; research.md § R7: \"`--jobs 1` (the default) keeps today's in-place, one-after-another path for every other gate\"",
+        "plan.md § D3: \"Each run is `bash -c <ciCommand>`\" (not scoped to hygiene or to the pool); § D5: \"Every run is spawned `detached` in its own process group\"",
+        "scripts/gate-proof/lib.mjs:133-136: one shared `run()` (`spawn('sh', ['-c', command], ...)`) serves every gate's clean run, planted runs, `prepare` and overlay `generator`s (lib.mjs:118-125, 207)",
+        "gates/plants/*/plant.json: the other gates' ciCommands (for example `cargo fmt --all --check && cargo clippy ... -- -D warnings && cargo test --workspace --frozen`, `pnpm --filter @moes-media/mission-shell typecheck && ...`) would all run under bash with the trace parser; FR-001/FR-013 require a refusing stage for each planted run of every leg",
+        "spec.md § Edge Cases: other legs behave as today \"unless the plan shows that the same change applies to them unchanged\""
+      ],
+      "claim": "Phase 1 replaces the shell, adds the trace parser and changes process spawning for every leg, and phase 2 adds the deadline to every leg. With `--jobs 1`, only the scheduling stays as it is. The plan does not show, as the spec requires, that bash, xtrace parsing and the refusing-stage mapping work for the other gates' ciCommands. Fork F1 and research R4 discuss only the hygiene command. The D9 test \"`--jobs 1` equals today's path\" has no defined meaning once the shell has changed: it would either pass vacuously or contradict D3. The plan also does not say whether `prepare` and overlay `generator` commands go through the bash/xtrace runner.",
+      "remedies": [
+        "State in D3/D6 that the bash/xtrace runner and process-group spawning apply to all gates. Show, per active gate's ciCommand, that `split(' && ')` matches its xtrace lines (or scope D3 and D5 to hygiene/`--jobs > 1`). Name what the D9 \"`--jobs 1` equals today's path\" test asserts (same plants, order, in-place tree, same exits and matches). Say which runner `prepare` and `generator` commands use."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-004",
+      "severity": 2,
+      "title": "FR-011 is not fully planned: the base CI 'before' figure is replaced by the phase-1 head, and the post-#150 CI re-measurement is missing",
+      "evidence": [
+        "spec.md FR-011: \"**Before**: the leg duration from at least one CI run of the hygiene proof leg at the base\" and \"**After #150 lands on main**: the branch merges main and the hygiene leg is re-measured in CI; that run's leg duration and per-run breakdown are recorded too.\"",
+        "plan.md § Summary, Phase 1: \"This phase gives CI the per-run breakdown \\\"before\\\" figure on the same harness\"; § Phases item 1: \"CI at this phase's head gives the \\\"before\\\" breakdown\"; quickstart.md step 7: \"runs in CI at the phase 1 head (the \\\"before\\\" breakdown) and at the final head, twice\"",
+        "plan.md § Phases item 2 lists only \"the local headroom run on a merge with `claude/tooling-story-test-suites` (SHA recorded), then CI runs at the final head\"; nothing plans the post-#150 CI run"
+      ],
+      "claim": "The phase-1 head is not the base: it already changes the shell (sh to bash), the spawning and the logging. The plan labels its CI run as the \"before\" figure and never plans to record the base CI leg duration that FR-011 requires. Base figures exist (spec Background, docs/ci.md: 336385 ms in run 52222116959), but the plan does not say they are the FR-011 record. The fourth FR-011 item, a CI re-measurement after #150 lands on main, is in no phase or quickstart step, so FR-011 cannot be marked met from the plan.",
+      "remedies": [
+        "In plan § Phases and quickstart step 7, record the base CI leg duration (a named base run, for example run 52222116959 at the base or a fresh run at dee076e) as FR-011 'Before', keep the phase-1 run as the per-run breakdown on the old schedule, and add the post-#150 merge-main CI re-measurement as an explicit, conditional step with where it is recorded."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-005",
+      "severity": 2,
+      "title": "Plan D7 and data-model disagree on the fragment shape (`matched` and `jobs`)",
+      "evidence": [
+        "plan.md § D7: \"The fragment gets `runs: [{ id, expectFailPattern?, exit, ms, refusingStage }]` ... The record schema accepts `runs` as optional\"",
+        "data-model.md § Run record: adds `matched` (boolean); § Proof fragment: \"`jobs`: integer ≥ 1, the pool size the leg ran with\" and \"The record schema accepts `runs` and `jobs` as optional properties of a gate entry\"",
+        "kitty-specs/storybook-scaffold-01M3SYDA/contracts/gate-proof-record.schema.json: gate items have `\"additionalProperties\": false`; scripts/gate-proof/lib.mjs:517-521 `buildRecord` copies fragments wholesale into `gates`, so any field the schema lacks fails `assemble` closed"
+      ],
+      "claim": "The two artifacts describe different fragment and record shapes. The record schema rejects unknown properties, and `buildRecord` passes fragments through unchanged. If the schema is built from D7, every `jobs` or `matched` field the data model requires makes `assemble` fail closed. If the run record is built from D7, the per-run match that FR-004 checks has no field.",
+      "remedies": [
+        "Make plan D7 list the same fields as data-model.md (`id`, `expectFailPattern`, `exit`, `ms`, `refusingStage`, `matched` per run; `runs` and `jobs` on the gate entry), and state each one's schema type (refusingStage integer ≥ 0 or null)."
+      ]
+    },
+    {
+      "id": "PLAN-CORRECTNESS-1-006",
+      "severity": 1,
+      "title": "Contract defines `<stage head>` as the first three words but its example has two",
+      "evidence": [
+        "contracts/leg-cli.md: \"`<stage head>` is the first three words of the refusing stage, for example `node scripts/check-hygiene.mjs`\"",
+        "ciCommand stages: `node scripts/check-hygiene.mjs` (2 words), `pnpm test:scripts` (2 words); three words of `pnpm test:scripts && ...` stage text are not defined"
+      ],
+      "claim": "The log-line contract is ambiguous. An implementation and a test written from it can disagree, which matters because SC-003 and US1 read these lines.",
+      "remedies": [
+        "Define `<stage head>` as \"up to the first three words\" (or the full stage text, sanitised), with an example for each hygiene stage."
+      ]
+    }
+  ]
+}

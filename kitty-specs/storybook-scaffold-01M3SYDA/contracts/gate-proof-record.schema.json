@@ -57,7 +57,9 @@
           "patternMatched",
           "tokenAbsentFromCleanOutput",
           "durationMs",
-          "excerpt"
+          "excerpt",
+          "runs",
+          "jobs"
         ],
         "additionalProperties": false,
         "properties": {
@@ -112,7 +114,137 @@
           "localWorktreeCleanAfterRestore": {
             "const": true,
             "description": "local runs only: `git status --porcelain` empty in the throwaway worktree after restore"
+          },
+          "jobs": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 32,
+            "description": "the number of concurrent command streams the leg ran with (mission 027 data-model.md, Proof fragment)"
+          },
+          "runs": {
+            "type": "array",
+            "minItems": 1,
+            "description": "one run record per run: the clean run, then one per plant ordered by id. assemble checks them against the plants (exactly one clean run with exit 0, one run per plant index with its expectFailPattern, an exit of at least 1 and matched, no other run; for a stage-traced gate a refusing stage on every planted run).",
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/cleanRun"
+                },
+                {
+                  "$ref": "#/$defs/plantedRun"
+                }
+              ]
+            }
           }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "cleanRun": {
+      "type": "object",
+      "required": [
+        "id",
+        "exit",
+        "ms",
+        "startMs",
+        "worker",
+        "refusingStage"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "const": "clean"
+        },
+        "exit": {
+          "type": "integer",
+          "description": "the run's exit status (128 for a signal; a failed prepare's own status)"
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "wall time of the run, including prepare; contended wall time when jobs > 1"
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "start of the run, as an offset from the leg's start"
+        },
+        "worker": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "the worker that ran it: 0 with jobs 1"
+        },
+        "refusingStage": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "description": "stage-traced gates: null when the clean run exits 0, otherwise its failing stage; every other gate: null"
+        }
+      }
+    },
+    "plantedRun": {
+      "type": "object",
+      "required": [
+        "id",
+        "expectFailPattern",
+        "exit",
+        "ms",
+        "startMs",
+        "worker",
+        "refusingStage",
+        "matched"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "the plant's 0-based index in plant.json"
+        },
+        "expectFailPattern": {
+          "type": "string",
+          "description": "equals the plant's expectFailPattern"
+        },
+        "exit": {
+          "type": "integer",
+          "description": "the run's exit status (128 for a signal; a failed prepare's own status)"
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "wall time of the run, including prepare; contended wall time when jobs > 1"
+        },
+        "startMs": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "start of the run, as an offset from the leg's start"
+        },
+        "worker": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "the worker that ran it: 0 with jobs 1"
+        },
+        "refusingStage": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "const": "prepare"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "stage-traced gates: the index of the last stage of ciCommand that started, or \"prepare\" when prepare failed; every other gate: null"
+        },
+        "matched": {
+          "type": "boolean",
+          "description": "the expectFailPattern is in the run's stdout and stderr"
         }
       }
     }
