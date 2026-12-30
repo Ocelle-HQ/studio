@@ -686,3 +686,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 029 forks (operator) 01f8e1d6: F1 a F2 a F3 a F4 c F5 a F6 a F7 a F8 b F9 a. Reviewed open-kitty/spec-kitty#8749 (undertaking custody candidate); commented #146, #22; reply to Stijn drafted for operator (upstream-reply-8749.md, untracked).
 - 2026-12-30: 029 plan approved 8c727d1a; tasks next; phase 1 waits for 030 on main (orchestrator confirms main merge).
 - 2026-12-30: 030 phase 1 approved r2 (cca77198; 125 fixtures, U2 covered); phase 2 (Rust) started.
+- 2026-12-30: 029 C1 = c (frame tests written + operator exception, sunset #14); #14 re-run list commented.
