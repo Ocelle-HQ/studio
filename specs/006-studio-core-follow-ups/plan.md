@@ -78,7 +78,9 @@ updated). Re-checked after the analysis fixes: all pass, VIII with the mission 0
 after operator decisions D1 to D3 (2026-12-29, § Operator decisions D1 to D3): all pass, VIII with the conditions in
 its row (analysis I11). Re-checked after operator decisions R2-01 and R2-02 (2026-12-29, § Operator decisions R2-01
 and R2-02): all pass, unchanged (the phase 3 fix round commits its red test in `tests/` before the change, VIII; no
-`contracts/` change, III).
+`contracts/` change, III). Re-checked after R2-01 was revised from (a) to (b) (2026-12-29/30, analysis I16): all pass,
+unchanged (same red-first order, every red document under 1 kB and safe on the red commit, VIII; no `contracts/`
+change, III; the decision carries the operator and the relaying session, IX).
 
 ## Project Structure
 
@@ -112,7 +114,8 @@ crates/studio-core/
 │   ├── routes.rs                 # classify (FR-001); #[doc(hidden)] all_operations (table checks from tests/)
 │   ├── forward.rs                # pass_through_accepts extracted, behaviour unchanged (FR-001)
 │   ├── contract.rs               # Digest::is_unavailable, Actual::PinUnreadable, BOM strip, pre-pass (nesting,
-│   │                             # aliases, %TAG count), parse deadline → Transport(Timeout) (FR-002/003/007)
+│   │                             # alias expansion budget, %TAG count), parse deadline → Transport(Timeout)
+│   │                             # (FR-002/003/007)
 │   ├── facade.rs                 # unreadable_pin uses PinUnreadable (FR-003); its SupervisorConfig literal unchanged (D2)
 │   ├── sse.rs                    # ChangeStream endpoint/generation (FR-004)
 │   ├── status.rs                 # DegradedReason::SupervisorPanicked, hint (FR-005)
@@ -157,7 +160,8 @@ crates/studio-core/
   (`<tmp>/studio-core-test-ports-<euid>`) and the cross-user limit (SPEC-3-02).
 - **Known limits** (phases 1 and 3): the hint value shared by a panic and a missing service (phase 1); the leftover
   parse after a deadline (R6) with its measured worst case from R11 and the note that dropping the host's runtime
-  waits for it, and that documents with an alias or more than 16 `%TAG` directives are refused (phase 3).
+  waits for it, and that documents whose aliases expand past 4 MiB or with more than 16 `%TAG` directives are
+  refused (phase 3).
 
 **Structure Decision**: one crate, existing layout. Test files are named by requirement so review can trace them;
 the implementer may merge small ones into existing files if a reviewer can still find each requirement's tests.
@@ -207,9 +211,9 @@ instead, because `scaffold.sh` refuses a scaffold that changes a file under `cra
    Precondition) adds `SupervisorHooks` and `spawn_supervisor_with_hooks` with a neutral body (it ignores the hooks
    and calls `spawn_supervisor`); the new tests import `spawn_supervisor_with_hooks` with `use`, so on the base they
    fail to build with E0432 only and on the scaffold they fail on their assertions. Then retry drain with the
-   gated-discovery test; parse bound (BOM strip, pre-pass refusing nesting above 128, any alias and more than 16
-   `%TAG` directives, deadline as transport timeout; the alias and `%TAG` refusals come from phase 3 review round 2,
-   § Operator decisions R2-01 and R2-02); ownership scan in
+   gated-discovery test; parse bound (BOM strip, pre-pass refusing nesting above 128, alias expansion over 4 MiB and
+   more than 16 `%TAG` directives, deadline as transport timeout; the alias budget and the `%TAG` refusal come from
+   phase 3 review round 2, § Operator decisions R2-01 and R2-02); ownership scan in
    `spawn_blocking` behind the sync exit guard; transient spawn retry. Docs: the crate README's known limit for the
    leftover parse, with R11's measured worst case.
    Paths: `crates/studio-core/src/{contract.rs,supervisor/mod.rs}`, `crates/studio-core/README.md`,
@@ -257,28 +261,106 @@ U7 and phase 2 round 2 OP-01 / OP-02 (tasks.md Notes has the table):
 
 ### Operator decisions R2-01 and R2-02
 
-operator, 2026-12-29, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, on phase 3 review round 2 findings
-R2-01 (blocking) and R2-02 (note) (`reviews/phase-3/round-2.md`; tasks.md phase 3, § Review round 2 fixes). Both
-extend the linear pre-pass of PLAN-RUST-HOST-1-001 (a) (research.md R6), so that it bounds the leftover parse
-(SPEC-1-10) for the two shapes besides nesting whose `yaml_serde` cost grows faster than the document:
+On phase 3 review round 2 findings R2-01 (blocking) and R2-02 (note) (`reviews/phase-3/round-2.md`; tasks.md phase 3,
+§ Review round 2 fixes). R2-01: operator, 2026-12-29/30, revised from (a) after I16, relayed by orchestrator
+session_01PdRUzLLMTUsYhrGHpfXHck. R2-02: operator, 2026-12-29, relayed by the same session. Both extend the linear
+pre-pass of PLAN-RUST-HOST-1-001 (a) (research.md R6), so that it bounds the leftover parse (SPEC-1-10) for the two
+shapes besides nesting whose `yaml_serde` cost grows faster than the document.
 
-- **R2-01, option (a): any alias is refused.** The pre-pass refuses a document that contains an alias node: a `*`
-  where a node starts, outside quoted scalars, comments and block-scalar content, in block or flow context (a mapping
-  value, a sequence entry, a flow entry, an explicit key, after a document marker, the `<<: *base` of a merge key).
-  The name is not resolved, so an undefined alias is refused the same way. A `*` inside a plain scalar (`a*b`,
-  `x: a *b`) is not an alias. Anchors (`&name`) without an alias stay admitted. It is refused as
-  `Actual::Unparseable { detail: "alias node (*name)" }`, in the style of `"nesting deeper than 128"`. Reason: every
-  alias makes `yaml_serde` copy its anchor, so memory grows with the square of the document: a 40 kB document reached
-  4.7 GB in release, and a 100 kB one made the host process abort on an allocation failure through the production
-  start path within the 10 s budget (review round 2). Options (b) (a cap on aliases, which also needs an anchor-size
-  bound a linear pass cannot measure), (c) (a child process with rlimits) and (d) (narrowing US5 scenario 1 and
-  SC-003) were not chosen.
+- **R2-01, option (b): an alias expansion budget** (revised from option (a), refuse every alias, which the first
+  record of 2026-12-29 chose). Why revised: analysis I16 found that the upstream YAML dumper writes PyYAML aliases for
+  a shared object (`actor: &id001` / `actor: *id001` in
+  `contracts/spec-kitty/mission-status/examples/WorkPackage.*.yaml`) and that a dereferenced bundle repeats many
+  targets (`Problem.yaml` 20 times, `MissionId.yaml` 16, `ActorHandle.yaml` 15), so under (a) every start check
+  against a bundle served as aliased YAML would have been a final mismatch. Under (b), a bundle that shares objects
+  through aliases is admitted within the budget; what is refused is expansion, the cost R2-01 measured (each alias
+  makes `yaml_serde` replay its anchor: a 40 kB document reached 4.7 GB in release, and a 100 kB one aborted the host
+  on an allocation failure through the production start path within the 10 s budget).
+  - **Cap and detail.** `const ALIAS_EXPANSION_CAP: usize = DOCUMENT_CAP;`, 4,194,304 bytes of expanded alias content.
+    The pre-pass refuses the document as
+    `Actual::Unparseable { detail: format!("alias expansion over {ALIAS_EXPANSION_CAP} bytes") }`, that is
+    `"alias expansion over 4194304 bytes"`, at the first alias that takes the running total strictly over the cap (a
+    total of exactly 4,194,304 is admitted), or at an alias to an anchor whose span is still open (below). **Why
+    `DOCUMENT_CAP`**: an alias is counted as the source text it stands for, so the total is roughly what the document
+    would grow by if every alias were replaced by its content; a document whose alias-free equivalent fits in the
+    4 MiB the core accepts anyway is admitted, give or take re-indentation (the dereferenced pinned bundle is 635 kB,
+    `contracts/fixtures/mission-status.openapi.json`, pretty-printed). And an admitted document makes `yaml_serde`
+    build at most the document plus 4 MiB of replayed content, so the leftover parse stays within about twice the
+    alias-free work; T041-R2 measures the largest admitted expansion (round-2 figures for the R2-01 shape,
+    `a: &a [1,1,…]` / `b: [*a,*a,…]`: n = 1,000, about 2 MB expanded, 87 ms in release; n = 2,000, about 8 MB, 0.44 to
+    0.59 s and 0.30 GB peak; the budget admits that shape up to n = 1,446 under the counting below). `yaml_serde`'s own
+    repetition limit (jumps at most 100 × the event count) already stops deep chains of small anchors, but not a few
+    aliases to one large anchor, which is the R2-01 shape; the budget covers both.
+  - **Where an anchor or an alias is read (one list for both; analysis I17).** A `&name` (anchor) or `*name` (alias)
+    counts only where a node starts, outside quoted scalars, comments and block-scalar content:
+    1. a block mapping value, after `: `, including the merge key's `<<: *base`;
+    2. a block sequence entry, after `- `, including compact nested entries (`- - *x`);
+    3. an explicit key or its value, after `? ` or a line-leading `: `;
+    4. an implicit block key, as the first token of a line or after `- ` or `? ` (`*x : 1`);
+    5. a flow entry, after `[`, `{` or `,`, also as the first token of a continuation line of a multi-line flow
+       collection (`b: [1,\n  *x]`);
+    6. a flow mapping value, after `:`;
+    7. the root node, after a document marker (`--- *x`);
+    8. after another node property and a blank (`!!str &x v`, `&x !!str v`); an alias cannot carry properties, so a
+       `*` there is invalid YAML and counting it is harmless.
+
+    Not a node start: a `*` or `&` inside a plain scalar (`a*b`, `x: a *b`), and the first token of a continuation
+    line of a multi-line plain scalar in block context (`a: foo\n  *bar` is the scalar `foo *bar`): a line that
+    follows a line ending inside a plain scalar, and is more indented than that scalar's owner column (below),
+    continues the scalar. Names are libyaml's: the longest run of `[0-9A-Za-z_-]` after the indicator.
+  - **Anchor span.** It starts at the `&` and ends:
+    - *flow context* (the `&` is inside a flow collection): just before the next `,` at the anchor's flow depth or
+      the closer that takes the depth below it, whichever comes first. A flow collection after the anchor is
+      included whole; `[&x a: b]` counts the whole pair, an over-count;
+    - *block context, the node opens a flow collection or a quoted scalar*: through its matching closer or closing
+      quote, on whatever line that is;
+    - *block context otherwise*: at the end of the last line (its line break excluded) before the first later line
+      that is neither blank nor comment-only and whose indentation is at most the owner column: the column of the
+      key for `key: &x`, of the `-` for `- &x`, of the `?` for `? &x`. One exception: when the anchor is the value of
+      a block mapping key and only an optional tag or a comment follows it on its line, a line at exactly the owner
+      column that starts with `- ` (or is `-`) stays inside, because it is a block sequence at its key's column
+      (R6 refinement 5; PyYAML writes `history:\n- actor: *id001`). The root node after `--- ` has no owner column:
+      only the next document marker or the end of input ends its span.
+
+    A document marker ends every open span, and the end of input closes all. Spans nest, so they close in reverse
+    order of opening; one line or one closer may close several. The rules are meant to over-count what `yaml_serde`
+    replays, never to under-count it, which answers round 2's objection to (b) (an anchor size a linear pass cannot
+    measure): the pass measures the anchor's source text instead.
+  - **Counting.** The expanded size of an anchor is its span length in bytes plus the counted expansions of the
+    aliases inside the span. The total is the sum, over every alias in the stream, of the expanded size of its
+    target, the most recent earlier anchor with that name (as libyaml resolves it), so an alias to an anchor whose
+    content holds aliases counts their expansion too. Names are resolved over the whole stream, which over-counts
+    (libyaml scopes anchors to a document, and `yaml_serde` refuses a stream of more than one document anyway). An
+    anchor that no alias names costs nothing.
+    - **Undefined alias** (no earlier anchor of that name, including a forward reference): counts 0 and is not
+      refused by the pre-pass. Reason: it adds no work. `yaml_serde`'s loader stops at the first unknown alias
+      (`UnknownAnchor`) before anything is built, so the document is still refused as `Unparseable` (`"not YAML
+      (unknown anchor …)"`), by `yaml_serde`, in time linear in the document. A pre-pass refusal would duplicate the
+      loader's name resolution and bound nothing.
+    - **Alias to an open span** (`a: &a [1, *a]`, a reference to the anchor's own node or an enclosing one): refused
+      with the budget detail, because its expansion has no finite size (`yaml_serde` would recurse until its depth
+      limit).
+    - **Merge key** (`<<: *x`): counted like any alias, the expanded size of `x`. `yaml_serde` replays the alias the
+      same way, and it does not apply merges when it builds a JSON value.
+  - **Evaluation and complexity.** Within the pre-pass's single linear scan; no second pass. State: the running
+    total; a stack of open spans, each with its start offset, its owner column or flow depth and the total when it
+    opened; a table from name to `Open` or `Closed(size)`, a `std::collections::HashMap` keyed by name slices borrowed
+    from the document (SipHash with random keys). On `&name`: push the span and mark the name `Open`. When a span
+    ends: size = (end − start) + (total now − total at open); mark the name `Closed(size)`; pop. On `*name`: `Open`
+    refuses; `Closed(size)` adds `size` to the total and refuses if the total exceeds the cap; a missing name adds 0.
+    Each anchor, alias and span end costs O(1) expected, so the pass stays O(n) for n ≤ `DOCUMENT_CAP` bytes, with
+    O(number of anchors) memory. The first total over the cap stops the scan, so no size exceeds `DOCUMENT_CAP` +
+    `ALIAS_EXPANSION_CAP` and nothing overflows.
+  - Not chosen: (a) (refuse every alias; the first record, withdrawn after I16), (c) (a child process with rlimits)
+    and (d) (narrowing US5 scenario 1 and SC-003).
 - **R2-02, option (a'): at most 16 `%TAG` directives.** The pre-pass refuses a document with more than 16 `%TAG`
   directives, counted over the whole stream: a line that starts with `%TAG` at column 0, outside quoted scalars and
-  block-scalar content, which is where libyaml's scanner reads a directive. The 17th refuses it as
-  `Actual::Unparseable { detail: "more than 16 %TAG directives" }`, the text built from a constant
-  (`MAX_TAG_DIRECTIVES = 16`) as the nesting detail is from `MAX_NESTING`. `%YAML` and reserved directives are not
-  counted (`yaml_serde` already refuses a second `%YAML`, and it keeps no list of reserved ones to check against).
+  block-scalar content. The 17th refuses it as `Actual::Unparseable { detail: "more than 16 %TAG directives" }`, the
+  text built from a constant (`MAX_TAG_DIRECTIVES = 16`) as the nesting detail is from `MAX_NESTING`. `%YAML` and
+  reserved directives are not counted (`yaml_serde` already refuses a second `%YAML`, and it keeps no list of reserved
+  ones to check against). At column 0 only the quoted-scalar exclusion decides (analysis C4): `--- "abc` followed by
+  column-0 `%TAG` lines and a closing `"` parses, while after a top-level block-scalar header libyaml reads a column-0
+  `%TAG` as a directive anyway, so the block-scalar exclusion is never what decides there (it is harmless).
   **Why 16**: in YAML 1.2 (§ 6.8.2) a `%TAG` directive declares a shorthand handle for a tag prefix; each handle may be
   declared once per document, the primary `!` and secondary `!!` handles have defaults, and the specification's own
   examples declare one or two. Hand-written documents have no use for more than a few named handles, and generated
@@ -287,17 +369,14 @@ extend the linear pre-pass of PLAN-RUST-HOST-1-001 (a) (research.md R6), so that
   comparisons) cost well under a microsecond, while about 190,000 fit in 4 MiB (over a minute, extrapolated). 16
   leaves room for any realistic use at no measurable cost. Refusing every `%TAG` (option (a)) was not chosen.
 - **Precedence**: the pre-pass is still one linear scan, and the first offending construct in document order decides
-  the detail (nesting, alias or the 17th `%TAG`). JSON-led documents are unaffected: they skip the pre-pass, and JSON
-  has neither aliases nor directives. A refusal stays a final mismatch, like a nesting refusal (data-model.md
-  § Actual).
-- **Open point for the operator (not decided here)**: the example files under
-  `contracts/spec-kitty/mission-status/examples/` (for example `WorkPackage.canceled.yaml`) carry PyYAML-style anchors
-  and aliases (`&id001`, `*id001`), so the upstream generator's YAML dumper does emit aliases when one object is
-  shared. The pin is JSON and `contracts/spec-kitty/mission-status/openapi.yaml` has no alias, which agrees with the
-  decision's premise, but nothing in this repository shows how the service serialises the document it serves at
-  `/api/v1/openapi.yaml`. If that serialiser emitted an alias, every start check against it would end as a final
-  mismatch. Confirm that the served bundle is alias-free (or served as JSON) before phase 3 is approved; the
-  decision is applied here as given.
+  the detail: the 129th nesting level, the alias that takes the total over the budget (or names an open span), or
+  the 17th `%TAG`. JSON-led documents are unaffected: they skip the pre-pass, and JSON has neither aliases nor
+  directives. A refusal stays a final mismatch, like a nesting refusal (data-model.md § Actual).
+- **Served bundle with aliases (analysis I16, resolved by the revision)**: nothing in this repository shows how the
+  service serialises the document it serves at `/api/v1/openapi.yaml` (JSON, alias-free YAML, or YAML dumped with
+  aliases on, as the example files suggest). Under (b) all three are checked as usual; a served document is refused
+  for its aliases only when they expand past 4 MiB, that is when its alias-free equivalent would be larger than the
+  document size cap allows anyway. No confirmation from the operator is needed before phase 3 is approved.
 
 ## Risks
 
@@ -337,11 +416,12 @@ extend the linear pre-pass of PLAN-RUST-HOST-1-001 (a) (research.md R6), so that
   and dropping the host's runtime waits for it. The pre-pass bounds that work for every document `yaml_serde` sees by
   refusing it as `Actual::Unparseable` on the first of: nesting above 128, counted over flow nesting, block indentation
   depth and compact same-line block indicators (`- `, `? `, `: ` on one line) (detail `"nesting deeper than 128"`;
-  `parse_bound` cases 2 and 3; PLAN-RUST-HOST-1-001 (a)); any alias node (detail `"alias node (*name)"`; R2-01 (a));
-  more than 16 `%TAG` directives (detail `"more than 16 %TAG directives"`; R2-02 (a')) (§ Operator decisions R2-01
-  and R2-02). With aliases and directives refused, the slowest admitted 4 MiB document is a nesting shape; its
-  measured worst case (R11) is recorded in the crate README's Known limits, which no longer lists aliases or `%TAG`
-  as unbounded.
+  `parse_bound` cases 2 and 3; PLAN-RUST-HOST-1-001 (a)); alias expansion over `ALIAS_EXPANSION_CAP` = `DOCUMENT_CAP`
+  = 4,194,304 bytes (detail `"alias expansion over 4194304 bytes"`; R2-01 (b)); more than 16 `%TAG` directives
+  (detail `"more than 16 %TAG directives"`; R2-02 (a')) (§ Operator decisions R2-01 and R2-02). An admitted document
+  makes `yaml_serde` build at most the document itself plus 4 MiB of replayed alias content, so the slowest admitted
+  document is either a nesting shape or the largest expansion the budget admits; T041-R2 measures both, and the
+  crate README's Known limits and R11 record the larger, without listing aliases or `%TAG` as unbounded.
 - **Retry drain window** (R5): a retry that lands between the drain and the publish of `Stopped` is honoured;
   accepted by the operator (PLAN-CORRECTNESS-1-006 (a)). This is narrower than the letter of FR-006's first
   sentence; spec.md stays as approved, and the window is recorded here, in R5 and beside FR-006's coverage in

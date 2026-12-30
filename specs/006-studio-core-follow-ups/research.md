@@ -155,23 +155,42 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
      `? ` is an implicit single-pair mapping (`[a: b]`, `["a":b]`, `[? a]`), one level more;
   4. the block indicators before the outermost flow collection still count on the lines it continues on;
   5. a block sequence at column 0 under a column-0 key (`a:` then `- x`) is one level inside that mapping.
-- **Alias and `%TAG` refusals (operator decisions R2-01 (a) and R2-02 (a'), phase 3 review round 2; operator,
-  2026-12-29, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; plan.md § Operator decisions R2-01 and
-  R2-02)**: the same linear pass also refuses, as `Actual::Unparseable`:
-  - any **alias node**, detail `"alias node (*name)"`: a `*` where a node starts, outside quoted scalars, comments and
-    block-scalar content, in block or flow context (a mapping value, a sequence entry, a flow entry, an explicit key,
-    after a document marker, a merge key's `<<: *base`). The name is not resolved (an undefined alias is refused the
-    same way); a `*` inside a plain scalar (`a*b`, `x: a *b`) is not an alias; an anchor without an alias is admitted.
-    `yaml_serde` copies the anchor for every alias, so memory grows with the square of the document (review round 2:
-    40 kB reached 4.7 GB in release; 100 kB aborted the host on an allocation failure within a 10 s start budget);
+- **Alias expansion budget and `%TAG` refusal (operator decisions R2-01 (b) and R2-02 (a'), phase 3 review round 2;
+  R2-01: operator, 2026-12-29/30, revised from (a) after I16, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck;
+  R2-02: operator, 2026-12-29, relayed by the same session; plan.md § Operator decisions R2-01 and R2-02 holds the
+  full definitions)**: the same linear pass also refuses, as `Actual::Unparseable`:
+  - **alias expansion over the budget**, detail `"alias expansion over 4194304 bytes"`
+    (`format!("alias expansion over {ALIAS_EXPANSION_CAP} bytes")`, `ALIAS_EXPANSION_CAP = DOCUMENT_CAP`). The pass
+    tracks anchor spans: from a `&name` to the end of its node (flow context: the next `,` at its depth or the closer
+    below it; block context: a flow collection's closer or a quoted scalar's closing quote, otherwise the last line
+    before one indented at most to the owner column, with a same-column `- ` line kept inside under a `key: &x` value;
+    after `--- `, the next document marker or the end). An anchor's expanded size is its span length plus the
+    counted expansions of the aliases inside it; every alias adds its target's expanded size (the most recent earlier
+    anchor of that name) to a running total, and the alias that takes the total over the cap is refused. Anchors
+    and aliases are read at the node starts of plan.md's single list (a block mapping value including a merge key's
+    `<<: *base`, a block sequence entry including `- - *x`, an explicit key or value, an implicit block key `*x : 1`,
+    a flow entry after `[`, `{` or `,` also on a continuation line, a flow mapping value, after a document marker,
+    after another node property), outside quoted scalars, comments, block-scalar content, plain scalars (`a*b`,
+    `x: a *b`) and plain-scalar continuation lines (`a: foo\n  *bar`). An undefined alias counts 0 (`yaml_serde`
+    refuses it at once as an unknown anchor, so it adds no work); an alias to an anchor whose span is still open
+    (`a: &a [1, *a]`) is refused with the budget detail; a merge key counts like any alias. All of it happens in the
+    single scan with a running total, a stack of open spans and a name table: O(n) time for n ≤ `DOCUMENT_CAP`,
+    O(number of anchors) memory. A bundle that shares objects through aliases (PyYAML's `&id001` / `*id001`, a
+    dereferenced bundle's repeated `$ref` targets) is admitted within the budget: its expansion is about the growth to
+    its alias-free equivalent (the dereferenced pinned bundle is 635 kB). What the budget refuses is the cost round 2
+    measured: `yaml_serde` replays the anchor for every alias, so a few aliases to a large anchor grow memory with the
+    square of the document (40 kB reached 4.7 GB in release; 100 kB aborted the host on an allocation failure within a
+    10 s start budget);
   - **more than 16 `%TAG` directives** (`MAX_TAG_DIRECTIVES`), detail `"more than 16 %TAG directives"`, counted over
-    the whole stream: lines that start with `%TAG` at column 0, outside quoted scalars and block-scalar content.
-    `%YAML` and reserved directives are not counted. Each `%TAG` is checked against every earlier one (8,000 took
-    0.13 s and 64,000 in 1.27 MB 12.9 s in release, CPU only); 16 is several times what YAML 1.2 § 6.8.2 and its
-    examples use (one or two named handles), and costs 120 comparisons, well under a microsecond.
+    the whole stream: lines that start with `%TAG` at column 0, outside quoted scalars and block-scalar content (at
+    column 0 only the quoted-scalar exclusion decides, analysis C4). `%YAML` and reserved directives are not counted.
+    Each `%TAG` is checked against every earlier one (8,000 took 0.13 s and 64,000 in 1.27 MB 12.9 s in release, CPU
+    only); 16 is several times what YAML 1.2 § 6.8.2 and its examples use (one or two named handles), and costs 120
+    comparisons, well under a microsecond.
 
-  The first offending construct in document order decides the detail. Generated bundles contain neither, so only
-  hand-written YAML that uses them changes outcome, to a final mismatch.
+  The first offending construct in document order decides the detail (the 129th nesting level, the alias that takes
+  the total over the budget or names an open span, the 17th `%TAG`). Only a document whose aliases expand past 4 MiB,
+  or that uses more than 16 `%TAG` directives, changes outcome, to a final mismatch.
 - **Deadline**: `check_contract` computes one deadline at entry (`read_timeout`, which `await_ready` already caps at
   the remaining start budget) and applies it to the fetch and to the `spawn_blocking` parse. A parse that outlives it
   is reported as `Actual::Transport(TransportFailure::Timeout)`, exactly as a fetch that outlives it. `await_ready`
@@ -191,8 +210,10 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   nesting; R11 records it and the crate README's "Known limits" section states it. Nesting is not the only thing that
   makes `yaml_serde` slow: `%TAG` directives (each checked against every earlier one) and aliases (each alias
   materialises a copy of its anchor) grow with the square of the document's size. Review round 1 left them open;
-  operator decisions R2-01 (a) and R2-02 (a') close them (the refusals above): a document with any alias or more than
-  16 `%TAG` directives never reaches `yaml_serde`, so the leftover parse is bounded by the nesting worst case.
+  operator decisions R2-01 (b) and R2-02 (a') close them (the refusals above): a document with more than 16 `%TAG`
+  directives never reaches `yaml_serde`, and one that does makes it replay at most 4 MiB of alias content, so the
+  leftover parse is bounded by the larger of the nesting worst case and the largest admitted expansion (both
+  measured by the `leftover_parse` example, tasks.md T041-R2).
 - **Tests (`parse_bound.rs`)**, each on a runtime the test builds and ends with `shutdown_background`, so a leftover
   parse cannot hang the test. Cases 1 to 4 are the red cases of tasks.md T030 and carry the same numbers in R11 and
   the quickstart `parse_bound` row:
@@ -218,11 +239,18 @@ per `specs/005-rust-crate-rename`. Facts were read on the pre-rename tree (`crat
   shapes of the refinements above, are refused by the pre-pass itself (not by `yaml_serde`'s depth limit), and
   `--- ` then 4 MiB of `[`, and a byte-order mark then 4 MiB of `- `, are refused within budget + 100 ms.
 
-  Plus, from review round 2 (R2-01 (a), R2-02 (a'); tasks.md phase 3, § Review round 2 fixes): small documents with
-  an alias in each node position are refused by the pre-pass with `"alias node (*name)"`, and 17 `%TAG` directives with
-  `"more than 16 %TAG directives"`; a `*` in a quoted scalar, a plain scalar, a comment or block-scalar content, an
-  anchor without an alias, and 16 `%TAG` directives are not refused by the pre-pass. These assert the detail, not wall
-  time, and have no R11 row.
+  Plus, from review round 2 (R2-01 (b), R2-02 (a'); tasks.md phase 3, § Review round 2 fixes, T030-R2), all on
+  documents under 1 kB: a bundle sharing small anchors through several aliases (a merge key and PyYAML's `&id001`
+  form among them) is admitted with the digest of its alias-free equivalent; a billion-laughs chain of a few hundred
+  bytes, a self-referencing alias, and an alias to a chain of anchors expanding to about 2.6 MiB, placed in each node
+  position of the list (an implicit key, a compact nested entry and a flow continuation line among them) after
+  definitions that count about 3.0 MiB, are refused with `"alias expansion over 4194304 bytes"`, while the same
+  definitions alone, a `*` in a quoted scalar, a plain scalar, a plain-scalar continuation line, a comment or
+  block-scalar content, and an undefined alias are not refused by the budget; 17 `%TAG` directives are refused with
+  `"more than 16 %TAG directives"`, while 16, and 17 column-0 `%TAG` lines inside a multi-line quoted scalar, are not;
+  and the first offending construct decides the detail. These assert the detail, not wall time, and have no R11 row.
+  None of them can exhaust memory on the red commit: `yaml_serde`'s repetition limit stops the chains after a few
+  thousand alias jumps.
 
   Plus one unnumbered regression case, added with the green change (tasks.md T035, it passes on the base through the
   YAML retry): a UTF-8 BOM followed by the pinned bundle (JSON) still matches. It has no timing assertion and no R11
