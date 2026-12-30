@@ -176,6 +176,13 @@ const marksInModal = (page) =>
     return marks.map((mark) => mark.textContent.trim());
   });
 
+/** Whether a hidden character is marked in the open modal without a warning about it (FR-009). */
+const isUnwarned = (page) =>
+  page.evaluate(() => {
+    const inModal = (what) => document.querySelector('studio-rules-screen')?.shadowRoot.querySelector(`ocelle-dialog ${what}`) != null;
+    return inModal('[data-hidden]') && !inModal('[data-warning]');
+  });
+
 for (const { id, words, not = [], tiles, marks = {} } of CATALOGUE) {
   for (const theme of ['light', 'dark']) {
     test(`${id}, ${theme}`, async () => {
@@ -187,6 +194,7 @@ for (const { id, words, not = [], tiles, marks = {} } of CATALOGUE) {
         assert.equal(shown, tiles ?? shown, 'the number of tiles');
         const found = await marksInModal(page);
         for (const [mark, times] of Object.entries(marks)) assert.equal(found.filter((each) => each === mark).length, times, `the mark "${mark}"`);
+        assert.equal(await isUnwarned(page), false, 'a mark of a hidden character without a warning');
         assert.deepEqual(await axeProblems(page), []);
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: 900 });

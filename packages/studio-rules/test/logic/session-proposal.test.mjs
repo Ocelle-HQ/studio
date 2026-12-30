@@ -425,6 +425,64 @@ test('messages that were held back while another modal was open are there when i
   assert.deepEqual(messagesOf(it), [`11: ${second.text}`, `12: ${third.text}`], 'the one that was on the screen is replaced');
 });
 
+test('results one after the other: a message goes only for a newer one after the person did something', () => {
+  const answered = () => {
+    const made = three();
+    for (const of of [made.first, made.second]) {
+      answer(made.it, of, 'approve');
+      made.it.close();
+    }
+    return made;
+  };
+  const one = (of) => result(of, 'approve', 10, STORED);
+  const two = (of) => result(of, 'approve', 11, STORED);
+  for (const [what, act, isKept] of [
+    ['nothing', () => {}, true],
+    ['the same data again', (it) => it.supply({}), true],
+    ['Kiblet away and back', (it) => ['offline', 'ready'].forEach((status) => it.supply({ status })), true],
+    ['a tab', (it) => it.tab('proposals'), false],
+    ['opened and closed a tile', (it, { third }) => [it.open(third), it.close()], false],
+  ]) {
+    const made = answered();
+    const { it, first, second } = made;
+    it.supply({ results: [one(first)] });
+    act(it, made);
+    it.supply({ results: [one(first), two(second)] });
+    assert.deepEqual(messagesOf(it), [...(isKept ? [`10: ${first.text}`] : []), `11: ${second.text}`], `in between: ${what}`);
+  }
+});
+
+test('an answer that closes its modal, and the result of another one right after it: both messages are there', () => {
+  const { it, first, second } = three();
+  answer(it, first, 'approve');
+  it.close();
+  answer(it, second, 'approve');
+  it.supply({ results: [result(second, 'approve', 10, STORED)] });
+  it.supply({ results: [result(second, 'approve', 10, STORED), result(first, 'approve', 11, STORED)] });
+  assert.deepEqual(messagesOf(it), [`10: ${second.text}`, `11: ${first.text}`]);
+});
+
+test('messages that waited behind a modal stay beside a result right after closing', () => {
+  const { it, first, second, third } = three();
+  for (const of of [first, second]) {
+    answer(it, of, 'approve');
+    it.close();
+  }
+  it.open(third);
+  it.supply({ results: [result(first, 'approve', 10, STORED)] });
+  it.close();
+  it.supply({ results: [result(first, 'approve', 10, STORED), result(second, 'approve', 11, STORED)] });
+  assert.deepEqual(messagesOf(it), [`10: ${first.text}`, `11: ${second.text}`]);
+});
+
+test('the message has the text that the modal showed, not an older one of the tile', () => {
+  const it = screen(view(waiting(plain)));
+  it.open(plain);
+  it.supply({ details: [detail(version({ text: 'The text in the modal.' }), 5)] });
+  it.supply({ results: [result(plain, 'approve', 12, STORED)] });
+  assert.deepEqual(messagesOf(it), ['12: The text in the modal.']);
+});
+
 test('"Close this message" closes the message it belongs to and no other', () => {
   for (const [closed, stays] of [[10, 12], [12, 10]]) {
     const { it, first, second, third } = three();
@@ -863,6 +921,93 @@ test('a project of the preview that is not in the list any more is a change; one
   assertNoYes(it);
 });
 
+// ---- the project of the rule is not public any more (FR-014) ----
+
+const ownFlag = (value) => ({ projects: projects({ [DOCS_SITE.id]: value }) });
+/** The person went on with the state in which the own project has this flag. */
+function wentOnWith(flag) {
+  const it = openedPublic();
+  it.supply(ownFlag(flag));
+  assert.deepEqual([it.row(), it.actions()], [11, ['go-on']]);
+  assertNoYes(it, 'the change comes first');
+  it.press('go-on');
+  return it;
+}
+for (const [what, flag] of [['is private now', false], ['is not in the list any more', null]]) {
+  test(`the project of the rule ${what}: after "Go on" the yes has no statement and names no preview`, () => {
+    const it = wentOnWith(flag);
+    assertAnswers(it);
+    it.press('approve');
+    assert.deepEqual(it.taken(), [APPROVE(own, 5)]);
+  });
+
+  test(`the project of the rule ${what}: the yes needs no preview`, () => {
+    for (const previews of [[preview(own, 9, 'reading')], [preview(own, 9, 'unread')], []]) {
+      const it = wentOnWith(flag);
+      it.supply({ previews });
+      assertAnswers(it, JSON.stringify(previews));
+      it.press('approve');
+      assert.deepEqual(it.taken(), [APPROVE(own, 5)]);
+    }
+  });
+
+  test(`the project of the rule ${what}, and then it is public again: a new change, and the statement only after "Go on"`, () => {
+    const it = wentOnWith(flag);
+    it.supply(ownFlag(true));
+    assert.equal(it.row(), 11);
+    assertNoYes(it);
+    it.press('go-on');
+    assertAnswers(it);
+    it.press('approve');
+    assert.deepEqual(it.taken(), [APPROVE(own, 5, 6)]);
+  });
+
+  test(`the project of the rule ${what} from the start: the yes has no statement`, () => {
+    const it = screen(view({ ...waiting(own), ...ownFlag(flag), details: [detail(own, 5)], previews: [preview(own, 6)] }));
+    it.open(own);
+    assertAnswers(it);
+    it.press('approve');
+    assert.deepEqual(it.taken(), [OPEN(own), APPROVE(own, 5)]);
+  });
+}
+
+test('public again while the preview is unread: the yes stays without the statement until the change can be shown', () => {
+  const it = wentOnWith(false);
+  it.supply({ ...ownFlag(true), previews: [preview(own, 9, 'unread')] });
+  assertAnswers(it);
+  it.supply({ previews: [preview(own, 12)] });
+  assert.equal(it.row(), 11);
+  assertNoYes(it);
+});
+
+test('private while the preview is unread: no yes until the preview is there and the person went on', () => {
+  const it = openedPublic();
+  it.supply({ ...ownFlag(false), previews: [preview(own, 9, 'unread')] });
+  assert.equal(it.row(), 14, 'the person went on with a public project, so the preview is missing');
+  it.supply({ previews: [preview(own, 12)] });
+  assert.equal(it.row(), 11);
+  assertNoYes(it);
+  it.press('go-on');
+  it.press('approve');
+  assert.deepEqual(it.taken(), [APPROVE(own, 5)]);
+});
+
+test('the preview does not name the project of the rule: what the details say counts', () => {
+  const it = screen(view({ ...waiting(own), ...ownFlag(false), details: [detail(own, 5)], previews: [preview(own, 6, [variant(own, { projects: [] })])] }));
+  it.open(own);
+  it.press('approve');
+  assert.deepEqual(it.taken(), [OPEN(own), APPROVE(own, 5, 6)]);
+});
+
+test('the details say private and the list says public: no statement, that yes covers less', () => {
+  const of = publicVersion({ project: { ...DOCS_SITE, public: false } });
+  const it = screen(view({ ...waiting(of), details: [detail(of, 5)], previews: [preview(of, 6)] }));
+  it.open(of);
+  assertAnswers(it);
+  it.press('approve');
+  assert.deepEqual(it.taken(), [OPEN(of), APPROVE(of, 5)]);
+});
+
 // ---- the sign-in ----
 
 /** An answer that came back with "signed-out", from the open modal. */
@@ -1191,7 +1336,41 @@ test('in random sequences a yes is sent only for what the person saw last and we
   assert.ok(yes > 300, `the sequences reach a yes often enough to show something; they did ${yes} times`);
 });
 
-test('in random sequences each stored answer has its message once: it goes by its own button or when a newer one follows it', () => {
+test('in random sequences the statement goes out only for a project that was public when the person went on', () => {
+  const sent = { with: 0, without: 0 };
+  for (let seed = 1; seed <= 1500; seed += 1) {
+    const roll = dice(seed);
+    const it = openedPublic();
+    let order = 10;
+    // The flag that the person went on with. It can be seen only while the preview is there.
+    let agreed = true;
+    const isThere = () => typeof it.view.previews[0].content === 'object';
+    const flagNow = () => it.view.projects.find(({ id }) => id === DOCS_SITE.id)?.public ?? null;
+    const log = [];
+    for (let turn = 0; turn < 12; turn += 1) {
+      const what = roll(6);
+      log.push(what);
+      if (what <= 1) it.supply(ownFlag([true, false, null][roll(3)]));
+      else if (what === 2) it.supply({ previews: [preview(own, (order += 1), [[variant(own)], 'reading', 'unread'][roll(3)])] });
+      else if (what === 3 && it.actions().includes('go-on')) {
+        it.press('go-on');
+        agreed = flagNow();
+      }
+    }
+    it.press('approve');
+    const [intent] = it.taken();
+    if (intent === undefined) continue;
+    const message = `seed ${seed}, turns ${log.join()}`;
+    const carries = agreed === true;
+    assert.deepEqual(intent, APPROVE(own, 5, carries ? it.view.previews[0].order : null), message);
+    assert.ok(!isThere() || flagNow() === agreed, `a yes to something else: ${message}`);
+    assert.ok(!carries || isThere(), message);
+    sent[carries ? 'with' : 'without'] += 1;
+  }
+  assert.ok(sent.with > 100 && sent.without > 100, JSON.stringify(sent));
+});
+
+test('in random sequences each stored answer has its message once: it goes by its own button or for a newer one after an action', () => {
   let seenTogether = 0;
   for (let seed = 1; seed <= 2000; seed += 1) {
     const roll = dice(seed);
@@ -1207,6 +1386,12 @@ test('in random sequences each stored answer has its message once: it goes by it
     const results = [];
     const stored = [];
     const seen = new Set();
+    /** The messages that were on the screen when the person last did something: only these can be replaced. */
+    let there = new Set();
+    const acts = (what) => {
+      log.push(what);
+      if (openId === null && status === 'ready') there = new Set(messages.map(({ number }) => number));
+    };
     const log = [];
     const look = () => {
       const isVisible = openId === null && status === 'ready';
@@ -1219,18 +1404,18 @@ test('in random sequences each stored answer has its message once: it goes by it
     const turn = (what) => {
       if (what <= 3 && openId === null && status === 'ready') {
         const of = items[roll(items.length)];
-        log.push(`open ${of.id}`);
+        acts(`open ${of.id}`);
         it.open(of);
         openId = of.id;
       } else if (what <= 5 && openId !== null && status === 'ready' && !answered.has(openId)) {
         const action = roll(2) === 0 ? 'approve' : 'reject';
-        log.push(action);
+        acts(action);
         it.press(action);
         if (action === 'reject') it.press('confirm-reject');
         answered.add(openId);
         pending.set(openId, action);
       } else if (what <= 7 && openId !== null) {
-        log.push('close');
+        acts('close');
         it.close();
         openId = null;
       } else if (what <= 10 && pending.size > 0) {
@@ -1244,7 +1429,7 @@ test('in random sequences each stored answer has its message once: it goes by it
           pending.delete(id);
           if (!isStored) continue;
           stored.push(order);
-          messages = [...messages.filter(({ number }) => !seen.has(number)), { number: order, text: of.text }];
+          messages = [...messages.filter((each) => !there.has(each.number)), { number: order, text: of.text }];
           if (openId === id) openId = null;
         }
         // The list of the host has no order of its own.
@@ -1257,16 +1442,19 @@ test('in random sequences each stored answer has its message once: it goes by it
         it.supply({ status });
       } else if (what === 12 && openId === null && status === 'ready' && messages.length > 0) {
         const { number } = messages[roll(messages.length)];
-        log.push(`close message ${number}`);
+        acts(`close message ${number}`);
         it.press('close-message', { message: number });
         messages = messages.filter((each) => each.number !== number);
       } else if (what === 13) {
         log.push('the same data');
         it.supply({});
+      } else if (what === 14 && openId === null && status === 'ready') {
+        acts('choose a tab');
+        it.tab('proposals');
       }
       look();
     };
-    for (let count = 0; count < 50; count += 1) turn(roll(14));
+    for (let count = 0; count < 50; count += 1) turn(roll(15));
     if (openId !== null) {
       it.close();
       openId = null;

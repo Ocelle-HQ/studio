@@ -1,5 +1,6 @@
 // What a screen reader is told (plan D15): each state that phase 3 shows is announced once, in one place. The texts are
 // read from the live regions of the library.
+/* global document */
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { startGallery, supply } from '../support/gallery.mjs';
@@ -171,6 +172,78 @@ test('two results while Kiblet does not answer: each is announced once when the 
   });
 });
 
+/** The host supplies one `view` after the other, `gap` milliseconds apart, and does not wait for the screen. */
+const supplyInTurn = (page, views, gap) =>
+  page.evaluate(
+    async ([all, pause]) => {
+      for (const [index, next] of all.entries()) {
+        if (index > 0 && pause > 0) await new Promise((resolve) => setTimeout(resolve, pause));
+        void globalThis.rulesGallery.supply({ view: next });
+        await Promise.resolve();
+        await document.querySelector('studio-rules-screen').updateComplete;
+      }
+    },
+    [views, gap],
+  );
+
+test('two results, one right after the other, are both announced', async () => {
+  await openScreen(gallery, { view: BOTH }, async (page) => {
+    for (const of of [first, second]) await approveAndClose(page, of);
+    const results = [result(first, 'approve', 9, STORED), result(second, 'approve', 12, STORED)];
+    await supplyInTurn(page, [1, 2].map((count) => ({ ...BOTH, proposals: read([]), results: results.slice(0, count) })), 150);
+    await hearsTimes(page, { [first.text]: 1, [second.text]: 1 });
+  });
+});
+
+test('closing the first of two messages announces nothing again', async () => {
+  await openScreen(gallery, { view: BOTH }, async (page) => {
+    for (const of of [first, second]) await approveAndClose(page, of);
+    await supply(page, { view: { ...BOTH, proposals: read([]), results: [result(first, 'approve', 9, STORED), result(second, 'approve', 12, STORED)] } });
+    await hearsTimes(page, { [first.text]: 1, [second.text]: 1 });
+    await page.locator('studio-rules-screen ocelle-notice[tone="success"]').first().getByRole('button', { name: 'Close this message' }).click();
+    await hearsTimes(page, { [first.text]: 1, [second.text]: 1 });
+  });
+});
+
+test('with motion: an answer in the modal and another result right after it are both announced', async () => {
+  await openScreen(gallery, { view: BOTH }, async (page) => {
+    // Not from the start: the bar of the first reading never comes to rest.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await approveAndClose(page, first);
+    await openTile(page, second.text);
+    await press(page, 'Approve');
+    const results = [result(second, 'approve', 9, STORED), result(first, 'approve', 12, STORED)];
+    await supplyInTurn(page, [1, 2].map((count) => ({ ...BOTH, proposals: read([]), results: results.slice(0, count) })), 0);
+    await hearsTimes(page, { [first.text]: 1, [second.text]: 1 });
+  });
+});
+
+test('Kiblet stops answering while an answer is on its way: announced once, when the modal has closed', async () => {
+  await opened(async (page) => {
+    await press(page, 'Approve');
+    await supply(page, { status: 'offline' });
+    await hearsTimes(page, { 'Studio cannot reach your Kiblet': 0 });
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    await hearsTimes(page, { 'Studio cannot reach your Kiblet': 1 });
+  });
+});
+
+for (const [status, words] of [
+  ['offline', 'Studio cannot reach your Kiblet'],
+  ['signed-out', 'Your sign-in to Kiblet has ended'],
+]) {
+  test(`"${words}" that the modal said is not announced again when it closes`, async () => {
+    await opened(async (page) => {
+      await supply(page, { status });
+      await hearsTimes(page, { [words]: 1 });
+      await page.keyboard.press('Escape');
+      await atRest(page);
+      await hearsTimes(page, { [words]: 1 });
+    });
+  });
+}
+
 // ---- in the open modal ----
 
 for (const [words, change] of [
@@ -226,6 +299,15 @@ test('details that could not be read for the second time are announced too', asy
     for (const [index, order] of [9, 10].entries()) {
       await supply(page, { view: { ...DATA, details: [detail(first, order, 'unread')] } });
       await hearsTimes(page, { 'The details could not be read': index + 1 });
+    }
+  });
+});
+
+test('a second result of the same kind for the open rule is announced too', async () => {
+  await opened(async (page) => {
+    for (const [index, order] of [9, 12].entries()) {
+      await supply(page, { view: { ...DATA, results: [result(first, 'approve', order, { is: 'lost' })] } });
+      await hearsTimes(page, { 'Your answer did not come through as expected': index + 1 });
     }
   });
 });

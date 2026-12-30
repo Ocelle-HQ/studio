@@ -510,6 +510,33 @@ test('US2-5, FR-009: the warning names each field, and the mark is in that field
   }, of);
 });
 
+test('FR-009: the confirmation of a rejection has the warning before the text, also for one that only Kiblet names', async () => {
+  for (const [of, more] of [
+    [version({ text: 'Dates in\u200B files.' }), 'A mark shows where.'],
+    [version({ text: 'Dates in files.', hiddenCharacters: ['text'] }), 'Studio could not mark the place.'],
+  ]) {
+    await open(async (page) => {
+      await press(page, 'Reject');
+      const words = await modalText(page);
+      includes(words, 'Reject this rule?', WARNING, 'the rule', more);
+      assert.ok(words.indexOf(WARNING) < words.indexOf('Dates in'), words);
+    }, of);
+  }
+  // A field that the confirmation does not show gives no warning there.
+  await open(async (page) => {
+    await press(page, 'Reject');
+    lacks(await modalText(page), WARNING);
+  }, version({ reason: 'Because\u200B.' }));
+});
+
+test('FR-009: an unknown state with a hidden character gives the warning', async () => {
+  await open(async (page) => {
+    const { text, actions } = await modal(page);
+    includes(text, 'Studio does not know the state of this rule', 'zero-width space', WARNING, 'its state');
+    assert.deepEqual(actions, []);
+  }, version({ state: 'pau\u200Bsed' }));
+});
+
 test('US2-6, FR-010: a field that only Kiblet names is in the warning, which says that the place could not be marked', async () => {
   await open(async (page) => {
     const words = await modalText(page);
