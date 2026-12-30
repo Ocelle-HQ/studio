@@ -127,13 +127,37 @@ CLI and a missing optional CLI each read differently.
 
 | Status key | Cause |
 |---|---|
-| `permission-denied` | "Studio is not permitted to run this tool." |
+| `permission-denied` | "running this tool is not permitted." |
 | `incompatible` | "this version is not compatible." |
 | `unavailable-required` | "a required tool is unavailable." |
 | `unavailable-optional` | "an optional tool is unavailable." |
 
 Files-only sentence (FR-016): a row of the Spec Kit CLI (030's `specify` tool constant, not a literal) whose impact is
 `reduced` or `blocked` also shows "Missions are read from files only." after its impact text.
+
+### Presentation (FR-014, FR-015, FR-018, FR-035)
+
+The non-failure texts, also in `external-tools-copy.ts`. With an inventory shown (view state `ready` or `empty`), the
+screen heads the rows with the scan-state label, the last completed scan and the totals.
+
+| Scan state (030 `scan`) | Label |
+|---|---|
+| `never` | "Never scanned" |
+| `running` | "Scanning" |
+| `partial` | "Partial scan" |
+| `complete` | "Scan complete" |
+
+| Text | Wording |
+|---|---|
+| Last completed scan | "Last completed scan: <lastCompletedScanAt>." (the inventory's value as given); without it: "No completed scan yet." |
+| Totals (030 `inventoryTotals`) | "<available> available", "<attention> need attention", "<untested> not tested" |
+| Scope statement (expanded row, Custom mode, before Apply) | "Applies to this device only." |
+| Saved location | a string: "Saved location: <location>"; `null`: "Saved location: none."; `'unknown'`: "Saved location: unknown." |
+| Loading (view state `loading`) | "Loading the tools." |
+| Empty state (view state `empty`) | "No tools found yet. A scan has not run." |
+
+The loading text is no scan-state label; the read-failed state shows the failure text of § Copy, not a scan state
+(FR-015).
 
 ## Stories (FR-027; `studio-external-tools-screen.stories.ts`, title `External tools screen`)
 

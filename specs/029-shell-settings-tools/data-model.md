@@ -100,9 +100,14 @@ An in-development section is offered only with `ShellOptions.settings.inDevelopm
 | `pendingRoute` | string \| null | a settings route waiting for the capability resolution (FR-033) |
 | `returnPoint` | `{ destination: Destination; token: number } \| null` | set on arriving in Settings from outside; cleared on arriving outside (FR-032) |
 | `closeLabel` | `'missions' \| 'projects'` | `projects` when close goes to the picker (FR-031b) |
-| `closeRoute` | string | canonical route of the close target (the back item's `href`) |
+| `closeRoute` | string | canonical route of the close target (what close navigates to and `routeChanged` reports); the back item's `href` is `routeHref` of the close target, `#` followed by this route |
 | `projectName` | string \| null | the open project's name from the existing project chrome read, for the project group heading |
 | `tools` | `ExternalToolsView \| null` | when the destination is `settings/tools` |
+
+Sidebar item links (`src/ui/settings-navigation.ts`, research R6): every section item's and the back item's `href` is
+`routeHref(destination)` (`#/settings/<section>`, `#/missions`, `#/projects`), as for every existing shell nav item;
+activation is intercepted and navigates to the canonical destination, so a modified or middle click stays in the
+shell's `#` route space.
 
 Transitions:
 
@@ -235,3 +240,14 @@ Status keys (`statusKey(observation)`, first match wins): `permission-denied` (r
 Viewing-impact text (`impactText(observation)`): the impact value comes from 030's `viewingImpact`, never computed
 here; `none` and `unknown` have a sentence each, `reduced` and `blocked` a lead followed by the cause of the status
 key. A Spec Kit CLI row (030's tool constant) with impact `reduced` or `blocked` adds the files-only sentence (FR-016).
+
+Presentation copy (FR-014, FR-015, FR-018, FR-035; wording in the contract's § Copy "Presentation"):
+
+- `scanLabel(scan)`: one label per 030 scan state `never`, `running`, `partial`, `complete`, four distinct labels;
+- `lastScanText(lastCompletedScanAt?)`: the inventory's value as given, or the no-completed-scan text when absent;
+- `totalsText(totals)`: one label per member of 030's `inventoryTotals` (`available`, `attention`, `untested`),
+  never counted here;
+- the scope statement shown before Apply;
+- `savedText(saved, tool)`: the saved location (a string), none saved (`null`), or unknown (`'unknown'`);
+- the loading text (view state `loading`) and the empty-state text (view state `empty`); the loading text equals no
+  scan-state label, so loading does not look like a scan state.

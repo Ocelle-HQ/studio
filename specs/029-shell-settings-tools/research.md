@@ -173,7 +173,11 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
   tier and in the drawer at the mobile tier, with the sidebar label "Settings sidebar".
 - **Collapsed-tier flyout toggle** (squad PLAN-A11Y-1-002): in layout `settings` the icon column holds one
   frame-owned button, the settings flyout toggle, with the accessible name "Settings sections", `aria-expanded` and
-  `aria-controls` following `flyoutOpen` and the flyout's id. It activates with Enter and Space and dispatches the
+  `aria-controls` following `flyoutOpen` and the flyout's id. It is an `ocelle-button` (constitution V: a primitive
+  the design library provides is rendered with its element; `ocelle-button` moves `aria-expanded` and
+  `aria-controls` onto its inner control), and `sk-mission-shell.ts` imports `@ocelle/elements/ocelle-button.js` to
+  register it. The frame's other controls stay `sk-button` from `@spec-kitty/elements` until #14 moves the frame onto
+  `ocelle-app-shell`; phase 2's evidence records this mixed state for #14's migration. It activates with Enter and Space and dispatches the
   frame's existing flyout toggle event (no new event). The frame's flyout trigger (`currentIcon()`) returns it in
   layout `settings`, so Escape and outside-close return focus to it.
 - **Sidebar composition**: the shell composes the sidebar in `src/ui/SettingsSidebar.svelte` and slots it into
@@ -183,14 +187,27 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
     the page's main heading): "Application" (General, Appearance, External tools, Diagnostics) and the project group,
     whose heading is the open project's full name from the shell's existing project chrome read ("Project" until that
     read answers); long names wrap, with the full name in the heading text;
-  - one `ocelle-nav-item` per offered section, with `href` set to the section's canonical route, `label`, and
+  - one `ocelle-nav-item` per offered section, with `href` set to `routeHref` of the section's destination
+    (`#/settings/<section>`, the `#`-prefixed form every existing shell nav item uses, `navigation.ts`), `label`, and
     `current="page"` on the current one;
-  - a final "Back to missions" / "Back to projects" `ocelle-nav-item` whose `href` is the canonical route of the close
-    target. It is a link and activates with Enter (spec FR-031 as amended, operator fork F4 = c).
-  The Svelte component intercepts the items' activation (`preventDefault`) and calls the controller, emitting no
-  `studio-` event (FR-034).
+  - a final "Back to missions" / "Back to projects" `ocelle-nav-item` whose `href` is `routeHref` of the close target
+    (`#` followed by `closeRoute`). It is a link and activates with Enter (spec FR-031 as amended, operator fork
+    F4 = c).
+  The Svelte component intercepts the items' activation (`preventDefault`) and calls the controller with the canonical
+  destination, emitting no `studio-` event (FR-034); `routeChanged` carries the canonical route, as for every other
+  destination. Because `ocelle-nav-item` passes `href` unchanged to its inner `<a>`, an activation the interception
+  does not catch (a modified or middle click, open in a new tab) stays in the shell's `#` route space and never loads
+  a document path: the shell never navigates its window (`navigation.ts`).
 - **Settings action**: an `ocelle-button` with `aria-pressed`, accessible name "Settings", in the existing
   `top-bar-actions` slot (`src/ui/SettingsAction.svelte`); a button, so Enter and Space.
+- **Registration**: Ocelle elements define themselves only when their module is imported (for example
+  `dist/ocelle-nav-item.js` calls `define` at load), and no shell source imports `@ocelle/elements` today. Each module
+  that renders an Ocelle element imports its exact export for registration: `SettingsAction.svelte` imports
+  `@ocelle/elements/ocelle-button.js`, `SettingsSidebar.svelte` imports `@ocelle/elements/ocelle-nav-item.js`, the
+  frame imports `@ocelle/elements/ocelle-button.js` for its toggle, and the screen element imports the export of each
+  `ocelle-*` element it renders (never the package root). The browser tests do not import `@ocelle/elements`
+  themselves; they import only the component or element under test and assert `customElements.get(<tag>)` is
+  defined, so a missing registration import fails them.
 - **Pure sidebar model**: `src/ui/settings-navigation.ts` (pure, like `navigation.ts`) computes the groups, items,
   current item, back-item label and its target route from the snapshot; Node logic tests import it (R9).
 - **Ocelle tokens** (squad PLAN-A11Y-1-004): Ocelle elements need `@ocelle/tokens`' `tokens.css`. mission-shell gains
@@ -209,7 +226,9 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
   project head and footer shown); (b) extend `ShellNavItem` with groups (rejected: still renders non-Ocelle items and
   widens a mission-ui type #14 will replace); (c) the back item as an `ocelle-button` (fork option a, not chosen).
 - **Consequence**: `packages/mission-shell/package.json` and `pnpm-lock.yaml` change (two workspace dependencies);
-  `pnpm vendor:check` unaffected. `scripts/typings.mjs` reads only mission-ui's manifest, so Ocelle attributes used in
+  `SettingsAction.svelte` and `SettingsSidebar.svelte` carry the registration imports of `ocelle-button` and
+  `ocelle-nav-item` (T022), the frame that of `ocelle-button` (T021), the screen element those of its Ocelle elements
+  (T043); `pnpm vendor:check` unaffected. `scripts/typings.mjs` reads only mission-ui's manifest, so Ocelle attributes used in
   the new Svelte files are not type-checked (plan Risks).
 
 ## R7. The External tools screen element
@@ -238,8 +257,9 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
     constants (the element only dispatches it, so FR-028's payloads are asserted in Node; analysis G3);
   - `external-tools-copy.ts`: the one copy table (failure code × request kind, announcement keys, status labels
     keyed by availability, requirement and the `permission-denied` reason, the viewing-impact text from 030's
-    `viewingImpact` and the Spec Kit CLI files-only sentence) and the place of each failure (FR-014 to FR-016,
-    FR-038; analysis I1, G1).
+    `viewingImpact`, the Spec Kit CLI files-only sentence, and the presentation copy: scan-state labels, last
+    completed scan, totals labels, the "this device" scope statement, saved-location texts, loading and empty-state
+    texts) and the place of each failure (FR-014 to FR-016, FR-018, FR-035, FR-038; analysis I1, G1).
 - **Consequence for FR-037/FR-018** (Apply gate): only the element knows the current draft, so the element applies
   FR-037 and the edit rule of FR-018 (any edit drops the draft's tested state, even back to an earlier value). The
   shell's defence is the check it can make (spec FR-018 as amended): it sends a device patch for an Apply intent only
@@ -325,11 +345,13 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
   load `sk-mission-shell`, the mission-ui root or `@spec-kitty/*` (no stand-in package for `@spec-kitty/elements`,
   fork F6 = a):
   - `focus-return.ts` on plain DOM and shadow roots;
-  - `SettingsAction.svelte` and `SettingsSidebar.svelte` mounted alone with `@ocelle/elements` and a fake controller
-    (accessible names, `aria-pressed`, `aria-current`, the landmark and groups, Enter on items, Enter and Space on the
+  - `SettingsAction.svelte` and `SettingsSidebar.svelte` mounted alone with a fake controller, the test importing no
+    `@ocelle/elements` and asserting the component registered its Ocelle element (R6) (accessible names,
+    `aria-pressed`, `aria-current`, `#/` hrefs, the landmark and groups, Enter on items, Enter and Space on the
     action, the current marker's visible inline-start border and a focused control's outline with tokens loaded,
     light and dark);
-  - the element without the barrel (rendering, keyboard, events and payloads, the document-level event list, the
+  - the element without the barrel and without a test-side `@ocelle/elements` import (registration of each Ocelle
+    element it renders, rendering, scan states and presentation copy, keyboard, events and payloads, the document-level event list, the
     disclosure `click()` case, typing without blur, busy focus, live-region counts, light and dark).
 - **"Not run" until #9 to #14** (frame-level, they mount `sk-mission-shell`, which imports the absent
   `@spec-kitty/elements`): the settings layout's tiers and one sidebar region, no horizontal scroll at 1280, 900 and

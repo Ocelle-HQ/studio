@@ -25,7 +25,9 @@ pnpm --filter @moes-media/mission-shell exec vitest run --project unit test/shel
 pnpm --filter @moes-media/mission-ui exec vitest run --project unit test/studio-external-tools-screen.*.test.ts
 ```
 
-These files load no `sk-mission-shell`, no mission-ui root and no `@spec-kitty/*` module. They are written in the
+These files load no `sk-mission-shell`, no mission-ui root and no `@spec-kitty/*` module, and they do not import
+`@ocelle/elements` themselves: the component or element under test registers the Ocelle elements it renders, and the
+tests assert `customElements.get(<tag>)` is defined (research R6). They are written in the
 phase red commits (phases 2 and 4) and run focused there too, so their failing output is recorded as additional red;
 record the passing output on the phase head (redacted). They are supplementary, never red evidence counted by
 `red.sh`.

@@ -16,6 +16,12 @@ mission-ui's existing `sk-mission-shell` test files in the phase 1 and phase 2 r
 they cannot run or show red here and are reported "not run" (analysis C1, operator option c; plan.md Complexity
 Tracking records the exception).
 
+**Tasks gate and the C1 exception** (constitution VIII and Governance): the operator's tasks-gate answer, recorded with
+the operator's id by `tooling/speckit/bin/record-gate.sh` in `approvals.md`, names the C1 exception in its note
+(option c, scope T009 and T021 frame changes, sunset #14's re-run list). That row is the exception's approval evidence;
+without it the exception has no operator approval and T000 does not start. T047 carries the Complexity Tracking row
+into the pull request description.
+
 **Organization**: the four phases of plan.md, in plan order (1 → 2 → 3 → 4); each phase is one implement → review
 unit routed to `implementer-ivan` (no landed specialist owns `packages/mission-*`). One prerequisite (T000, not a
 review phase) comes first: the merge of `main` after mission 030 lands. There is no separate setup, foundational or
@@ -82,7 +88,13 @@ Tracking).
 `packages/mission-shell/test/logic/settings-surface.test.ts` (only if R13's module-match case applies),
 `packages/mission-ui/src/shell-types.ts`, `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts`,
 `packages/mission-ui/test/sk-mission-shell.test.ts`, `packages/mission-ui/custom-elements.json`,
-`packages/mission-ui/CHANGELOG.md`, `eslint.config.mjs`.
+`packages/mission-ui/CHANGELOG.md`, `eslint.config.mjs`,
+`packages/mission-shell/test/logic/settings-routes.test.ts`,
+`packages/mission-shell/test/logic/settings-navigation.test.ts`,
+`packages/mission-shell/test/logic/settings-offer.test.ts`,
+`packages/mission-shell/test/logic/settings-composition.test.ts`,
+`packages/mission-shell/test/logic/settings-module-graph.test.ts`,
+`specs/029-shell-settings-tools/reviews/phase-1/evidence.md`.
 
 ### Entry check for Phase 1
 
@@ -130,7 +142,9 @@ Tracking).
   granted, held then empty (US2 AS7); the offer changing on `setClient` (FR-008); the controllable host holding,
   releasing, rejecting and reordering the answer of each settings member (capabilities, snapshot, inventory, test,
   browse, apply, reset, rescan), answering each FR-038 failure code, and delivering an inventory of three rows that
-  030's decoder accepts (FR-026, research R10).
+  030's decoder accepts (FR-026, research R10); with the mission service offline (US2 AS6): a fixture client driven
+  by `setConnectionState` to `reconnecting` and to `degraded: service-missing` (the snapshot's connection banner
+  condition set), entering Settings gives layout `settings` with the offered application sections and no fallback.
   Prerequisites: T001.
   Adds: `packages/mission-shell/test/logic/settings-composition.test.ts`.
 - [ ] T006 [P] [US2] Create `packages/mission-shell/test/logic/settings-module-graph.test.ts`: walk the runtime
@@ -259,7 +273,10 @@ show red (plan.md Complexity Tracking).
 `packages/mission-shell/src/ui/SettingsSidebar.svelte`, `packages/mission-shell/src/ui/settings-navigation.ts`,
 `packages/mission-shell/src/ui/focus-return.ts`, `packages/mission-shell/src/stories/settings.stories.ts`,
 `packages/mission-shell/package.json`, `packages/mission-shell/test/setup/browser.ts`, `pnpm-lock.yaml`,
-`scripts/settings-story-catalogue.test.mjs`, `package.json`.
+`scripts/settings-story-catalogue.test.mjs`, `package.json`,
+`packages/mission-shell/test/logic/settings-sidebar-model.test.ts`,
+`packages/mission-shell/test/logic/settings-focus-plan.test.ts`,
+`packages/mission-shell/test/logic/settings-overlays.test.ts`.
 
 ### Tests (red) for Phase 2
 
@@ -268,7 +285,10 @@ show red (plan.md Complexity Tracking).
   Adds: `specs/029-shell-settings-tools/reviews/phase-2/base.sha` (by `base.sh`).
 - [ ] T016 [P] [US1] [US6] Create `packages/mission-shell/test/logic/settings-sidebar-model.test.ts` for the pure
   model of `src/ui/settings-navigation.ts`: the groups and their items per offer, the current item, the back item's
-  label (`missions` or `projects`) and route (`closeRoute`), the project group named from `projectName`.
+  label (`missions` or `projects`) and route (`closeRoute`), the project group named from `projectName`; every
+  section item's `href` is `routeHref` of its destination (`#/settings/<section>`, never the bare `/settings/...`)
+  and the back item's `href` is `routeHref` of the close target (`#` followed by `closeRoute`), while the destination
+  the item navigates to stays the canonical one (research R6).
   Prerequisites: T015.
   Adds: `packages/mission-shell/test/logic/settings-sidebar-model.test.ts`.
 - [ ] T017 [P] [US1] Create `packages/mission-shell/test/logic/settings-focus-plan.test.ts` for `focusPlan`
@@ -284,17 +304,22 @@ show red (plan.md Complexity Tracking).
 - [ ] T023 [P] [US1] [US6] Supplementary browser tests (not red evidence), written before the implementation: create
   `packages/mission-shell/test/shell/settings-focus-return.test.ts` (plain DOM and shadow roots),
   `packages/mission-shell/test/shell/settings-action.test.ts` and
-  `packages/mission-shell/test/shell/settings-sidebar.test.ts` (mounted alone with `@ocelle/elements` and a fake
-  controller: names, landmark, groups, `aria-pressed`, `aria-current`, Enter on items, Enter and Space on the action,
-  the current marker's inline-start border and a focused control's outline with tokens loaded, light and dark).
-  They load no `sk-mission-shell`, no mission-ui root and no `@spec-kitty/*` module.
+  `packages/mission-shell/test/shell/settings-sidebar.test.ts` (each component mounted alone with a fake controller:
+  names, landmark, groups, `aria-pressed`, `aria-current`, Enter on items, Enter and Space on the action, every
+  sidebar item's and the back item's `href` starting with `#/`, the current marker's inline-start border and a
+  focused control's outline with tokens loaded, light and dark). The test files do not import `@ocelle/elements`
+  themselves: each imports only the component under test and asserts that `customElements.get('ocelle-button')`
+  (action file) or `customElements.get('ocelle-nav-item')` (sidebar file) is defined after that import, so the
+  component's own registration import is what is tested (research R6). They load no `sk-mission-shell`, no
+  mission-ui root and no `@spec-kitty/*` module.
   Prerequisites: T015.
   Adds: `packages/mission-shell/test/shell/settings-focus-return.test.ts`,
   `packages/mission-shell/test/shell/settings-action.test.ts`,
   `packages/mission-shell/test/shell/settings-sidebar.test.ts`.
 - [ ] T049 [P] [US1] [US6] Frame tests for T021 (analysis C1, operator option c), written now so #14 runs them as
   written: extend `packages/mission-ui/test/sk-mission-shell-overlays.test.ts` with the settings flyout toggle at the
-  collapsed tier in layout `settings` (accessible name "Settings sections", `aria-expanded` and `aria-controls`
+  collapsed tier in layout `settings` (an `ocelle-button`, accessible name "Settings sections", `aria-expanded` and
+  `aria-controls`
   following `flyoutOpen` and the flyout's id, Enter and Space dispatching the frame's existing flyout toggle event,
   Escape and outside-close returning focus to it) and `packages/mission-ui/test/sk-mission-shell.test.ts` with the
   public `focusContent()` (focus moves to the main content region) (research R6, data-model focus return). Both files
@@ -323,8 +348,9 @@ show red (plan.md Complexity Tracking).
   Modifies: `packages/mission-shell/src/controller/shell-controller.ts`,
   `packages/mission-shell/src/controller/snapshot.ts`.
 - [ ] T021 [P] [US6] In `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts`: the settings flyout
-  toggle at the collapsed tier ("Settings sections", `aria-expanded`, `aria-controls`, Enter and Space, focus return)
-  and a public `focusContent()`, as T049 asserts; regenerate `packages/mission-ui/custom-elements.json` and
+  toggle at the collapsed tier, rendered as an `ocelle-button` (constitution V; the module imports
+  `@ocelle/elements/ocelle-button.js` for registration; "Settings sections", `aria-expanded`, `aria-controls`, Enter
+  and Space, focus return; research R6) and a public `focusContent()`, as T049 asserts; regenerate `packages/mission-ui/custom-elements.json` and
   `packages/mission-shell/src/generated/elements.d.ts`; add the entry to `packages/mission-ui/CHANGELOG.md`; give
   `packages/mission-ui/src/story-support/shell-frame.ts` the `settings` layout.
   Prerequisites: T019.
@@ -335,8 +361,11 @@ show red (plan.md Complexity Tracking).
   `packages/mission-shell/package.json` and `pnpm-lock.yaml`; load the tokens in
   `packages/mission-shell/test/setup/browser.ts`. Create `packages/mission-shell/src/ui/SettingsAction.svelte`
   (`ocelle-button` toggle, accessible name "Settings", `aria-pressed` from `actionPressed`, mounted only when
-  `actionMounted`) and `packages/mission-shell/src/ui/SettingsSidebar.svelte` (the landmark, two groups, items with
-  `aria-current`, back link activating with Enter only, fork F4 = c); compose both in
+  `actionMounted`; imports `@ocelle/elements/ocelle-button.js` for registration) and
+  `packages/mission-shell/src/ui/SettingsSidebar.svelte` (the landmark, two groups, items with `aria-current` and
+  the `href` of the sidebar model (`routeHref`, `#/...`), back link activating with Enter only, fork F4 = c; imports
+  `@ocelle/elements/ocelle-nav-item.js` for registration); each component registers the Ocelle element it renders,
+  so production needs no other import (research R6); compose both in
   `packages/mission-shell/src/ui/MissionShell.svelte` in the `top-bar-actions` and `sidebar-section` slots.
   Prerequisites: T020, T021.
   Modifies: `packages/mission-shell/package.json`, `pnpm-lock.yaml`, `packages/mission-shell/test/setup/browser.ts`,
@@ -356,7 +385,9 @@ show red (plan.md Complexity Tracking).
   Settings-action case; story review and visual baselines); the 11 `shell-*` baselines knowingly invalidated
   (research R14), also named in the commit message; the SC-008 diff with the real base sha. Send the "not run" list
   to the orchestrator for #14's re-run list (the lane cannot write to GitHub). The "not run" list also names T049's
-  frame tests (settings flyout toggle, `focusContent()`), which cannot show red. Commit, signed off.
+  frame tests (settings flyout toggle, `focusContent()`), which cannot show red. Record for #14's migration that the
+  settings flyout toggle is an `ocelle-button` inside a frame whose other controls are `sk-button` (research R6).
+  Commit, signed off.
   Prerequisites: T022, T024.
   Modifies: `specs/029-shell-settings-tools/reviews/phase-2/evidence.md`.
 
@@ -480,7 +511,13 @@ recorded by `red.sh`; recorded in the evidence).
 `packages/mission-ui/test/studio-external-tools-screen.states.test.ts`,
 `packages/mission-ui/test/studio-external-tools-screen.editing.test.ts`,
 `packages/mission-ui/test/studio-external-tools-screen.a11y.test.ts`,
-`packages/mission-ui/test/studio-external-tools-screen.events.test.ts`.
+`packages/mission-ui/test/studio-external-tools-screen.events.test.ts`,
+`packages/mission-shell/test/logic/external-tools-row.test.ts`,
+`packages/mission-shell/test/logic/external-tools-copy.test.ts`,
+`packages/mission-shell/test/logic/settings-intent-table.test.ts`,
+`packages/mission-shell/test/logic/external-tools-manifest.test.ts`,
+`packages/mission-shell/test/logic/settings-module-graph.test.ts`,
+`specs/029-shell-settings-tools/reviews/phase-4/evidence.md`.
 
 ### Tests (red) for Phase 4
 
@@ -495,7 +532,9 @@ recorded by `red.sh`; recorded in the evidence).
   A, empty draft, mode switch); `intentDetail(action, tool, mode, draft)` returning the exact payload of every row of
   `contracts/external-tools-screen.md` § Events for each tool (test automatic and custom with the draft as typed,
   browse, apply and reset with scope `device` and the `tools.<tool>.customLocation` path, rescan, open-diagnostics),
-  compared with values built from 030's constants (FR-019, FR-028) (`data-model.md` element-internal row state
+  compared with values built from 030's constants (FR-019, FR-028); a draft with a space and a non-ASCII character
+  (for example `/opt/Tool Kit/bïn/git`) is carried unchanged, as one value, in the test and apply payloads (spec Edge
+  Cases) (`data-model.md` element-internal row state
   `expanded`, `mode`, `draft`, `revision`,
   `testIssuedAt`, `browseIssuedAt`, `lastBrowsedSeq`, `lastApplied`, `lastReset`, `lastExpandSeq`, `lastSpokenSeq`,
   `testedOk`).
@@ -509,7 +548,12 @@ recorded by `red.sh`; recorded in the evidence).
   `blocked` with each cause), with the degraded fixture's missing required service, incompatible CLI and missing
   optional CLI giving three distinct labels and three distinct impact texts (US3 AS2); the files-only sentence on a
   Spec Kit CLI row with impact `reduced` or `blocked` and on no other row (FR-016); the announcement status label taken
-  from its `observation`; what is never shown (SC-009 text).
+  from its `observation`; each cause starting in lower case after its lead; what is never shown (SC-009 text). The
+  presentation copy of `contracts/external-tools-screen.md` § Copy (FR-014, FR-015, FR-018, FR-035): a label for
+  each scan state (`never`, `running`, `partial`, `complete`), four distinct labels; the last-completed-scan text
+  with and without `lastCompletedScanAt`; the three totals labels over 030's `inventoryTotals`; the scope statement;
+  the saved-location text for a string, for `null` and for `'unknown'`; the loading and empty-state texts, the
+  loading text equal to no scan-state label (loading does not look like a scan state).
   Prerequisites: T036.
   Adds: `packages/mission-shell/test/logic/external-tools-copy.test.ts`.
 - [ ] T039 [P] [US3] [US4] Create `packages/mission-shell/test/logic/settings-intent-table.test.ts`: the four
@@ -534,10 +578,14 @@ recorded by `red.sh`; recorded in the evidence).
   `packages/mission-ui/test/studio-external-tools-screen.editing.test.ts`,
   `packages/mission-ui/test/studio-external-tools-screen.a11y.test.ts`,
   `packages/mission-ui/test/studio-external-tools-screen.events.test.ts` (rows and totals, status labels and impact
-  text, keyboard, payloads, the document-level event list with a positive control, the disclosure `click()` case,
+  text; in the states file the scan states `never`, `running` and `partial` each with its scan-state label, the
+  last completed scan, the loading text and the saved value `unknown`; in the editing file a draft with a space and a
+  non-ASCII character shown unchanged; keyboard, payloads, the document-level event list with a positive control, the disclosure `click()` case,
   typing without blur, busy focus, live-region counts including two identical results, the tested state, light and
   dark). The a11y file also tabs through the dashboard (read-only) presentation and asserts 0 focusable mutating or
-  probing controls (US5 AS1, SC-004 element part).
+  probing controls (US5 AS1, SC-004 element part). The files do not import `@ocelle/elements` themselves: the render
+  file imports only the element module and asserts that `customElements.get` is defined for every `ocelle-*` tag
+  the element renders, so the element's own registration imports are what is tested (T043).
   Prerequisites: T036.
   Adds: `packages/mission-ui/test/studio-external-tools-screen.render.test.ts`,
   `packages/mission-ui/test/studio-external-tools-screen.states.test.ts`,
@@ -557,16 +605,21 @@ recorded by `red.sh`; recorded in the evidence).
 - [ ] T042 [US3] [US4] Create `packages/mission-ui/src/logic/external-tools-row.ts` and
   `packages/mission-ui/src/logic/external-tools-copy.ts` (pure; rules and copy of `contracts/external-tools-screen.md`
   and `data-model.md` element-internal row state and § Copy): the row model includes `intentDetail`; the copy table
-  includes `statusKey` and its labels, `impactText` over 030's `viewingImpact` with the causes, and the Spec Kit CLI
-  files-only sentence.
+  includes `statusKey` and its labels, `impactText` over 030's `viewingImpact` with the causes, the Spec Kit CLI
+  files-only sentence, and the presentation copy (scan-state labels, last completed scan, totals labels, scope
+  statement, saved-location texts, loading and empty-state texts).
   Prerequisites: T041.
   Adds: both files.
 - [ ] T043 [US3] [US4] [US5] Create the element
   `packages/mission-ui/src/elements/studio-external-tools-screen/studio-external-tools-screen.ts` on Ocelle elements
-  (`contracts/external-tools-screen.md`): properties typed by `src/logic/external-tools-types.ts`; at most one
+  (`contracts/external-tools-screen.md`); the module imports, for registration, the exact `@ocelle/elements` export
+  of each `ocelle-*` element it renders (for example `@ocelle/elements/ocelle-button.js`) and no other, never the
+  package root; properties typed by `src/logic/external-tools-types.ts`; at most one
   expanded row; mode and draft as element state following the native `input` event; disclosure toggles drive
   `expanded`; `ocelle-*` events contained; the five intents dispatched with literal names and the detail returned by
-  `intentDetail`, never built at the dispatch site; status labels and impact text from the copy table; `busy` for own pending
+  `intentDetail`, never built at the dispatch site; status labels, impact text and the presentation copy (scan state,
+  last completed scan, totals, scope statement before Apply, saved location, loading and empty texts) from the copy
+  table; `busy` for own pending
   requests; one polite live region speaking announcements by `seq`; read-only on the dashboard (US5). Add
   `packages/mission-ui/src/elements/studio-external-tools-screen/fixtures.ts`, export the element and the nine
   property types of `packages/mission-ui/src/logic/external-tools-types.ts` (T032) from
@@ -598,8 +651,11 @@ recorded by `red.sh`; recorded in the evidence).
 - [ ] T047 Verify and record: the quickstart CI-gated checks green; the supplementary run of quickstart's
   mission-ui `unit` command and its output; the "not run" list with its reason (mounted-shell External tools flows,
   story review, SC-004 measured in the dashboard stories (0 focusable mutating or probing controls), visual
-  baselines); the SC-008 diff with the real base sha; the data-driven allow-list decision of T044. Send the "not run"
-  list to the orchestrator for #14's re-run list. Commit, signed off.
+  baselines); the SC-008 diff with the real base sha; the data-driven allow-list decision of T044. Write a
+  "Pull request: exceptions" paragraph to the phase evidence that repeats plan.md's Complexity Tracking row (scope
+  T009 and T021, rationale, approval by the tasks-gate row of `approvals.md` with its operator id, sunset #14's
+  re-run list), for the pull request description (constitution Governance). Send the "not run" list and that
+  paragraph to the orchestrator (the lane cannot write to GitHub). Commit, signed off.
   Prerequisites: T044, T045.
   Modifies: `specs/029-shell-settings-tools/reviews/phase-4/evidence.md`.
 
