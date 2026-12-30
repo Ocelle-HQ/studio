@@ -49,13 +49,36 @@
 #             error the story reporter (story-vitest-reporter.mjs, a second --reporter) recorded, or no record from
 #             it (plan D14), else 1 on a failed test. The suite is the worse of the two. For FR-018, a relative
 #             TS2307 in a test file and a vitest file-level import error record module_errors with the specifier's
-#             TypeScript candidates; svelte-check's tool-level problems are recorded as problems[]. Each STORY_TEST_SVELTE_ONLY file is logged as covered by
-#             svelte-check only: its runtime assertions did not run.
+#             TypeScript candidates; svelte-check's tool-level problems are recorded as problems[]. Each
+#             STORY_TEST_SVELTE_ONLY file is logged as covered by svelte-check only: its runtime assertions did not run.
+#   mission-ui  packages/mission-ui (root: packages/mission-ui/vitest.config.ts), its browser-mode vitest projects
+#             `unit` then `perf` (specs/032 plan D2), never together. Before the first tool the browser is started
+#             (story-browser.mjs, plan D1): the cache is STORY_BROWSER_CACHE, else PLAYWRIGHT_BROWSERS_PATH; its highest
+#             revision R with chromium-R and chromium_headless_shell-R complete is linked, under the revisions the
+#             package's provider chain (@vitest/browser-playwright -> playwright -> playwright-core, resolved from
+#             the package) pins, into a per-run directory outside the worktree, and launched once in a child with a
+#             30 s timeout. Not started (no cache, no complete build, the chain not resolving, a failed launch): both
+#             tools are 2 and do not run, the suite's browser cause no-browser or launch-failed. Each tool runs
+#             `vitest run --project <tool> --reporter=json --outputFile=<file> --reporter=story-vitest-reporter.mjs
+#             --browser.api.port=<free port>` in the package directory with PLAYWRIGHT_BROWSERS_PATH set to the per-run
+#             directory and PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1, and is mapped by the classification every vitest tool
+#             shares (plan D4, mission-shell's logic included): the rules above, plus a file that fails to import is 2
+#             with missing-package when vite's resolve or dependency-scan output names a bare specifier, and a browser
+#             gone mid-run (a "Failed to run the test" unhandled error, Playwright's closed wording, or vitest's
+#             "still running" warning) is 2 with the signal disconnected and the browser cause disconnected. The cache
+#             path is redacted to $STORY_BROWSER_CACHE and the per-run directory to <browser-dir> in every line.
+#             Nothing is stood in for a package that is not installed: a test that imports one is 2.
 # The run set:
 #   - a flow run (red.sh, tdd-check.sh) sets STORY_TEST_REQUIRED from story-suites.mjs (plan D4): the run set is the
 #     required suites plus STORY_TEST_SUITES, and nothing else. An empty selection (STORY_TEST_REQUIRED set and empty:
 #     no suite owns a changed path) is 2, and so is a non-empty STORY_TEST_UNCOVERED, whose files are named;
 #   - a hand run (STORY_TEST_REQUIRED unset) runs every suite whose root is present, and logs each suite it leaves out;
+#     a hand run runs both mission-ui tools;
+#   - selection never picks a browser project for a shared input alone (story-suites.mjs, specs/032 plan D3): mission-ui
+#     is required when the phase changes packages/mission-ui/test/**, then with both tools (STORY_TEST_BROWSER); a
+#     mission-ui or vendor/ocelle source change alone, or a shared input alone, is logged as "browser projects not
+#     selected: <package> (<reason>)" (STORY_TEST_BROWSER_SKIPPED). A required mission-ui needs both its tools, or a
+#     skipped line, or it is 2; a mission-ui the caller adds with STORY_TEST_SUITES runs both tools and is logged;
 #   - a suite in the run set whose root is absent, or that ran zero files, is 2 with a log line naming it; an empty run
 #     set is 2. The run set is logged.
 # Variables (specs/014 data-model.md "Runner environment"):
@@ -79,11 +102,23 @@
 #                           after a successful one test_targets[] and failed_binaries[] ({package, src}), and always
 #                           unattributed (errors without a code or primary span, and failures nothing explains) and
 #                           orphan_tests[]. No absolute path is written: a path outside the worktree is null.
+#                           mission-ui adds browser {started, pinned, launched, cause} and tools.unit and tools.perf
+#                           (as logic), each file's signals including disconnected and missing-package; tdd-check
+#                           judges them under the keys mission-ui.unit and mission-ui.perf.
+#   STORY_TEST_BROWSER      (flow) comma-separated <suite>:<tool> browser tools the selection picked
+#                           (mission-ui:unit, mission-ui:perf); an unknown entry, or one whose suite is in neither
+#                           STORY_TEST_REQUIRED nor STORY_TEST_SUITES, is 2
+#   STORY_TEST_BROWSER_SKIPPED (flow) newline-separated "<package><TAB><reason>" lines (reason source-only or shared
+#                           input only), each logged; a malformed line is 2
+#   STORY_BROWSER_CACHE     the browser cache (specs/032 data-model.md); set from PLAYWRIGHT_BROWSERS_PATH when unset,
+#                           and the log names which variable it came from. Never written to, never printed.
 #   STORY_TEST_NODE_FILES   (tests of this runner only) space- or comma-separated files that the node and contract
 #                           suites run instead of all of theirs; needs STORY_TEST_ONLY, and is exit 2 together with
 #                           any flow variable (STORY_TEST_REQUIRED, STORY_TEST_UNCOVERED, STORY_TEST_SVELTE_ONLY,
-#                           STORY_TEST_OVERLAY)
-# The caller's NODE_OPTIONS and NODE_PATH never reach a suite: the runner sets the hook itself.
+#                           STORY_TEST_OVERLAY, STORY_TEST_BROWSER, STORY_TEST_BROWSER_SKIPPED)
+# The caller's NODE_OPTIONS and NODE_PATH never reach a suite: the runner sets the hook itself. Nor do the caller's
+# PLAYWRIGHT_*, PW_*, PWTEST_*, VITEST_* and VITE_* variables, PWDEBUG, BROWSER, DEBUG and DEBUG_FILE (plan D5): they
+# are cleared before any suite, after the cache is taken from PLAYWRIGHT_BROWSERS_PATH.
 set -uo pipefail
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 worst=0
@@ -91,8 +126,19 @@ bump() { (( $1 > worst )) && worst=$1; return 0; }
 log() { printf 'story-test: %s\n' "$*"; }
 unusable() { log "unusable: $*"; exit 2; }
 unset NODE_OPTIONS NODE_PATH NODE_TEST_CONTEXT STORY_MISSING_LOG STORY_MODULE_LOG STORY_TEST_FILE STORY_VITEST_UNHANDLED
+# Browser and vitest variables (specs/032 plan D1, D5): the cache is taken from the caller first, then the exact list is
+# cleared before any suite. STORY_BROWSER_CACHE stays in every suite's environment; the browser tools get their own
+# PLAYWRIGHT_BROWSERS_PATH and PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD below.
+story_cache_var=STORY_BROWSER_CACHE
+if [[ -z "${STORY_BROWSER_CACHE:-}" && -n "${PLAYWRIGHT_BROWSERS_PATH:-}" ]]; then
+  export STORY_BROWSER_CACHE="$PLAYWRIGHT_BROWSERS_PATH"
+  story_cache_var=PLAYWRIGHT_BROWSERS_PATH
+fi
+while IFS= read -r v; do
+  case "$v" in PLAYWRIGHT_*|PW_*|PWTEST_*|VITEST_*|VITE_*|PWDEBUG|BROWSER|DEBUG|DEBUG_FILE) unset "$v" ;; esac
+done < <(compgen -e)
 
-KNOWN=(node contract cargo mission-shell)
+KNOWN=(node contract cargo mission-shell mission-ui)
 list() { tr ', ' '\n\n' <<< "${1:-}" | sed '/^$/d'; }
 in_list() { local x; for x in "${@:2}"; do [[ "$x" == "$1" ]] && return 0; done; return 1; }
 for var in STORY_TEST_REQUIRED STORY_TEST_SUITES STORY_TEST_ONLY; do
@@ -103,7 +149,7 @@ for var in STORY_TEST_REQUIRED STORY_TEST_SUITES STORY_TEST_ONLY; do
 done
 
 if [[ -n "${STORY_TEST_NODE_FILES+x}" ]]; then
-  for var in STORY_TEST_REQUIRED STORY_TEST_UNCOVERED STORY_TEST_SVELTE_ONLY STORY_TEST_OVERLAY; do
+  for var in STORY_TEST_REQUIRED STORY_TEST_UNCOVERED STORY_TEST_SVELTE_ONLY STORY_TEST_OVERLAY STORY_TEST_BROWSER STORY_TEST_BROWSER_SKIPPED; do
     [[ -z "${!var+x}" ]] || unusable "STORY_TEST_NODE_FILES is test-only and cannot be combined with the flow variable $var"
   done
   [[ -n "${STORY_TEST_ONLY:-}" ]] || unusable "STORY_TEST_NODE_FILES needs STORY_TEST_ONLY"
@@ -134,6 +180,7 @@ else
   if (( ${#node_files[@]} )); then run_set+=(node); else log "hand run: left out node (no tracked *.test.mjs outside scripts/contract/)"; fi
   if (( ${#contract_files[@]} )); then run_set+=(contract); else log "hand run: left out contract (no tracked scripts/contract/*.test.mjs)"; fi
   if [[ -d packages/mission-shell ]]; then run_set+=(mission-shell); else log "hand run: left out mission-shell (no packages/mission-shell)"; fi
+  if [[ -f packages/mission-ui/vitest.config.ts ]]; then run_set+=(mission-ui); else log "hand run: left out mission-ui (no packages/mission-ui/vitest.config.ts)"; fi
 fi
 added=()
 if [[ -n "${STORY_TEST_SUITES:-}" ]]; then
@@ -158,6 +205,42 @@ else
   log "run set: ${run_set[*]}"
 fi
 runs() { in_list "$1" "${run_set[@]}"; }
+
+# ---- browser projects (specs/032 plan D3, D5; contracts/story-suites.md "Runner variables passed by the flow") ----
+# Checked before any suite runs; each refusal is exit 2 with its cause.
+BROWSER_TOOLS=(mission-ui:unit mission-ui:perf)
+mapfile -t caller_suites < <(list "${STORY_TEST_SUITES:-}")
+mapfile -t browser_entries < <(list "${STORY_TEST_BROWSER:-}")
+for e in "${browser_entries[@]}"; do
+  in_list "$e" "${BROWSER_TOOLS[@]}" || unusable "STORY_TEST_BROWSER names unknown browser tool '$e' (known: ${BROWSER_TOOLS[*]})"
+  s=${e%%:*}
+  in_list "$s" "${required[@]}" || in_list "$s" "${caller_suites[@]}" \
+    || unusable "STORY_TEST_BROWSER names $e, but $s is in neither STORY_TEST_REQUIRED nor STORY_TEST_SUITES"
+done
+skipped_pkgs=()
+skip_re=$'^(mission-ui|mission-shell)\t(source-only|shared input only)$'
+while IFS= read -r line; do
+  [[ -n "$line" ]] || continue
+  [[ "$line" =~ $skip_re ]] || unusable "malformed STORY_TEST_BROWSER_SKIPPED line '${line//$'\t'/\\t}' (want <package><TAB><reason>: package mission-ui or mission-shell, reason source-only or shared input only)"
+  skipped_pkgs+=("${BASH_REMATCH[1]}")
+  log "browser projects not selected: ${BASH_REMATCH[1]} (${BASH_REMATCH[2]})"
+done <<< "${STORY_TEST_BROWSER_SKIPPED:-}"
+# The tools of the mission-ui suite: in a flow run, a required mission-ui runs the tools STORY_TEST_BROWSER gives (both
+# or, when STORY_TEST_BROWSER_SKIPPED names it, none: then no tool runs and the suite is 2); a mission-ui the caller
+# adds with STORY_TEST_SUITES, and every hand run, runs unit then perf.
+mu_tools=()
+if runs mission-ui; then
+  if [[ -n "${STORY_TEST_REQUIRED+x}" ]] && in_list mission-ui "${required[@]}"; then
+    for t in unit perf; do in_list "mission-ui:$t" "${browser_entries[@]}" && mu_tools+=("$t"); done
+    (( ${#mu_tools[@]} != 1 )) || unusable "required mission-ui without both of its tools: STORY_TEST_BROWSER names only mission-ui:${mu_tools[0]} (the suite runs unit and perf)"
+    (( ${#mu_tools[@]} )) || in_list mission-ui "${skipped_pkgs[@]}" \
+      || unusable "required mission-ui named in neither STORY_TEST_BROWSER nor STORY_TEST_BROWSER_SKIPPED"
+    in_list mission-ui "${caller_suites[@]}" && log "mission-ui: in STORY_TEST_REQUIRED and STORY_TEST_SUITES; the caller's entry adds nothing (running the flow's tools)"
+  else
+    mu_tools=(unit perf)
+    [[ -n "${STORY_TEST_REQUIRED+x}" ]] && log "mission-ui: added by the caller (STORY_TEST_SUITES); running all its tools"
+  fi
+fi
 
 if [[ -n "${STORY_TEST_NODE_FILES+x}" ]]; then
   mapfile -t wanted < <(list "$STORY_TEST_NODE_FILES")
@@ -536,41 +619,63 @@ elif runs cargo; then
   bump "$cexit"; result_suites+=(cargo)
 fi
 
-# ---- mission-shell (plan D5, contracts/exit-mapping.md): svelte-check plus the vitest `logic` project ----
-# The mapping of both tools' machine output: argv is the worktree, the package directory (worktree-relative), the
-# svelte-check output file and exit ("none" when not installed), the vitest JSON report and exit ("none"), the story
-# reporter's record of the run's unhandled errors (story-vitest-reporter.mjs, plan D14), and the file the suite's
-# result-file entry is written to. Prints the log lines and exits with the suite's exit.
-read -r -d '' MS_MAP <<'JS'
+# ---- the vitest classification shared by every vitest tool (specs/014 D5/D14, specs/032 plan D4) ----
+# One function, vitestTool(), maps one vitest run (its JSON report, its exit, the story reporter's record of the run's
+# unhandled errors and, for the browser tools, its output) to the tool record {exit, unhandled, files, outside}:
+# 2 on a missing report, zero tests, a file-level error (a file failed with a message and no failed assertion), a
+# resolution error in a failed file's message or a failed assertion's messages (never 1), a non-zero exit with no
+# failed test and no file-level error (recorded as unhandled), an unhandled error the story reporter recorded, or no
+# record from it; else 1 on a failed test. The report's `success` field is never read (a run whose browser never
+# started reports success with zero tests). A bare specifier gives the signal missing-package, also in vite's import
+# analysis wording (`Failed to resolve import "<spec>" from "<file>"`, which a browser run prints in its output while
+# the report says only "Failed to import test file") and in its dependency scan (`could not be resolved`). Playwright's
+# closed or disconnected wording, vitest's "Failed to run the test <file>" unhandled error and its "Some tests are
+# still running" report warning (the forms a browser killed mid-run gives, phase-1 probe) give the signal
+# `disconnected`; the caller records the browser cause. The mission-shell and mission-ui mappers prepend this.
+read -r -d '' VITEST_LIB <<'JS'
 const fs = require('node:fs');
 const path = require('node:path');
-const [wt, msRel, scOut, scCodeArg, vtJson, vtCodeArg, vtUnhandled, outFile] = process.argv.slice(1);
-const log = (s) => console.log(`story-test: mission-shell: ${s}`);
-const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
-const roots = [...new Set([path.resolve(wt), real(path.resolve(wt))])];
-// A path as worktree-relative, or null when it is outside the worktree (constitution VII).
-const rel = (p) => {
-  if (!p) return null;
-  const abs = path.resolve(p);
-  for (const variant of new Set([abs, real(abs)])) {
-    for (const r of roots) {
-      const x = path.relative(r, variant);
-      if (x && !x.startsWith('..') && !path.isAbsolute(x)) return x.split(path.sep).join('/');
+const realOf = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
+// The worktree's paths: rel() makes a path worktree-relative, or null when it is outside (constitution VII); strip()
+// removes the worktree's path from a message.
+function worktree(wt) {
+  const roots = [...new Set([path.resolve(wt), realOf(path.resolve(wt))])];
+  const rel = (p) => {
+    if (typeof p !== 'string' || p === '') return null;
+    const abs = path.resolve(wt, p);
+    for (const variant of new Set([abs, realOf(abs)])) {
+      for (const r of roots) {
+        const x = path.relative(r, variant);
+        if (x && !x.startsWith('..') && !path.isAbsolute(x)) return x.split(path.sep).join('/');
+      }
     }
+    return null;
+  };
+  const strip = (m) => roots.reduce((t, r) => t.split(`${r}/`).join('').split(r).join('.'), String(m));
+  return { roots, rel, strip };
+}
+// Replaces each [path, label] pair (also as its realpath) in a text, longest first.
+function pathRedactor(pairs) {
+  const all = [];
+  for (const [p, label] of pairs) {
+    if (!p) continue;
+    for (const v of new Set([p, path.resolve(p), realOf(p)])) if (v && v !== '/') all.push([v.replace(/\/+$/, ''), label]);
   }
-  return null;
-};
-const msAbs = path.resolve(wt, msRel);
-const testPrefix = `${msRel}/test/`;
+  all.sort((a, b) => b[0].length - a[0].length);
+  return (text) => all.reduce((t, [p, label]) => t.split(p).join(label), String(text ?? ''));
+}
 const firstLine = (s) => String(s ?? '').split('\n')[0].trim();
 const isRelativeSpec = (s) => /^(\.{1,2}(\/|$)|\/|file:)/.test(s);
-const UNRESOLVED = new Set([2307, 2792, 7016, 2688, 6053, 2306]);
 const addSignal = (entry, s) => { if (s && !entry.signals.includes(s)) entry.signals.push(s); };
+const addModuleError = (entry, e) => {
+  entry.module_errors = entry.module_errors ?? [];
+  if (!entry.module_errors.some((x) => JSON.stringify(x) === JSON.stringify(e))) entry.module_errors.push(e);
+};
 // FR-018 condition 2 (plan D14): the TypeScript resolution candidates of a relative or path specifier, from the
 // importer's directory: as written, and .js to .ts/.tsx, .mjs to .mts, .cjs to .cts, extensionless to .ts, .tsx and
 // /index.ts; worktree-relative, a candidate outside the worktree dropped.
 const SUBST = { '.js': ['.ts', '.tsx'], '.mjs': ['.mts'], '.cjs': ['.cts'] };
-function candidates(spec, importerAbs) {
+function tsCandidates(spec, importerAbs, rel) {
   let base;
   if (spec.startsWith('file:')) {
     try { base = require('node:url').fileURLToPath(spec); } catch { return []; }
@@ -585,10 +690,227 @@ function candidates(spec, importerAbs) {
   else if (ext === '') list.push(`${base}.ts`, `${base}.tsx`, path.join(base, 'index.ts'));
   return [...new Set(list.map(rel).filter((p) => p !== null))];
 }
-const addModuleError = (entry, e) => {
-  entry.module_errors = entry.module_errors ?? [];
-  if (!entry.module_errors.some((x) => JSON.stringify(x) === JSON.stringify(e))) entry.module_errors.push(e);
-};
+// A package or module that did not resolve, in the wordings vitest 4 and vite 7 print (operator decision R1-01 option a):
+// null when the message carries none, else the D14 signal. A specifier that cannot be parsed, or a resolution failure
+// that is not a missing module, gets `other`.
+const RESOLUTION = [
+  [/Cannot find package '([^']+)'/, 'missing-package'],
+  [/Cannot find module '([^']+)'/],
+  [/Cannot find module (\S+) imported from /],
+  [/Failed to load url (\S+)/],
+  [/Failed to resolve import "([^"]+)"/],
+  [/The following dependenc(?:y is|ies are) imported but could not be resolved/, 'missing-package'],
+  [/Failed to resolve module specifier "[^"]*"/, 'other'],
+  [/Directory import '[^']*' is not supported/, 'other'],
+  [/ERR_MODULE_NOT_FOUND|Cannot find module/, 'other'],
+];
+function resolutionSignal(message) {
+  for (const [re, fixed] of RESOLUTION) {
+    const m = re.exec(message);
+    if (!m) continue;
+    if (fixed) return fixed;
+    return isRelativeSpec(m[1]) ? 'module-not-found' : 'missing-package';
+  }
+  return null;
+}
+function vitestSignal(message) {
+  const resolution = resolutionSignal(message);
+  if (resolution) return resolution;
+  if (/SyntaxError/.test(message)) return 'syntax';
+  return 'other';
+}
+// Playwright's closed or disconnected wording and vitest's own forms for a browser that went away mid-run.
+const DISCONNECT = /Target page, context or browser has been closed|Browser has been disconnected|browser has disconnected|Failed to run the test /;
+const STILL_RUNNING = /Some tests are still running when generating the JSON report/;
+// The specifier and the importer of a vitest import error, or null when the message names no relative specifier
+// and no importer inside the worktree. vite writes the importer relative to the tool's working directory (pkgAbs).
+function importError(message, pkgAbs, rel) {
+  const forms = [
+    [/Cannot find module '([^']+)' imported from (\S+)/, (imp) => path.resolve(imp)],
+    [/Cannot find module (\S+) imported from (\S+)/, (imp) => path.resolve(imp)],
+    [/Failed to resolve import "([^"]+)" from "([^"]+)"/, (imp) => path.resolve(pkgAbs, imp)],
+  ];
+  for (const [re, abs] of forms) {
+    const m = re.exec(message);
+    if (!m) continue;
+    const importerAbs = abs(m[2]);
+    const importer = rel(importerAbs);
+    if (!isRelativeSpec(m[1]) || importer === null) return null;
+    return { spec: m[1], importer, importerAbs };
+  }
+  return null;
+}
+// The run's unhandled errors as the story reporter recorded them (D14), as written. No readable record fails closed:
+// the run's unhandled errors are unknown.
+function unhandledErrors(file) {
+  let record;
+  try { record = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { record = null; }
+  if (!record || !Array.isArray(record.unhandled)) return ['no record from the story reporter (story-vitest-reporter.mjs): the run\'s unhandled errors are unknown'];
+  return record.unhandled.map(String);
+}
+
+/**
+ * One vitest tool's record.
+ * @param {{label: string, log: (s: string) => void, wt: string, pkgAbs: string, json: string, code: string,
+ *   unhandledFile: string, outText?: string|null, clean?: (s: string) => string}} o  outText: the tool's output (the
+ *   browser tools; null for `logic`); clean: applied to every message logged or recorded (the browser tools' cache
+ *   and per-run directory redaction)
+ * @returns {{tool: {exit: number, unhandled: string[], files: object, outside: object[]}, disconnected: boolean}}
+ */
+function vitestTool({ label, log, wt, pkgAbs, json, code: codeArg, unhandledFile, outText = null, clean = (s) => s }) {
+  const { rel, strip } = worktree(wt);
+  const tool = { exit: 0, unhandled: [], files: {}, outside: [] };
+  let disconnected = false;
+  if (codeArg === 'none') {
+    log(`${label}: unusable: vitest is not installed (no node_modules/.bin/vitest)`);
+    tool.exit = 2;
+    return { tool, disconnected };
+  }
+  const code = Number(codeArg);
+  let report;
+  try {
+    report = JSON.parse(fs.readFileSync(json, 'utf8'));
+  } catch {
+    log(`${label}: unusable: no readable vitest JSON report (vitest exit ${code})`);
+    tool.exit = 2;
+    return { tool, disconnected };
+  }
+  // vite's import analysis and dependency scan in the output (browser tools): the specifiers that did not resolve,
+  // with their importers made worktree-relative from the tool's working directory.
+  const text = String(outText ?? '').replace(/\x1b\[[0-9;]*m/g, '');
+  const vite = [];
+  for (const m of text.matchAll(/Failed to resolve import "([^"]+)" from "([^"]+)"/g)) {
+    const importerAbs = path.resolve(pkgAbs, m[2]);
+    if (!vite.some((v) => v.spec === m[1] && v.importerAbs === importerAbs)) vite.push({ spec: m[1], importer: rel(importerAbs), importerAbs });
+  }
+  const scanned = [];
+  const scan = /The following dependenc(?:y is|ies are) imported but could not be resolved:([\s\S]*?)(?:Are they installed\?|$)/.exec(text);
+  if (scan) for (const m of scan[1].matchAll(/^\s+(\S+)\s+\(imported by /gm)) scanned.push(m[1]);
+  const bareMissing = [...new Set([...vite.filter((v) => !isRelativeSpec(v.spec)).map((v) => v.spec), ...scanned])];
+  if (STILL_RUNNING.test(text)) disconnected = true;
+  let worst = 0;
+  let fileLevel = false;
+  for (const result of Array.isArray(report.testResults) ? report.testResults : []) {
+    const asserts = Array.isArray(result.assertionResults) ? result.assertionResults : [];
+    const failed = asserts.filter((a) => a.status === 'failed');
+    const entry = { exit: 0, signals: [] };
+    let detail = '';
+    const message = String(result.message ?? '');
+    const file = rel(typeof result.name === 'string' ? result.name : '');
+    // A failed file with a message is a file-level error when no assertion failed (none ran, every one skipped or
+    // todo after a failing beforeAll, or a failing afterAll after they passed; R1-01, R1-07), or when its message is
+    // a resolution error. A resolution error in a failed assertion's messages makes the file 2 as well, never 1.
+    const resolved = failed.flatMap((a) => (Array.isArray(a.failureMessages) ? a.failureMessages : [])
+      .map(String).filter((m) => resolutionSignal(m)).map((m) => [a, m]));
+    const gone = failed.some((a) => (Array.isArray(a.failureMessages) ? a.failureMessages : []).some((m) => DISCONNECT.test(String(m))));
+    if (result.status === 'failed' && message !== '' && (failed.length === 0 || resolutionSignal(message))) {
+      entry.exit = 2;
+      fileLevel = true;
+      if (DISCONNECT.test(message)) {
+        disconnected = true;
+        addSignal(entry, 'disconnected');
+        detail = ` (file-level error: ${clean(strip(firstLine(message)))})`;
+      } else if (outText !== null && /^Failed to import test file\b/.test(message) && !resolutionSignal(message)) {
+        // A browser run's import failure: the report names no cause, vite's output does. An import of this file that
+        // did not resolve gives its own signal; otherwise a package the run could not resolve (imported through a
+        // source file) gives missing-package; otherwise `other`.
+        const own = vite.filter((v) => v.importer !== null && v.importer === file);
+        if (own.length) {
+          for (const v of own) {
+            if (isRelativeSpec(v.spec)) {
+              addSignal(entry, 'module-not-found');
+              addModuleError(entry, { specifier: v.spec, importer: file, candidates: tsCandidates(v.spec, v.importerAbs, rel) });
+            } else {
+              addSignal(entry, 'missing-package');
+            }
+          }
+          detail = ` (file-level error: the test file did not load: ${own.map((v) => `Failed to resolve import "${v.spec}"`).join('; ')})`;
+        } else if (bareMissing.length) {
+          addSignal(entry, 'missing-package');
+          detail = ` (file-level error: the test file did not load; packages the run could not resolve: ${bareMissing.join(', ')})`;
+        } else {
+          addSignal(entry, 'other');
+          detail = ' (file-level error: the test file did not load, and the output names no import that did not resolve)';
+        }
+      } else {
+        const signal = vitestSignal(message);
+        // A relative module that did not resolve, in a file with no assertion results (D14): its module error from
+        // vitest 4's "Cannot find module '<spec>' imported from <importer>" (or vite's "Failed to resolve import"
+        // form), the importer made worktree-relative; a message that cannot be parsed, or an importer outside the
+        // worktree, gets `other`.
+        const parsed = signal === 'module-not-found' && asserts.length === 0 ? importError(message, pkgAbs, rel) : null;
+        if (signal === 'module-not-found' && asserts.length === 0 && !parsed) addSignal(entry, 'other');
+        else addSignal(entry, signal);
+        if (parsed) addModuleError(entry, { specifier: parsed.spec, importer: parsed.importer, candidates: tsCandidates(parsed.spec, parsed.importerAbs, rel) });
+        detail = ` (file-level error: ${clean(firstLine(message))})`;
+      }
+    } else if (resolved.length) {
+      entry.exit = 2;
+      for (const [, m] of resolved) addSignal(entry, resolutionSignal(m));
+      detail = ` (resolution error: ${resolved.map(([a, m]) => `${a.fullName}: ${clean(firstLine(m))}`).join('; ')})`;
+    } else if (gone) {
+      entry.exit = 2;
+      disconnected = true;
+      addSignal(entry, 'disconnected');
+      detail = ' (the browser went away during its tests)';
+    } else if (failed.length) {
+      entry.exit = 1;
+      detail = ` (failed: ${failed.map((a) => `${a.fullName}: ${clean(firstLine(a.failureMessages?.[0]))}`).join('; ')})`;
+    }
+    if (file === null) tool.outside.push({ file: null, ...entry });
+    else tool.files[file] = entry;
+    worst = Math.max(worst, entry.exit);
+    log(`${label}: ${file ?? '<outside the worktree>'} exit ${entry.exit}${detail}`);
+  }
+  const total = Number(report.numTotalTests);
+  const failedTests = Number(report.numFailedTests);
+  if (!(total > 0)) {
+    log(`${label}: unusable: no tests ran (numTotalTests ${report.numTotalTests})`);
+    worst = 2;
+  }
+  if (failedTests > 0) worst = Math.max(worst, 1);
+  for (const raw of unhandledErrors(unhandledFile)) {
+    const message = clean(strip(raw));
+    tool.unhandled.push(message);
+    log(`${label}: unusable: unhandled error: ${firstLine(message)}`);
+    if (DISCONNECT.test(raw)) {
+      disconnected = true;
+      const named = /Failed to run the test (\S+?)\.?(?:\s|$)/.exec(raw);
+      const file = named ? rel(named[1]) : null;
+      if (file !== null) {
+        const entry = tool.files[file] ?? { exit: 0, signals: [] };
+        entry.exit = 2;
+        addSignal(entry, 'disconnected');
+        tool.files[file] = entry;
+        log(`${label}: ${file} exit 2 (its tests did not finish: the browser went away)`);
+      }
+    }
+  }
+  if (code !== 0 && !(failedTests > 0) && !fileLevel && !tool.unhandled.length && !disconnected) {
+    const message = `vitest exited ${code} with no failed test and no file-level error`;
+    tool.unhandled.push(message);
+    log(`${label}: unusable: ${message}`);
+  }
+  if (disconnected) log(`${label}: browser disconnected mid-run (the files the report omits did not run)`);
+  if (tool.unhandled.length || disconnected) worst = 2;
+  tool.exit = worst;
+  return { tool, disconnected };
+}
+JS
+
+# ---- mission-shell (plan D5, contracts/exit-mapping.md): svelte-check plus the vitest `logic` project ----
+# The mapping of both tools' machine output: argv is the worktree, the package directory (worktree-relative), the
+# svelte-check output file and exit ("none" when not installed), the vitest JSON report and exit ("none"), the story
+# reporter's record of the run's unhandled errors (story-vitest-reporter.mjs, plan D14), and the file the suite's
+# result-file entry is written to. Prints the log lines and exits with the suite's exit.
+read -r -d '' MS_MAP <<'JS'
+const [wt, msRel, scOut, scCodeArg, vtJson, vtCodeArg, vtUnhandled, outFile] = process.argv.slice(1);
+const log = (s) => console.log(`story-test: mission-shell: ${s}`);
+const { rel } = worktree(wt);
+const msAbs = path.resolve(wt, msRel);
+const testPrefix = `${msRel}/test/`;
+const UNRESOLVED = new Set([2307, 2792, 7016, 2688, 6053, 2306]);
+const candidates = (spec, importerAbs) => tsCandidates(spec, importerAbs, rel);
 
 function svelteCheck() {
   const tool = { exit: 0, files: {}, outside: [] };
@@ -669,145 +991,9 @@ function svelteCheck() {
   return tool;
 }
 
-// A package or module that did not resolve, in the wordings vitest 4 and vite 7 print (operator decision R1-01 option a):
-// null when the message carries none, else the D14 signal. A specifier that cannot be parsed, or a resolution failure
-// that is not a missing module, gets `other`.
-const RESOLUTION = [
-  [/Cannot find package '([^']+)'/, 'missing-package'],
-  [/Cannot find module '([^']+)'/],
-  [/Cannot find module (\S+) imported from /],
-  [/Failed to load url (\S+)/],
-  [/Failed to resolve import "([^"]+)"/],
-  [/Failed to resolve module specifier "[^"]*"/, 'other'],
-  [/Directory import '[^']*' is not supported/, 'other'],
-  [/ERR_MODULE_NOT_FOUND|Cannot find module/, 'other'],
-];
-function resolutionSignal(message) {
-  for (const [re, fixed] of RESOLUTION) {
-    const m = re.exec(message);
-    if (!m) continue;
-    if (fixed) return fixed;
-    return isRelativeSpec(m[1]) ? 'module-not-found' : 'missing-package';
-  }
-  return null;
-}
-
-function vitestSignal(message) {
-  const resolution = resolutionSignal(message);
-  if (resolution) return resolution;
-  if (/SyntaxError/.test(message)) return 'syntax';
-  return 'other';
-}
-
-// The specifier and the importer of a vitest import error, or null when the message names no relative specifier
-// and no importer inside the worktree.
-function importError(message) {
-  const forms = [
-    [/Cannot find module '([^']+)' imported from (\S+)/, (imp) => path.resolve(imp)],
-    [/Cannot find module (\S+) imported from (\S+)/, (imp) => path.resolve(imp)],
-    [/Failed to resolve import "([^"]+)" from "([^"]+)"/, (imp) => path.resolve(msAbs, imp)],
-  ];
-  for (const [re, abs] of forms) {
-    const m = re.exec(message);
-    if (!m) continue;
-    const importerAbs = abs(m[2]);
-    const importer = rel(importerAbs);
-    if (!isRelativeSpec(m[1]) || importer === null) return null;
-    return { spec: m[1], importer, importerAbs };
-  }
-  return null;
-}
-
-// The run's unhandled errors as the story reporter recorded them (D14): messages with the worktree's path removed.
-// No readable record fails closed: the run's unhandled errors are unknown.
-function unhandledErrors() {
-  let record;
-  try { record = JSON.parse(fs.readFileSync(vtUnhandled, 'utf8')); } catch { record = null; }
-  if (!record || !Array.isArray(record.unhandled)) return ['no record from the story reporter (story-vitest-reporter.mjs): the run\'s unhandled errors are unknown'];
-  const strip = (m) => roots.reduce((t, r) => t.split(`${r}/`).join('').split(r).join('.'), String(m));
-  return record.unhandled.map(strip);
-}
-
-function logic() {
-  const tool = { exit: 0, unhandled: [], files: {}, outside: [] };
-  if (vtCodeArg === 'none') {
-    log('logic: unusable: vitest is not installed (no node_modules/.bin/vitest)');
-    tool.exit = 2;
-    return tool;
-  }
-  const code = Number(vtCodeArg);
-  let report;
-  try {
-    report = JSON.parse(fs.readFileSync(vtJson, 'utf8'));
-  } catch {
-    log(`logic: unusable: no readable vitest JSON report (vitest exit ${code})`);
-    tool.exit = 2;
-    return tool;
-  }
-  let worst = 0;
-  let fileLevel = false;
-  for (const result of Array.isArray(report.testResults) ? report.testResults : []) {
-    const asserts = Array.isArray(result.assertionResults) ? result.assertionResults : [];
-    const failed = asserts.filter((a) => a.status === 'failed');
-    const entry = { exit: 0, signals: [] };
-    let detail = '';
-    const message = String(result.message ?? '');
-    // A failed file with a message is a file-level error when no assertion failed (none ran, every one skipped or
-    // todo after a failing beforeAll, or a failing afterAll after they passed; R1-01, R1-07), or when its message is
-    // a resolution error. A resolution error in a failed assertion's messages makes the file 2 as well, never 1.
-    const resolved = failed.flatMap((a) => (Array.isArray(a.failureMessages) ? a.failureMessages : [])
-      .map(String).filter((m) => resolutionSignal(m)).map((m) => [a, m]));
-    if (result.status === 'failed' && message !== '' && (failed.length === 0 || resolutionSignal(message))) {
-      entry.exit = 2;
-      fileLevel = true;
-      const signal = vitestSignal(message);
-      // A relative module that did not resolve, in a file with no assertion results (D14): its module error from
-      // vitest 4's "Cannot find module '<spec>' imported from <importer>" (or vite's "Failed to resolve import"
-      // form), the importer made worktree-relative; a message that cannot be parsed, or an importer outside the
-      // worktree, gets `other`.
-      const parsed = signal === 'module-not-found' && asserts.length === 0 ? importError(message) : null;
-      if (signal === 'module-not-found' && asserts.length === 0 && !parsed) addSignal(entry, 'other');
-      else addSignal(entry, signal);
-      if (parsed) addModuleError(entry, { specifier: parsed.spec, importer: parsed.importer, candidates: candidates(parsed.spec, parsed.importerAbs) });
-      detail = ` (file-level error: ${firstLine(message)})`;
-    } else if (resolved.length) {
-      entry.exit = 2;
-      for (const [, m] of resolved) addSignal(entry, resolutionSignal(m));
-      detail = ` (resolution error: ${resolved.map(([a, m]) => `${a.fullName}: ${firstLine(m)}`).join('; ')})`;
-    } else if (failed.length) {
-      entry.exit = 1;
-      detail = ` (failed: ${failed.map((a) => `${a.fullName}: ${firstLine(a.failureMessages?.[0])}`).join('; ')})`;
-    }
-    const file = rel(typeof result.name === 'string' ? result.name : '');
-    if (file === null) tool.outside.push({ file: null, ...entry });
-    else tool.files[file] = entry;
-    worst = Math.max(worst, entry.exit);
-    log(`logic: ${file ?? '<outside the worktree>'} exit ${entry.exit}${detail}`);
-  }
-  const total = Number(report.numTotalTests);
-  const failedTests = Number(report.numFailedTests);
-  if (!(total > 0)) {
-    log(`logic: unusable: no tests ran (numTotalTests ${report.numTotalTests})`);
-    worst = 2;
-  }
-  if (failedTests > 0) worst = Math.max(worst, 1);
-  for (const message of unhandledErrors()) {
-    tool.unhandled.push(message);
-    log(`logic: unusable: unhandled error: ${firstLine(message)}`);
-  }
-  if (code !== 0 && !(failedTests > 0) && !fileLevel && !tool.unhandled.length) {
-    const message = `vitest exited ${code} with no failed test and no file-level error`;
-    tool.unhandled.push(message);
-    log(`logic: unusable: ${message}`);
-  }
-  if (tool.unhandled.length) worst = 2;
-  tool.exit = worst;
-  return tool;
-}
-
 const sc = svelteCheck();
 log(`svelte-check: exit ${sc.exit}`);
-const lg = logic();
+const { tool: lg } = vitestTool({ label: 'logic', log, wt, pkgAbs: msAbs, json: vtJson, code: vtCodeArg, unhandledFile: vtUnhandled });
 log(`logic: exit ${lg.exit}`);
 const exit = Math.max(sc.exit, lg.exit);
 fs.writeFileSync(outFile, JSON.stringify({ exit, tools: { svelte_check: sc, logic: lg } }));
@@ -842,12 +1028,103 @@ elif runs mission-shell; then
     (cd "$ms_dir" && STORY_VITEST_UNHANDLED="$work/vitest-unhandled.json" "$vt_bin" run --project logic --reporter=json "--outputFile=$work/vitest.json" "--reporter=$here/story-vitest-reporter.mjs") > "$work/vitest.out" 2>&1; vt_code=$?
     cat "$work/vitest.out"
   fi
-  node -e "$MS_MAP" "$PWD" "$ms_dir" "$work/svelte-check.out" "$sc_code" "$work/vitest.json" "$vt_code" "$work/vitest-unhandled.json" "$work/result-mission-shell.json"
+  node -e "$VITEST_LIB"$'\n'"$MS_MAP" "$PWD" "$ms_dir" "$work/svelte-check.out" "$sc_code" "$work/vitest.json" "$vt_code" "$work/vitest-unhandled.json" "$work/result-mission-shell.json"
   mexit=$?
   (( mexit == 0 || mexit == 1 )) || mexit=2
   [[ -f "$work/result-mission-shell.json" ]] || { log "mission-shell: unusable: the mapping wrote no result"; mexit=2; printf '{"exit":2}' > "$work/result-mission-shell.json"; }
   log "mission-shell: exit $mexit"
   bump "$mexit"; result_suites+=(mission-shell)
+fi
+
+# ---- mission-ui (specs/032 plan D1, D2, D4, D6; contracts/exit-mapping.md): the browser projects unit, perf ----
+# The mapping of the browser start and each tool's run: argv is the worktree, the package directory (worktree-relative),
+# the per-run browser directory, the browser start's result file, the file the suite's result-file entry is written
+# to, and per tool its name, its exit ("none" when vitest is not installed, "no-browser" when the browser did not
+# start), the browser API port, and the files of its JSON report, story-reporter record and output. Prints each
+# tool's output and verdicts, with the cache and the per-run directory redacted, and exits with the suite's exit.
+read -r -d '' MU_MAP <<'JS'
+const [wt, pkgRel, browserDir, browserJson, outFile, ...args] = process.argv.slice(1);
+const log = (s) => console.log(`story-test: mission-ui: ${s}`);
+const pkgAbs = path.resolve(wt, pkgRel);
+const redact = pathRedactor([[browserDir, '<browser-dir>'], [path.dirname(browserDir), '<runner-temp>'], [process.env.STORY_BROWSER_CACHE, '$STORY_BROWSER_CACHE']]);
+const clean = (s) => redact(s);
+let browser = { started: false, pinned: null, launched: null, cause: null };
+try {
+  const b = JSON.parse(fs.readFileSync(browserJson, 'utf8'));
+  browser = { started: b.started === true, pinned: b.pinned ?? null, launched: b.launched ?? null, cause: b.cause ?? null };
+} catch {
+  if (args.length) browser.cause = 'launch-failed';
+}
+const tools = {};
+let exit = 0;
+if (!args.length) {
+  log('no tool ran');
+  exit = 2;
+}
+for (let i = 0; i + 6 <= args.length; i += 6) {
+  const [name, code, port, json, unhandledFile, outPath] = args.slice(i, i + 6);
+  if (code === 'no-browser') {
+    log(`${name}: not run: the browser did not start (${browser.cause ?? 'no result from the browser start'})`);
+    tools[name] = { exit: 2, unhandled: [], files: {}, outside: [] };
+    exit = 2;
+    continue;
+  }
+  if (code !== 'none') log(`${name}: vitest run --project ${name} --reporter=json --reporter=story-vitest-reporter.mjs --browser.api.port=${port}`);
+  let out = null;
+  try { out = fs.readFileSync(outPath, 'utf8'); } catch { out = ''; }
+  const shown = clean(out).replace(/\n+$/, '');
+  if (shown) process.stdout.write(`${shown}\n`);
+  const { tool, disconnected } = vitestTool({ label: name, log, wt, pkgAbs, json, code, unhandledFile, outText: out, clean });
+  if (disconnected) browser.cause = 'disconnected';
+  tools[name] = tool;
+  log(`${name}: exit ${tool.exit}`);
+  exit = Math.max(exit, tool.exit);
+}
+if (args.length && !browser.started) exit = 2;
+fs.writeFileSync(outFile, JSON.stringify({ exit, browser, tools }));
+process.exit(exit);
+JS
+
+mu_dir=packages/mission-ui
+# A tool of the package: its own node_modules/.bin first, then the workspace root's.
+mu_tool() {
+  local p
+  for p in "$mu_dir/node_modules/.bin/$1" "node_modules/.bin/$1"; do
+    [[ -x "$p" ]] && { printf '%s' "$PWD/$p"; return 0; }
+  done
+  return 1
+}
+# A free local port for vitest's browser API (bind port 0, read, release; plan D6).
+free_port() { node -e 'const s = require("node:net").createServer(); s.listen(0, "127.0.0.1", () => { process.stdout.write(String(s.address().port)); s.close(); });'; }
+if runs mission-ui && [[ ! -f "$mu_dir/vitest.config.ts" ]]; then
+  log "mission-ui: unusable: root absent (no $mu_dir/vitest.config.ts)"; log "mission-ui: exit 2"; bump 2; record mission-ui '{"exit":2}'
+elif runs mission-ui; then
+  mu_args=()
+  if (( ${#mu_tools[@]} )); then
+    node "$here/story-browser.mjs" --label mission-ui --package "$PWD/$mu_dir" --dir "$work/browser" --out "$work/browser.json" \
+      --variable "$story_cache_var" --timeout-ms 30000
+    bcode=$?
+    for t in "${mu_tools[@]}"; do
+      code=no-browser port=none
+      if (( bcode == 0 )); then
+        code=none
+        if vt_bin=$(mu_tool vitest); then
+          port=$(free_port) && [[ "$port" =~ ^[0-9]+$ ]] || port=0
+          (cd "$mu_dir" && PLAYWRIGHT_BROWSERS_PATH="$work/browser" PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 STORY_VITEST_UNHANDLED="$work/mu-$t.unhandled.json" \
+            "$vt_bin" run --project "$t" --reporter=json "--outputFile=$work/mu-$t.json" "--reporter=$here/story-vitest-reporter.mjs" "--browser.api.port=$port") \
+            > "$work/mu-$t.out" 2>&1
+          code=$?
+        fi
+      fi
+      mu_args+=("$t" "$code" "$port" "$work/mu-$t.json" "$work/mu-$t.unhandled.json" "$work/mu-$t.out")
+    done
+  fi
+  node -e "$VITEST_LIB"$'\n'"$MU_MAP" "$PWD" "$mu_dir" "$work/browser" "$work/browser.json" "$work/result-mission-ui.json" "${mu_args[@]}"
+  uexit=$?
+  (( uexit == 0 || uexit == 1 )) || uexit=2
+  [[ -f "$work/result-mission-ui.json" ]] || { log "mission-ui: unusable: the mapping wrote no result"; uexit=2; printf '{"exit":2}' > "$work/result-mission-ui.json"; }
+  log "mission-ui: exit $uexit"
+  bump "$uexit"; result_suites+=(mission-ui)
 fi
 
 # The run result file (data-model.md "Run result file"), when the caller asked for one.

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Suite selection for the story flow (specs/014 plan D4, contracts/story-suites.md, data-model.md "Selection"; FR-008).
 // The one place the path-to-suite mapping lives. A suite is selected when it owns a changed path; a changed shared
-// input selects every suite. A suite whose tests merely read a changed path it does not own is not selected: the
+// input selects every non-browser suite. A browser suite (mission-ui, specs/032 plan D3) is selected only by its own
+// package's test files and helpers (`browser`); for an unselected one `browser_not_selected` says why (source-only, or
+// shared input only). A suite whose tests merely read a changed path it does not own is not selected: the
 // selection covers the phase's own tests, and CI is the regression gate for the rest (PLAN-FRESH-1-004 b).
 // It also holds FR-016's rule for Rust compile-red on base (compileRed), FR-018's rule for a missing relative module on
 // base (moduleRed: Node, vitest `logic` and svelte-check TS2307) and the combination of the per-suite rules
@@ -9,7 +11,8 @@
 //
 //   node story-suites.mjs --from <sha> --to <sha> [--feature <rel-dir>]
 //
-// run in the main checkout, prints {"suites":[...],"uncovered":[...],"svelte_only":[...],"shared":[...]} and exits 0,
+// run in the main checkout, prints {"suites":[...],"uncovered":[...],"svelte_only":[...],"shared":[...],"browser":{...},
+// "browser_not_selected":[...]} and exits 0,
 // or 2 on a git or usage error (nothing printed on stdout). The paths are those changed between the two commits
 // (renames as a deletion plus an addition), without the --feature directory's. test_pathspec comes from the story
 // configuration (the installed copy first, then the source copy), as the flow reads it.
@@ -21,7 +24,15 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GIT_LOCATIONS } from './route-implementer.mjs';
 
-export const SUITES = ['node', 'contract', 'cargo', 'mission-shell'];
+export const SUITES = ['node', 'contract', 'cargo', 'mission-shell', 'mission-ui'];
+// Suites whose tools are browser projects (specs/032 plan D3): selected only by their own package's test files, never
+// by a shared input alone; `owners()` never yields them.
+export const BROWSER_SUITES = ['mission-ui'];
+
+// The transition flag (specs/032 FR-012, plan D3, operator D-1): the only place it lives. While it is false a browser
+// project is selected only by its package's test files (browser test set); 031's phase 1 flips it to true, after #203
+// is on main, and then package source selects it too. Its flag-on rules come in 032's phase 2.
+export const BROWSER_SELECTS_SOURCE = false;
 
 // Shared inputs: every root input outside a suite's owned set that a suite's own build or run reads.
 const SHARED_FILES = new Set([
@@ -44,6 +55,11 @@ export const MISSION_SHELL_DIRS = ['packages/mission-shell', 'packages/mission-u
 const IGNORED_DIRS = ['knowledge/speckit-flows/runs/'];
 const CARGO_DIRS = [/^crates\//, /^apps\/[^/]+\/src-tauri\//, /^apps\/dashboard\/server\//];
 const MS = 'packages/mission-shell/';
+const MU = 'packages/mission-ui/';
+// mission-ui's paths for the browser rules (plan D3): its own directory and the vendored design library it builds on.
+const MU_PATHS = ['packages/mission-ui', 'vendor/ocelle'];
+// The browser test set of mission-ui: every path under packages/mission-ui/test/ (test files and helpers).
+const inMissionUiTests = (path) => path.startsWith(`${MU}test/`);
 
 const under = (path, dir) => path.startsWith(dir.endsWith('/') ? dir : `${dir}/`);
 
@@ -103,6 +119,7 @@ function runnerOf(path) {
   if (path.startsWith('gates/plants/') && !path.endsWith('.selftest.ts')) return 'node';
   if (/^(crates\/[^/]+|apps\/[^/]+\/src-tauri|apps\/dashboard\/server)\/tests\//.test(path)) return 'cargo';
   if (path.startsWith(`${MS}test/`)) return 'mission-shell';
+  if (inMissionUiTests(path) && !path.endsWith('.spec.ts')) return 'mission-ui';
   return null;
 }
 
@@ -110,9 +127,10 @@ function runnerOf(path) {
  * The selection for a set of changed paths (repository-relative, the feature directory already dropped).
  * @param {string[]} paths every path changed in the range, deletions included
  * @param {{testPathspec: string[], deleted?: string[]}} options test_pathspec of the story configuration; `deleted`
- *   names the paths that no longer exist at the end of the range: they select their owners, but a deleted test file
- *   is never uncovered or svelte_only (it cannot run)
- * @returns {{suites: string[], uncovered: string[], svelte_only: string[], shared: string[]}}
+ *   names the paths that no longer exist at the end of the range: they select their owners (and a browser project by
+ *   path), but a deleted test file is never uncovered or svelte_only (it cannot run)
+ * @returns {{suites: string[], uncovered: string[], svelte_only: string[], shared: string[],
+ *   browser: Record<string, string[]>, browser_not_selected: {package: string, reason: string}[]}}
  */
 export function select(paths, { testPathspec = [], deleted = [] } = {}) {
   const specs = testPathspec.map(pathspecRegExp).filter(Boolean);
@@ -122,22 +140,37 @@ export function select(paths, { testPathspec = [], deleted = [] } = {}) {
   const shared = [];
   const tests = [];
   const svelteOnly = [];
+  let muTest = false;
+  let muSource = false;
   for (const path of [...new Set(paths)].filter(Boolean)) {
     if (IGNORED_DIRS.some((d) => under(path, d))) continue;
     if (SHARED_FILES.has(path) || SHARED_DIRS.some((d) => under(path, d))) {
       shared.push(path);
-      for (const s of SUITES) chosen.add(s);
+      // A shared input selects every non-browser suite, never a browser project (plan D3 rule 4).
+      for (const s of SUITES) if (!BROWSER_SUITES.includes(s)) chosen.add(s);
     }
     for (const s of owners(path)) chosen.add(s);
+    // mission-ui's browser projects (rules 2 and 5): its test set selects them; any other path of the package that is
+    // not a test file is source.
+    if (inMissionUiTests(path)) muTest = true;
+    else if (MU_PATHS.some((d) => under(path, d)) && !isTest(path)) muSource = true;
     if (gone.has(path) || !isTest(path)) continue;
     tests.push(path);
     if (path.startsWith(`${MS}test/`) && path.endsWith('.test.ts') && !path.startsWith(`${MS}test/logic/`)) svelteOnly.push(path);
+  }
+  const browser = { 'mission-ui': muTest ? ['unit', 'perf'] : [] };
+  // mission-ui is in suites exactly when its browser projects are selected (rule 1, after rules 2 and 3).
+  if (browser['mission-ui'].length) chosen.add('mission-ui');
+  const notSelected = [];
+  if (!browser['mission-ui'].length) {
+    if (muSource) notSelected.push({ package: 'mission-ui', reason: 'source-only' });
+    else if (shared.length) notSelected.push({ package: 'mission-ui', reason: 'shared input only' });
   }
   const uncovered = tests.filter((p) => {
     const r = runnerOf(p);
     return r === null || !chosen.has(r);
   });
-  return { suites: SUITES.filter((s) => chosen.has(s)), uncovered, svelte_only: svelteOnly, shared };
+  return { suites: SUITES.filter((s) => chosen.has(s)), uncovered, svelte_only: svelteOnly, shared, browser, browser_not_selected: notSelected };
 }
 
 // ---- FR-016: Rust compile-red on base (plan D12, contracts/story-suites.md, exit-mapping.md) ----

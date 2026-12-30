@@ -33,7 +33,7 @@ export const chromium = {
     }
     if (behaviour === 'throw') throw new Error(`browserType.launch: spawn ${realpathSync(exe)} EAGAIN`);
     if (behaviour === 'hang') {
-      setInterval(() => {}, 1000);
+      globalThis.setInterval(() => {}, 1000);
       await new Promise(() => {});
     }
     if (behaviour === 'crash') process.kill(process.pid, 'SIGKILL');

@@ -68,7 +68,7 @@ function cli(pkg, env = {}, extra = []) {
   for (const k of ['STORY_BROWSER_CACHE', 'PLAYWRIGHT_BROWSERS_PATH']) if (!(k in env)) delete childEnv[k];
   for (const [k, v] of Object.entries(env)) if (v === null) delete childEnv[k];
   const r = spawnSync(process.execPath, [MODULE, '--label', 'mission-ui', '--package', pkg, '--dir', dir, '--out', out, ...extra], { encoding: 'utf8', env: childEnv, timeout: 60_000 });
-  let result = null;
+  let result;
   try {
     result = JSON.parse(readFileSync(out, 'utf8'));
   } catch {

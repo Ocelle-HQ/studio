@@ -57,7 +57,7 @@ tooling/speckit/test/story-test-exit.test.mjs` passes; `node --test tooling/spec
 
 ### Tests (red commit)
 
-- [ ] T001 [P] [US3] Create `tooling/speckit/test/story-browser.test.mjs` (`test:scripts`; stub filesystem and stub
+- [X] T001 [P] [US3] Create `tooling/speckit/test/story-browser.test.mjs` (`test:scripts`; stub filesystem and stub
   launcher): cache lookup per plan D1 (highest revision with both directories and `INSTALLATION_COMPLETE`; none → 2
   cause `no-browser`; neither `STORY_BROWSER_CACHE` nor `PLAYWRIGHT_BROWSERS_PATH` set → 2), pinned revisions read
   through the provider chain `@vitest/browser-playwright` → `playwright` → `playwright-core/package.json` →
@@ -67,56 +67,56 @@ tooling/speckit/test/story-test-exit.test.mjs` passes; `node --test tooling/spec
   mismatch that launches (logged `pinned <p>, launched <R>`), a read-only cache (launch still judged; a marker write
   failure is not a pass or a crash of the runner), and the log naming the variable, never the expanded path; a cache
   outside the temp root and home is redacted in the log and result file.
-- [ ] T002 [P] [US1] In `tooling/speckit/test/story-test-exit.test.mjs`, add recorded-JSON mapping tests for the shared
+- [X] T002 [P] [US1] In `tooling/speckit/test/story-test-exit.test.mjs`, add recorded-JSON mapping tests for the shared
   vitest classification (plan D4) applied to mission-ui `unit` and `perf`: zero tests, `beforeAll` file-level error,
   missing package in each wording (vite `Failed to resolve import "<bare>"`, dependency scan "could not be resolved",
   "Cannot find package", inside an assertion message), unhandled error, `success: true` with zero tests (the
   no-browser shape), a mid-run disconnect (cause recorded), a missing story-reporter record, `perf` 2 with `unit` 0 →
   suite 2; `unhandled` recorded as an array (PLAN-CORRECTNESS-1-002); tool keys `<suite>.<tool>`.
-- [ ] T003 [P] [US5] In `tooling/speckit/test/story-suites.test.mjs`, add selection cases (contracts/story-suites.md):
+- [X] T003 [P] [US5] In `tooling/speckit/test/story-suites.test.mjs`, add selection cases (contracts/story-suites.md):
   mission-ui test file and helper select `mission-ui` with `browser["mission-ui"] = ["unit","perf"]`; mission-ui
   source-only and `vendor/ocelle` source-only select `mission-shell` only with `browser_not_selected` `source-only`;
   shared input only selects every non-browser suite and no browser project with `shared input only`; shared input plus
   a mission-ui test selects `mission-ui`; Node-only (`scripts/hygiene/*.test.mjs`) selects no browser project;
   mission-ui `*.test.ts` is no longer uncovered; `packages/mission-ui/test/**` counts as a test file.
-- [ ] T004 [P] [US3] In `tooling/speckit/test/story-test-exit.test.mjs`, add env tests (plan D5): one variable of each
+- [X] T004 [P] [US3] In `tooling/speckit/test/story-test-exit.test.mjs`, add env tests (plan D5): one variable of each
   cleared prefix (`PLAYWRIGHT_`, `PW_`, `PWTEST_`, `VITEST_`, `VITE_`) plus `PWDEBUG`, `DEBUG`, `DEBUG_FILE`,
   `BROWSER` does not reach a stub vitest; `STORY_BROWSER_CACHE` (or the caller's `PLAYWRIGHT_BROWSERS_PATH` copied into
   it) is passed through by `common.sh` to worktree runs (outer-runner pass-through).
-- [ ] T005 [P] [US4] Create the no-stand-in test in `tooling/speckit/test/story-test-lists.test.mjs`: no
+- [X] T005 [P] [US4] Create the no-stand-in test in `tooling/speckit/test/story-test-lists.test.mjs`: no
   `@spec-kitty/*` package, stub, path alias, import map, mock or vitest `alias`/`deps` entry exists in the tracked tree
   or the runner (FR-007, SC-002).
-- [ ] T006 [P] [US1] In `tooling/speckit/test/story-test-exit.test.mjs`, add runner checks (plan D5, data-model.md
+- [X] T006 [P] [US1] In `tooling/speckit/test/story-test-exit.test.mjs`, add runner checks (plan D5, data-model.md
   "Runner environment"): an unknown `<suite>:<tool>` in `STORY_TEST_BROWSER`, a malformed `STORY_TEST_BROWSER_SKIPPED`
   line, a required `mission-ui` named in neither `STORY_TEST_BROWSER` nor `STORY_TEST_BROWSER_SKIPPED` in a flow run,
   `STORY_TEST_NODE_FILES` combined with `STORY_TEST_BROWSER` or `STORY_TEST_BROWSER_SKIPPED` (U3), a browser entry for a suite in neither `STORY_TEST_REQUIRED` nor `STORY_TEST_SUITES`, a
   `mission-ui` with only some tools listed, and a `mission-ui` suite in which no tool ran are each 2 with a cause; a
   caller-added `mission-ui` in a flow run runs both tools and logs "added by caller"; each `STORY_TEST_BROWSER_SKIPPED`
   line is logged as `browser projects not selected: <package> (<reason>)`.
-- [ ] T006a [P] [US1] Red-test convention (analysis U2): tests that target modules or functions this phase adds
+- [X] T006a [P] [US1] Red-test convention (analysis U2): tests that target modules or functions this phase adds
   (`story-browser.mjs`, new `story-suites.mjs` exports) load them with a guarded dynamic import, so the red run fails
   on assertions (exit 1), not on a module-not-found (exit 2); this applies to every phase's red tests. The guard
   converts a failed import to a plain value and the assertion message names the missing export, so no
   `ERR_MODULE_NOT_FOUND`, `MODULE_NOT_FOUND`, `Cannot find module` or `SyntaxError` text reaches the test output
   (today's node classification makes such a file 2; ARCH-001).
-- [ ] T007 [P] [US1] Create `tooling/speckit/test/fixtures/browser-pkg/**`, `tooling/speckit/test/fixtures/vitest-browser/**` and `tooling/speckit/test/story-browser-real.test.mjs`:
+- [X] T007 [P] [US1] Create `tooling/speckit/test/fixtures/browser-pkg/**`, `tooling/speckit/test/fixtures/vitest-browser/**` and `tooling/speckit/test/story-browser-real.test.mjs`:
   the real-browser fixture `browser-pkg` (a minimal browser-mode package with `unit` and `perf` projects using the
   workspace's vitest and provider, no Lit), the recorded outputs under `vitest-browser`, and the
   real-browser test file (`test:story-flow`): red and green for `unit`, red and green for
   `perf` (run after `unit`, never concurrently), each also recorded through `red.sh` and passed through `tdd-check` on
   a fixture phase (SC-001, analysis E4), a forced mid-run disconnect (probe recorded), two runner invocations
   at once on copies of the fixture (both results correct, no shared port, profile or cache).
-- [ ] T008 [US1] Commit T001-T007 (with T006a) alone and run `.specify/extensions/story/scripts/red.sh 1 phase`; it must record
+- [X] T008 [US1] Commit T001-T007 (with T006a) alone and run `.specify/extensions/story/scripts/red.sh 1 phase`; it must record
   exit 1 (assertion failures for the missing behaviour, not typos or unusable signals).
 
 ### Implementation (green)
 
-- [ ] T009 [US3] Create `tooling/speckit/bin/story-browser.mjs` (plan D1; data-model.md `STORY_BROWSER_CACHE` and
+- [X] T009 [US3] Create `tooling/speckit/bin/story-browser.mjs` (plan D1; data-model.md `STORY_BROWSER_CACHE` and
   `browser.{started, pinned, launched, cause}`): cache lookup, pinned revisions through the
   provider chain, per-run directory with symlinks and exit trap, launch check with `playwright-core` from the same
   chain (30 s timeout), result `{started, pinned, launched, cause}`, redaction of the cache path in every line it
   prints. Adds: `tooling/speckit/bin/story-browser.mjs`.
-- [ ] T010 [US1] In `tooling/speckit/bin/story-test.sh` (plan D2, D4, D5, D6): `mission-ui` in `KNOWN`, root
+- [X] T010 [US1] In `tooling/speckit/bin/story-test.sh` (plan D2, D4, D5, D6): `mission-ui` in `KNOWN`, root
   `packages/mission-ui/vitest.config.ts`; the common vitest invocation (JSON report, story reporter as second reporter,
   `STORY_VITEST_UNHANDLED`, `--browser.api.port=<free>`) for `unit` then `perf`; browser start before the first browser
   tool; shared classification function for all vitest tools; env clearing; runner checks for `STORY_TEST_BROWSER` and
@@ -124,26 +124,26 @@ tooling/speckit/test/story-test-exit.test.mjs` passes; `node --test tooling/spec
   `STORY_BROWSER_CACHE`); result file additions per data-model.md "Run result file additions" (`browser.started`,
   `browser.pinned`, `browser.launched`, `browser.cause`, per-tool `exit`, `unhandled` as an array, `files`, `outside`,
   the `disconnected` and `missing-package` signals, `<suite>.<tool>` keys); hand runs run both mission-ui tools.
-- [ ] T011 [US5] In `tooling/speckit/bin/story-suites.mjs` (plan D3 rules 1, 2, 4, 5): `mission-ui` in `SUITES`;
+- [X] T011 [US5] In `tooling/speckit/bin/story-suites.mjs` (plan D3 rules 1, 2, 4, 5): `mission-ui` in `SUITES`;
   `browser` and `browser_not_selected` keys; shared-input exclusion for browser projects; `mission-ui` in `suites`
   whenever `browser["mission-ui"]` is non-empty; the flag constant `BROWSER_SELECTS_SOURCE = false` declared (its
   flag-on rules come in phase 2).
-- [ ] T012 [US5] In `tooling/speckit/extensions/story/scripts/common.sh` and `tooling/speckit/extensions/story/story-config.yml` (plan D3, D5):
+- [X] T012 [US5] In `tooling/speckit/extensions/story/scripts/common.sh` and `tooling/speckit/extensions/story/story-config.yml` (plan D3, D5):
   in `common.sh`, parse the new selection keys, export `STORY_TEST_BROWSER` and `STORY_TEST_BROWSER_SKIPPED`, pass
   `STORY_BROWSER_CACHE` through; `svelte_only` still accepted until phase 2. In `story-config.yml`: add the
   `packages/mission-ui/test/**` pathspec to `test_pathspec`, prose for the mission-ui suite.
-- [ ] T013 [US1] In `tooling/speckit/test/lib/story-env.mjs` and `package.json`: extend `story-env.mjs` to pass the
+- [X] T013 [US1] In `tooling/speckit/test/lib/story-env.mjs` and `package.json`: extend `story-env.mjs` to pass the
   cache variables through (plan D10); add the new test files to `test:scripts` / `test:story-flow`; the list guard
   covers them.
-- [ ] T014 [US1] `tooling/speckit/bin/story-test.sh` header: the `mission-ui` suite, browser start, new variables,
+- [X] T014 [US1] `tooling/speckit/bin/story-test.sh` header: the `mission-ui` suite, browser start, new variables,
   cleared variables, the selection rules of this phase (FR-014 part for phase 1).
-- [ ] T015 [US1] Sync `.specify/extensions/story/scripts/common.sh` and `.specify/extensions/story/story-config.yml`;
+- [X] T015 [US1] Sync `.specify/extensions/story/scripts/common.sh` and `.specify/extensions/story/story-config.yml`;
   `node tooling/speckit/bin/sync-check.mjs` exits 0.
-- [ ] T016 [US4] Evidence: run the mission-ui suite on the real tree at this mission's base commit in a fresh worktree;
+- [X] T016 [US4] Evidence: run the mission-ui suite on the real tree at this mission's base commit in a fresh worktree;
   record (redacted) in `reviews/phase-1/real-tree-run.md`: suite exit 2, every unloadable file 2 with
   `missing-package` naming `@spec-kitty/…`, loaded files' results, the commit SHA (FR-006, SC-002). Adds:
   `specs/032-mission-ui-story-suite/reviews/phase-1/real-tree-run.md`.
-- [ ] T017 [US6] Measure in a fresh flow worktree (empty vite cache): browser start, pre-bundle, `unit`, `perf`, cold
+- [X] T017 [US6] Measure in a fresh flow worktree (empty vite cache): browser start, pre-bundle, `unit`, `perf`, cold
   and warm, as lower bounds (most files do not load on `main`); record with the environment in
   `reviews/phase-1/measurements.md`; any figure above a SC-004 target is listed for the phase gate (analysis E8).
   Adds: `specs/032-mission-ui-story-suite/reviews/phase-1/measurements.md`.
