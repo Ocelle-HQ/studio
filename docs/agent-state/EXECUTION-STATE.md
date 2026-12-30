@@ -718,3 +718,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 032 tasks: fix first (B) — E4, ARCH-001..005, lows; then analysis 3, Andy r2, tasks gate again.
 - 2026-12-30: 031 Andy exec r1: ARCH-003 remediate a9b83b4f (G8 Svelte swaps into P2); tasks fix for ARCH-001..005/I8 then receipt 2 and tasks gate.
 - 2026-12-30: 030 merged main 54716224 (log.md resolved), landing record ba5674d1, Andy receipt 2 clean; final head ed542c054fddcdd4717fdf864b2fa248d256df31 waits CI (1 January).
+- 2026-12-30: Billing fixed (operator); CI reruns 52850239927 (#91), 52848403185 (#193); #199 run 52851650451. 032 tasks approved 988b7edf, implementation GO (phase 1).
