@@ -142,7 +142,7 @@ and `projectId` are the issued envelope's, and its `outcome` is the validated on
 |---|---|---|---|---|
 | `safeCapabilities(host)` → `Promise<CapabilitySet>` | `capabilities?()` | none | capability set; any failure → empty set | (bare document, not a result) |
 | `safeReadPreferences(host, capabilities, envelope)` | `readPreferences?(envelope)` | `settings.read` | snapshot | `host-failed`, `not-permitted` |
-| `safeApplyPreferencesPatch(host, capabilities, envelope, detail: PatchDetail)` | `applyPreferencesPatch?(envelope, patch)` | `settings.write` | no value | `host-failed`, `not-permitted`, FR-024 codes |
+| `safeApplyPreferencesPatch(host, capabilities, envelope, detail: PatchDetail)` | `applyPreferencesPatch?(envelope, patch)` | `settings.write`; also `tools.edit-path` for a patch that sets or resets a `customLocation` field (step 4) | no value | `host-failed`, `not-permitted`, FR-024 codes |
 | `safeReadToolInventory(host, capabilities, envelope)` | `readToolInventory?(envelope)` | `tools.observe` | inventory | `host-failed`, `not-permitted` |
 | `safeTestTool(host, capabilities, envelope, request: TestToolRequest)` | `testTool?(envelope, request)` | `tools.test` | observation of `request.tool` | `host-failed`, `not-permitted` |
 | `safeBrowseExecutable(host, capabilities, envelope, request: BrowseRequest)` | `browseExecutable?(envelope, request)` | `tools.browse` | `{ location }` | `host-failed`, `not-permitted`, `cancelled` |
@@ -156,12 +156,14 @@ Each of the six returns `Promise<SettingsResult<T>>` and checks in this order, s
    fills `projectId` from the envelope when `scope` is `project`; the filled patch is validated (FR-024). The first
    failure is answered and the host is not called. The host receives the filled patch, so its `projectId` always
    equals the envelope's.
-4. The call throws or rejects → `host-failed`.
-5. The answer goes through the result validator (data-model § SettingsResult): it does not decode, does not echo
+4. Apply only: the filled patch sets or resets a `tools.<tool id>.customLocation` field and the capabilities lack
+   `tools.edit-path` → `capability-missing`, and the host is not called (operator, plan gate OQ-1).
+5. The call throws or rejects → `host-failed`.
+6. The answer goes through the result validator (data-model § SettingsResult): it does not decode, does not echo
    the envelope, has a value of the wrong type, carries a failure code outside the entry point's "Host may answer"
    list (the shell's own codes included), breaks a snapshot project rule, names another tool than the request, or
    carries a location the capabilities forbid (no `tools.edit-path`) → `malformed-answer`.
-6. Otherwise the host's outcome.
+7. Otherwise the host's outcome.
 
 The late-result helper then decides whether the consumer applies the outcome; a dropped answer is `stale`, which is
 never shown.

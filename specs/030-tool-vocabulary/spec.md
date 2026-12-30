@@ -203,6 +203,10 @@ and device-scope patches) while a project is open and check that they are kept.
 12. **Given** project P2 open and a project-scope patch, **When** it is applied through its guarded entry point,
     **Then** the patch's project identity is the envelope's (P2), filled by the entry point; a caller cannot stamp
     the patch with another project (FR-027).
+13. **Given** resolved capabilities that grant `settings.write` but not `tools.edit-path`, **When** a patch that sets
+    or resets a `tools.<tool id>.customLocation` field is applied through its guarded entry point, **Then** the host
+    is not called and the consumer receives `capability-missing`; a patch without such a field is passed to the host
+    (FR-028, FR-030).
 
 ---
 
@@ -420,7 +424,7 @@ and device-scope patches) while a project is open and check that they are kept.
   fills, the part the shell fills, the capability it needs, its late-result subject and project binding (FR-026)
   and its failure mapping: `studio-settings-patch` (screen: scope, set, reset; shell: the request envelope, and, only
   when the scope is `project`, the patch's own project identity, set to the same open project as the envelope;
-  needs `settings.write`; the guarded apply entry point takes the patch without its project identity and fills it
+  needs `settings.write`, and also `tools.edit-path` when the patch sets or resets a `customLocation` field; the guarded apply entry point takes the patch without its project identity and fills it
   from the envelope, so the two cannot differ), `studio-tool-test` (screen: tool id, candidate `automatic` or `custom` with a location;
   shell: the request envelope; needs `tools.test`), `studio-tool-browse` (screen: tool id; shell: the request
   envelope, whose project binding is none; needs `tools.browse`; may answer `cancelled`), `studio-tools-rescan` (no
@@ -436,7 +440,7 @@ and device-scope patches) while a project is open and check that they are kept.
   | Entry point | Capability | Success value |
   |---|---|---|
   | Read the snapshot | `settings.read` | a preferences snapshot (FR-021) |
-  | Apply a patch | `settings.write` | no value (the consumer reads the snapshot again) |
+  | Apply a patch | `settings.write`; also `tools.edit-path` for a patch that sets or resets a `customLocation` field | no value (the consumer reads the snapshot again) |
   | Read the inventory | `tools.observe` | a tool inventory (FR-018) |
   | Test a tool | `tools.test` | one tool observation (FR-014) for the tested tool and candidate |
   | Browse for an executable | `tools.browse` | one absolute location (FR-022), or the failure `cancelled` |
@@ -444,7 +448,9 @@ and device-scope patches) while a project is open and check that they are kept.
 
   An entry point first checks the capability (FR-030: not granted → `capability-missing`), then the member: when
   the capability is granted but the host does not provide the member, it MUST NOT call anything and MUST answer the
-  failure `not-available`. A success value of the wrong type for its entry point is `malformed-answer`. This mission
+  failure `not-available`. The apply entry point then validates the patch (FR-024) and, when the patch sets or
+  resets a `tools.<tool id>.customLocation` field and the resolved capabilities lack `tools.edit-path`, MUST NOT call
+  the host and MUST answer `capability-missing`. A success value of the wrong type for its entry point is `malformed-answer`. This mission
   defines and tests the members and their guarded entry points only; it does not map intents to them (mission 029)
   or implement them in a host (missions 016 and 017).
 - **FR-029**: Every answer to a host request MUST be a result document carrying the request envelope of FR-025
@@ -456,7 +462,9 @@ and device-scope patches) while a project is open and check that they are kept.
   do not grant (FR-030).
   `stale` is never shown to a user; it is the code under which the late-result helper drops an answer.
 - **FR-030**: When the resolved capabilities do not grant the capability of an intent or of a guarded entry point
-  (FR-027, FR-028), the shell's guarded entry point MUST NOT call the host and MUST answer `capability-missing`.
+  (FR-027, FR-028), the shell's guarded entry point MUST NOT call the host and MUST answer `capability-missing`;
+  the same holds for the apply entry point when the patch sets or resets a `tools.<tool id>.customLocation` field
+  and the resolved capabilities lack `tools.edit-path`.
   The shell's check is advisory: in dashboard mode the shell is browser code, so every host MUST itself refuse any
   request that its own declared capabilities do not grant, answering `not-permitted` without acting. In particular a
   host without `settings.write` never stores a patch, a host without `tools.edit-path` never stores a patch that sets

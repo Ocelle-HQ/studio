@@ -205,7 +205,7 @@ The CustomEvent `detail` is the screen-filled part. Each has `schemaVersion: 1`.
 
 | Intent | detail | Capability | Subject / binding |
 |---|---|---|---|
-| `studio-settings-patch` | PreferencesPatch without `projectId` | `settings.write` | `studio-settings-patch` + scope; project-bound only for `project` |
+| `studio-settings-patch` | PreferencesPatch without `projectId` | `settings.write`; also `tools.edit-path` when it sets or resets a `customLocation` field (contract § Entry points, step 4) | `studio-settings-patch` + scope; project-bound only for `project` |
 | `studio-tool-test` | `{ tool, candidate: { kind: "automatic" } \| { kind: "custom", location } }` | `tools.test` | + tool; project-bound |
 | `studio-tool-browse` | `{ tool }` | `tools.browse` | + tool; project-independent |
 | `studio-tools-rescan` | `{}` (only `schemaVersion`) | `tools.scan` | no target; project-bound |

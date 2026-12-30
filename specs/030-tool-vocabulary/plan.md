@@ -189,7 +189,11 @@ The reasoning and the rejected alternatives are in [research.md](research.md); t
     3. shell-side patch validation: decode the detail (`projectId` present → `malformed-patch`), fill `projectId`
        from the envelope when the scope is `project`, then validate the filled patch (the FR-024 code, and the host
        is not called);
-    4. the host call, with the filled patch.
+    4. location capability (operator, plan gate OQ-1): when the filled patch sets or resets a
+       `tools.<tool id>.customLocation` field and `capabilities` lacks `tools.edit-path`, `capability-missing`, and
+       the host is not called. The check follows patch validation because only a decoded, valid patch names its
+       fields;
+    5. the host call, with the filled patch.
   - A caller therefore cannot send a patch for one project under an envelope for another.
   - The host stays authoritative for storage (#75) and may still answer an FR-024 code (for example when the open
     project changed) or `not-permitted`.
@@ -304,7 +308,7 @@ Test per row (SC-006):
 | Rows, totals, last scan | `settings-parity` inventory fixtures + derived `totals` (both runtimes) |
 | Empty, pending, partial, permission-denied, untested | fixtures `inventory-empty`, `inventory-running`, `inventory-partial`, `observation-permission-denied`, `observation-untested` (both runtimes) |
 | Missing service vs incompatible CLI vs optional CLI | fixtures `degraded`, `optional-only` + derived `impact`; `settings_health.rs` |
-| Automatic vs custom path, apply, reset, scope | patch fixtures + `host-settings.test.ts` › apply order and `projectId` filling (D8) |
+| Automatic vs custom path, apply, reset, scope | patch fixtures + `host-settings.test.ts` › apply order and `projectId` filling (D8) + `host-settings.test.ts` › apply location capability (D8 step 4): with capabilities `settings.write` without `tools.edit-path`, a patch that sets and one that resets a `customLocation` field each answer `capability-missing` and the host member is not called; with the same capabilities a theme patch reaches the host, and with `tools.edit-path` added the location patch reaches the host (controls) |
 | Test, browse, stale results | `test/logic/late-results.test.ts` (US5 scenarios 1, 2, 5, 7 to 9; the duplicate-answer case includes a failure outcome) + `result:*` fixtures (D7, both runtimes) + `host-settings.test.ts` › entry-point order |
 | Setup guidance and Diagnostics links | intent payload fixtures for `studio-open-setup-guidance`, `studio-open-diagnostics`; derived `offer` keeps navigation actions with the empty set |
 | Fixture stories for both hosts | `host-settings.test.ts` › `createSettingsFixtureHost` with each set; `settings-boundary.test.ts` (FR-007) |
@@ -386,12 +390,15 @@ Routing is by `route.sh` from each phase's paths. Phase 2 is all Rust; phases 1,
 
 ## Open questions for the operator
 
-- **OQ-1 (from PLAN-SECURITY-1-001 = a).** FR-030 makes a host without `tools.edit-path` refuse a patch that sets or
+- **OQ-1 (from PLAN-SECURITY-1-001 = a). Answered by the operator at the plan gate (approvals.md,
+  2026-12-30T13:03:15Z): yes.** The shell's apply entry point also answers `capability-missing`, without calling the
+  host, when the patch sets or resets a `customLocation` field and the resolved capabilities lack `tools.edit-path`
+  (spec FR-027, FR-028, FR-030, US5 scenario 13; contract § Entry points step 4; D8 step 4). The question as asked:
+  FR-030 makes a host without `tools.edit-path` refuse a patch that sets or
   resets a `customLocation` field (`not-permitted`). The shell's apply entry point checks only `settings.write`
   (FR-028 table), so a host that grants `settings.write` but not `tools.edit-path` would be called with such a patch
   and refuse it. Should the shell's apply entry point also answer `capability-missing` for a location field without
-  `tools.edit-path`? The plan does not add it; no capability set of this mission has `settings.write` without
-  `tools.edit-path`.
+  `tools.edit-path`?
 
 ## Complexity Tracking
 
@@ -406,3 +413,4 @@ No violations.
 | PLAN-CORRECTNESS-1-007 patch project identity | Operator, squad round 1: b, the apply entry point takes a PatchDetail and fills `projectId` from the envelope (D8) |
 | PLAN-SECURITY-1-001 host-side enforcement | Operator, squad round 1: a, normative host rule and the host code `not-permitted` (FR-029, FR-030) |
 | PLAN-SECURITY-1-003 locations to a dashboard host | Operator, squad round 1: a, no `device` scope and no observation `location` without `tools.edit-path`, enforced by the validator (D7) |
+| OQ-1 location field on apply | Operator, plan gate: yes, the apply entry point answers `capability-missing` for a `customLocation` patch without `tools.edit-path` (D8 step 4) |

@@ -52,7 +52,8 @@ The expected result:
 - The same fixtures give the same results as in Rust.
 - The capability fallback is the empty set for an absent, sync-throwing, rejecting or non-decoding member and for
   each fixture set's expected set; no console method is called and no unhandled rejection is reported.
-- The entry-point order of the contract (§ Entry points) holds.
+- The entry-point order of the contract (§ Entry points) holds, including the apply location check (a
+  `customLocation` patch without `tools.edit-path` answers `capability-missing` and the host is not called).
 - The late-result helper drops every sequence US5 lists.
 - The walker finds that `src/testing.ts` reaches the fixtures through `src/client/settings-fixture.ts` (positive
   control), and the public entries do not reach them (guard).
