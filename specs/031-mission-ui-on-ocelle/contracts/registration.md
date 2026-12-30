@@ -59,10 +59,11 @@ Ocelle's `define` skips a tag that is already defined, so the same entry importe
   holds at the red, because that red re-points the group's selectors, and is declared a regression check in
   `red-G<n>.md`. The same holds for the retired-selector guard G1's red adds at `G1`: that red re-points every G1
   selector, so the guard passes at G1's red and is declared a regression check in `red-G1.md` (analysis L11). An
-  updated helper call that already fails in `load-baseline.md` counts among the failing tests of `red-G<n>.md` when its
-  first failing assertion at the red differs from the recorded one (data-model.md § Group red evidence, analysis
-  I7 = a). At the phase-2 head every check uses
-  `retiredThrough('G7')`. The mission-shell guards and helper (phase 3, after G7) always use the full set.
+  updated helper call that already fails at the red commit's parent (the previous group's green) counts among the
+  failing tests of `red-G<n>.md` only when its first failing assertion at the red differs from its first failing
+  assertion at the parent (data-model.md § Group red evidence, analysis I7 = a as corrected by I8 and ARCH-005). At the
+  phase-2 head every check uses `retiredThrough('G7')`. The mission-shell guards and helper (phase 3, after G7 and the
+  shell swaps of G8) always use the full set.
 - **Retired-selector guard (spec US2 scenario 1, SC-008).** `packages/mission-ui/test/retired-selectors.test.ts` and
   `packages/mission-shell/test/logic/retired-selectors.test.ts` read every `*.ts` file under their package's `test/`
   directory (raw source through `import.meta.glob`; JSON and `.svelte` fixtures are not read) and fail on any retired
@@ -95,18 +96,27 @@ Ocelle's `define` skips a tag that is already defined, so the same entry importe
     helper call whose rendered subtree, nested Studio elements' shadow trees included, gains or loses an `ocelle-*` tag
     through that green. A call on an ancestor (the shell, a screen hosting nested Studio elements) is updated when a
     nested element's shadow tree changes, even if the swapped tag renders only there. Those updated calls fail at that
-    red and are listed in `red-G<n>.md` among the group's tests (a call already failing in `load-baseline.md` counts
-    when its first failing assertion at the red differs from the recorded one, analysis I7 = a); no green edits a
-    test. At the phase-2 head every
-    call passes `G7`, and `reviews/phase-2/helper-coverage.md` (T046) checks it.
+    red and are listed in `red-G<n>.md` among the group's tests (a call already failing at the red commit's parent
+    counts only when its first failing assertion at the red differs from the one at the parent, analysis I8,
+    ARCH-005); no green edits a test. At the phase-2 head every
+    call passes `G7`, and `reviews/phase-2/helper-coverage.md` (T049) checks it.
 - **Shell standalone test (US4).** `packages/mission-shell/test/shell/standalone-registration.test.ts` imports only
   `ConnectionBanner.svelte`, `RefreshButton.svelte` and the shell-local helper
   `packages/mission-shell/test/shell/ocelle-registered.ts` (never `test/shell/helpers.ts`, never anything that reaches
   `@moes-media/mission-ui`), asserts `customElements.get('sk-mission-shell') === undefined` before and after mounting,
   then asserts that the rendered `ocelle-notice` and `ocelle-button` are registered and the D5 announcement observable.
 - **Lint (active in CI).** `eslint.config.mjs` `no-restricted-imports` refuses `@ocelle/elements` and
-  `@ocelle/elements/browser.js` across `packages/*/src` (rule 3), and the shell layering block refuses
-  `@ocelle/elements` and `@ocelle/elements/*` in `core/`, `controller/` and `intents/` (rule 4).
+  `@ocelle/elements/browser.js` across `packages/*/src` (rule 3, G1), and the shell layering block refuses
+  `@ocelle/elements` and `@ocelle/elements/*` in `core/`, `controller/` and `intents/` (rule 4, phase 3). Because the
+  last matching flat-config block replaces `no-restricted-imports` options, the two paths live in one shared constant
+  spread into every `no-restricted-imports` block that matches files under `packages/*/src` (the elements block, the
+  shell boundary block and the shell layering block), plus one block for `packages/*/src/**` carrying only the
+  constant, placed before those three; so no file loses its existing patterns (story-support for elements,
+  `SHELL_BOUNDARY_PATTERNS`, the layering paths) and every file gets the `@ocelle` paths (ARCH-002).
+  `scripts/import-boundaries.test.mjs` pins it with ESLint `lintText`: the root and `browser.js` imports refused in an
+  element file, a shell `ui` file, a shell `core/` file and a plain source file; an element importing story-support
+  and a shell file importing the fixture adapter still refused; a per-element entry allowed outside the shell's
+  `core/`, `controller/` and `intents/`, and refused inside them from phase 3.
 
 ## What a consumer can rely on
 

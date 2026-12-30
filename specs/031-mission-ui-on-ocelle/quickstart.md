@@ -36,8 +36,20 @@ lists only the two `retired-names.ts` modules and the planted fixtures (a spot c
 state tests call the runtime helper with non-empty expected tag sets, and at the phase-2 head every helper call and
 both guards check all retired names (`retiredThrough('G7')`; the helper allows `sk-breadcrumbs*` only on the two kept
 trails, #201);
-`packages/mission-shell/test/shell/standalone-registration.test.ts` passes with `sk-mission-shell` undefined. eslint
-refuses a root or `browser.js` import of `@ocelle/elements`.
+`packages/mission-shell/test/shell/standalone-registration.test.ts` passes with `sk-mission-shell` undefined.
+
+The import boundaries (plan D2, ARCH-002):
+
+```sh
+node --test scripts/import-boundaries.test.mjs
+pnpm lint
+```
+
+Expected: both pass. The test lints planted imports with the repository config: `import '@ocelle/elements';` and
+`import '@ocelle/elements/browser.js';` are refused in an element file, a shell `ui` file, a shell `core/` file and a
+plain `src` file; an element importing `story-support` and a shell file importing the fixture adapter are still
+refused, so the new rule dropped no existing boundary; a per-element entry is allowed in an element file and a shell
+`ui` file, and (from phase 3) refused in the shell's `core/`, `controller/` and `intents/`.
 
 ## 4. Public surface (US3, SC-004)
 

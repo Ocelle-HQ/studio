@@ -91,9 +91,13 @@ inherits the UA default black, also on Ocelle's dark surfaces (`ocelle-card.js:7
   whole selected suite passing at HEAD. While any `@spec-kitty` import remains anywhere in `src`, the files that reach
   it do not load, so the suite exits 2 and no phase can be green.
 
-- Story tooling (squad round 1): `red.sh` records one red per label (`phase` or `fix-N`) and replaces an earlier line
-  with the same label; a red commit may change only `test_pathspec` files, which in mission-ui are `**/*.test.ts`
-  only; `scaffold.sh` records one scaffold per phase. `gates/markdown-lint.selftest.ts` matches `test_pathspec`, but
+- Story tooling (squad round 1, corrected at execution architecture receipt 1, ARCH-001): `red.sh` records one red
+  per label (`phase` or `fix-N`) and replaces an earlier line with the same label; a red commit may change only
+  `test_pathspec` files (and the feature's directory); `scaffold.sh` records at most one scaffold per phase, before the
+  red, and refuses a scaffold commit that changes any `test_pathspec` file (`scaffold.sh:21-24`, `common.sh:95-98`).
+  `test_pathspec` already holds `packages/mission-shell/test/**`, and lane 032 adds `packages/mission-ui/test/**`
+  (032's plan D3, its T012), so once 032 is merged every file under both test trees (support modules and fixtures
+  included) is a test path: it can go in a red commit and never in a scaffold. `gates/markdown-lint.selftest.ts` matches `test_pathspec`, but
   `story-suites.mjs` `runnerOf` maps no suite to it today, so changing it makes a run unusable; closed by 032's D-2
   (a story suite runs the gate self-tests when `gates/**` changes; plan § Phases step 0, O-1 decided (a)).
   `scripts/*.test.mjs` are run by the `node` suite.
@@ -119,7 +123,7 @@ prerequisite story-suite change (F1 a) and the phase shape of plan § Phases (F2
   `sk-notice` `tone`/`announce` attributes including `tone:'attention'`; `refresh.test.ts:11` queries
   `:scope > sk-button`. Both are in the dormant browser `unit` project. `banners.test.ts:202` and `:224` also query
   mission-ui's chrome Retry `sk-button` (`shell-parts.ts:221-222`, swapped in G2), and `props.test.ts:189` queries the
-  banner's `sk-notice` (phase 3); no other mission-shell test names a library tag.
+  banner's `sk-notice` (G8, the last phase-2 group, ARCH-003 a); no other mission-shell test names a library tag.
 - `ConnectionBanner.svelte:9` (`reconnecting: { tone: 'attention', announce: 'polite' },`) is the anchor of visual
   plant P-6 (`gates/plants/visual/plant.json:11`), checked by the active gate-proof test
   (`scripts/gate-proof/gate-proof.test.mjs:508-522`), and is fixed by
@@ -160,14 +164,14 @@ at the plan's base; phase 4 re-reads both registers.
 
 | Id | Register | What it allows | After this mission |
 |---|---|---|---|
-| E-01 | eslint 287-304 | raw `button.sk-segmented-choice__item` in `sk-filter-toggle-group.ts` | retired: `ocelle-segmented-choice` (fork PLAN-A11Y-1-001 a); the whole block, its `classOnly(['sk-segmented-choice'])` row included, in phase 4 (T053) |
+| E-01 | eslint 287-304 | raw `button.sk-segmented-choice__item` in `sk-filter-toggle-group.ts` | retired: `ocelle-segmented-choice` (fork PLAN-A11Y-1-001 a); the whole block, its `classOnly(['sk-segmented-choice'])` row included, in phase 4 (T056) |
 | E-14 | stylelint 528-538 | per-corner radius and shared inner border on the filter group's segmented buttons (sunset: a joined segmented choice) | retired: `ocelle-segmented-choice joined` |
 | E-02 | eslint 307-310 | workflow board, lane, progress classes in the board | retired |
 | E-03 + Ops/pipeline gaps | eslint 312-325 | breadcrumbs, empty-state, progress classes in missions, ops, pipeline | empty-state and progress retired; `sk-breadcrumbs` kept for the pipeline trail, re-worded with sunset #201 |
 | E-17 | eslint 327-351 | timeline, facts, progress, breadcrumbs, empty-state classes in the WP screen | retired except `sk-breadcrumbs` in `header-parts.ts`, re-worded with sunset #201 |
-| shell-parts progress | eslint 268-286 | `sk-progress` classes in `sk-mission-shell/shell-parts.ts` (operator ruling) | retired in phase 4 (T053); the last class use goes in G6, the override stays until then (I4 = a) |
-| Projects progress | eslint 348-355 | `sk-progress` classes in projects `row-parts.ts`, `state-parts.ts` (WP06 ruling) | retired in phase 4 (T053); the last class use goes in G6, the override stays until then (I4 = a) |
-| Drift families | eslint 431-445 | `sk-data-table` in `table-parts.ts`, `sk-facts` in `detail-parts.ts`, `sk-empty-state`/`sk-progress` in `state-parts.ts` | retired in phase 4 (T053); the last class use goes in G6, the override stays until then (I4 = a) |
+| shell-parts progress | eslint 268-286 | `sk-progress` classes in `sk-mission-shell/shell-parts.ts` (operator ruling) | retired in phase 4 (T056); the last class use goes in G6, the override stays until then (I4 = a) |
+| Projects progress | eslint 348-355 | `sk-progress` classes in projects `row-parts.ts`, `state-parts.ts` (WP06 ruling) | retired in phase 4 (T056); the last class use goes in G6, the override stays until then (I4 = a) |
+| Drift families | eslint 431-445 | `sk-data-table` in `table-parts.ts`, `sk-facts` in `detail-parts.ts`, `sk-empty-state`/`sk-progress` in `state-parts.ts` | retired in phase 4 (T056); the last class use goes in G6, the override stays until then (I4 = a) |
 | E-27 | eslint 376-397 | facts, pill-tag, empty-state, progress classes in the artifact screen | retired |
 | E-29 | eslint 380-386, stylelint 462-473 | raw `button.sk-pill-tag` and its ellipsis | retired: `ocelle-pill-tag interactive` |
 | R4 allowlist | eslint 200-262; `gates/markdown-lint.selftest.ts:386-397` | the artifact screen's reviewed tags, attributes and listeners (`sk-button`, `sk-notice`, E-29 `button`, `tone`, `announce`, `variant`, `class`, `type`) | edited in G2 and G6 green commits: Ocelle names added with reasons, unused names removed, self-test updated; security-lens review (fork PLAN-FRONTEND-1-001 a) |
@@ -194,7 +198,7 @@ fails no lint). Every eslint `classOnly` override this table retires (E-01's `sk
 retired parts of E-03 and E-17, shell-parts progress, projects progress, the Drift families, E-27) stays until phase 4
 like the stylelint grants (analysis I1 = a, I4 = a): phase 2 removes the class uses only. Each
 `scripts/stylelint-exceptions.test.mjs` case that pins a retired entry is flipped to a refusal case in phase 4's red
-(T052), before that retirement (T053): the stylelint cases of T052's list and the ESLint cases that pin a retired
+(T055), before that retirement (T056): the stylelint cases of T055's list and the ESLint cases that pin a retired
 override (the E-17 granted-prefix rows other than `sk-breadcrumbs` in `header-parts.ts`, the E-27 granted-prefix rows,
 the Drift class rows, the projects `sk-progress` rows of the WP06 ruling, and the E-29 raw pill button). E-26, E-32, E-33, E-36 and G-12 stay (SPEC-1-02; #195-#198). E-16 and E-19 (b) stay; they are
 layout and focus rules unrelated to a swapped element, and are checked at narrow width (D9).

@@ -59,7 +59,7 @@ The record is `specs/031-mission-ui-on-ocelle/token-gaps.md`; this section is it
 | Effect | what falls back once only Ocelle tokens are loaded |
 | Tests | listed tests that depend on it (below) |
 
-Seeded in phase 1 from the code; completed in phases 2-3. Its hand-off section states the judging rule for other
+Seeded in phase 1 from the code; completed in phase 2 (G8 included). Its hand-off section states the judging rule for other
 missions' phases until #9 (plan § Complexity Tracking): the failing set must equal the listed set at a named commit.
 
 ## Listed test (`token-gaps.md` § Listed tests, D4, SPEC-2-02)
@@ -82,24 +82,30 @@ observable that does not depend on a `--sk-*` value and passes. A contrast failu
 ## Load baseline (`reviews/phase-1/load-baseline.md`)
 
 Every failing mission-ui and mission-shell test at phase 1's head with its first failing assertion, grouped by the
-phase 2 group (G1-G7) expected to turn it green, or by token gap entry.
+phase 2 group (G1-G8) expected to turn it green, or by token gap entry.
 
-## Group red evidence (`reviews/phase-2/red-G<n>.md`)
+## Group red evidence (`reviews/phase-2/red-G<n>.md`, `reviews/phase-3/red-P3.md`)
 
 | Field | Meaning |
 |---|---|
-| Group | G1-G7 |
+| Group | G1-G8 in phase 2; `P3` for phase 3's one red |
 | Red commit | SHA |
-| Failing tests | test ids failing at the red commit, from the story reporter's per-file results, redacted, each with its first failing assertion at the red; a test id counts when it is not in `load-baseline.md`, or when it is in `load-baseline.md` and its first failing assertion at the red differs from the one `load-baseline.md` records (the entry then also gives that recorded assertion) |
-| Group's tests | the new or changed tests of the group; each must appear among the failing tests, or be declared a regression check |
+| Parent commit | SHA of the red commit's parent: for G1 the phase-2 scaffold commit, for G2-G8 the previous group's green commit, for `P3` the phase-2 head |
+| Parent failures | the tests failing at the parent commit, each with its first failing assertion, from the story reporter's per-file results of the same story suites run at that commit, redacted; for G1, `load-baseline.md` (the scaffold adds only a module no test imports before G1's red) |
+| Failing tests | test ids failing at the red commit, from the story reporter's per-file results, redacted, each with its first failing assertion at the red; a test id counts when it is not among the parent failures, or when it is among them and its first failing assertion at the red differs from its first failing assertion at the parent (the entry then also gives the parent's assertion) |
+| Group's tests | the new or changed tests of the group; each must appear among the failing tests, or be declared a regression check; support modules and fixtures in the red commit are listed as support, not as tests |
 
-**Baseline tests at a group's red** (analysis I7 = a): a test that already fails in `load-baseline.md` counts as
-failing at the group's red only when its first failing assertion at the red differs from the one `load-baseline.md`
-records, that is, when the red re-pointed, added or changed the assertion that now fails first. Assertions are compared
-by their source text and vitest's failure message (expected and received); a line number that moved alone is not a
-difference. A baseline test still failing first on its recorded assertion is not among the failing tests, so a red is
-never satisfied by baseline failures alone; if it is one of the group's tests, the red does not show it and the
-reviewer rejects the group's red (plan § Evidence).
+**Tests that already fail before a red** (analysis I7 = a, corrected by I8 and ARCH-005): a test counts as failing at
+a red only when the red changed its outcome, judged against the red commit's parent, not against `load-baseline.md`.
+The red commit changes only test files, so the code at the red and at its parent is the same, and a test that passes
+at the parent and fails at the red, or fails at both with a different first failing assertion, does so because of the
+red's test changes. `load-baseline.md` is taken at phase 1's head, and the heads after the G1-G7 greens are not
+green, so earlier greens move the first failing assertion of many baseline tests; comparing with `load-baseline.md`
+from G2 on would let a red count a test whose changed assertion never failed first. Assertions are compared by their
+source text and vitest's failure message (expected and received); a line number that moved alone is not a difference.
+A test still failing first on the same assertion as at the parent is not among the failing tests, so a red is never
+satisfied by failures it did not cause; if it is one of the group's tests, the red does not show it and the reviewer
+rejects the group's red (plan § Evidence).
 
 ## Registration rule
 
