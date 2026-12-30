@@ -1,6 +1,6 @@
 // The step function for a waiting rule and for the whole screen (plan D2, data-model.md "Session"): the intents, the rows
 // of "Which answers a modal offers" that phase 3 shows (1, 2, 3, 8 to 15), changes, and where the focus goes. The rules
-// that protect a yes are also held in long and in random sequences.
+// that protect a yes are also held in long and in random sequences, and so is the rule for messages.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSession, offers, step } from '../../src/logic/session.ts';
@@ -54,7 +54,8 @@ function screen(first = view(), status = 'ready') {
       data = { status: next, view: { ...data.view, ...parts } };
     },
     open: (of) => run({ is: 'open-item', kind: 'proposal', id: of.id }),
-    press: (action) => run({ is: 'press', action }),
+    /** `more` says which message "Close this message" belongs to: `{ message }`, the number of its result. */
+    press: (action, more = {}) => run({ is: 'press', action, ...more }),
     close: () => run({ is: 'close' }),
     tab: (tab) => run({ is: 'choose-tab', tab }),
     /** The intents since the last call. */
@@ -345,9 +346,126 @@ test('"stored" after closing: a message, no modal, and the focus stays if its ti
   );
   assert.deepEqual([it.offer(), it.taken(), it.focus], [null, [], null]);
   assert.deepEqual(it.session.messages.map(({ about }) => about), [second.text]);
-  it.press('close-message');
+  it.press('close-message', { message: 9 });
   assert.deepEqual([it.session.messages, it.focus], [[], TAB]);
 });
+
+const STORED = { is: 'stored', version: null };
+/** The messages on the screen, as `number: text`. */
+const messagesOf = (it) => it.session.messages.map(({ about, result: of }) => `${of.order}: ${about}`);
+
+/** Three waiting rules with their details. */
+function three() {
+  const [, first, second, third] = five();
+  const it = screen(view({ proposals: read([first, second, third]), details: [detail(first, 5), detail(second, 6), detail(third, 7)] }));
+  return { it, first, second, third };
+}
+function answer(it, of, action) {
+  it.open(of);
+  for (const each of action === 'approve' ? ['approve'] : ['reject', 'confirm-reject']) it.press(each);
+}
+
+test('a result that closes its modal keeps the message that was held back: both are there', () => {
+  const { it, first, second } = three();
+  answer(it, first, 'approve');
+  it.close();
+  it.open(second);
+  it.supply({ results: [result(first, 'approve', 10, STORED)] });
+  it.press('reject');
+  it.press('confirm-reject');
+  it.supply({ results: [result(first, 'approve', 10, STORED), result(second, 'reject', 12, STORED)] });
+  assert.equal(it.offer(), null);
+  assert.deepEqual(messagesOf(it), [`10: ${first.text}`, `12: ${second.text}`]);
+});
+
+test('two results in one update have a message each, in the order of their numbers', () => {
+  const { it, first, second } = three();
+  for (const of of [first, second]) {
+    answer(it, of, 'approve');
+    it.close();
+  }
+  it.supply({ results: [result(first, 'approve', 12, STORED), result(second, 'approve', 10, STORED)] });
+  assert.deepEqual(messagesOf(it), [`10: ${second.text}`, `12: ${first.text}`]);
+});
+
+test('two results of one item in one update are taken in the order of their numbers, not of the list', () => {
+  const { it, first } = three();
+  answer(it, first, 'approve');
+  it.supply({ results: [result(first, 'approve', 12, STORED), result(first, 'approve', 10, { is: 'sent' })] });
+  assert.deepEqual([it.offer(), messagesOf(it)], [null, [`12: ${first.text}`]]);
+});
+
+for (const status of ['offline', 'signed-out', 'error']) {
+  test(`results one after the other while the screen is "${status}": when the tabs are back, each has its message`, () => {
+    const { it, first, second } = three();
+    for (const of of [first, second]) {
+      answer(it, of, 'approve');
+      it.close();
+    }
+    it.supply({ status });
+    it.supply({ results: [result(first, 'approve', 10, STORED)] });
+    it.supply({ results: [result(first, 'approve', 10, STORED), result(second, 'approve', 12, STORED)] });
+    it.supply({ status: 'ready' });
+    assert.deepEqual(messagesOf(it), [`10: ${first.text}`, `12: ${second.text}`]);
+  });
+}
+
+test('messages that were held back while another modal was open are there when it closes, and the older one goes', () => {
+  const { it, first, second, third } = three();
+  for (const of of [first, second, third]) {
+    answer(it, of, 'approve');
+    it.close();
+  }
+  it.supply({ results: [result(first, 'approve', 10, STORED)] });
+  assert.deepEqual(messagesOf(it), [`10: ${first.text}`]);
+  it.open(first);
+  it.supply({ results: [result(second, 'approve', 11, STORED)] });
+  it.supply({ results: [result(second, 'approve', 11, STORED), result(third, 'approve', 12, STORED)] });
+  it.close();
+  assert.deepEqual(messagesOf(it), [`11: ${second.text}`, `12: ${third.text}`], 'the one that was on the screen is replaced');
+});
+
+test('"Close this message" closes the message it belongs to and no other', () => {
+  for (const [closed, stays] of [[10, 12], [12, 10]]) {
+    const { it, first, second, third } = three();
+    for (const of of [first, second]) {
+      answer(it, of, 'approve');
+      it.close();
+    }
+    it.open(third);
+    it.supply({ results: [result(first, 'approve', 10, STORED), result(second, 'approve', 12, STORED)] });
+    it.close();
+    assert.equal(messagesOf(it).length, 2);
+    it.press('close-message', { message: closed });
+    assert.deepEqual([messagesOf(it), it.focus], [[`${stays}: ${(stays === 10 ? first : second).text}`], TAB]);
+    it.press('close-message', { message: stays });
+    assert.deepEqual([messagesOf(it), it.focus], [[], TAB]);
+  }
+});
+
+// The screen did not send these answers, so it has no text of its own for them.
+for (const [what, arrange] of [
+  ['its answer was on its way when the screen appeared', (of) => screen(view({ proposals: read([of]), results: [result(of, 'approve', 9, { is: 'sent' })] }))],
+  ['the same, and its details are there', (of) => screen(view({ proposals: read([of]), details: [detail(of, 5)], results: [result(of, 'approve', 9, { is: 'sent' })] }))],
+  ['it is open and was not answered here, and its details are there', (of) => {
+    const it = screen(view({ proposals: read([of]), details: [detail(of, 5)] }));
+    it.open(of);
+    return it;
+  }],
+  ['it is open and was not answered here, and its details are being read', (of) => {
+    const it = screen(view({ proposals: read([of]) }));
+    it.open(of);
+    return it;
+  }],
+]) {
+  test(`the message names the rule when ${what}`, () => {
+    for (const goes of [true, false]) {
+      const it = arrange(plain);
+      it.supply({ ...(goes ? { proposals: read([]), details: [] } : {}), results: [result(plain, 'approve', 12, STORED)] });
+      assert.deepEqual(messagesOf(it), [`12: ${plain.text}`], goes ? 'the tile is gone with the result' : 'the tile is still there');
+    }
+  });
+}
 
 test('a stored answer leaves no second yes, also if the tile and the old details are still there', () => {
   const it = opened();
@@ -1071,4 +1189,92 @@ test('in random sequences a yes is sent only for what the person saw last and we
     }
   }
   assert.ok(yes > 300, `the sequences reach a yes often enough to show something; they did ${yes} times`);
+});
+
+test('in random sequences each stored answer has its message once: it goes by its own button or when a newer one follows it', () => {
+  let seenTogether = 0;
+  for (let seed = 1; seed <= 2000; seed += 1) {
+    const roll = dice(seed);
+    const items = Array.from({ length: 7 }, (_, index) => proposal(version({ id: `v-${index}`, rule: `r-${index}`, text: `Text ${index}.` })));
+    const it = screen(view({ proposals: read(items), details: items.map((of, index) => detail(of, index + 1)) }));
+    // The rule for messages, kept here without any code of the screen.
+    let order = 100;
+    let openId = null;
+    let status = 'ready';
+    let messages = [];
+    const pending = new Map();
+    const answered = new Set();
+    const results = [];
+    const stored = [];
+    const seen = new Set();
+    const log = [];
+    const look = () => {
+      const isVisible = openId === null && status === 'ready';
+      assert.equal(it.offer() === null, openId === null, `the modal, seed ${seed}: ${log.join()}`);
+      if (!isVisible) return;
+      assert.deepEqual(messagesOf(it), messages.map(({ number, text }) => `${number}: ${text}`), `seed ${seed}: ${log.join()}`);
+      for (const { number } of messages) seen.add(number);
+      if (messages.length > 1) seenTogether += 1;
+    };
+    const turn = (what) => {
+      if (what <= 3 && openId === null && status === 'ready') {
+        const of = items[roll(items.length)];
+        log.push(`open ${of.id}`);
+        it.open(of);
+        openId = of.id;
+      } else if (what <= 5 && openId !== null && status === 'ready' && !answered.has(openId)) {
+        const action = roll(2) === 0 ? 'approve' : 'reject';
+        log.push(action);
+        it.press(action);
+        if (action === 'reject') it.press('confirm-reject');
+        answered.add(openId);
+        pending.set(openId, action);
+      } else if (what <= 7 && openId !== null) {
+        log.push('close');
+        it.close();
+        openId = null;
+      } else if (what <= 10 && pending.size > 0) {
+        const some = [...pending].filter(() => roll(2) === 0);
+        const added = [];
+        for (const [id, action] of some) {
+          const of = items.find((each) => each.id === id);
+          const isStored = roll(5) > 0;
+          order += 1;
+          added.push(result(of, action, order, isStored ? STORED : { is: 'lost' }));
+          pending.delete(id);
+          if (!isStored) continue;
+          stored.push(order);
+          messages = [...messages.filter(({ number }) => !seen.has(number)), { number: order, text: of.text }];
+          if (openId === id) openId = null;
+        }
+        // The list of the host has no order of its own.
+        results.push(...added.reverse());
+        log.push(`results ${added.map((each) => each.order).join('+')}`);
+        it.supply({ results: [...results] });
+      } else if (what === 11) {
+        status = ['ready', 'ready', 'offline', 'signed-out'][roll(4)];
+        log.push(status);
+        it.supply({ status });
+      } else if (what === 12 && openId === null && status === 'ready' && messages.length > 0) {
+        const { number } = messages[roll(messages.length)];
+        log.push(`close message ${number}`);
+        it.press('close-message', { message: number });
+        messages = messages.filter((each) => each.number !== number);
+      } else if (what === 13) {
+        log.push('the same data');
+        it.supply({});
+      }
+      look();
+    };
+    for (let count = 0; count < 50; count += 1) turn(roll(14));
+    if (openId !== null) {
+      it.close();
+      openId = null;
+    }
+    status = 'ready';
+    it.supply({ status });
+    look();
+    assert.deepEqual(stored.filter((number) => !seen.has(number)), [], `no message goes unseen, seed ${seed}: ${log.join()}`);
+  }
+  assert.ok(seenTogether > 100, `two messages at once came up ${seenTogether} times`);
 });

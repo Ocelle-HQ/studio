@@ -80,6 +80,21 @@ test('rows of spaces and tabs have their mark with the number', async () => {
   });
 });
 
+test('the mark of a hidden character is a warning; one for ordinary spaces and tabs is not (FR-011)', async () => {
+  await sample('a\u200Bb\u0007c\u2003\u2003d\u202Ee     f\tg\t\t\th', async (page) => {
+    const marks = await page.evaluate(() =>
+      [...document.querySelector('gallery-exact-sample').shadowRoot.querySelectorAll('[data-line="tags"] ocelle-pill-tag')].map((tag) => [
+        tag.textContent.trim(),
+        tag.getAttribute('status') === 'warning' ? 'warning' : 'no warning',
+      ]),
+    );
+    const warns = marks.map(([name, status]) => `${name}: ${status}`);
+    assert.deepEqual(warns.slice(-3), ['5 spaces: no warning', 'tab: no warning', '3 tabs: no warning']);
+    assert.ok(warns.length > 6, warns.join());
+    assert.deepEqual(warns.slice(0, -3).filter((each) => !each.endsWith(': warning')), []);
+  });
+});
+
 test('the original character stays in the page, alone in its box before the mark', async () => {
   const text = 'a\u200B\u202Eb';
   await sample(text, async (page) => {

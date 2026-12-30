@@ -168,6 +168,39 @@ test('a double click does one thing: what appears under the pointer after the fi
   });
 });
 
+test('a double click on a tile opens its modal, and Escape closes it', async () => {
+  await openScreen(gallery, { view: view({ ...waiting(plain), details: [detail(plain, 5)] }) }, async (page) => {
+    await atRest(page);
+    await page.locator('studio-rules-screen ocelle-action-row').dblclick();
+    await atRest(page);
+    includes(await modalText(page), plain.text);
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    assert.equal(await modal(page), null);
+    assert.deepEqual(await sentEvents(page), [OPENED(plain)]);
+  });
+});
+
+for (const [status, name, sends] of [
+  ['offline', 'Try again', 'studio-rules-retry'],
+  ['offline', 'Check the address', 'studio-rules-check-address'],
+  ['signed-out', 'Sign in again', 'studio-rules-sign-in'],
+]) {
+  test(`"${name}": Enter that is held sends one event; pressed again it sends a second one`, async () => {
+    await openScreen(gallery, { status, view: view() }, async (page) => {
+      await (await theOne(page, 'button', name)).focus();
+      // Each further `down` without an `up` is a repeated key.
+      for (let count = 0; count < 4; count += 1) await page.keyboard.down('Enter');
+      await page.keyboard.up('Enter');
+      await atRest(page);
+      assert.deepEqual(await sentEvents(page), [event(sends, {})]);
+      await page.keyboard.press('Enter');
+      await atRest(page);
+      assert.deepEqual(await sentEvents(page), [event(sends, {}), event(sends, {})]);
+    });
+  });
+}
+
 test('a press in the moment in which the host supplies other data names what was on the screen', async () => {
   await open(async (page, data) => {
     const approve = await (await theOne(page, 'button', 'Approve')).elementHandle();
@@ -226,6 +259,33 @@ test('what stays in the screen sends no event: tabs, "See approved rules", closi
     await press(page, 'Go on with the new state');
     await press(page, 'Close');
     assert.deepEqual(await sentEvents(page), [OPENED(plain)]);
+  });
+});
+
+test('"Close this message" on one of two messages closes that one, and the focus goes to the selected tab', async () => {
+  const [, first, second, third] = five();
+  const data = view({ proposals: read([first, second, third]), details: [detail(first, 5), detail(second, 6)] });
+  await openScreen(gallery, { view: data }, async (page) => {
+    for (const { text } of [first, second]) {
+      await openTile(page, text);
+      await press(page, 'Approve');
+      await page.keyboard.press('Escape');
+      await atRest(page);
+    }
+    await openTile(page, third.text);
+    const results = [first, second].map((of, index) => result(of, 'approve', 10 + index, { is: 'stored', version: null }));
+    await supply(page, { view: { ...data, proposals: read([third]), results } });
+    await page.keyboard.press('Escape');
+    await atRest(page);
+    const notices = page.locator('studio-rules-screen ocelle-notice[tone="success"]');
+    assert.equal(await notices.count(), 2, 'both messages are there');
+    await notices.filter({ hasText: first.text }).getByRole('button', { name: 'Close this message' }).click();
+    await atRest(page);
+    assert.equal(await notices.count(), 1, 'one message stays');
+    includes(await notices.textContent(), second.text);
+    assert.equal((await focused(page)).tag, 'ocelle-tab');
+    await press(page, 'Close this message');
+    assert.equal(await notices.count(), 0);
   });
 });
 
@@ -468,21 +528,50 @@ test('FR-009: a hidden character in the version in force, in a clash and in an e
 });
 
 test('US2-7: a change shows the text now and after the yes, and each other field that differs with both values', async () => {
-  const inForce = approved({ rule: plain.rule, text: 'Write tests.', reason: plain.reason, project: null, priority: 'P0', kinds: [...plain.kinds], paths: [], source: plain.source });
+  const kept = { kind: 'needs', rule: 'r-kept', version: 'v-kept', part: 'the old part' };
+  const of = version({ links: [{ kind: 'follows', rule: 'r-next', version: 'v-next', part: 'the new part' }] });
+  const inForce = approved({
+    rule: of.rule,
+    text: 'Write tests.',
+    reason: 'It was the habit.',
+    project: null,
+    priority: 'P0',
+    kinds: ['text'],
+    paths: [],
+    source: 'An older note',
+    links: [kept],
+  });
   await open(async (page) => {
     const { title, text, facts } = await modal(page);
     assert.equal(title, 'Change to a rule');
-    const [now, old, then, fresh] = ['Now', 'Write tests.', 'After your yes', plain.text].map((words) => text.indexOf(words));
+    const [now, old, then, fresh] = ['Now', 'Write tests.', 'After your yes', of.text].map((words) => text.indexOf(words));
     assert.ok(now >= 0 && now < old && old < then && then < fresh, text);
     const both = Object.fromEntries(Object.entries(facts).filter(([name]) => /, (now|after your yes)$/.test(name)));
     assert.deepEqual(both, {
+      'Why, now': 'It was the habit.',
+      'Why, after your yes': of.reason,
       'Counts for, now': 'All projects',
       'Counts for, after your yes': 'webshop, a private project',
       'Priority, now': 'High (P0), given first',
       'Priority, after your yes': 'Normal (P2)',
+      'Kind of work, now': 'text',
+      'Kind of work, after your yes': 'code',
       'Files, now': 'Everywhere',
       'Files, after your yes': 'src/',
+      'Comes from, now': 'An older note',
+      'Comes from, after your yes': of.source,
+      'Links, now': 'needs, the part the old part, v-kept',
+      'Links, after your yes': 'follows, the part the new part, v-next',
     });
+  }, of, { inForce }, undefined, { has: true });
+});
+
+test('US2-7: the same project that was public and is private is a difference, and nothing else is', async () => {
+  const inForce = approved({ ...plain, id: 'v-tests-0', state: 'in-force', project: { ...WEBSHOP, public: true } });
+  await open(async (page) => {
+    const { facts } = await modal(page);
+    const both = Object.fromEntries(Object.entries(facts).filter(([name]) => /, (now|after your yes)$/.test(name)));
+    assert.deepEqual(both, { 'Counts for, now': 'webshop, a public project', 'Counts for, after your yes': 'webshop, a private project' });
   }, plain, { inForce }, undefined, { has: true });
 });
 
@@ -599,6 +688,28 @@ test('US2-14: before the details are there the modal shows the tile\'s data and 
   });
 });
 
+for (const [what, outcome, isSaid] of [
+  ['no answer', null, false],
+  ['the result "stored"', { is: 'stored', version: null }, false],
+  ['the result "lost"', { is: 'lost' }, false],
+  ['the result "signed-out"', { is: 'signed-out' }, true],
+]) {
+  test(`US7-6: the sign-in ends after ${what}: "Your answer was not stored" is ${isSaid ? '' : 'not '}said`, async () => {
+    await open(async (page, data) => {
+      if (outcome !== null) {
+        await press(page, 'Approve');
+        await supply(page, { view: { ...data, results: [result(plain, 'approve', 9, outcome)] } });
+        // A stored answer closes the modal; its tile can still be there for a moment.
+        if (outcome.is === 'stored') await openTile(page, 'Write the failing');
+      }
+      await supply(page, { status: 'signed-out' });
+      const words = await modalText(page);
+      includes(words, 'Your sign-in to Kiblet has ended');
+      assert.equal(words.includes('Your answer was not stored.'), isSaid, words);
+    });
+  });
+}
+
 test('US2-15: details that could not be read: only "Read it again", which sends its event', async () => {
   await openScreen(gallery, { view: view({ ...waiting(plain), details: [detail(plain, 5, 'unread')] }) }, async (page) => {
     await openTile(page, '');
@@ -609,6 +720,24 @@ test('US2-15: details that could not be read: only "Read it again", which sends 
     assert.deepEqual(await sentEvents(page), [OPENED(plain), OPENED(plain)]);
   });
 });
+
+for (const content of ['reading', 'unread']) {
+  test(`the newest text that was shown stays while its details are "${content}"`, async () => {
+    await open(async (page, data) => {
+      const next = version({ text: 'The newest text.', reason: 'The newest reason.' });
+      await supply(page, { view: { ...data, details: [detail(next, 9)] } });
+      includes(await modalText(page), 'This rule changed while it was open', next.text);
+      await supply(page, { view: { ...data, details: [detail(plain, 10, content)] } });
+      const { text, actions } = await modal(page);
+      includes(text, next.text, next.reason);
+      lacks(text, plain.text, plain.reason);
+      assert.deepEqual(actions, content === 'unread' ? ['Read it again'] : []);
+      // It was on the screen, but nobody went on with it: the same text again is still a change.
+      await supply(page, { view: { ...data, details: [detail(next, 11)] } });
+      assert.deepEqual((await modal(page)).actions, ['Go on with the new state']);
+    });
+  });
+}
 
 test('a text that is missing is said at its place, and only "Reject" is offered', async () => {
   await open(async (page) => {
