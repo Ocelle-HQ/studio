@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [x] No [NEEDS CLARIFICATION] markers remain (all 23 decision points are answered)
+- [x] No [NEEDS CLARIFICATION] markers remain (all 26 decision points are answered)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -33,7 +33,8 @@
 
 - This is a governance change: file paths, component names and Kiblet's interface are the subject of the rule, not
   implementation details.
-- The operator answered D1 to D23 on 2026-12-30. The settled text is recorded verbatim (D15).
+- The operator answered D1 to D26 on 2026-12-30; D24 to D26 came from squad round 1 of the plan. The
+  settled text is recorded verbatim (D15).
 - #130 joined the scope by the operator's scope amendment (`approvals.md`). It is covered by User Story 5, FR-021 and
   SC-006.
 - The three questions that the fixes for check 1 raised are answered (D21 to D23). The full list of readings to
