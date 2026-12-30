@@ -1,0 +1,68 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 2,
+  "head": "25bf21ce4933fbb710ef6b7efc05580ba1931040",
+  "input_digest": "sha256:f7f6560e578b13583a7904341446d1a53bc7b76b8ae4808d6c1e5838b271f6b8",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D2, Constitution Check II; contracts/registration.md. Receipt 1's boundary assessment stands and G8 does not change it: the mission-shell dependency on @ocelle/elements now arrives in phase 2's G8 green (T049) with its first use, the two per-element imports in ui/ConnectionBanner.svelte and ui/RefreshButton.svelte, and the D5 render-time mapping goes in a module under packages/mission-shell/src/ui/ (not core/, controller/ or intents/); the PRESENTATION table stays byte-identical. G8 changes no mission-ui file (tasks G8 preamble), and the shell's own registration is proven by a standalone test that imports only the two components and a shell-local helper (T047), so it cannot reach mission-ui's registration (packages/mission-shell/test/setup/browser.ts imports nothing; the components import only types and ./copy, which imports nothing). No host, adapter, crate or contracts/ change (FR-024, T059)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III; spec FR-015, FR-016; plan D5, D6. Unchanged from receipt 1: public-surface.base.json is extracted at reviews/phase-1/base.sha (T014, now committed in G1's red, T024) and compared exactly (T020); every ocelle-* event is stopped at Studio shadow roots and sk-mission-shell (T025, T030, T039, T045). G8 maps ghost to quiet and sm to compact and moves politeness to the host role per the mapping record's sk-notice and sk-button rows (T046, T049); packages/mission-shell/package.json exports stay as packages/mission-shell/test/package.test.ts pins them (only dependencies gain a workspace link). Nothing under contracts/ or crates/ changes."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Plan Phases and Evidence; tasks.md phases, Dependencies; operator decision specs/031-mission-ui-on-ocelle/reviews/execution/architecture-1-decision.md (ARCH-003 remediate, G8 in phase 2). Receipt 1's findings: ARCH-001 resolved (phase-2 scaffold is src/logic/ocelle-tone.ts alone, T016-T017; support modules and fixtures go in G1's red T024 and G8's red T048; phases 3 and 4 have no scaffold; step 0 confirms 032 adds packages/mission-ui/test/** to test_pathspec, which .specify/extensions/story/story-config.yml lacks today). ARCH-003 resolved as decided: G8 (T046-T049) is the last phase-2 group, so the banners and refresh failures that start at phase 1's head turn green before tdd-check.sh 2, and the shell static guard and standalone test fail at G8's red (C2 = a). ARCH-004 resolved (T008 names the story-suites.mjs line). ARCH-005 resolved (data-model.md Group red evidence compares with the red commit's parent). tdd-check.sh base and scaffold runs (lines 151-175): phase 2's final mission-ui tests import src/logic/ocelle-tone.ts, absent at the phase base, so the base run relies on lane 032's FR-018 extension to mission-ui.unit (032 plan D7, contracts/exit-mapping.md) that step 0 does not name (ARCH-007). Phase 3's base (phase 2's head) fails on T052's layering cases; phase 4's on T055. Analysis U7 noted (ARCH-006).",
+      "finding": "ARCH-006"
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "pnpm-workspace.yaml lists vendor/ocelle/*; G8 adds only \"@ocelle/elements\": \"workspace:*\" to packages/mission-shell/package.json and its pnpm-lock.yaml importer entry (T049), no external package. tooling/speckit/bin/story-suites.mjs:40 MISSION_SHELL_DIRS already covers vendor/ocelle. The lockfile change selects every suite in tdd-check.sh 2 (shared input), which T050, the phase-2 independent test and the Implementation strategy now state (analysis L14). New shell test files (test/logic/ocelle-registration.test.ts, test/shell/standalone-registration.test.ts, test/support/retired-names.ts, test/fixtures/**) fall under packages/mission-shell/vitest.config.ts's unit and logic includes and the existing test_pathspec. plan.md's I4 and U5 rows still cite T049 for the phase-2 close (analysis L15, ARCH-008)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "Receipt 1's ARCH-002 resolved in plan D2, contracts/registration.md section Lint, T025, T054: one shared constant for @ocelle/elements and @ocelle/elements/browser.js, one earlier block for packages/*/src/**, and the constant spread into the elements (eslint.config.mjs:448), shell boundary (:462) and shell layering (:481) blocks. Disposable probe (scratch Node script outside the tree, ESLint API with the repository config, the proposed blocks applied, calculateConfigForFile): sk-phase-bar.ts keeps **/story-support/** and gains both paths; RefreshButton.svelte keeps the three SHELL_BOUNDARY_PATTERNS and gains both; core/connection.ts keeps svelte, @moes-media/mission-ui, the boundary and layering patterns and gains both; src/index.ts and src/testing.ts (boundary-block ignore) get both. scripts/import-boundaries.test.mjs (T018, T052; node suite, a test_pathspec path) pins refusals, the old boundaries and a per-element positive control, and quickstart section 3 runs it. Shell static guard and retired-selector guard have planted fixtures, minimum counts and named files (T047, T051)."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "origin/main contains neither lane 032 nor lane 033 yet (step 0), so no suite was run at this stage; the phase receipts must check the recorded runs. Lane 032's approved branch (origin/claude/032-mission-ui-story-suite, plan D3, D7) supplies the flag, test_pathspec entry and moduleRed extension this plan relies on. G8's lockfile change runs cargo and contract in tdd-check.sh 2 too; a cargo flake (#62, no retry) goes to the operator's phase gate (T050). Upstream pins unchanged (vendor/ocelle, contracts/spec-kitty untouched, FR-024). Analysis report at this input digest: 0 critical, 0 high, U7 medium, L15 and U4 low."
+    }
+  ],
+  "findings": [
+    {
+      "id": "ARCH-006",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "I concur with analysis U7: two banners tests change only through the re-pointed notices query and pass vacuously at G8's red, but data-model.md and T048 allow no regression check for them.",
+      "evidence": "analysis-report.md U7 (same input digest); packages/mission-shell/test/shell/banners.test.ts:139-144 and :216-226 assert a zero notice count; data-model.md Group red evidence, 'Only the static guard's planted-fixture rejections and the refresh: <name> has none cases are regression checks there'.",
+      "remedy": "As the analysis recommends, before G8: declare banners.test.ts:139 and :216 regression checks in red-G8.md against the B3 positive control (:121-137) in T046, T048, plan Evidence G8 and data-model.md."
+    },
+    {
+      "id": "ARCH-007",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "Phase 2's base run depends on lane 032's FR-018 extension to mission-ui.unit, which the step-0 interface check does not list.",
+      "evidence": "tdd-check.sh runs HEAD's final tests on the phase base (lines 151-160); T021's ocelle-tone.test.ts imports src/logic/ocelle-tone.ts, which only the scaffold adds, so mission-ui exits 2 on base. On this candidate moduleRed accepts only node, contract and two mission-shell tools (tdd-check.sh:45-55); 032's plan D7 and contracts/exit-mapping.md add mission-ui.unit. tasks.md step 0 lists the flag, suites, exit 2 signals and test_pathspec, not this rule.",
+      "remedy": "Add to tasks step 0 (and plan Phases step 0) a check that 032 as merged has moduleRed accept mission-ui.unit (032 FR-018, D7); a difference goes to the operator before phase 1."
+    },
+    {
+      "id": "ARCH-008",
+      "severity": "note",
+      "route": "remediate",
+      "claim": "I concur with analysis L15: plan.md's I4 and U5 rows cite T049, now G8's green, for the phase-2 close.",
+      "evidence": "analysis-report.md L15; tasks.md T049 (G8 green), T050 (phase-2 close).",
+      "remedy": "Change T049 to T050 in those two plan rows."
+    }
+  ]
+}
