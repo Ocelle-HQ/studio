@@ -97,7 +97,10 @@ carries the operator and the relaying session, IX). Re-checked after the one lin
 analysis U17, C7, A4, I26 of the 19f3597d analysis): all pass, unchanged (the new line-break cases are in `tests/`,
 under 1 kB, and parse `Ok` or fail inside `yaml_serde` within milliseconds on the red commit, after each function's
 first failing assertion, VIII; no `contracts/` change, III; no new operator decision, the spec already refuses the
-directive, IX).
+directive, IX). Re-checked after moving nesting and `%TAG` onto the libyaml events pass (2026-12-30, analysis U18 of the
+556b4ec5 analysis, operator decision U18 (b)): all pass, unchanged (the new and adjusted cases stay in `tests/`, each
+new document is under 600 bytes and parses `Ok` or fails inside `yaml_serde` within milliseconds on the red commit,
+VIII; no `contracts/` change, III; U18 (b) carries the operator and the relaying session, IX).
 
 ## Project Structure
 
@@ -133,8 +136,8 @@ crates/studio-core/
 │   ├── lib.rs                    # re-exports: classify, RouteMatch; crate docs (FR-003)
 │   ├── routes.rs                 # classify (FR-001); #[doc(hidden)] all_operations (table checks from tests/)
 │   ├── forward.rs                # pass_through_accepts extracted, behaviour unchanged (FR-001)
-│   ├── contract.rs               # Digest::is_unavailable, Actual::PinUnreadable, BOM strip, textual pre-pass
-│   │                             # (nesting, any %TAG), alias pass on libyaml events (expansion budget), parse
+│   ├── contract.rs               # Digest::is_unavailable, Actual::PinUnreadable, BOM strip, `%TAG` early-out,
+│   │                             # events pass on libyaml (depth, any %TAG, expansion budget; U18 (b)), parse
 │   │                             # deadline → Transport(Timeout) (FR-002/003/007)
 │   ├── facade.rs                 # unreadable_pin uses PinUnreadable (FR-003); its SupervisorConfig literal unchanged (D2)
 │   ├── sse.rs                    # ChangeStream endpoint/generation (FR-004)
@@ -231,10 +234,12 @@ instead, because `scaffold.sh` refuses a scaffold that changes a file under `cra
    Precondition) adds `SupervisorHooks` and `spawn_supervisor_with_hooks` with a neutral body (it ignores the hooks
    and calls `spawn_supervisor`); the new tests import `spawn_supervisor_with_hooks` with `use`, so on the base they
    fail to build with E0432 only and on the scaffold they fail on their assertions. Then retry drain with the
-   gated-discovery test; parse bound (BOM strip, textual pre-pass refusing nesting above 128 and any `%TAG`
-   directive, then an events-only libyaml pass refusing alias expansion over 6,291,456 events or 4,194,304 scalar
-   bytes and an alias rebound through a reused anchor name, deadline as transport timeout; the alias budget and the
-   `%TAG` refusal come from phase 3 review round 2, § Operator decisions R2-01 and R2-02); ownership scan in
+   gated-discovery test; parse bound (BOM strip, a textual nesting pre-pass in round 1; from the review round 2 fix
+   round, a textual `%TAG` early-out on the stream's first bytes, then an events-only libyaml pass refusing collection
+   depth above 128, any `%TAG` directive, alias expansion over 6,291,456 events or 4,194,304 scalar bytes and an alias
+   rebound through a reused anchor name, which replaces the textual nesting pre-pass; deadline as transport timeout;
+   the alias budget, the `%TAG` refusal and the move onto the events pass come from phase 3 review round 2 and the
+   analyses after it, § Operator decisions R2-01 and R2-02); ownership scan in
    `spawn_blocking` behind the sync exit guard; transient spawn retry. Docs: the crate README's known limit for the
    leftover parse, with R11's measured worst case.
    Paths: `crates/studio-core/src/{contract.rs,supervisor/mod.rs}`, `crates/studio-core/README.md`,
@@ -291,10 +296,12 @@ analysis, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; weighted by 
 analysis (U15, option (a)): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, which
 also directed the replay-time binding (I23) and the `unsafe` lint (L16). R2-02: operator, 2026-12-29, relayed by the
 same session; changed from a limit of 16 directives to refusing every `%TAG` directive after the 97b9f6a7 analysis
-(U16 (refuse every `%TAG`)): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck. R2-02
-extends the linear textual pre-pass of PLAN-RUST-HOST-1-001 (a) (research.md R6) and R2-01 adds an events-only libyaml
-pass after it, so that together they bound the leftover parse (SPEC-1-10) for the two shapes besides nesting whose
-`yaml_serde` cost grows faster than the document.
+(U16 (refuse every `%TAG`)): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck. R2-01
+adds an events-only libyaml pass, so that it bounds the leftover parse (SPEC-1-10) for aliases, and R2-02 refuses the
+`%TAG` directive; together with nesting these are the shapes whose `yaml_serde` cost grows faster than the document.
+After the 556b4ec5 analysis (U18) the operator moved nesting and `%TAG` onto that events pass and dropped the textual
+scan of PLAN-RUST-HOST-1-001 (a) (research.md R6), keeping only a textual `%TAG` early-out (**U18, option (b)**:
+operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; the U18 bullet below).
 
 - **R2-01, option (b): an alias expansion budget, counted on libyaml's events and weighted by scalar bytes.** Option
   (b) replaced option (a) (refuse every alias, the first record of 2026-12-29) after analysis I16, and was then
@@ -324,23 +331,33 @@ pass after it, so that together they bound the leftover parse (SPEC-1-10) for th
     replays it, through the final id-to-node map (`de.rs` L486), which a later anchor may overwrite after a reused
     name, so the count at alias time measured the wrong node (P30, P31: an 804 kB document admitted at 3 % of the
     cap aborted on an allocation failure).
-  - **Order of checks** in `parse_document` (the first that refuses decides):
+  - **Order of checks** in `parse_document` (U18 (b); the first that refuses decides):
     1. a JSON-led document goes to `serde_json` only (unchanged; it skips everything below);
-    2. the **textual pre-pass**, one linear scan of the bytes: nesting above 128 (`"nesting deeper than 128"`,
-       research.md R6) and the first `%TAG` directive (`"%TAG directive"`, R2-02 below); between these
-       two the first in document order decides. It reads no anchor or alias;
-    3. the **alias pass**: one events-only streaming parse of the same bytes with libyaml-rs, building no tree
-       (below); it refuses with one of its three details (events, bytes, reused anchor name) or admits;
+    2. the **`%TAG` early-out**: the bytes start, at byte 0, with `%TAG` followed by a space or a tab
+       (`"%TAG directive"`). It is a fast path, not relied on for soundness (U18 bullet below);
+    3. the **events pass**: one events-only streaming parse of the same bytes with libyaml-rs, building no tree
+       (below). It refuses at the 129th open collection (`"nesting deeper than 128"`), at a DOCUMENT-START event that
+       carries a `%TAG` directive (`"%TAG directive"`), or with one of the alias budget's three details (events,
+       bytes, reused anchor name), or admits. The alias budget counts the first document only; depth and `%TAG` are
+       checked over the first two documents (below). Every refusal of this pass happens before any node is built;
     4. `yaml_serde::from_slice`, as today.
 
-    The textual refusals therefore win over the budget wherever they occur in the document.
-  - **The parse.** The alias pass sets up libyaml exactly as `yaml_serde` 0.10.7's `src/libyaml/parser.rs` does
-    (`yaml_parser_initialize`, `yaml_parser_set_encoding(YAML_UTF8_ENCODING)`, `yaml_parser_set_input_string`) over the
-    same `bytes` that `yaml_serde` gets, byte-order mark included, so both see the same event stream. It calls
-    `yaml_parser_parse` one event at a time and releases each event with `yaml_event_delete` before the next. Node
-    events are Scalar, SequenceStart, SequenceEnd, MappingStart, MappingEnd and Alias. The pass ends, admitting, at
-    the first `DocumentEnd` (or at `StreamEnd`): `yaml_serde` replays only the first document, and refuses a second
-    one after it without replaying it (`de.rs`, `MoreThanOneDocument`).
+    **Precedence**: the first refusing event in stream order decides. The early-out matches only the stream's first
+    bytes, so its refusal is also first in stream order. Within the events pass, a depth refusal, a `%TAG` refusal
+    and an alias refusal each happen at one event, and the earliest of those events decides. An alias that goes over
+    the budget before a later 129th collection or a later document's `%TAG` therefore gives the budget's detail. This
+    replaces the earlier rule that the textual refusals win wherever they occur.
+  - **The parse.** The events pass (called the alias pass before U18) sets up libyaml exactly as `yaml_serde`
+    0.10.7's `src/libyaml/parser.rs` does (`yaml_parser_initialize`, `yaml_parser_set_encoding(YAML_UTF8_ENCODING)`,
+    `yaml_parser_set_input_string`) over the same `bytes` that `yaml_serde` gets, byte-order mark included, so both
+    see the same event stream. It calls `yaml_parser_parse` one event at a time and releases each event with
+    `yaml_event_delete` before the next. Node events are Scalar, SequenceStart, SequenceEnd, MappingStart, MappingEnd
+    and Alias. **How far it reads (U18 (b))**: `yaml_serde` replays only the first document, then loads the second in
+    full, tags included, before it refuses it as "more than one document" (`de.rs` L129-147, `loader.rs`
+    `next_document`), and never reads a third. So the alias budget counts the first document only and stops counting
+    at its `DocumentEnd`, while the depth and `%TAG` checks go on through the second document. The pass ends,
+    admitting, at the second `DocumentEnd` or at `StreamEnd`. In the second document it ignores anchors and aliases,
+    which `yaml_serde` never replays there.
   - **Anchor names and ids, as `yaml_serde`'s loader assigns them** (`src/loader.rs` L83-115; analysis I20). Two
     tables: `names`, from anchor name to id, and `slots`, from id to `Open` or `Closed(size)`. On a node event that
     carries an anchor: `id = names.len()` taken before the insert, then `names.insert(name, id)`, then slot `id` is set
@@ -410,7 +427,10 @@ pass after it, so that together they bound the leftover parse (SPEC-1-10) for th
       merge when it builds a JSON value.
   - **libyaml's own errors.** When `yaml_parser_parse` fails, the pass stops and admits. `yaml_serde`'s loader stops
     at the same event, replays at most what the pass counted, and returns its `"not YAML (…)"` detail, so the document
-    is `Unparseable` as today. When the over-budget alias comes before the error, the budget refuses first.
+    is `Unparseable` as today. When the over-budget alias, the 129th open collection or a `%TAG` DOCUMENT-START comes
+    before the error, that refusal comes first. A document on which libyaml stops before its 129th collection is
+    therefore admitted by the pass and keeps `yaml_serde`'s detail: every event `yaml_serde` loads before the error has
+    passed the depth check (U18 (b); five round 1 cases change detail for this reason, see the U18 bullet).
   - **Caps and details.** `const ALIAS_EXPANSION_CAP: usize = DOCUMENT_CAP / 2 * 3;`, that is 6,291,456 node events,
     and `const ALIAS_EXPANSION_BYTE_CAP: usize = DOCUMENT_CAP;`, that is 4,194,304 replayed scalar bytes. The pass
     refuses the document as `Actual::Unparseable` with one of three details, at whichever comes first:
@@ -424,8 +444,9 @@ pass after it, so that together they bound the leftover parse (SPEC-1-10) for th
   - **Derivation of the event cap**: it is the most node events that a `DOCUMENT_CAP` document without aliases can make
     libyaml produce. A `?` indicator opens a mapping (a start and an end event) and leaves a null value: 3 events for
     its 2 bytes. The densest shape found is lines of 128 compact `?` indicators (127 `? ` then `?\n`: 256 bytes and
-    383 node events; 128 is the most the nesting pre-pass admits on one line). 16,384 such lines fill 4 MiB exactly
-    and produce 6,275,074 node events with libyaml-rs 0.3.0. No denser shape was found: every unit of up to 4 bytes
+    383 node events; the 128 `?` of a line open 128 nested mappings, the most the depth bound admits, and the
+    shape stays admitted under U18 (b), planner probe). 16,384 such lines fill 4 MiB exactly and produce 6,275,074
+    node events with libyaml-rs 0.3.0. No denser shape was found: every unit of up to 4 bytes
     over `?`, `-`, `:`, `[`, `]`, `{`, `}`, `,`, `!`, `&`, `*`, space, line break and `a`, repeated to 16 KiB at the top
     level and inside `[ ]` and `{ }`, stays at or below 3 events per 2 bytes (planner probe, a scratch build outside
     the repository, 2026-12-30). The cap applies that density to the whole size cap: 3/2 × 4,194,304. So an admitted
@@ -451,13 +472,16 @@ pass after it, so that together they bound the leftover parse (SPEC-1-10) for th
     0.57 s with a 0.45 GB peak, and n = 2,507 with `''` items in 0.65 s with 0.49 GB, both about the alias-free
     4 MiB sequence above; one 4,096-byte scalar replayed 1,024 times (exactly the byte cap) parsed in 5 ms with
     11 MB, and 1,025 aliases are refused. T041-R2 measures these.
-  - **Complexity and memory.** Time: one libyaml scan of the first document (the scan `yaml_serde`'s loader then
+  - **Complexity and memory.** Time: one libyaml scan of the first two documents (the scan `yaml_serde`'s loader then
     repeats; about 0.26 s for a 4 MiB document in release, planner probe) plus O(1) expected work per node event: one
-    hash lookup on a copied name per anchor or alias, one push or pop per collection. The first total over the cap
-    stops it. Memory: libyaml's own buffers and stacks; `names`, one entry per distinct anchor name, the name copied
-    because libyaml frees it with its event; `slots`, at most one entry more than `names`; and the open-collection
-    stack, one entry per open collection, bounded by the real nesting the textual pre-pass admits. That is
-    O(distinct anchors + nesting), at most O(n) for n ≤ `DOCUMENT_CAP`, and never more than `yaml_serde`'s loader
+    hash lookup on a copied name per anchor or alias, one push or pop per collection. The first refusal stops it, so
+    libyaml scans only the bytes before the refusing event (planner probe, release, 2026-12-30, scratch build: `x: ` +
+    4 MiB of `[` refused at the 129th collection in 1.5 ms, 4 MiB of `- ` in 0.07 ms). The one part of libyaml's work
+    that comes before the pass can refuse a `%TAG` is its directive processing ahead of DOCUMENT-START (the U18 bullet:
+    an open measurement). Memory: libyaml's own buffers and stacks; `names`, one entry per distinct anchor name, the
+    name copied because libyaml frees it with its event; `slots`, at most one entry more than `names`; and the
+    open-collection stack, one entry per open collection, at most 128 (the 129th refuses). That is
+    O(distinct anchors), at most O(n) for n ≤ `DOCUMENT_CAP`, and never more than `yaml_serde`'s loader
     keeps for the same document, which holds the same name table and every event, plus one used flag per slot.
     Each component of a size or of the total stays below twice its cap plus the document's own events or scalar
     bytes, so nothing overflows a `usize`.
@@ -494,54 +518,128 @@ pass after it, so that together they bound the leftover parse (SPEC-1-10) for th
 - **R2-02, U16 (the gate's option (a), refuse every `%TAG` directive; listed as option (b) in the 97b9f6a7 analysis
   report): every `%TAG` directive is refused.** Operator, 2026-12-30, relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck, after the 97b9f6a7 analysis (U16); it replaces the first record of R2-02 (option
-  (a'), at most 16 directives, operator, 2026-12-29), whose limit constant and count detail are withdrawn. The textual
-  pre-pass refuses a document at its first `%TAG` directive, anywhere in the stream, as
-  `Actual::Unparseable { detail: "%TAG directive" }`, a fixed text (there is no limit to name). What counts as a
-  directive line is unchanged: a line that starts with `%TAG` at column 0, outside quoted scalars and block-scalar
-  content. **What a line is (analysis U17)**: a line is what libyaml calls one, so the textual pre-pass splits the
-  bytes with one line splitter, used by every line-based check it makes (the `%TAG` directive check, the nesting and
-  indentation count, and the quoted-scalar, comment and block-scalar tracking of analysis C4). A line ends at `\n`, at
-  `\r\n` (one break), at a lone `\r`, at NEL (U+0085, `C2 85`), at LS (U+2028, `E2 80 A8`) and at PS (U+2029,
-  `E2 80 A9`), the break set of libyaml-rs 0.3.0: `IS_BREAK` (`src/macros.rs` L253-265), `SKIP_LINE` resetting the
-  column to 0 after each of them (`src/scanner.rs` L41-56), and `fetch_next_token` reading a directive at
-  `column == 0 && '%'` (`src/scanner.rs` L234). Splitting on `\n` alone missed a directive after any other break:
-  analysis P37, the P36b shape with `\r`, NEL, LS or PS breaks (334-350 kB), parsed `Ok` with a 2.05 GB peak, and at
-  4 MiB with `\r` `yaml_serde` aborted the host on an allocation failure; the same split also let a comment line hide
-  what follows a `\r` from the nesting count. A break does not belong to the line it ends, so a `\r` before `\n` is not
-  a blank of the line. It is looked for over the whole stream, a later document included, because `yaml_serde` loads
-  the whole second document, tags included, before it refuses it as "more than one document" (`de.rs`,
-  `loader.next_document()`).
-  At column 0 only the quoted-scalar exclusion decides (analysis C4): `--- "abc` followed by column-0 `%TAG` lines and a
-  closing `"` parses, and those lines are not directives. After a top-level block-scalar header libyaml ends the scalar
-  at a column-0 `%TAG` and reads it as a directive (the probe gives "more than one document"), so such a line counts as
-  a directive line and is refused: the block-scalar exclusion covers only indented content, which never starts at column
-  0, so it is never what decides. `%YAML` and reserved directives are not refused by the pre-pass (`yaml_serde` already
-  refuses a second `%YAML`, and libyaml-rs stops at a reserved one with "found unknown directive name",
-  `src/scanner.rs`, which `yaml_serde` reports as not YAML, as today). Tags themselves are not refused by the pre-pass:
-  `!!str`, `!local` and verbatim `!<…>` tags reach `yaml_serde` as today. **Why the directive, not the count, is the
-  hazard**: libyaml builds each tagged node's tag as `malloc(prefix_len + suffix_len + 1)` and copies the handle's
-  prefix into it (libyaml-rs 0.3.0 `src/parser.rs` L500-524), and `yaml_serde`'s loader keeps that copy, one `Tag` box
-  per event, for the whole document (`src/libyaml/parser.rs` L119, L158-162). A `%TAG` prefix is written once and may be
-  as long as the document allows, while each use of its handle costs a few bytes (`!e!x`), so the copies grow as prefix
-  length × tagged nodes, with no alias at all. One directive suffices: analysis P36b, one directive with a 256 KiB
-  prefix and 8,000 nodes `- !e!x 1` (334 kB), parsed `Ok` with a 2.05 GB peak in 0.85 s; P36c, a 2 MiB prefix and
-  233,000 nodes (4 MiB, about 489 GB of copies), made `yaml_serde` abort on an allocation failure after 2.3 s, and the
-  alias pass's own libyaml scan, which makes the same copies (and frees each one), was still running after 60 s, past
-  any start budget, in a `spawn_blocking` thread the deadline cannot stop. A limit on the count bounds nothing, and the
-  check has to come before libyaml, because libyaml-rs itself makes the copies. Without `%TAG` only the default prefixes
-  remain, `!` (1 byte) and `!!` (`tag:yaml.org,2002:`, 18 bytes), and a verbatim `!<…>` tag spells its whole text in the
-  document, so each node's tag copy is at most 18 bytes longer than the tag text the document itself holds, and tag
-  copies grow linearly with the document (T041-R2 measures the densest such shape). In YAML 1.2 (§ 6.8.2) a `%TAG`
-  directive only declares a shorthand handle; hand-written contracts rarely declare one and generated bundles have none,
-  so a served contract that uses one changes outcome, to a final mismatch. Not chosen: the report's (a), a cap on
-  prefix length, and its (c), a textual count of prefix length × handle uses, and the first record's limit of 16.
-- **Precedence**: the textual pre-pass runs first and is one linear scan over the lines of its one splitter; between
-  its two refusals the first in document order decides (the 129th nesting level or the first `%TAG` directive). The
-  alias pass runs only on a document the textual pre-pass admits, so a nesting or `%TAG` refusal wins over the budget
-  wherever it occurs. Within the alias pass, the first of its three refusals in event order decides, and a libyaml error
-  or an unknown alias before the over-budget alias leaves the document to `yaml_serde` (its detail, as today). JSON-led
-  documents are unaffected: they skip both passes, and JSON has neither aliases nor directives. A refusal stays a final
-  mismatch, like a nesting refusal (data-model.md § Actual).
+  (a'), at most 16 directives, operator, 2026-12-29), whose limit constant and count detail are withdrawn. A document is
+  refused at its first `%TAG` directive as `Actual::Unparseable { detail: "%TAG directive" }`, a fixed text (there is
+  no limit to name). Since U18 (b) (next bullet), libyaml itself decides what a directive is: the events pass refuses
+  at a DOCUMENT-START event that carries one, in the first or the second document, and the textual early-out only
+  refuses a stream whose first bytes are `%TAG` and a blank. **How the event exposes it** (libyaml-rs 0.3.0): a
+  `YAML_DOCUMENT_START_EVENT` carries `data.document_start.tag_directives`, a `{ start, end }` pair of
+  `*mut yaml_tag_directive_t` (`src/yaml.rs` L493-511). `yaml_parser_parse_document_start` sets both to null for an
+  implicit document, which cannot hold a directive (`src/parser.rs` L263-266). For an explicit document it sets them to
+  the `%TAG` directives read before its `---` (L304-307, from `yaml_parser_process_directives`, L1174-1315), or to null
+  and null when there were none. The default `!` and `!!` handles never enter that list: they go only onto the
+  parser's own stack (L1266-1283), while the list gets the directive tokens alone (L1256). So the pass refuses when
+  `start != end`. It compares the two pointers only, with no dereference, before it deletes the event. `%YAML` and
+  reserved directives are not refused (`yaml_serde` already refuses a second `%YAML`, and libyaml-rs stops at a
+  reserved one with "found unknown directive name", which `yaml_serde` reports as not YAML, as today). Tags themselves
+  are not refused: `!!str`, `!local` and verbatim `!<…>` tags reach `yaml_serde` as today. **Which documents**: the
+  first two, which are all `yaml_serde` loads (it loads the second in full, tags included, before it refuses it as
+  "more than one document", `de.rs` L129-147). A `%TAG` directive in a third or later document is therefore no longer
+  refused with this detail. Such a stream stays `Unparseable` with `yaml_serde`'s "more than one document", and no
+  node of the third document is ever built. **Lines (analysis U17)**: the U17 line splitter is withdrawn together with
+  the textual tracking it served. libyaml applies its own break set (`\n`, `\r\n`, a lone `\r`, NEL, LS and PS:
+  `IS_BREAK`, `src/macros.rs` L253-265; `SKIP_LINE` resetting the column, `src/scanner.rs` L41-56) and reads a
+  directive at `column == 0 && '%'` (`src/scanner.rs` L234), so the events pass sees every directive libyaml reads,
+  whatever break comes before it. T030-R2 keeps the four break-kind cases (analysis P37) as tests of that.
+  **Why the directive, not the count, is the hazard**: libyaml builds each tagged node's tag as
+  `malloc(prefix_len + suffix_len + 1)` and copies the handle's prefix into it (libyaml-rs 0.3.0 `src/parser.rs`
+  L500-524), and `yaml_serde`'s loader keeps that copy, one `Tag` box per event, for the whole document
+  (`src/libyaml/parser.rs` L119, L158-162). A `%TAG` prefix is written once and may be as long as the document allows,
+  while each use of its handle costs a few bytes (`!e!x`), so the copies grow as prefix length × tagged nodes, with no
+  alias at all. One directive suffices: analysis P36b, one directive with a 256 KiB prefix and 8,000 nodes `- !e!x 1`
+  (334 kB), parsed `Ok` with a 2.05 GB peak in 0.85 s; P36c, a 2 MiB prefix and 233,000 nodes (4 MiB, about 489 GB of
+  copies), made `yaml_serde` abort on an allocation failure after 2.3 s. The alias pass as first planned made the same
+  copies (and freed each one) because it did not stop at DOCUMENT-START, and its scan was still running after 60 s,
+  past any start budget, in a `spawn_blocking` thread the deadline cannot stop. A limit on the count bounds nothing,
+  and the refusal has to come before the first tagged node event, because libyaml-rs makes the copies as it builds
+  each node event, after DOCUMENT-START. The events pass refuses at DOCUMENT-START, so no copy is made. Without
+  `%TAG` only the default prefixes remain, `!` (1 byte) and `!!` (`tag:yaml.org,2002:`, 18 bytes), and a verbatim
+  `!<…>` tag spells its whole text in the document, so each node's tag copy is at most 18 bytes longer than the tag
+  text the document itself holds, and tag copies grow linearly with the document (T041-R2 measures the densest such
+  shape). In YAML 1.2 (§ 6.8.2) a `%TAG` directive only declares a shorthand handle; hand-written contracts rarely
+  declare one and generated bundles have none, so a served contract that uses one changes outcome, to a final
+  mismatch. Not chosen: the report's (a), a cap on prefix length, and its (c), a textual count of prefix length ×
+  handle uses, and the first record's limit of 16.
+- **U18, option (b): nesting and `%TAG` on the libyaml events pass.** Operator, 2026-12-30, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck, after the 556b4ec5 analysis (U18). That analysis found that the textual pre-pass
+  decided "inside a quoted scalar" differently from libyaml-rs's scanner in four places (P38-P41): a quote at the start
+  of a plain-scalar continuation line, block-scalar content indented less than the pre-pass expected, a comment right
+  after `[`, `{`, `,` or a closing quote, and the quoted value after an adjacent flow `:`. Behind each one the pre-pass
+  skipped the lines that followed. Admitted 128 KiB documents took 51-53 s in `yaml_serde` (release), a 4 MiB one ran
+  past 60 s, and a `%TAG` hidden the same way reached 2.05 GB at 334 kB. Option A (state libyaml's scanner rules in the
+  textual scan) was not chosen.
+  - **Depth.** The events pass keeps a depth counter: +1 at each SequenceStart and MappingStart event, -1 at each
+    SequenceEnd and MappingEnd. It refuses at the 129th open collection, the start event that makes the depth 129,
+    with the detail `"nesting deeper than 128"` (`MAX_NESTING`, unchanged), before it counts that event for the alias
+    budget. It counts in the first and the second document (above). PLAN-RUST-HOST-1-001 (a)'s bound is therefore real
+    collection depth, as libyaml reads it, for every event `yaml_serde` loads.
+  - **`%TAG`.** At a DocumentStart event whose `tag_directives.start != tag_directives.end`, the pass refuses with
+    `"%TAG directive"` (R2-02 above). An implicit document carries none, and libyaml stops with "did not find expected
+    <document start>" when directives are not followed by `---`.
+  - **Before any node is built.** Both refusals happen in the pass, which builds no tree and runs before
+    `yaml_serde`. libyaml makes a `%TAG` prefix copy only at a tagged node event after DOCUMENT-START, so the `%TAG`
+    refusal comes before every copy.
+  - **Dropped.** The textual nesting scan (`NestingScan`: flow nesting, the indentation stack, compact same-line
+    indicators, the quoted-scalar, comment and block-scalar tracking and the R1-01 refinements) and the U17 splitter's
+    role in it are removed. No line-based check remains.
+  - **The early-out, and why the stream's first bytes.** The only textual check left: the bytes start, at byte 0, with
+    `%TAG` followed by a space or a tab. It is not skipped past a byte-order mark: libyaml-rs skips a BOM at column 0
+    as one column (`src/scanner.rs` L929), so `\u{FEFF}%TAG …` is not a directive but a scanner error ("found
+    character that cannot start any token", planner probe), and `yaml_serde` keeps that detail. The early-out is a fast
+    path, not relied on for soundness: the events pass refuses every directive libyaml reads, the early-out's included.
+    At byte 0, libyaml is at column 0 outside any scalar, so a match is always a directive libyaml reads. The early-out
+    can therefore never refuse a document the events pass would admit, and it needs no scalar tracking. Its refusal is
+    also the first refusing event in stream order, so the precedence rule holds without an exception. The U17
+    line-break variant (a `%TAG` at the start of any line) was not chosen. Without the scalar tracking U18 drops, it
+    would refuse column-0 `%TAG` lines that libyaml reads as scalar text: the C4 guard `--- "abc\n%TAG !e! x\n"\n`, a
+    multi-line quoted scalar, which T030-R2 keeps as not refused. It could also refuse a later document's directive
+    ahead of an earlier depth or alias refusal. The cost of the choice: anything before the directive (`%YAML 1.2`, a
+    comment, a blank line) evades the early-out. The events pass then refuses at DOCUMENT-START, but only after libyaml
+    has processed every directive before it (next sub-bullet).
+  - **Open measurement for the analysis: libyaml's `%TAG` duplicate check before DOCUMENT-START.** When the early-out
+    is evaded, `yaml_parser_process_directives` (L1174-1315) reads all of a document's directives before it emits
+    DOCUMENT-START. For each `%TAG` it calls `yaml_parser_append_tag_directive` (L1318-1355), which compares the new
+    handle with `strcmp` against every handle already on the parser's stack, then copies the handle and the prefix
+    (`yaml_strdup`). So n distinct handles cost about n²/2 comparisons, and the prefixes are copied once (linear),
+    all before the pass can refuse. A duplicate handle stops libyaml with "found duplicate %TAG directive" (L1341),
+    which the pass admits to `yaml_serde`'s detail. The time and peak of that check on a 4 MiB stream of distinct
+    directives behind an evading first line have not been measured (R11 holds only round 1 figures for 4,000 and 8,000
+    directives through `yaml_serde`). T041-R2 measures it. Whether the result needs anything more is for the analysis
+    and the operator; this plan does not presume it.
+  - **Order and precedence**: § R2-01, Order of checks: JSON routing, the early-out, then the events pass (depth,
+    `%TAG`, alias budget; the budget on the first document only), then `yaml_serde`. The first refusing event in
+    stream order decides.
+  - **Outcomes that change (the staircase change is accepted).** Compared with the round 1 textual counter, which was
+    neither an upper nor a lower bound on depth:
+    - *Refused now, admitted before*: every document whose real collection depth passes 128 while the textual count
+      stayed at or below it. These include the staircase of verify-3, compact indicators carried onto deeper-indented
+      lines (smallest form: 64 `- ` on a line, then a line indented 128 columns with 65 `- ` and `x`, 389 bytes, count
+      66, real depth 129, which the round 1 code at 556b4ec5 admits to `yaml_serde`'s recursion limit, planner
+      probe). They also include the four U18 shapes P38-P41 followed by deep nesting, and a `%TAG` behind those
+      shapes.
+    - *Admitted now, refused before*: documents the counter over-counted. One example is a `:` inside a plain scalar
+      in a flow sequence, which rule 3 counted as an implicit pair: `x: ` + 127 `[` + `http://x` + 127 `]`, real depth
+      128, refused at 556b4ec5 with `"nesting deeper than 128"`, parsed `Ok` by `yaml_serde` (planner probe).
+    - *Detail changes, still `Unparseable`*: a document on which libyaml stops with an error before its 129th
+      collection now gets `yaml_serde`'s own detail instead of `"nesting deeper than 128"`. Five round 1 cases do:
+      `--- ` + 129 compact `- ` on the marker's line ("block sequence entries are not allowed in this context");
+      `a: 1\n... ` + 129 `[` ("did not find expected <document start>", reported by `yaml_serde` as "more than one
+      document"); `--- [` after an unclosed quoted scalar ("found unexpected document indicator") and after an
+      unclosed flow collection ("did not find expected node content"); a byte-order mark on a later line before 129
+      compact `- ` ("did not find expected key"). The planned `--- |\ntext\n` + `%TAG` case is another: libyaml
+      stops at `text`, at column 0 below the top-level block scalar's indent, before the directive ("did not find
+      expected <document start>"), so `yaml_serde` gives "more than one document". Its indented form
+      `--- |\n  text\n` + `%TAG` reaches the directive and is refused with `"%TAG directive"`. A `%TAG` in a third
+      or later document is refused by `yaml_serde` as "more than one document" (R2-02 above).
+    - *Precedence*: an alias refusal now wins over a later 129th collection or a later document's `%TAG`.
+      `laughs()` + `deep()` and `laughs()` + `...` + `tag()` give the bytes detail (T030-R2 function 3).
+- **Precedence**: the first refusing event in stream order decides (§ R2-01, Order of checks). The early-out matches
+  only the stream's first bytes, so it is first whenever it refuses. Within the events pass a refusal happens at one
+  event: the 129th open collection's start, a DOCUMENT-START with a `%TAG` directive, the alias that takes a total
+  over its cap or meets an `Open` slot, or the anchor that overwrites a used slot. The earliest of these decides. A
+  libyaml error or an unknown alias in the first document before any of them leaves the document to `yaml_serde` (its
+  detail, as today). JSON-led documents are unaffected: they skip both, and JSON has neither aliases nor directives.
+  A refusal stays a final mismatch (data-model.md § Actual).
 - **Served bundle with aliases (analysis I16, resolved by the revision)**: nothing in this repository shows how the
   service serialises the document it serves at `/api/v1/openapi.yaml` (JSON, alias-free YAML, or YAML dumped with
   aliases on, as the example files suggest). Under (b) all three are checked as usual; a served document is refused
@@ -585,32 +683,45 @@ pass after it, so that together they bound the leftover parse (SPEC-1-10) for th
   `CoreStatus::degraded`. A distinct string would be a contract change for a later mission if the hosts need it.
   Recorded in the crate README's Known limits.
 - **Leftover parse thread** (R6, SPEC-1-10): a parse that outlives its deadline keeps one blocking-pool thread busy,
-  and dropping the host's runtime waits for it. Two passes bound that work for every document `yaml_serde` sees,
-  refusing it as `Actual::Unparseable`: the textual pre-pass on the first of nesting above 128, counted over flow
-  nesting, block indentation depth and compact same-line block indicators (`- `, `? `, `: ` on one line) (detail
-  `"nesting deeper than 128"`; `parse_bound` cases 2 and 3; PLAN-RUST-HOST-1-001 (a)) and any `%TAG`
-  directive (detail `"%TAG directive"`; R2-02, U16 (refuse every `%TAG`)); then the alias pass on alias expansion over
-  `ALIAS_EXPANSION_CAP` = 6,291,456 libyaml node events (detail `"alias expansion over 6291456 events"`) or over
-  `ALIAS_EXPANSION_BYTE_CAP` = 4,194,304 replayed scalar bytes (detail `"alias expansion over 4194304 bytes"`), and
-  on an alias rebound through a reused anchor name (detail `"alias expansion through a reused anchor name"`) (R2-01
-  (b) refined and weighted, U15 (a), I23; § Operator decisions R2-01 and R2-02). An admitted document makes
+  and dropping the host's runtime waits for it. The checks before `yaml_serde` bound that work for every document it
+  sees, refusing it as `Actual::Unparseable` (§ Operator decisions R2-01 and R2-02, Order of checks; U18 (b)). First,
+  the `%TAG` early-out refuses a stream that starts with `%TAG` (detail `"%TAG directive"`). Then the events pass
+  refuses, at the first such event in stream order:
+  - collection depth above 128, counted on libyaml's start and end events over the first two documents (detail
+    `"nesting deeper than 128"`; `parse_bound` cases 2 and 3; PLAN-RUST-HOST-1-001 (a), real depth since U18 (b));
+  - a DOCUMENT-START that carries a `%TAG` directive (detail `"%TAG directive"`; R2-02, U16 (refuse every `%TAG`));
+  - alias expansion over `ALIAS_EXPANSION_CAP` = 6,291,456 libyaml node events (detail
+    `"alias expansion over 6291456 events"`) or over `ALIAS_EXPANSION_BYTE_CAP` = 4,194,304 replayed scalar bytes
+    (detail `"alias expansion over 4194304 bytes"`);
+  - an alias rebound through a reused anchor name (detail `"alias expansion through a reused anchor name"`) (R2-01
+    (b) refined and weighted, U15 (a), I23).
+
+  An admitted document therefore has at most 128 levels of nesting in every event `yaml_serde` loads. It makes
   `yaml_serde` handle at most its own events plus 6,291,456 replayed ones, about as many as the densest alias-free
   4 MiB document holds, and copy at most 4 MiB of replayed scalar bytes, about as many as its own scalars hold. With
-  `%TAG` refused, libyaml's per-node tag copies are at most 18 bytes more than the tag text the document holds (only
-  the default `!` and `!!` prefixes remain, R2-02), so they grow linearly with the document too, and the one shape
-  that was neither nesting nor alias (analysis U16: 334 kB reached 2.05 GB, 4 MiB aborted the host) no longer reaches
-  libyaml. So the slowest admitted document is either a nesting shape or one of the largest expansions the budget
-  admits (the event shape with empty items, the byte shape with one-letter items); T041-R2 measures them, with the
-  densest default-handle tag shape (`k: [` + `!!a,` × n + `a]`, which must parse) as a check of the linear claim, and
-  the crate README's Known limits and R11 record the largest, without listing aliases or `%TAG` as unbounded.
-- **Alias pass cost** (R2-01 refined): every YAML-led document the textual pre-pass admits is now scanned by libyaml
-  twice, once by the alias pass and once by `yaml_serde`'s loader, inside the same parse deadline. The extra scan is
-  linear (about 0.26 s for 4 MiB in release, planner probe) because the textual pre-pass refuses `%TAG` before it:
-  libyaml copies a `%TAG` prefix into every node that uses its handle, and the alias pass makes those copies as the
-  loader does, so on analysis P36c (4 MiB, one directive) it ran for more than 60 s. Without a directive a node's tag
-  copy is at most 18 bytes longer than its own text, so the scan stays linear. The deadline still cuts the whole
-  parse off, so a start never waits past its budget for it; `parse_bound` case 4 only gets slower to parse, which it
-  requires anyway. T041-R2 re-measures the nesting shapes with the pass included.
+  `%TAG` refused before any node event, libyaml's per-node tag copies are at most 18 bytes more than the tag text the
+  document holds (only the default `!` and `!!` prefixes remain, R2-02), so they grow linearly with the document too.
+  The one shape that was neither nesting nor alias (analysis U16: 334 kB reached 2.05 GB, 4 MiB aborted the host)
+  builds no node. **Correction (analysis U18)**: the textual counter's bound of "about 8 Ki" real nesting within 4 MiB
+  never held. Its scalar tracking departed from libyaml (P38-P41), so admitted documents nested without bound: 128 KiB
+  took 51-53 s and 4 MiB ran past 60 s. Since U18 (b) the bound is 128 real levels. So the slowest admitted document
+  is either a nesting shape at depth 128 or one of the largest expansions the budget admits (the event shape with
+  empty items, the byte shape with one-letter items). T041-R2 measures them, with the densest default-handle tag shape
+  (`k: [` + `!!a,` × n + `a]`, which must parse) as a check of the linear claim. The crate README's Known limits and
+  R11 record the largest, without listing aliases or `%TAG` as unbounded. **Open**: libyaml's `%TAG` duplicate check
+  ahead of DOCUMENT-START, when the early-out is evaded, is not yet measured (U18 bullet; T041-R2).
+- **Events pass cost** (R2-01 refined, U18 (b)): every YAML-led document the early-out does not refuse is now scanned
+  by libyaml twice, once by the events pass and once by `yaml_serde`'s loader, inside the same parse deadline. The
+  extra scan is linear without `%TAG` directives (about 0.26 s for 4 MiB in release, planner probe), because a node's
+  tag copy is then at most 18 bytes longer than its own text. It stops at the first refusal, so a deep document costs
+  only the bytes before its 129th collection (planner probe: 1.5 ms for `x: ` + 4 MiB of `[`). It stops at a `%TAG`
+  DOCUMENT-START before any tag copy; the alias pass as first planned, which read on, ran for more than 60 s on
+  analysis P36c. Two parts are not yet bounded by measurement. One is libyaml's directive processing before
+  DOCUMENT-START, quadratic in the number of distinct `%TAG` handles, when the early-out is evaded (U18 bullet; an
+  open measurement for the analysis, T041-R2). The other is the second document, which the pass now also scans,
+  linearly. The deadline still cuts the whole parse off, so a start never waits past its budget for it;
+  `parse_bound` case 4 only gets slower to parse, which it requires anyway. T041-R2 re-measures the nesting shapes
+  with the pass included.
 - **Unsafe wrapper over libyaml-rs** (R2-01 refined, analysis L16, L17): libyaml-rs (libyaml transpiled to Rust, no
   foreign code) has no safe API, so `contract.rs` gains `unsafe` calls. They are confined to one private submodule
   modelled on `yaml_serde`'s own wrapper (§ Operator decisions R2-01 and R2-02, Unsafe code), under

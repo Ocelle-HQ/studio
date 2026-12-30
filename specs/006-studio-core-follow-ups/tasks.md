@@ -472,10 +472,14 @@ weighted by scalar bytes with the replay-time binding check after the 7d0b7ead a
 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; R2-02: operator, 2026-12-29, relayed by the
 same session, changed to refusing every `%TAG` directive after the 97b9f6a7 analysis (U16 (refuse every `%TAG`)):
 operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; plan.md § Operator decisions R2-01 and
-R2-02, which holds the definitions these tasks use; research.md R6; spec.md FR-007, US5 scenario 1): the textual
-pre-pass refuses **every `%TAG` directive** as `Actual::Unparseable { detail: "%TAG directive" }` (R2-02, U16 (refuse
-every `%TAG`): libyaml copies the prefix into every node that uses the handle, so the directive itself, not its count,
-is the hazard), and an events-only libyaml pass after it refuses **alias expansion over the budget** as
+R2-02, which holds the definitions these tasks use; research.md R6; spec.md FR-007, US5 scenario 1; and U18 (b):
+operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, which moves nesting and `%TAG` onto the
+events pass and drops the textual nesting scan): an events-only libyaml pass refuses **collection depth above 128** at
+the 129th open collection as `Actual::Unparseable { detail: "nesting deeper than 128" }` and **every `%TAG`
+directive** at a DOCUMENT-START event that carries one as `Actual::Unparseable { detail: "%TAG directive" }` (R2-02,
+U16 (refuse every `%TAG`): libyaml copies the prefix into every node that uses the handle, so the directive itself,
+not its count, is the hazard), both over the first two documents and after a textual early-out that refuses a stream
+starting with `%TAG` and a blank; the same pass refuses **alias expansion over the budget**, on the first document, as
 `Actual::Unparseable` with `"alias expansion over 6291456 events"` (`ALIAS_EXPANSION_CAP = DOCUMENT_CAP / 2 * 3`) or
 `"alias expansion over 4194304 bytes"` (`ALIAS_EXPANSION_BYTE_CAP = DOCUMENT_CAP`, replayed scalar bytes), and **an
 alias rebound through a reused anchor name** with `"alias expansion through a reused anchor name"` (R2-01 (b)
@@ -486,9 +490,10 @@ the fix note records them as notes. The red tests are in `tests/`, so this fix r
 
 - [ ] T030-R2 [US5] Red, committed alone as `test(006-studio-core-follow-ups): phase 3 review round 2 red`, then
   `.specify/extensions/story/scripts/red.sh 3 fix-2` (must report `"recorded": true`). Add four test functions to
-  `crates/studio-core/tests/parse_bound.rs` (a phase 3 binary that does not exist on the phase base, so the rule
-  "Existing tests" does not bind it; no other test file changes). All four call the public `digest_of` directly and
-  assert the refusal detail, never wall time. Every document is under 1 kB (assert it). **Red-commit safety**: no
+  `crates/studio-core/tests/parse_bound.rs` and adjust one existing function there (item 5 below; a phase 3 binary
+  that does not exist on the phase base, so the rule "Existing tests" does not bind it; no other test file changes).
+  All four call the public `digest_of` directly and assert the refusal detail, never wall time. Every document is
+  under 1 kB (assert it); each document added for analysis U18 is under 600 bytes. **Red-commit safety**: no
   document may make `yaml_serde` build a large value on the red commit, where no budget exists. The chains below are
   safe because `yaml_serde` stops a document after 100 × its event count of alias jumps (`repetition limit
   exceeded`), a few thousand here, and the self-references at its depth limit (`recursion limit exceeded`); a planner
@@ -570,35 +575,53 @@ the fix note records them as notes. The red tests are in `tests/`, so this fix r
      On the red commit the budget documents fail inside `yaml_serde` (`"not YAML (repetition limit exceeded)"` or
      `"recursion limit exceeded …"`), so the function fails on its first assertion (`laughs()`, `BYTES`); the guards
      and the bundle already hold there.
-  2. `a_tag_directive_is_refused_by_the_pre_pass` (analysis U16; plan.md § Operator decisions R2-01 and R2-02,
-     R2-02): each of these is `Err` with detail exactly `TAGS`: `tag()` + `---\na: !e!x 1\n` (one directive, used);
-     `tag()` + `---\na: 1\n` (declared, not used); `%YAML 1.2\n` + `tag()` + `---\na: 1\n`; `---\na: 1\n...\n` +
-     `tag()` + `---\nb: 1\n` (in a second document, looked for over the whole stream, so this is the pre-pass refusal,
-     not `yaml_serde`'s "more than one document"); `--- |\ntext\n` + `tag()` + `---\nb: 1\n` (a column-0 directive
-     after a top-level block-scalar header, which libyaml reads as a directive, analysis C4); and the U16 shape at
-     small size, `%TAG !e! tag:` + 256 × `a` + `\n---\n` + 64 × `- !e!x 1\n` (850 bytes; on the red commit libyaml
-     copies about 17 kB of tags); and, one per line break other than `\n` (analysis U17: libyaml starts a line at
-     column 0 after each of them), `# c<br>%TAG !e! tag:example.com,2026:<br>---<br>a: !e!x 1<br>` with `<br>` being
-     `\r`, then `\u{85}` (NEL), then `\u{2028}` (LS), then `\u{2029}` (PS) throughout (four documents, each under
-     60 bytes; the round 1 pre-pass splits on `\n` only, so each is one comment line to it, and on the red commit each
-     parses `Ok` in microseconds, which keeps the function failing on its first assertion). In the same function:
-     `%YAML 1.2\n---\na: 1\n` equals `digest_of(b"a: 1\n")`; none of these is refused by `TAGS`: `a: !!str 1\n` (a tag
-     through the default `!!` handle); the column-0 case of analysis C4, `--- "abc\n%TAG !e! x\n"\n` (a column-0 `%TAG`
-     line inside a multi-line quoted scalar, which libyaml does not read as a directive); `a: |\n  %TAG !e! x\nb: 1\n`
-     (`%TAG` text in block-scalar content); and `# %TAG !e! x\nb: 1\n` (a comment). On the red commit the first document
-     parses (`Ok`, the expanded tag `tag:example.com,2026:x` is accepted untyped), so the function fails on the detail
-     assertion.
-  3. `textual_refusals_win_over_the_alias_budget` (analysis U10; plan.md § Operator decisions R2-01 and R2-02, order
-     of checks): `laughs()` + `deep()` and `deep()` + `laughs()` are each `Err` with exactly `TOO_DEEP`;
-     `tag()` + `---\n` + `laughs()` and `laughs()` + `...\n` + `tag()` + `---\nb: 1\n` are each exactly `TAGS`;
-     between the textual checks the first in document order decides: `deep()` + `...\n` + `tag()` + `---\nb: 1\n`
-     is exactly `TOO_DEEP` and `tag()` + `---\n` + `deep()` is exactly `TAGS`. Last, the nesting count uses the same
-     line splitter as the directive check (analysis U17): `# c\r` + 129 × `- ` + `x\r` (264 bytes) is exactly
-     `TOO_DEEP`, and `# c\r` + 128 × `- ` + `x\r` is not refused by `TOO_DEEP`. On the red commit
-     the `TOO_DEEP` cases already hold (the round 1 pre-pass scans the whole document for nesting), while the `TAGS`
-     cases fail inside `yaml_serde` or give `TOO_DEEP`, so the function fails on an assertion before the two `\r`
-     cases (which on the red commit reach `yaml_serde` behind the comment line and give its own error or `Ok` within
-     milliseconds, not `TOO_DEEP`).
+  2. `a_tag_directive_is_refused_by_the_pre_pass` (analysis U16; plan.md § Operator decisions R2-01 and R2-02, R2-02):
+     each of these is `Err` with detail exactly `TAGS`: `tag()` + `---\na: !e!x 1\n` (one directive, used); `tag()` +
+     `---\na: 1\n` (declared, not used); `%YAML 1.2\n` + `tag()` + `---\na: 1\n`; `---\na: 1\n...\n` + `tag()` +
+     `---\nb: 1\n` (in a second document, which the events pass reads for depth and `%TAG`, so this is the pre-pass
+     refusal, not `yaml_serde`'s "more than one document"); `--- |\n  text\n` + `tag()` + `---\nb: 1\n` (a column-0
+     directive after a top-level block scalar with indented content, which libyaml reads as a directive of the second
+     document; U18 (b) replaces the earlier `--- |\ntext\n` form, on which libyaml stops at `text` before the directive,
+     see the guards); the five U18 shapes (analysis P38-P41), each followed by `tag()` + `---\na: !e!x 1\n`:
+     `a: b\n  "\n`, `- |\n "\n`, `a: |1\n  x\n "\n`, `k: [#,"\n]\n` and `k: {"a":","}\n` (each under 60 bytes; libyaml
+     ends the first document at the column-0 `%TAG` and reads it as a directive of the second, where the round 1 code
+     gives "more than one document" in microseconds); and the U16 shape at small size, `%TAG !e! tag:` + 256 × `a` +
+     `\n---\n` + 64 × `- !e!x 1\n` (850 bytes; on the red commit libyaml copies about 17 kB of tags); and, one per line
+     break other than `\n` (analysis U17: libyaml starts a line at column 0 after each of them),
+     `# c<br>%TAG !e! tag:example.com,2026:<br>---<br>a: !e!x 1<br>` with `<br>` being `\r`, then `\u{85}` (NEL), then
+     `\u{2028}` (LS), then `\u{2029}` (PS) throughout (four documents, each under 60 bytes; the round 1 pre-pass splits
+     on `\n` only, so each is one comment line to it, and on the red commit each parses `Ok` in microseconds, which
+     keeps the function failing on its first assertion). In the same function: `%YAML 1.2\n---\na: 1\n` equals
+     `digest_of(b"a: 1\n")`; none of these is refused by `TAGS`: `a: !!str 1\n` (a tag through the default `!!` handle);
+     the column-0 case of analysis C4, `--- "abc\n%TAG !e! x\n"\n` (a column-0 `%TAG` line inside a multi-line quoted
+     scalar, which libyaml does not read as a directive); `a: |\n  %TAG !e! x\nb: 1\n` (`%TAG` text in block-scalar
+     content); `# %TAG !e! x\nb: 1\n` (a comment); and `--- |\ntext\n` + `tag()` + `---\nb: 1\n`, which is `Err` with
+     `yaml_serde`'s "more than one document" (libyaml stops at `text`, at column 0 below the top-level block scalar's
+     indent, with "did not find expected <document start>" before the directive, and the events pass admits at a libyaml
+     error). On the red commit the first document parses (`Ok`, the expanded tag `tag:example.com,2026:x` is accepted
+     untyped), so the function fails on the detail assertion.
+  3. `the_first_refusal_in_stream_order_decides` (analysis U10, U18; plan.md § Operator decisions R2-01 and R2-02,
+     order of checks and precedence, U18 (b)): `deep()` + `laughs()` is exactly `TOO_DEEP`, and `laughs()` + `deep()`
+     is exactly `BYTES` (the alias over the byte cap in `laughs()`'s last line comes before the 129th collection);
+     `tag()` + `---\n` + `laughs()` is exactly `TAGS` (the early-out), and `laughs()` + `...\n` + `tag()` +
+     `---\nb: 1\n` is exactly `BYTES` (the alias comes before the second document's DOCUMENT-START); `deep()` +
+     `...\n` + `tag()` + `---\nb: 1\n` is exactly `TOO_DEEP` and `tag()` + `---\n` + `deep()` is exactly `TAGS`.
+     Real collection depth, as libyaml reads it (U18 (b)), each exactly `TOO_DEEP`:
+     - `# c\r` + 129 × `- ` + `x\r` (264 bytes; libyaml takes the `\r` as a line break, analysis U17);
+     - the five U18 shapes (analysis P38-P41), each followed by 129 × `[` and `\n`: `a: b\n  "\nc: ` + `[`¹²⁹,
+       `- |\n "\n- ` + `[`¹²⁹, `a: |1\n  x\n "\nb: ` + `[`¹²⁹, `k: [#,"\n` + `[`¹²⁹ and
+       `k: {"a":","}\nc: ` + `[`¹²⁹ (138-146 bytes; the round 1 code admits each, and `yaml_serde` stops at its
+       recursion limit in under 1 ms);
+     - a two-line staircase: 64 × `- `, `\n`, 128 spaces, 65 × `- `, `x\n` (389 bytes; the round 1 count is 66, the
+       real depth 129; the round 1 code admits it to `yaml_serde`'s recursion limit).
+
+     Not refused by `TOO_DEEP`: `# c\r` + 128 × `- ` + `x\r`; the staircase's twin with 64 × `- ` on its second line
+     (depth 128; `Ok`); and `x: ` + 127 × `[` + `http://x` + 127 × `]` + `\n` (real depth 128, `Ok`; the round 1 count
+     took the `:` inside the plain scalar for an implicit pair and refused it). On the red commit `deep()` + `laughs()`
+     holds, `laughs()` + `deep()` gives `TOO_DEEP` instead of `BYTES` (the round 1 pre-pass scans the whole document
+     for nesting before anything else), so the function fails on that assertion. Its remaining cases are small and
+     end within milliseconds there: the `TAGS` cases fail inside `yaml_serde` or give `TOO_DEEP`, the U18 and
+     staircase forms reach `yaml_serde`'s recursion limit, and `x: http` gives `TOO_DEEP`.
   4. `replayed_bytes_and_rebound_aliases_are_refused_by_the_pre_pass` (analysis U15 and I23; plan.md § Operator
      decisions R2-01 and R2-02, size and total, replay-time binding):
      - each of these is `Err` with detail exactly `BYTES`: `long_head(X)` + `p: *b5\n`, `long_head([X])` +
@@ -628,11 +651,23 @@ the fix note records them as notes. The red tests are in `tests/`, so this fix r
      assertion; the guards and the bundle already hold there (the `long_head` guards give the repetition-limit error,
      which none of the three details matches).
 
+  5. Adjust the round 1 function `nesting_after_a_document_marker_or_a_byte_order_mark_is_refused_by_the_pre_pass`
+     (analysis U18; plan.md § Operator decisions R2-01 and R2-02, U18 bullet, outcomes that change). Five of its
+     documents are ones libyaml stops on with an error before the 129th collection, so under real depth they keep
+     `yaml_serde`'s own detail: "`--- - - …`" (block sequence entries are not allowed after `--- ` on its line),
+     "`... [`" (did not find expected <document start>, reported as "more than one document"), "`--- [` after an
+     unclosed quoted scalar" (found unexpected document indicator), "`--- [` after an unclosed flow collection" (did
+     not find expected node content) and "a byte-order mark on a later line, then `- - …`" (did not find expected
+     key). Move them out of the refused list into a second list whose documents must each be `Err` with a detail other
+     than `TOO_DEEP`; the other fourteen documents stay exactly `TOO_DEEP`, and the admitted function beside it is
+     unchanged (planner probe of every document against libyaml-rs 0.3.0, 2026-12-30). On the red commit the five
+     give `TOO_DEEP`, so the function fails on that assertion; each document is under 300 bytes.
+
   Prerequisite: none (T042 done). Modifies: `crates/studio-core/tests/parse_bound.rs`; `red.sh` adds
   `specs/006-studio-core-follow-ups/reviews/phase-3/red-fix-2.log` and `check-red-fix-2.log` and modifies
   `specs/006-studio-core-follow-ups/reviews/phase-3/red-commits`
-- [ ] T034-R2 [US5] Implement both refusals exactly as plan.md § Operator decisions R2-01 and R2-02 defines them,
-  in two steps, committed together as the green change:
+- [ ] T034-R2 [US5] Implement the early-out and the events pass exactly as plan.md § Operator decisions R2-01 and
+  R2-02 defines them (R2-01, R2-02 and U18 (b)), in two steps, committed together as the green change:
   1. **Manifests (the direct dependency).** In the root `Cargo.toml` `[workspace.dependencies]` add
      `libyaml-rs = "=0.3.0"` with the comment `# published 2026-03-11; already locked through yaml_serde`, and in
      `crates/studio-core/Cargo.toml` `[dependencies]` add `libyaml-rs = { workspace = true }`. Refresh the lockfile
@@ -641,20 +676,14 @@ the fix note records them as notes. The red tests are in `tests/`, so this fix r
      or changed; `.github/security-age-exceptions.json` stays unchanged (libyaml-rs 0.3.0 was published
      2026-03-11, so the supply-chain gate's 14-day rule needs no entry); `npm run hygiene` passes (`cargo-pins`).
   2. **`crates/studio-core/src/contract.rs`.** In `parse_document`, after the JSON-led branch:
-     - the textual pre-pass, still one linear scan of the bytes: the nesting count as today plus the directive check
-       (a line that starts with `%TAG` at column 0 outside quoted scalars and block-scalar content, over the whole
-       stream; a column-0 line after a top-level block-scalar header counts, analysis C4), refused at the first one
-       with the fixed detail `"%TAG directive"` (no limit constant); it reports which refusal it hit first in document
-       order instead of a `bool`, and reads no anchor or alias. **One line splitter** (analysis U17; plan.md § Operator
-       decisions R2-02, What a line is): `NestingScan::run`'s `bytes.split(|b| *b == b'\n')` is replaced by a single
-       splitter that ends a line at `\n`, at `\r\n` (one break), at a lone `\r`, at NEL (`C2 85`), at LS
-       (`E2 80 A8`) and at PS (`E2 80 A9`), libyaml-rs 0.3.0's break set (`src/macros.rs` L253-265, `src/scanner.rs`
-       L41-56, L234), and hands each line to the scan without its break; every line-based check of the pre-pass (the
-       directive check, the nesting and indentation count, and the quoted-scalar, comment and block-scalar tracking)
-       runs on those lines and no other split is made. A `\r` is then never inside a line, so `is_blank_or_end` and
-       the token loop need not treat it as a blank (keeping it there is harmless); a multi-line quoted scalar or block
-       scalar continues across any of the six breaks as it does across `\n`;
-     - then the alias pass on the same `bytes`: one private, heap-allocated libyaml-rs parser wrapper set up as
+     - the **`%TAG` early-out** (U18 (b); plan.md § Operator decisions R2-01 and R2-02, U18 bullet): when `bytes`
+       starts, at byte 0, with `%TAG` followed by a space or a tab, refuse with the fixed detail `"%TAG directive"`
+       (no limit constant). No byte-order mark is skipped (libyaml reads `\u{FEFF}%TAG …` as a scanner error, not a
+       directive). The textual nesting scan of T034 is removed: `nesting_exceeds`, `NestingScan`, `FlowLevel` and
+       their helpers (`is_document_marker`, `is_blank_or_end`) are deleted along with every line split, so no U17
+       splitter is written. `MAX_NESTING` (128) stays and now bounds the events pass's depth;
+     - then the **events pass** (the alias pass of R2-01, extended by U18 (b)) on the same `bytes`: one private,
+       heap-allocated libyaml-rs parser wrapper set up as
        `yaml_serde` 0.10.7's `src/libyaml/parser.rs` (UTF-8 encoding, input string), `Drop` calling
        `yaml_parser_delete`, each event deleted before the next and on every early return, anchor names copied out
        first, every `unsafe` block with a `// SAFETY:` comment. The wrapper is an inline private submodule of
@@ -662,7 +691,16 @@ the fix note records them as notes. The red tests are in `tests/`, so this fix r
        `#![deny(clippy::undocumented_unsafe_blocks)]` (analysis L16) and `#![deny(unsafe_op_in_unsafe_fn)]` (analysis
        L17: every unsafe operation inside an `unsafe fn` of the wrapper is in its own commented `unsafe` block); every
        libyaml-rs call and every `unsafe` block of the pass is inside it, and it hands the counting code safe values
-       (the event kind, the copied anchor or alias name, a Scalar event's `data.scalar.length`). The counting: `names`
+       (the event kind, the copied anchor or alias name, a Scalar event's `data.scalar.length`, and for a
+       DocumentStart event whether it carries a `%TAG` directive, read as
+       `data.document_start.tag_directives.start != data.document_start.tag_directives.end` by comparing the two
+       pointers, with no dereference, before the event is deleted). **Depth and `%TAG` (U18 (b))**, checked over the
+       first two documents: a depth counter, +1 at each SequenceStart and MappingStart, -1 at each SequenceEnd and
+       MappingEnd, refusing with `format!("nesting deeper than {MAX_NESTING}")` at the start event that makes it
+       `MAX_NESTING + 1` (before that event is counted for the budget); a DocumentStart that carries a directive refuses
+       with `"%TAG directive"`. The first refusing event in stream order decides. **The budget** counts the first
+       document only and stops counting at its `DocumentEnd`; in the second document the pass ignores anchors and
+       aliases and reads on for depth and `%TAG` only. The counting: `names`
        (`HashMap` from the copied name to id, with `id = names.len()` before the insert) and `slots` (`Vec` of `Open` /
        `Closed { events, bytes }`, each with a `used` flag, pushed or overwritten at `id`); an anchor event whose
        `id < slots.len()` and whose slot is `used` refuses with `"alias expansion through a reused anchor name"` (I23),
@@ -676,21 +714,25 @@ the fix note records them as notes. The red tests are in `tests/`, so this fix r
        `const ALIAS_EXPANSION_CAP: usize = DOCUMENT_CAP / 2 * 3;` with
        `format!("alias expansion over {ALIAS_EXPANSION_CAP} events")`, else when the total's bytes exceed
        `const ALIAS_EXPANSION_BYTE_CAP: usize = DOCUMENT_CAP;` with
-       `format!("alias expansion over {ALIAS_EXPANSION_BYTE_CAP} bytes")`; the pass admits at the first `DocumentEnd`
-       or `StreamEnd`, at an unknown alias and at a libyaml error;
+       `format!("alias expansion over {ALIAS_EXPANSION_BYTE_CAP} bytes")`; the pass admits at the second
+       `DocumentEnd` or at `StreamEnd`, at an unknown alias in the first document and at a libyaml error;
      - then `yaml_serde::from_slice`, unchanged.
 
      Update the doc comments of the module (**Bounded parsing**), `digest_of`, `parse_document`'s passes and
-     `MAX_NESTING`'s neighbours to name the five refusal details and the order, say why a single `%TAG` directive is
-     refused (libyaml copies its prefix into every node that uses its handle), and say that the wrapper is an
-     `unsafe` wrapper over libyaml-rs's C-style API (c2rust-transpiled Rust, no foreign code), not FFI. Every
-     existing test, including every `parse_bound` case and the R1-01 refinements, still passes unchanged (FR-007;
-     research.md R6).
+     `MAX_NESTING`'s neighbours to name the five refusal details, the order and the stream-order precedence, say that
+     depth is real collection depth counted on libyaml's events, say why a single `%TAG` directive is refused
+     (libyaml copies its prefix into every node that uses its handle) and that the early-out is only a fast path, and
+     say that the wrapper is an `unsafe` wrapper over libyaml-rs's C-style API (c2rust-transpiled Rust, no foreign
+     code), not FFI; drop the doc comment of the removed textual scan. Every existing test still passes, every
+     `parse_bound` case included, with the five R1-01 documents as T030-R2 item 5 adjusts them (FR-007; research.md
+     R6).
 
   Prerequisite: T030-R2. Modifies: `Cargo.toml`, `crates/studio-core/Cargo.toml`, `Cargo.lock`,
   `crates/studio-core/src/contract.rs`
 - [ ] T040-R2 [P] [US5] In `crates/studio-core/README.md`: in "Known limits", rewrite the entry "The leftover parse is
-  bounded for nesting, not for every document": the pre-pass now also refuses any `%TAG` directive (detail
+  bounded for nesting, not for every document": nesting is now bounded by real collection depth, counted on the
+  parser's own events (more than 128 levels refused; a few deep documents the old textual count admitted are now
+  refused, U18 (b)); the pre-pass now also refuses any `%TAG` directive (detail
   `"%TAG directive"`, with one sentence on why: the parser copies the directive's prefix into every node that uses its
   handle, so one directive in a few hundred kilobytes can allocate gigabytes), alias expansion over 6,291,456 parser
   events or over 4,194,304 replayed scalar bytes, and an alias rebound through a reused anchor name (all four details
@@ -700,8 +742,8 @@ the fix note records them as notes. The red tests are in `tests/`, so this fix r
   expansions (the figures T041-R2 records); remove the sentences that call `%TAG` directives and aliases unbounded,
   their timings (the directive-count timings included), any mention of a limit of 16 directives, and "about 100 kB …
   can exhaust memory". In "Host guidance", add the `Actual::Unparseable` details as
-  contracts/rust-api.md § Host guidance now lists them (FR-007; R2-01, R2-02 as changed by U16 (refuse every `%TAG`)).
-  Prerequisite: T034-R2. Modifies:
+  contracts/rust-api.md § Host guidance now lists them (FR-007; R2-01, R2-02 as changed by U16 (refuse every `%TAG`),
+  U18 (b)). Prerequisite: T034-R2. Modifies:
   `crates/studio-core/README.md`
 - [ ] T041-R2 [US5] In `crates/studio-core/examples/leftover_parse.rs` stop reporting `%TAG` directives and aliases as
   "not bounded by the pre-pass". Measure instead, worst of 5, unloaded, each printed with its size and outcome
@@ -718,50 +760,65 @@ the fix note records them as notes. The red tests are in `tests/`, so this fix r
       probe 0.57 s, 0.45 GB);
     - *bytes, one long string*: `a: &a ` + a 4,096-byte plain scalar, then `b: [*a,*a,…]`: n = 1,024 aliases
       (exactly the byte cap) is `parsed`, n = 1,025 is refused with the bytes detail (planner probe 5 ms, 11 MB);
-  - **the alias pass's own cost**: the densest alias-free shape, 16,384 lines of 128 compact `?` indicators (4 MiB,
+  - **the events pass's own cost**: the densest alias-free shape, 16,384 lines of 128 compact `?` indicators (4 MiB,
     6,275,074 events), with its outcome;
   - **refused blowups**, each timed until the refusal and printed with its detail: the R2-01 shape with `1` items
     grown to `DOCUMENT_CAP` (refused with the bytes detail); analysis P33 at size, `a: &a ` + a 2 MiB plain scalar
     and `b:` with as many aliases as fill 4 MiB (refused with the bytes detail at the third alias; before the
     weighted budget this was about 1.1 TB of value); and `laughs()`'s seven-level chain (refused with the bytes
     detail);
-  - **`%TAG`** (analysis U16): no directive-count shape (a document with one directive never reaches libyaml, so the
-    round 2 figures for thousands of directives no longer apply). Time the refusal of analysis P36c, `%TAG !e! tag:` +
-    a 2 MiB prefix, `---`, then `- !e!x 1` lines up to 4 MiB, refused with `"%TAG directive"` (before U16 `yaml_serde`
-    aborted on it after 2.3 s); and, as the check that tag copies stay linear without a directive, the densest
+  - **`%TAG`** (analysis U16, U18 (b)): time the refusal of analysis P36c, `%TAG !e! tag:` + a 2 MiB prefix, `---`,
+    then `- !e!x 1` lines up to 4 MiB, refused with `"%TAG directive"` by the early-out (before U16 `yaml_serde`
+    aborted on it after 2.3 s), and the same document behind `%YAML 1.2\n`, which evades the early-out and must be
+    refused with `"%TAG directive"` by the events pass at DOCUMENT-START, before any tag copy;
+  - **open measurement for the analysis, libyaml's `%TAG` duplicate check** (U18 (b); plan.md § Operator decisions
+    R2-01 and R2-02, U18 bullet): `%YAML 1.2\n` (evading the early-out), then n `%TAG` lines with distinct handles
+    and one-byte prefixes (`%TAG !h<i>! p\n`, i = 1 to n), then `---\na: 1\n`, at n filling 1 MiB, 2 MiB and 4 MiB.
+    Each must be refused with `"%TAG directive"`. Print n, the time to the refusal and `VmHWM`, in each profile; run
+    each size in its own child process with a 60 s limit and record a size that hits it as "over 60 s". This
+    is the cost of `yaml_parser_append_tag_directive`'s comparison against every earlier handle before DOCUMENT-START,
+    which no planner probe has measured. Record the figures without a threshold, and name them in the fix note as
+    the open measurement for the analysis (no decision is taken in this task);
+  - **nesting under real depth** (U18 (b)): time the refusal of the staircase of T041 (now refused with
+    `"nesting deeper than 128"`) and of each U18 shape (analysis P38-P41) grown to 4 MiB with `[` (for example
+    `a: b\n  "\nc: ` + `[` up to 4 MiB; at 556b4ec5 these ran 51-53 s at 128 KiB and past 60 s at 4 MiB), each
+    printed with its refusal detail; and as the check that tag copies stay linear without a directive, the densest
     default-handle shape, `k: [` + `!!a,` × n + `a]\n` filled to 4 MiB (each node's tag copy is
     `tag:yaml.org,2002:a`; the key keeps it off the JSON-led path, and the last item carries no tag because a tag may
     be followed by `,` but not by `]`, analysis C7), printed with its outcome, time and `VmHWM`; its outcome must be
     `parsed` (the analysis measured 0.34 s, 211 MB, 1,048,584 events and 19.9 MB of tag copies in release), and a
     refusal or a parse error fails the measurement.
 
-  The nesting shapes stay as they are; their times now include the alias pass. Re-run
+  The admitted nesting shapes stay as they are (flow nesting held at 128, 128 compact levels per line, the marker,
+  byte-order-mark, implicit-pair and duplicate-key forms); their times now include the events pass, and the staircase
+  moves from the admitted shapes to the refused ones. Re-run
   `cargo run -p studio-core --example leftover_parse --frozen` and the same with `--release`, and replace
   `evidence-leftover-parse-test.log` and `evidence-leftover-parse-release.log` (redacted). In
   `specs/006-studio-core-follow-ups/research.md` R11, leftover-parse row: drop the "Not bounded by the pre-pass" clause;
   record the three largest admitted expansions (n, time, peak), the densest alias-free shape and the refusal times with
   their logs; state the leftover bound as the largest of those expansions and the nesting worst case, updating 7.91 s /
-  1.68 s only if the new run exceeds it; drop the `%TAG` directive figures, which no longer apply, and record the P36c
-  refusal and the default-handle tag shape instead; attribute the review's alias figures to `round-2.md` if kept. This
-  example is the evidence for the alias shape at size: no automated test covers it, because a test at size would also
-  run on the scaffold in `tdd-check.sh` check 3, where no budget exists, and could exhaust memory there (analysis C5,
-  accepted; the fix note says so) (SC-003; research.md R6). Prerequisite: T034-R2. Modifies:
+  1.68 s only if the new run exceeds it; drop the round 1 `%TAG` directive-count figures, and record the P36c refusals
+  (early-out and events pass), the duplicate-check measurement and the default-handle tag shape instead; record the
+  staircase and the U18 shapes as refused, with their refusal times; attribute the review's alias figures to
+  `round-2.md` if kept. This example is the evidence for the alias shape at size: no automated test covers it, because a
+  test at size would also run on the scaffold in `tdd-check.sh` check 3, where no budget exists, and could exhaust
+  memory there (analysis C5, accepted; the fix note says so) (SC-003; research.md R6). Prerequisite: T034-R2. Modifies:
   `crates/studio-core/examples/leftover_parse.rs`, `specs/006-studio-core-follow-ups/research.md`, the two evidence logs
   under `specs/006-studio-core-follow-ups/reviews/phase-3/`
 - [ ] T042-R2 [US5] Fix-round evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-3/`, with names
   that do not overwrite round 1's (`evidence-round-2-*.log`): `cargo fmt --all --check`;
   `cargo clippy --workspace --all-targets --frozen -- -D warnings`; `cargo test --workspace --frozen`;
-  `npm run hygiene`; the `unsafe` lints (analysis L16, L17, `evidence-round-2-unsafe-lint.log`): `grep -n
-  'undocumented_unsafe_blocks\|unsafe_op_in_unsafe_fn\|unsafe\|^mod \|^}' crates/studio-core/src/contract.rs`, showing
-  the `#![deny(clippy::undocumented_unsafe_blocks)]` and `#![deny(unsafe_op_in_unsafe_fn)]` lines at the top of the
-  wrapper submodule and every `unsafe` of the file inside that submodule's lines, then two negative runs, each in its
-  own scratch copy of HEAD outside the repository (`git archive HEAD`), with the same clippy command: (1) after deleting
-  one `// SAFETY:` comment in the wrapper, which must fail with `clippy::undocumented_unsafe_blocks` at that block; (2)
-  after removing the `unsafe { … }` around one operation inside an `unsafe fn` of the wrapper (keeping the operation),
-  or, when the wrapper declares no `unsafe fn`, after adding one to the submodule whose body dereferences a raw pointer
-  with no block, which must fail with error E0133 under `unsafe_op_in_unsafe_fn` (the clean run above is the passing
-  half of both); `git diff <phase base> HEAD -- Cargo.lock` (`evidence-round-2-lockfile.log`: only `"libyaml-rs",` added
-  to studio-core's dependencies, no package added); `node scripts/supply-chain/check.mjs --online`
+  `npm run hygiene`; the `unsafe` lints (analysis L16, L17, `evidence-round-2-unsafe-lint.log`):
+  `grep -n 'undocumented_unsafe_blocks\|unsafe_op_in_unsafe_fn\|unsafe\|^mod \|^}' crates/studio-core/src/contract.rs`,
+  showing the `#![deny(clippy::undocumented_unsafe_blocks)]` and `#![deny(unsafe_op_in_unsafe_fn)]` lines at the top of
+  the wrapper submodule and every `unsafe` of the file inside that submodule's lines, then two negative runs, each in
+  its own scratch copy of HEAD outside the repository (`git archive HEAD`), with the same clippy command: (1) after
+  deleting one `// SAFETY:` comment in the wrapper, which must fail with `clippy::undocumented_unsafe_blocks` at that
+  block; (2) after removing the `unsafe { … }` around one operation inside an `unsafe fn` of the wrapper (keeping the
+  operation), or, when the wrapper declares no `unsafe fn`, after adding one to the submodule whose body dereferences a
+  raw pointer with no block, which must fail with error E0133 under `unsafe_op_in_unsafe_fn` (the clean run above is the
+  passing half of both); `git diff <phase base> HEAD -- Cargo.lock` (`evidence-round-2-lockfile.log`: only
+  `"libyaml-rs",` added to studio-core's dependencies, no package added); `node scripts/supply-chain/check.mjs --online`
   (`evidence-round-2-supply-chain.log`; expected to pass with 0 entries; if index.crates.io or api.osv.dev cannot be
   reached from the sandbox, the log says so and CI's `supply-chain` gate is the evidence);
   `cargo build -p studio-core --examples --frozen` then `parse_bound` 100 runs under load
@@ -769,14 +826,16 @@ the fix note records them as notes. The red tests are in `tests/`, so this fix r
   `.specify/extensions/story/scripts/tdd-check.sh 3`, expected `pass` with the same base and scaffold results as T042:
   on the base, build errors only `E0432`, only in new binaries (cargo may stop after the first failing target, as the
   recorded run did after `spawn_transient.rs`, so not every new binary need appear), and on the scaffold the new
-  binaries failing on assertions; `red-fix-2.log` showing the four new functions failing on an assertion, not an abort,
-  a signal or a build error; and `git diff <phase base> HEAD --stat -- crates/studio-core/tests/` still listing only the
-  four new files. The fix note `round-2-fixes.md` (speckit-story-fix step 6) gives R2-01 as fixed under option (b)
-  refined and weighted (analysis U15 (a), I23 and I25 included) and R2-02 as fixed under U16 (refuse every `%TAG`)
-  (every `%TAG` directive refused), both with the red test of T030-R2; records analysis C5 as accepted with the T041-R2
-  example as evidence; and names the libyaml-rs wrapper as a phase review focus for what the lints cannot check (the
-  parser stays on the heap and never moves, every event is deleted on every early return, `Drop` deletes the parser)
-  (analysis L16, L17) (FR-007, FR-017, SC-003). Prerequisites: T030-R2, T034-R2, T040-R2, T041-R2. Modifies: the
+  binaries failing on assertions; `red-fix-2.log` showing the four new functions and the round 1 function T030-R2 item 5
+  adjusts failing on an assertion, not an abort, a signal or a build error; and
+  `git diff <phase base> HEAD --stat -- crates/studio-core/tests/` still listing only the four new files. The fix note
+  `round-2-fixes.md` (speckit-story-fix step 6) gives R2-01 as fixed under option (b) refined and weighted (analysis U15
+  (a), I23 and I25 included) and R2-02 as fixed under U16 (refuse every `%TAG`) (every `%TAG` directive refused), both
+  with the red test of T030-R2, and U18 as decided under option (b) (nesting and `%TAG` on the events pass); gives
+  T041-R2's duplicate-check figures as the open measurement for the analysis; records analysis C5 as accepted with the
+  T041-R2 example as evidence; and names the libyaml-rs wrapper as a phase review focus for what the lints cannot check
+  (the parser stays on the heap and never moves, every event is deleted on every early return, `Drop` deletes the
+  parser) (analysis L16, L17) (FR-007, FR-017, SC-003). Prerequisites: T030-R2, T034-R2, T040-R2, T041-R2. Modifies: the
   evidence files, `tdd-check.json` and `round-2-fixes.md` under `specs/006-studio-core-follow-ups/reviews/phase-3/`
 
 **Checkpoint**: every behaviour item of User Story 5 is covered.
@@ -974,7 +1033,7 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
 | FR-004 stream generation | 2 | T014, T016, T021, T023, T024, T025 |
 | FR-005 terminal state after a panic | 1 | T002, T004, T007, T008, T010, T011, T012 |
 | FR-006 retry drain | 3 | T029, T036, T041 (the accepted drain→publish window is recorded at T029, not tested; analysis I3) |
-| FR-007 parse bound | 3 | T030, T034, T035, T040, T041; review round 2 (aliases, `%TAG`): T030-R2, T034-R2, T040-R2, T041-R2, T042-R2 |
+| FR-007 parse bound | 3 | T030, T034, T035, T040, T041; review round 2 (aliases, `%TAG`, depth on the events pass): T030-R2, T034-R2, T040-R2, T041-R2, T042-R2 |
 | FR-008 ownership scan off the worker | 3 | T027, T028, T031, T037, T041 |
 | FR-009 transient spawn retry | 3 | T028, T032, T038, T039 |
 | FR-010 supervisor pin mapping | 2 | T015, T020 |
@@ -1115,36 +1174,43 @@ recorded with `red.sh N phase`, which needs every red-test task of the phase.
   the scaffold check fails T029 to T032 on the behaviour they test; T031 asserts that its probe ran for that reason.
   Analysis I11 and I12 are fixed in the same change (these Notes, plan.md Constitution Check VIII; T018's file count,
   research.md R9 and plan.md call counts).
-- **Operator decisions R2-01 and R2-02.** On phase 3 review round 2: R2-01 option (b) (operator, 2026-12-29/30,
-  revised from (a) after I16, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck), an alias expansion budget,
-  refined by the operator, 2026-12-30, R2-01 (b) refined after the 2378ae16 analysis, relayed by orchestrator
-  session_01PdRUzLLMTUsYhrGHpfXHck: after the textual pre-pass, an events-only libyaml-rs pass refuses a document
-  whose aliases, counted recursively in libyaml node events with anchor ids resolved as `yaml_serde`'s loader
-  resolves them, expand to more than `ALIAS_EXPANSION_CAP = DOCUMENT_CAP / 2 * 3` = 6,291,456 events (`"alias
-  expansion over 6291456 events"`), or that holds an alias to an anchor still open, and admits a bundle that shares
-  objects through aliases within it; libyaml-rs 0.3.0 becomes a direct dependency (already locked, no exception).
+- **Operator decisions R2-01 and R2-02.** On phase 3 review round 2: R2-01 option (b) (operator, 2026-12-29/30, revised
+  from (a) after I16, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck), an alias expansion budget, refined by
+  the operator, 2026-12-30, R2-01 (b) refined after the 2378ae16 analysis, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck: after the textual pre-pass, an events-only libyaml-rs pass refuses a document whose
+  aliases, counted recursively in libyaml node events with anchor ids resolved as `yaml_serde`'s loader resolves them,
+  expand to more than `ALIAS_EXPANSION_CAP = DOCUMENT_CAP / 2 * 3` = 6,291,456 events
+  (`"alias expansion over 6291456 events"`), or that holds an alias to an anchor still open, and admits a bundle that
+  shares objects through aliases within it; libyaml-rs 0.3.0 becomes a direct dependency (already locked, no exception).
   After the 7d0b7ead analysis (operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): the
   budget is weighted by replayed scalar bytes, keys included, with `ALIAS_EXPANSION_BYTE_CAP = DOCUMENT_CAP`
-  (`"alias expansion over 4194304 bytes"`, U15 option (a)); an anchor that takes over a slot an alias already
-  resolved to is refused (`"alias expansion through a reused anchor name"`, I23); the wrapper denies
-  `clippy::undocumented_unsafe_blocks` (L16); and the bundle's count is worded as its aliases' expansion (I24).
-  R2-02 (operator, 2026-12-29, relayed by the same session; changed after the 97b9f6a7 analysis, U16 (refuse every
-  `%TAG`): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): the textual pre-pass refuses
-  every `%TAG` directive (`"%TAG directive"`), because libyaml copies the prefix into every node that uses its handle;
-  the first record's limit of 16 directives is withdrawn. In the same change the wrapper also denies
+  (`"alias expansion over 4194304 bytes"`, U15 option (a)); an anchor that takes over a slot an alias already resolved
+  to is refused (`"alias expansion through a reused anchor name"`, I23); the wrapper denies
+  `clippy::undocumented_unsafe_blocks` (L16); and the bundle's count is worded as its aliases' expansion (I24). R2-02
+  (operator, 2026-12-29, relayed by the same session; changed after the 97b9f6a7 analysis, U16 (refuse every `%TAG`):
+  operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): the textual pre-pass refuses every
+  `%TAG` directive (`"%TAG directive"`), because libyaml copies the prefix into every node that uses its handle; the
+  first record's limit of 16 directives is withdrawn. In the same change the wrapper also denies
   `unsafe_op_in_unsafe_fn` (L17), the plan's tag wording is corrected (A3), and an alias to an open slot after a reused
-  name keeps the events detail with corrected reasoning and a test (I25). After the 19f3597d analysis (no new
-  decision): the pre-pass splits lines with one splitter at libyaml's breaks, `\n`, `\r\n`, a lone `\r`, NEL, LS and
-  PS, for the directive check and the nesting count alike (U17); T041-R2's tag shape reaches libyaml (C7); the U16
-  label is spelled out (A4); and the description is 93 bytes (I26). The first record of R2-01, option (a) (refuse
-  every alias, `"alias node (*name)"`), is withdrawn, and with it the open point about an alias-free served bundle
-  (analysis I16); so is the textual span count of the first (b) record. Where: spec.md FR-007 and US5 scenario 1,
-  plan.md § Operator decisions R2-01 and R2-02 (definitions), Technical Context and § Risks (leftover parse, alias pass
-  cost, unsafe wrapper), research.md R6, data-model.md § Actual, contracts/rust-api.md § Host guidance, quickstart.md
-  `parse_bound` row, and phase 3 § Review round 2 fixes (T030-R2 to T042-R2), which also fix analysis C3, I17, U10,
-  C4, I18 and C5, after the 2378ae16 analysis U11, U12, U13, U14, I20, I21, C6 and I22, after the 7d0b7ead
-  analysis U15, I23, L16 and I24, and after the 97b9f6a7 analysis U16, L17, A3 and I25, and after the 19f3597d analysis
-  U17, C7, A4 and I26; I19 stays with T040-R2 and T041-R2.
+  name keeps the events detail with corrected reasoning and a test (I25). After the 19f3597d analysis (no new decision):
+  the pre-pass splits lines with one splitter at libyaml's breaks, `\n`, `\r\n`, a lone `\r`, NEL, LS and PS, for the
+  directive check and the nesting count alike (U17); T041-R2's tag shape reaches libyaml (C7); the U16 label is spelled
+  out (A4); and the description is 93 bytes (I26). After the 556b4ec5 analysis, U18 option (b) (operator, 2026-12-30,
+  relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck): nesting and `%TAG` move onto the libyaml events pass
+  (refused at the 129th open collection and at a DOCUMENT-START that carries a `%TAG` directive, over the first two
+  documents, before any node is built); the textual nesting scan, its scalar, comment, block-scalar and indentation
+  tracking and the U17 splitter's role in it are dropped; a textual early-out refuses a stream whose first bytes are
+  `%TAG` and a blank; the first refusing event in stream order decides; PLAN-RUST-HOST-1-001 (a)'s bound becomes real
+  collection depth (the staircase change is accepted); and libyaml's `%TAG` duplicate check before DOCUMENT-START, when
+  the early-out is evaded, is an open measurement (T041-R2). The first record of R2-01, option (a) (refuse every alias,
+  `"alias node (*name)"`), is withdrawn, and with it the open point about an alias-free served bundle (analysis I16); so
+  is the textual span count of the first (b) record. Where: spec.md FR-007 and US5 scenario 1, plan.md § Operator
+  decisions R2-01 and R2-02 (definitions), Technical Context and § Risks (leftover parse, events pass cost, unsafe
+  wrapper), research.md R6, data-model.md § Actual, contracts/rust-api.md § Host guidance, quickstart.md `parse_bound`
+  row, and phase 3 § Review round 2 fixes (T030-R2 to T042-R2), which also fix analysis C3, I17, U10, C4, I18 and C5,
+  after the 2378ae16 analysis U11, U12, U13, U14, I20, I21, C6 and I22, after the 7d0b7ead analysis U15, I23, L16 and
+  I24, and after the 97b9f6a7 analysis U16, L17, A3 and I25, and after the 19f3597d analysis U17, C7, A4 and I26, and
+  after the 556b4ec5 analysis U18; I19 stays with T040-R2 and T041-R2.
 - **Phase 4 and the scaffold check (analysis C2, I4, D3).** Every final test file of phase 4 that also exists on the
   base (`tests/common/mod.rs`, `tests/common/claims.rs`) is changed in place, so `tdd-check.sh` overlays its HEAD
   version on the base (check 2) and on the scaffold (check 3); the tests never include `examples/support/claims.rs`.

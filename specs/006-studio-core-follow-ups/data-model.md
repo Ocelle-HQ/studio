@@ -32,10 +32,13 @@ published; `retry()` does nothing; `stop()`/`join()` return `SupervisorPanicked`
 
 Adds `PinUnreadable { detail: String }`, used with `expected: Digest::unavailable()`. Reported by the facade for an
 unreadable pin and by the supervisor for `CheckOutcome::PinUnparseable`. `Unparseable` keeps its meaning: the served
-document could not be parsed, including a document the pre-pass refuses (R6), with one of five details: nesting deeper
-than 128 (`"nesting deeper than 128"`, PLAN-RUST-HOST-1-001 (a)) or a `%TAG` directive (`"%TAG directive"`, R2-02, U16
-(refuse every `%TAG`): libyaml copies a directive's prefix into every node that uses its handle), both from the textual
-pre-pass, or, from the alias pass that runs after it, alias expansion over the budget in events
+document could not be parsed, including a document the pre-pass refuses (R6), with one of five details, each from the
+libyaml events pass that runs before `yaml_serde` (operator decision U18 (b), plan.md § Operator decisions R2-01 and
+R2-02): collection depth above 128 (`"nesting deeper than 128"`, PLAN-RUST-HOST-1-001 (a), counted on libyaml's start
+and end events, refused at the 129th open collection) or a `%TAG` directive (`"%TAG directive"`, R2-02, U16 (refuse
+every `%TAG`): libyaml copies a directive's prefix into every node that uses its handle; refused at a DOCUMENT-START
+event that carries one, and by a textual early-out when the stream's first bytes are `%TAG` and a blank), both over the
+first two documents, or alias expansion over the budget, counted on the first document, in events
 (`"alias expansion over 6291456 events"`: the libyaml node events of every alias's anchor added up, recursively, over
 `ALIAS_EXPANSION_CAP = DOCUMENT_CAP / 2 * 3`; an alias to an anchor still open, a self-reference or an id a later anchor
 could take over after a reused name, gives the same detail, analysis I25) or in bytes
@@ -45,9 +48,10 @@ added up the same way, over `ALIAS_EXPANSION_BYTE_CAP = DOCUMENT_CAP`), or an al
 `yaml_serde` would replay in its place) (R2-01 (b), revised from (a), refined and weighted on 2026-12-30, analysis U15
 and I23; plan.md § Operator decisions R2-01 and R2-02); it stays a final mismatch. A document whose aliases expand to at
 most 6,291,456 events and 4,194,304 scalar bytes, and rebind nothing, is not refused for them; an unknown alias or a
-libyaml error keeps `yaml_serde`'s `"not YAML (…)"` detail, as today. A parse that runs past the check's deadline is
-**not** `Unparseable`: it is `Transport(TransportFailure::Timeout)`, like a fetch past the deadline, so the readiness
-poll goes on and the attempt ends as `BudgetSpent` (R6).
+libyaml error before any of these refusals keeps `yaml_serde`'s `"not YAML (…)"` detail, as today. The first refusal in
+stream order decides. A parse that runs past the check's deadline is **not** `Unparseable`: it is
+`Transport(TransportFailure::Timeout)`, like a fetch past the deadline, so the readiness poll goes on and the attempt
+ends as `BudgetSpent` (R6).
 
 ## Digest (new method)
 

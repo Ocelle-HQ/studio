@@ -33,17 +33,17 @@ Unchanged on purpose: `ContractClient::forward` (same refusals, same error), `Co
 - After `DegradedReason::SupervisorPanicked` the core cannot recover; restart the host's core.
 - `TransportFailure::Timeout` during the start check also covers a served contract whose parse outlived the
   remaining start budget (R6); the attempt ends as budget spent, not as a contract mismatch.
-- A YAML-led served contract is refused as `Actual::Unparseable`, a final mismatch, before it is parsed, when it nests
-  deeper than 128 (`"nesting deeper than 128"`), when it has a `%TAG` directive (`"%TAG directive"`; the parser would
-  copy the directive's prefix into every node that uses its handle), when its aliases expand to more than 6,291,456 YAML
-  parser events in total (`"alias expansion over 6291456 events"`; each alias counts the events of its anchor's node,
-  including the expansion of aliases inside it, and an alias to its own enclosing anchor is refused the same way) or to
-  more than 4,194,304 bytes of scalar values, keys included (`"alias expansion over 4194304 bytes"`, counted the same
-  way), or when a reused anchor name lets a later anchor take over the node an earlier alias resolved to
-  (`"alias expansion through a reused anchor name"`) (R6; operator decisions R2-01 (b) refined and weighted, R2-02 as
-  changed by U16 (refuse every `%TAG`)). A contract that shares objects through anchors and aliases is admitted within
-  that budget, which is as many events as the densest document within the 4 MiB size cap holds and as many scalar bytes
-  as that cap.
+- A YAML-led served contract is refused as `Actual::Unparseable`, a final mismatch, before its value is built, when it
+  nests collections deeper than 128, as the YAML parser reads them (`"nesting deeper than 128"`), when it has a `%TAG`
+  directive (`"%TAG directive"`; the parser would copy the directive's prefix into every node that uses its handle),
+  when its aliases expand to more than 6,291,456 YAML parser events in total (`"alias expansion over 6291456 events"`;
+  each alias counts the events of its anchor's node, including the expansion of aliases inside it, and an alias to its
+  own enclosing anchor is refused the same way) or to more than 4,194,304 bytes of scalar values, keys included
+  (`"alias expansion over 4194304 bytes"`, counted the same way), or when a reused anchor name lets a later anchor take
+  over the node an earlier alias resolved to (`"alias expansion through a reused anchor name"`) (R6; operator decisions
+  R2-01 (b) refined and weighted, R2-02 as changed by U16 (refuse every `%TAG`), U18 (b)). The first of these in
+  document order decides. A contract that shares objects through anchors and aliases is admitted within that budget,
+  which is as many events as the densest document within the 4 MiB size cap holds and as many scalar bytes as that cap.
 
 The root `README.md` core section is updated to match: `RouteMatch` in its wildcard list, a hint-table row for a
 supervisor panic, the broken-pin paragraph rewritten for `PinUnreadable` and `Digest::is_unavailable`, and short
