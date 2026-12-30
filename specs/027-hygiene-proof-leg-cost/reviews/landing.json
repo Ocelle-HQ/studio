@@ -1,7 +1,7 @@
 {
   "feature": "specs/027-hygiene-proof-leg-cost",
   "followed_up": [],
-  "head": null,
+  "head": "f3454797e6c2d38e3a69f97b0beb4e3c509a8d0f",
   "landing": {
     "commits": [
       "bc970dd93ec165bf75e82961ad6ae9236a658856",
@@ -92,5 +92,5 @@
     }
   },
   "pr": 178,
-  "squash": null
+  "squash": "31f51699861dfdfaaf269ee103414b3b691c3a03"
 }

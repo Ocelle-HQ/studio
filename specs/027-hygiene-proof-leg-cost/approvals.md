@@ -14,3 +14,4 @@ Recorded by tooling/speckit/bin/record-gate.sh; one row per gate answer.
 | 2026-12-29T00:54:03Z | plan | approve | human:MOES-Media | 704509d77810eaecd239407333696f3fa6028ea3 | Plan re-approved by MOES-Media after D8 option A edit; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | 2026-12-29T00:54:03Z | tasks | approve | human:MOES-Media | 23494f7fbab5e28080792eed448585cdd81bf615 | Tasks re-approved by MOES-Media: L2 <=480 s and 29-plant SC-002 comparison; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
 | 2026-12-29T10:58:56Z | plan | approve | human:MOES-Media | 3b98a0e298afd3b9e82a6a7c4bbf43a5a572966a | Plan re-approved by MOES-Media: D3 and leg-cli contract document round-2 /bin/bash fix; relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
+| 2026-12-29T21:10:17Z | squash-record | approve | human:MOES-Media | 31f51699861dfdfaaf269ee103414b3b691c3a03 | relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck |
