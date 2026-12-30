@@ -1,16 +1,27 @@
 ---
-analyzed_at: 2026-12-30T03:51:11Z
-input_digest: sha256:6206039edfe88ea2c90259004718d1c9921a73177b090c69a39587ef59c5d133
+analyzed_at: 2026-12-30T03:55:02Z
+input_digest: sha256:920e7577e06ea53942ca63d874cf6e386b2f759f5ab21b0a7e78ef82fa787f41
 critical: 0
 high: 0
 medium: 0
-low: 2
+low: 1
 coverage: 100
 ---
 
 ## Specification Analysis Report
 
-Feature: `specs/006-studio-core-follow-ups`. This re-analysis is at `02a023af`. That commit applies the operator's U19
+Feature: `specs/006-studio-core-follow-ups`. This re-analysis is at `610e79fb`. Since the previous analysis
+(`ac6df127`), `610e79fb` changes only plan.md wording (`git diff ac6df127 610e79fb`: one file, 9 insertions, 5
+deletions, two hunks), so no new build or measurement was run; the results below, measured at `02a023af`, still hold.
+The two hunks:
+- L683-689: the scan stop rule now names the leading-`...` exception, with the measurement this report recorded;
+- L767-769: I27's example is now the YAML-led `k: [a,\n%TAG …\n]\n`.
+
+Both were checked against this report's measurements and against `parse_document` (`crates/studio-core/src/contract.rs`
+L174-181: after an optional BOM, a first non-whitespace byte of `{` or `[` routes to `serde_json` only), and both are
+correct. I27 is resolved. No other text changed.
+
+The earlier analysis was at `02a023af`. That commit applies the operator's U19
 option (a) across plan.md, research.md, data-model.md, contracts/rust-api.md, quickstart.md and tasks.md:
 - a token-only libyaml-rs scan runs first and refuses at the first TAG-DIRECTIVE token;
 - the scan stops at the second document's DOCUMENT-START, at STREAM-END, at the 129th open collection token, or at a
@@ -34,8 +45,8 @@ specifies, the events pass and then `yaml_serde`. Under it:
 - all 13 `parse_bound` functions pass, T030-R2's included, and item 6 passes in 20 of 20 suite runs under load.
 
 On HEAD's code, the six T030-R2 functions fail on detail assertions; item 6 fails after 1.32 s, with no allocation
-failure. On the phase base the only build error is `E0432`. One new LOW finding: a plan example whose stated outcome
-is wrong, because the document is JSON-led.
+failure. On the phase base the only build error is `E0432`. The one LOW finding raised then (I27, a JSON-led plan
+example) is now resolved; U9 stays open.
 
 ### Soundness of the scan's stop rules (task 1)
 
@@ -54,8 +65,8 @@ is wrong, because the document is JSON-led.
 - `%YAML` does not set `opened`, and a second `%YAML` is `yaml_serde`'s existing error. A reserved directive is a
   scanner error ("found unknown directive name").
 
-**One gap in the stated argument, harmless as measured.** plan.md L683-684 says the DOCUMENT-START that stops the
-scan "is exactly the `---` of the second document". That is not true when the stream starts with a `...` marker. The
+**One gap in the stated argument, harmless as measured, now stated in the plan.** plan.md L683-684 said (before
+`610e79fb`) that the DOCUMENT-START that stops the scan "is exactly the `---` of the second document". That is not true when the stream starts with a `...` marker. The
 DOCUMENT-END token sets `opened`, so the scan stops at the first document's `---`. In the first document state
 libyaml does not skip a DOCUMENT-END token: it opens an implicit document on it, and parsing fails at once with "did
 not find expected node content". So no directive after it is ever processed. Measured on
@@ -64,7 +75,9 @@ not find expected node content". So no directive after it is ever processed. Mea
 - the events pass admits at the libyaml error in 0.07-0.12 ms, with no duplicate check;
 - `digest_of` gives `"not YAML (did not find expected node content, while parsing a block node)"`.
 
-No finding is raised, because the outcome is safe. A sentence could note it.
+No finding was raised, because the outcome is safe. `610e79fb` adds the sentence (plan.md L684-689); its claims
+(DOCUMENT-END sets `opened`, the stop at the first document's `---`, the implicit document opened on `...`, the error
+text, 3 tokens, the three sizes) match the measurement above exactly.
 
 **Measured, differential.** 1.2 million random documents were built from 51 fragments: brackets, indicators, `...`,
 `---`, `%TAG`, `%YAML`, `%FOO`, anchors, aliases, tags, quotes, block-scalar headers, comments, every libyaml line
@@ -149,7 +162,7 @@ prototype:
 |--------|----------|--------|
 | directive in a second document behind an earlier alias refusal | `laughs()` + `...\n` + `tag()` + `---\nb: 1\n` | `"%TAG directive"` (the events pass alone gives the bytes detail) |
 | behind a depth refusal the token count does not reach | `z: ` + 65 × `[a: ` + `x\n...\n` + `tag()` + `---\nb: 1\n` (event depth 130, token depth 66) | `"%TAG directive"` (alone: `"nesting deeper than 128"`) |
-| misplaced column-0 directive in a multi-line flow collection | `k: [a,\n` + `tag()` + `]\n` | `"%TAG directive"`, where libyaml alone errors. **But the plan's literal example `[a,\n%TAG …\n]\n` is JSON-led and gives `"not JSON (expected value at line 1 column 2)"`** (I27) |
+| misplaced column-0 directive in a multi-line flow collection | `k: [a,\n` + `tag()` + `]\n` | `"%TAG directive"`, where libyaml alone errors. The plan's earlier example `[a,\n%TAG …\n]\n` was JSON-led and gave `"not JSON (expected value at line 1 column 2)"` (I27); `610e79fb` replaces it with this measured document (I27 resolved) |
 
 The "unchanged" list holds:
 - `deep()` + `...\n` + `tag()` gives `TOO_DEEP` (depth stop after 133 tokens);
@@ -212,7 +225,6 @@ backstop-only fix pass, but the detail assertion and the fix review still apply.
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| I27 | Inconsistency | LOW | plan.md:L763-765 (U19 bullet, "Outcomes that change", *Detail changes*) | **Measured.** The example given for "a column-0 directive that libyaml's parser would reject as misplaced now gives `"%TAG directive"`" is `[a,\n%TAG …\n]\n`. Its first byte is `[`, so `parse_document` routes it to `serde_json` only. The token scan never runs, and the outcome is `"not JSON (expected value at line 1 column 2)"`, unchanged by U19. The stated change holds for a YAML-led document: `k: [a,\n` + `tag()` + `]\n` gives `"%TAG directive"`, where libyaml alone errors. research.md L190-192 states the rule without the example and is right. No test or task uses the example. | Replace the example with a YAML-led form, for example `k: [a,\n%TAG …\n]\n`. |
 | U9 | Underspecification | LOW | tasks.md:L353-364 (T029); research.md R5 Test; quickstart.md:L51 | Carried forward unchanged: T029 asserts only the total after `stop()` (3), which merges US5 scenarios 4 and 7. | Optional: also assert `count == 2` after the drained `Stopped`. |
 
 ### Previous findings
@@ -220,6 +232,7 @@ backstop-only fix pass, but the detail assertion and the fix review still apply.
 | ID (sev.) | Status | Evidence |
 |-----------|--------|----------|
 | U19 (HIGH) | **Resolved** under option (a) | **By design:** the scan refuses at the first TAG-DIRECTIVE token, before `yaml_parser_process_directives` runs. Its stop rules miss no directive the parser applies (source reading, 22 targeted cases, 1.2 M random documents with 0 backstop firings). **Linear:** 3.8 s end to end at 4 MiB, scaling linearly from 1 MiB. **By tests:** T030-R2 item 6 fails on HEAD after 1.32 s, passes the prototype in 0.3 ms and fails a backstop-only fix at 1.25 s. T041-R2 measures the four 4 MiB duplicate-check shapes as refusals under a 60 s child limit, and its "must be refused" now holds. T040-R2 keeps the 465 s figure as the reason, not as a limit |
+| I27 (LOW) | **Resolved** at `610e79fb` | plan.md L767-769 now gives `k: [a,\n%TAG …\n]\n`, the YAML-led document measured above (`"%TAG directive"`, where libyaml alone errors), and notes that a document whose first byte is `[` goes to `serde_json` only, which matches `parse_document` (`contract.rs` L176-177) |
 | I19 (LOW) | **Resolved** | Its `%TAG` half depended on U19. Under (a), T040-R2's and T041-R2's removal of "not bounded by the pre-pass" (README L88-91, R11) is correct for both `%TAG` and aliases, and both tasks carry the replacement figures |
 | U9 (LOW) | Open | above |
 | U18, A2, I6, U17, C7, A4, I26, U16, L17, A3, I25, I23, U15, L16, I24, U11-U14, I20-I22, C6, I16, C3, I17, U10, C4, I18, C5, U8, I14, I15, I7, I8-I13, U5-U7, A1, I5, C1, C2, I1-I4, U1-U4 | Resolved or decided earlier; unchanged | The U18 cases still pass in the prototype: function 2's five `%TAG` shapes and function 3's five nesting shapes and the staircase. The item 5 split holds |
@@ -293,11 +306,10 @@ backstop-only fix pass, but the detail assertion and the fix review still apply.
 ### Next Actions
 
 - There is no CRITICAL, HIGH or MEDIUM finding, so the fix round (T030-R2 onward) may start.
-- LOW I27: replace plan.md L764's JSON-led example with a YAML-led one (`k: [a,\n%TAG …\n]\n`). A sentence at
-  plan.md L683-684 could also note the leading-`...` case: it is safe, because libyaml fails at once.
+- I27 is resolved, and the leading-`...` case is now stated in plan.md L684-689.
 - LOW U9 can wait.
 - Holding without change:
-  - U19 and I19 are resolved;
+  - U19, I19 and I27 are resolved;
   - the scan's stop rules are sound, and the scan is linear;
   - the worst admitted 4 MiB document matches the plan's 3.8 s in release (14.0 s in the test profile, for T041-R2's R11
     update);
