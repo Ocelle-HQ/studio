@@ -673,3 +673,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 006 U15 operator: weighted alias budget (events<=6291456 and replayed scalar bytes<=4MiB); I23/L16/I24 folded; re-approval next.
 - 2026-12-30: 006 U16 operator: refuse all %TAG (limit 0), replacing 16; L17/A3/I25 folded.
 - 2026-12-30: 006 U18 operator: nesting + %TAG moved onto libyaml event pass (b); textual quote/indent tracking dropped; staircase change accepted.
+- 2026-12-30: 006 U19 operator: token-only libyaml scan first, refuses at first TAG-DIRECTIVE (465 s quadratic case closed).
