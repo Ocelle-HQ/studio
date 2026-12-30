@@ -677,3 +677,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 006 spec d40430d/plan e39a2f3/tasks 632475e re-approved (final R2 YAML design). 028 phase 1 approved r3 (70c02ada); SC-002 = <=30 s slowest file (ef8cd2bf); ci-perf lens for phase 2 + landing; race filed #192. Triage 029 (#77 #78) lane started: session_01PdRUzJJBBjADkyYfjk57fz, branch claude/029-shell-settings-tools. Next free triage number: 030.
 - 2026-12-30: 029 triage Q1=A (#73 first), Q2=c (current sk-mission-shell frame; frame clauses move to #14). Started lane 030 for #73 (cross-runtime contract), branch claude/030-tool-vocabulary. Next free triage number: 031.
 - 2026-12-30: 029 triage approved af3ccf5f (mission, feature); #77 frame clauses commented on #14; 029 spec waits for 030's spec gate (operator).
+- 2026-12-30: 030 triage approved 3d2a50f5 (cross-runtime-contract, security kept); specify next.
