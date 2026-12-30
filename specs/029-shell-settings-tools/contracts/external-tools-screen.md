@@ -2,8 +2,10 @@
 
 Data in through properties, intents out as `bubbles: true, composed: true` CustomEvents (constitution I). The element
 performs no I/O and adds no event name: every event it dispatches is one of 030's intents with 030's exact detail
-(FR-019, FR-030). Recorded in `packages/mission-ui/custom-elements.json` (`pnpm manifest:check`); `@screen` element, so
-it has `status`.
+(FR-019, FR-030). Recorded in `packages/mission-ui/custom-elements.json` (`pnpm manifest:check`, which accepts the
+`studio-` prefix after this mission, research R12); `@screen` element, so it has `status`. Its decisions live in the
+pure modules `src/logic/external-tools-row.ts` and `src/logic/external-tools-copy.ts`; its property types in
+`src/logic/external-tools-types.ts`, exported from `src/index.ts` (data-model).
 
 ## Properties
 
@@ -11,14 +13,14 @@ it has `status`.
 |---|---|---|
 | `status` | `'loading' \| 'error' \| 'empty' \| 'ready'` | reflected; FR-015 |
 | `inventory` | `ToolInventory \| null` | rows in known-tool order, only the inventory's rows (FR-014) |
-| `saved` | `Record<ToolId, string \| null> \| 'unknown'` | saved custom location per tool |
+| `saved` | `SavedLocations` | saved custom location per tool, or `'unknown'` |
 | `capabilities` | `CapabilitySet` | with `offerAction` decides which controls render (FR-018) |
-| `rows` | `Record<ToolId, RowState>` | data-model "RowState" |
+| `rows` | `Record<ToolId, RowState>` | data-model "RowState" (includes `applied`, `resetToAutomatic`, `browsed`) |
 | `rescanPending`, `patchPending` | boolean | FR-021, FR-040 |
-| `notice` | `FailureCode \| null` | screen-level failure (FR-038) |
+| `notice` | `ScreenNotice \| null` | screen-level failure; the error state's text when `status` is `error` (FR-038) |
 | `expandTool`, `expandSeq` | `ToolId \| null`, number | FR-041 |
 | `diagnosticsLink` | boolean | the Diagnostics section is offered (FR-016) |
-| `announcement` | `{ seq, text } \| null` | spoken once per `seq` through a polite live region |
+| `announcements` | `readonly Announcement[]` | spoken in `seq` order, each `seq` once, through one polite live region |
 
 ## Events (030 intents only)
 
@@ -31,20 +33,94 @@ it has `status`.
 | Rescan | `studio-tools-rescan` | `{ schemaVersion: 1 }` |
 | Diagnostics link | `studio-open-diagnostics` | `{ schemaVersion: 1, tool }` |
 
-Field paths and literal values come from 030's `constants.ts`; the element spells none (`lint:data-driven`).
+- The event names are string literals at the dispatch sites (required by `scripts/check-manifest.mjs`); a Node test
+  pins the manifest's events to 030's intent-name constants. Field paths and values in the details come from 030's
+  `constants.ts`. The manifest declares no `studio-open-setup-guidance` (research R12).
+- Every `ocelle-*` event is stopped at the render root; only the intents above leave the element.
 
-## Rendering rules
+## Rendering and interaction rules
 
 - A control renders only when `offerAction(observation, capabilities, action)` allows it (Rescan: `tools.scan`).
   The setup guidance action never renders in this mission (FR-016).
-- Rendered but not submittable controls carry `disabled` (exposed as unavailable).
-- Expanding/collapsing emits nothing and keeps focus on the row header (FR-017).
+- A control whose own request is pending carries `busy` (it keeps focus and reports `aria-busy`): Test, Browse, Apply
+  and Reset while a device patch is pending, Rescan. A control behind a gate (empty or untested draft) carries
+  `disabled` (exposed as unavailable).
+- Focus after results: a successful Apply moves focus to the draft field; a successful Reset to the mode choice
+  (Automatic); a cancelled browse keeps it on Browse; otherwise focus stays where it is.
+- Expanding or collapsing emits nothing and keeps focus on the row header (FR-017). `ocelle-disclosure-toggle` (find
+  in page, `click()`) sets the expanded row and closes the others; the event is stopped.
+- The draft follows the native `input` event and `ocelle-form-input-change`; Test and Apply read the field's current
+  value. Each edit increments the revision (data-model).
 - With `capabilities` lacking `tools.edit-path`, no path is rendered (FR-014).
-- Failure presentation per FR-038, with text from the element's copy table.
+- The polite live region is the only announcing channel: `ocelle-notice` is rendered without `announce`, failures are
+  not set as `ocelle-form-input`'s `error`, and the region is cleared before each new text.
+- Failure presentation per FR-038 and § Copy: row failures on the row (`RowState.failure`, or `RowState.test` with a
+  failure or a non-`available` observation), screen failures as a notice, the inventory read failure with no
+  inventory as the `error` state.
 
-## Stories (FR-027)
+## Copy (FR-038; owner `src/logic/external-tools-copy.ts`)
 
-`studio-external-tools-screen.stories.ts`: available (SET-03), needs attention (SET-04) with and without the
-Diagnostics link, `loading`, `error`, `empty`, `ready`, three rows, collapsed, untested draft, testing, tested, saved,
-read-only (dashboard), mobile with long values; light and dark through the Storybook theme toolbar. Synthetic data from
-030's fixtures (story files may import the testing entry).
+A failure text is the request kind's lead followed by the code's sentence.
+
+| Request kind | Lead |
+|---|---|
+| inventory read | "Could not read the tools:" |
+| snapshot read | "Could not read the saved locations:" |
+| rescan | "Rescan failed:" |
+| test | "Test connection failed:" |
+| browse | "Browse failed:" |
+| apply | "Apply failed:" |
+| reset | "Reset to automatic failed:" |
+
+| Code | Sentence | Kinds |
+|---|---|---|
+| `not-permitted` | "the host refused this request." | all |
+| `not-available` | "this host does not support this request." | all |
+| `host-failed` | "the host could not complete the request." | all |
+| `malformed-answer` | "the host's answer could not be used." | all |
+| `invalid-value` (test) | "the location is not an absolute location." | test (shell decode, no host request) |
+| `invalid-value` (apply) | "the location is not accepted as an absolute location." | apply |
+| other patch validation codes | "the change was rejected as invalid." | apply, reset |
+| `cancelled` | nothing shown, nothing announced | browse |
+| `stale`, `capability-missing` | never shown | — |
+
+| Announcement key | Text |
+|---|---|
+| `test-available` | "Test connection: available." |
+| `test-not-available` | "Test connection: <status label>." |
+| `test-automatic` | "Automatic resolution: <status label>." |
+| `test-failed`, `apply-failed`, `reset-failed`, `rescan-failed`, `browse-failed` | the failure text above |
+| `apply-done` | "Custom location applied." |
+| `reset-done` | "Reset to automatic resolution." |
+| `rescan-done` | "Rescan complete." |
+
+Status labels (`ocelle-pill-tag` text and the `<status label>` above) are the element's labels for 030's availability
+values, also in `external-tools-copy.ts`.
+
+## Stories (FR-027; `studio-external-tools-screen.stories.ts`, title `External tools screen`)
+
+Element-local synthetic data from `fixtures.ts` in the element folder (excluded from the manifest; mission-ui does not
+import mission-shell). Every story renders inside `shellFrame` with layout `settings`; each is tagged with its id
+(catalogue test, research R14). Light stories set `data-theme="light"` with a story-level decorator after the global
+dark one.
+
+| Id | Story | Seeded by | Width tag |
+|---|---|---|---|
+| SET-S-01 | Available (SET-03), `ready`, four rows | healthy inventory | `vw-1280` |
+| SET-S-02 | Needs attention (SET-04) with the Diagnostics link | degraded inventory, `diagnosticsLink` | `vw-1280` |
+| SET-S-03 | Needs attention, live default (no Diagnostics link) | degraded inventory | `vw-1280` |
+| SET-S-04 | Loading | `status: 'loading'` | — |
+| SET-S-05 | Read failed | `status: 'error'`, `notice` | — |
+| SET-S-06 | Never scanned | `status: 'empty'` | — |
+| SET-S-07 | Three rows (partial scan) | partial inventory | — |
+| SET-S-08 | All rows collapsed | `expandTool: null` | — |
+| SET-S-09 | Untested draft (Apply not submittable) | `saved[tool]` a string, `rows[tool].browsed`, `expandTool` | — |
+| SET-S-10 | Testing | `rows[tool].pending: 'test'`, `expandTool` | — |
+| SET-S-11 | Saved custom location | `saved[tool]` a string, `expandTool` | — |
+| SET-S-12 | Read-only (dashboard, no paths) | dashboard capabilities and inventory | — |
+| SET-S-13 | Mobile with long values | long location, version and project name | `vw-390` |
+| SET-S-14 | Available, light theme | as SET-S-01 | `vw-1280` |
+| SET-S-15 | Needs attention, light theme | as SET-S-02 | `vw-1280` |
+
+The tested state (Apply submittable) follows only the element's own Test of a typed draft; it is covered by the
+element's interaction tests and by the row model's Node tests, not by a story (spec FR-027 as amended).

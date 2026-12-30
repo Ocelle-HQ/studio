@@ -5,18 +5,49 @@ All 030 types (`CapabilitySet`, `ToolInventory`, `ToolObservation`, `Preferences
 030 defines them at `0fc34d08` and are not repeated here. Everything below is transient shell or element state: nothing
 is persisted (#75) and nothing crosses the host boundary except through 030's entry points.
 
+**Where types live**: route and controller types in mission-shell (`core/`, `controller/`). The External tools view
+types (`ExternalToolsView`, `RowState`, `TestCandidate`, `TestOutcome`, `RowFailure`, `ScreenNotice`, `Announcement`,
+`AnnouncementKey`, `SavedLocations`) are declared in `packages/mission-ui/src/logic/external-tools-types.ts`, exported
+from `packages/mission-ui/src/index.ts`, and imported with `import type` by `src/settings/**`,
+`src/controller/settings-port.ts` and `src/controller/snapshot.ts` (mission-ui cannot import mission-shell, and
+`scripts/typings.mjs` needs every element property type exported by mission-ui). Node code reaches the vocabulary only
+through `@moes-media/mission-ui/src/contract/settings/index` (research R1).
+
 ## Destination (extends `core/routes.ts`)
 
 ```ts
 type SettingsSection = 'general' | 'appearance' | 'tools' | 'diagnostics' | 'project' | 'dashboard-layout';
 type Destination = /* the seven existing members */
   | { readonly screen: 'settings'; readonly section: SettingsSection; readonly tool?: string };
-// LAYOUT.settings = 'settings'  (Layout gains 'settings')
+// LAYOUT.settings = 'settings'  (Layout gains 'settings'; mission-ui ShellLayout gains 'settings')
+
+interface NormalisedRoute {
+  destination: Destination;
+  canonical: boolean;
+  /** Settings routes only: 'landing' → the controller resolves the landing section; 'section' → the parsed section,
+   *  tool dropped because its segment failed the syntax. Absent for canonical and non-settings routes. */
+  settings?: 'landing' | 'section';
+}
 ```
 
-- `tool` is allowed only for `tools` and `diagnostics`, and only when `SettingsPort.isKnownTool(tool)`.
-- `isValidDestination` accepts a settings destination when the section is known and the tool rule holds.
+- `tool` is allowed only for `tools` and `diagnostics`; core checks its syntax (`^[a-z][a-z0-9-]{0,63}$`), the
+  controller checks membership through `SettingsPort.isKnownTool`.
+- `isValidDestination` accepts a settings destination when the section is known and the tool rule (section and
+  syntax) holds.
+- `parseRoute` returns the provisional `{ settings, general }` for a `'landing'` route (research R3).
 - Grammar and canonical forms: `contracts/settings-routes.md`.
+
+## Controller options and project state
+
+| Option | Public? | Meaning |
+|---|---|---|
+| `settings?: { inDevelopment?: boolean }` | yes (`ShellOptions`) | offer in-development sections (FR-011) |
+| `projectId?: string` | yes (`ShellOptions`) | the open project's identity for 030's binding (research R4) |
+| `settingsPort?: SettingsPort` | no (controller-only, like `afterRender`) | the settings session; `MissionShell.svelte` passes it |
+
+`setClient(client, route?, projectId?)` replaces client and identity together. **Project open** = `client !== null`.
+**Binding** = `projectId` when a project is open and an identity was given, else none. The project state is never
+unknown in the controller.
 
 ## SettingsPort (controller ↔ settings session; `src/controller/settings-port.ts`, types only)
 
@@ -25,14 +56,25 @@ type Destination = /* the seven existing members */
 | `isKnownTool(id): boolean` | id is one of 030's four tool ids |
 | `offer(state): SectionOffer \| 'pending'` | sections offered for `{ projectOpen, inDevelopment }`; `'pending'` until the first capability resolution settles |
 | `onOfferChange(listener): () => void` | the offer became resolved (once) |
-| `enterTools(projectKey)` / `leaveTools()` / `projectChanged(projectKey)` | visit boundaries for External tools (FR-035) |
-| `intent(name, detail)` | an External tools intent from the screen (the shell's intent table forwards it) |
+| `enterTools(binding)` / `leaveTools()` / `projectChanged(binding)` | visit boundaries for External tools (FR-035); `binding: string \| null` |
+| `intent(name, detail)` | an External tools intent from the screen, forwarded by the intent table; `name` is one of the four External tools intents (030's intent-name type), `detail` is undecoded |
+| `decodeDiagnostics(detail): { tool?: string } \| null` | decodes a `studio-open-diagnostics` detail with 030's decoder (null when it does not decode, an unknown tool included) |
 | `toolsView(): ExternalToolsView` | the screen's current data (for the snapshot) |
 | `subscribe(listener)` | session state changed (the controller re-emits its snapshot) |
+| `destroy()` | release (called by `MissionShell.svelte` on destroy) |
 
 `SectionOffer` = ordered list of offered `SettingsSection`s in sidebar order (General, Appearance, External tools,
 Diagnostics, Project settings, Dashboard layout). The settings landing section is its first element; empty means "no
 section" (FR-002, FR-008).
+
+## Intent commands (`IntentCommands` in `controller/shell-controller.ts`)
+
+| Command | Called by | Does |
+|---|---|---|
+| `settingsIntent(name, detail)` | table entries `studio-tool-test`, `studio-tool-browse`, `studio-settings-patch`, `studio-tools-rescan` on `studio-external-tools-screen` | forwards to `SettingsPort.intent(name, detail)`; nothing without a port |
+| `openDiagnostics(detail)` | table entry `studio-open-diagnostics` | decodes through `SettingsPort.decodeDiagnostics`; on success and with Diagnostics offered, pushes `{ settings, diagnostics, tool? }` and closes the drawer and flyout; otherwise nothing (FR-039) |
+
+`HostingTag` gains `'studio-external-tools-screen'`. No entry for `studio-open-setup-guidance` (research R12).
 
 ## Section-to-capability table (`src/settings/sections.ts`)
 
@@ -42,8 +84,8 @@ section" (FR-002, FR-008).
 | Appearance | `settings.read` | — | yes |
 | External tools | `tools.observe` | — | no |
 | Diagnostics | `diagnostics.read` | — | yes |
-| Project settings | `settings.read` | open project | yes |
-| Dashboard layout | `settings.read` | open project | yes |
+| Project settings | `settings.read` | project open | yes |
+| Dashboard layout | `settings.read` | project open | yes |
 
 An in-development section is offered only with `ShellOptions.settings.inDevelopment === true` (default `false`, FR-011).
 
@@ -54,27 +96,36 @@ An in-development section is offered only with `ShellOptions.settings.inDevelopm
 | `actionMounted` | boolean | offer resolved and non-empty (FR-008) |
 | `actionPressed` | boolean | destination is `settings` (FR-031a) |
 | `offer` | `SectionOffer \| 'pending'` | from the port |
-| `pendingRoute` | string \| null | a settings route waiting for FR-033 |
+| `pendingRoute` | string \| null | a settings route waiting for the capability resolution (FR-033) |
 | `returnPoint` | `{ destination: Destination; token: number } \| null` | set on arriving in Settings from outside; cleared on arriving outside (FR-032) |
 | `closeLabel` | `'missions' \| 'projects'` | `projects` when close goes to the picker (FR-031b) |
+| `closeRoute` | string | canonical route of the close target (the back item's `href`) |
+| `projectName` | string \| null | the open project's name from the existing project chrome read, for the project group heading |
 | `tools` | `ExternalToolsView \| null` | when the destination is `settings/tools` |
 
 Transitions:
 
+- **Resolve** a settings route: syntax (core) → wait while the offer is `'pending'` → membership (`isKnownTool`) →
+  offer (landing section, or the default destination when the offer is empty) → notify. Settings destinations are
+  exempt from the desktop null-client coercion to `projects` (research R4).
 - **Enter** (any arrival in `settings` from a non-settings destination): `returnPoint = { destination: previous,
   token: ++n }`; notification per the existing rules (push for `navigate`, none for a canonical host route).
+- **Settings navigation** (section item, back item, `openDiagnostics`): `drawerOpen = false`, `flyoutOpen = false`.
 - **Close** (Settings action while pressed, sidebar back item): navigate (push) to `returnPoint.destination`, or to the
-  default destination when there is none.
+  default destination when there is none (`/projects` for a null client on the desktop).
 - **Arrive outside** (close, Back, host route, intent): `returnPoint = null`; the view restores focus when the arrived
-  destination deep-equals the cleared return destination, else focuses content (FR-032).
-- **Offer change** (project opens or closes, offer resolves): recompute; if the current section is no longer offered,
-  replace to the landing section, or to the default destination when the offer is empty (FR-002, FR-008).
+  destination deep-equals the cleared return destination, else focuses the main content region (FR-032).
+- **Offer change** (`setClient`, offer resolves): recompute; if the current section is no longer offered, replace to
+  the landing section, or to the default destination when the offer is empty (FR-002, FR-008).
+- **Client change while External tools is shown**: `SettingsPort.projectChanged(binding)`.
 
 ## Focus return (view; `src/ui/focus-return.ts`)
 
 `{ token: number; target: Element | null }`. Recorded in the synchronous snapshot subscriber when
-`returnPoint.token` changes (deep active element across shadow roots). Used once after `tick()` on arrival at the return
-destination; dropped when the token clears.
+`returnPoint.token` changes (deep active element across shadow roots; for entry by the Settings action, the action).
+Used once after `tick()` on arrival at the return destination; dropped when the token clears. Pure decision:
+`focusPlan({ arrivedIsReturn, recorded: { connected, focusable } | null })` → `'recorded' | 'content'`; `'content'`
+calls the frame's public `focusContent()`.
 
 ## ExternalToolsView (session → controller snapshot → screen properties)
 
@@ -82,51 +133,93 @@ destination; dropped when the token clears.
 |---|---|---|
 | `status` | `'loading' \| 'error' \| 'empty' \| 'ready'` | FR-035 view state |
 | `inventory` | `ToolInventory \| null` | newest issued accepted inventory (read or rescan, FR-036) |
-| `saved` | `Record<ToolId, string \| null> \| 'unknown'` | accepted snapshot's device scope (`unknown` without one) |
+| `saved` | `SavedLocations` = `Record<ToolId, string \| null> \| 'unknown'` | accepted snapshot's device scope (`unknown` without one) |
 | `capabilities` | `CapabilitySet` | resolved once per mount |
-| `notice` | `FailureCode \| null` | screen-level read or rescan failure (FR-038) |
+| `notice` | `ScreenNotice \| null` = `{ kind: 'read-inventory' \| 'read-snapshot' \| 'rescan'; code: FailureCode }` | screen-level failure (FR-038); with `status: 'error'` it is the error state's text |
 | `expandTool` | `ToolId \| null` | route tool, applied on the first accepted inventory and on in-section route changes (FR-041) |
-| `expandSeq` | number | increments each time `expandTool` must be (re)applied, so the element applies it once per change |
+| `expandSeq` | number | increments each time `expandTool` must be (re)applied; reset to 0 on `enterTools` and then set for the entry |
 | `rows` | `Record<ToolId, RowState>` | per tool |
 | `rescanPending` | boolean | FR-021 |
 | `patchPending` | boolean | FR-040 (session-level, survives the visit) |
-| `announcement` | `{ seq: number; text: AnnouncementKey } \| null` | one per completed action (FR-022) |
-| `inDevelopment`, `diagnosticsOffered` | boolean | for the Diagnostics link (FR-016) |
+| `announcements` | `readonly Announcement[]` | the visit's announcements, oldest first, at most 16 (oldest dropped); emptied on `enterTools` |
+| `diagnosticsLink` | boolean | the Diagnostics section is offered (FR-016) |
+
+`Announcement` = `{ seq: number; key: AnnouncementKey; tool?: ToolId; code?: FailureCode; status?: string }`. `seq`
+increases across the mount; the element speaks every announcement with a `seq` greater than the last it spoke, in
+order (a fresh element starts at 0, and the list is empty at entry).
 
 ### RowState
 
 | Field | Type | Rule |
 |---|---|---|
-| `pending` | `'test' \| 'browse' \| null` | the row's pending request (project-bound tests drop pending on project change) |
+| `pending` | `'test' \| 'browse' \| null` | the row's own pending request |
 | `pendingCandidate` | `TestCandidate \| null` | for FR-021 repeat detection |
-| `test` | `{ candidate: TestCandidate; outcome: { ok: true; observation: ToolObservation } \| { ok: false; code: FailureCode } } \| null` | latest accepted test answer |
-| `browsed` | `{ seq: number; location: string } \| null` | latest accepted successful browse (element makes it the draft if unedited, R8) |
-| `failure` | `FailureCode \| null` | latest row failure (test, browse, apply, reset) |
-| `resetToAutomatic` | number | increments on a successful reset, so the element switches the row to Automatic (FR-018) |
+| `test` | `{ candidate: TestCandidate; outcome: TestOutcome } \| null`, `TestOutcome` = `{ ok: true; observation: ToolObservation } \| { ok: false; code: FailureCode }` | latest accepted test answer, or the decode refusal `invalid-value` for a relative candidate (FR-020) |
+| `browsed` | `{ seq: number; location: string } \| null` | latest accepted successful browse; the element applies it (research R8) |
+| `failure` | `RowFailure \| null` = `{ kind: 'test' \| 'browse' \| 'apply' \| 'reset'; code: FailureCode }` | latest row failure to show |
+| `applied` | number | increments on an accepted successful device patch that set this tool; the element clears the draft and stays in Custom |
+| `resetToAutomatic` | number | increments on an accepted successful reset of this tool; the element switches the row to Automatic |
 
-## Element-internal row state (`studio-external-tools-screen`)
+Initial value (and value after `enterTools`): all `null`, counters 0.
 
-| Field | Rule |
-|---|---|
-| `expanded` | at most one row (FR-017) |
-| `mode` | seeded on first expansion in a visit: Custom with empty draft when `saved[tool]` is a string, else Automatic |
-| `draft` | text; every edit increments `revision` |
-| `revision` | number |
-| `testIssuedAt` | `{ candidate, revision }` when Test was emitted |
-| `testedOk` | true only when `rows[tool].test` is `ok` with an `available` observation, its candidate equals the current draft, and `revision === testIssuedAt.revision` (FR-018, FR-037) |
+## Session transitions (`src/settings/external-tools.ts`)
 
-Apply is submittable iff `mode === 'custom'`, `draft !== ''`, `testedOk`, `rows[tool].pending === null` and
-`!patchPending`.
+- **enterTools(binding)**: start a visit `{ id: ++visit, binding }`; reset `announcements`, every `RowState`, `notice`,
+  `expandSeq`; `status = 'loading'`; issue the inventory read and (with `settings.read`) the snapshot read under
+  `binding`. `patchPending` is kept (SPEC-3-05).
+- **leaveTools()**: end the visit; answers of its requests are still accepted by the helper (which settles them) but
+  change nothing shown and add no announcement, except that a settled device patch clears `patchPending`.
+- **projectChanged(binding)**: the visit's binding becomes `binding`; for every tool `RowState.test = null`,
+  `acceptedTest[tool] = null`, `pending: 'test'` → `null` with `pendingCandidate = null`; `rescanPending = false`;
+  re-issue the inventory and snapshot reads under the new binding (the shown values stay until their answers are
+  accepted). Pending browse and `patchPending` continue (project-independent).
+- **intent(name, detail)**: decode first (`decodeIntentPayload`); a relative test candidate → `RowState.test =
+  { candidate, outcome: { ok: false, code: 'invalid-value' } }` with an announcement, no request; any other decode
+  failure → nothing. Then the capability and `offerAction` check (refusal shows nothing), then the repeat and pending
+  checks (FR-021, FR-040), the shell Apply check (FR-018), then the entry point.
 
-## Session-internal state (`src/settings/external-tools.ts`)
+## Session-internal state
 
 - `late`: one `LateResults` instance per mount (`createLateResults()`).
 - `inventoryIssue`: issue counter; each inventory request (read or rescan) records its order; the shown inventory
   records its order (FR-036).
-- `acceptedTest[tool]`: `{ candidate, available: boolean, issueOrder }` for the shell's Apply check (R7).
-- `visit`: `{ id, projectKey } | null`; answers whose visit ended are settled but not shown or announced (SPEC-3-05).
+- `acceptedTest[tool]`: `{ candidate, available: boolean, issueOrder }` for the shell's Apply check (FR-018).
+- `visit`: `{ id, binding } | null`.
 
-## Announcement keys (copy in `src/ui/copy` overrides; wording fixed in the copy table, FR-038)
+## Element-internal row state (`studio-external-tools-screen`, rules in `src/logic/external-tools-row.ts`)
 
-`test-available`, `test-not-available(status)`, `test-failed(code)`, `apply-done`, `apply-failed(code)`,
-`reset-done`, `reset-failed(code)`, `rescan-done`, `rescan-failed(code)`, `browse-failed(code)`.
+| Field | Rule |
+|---|---|
+| `expanded` | at most one row (FR-017); set from row activation and from `ocelle-disclosure-toggle` |
+| `mode` | seeded on the row's first expansion in the visit (the element lives for the visit: the view keeps one element across route changes within External tools and creates a new one on entry): Custom with empty draft when `saved[tool]` is a string, else Automatic |
+| `draft` | text; updated on the native `input` event and on `ocelle-form-input-change`; every edit increments `revision` |
+| `revision` | number, 0 at creation |
+| `testIssuedAt` | `{ candidate, revision }` when Test was emitted |
+| `browseIssuedAt` | `{ revision }` when Browse was emitted |
+| `lastBrowsedSeq`, `lastApplied`, `lastReset`, `lastExpandSeq`, `lastSpokenSeq` | the last values acted on (0 at creation) |
+| `testedOk` | true only when `rows[tool].test` is `ok` with an `available` observation, its candidate equals the current draft, and `revision === testIssuedAt.revision` (FR-018, FR-037) |
+
+Rules:
+
+- Apply submittable iff `mode === 'custom'`, `draft !== ''`, `testedOk`, `rows[tool].pending === null` and
+  `!patchPending`. Test submittable iff the draft is non-empty in Custom (always in Automatic) and the row has no
+  pending test of the same candidate.
+- A new `browsed.seq` becomes the draft (untested, `revision` incremented) only when `mode === 'custom'` and either
+  `revision === browseIssuedAt.revision`, or no Browse was emitted and `revision === 0` (a draft never edited, the
+  data-seeded story case of FR-027); otherwise it is ignored.
+- A new `applied` value clears the draft (stays Custom, focus to the draft field); a new `resetToAutomatic` value sets
+  Automatic and discards the draft (focus to the mode choice).
+- A new `expandSeq` expands `expandTool` (none when the inventory has no row for it); later inventories do not change
+  `expanded`.
+- `busy` for a control whose own request is pending; `disabled` for the empty or untested gates.
+- Controls render only when `offerAction(observation, capabilities, action)` allows them; Rescan only with
+  `tools.scan`; never a setup-guidance control.
+
+## Copy (owner: `packages/mission-ui/src/logic/external-tools-copy.ts`)
+
+The element alone turns announcement keys, failure codes and statuses into words; the shell passes keys and codes.
+The wording is fixed in `contracts/external-tools-screen.md` § Copy (FR-038).
+
+Announcement keys: `test-available`, `test-not-available` (with `status`), `test-automatic` (with `status`),
+`test-failed` (with `code`), `apply-done`, `apply-failed` (with `code`), `reset-done`, `reset-failed` (with `code`),
+`rescan-done`, `rescan-failed` (with `code`), `browse-failed` (with `code`).

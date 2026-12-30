@@ -1,8 +1,9 @@
 # Research: Settings navigation and the External tools screen
 
 Inputs: the approved spec (gate `9ceac516`), spec check 3 (`reviews/spec/check-3.md`) with the operator's answer
-SPEC-3-01 = (b), and mission 030's design at `0fc34d08` (plan approved, OQ-1 = yes), read with `git show` only. File
-references are to `main` at `d4d06504` unless they name 030.
+SPEC-3-01 = (b), mission 030's design at `0fc34d08` (plan approved, OQ-1 = yes), read with `git show` only, and plan
+squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisions. File references are to `main` at
+`d4d06504` unless they name 030.
 
 ## R1. What 030 delivers that this mission calls
 
@@ -10,20 +11,39 @@ references are to `main` at `d4d06504` unless they name 030.
   - from `@moes-media/mission-shell/shell` (030 `src/settings/host-settings.ts`, `src/core/late-results.ts`):
     `safeCapabilities`, `safeReadToolInventory`, `safeReadPreferences`, `safeTestTool`, `safeBrowseExecutable`,
     `safeApplyPreferencesPatch`, `safeRescanTools`, `createLateResults`, and the types `SettingsResult`,
-    `RequestEnvelope`, `PatchDetail`, `TestToolRequest`, `BrowseRequest`, `CapabilitySet`, `LateResults`;
-  - from `@moes-media/mission-ui` (030 `src/contract/settings/`): the vocabulary types, the literal constants
-    (capability names, tool ids, intent names, failure codes), `decodeIntentPayload`, `viewingImpact`,
+    `RequestEnvelope`, `PatchDetail`, `TestToolRequest`, `BrowseRequest`, `CapabilitySet`, `LateResults`. Inside the
+    shell package, `src/settings/**` imports them from their modules (`../settings/host-settings`,
+    `../core/late-results`), as 030's own files do;
+  - from mission-ui's settings vocabulary (030 `src/contract/settings/`): the vocabulary types, the literal constants
+    (capability names, tool ids, intent names, failure codes, subject names), `decodeIntentPayload`, `viewingImpact`,
     `inventoryTotals`, `offerAction`, `offeredActions`, `isAbsoluteLocation`;
   - from `@moes-media/mission-shell/testing`: `settingsFixtures` and `createSettingsFixtureHost`.
+- **Import paths (030 research R4, plan D6)**: the mission-ui root registers every element and imports the removed
+  `@spec-kitty/*` packages, so it does not load in Node. Therefore:
+  - every runtime import of the vocabulary in Node code (`packages/mission-shell/src/settings/**`,
+    `src/testing.ts`, `src/client/settings-controllable.ts`, `test/logic/**`) uses the deep path
+    `@moes-media/mission-ui/src/contract/settings/index`;
+  - the pure screen modules of this mission (`packages/mission-ui/src/logic/external-tools-*.ts`, R7) import the
+    vocabulary relatively (`../contract/settings/index`), and Node tests import them by their deep path
+    (`@moes-media/mission-ui/src/logic/external-tools-row` and so on);
+  - the element imports the vocabulary relatively (`../../contract/settings/index`);
+  - `src/{core,controller,intents}` of mission-shell import mission-ui only with `import type` (layering);
+  - only the Svelte view and the element use the mission-ui root.
+- **Module-graph check**: a new logic test `test/logic/settings-module-graph.test.ts` walks the imports of
+  `src/settings/session.ts`, `src/client/settings-controllable.ts` and of mission-ui's `src/logic/external-tools-*.ts`
+  and asserts that none reaches an `elements/` module, `lit` or `@spec-kitty/*` (positive control: the walk of
+  mission-ui `src/index.ts` does reach `elements/`). It follows 030's settings-module-graph assertion
+  (`settings-parity.test.ts`) and does not edit 030's test.
 - **Rationale**: 030's "Consumer surface for mission 029" and its plan D12 name these as the public surface; FR-030
-  forbids anything more.
+  forbids anything more. Following the root import literally would crash the CI-gated logic project on import (squad
+  PLAN-CORRECTNESS-1-002).
 - **Alternatives**: calling the new `ShellHost` members directly (rejected: 030 makes the guarded entry points the only
   callers, and its `settings-surface.test.ts` asserts it).
-- **Known 030 gaps to recheck when 030 lands** (recorded, not assumed): the place of the OQ-1 check in
-  `safeApplyPreferencesPatch`'s check order; how `accept` tells project-bound from project-independent subjects
-  (presumably the binding passed to `issue`); the `options` of `createSettingsFixtureHost`. Task T001 of every phase
-  that uses them reads the landed code first; a difference that would need a contract addition stops the phase and
-  returns to triage (FR-030).
+- **Entry condition and known 030 gaps**: phase 1 starts only after 030 is merged to `main` and `main` is merged into
+  this branch (no rebase). Task T001 of phase 1 records the landed 030 commit and diffs its exports, the `options` of
+  `createSettingsFixtureHost`, the place of the OQ-1 check in `safeApplyPreferencesPatch`'s check order and how
+  `accept` tells project-bound from project-independent subjects (the binding passed to `issue`) against this
+  section. A difference that needs a contract addition stops the phase and returns to triage (FR-030).
 
 ## R2. Where the settings logic lives (shell layering)
 
@@ -32,20 +52,26 @@ references are to `main` at `d4d06504` unless they name 030.
   030 runtime functions: the section offer, the known tool ids, capability resolution, the late-result helper, the
   External tools reads and the intent-to-entry-point mapping. The controller (`src/controller/`) talks to it only
   through a structural interface `SettingsPort` declared in `src/controller/settings-port.ts` (types only), injected
-  through `ShellControllerOptions.settings`. `src/ui/mount.ts` and `MissionShell.svelte` create the session and pass it
-  in.
+  through a **controller-only** option `ShellControllerOptions.settingsPort` (not part of `ShellOptions`, like
+  `afterRender`).
+- **Who creates the session**: `src/ui/MissionShell.svelte`, next to the controller, in the same `untrack` block, from
+  `options.host` and `options.settings`; it passes the session as `settingsPort` and releases it in `onDestroy`.
+  `src/ui/mount.ts` does not create the session (it only mounts `MissionShell`, and forwards `setClient`'s new
+  `projectId` argument, R4), so a Svelte host that renders the exported `MissionShell` gets Settings exactly as
+  `mountShell` does (squad PLAN-SVELTE-1-003).
 - **Rationale**: the layering block of `eslint.config.mjs` (lines 476-500) forbids runtime imports of
   `@moes-media/mission-ui` in `src/{core,controller,intents}`, and `lint:data-driven` forbids spelling settings
   literals outside mission-ui's `contract/settings/`. `src/settings/` is outside the layering block (030 already puts
   `host-settings.ts` there with runtime imports). Injection mirrors `scheduler` and `clock`, so the controller stays
-  testable in Node with a fake port.
+  testable in Node with a fake port; composition tests (R9) also wire the real session.
 - **Alternatives**: (a) import settings constants into `core/routes.ts` (rejected: breaks layering); (b) put the
-  External tools state in the Svelte view (rejected: untestable in the CI-gated Node project, see R9).
+  External tools state in the Svelte view (rejected: untestable in the CI-gated Node project, see R9); (c) create the
+  session in `mount.ts` (rejected: it would have to cross public `ShellOptions`, and Svelte hosts would get none).
 - **030 guard**: 030's `test/logic/settings-surface.test.ts` asserts that `Shell.svelte`, `src/ui/**` and
   `src/controller/**` never reference a settings entry point. This design keeps that true: only `src/settings/**`
-  calls `safe*`; `src/ui/mount.ts` imports the session factory, not an entry point. If the landed guard matches
-  by module rather than name, the phase amends the guard to allow exactly `src/ui/mount.ts` → `src/settings/session`
-  and records why (a test amendment, not a contract change).
+  calls `safe*`; `MissionShell.svelte` imports the session factory `createSettingsSession`, not an entry point. If
+  the landed guard matches by module rather than by name, phase 1 amends it to allow exactly the edge
+  `src/ui/MissionShell.svelte` → `src/settings/session` and records the amendment and why (R13).
 
 ## R3. Route grammar
 
@@ -53,59 +79,135 @@ references are to `main` at `d4d06504` unless they name 030.
   `core/routes.ts`, with `SettingsSection` = `general | appearance | tools | diagnostics | project | dashboard-layout`
   and layout `settings`. Canonical routes: `/settings/general`, `/settings/appearance`, `/settings/tools`,
   `/settings/tools/<tool>`, `/settings/diagnostics`, `/settings/diagnostics/<tool>`, `/settings/project`,
-  `/settings/dashboard-layout`. `/settings` alone is not canonical: it resolves to the landing section with one
-  replace (FR-002). The tool segment is checked syntactically in `core` (`^[a-z][a-z0-9-]{0,63}$`) and for membership
-  by the controller through `SettingsPort.isKnownTool` (FR-003: an unknown id → the section without a tool, one
-  replace).
+  `/settings/dashboard-layout`.
+- **Pure results for non-canonical settings routes** (squad PLAN-CORRECTNESS-1-006, -007): `normaliseRoute` returns,
+  beside `destination` and `canonical`, an optional `settings` resolution marker:
+  - `/settings`, an unknown section, an extra segment, a trailing slash, an empty segment or bad percent-encoding
+    under `/settings/`: `destination = { screen: 'settings', section: 'general' }` (provisional: the first section in
+    sidebar order), `canonical: false`, `settings: 'landing'`. The controller replaces the provisional section with the
+    actual landing section from the offer (FR-002);
+  - `tools` or `diagnostics` with a tool segment that fails the syntax `^[a-z][a-z0-9-]{0,63}$` (for example
+    `/settings/tools/Git`): `destination = { screen: 'settings', section }` without a tool, `canonical: false`,
+    `settings: 'section'`. This is the same result as an unknown tool id (FR-003); the regex only bounds what reaches
+    `isKnownTool`;
+  - a syntactically valid tool segment keeps the tool in the pure result; membership is checked by the controller
+    through `SettingsPort.isKnownTool` (unknown id → the section without a tool, one replace).
+  - The public `parseRoute(route, mode)` returns `normaliseRoute(...).destination`, so for a non-canonical settings
+    route it returns the provisional destination above; its documentation says so. Non-settings routes keep their
+    results unchanged (the Missions fallback still applies to every route outside `/settings`).
 - **Rationale**: section slugs are this mission's own vocabulary, not 030 literals, so they may live in core; tool ids
-  are 030 literals and are checked through the port. The two-step check keeps `parseRoute` total and pure.
+  are 030 literals and are checked through the port. The marker lets the controller tell "landing" from "this
+  section" without core seeing the offer, and keeps `parseRoute` total and pure.
 - **Alternatives**: `/settings?section=` (rejected: the grammar has no query part today); tool ids as a route-level
-  enum in core (rejected: data-driven lint).
+  enum in core (rejected: data-driven lint); routing every unparsed settings route to Missions (rejected: FR-002).
 
-## R4. Waiting for capabilities and the project state (FR-033)
+## R4. Capability wait, project state and project identity (FR-007, FR-033, operator fork F1 = a)
 
-- **Decision**: the controller keeps a **pending settings route** while `SettingsPort.offer()` is not yet resolved
-  (the first `safeCapabilities` call has not settled) or, for a project section, while the client state is unknown.
-  It shows the `settings` layout in view state `loading`, mounts no Settings action, sends no notification, and on
-  resolution runs the ordinary resolution once (no notification when canonical, one replace when it falls back,
-  FR-002). Routes outside Settings never wait.
-- **Rationale**: 030's capabilities member may be async; a startup deep link would otherwise fall back before the
-  answer (SPEC-1-07). 030 defines no timeout and the spec adds none.
+- **Project identity source**: `ShellOptions` and `ShellControllerOptions` gain `projectId?: string`, and
+  `ShellController.setClient` / `MountedShell.setClient` gain an optional third argument `projectId?: string`
+  (`setClient(client, route?, projectId?)`). The client and its project identity change together. It is not a
+  `ShellHost` member and not a contract addition (FR-030); it is a shell mount option (`contracts/shell-options.md`).
+- **Controller terms**: a project is **open** exactly when the controller's `client !== null`. The **binding** of a
+  project-bound request (030 FR-026 table: inventory read, snapshot read, test, rescan) is the given `projectId` when a
+  project is open and an identity was given, and none otherwise (no client, or an older caller that gives no
+  identity). The project state is never **unknown** in the controller: it is known synchronously at construction and
+  at each `setClient`. So FR-033's project wait resolves at once; only the capability wait can hold a settings route
+  (spec Assumptions).
+- **Project change**: any `setClient` call while External tools is shown (a different client or identity) calls
+  `SettingsPort.projectChanged(binding)` (data-model § Transitions).
+- **Capability wait**: the controller keeps a **pending settings route** while `SettingsPort.offer()` is `'pending'`
+  (the first `safeCapabilities` call has not settled). It shows the `settings` layout in view state `loading`, mounts
+  no Settings action, sends no notification, and on resolution runs the ordinary resolution once (no notification when
+  canonical, one replace when it falls back, FR-002). Routes outside Settings never wait.
+- **Null-client coercion** (squad PLAN-ARCHITECTURE-1-005): today `coerce` (`shell-controller.ts:240-242`) sends every
+  non-picker destination to `projects` for a null client on the desktop. Settings destinations are exempt: with a null
+  client a settings destination stays in Settings, and a project section falls back to the landing section through
+  the offer (`projectOpen: false`). The dashboard's "No project is open." shell error applies to non-settings layouts
+  only. Every existing null-client route keeps its result, and the existing null-client tests stay unchanged.
 - **Capabilities are resolved once per mount** (they describe the host, not the project). `setClient` does not
-  re-resolve them.
+  re-resolve them; it recomputes the offer (project open or not).
+- **Rationale**: 030 needs the open project's identity for the envelope and for `accept(subject, result,
+  currentProject)`, and its snapshot rule requires `project.projectId` to equal the echoed identity; nothing in the
+  shell holds that identity today. 030 defines no capability timeout and the spec adds none.
 
-## R5. Return point and focus restore (FR-005, FR-031, FR-032)
+## R5. Return point and focus restore (FR-005, FR-031, FR-032; operator forks F2 = a, F3 = a)
 
 - **Decision**: split by layer. The controller keeps the return **destination** and a monotonically increasing
   `returnToken` in the snapshot; it decides where close and Back go. The view keeps the **focus target**:
   `src/ui/focus-return.ts` records the deep active element (walking `shadowRoot.activeElement`) synchronously in the
-  snapshot subscriber when the token changes, before Svelte flushes the DOM; after `tick()` on arriving at the return
-  destination it focuses that element if it is still connected and focusable, otherwise calls the frame's
-  `focusContent()` (the `[data-focus-target]` main region, `sk-mission-shell.ts:533`).
+  snapshot subscriber when the token changes, before Svelte flushes the DOM. That is the element focused when Settings
+  was entered: for entry by the Settings action, the action itself, which stays mounted in the top bar (spec FR-005 as
+  amended). After `tick()` on arriving at the return destination it focuses that element if it is still connected and
+  focusable, otherwise it calls the frame's public `focusContent()` (the main content region, spec FR-005, FR-032).
+  Arriving outside Settings at a destination other than the return destination calls `focusContent()`.
+- **Pure part**: `focus-return.ts` exports a pure decision `focusPlan({ arrivedIsReturn, recorded: { connected,
+  focusable } | null })` → `'recorded' | 'content'`, imported by a Node logic test; the DOM part (recording, focusing)
+  is tested in the browser (R9).
+- **Frame**: `sk-mission-shell`'s `focusContent()` (today `private`, `sk-mission-shell.ts:533`) becomes a public
+  method, additive, in phase 2, recorded in the manifest, the generated `elements.d.ts` and the changelog (R6).
+- **Settings navigation closes the overlay** (squad PLAN-A11Y-1-001): the frame closes its drawer and flyout only on
+  `sk-navigate`, and the settings sidebar's items are handled by the controller, which emits none. So every settings
+  navigation started from the settings sidebar or the External tools screen (a section item, the back item,
+  `studio-open-diagnostics`) sets `drawerOpen` and `flyoutOpen` to false in the controller, the same as the frame's
+  `navigate` reason. Focus then goes to the main content region for a section switch, and to the FR-005 target for
+  close.
 - **Rationale**: the controller has no DOM; the shell does no focus management today (survey: none in
   `mission-shell/src`). `controller.subscribe` callbacks run synchronously on emit, so the old focus is still in place
-  when the token changes.
-- **Alternatives**: keep the element in the controller (rejected: DOM in a pure module).
+  when the token changes. The mission screen is re-created per destination (`MissionShell.svelte:100`), so an
+  in-screen element would never survive the visit; restoring to the invoker is the standard pattern.
+- **Tests enter by keyboard**: the browser focus tests reach the Settings action with real keyboard input (Tab to the
+  action, then Enter), not a scripted `click()` (squad PLAN-A11Y-1-008).
+- **Alternatives**: track the last in-content element and re-find it after re-mount (fork option b, not chosen); keep
+  the previous screen mounted and inert (fork option c, not chosen); keep the element in the controller (rejected:
+  DOM in a pure module).
 
 ## R6. The settings frame inside today's `sk-mission-shell`
 
-- **Decision**: add one layout value `settings` to `sk-mission-shell` (additive, FR-012). In that layout the frame draws
-  no nav items, no rail and no project or mission head of its own. It renders the `sidebar-section` slot as the
-  sidebar's content at the expanded tier, in the flyout at the collapsed tier and in the drawer at the mobile tier,
-  with the sidebar label "Settings sidebar". At the collapsed tier the icon column holds only the flyout toggle. The
-  shell composes the sidebar itself in `src/ui/SettingsSidebar.svelte` from `ocelle-nav-item` (one per offered
-  section, `current="page"` on the current one), two group headings and a final "Back to missions" / "Back to
-  projects" `ocelle-nav-item`, and slots it into `sidebar-section`. The top-bar Settings action is an `ocelle-button`
-  with `aria-pressed`, in the existing `top-bar-actions` slot.
+- **Decision**: add one layout value `settings` to `sk-mission-shell` and to mission-ui's `ShellLayout`
+  (`src/shell-types.ts`), additive (FR-012). In that layout the frame draws no nav items, no rail, no project or
+  mission head of its own, and no section navigation landmark (no empty `<nav aria-label="Section navigation">`). It
+  renders the `sidebar-section` slot as the sidebar's content at the expanded tier, in the flyout at the collapsed
+  tier and in the drawer at the mobile tier, with the sidebar label "Settings sidebar".
+- **Collapsed-tier flyout toggle** (squad PLAN-A11Y-1-002): in layout `settings` the icon column holds one
+  frame-owned button, the settings flyout toggle, with the accessible name "Settings sections", `aria-expanded` and
+  `aria-controls` following `flyoutOpen` and the flyout's id. It activates with Enter and Space and dispatches the
+  frame's existing flyout toggle event (no new event). The frame's flyout trigger (`currentIcon()`) returns it in
+  layout `settings`, so Escape and outside-close return focus to it.
+- **Sidebar composition**: the shell composes the sidebar in `src/ui/SettingsSidebar.svelte` and slots it into
+  `sidebar-section`:
+  - one `<nav aria-label="Settings">` landmark;
+  - two groups, each a list (`<ul>`) labelled by its heading through `aria-labelledby`; headings are level 2 (below
+    the page's main heading): "Application" (General, Appearance, External tools, Diagnostics) and the project group,
+    whose heading is the open project's full name from the shell's existing project chrome read ("Project" until that
+    read answers); long names wrap, with the full name in the heading text;
+  - one `ocelle-nav-item` per offered section, with `href` set to the section's canonical route, `label`, and
+    `current="page"` on the current one;
+  - a final "Back to missions" / "Back to projects" `ocelle-nav-item` whose `href` is the canonical route of the close
+    target. It is a link and activates with Enter (spec FR-031 as amended, operator fork F4 = c).
+  The Svelte component intercepts the items' activation (`preventDefault`) and calls the controller, emitting no
+  `studio-` event (FR-034).
+- **Settings action**: an `ocelle-button` with `aria-pressed`, accessible name "Settings", in the existing
+  `top-bar-actions` slot (`src/ui/SettingsAction.svelte`); a button, so Enter and Space.
+- **Pure sidebar model**: `src/ui/settings-navigation.ts` (pure, like `navigation.ts`) computes the groups, items,
+  current item, back-item label and its target route from the snapshot; Node logic tests import it (R9).
+- **Ocelle tokens** (squad PLAN-A11Y-1-004): Ocelle elements need `@ocelle/tokens`' `tokens.css`. mission-shell gains
+  workspace dependencies on `@ocelle/elements` and `@ocelle/tokens`. The stylesheet is loaded by the mission-shell
+  browser test setup (`test/setup/browser.ts`) and imported by the new mission-ui browser test files. The Storybook
+  preview still imports `@spec-kitty/*` and cannot load (R9); replacing its imports is #9 to #14's, and the host pages
+  are #79 and #85's (plan Risks).
+- **Changelog**: `packages/mission-ui/CHANGELOG.md` is created with entries for the additive `settings` layout value
+  (phase 1), the settings flyout toggle and the public `focusContent()` (phase 2) and the new element (phase 4)
+  (FR-012).
 - **Rationale**: `ShellNavItem` has no groups (`shell-types.ts:27`) and the frame renders it with `sk-shell-nav-item`,
   not Ocelle; the triage asked for an Ocelle-built sidebar in today's sidebar region (Q2 = c). `ocelle-nav-item` is a
-  link (`href`, `label`, `current`, `compact`; no events), so the Svelte component intercepts its activation and calls
-  the controller, emitting no `studio-` event (FR-034). `ocelle-button` supports `aria-pressed` (vendored manifest).
+  link (`href`, `label`, `current`, `compact`; no events). `ocelle-button` supports `aria-pressed` (vendored
+  manifest).
 - **Alternatives**: (a) reuse the `project` layout with no nav items (rejected: wrong sidebar label "Project sidebar",
   project head and footer shown); (b) extend `ShellNavItem` with groups (rejected: still renders non-Ocelle items and
-  widens a mission-ui type #14 will replace).
-- **Consequence**: `packages/mission-shell` gains a workspace dependency on `@ocelle/elements` (registration of the
-  three element modules it renders). Recorded in the package manifest; `pnpm vendor:check` unaffected.
+  widens a mission-ui type #14 will replace); (c) the back item as an `ocelle-button` (fork option a, not chosen).
+- **Consequence**: `packages/mission-shell/package.json` and `pnpm-lock.yaml` change (two workspace dependencies);
+  `pnpm vendor:check` unaffected. `scripts/typings.mjs` reads only mission-ui's manifest, so Ocelle attributes used in
+  the new Svelte files are not type-checked (plan Risks).
 
 ## R7. The External tools screen element
 
@@ -115,86 +217,218 @@ references are to `main` at `d4d06504` unless they name 030.
   source, location, viewing impact), `ocelle-segmented-choice` (Automatic/Custom), `ocelle-form-input` (draft),
   `ocelle-button` (Browse, Test connection, Apply, Reset to automatic, Rescan), `ocelle-notice` (failures, scope
   statement), `ocelle-metric` (totals), `ocelle-empty-state` (never scanned, read failed), `ocelle-link`
-  (Diagnostics). It takes all data as properties (contract `contracts/external-tools-screen.md`) and emits only the
-  030 intents. Expansion state, the mode choice and the draft text are internal UI state of the element (like an
-  input's value): the element seeds a row's mode from the saved value it is given (FR-018) and reports the draft only
-  inside the intents it emits. **No new event** is added (FR-030).
+  (Diagnostics). It takes all data as properties (`contracts/external-tools-screen.md`) and emits only the 030
+  intents. Expansion state, the mode choice and the draft text are internal UI state of the element (like an input's
+  value). **No new event** is added (FR-030).
+- **Pure modules** (operator fork F5 = a): the element's decisions live in pure modules under
+  `packages/mission-ui/src/logic/` that a CI-gated Node test can import by deep path; the element only renders their
+  results and wires events:
+  - `external-tools-types.ts`: `RowState`, `TestCandidate`, `TestOutcome`, `RowFailure`, `ScreenNotice`,
+    `Announcement`, `AnnouncementKey`, `SavedLocations`, `ExternalToolsView` (data-model). Declared here, exported from
+    `packages/mission-ui/src/index.ts`, imported with `import type` by the shell (squad PLAN-SVELTE-1-007);
+  - `external-tools-row.ts`: the row model — mode seeding, edits and `revision`, `testIssuedAt`, `browseIssuedAt`,
+    `testedOk`, Test/Apply/Reset/Browse submittable, which controls render (through `offerAction`), the browse rule,
+    the `applied` and `resetToAutomatic` reactions, the `expandSeq` rule, busy versus disabled, and the focus target
+    after a result;
+  - `external-tools-copy.ts`: the one copy table (failure code × request kind, announcement keys, status labels)
+    and the place of each failure (FR-038).
+- **Consequence for FR-037/FR-018** (Apply gate): only the element knows the current draft, so the element applies
+  FR-037 and the edit rule of FR-018 (any edit drops the draft's tested state, even back to an earlier value). The
+  shell's defence is the check it can make (spec FR-018 as amended): it sends a device patch for an Apply intent only
+  when the intent's location equals the candidate of the row's latest accepted test, that test answered `available`,
+  no newer test of that tool was issued since, and no device patch is pending.
+- **Edits** (squad PLAN-LIT-1-003): `ocelle-form-input-change` fires only on a committed change, so the element updates
+  `draft` and `revision` on the native `input` event (composed, retargeted to the `ocelle-form-input` host, value read
+  from the host's `value`) as well as on `ocelle-form-input-change`; Test and Apply read the host's current value.
+- **Containing Ocelle events** (squad PLAN-LIT-1-002): Ocelle's own events bubble and are composed. The element stops
+  the propagation of every `ocelle-*` event at its render root (one listener per event name), so only the six 030
+  intents leave it.
+- **Disclosure toggles** (squad PLAN-LIT-1-008): the native disclosure toggle (find in page, `element.click()`) opens a
+  row by itself. The element listens for `ocelle-disclosure-toggle` on each row, sets `expanded` from it (open → this
+  tool, closing the others; close → none) and stops the event.
+- **Apply success and per-visit values** (squad PLAN-CORRECTNESS-1-008, -011): `RowState.applied` counts accepted
+  successful device patches that set the tool; when it changes the element clears the draft and stays in Custom. The
+  session resets the visit's values on `enterTools` (announcements, every `RowState`, `expandSeq` baseline), so a
+  fresh element on re-entry sees no value from the last visit.
+- **Busy and disabled** (squad PLAN-A11Y-1-003): a control not submittable because its own request is pending (Test,
+  Browse, Apply and Reset while a device patch is pending, Rescan) carries `busy` (keeps focus, `aria-busy`);
+  `disabled` is used only for gates that do not follow from the user's own activation (empty or untested draft).
+  Focus after results: after a successful Apply focus moves to the draft field; after a successful Reset to the mode
+  choice (Automatic); a cancelled browse keeps focus on Browse.
+- **Announcements** (squad PLAN-A11Y-1-006, PLAN-CORRECTNESS-1-010): the screen's polite live region is the only
+  announcing channel; `ocelle-notice` is used without `announce`, and failures are not mirrored into
+  `ocelle-form-input`'s `error`. The element speaks, in `seq` order, every announcement with a `seq` greater than the
+  last it spoke, clearing the region before each, so identical texts are spoken again.
+- **Fixtures** (squad PLAN-LIT-1-005): the element's stories and tests use element-local synthetic data
+  (`fixtures.ts` in the element folder, typed by the vocabulary, excluded from the manifest); 030's fixture host is
+  used only by mission-shell stories and tests (mission-ui does not depend on mission-shell).
 - **Rationale**: constitution I and V; every primitive exists in the vendored Ocelle build (checked against
   `vendor/ocelle/elements/custom-elements.json`). Keeping the draft inside the element until an intent avoids a new
   "draft changed" event, which FR-030 would forbid.
-- **Consequence for FR-037/FR-018** (Apply gate): only the element knows the current draft, so the element applies
-  FR-037 (a test result is shown as the draft's result only when its candidate equals the current draft) and the
-  edit rule of FR-018 (any edit drops the draft's tested state, even back to an earlier value). The shell cannot see
-  edits without a new event, so its defence (FR-018's last sentence, FR-024) is the check it can make: it sends a
-  device patch for an Apply intent only when the intent's location equals the candidate of the row's latest accepted
-  test, that test answered `available`, no newer test of that tool was issued since, and no device patch is pending.
-  Recorded as spec delta 3 in R11.
 
 ## R8. Stale results and pending state (FR-020, FR-021, FR-036, FR-037, FR-040)
 
 - **Decision**: subjects are encoded as `<intent-or-capability>:<target>` in `src/settings/subjects.ts` from 030
   constants: `settings.read`, `tools.observe` (inventory read), `studio-tools-rescan`, `studio-settings-patch:device`,
-  `studio-tool-test:<tool>`, `studio-tool-browse:<tool>`. Every accepted result additionally passes the mission's own
+  `studio-tool-test:<tool>`, `studio-tool-browse:<tool>`. Every accepted result additionally passes the session's own
   checks: inventory answers carry the issue order of their request and only the newest issued inventory (read or
-  rescan) is shown (FR-036); a test result is applied only when its candidate equals the row's current draft
-  (FR-037); a browse result is applied only when the row is still in Custom mode and its draft has not been edited
-  since the browse was issued (spec check 3 note SPEC-3-04; otherwise ignored and not announced). One device patch
-  at a time across rows (FR-040).
+  rescan) is shown (FR-036); one device patch at a time across rows (FR-040); answers whose visit ended are settled
+  but not shown or announced (SPEC-3-05). The session delivers each accepted test answer to `rows[tool].test` and
+  each accepted successful browse to `rows[tool].browsed`.
+- **Element checks**: a test result counts for the draft only when its candidate equals the row's current draft
+  (FR-037), and a browse answer becomes the draft only when the row is still in Custom mode and its draft was not
+  edited since the browse was issued (FR-023, SPEC-3-04). Both are the element's (`external-tools-row.ts`), because
+  only it sees edits (squad PLAN-LIT-1-007).
 - **Rationale**: the helper alone accepts the latest request for a subject; the inventory has two subjects and the
   test check is about the draft, not the request.
 
-## R9. Where each check runs (CI is lean; dormant gates)
+## R9. Where each check runs (CI is lean; dormant gates; operator forks F5 = a, F6 = a, F9 = a)
 
-- **Decision**:
-  - Node logic tests (`pnpm --filter @moes-media/mission-shell test:logic`, CI-gated "Gate: mission-shell"): routes,
-    controller settings navigation, the section offer, the settings session (reads, intents, refusals, stale results,
-    pending, announcements as data), the intent table. This carries most of the behaviour and all of SC-001, SC-002
-    (destination and notification part), SC-004 (shell refusal part), SC-005, SC-006, SC-008 and SC-009.
-  - Browser tests (mission-shell `unit` project and mission-ui `unit` project, Playwright Chromium): focus restore,
-    keyboard, accessible names, the element's events and payloads, tab-order checks for the dashboard (SC-004 element
-    part), sidebar tiers (SC-007 interaction part). Both projects are dormant in CI (`gates/dormant.json`
-    `unit-tests`). The phases run the focused files locally on the phase commit and record the output as evidence
-    (constitution VIII). The new test files import only the new element, Lit and `@ocelle/elements`, never
-    `@spec-kitty/*`, so they can run while the gate is dormant; if a file cannot run, the phase reports it "not run"
-    with the reason.
-  - Stories (`apps/storybook`) and visual baselines: the `storybook-build` and `visual` gates are dormant. Stories are
-    written (FR-027); SC-007's layout part (one sidebar, no horizontal scroll) is asserted by browser tests on the
-    mounted shell at 1280, 900 and 390 CSS pixels, not by baselines; visual baselines are reported "not run" until the
-    `visual` gate returns.
+- **Red evidence is CI-gated Node logic tests** (`pnpm --filter @moes-media/mission-shell test:logic`, "Gate:
+  mission-shell"). `red.sh` and `tdd-check` record only these: mission-ui test paths are uncovered by the story runner
+  and mission-shell tests outside `test/logic/` run under svelte-check only (`story-suites.mjs:100-106`,
+  `docs/development-workflow.md:474`). Every phase therefore puts its decisive behaviour in pure modules with red
+  tests in `packages/mission-shell/test/logic/`:
+  - routes, the controller's settings navigation, the section offer, the null-client exemption, overlay closing on
+    settings navigation, the pure sidebar model (`src/ui/settings-navigation.ts`), the focus decision
+    (`focusPlan`);
+  - composition of the real `createSettingsSession` with `createShellController` on 030's fixture host and the
+    controllable host (US2 AS5 absent/throwing/malformed capabilities, US2 AS7 held then granted or empty, FR-008 offer
+    change on `setClient`, one External tools entry read); the fake port is kept for controller-only edge cases;
+  - the settings session (reads, decode first, intents, refusals, stale results, pending, project change,
+    announcements as data);
+  - the element's row model and copy table through their deep paths (`external-tools-row`, `external-tools-copy`);
+  - the intent table forwarding and `openDiagnostics`;
+  - the module graph (R1) and the element manifest (it declares exactly the five fired intents and no
+    `studio-open-setup-guidance`).
+- **Success criteria split**:
+  - SC-001, SC-002 (destination and notification part) and SC-004 (shell refusal part): Node.
+  - SC-005: the session carries the stale A answer, test pending, test failed or not `available`, patch pending,
+    and A to B with a newer test issued; the row model (Node, deep path) carries any edit, edit back to A, empty
+    draft and mode switch.
+  - SC-006: the view-model rows and totals (from `inventoryTotals`) in Node; the rendered rows and totals in the
+    element's browser tests (recorded or "not run").
+  - SC-009: the session's code-to-place mapping (row versus notice versus error state, and what is never shown) and
+    the copy table's text per code and request kind in Node; the rendering in element browser tests.
+  - SC-008: not a Node test. The diff of quickstart § Diff check is run with the real base sha (the merge base with
+    `main`) and its output recorded at each phase review.
+- **Supplementary browser evidence** (mission-shell `unit` and mission-ui `unit` projects, Playwright Chromium; both
+  dormant in CI): run focused on the phase commit and recorded, never counted as red evidence. Only files that do not
+  load `sk-mission-shell`, the mission-ui root or `@spec-kitty/*` (no stand-in package for `@spec-kitty/elements`,
+  fork F6 = a):
+  - `focus-return.ts` on plain DOM and shadow roots;
+  - `SettingsAction.svelte` and `SettingsSidebar.svelte` mounted alone with `@ocelle/elements` and a fake controller
+    (accessible names, `aria-pressed`, `aria-current`, the landmark and groups, Enter on items, Enter and Space on the
+    action, the current marker's visible inline-start border and a focused control's outline with tokens loaded,
+    light and dark);
+  - the element without the barrel (rendering, keyboard, events and payloads, the document-level event list, the
+    disclosure `click()` case, typing without blur, busy focus, live-region counts, light and dark).
+- **"Not run" until #9 to #14** (frame-level, they mount `sk-mission-shell`, which imports the absent
+  `@spec-kitty/elements`): the settings layout's tiers and one sidebar region, no horizontal scroll at 1280, 900 and
+  390 CSS pixels (SC-007 layout part), the flyout toggle and Escape focus return (US1 AS5, US6 AS2-AS3), drawer and
+  flyout closing on settings navigation in the frame, focus restore through the mounted shell (US1 AS1, AS6, SC-002
+  focus part), the PropsHost Settings-action case, and the mounted-shell External tools flows. The phases report them
+  "not run" with this reason, and they join #14's re-run list (plan Risks).
+- **Stories**: written (FR-027) and catalogued by a CI-run test (R14). `storybook-build` and `visual` are dormant, and
+  `pnpm storybook` cannot start because the preview imports the absent `@spec-kitty/*` packages, so story review by
+  hand and visual baselines are reported "not run" (fork F9 = a); the walkthrough is not evidence.
+- **Themes**: light and dark are exercised by the supplementary browser tests above (setting `data-theme`), and by
+  story-level light variants (R14); any theme case that does not run is reported "not run".
 - **Rationale**: "Keep CI lean" — no new CI job. Constitution VIII: a check that did not run is reported, never passed.
-- **Alternatives**: a new CI job for the new browser files (rejected for this mission; offered as an operator fork if
-  the squad finds the local evidence insufficient).
+- **Alternatives**: a tooling change adding a mission-ui suite to the story runner or a new exemption kind (fork
+  option b, not chosen); a test-only stand-in for `@spec-kitty/elements` (fork option c, not chosen).
 
 ## R10. Fixture host and controllable answers (FR-026)
 
-- **Decision**: stories and tests use 030's `createSettingsFixtureHost`. For held, rejected and out-of-order answers
-  the mission adds `createControllableSettingsHost(base)` to `@moes-media/mission-shell/testing`
+- **Decision**: stories and tests in mission-shell use 030's `createSettingsFixtureHost`. For held, rejected and
+  out-of-order answers the mission adds `createControllableSettingsHost(base)` to `@moes-media/mission-shell/testing`
   (`src/client/settings-controllable.ts`): it wraps any `ShellHost` and lets a test hold each settings member's answer
-  and release, reject or reorder it. The lint boundary list gains `**/settings-controllable`.
+  (capabilities included) and release, reject or reorder it. The lint boundary list gains `**/settings-controllable`.
+  It lands in phase 1, because the capability-wait tests (US2 AS7) need it.
 - **Rationale**: 030 does not spell out deferral options; the existing `test/support` deferred client pattern does the
   same for mission reads. Exporting it from `./testing` lets stories show the loading and testing states.
 
-## R11. Spec deltas the plan squad applies (operator-decided inputs)
+## R11. Spec deltas (operator-decided inputs, applied by plan squad round 1, fixes 1)
 
-The approved spec predates two inputs; round 1's fix step applies them to `spec.md`:
+The approved spec predated two inputs; round 1's fix step applied them to `spec.md`:
 
-1. **SPEC-3-01 = (b)** (operator): the screen emits the draft as is; the shell decodes the `studio-tool-test` detail
-   with `decodeIntentPayload` before any host call; a candidate location that fails 030's absolute-location rule
-   decodes as `invalid-value`, so the shell sends no request and the row shows `invalid-value (test)`: "The location
-   is not an absolute location." Changes: the relative-draft edge case, FR-020 (decode first), FR-038 (a row for
-   `invalid-value (test)`), SC-009 (a case for it). The same decode-first rule applies to every intent detail
-   (`studio-tool-browse`, `studio-settings-patch`, `studio-tools-rescan`, `studio-open-diagnostics`): a detail that
-   does not decode is refused with no host request and nothing shown, except the test case above.
-2. **Notes SPEC-3-02 to 3-05** (plan decisions, recorded in the spec's Assumptions):
+1. **SPEC-3-01 = (b)** (operator): the screen emits the draft as is; the shell decodes every intent detail with
+   `decodeIntentPayload` before any capability check or host call (FR-020). A `studio-tool-test` candidate location
+   that fails 030's absolute-location rule decodes as `invalid-value`: no request, and the row shows `invalid-value`
+   (test), "the location is not an absolute location." (FR-038 row, the relative-draft edge case, SC-009). Any other
+   detail that does not decode is refused with no host request and nothing shown; for `studio-open-diagnostics` that
+   includes an unknown tool id (FR-039).
+2. **Notes SPEC-3-02 to 3-05**: recorded in the spec's Assumptions, and, where they contradicted a MUST, applied to the
+   requirement itself (squad PLAN-CORRECTNESS-1-014):
    - 3-02: the OQ-1 rule comes from 030's `approvals.md` at `0fc34d08`; SC-009's "write without `tools.edit-path`"
-     set is built in the test through `createSettingsFixtureHost`'s capability option, not a 030 fixture.
+     set is built in the test through `createSettingsFixtureHost`'s capability option (Assumption).
    - 3-03: Test connection in Automatic mode sends `{ kind: "automatic" }`; its result shows in the row's test area
-     ("Automatic resolution: <status>") and never affects Apply (Apply is Custom only).
-   - 3-04: a browse answer is applied only when the row is still in Custom mode with an unedited draft; otherwise it
-     is ignored and not announced (R8).
-   - 3-05: results that arrive after the visit ended are accepted by the helper (which settles them) but neither
-     shown nor announced; a device patch still pending on re-entry keeps Apply and Reset unavailable until it settles
-     (pending patch state lives in the session, not the visit); re-entry reads the inventory and snapshot again.
-3. **FR-018's shell check** (plan finding, R7): the shell's own Apply check is stated as "the intent's location equals
-   the candidate of the row's latest accepted `available` test, with no newer test of that tool issued and no device
-   patch pending"; the "any edit" rule is the element's (it alone sees edits), asserted by element tests.
+     ("Automatic resolution: <status>") and never affects Apply (Assumption).
+   - 3-04: a browse answer is applied only when the row is still in Custom mode with a draft unedited since the
+     browse was issued; otherwise it is ignored and not announced (FR-023, FR-022, Assumption).
+   - 3-05: results that arrive after the visit ended are settled but neither shown nor announced; a device patch
+     still pending on re-entry keeps Apply and Reset unavailable until it settles; re-entry reads again (FR-022,
+     Assumption).
+3. **FR-018's shell check** (R7): stated in FR-018 as the check the shell can make; the "any edit" rule is the
+   screen's.
+4. **Squad round 1 forks** (operator): FR-005, FR-032, US1 AS1, SC-002 (focus target is the element focused at entry;
+   fallback the main content region; F2 = a, F3 = a); FR-031 (the sidebar back item is a link, Enter only; F4 = c);
+   FR-027 (the tested state is covered by interaction tests, the untested draft story is seeded from data; F8 = b);
+   FR-004 and SC-003 (named additive amendments, R13); the project identity source and project state (F1 = a,
+   Assumption, R4).
+
+## R12. Intent names: where they are spelled and the manifest gate (operator fork F7 = a)
+
+- **Decision**: the six 030 intent names are spelled as string literals in exactly three places, each checked against
+  030:
+  1. the element's dispatch sites, `new CustomEvent('<name>', …)`, which `scripts/check-manifest.mjs` requires to be
+     literals. A Node logic test reads the element's events from `custom-elements.json` and asserts they equal 030's
+     intent-name constants for the five fired intents;
+  2. the `INTENT_TABLE` keys in `src/intents/table.ts` (required by `coverage.ts`), checked with `satisfies` against
+     030's intent-name type (a type-only import, allowed by layering);
+  3. the generated `src/generated/elements.d.ts`.
+- **Manifest gate**: `scripts/check-manifest.mjs` fails any element event not starting with `sk-`. It is changed to
+  accept the `studio-` prefix beside `sk-` (constitution VI) and keeps the literal-name dispatch rule. A new
+  `scripts/check-manifest.test.mjs`, added to the root `test:scripts`, plants an element event `studio-x` (passes), an
+  event `other-x` (fails) and a non-literal dispatch name (fails).
+- **Data-driven gate**: T001 of phase 4 checks 030's landed `eslint.data-driven.config.mjs`. If any settings selector
+  flags these three files, the phase adds a narrow allow-list entry for exactly the element file and `table.ts` and
+  records it; otherwise nothing changes. Every other settings literal in the shell comes from 030's constants.
+- **No setup-guidance entry** (squad PLAN-CORRECTNESS-1-012): the element never fires `studio-open-setup-guidance`
+  and its manifest does not declare it, so the intent table has no entry for it; FR-039's "no behaviour" holds
+  structurally. The manifest test above asserts the absence.
+
+## R13. Pre-existing tests amended (FR-004, SC-003 as amended)
+
+Each amendment only extends a pinned set with this mission's settings members; every other assertion of the file stays
+as it is. Phase 1 makes them in its red commit and lists them in its review evidence:
+
+| File | Assertion | Amendment | Why |
+|---|---|---|---|
+| `test/logic/routes.test.ts` | "covers every screen": `Object.keys(LAYOUT).sort()` equals the seven screens | equals the seven screens plus `settings` (the `ROWS` set and its count stay; settings round trips live in the new `settings-routes.test.ts`) | Settings is one more destination (FR-004) |
+| `test/logic/routes.test.ts` | "assigns the layout of each screen" | the literal gains `settings: 'settings'` | the new layout |
+| `test/shell/entry.test.ts` | `Destination['screen']` union | gains `'settings'` | FR-004 |
+| `test/shell/entry.test.ts` | `MountedShell` literal: `setClient(client, route?)` | `setClient(client, route?, projectId?)` | project identity (R4) |
+| `test/shell/entry.test.ts` | `keyof ShellOptions` is seven keys | nine keys: plus `settings` and `projectId` | new options (`contracts/shell-options.md`) |
+| `test/shell/entry.test.ts` | `ShellOptions` equals `Omit<ShellControllerOptions, 'afterRender'>`, both ways | `Omit<ShellControllerOptions, 'afterRender' \| 'settingsPort'>`, both ways | `settingsPort` is controller-only, like `afterRender` |
+| 030 `test/logic/settings-surface.test.ts` | no `src/ui/**` source references a settings entry point | only if it matches by module: allow exactly `src/ui/MissionShell.svelte` → `src/settings/session` | R2 |
+
+## R14. Stories, their catalogue and the baselines this mission invalidates
+
+- **Story ids and titles**: every FR-027 state has an id `SET-S-nn` (`contracts/external-tools-screen.md` § Stories,
+  `contracts/shell-options.md` § Shell stories). Each story is tagged with its id. Two titles, each with at least four
+  stories (the visual harness throws below `MIN_STORIES_PER_COMPONENT`): `External tools screen` (mission-ui) and
+  `Shell/Settings` (mission-shell).
+- **Framing**: the element's stories render inside `shellFrame` (`packages/mission-ui/src/story-support/shell-frame.ts`),
+  which gains the `settings` layout (phase 2), with `vw-1280`, `vw-900` or `vw-390` tags where a width is named, so
+  the harness's tier assertion holds.
+- **Themes**: the preview forces `data-theme="dark"`; light stories use a story-level decorator that sets
+  `data-theme="light"` after the global one. The "theme toolbar" does not exist and is not relied on.
+- **Catalogue test**: `scripts/settings-story-catalogue.test.mjs` (pattern of the ops, wp, drift and artifact
+  catalogues), in the root `test:scripts`, asserts that each id is tagged on exactly one story and the exact count per
+  title. Created in phase 2 for `Shell/Settings`, extended in phase 4 for `External tools screen`.
+- **Baselines knowingly invalidated** (constitution IV): the Settings action changes the top bar of every shell story,
+  so the 11 committed `shell-*` baselines in `apps/storybook/tests/visual/__snapshots__/` (`shell-layouts--*` ×6,
+  `shell-connection-banners--*` ×5) will differ when the `visual` gate returns. The 43 `mission-shell--*` baselines
+  render `sk-mission-shell` stories that use none of the changed parts and are expected unchanged; any that changes is
+  listed. Phase 2's commit message and evidence carry this list so the update on gate reactivation is deliberate.

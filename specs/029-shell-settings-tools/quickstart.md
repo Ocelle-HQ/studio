@@ -1,46 +1,49 @@
 # Quickstart: validating mission 029
 
-Prerequisites: mission 030 merged into the branch base (its `src/settings/host-settings.ts`, `core/late-results.ts`,
-mission-ui `contract/settings/` and fixtures exist); `pnpm install`; Playwright Chromium (preinstalled in the cloud
-container).
+Prerequisites: mission 030 merged into `main` and `main` merged into this branch (its `src/settings/host-settings.ts`,
+`core/late-results.ts`, mission-ui `contract/settings/` and fixtures exist; phase 1's T001 records the landed commit);
+`pnpm install`; Playwright Chromium (preinstalled in the cloud container).
 
 ## CI-gated checks (must pass on every phase commit)
 
 ```sh
-pnpm --filter @moes-media/mission-shell test:logic     # routes, controller settings, session, intent table
+pnpm --filter @moes-media/mission-shell test:logic      # routes, controller settings, session, row model, copy, intent table
+pnpm --filter @moes-media/mission-shell typecheck       # svelte-check: Screen/Layout widening, intent coverage, entry pins
 pnpm lint && pnpm lint:no-io && pnpm lint:data-driven && pnpm lint:styles
-pnpm manifest:check                                     # after element changes
+pnpm manifest:check                                     # after element or frame changes
+pnpm test:scripts                                       # includes check-manifest.test.mjs and settings-story-catalogue.test.mjs
 npm run hygiene
 ```
 
-Expected: all pass; the pre-existing logic tests pass unchanged (SC-003).
+Expected: all pass. The pre-existing tests pass unchanged except the additive amendments of research R13 (SC-003).
+Red evidence for every phase is the `test:logic` set named in the plan's phase table (research R9).
 
-## Focused browser checks (dormant gates; run and record per phase)
+## Supplementary browser checks (dormant gates; run focused and record per phase)
 
 ```sh
-pnpm --filter @moes-media/mission-shell exec vitest run --project unit test/shell/settings-*.test.ts
-pnpm --filter @moes-media/mission-ui exec vitest run --project unit test/studio-external-tools-screen.*.test.ts test/sk-mission-shell.settings.test.ts
+pnpm --filter @moes-media/mission-shell exec vitest run --project unit test/shell/settings-focus-return.test.ts test/shell/settings-action.test.ts test/shell/settings-sidebar.test.ts
+pnpm --filter @moes-media/mission-ui exec vitest run --project unit test/studio-external-tools-screen.*.test.ts
 ```
 
-Record the output on the phase commit (redacted). A file that cannot run is reported "not run" with the reason, never
-as a pass (constitution VIII). `storybook-build` and `visual` stay dormant: stories are reviewed by hand in
-`pnpm storybook`; visual baselines are reported "not run".
+These files load no `sk-mission-shell`, no mission-ui root and no `@spec-kitty/*` module. Record the output on the
+phase commit (redacted). They are supplementary, never red evidence.
 
-## Walkthrough (Storybook, `pnpm storybook`)
+Reported "not run" with the reason "`sk-mission-shell` imports the absent `@spec-kitty/elements`; `unit-tests` gate
+dormant; on #14's re-run list" (constitution VIII), never as a pass: the frame-level tier, sidebar-region and
+horizontal-scroll checks (SC-007 layout part), the flyout toggle and drawer Escape (US1 AS5, US6), focus restore
+through the mounted shell (US1 AS1, AS6), the PropsHost Settings-action case and the mounted-shell External tools
+flows.
 
-1. *Shell / Settings / From a mission*: activate Settings in the top bar, open External tools, Appearance, then the
-   Settings action again: back on the mission, focus on the control you left from.
-2. *Studio external tools screen / Needs attention*: the missing service, the incompatible CLI and the optional CLI
-   read differently in text.
-3. *Shell / Settings / Desktop editing* (controllable host): Custom → type a path → Test (held) → change the draft →
-   release the first answer: the new draft stays untested; Test again → available → Apply → saved.
-4. *Shell / Settings / Dashboard*: tab through External tools: no edit, browse, test, apply, reset or rescan control.
-5. Resize to 900 and 390 CSS pixels: one sidebar region (flyout, drawer), Escape closes the drawer and returns focus.
+Stories: `storybook-build` and `visual` are dormant and `pnpm storybook` cannot start (the preview imports the absent
+`@spec-kitty/*` packages), so story review and visual baselines are reported "not run". The story matrix is checked by
+`scripts/settings-story-catalogue.test.mjs` in `test:scripts`. Phase 2's commit and evidence list the 11 `shell-*`
+baselines this mission knowingly invalidates (research R14).
 
 ## Diff check (SC-008)
 
 ```sh
-git diff --name-only <base>...HEAD -- contracts/ packages/mission-ui/src/contract/ packages/mission-shell/src/core/host.ts
+base=$(git merge-base origin/main HEAD)
+git diff --name-only "$base"...HEAD -- contracts/ packages/mission-ui/src/contract/ packages/mission-shell/src/core/host.ts
 ```
 
-Expected: empty.
+Expected: empty. Run at each phase review and record the output with the real base sha.
