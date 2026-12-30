@@ -1064,7 +1064,7 @@ scaffold check cannot see there). Modifies: `crates/studio-core/tests/common/cla
 
 ### Acceptance
 
-- [ ] T053 [US6] Phase 4 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-4/`:
+- [X] T053 [US6] Phase 4 evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-4/`:
   `cargo fmt --all --check`; `cargo clippy --workspace --all-targets --frozen -- -D warnings`;
   `cargo test --workspace --frozen`; `npm run hygiene`; `cargo build -p studio-core --examples --frozen` then the
   quickstart runs of `test_dirs`, `packaging` (1 run each) and `readiness_race` (100 runs, under load); the
