@@ -32,13 +32,13 @@ derived guidance says the same, and the guard pins the full text of principle II
 
 ### Red: guard first (one tests-only commit, then `red.sh 1 phase`)
 
-- [ ] T001 [US1] [US2] [US3] [US4] [US5] Extend `tooling/speckit/test/constitution-ii.test.mjs` as plan.md P3 says:
+- [X] T001 [US1] [US2] [US3] [US4] [US5] Extend `tooling/speckit/test/constitution-ii.test.mjs` as plan.md P3 says:
   change G6, G7 and G8, add G10 to G13, and correct the header, the names and the messages that P3 lists. Expected
   texts are literals copied from the spec's "Settled text" and from plan.md P1 and P2, never read from a file at run
   time; G13 reads the spec only for its SHA-256. G10 and G11 use the same comparison function. G11 also checks that the
   comparison passes when only the line breaks of the literal change (US5, scenario 3). The assertions of G1 to G5 and G9
   do not change. Covers the "Pinned by" column of data-model.md.
-- [ ] T002 Run `npm run hygiene` (0 findings), commit T001 alone (tests only, `test(governance): …`, signed off) and run
+- [X] T002 Run `npm run hygiene` (0 findings), commit T001 alone (tests only, `test(governance): …`, signed off) and run
   `.specify/extensions/story/scripts/red.sh 1 phase`. The result must be `red: true`, with assertion failures only, on
   G6, G7, G8, G10 and G12; G1 to G5, G9, G11 and G13 pass. **Approved deviation** (the "Red at base" column of plan.md
   P3): "every new test must fail" of `speckit.story.implement` does not hold for G11 and G13. G11 tests the comparison
