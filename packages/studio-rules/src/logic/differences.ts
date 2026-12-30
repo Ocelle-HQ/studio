@@ -1,22 +1,88 @@
 // Differences (specs/030 plan D4, data-model.md "What is compared"): what was on the screen, and what the person goes
 // on with, are snapshots; one function compares two of them. No browser is needed.
-import type { ItemKind, RulesView, Snapshot } from '../types.ts';
+import type { Detail, ItemKind, Preview, Project, ProposalDetail, RulesView, Snapshot } from '../types.ts';
+import { wantsStatement } from './publicreach.ts';
 
 export interface Item {
   kind: ItemKind;
   id: string;
 }
 
-const NOTHING_SHOWN: Snapshot = { detail: null, preview: null, project: null, publicNow: {} };
+/** Lists whose order says nothing. */
+const UNORDERED = new Set(['kinds', 'paths', 'hiddenCharacters']);
 
-/** What is on the screen for an open item, from the view and from what was shown before. */
-export const snapshotOf: (item: Item, view: RulesView, before: Snapshot | null) => Snapshot = () => NOTHING_SHOWN;
+const isContent = (content: unknown): boolean => typeof content === 'object' && content !== null;
 
-/** Whether two snapshots say the same. A part that is not there yet is no difference. */
-export const sameItem: (a: Snapshot, b: Snapshot) => boolean = () => true;
+export const hasContent = (part: Detail | Preview | null): boolean => part !== null && isContent(part.content);
+
+/** What a waiting rule holds, or null while it is not there. */
+export function proposalContent(snapshot: Snapshot | null): ProposalDetail | null {
+  const detail = snapshot?.detail;
+  return detail?.kind === 'proposal' && typeof detail.content === 'object' ? detail.content : null;
+}
+
+/** A text that is equal for two values with the same data. A field that is not known here counts too. */
+function canonical(value: unknown, field = ''): string {
+  if (Array.isArray(value)) {
+    const parts = value.map((each) => canonical(each));
+    return `[${(UNORDERED.has(field) ? parts.sort() : parts).join()}]`;
+  }
+  if (typeof value === 'object' && value !== null) {
+    const parts = Object.entries(value).filter(([, each]) => each !== undefined);
+    return `{${parts.map(([key, each]) => `${JSON.stringify(key)}:${canonical(each, key)}`).sort().join()}}`;
+  }
+  return JSON.stringify(value) ?? 'null';
+}
+
+const equal = (a: unknown, b: unknown): boolean => canonical(a) === canonical(b);
+
+/** The public flag of each project in the preview, by id; empty without content. */
+function publicNow(preview: Preview | null, projects: readonly Project[]): Snapshot['publicNow'] {
+  if (preview === null || typeof preview.content === 'string') return {};
+  const named = preview.content.flatMap((variant) => variant.projects.map(({ id }) => id));
+  return Object.fromEntries(named.map((id) => [id, projects.find((project) => project.id === id)?.public ?? null]));
+}
+
+/** The newer one of what was shown and what is supplied. What is gone from the view keeps its number, without content. */
+function newer<T extends Detail | Preview>(supplied: T | undefined, before: T | null, without: 'reading' | 'unread'): T | null {
+  if (supplied === undefined) return before === null ? null : { ...before, content: without };
+  return before !== null && supplied.order < before.order ? before : supplied;
+}
+
+/** What the view holds for an open item. `before` is what was shown of the same item. */
+export function snapshotOf(item: Item, view: RulesView, before: Snapshot | null): Snapshot {
+  const detail = newer(
+    view.details.find((each) => each.kind === item.kind && each.id === item.id),
+    before?.detail ?? null,
+    'reading',
+  );
+  const content = proposalContent({ detail, preview: null, project: null, publicNow: {} });
+  // While the details are read again it is not known if the yes needs the preview: what was shown stays.
+  const needed = content === null ? before?.preview != null : wantsStatement(content.version, content.inForce);
+  const preview = needed ? newer(view.previews.find((each) => each.version === item.id), before?.preview ?? null, 'unread') : null;
+  return { detail, preview, project: null, publicNow: publicNow(preview, view.projects) };
+}
+
+/** Whether two snapshots hold the same. A part that one of them does not have is no difference. */
+export function sameItem(a: Snapshot, b: Snapshot): boolean {
+  if (hasContent(a.detail) && hasContent(b.detail) && !equal(a.detail?.content, b.detail?.content)) return false;
+  if (!equal(a.project, b.project)) return false;
+  if (!hasContent(a.preview) || !hasContent(b.preview)) return true;
+  return equal(a.preview?.content, b.preview?.content) && equal(a.publicNow, b.publicNow);
+}
 
 /** What the person goes on with, after new data: only a part that was not there yet is taken over. */
-export const takeOver: (agreed: Snapshot | null, shown: Snapshot) => Snapshot = () => NOTHING_SHOWN;
+export function takeOver(agreed: Snapshot | null, shown: Snapshot): Snapshot {
+  const detail = agreed !== null && hasContent(agreed.detail) ? agreed.detail : hasContent(shown.detail) ? shown.detail : null;
+  // While the details are not there the preview is not on the screen either: nobody has seen it yet.
+  const isSeen = hasContent(shown.preview) && (shown.detail === null || hasContent(shown.detail));
+  const kept = agreed !== null && hasContent(agreed.preview) ? agreed : isSeen ? shown : null;
+  return { detail, preview: kept?.preview ?? null, project: agreed?.project ?? shown.project, publicNow: kept?.publicNow ?? {} };
+}
 
 /** What the person goes on with, after "Go on with the new state". */
-export const goOn: (agreed: Snapshot | null, shown: Snapshot) => Snapshot = () => NOTHING_SHOWN;
+export function goOn(agreed: Snapshot | null, shown: Snapshot): Snapshot {
+  if (hasContent(shown.preview)) return shown;
+  const kept = agreed !== null && hasContent(agreed.preview) && agreed.preview?.version === (shown.preview?.version ?? shown.detail?.id) ? agreed : null;
+  return { ...shown, preview: kept?.preview ?? null, publicNow: kept?.publicNow ?? {} };
+}

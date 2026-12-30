@@ -6,6 +6,7 @@ if (!customElements.get('studio-rules-screen')) {
 }
 
 export { StudioRulesScreen };
+export { waitingCount } from './logic/count.ts';
 export type {
   Answer,
   Detail,

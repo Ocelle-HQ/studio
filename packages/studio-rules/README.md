@@ -1,8 +1,8 @@
 # @ocelle/studio-rules
 
 The Rules screens as one Lit element, `studio-rules-screen`, built on `@ocelle/elements`. The package is being built
-(`specs/030-kiblet-rules-screens/`): today it shows the state "The rules are being read". The repository README applies;
-this note covers the package itself.
+(`specs/030-kiblet-rules-screens/`): today it shows the rules that wait and lets a person approve or reject them.
+Approved rules and questions follow. The repository README applies; this note covers the package itself.
 
 - **Data in, intents out.** The host sets the properties `status` and `view` (types: `src/types.ts`) and listens to
   `studio-*` events. The element does no I/O and keeps nothing: no network, no storage.
@@ -11,6 +11,12 @@ this note covers the package itself.
   rows of spaces and tabs get a mark in words; copying gives the characters of the text, without the marks. Text for a
   place without elements, such as an accessible name, goes through `plainText()` (`src/logic/hidden.ts`). A character that
   is hidden is written as an escape in a source file.
+  "Select all" while nothing in the screen has the focus is copied by the browser itself, and then with the marks: such a
+  copy event does not reach the element.
+- **What a yes covers.** `step()` (`src/logic/session.ts`) holds what was on the screen. A yes names exactly that, and none
+  is offered after a difference until the person goes on with the new state. A press is judged by what was shown, not by
+  newer data.
+- **The number for other places.** `waitingCount()` gives the number of waiting items, or `null` while it is not known.
 - **Words.** Every word on the screen that is not data is in `src/defaults/words.ts`.
 - **Logic without a browser.** `src/logic/` uses only TypeScript that Node can strip, so its tests import it directly.
   Imports name the file with `.ts`.

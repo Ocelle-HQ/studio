@@ -1,0 +1,360 @@
+// The modal of a waiting rule: everything that a yes covers, and what each row of the answer table says and offers.
+import '@ocelle/elements/ocelle-button.js';
+import '@ocelle/elements/ocelle-card.js';
+import '@ocelle/elements/ocelle-fact.js';
+import '@ocelle/elements/ocelle-facts.js';
+import '@ocelle/elements/ocelle-notice.js';
+import '@ocelle/elements/ocelle-pill-tag.js';
+import '@ocelle/elements/ocelle-section-header.js';
+import { css, html, nothing } from 'lit';
+import type { TemplateResult } from 'lit';
+import { keyed } from 'lit/directives/keyed.js';
+import { repeat } from 'lit/directives/repeat.js';
+import * as words from '../../defaults/words.ts';
+import { dateText } from '../../logic/dates.ts';
+import { proposalContent } from '../../logic/differences.ts';
+import { pieces } from '../../logic/hidden.ts';
+import { carriesStatement, publicLoss, wantsStatement } from '../../logic/publicreach.ts';
+import { offers } from '../../logic/session.ts';
+import type { Action, Offer, ScreenSession } from '../../logic/session.ts';
+import type { ProposalDetail, PublicVariant, RuleLink, RulesView, RuleVersion } from '../../types.ts';
+import { exactText } from './exact-text.ts';
+import type { Act } from './state-parts.ts';
+
+export const proposalStyles = css`
+  [data-modal] {
+    display: grid;
+    gap: var(--ocelle-space-4);
+    container-type: inline-size;
+  }
+  [data-line] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ocelle-space-1) var(--ocelle-space-3);
+  }
+  [data-pair] {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--ocelle-space-4);
+  }
+  @container (min-width: 480px) {
+    [data-pair] {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+  ul {
+    margin: 0;
+  }
+`;
+
+type Part = TemplateResult | typeof nothing;
+
+const list = (texts: readonly string[], none: string): Part =>
+  html`${texts.length === 0 ? none : texts.map((each, index) => html`${index > 0 ? ', ' : nothing}${exactText(each)}`)}`;
+
+const place = ({ project, appliesToPublicProject }: Pick<RuleVersion, 'project' | 'appliesToPublicProject'>): Part =>
+  project === null
+    ? html`${words.ALL_PROJECTS}${appliesToPublicProject ? html`, ${words.ALSO_PUBLIC}` : nothing}`
+    : html`${exactText(project.name)}, ${project.public ? words.PUBLIC_PROJECT : words.PRIVATE_PROJECT}`;
+
+const priority = (value: string): Part =>
+  value === 'P0' ? html`${words.PRIORITY_HIGH}` : value === 'P2' ? html`${words.PRIORITY_NORMAL}` : exactText(value);
+
+const link = ({ kind, rule, version, part }: RuleLink): Part =>
+  html`${exactText(kind)}${part === null ? nothing : html`, ${words.THE_PART} ${exactText(part)}`}${(version ?? rule) === null
+    ? nothing
+    : html`, ${exactText(version ?? rule ?? '')}`}`;
+
+const links = (all: readonly RuleLink[]): Part => html`<ul>${all.map((each) => html`<li>${link(each)}</li>`)}</ul>`;
+
+const source = (value: string | null): Part => (value === null ? html`${words.NO_SOURCE}` : exactText(value));
+
+const section = (heading: string, body: Part): Part => html`<div data-stack="close"><ocelle-section-header variant="eyebrow"><h3 slot="heading">${heading}</h3></ocelle-section-header><div>${body}</div></div>`;
+
+const fieldNames = (fields: readonly string[]): Part =>
+  html`${fields.map((field, index) => html`${index > 0 ? ', ' : nothing}${words.FIELD_NAMES.get(field) ?? exactText(field)}`)}`;
+
+const isHidden = (text: string | null | undefined): boolean => typeof text === 'string' && pieces(text).some((piece) => piece.is === 'hidden');
+
+/** The fields with a hidden character (FR-009, FR-010): the ones where the screen marks it, and those only Kiblet names. */
+export function hiddenFields(version: RuleVersion, parts: readonly string[] = []): { marked: string[]; unmarked: string[] } {
+  const texts: Record<string, (string | null | undefined)[]> = {
+    text: [version.text],
+    reason: [version.reason],
+    source: [version.source],
+    paths: version.paths,
+    kinds: version.kinds,
+    links: [...version.links.flatMap(({ kind, rule, version: id, part }) => [kind, rule, id, part]), ...parts],
+    project: [version.project?.name],
+    proposedBy: [version.proposedBy.name],
+    priority: [version.priority],
+  };
+  const marked = Object.keys(texts).filter((field) => texts[field]?.some(isHidden));
+  return { marked, unmarked: version.hiddenCharacters.filter((field) => !marked.includes(field)) };
+}
+
+/** The warning about hidden characters, before the text it is about. */
+function warning(version: RuleVersion, parts: readonly string[] = []): Part {
+  const { marked, unmarked } = hiddenFields(version, parts);
+  if (marked.length + unmarked.length === 0) return nothing;
+  return html`<ocelle-notice tone="warning" size="compact" data-warning
+    ><strong slot="heading">${words.HIDDEN_HEADING}</strong>
+    ${marked.length > 0 ? html`<div>${words.LOOK_AT} ${fieldNames(marked)}. ${words.HIDDEN_MARKED}</div>` : nothing}
+    ${unmarked.length > 0 ? html`<div>${words.LOOK_AT} ${fieldNames(unmarked)}. ${words.HIDDEN_UNMARKED}</div>` : nothing}</ocelle-notice
+  >`;
+}
+
+/** The text of the rule in question, in a box of its own. */
+const wordForWord = (text: string): Part => html`<ocelle-card inset density="compact"><div data-text>${exactText(text)}</div></ocelle-card>`;
+
+/** Another rule with its full text, or the sentence that there is none. */
+const otherRule = (version: RuleVersion | null): Part =>
+  version === null ? html`<div>${words.NO_TEXT}</div>` : html`${warning(version)}<div data-text>${exactText(version.text)}</div>`;
+
+type Fields = Omit<PublicVariant['rule'], 'text' | 'hiddenCharacters'> & { source?: string | null; appliesToPublicProject?: boolean };
+
+/** The fields of a rule beside its text: a value to compare, and how it is shown. */
+function fields(rule: Fields): [string, string, Part][] {
+  const sorted = (all: readonly string[]): string => JSON.stringify([...all].sort());
+  const { project, appliesToPublicProject = false, source: from } = rule;
+  return [
+    [words.WHY, rule.reason, exactText(rule.reason)],
+    [words.COUNTS_FOR, JSON.stringify([project?.id, project?.name, project?.public, appliesToPublicProject]), place({ project, appliesToPublicProject })],
+    [words.PRIORITY, rule.priority, priority(rule.priority)],
+    [words.KINDS, sorted(rule.kinds), list(rule.kinds, words.EVERY_KIND)],
+    [words.FILES, sorted(rule.paths), list(rule.paths, words.EVERYWHERE)],
+    ...(from === undefined ? [] : ([[words.COMES_FROM, JSON.stringify(from), source(from)]] as [string, string, Part][])),
+    [words.LINKS, JSON.stringify(rule.links), links(rule.links)],
+  ];
+}
+
+/** Every other field that is not the same now and after the yes. */
+function differences(now: RuleVersion, after: RuleVersion): Part {
+  const then = fields(after);
+  const changed = fields(now).flatMap(([name, value, before], index) => (then[index]?.[1] === value ? [] : [{ name, before, after: then[index]?.[2] ?? nothing }]));
+  if (changed.length === 0) return nothing;
+  return section(
+    words.DIFFERENCES,
+    html`<div data-stack>
+      ${changed.map(
+        (each) => html`<ocelle-facts
+          ><ocelle-fact label=${`${each.name}, ${words.NOW_HEADING.toLowerCase()}`} wrap="anywhere">${each.before}</ocelle-fact
+          ><ocelle-fact label=${`${each.name}, ${words.AFTER_HEADING.toLowerCase()}`} wrap="anywhere">${each.after}</ocelle-fact></ocelle-facts
+        >`,
+      )}
+    </div>`,
+  );
+}
+
+/** What the public project gets, where it is not what this rule says. Links are named in what is left out. */
+function elsewhere({ rule }: PublicVariant, version: RuleVersion): Part {
+  const { reason, priority: urgency, project, kinds, paths } = version;
+  const own = fields({ reason, priority: urgency, project, kinds, paths, links: [] });
+  const there = fields({ ...rule, links: [] });
+  const other = there.filter(([, value], index) => own[index]?.[1] !== value);
+  if (rule.text === version.text && other.length === 0) return nothing;
+  return html`<div>${words.THERE}</div>
+    ${rule.text === version.text ? nothing : html`<div>${exactText(rule.text)}</div>`}
+    ${other.length === 0 ? nothing : html`<ocelle-facts>${other.map(([name, , value]) => html`<ocelle-fact label=${name} wrap="anywhere">${value}</ocelle-fact>`)}</ocelle-facts>`}`;
+}
+
+function facts(version: RuleVersion, view: RulesView): Part {
+  const rows: [string, Part][] = [
+    [words.COUNTS_FOR, place(version)],
+    [words.PRIORITY, priority(version.priority)],
+    [words.KINDS, list(version.kinds, words.EVERY_KIND)],
+    [words.FILES, list(version.paths, words.EVERYWHERE)],
+    [words.PROPOSED, html`${dateText(version.proposedAt, view.now, view.timeZone)}`],
+    [words.COMES_FROM, source(version.source)],
+  ];
+  return html`<ocelle-facts layout="grid">${rows.map(([name, value]) => html`<ocelle-fact label=${name} wrap="anywhere">${value}</ocelle-fact>`)}</ocelle-facts>
+    ${version.links.length > 0 ? section(words.LINKS, links(version.links)) : nothing}`;
+}
+
+function others({ ends, clashes, partly }: ProposalDetail): Part {
+  return html`
+    ${clashes.map(
+      ({ other }) => html`<ocelle-notice tone="info" size="compact"
+        ><strong slot="heading">${words.GOES_AGAINST}</strong>
+        <div data-stack="close">
+          ${otherRule(other)}${other === null ? nothing : html`<div>${other.state === 'in-force' ? words.BOTH_COUNT : words.NOT_COUNTING}</div>`}
+        </div></ocelle-notice
+      >`,
+    )}
+    ${partly.map(
+      ({ part, other }) => html`<ocelle-notice tone="info" size="compact"
+        ><strong slot="heading">${words.REPLACES_PART}</strong>
+        <div data-stack="close">
+          <div>${words.REPLACED_PART} ${exactText(part)}</div>
+          ${otherRule(other)}
+          <div>${words.OTHER_STAYS}</div>
+        </div></ocelle-notice
+      >`,
+    )}
+    ${ends.length === 0
+      ? nothing
+      : html`<ocelle-notice tone="warning" size="compact"
+          ><strong slot="heading">${words.ENDS_HEADING}</strong>
+          <div data-stack="close">
+            ${ends.map(
+              ({ version, waiting }) => html`${otherRule(version)}${waiting === null ? nothing : html`<div>${words.WAITS_THERE}</div>${otherRule(waiting.version)}`}`,
+            )}
+          </div></ocelle-notice
+        >`}
+  `;
+}
+
+const leftOut = ({ sourceLeftOut, leftOut: all }: PublicVariant): Part => html`
+  ${sourceLeftOut ? html`<div>${words.SOURCE_LEFT_OUT}</div>` : nothing}
+  ${all.length === 0
+    ? nothing
+    : html`<div>${words.LINKS_LEFT_OUT}</div>
+        <ul>
+          ${all.map(({ link: each, canAppear }) => html`<li>${link(each)}${canAppear ? html`. ${words.CAN_APPEAR}` : nothing}</li>`)}
+        </ul>`}
+`;
+
+/** Who can read the rule, and what public projects lose (FR-014, FR-040, US2-10, US2-12). */
+function reach(content: ProposalDetail, session: ScreenSession): Part {
+  const { version, inForce, ends } = content;
+  const preview = session.shown?.preview ?? null;
+  const carries = carriesStatement(version, inForce, preview);
+  const lost = publicLoss(version, inForce, ends, carries);
+  const variants = preview !== null && typeof preview.content !== 'string' ? preview.content : [];
+  return html`
+    ${carries
+      ? html`<ocelle-notice tone="neutral" size="compact"
+          ><div data-stack="close"><div>${words.PUBLIC_STATEMENT}</div>${variants.map((each) => html`${elsewhere(each, version)}${leftOut(each)}`)}</div></ocelle-notice
+        >`
+      : version.appliesToPublicProject && !wantsStatement(version, inForce)
+        ? html`<ocelle-notice tone="neutral" size="compact">${version.project === null ? words.PUBLIC_LATER : words.PUBLIC_LATER_ONE}</ocelle-notice>`
+        : nothing}
+    ${lost.length === 0
+      ? nothing
+      : html`<ocelle-notice tone="warning" size="compact"
+          ><strong slot="heading">${words.LOSES_HEADING}</strong>
+          <div data-stack="close">
+            <div>${words.LOSES}</div>
+            ${lost.map((each) => html`<div>${exactText(each.text)}</div>`)}
+            ${version.appliesToPublicProject ? html`<div>${words.NEW_ONE_LATER}</div>` : nothing}
+          </div></ocelle-notice
+        >`}
+  `;
+}
+
+/** What the row says: its heading and what follows. */
+function says({ row }: Offer, session: ScreenSession, view: RulesView): [string, Part] | null {
+  const { shown, agreed } = session;
+  if (row === 1) return [words.ON_ITS_WAY, nothing];
+  if (row === 2) {
+    const isAnswered = Object.keys(session.standing).some((key) => session.modal?.is === 'item' && key === `${session.modal.kind}:${session.modal.id}`);
+    return [words.SIGN_IN_ENDED, html`${isAnswered ? html`${words.NOTHING_STORED} ` : nothing}${words.SIGN_IN_FIRST}`];
+  }
+  if (row === 3) return [words.NO_ANSWER, html`${words.NO_ANSWER_FROM} ${exactText(view.address)}. ${words.NO_ANSWER_MODAL}`];
+  if (row === 8) return [words.NO_LONGER_WAITS, nothing];
+  if (row === 9) return [words.DETAILS_READING, nothing];
+  if (row === 10) return [words.DETAILS_UNREAD, nothing];
+  if (row === 11) {
+    const now = shown?.publicNow ?? {};
+    const before = agreed?.publicNow ?? {};
+    const changed = Object.keys(now).filter((id) => id in before && now[id] !== before[id]);
+    const names = new Map(typeof shown?.preview?.content === 'object' ? shown.preview.content.flatMap(({ projects }) => projects.map(({ id, name }) => [id, name])) : []);
+    return [
+      words.IT_CHANGED,
+      html`${words.IT_CHANGED_MORE}
+      ${changed.map(
+        (id) => html`<div>${exactText(names.get(id) ?? id)} ${now[id] === null ? words.IS_NOT_KNOWN_NOW : now[id] ? words.IS_PUBLIC_NOW : words.IS_PRIVATE_NOW}</div>`,
+      )}`,
+    ];
+  }
+  if (row === 12) return [words.STATE_NOT_KNOWN, exactText(proposalContent(shown)?.version.state ?? '')];
+  if (row === 13) return [words.TEXT_MISSING, nothing];
+  if (row === 14) return [shown?.preview?.content === 'reading' ? words.PREVIEW_READING : words.PREVIEW_UNREAD, nothing];
+  return row === 15 ? null : [words.RESULT_NOT_SHOWN, nothing];
+}
+
+/** The number of what the state is about, so that a second one of the same kind is announced too (plan D15). */
+function stateKey({ row }: Offer, { shown, standing, status }: ScreenSession): string {
+  const numbers = Object.values(standing).map(({ result }) => result.order);
+  return [row, status, ...numbers, row === 11 || row === 14 ? `${shown?.detail?.order} ${shown?.preview?.order}` : ''].join();
+}
+
+function title(content: ProposalDetail | null, has: boolean | null): string {
+  if (content !== null) return content.inForce === null ? words.TITLE_NEW : words.TITLE_CHANGE;
+  return has === null ? words.TITLE_WAITING : has ? words.TITLE_CHANGE : words.TITLE_NEW;
+}
+
+const BUTTONS: readonly [Action, string, 'primary' | 'secondary' | 'quiet'][] = [
+  ['approve', words.APPROVE, 'primary'],
+  ['go-on', words.GO_ON, 'primary'],
+  ['read-again', words.READ_AGAIN, 'primary'],
+  ['sign-in', words.SIGN_IN_AGAIN, 'primary'],
+  ['reject', words.REJECT, 'quiet'],
+  ['confirm-reject', words.REJECT, 'primary'],
+  ['back', words.BACK, 'secondary'],
+];
+
+export interface ModalParts {
+  label: string;
+  body: Part;
+  footer: Part;
+}
+
+/** The parts of the dialog; null while it is not known what the item is. */
+export function proposalModal(session: ScreenSession, view: RulesView, act: Act): ModalParts | null {
+  const offer = offers(session);
+  if (session.modal?.is !== 'item' || offer === null) return null;
+  const { id, step } = session.modal;
+  const content = proposalContent(session.shown) ?? proposalContent(session.agreed);
+  const tile = 'items' in view.proposals ? view.proposals.items.find((each) => each.id === id) : undefined;
+  const version = content?.version ?? tile;
+  // Keyed: a button that has the focus must never become another one, such as "Go on" becoming "Approve".
+  const buttons = html`${repeat(
+    BUTTONS.filter(([action]) => offer.actions.includes(action)),
+    ([action]) => action,
+    ([action, words_, variant]) =>
+      html`<ocelle-button slot="footer" data-action=${action} variant=${variant} @ocelle-button-activate=${() => act({ is: 'press', action })}>${words_}</ocelle-button>`,
+  )}`;
+  if (step === 'confirm-reject' && version !== undefined) {
+    return {
+      label: words.REJECT_QUESTION,
+      body: html`<div data-modal data-confirm><div data-start tabindex="-1" autofocus>${words.REJECT_MORE}</div>${wordForWord(version.text)}</div>`,
+      footer: buttons,
+    };
+  }
+  const said = says(offer, session, view);
+  const state =
+    said === null
+      ? nothing
+      : keyed(
+          stateKey(offer, session),
+          html`<ocelle-notice announce tone=${offer.row === 1 || offer.row === 9 ? 'neutral' : 'warning'} data-row=${offer.row}
+            ><strong slot="heading">${said[0]}</strong><div>${said[1]}</div></ocelle-notice
+          >`,
+        );
+  if (version === undefined) return { label: words.TITLE_WAITING, body: html`<div data-modal><div data-start tabindex="-1" autofocus>${state}</div></div>`, footer: buttons };
+  const inForce = content?.inForce ?? null;
+  return {
+    label: title(content, tile?.hasVersionInForce ?? null),
+    footer: buttons,
+    body: html`<div data-modal>
+      <div data-start data-line tabindex="-1" autofocus>
+        <span>${version.project === null ? words.ALL_PROJECTS : exactText(version.project.name)}</span>
+        <span>${words.PROPOSED_BY} ${exactText(version.proposedBy.name)}${version.proposedBy.agent ? nothing : html`, ${words.A_PERSON}`}</span>
+        ${version.priority === 'P0' ? html`<ocelle-pill-tag status="danger">${words.HIGH_PRIORITY}</ocelle-pill-tag>` : nothing}
+        ${version.project?.public === true ? html`<ocelle-pill-tag status="warning">${words.TAG_PUBLIC}</ocelle-pill-tag>` : nothing}
+      </div>
+      ${state} ${warning(version, content?.partly.map(({ part }) => part))}
+      ${inForce === null
+        ? section(words.THE_RULE, wordForWord(version.text))
+        : html`<div data-pair>
+            ${section(words.NOW_HEADING, html`${warning(inForce)}${wordForWord(inForce.text)}`)}${section(words.AFTER_HEADING, wordForWord(version.text))}
+          </div>`}
+      ${section(words.WHY, exactText(version.reason))} ${facts(version, view)}
+      ${inForce === null ? nothing : differences(inForce, version)}
+      ${content === null ? nothing : html`${others(content)}${reach(content, session)}`}
+    </div>`,
+  };
+}

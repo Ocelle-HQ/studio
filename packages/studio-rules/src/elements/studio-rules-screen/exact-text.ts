@@ -42,7 +42,15 @@ export function exactText(source: string | readonly Piece[], marks: Marks = 'tag
 /** What is selected inside `root`. An engine without `getComposedRanges` has the selection on the shadow root itself. */
 function selectedPart(root: ShadowRoot): AbstractRange | null {
   const selection = root.ownerDocument.getSelection();
-  if (selection && 'getComposedRanges' in selection) return selection.getComposedRanges({ shadowRoots: [root] })[0] ?? null;
+  if (selection && 'getComposedRanges' in selection) {
+    try {
+      return selection.getComposedRanges({ shadowRoots: [root] })[0] ?? null;
+    } catch {
+      // The older form takes the shadow roots as separate arguments, and refuses an object.
+      const older = selection as unknown as { getComposedRanges(...roots: ShadowRoot[]): StaticRange[] };
+      return older.getComposedRanges(root)[0] ?? null;
+    }
+  }
   const own = (root as ShadowRoot & { getSelection?: () => Selection | null }).getSelection?.();
   return own && own.rangeCount > 0 ? own.getRangeAt(0) : null;
 }

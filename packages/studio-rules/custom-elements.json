@@ -32,6 +32,50 @@
               "description": "All data of the screen; the last one stays when `status` leaves `ready`."
             }
           ],
+          "events": [
+            {
+              "name": "studio-rules-open-item",
+              "type": {
+                "text": "CustomEvent<OpenItemDetail>"
+              },
+              "description": "The person opens an item or reads it again."
+            },
+            {
+              "name": "studio-rule-approve",
+              "type": {
+                "text": "CustomEvent<RuleApproveDetail>"
+              },
+              "description": "The person approves a waiting rule."
+            },
+            {
+              "name": "studio-rule-reject",
+              "type": {
+                "text": "CustomEvent<RuleVersionDetail>"
+              },
+              "description": "The person confirms a rejection."
+            },
+            {
+              "name": "studio-rules-retry",
+              "type": {
+                "text": "CustomEvent<NoDetail>"
+              },
+              "description": "\"Try again\"."
+            },
+            {
+              "name": "studio-rules-check-address",
+              "type": {
+                "text": "CustomEvent<NoDetail>"
+              },
+              "description": "\"Check the address\"."
+            },
+            {
+              "name": "studio-rules-sign-in",
+              "type": {
+                "text": "CustomEvent<NoDetail>"
+              },
+              "description": "\"Sign in again\"."
+            }
+          ],
           "attributes": [
             {
               "name": "status",

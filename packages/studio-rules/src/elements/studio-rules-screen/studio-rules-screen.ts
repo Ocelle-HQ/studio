@@ -1,11 +1,20 @@
 // The Rules screens: a mosaic with one modal per rule. No I/O: the host sets `status` and `view`. Not self-registering:
 // `src/index.ts` defines the tag once.
-import { LitElement, css, nothing } from 'lit';
-import type { TemplateResult } from 'lit';
+import '@ocelle/elements/ocelle-dialog.js';
+import '@ocelle/elements/ocelle-page-header.js';
+import { LitElement, css, html, nothing } from 'lit';
+import type { PropertyValues, TemplateResult } from 'lit';
 import { property } from 'lit/decorators.js';
-import type { RulesStatus, RulesView } from '../../types.ts';
+import * as words from '../../defaults/words.ts';
+import type { Item } from '../../logic/differences.ts';
+import { createSession, step } from '../../logic/session.ts';
+import type { ScreenSession, SessionEvent, Step } from '../../logic/session.ts';
+import type { FocusTarget, RulesIntent, RulesStatus, RulesView } from '../../types.ts';
 import { copyExactText, exactTextStyles } from './exact-text.ts';
-import { readingState, stateStyles } from './state-parts.ts';
+import { mosaicLayoutStyles } from './mosaic-layout.ts';
+import { mosaic } from './mosaic-parts.ts';
+import { proposalModal, proposalStyles } from './proposal-parts.ts';
+import { screenState, stateStyles } from './state-parts.ts';
 
 /**
  * The Rules screens: waiting rules, approved rules and questions, each with one modal.
@@ -13,6 +22,12 @@ import { readingState, stateStyles } from './state-parts.ts';
  * @screen
  * @element studio-rules-screen
  * @tagname studio-rules-screen
+ * @fires {CustomEvent<OpenItemDetail>} studio-rules-open-item - The person opens an item or reads it again.
+ * @fires {CustomEvent<RuleApproveDetail>} studio-rule-approve - The person approves a waiting rule.
+ * @fires {CustomEvent<RuleVersionDetail>} studio-rule-reject - The person confirms a rejection.
+ * @fires {CustomEvent<NoDetail>} studio-rules-retry - "Try again".
+ * @fires {CustomEvent<NoDetail>} studio-rules-check-address - "Check the address".
+ * @fires {CustomEvent<NoDetail>} studio-rules-sign-in - "Sign in again".
  */
 export class StudioRulesScreen extends LitElement {
   static override styles = [
@@ -20,9 +35,19 @@ export class StudioRulesScreen extends LitElement {
       :host {
         display: block;
       }
+      [data-page] {
+        display: grid;
+        gap: var(--ocelle-space-4);
+      }
+      /* As far from the edge as the text of the page header. */
+      [data-content] {
+        padding-inline: var(--ocelle-space-6);
+      }
     `,
     exactTextStyles,
     stateStyles,
+    mosaicLayoutStyles,
+    proposalStyles,
   ];
 
   /** The state of the whole screen. */
@@ -33,14 +58,142 @@ export class StudioRulesScreen extends LitElement {
   @property({ attribute: false })
   view: RulesView | null = null;
 
+  #session: ScreenSession = createSession();
+  /** The last session with an open modal: the dialog keeps its content while it closes. */
+  #inDialog: ScreenSession | null = null;
+  /** What had the focus before this update. */
+  #had: Element | null = null;
+  /** Where the focus goes after this update, if the control that had it is gone. */
+  #focus: FocusTarget | null = null;
+  /** Where the focus goes when the dialog has closed. */
+  #afterDialog: FocusTarget | null = null;
+
   protected override createRenderRoot(): ShadowRoot {
     const root = super.createRenderRoot() as ShadowRoot;
     root.addEventListener('copy', (event) => copyExactText(event as ClipboardEvent, root));
+    // The second click of a double click does nothing: what is under the pointer now, such as "Approve" after "Go on with
+    // the new state", was not there when the person began to press.
+    root.addEventListener('click', (event) => (event as MouseEvent).detail > 1 && event.stopPropagation(), { capture: true });
     return root;
   }
 
-  // The other states are not built yet: they show nothing.
-  protected override render(): TemplateResult | typeof nothing {
-    return this.status === 'loading' ? readingState() : nothing;
+  protected override willUpdate(changed: PropertyValues<this>): void {
+    if (changed.has('status') || changed.has('view')) this.#take(step(this.#session, { is: 'data', focused: this.#focusedTile() }, this.#data));
+    this.#had = (this.renderRoot as ShadowRoot | undefined)?.activeElement ?? null;
+  }
+
+  get #data(): { status: RulesStatus; view: RulesView | null } {
+    return { status: this.status, view: this.view };
+  }
+
+  #act = (event: SessionEvent): void => {
+    const next = step(this.#session, event, this.#data);
+    this.#take(next);
+    this.requestUpdate();
+    if (next.intent !== null) this.#send(next.intent);
+  };
+
+  #take({ session, focus }: Step): void {
+    const isClosing = this.#session.modal !== null && session.modal === null;
+    this.#session = session;
+    if (session.modal !== null) {
+      this.#inDialog = session;
+      this.#afterDialog = null;
+    }
+    if (isClosing || (session.modal === null && this.#inDialog !== null)) this.#afterDialog = focus ?? this.#afterDialog;
+    else this.#focus = focus ?? this.#focus;
+  }
+
+  /** One branch for each intent: the manifest check reads the names here. */
+  #send({ name, detail }: RulesIntent): void {
+    const options = { detail, bubbles: true, composed: true };
+    switch (name) {
+      case 'studio-rules-open-item':
+        this.dispatchEvent(new CustomEvent('studio-rules-open-item', options));
+        break;
+      case 'studio-rule-approve':
+        this.dispatchEvent(new CustomEvent('studio-rule-approve', options));
+        break;
+      case 'studio-rule-reject':
+        this.dispatchEvent(new CustomEvent('studio-rule-reject', options));
+        break;
+      case 'studio-rules-retry':
+        this.dispatchEvent(new CustomEvent('studio-rules-retry', options));
+        break;
+      case 'studio-rules-check-address':
+        this.dispatchEvent(new CustomEvent('studio-rules-check-address', options));
+        break;
+      case 'studio-rules-sign-in':
+        this.dispatchEvent(new CustomEvent('studio-rules-sign-in', options));
+        break;
+    }
+  }
+
+  /** The tile that has the focus, or gets it when the dialog has closed. */
+  #focusedTile(): Item | null {
+    const target = this.#afterDialog;
+    if (this.#inDialog !== null && target?.is === 'tile' && target.subject.kind !== 'form') return target.subject;
+    const id = (this.renderRoot as ShadowRoot | undefined)?.activeElement?.closest('ocelle-action-row')?.getAttribute('row-id');
+    return id == null ? null : { kind: 'proposal', id };
+  }
+
+  protected override updated(): void {
+    const target = this.#focus;
+    this.#focus = null;
+    if (this.#inDialog !== null && this.#session.modal === null) return;
+    const had = this.#had;
+    if (had === null || (had.isConnected && had.checkVisibility() && had.matches(':focus-within, :focus'))) return;
+    this.#moveTo(target ?? { is: 'selected-tab' });
+  }
+
+  #find(target: FocusTarget): HTMLElement | null {
+    const root = this.renderRoot;
+    const inDialog = this.#session.modal !== null ? 'ocelle-dialog ' : '';
+    if (target.is === 'start-line') return root.querySelector(`${inDialog}[data-start]`);
+    if (target.is === 'tile') return [...root.querySelectorAll<HTMLElement>('ocelle-action-row')].find((row) => row.getAttribute('row-id') === (target.subject as Item).id) ?? null;
+    if (target.is === 'action') return root.querySelector(`[data-action="${target.action}"]`);
+    return root.querySelector('ocelle-tab[aria-selected="true"]');
+  }
+
+  #moveTo(target: FocusTarget): void {
+    const element = this.#find(target) ?? this.#find({ is: 'selected-tab' }) ?? this.#find({ is: 'start-line' });
+    // A new library element shows its content only after its own first update; before that nothing in it can have the focus.
+    const owner = element?.closest<LitElement>('ocelle-notice, ocelle-tabs, ocelle-action-row, ocelle-button');
+    void Promise.resolve(owner?.updateComplete).then(() => element?.focus());
+  }
+
+  #dialogClosed = async (event: Event): Promise<void> => {
+    if (event.target !== event.currentTarget || this.#session.modal !== null) return;
+    this.#inDialog = null;
+    this.requestUpdate();
+    await this.updateComplete;
+    const target = this.#afterDialog;
+    this.#afterDialog = null;
+    if (target !== null) this.#moveTo(target);
+  };
+
+  protected override render(): TemplateResult {
+    const { status, view } = this;
+    const isMosaic = status === 'ready' && view !== null;
+    const isReading = !isMosaic && (status === 'ready' || status === 'loading');
+    const shown = this.#session.modal !== null ? this.#session : this.#inDialog;
+    const modal = shown === null || view === null ? null : proposalModal(shown, view, this.#act);
+    return html`<div data-page>
+        <ocelle-page-header><h1 slot="heading">${words.PAGE_TITLE}</h1>${isReading ? nothing : html`<p slot="description">${words.PAGE_DESCRIPTION}</p>`}</ocelle-page-header>
+        <div data-content>${isMosaic ? mosaic(this.#session, view, this.#act) : screenState(status, view, this.#act, this.#session.modal === null)}</div>
+      </div>
+      ${modal === null
+        ? nothing
+        : html`<ocelle-dialog
+            ?open=${this.#session.modal !== null}
+            label=${modal.label}
+            close-label=${words.CLOSE}
+            @ocelle-dialog-close-request=${(event: Event) => {
+              event.preventDefault();
+              this.#act({ is: 'close' });
+            }}
+            @ocelle-dialog-close=${this.#dialogClosed}
+            >${modal.body}${modal.footer}</ocelle-dialog
+          >`}`;
   }
 }
