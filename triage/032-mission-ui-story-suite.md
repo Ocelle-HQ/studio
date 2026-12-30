@@ -9,7 +9,9 @@ in_scope: [69, 194]
 out_of_scope: [151, 152, 160, 137, 123]
 semver: none
 spec_prompt: "Mission per triage 032 for #69 (widened by the operator's 031 fork F1 = a) and #194: give tooling/speckit/bin/story-test.sh, as tdd-check.sh uses it, a mission-ui story suite running mission-ui's vitest unit and perf projects and add mission-shell's browser unit project to the mission-shell suite, with a Chromium that starts offline in a fresh worktree from the shared browser cache, a browser-start failure as exit 2, a missing @spec-kitty/* package classified as exit 2 without those packages or a stand-in, and the cost per worktree recorded; amend spec 014's FR-002, FR-005 and FR-008 accordingly; as a separable last phase, count a missing workspace-package deep import on base as red when the target is absent on base and present at head (#194); leave the CI unit-tests gate, ci.yml and gates/dormant.json alone."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-30T19:37:54Z
 ---
 # Triage 032: A mission-ui story suite and mission-shell's browser `unit` project for test-first evidence
 
