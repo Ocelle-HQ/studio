@@ -54,9 +54,10 @@ it, and check the two intents that were sent (read the item, approve) and where 
    names the version on the screen and says whether it carries the public statement.
 4. **Given** an approve intent was sent, **When** the host reports success, **Then** the modal closes, a short message
    says that the rule is approved, and the focus follows FR-034. If the version still needs a yes for public projects,
-   US4 scenario 3 comes first.
+   US4 scenario 3 comes first. A short message stays until the person closes it or the next one replaces it.
 5. **Given** an open waiting rule, **When** the person chooses Reject, **Then** a confirmation shows the text and says
-   that a rejection cannot be taken back. Only the confirmation sends the reject intent.
+   that a rejection cannot be taken back. Only the confirmation sends the reject intent. Back, Escape and the close
+   button return from it to the rule, with the focus on the action that was pressed.
 6. **Given** any open modal, **When** the person closes it with Escape or the close button, **Then** no intent is sent
    and the focus is on what opened it, or where FR-034 says if a result opened it or that place is gone. A click outside
    does nothing, in every modal.
@@ -103,7 +104,8 @@ Before a yes the person sees hidden characters, what changes, what ends, what cl
     direction and does not reorder anything around it.
 12. **Given** a waiting rule that applies to a public project and whose yes does not carry the public statement,
     **When** the modal opens, **Then** it says that public projects do not get the rule with this yes and that Studio
-    asks about them next. For one public project it says that no project gets the rule until then.
+    asks about them next. For one public project it says that no project gets the rule until then. If public projects
+    get the current version, or a rule that the yes ends, it also says that they lose it with this yes (FR-040).
 13. **Given** a version that replaces only a part of another rule, **When** the modal opens, **Then** it shows the named
     part and that rule's text, and says that the other rule stays.
 14. **Given** a tile was opened, **When** its details are still being read, **Then** the modal shows what the tile's
@@ -125,11 +127,13 @@ knows what happened and never says yes twice or to the wrong text.
 
 **Acceptance Scenarios**:
 
-1. **Given** an open rule, **When** the host supplies different data for it, **Then** the screen shows the new state,
-   says that it changed, and offers no answer until the person confirms that they go on with the new state. No yes is
-   sent by the change itself.
+1. **Given** an open rule, **When** the host supplies different data for it (FR-017), **Then** the screen shows the new
+   state, says that it changed, and offers no answer until the person confirms that they go on with the new state. No
+   yes is sent by the change itself.
 2. **Given** an intent was sent and no result is known yet, **When** the person looks at the modal, **Then** it says
-   that the answer is on its way, no second answer can be sent for this item, and closing it still works.
+   that the answer is on its way, no second answer can be sent for this item, and closing it still works. New data does
+   not change this state, also while a fresh proof is needed; it is shown when the result has arrived, and scenario 1
+   then applies.
 3. **Given** the host reports that a fresh proof is needed, **When** the modal shows it, **Then** it says that Studio
    asks for the password in its own window. There is no password field. When the proof was given, the host goes on with
    the same answer: the modal says again that it is on its way, and the screen sends no second intent. If the host
@@ -137,7 +141,8 @@ knows what happened and never says yes twice or to the wrong text.
    was sent to the agents.
 4. **Given** the host reports that the answer was lost, **When** the modal shows it, **Then** it says that Studio does
    not know if the answer arrived, and offers only to read the item again. The other actions come back only with data
-   that was read after the loss.
+   that was read after the loss. If this data shows that the answer was stored, it counts as done. If a question is
+   gone, the modal says that it no longer waits and that Studio cannot tell how it was answered.
 5. **Given** the host reports a refusal, **When** the modal shows it, **Then** a sentence says what happened and what
    the person can do. For a refusal that a newer version caused, the newer version is shown and never approved by
    itself.
@@ -148,13 +153,13 @@ knows what happened and never says yes twice or to the wrong text.
    and that it can be given in the tab "Approved".
 8. **Given** the same, **When** the host reports a refusal, a loss, an ended sign-in or that the proof was not given,
    **Then** a message above the tabs names the item, says what happened, is announced, and stays until the person opens
-   the item from it or newer data settles it. The tile, if there still is one, has the tag "Not answered". Opened, the
-   item shows this state.
+   the item from it or newer data settles it. While no tabs are shown, it waits until they are back. The tile, if there
+   still is one, has the tag "Not answered". Opened, the item shows this state.
 9. **Given** the same, **When** the host reports that a fresh proof is needed, **Then** a message says that Studio asks
    for the password in its own window, until the next result arrives.
-10. **Given** a result arrives after closing, **When** the message appears, **Then** the focus does not move, unless its
-    tile is gone; then FR-034 applies. If another modal is open, it stays as it is, and the message is shown and
-    announced when that modal closes.
+10. **Given** a result arrives after closing, **When** the message appears, **Then** the focus moves only if it was on a
+    tile that is now gone; then it follows FR-034. If another modal is open, it stays as it is, and the message is shown
+    and announced when that modal closes.
 
 ---
 
@@ -178,14 +183,15 @@ knows what happened and never says yes twice or to the wrong text.
    read or if it could not be read, the modal says so and offers no yes; after a failure it offers to read it again.
 4. **Given** that modal, **When** the person gives the rule to public projects, **Then** exactly one intent is sent for
    this. "Private projects only" and closing send none. For one public project the button is "Not now" and a sentence
-   says that no project gets the rule yet. Afterwards the focus follows FR-034.
+   says that no project gets the rule yet. If public projects lost a version with the approval or save just before, a
+   sentence at this button says that they stay without it (FR-040). Afterwards the focus follows FR-034.
 5. **Given** different public projects would get different content, **When** the modal is shown, **Then** each variant
    is shown with its projects, and links that can appear later without another yes are named. A private project is
    listed apart, as one that would get this if it became public. A variant without a project is for "public projects you
    make later".
 6. **Given** an open approved rule, **When** the person chooses "Stop this rule", **Then** a confirmation shows its text
    and says that no project gets it any more. If a version of this rule waits, the confirmation shows its text and says
-   that it goes away too. Only the confirmation sends the intent.
+   that it goes away too. Only the confirmation sends the intent. Going back works as in US1 scenario 5.
 7. **Given** an open approved rule that applies to a public project and has no approval for public projects, **When**
    the person chooses "Give it to public projects", **Then** the modal of scenario 3 opens, and scenarios 4 and 5 apply.
 
@@ -215,20 +221,21 @@ knows what happened and never says yes twice or to the wrong text.
    the field gets the focus, and everything the person wrote is still there.
 7. **Given** the text, reason, kinds or files, or a source or link that is kept, has a hidden character, **When** the
    person saves, **Then** the form first shows each of these fields with the mark and the warning, and only a second,
-   explicit action sends the intent.
+   explicit action sends the intent. An edit after the warning starts this check again.
 8. **Given** the form is set to one public project, **When** saving would carry the public statement (FR-014), **Then**
    the form shows the statement and says that the source, if there is one, is left out. In every other case that applies
-   to a public project it says that Studio asks about public projects after saving, and US4 scenario 3 follows.
+   to a public project it says that Studio asks about public projects after saving, and US4 scenario 3 follows. What
+   public projects lose by saving is said before it (FR-040).
 9. **Given** a form with written text, **When** the person uses Escape, Cancel or the close button, **Then** it closes
    and sends nothing.
-10. **Given** an open form for a rule, **When** its version in force, its waiting version or what saving ends changes,
-    **Then** the form says so, shows the new state and offers no saving until the person confirms it. The next save
-    names the version in force that is then shown.
+10. **Given** an open form, **When** the data changes for the version in force, the waiting version, what saving ends or
+    whether the project is public, **Then** the form says so, shows the new state and offers no saving until the person
+    confirms it. The next save names the version in force that is then shown.
 11. **Given** a save was sent, **When** it is on its way or a fresh proof is needed, **Then** the form says so as in US3
     scenarios 2 and 3, and its fields cannot be changed.
 12. **Given** the save was refused or the proof was not given, **When** the form shows it, **Then** it says what
     happened and can be changed and saved again. If the version in force is not the one that was shown, scenario 10
-    applies.
+    applies. FR-020 says when saving again cannot help.
 13. **Given** the save was lost, **When** the form shows it, **Then** it says that Studio does not know if the rule was
     saved and offers only "Check if it was saved". If it was saved, it counts as done. If not, the person can save
     again. If it could not be checked, nothing changes. So a new rule is not made twice.
@@ -275,7 +282,8 @@ knows what happened and never says yes twice or to the wrong text.
 3. **Given** reading failed for another reason, **When** the screen is shown, **Then** it says that the rules could not
    be read and offers to try again.
 4. **Given** Kiblet stops answering while a modal is open, **When** the state changes, **Then** the modal stays
-   readable, says that Kiblet does not answer, and offers no answer. What was written in a form stays.
+   readable, says that Kiblet does not answer, and offers no answer. What was written in a form stays. If an answer is
+   on its way, US3 scenario 2 applies until its result arrives.
 5. **Given** the sign-in to Kiblet has ended, **When** the screen is shown, **Then** it says "Your sign-in to Kiblet has
    ended" and offers "Sign in again". The button sends one intent, and the desktop app opens its own window. There is no
    password field, and no tabs, counts, empty state or "Add a rule" are shown.
@@ -323,7 +331,7 @@ without this. The other checks for screens are dormant.
 - Scripts that need joiners, such as Persian, get the warning too. The words do not accuse the author.
 - Line breaks are shown as line breaks. A lone carriage return counts as a hidden character.
 - The item disappears from the data while its modal is open: the modal says that it no longer waits and offers no
-  answer.
+  answer. While an answer is on its way, US3 scenario 2 applies instead.
 - Two quick presses on an action send one intent.
 - An action is pressed in the same moment the data changes: the intent names the version that was on the screen.
 - A clash, a replaced part, an ending rule or a version that goes away for which the host supplies no text: the screen
@@ -348,7 +356,8 @@ without this. The other checks for screens are dormant.
   order of the data is kept. Reading order, tab order and visual order MUST be the same for every tile size.
 - **FR-004**: A waiting tile MUST show the text, where it counts, when it was proposed, and tags for high priority,
   "New" (its rule has no version in force) or "Changes a rule" (it has one), public project, and "Check the text" when
-  any field has hidden characters.
+  any field has hidden characters. The host says if there is a version in force; if that is not known, neither "New" nor
+  "Changes a rule" is shown.
 - **FR-005**: A high-priority tile MUST be two columns wide where there is more than one column. What the library's tile
   cannot do is recorded as a gap (see "Differences from the mockups").
 - **FR-034**: When a modal closes after a result, the focus MUST go to the tile of the same rule or question if it is
@@ -364,6 +373,10 @@ without this. The other checks for screens are dormant.
   and replaced parts (US2-13) that apply. No answer MUST be offered before the details have arrived (US2-14, US2-15).
 - **FR-036**: Before stopping a rule and before saving, the screen MUST show every version that ends or goes away, with
   its full text (US4-6, US5-2, US5-3).
+- **FR-040**: If public projects get the version in force, or a rule that a yes or a save ends, and this yes or save
+  does not cover them, the screen MUST say before it that they lose it. If the new version applies to a public project,
+  it also says that they get the new one only after a separate yes. The public-projects modal that follows repeats what
+  they lost (US4-4).
 - **FR-007**: Every text that comes from Kiblet MUST be shown literally. It MUST never be interpreted as HTML, Markdown
   or a link, also not in attributes, accessible names, tiles and messages.
 - **FR-008**: A character counts as hidden if a screen normally does not show it: joiners, selectors, direction and tag
@@ -408,7 +421,8 @@ without this. The other checks for screens are dormant.
   the preview of US2-10 were on the screen. When saving, there is no preview yet: the save carries the statement only if
   the first two conditions hold, the statement was on the screen and the rule has no links.
 - **FR-015**: If a yes with that statement is refused because it needs a separate yes, the screen MUST say so and offer
-  to approve or save without it. Public projects are then asked about separately.
+  to approve or save without it, together with what public projects lose by that (FR-040). Public projects are then
+  asked about separately.
 - **FR-037**: After every approval or save, the screen MUST ask about public projects if the version applies to one and
   has no approval for them (US4-3), or name it in the message if the modal was closed (US3-7). An approved rule in this
   state MUST offer the same question (US4-7). The question MUST show the preview as US4-3 and US4-5 say.
@@ -416,7 +430,7 @@ without this. The other checks for screens are dormant.
   cannot be taken back.
 - **FR-017**: After any difference in the data of the open item (its own fields, the version in force, clashes, replaced
   parts, ending rules, versions that go away, public reach or previews) the screen MUST withhold all answers until the
-  person confirms the new state.
+  person confirms the new state. Another order of kinds of work or files is not a difference.
 - **FR-018**: The screen MUST show these states of an answer: on its way, fresh proof needed, proof not given, refused,
   lost, and done. After a loss the only action is to read the item again, or for a form to check if it was saved. This
   holds for every answer, forms included. A result that arrives after closing MUST be shown and announced (US3-7 to
@@ -425,17 +439,31 @@ without this. The other checks for screens are dormant.
 - **FR-020**: Refusals MUST have an own sentence for: already answered, a newer version exists, the rule was stopped or
   replaced, a rule it replaces is no longer in force, does not cover the reach of the rule it replaces, needs a separate
   yes, the record changed, the question was answered, and wait before the next try. All others get one general sentence.
-  A sign-in that has ended is not a refusal sentence but the state of US7-5 and US7-6.
+  Problems with what a form holds are not meant here (FR-023). A sign-in that has ended is not a refusal sentence but
+  the state of US7-5 and US7-6. After a refusal these actions remain:
+
+  | Refusal | What the person can still do |
+  |---|---|
+  | already answered, question answered | nothing here; the item is answered |
+  | a newer version exists, the record changed | go on with the new state (US3-1) |
+  | the rule was stopped or replaced | write it as a new rule |
+  | a rule it replaces is no longer in force | reject it and write it as a new rule; not approve or change it, because the link stays |
+  | does not cover the reach of the rule it replaces | reject it, or change where it counts |
+  | needs a separate yes | see FR-015 |
+  | wait before the next try, all others | the same actions as before |
 
 **Forms**
 
 - **FR-021**: The form MUST offer text, reason, one project or all projects, the project, priority, kinds of work and
   files. Public projects are named as public in the choice. Kinds of work are those of the chosen project; for all
-  projects they are written freely.
+  projects they are written freely. Chosen kinds that the project does not have, also after another project is chosen,
+  stay in the form and are named as not fitting until the person removes them.
 - **FR-022**: The save intent MUST hold the complete rule, the rule it belongs to or "new", the version in force that
   was shown or none, and whether it carries the public statement (FR-014).
 - **FR-023**: The form MUST check for empty text and reason itself. All other limits are Kiblet's; the form shows the
-  problem that the host reports at the field it names, or above the form.
+  problem that the host reports at the field it names, or above the form. The host names the problem, the screen has the
+  words: empty, too long, too many, a character or a path that is not allowed, kinds that the project does not have, too
+  long in total, and nothing changed. Any other problem gets one general sentence.
 - **FR-038**: The form MUST keep what was written until the save is done or the person closes the form while no result
   is awaited (US5-10 to US5-14).
 
@@ -456,7 +484,7 @@ without this. The other checks for screens are dormant.
   Kiblet offline, and sign-in ended.
 - **FR-029**: Every state named in this spec MUST have a story with made-up data. There is one fixture each for: markup,
   zero-width space, control character, blank sign, unusual spaces in a row, a long row of spaces, tabs, right-to-left
-  text, and very long text.
+  text, very long text, and a yes that takes a rule away from public projects.
 
 **Checks and boundaries**
 
@@ -513,7 +541,8 @@ without this. The other checks for screens are dormant.
 **Shown in addition**
 
 - Rules that a yes ends, versions that go away, replaced parts, fields that differ, the marks of FR-011, the answer
-  states of FR-018, messages for results that arrive after closing, and reading and failed states.
+  states of FR-018, messages for results that arrive after closing, what public projects lose by a yes, and reading
+  and failed states.
 - "Your sign-in to Kiblet has ended" with "Sign in again" (operator, 2026-12-30). It is not in the mockups.
 - An empty state for "Approved", and the tag "Not answered".
 
@@ -542,7 +571,9 @@ without this. The other checks for screens are dormant.
   With it the host can check if a lost save was stored.
 - The host reads the details of an item after it was opened. They include a version of the same rule that waits, the
   other versions a yes touches, and, for a rule for one public project, the preview.
-- The password is asked by the desktop host in its own window (#188). These screens only show the states around it.
+- The password is asked by the desktop host in its own window (#188). These screens only show the states around it. If
+  the details of the item change before the proof is given, the host does not go on with the answer: it reports that the
+  proof was not given and supplies the new state.
 - The view types describe what a screen shows and live in the screens' package. #189 may change them.
 - Texts of the interface are English. Dates are shown as in the mockups ("Today, 09:12", "28 December, 15:20"), with the
   year if it is not the current one.
