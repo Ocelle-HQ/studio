@@ -9,7 +9,9 @@ in_scope: [77, 78]
 out_of_scope: [73, 14, 10, 79, 85, 75, 76, 80, 81, 83, 86, 87, 69]
 semver: minor
 spec_prompt: "Mission shell-settings-tools per triage 029, after #73 (triage 030) lands: #77 (settings gear in the top-bar-actions slot, one settings sidebar built from Ocelle elements inside today's sk-mission-shell frame and tiers, typed settings destinations with parse/format, deep links, unknown-route fallback, close/back with destination and focus restore, no duplicate routeChanged on replace, capability-mounted actions) and #78 (SET-03/04 External tools screen on Ocelle elements with healthy and degraded stories, path draft/test/apply/reset states, stale-result rejection, dashboard read-only), fixture host only, consuming #73's vocabulary unchanged; the Ocelle frame clauses of #77 move to #14; no host or Tauri wiring (#79, #85), no persistence (#75), no discovery (#76)."
-status: proposed
+status: approved
+decided_by: "human:MOES-Media"
+decided_at: 2026-12-30T11:58:31Z
 ---
 # Triage 029: Settings navigation and the External tools screen
 
