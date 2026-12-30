@@ -163,7 +163,7 @@ the `studio_core::settings` modules with their public signatures and no behaviou
 return an error), and `pub mod settings;` in `lib.rs`. The red tests then compile and fail on their assertions, not
 on a missing module. Every pre-existing test target still passes.
 
-- [ ] T008 [P] [US1] Add `crates/studio-core/tests/settings_parity.rs`, the fixture harness (plan D11, contract
+- [X] T008 [P] [US1] Add `crates/studio-core/tests/settings_parity.rs`, the fixture harness (plan D11, contract
   § Fixture format). It locates `contracts/studio/settings/fixtures/` from `CARGO_MANIFEST_DIR`, enumerates every
   `*.json` file, rejects any non-conforming fixture, and asserts that the stems contain the minimum list and that
   the valid inventory fixtures together hold a row of each availability (FR-004). For each
@@ -176,26 +176,26 @@ on a missing module. Every pre-existing test target still passes.
 
   Failures name the fixture file and the pointer (SC-002).
   Needs: Phase 1 complete. Paths: A `crates/studio-core/tests/settings_parity.rs`.
-- [ ] T009 [US1] In the same file, add the two controls of plan D13:
+- [X] T009 [US1] In the same file, add the two controls of plan D13:
   - rename a key in an in-memory copy of `inventory-desktop` and expect `unknown-field` at the renamed key's
     pointer;
   - change one value of `degraded` without changing `expect` and expect a mismatch naming the file and the pointer.
 
   Also add `dashboard_fixtures_carry_no_paths_or_mutations` (FR-020, SC-004) over every fixture tagged `dashboard`.
   Needs: T008. Paths: M `crates/studio-core/tests/settings_parity.rs`.
-- [ ] T010 [P] [US3] Add `crates/studio-core/tests/settings_health.rs`. It builds `CoreStatus` values from outside
+- [X] T010 [P] [US3] Add `crates/studio-core/tests/settings_health.rs`. It builds `CoreStatus` values from outside
   the crate, covers every row of the spec FR-016 table and every combination of today's `SupervisionState` and
   `DegradedReason` variants (with each `MissingReason` under `ServiceMissing`), and asserts the
   `(Availability, Option<Reason>)` that `studio_core::settings::health::mission_status_health` returns (plan D14).
   The test needs a wildcard because the enums are `#[non_exhaustive]`; it pins today's rows only.
   Needs: none. Paths: A `crates/studio-core/tests/settings_health.rs`.
-- [ ] T011 [US1] Commit T008 to T010 alone (`test(settings): red parity and health tests`) and record
+- [X] T011 [US1] Commit T008 to T010 alone (`test(settings): red parity and health tests`) and record
   `red.sh 2 phase`.
   Needs: T008, T009, T010. Paths: none (commit and red record only).
 
 ### Green: implementation
 
-- [ ] T012 [US1] Implement `crates/studio-core/src/settings/decode.rs`. It holds the decode error type
+- [X] T012 [US1] Implement `crates/studio-core/src/settings/decode.rs`. It holds the decode error type
   `{ code, path }`, the JSON Pointer builder, the unknown-key check (smallest key by Unicode code point, compared
   as `char` sequences), the type helpers, and `schemaVersion` accepted when its `f64` value is 1 (`data-model.md`
   CapabilityDocument.schemaVersion, ToolInventory.schemaVersion, PreferencesSnapshot.schemaVersion,
@@ -204,13 +204,13 @@ on a missing module. Every pre-existing test target still passes.
   keys written explicitly, because `preserve_order` is on. Complete `crates/studio-core/src/settings/mod.rs` and
   `pub mod settings;` in `src/lib.rs`.
   Needs: T011. Paths: M `crates/studio-core/src/settings/{mod,decode,canonical}.rs`, `crates/studio-core/src/lib.rs` (the scaffold added them).
-- [ ] T013 [P] [US2] Implement `crates/studio-core/src/settings/capabilities.rs`: the capability names, `CapabilitySet`,
+- [X] T013 [P] [US2] Implement `crates/studio-core/src/settings/capabilities.rs`: the capability names, `CapabilitySet`,
   and a decoder that drops unknown names and rejects unknown keys (`data-model.md` CapabilityDocument.capabilities
   and .hostLabel). The decoder returns the decoded document (the `CapabilitySet` plus the optional label, kept by
   the canonical writer); `CapabilitySet` itself holds the known names only and has no label field, and no function
   takes the host label as input (FR-009).
   Needs: T012. Paths: M `crates/studio-core/src/settings/capabilities.rs`.
-- [ ] T014 [P] [US3] Implement `crates/studio-core/src/settings/tools.rs`:
+- [X] T014 [P] [US3] Implement `crates/studio-core/src/settings/tools.rs`:
   - the tool table (`data-model.md` ToolObservation.tool, .purpose, .kind and .requirement, each checked against
     it);
   - observation and inventory types and decoders: `data-model.md` ToolObservation.source, .version,
@@ -223,7 +223,7 @@ on a missing module. Every pre-existing test target still passes.
   of `SupervisionState`, `DegradedReason` and `MissingReason` with no wildcard or catch-all arm (plan D14), and
   leaves `status.rs` and `discovery.rs` unchanged.
   Needs: T012. Paths: M `crates/studio-core/src/settings/{tools,health}.rs`.
-- [ ] T015 [P] [US4] Implement `crates/studio-core/src/settings/prefs.rs`:
+- [X] T015 [P] [US4] Implement `crates/studio-core/src/settings/prefs.rs`:
   - snapshot types and decoder (`data-model.md` PreferencesSnapshot.schemaVersion, .application, .device and
     .project, with the snapshot scope codes);
   - patch type and validator with the FR-024 step order and the D10 rules (`data-model.md`
@@ -231,7 +231,7 @@ on a missing module. Every pre-existing test target still passes.
   - ownership by field pattern, and the canonical patch form with both `set` and `reset`.
 
   Needs: T012. Paths: M `crates/studio-core/src/settings/prefs.rs`.
-- [ ] T016 [US5] Implement `crates/studio-core/src/settings/envelope.rs`:
+- [X] T016 [US5] Implement `crates/studio-core/src/settings/envelope.rs`:
   - `RequestEnvelope` (`data-model.md` RequestEnvelope.requestId and .projectId);
   - `TestToolRequest` and `BrowseRequest` (`data-model.md` TestToolRequest.tool, TestToolRequest.candidate and
     BrowseRequest.tool);
