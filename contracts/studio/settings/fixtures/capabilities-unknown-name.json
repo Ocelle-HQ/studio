@@ -1,0 +1,24 @@
+{
+  "name": "capabilities-unknown-name",
+  "document": "capabilities",
+  "input": {
+    "schemaVersion": 1,
+    "capabilities": [
+      "tools.observe",
+      "tools.run-command",
+      "settings.read",
+      "tools.observe",
+      "Settings.Read"
+    ]
+  },
+  "expect": {
+    "ok": true,
+    "canonical": {
+      "capabilities": [
+        "settings.read",
+        "tools.observe"
+      ],
+      "schemaVersion": 1
+    }
+  }
+}

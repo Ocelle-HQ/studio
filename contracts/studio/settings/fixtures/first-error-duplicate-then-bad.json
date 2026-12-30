@@ -1,0 +1,42 @@
+{
+  "name": "first-error-duplicate-then-bad",
+  "document": "inventory",
+  "input": {
+    "schemaVersion": 1,
+    "scan": "complete",
+    "lastCompletedScanAt": "2026-10-01T09:30:00Z",
+    "tools": [
+      {
+        "tool": "git",
+        "purpose": "version-control",
+        "kind": "cli",
+        "requirement": "optional",
+        "source": {
+          "kind": "automatic",
+          "via": "search-path"
+        },
+        "availability": "available",
+        "lastCheckedAt": "2026-10-01T09:30:00Z",
+        "actions": []
+      },
+      {
+        "tool": "git",
+        "purpose": "spec-kit",
+        "kind": "cli",
+        "requirement": "optional",
+        "source": {
+          "kind": "automatic",
+          "via": "search-path"
+        },
+        "availability": "available",
+        "lastCheckedAt": "2026-10-01T09:30:00Z",
+        "actions": []
+      }
+    ]
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/tools/1/tool"
+  }
+}

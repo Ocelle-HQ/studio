@@ -1,0 +1,28 @@
+{
+  "name": "result-snapshot-project-under-none",
+  "document": "result:readPreferences",
+  "input": {
+    "issued": {
+      "requestId": "r1"
+    },
+    "result": {
+      "schemaVersion": 1,
+      "requestId": "r1",
+      "outcome": {
+        "ok": true,
+        "value": {
+          "schemaVersion": 1,
+          "project": {
+            "projectId": "project-example-1"
+          }
+        }
+      }
+    }
+  },
+  "expect": {
+    "outcome": {
+      "ok": false,
+      "code": "malformed-answer"
+    }
+  }
+}
