@@ -83,7 +83,7 @@ async fn the_ownership_scan_does_not_stall_a_current_thread_runtime() {
             let _ = (pgid, port);
             probe_calls.fetch_add(1, Ordering::SeqCst);
             let began = Instant::now();
-            std::thread::sleep(SCAN);
+            std::thread::sleep(SCAN); // NOSONAR S7488: deliberate; supervisor moves it off the runtime (FR-008, SC-004)
             *lock(&probe_window) = Some((began, Instant::now()));
             // The launched service owns its listener.
             Some(true)
