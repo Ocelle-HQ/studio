@@ -704,3 +704,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 032 plan ea2be7e0 (pin for 031); squad r1. Filed #203 (mission-shell svelte 5.57.1 vs 5.60.2 blocks unit project; before 031 P3).
 - 2026-12-30: 031/032 pin: D-1 selection flag flipped by 031 P1 (src+vendor select after), D-2 032 runs gate selftests on gates/** (031 O-1 a); #203 separate before 031 P3.
 - 2026-12-30: 031 O-2 a: #203 before 031 P1. Lane 033 (#203 svelte align): session_01PdRUzFnyDWLXNw6vzUC99z, branch claude/033-svelte-align. Next triage: 034. 030 landing r1 approved; follow-ups #204, #205; retro write; keep unfolded.
+- 2026-12-30: 030 landing done at e3768d30 (Andy clean, CI run 52831197447 24/24 + Gate: all + Sonar OK); PR #199 body updated, remediation comment posted; waiting on operator merge. Then 029 resumes (T000 main merge, I confirm).
