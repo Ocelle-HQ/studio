@@ -1,0 +1,42 @@
+{
+  "schema": "ocelle-architecture-review/v1",
+  "reviewer": "architect-andy",
+  "complete": true,
+  "stage": "execution",
+  "round": 2,
+  "head": "ba4977cbdc9a6f49db448f302ea0874856d9ff62",
+  "input_digest": "sha256:83b8f7b0d8ce47e1b483ed796a8f4b9557677c539191ac66709a4e8ce8e6e23b",
+  "topics": [
+    {
+      "id": "boundaries",
+      "assessment": "checked",
+      "evidence": "Constitution I and II; plan D2, D6, D7; research R6. Recheck of receipt 1. ARCH-001 resolved: research R6 'Registration' and plan D6 make each module that renders an Ocelle element import its exact export (SettingsAction.svelte ocelle-button.js, SettingsSidebar.svelte ocelle-nav-item.js, sk-mission-shell.ts ocelle-button.js for the toggle, the screen element one export per rendered tag, never the root); tasks T021, T022, T043 carry it. These are registration-only imports, not I/O, and stay inside the owning units (shell view, mission-ui frame, mission-ui element). ARCH-002 resolved: research R6, data-model closeRoute row and 'Sidebar item links' give every section and back item href = routeHref ('#/settings/...', '#/missions', '#/projects') with routeChanged keeping the canonical route, matching packages/mission-shell/src/core/routes.ts routeHref and navigation.ts ('the shell never navigates its window'). The ownership traced in receipt 1 is otherwise unchanged; no apps/* or crates/* change (git diff 67ea49f0..HEAD touches only specs/029-shell-settings-tools)."
+    },
+    {
+      "id": "compatibility",
+      "assessment": "checked",
+      "evidence": "Constitution III, V; contracts/shell-options.md; contracts/external-tools-screen.md. No contracts/ change, no ShellHost member, intent or failure code added since receipt 1. New contract text is presentation copy only (external-tools-screen.md § Copy 'Presentation': scan-state, totals, saved-location, loading and empty texts over 030's scan states and inventoryTotals), consumed by T038/T042/T043 without new 030 names. ARCH-004 resolved: the settings flyout toggle is an ocelle-button (research R6, plan D6 and Constitution Check V, T021, T049), with the mixed ocelle-button/sk-button frame recorded for #14 (T025). Vendored behaviour the design relies on was read: vendor/ocelle/elements/dist/ocelle-button.js:61-64 moves aria-expanded/aria-controls to the inner control and maps aria-controls to ariaControlsElements; :400-404 and :463-466 resolve ids on set and connect in getRootNode(); control.js MovedAttributes#store drops an empty value (clears) and resolveIds skips unknown ids; ocelle-button.js:124 delegatesFocus, so currentIcon()?.focus() on the host reaches the inner control; define.js:10-12 is guarded, so the frame and the shell view importing ocelle-button.js together is safe (one workspace-linked module). The id 'shell-flyout' collides with no id in packages/mission-ui/src/elements/sk-mission-shell/*.ts (ids today: content, the two progress ids)."
+    },
+    {
+      "id": "sequencing",
+      "assessment": "checked",
+      "evidence": "Plan 'Phases'; tasks.md 'Dependencies and order' and the new 'Tasks gate and the C1 exception' paragraph. Phase order unchanged (T000 merge after 030 lands; 030 is still unmerged: origin/main d4d06504 has no 030 commit, origin/claude/030-tool-vocabulary at cca77198 phase 1 approved). The new registration, href and toggle work lands in phase 2 (T021, T022) with its tests in the phase 2 red commit (T016, T023, T049); the screen element's registration in phase 4 (T043, T046). T000 now also waits for the operator's tasks-gate note naming the C1 exception (ARCH-003 resolution); that is an operator action at the gate, not hidden work in a phase. Phase Touches lists now include the new logic test files and evidence files (analysis I1 of round 3)."
+    },
+    {
+      "id": "graph-and-inventory",
+      "assessment": "checked",
+      "evidence": "docs/development-workflow.md; vendor/ocelle/VENDOR.json. packages/mission-ui/package.json already depends on @ocelle/elements, @ocelle/tokens and @ocelle/styles (workspace), so the frame's and the screen element's new registration imports need no manifest change; mission-shell gains @ocelle/elements and @ocelle/tokens in T022 (package.json, pnpm-lock.yaml listed). Every export named exists in vendor/ocelle/elements/package.json: ocelle-button.js, ocelle-nav-item.js and the twelve tags T046 asserts (disclosure, status-indicator, pill-tag, facts, fact, segmented-choice, form-input, button, notice, metric, empty-state, link), one entry each. No eslint rule restricts @ocelle/* imports in packages/* (eslint.config.mjs:97 only ignores the vendored tree). Manifest, generated typings and the mission-ui changelog stay regenerated in the phases that change them (T009, T021, T043)."
+    },
+    {
+      "id": "enforcement",
+      "assessment": "checked",
+      "evidence": "The registration rule is enforced by tests that cannot pass vacuously: T023 and T046 import only the component or element under test and assert customElements.get(<tag>); vitest browser projects keep the default per-file isolation (packages/mission-shell/vitest.config.ts sets setupFiles only; packages/mission-ui/vitest.config.ts sets fileParallelism false for perf, no isolate override), and T022's browser setup loads only the tokens, so no other import pre-registers the elements. The href rule is asserted in Node by T016 (CI-gated, red.sh) and in the browser by T023. The toggle's aria-controls is asserted on the inner control's ariaControlsElements (T049), matching how ocelle-button stores it; T049 itself stays in the C1 'not run' scope. The C1 exception's approval evidence is now bound to the tasks-gate row recorded by record-gate.sh (plan Complexity Tracking, Constitution Check VIII, tasks.md header) and carried to the pull request by T047 (ARCH-003 resolved at design level). Enforcement mechanisms read in receipt 1 (eslint boundary and layering blocks, shell markup lint, check-manifest prefix) are unchanged: no file outside specs/029-shell-settings-tools changed since 67ea49f0."
+    },
+    {
+      "id": "integration",
+      "assessment": "checked",
+      "evidence": "Code and tooling are byte-identical to receipt 1's head for everything outside specs/029-shell-settings-tools (git diff --stat 67ea49f0 HEAD -- . ':!specs/029-shell-settings-tools' is empty), so receipt 1's disposable-copy run stands for the toolchain: pnpm install --frozen-lockfile, mission-shell test:logic (421 tests), typecheck, lint:no-io and lint:data-driven all exit 0 on node v22.24.0, pnpm 11.18.0. Not rerun in this round. evidence.mjs digest tasks gives the execution-input digest, equal to analysis-report.md input_digest (0 critical, 0 high, 0 medium, 1 low). Not run, as in receipt 1: manifest:check, browser unit projects, Storybook and visual (dormant, @spec-kitty/elements absent). Upstream pins contracts/spec-kitty/PIN.json and vendor/ocelle/VENDOR.json untouched. Other missions: depends on 030 landing; #14 inherits the not-run list, the frame changes and the mixed button frame."
+    }
+  ],
+  "findings": []
+}
