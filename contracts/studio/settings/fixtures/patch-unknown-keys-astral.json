@@ -1,0 +1,17 @@
+{
+  "name": "patch-unknown-keys-astral",
+  "document": "patch",
+  "input": {
+    "schemaVersion": 1,
+    "scope": "application",
+    "set": {
+      "\ud83d\ude00": "dark",
+      "\ue000": "dark"
+    }
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-field",
+    "path": "/set/\ue000"
+  }
+}

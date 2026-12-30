@@ -1,0 +1,13 @@
+{
+  "name": "inventory-missing-tools",
+  "document": "inventory",
+  "input": {
+    "schemaVersion": 1,
+    "scan": "never"
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": ""
+  }
+}

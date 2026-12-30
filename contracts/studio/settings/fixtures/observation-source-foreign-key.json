@@ -1,0 +1,22 @@
+{
+  "name": "observation-source-foreign-key",
+  "document": "observation",
+  "input": {
+    "tool": "git",
+    "purpose": "version-control",
+    "kind": "cli",
+    "requirement": "optional",
+    "source": {
+      "kind": "custom",
+      "via": "search-path"
+    },
+    "availability": "available",
+    "lastCheckedAt": "2026-10-01T09:30:00Z",
+    "actions": []
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-field",
+    "path": "/source/via"
+  }
+}

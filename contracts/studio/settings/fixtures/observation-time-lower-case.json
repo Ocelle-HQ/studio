@@ -1,0 +1,26 @@
+{
+  "name": "observation-time-lower-case",
+  "document": "observation",
+  "input": {
+    "tool": "git",
+    "purpose": "version-control",
+    "kind": "cli",
+    "requirement": "optional",
+    "source": {
+      "kind": "automatic",
+      "via": "search-path"
+    },
+    "version": "2.43.0",
+    "availability": "available",
+    "lastCheckedAt": "2026-10-01t09:30:00z",
+    "actions": [
+      "test",
+      "open-diagnostics"
+    ]
+  },
+  "expect": {
+    "ok": false,
+    "code": "invalid-value",
+    "path": "/lastCheckedAt"
+  }
+}

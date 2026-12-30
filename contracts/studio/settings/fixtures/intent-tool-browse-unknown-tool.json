@@ -1,0 +1,13 @@
+{
+  "name": "intent-tool-browse-unknown-tool",
+  "document": "intent:studio-tool-browse",
+  "input": {
+    "schemaVersion": 1,
+    "tool": "svn"
+  },
+  "expect": {
+    "ok": false,
+    "code": "unknown-tool",
+    "path": "/tool"
+  }
+}
