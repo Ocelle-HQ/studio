@@ -681,3 +681,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 030 spec approved 9bd41f26 (SPEC-3-01 = A); plan squad next. 029 released to specify against 030's consumer-surface table.
 - 2026-12-30: 030 plan forks (operator) 08e7b8ef: ARCH-002 a, ARCH-004 a, ARCH-006 a, CORR-007 b, SEC-001 a (not-permitted), SEC-003 a. 029 SPEC-1-08 = C (no setup-guidance link).
 - 2026-12-30: 030 plan approved 0fc34d08 (OQ-1 = yes, shell checks tools.edit-path); tasks next.
+- 2026-12-30: 029 SPEC-2-03 = A (Apply only after passing test); spec approved 9ceac516 (SPEC-3-01 = b); plan squad next. 030 I1 = a (FR-004 per total); plan to be re-recorded at tasks gate. Lane pushes hit auto-mode refusals (Undermining Oversight); the operator approved 029's in-session.
