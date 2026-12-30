@@ -34,9 +34,9 @@ Adds `PinUnreadable { detail: String }`, used with `expected: Digest::unavailabl
 unreadable pin and by the supervisor for `CheckOutcome::PinUnparseable`. `Unparseable` keeps its meaning: the served
 document could not be parsed, including a document the pre-pass refuses (R6), with one of five details: nesting deeper
 than 128 (`"nesting deeper than 128"`, PLAN-RUST-HOST-1-001 (a)) or a `%TAG` directive (`"%TAG directive"`, R2-02, U16
-(a): libyaml copies a directive's prefix into every node that uses its handle), both from the textual pre-pass, or, from
-the alias pass that runs after it, alias expansion over the budget in events (`"alias expansion over 6291456 events"`:
-the libyaml node events of every alias's anchor added up, recursively, over
+(refuse every `%TAG`): libyaml copies a directive's prefix into every node that uses its handle), both from the textual
+pre-pass, or, from the alias pass that runs after it, alias expansion over the budget in events
+(`"alias expansion over 6291456 events"`: the libyaml node events of every alias's anchor added up, recursively, over
 `ALIAS_EXPANSION_CAP = DOCUMENT_CAP / 2 * 3`; an alias to an anchor still open, a self-reference or an id a later anchor
 could take over after a reused name, gives the same detail, analysis I25) or in bytes
 (`"alias expansion over 4194304 bytes"`: the parsed lengths of the scalars, keys included, that those aliases replay,

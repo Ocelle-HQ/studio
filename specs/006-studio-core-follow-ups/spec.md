@@ -290,12 +290,12 @@ Behaviour:
   analysis, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, then weighted by scalar bytes after the
   7d0b7ead analysis (U15 (a)): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; R2-02:
   operator, 2026-12-29, relayed by the same session, then changed from a limit of 16 directives to refusing every
-  `%TAG` directive after the 97b9f6a7 analysis (U16 (a)): operator, 2026-12-30, relayed by orchestrator
-  session_01PdRUzLLMTUsYhrGHpfXHck). A `%TAG` directive is refused whatever its count, because the YAML parser
-  copies its prefix into every node that uses its handle, so one short directive can make a small document allocate
-  gigabytes. A bundle that shares objects through anchors and aliases is admitted within that budget; only a document
-  whose aliases expand past it or are rebound through a reused anchor name, or that has a `%TAG` directive, changes
-  outcome, to a final mismatch.
+  `%TAG` directive after the 97b9f6a7 analysis (U16 (refuse every `%TAG`)): operator, 2026-12-30, relayed by
+  orchestrator session_01PdRUzLLMTUsYhrGHpfXHck). A `%TAG` directive is refused whatever its count, because the YAML
+  parser copies its prefix into every node that uses its handle, so one short directive can make a small document
+  allocate gigabytes. A bundle that shares objects through anchors and aliases is admitted within that budget; only a
+  document whose aliases expand past it or are rebound through a reused anchor name, or that has a `%TAG` directive,
+  changes outcome, to a final mismatch.
 - **FR-008**: The Linux listening-socket ownership scan MUST NOT run on an async worker thread.
 - **FR-009**: A spawn that fails with a transient error (text file busy, resource temporarily unavailable) MUST be
   retried exactly once before being reported as "cannot execute".

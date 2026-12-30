@@ -90,10 +90,14 @@ dependency is already locked and older than 14 days, so no security age exceptio
 weighted budget, the replay-time binding and the `unsafe` lint (2026-12-30, analysis U15, I23, L16 of the 7d0b7ead
 analysis): all pass, unchanged (the new red cases are in `tests/`, under 1 kB and fail on an assertion on the red
 commit, VIII; no `contracts/` change, III; U15 (a) carries the operator and the relaying session, IX). Re-checked
-after refusing every `%TAG` directive and the `unsafe_op_in_unsafe_fn` deny (2026-12-30, analysis U16 (a), L17, A3,
-I25 of the 97b9f6a7 analysis): all pass, unchanged (the changed `%TAG` cases stay in `tests/`, under 1 kB, and fail
-on an assertion on the red commit, VIII; no `contracts/` change, III; U16 (a) carries the operator and the relaying
-session, IX).
+after refusing every `%TAG` directive and the `unsafe_op_in_unsafe_fn` deny (2026-12-30, analysis U16 (refuse every
+`%TAG`), L17, A3, I25 of the 97b9f6a7 analysis): all pass, unchanged (the changed `%TAG` cases stay in `tests/`,
+under 1 kB, and fail on an assertion on the red commit, VIII; no `contracts/` change, III; U16 (refuse every `%TAG`)
+carries the operator and the relaying session, IX). Re-checked after the one line splitter of the pre-pass (2026-12-30,
+analysis U17, C7, A4, I26 of the 19f3597d analysis): all pass, unchanged (the new line-break cases are in `tests/`,
+under 1 kB, and parse `Ok` or fail inside `yaml_serde` within milliseconds on the red commit, after each function's
+first failing assertion, VIII; no `contracts/` change, III; no new operator decision, the spec already refuses the
+directive, IX).
 
 ## Project Structure
 
@@ -287,9 +291,9 @@ analysis, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; weighted by 
 analysis (U15, option (a)): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, which
 also directed the replay-time binding (I23) and the `unsafe` lint (L16). R2-02: operator, 2026-12-29, relayed by the
 same session; changed from a limit of 16 directives to refusing every `%TAG` directive after the 97b9f6a7 analysis
-(U16 (a)): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck. R2-02 extends the
-linear textual pre-pass of PLAN-RUST-HOST-1-001 (a) (research.md R6) and R2-01 adds an events-only libyaml pass after
-it, so that together they bound the leftover parse (SPEC-1-10) for the two shapes besides nesting whose
+(U16 (refuse every `%TAG`)): operator, 2026-12-30, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck. R2-02
+extends the linear textual pre-pass of PLAN-RUST-HOST-1-001 (a) (research.md R6) and R2-01 adds an events-only libyaml
+pass after it, so that together they bound the leftover parse (SPEC-1-10) for the two shapes besides nesting whose
 `yaml_serde` cost grows faster than the document.
 
 - **R2-01, option (b): an alias expansion budget, counted on libyaml's events and weighted by scalar bytes.** Option
@@ -487,14 +491,26 @@ it, so that together they bound the leftover parse (SPEC-1-10) for the two shape
   - Not chosen: (a) (refuse every alias; the first record, withdrawn after I16), the textual span count (the first
     record of (b), withdrawn after the 2378ae16 analysis), (c) (a child process with rlimits) and (d) (narrowing US5
     scenario 1 and SC-003).
-- **R2-02, U16 (a): every `%TAG` directive is refused.** Operator, 2026-12-30, relayed by orchestrator
+- **R2-02, U16 (the gate's option (a), refuse every `%TAG` directive; listed as option (b) in the 97b9f6a7 analysis
+  report): every `%TAG` directive is refused.** Operator, 2026-12-30, relayed by orchestrator
   session_01PdRUzLLMTUsYhrGHpfXHck, after the 97b9f6a7 analysis (U16); it replaces the first record of R2-02 (option
   (a'), at most 16 directives, operator, 2026-12-29), whose limit constant and count detail are withdrawn. The textual
   pre-pass refuses a document at its first `%TAG` directive, anywhere in the stream, as
   `Actual::Unparseable { detail: "%TAG directive" }`, a fixed text (there is no limit to name). What counts as a
   directive line is unchanged: a line that starts with `%TAG` at column 0, outside quoted scalars and block-scalar
-  content. It is looked for over the whole stream, a later document included, because `yaml_serde` loads the whole
-  second document, tags included, before it refuses it as "more than one document" (`de.rs`, `loader.next_document()`).
+  content. **What a line is (analysis U17)**: a line is what libyaml calls one, so the textual pre-pass splits the
+  bytes with one line splitter, used by every line-based check it makes (the `%TAG` directive check, the nesting and
+  indentation count, and the quoted-scalar, comment and block-scalar tracking of analysis C4). A line ends at `\n`, at
+  `\r\n` (one break), at a lone `\r`, at NEL (U+0085, `C2 85`), at LS (U+2028, `E2 80 A8`) and at PS (U+2029,
+  `E2 80 A9`), the break set of libyaml-rs 0.3.0: `IS_BREAK` (`src/macros.rs` L253-265), `SKIP_LINE` resetting the
+  column to 0 after each of them (`src/scanner.rs` L41-56), and `fetch_next_token` reading a directive at
+  `column == 0 && '%'` (`src/scanner.rs` L234). Splitting on `\n` alone missed a directive after any other break:
+  analysis P37, the P36b shape with `\r`, NEL, LS or PS breaks (334-350 kB), parsed `Ok` with a 2.05 GB peak, and at
+  4 MiB with `\r` `yaml_serde` aborted the host on an allocation failure; the same split also let a comment line hide
+  what follows a `\r` from the nesting count. A break does not belong to the line it ends, so a `\r` before `\n` is not
+  a blank of the line. It is looked for over the whole stream, a later document included, because `yaml_serde` loads
+  the whole second document, tags included, before it refuses it as "more than one document" (`de.rs`,
+  `loader.next_document()`).
   At column 0 only the quoted-scalar exclusion decides (analysis C4): `--- "abc` followed by column-0 `%TAG` lines and a
   closing `"` parses, and those lines are not directives. After a top-level block-scalar header libyaml ends the scalar
   at a column-0 `%TAG` and reads it as a directive (the probe gives "more than one document"), so such a line counts as
@@ -517,15 +533,15 @@ it, so that together they bound the leftover parse (SPEC-1-10) for the two shape
   document, so each node's tag copy is at most 18 bytes longer than the tag text the document itself holds, and tag
   copies grow linearly with the document (T041-R2 measures the densest such shape). In YAML 1.2 (§ 6.8.2) a `%TAG`
   directive only declares a shorthand handle; hand-written contracts rarely declare one and generated bundles have none,
-  so a served contract that uses one changes outcome, to a final mismatch. Not chosen: a cap on prefix length and a
-  textual count of prefix length × handle uses (U16's other options), and the first record's limit of 16.
-- **Precedence**: the textual pre-pass runs first and is one linear scan; between its two refusals the first in
-  document order decides (the 129th nesting level or the first `%TAG` directive). The alias pass runs only on a
-  document the textual pre-pass admits, so a nesting or `%TAG` refusal wins over the budget wherever it occurs. Within
-  the alias pass, the first of its three refusals in event order decides, and a libyaml error or an unknown alias
-  before the over-budget alias leaves the document to `yaml_serde` (its detail, as today). JSON-led documents are
-  unaffected: they skip both passes, and JSON has neither aliases nor directives. A refusal stays a final mismatch,
-  like a nesting refusal (data-model.md § Actual).
+  so a served contract that uses one changes outcome, to a final mismatch. Not chosen: the report's (a), a cap on
+  prefix length, and its (c), a textual count of prefix length × handle uses, and the first record's limit of 16.
+- **Precedence**: the textual pre-pass runs first and is one linear scan over the lines of its one splitter; between
+  its two refusals the first in document order decides (the 129th nesting level or the first `%TAG` directive). The
+  alias pass runs only on a document the textual pre-pass admits, so a nesting or `%TAG` refusal wins over the budget
+  wherever it occurs. Within the alias pass, the first of its three refusals in event order decides, and a libyaml error
+  or an unknown alias before the over-budget alias leaves the document to `yaml_serde` (its detail, as today). JSON-led
+  documents are unaffected: they skip both passes, and JSON has neither aliases nor directives. A refusal stays a final
+  mismatch, like a nesting refusal (data-model.md § Actual).
 - **Served bundle with aliases (analysis I16, resolved by the revision)**: nothing in this repository shows how the
   service serialises the document it serves at `/api/v1/openapi.yaml` (JSON, alias-free YAML, or YAML dumped with
   aliases on, as the example files suggest). Under (b) all three are checked as usual; a served document is refused
@@ -573,7 +589,7 @@ it, so that together they bound the leftover parse (SPEC-1-10) for the two shape
   refusing it as `Actual::Unparseable`: the textual pre-pass on the first of nesting above 128, counted over flow
   nesting, block indentation depth and compact same-line block indicators (`- `, `? `, `: ` on one line) (detail
   `"nesting deeper than 128"`; `parse_bound` cases 2 and 3; PLAN-RUST-HOST-1-001 (a)) and any `%TAG`
-  directive (detail `"%TAG directive"`; R2-02, U16 (a)); then the alias pass on alias expansion over
+  directive (detail `"%TAG directive"`; R2-02, U16 (refuse every `%TAG`)); then the alias pass on alias expansion over
   `ALIAS_EXPANSION_CAP` = 6,291,456 libyaml node events (detail `"alias expansion over 6291456 events"`) or over
   `ALIAS_EXPANSION_BYTE_CAP` = 4,194,304 replayed scalar bytes (detail `"alias expansion over 4194304 bytes"`), and
   on an alias rebound through a reused anchor name (detail `"alias expansion through a reused anchor name"`) (R2-01
@@ -585,8 +601,8 @@ it, so that together they bound the leftover parse (SPEC-1-10) for the two shape
   that was neither nesting nor alias (analysis U16: 334 kB reached 2.05 GB, 4 MiB aborted the host) no longer reaches
   libyaml. So the slowest admitted document is either a nesting shape or one of the largest expansions the budget
   admits (the event shape with empty items, the byte shape with one-letter items); T041-R2 measures them, with the
-  densest default-handle tag shape as a check of the linear claim, and the crate README's Known limits and R11 record
-  the largest, without listing aliases or `%TAG` as unbounded.
+  densest default-handle tag shape (`k: [` + `!!a,` × n + `a]`, which must parse) as a check of the linear claim, and
+  the crate README's Known limits and R11 record the largest, without listing aliases or `%TAG` as unbounded.
 - **Alias pass cost** (R2-01 refined): every YAML-led document the textual pre-pass admits is now scanned by libyaml
   twice, once by the alias pass and once by `yaml_serde`'s loader, inside the same parse deadline. The extra scan is
   linear (about 0.26 s for 4 MiB in release, planner probe) because the textual pre-pass refuses `%TAG` before it:

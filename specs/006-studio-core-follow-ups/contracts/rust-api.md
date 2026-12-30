@@ -41,8 +41,9 @@ Unchanged on purpose: `ContractClient::forward` (same refusals, same error), `Co
   more than 4,194,304 bytes of scalar values, keys included (`"alias expansion over 4194304 bytes"`, counted the same
   way), or when a reused anchor name lets a later anchor take over the node an earlier alias resolved to
   (`"alias expansion through a reused anchor name"`) (R6; operator decisions R2-01 (b) refined and weighted, R2-02 as
-  changed by U16 (a)). A contract that shares objects through anchors and aliases is admitted within that budget, which
-  is as many events as the densest document within the 4 MiB size cap holds and as many scalar bytes as that cap.
+  changed by U16 (refuse every `%TAG`)). A contract that shares objects through anchors and aliases is admitted within
+  that budget, which is as many events as the densest document within the 4 MiB size cap holds and as many scalar bytes
+  as that cap.
 
 The root `README.md` core section is updated to match: `RouteMatch` in its wildcard list, a hint-table row for a
 supervisor panic, the broken-pin paragraph rewritten for `PinUnreadable` and `Digest::is_unavailable`, and short
