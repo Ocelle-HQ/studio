@@ -1,8 +1,8 @@
 ---
-analyzed_at: 2026-12-30T02:53:16Z
-input_digest: sha256:f129a830132f00a9d43b588fdf63857bed2ae56e16260650e364b6c6269cabd1
+analyzed_at: 2026-12-30T03:51:11Z
+input_digest: sha256:6206039edfe88ea2c90259004718d1c9921a73177b090c69a39587ef59c5d133
 critical: 0
-high: 1
+high: 0
 medium: 0
 low: 2
 coverage: 100
@@ -10,225 +10,219 @@ coverage: 100
 
 ## Specification Analysis Report
 
-Feature: `specs/006-studio-core-follow-ups`. This re-analysis is at `b3a0443f`, which applies the operator's U18
-option (b) across plan.md, research.md, data-model.md, contracts/rust-api.md, quickstart.md and tasks.md. Under
-option (b), nesting and `%TAG` move onto the libyaml events pass, the textual scan is dropped, and only a byte-0
-`%TAG` early-out remains.
+Feature: `specs/006-studio-core-follow-ups`. This re-analysis is at `02a023af`. That commit applies the operator's U19
+option (a) across plan.md, research.md, data-model.md, contracts/rust-api.md, quickstart.md and tasks.md:
+- a token-only libyaml-rs scan runs first and refuses at the first TAG-DIRECTIVE token;
+- the scan stops at the second document's DOCUMENT-START, at STREAM-END, at the 129th open collection token, or at a
+  scanner error;
+- then come the events pass (depth, alias budget, DOCUMENT-START backstop) and `yaml_serde`;
+- the byte-0 early-out is gone;
+- T030-R2 gains item 6.
 
-Inputs: those artifacts, spec.md and the constitution. Also read:
-- `contract.rs` (`parse_document`, `check_contract`), `supervisor/mod.rs` (`await_ready`) and `tests/parse_bound.rs`
-  at HEAD;
-- yaml_serde 0.10.7 `de.rs` L102-148 and `loader.rs`;
-- libyaml-rs 0.3.0 `parser.rs` (`yaml_parser_process_directives` L1174-1315, `yaml_parser_append_tag_directive`
-  L1318-1355, `yaml_parser_parse_document_end` L376-379) and `lib.rs` (`strcmp` L163-167, which calls two `strlen`s and
-  compares the full slices).
-
+Inputs: those artifacts, spec.md and the constitution. Also read: libyaml-rs 0.3.0 `scanner.rs`
+(`yaml_parser_fetch_more_tokens` L178-211, `yaml_parser_fetch_next_token` L213-325, `yaml_parser_stale_simple_keys`
+L327-371) and `parser.rs` (`yaml_parser_parse_document_start` L200-345, `yaml_parser_parse_document_end` L362-390).
 `.specify/extensions.yml` registers no `before_analyze` or `after_analyze` hook.
 
-**Summary.** U18 is resolved by the design and by T030-R2's planned cases. A scratch prototype of the planned
-`parse_document` refuses every P38-P41 shape, at 600 bytes and at 4 MiB, in under 20 ms. It also passes all 110
-T030-R2 cases. The two-documents scope matches `yaml_serde`. T030-R2 is red-safe on the red commit and on the
-scaffold, and it gives `E0432` only on the phase base. The six libyaml early-stop cases give the details the plan
-states.
+**Summary.** U19 is resolved by the design and by the planned tests, and I19 is resolved with it. A scratch prototype
+of the planned `parse_document` was built on HEAD's tree, with JSON routing, the token scan exactly as the U19 bullet
+specifies, the events pass and then `yaml_serde`. Under it:
+- no `%TAG` directive that libyaml's parser would apply escaped the scan, in source reading, in 22 targeted cases or in
+  1.2 million random documents;
+- the scan is linear on 4 MiB inputs;
+- the worst admitted 4 MiB document takes 3.8 s end to end in release, which matches the plan's figure;
+- all 13 `parse_bound` functions pass, T030-R2's included, and item 6 passes in 20 of 20 suite runs under load.
 
-One new HIGH finding, U19, from the open measurement the operator asked for. When the early-out is evaded, libyaml's
-`%TAG` duplicate check runs before the events pass can refuse, and its cost is quadratic:
-- **At 4 MiB:** one blank line, then 318,915 distinct `%TAG` directives. The events pass spends **465 s** in release
-  before it refuses with `"%TAG directive"`.
-- **The deadline:** the start check still reports a timeout at the deadline (10 s by default). The `spawn_blocking`
-  thread, though, stays busy for about 455 s after it.
+On HEAD's code, the six T030-R2 functions fail on detail assertions; item 6 fails after 1.32 s, with no allocation
+failure. On the phase base the only build error is `E0432`. One new LOW finding: a plan example whose stated outcome
+is wrong, because the document is JSON-led.
 
-### Measurement: libyaml's `%TAG` duplicate check before DOCUMENT-START (task 1)
+### Soundness of the scan's stop rules (task 1)
 
-**Setup.** A scratch prototype of the planned `parse_document`, built in release with `ulimit -v` 4 GB. It has:
-- JSON routing;
-- the byte-0 early-out (`%TAG` then a space or a tab);
-- the events pass, set up as `yaml_serde`'s parser (heap parser, UTF-8, input string), with:
-  - depth +1/-1 on collection start and end events, refusing at 129;
-  - a `%TAG` check at DocumentStart (`tag_directives.start != end`);
-  - the weighted alias budget with `used` slots, on the first document only;
-  - admission at the second DocumentEnd, at StreamEnd, at an unknown alias or at a libyaml error;
-- then `yaml_serde`.
+**By the source.**
+- libyaml's parser processes directives only in `yaml_parser_parse_document_start`, for an explicit document.
+- In the stream's first document state (`implicit` true), any first token other than VERSION-DIRECTIVE, TAG-DIRECTIVE,
+  DOCUMENT-START or STREAM-END starts an implicit document with no directives. So until the first content token or
+  the first `---`, every token the parser can apply is a directive token, and the scan refuses at the first
+  TAG-DIRECTIVE.
+- After the first document, `yaml_parser_parse_document_end` empties the tag stack. The next document's directives
+  must be followed by its `---`, or the parser fails with "did not find expected <document start>". The scan sees
+  every token before that `---`, so it refuses at any directive there.
+- Scanner errors: the scan and both later stages drive the same deterministic scanner over the same bytes. Their token
+  streams are therefore identical up to the error, and the parser can only stop earlier. A TAG-DIRECTIVE token still
+  held back for simple-key lookahead when the error comes is never delivered to the parser either.
+- `%YAML` does not set `opened`, and a second `%YAML` is `yaml_serde`'s existing error. A reserved directive is a
+  scanner error ("found unknown directive name").
 
-The timed region is the events pass alone, one call. The early-out is evaded in every row, and every row ends with
-`Refuse("%TAG directive")` at DocumentStart. Each size ran once, in its own process, while at most one other run used
-a second of the machine's 4 cores. VmHWM is the whole process.
+**One gap in the stated argument, harmless as measured.** plan.md L683-684 says the DOCUMENT-START that stops the
+scan "is exactly the `---` of the second document". That is not true when the stream starts with a `...` marker. The
+DOCUMENT-END token sets `opened`, so the scan stops at the first document's `---`. In the first document state
+libyaml does not skip a DOCUMENT-END token: it opens an implicit document on it, and parsing fails at once with "did
+not find expected node content". So no directive after it is ever processed. Measured on
+`...\n---\na: 1\n` + n `%TAG` lines + `---\nb: 1\n`, at 48 B, 64 KiB and 256 KiB:
+- the scan stops after 3 tokens;
+- the events pass admits at the libyaml error in 0.07-0.12 ms, with no duplicate check;
+- `digest_of` gives `"not YAML (did not find expected node content, while parsing a block node)"`.
 
-**Shapes.**
-- *Blank*: `\n` + n × `%TAG !<h>! p\n` + `---\na: 1\n`. The handles `<h>` are distinct words over `[0-9a-zA-Z_-]` in
-  shortlex order, so the lines are as short as possible: n is the most directives that fit.
-- *T041-R2*: the planned form, `%YAML 1.2\n` + `%TAG !h<i>! p\n` for i = 1..n + `---\na: 1\n`.
-- *Comment* (`# c\n` first) and *second document* (`a: 1\n...\n` first, `---\nb: 1\n` last): the same lines as
-  blank.
-- *Long handle*: `!x<9 digits>!`.
+No finding is raised, because the outcome is safe. A sentence could note it.
 
-| Shape | Size | n (most that fit) | Events pass to refusal (release) | VmHWM |
-|-------|------|-------------------|----------------------------------|-------|
-| blank | 256 KiB | 20,489 | 1.17-1.56 s | 6 MB |
-| blank | 1 MiB | 80,983 | 25.7 s, 31.4 s (two runs) | 16 MB |
-| blank | 2 MiB | 161,643 | **120.5 s** | 30 MB |
-| blank | **4 MiB** | **318,915** | **465.0 s** | 56 MB |
-| T041-R2 (`%YAML 1.2`, `!h<i>!`) | 1 MiB | 66,228 | 21.1 s | 14 MB |
-| T041-R2 | 2 MiB | 129,896 | 76.6 s | 25 MB |
-| T041-R2 | 4 MiB | 253,258 | 323.1 s | 46 MB |
-| comment | 1 MiB | 80,983 | 25.2 s | 16 MB |
-| second document (after `...`) | 1 MiB | 80,983 | 27.5 s | 16 MB |
-| long handle | 1 MiB | 52,428 | 11.3 s | 12 MB |
+**Measured, differential.** 1.2 million random documents were built from 51 fragments: brackets, indicators, `...`,
+`---`, `%TAG`, `%YAML`, `%FOO`, anchors, aliases, tags, quotes, block-scalar headers, comments, every libyaml line
+break, a BOM, 130-deep `[`, `- ` and `{a: ` runs, and `...`/`%TAG`/`---` tails. Four seeds of 300,000 documents each
+gave:
+- about 262,000 refused by the scan;
+- about 118,000 depth stops;
+- **0 documents** where the scan went on and the events pass then refused with `"%TAG directive"`. The backstop never
+  fired, so the scan missed no directive the parser applied;
+- **0 documents** where the scan stopped at depth and `yaml_serde` then parsed `Ok`. The claim "token depth never
+  exceeds event depth" held.
 
-**Findings from the table.**
-- **Growth.** The time grows with n², about 4× per doubling. Memory stays linear.
-- **Evasions.** All of them cost the same for the same n, so a single leading `\n` is the cheapest.
-- **Handle length.** Short handles are worst. libyaml-rs's `strcmp` costs two `strlen`s and a slice compare per
-  pair, so a longer handle only lowers n.
-- **The planned shape is not the worst.** T041-R2's shape gets 21 % fewer directives into 4 MiB than the blank
-  shape, and runs 30 % shorter.
-- **HEAD's code runs the same check.** `yaml_serde` on the 1 MiB blank document takes 24.1 s and returns `Ok`.
-  HEAD's code has no `%TAG` check, so this is today's leftover parse too. The README's round 1 figure, "about 190,000
-  fit in 4 MiB, which extrapolates to over a minute in release", understates it.
+**Targeted cases (prototype, `digest_of`):**
+- refused with `"%TAG directive"` by the scan:
+  - `---\na: 1\n...\n` + `tag()` + `---\nb: 1\n`;
+  - `a: 1\n` + `tag()` + `---\nb: 1\n` (implicit end, no `...`);
+  - `a: 1\n%YAML 1.2\n` + `tag()` + …;
+  - `&a\n` + `tag()` + …;
+  - `--- |\n  text\n` + `tag()` + …;
+- left to `yaml_serde`'s error, as the plan states:
+  - a third document's directive (scan stops at the second `---`; "more than one document");
+  - `---\n---\n` + `tag()` + … (the directive heads a third document);
+  - `\u{FEFF}%TAG …` (scanner error, "found character that cannot start any token");
+  - `%FOO x\n` + `tag()` ("found unknown directive name");
+  - `--- |\ntext\n` + `tag()` + `---\nb: 1\n`: scanner error, then "more than one document";
+- not refused: C4 `--- "abc\n%TAG !e! x\n"\n` gives `Ok`.
 
-**Against the default start budget (10 s).**
-- **The start check itself.** It still ends at the deadline, as `Actual::Transport(Timeout)` and then "budget spent".
-  `check_contract` stops waiting at `deadline` (contract.rs L631-633), so SC-003's start budget plus 100 ms holds.
-- **The blocking-pool thread.** The thread that runs `digest_of` cannot be cancelled. From 1 MiB up, it runs past the
-  deadline:
-  - 1 MiB: about 15-21 s past it;
-  - 2 MiB: about 110 s past it;
-  - 4 MiB: **about 455 s (7.6 minutes) past it**, one core at 100 %, before it refuses.
-- **Repeated attempts (code reading, not measured).** `await_ready` (supervisor/mod.rs L765-772) runs one
-  `check_contract` per attempt. Each attempt or retry that fetches the same document would therefore start another
-  such thread.
-- **Against the plan's own bounds.**
-  - FR-007 requires "that the parse a deadline cuts off is bounded as well".
-  - R11's leftover bound is 7.91 s unoptimised and 1.68 s in release.
-  - At 4 MiB the leftover parse is about 60 times the unoptimised bound, and about 275 times the release one.
+### Linearity of the scan (task 2)
 
-### U18 resolved (task 2)
+**Per token.** The only depth-dependent work per token is the walk over the simple-key slots, done in
+`yaml_parser_stale_simple_keys` and in the loop of `yaml_parser_fetch_more_tokens`. Each token is fetched once, and
+each fetch walks at most the open flow levels. The depth stop holds those at 129, plus the bounded lookahead of one
+stale window (one line, or 1,024 characters). The cost is therefore at most a constant of about 2 × 129 slot checks
+per token. The densest token shapes (`a,` or `[],`, one token per byte) at depth 126-127 reach that bound.
 
-- **By design.** With depth counted on libyaml's events, the P38-P41 shapes can no longer hide nesting. The same holds
-  for a `%TAG` directive placed behind them: libyaml itself decides what is a scalar and what is a directive.
-  - **At small size**, through the prototype:
-    - the five U18 `%TAG` documents of T030-R2 function 2 each give exactly `"%TAG directive"`;
-    - the five 129-level documents of function 3 each give exactly `"nesting deeper than 128"`, in 28-43 µs;
-    - the staircase (389 bytes) also gives exactly `"nesting deeper than 128"`.
-  - **At 4 MiB** (T041-R2's sizes):
-    - each P38-P41 prefix + `[` up to 4 MiB is refused for nesting in 1.6-2.3 ms, with a 7 MB peak. At 556b4ec5
-      these took 51-53 s at 128 KiB.
-    - P36c (`%TAG !e! tag:` + a 2 MiB prefix, then `- !e!x 1` lines) behind `%YAML 1.2\n`, `\n`, `a: b\n  "\n`,
-      `- |\n "\n` or `k: [#,"\n]\n` is refused with `"%TAG directive"` in 12-19 ms, with a 13 MB peak. So no tag copy
-      is made.
-- **By the planned tests.** T030-R2 function 2 carries the five U18 `%TAG` shapes and the four break kinds. Function 3
-  carries the five U18 nesting shapes and the staircase. T041-R2 measures the shapes at size. R6's "about 8 Ki" claim
-  is corrected (research.md L141-147, plan.md L705-707).
-- **Existing tests under the prototype.**
-  - Refused with `"nesting deeper than 128"` in under 4 ms: `parse_bound` case 2 (`x: ` + 4 MiB of `[`), case 3
-    (4 MiB of `- `), `--- ` + 4 MiB of `[`, and a BOM + 4 MiB of `- `.
-  - Admitted:
-    - case 3's 128-level line;
-    - case 4's `openapi:` line (real depth 128);
-    - the four documents of the round 1 admitted function (a BOM, `--- ` and 129 `[` stay a plain scalar).
-  - `\u{FEFF}%TAG …` gives libyaml's scanner error, as plan.md L586-589 states.
+**Measured** (release, one run each, unloaded): `x: ` + 127 `[` + `a,`… + `a` + 127 `]`.
 
-### Two-documents scope against `yaml_serde` (task 3)
+| Size | Scan | Events pass | `yaml_serde` | `digest_of` end to end | VmHWM |
+|------|------|-------------|--------------|------------------------|-------|
+| 1 MiB | 0.28 s | 0.28 s | 0.38 s | 0.96 s | 123 MB |
+| 2 MiB | 0.71 s | 0.57 s | 0.76 s | 1.89 s | 242 MB |
+| 4 MiB | 1.09 s | 1.14 s | 1.52 s | **3.80 s** | 482 MB |
 
-- **What `yaml_serde` loads and replays** (`de.rs` L127-147). `de()` loads the first document and replays it
-  (`f(...)?`). It returns that document's parse error if there is one. Only then does it call `next_document()` once
-  more, which loads the second document in full and replays nothing. A third document is never pulled.
-- **The parser state between documents.** `yaml_parser_parse_document_end` (L376-379) empties the parser's tag stack.
-  So a second document's directives start from an empty stack, and the duplicate check above applies there unchanged
-  (the second-document row).
-- **What the second document builds** (`loader.rs` L59-115). It builds:
-  - one `Event` per libyaml event, with the scalar value and the tag copy;
-  - an `anchors` map and a `document.aliases` map, both fresh for that document.
+End to end, the time doubles with the size. Depth stops stay fast: `x: ` + 4 MiB of `[` is refused within
+milliseconds, and `parse_bound` cases 2 and 3 pass.
 
-  Nothing is replayed from it.
-- **What bounds each part.**
-  - Scalar values and anchor names: linear in the document.
-  - Tag copies: the `%TAG` refusal at the second DocumentStart covers them. Only the default prefixes remain.
-  - Aliases: resolved to ids only.
+### Flow depth and the events pass and `yaml_serde` (task 3)
 
-  So the budget does not need to count the second document.
-- **Depth in the second document.** It adds no cost hazard (the loader keeps a flat `Vec`), but checking it is
-  harmless: such a stream is refused by `yaml_serde` anyway, with "more than one document".
-- **Libyaml's state stacks.** They grow with depth at most up to the 129th collection.
-- **The pass stopping first.** When the pass stops at an unknown alias or a libyaml error in the first document,
-  `yaml_serde` returns that document's error before it loads the second.
-- **Where the pass ends.** It ends at the second DocumentEnd, where `yaml_serde` stops pulling events.
-- **Verdict.** The scope is right. Nothing is replayed or built from the second document that the budget or the
-  `%TAG` refusal leaves uncovered. The exception is the pre-DOCUMENT-START duplicate check of U19, which hits the
-  second document's directives exactly as it hits the first's.
+Both stages drive the same scanner. On admitted inputs each therefore pays the same bounded per-token constant as the
+scan. The cost grows with depth up to the cap but stays linear in size; it is not superlinear. Neither stage ever runs
+past a 129th open collection: the events pass refuses there, and `yaml_serde` never runs on such a document.
 
-### T030-R2 red-commit safety and base-buildability (task 4; scratch copies via `git archive`, outside the repository, removed afterwards)
+The worst admitted 4 MiB shapes, end to end through `digest_of` (scan + events + `yaml_serde` + canonical JSON +
+SHA-256):
 
-T030-R2's four functions and the item 5 adjustment were written as specified: every document, constant and helper,
-with each document asserted under 1 kB. They were included into a scratch `parse_bound.rs`, which replaced the round 1
-refused-nesting function by its item 5 form. The scratch build checks:
-- `defs()` is 342 bytes and `laughs()` 347;
-- `D` is 93 bytes, `shared_text` 188 and `expanded_text` 665;
-- the U18 documents are 52-58 bytes (`%TAG`) and 138-146 bytes (nesting);
-- the break-kind documents are 49-57 bytes;
-- the U16 small form is 850 bytes.
+| Shape (4 MiB) | Release | Test profile |
+|---------------|---------|--------------|
+| `x: ` + 126 `[`, `a,`… (depth 127) | 3.86 s | — |
+| `x: ` + 127 `[`, `a,`… (depth 128) | 3.80 s | **13.99 s** |
+| `x: ` + 126 `[`, `[],`… | 3.57 s | 9.57 s |
+| `x: ` + 126 `[`, `{},`… | 3.38 s | — |
+| HEAD's "flow nesting held at 128" (`- ` + 127 `[`, repeated) | 2.71 s (VmHWM 1.0 GB) | 13.38 s |
+| depth 127, many simple keys (`{a: b, …}`) | 2.45 s | — |
+| depth 127, one item per line | 2.52 s | — |
+| depth 127, `'',` | 2.45 s | — |
+| depth 64 | 2.84 s | — |
+| `k: v` lines | 0.78 s | — |
 
-Debug builds ran with `ulimit -v` 4 GB.
+- **Against the plan.** plan.md L870 records "about 3.8 s in all" in release for the depth-127 shape, which matches.
+- **Against R11.** The R11 leftover bound rises from 7.91 s (test profile) and 1.68 s (release) to about 14.0 s and
+  3.9 s. T041-R2 already re-measures these shapes with both passes and updates R11 when the new run is higher, so this
+  is recorded, not a gap.
+- **Against the start budget.** The start check still ends at the deadline (SC-003). In the test profile the
+  `spawn_blocking` thread runs about 4 s past a 10 s budget. In release it finishes inside the budget.
 
-- **Red commit (HEAD `b3a0443f` code):** exit 101 in 0.03 s. Each of the five functions fails on a detail assertion,
-  with no signal, abort or allocation failure:
+### Precedence and outcome changes (task 4)
 
-  | Function | First failing case | Result there |
-  |----------|--------------------|--------------|
-  | 1 | `laughs()` | `"not YAML (repetition limit exceeded)"`, not `BYTES` |
-  | 2 | `tag()` + `---\na: !e!x 1\n` | `Ok` |
-  | 3 | `laughs()` + `deep()` (`deep()` + `laughs()` holds) | `TOO_DEEP`, not `BYTES` |
-  | 4 | `long_head(X)` + `p: *b5\n` | the repetition limit |
-  | item 5 | `--- - - …` | `TOO_DEEP` |
+All three changes the planner listed (U19 bullet, "Outcomes that change", plan.md L756-773) were checked through the
+prototype:
 
-  A diagnostic run of all 110 cases, none asserted:
-  - every case ends within 15 ms, under 1 kB of input;
-  - all 45 guards, digest twins and bundles hold;
-  - every refusal case gives `Ok`, the repetition limit, the recursion limit, "more than one document" or `TOO_DEEP`.
-- **Scaffold (`ba1759ae`, the four phase 3 test files overlaid):** the five functions fail on assertions in 0.03 s,
-  with no abort:
-  - functions 1 and 4: `"not JSON (expected value …) and not YAML (repetition limit exceeded)"`;
-  - function 2: `Ok`;
-  - function 3: the recursion limit at `deep()` + `laughs()`;
-  - item 5: the recursion limit at `--- [`.
-- **Phase base (`6907b9e6`, the same overlay; own target directory):** `cargo test -p studio-core --test parse_bound
-  --frozen --no-run` gives exactly one error, `E0432`, at the `use` of `spawn_supervisor_with_hooks` /
-  `SupervisorHooks` (L25).
-- **Model check (prototype of the planned pass):** all 110 cases pass, in five functions.
+| Change | Document | Result |
+|--------|----------|--------|
+| directive in a second document behind an earlier alias refusal | `laughs()` + `...\n` + `tag()` + `---\nb: 1\n` | `"%TAG directive"` (the events pass alone gives the bytes detail) |
+| behind a depth refusal the token count does not reach | `z: ` + 65 × `[a: ` + `x\n...\n` + `tag()` + `---\nb: 1\n` (event depth 130, token depth 66) | `"%TAG directive"` (alone: `"nesting deeper than 128"`) |
+| misplaced column-0 directive in a multi-line flow collection | `k: [a,\n` + `tag()` + `]\n` | `"%TAG directive"`, where libyaml alone errors. **But the plan's literal example `[a,\n%TAG …\n]\n` is JSON-led and gives `"not JSON (expected value at line 1 column 2)"`** (I27) |
 
-### libyaml early-stop cases whose expected detail changed (task 5)
+The "unchanged" list holds:
+- `deep()` + `...\n` + `tag()` gives `TOO_DEEP` (depth stop after 133 tokens);
+- `tag()` + `---\n` + `deep()` gives `TAGS`;
+- the third-document directive, `\u{FEFF}%TAG`, the C4 guard and `--- |\ntext\n` + `tag()` are as above.
 
-Through the prototype (planned pass, then `yaml_serde`):
+### T030-R2 built against HEAD (task 5; scratch copies via `git archive`, outside the repository, removed afterwards)
 
-| Document | Pass | Detail | Agrees with |
-|----------|------|--------|-------------|
-| `--- ` + 129 compact `- ` | admits (libyaml error) | "block sequence entries are not allowed in this context at line 1 column 5" | plan.md L625-626, tasks.md T030-R2 item 5 |
-| `a: 1\n... ` + 129 `[` | admits | "deserializing from YAML containing more than one document is not supported" | plan.md L626-627 |
-| `'text\n--- ` + 129 `[` | admits | "found unexpected document indicator at line 2 column 1, while scanning a quoted scalar" | plan.md L627 |
-| `a: [\n--- ` + 129 `[` | admits | "did not find expected node content at line 2 column 1, while parsing a flow node" | plan.md L628 |
-| `a: 1\n` + BOM + 129 compact `- ` | admits | "did not find expected key at line 2 column 2, while parsing a block mapping" | plan.md L628-629 |
-| `--- \|\ntext\n` + `tag()` + `---\nb: 1\n` | admits | "more than one document" (not `TAGS`) | plan.md L629-631, T030-R2 function 2 guard |
-| `--- \|\n  text\n` + `tag()` + `---\nb: 1\n` | refuses | `"%TAG directive"` | plan.md L631-633 |
+All six were written as specified, with every constant, helper, document and size assertion: functions 1-4 and 6, and
+the item 5 split of the round 1 function. The sizes asserted were:
+- `defs()` 342 B and `laughs()` 347 B;
+- U18 `%TAG` documents under 60 B, and the U16 form 850 B;
+- the `\r` compact document 264 B, and the U18 nesting documents 138-146 B;
+- the staircase 389 B;
+- P30 50 B and P32 361 B;
+- `D` 93 B, `shared_text` 188 B and `expanded_text` 665 B;
+- item 6 exactly 121,780 B.
 
-The other fourteen documents of the round 1 function each give exactly `"nesting deeper than 128"`. In every
-early-stop case libyaml fails before a 129th open collection, so every event `yaml_serde` loads has passed the
-depth check, as plan.md L428-433 states.
+All debug builds ran under `ulimit -v`.
+
+**HEAD `02a023af` (red commit).** Each function exits 101 on a detail assertion:
+
+| Function | Time | Result |
+|----------|------|--------|
+| 1 | 0.03 s | `laughs()`: `"not YAML (repetition limit exceeded)"`, not `BYTES` |
+| 2 | 0.01 s | `tag()` + `---\na: !e!x 1\n`: `Ok`, not `TAGS` |
+| 3 | 0.01 s | `laughs()` + `deep()`: `TOO_DEEP`, not `BYTES` |
+| 4 | 0.02 s | `long_head(X)` + `p: *b5\n`: the repetition limit |
+| item 5 | 0.01 s | `--- - - …` gives `TOO_DEEP` |
+| **6** | **1.33 s** | the first call, after **1.32 s**: `Ok`, not `TAGS`. No timing is asserted. It fails the same way under a 400 MB address-space cap, so no OOM |
+
+**Scaffold `ba1759ae`** (the four phase 3 test files overlaid). Every function exits 101 on an assertion, with no
+abort. Functions 1 and 4 give the JSON-then-YAML repetition limit, function 2 gives `Ok`, and function 3 gives the
+recursion limit. Function 6 gives `Ok` after 1.32 s.
+
+**Phase base `6907b9e6`** (same overlay, own target directory). `cargo test -p studio-core --test parse_bound --frozen
+--no-run` gives exactly one error, `E0432`, at the `use` of `spawn_supervisor_with_hooks` / `SupervisorHooks`.
+
+**Prototype (model of T034-R2).** All 13 `parse_bound` functions pass (14.7 s), cases 1-4 and the round 1 admitted
+function included. The lockfile change is one added line, `"libyaml-rs",`.
+
+### Item 6's timing bound (task 6)
+
+| Configuration (test profile) | Time per call |
+|------------------------------|---------------|
+| After the fix, unloaded | 0.27-0.36 ms |
+| A fix relying on the backstop alone (events pass, without the scan) | 1.25-1.32 s, which fails the bound by 5× |
+| `yaml_serde` on the red commit | 1.32 s |
+
+**Under load.** The whole `parse_bound` binary ran 20 times while 8 CPU hogs used the machine's 4 cores. Every suite
+passed. Fastest of three: median 0.30 ms, worst 0.34 ms. Worst single call: 12.3 ms.
+
+**Verdict: not flaky.** The margin is about 700× on the fastest of three. One descheduled call cannot fail the
+assertion, because it takes the minimum of three. The only weakness is in what the bound can tell apart, and it is
+accepted. The bound separates the scan from the backstop by 5× on this machine. A runner about 5× faster could let a
+backstop-only fix pass, but the detail assertion and the fix review still apply. CI runs the test profile
+(`ci.yml` L93), which is where the bound separates the two.
+
+### Findings
 
 | ID | Category | Severity | Location(s) | Summary | Recommendation |
 |----|----------|----------|-------------|---------|----------------|
-| U19 | Underspecification | HIGH | plan.md:L599-608 (U18 bullet, "Open measurement … this plan does not presume it"), L478-481, L711-712, L719-723 (Risks: "Two parts are not yet bounded by measurement"); research.md:L182-190 (R6), L282-284; tasks.md:L774-781 (T041-R2 open measurement), L743 (T040-R2 removes "the directive-count timings"), L800 (T041-R2 drops "the round 1 `%TAG` directive-count figures"); crates/studio-core/README.md:L88-91 | **Measured (table above).** With the byte-0 early-out evaded by one leading `\n`, a comment, `%YAML 1.2` or a `...` document boundary, libyaml-rs's `yaml_parser_process_directives` processes every directive before it emits DOCUMENT-START. Through `yaml_parser_append_tag_directive` it compares each new handle with every earlier one, so the events pass can refuse only after about n²/2 `strcmp`s, each costing two `strlen`s. In release, before the `"%TAG directive"` refusal, it takes 25-31 s at 1 MiB, 120 s at 2 MiB and **465 s at 4 MiB** (318,915 directives, 56 MB peak). The start check still times out at the deadline (SC-003 holds), but the `spawn_blocking` thread stays busy for about 455 s past a 10 s budget. That leftover parse is about 60 times R11's unoptimised bound (7.91 s), against FR-007's "the parse a deadline cuts off is bounded as well". So the plan's claim that the leftover parse is "bounded by the larger of the nesting worst case and the largest admitted expansion" (research.md L280-281, plan.md L707-712) does not hold. T040-R2 and T041-R2 would remove the README's and R11's `%TAG` known limit, which stays true: the limit is real, and worse than the README's "over a minute". T041-R2's planned shape (`%YAML 1.2`, `!h<i>!`) is not the worst case: 253,258 directives take 323 s. And T041-R2's "Each must be refused" conflicts with its 60 s child limit at 2 and 4 MiB. The early-out was introduced by U18 (b), and the plan defers this point to the analysis and the operator (L606-608). | **Operator decision** (it changes how PLAN-RUST-HOST-1-001 (a) / U18 (b) bounds `%TAG`). Either bound the directive count before libyaml's parser processes directives, or accept the cost and record it. Options seen, none chosen here: **(A)** an events-pass precursor that runs libyaml-rs's own scanner (`yaml_parser_scan`, tokens only) and refuses at the first `TAG-DIRECTIVE` token. The scanner decides, so no textual tracking returns. It is linear, but it adds a second scan of the first two documents (about 0.26 s at 4 MiB, by the planner's figure for one scan). A column-0 `%TAG` that the parser would reject as misplaced then gets `"%TAG directive"` instead of libyaml's error. **(B)** a textual cap: refuse when more than K line-start `%TAG` sequences appear, with libyaml's break set. It over-counts directives (column-0 `%TAG` text inside multi-line quoted scalars counts too), so it bounds the duplicate check to K² and can only over-refuse. This brings back a line splitter that U18 (b) removed. **(C)** accept it. Then T040-R2 must keep, not remove, the README's `%TAG` known limit, with the measured figures (465 s at 4 MiB, release). T041-R2 must keep it in R11, use the shortest-handle blank-lead shape, and record over-limit sizes without "must be refused". plan.md Risks and research.md R6/R11 must name the leftover bound as including it. Whatever is chosen, add T030-R2 cases only if they stay red-safe (a few hundred directives finish in milliseconds on the red commit). |
-| I19 | Inconsistency | LOW | research.md:L520 (R11 leftover-parse row, "**Not bounded by the pre-pass**"); crates/studio-core/README.md:L88-91 | Carried forward: both still say that `%TAG` directives and aliases are not bounded by the pre-pass. T040-R2 and T041-R2 are the pending edits. For aliases, that edit stands. For `%TAG`, it now depends on U19's outcome: under (C) the statement stays true. | None beyond T040-R2 and T041-R2, adjusted as U19 decides. |
+| I27 | Inconsistency | LOW | plan.md:L763-765 (U19 bullet, "Outcomes that change", *Detail changes*) | **Measured.** The example given for "a column-0 directive that libyaml's parser would reject as misplaced now gives `"%TAG directive"`" is `[a,\n%TAG …\n]\n`. Its first byte is `[`, so `parse_document` routes it to `serde_json` only. The token scan never runs, and the outcome is `"not JSON (expected value at line 1 column 2)"`, unchanged by U19. The stated change holds for a YAML-led document: `k: [a,\n` + `tag()` + `]\n` gives `"%TAG directive"`, where libyaml alone errors. research.md L190-192 states the rule without the example and is right. No test or task uses the example. | Replace the example with a YAML-led form, for example `k: [a,\n%TAG …\n]\n`. |
 | U9 | Underspecification | LOW | tasks.md:L353-364 (T029); research.md R5 Test; quickstart.md:L51 | Carried forward unchanged: T029 asserts only the total after `stop()` (3), which merges US5 scenarios 4 and 7. | Optional: also assert `count == 2` after the drained `Stopped`. |
 
 ### Previous findings
 
 | ID (sev.) | Status | Evidence |
 |-----------|--------|----------|
-| U18 (HIGH) | **Resolved** under option (b) | See "U18 resolved" above. The prototype refuses every P38-P41 shape for nesting or `%TAG`, at 600 bytes and at 4 MiB, in 2-19 ms. T030-R2 carries the cases, T041-R2 the sizes, and R6's 8 Ki claim is corrected. The open measurement the decision left became U19 |
-| A2 (LOW) | **Resolved** | research.md R6 was rewritten; it now says "neither an upper nor a lower bound" (L140) |
-| I6 (LOW) | **Resolved** (moot) | The qualifier belonged to the textual count. Under real depth, a column-0 line of 128 compact `- ` is 128 levels (research.md L128), and no artifact still carries the qualifier |
-| I19 (LOW), U9 (LOW) | Open | above |
-| U17, C7, A4, I26, U16, L17, A3, I25, I23, U15, L16, I24, U11-U14, I20-I22, C6, I16, C3, I17, U10, C4, I18, C5, U8, I14, I15, I7, I8-I13, U5-U7, A1, I5, C1, C2, I1-I4, U1-U4 | Resolved or decided earlier; unchanged | U17's splitter is withdrawn with the textual scan (plan.md L539-543); its four break-kind cases stay in T030-R2 function 2 and pass in the model. C4's quoted-scalar guard stays as a not-refused case and passes |
+| U19 (HIGH) | **Resolved** under option (a) | **By design:** the scan refuses at the first TAG-DIRECTIVE token, before `yaml_parser_process_directives` runs. Its stop rules miss no directive the parser applies (source reading, 22 targeted cases, 1.2 M random documents with 0 backstop firings). **Linear:** 3.8 s end to end at 4 MiB, scaling linearly from 1 MiB. **By tests:** T030-R2 item 6 fails on HEAD after 1.32 s, passes the prototype in 0.3 ms and fails a backstop-only fix at 1.25 s. T041-R2 measures the four 4 MiB duplicate-check shapes as refusals under a 60 s child limit, and its "must be refused" now holds. T040-R2 keeps the 465 s figure as the reason, not as a limit |
+| I19 (LOW) | **Resolved** | Its `%TAG` half depended on U19. Under (a), T040-R2's and T041-R2's removal of "not bounded by the pre-pass" (README L88-91, R11) is correct for both `%TAG` and aliases, and both tasks carry the replacement figures |
+| U9 (LOW) | Open | above |
+| U18, A2, I6, U17, C7, A4, I26, U16, L17, A3, I25, I23, U15, L16, I24, U11-U14, I20-I22, C6, I16, C3, I17, U10, C4, I18, C5, U8, I14, I15, I7, I8-I13, U5-U7, A1, I5, C1, C2, I1-I4, U1-U4 | Resolved or decided earlier; unchanged | The U18 cases still pass in the prototype: function 2's five `%TAG` shapes and function 3's five nesting shapes and the staircase. The item 5 split holds |
 
 **Coverage Summary Table:**
 
@@ -240,7 +234,7 @@ depth check, as plan.md L428-433 states.
 | FR-004 stream-generation | Yes | T014, T016, T021, T023, T024, T025 | |
 | FR-005 terminal-state-after-panic | Yes | T002, T004, T007, T008, T010, T011, T012 | phase 1 approved |
 | FR-006 retry-drain | Yes | T029, T036, T041 | U9 optional |
-| FR-007 parse-bound (nesting, alias budget, `%TAG`) | Yes | T030, T034, T035, T040, T041; T030-R2, T034-R2, T040-R2, T041-R2, T042-R2 | U19: the `%TAG` refusal comes after libyaml's quadratic directive check when the early-out is evaded |
+| FR-007 parse-bound (nesting, alias budget, `%TAG`) | Yes | T030, T034, T035, T040, T041; T030-R2, T034-R2, T040-R2, T041-R2, T042-R2 | U19 resolved; worst admitted 4 MiB end to end 3.8 s release, 14.0 s test profile |
 | FR-008 owner-scan-off-worker | Yes | T027, T028, T031, T037, T041 | D2 |
 | FR-009 transient-spawn-retry | Yes | T028, T032, T038, T039 | D2 |
 | FR-010 supervisor-pin-mapping | Yes | T015, T020 | |
@@ -250,11 +244,11 @@ depth check, as plan.md L428-433 states.
 | FR-014 no-dependency-on-tests | Yes | T043, T047, T053 | D3 |
 | FR-015 no-unread-logs | Yes | T045, T049 | |
 | FR-016 readiness-race-integration | Yes | T050, T052 | |
-| FR-017 red-first-evidence | Yes | T013, T026, T042, T030-R2, T042-R2, T053 | verified: the fix-round red fails on assertions on the red commit and the scaffold, and gives `E0432` only on the base |
+| FR-017 red-first-evidence | Yes | T013, T026, T042, T030-R2, T042-R2, T053 | verified: the six fix-round functions fail on assertions on HEAD and the scaffold; `E0432` only on the base |
 | FR-018 phase-1-holds-FR-001-FR-005 | Yes | T001-T013 | |
 | SC-001 items-traceable | Yes | item table, T053 | |
 | SC-002 panic-terminal-1s | Yes | T004, T012 | |
-| SC-003 parse-4MiB-budget | Yes | T030, T041, T041-R2, T042-R2 | holds at the deadline; U19's leftover parse is 465 s at 4 MiB |
+| SC-003 parse-4MiB-budget | Yes | T030, T041, T041-R2, T042-R2 | holds at the deadline |
 | SC-004 owner-scan-50ms | Yes | T031, T041 | |
 | SC-005 no-test-binaries-release | Yes | T053 | |
 | SC-006 double-retry-one-discovery | Yes | T029, T041 | U9 optional |
@@ -269,7 +263,7 @@ depth check, as plan.md L428-433 states.
 | `DegradedReason.SupervisorPanicked` | data-model.md § DegradedReason | T002, T004, T007, T008 | consistent |
 | `Digest.is_unavailable` | data-model.md § Digest | T014, T019 | consistent |
 | `Actual.PinUnreadable.detail` | data-model.md § Actual | T014, T019, T020 | consistent |
-| `Actual.Unparseable.detail` (pre-pass details) | data-model.md § Actual | T030, T034, T030-R2, T034-R2 | consistent: the five details and the stream-order precedence match in spec, data-model, plan, R6, contracts, quickstart and tasks; the prototype gives each one exactly |
+| `Actual.Unparseable.detail` (pre-pass details) | data-model.md § Actual | T030, T034, T030-R2, T034-R2 | consistent: the five details and the precedence (a directive the scan reaches first, then stream order in the events pass) match in spec, data-model, plan, R6, contracts, quickstart and tasks. The prototype gives each one exactly |
 | `ChangeStream.endpoint` / `ChangeStream.generation` | data-model.md § ChangeStream | T014, T021 | consistent |
 | `ServiceEndpoint.loopback` | data-model.md § ServiceEndpoint::loopback | T014, T017, T022 | consistent |
 | `SupervisorHooks.ownership_probe` | data-model.md § SupervisorHooks and spawn_supervisor_with_hooks | T028, T031, T037 | consistent |
@@ -278,11 +272,10 @@ depth check, as plan.md L428-433 states.
 
 **Constitution Alignment Issues:** none.
 
-- VIII: the fix round's red commit is test-only, in `tests/`. It fails on detail assertions, without exhausting memory,
-  on the red commit and on the scaffold, and adds no base build error (verified).
+- VIII: the fix round's red commit is test-only, in `tests/`. It fails on detail assertions, with no allocation
+  failure, on HEAD and on the scaffold. Item 6 fails in 1.3 s. It adds no base build error beyond `E0432` (verified).
 - III: no file under the repository's `contracts/` changes.
-- IX: U19 is recorded for the operator. The plan defers the decision to the analysis and the operator (plan.md
-  L606-608), and every option changes how `%TAG` is bounded or recorded.
+- IX: U19 was decided by the operator (option (a)). Nothing in this report needs a new decision.
 - VII: this report names no absolute or temporary path. The scratch copies lived outside the repository and were
   removed.
 
@@ -299,10 +292,14 @@ depth check, as plan.md L428-433 states.
 
 ### Next Actions
 
-- No CRITICAL finding. Put **U19** to the operator before the fix round starts (T030-R2). Choose (A), a token-scan
-  refusal at the first `TAG-DIRECTIVE` token; (B), a textual cap on line-start `%TAG`; or (C), accept it and record
-  465 s at 4 MiB as a known limit. Under (C), adjust T040-R2 and T041-R2 so that they keep the `%TAG` limit instead of
-  removing it, and T041-R2 uses the shortest-handle shape. Then run `/speckit-squad-analyze` again.
-- LOW: I19 stays with T040-R2 and T041-R2, and its `%TAG` half follows U19. U9 can wait.
-- Holding without change: U18 is resolved by design and by the planned tests. The two-documents scope is right. Every
-  T030-R2 document is red-safe on the red commit and the scaffold. Phase 3 base-buildability holds (`E0432` only).
+- There is no CRITICAL, HIGH or MEDIUM finding, so the fix round (T030-R2 onward) may start.
+- LOW I27: replace plan.md L764's JSON-led example with a YAML-led one (`k: [a,\n%TAG …\n]\n`). A sentence at
+  plan.md L683-684 could also note the leading-`...` case: it is safe, because libyaml fails at once.
+- LOW U9 can wait.
+- Holding without change:
+  - U19 and I19 are resolved;
+  - the scan's stop rules are sound, and the scan is linear;
+  - the worst admitted 4 MiB document matches the plan's 3.8 s in release (14.0 s in the test profile, for T041-R2's R11
+    update);
+  - T030-R2 is red-safe, and base-buildability holds (`E0432` only);
+  - item 6's 250 ms bound is not flaky.
