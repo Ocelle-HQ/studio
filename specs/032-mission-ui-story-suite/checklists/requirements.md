@@ -13,7 +13,8 @@
 
 ## Requirement Completeness
 
-- [x] No [NEEDS CLARIFICATION] markers remain — FR-012 (R1) answered by the operator (option b, 2026-12-30)
+- [x] No [NEEDS CLARIFICATION] markers remain — FR-012 (R1 = option b; shared inputs = option (i)) and FR-017/FR-018
+  (SPEC-1-02 = option a) answered by the operator (2026-12-30, decided by human:MOES-Media, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck)
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details) — as far as a tooling spec allows
@@ -31,8 +32,16 @@
 
 ## Notes
 
+- Operator decisions are recorded with the operator id: "decided by human:MOES-Media, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck".
 - FR-012 records the operator's answer to R1 (SPEC-1-01 = b, 2026-12-30): browser projects are selected only for
   test file or test helper changes; source-only phases log "browser projects not selected" with the reason.
+- FR-012 also records the operator's answer on shared inputs (lane 031 PLAN-ARCHITECTURE-1-001 = option (i),
+  2026-12-30): a shared input alone never selects a browser project; a shared-input-only phase logs "browser projects
+  not selected (shared input only)"; non-browser suites keep spec 014 FR-008's rule. US5 scenarios 4 and 8 and SC-003
+  carry the cases.
+- FR-008 maps mission-shell test helpers outside `test/logic/` to `unit` (US5 scenario 7); FR-013 measures the
+  mission-shell suite so SC-004's mission-shell budget is reported; SC-006 has a child-process-error fixture and one
+  fixture per refused case overall, covering every error source at least once.
 - FR-018 (new) records the operator's answer SPEC-1-02 = a (2026-12-30): spec 014 FR-018's relative-module base
   rule covers the three browser projects; FR-017 names its error sources (node/contract, every vitest project,
   svelte-check TS2307). US8 and SC-003/SC-006 carry a fixture per case.
