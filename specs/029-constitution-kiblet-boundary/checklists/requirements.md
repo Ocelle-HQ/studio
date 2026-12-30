@@ -36,5 +36,5 @@
 - The operator answered D1 to D23 on 2026-12-30. The settled text is recorded verbatim (D15).
 - #130 joined the scope by the operator's scope amendment (`approvals.md`). It is covered by User Story 5, FR-021 and
   SC-006.
-- The three questions that the fixes for check 1 raised are answered (D21 to D23). The readings to confirm at the gate
-  are in `reviews/spec/check-1-fixes.md`.
+- The three questions that the fixes for check 1 raised are answered (D21 to D23). The full list of readings to
+  confirm at the gate is in `reviews/spec/check-2-fixes.md`.

@@ -60,6 +60,9 @@ Terms:
 - **Password window**: the window of O1.
 - **Certificate rule**: what decides if the certificate of a Kiblet is accepted: the certificate that the person chose
   as a file for it, or, without a file, what the operating system trusts (D9).
+- **Checked certificate**: at every connection the server proves that it holds a certificate which the certificate rule
+  accepts. The certificate is in its validity period, and it is made for exactly the name or number in the entered
+  address. If one of these is missing, the check fails. This holds with and without a chosen file.
 - **Web proxy**: a proxy that is set on the person's computer for outgoing traffic. A proxy that the owner of a server
   puts in front of Kiblet is something else: it is part of that server.
 
@@ -146,6 +149,9 @@ The tables below name the four sentences like this:
 | T3 | "The Kiblet password is typed only in a window of the desktop host that holds no webview." |
 | T4 | "The decision record in `specs/029-constitution-kiblet-boundary/spec.md` lists the allowed actions and hosts and is binding." |
 
+"Hosts" in T4 means the hosts of Studio: the desktop app and the dashboard. The servers that Studio may connect to are
+called addresses here (FR-012).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - A reviewer can tell what Studio may do with Kiblet (Priority: P1)
@@ -210,6 +216,8 @@ an answer.
    **Then** neither the password nor the sign-in secret is sent there.
 4. **Given** the settled text, **When** a design keeps the sign-in secret in a file or in the secure storage of the
    operating system, **Then** the text refuses it (D6).
+5. **Given** the settled text, **When** a password window cannot be used with the keyboard alone, or has no visible
+   focus or no accessible names, **Then** the text refuses it (FR-018).
 
 ---
 
@@ -290,24 +298,25 @@ desktop app, then for the dashboard.
 | The password is wrong | no write is sent. Studio never sends the wrong password again by itself; the person types it again or cancels |
 | Kiblet asks for a wait | Studio says how long; the act ends; nothing is sent by itself after the wait (FR-006) |
 | The password was changed elsewhere, and all sign-ins ended | as every ended sign-in: no write is sent until the person has signed in again in the password window |
-| Studio is started again | the person signs in again (D6) |
+| Studio ends without a disconnect and is started again | Studio has forgotten the sign-in, and the person signs in again (D6). The old sign-in may work at Kiblet until its end (FR-010) |
 | The computer has no secure storage | no difference: Studio does not use it (D6) |
 | Kiblet does not answer while the person disconnects | Studio forgets every sign-in anyway and says that it may work at Kiblet until its end (D7) |
 | The person enters another address while connected | no secret goes to the new address; the old connection is disconnected (FR-010, D7) |
 | Another program answers on Kiblet's port on this computer | the certificate check fails, and nothing secret is sent (D8) |
-| The address is `localhost` and resolves to `::1` | the certificate check decides, whatever the name means (D8) |
+| The address is `localhost`, also when it resolves to `::1` | refused with a certificate that is made only for `127.0.0.1`, as in Kiblet's own steps; the person enters `127.0.0.1`. With a certificate made for `localhost`, only a server that holds it passes (D8; Terms) |
 | The address is `http://`, to this computer or to another one, also in a private network | refused (D8, D19; FR-013) |
 | The address contains a user name, a password or a secret | refused (FR-013) |
 | Kiblet's address answers with a redirect | not followed (FR-014) |
 | The chosen certificate has ended | the check fails and nothing secret is sent; the person chooses the new file (D9) |
 | A certificate file is chosen, and the server shows another certificate that the operating system trusts | refused: only the chosen certificate counts (D9) |
 | The chosen file is that of a certificate authority, and the server shows a certificate which that authority issued | refused: exactly the chosen certificate counts (D23) |
-| The page names a certificate file or suggests one | refused: the file is chosen only in the file window of the operating system (D22) |
+| The page names, suggests or removes a certificate file | refused: this happens only outside the page (D22; FR-013) |
 | A web proxy is set on the computer | not used; Studio connects directly or not at all (D10) |
 | The password window is a second Tauri window that shows a web page | refused: it holds a webview (T3; FR-007) |
 | Studio makes a key for an agent, or makes a project public | refused: not in the closed list (D17) |
 | A coding agent that builds Studio gets its rules from a Kiblet with its own agent key | not bound by the Kiblet rule: it is not the Studio app (D21) |
 | Harmful code gets into the webview | not fully prevented: it could reject, stop and leave out while signed in, and approve during the 10 minutes of a fresh proof (D4, D16; FR-019) |
+| Harmful code in the webview sets a false address, whose server has a certificate that the computer trusts | not fully prevented: the check passes. The password window shows the false address and the rule "what the computer trusts"; the person has to notice it and cancel (FR-009, FR-019) |
 | An agent under the person's account reads the sign-in secret from Studio's memory | nothing is stored that it could read later (D6), but the text claims no protection of the memory (FR-019) |
 | An agent under the person's account replaces the Studio program or changes its settings | not prevented by any rule here (K9); the text claims no protection against it |
 
@@ -342,7 +351,8 @@ record.
   - One press may approve and release for a public project only as D18 says. A separate yes for public projects comes
     only after the preview was shown.
 - **FR-006**: The text MUST say how long an act lasts and what it covers.
-  - A write names exactly the version, or the state of the question, that was shown (K12).
+  - A write names exactly the version, or the state of the question, that was shown (K12). A written version is new: it
+    names the version in force that was shown, or says that there was none.
   - If Kiblet refuses the write only because a sign-in or a fresh proof is missing, nothing was stored. The same act
     then covers sending the same write after the password, while the password window for this item is open.
   - The act ends when the person closes the screen or the password window, and when Kiblet asks for a wait. Nothing is
@@ -373,18 +383,21 @@ record.
   - Characters that a screen normally does not show are marked, for a stored item and for a written version.
 - **FR-010**: The text MUST say that the sign-in secret is kept only in memory, on every computer: never in the secure
   storage of the operating system and never in a file (D6). The password is never stored.
-  - **Bound to its Kiblet**: the secret belongs to the exact scheme, host and port of the address, and to the
-    certificate rule of D9 that was used at the sign-in (this chosen file, or what the operating system trusts). It is
-    sent only when both are the same and the check of this connection succeeded. The same holds for the ended sign-in.
-  - **Another address or another chosen file**: the secret is not sent. The old connection is handled as in D7, and the
-    person signs in again.
+  - **Bound to its Kiblet**: the secret belongs to the exact address (scheme, host, port and path, if it has one) and
+    to the certificate rule that was used at the sign-in (this chosen file, or what the operating system trusts). It
+    is sent only when both are the same and the check of this connection succeeded. The same holds for the ended
+    sign-in.
+  - **Another address, another chosen file, or no file any more**: the person signs in again. The old connection ends as
+    in FR-011: the secret goes only to the old address under the old certificate rule, to end the sign-in there.
   - **A replaced certificate**: with a chosen file the check fails until the person chooses the new file. Without a
     file, a new certificate that the operating system trusts passes, and the secret stays usable.
   - **The ended sign-in** is kept in memory only to send it as `earlier` (K4). It is forgotten at the next successful
     sign-in, on disconnect, when Studio ends, and at the latest 90 days after its begin.
+  - **When Studio ends** without a disconnect, it forgets every sign-in and sends nothing. The sign-in may work at
+    Kiblet until its end; only disconnecting ends it there.
 - **FR-011**: The text MUST say that disconnecting ends the sign-in at Kiblet and makes Studio forget every sign-in,
-  also the ended one. If Kiblet does not answer, Studio forgets it anyway and says that it may work at Kiblet until
-  its end (D7).
+  also the ended one. If Kiblet does not answer, or the certificate check fails, Studio forgets it anyway and says
+  that it may work at Kiblet until its end (D7).
 
 **Addresses**
 
@@ -395,7 +408,8 @@ record.
   - If the person chose a certificate file for this Kiblet, exactly that certificate counts, not one that a chosen
     authority issued (D23). Without a file, what the operating system trusts counts (D9).
   - The file is chosen only in the file window of the operating system, outside the page (D22). The page neither names
-    nor suggests a file.
+    nor suggests a file, and it cannot change or remove a chosen one: that too happens only outside the page. Then the
+    person signs in again, and the password window shows the certificate rule that now counts.
   - Studio connects directly and never through a web proxy (D10).
 - **FR-014**: The text MUST say that no redirect is followed with the password or the sign-in secret, and that a failed
   certificate check ends the connection without a way to continue ("trust it anyway").
@@ -413,7 +427,8 @@ record.
   constitution. The orchestrator, not an implementer, commits the edit to the constitution.
 - **FR-018**: The text MUST record how principles IV and V read for the password window (D12): principle V does not
   reach it. Keyboard use, a visible focus and an accessible name are required. Pictures and a manual check on Linux,
-  macOS and Windows replace the Storybook stories and the visual baselines; #191 provides them.
+  macOS and Windows replace the Storybook stories and the visual baselines; #191 provides them. Principle V does not
+  reach the file window of D22 either, because the operating system draws it.
 - **FR-019**: The text MUST name what it does not protect against, so that no screen or document promises more:
   - an agent under the account of Kiblet, or one that changes the programs or settings of the person (K9);
   - a program that reads Studio's memory. Whether a program under the person's account can do that depends on the
@@ -422,6 +437,10 @@ record.
   - a program that takes Kiblet's port behind a proxy in front of Kiblet: it gets the password, also with HTTPS (K15);
   - harmful code in the webview: rejections, stops and "leave out" while signed in (D16), and a yes during the 10
     minutes of a fresh proof (D4);
+  - harmful code in the webview that sets a false address. A chosen file counts only for its own Kiblet,
+    so a new address starts without one. Then a server there with a certificate that
+    the computer trusts passes the check. Only the address and the certificate rule in the password window warn the
+    person, and whoever types the password there loses it;
   - without a chosen certificate file, an authority that somebody added to those that this computer trusts (D9);
   - a program that keeps guessing passwords: after a restart or a disconnect it can block the sign-in (D6, D7).
 - **FR-020**: The change MUST NOT contain product code, dependencies, types, fixtures or mockups. `npm run hygiene` MUST
@@ -430,9 +449,10 @@ record.
   as one space, so that every added, removed or changed sentence makes it fail (#130, D14). The pinned text changes
   only in a governance-security pull request with the operator's approval. The failing test comes before the edit of
   the constitution (principle VIII).
-
 - **FR-022**: The text MUST say that the Kiblet rule binds only the Studio app, and not the tools and agents used to
   build Studio (D21). The derived guidance of FR-016 MUST NOT say more.
+- **FR-023**: After this record has landed, its decisions, tables and requirements MUST change only in a
+  governance-security pull request with the operator's approval, as the pinned text of FR-021.
 
 ### Key Entities
 
@@ -447,7 +467,7 @@ record.
 
 - **SC-001**: For all 10 actions and both hosts (20 cells), a reviewer points to the sentence or sentences named in the
   last column of "Actions and hosts", and they allow or refuse the action as the cell says.
-- **SC-002**: The text answers all 39 edge cases, among them the four refusals of #188, without a guess.
+- **SC-002**: The text answers all 40 edge cases, among them the four refusals of #188, without a guess.
 - **SC-003**: All 23 decision points carry the operator's answer with its date. The committed text matches the settled
   text character for character, except for line breaks.
 - **SC-004**: The comparison with the mission base shows no changed sentence of principle II and no change in another
