@@ -689,3 +689,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 029 C1 = c (frame tests written + operator exception, sunset #14); #14 re-run list commented.
 - 2026-12-30: 028 phase 2 r1: R1-01 SC-007 machine accepted + ARCH-001 (i), 6ca361cf; round 2 next; then T030 CI runs relayed by me.
 - 2026-12-30: 030 phase 2 (Rust) approved r2 (670fa481); ARCH-010/011 to be pinned with fixtures in phase 3 (operator). Started lane 031 Ocelle base (#9 #10 #13): session_01PdRUzKQRW1QhdqxihMbLm5, branch claude/031-ocelle-base. Next free triage: 032.
+- 2026-12-30: 029 squad r1 accepted 20661be6; plan 91b97505, tasks 2230b3b2 (C1 exception) approved; waits for 030 on main (T000). 028 draft PR #193 opened (CI); proof hygiene run1 52775110649 att1 leg 260384 ms success; rerun requested.
