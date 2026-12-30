@@ -702,3 +702,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 032 spec approved 49edf5b7 (check 3 clean); plan next.
 - 2026-12-30: 006 p4 r1 changes_requested (R1-01 fake staleness design conflict); operator round 2771b08: OP-01 option A dep-info, OP-02 phase 3 docs ride-along.
 - 2026-12-30: 032 plan ea2be7e0 (pin for 031); squad r1. Filed #203 (mission-shell svelte 5.57.1 vs 5.60.2 blocks unit project; before 031 P3).
+- 2026-12-30: 031/032 pin: D-1 selection flag flipped by 031 P1 (src+vendor select after), D-2 032 runs gate selftests on gates/** (031 O-1 a); #203 separate before 031 P3.
