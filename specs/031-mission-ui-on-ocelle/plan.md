@@ -86,12 +86,13 @@ shell typings. Four phases (§ Phases).
 | V Ocelle design-system conventions | Every primitive in scope is rendered with its Ocelle element; no new stand-in for a primitive Ocelle provides; exceptions whose sunset is met are retired (FR-022, research § R7). Two roles Ocelle lacks keep Studio markup under operator-approved exceptions with design-library issues (#201, #202). Existing stand-ins outside #10-#13 stay with their follow-ups (#195-#198, #14). | Pass |
 | VI Naming | Public `sk-*` element and event names stay (Q3; VI allows the migration to defer them). No Studio element takes the `ocelle-` prefix. | Pass |
 | VII Hygiene | No absolute paths, usernames or real data in fixtures, records or evidence; evidence is redacted before commit. Ocelle files stay byte-identical (vendor-integrity rule). | Pass |
-| VIII Test-first | Every behaviour change starts with a red commit (§ Evidence), with a per-group evidence file so a red cannot be satisfied by the load baseline alone. Phase 1 makes the suite loadable and is the one runner-setup exemption, judged by the reviewer. Runnability depends on the step-0 interface (F1 a; O-1 decided (a): a suite runs the gate self-tests), on #203 before phase 3, and on open question O-2. | Pass with F1 (a); see Complexity Tracking and § Open questions |
+| VIII Test-first | Every behaviour change starts with a red commit (§ Evidence), with a per-group evidence file so a red cannot be satisfied by the load baseline alone. Phase 1 makes the suite loadable and is the one runner-setup exemption, judged by the reviewer. Runnability depends on the step-0 interface (F1 a; O-1 decided (a): a suite runs the gate self-tests), and on #203 landing before phase 1 (O-2 decided (a)). | Pass with F1 (a); see Complexity Tracking and § Open questions |
 | IX Independent review | Standard review per phase; the G2 and G6 commits that edit the R4 allowlist get a security-lens review (fork PLAN-FRONTEND-1-001 a); the operator decides every acceptance. | Pass |
 | X Commits | DCO, conventional commits, merge not rebase. | Pass |
 
 Post-design re-check (plan squad round 1): IV, V, VIII and IX re-stated for the round's decisions; no principle fails.
 Fix pass 2: VIII re-stated for O-1 (a), the #203 dependency and O-2.
+Fix pass 3: VIII re-stated for O-2 (a), #203 before phase 1.
 
 ## Design decisions
 
@@ -360,9 +361,15 @@ Fix pass 2 (operator decisions relayed by the orchestrator; source: the relay fo
 | O-1 (a): 032 makes a story suite run `gates/**/*.selftest.ts` when `gates/**` changes (032's D-2) | step 0, § Open questions |
 | Selection pin and transition flag: only `packages/mission-ui/test/**` selects `mission-ui` before 031; 031's phase 1 flips 032's one-line flag; then `packages/mission-ui/**`, `vendor/ocelle/**` select `mission-ui` and `packages/mission-shell/**` selects mission-shell's `unit` | step 0, phase 1 task, Constraints |
 | Pin corrections sent to 032: commands, transition on `main`, exit 2 with a missing-package signal or a browser-start cause, `STORY_BROWSER_CACHE` (default `PLAYWRIGHT_BROWSERS_PATH`) | step 0 |
-| #203 stays separate and lands on `main` before phase 3; 031 does not fix it | step 0, phase 3, research § R4 |
+| #203 stays separate and lands on `main` before phase 3; 031 does not fix it (superseded at fix pass 3: before phase 1, O-2 (a)) | step 0, phase 3, research § R4 |
 | research § R4 corrected: 121/183 `unit` and 6/9 `perf` files fail to load on `main`, 62 `unit` (919 tests) and 3 `perf` load and pass; offline start via a per-run `PLAYWRIGHT_BROWSERS_PATH`; warm cost about 25 s and 10.5 s | research § R4, Summary, F2, § Evidence, Complexity Tracking |
 | Absolute container path removed from research (constitution VII) | research § R4 |
+
+Fix pass 3 (operator decision relayed by the orchestrator; source: the orchestrator's relay of the operator's O-2 decision):
+
+| Decision | Where |
+|---|---|
+| O-2 (a): #203 lands on `main` before 031's phase 1 (not only before phase 3), run by the orchestrator as lane 033 (branch `claude/033-svelte-align`); the plan assumes 032's `mission-shell` suite owns `packages/mission-ui/**` and `vendor/ocelle/**` (to be checked against 032's approved plan) | step 0, phase 3, § Evidence, Constitution Check VIII, § Open questions, research § R4 |
 
 ## Forks for the operator (decided 2026-12-30: F1 a, F2 a, F3 a)
 
@@ -425,7 +432,7 @@ not test files); `scaffold.sh` records at most one scaffold commit per phase, be
     each group's new or changed tests are among them, so a red is not satisfied by baseline failures alone.
   - `tdd-check.sh` judges the phase; `pnpm manifest:check`, eslint, stylelint and `pnpm test:no-io` are recorded at the
     phase head.
-- Phase 3 (after #203 is on `main` and merged): scaffold commit with `packages/mission-shell/package.json` and
+- Phase 3 (#203 is on `main` and merged since step 0): scaffold commit with `packages/mission-shell/package.json` and
   `pnpm-lock.yaml` (the workspace link), `test/support/retired-names.ts`, the planted fixtures under
   `test/fixtures/registration/` and `test/fixtures/retired-selectors/absence-assertion.ts`; red
   commit for `banners.test.ts`, `refresh.test.ts`, `props.test.ts`, the standalone registration test and the shell's
@@ -527,9 +534,14 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
    - **Gate self-tests** (O-1 decided (a), 032's D-2): when `gates/**` changes, a story suite runs the gate self-tests
      `gates/**/*.selftest.ts` (for example through `pnpm test:no-io`), so the G2 and G6 changes to
      `gates/markdown-lint.selftest.ts` are covered.
-   - **Separate dependency, not part of 032**: issue #203 (mission-shell resolves svelte 5.57.1, vite-plugin-svelte
-     5.60.2; mission-shell's browser `unit` project cannot start) lands on `main` and is merged into this branch before
-     phase 3 starts. 031 does not fix it. (Phase 2 also touches a mission-shell test, see O-2.)
+   - **Mission-shell ownership of mission-ui changes (assumption, to be checked against 032's approved plan)**: lane
+     032 keeps the `mission-shell` story suite owning `packages/mission-ui/**` and `vendor/ocelle/**` (032 is asked to
+     confirm in its pin), so with the transition flag on, every mission-ui change also runs mission-shell's browser
+     `unit` project. A difference goes back to the operator.
+   - **Separate dependency, not part of 032** (O-2 decided (a)): issue #203 (mission-shell resolves svelte 5.57.1,
+     vite-plugin-svelte 5.60.2; mission-shell's browser `unit` project cannot start) lands on `main` and is merged into
+     this branch before phase 1 starts. The orchestrator runs it as lane 033 (branch `claude/033-svelte-align`). 031
+     does not fix it.
 1. **Phase 1: Load** (FR-001 to FR-003 import lines, FR-004; runner-setup exemption). Remove the 17
    `@spec-kitty/elements` imports and the 10 `@spec-kitty/styles` imports from `src`, keeping the sheet exports as
    empty sheets (D12; no rendering logic changes); switch the 120 token imports and `preview.ts` to `tokens.css`, drop
@@ -564,8 +576,8 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
      with the D13 listed changes and red tests pinning Ocelle's model; the two breadcrumb trails keep their markup
      (#201) and drop `breadcrumbsSheet`; `library-sheets.ts` deleted; lane contrast (D9);
    - then `token-gaps.md` completed.
-3. **Phase 3: mission-shell** (FR-010, FR-013, FR-014 for the shell; US4). **Depends on #203** being on `main` and
-   merged into this branch (step 0); until then phase 3 does not start. Scaffold (`@ocelle/elements` dependency),
+3. **Phase 3: mission-shell** (FR-010, FR-013, FR-014 for the shell; US4). #203 is already on `main` and merged
+   into this branch (step 0 precondition, O-2 decided (a)). Scaffold (`@ocelle/elements` dependency),
    then red/green: per-element imports in `ConnectionBanner.svelte` and `RefreshButton.svelte`; the render-time tone
    and host-role mapping with the PRESENTATION table byte-identical (D5); `banners.test.ts`, `refresh.test.ts` and
    `props.test.ts:189` updated to the Ocelle tags; the shell layering lint (D2); the logic-project guards; and
@@ -584,7 +596,10 @@ them to `implementer-ivan` (no Lit or Svelte specialist has landed).
   `gates/markdown-lint.selftest.ts` was run by no story suite. Lane 032 makes a story suite run the gate self-tests
   (`gates/**/*.selftest.ts`, for example through `pnpm test:no-io`) when `gates/**` changes (032's D-2); added to the
   step-0 interface.
-- **O-2 (new fact at squad round 1 fix pass 2): phase 2 changes a mission-shell browser test before #203.** G2
+- **O-2 (closed, decided (a), operator relayed by the orchestrator at squad round 1 fix pass 3):** #203 lands on
+  `main` before 031's phase 1, as lane 033 (branch `claude/033-svelte-align`); moved to the step-0 precondition, with
+  032's `mission-shell` suite ownership of `packages/mission-ui/**` and `vendor/ocelle/**` added to the step-0
+  interface as an assumption to be checked against 032's approved plan. The question as asked: G2
   re-points the Retry queries in `packages/mission-shell/test/shell/banners.test.ts:202` and `:224`. Once the
   transition flag is on, that change selects mission-shell's browser `unit` project, which cannot start until #203
   lands (exit 2), so phase 2's `tdd-check.sh` run would be unusable if #203 is only required before phase 3. Options

@@ -101,8 +101,8 @@ inherits the UA default black, also on Ocelle's dark surfaces (`ocelle-card.js:7
   `unit-tests`), and shared inputs select every suite (`story-suites.mjs:38`). The interface 031 needs is pinned in
   plan § Phases step 0.
 - mission-shell's browser `unit` project cannot start on `main`: mission-shell resolves svelte 5.57.1 while
-  vite-plugin-svelte resolves 5.60.2 (issue #203, relayed by the orchestrator). #203 is a separate change that lands
-  on `main` before 031's phase 3; 031 does not fix it.
+  vite-plugin-svelte resolves 5.60.2 (issue #203, relayed by the orchestrator). #203 is a separate change (lane 033) that
+  lands on `main` before 031's phase 1 (plan § Phases step 0, O-2 decided (a)); 031 does not fix it.
 
 **Decision:** **Fork F1** (evidence runner) and **Fork F2** (phase shape) in the plan. The recommended options are a
 prerequisite story-suite change (F1 a) and the phase shape of plan § Phases (F2 a).
