@@ -20,7 +20,7 @@ export const temps = [];
 
 export const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_AUTHOR_DATE: '2026-12-21T00:00:00Z', GIT_COMMITTER_DATE: '2026-12-21T00:00:00Z' };
 delete env.SPECIFY_FEATURE_DIRECTORY;
-export const git = (d, ...args) => execFileSync('git', args, { cwd: d, encoding: 'utf8', env }).trim();
+export const git = (d, ...args) => execFileSync('git', args, { cwd: d, encoding: 'utf8', env }).trim(); // NOSONAR S4036: PATH trusted as for node; test-only
 
 export function write(d, path, body) {
   const f = join(d, path);
@@ -63,7 +63,9 @@ export function designDigest(d) {
 }
 
 /** A lens file of round r; the architecture lens carries `reviewer` (architect-andy by default) unless it is null. */
-export function lensFile(d, r, lens, digest, { reviewer = 'architect-andy' } = {}) {
+export function lensFile(d, r, lens, digest, opts = {}) {
+  // Same as a `reviewer = 'architect-andy'` default: only `undefined` takes the default, an explicit null stays null.
+  const reviewer = opts.reviewer === undefined ? 'architect-andy' : opts.reviewer;
   const doc = { schema: 'review-findings/v1', complete: true, phase: 'plan', round: r, lens, input_digest: digest, findings: [] };
   if (lens === 'architecture' && reviewer !== null) doc.reviewer = reviewer;
   write(d, `${FEATURE}/reviews/plan/round-${r}/lens-${lens}.json`, `${JSON.stringify(doc, null, 2)}\n`);
@@ -106,7 +108,7 @@ export function refused(d, re) {
 }
 
 export function openRound(d) {
-  const p = spawnSync('bash', [ROUND], { cwd: d, encoding: 'utf8', env });
+  const p = spawnSync('bash', [ROUND], { cwd: d, encoding: 'utf8', env }); // NOSONAR S4036: PATH trusted as for node; test-only
   return { code: p.status, out: p.stdout, err: p.stderr };
 }
 

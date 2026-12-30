@@ -303,7 +303,13 @@ export function moduleSet(scriptsDir) {
     }
   };
   visit('check-hygiene.mjs');
-  return [...seen].map((p) => `scripts/${p}`).sort();
+  return [...seen].map((p) => `scripts/${p}`).sort(byCodeUnit);
+}
+
+/** UTF-16 code-unit order, the order of a plain `.sort()` on strings; locale-independent, unlike `localeCompare`. */
+function byCodeUnit(a, b) {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
 }
 
 // ---- rule extraction (D6)

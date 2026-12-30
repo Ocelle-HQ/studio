@@ -27,9 +27,9 @@ const temps = [];
 const worktrees = [];
 function cleanup() {
   for (const wt of worktrees.splice(0)) {
-    spawnSync('git', ['worktree', 'remove', '--force', wt], { cwd: ROOT, stdio: 'ignore' });
+    spawnSync('git', ['worktree', 'remove', '--force', wt], { cwd: ROOT, stdio: 'ignore' }); // NOSONAR S4036: PATH trusted as for node
   }
-  spawnSync('git', ['worktree', 'prune'], { cwd: ROOT, stdio: 'ignore' });
+  spawnSync('git', ['worktree', 'prune'], { cwd: ROOT, stdio: 'ignore' }); // NOSONAR S4036: PATH trusted as for node
   for (const d of temps.splice(0)) rmSync(d, { recursive: true, force: true });
 }
 const tempDir = (prefix) => {
@@ -91,7 +91,7 @@ function extractScanner(sha) {
   return join(base, 'scripts');
 }
 
-const gitBlob = (buf) => createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex');
+const gitBlob = (buf) => createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex'); // NOSONAR S4790: git blob object id is SHA-1 by definition; not a security use
 const digest = (text) => `sha256:${createHash('sha256').update(text).digest('hex')}`;
 
 let fixtureLib;

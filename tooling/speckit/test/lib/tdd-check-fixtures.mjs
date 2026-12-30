@@ -12,7 +12,7 @@ export const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../.
 export const temps = [];
 
 export function git(cwd, ...args) {
-  return execFileSync('git', args, { cwd, encoding: 'utf8', env: storyEnv({ GIT_CONFIG_NOSYSTEM: '1' }) });
+  return execFileSync('git', args, { cwd, encoding: 'utf8', env: storyEnv({ GIT_CONFIG_NOSYSTEM: '1' }) }); // NOSONAR S4036: PATH trusted as for node; test-only
 }
 
 // A repo with the installed story extension and an op whose phase 1 was never started (no base.sha): status "fail".
@@ -71,8 +71,8 @@ export function phaseFixture({ green = true } = {}) {
   return { d, base, red, tree: git(d, 'rev-parse', 'HEAD:tooling/speckit/bin').trim() };
 }
 
-export const run = (d, args, env = {}) => spawnSync('bash', ['.specify/extensions/story/scripts/tdd-check.sh', ...args], { cwd: d, encoding: 'utf8', env: storyEnv(env) });
-export const red = (d, env = {}) => spawnSync('bash', ['.specify/extensions/story/scripts/red.sh', '1', 'phase'], { cwd: d, encoding: 'utf8', env: storyEnv(env) });
+export const run = (d, args, env = {}) => spawnSync('bash', ['.specify/extensions/story/scripts/tdd-check.sh', ...args], { cwd: d, encoding: 'utf8', env: storyEnv(env) }); // NOSONAR S4036: PATH trusted as for node; test-only
+export const red = (d, env = {}) => spawnSync('bash', ['.specify/extensions/story/scripts/red.sh', '1', 'phase'], { cwd: d, encoding: 'utf8', env: storyEnv(env) }); // NOSONAR S4036: PATH trusted as for node; test-only
 export const phaseDir = (d) => join(d, 'ops/001-a/reviews/phase-1');
 export const json = (text) => {
   try {
