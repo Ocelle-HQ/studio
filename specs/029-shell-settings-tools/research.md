@@ -233,10 +233,13 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
     from the root (R1; the root does not export them before phase 4; squad PLAN-SVELTE-1-007);
   - `external-tools-row.ts`: the row model — mode seeding, edits and `revision`, `testIssuedAt`, `browseIssuedAt`,
     `testedOk`, Test/Apply/Reset/Browse submittable, which controls render (through `offerAction`), the browse rule,
-    the `applied` and `resetToAutomatic` reactions, the `expandSeq` rule, busy versus disabled, and the focus target
-    after a result;
-  - `external-tools-copy.ts`: the one copy table (failure code × request kind, announcement keys, status labels)
-    and the place of each failure (FR-038).
+    the `applied` and `resetToAutomatic` reactions, the `expandSeq` rule, busy versus disabled, the focus target
+    after a result, and `intentDetail(action, tool, mode, draft)`, the exact detail of each fired intent from 030's
+    constants (the element only dispatches it, so FR-028's payloads are asserted in Node; analysis G3);
+  - `external-tools-copy.ts`: the one copy table (failure code × request kind, announcement keys, status labels
+    keyed by availability, requirement and the `permission-denied` reason, the viewing-impact text from 030's
+    `viewingImpact` and the Spec Kit CLI files-only sentence) and the place of each failure (FR-014 to FR-016,
+    FR-038; analysis I1, G1).
 - **Consequence for FR-037/FR-018** (Apply gate): only the element knows the current draft, so the element applies
   FR-037 and the edit rule of FR-018 (any edit drops the draft's tested state, even back to an earlier value). The
   shell's defence is the check it can make (spec FR-018 as amended): it sends a device patch for an Apply intent only
@@ -334,6 +337,13 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
   flyout closing on settings navigation in the frame, focus restore through the mounted shell (US1 AS1, AS6, SC-002
   focus part), the PropsHost Settings-action case, and the mounted-shell External tools flows. The phases report them
   "not run" with this reason, and they join #14's re-run list (plan Risks).
+- **Frame tests written but not run** (analysis C1, operator decision option c): the frame changes of phase 1 (layout
+  `settings`) and phase 2 (settings flyout toggle, public `focusContent()`) get tests written in mission-ui's existing
+  `sk-mission-shell` test files (`packages/mission-ui/test/sk-mission-shell.test.ts`,
+  `packages/mission-ui/test/sk-mission-shell-overlays.test.ts`) inside the phase 1 and phase 2 red commits, so #14
+  runs them as written. They import the mission-ui root and so `@spec-kitty/elements`: they cannot run and cannot show
+  red here, are not recorded by `red.sh`, and are reported "not run" with the reason above. The plan records the
+  operator exception in Complexity Tracking.
 - **Stories**: written (FR-027) and catalogued by a CI-run test (R14). `storybook-build` and `visual` are dormant, and
   `pnpm storybook` cannot start because the preview imports the absent `@spec-kitty/*` packages, so story review by
   hand and visual baselines are reported "not run" (fork F9 = a); the walkthrough is not evidence.
@@ -348,8 +358,13 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
 - **Decision**: stories and tests in mission-shell use 030's `createSettingsFixtureHost`. For held, rejected and
   out-of-order answers the mission adds `createControllableSettingsHost(base)` to `@moes-media/mission-shell/testing`
   (`src/client/settings-controllable.ts`): it wraps any `ShellHost` and lets a test hold each settings member's answer
-  (capabilities included) and release, reject or reorder it. The lint boundary list gains `**/settings-controllable`.
-  It lands in phase 1, because the capability-wait tests (US2 AS7) need it.
+  (capabilities included) and release, reject or reorder it: capabilities, snapshot, inventory, test, browse, apply,
+  reset and rescan. It can also answer any member with each FR-038 failure code and deliver an inventory of fewer
+  than four rows built from a 030 fixture inventory (rows dropped, the result accepted by 030's decoder), so FR-026
+  holds even if 030's committed fixtures lack such an inventory or a code (test support, not a contract addition;
+  T001 records which ones 030 provides). The shell's boundary pattern list (`SHELL_BOUNDARY_PATTERNS` in
+  `eslint.config.mjs`) gains `**/settings-controllable`, so only `src/testing.ts` imports it. It lands complete in
+  phase 1, because the capability-wait tests (US2 AS7) need it and phase 3's tests use the other members.
 - **Rationale**: 030 does not spell out deferral options; the existing `test/support` deferred client pattern does the
   same for mission reads. Exporting it from `./testing` lets stories show the loading and testing states.
 
@@ -397,7 +412,7 @@ The approved spec predated two inputs; round 1's fix step applied them to `spec.
   accept the `studio-` prefix beside `sk-` (constitution VI) and keeps the literal-name dispatch rule. A new
   `scripts/check-manifest.test.mjs`, added to the root `test:scripts`, plants an element event `studio-x` (passes), an
   event `other-x` (fails) and a non-literal dispatch name (fails).
-- **Data-driven gate**: T001 of phase 4 checks 030's landed `eslint.data-driven.config.mjs`. If any settings selector
+- **Data-driven gate**: T001 (phase 1 entry check) checks 030's landed `eslint.data-driven.config.mjs`. If any settings selector
   flags these three files, the phase adds a narrow allow-list entry for exactly the element file and `table.ts` and
   records it; otherwise nothing changes. Every other settings literal in the shell comes from 030's constants.
 - **No setup-guidance entry** (squad PLAN-CORRECTNESS-1-012): the element never fires `studio-open-setup-guidance`

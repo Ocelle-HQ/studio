@@ -25,14 +25,23 @@ pnpm --filter @moes-media/mission-shell exec vitest run --project unit test/shel
 pnpm --filter @moes-media/mission-ui exec vitest run --project unit test/studio-external-tools-screen.*.test.ts
 ```
 
-These files load no `sk-mission-shell`, no mission-ui root and no `@spec-kitty/*` module. Record the output on the
-phase commit (redacted). They are supplementary, never red evidence.
+These files load no `sk-mission-shell`, no mission-ui root and no `@spec-kitty/*` module. They are written in the
+phase red commits (phases 2 and 4) and run focused there too, so their failing output is recorded as additional red;
+record the passing output on the phase head (redacted). They are supplementary, never red evidence counted by
+`red.sh`.
 
 Reported "not run" with the reason "`sk-mission-shell` imports the absent `@spec-kitty/elements`; `unit-tests` gate
 dormant; on #14's re-run list" (constitution VIII), never as a pass: the frame-level tier, sidebar-region and
 horizontal-scroll checks (SC-007 layout part), the flyout toggle and drawer Escape (US1 AS5, US6), focus restore
 through the mounted shell (US1 AS1, AS6), the PropsHost Settings-action case and the mounted-shell External tools
-flows.
+flows. The frame tests for the `settings` layout (phase 1), the settings flyout toggle and `focusContent()` (phase 2)
+are written in `packages/mission-ui/test/sk-mission-shell.test.ts` and
+`packages/mission-ui/test/sk-mission-shell-overlays.test.ts` in the phase red commits; they are reported "not run"
+with the same reason, cannot show red, and are on #14's re-run list (plan Complexity Tracking).
+
+The External tools element's dashboard tab-through (SC-004: 0 focusable mutating or probing controls) runs in
+`test/studio-external-tools-screen.a11y.test.ts`; its measurement in the dashboard stories is reported "not run" with
+the story reason below.
 
 Stories: `storybook-build` and `visual` are dormant and `pnpm storybook` cannot start (the preview imports the absent
 `@spec-kitty/*` packages), so story review and visual baselines are reported "not run". The story matrix is checked by

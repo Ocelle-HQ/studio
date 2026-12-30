@@ -34,8 +34,13 @@ pure modules `src/logic/external-tools-row.ts` and `src/logic/external-tools-cop
 | Diagnostics link | `studio-open-diagnostics` | `{ schemaVersion: 1, tool }` |
 
 - The event names are string literals at the dispatch sites (required by `scripts/check-manifest.mjs`); a Node test
-  pins the manifest's events to 030's intent-name constants. Field paths and values in the details come from 030's
-  `constants.ts`. The manifest declares no `studio-open-setup-guidance` (research R12).
+  pins the manifest's events to 030's intent-name constants. The manifest declares no `studio-open-setup-guidance`
+  (research R12).
+- The details are built by one pure function of the row model, `intentDetail(action, tool, mode, draft)` in
+  `src/logic/external-tools-row.ts` (`action` one of `test`, `browse`, `apply`, `reset`, `rescan`,
+  `open-diagnostics`), from 030's `constants.ts` (schema version, scope `device`, the
+  `tools.<tool>.customLocation` field path, the candidate kinds). The element only dispatches what it returns, so
+  every exact payload above is asserted in the CI-gated Node row-model test (FR-028), not only in the browser tests.
 - Every `ocelle-*` event is stopped at the render root; only the intents above leave the element.
 
 ## Rendering and interaction rules
@@ -87,15 +92,48 @@ A failure text is the request kind's lead followed by the code's sentence.
 | Announcement key | Text |
 |---|---|
 | `test-available` | "Test connection: available." |
-| `test-not-available` | "Test connection: <status label>." |
-| `test-automatic` | "Automatic resolution: <status label>." |
+| `test-not-available` | "Test connection: <status label>." (label of the announcement's `observation`) |
+| `test-automatic` | "Automatic resolution: <status label>." (label of the announcement's `observation`) |
 | `test-failed`, `apply-failed`, `reset-failed`, `rescan-failed`, `browse-failed` | the failure text above |
 | `apply-done` | "Custom location applied." |
 | `reset-done` | "Reset to automatic resolution." |
 | `rescan-done` | "Rescan complete." |
 
-Status labels (`ocelle-pill-tag` text and the `<status label>` above) are the element's labels for 030's availability
-values, also in `external-tools-copy.ts`.
+Status labels (`ocelle-pill-tag` text and the `<status label>` above) are keyed by availability, requirement and the
+`permission-denied` reason of the observation (spec FR-015, US3 AS2), also in `external-tools-copy.ts`. The status key
+is chosen by the first matching row:
+
+| Status key | When (030 observation) | Label |
+|---|---|---|
+| `permission-denied` | reason `permission-denied` | "Permission denied" |
+| `incompatible` | availability `incompatible` | "Incompatible" |
+| `unavailable-required` | availability `unavailable`, requirement `required` | "Unavailable (required)" |
+| `unavailable-optional` | availability `unavailable`, requirement `optional` | "Unavailable (optional)" |
+| `pending` | availability `pending` | "Checking" |
+| `untested` | availability `untested` | "Not tested" |
+| `available` | availability `available` | "Available" |
+
+Viewing impact (spec FR-014, FR-016, US3 AS1-AS2): each row's impact text is taken from 030's `viewingImpact`
+(never computed by the screen). For `none` and `unknown` it is the impact sentence alone; for `reduced` and `blocked`
+it is the impact lead followed by the cause of the row's status key, so a missing required service, an incompatible
+CLI and a missing optional CLI each read differently.
+
+| Impact (030) | Sentence or lead |
+|---|---|
+| `none` | "Viewing not affected." |
+| `unknown` | "Effect on viewing not known until the tool is checked." |
+| `reduced` | "Viewing works with less information:" |
+| `blocked` | "Viewing is blocked:" |
+
+| Status key | Cause |
+|---|---|
+| `permission-denied` | "Studio is not permitted to run this tool." |
+| `incompatible` | "this version is not compatible." |
+| `unavailable-required` | "a required tool is unavailable." |
+| `unavailable-optional` | "an optional tool is unavailable." |
+
+Files-only sentence (FR-016): a row of the Spec Kit CLI (030's `specify` tool constant, not a literal) whose impact is
+`reduced` or `blocked` also shows "Missions are read from files only." after its impact text.
 
 ## Stories (FR-027; `studio-external-tools-screen.stories.ts`, title `External tools screen`)
 

@@ -145,7 +145,8 @@ calls the frame's public `focusContent()`.
 | `announcements` | `readonly Announcement[]` | the visit's announcements, oldest first, at most 16 (oldest dropped); emptied on `enterTools` |
 | `diagnosticsLink` | boolean | the Diagnostics section is offered (FR-016) |
 
-`Announcement` = `{ seq: number; key: AnnouncementKey; tool?: ToolId; code?: FailureCode; status?: string }`. `seq`
+`Announcement` = `{ seq: number; key: AnnouncementKey; tool?: ToolId; code?: FailureCode; observation?: ToolObservation }`
+(the test answer's observation, from which the element derives the status label; the shell passes no label). `seq`
 increases across the mount; the element speaks every announcement with a `seq` greater than the last it spoke, in
 order (a fresh element starts at 0, and the list is empty at entry).
 
@@ -215,12 +216,22 @@ Rules:
 - `busy` for a control whose own request is pending; `disabled` for the empty or untested gates.
 - Controls render only when `offerAction(observation, capabilities, action)` allows them; Rescan only with
   `tools.scan`; never a setup-guidance control.
+- `intentDetail(action, tool, mode, draft)` returns the exact detail of each fired intent, built from 030's constants
+  (`contracts/external-tools-screen.md` § Events); the element dispatches only what it returns (FR-028).
 
 ## Copy (owner: `packages/mission-ui/src/logic/external-tools-copy.ts`)
 
 The element alone turns announcement keys, failure codes and statuses into words; the shell passes keys and codes.
 The wording is fixed in `contracts/external-tools-screen.md` § Copy (FR-038).
 
-Announcement keys: `test-available`, `test-not-available` (with `status`), `test-automatic` (with `status`),
+Announcement keys: `test-available`, `test-not-available` (with `observation`), `test-automatic` (with `observation`),
 `test-failed` (with `code`), `apply-done`, `apply-failed` (with `code`), `reset-done`, `reset-failed` (with `code`),
 `rescan-done`, `rescan-failed` (with `code`), `browse-failed` (with `code`).
+
+Status keys (`statusKey(observation)`, first match wins): `permission-denied` (reason `permission-denied`),
+`incompatible`, `unavailable-required`, `unavailable-optional` (availability `unavailable` by the observation's
+`requirement`), `pending`, `untested`, `available`. Each has its own label (spec FR-015, US3 AS2).
+
+Viewing-impact text (`impactText(observation)`): the impact value comes from 030's `viewingImpact`, never computed
+here; `none` and `unknown` have a sentence each, `reduced` and `blocked` a lead followed by the cause of the status
+key. A Spec Kit CLI row (030's tool constant) with impact `reduced` or `blocked` adds the files-only sentence (FR-016).
