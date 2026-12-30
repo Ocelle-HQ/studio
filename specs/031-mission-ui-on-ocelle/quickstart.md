@@ -46,8 +46,9 @@ pnpm manifest:check
 
 The root command regenerates the mission-ui manifest and `packages/mission-shell/src/generated/elements.d.ts`;
 `manifest:check` passes at every phase head. The surface test compares the manifest with
-`test/fixtures/public-surface.base.json`: no removal or rename. The only documentation change is
-`sk-filter-toggle-group`'s `value` description (FR-015, mapping record).
+`test/fixtures/public-surface.base.json`, extracted from the manifest at the mission's base commit
+(`reviews/phase-1/base.sha`): no member removed, renamed, added or changed in type or recorded payload type. The only
+allowed difference is `sk-filter-toggle-group`'s `value` description (FR-015, mapping record).
 
 ## 5. Bundle and dormant gates (FR-005, D10)
 
@@ -75,3 +76,16 @@ grep -rnE "outline:[^;]*var\(" packages/mission-ui/src packages/mission-shell/sr
 
 Expected: no output. An `outline` shorthand with an unresolved custom property is invalid as a whole, so its style is
 lost; focus rules use longhands with a literal `outline-style` (plan D9).
+
+Boundaries (FR-024, SC-007), with `<base>` the SHA in `specs/031-mission-ui-on-ocelle/reviews/phase-1/base.sha`:
+
+```sh
+git diff --name-only <base>..HEAD -- .github/workflows/ci.yml gates/dormant.json contracts/ crates/ \
+  vendor/ocelle/ scripts/hygiene/ .github/scripts/locked-fetch.mjs
+git diff -U0 <base>..HEAD -- packages apps | grep -E '^\+.*--sk-[a-z0-9-]+\s*:'
+git diff --name-only --diff-filter=AR <base>..HEAD -- packages/mission-ui/src packages/mission-shell/src
+```
+
+Expected: the first two give no output (no change to the FR-024 paths, `contracts/` being the repository root's; no
+`--sk-*` property defined or re-defined); the third lists only `packages/mission-ui/src/logic/ocelle-tone.ts` and the
+shell's tone mapping module, if new (no new local stand-in).

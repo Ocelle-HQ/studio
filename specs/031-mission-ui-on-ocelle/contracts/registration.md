@@ -27,17 +27,19 @@ Ocelle's `define` skips a tag that is already defined, so the same entry importe
   (browser `unit` project, run by the `mission-ui` story suite) and its mission-shell twin
   `packages/mission-shell/test/logic/ocelle-registration.test.ts` (Node `logic` project, run by the active
   mission-shell gate in CI). For every source file (mission-ui `src/**/*.ts`, stories and `story-support/` included;
-  mission-shell `src/**/*.svelte`), the set of `ocelle-*` tags opened in its templates equals the set of
+  mission-shell `src/**/*.svelte` and `src/**/*.ts`), the set of `ocelle-*` tags opened in its templates equals the set of
   `@ocelle/elements/ocelle-*.js` entries it imports; it also fails on a root or `browser.js` import, and on any
-  retired Spec Kitty library tag (`<sk-button`, `<sk-notice`, … the 12 of spec US2 scenario 1) or class-family prefix
-  (the 9 families). Studio `sk-*` element tags are excluded by an explicit list, and the `sk-breadcrumbs*` classes in
+  retired Spec Kitty library tag (`<sk-button`, `<sk-notice`, … the 12 of spec US2 scenario 1) or retired class
+  prefix (the 10: the 9 families plus `sk-pill-tag`, which is also a tag, so a class use such as `button.sk-pill-tag`
+  or `class="sk-pill-tag"` is caught). Studio `sk-*` element tags are excluded by an explicit list, and the `sk-breadcrumbs*` classes in
   the two files of gap #201 by a second list. Tags are found by `<ocelle-[a-z-]+` in the raw source; comments and
   strings that are not templates are excluded by an explicit allow-list kept in the test (empty at the start).
   Anti-vacuity: it asserts a minimum number of files read and the presence of named known files (for example
   `elements/sk-mission-shell/shell-parts.ts`, `ui/ConnectionBanner.svelte`), and it rejects one planted-defect fixture
   per rule (`test/fixtures/registration/`: a tag rendered without its import, an import without a use, a root import, a
   retired tag).
-- **Retired names, one module.** The 12 retired tags and 9 class-family prefixes are exported only by
+- **Retired names, one module.** The 12 retired tags and 10 retired class prefixes (the 9 families of spec US2
+  scenario 1 plus `sk-pill-tag`; the mapping record still counts 12 elements and 9 families) are exported only by
   `packages/mission-ui/test/support/retired-names.ts` and its mission-shell copy
   `packages/mission-shell/test/support/retired-names.ts`. The static guard, the retired-selector guard and both runtime
   helpers import them from there and write no retired name literally.

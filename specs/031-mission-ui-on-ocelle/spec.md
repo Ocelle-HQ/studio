@@ -73,6 +73,10 @@ this spec where noted:
 - PLAN-VISUAL-1-001 = a and PLAN-VISUAL-1-002 = a: Storybook's canvas is painted from Ocelle tokens, and a theme
   switch lets every story be reviewed in both themes, with no new story.
 
+Wording aligned after the task analysis (`analysis-report.md` L1, L2; operator decision relayed by the orchestrator,
+2026-12-30), no requirement changed: FR-022 no longer qualifies E-01's retirement, which PLAN-A11Y-1-001 = a made full;
+the Assumptions name the two constitution V exceptions (#201, #202).
+
 Terms used below:
 
 - **Library element**: a custom element or class family the design library provides. "Spec Kitty library" means the
@@ -415,7 +419,7 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
   `::part()` override of that element (FR-022) with its visible effect.
 - **FR-022**: Exceptions and gaps whose sunset this mission's swaps meet MUST be retired or re-worded where they are
   recorded (`eslint.config.mjs`, `stylelint.config.mjs` and the records they cite). These include E-29 (the raw pill
-  button); E-01 (the filter group's toggle group) to the extent Ocelle's segmented choice covers it; E-02 (workflow
+  button); E-01 (the filter group's toggle group); E-02 (workflow
   board, lane, progress); E-03 (breadcrumbs, empty state, progress) and the Ops loading and empty gap that follows
   E-03; E-17 (a library element per adopted family); E-27 (facts, empty-state and progress families); and the
   `::part()` paint and size exceptions on the swapped elements, which are dropped (SPEC-1-03): E-18, E-31, E-34 and
@@ -486,8 +490,10 @@ entry, each entry cites the Ocelle manifest at `ca11119`, and every difference h
 - The vendored Ocelle packages at `ca11119` are the reference for every API comparison; upstream
   `Ocelle-HQ/ocelle-components` was not reachable from the triage session, and the vendored build is upstream's own
   build output pinned by hash.
-- All Ocelle counterparts named in scope exist in the vendored build at `ca11119` (checked in triage), so no
-  constitution V exception is expected for a missing primitive; a role Ocelle lacks gets a recorded decision.
+- All Ocelle counterparts named in scope exist in the vendored build at `ca11119` (checked in triage). Two roles they
+  do not cover at `ca11119` keep Studio markup under operator-approved constitution V exceptions decided at plan squad
+  round 1: event breadcrumbs (#201, PLAN-A11Y-1-004 = a) and static action rows (#202, PLAN-FRESH-1-002 = a). Any
+  other role Ocelle lacks gets a recorded decision.
 - The dormant gates stay dormant during and at the end of this mission; red/green evidence comes from the flow's
   recorded test runs on named commits, not from CI gate jobs. Reactivating gates is the separate Q4 change.
 - The look of every screen changes, including where the dropped `::part()` overrides gave the prototype's paint and
