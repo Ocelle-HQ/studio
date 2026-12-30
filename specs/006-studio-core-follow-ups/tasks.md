@@ -462,65 +462,90 @@ timeout and `shutdown_background`.
   SC-006). Prerequisites: T034 to T041. Modifies: the evidence files and `tdd-check.json` under
   `specs/006-studio-core-follow-ups/reviews/phase-3/`
 
-### Review round 2 fixes (operator decisions R2-01 (b), R2-02 (a'))
+### Review round 2 fixes (operator decisions R2-01 (b) refined, R2-02 (a'))
 
 Added after phase 3 review round 2 (`reviews/phase-3/round-2.md`, R2-01 blocking, R2-02 note), for the fix round
 (`speckit-story-fix 3`, round 2, red tag `fix-2`). Operator decisions (R2-01: operator, 2026-12-29/30, revised from
-(a) after I16, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; R2-02: operator, 2026-12-29, relayed by the
-same session; plan.md § Operator decisions R2-01 and R2-02, which holds the definitions these tasks use; research.md
-R6; spec.md FR-007, US5 scenario 1): the pre-pass refuses **alias expansion over the budget** as
-`Actual::Unparseable { detail: "alias expansion over 4194304 bytes" }` (R2-01 (b), `ALIAS_EXPANSION_CAP =
-DOCUMENT_CAP`) and **more than 16 `%TAG` directives** as `Actual::Unparseable { detail: "more than 16 %TAG
-directives" }` (R2-02 (a'), `MAX_TAG_DIRECTIVES = 16`). Each item below is a fix-round sub-item of the phase 3 task
-it extends (`T030-R2` extends T030, and so on); the IDs of T027 to T042 do not move, and phase 4 keeps T043 on.
-Order: T030-R2, then T034-R2, then T040-R2 and T041-R2 (either order), then T042-R2. R2-03 to R2-05 are notes and
-get no task here; the fix note records them as notes.
+(a) after I16, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck, and refined by the operator, 2026-12-30,
+R2-01 (b) refined after the 2378ae16 analysis, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck; R2-02:
+operator, 2026-12-29, relayed by the same session; plan.md § Operator decisions R2-01 and R2-02, which holds the
+definitions these tasks use; research.md R6; spec.md FR-007, US5 scenario 1): the textual pre-pass refuses **more
+than 16 `%TAG` directives** as `Actual::Unparseable { detail: "more than 16 %TAG directives" }` (R2-02 (a'),
+`MAX_TAG_DIRECTIVES = 16`), and an events-only libyaml pass after it refuses **alias expansion over the budget** as
+`Actual::Unparseable { detail: "alias expansion over 6291456 events" }` (R2-01 (b) refined,
+`ALIAS_EXPANSION_CAP = DOCUMENT_CAP / 2 * 3`). Each item below is a fix-round sub-item of the phase 3 task it extends
+(`T030-R2` extends T030, and so on); the IDs of T027 to T042 do not move, and phase 4 keeps T043 on. Order: T030-R2,
+then T034-R2, then T040-R2 and T041-R2 (either order), then T042-R2. R2-03 to R2-05 are notes and get no task here;
+the fix note records them as notes. The red tests are in `tests/`, so this fix round records no `tdd-exempt.md`.
 
 - [ ] T030-R2 [US5] Red, committed alone as `test(006-studio-core-follow-ups): phase 3 review round 2 red`, then
   `.specify/extensions/story/scripts/red.sh 3 fix-2` (must report `"recorded": true`). Add three test functions to
   `crates/studio-core/tests/parse_bound.rs` (a phase 3 binary that does not exist on the phase base, so the rule
-  "Existing tests" does not bind it; no other test file changes; the red tests are in `tests/`, so no
-  `tdd-exempt.md`). All three call the public `digest_of` directly and assert the refusal detail, never wall time.
-  Every document is under 1 kB. **Red-commit safety**: no document may make `yaml_serde` build a large value on the
-  red commit, where no budget exists. The chains below are safe because `yaml_serde` stops a document after
-  100 × its event count of alias jumps (`repetition limit exceeded`), a few thousand here, before it has built more
-  than a few thousand values; no document holds a large anchor with several aliases to it (the R2-01 shape at size
-  would abort the test process instead of failing an assertion). Add beside `TOO_DEEP`:
-  `const BUDGET: &str = "alias expansion over 4194304 bytes";` and
-  `const TAGS: &str = "more than 16 %TAG directives";`. Helpers (sizes and counts are plan.md's counting; the
-  margins absorb a few bytes of difference in where a span ends):
-  - `defs()`: six lines, `l0: &a ` + 72 × `x`, then `l<k>: &<n> [*<m>, *<m>, …]` for k = 1 to 5 (names `b` to `f`,
-    each with 8 aliases to the previous name), 280 bytes. `f` expands to 2,621,435 bytes; the definitions alone count
-    2,995,640 (71 % of the cap); one more `*f` makes 5,617,075 (134 %). An alias to `f` is over the budget only if the
-    pass counts the aliases inside anchors (recursion).
+  "Existing tests" does not bind it; no other test file changes). All three call the public `digest_of` directly and
+  assert the refusal detail, never wall time. Every document is under 1 kB (assert it). **Red-commit safety**: no
+  document may make `yaml_serde` build a large value on the red commit, where no budget exists. The chains below are
+  safe because `yaml_serde` stops a document after 100 × its event count of alias jumps (`repetition limit
+  exceeded`), a few thousand here, and the self-references at its depth limit (`recursion limit exceeded`); a planner
+  probe ran every document below through `yaml_serde` 0.10.7 and each failed (or parsed) within 4 ms. No document
+  holds a large anchor with several aliases to it (the R2-01 shape at size would abort the test process instead of
+  failing an assertion). Add beside `TOO_DEEP`: `const BUDGET: &str = "alias expansion over 6291456 events";` and
+  `const TAGS: &str = "more than 16 %TAG directives";`. Helpers (event counts as plan.md defines them; the planner's
+  prototype of the counter gave exactly these totals):
+  - `head()`: seven lines, `l0: &a0 x`, then `l<k>: &a<k> [*a<k-1>, …]` for k = 1 to 6, each with 8 aliases to the
+    previous name. Sizes: `a0` 1, `a1` 18, `a2` 154, `a3` 1,242, `a4` 9,946, `a5` 79,578, `a6` 636,634 events; the
+    lines alone total 727,512.
+  - `defs()`: `head()` + `l7: &f [*a6, *a6, *a6, *a6, *a6, *a6]\n`, 342 bytes. `f` is 3,819,812 events; the
+    definitions alone total 4,547,316 (72 % of the cap); one more `*f` makes 8,367,128 (133 %). An alias to `f` is
+    over the budget only if the pass counts the aliases inside anchors (recursion).
   - `laughs()`: `l0: &a lol`, then `l<k>: &<n> [*<m>, …]` for k = 1 to 7 with 10 aliases each, 347 bytes; it crosses
-    the cap at the third alias of `l6`.
+    the cap at the second alias of `l7` (7,259,174).
   - `tags(n)`: n lines `%TAG !t<i>! tag:example.com,2026:<i>/` (i = 1 to n, distinct handles).
   - `deep()`: `z: ` + 129 × `[` + `\n`.
   - "not refused by `X`" means `digest_of` is `Ok`, or `Err` with a detail other than each `X` named.
   1. `alias_expansion_over_the_budget_is_refused_by_the_pre_pass`:
-     - each of these is `Err` with detail exactly `BUDGET`: `laughs()`; `a: &a [1, *a]\n` (an alias to its own open
-       span); and `defs()` followed by an alias to `f` in each node position of plan.md's list (analysis C3, I17):
-       (1) `p: *f\n` and the merge key `p:\n  <<: *f\n`; (2) `p:\n  - *f\n` and the compact nested entry
-       `p:\n- - *f\n`; (3) the explicit key `? *f\n: 2\n`; (4) the implicit block key `*f : 1\n`; (5) `p: [1, *f]\n`
-       and the flow entry on a continuation line `p: [1,\n  *f]\n`; (6) `p: {k: *f}\n`; (7) `--- *f\n` (a second
-       document; names resolve over the stream);
+     - each of these is `Err` with detail exactly `BUDGET`:
+       - `laughs()`;
+       - self-references, an alias to an anchor still open: `a: &a [1, *a]\n`; `--- &r\nl0: x\nz: *r\n` (the root
+         after a marker); `&r\nl0: x\nz: *r\n` (the root anchored without `---`, analysis U11); `&k\na: *k\n` (an
+         anchor alone before an implicit key anchors the root mapping, U11); and the reused name of analysis I20,
+         P8b, whose id the still-open `c` takes: `a: &a 1\nb: &a 2\nc: &c\n  k: [1]\n  z: *a\n`;
+       - `defs()` followed by an alias to `f` in each node position: `p: *f\n` and the merge key `p:\n  <<: *f\n`;
+         `p:\n  - *f\n` and the compact nested entry `p:\n- - *f\n`; the explicit key `? *f\n: 2\n`; the implicit
+         block key `*f : 1\n`; `p: [1, *f]\n` and the flow continuation `p: [1,\n  *f]\n`; `p: {k: *f}\n`;
+       - multi-line anchors (analysis C6), each `head()` + the anchor `f` below + `p: *f\n`, where only a count that
+         follows the whole node makes `p: *f` exceed the cap (totals 8,367,128 to 8,367,134): (a) a block mapping
+         `l7: &f\n` + `  k<i>: *a6\n` for i = 1 to 6; (b) PyYAML's sequence at its key's column, `l7: &f\n` +
+         6 × `- *a6\n`; (c) after an explicit key, `? &f\n` + 6 × `- *a6\n` + `: v\n`, and after a line-leading `:`,
+         `? k\n: &f\n` + 6 × `- *a6\n` (analysis U13); (d) a column-0 flow continuation,
+         `l7: &f\n  k: [*a6,\n*a6, *a6, *a6, *a6, *a6]\n`, and a column-0 quoted continuation,
+         `l7: &f\n  q: "abc\nzzz"\n  k: [*a6, *a6, *a6, *a6, *a6, *a6]\n` (analysis U12); (e) the anchor alone on its
+         line, `l7:\n  &f\n` + `  k<i>: *a6\n` for i = 1 to 6, the same with `  !!map &f`, and under a sequence entry,
+         `l7:\n-\n  &f\n` + `  k<i>: *a6\n` (analysis U11); (f) tab separation, `l7:\t&f [*a6 ×6]\n` with
+         `p:\t*f\n` instead of `p: *f\n`, and `l7: &f\t[*a6 ×6]\n` with `p: {q:\t*f}\n` (analysis U14);
+       - a reused name (analysis I20, P8): `head()` + `r1: &a0 1\nr2: &g [*a6, *a6, *a6, *a6, *a6]\np: *a0\n`. Reusing
+         `a0` takes id 7, which the new anchor `g` then overwrites, so `*a0` names `g` (7,093,859); a pass that
+         resolves to the most recent anchor named `a0` counts 1;
+       - an unknown alias after the over-budget one (analysis I21): `defs()` + `p: *f\nq: *undefined\n`;
      - regression guards, none refused by `BUDGET` or `TOO_DEEP`: `defs()` alone; `defs()` followed by `p: "*f"\n`,
        `p: '*f'\n`, `p: x*f\n`, `p: x *f\n`, `p: 1 # *f\n`, `p: |\n  *f\n`, the plain-scalar continuation
-       `p: foo\n  *f\n` (the scalar `foo *f`, analysis C3) and the undefined alias `p: *undefined\n` (counts 0;
-       `yaml_serde` refuses it as an unknown anchor);
+       `p: foo\n  *f\n` (the scalar `foo *f`) and the unknown alias `p: *undefined\n`;
+       `defs()` + `q: *undefined\np: *f\n` (the pass stops at the unknown alias, after which `yaml_serde` loads
+       nothing, I21); `defs()` +
+       `--- *f\n` (an alias in a second document, which `yaml_serde` never replays); `head()` + `r1: &a0 1\np: *a0\n`
+       (727,513) and `head()` + `r1: &a0 1\nr2: &g [*a6 ×5]\n` (3,910,682); and `&k a: *k\n` (the anchor is on the
+       key scalar, already closed) equals `digest_of(b"a: a\n")`;
      - a shared-ref bundle is admitted with the digest of its alias-free equivalent: `digest_of(shared)` is `Ok` and
        equals `digest_of(expanded)`, where `shared` is these lines, each ending in `\n`:
        `problem: &p {type: object, properties: {title: {type: string}}}`, `actor: &id001`, `  kind: human`,
        `  handle: someone`, `history:`, `- actor: *id001`, `- actor: *id001`, `base: &b {k: 1}`, `m:`, `  <<: *b`,
        `  n: 2`, `paths:`, `  a: {responses: {'400': *p, '500': *p}}`, `  b:`, `  - *p` (several aliases to
-       small anchors, PyYAML's `&id001` form under a column-0 sequence, a merge key) and
+       small anchors, PyYAML's `&id001` form under a column-0 sequence, a merge key; 52 events in total) and
        `expanded` is the same document with no `&` and each alias replaced by its anchor's content in flow form
        (`yaml_serde` does not apply merge keys, so `<<` stays a key in both).
 
-     On the red commit the `defs()` and `laughs()` documents fail inside `yaml_serde` (`"not YAML (repetition limit
-     exceeded …)"` or similar) and the self-reference at its depth limit, so the function fails on the `BUDGET`
-     assertion; the guards and the bundle already hold there.
+     On the red commit the budget documents fail inside `yaml_serde` (`"not YAML (repetition limit exceeded)"` or
+     `"recursion limit exceeded …"`), so the function fails on the `BUDGET` assertion; the guards and the bundle
+     already hold there.
   2. `more_than_16_tag_directives_are_refused_by_the_pre_pass`: each of these is `Err` with detail exactly `TAGS`:
      `tags(17)` + `---\na: 1\n`; `%YAML 1.2\n` + `tags(17)` + `---\na: 1\n`; `tags(9)` + `---\na: 1\n...\n` +
      `tags(8)` + `---\nb: 1\n` (counted over the whole stream, so this is the pre-pass refusal, not `yaml_serde`'s
@@ -530,81 +555,106 @@ get no task here; the fix note records them as notes.
      analysis C4, `--- "abc\n` followed by 17 lines `%TAG !t<i>! x` at column 0 and a closing `"\n` (a multi-line
      quoted scalar, which libyaml does not read as directives). On the red commit 17 directives parse (`Ok`), so the
      function fails on the detail assertion.
-  3. `the_first_offending_construct_decides_the_detail` (analysis U10): `laughs()` + `deep()` is `Err` with exactly
-     `BUDGET`; `deep()` + `laughs()` is exactly `TOO_DEEP`; `tags(17)` + `---\n` + `laughs()` is exactly `TAGS`;
-     `laughs()` + `...\n` + `tags(17)` + `---\nb: 1\n` is exactly `BUDGET`. On the red commit the first gives
-     `TOO_DEEP` (the existing pre-pass scans the whole document for nesting) and the third and fourth fail inside
-     `yaml_serde`, so the function fails on an assertion; the second already holds.
+  3. `textual_refusals_win_over_the_alias_budget` (analysis U10; plan.md § Operator decisions R2-01 and R2-02, order
+     of checks): `laughs()` + `deep()` and `deep()` + `laughs()` are each `Err` with exactly `TOO_DEEP`;
+     `tags(17)` + `---\n` + `laughs()` and `laughs()` + `...\n` + `tags(17)` + `---\nb: 1\n` (954 bytes) are each
+     exactly `TAGS`; between the textual checks the first in document order decides: `deep()` + `...\n` + `tags(17)`
+     + `---\nb: 1\n` is exactly `TOO_DEEP` and `tags(17)` + `---\n` + `deep()` is exactly `TAGS`. On the red commit
+     the `TOO_DEEP` cases already hold (the round 1 pre-pass scans the whole document for nesting), while the `TAGS`
+     cases fail inside `yaml_serde` or give `TOO_DEEP`, so the function fails on an assertion.
 
   Prerequisite: none (T042 done). Modifies: `crates/studio-core/tests/parse_bound.rs`; `red.sh` adds
   `specs/006-studio-core-follow-ups/reviews/phase-3/red-fix-2.log` and `check-red-fix-2.log` and modifies
   `specs/006-studio-core-follow-ups/reviews/phase-3/red-commits`
-- [ ] T034-R2 [US5] In `crates/studio-core/src/contract.rs` extend the pre-pass that runs before `yaml_serde` in
-  `parse_document`, still one linear pass with no second pass and still skipping JSON-led documents, exactly as
-  plan.md § Operator decisions R2-01 and R2-02 defines it:
-  - the alias expansion budget: read `&name` and `*name` only at the node starts of plan.md's single list (outside
-    quoted scalars, comments, block-scalar content, plain scalars and plain-scalar continuation lines; names are runs
-    of `[0-9A-Za-z_-]`); track anchor spans with plan.md's flow and block end rules; keep a running total, a stack of
-    open spans (start offset, owner column or flow depth, total at open) and a `HashMap` from name slices to `Open` or
-    `Closed(size)`, a closed span's size being its length plus the total added inside it; on an alias add the
-    target's size (0 for an undefined name), and refuse when the total exceeds
-    `const ALIAS_EXPANSION_CAP: usize = DOCUMENT_CAP;` or the name is `Open`, with
-    `format!("alias expansion over {ALIAS_EXPANSION_CAP} bytes")`;
-  - the directive count: lines that start with `%TAG` at column 0 outside quoted scalars and block-scalar content,
-    over the whole stream, refused at the 17th with `format!("more than {MAX_TAG_DIRECTIVES} %TAG directives")`
-    (`const MAX_TAG_DIRECTIVES: usize = 16`).
+- [ ] T034-R2 [US5] Implement both refusals exactly as plan.md § Operator decisions R2-01 and R2-02 defines them,
+  in two steps, committed together as the green change:
+  1. **Manifests (the direct dependency).** In the root `Cargo.toml` `[workspace.dependencies]` add
+     `libyaml-rs = "=0.3.0"` with the comment `# published 2026-03-11; already locked through yaml_serde`, and in
+     `crates/studio-core/Cargo.toml` `[dependencies]` add `libyaml-rs = { workspace = true }`. Refresh the lockfile
+     offline (`cargo check -p studio-core --offline`, not `cargo update`). `git diff Cargo.lock` must show exactly one
+     added line, `"libyaml-rs",` in the `dependencies` list of the `studio-core` package, and no `[[package]]` added
+     or changed; `.github/security-age-exceptions.json` stays unchanged (libyaml-rs 0.3.0 was published
+     2026-03-11, so the supply-chain gate's 14-day rule needs no entry); `npm run hygiene` passes (`cargo-pins`).
+  2. **`crates/studio-core/src/contract.rs`.** In `parse_document`, after the JSON-led branch:
+     - the textual pre-pass, still one linear scan of the bytes: the nesting count as today plus the directive count
+       (lines that start with `%TAG` at column 0 outside quoted scalars and block-scalar content, over the whole
+       stream, refused at the 17th with `format!("more than {MAX_TAG_DIRECTIVES} %TAG directives")`,
+       `const MAX_TAG_DIRECTIVES: usize = 16`); it reports which refusal it hit first in document order instead of a
+       `bool`, and reads no anchor or alias;
+     - then the alias pass on the same `bytes`: one private, heap-allocated libyaml-rs parser wrapper set up as
+       `yaml_serde` 0.10.7's `src/libyaml/parser.rs` (UTF-8 encoding, input string), `Drop` calling
+       `yaml_parser_delete`, each event deleted before the next and on every early return, anchor names copied out
+       first, every `unsafe` block with a `// SAFETY:` comment; `names` (`HashMap` from the copied name to id, with
+       `id = names.len()` before the insert) and `slots` (`Vec` of `Open` / `Closed(size)`, pushed or overwritten at
+       `id`); a stack of open collections (anchor id, node-event count and total at the start); a scalar anchor closes
+       with size 1, a collection anchor at its end event with its node events plus the total added inside it; an
+       alias adds its slot's size and refuses when the total exceeds `const ALIAS_EXPANSION_CAP: usize =
+       DOCUMENT_CAP / 2 * 3;` or when the slot is `Open`, with `format!("alias expansion over {ALIAS_EXPANSION_CAP}
+       events")`; the pass admits at the first `DocumentEnd` or `StreamEnd`, at an unknown alias and at a libyaml
+       error;
+     - then `yaml_serde::from_slice`, unchanged.
 
-  The first offending construct in document order decides the detail (nesting, budget or directive), so the scan
-  reports which refusal it hit instead of a `bool`. Update the doc comments of the module (**Bounded parsing**),
-  `digest_of`, `parse_document`'s pass and `MAX_NESTING`'s neighbours to name the three refusals. Every existing test,
-  including every `parse_bound` case and the R1-01 refinements, still passes unchanged (FR-007; research.md R6).
-  Prerequisite: T030-R2. Modifies: `crates/studio-core/src/contract.rs`
+     Update the doc comments of the module (**Bounded parsing**), `digest_of`, `parse_document`'s passes and
+     `MAX_NESTING`'s neighbours to name the three refusals and the order. Every existing test, including every
+     `parse_bound` case and the R1-01 refinements, still passes unchanged (FR-007; research.md R6).
+
+  Prerequisite: T030-R2. Modifies: `Cargo.toml`, `crates/studio-core/Cargo.toml`, `Cargo.lock`,
+  `crates/studio-core/src/contract.rs`
 - [ ] T040-R2 [P] [US5] In `crates/studio-core/README.md`: in "Known limits", rewrite the entry "The leftover parse is
-  bounded for nesting, not for every document": the pre-pass now also refuses alias expansion over 4 MiB and more
-  than 16 `%TAG` directives (both details quoted), and a bundle that shares objects through aliases is admitted
-  within the budget; the leftover parse is bounded by the larger of the nesting worst case and the largest admitted
-  expansion (the figures T041-R2 records); remove the sentences that call `%TAG` directives and aliases unbounded,
-  their timings, and "about 100 kB … can exhaust memory". In "Host guidance", add the `Actual::Unparseable` details
-  as contracts/rust-api.md § Host guidance now lists them (FR-007; R2-01, R2-02). Prerequisite: T034-R2. Modifies:
+  bounded for nesting, not for every document": the pre-pass now also refuses more than 16 `%TAG` directives and
+  alias expansion over 6,291,456 parser events (both details quoted; the cap is as many events as the densest
+  document within the 4 MiB size cap holds), and a bundle that shares objects through aliases is admitted within the
+  budget; the leftover parse is bounded by the larger of the nesting worst case and the largest admitted expansion
+  (the figures T041-R2 records); remove the sentences that call `%TAG` directives and aliases unbounded, their
+  timings, and "about 100 kB … can exhaust memory". In "Host guidance", add the `Actual::Unparseable` details as
+  contracts/rust-api.md § Host guidance now lists them (FR-007; R2-01, R2-02). Prerequisite: T034-R2. Modifies:
   `crates/studio-core/README.md`
 - [ ] T041-R2 [US5] In `crates/studio-core/examples/leftover_parse.rs` stop reporting `%TAG` directives and aliases as
   "not bounded by the pre-pass". Measure instead, worst of 5, unloaded, each printed with its size and outcome
   (`parsed` or the refusal detail):
   - **the largest admitted expansion** (analysis C5): the R2-01 shape (`a: &a [1,1,…]` then `b: [*a,*a,…]`, n items
-    and n aliases) at the largest n the pre-pass admits (1,446 under plan.md's counting; the example finds it by
-    raising n until the detail becomes the budget one, and prints n); it must be `parsed`. Measure it before the
-    4 MiB nesting shapes and print, on Linux, `VmHWM` from `/proc/self/status` after it, so that the peak belongs to
-    it;
-  - **refused blowups**: the same shape grown to `DOCUMENT_CAP`, and `laughs()`'s seven-level chain, each refused
-    with the budget detail, timed until the refusal;
+    and n aliases) at the largest n the alias pass admits: 2,507, because the total is n(n + 2) and 2,507 × 2,509 =
+    6,290,063 is within the cap while n = 2,508 is refused (analysis I22, recomputed for the event count; the
+    example finds n by raising it until the detail becomes the budget one, and prints n); it must be `parsed`.
+    Measure it before the 4 MiB nesting shapes and print, on Linux, `VmHWM` from `/proc/self/status` after it, so
+    that the peak belongs to it (planner probe: 0.83 s, 0.48 GB in release);
+  - **the alias pass's own cost**: the densest alias-free shape, 16,384 lines of 128 compact `?` indicators (4 MiB,
+    6,275,074 events), with its outcome;
+  - **refused blowups**: the same R2-01 shape grown to `DOCUMENT_CAP`, and `laughs()`'s seven-level chain, each
+    refused with the budget detail, timed until the refusal;
   - 4 MiB of `%TAG` directives, refused with the directive detail, and 16 directives, admitted.
 
-  The nesting shapes stay as they are. Re-run `cargo run -p studio-core --example leftover_parse --frozen` and the
-  same with `--release`, and replace `evidence-leftover-parse-test.log` and `evidence-leftover-parse-release.log`
-  (redacted). In `specs/006-studio-core-follow-ups/research.md` R11, leftover-parse row: drop the "Not bounded by
-  the pre-pass" clause; record the largest admitted expansion (n, time, peak) and the refusal times with their logs;
-  state the leftover bound as the larger of that expansion and the nesting worst case, updating 7.91 s / 1.68 s only
-  if the new run exceeds it; attribute the review's alias and `%TAG` figures to `round-2.md` if kept. This example
-  is the evidence for the alias shape at size: no automated test covers it, because a test at size would also run on
-  the scaffold in `tdd-check.sh` check 3, where no budget exists, and could exhaust memory there (analysis C5,
-  accepted; the fix note says so) (SC-003; research.md R6). Prerequisite: T034-R2. Modifies:
+  The nesting shapes stay as they are; their times now include the alias pass. Re-run
+  `cargo run -p studio-core --example leftover_parse --frozen` and the same with `--release`, and replace
+  `evidence-leftover-parse-test.log` and `evidence-leftover-parse-release.log` (redacted). In
+  `specs/006-studio-core-follow-ups/research.md` R11, leftover-parse row: drop the "Not bounded by the pre-pass"
+  clause; record the largest admitted expansion (n, time, peak), the densest alias-free shape and the refusal times
+  with their logs; state the leftover bound as the larger of that expansion and the nesting worst case, updating
+  7.91 s / 1.68 s only if the new run exceeds it; attribute the review's alias and `%TAG` figures to `round-2.md` if
+  kept. This example is the evidence for the alias shape at size: no automated test covers it, because a test at
+  size would also run on the scaffold in `tdd-check.sh` check 3, where no budget exists, and could exhaust memory
+  there (analysis C5, accepted; the fix note says so) (SC-003; research.md R6). Prerequisite: T034-R2. Modifies:
   `crates/studio-core/examples/leftover_parse.rs`, `specs/006-studio-core-follow-ups/research.md`, the two evidence
   logs under `specs/006-studio-core-follow-ups/reviews/phase-3/`
 - [ ] T042-R2 [US5] Fix-round evidence, redacted into `specs/006-studio-core-follow-ups/reviews/phase-3/`, with names
   that do not overwrite round 1's (`evidence-round-2-*.log`): `cargo fmt --all --check`;
   `cargo clippy --workspace --all-targets --frozen -- -D warnings`; `cargo test --workspace --frozen`;
-  `npm run hygiene`; `cargo build -p studio-core --examples --frozen` then `parse_bound` 100 runs under load
+  `npm run hygiene`; `git diff <phase base> HEAD -- Cargo.lock` (`evidence-round-2-lockfile.log`: only `"libyaml-rs",`
+  added to studio-core's dependencies, no package added); `node scripts/supply-chain/check.mjs --online`
+  (`evidence-round-2-supply-chain.log`; expected to pass with 0 entries; if index.crates.io or api.osv.dev cannot be
+  reached from the sandbox, the log says so and CI's `supply-chain` gate is the evidence);
+  `cargo build -p studio-core --examples --frozen` then `parse_bound` 100 runs under load
   (`evidence-parse_bound-round-2.log`; the timing cases are unchanged, so R11's rows change only if a worst case
   rises); `.specify/extensions/story/scripts/tdd-check.sh 3`, expected `pass` with the same base and scaffold results
   as T042: on the base, build errors only `E0432`, only in new binaries (cargo may stop after the first failing
   target, as the recorded run did after `spawn_transient.rs`, so not every new binary need appear), and on the
   scaffold the new binaries failing on assertions; `red-fix-2.log` showing the three new functions failing on an
   assertion, not an abort, a signal or a build error; and `git diff <phase base> HEAD --stat --
-  crates/studio-core/tests/` still listing only the four new files. The fix note `round-2-fixes.md`
-  (speckit-story-fix step 6) gives R2-01 as fixed under option (b) and R2-02 as fixed, both with the red test of
-  T030-R2, and records analysis C5 as accepted with the T041-R2 example as evidence (FR-007, FR-017, SC-003).
-  Prerequisites: T030-R2, T034-R2, T040-R2, T041-R2. Modifies: the evidence files, `tdd-check.json` and
-  `round-2-fixes.md` under `specs/006-studio-core-follow-ups/reviews/phase-3/`
+  crates/studio-core/tests/` still listing only the four new files. The fix note `round-2-fixes.md` (speckit-story-fix
+  step 6) gives R2-01 as fixed under option (b) refined and R2-02 as fixed, both with the red test of T030-R2, and
+  records analysis C5 as accepted with the T041-R2 example as evidence (FR-007, FR-017, SC-003). Prerequisites: T030-R2,
+  T034-R2, T040-R2, T041-R2. Modifies: the evidence files,
+  `tdd-check.json` and `round-2-fixes.md` under `specs/006-studio-core-follow-ups/reviews/phase-3/`
 
 **Checkpoint**: every behaviour item of User Story 5 is covered.
 
@@ -943,16 +993,22 @@ recorded with `red.sh N phase`, which needs every red-test task of the phase.
   Analysis I11 and I12 are fixed in the same change (these Notes, plan.md Constitution Check VIII; T018's file count,
   research.md R9 and plan.md call counts).
 - **Operator decisions R2-01 and R2-02.** On phase 3 review round 2: R2-01 option (b) (operator, 2026-12-29/30,
-  revised from (a) after I16, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck), an alias expansion budget:
-  the pre-pass refuses a document whose aliases, counted recursively over anchor spans, expand to more than
-  `ALIAS_EXPANSION_CAP = DOCUMENT_CAP` bytes (`"alias expansion over 4194304 bytes"`), and admits a bundle that
-  shares objects through aliases within it; R2-02 option (a') (operator, 2026-12-29, relayed by the same session), it
-  refuses more than 16 `%TAG` directives (`"more than 16 %TAG directives"`). The first record of R2-01, option (a)
-  (refuse every alias, `"alias node (*name)"`), is withdrawn, and with it the open point about an alias-free served
-  bundle (analysis I16). Where: spec.md FR-007 and US5 scenario 1, plan.md § Operator decisions R2-01 and R2-02
-  (definitions) and § Risks (leftover parse), research.md R6, data-model.md § Actual, contracts/rust-api.md § Host
-  guidance, quickstart.md `parse_bound` row, and phase 3 § Review round 2 fixes (T030-R2 to T042-R2), which also fix
-  analysis C3, I17, U10, C4, I18 and C5; I19 stays with T040-R2 and T041-R2.
+  revised from (a) after I16, relayed by orchestrator session_01PdRUzLLMTUsYhrGHpfXHck), an alias expansion budget,
+  refined by the operator, 2026-12-30, R2-01 (b) refined after the 2378ae16 analysis, relayed by orchestrator
+  session_01PdRUzLLMTUsYhrGHpfXHck: after the textual pre-pass, an events-only libyaml-rs pass refuses a document
+  whose aliases, counted recursively in libyaml node events with anchor ids resolved as `yaml_serde`'s loader
+  resolves them, expand to more than `ALIAS_EXPANSION_CAP = DOCUMENT_CAP / 2 * 3` = 6,291,456 events (`"alias
+  expansion over 6291456 events"`), or that holds an alias to an anchor still open, and admits a bundle that shares
+  objects through aliases within it; libyaml-rs 0.3.0 becomes a direct dependency (already locked, no exception).
+  R2-02 option (a') (operator, 2026-12-29, relayed by the same session): the textual pre-pass refuses more than 16
+  `%TAG` directives (`"more than 16 %TAG directives"`). The first record of R2-01, option (a) (refuse every alias,
+  `"alias node (*name)"`), is withdrawn, and with it the open point about an alias-free served bundle (analysis I16);
+  so is the textual span count of the first (b) record. Where: spec.md FR-007 and US5 scenario 1, plan.md §
+  Operator decisions R2-01 and R2-02 (definitions), Technical Context and § Risks (leftover parse, alias pass cost,
+  unsafe wrapper), research.md R6, data-model.md § Actual, contracts/rust-api.md § Host guidance, quickstart.md
+  `parse_bound` row, and phase 3 § Review round 2 fixes (T030-R2 to T042-R2), which also fix analysis C3, I17, U10,
+  C4, I18 and C5, and after the 2378ae16 analysis U11, U12, U13, U14, I20, I21, C6 and I22; I19 stays with T040-R2
+  and T041-R2.
 - **Phase 4 and the scaffold check (analysis C2, I4, D3).** Every final test file of phase 4 that also exists on the
   base (`tests/common/mod.rs`, `tests/common/claims.rs`) is changed in place, so `tdd-check.sh` overlays its HEAD
   version on the base (check 2) and on the scaffold (check 3); the tests never include `examples/support/claims.rs`.

@@ -34,12 +34,12 @@ Unchanged on purpose: `ContractClient::forward` (same refusals, same error), `Co
 - `TransportFailure::Timeout` during the start check also covers a served contract whose parse outlived the
   remaining start budget (R6); the attempt ends as budget spent, not as a contract mismatch.
 - A YAML-led served contract is refused as `Actual::Unparseable`, a final mismatch, before it is parsed, when it
-  nests deeper than 128 (`"nesting deeper than 128"`), when its aliases expand to more than 4 MiB in total
-  (`"alias expansion over 4194304 bytes"`; each alias counts the size of its anchor's content, including the
-  expansion of aliases inside it) or when it has more than 16 `%TAG` directives (`"more than 16 %TAG directives"`)
-  (R6; operator decisions R2-01 (b), R2-02 (a')). A contract that shares objects through anchors and aliases is
-  admitted within that budget; one whose alias-free form fits in 4 MiB stays within it, give or take the anchor and
-  alias names counted with each span.
+  nests deeper than 128 (`"nesting deeper than 128"`), when it has more than 16 `%TAG` directives (`"more than 16
+  %TAG directives"`) or when its aliases expand to more than 6,291,456 YAML parser events in total (`"alias expansion
+  over 6291456 events"`; each alias counts the events of its anchor's node, including the expansion of aliases inside
+  it, and an alias to its own enclosing anchor is refused the same way) (R6; operator decisions R2-01 (b) refined,
+  R2-02 (a')). A contract that shares objects through anchors and aliases is admitted within that budget, which is
+  as many events as the densest document within the 4 MiB size cap holds.
 
 The root `README.md` core section is updated to match: `RouteMatch` in its wildcard list, a hint-table row for a
 supervisor panic, the broken-pin paragraph rewritten for `PinUnreadable` and `Digest::is_unavailable`, and short
