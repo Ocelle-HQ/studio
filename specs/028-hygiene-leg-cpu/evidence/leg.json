@@ -282,7 +282,7 @@
       "label": "final-head",
       "gate": "hygiene",
       "command": "node scripts/gate-proof.mjs leg --gate hygiene --jobs 4",
-      "session": "T030 floor input: total leg CPU (user+sys of the leg and its waited children) at the candidate final head in the main checkout (clean); a same-code local figure. Valid only while this commit stays the last phase 2 commit that changes anything but evidence/leg.json.",
+      "session": "T030 floor input: total leg CPU (user+sys of the leg and its waited children) at the final head's code, measured at 190aa1f4 in the main checkout (clean); a same-code local figure. Under the operator's sc-007-machine ruling (approvals.md gate row recorded by 6ca361cf, ARCH-001 option (i)), commits that touch only records (reviews/, evidence/, approvals) do not move the final head, so this figure stands for the CI head 50c7be7c, which has the same code as 23989444 (git diff 23989444 50c7be7c outside specs/ is empty).",
       "runs": [
         {
           "leg_s": 197.134,
@@ -583,5 +583,61 @@
       }
     ],
     "ok": true
+  },
+  "ci": [
+    {
+      "sha": "50c7be7cc16d23bd558b8f44d512c7148b515b8e",
+      "run_id": 52775110649,
+      "job": "Gate: proof (hygiene)",
+      "pr": 193,
+      "run_attempt": 1,
+      "job_id": 163349530984,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-30T14:56:39Z",
+      "completed_at": "2026-12-30T15:01:19Z",
+      "leg_ms": 260384,
+      "clean_run_s": 257.989,
+      "node_test_plant_s": 257.359,
+      "run_sum_s": 984.423,
+      "gate_runs": 31,
+      "jobs": 4,
+      "notes": "push run. clean run: worker 0, start 2391 ms, exit 0. plant-hygiene-node-test: worker 3, start 2400 ms, exit 1, refused at stage 2 (pnpm test:scripts). gate-proof: proven (clean 0, planted 1, 260384 ms)"
+    },
+    {
+      "sha": "50c7be7cc16d23bd558b8f44d512c7148b515b8e",
+      "run_id": 52775110649,
+      "job": "Gate: proof (hygiene)",
+      "pr": 193,
+      "run_attempt": 2,
+      "job_id": 163354824476,
+      "status": "completed",
+      "conclusion": "success",
+      "started_at": "2026-12-30T15:05:17Z",
+      "completed_at": "2026-12-30T15:08:29Z",
+      "leg_ms": 168150,
+      "clean_run_s": 166.406,
+      "node_test_plant_s": 165.526,
+      "run_sum_s": 599.949,
+      "gate_runs": 31,
+      "jobs": 4,
+      "notes": "re-run of the attempt 1 job, no new commit. clean run: worker 0, start 1741 ms, exit 0. plant-hygiene-node-test: worker 3, start 1748 ms, exit 1, refused at stage 2. gate-proof: proven (clean 0, planted 1, 168150 ms)"
+    }
+  ],
+  "sc003": {
+    "both_within_300s": true,
+    "improvement_vs_baseline_s": 136.765,
+    "improvement_by_attempt_s": [
+      136.765,
+      143.084
+    ],
+    "floor_s": 257.989,
+    "floor_inputs": {
+      "longest_ci_run_s": 257.989,
+      "longest_ci_run_source": "ci[0] (run 52775110649 attempt 1, job 163349530984): the clean run, the longest single gate run of the two CI legs (attempt 2's longest: clean run 166.406 s)",
+      "local_leg_cpu_s": 719.8,
+      "local_leg_cpu_source": "local[] label final-head, revision 190aa1f4, node scripts/gate-proof.mjs leg --gate hygiene --jobs 4: a same-code local figure (same code as the CI head 50c7be7c under the sc-007-machine ruling); divided by 4 it is 179.95 s"
+    },
+    "note": "Both CI runs at the final head 50c7be7c are at most 300 s (260.384 s and 168.150 s), so SC-003 is met. improvement_vs_baseline_s compares the longer CI run here with the longer baseline run (baseline.json main_ci, main 31f51699 run 52614443800: 397.149 s and 311.234 s); improvement_by_attempt_s pairs attempt 1 with attempt 1 and attempt 2 with attempt 2. PR #178 (341.6 s and 327.5 s, pr178_ci) stays a reference. floor_s = max(longest_ci_run_s, local_leg_cpu_s / 4) = max(257.989, 179.95); the attempt 1 leg (260.384 s) sits at that floor, set by the clean run."
   }
 }

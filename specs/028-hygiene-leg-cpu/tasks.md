@@ -223,7 +223,7 @@ twice at the final head (SC-003, FR-016).
   `approvals.md`, `tdd-exempt.md`) change; no test name, suite path or assertion changes; nothing under `gates/`,
   `.github/`, `scripts/hygiene/rules.mjs`, `scripts/check-hygiene.mjs` or `pnpm-lock.yaml` changes; record it in
   `evidence/leg.json` as `diff_check` (data-model.md "Diff check" and `leg.json.diff_check`).
-- [ ] T030 [US3] Record the CI measurement per plan D11 (CI bullet) in `specs/028-hygiene-leg-cpu/evidence/leg.json`
+- [X] T030 [US3] Record the CI measurement per plan D11 (CI bullet) in `specs/028-hygiene-leg-cpu/evidence/leg.json`
   (data-model.md `leg.json.ci[]` and `leg.json.sc003`, including `sc003.floor_s` and `sc003.floor_inputs`). The final
   head is the last commit of phase 2 that changes anything but `evidence/leg.json`; two completed runs, each with
   conclusion `success`, of
