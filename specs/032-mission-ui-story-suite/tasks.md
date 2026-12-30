@@ -1,0 +1,300 @@
+# Tasks: A mission-ui story suite and mission-shell's browser `unit` project for test-first evidence
+
+**Input**: `specs/032-mission-ui-story-suite/` (spec.md, plan.md D1-D11 and § Phasing, data-model.md,
+contracts/story-suites.md, contracts/exit-mapping.md, quickstart.md; squad rounds 1-2 under `reviews/plan/`).
+
+**Tests**: required (class governance-security, constitution VIII). Every phase starts with a red commit holding only
+test files (`test_pathspec`), proven by `red.sh`; the implementation follows. Tooling tests live in
+`tooling/speckit/test` (FR-015). Pure tests (recorded output, stubs, selection) join `test:scripts`, which CI's
+hygiene gate runs; tests that need real vitest, a browser or whole `tdd-check` fixture runs join `test:story-flow`
+(plan D10; never `test:scripts`, PLAN-CI-PERF-1-003). Every tooling test that starts the runner, `red.sh`,
+`tdd-check.sh` or a fixture child builds its environment with `tooling/speckit/test/lib/story-env.mjs`, which this
+feature extends to pass `STORY_BROWSER_CACHE`/`PLAYWRIGHT_BROWSERS_PATH` through (plan D10).
+
+**Bootstrapping**: the runner comes from the main checkout's committed HEAD. Phase 1's red commit is judged by today's
+runner (node suite); from phase 1's green commit on, later phases are judged by the runner this feature builds. Every
+phase changes `tooling/speckit/`, a shared input, so its own `tdd-check` selects every non-browser suite and, from phase
+1 green on, no browser project (shared-input exclusion lands in phase 1). The real-browser fixture tests run inside the
+node suite and need the browser cache (plan D10, § Effect on other lanes).
+
+**Evidence files**: implementation never edits spec.md, plan.md, data-model.md, contracts/ or quickstart.md (analysis
+and squad digests). Measurements and probes go to `reviews/phase-N/measurements.md` with the environment named, passed
+through the flow's redactor first and checked for any remaining absolute path, including the browser cache path,
+which the redactor does not cover by default (plan D1 redaction, PLAN-SECURITY-1-002). No operator id outside the files
+the hygiene exception covers.
+
+**Notes carried from spec check 4** (non-blocking; operator: carry into tasks and analysis):
+- SPEC-4-01: the runner checks of fork PLAN-ARCHITECTURE-2-004 are specified in plan D5 and tested in T006/T020; the
+  spec has them only in SC-003.
+- SPEC-4-02: spec Context's "031 itself changes no tooling" is outdated: under operator decision D-1, 031's phase 1
+  flips the one-line flag `BROWSER_SELECTS_SOURCE` (T030, plan § Interface for 031). Tasks follow D-1.
+- SPEC-4-03: the "gate self-tests not run, logged" case when `gates/**` is untouched is tested in T025.
+- SPEC-4-04: the worktree count is N + 3 with a scaffold and N + 2 without; T038 records which applies.
+- SPEC-4-05: while #203 is open, mission-shell `unit` on the real tree is recorded as "not started (#203)" with the
+  cause, not as a time against the 60 s budget; T031 and T038 measure the fixture and record the real-tree state.
+- SPEC-4-06: Key Entities omit the transition flag and the gate self-tests; data-model.md and the contracts carry them.
+
+## Format: `[ID] [P?] [Story] Description`
+
+---
+
+## Phase 1: Browser start, the mission-ui suite and its selection
+
+**Goal**: mission-ui's vitest `unit` then `perf` run in headless Chromium started offline from the shared cache; a
+browser that does not start, a missing package and every other unusable signal are 2; a browser project is selected
+only by its own package's tests and never by a shared input alone. 031 needs this phase.
+
+**Independent test**: `node --test tooling/speckit/test/story-browser.test.mjs tooling/speckit/test/story-suites.test.mjs
+tooling/speckit/test/story-test-exit.test.mjs` passes; `node --test tooling/speckit/test/story-browser-real.test.mjs`
+(with the cache) records exit 1 for a red `unit` and a red `perf` fixture and 0 for the green ones.
+
+**Test-first**: yes. Red commit (tests only): T001-T008. Red evidence: every new test fails because
+`story-browser.mjs`, the `mission-ui` suite, the browser selection keys and the env clearing do not exist.
+
+**Covers**: US1, US3, US4, US5 scenarios 1-5 and 8 (mission-ui); FR-001, -002, -004 to -007, -010, -011, -012
+(mission-ui and shared inputs); SC-001 (mission-ui), SC-002, SC-003 (phase-1 cases), SC-005, SC-007; plan D1, D2
+(mission-ui), D3 rules 1, 2, 4, 5, D4, D5, D6.
+
+### Tests (red commit)
+
+- [ ] T001 [P] [US3] Create `tooling/speckit/test/story-browser.test.mjs` (`test:scripts`; stub filesystem and stub
+  launcher): cache lookup per plan D1 (highest revision with both directories and `INSTALLATION_COMPLETE`; none → 2
+  cause `no-browser`; neither `STORY_BROWSER_CACHE` nor `PLAYWRIGHT_BROWSERS_PATH` set → 2), pinned revisions read
+  through the provider chain `@vitest/browser-playwright` → `playwright` → `playwright-core/package.json` →
+  `browsers.json` by file path (a decoy `playwright` on `NODE_PATH` and at the root is not used; a provider chain
+  carrying a revision different from the root's wins), per-run directory outside the worktree with the two symlinks
+  and removed on exit, launch check failures (spawn error, not executable, crash, timeout → 2 cause `launch-failed`),
+  mismatch that launches (logged `pinned <p>, launched <R>`), a read-only cache (launch still judged; a marker write
+  failure is not a pass or a crash of the runner), and the log naming the variable, never the expanded path; a cache
+  outside the temp root and home is redacted in the log and result file.
+- [ ] T002 [P] [US1] In `tooling/speckit/test/story-test-exit.test.mjs`, add recorded-JSON mapping tests for the shared
+  vitest classification (plan D4) applied to mission-ui `unit` and `perf`: zero tests, `beforeAll` file-level error,
+  missing package in each wording (vite `Failed to resolve import "<bare>"`, dependency scan "could not be resolved",
+  "Cannot find package", inside an assertion message), unhandled error, `success: true` with zero tests (the
+  no-browser shape), a mid-run disconnect (cause recorded), a missing story-reporter record, `perf` 2 with `unit` 0 →
+  suite 2; `unhandled` recorded as an array (PLAN-CORRECTNESS-1-002); tool keys `<suite>.<tool>`.
+- [ ] T003 [P] [US5] In `tooling/speckit/test/story-suites.test.mjs`, add selection cases (contracts/story-suites.md):
+  mission-ui test file and helper select `mission-ui` with `browser["mission-ui"] = ["unit","perf"]`; mission-ui
+  source-only and `vendor/ocelle` source-only select `mission-shell` only with `browser_not_selected` `source-only`;
+  shared input only selects every non-browser suite and no browser project with `shared input only`; shared input plus
+  a mission-ui test selects `mission-ui`; Node-only (`scripts/hygiene/*.test.mjs`) selects no browser project;
+  mission-ui `*.test.ts` is no longer uncovered; `packages/mission-ui/test/**` counts as a test file.
+- [ ] T004 [P] [US3] In `tooling/speckit/test/story-test-exit.test.mjs`, add env tests (plan D5): one variable of each
+  cleared prefix (`PLAYWRIGHT_`, `PW_`, `PWTEST_`, `VITEST_`, `VITE_`) plus `PWDEBUG`, `DEBUG`, `DEBUG_FILE`,
+  `BROWSER` does not reach a stub vitest; `STORY_BROWSER_CACHE` (or the caller's `PLAYWRIGHT_BROWSERS_PATH` copied into
+  it) is passed through by `common.sh` to worktree runs (outer-runner pass-through).
+- [ ] T005 [P] [US4] Create the no-stand-in test in `tooling/speckit/test/story-test-lists.test.mjs`: no
+  `@spec-kitty/*` package, stub, path alias, import map, mock or vitest `alias`/`deps` entry exists in the tracked tree
+  or the runner (FR-007, SC-002).
+- [ ] T006 [P] [US1] In `tooling/speckit/test/story-test-exit.test.mjs`, add runner checks (plan D5): a malformed
+  `STORY_TEST_BROWSER` entry, a browser entry for a suite in neither `STORY_TEST_REQUIRED` nor `STORY_TEST_SUITES`, a
+  `mission-ui` with only some tools listed, and a `mission-ui` suite in which no tool ran are each 2 with a cause; a
+  caller-added `mission-ui` in a flow run runs both tools and logs "added by caller"; each `STORY_TEST_BROWSER_SKIPPED`
+  line is logged as `browser projects not selected: <package> (<reason>)`.
+- [ ] T007 [P] [US1] Create the real-browser fixtures `tooling/speckit/test/fixtures/browser-pkg/**` (a minimal
+  browser-mode package with `unit` and `perf` projects using the workspace's vitest and provider, no Lit) and
+  `tooling/speckit/test/fixtures/vitest-browser/**` (recorded outputs), and
+  `tooling/speckit/test/story-browser-real.test.mjs` (`test:story-flow`): red and green for `unit`, red and green for
+  `perf` (run after `unit`, never concurrently), a forced mid-run disconnect (probe recorded), two runner invocations
+  at once on copies of the fixture (both results correct, no shared port, profile or cache).
+- [ ] T008 [US1] Commit T001-T007 alone and run `.specify/extensions/story/scripts/red.sh 1 phase`; it must record
+  exit 1 (assertion failures for the missing behaviour, not typos or unusable signals).
+
+### Implementation (green)
+
+- [ ] T009 [US3] Create `tooling/speckit/bin/story-browser.mjs` (plan D1): cache lookup, pinned revisions through the
+  provider chain, per-run directory with symlinks and exit trap, launch check with `playwright-core` from the same
+  chain (30 s timeout), result `{started, pinned, launched, cause}`, redaction of the cache path in every line it
+  prints. Adds: `tooling/speckit/bin/story-browser.mjs`.
+- [ ] T010 [US1] In `tooling/speckit/bin/story-test.sh` (plan D2, D4, D5, D6): `mission-ui` in `KNOWN`, root
+  `packages/mission-ui/vitest.config.ts`; the common vitest invocation (JSON report, story reporter as second reporter,
+  `STORY_VITEST_UNHANDLED`, `--browser.api.port=<free>`) for `unit` then `perf`; browser start before the first browser
+  tool; shared classification function for all vitest tools; env clearing; runner checks for `STORY_TEST_BROWSER` and
+  `STORY_TEST_BROWSER_SKIPPED`; result file additions (data-model.md); hand runs run both mission-ui tools.
+- [ ] T011 [US5] In `tooling/speckit/bin/story-suites.mjs` (plan D3 rules 1, 2, 4, 5): `mission-ui` in `SUITES`;
+  `browser` and `browser_not_selected` keys; shared-input exclusion for browser projects; `mission-ui` in `suites`
+  whenever `browser["mission-ui"]` is non-empty; the flag constant `BROWSER_SELECTS_SOURCE = false` declared (its
+  flag-on rules come in phase 2).
+- [ ] T012 [US5] In `tooling/speckit/extensions/story/scripts/common.sh` (plan D3, D5): parse the new selection keys,
+  export `STORY_TEST_BROWSER` and `STORY_TEST_BROWSER_SKIPPED`, pass `STORY_BROWSER_CACHE` through; `svelte_only` still
+  accepted until phase 2. In `tooling/speckit/extensions/story/story-config.yml`: `packages/mission-ui/test/**` in
+  `test_pathspec`, prose for the mission-ui suite.
+- [ ] T013 [US1] Extend `tooling/speckit/test/lib/story-env.mjs` to pass the cache variables through (plan D10); add
+  the new test files to `test:scripts` / `test:story-flow` in `package.json`; the list guard covers them.
+- [ ] T014 [US1] `story-test.sh` header: the `mission-ui` suite, browser start, new variables, cleared variables, the
+  selection rules of this phase (FR-014 part for phase 1).
+- [ ] T015 [US1] Sync `.specify/extensions/story/scripts/common.sh` and `.specify/extensions/story/story-config.yml`;
+  `node tooling/speckit/bin/sync-check.mjs` exits 0.
+- [ ] T016 [US4] Evidence: run the mission-ui suite on the real tree at this mission's base commit in a fresh worktree;
+  record (redacted) in `reviews/phase-1/real-tree-run.md`: suite exit 2, every unloadable file 2 with
+  `missing-package` naming `@spec-kitty/…`, loaded files' results, the commit SHA (FR-006, SC-002). Adds:
+  `specs/032-mission-ui-story-suite/reviews/phase-1/real-tree-run.md`.
+- [ ] T017 [US6] Measure in a fresh flow worktree (empty vite cache): browser start, pre-bundle, `unit`, `perf`, cold
+  and warm, as lower bounds (most files do not load on `main`); record with the environment in
+  `reviews/phase-1/measurements.md`. Adds: `specs/032-mission-ui-story-suite/reviews/phase-1/measurements.md`.
+
+**Checkpoint**: `pnpm test:scripts`, `pnpm test:story-flow` (with the cache), hygiene and sync-check pass.
+
+---
+
+## Phase 2: mission-shell `unit`, the rest of selection, the transition flag and the gate self-tests
+
+**Goal**: mission-shell's browser `unit` project is the suite's third tool; selection covers source-only, helpers and
+the D-1 flag; the node suite runs the gate self-tests when `gates/**` changes; `countBase` judges a suite's own files
+and its tools separately.
+
+**Independent test**: story-suites cases of US5 5-7 and 9-12 pass with the flag off and on; the `browser-shell-pkg`
+fixture starts and gives red then green; the gate self-test fixture gives red then green.
+
+**Test-first**: yes. Red commit (tests only): T018-T028. Red evidence: the new cases fail because the flag rules, the
+mission-shell `unit` tool, the `gates` tool and the `countBase` change do not exist.
+
+**Covers**: US2, US5 scenarios 5-7 and 9-12; FR-003, -008, -012; SC-001 (mission-shell), SC-003 (phase-2 cases);
+plan D2 (mission-shell, node `gates`), D3 rules 2, 3, 5 and the flag, D5 (rest), D11.
+
+### Tests (red commit)
+
+- [ ] T018 [P] [US5] In `tooling/speckit/test/story-suites.test.mjs`: US5 scenarios 5-7 and 9-12 with the flag read
+  from the constant, off and on: mission-shell test or helper outside `test/logic/` selects mission-shell `unit`;
+  flag on, mission-ui source or `vendor/ocelle` selects `mission-ui` (scenario 9 asserts `suites` includes
+  `mission-ui`) and mission-shell `unit`; flag on, mission-shell source selects mission-shell `unit`; shared input only
+  never selects a browser project, flag on or off; a mission-ui test change also selects `mission-shell` (fork 1-006
+  a); `gates/**` selects the node `gates` tool; `svelte_only` is gone from the output.
+- [ ] T019 [P] [US2] In `tooling/speckit/test/story-test-exit.test.mjs`: recorded-JSON tests for mission-shell `unit`
+  and the `gates` tool through the shared classification, including a missing story-reporter record; mission-shell
+  suite exit is the worst of three tools; no "covered by svelte-check only" line.
+- [ ] T020 [P] [US2] In `tooling/speckit/test/story-test-exit.test.mjs`: runner checks for `STORY_TEST_GATES`;
+  `STORY_TEST_NODE_FILES` refused with flow variables as before and running no `gates` tool, with a log line; a
+  caller-added `mission-shell` in a flow run runs `unit`; a caller-added `node` does not run `gates`; a suite in both
+  `STORY_TEST_SUITES` and `STORY_TEST_REQUIRED` runs the flow's tools with a log line.
+- [ ] T021 [P] [US2] In `tooling/speckit/test/story-test-fixtures.test.mjs`: a hand run that names neither
+  `mission-shell` in `STORY_TEST_ONLY` nor `STORY_TEST_SUITES` runs no mission-shell `unit` and logs it; the existing
+  msCase cases keep their 0 and 1 (fork 2-002 a).
+- [ ] T022 [P] [US2] In `tooling/speckit/test/story-test-worktree.test.mjs`: the existing `STORY_TEST_NODE_FILES` run
+  runs no `gates` tool and logs it.
+- [ ] T023 [P] [US2] Create `tooling/speckit/test/fixtures/browser-shell-pkg/**` (own vitest config, no svelte plugin,
+  no `.svelte` component) and, in `tooling/speckit/test/story-browser-real.test.mjs`, a start test, then a browser
+  `unit` test red and green through the mission-shell suite.
+- [ ] T024 [P] [US5] Create `tooling/speckit/test/fixtures/gates-selftest/**` and a fixture run with a red then green
+  gate self-test through the node suite's `gates` tool (`test:story-flow`).
+- [ ] T025 [P] [US5] In `tooling/speckit/test/story-test-exit.test.mjs`: when `gates/**` is not changed, the `gates`
+  tool does not run and the log says so (SPEC-4-03).
+- [ ] T026 [P] [US5] In `tooling/speckit/test/tdd-check.test.mjs`: `countBase` on recorded results for a suite with
+  both files and tools (the four cases of plan D11: files accepted and no tool 2; a tool 2 with its own reason; a tool
+  2 without a reason; files 2 without a reason).
+- [ ] T027 [P] [US2] Probe: run the three gate self-tests on `main` and record the result in
+  `reviews/phase-2/measurements.md` (written in T031, listed here for the probe).
+- [ ] T028 [US2] Commit T018-T026 alone and run `red.sh 2 phase`; it must record exit 1.
+
+### Implementation (green)
+
+- [ ] T029 [US2] In `tooling/speckit/bin/story-test.sh`: mission-shell `unit` tool with the common invocation and the
+  browser start; hand-run rule of fork 2-002 a; node `gates` tool (plan D11: everything `gates/vitest.config.ts`
+  includes) run when `STORY_TEST_GATES` is set or in a hand run, never with `STORY_TEST_NODE_FILES`; remove
+  `STORY_TEST_SVELTE_ONLY`; the rest of D5's runner checks; header for these.
+- [ ] T030 [US5] In `tooling/speckit/bin/story-suites.mjs`: D3 rules 2, 3, 5 for mission-shell; flag-on rules under
+  `BROWSER_SELECTS_SOURCE` (left `false`; 031 phase 1 flips it, after #203 is on `main`); `gates` selection; remove
+  `svelte_only`; `countBase` per plan D11. In `common.sh`: drop `svelte_only` parsing (three parts no longer
+  required), export `STORY_TEST_GATES`; sync the `.specify` copies; sync-check exits 0.
+- [ ] T031 [US6] Measure the mission-shell suite with `unit` selected on the fixture (browser start, `unit`, cold and
+  warm), and record the real tree's mission-shell `unit` as "not started (#203)" with the cause (SPEC-4-05), plus the
+  T027 probe, in `reviews/phase-2/measurements.md`. Adds: that file.
+
+**Checkpoint**: `pnpm test:scripts`, `pnpm test:story-flow`, hygiene and sync-check pass.
+
+---
+
+## Phase 3: Base rule for browser tools and gate self-tests, cost, docs
+
+**Goal**: `tdd-check`'s final-tests-on-base run counts a missing relative module as red for the three browser tools and
+`node.gates` under spec 014 FR-018's conditions; cost is recorded; spec 014 and the docs no longer read as binding
+where superseded.
+
+**Independent test**: `node --test tooling/speckit/test/tdd-check.test.mjs` passes the new accepted and refused cases;
+the real-browser and gates fixture `tdd-check` runs give `pass` for the accepted cases.
+
+**Test-first**: yes. Red commit (tests only): T032-T035. Red evidence: `moduleRed` refuses the browser tools and
+`node.gates` today.
+
+**Covers**: US6, US8; FR-013, FR-014, FR-018; SC-003 (FR-018 cases), SC-004; plan D7, D9.
+
+### Tests (red commit)
+
+- [ ] T032 [P] [US8] In `tooling/speckit/test/tdd-check.test.mjs`: `moduleRed`/`countBase` on recorded results for
+  the accepted case per browser tool (`mission-ui.unit`, `mission-ui.perf`, `mission-shell.unit`) and for
+  `node.gates`, and every refused case of spec 014 FR-018 (bare package, source-file importer, no candidate at HEAD,
+  candidate at base, no scaffold, not red on the scaffold, unhandled error elsewhere, browser not started), the
+  importer normalisation from the package directory and from the repository root, and a non-array `unhandled` refused.
+- [ ] T033 [P] [US8] In `tooling/speckit/test/story-browser-real.test.mjs`: a whole `tdd-check` fixture run for the
+  accepted case per browser tool (`test:story-flow`).
+- [ ] T034 [P] [US8] In `tooling/speckit/test/story-test-fixtures.test.mjs` with
+  `tooling/speckit/test/fixtures/gates-selftest/**`: one whole `tdd-check` fixture run for the `node.gates` accepted
+  case (a self-test that imports a rule module the scaffold adds).
+- [ ] T035 [US8] Commit T032-T034 alone and run `red.sh 3 phase`; it must record exit 1.
+
+### Implementation (green)
+
+- [ ] T036 [US8] In `tooling/speckit/bin/story-suites.mjs` (plan D7): `moduleRed` accepts the three browser tools and
+  `node.gates`, condition 4 requiring `browser.started` for browser tools; importer normalised to the worktree root;
+  `unhandled` must be an array. If `tdd-check.sh` needs more than `common.sh` gives, also
+  `tooling/speckit/extensions/story/scripts/tdd-check.sh` and its synced copy.
+- [ ] T037 [US6] Docs (plan D9, FR-014): spec 014 notes on FR-002, FR-005, FR-008's covered and "Not covered" lists,
+  open question 1 and the appendix; "superseded in part by 032" headers on 014's `contracts/exit-mapping.md`,
+  `contracts/story-suites.md` and `data-model.md`; `docs/development-workflow.md` suites section (five suites, shared
+  inputs, browser projects selected only by their own tests, the D-1 flag and #203 precondition) and the
+  known-limitation bullet (CI `unit-tests` still dormant, #69 open for its bullet 1; node-suite runs need the cache);
+  `docs/ci.md` (`test:story-flow` files); story-config prose.
+- [ ] T038 [US6] Measure (plan D9, FR-013): a throwaway phase range against the real mission-ui in fresh worktrees;
+  record the worktree count (N + 3 with a scaffold, N + 2 without; SPEC-4-04), time per worktree, loaded-file counts,
+  `test:scripts` time and `test:story-flow` time, as lower bounds, against SC-004's targets; mission-shell `unit` on the
+  real tree as "not started (#203)". Adds: `specs/032-mission-ui-story-suite/reviews/phase-3/measurements.md`.
+
+**Checkpoint**: `pnpm test:scripts`, `pnpm test:story-flow`, hygiene and sync-check pass. 031's needs are met.
+
+---
+
+## Phase 4: #194 workspace-package deep imports on base
+
+**Goal**: a deep import of a workspace member whose target the phase adds counts as red on base under spec FR-017's
+conditions; everything else stays 2.
+
+**Independent test**: the new `tdd-check.test.mjs` cases and the Node fixture run pass.
+
+**Test-first**: yes. Red commit (tests only): T039-T041. Red evidence: `moduleRed` has no `workspace-deep` kind.
+
+**Covers**: US7; FR-017; SC-006; plan D8.
+
+### Tests (red commit)
+
+- [ ] T039 [P] [US7] In `tooling/speckit/test/tdd-check.test.mjs`: `moduleRed` on recorded results, one accepted case
+  per error source (node/contract `ERR_MODULE_NOT_FOUND`, each vitest tool, svelte-check TS2307) and one per refused
+  case (non-workspace package, package-root import, target absent at HEAD, target present at base, package absent at
+  base, no scaffold, not red on the scaffold, source-file importer, child-process error), each naming its error source;
+  together the refused cases use every source at least once.
+- [ ] T040 [P] [US7] Create `tooling/speckit/test/fixtures/workspace-deep/**` and, in
+  `tooling/speckit/test/story-test-fixtures.test.mjs`, one whole `tdd-check` run for the Node accepted case.
+- [ ] T041 [US7] Commit T039-T040 alone and run `red.sh 4 phase`; it must record exit 1.
+
+### Implementation (green)
+
+- [ ] T042 [US7] In `tooling/speckit/bin/story-missing-hook.mjs`: module-log records for bare specifiers of workspace
+  members only (HEAD's `pnpm-workspace.yaml` and member manifests).
+- [ ] T043 [US7] In `tooling/speckit/bin/story-suites.mjs` (plan D8): `workspace-deep` kind with all conditions;
+  `story-test.sh` header for it.
+- [ ] T044 [US7] Record `test:scripts` and `test:story-flow` times in
+  `specs/032-mission-ui-story-suite/reviews/phase-4/measurements.md`. Adds: that file.
+
+**Checkpoint**: `pnpm test:scripts`, `pnpm test:story-flow`, hygiene and sync-check pass.
+
+---
+
+## Dependencies
+
+Phase 1 → phase 2 → phase 3 → phase 4 (each needs the previous phase's runner and result shape). 031 needs phases 1-3;
+phase 4 is separable. Within a phase, the `[P]` test tasks are independent; the red commit task waits for them; the
+implementation tasks follow the red commit.
+
+## Out of scope (FR-016)
+
+`.github/workflows/ci.yml`, `gates/dormant.json`, any mission-ui or mission-shell source, test or config, #203's
+svelte alignment, storybook. #69 stays open for its bullet 1.
