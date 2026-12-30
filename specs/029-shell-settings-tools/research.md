@@ -178,8 +178,29 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
   `aria-controls` onto its inner control), and `sk-mission-shell.ts` imports `@ocelle/elements/ocelle-button.js` to
   register it. The frame's other controls stay `sk-button` from `@spec-kitty/elements` until #14 moves the frame onto
   `ocelle-app-shell`; phase 2's evidence records this mixed state for #14's migration. It activates with Enter and Space and dispatches the
-  frame's existing flyout toggle event (no new event). The frame's flyout trigger (`currentIcon()`) returns it in
-  layout `settings`, so Escape and outside-close return focus to it.
+  frame's existing flyout toggle event (no new event). The frame's flyout trigger (`currentIcon()`, in
+  `shell-overlays.ts`) returns it in layout `settings`, so Escape and outside-close return focus to it. The toggle is
+  rendered in the icon column (`renderIconColumn`, `shell-parts.ts`); in layout `settings` that column carries no
+  section navigation landmark.
+- **Toggle `aria-controls` against a flyout rendered only while open** (analysis I1): `ocelle-button` moves
+  `aria-controls` off the host onto its inner control and resolves the ids in its own tree only when the attribute is
+  set and when it connects; ids that do not resolve stay empty. The frame renders the flyout only while it is open
+  (`renderFlyout` returns `nothing` when closed) and after the icon column, so a reference set in the template
+  would resolve at connect against no flyout and would not be re-set by Lit when the flyout appears (the binding's
+  value is unchanged and the host keeps no copy). Decision: the flyout container (`[data-flyout]`, `renderFlyout` in
+  `shell-overlays.ts`) gets a fixed id, `shell-flyout` (in the shell's shadow root, the toggle's own tree), and the
+  toggle's `aria-controls` is not bound in the template. After every render at the collapsed tier in layout
+  `settings` (the shell's `updated()`, so also when a tier change creates a new toggle), the frame sets the toggle's
+  `aria-controls` attribute imperatively: the flyout's id while open (the flyout is in the DOM by then, so it
+  resolves) and the empty value while closed (which clears it, so it never names a removed element).
+  Tests assert the inner control's `ariaControlsElements` (the flyout element while open, `null` while closed), not
+  the host attribute, which `ocelle-button` does not keep.
+  - *Alternatives*: (a) keep the flyout container rendered and hidden while closed so the reference resolves at
+    connect (rejected: it changes the frame's flyout rendering for every layout, which is #14's to replace with
+    `ocelle-app-shell`, and the hidden container would need its own exclusion from focus and the accessibility
+    tree); (c) drop `aria-controls` and rely on `aria-expanded` (rejected: the toggle would no longer name the
+    region it opens, which R6 and plan D6 give it; the chosen way keeps that at the cost of one attribute write per
+    render).
 - **Sidebar composition**: the shell composes the sidebar in `src/ui/SettingsSidebar.svelte` and slots it into
   `sidebar-section`:
   - one `<nav aria-label="Settings">` landmark;
@@ -212,7 +233,8 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
   current item, back-item label and its target route from the snapshot; Node logic tests import it (R9).
 - **Ocelle tokens** (squad PLAN-A11Y-1-004): Ocelle elements need `@ocelle/tokens`' `tokens.css`. mission-shell gains
   workspace dependencies on `@ocelle/elements` and `@ocelle/tokens`. The stylesheet is loaded by the mission-shell
-  browser test setup (`test/setup/browser.ts`) and imported by the new mission-ui browser test files. The Storybook
+  browser test setup (`test/setup/browser.ts`) and imported (`@ocelle/tokens/tokens.css`) by each of the five new
+  mission-ui browser test files (T046), because mission-ui has no browser test setup that loads them. The Storybook
   preview still imports `@spec-kitty/*` and cannot load (R9); replacing its imports is #9 to #14's, and the host pages
   are #79 and #85's (plan Risks).
 - **Changelog**: `packages/mission-ui/CHANGELOG.md` is created with entries for the additive `settings` layout value
@@ -227,7 +249,8 @@ squad round 1 (`reviews/plan/round-1/refute.md`) with the operator's fork decisi
   widens a mission-ui type #14 will replace); (c) the back item as an `ocelle-button` (fork option a, not chosen).
 - **Consequence**: `packages/mission-shell/package.json` and `pnpm-lock.yaml` change (two workspace dependencies);
   `SettingsAction.svelte` and `SettingsSidebar.svelte` carry the registration imports of `ocelle-button` and
-  `ocelle-nav-item` (T022), the frame that of `ocelle-button` (T021), the screen element those of its Ocelle elements
+  `ocelle-nav-item` (T022), the frame that of `ocelle-button` (T021; the toggle and the flyout id in `shell-parts.ts` and
+  `shell-overlays.ts`, the registration import and `updated()` in `sk-mission-shell.ts`), the screen element those of its Ocelle elements
   (T043); `pnpm vendor:check` unaffected. `scripts/typings.mjs` reads only mission-ui's manifest, so Ocelle attributes used in
   the new Svelte files are not type-checked (plan Risks).
 

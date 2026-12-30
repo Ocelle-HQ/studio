@@ -157,7 +157,8 @@ presentation lives in the mission-ui element and the shell's Svelte view.
   fallback the frame's public `focusContent()` (the main content region).
 - **D6 Frame and sidebar** (R6): additive `settings` layout in `sk-mission-shell` with no section landmark of its own
   and a settings flyout toggle at the collapsed tier, an `ocelle-button` (constitution V; "Settings sections",
-  `aria-expanded`, `aria-controls`, focus return). The shell composes the sidebar in the `sidebar-section` slot: one
+  `aria-expanded`, `aria-controls` set after each render because the flyout exists only while open, focus return;
+  the toggle in the icon column of `shell-parts.ts`, the trigger in `currentIcon()` of `shell-overlays.ts`). The shell composes the sidebar in the `sidebar-section` slot: one
   `<nav aria-label="Settings">`, two lists labelled by level-2 headings, `ocelle-nav-item` links whose `href` is
   `routeHref` (`#/settings/...`, like every existing shell nav item) and a final back link (Enter only, fork F4 = c).
   The Settings action is an `ocelle-button` toggle in `top-bar-actions`. Each module that renders an Ocelle element

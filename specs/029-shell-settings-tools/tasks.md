@@ -87,6 +87,8 @@ Tracking).
 `packages/mission-shell/test/logic/routes.test.ts`, `packages/mission-shell/test/shell/entry.test.ts`,
 `packages/mission-shell/test/logic/settings-surface.test.ts` (only if R13's module-match case applies),
 `packages/mission-ui/src/shell-types.ts`, `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts`,
+`packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts`,
+`packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts`,
 `packages/mission-ui/test/sk-mission-shell.test.ts`, `packages/mission-ui/custom-elements.json`,
 `packages/mission-ui/CHANGELOG.md`, `eslint.config.mjs`,
 `packages/mission-shell/test/logic/settings-routes.test.ts`,
@@ -186,13 +188,19 @@ Tracking).
   sections and optional tool, `LAYOUT.settings`, parse and format per `contracts/settings-routes.md`, the `settings`
   marker results (`data-model.md` `Destination`). Widen `Screen` and `Layout` in
   `packages/mission-ui/src/shell-types.ts` and accept layout `settings` in
-  `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts` (additive, no landmark of its own, as T048
-  asserts);
-  regenerate `packages/mission-ui/custom-elements.json` and `packages/mission-shell/src/generated/elements.d.ts`;
+  `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts` (additive, as T048 asserts), with the
+  rendering in the sibling files that draw it: in `packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts`
+  the sidebar (`renderSidebar`) and the icon column (`renderIconColumn`) render no nav items, no section navigation
+  landmark (no `<nav aria-label="Section navigation">`) and no project or mission head in layout `settings`, with the
+  sidebar label "Settings sidebar"; in `packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts` the
+  flyout (`renderFlyout`) and the drawer (`renderDrawer`) use the same label and render the `sidebar-section` slot
+  (research R6); regenerate `packages/mission-ui/custom-elements.json` and `packages/mission-shell/src/generated/elements.d.ts`;
   create `packages/mission-ui/CHANGELOG.md` with the entry.
   Prerequisites: T008.
   Modifies: `packages/mission-shell/src/core/routes.ts`, `packages/mission-ui/src/shell-types.ts`,
-  `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts`, `packages/mission-ui/custom-elements.json`,
+  `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts`,
+  `packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts`,
+  `packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts`, `packages/mission-ui/custom-elements.json`,
   `packages/mission-shell/src/generated/elements.d.ts`. Adds: `packages/mission-ui/CHANGELOG.md`.
 - [ ] T010 [US2] Create `packages/mission-shell/src/controller/settings-port.ts` (types only; phase 1 members
   `isKnownTool`, `offer`, `onOfferChange`, `subscribe`, `destroy`; `data-model.md` `SettingsPort`) and
@@ -262,6 +270,8 @@ tests of the settings flyout toggle and `focusContent()` (T049) are in the same 
 show red (plan.md Complexity Tracking).
 
 **Touches**: `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts`,
+`packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts`,
+`packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts`,
 `packages/mission-ui/test/sk-mission-shell.test.ts`, `packages/mission-ui/test/sk-mission-shell-overlays.test.ts`,
 `packages/mission-shell/test/shell/settings-focus-return.test.ts`,
 `packages/mission-shell/test/shell/settings-action.test.ts`,
@@ -318,10 +328,13 @@ show red (plan.md Complexity Tracking).
   `packages/mission-shell/test/shell/settings-sidebar.test.ts`.
 - [ ] T049 [P] [US1] [US6] Frame tests for T021 (analysis C1, operator option c), written now so #14 runs them as
   written: extend `packages/mission-ui/test/sk-mission-shell-overlays.test.ts` with the settings flyout toggle at the
-  collapsed tier in layout `settings` (an `ocelle-button`, accessible name "Settings sections", `aria-expanded` and
-  `aria-controls`
-  following `flyoutOpen` and the flyout's id, Enter and Space dispatching the frame's existing flyout toggle event,
-  Escape and outside-close returning focus to it) and `packages/mission-ui/test/sk-mission-shell.test.ts` with the
+  collapsed tier in layout `settings` (an `ocelle-button`, accessible name "Settings sections", `aria-expanded`
+  following `flyoutOpen`, Enter and Space dispatching the frame's existing flyout toggle event, Escape and
+  outside-close returning focus to it). The `aria-controls` case asserts the toggle's inner control (the `.control`
+  element in the toggle's shadow root), not the host attribute, which `ocelle-button` does not keep: closed, its
+  `ariaControlsElements` is `null`; open, it is exactly the flyout container (`[data-flyout]`, id `shell-flyout`);
+  closed again, `null`; and the same after a tier change from expanded to collapsed creates a new toggle (research
+  R6, analysis I1) and `packages/mission-ui/test/sk-mission-shell.test.ts` with the
   public `focusContent()` (focus moves to the main content region) (research R6, data-model focus return). Both files
   import the mission-ui root, so `@spec-kitty/elements`: they cannot run or show red here, `red.sh` does not record
   them, and they are reported "not run" with the quickstart reason (plan.md Complexity Tracking).
@@ -347,14 +360,25 @@ show red (plan.md Complexity Tracking).
   Adds: `packages/mission-shell/src/ui/settings-navigation.ts`, `packages/mission-shell/src/ui/focus-return.ts`.
   Modifies: `packages/mission-shell/src/controller/shell-controller.ts`,
   `packages/mission-shell/src/controller/snapshot.ts`.
-- [ ] T021 [P] [US6] In `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts`: the settings flyout
-  toggle at the collapsed tier, rendered as an `ocelle-button` (constitution V; the module imports
-  `@ocelle/elements/ocelle-button.js` for registration; "Settings sections", `aria-expanded`, `aria-controls`, Enter
-  and Space, focus return; research R6) and a public `focusContent()`, as T049 asserts; regenerate `packages/mission-ui/custom-elements.json` and
+- [ ] T021 [P] [US6] The settings flyout toggle at the collapsed tier and a public `focusContent()`, as T049
+  asserts (research R6). In `packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts`, `renderIconColumn`
+  renders the toggle in layout `settings` as an `ocelle-button` (constitution V; "Settings sections",
+  `aria-expanded` bound from `flyoutOpen`, Enter and Space dispatching the frame's existing flyout toggle event;
+  `aria-controls` not bound in the template). In
+  `packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts`, `currentIcon()` returns the toggle in layout
+  `settings` (today it looks only for the current `sk-shell-nav-item`), so Escape and outside-close return focus to
+  it and the outside-click check treats it as the trigger; `renderFlyout` gives the flyout container the id
+  `shell-flyout`. In `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts`: the registration
+  import `@ocelle/elements/ocelle-button.js`, the public `focusContent()`, and in `updated()`, after every render at
+  the collapsed tier in layout `settings`, the toggle's `aria-controls` set imperatively to `shell-flyout` while the
+  flyout is open and to the empty value while it is closed (the flyout is rendered only while open, and
+  `ocelle-button` resolves the reference only when the attribute is set; research R6, analysis I1); regenerate `packages/mission-ui/custom-elements.json` and
   `packages/mission-shell/src/generated/elements.d.ts`; add the entry to `packages/mission-ui/CHANGELOG.md`; give
   `packages/mission-ui/src/story-support/shell-frame.ts` the `settings` layout.
   Prerequisites: T019.
   Modifies: `packages/mission-ui/src/elements/sk-mission-shell/sk-mission-shell.ts`,
+  `packages/mission-ui/src/elements/sk-mission-shell/shell-parts.ts`,
+  `packages/mission-ui/src/elements/sk-mission-shell/shell-overlays.ts`,
   `packages/mission-ui/custom-elements.json`, `packages/mission-shell/src/generated/elements.d.ts`,
   `packages/mission-ui/CHANGELOG.md`, `packages/mission-ui/src/story-support/shell-frame.ts`.
 - [ ] T022 [US1] [US6] Add the Ocelle elements and tokens packages (vendored at ca11119) to
@@ -583,9 +607,13 @@ recorded by `red.sh`; recorded in the evidence).
   non-ASCII character shown unchanged; keyboard, payloads, the document-level event list with a positive control, the disclosure `click()` case,
   typing without blur, busy focus, live-region counts including two identical results, the tested state, light and
   dark). The a11y file also tabs through the dashboard (read-only) presentation and asserts 0 focusable mutating or
-  probing controls (US5 AS1, SC-004 element part). The files do not import `@ocelle/elements` themselves: the render
-  file imports only the element module and asserts that `customElements.get` is defined for every `ocelle-*` tag
-  the element renders, so the element's own registration imports are what is tested (T043).
+  probing controls (US5 AS1, SC-004 element part). Each of the five files imports `@ocelle/tokens/tokens.css`
+  itself, because mission-ui has no browser test setup that loads the tokens (research R6 "Ocelle tokens"). The
+  files do not import `@ocelle/elements` themselves: the render file imports only the element module and asserts
+  that `customElements.get` is defined for each of the twelve tags of research R7's Decision (`ocelle-disclosure`,
+  `ocelle-status-indicator`, `ocelle-pill-tag`, `ocelle-facts`, `ocelle-fact`, `ocelle-segmented-choice`,
+  `ocelle-form-input`, `ocelle-button`, `ocelle-notice`, `ocelle-metric`, `ocelle-empty-state`, `ocelle-link`), so
+  the element's own registration imports are what is tested (T043).
   Prerequisites: T036.
   Adds: `packages/mission-ui/test/studio-external-tools-screen.render.test.ts`,
   `packages/mission-ui/test/studio-external-tools-screen.states.test.ts`,
