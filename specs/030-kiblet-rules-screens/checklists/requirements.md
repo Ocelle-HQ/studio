@@ -33,4 +33,7 @@
 
 - Names of checks, folders and the `studio-` prefix appear only where they are the subject (User Story 8, FR-030 to
   FR-033) or a limit the operator set.
-- The spec asks no open question. The defaults it chose are in "Assumptions" and "Differences from the mockups".
+- Updated after spec check 1. The operator answered SPEC-1-09 ("Message with button"); the spec asks no open question.
+  The defaults it chose are in "Assumptions" and "Differences from the mockups".
+- Which action sends an intent, and with which facts, is a table in FR-013. "Component gaps" in "Differences from the
+  mockups" says what the library cannot show today; it describes what a person sees, not how it is built.
