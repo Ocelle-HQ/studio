@@ -678,3 +678,4 @@ The imported code is reference material to build from (rebuild on Ocelle compone
 - 2026-12-30: 029 triage Q1=A (#73 first), Q2=c (current sk-mission-shell frame; frame clauses move to #14). Started lane 030 for #73 (cross-runtime contract), branch claude/030-tool-vocabulary. Next free triage number: 031.
 - 2026-12-30: 029 triage approved af3ccf5f (mission, feature); #77 frame clauses commented on #14; 029 spec waits for 030's spec gate (operator).
 - 2026-12-30: 030 triage approved 3d2a50f5 (cross-runtime-contract, security kept); specify next.
+- 2026-12-30: 030 spec approved 9bd41f26 (SPEC-3-01 = A); plan squad next. 029 released to specify against 030's consumer-surface table.
